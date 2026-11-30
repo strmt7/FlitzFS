@@ -14,14 +14,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from prepare_hosted_tools import ARTIFACTS
-from hosted_semantic import VERSION as SEMANTIC_VERSION, WHEEL_URL, WHEEL_SHA
+from hosted_semantic import SOURCE_COMMIT as SEMANTIC_COMMIT, VERSION as SEMANTIC_VERSION, WHEEL_BYTES, WHEEL_URL, WHEEL_SHA
 
 REPO="strmt7/FlitzFS"
 PINS=(
-    ("cocoindex-io/cocoindex-code","v"+SEMANTIC_VERSION,"5676897a169fe1d46cf1e4d2eaf323c9d91c8587"),
+    ("cocoindex-io/cocoindex-code","v"+SEMANTIC_VERSION,SEMANTIC_COMMIT),
     ("meta/zstd","v1.6.0","916e8e70b33317d469a41ee837e47317807815c8"),
     ("lz4/lz4","v1.11.1","aa4647fad575d01a874aaaadcdbe8e6a40e072f5"),
-    ("BLAKE3-team/BLAKE3","1.8.7","f3149ec5bb5449af877ba20377a11008ff499fa2"),
+    ("BLAKE3-team/BLAKE3","1.8.8","282d06646f0f47d90091e3413d0be2ba5bee3b1e"),
     ("winfsp/winfsp",None,None),
     ("actions/checkout","v7.0.1","3d3c42e5aac5ba805825da76410c181273ba90b1"),
     ("actions/setup-python","v7.1.0","6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"),
@@ -126,7 +126,7 @@ def main():
             release_url=value["html_url"],published_at=value["published_at"]))
         if repo=="cocoindex-io/cocoindex-code":
             asset=next((a for a in value["assets"] if a["browser_download_url"]==WHEEL_URL),None)
-            if asset is None or asset["size"]!=96682 or asset.get("digest")!="sha256:"+WHEEL_SHA:
+            if asset is None or asset["size"]!=WHEEL_BYTES or asset.get("digest")!="sha256:"+WHEEL_SHA:
                 raise RuntimeError("semantic provider wheel differs from official latest release identity")
             rows[-1]["official_wheel"]=dict(url=WHEEL_URL,bytes=asset["size"],sha256=WHEEL_SHA)
     tools={}

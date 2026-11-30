@@ -31,6 +31,7 @@ on:
       - '!tests/**'
       - '!third_party/**'
       - '!.github/**'
+      - 'tools/cocoindex-code-lock.json'
       - '.github/workflows/semantic-routing.yml'
 permissions:
   contents: read

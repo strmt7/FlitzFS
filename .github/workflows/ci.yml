@@ -73,6 +73,14 @@ jobs:
           ref: 94d0b3d85764843c6d7855c889137c8ea103689d
           path: .ci-deps/reuse-baseline
           persist-credentials: false
+      - name: Check out the original write-reuse oracle
+        if: runner.os == 'Linux' && matrix.zstd == 'OFF'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: strmt7/FlitzFS
+          ref: 03d65d62b313ed94b44d5e9caf5d3f3c909a283e
+          path: .ci-deps/reuse-oracle
+          persist-credentials: false
       - name: Check out immutable pre-LZ4-store decoder for regression
         if: runner.os == 'Linux' && matrix.zstd == 'ON'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -125,8 +133,9 @@ jobs:
                "-DFLITZFS_BUILD_TESTS=OFF", "-DFLITZFS_WITH_ZSTD=OFF", "-DFLITZFS_WITH_LZ4=OFF",
                "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++"],
               ["cmake", "--build", "build-reuse-baseline", "--target", "flitzfs_core", "--parallel", "2"],
-              ["clang++", "-std=c++20", "-O2", "-I", "include", "-I", "src",
-               "tests/test_native_filesystem.cpp", "build-reuse-baseline/libflitzfs_core.a",
+              ["clang++", "-std=c++20", "-O2", "-I", ".ci-deps/reuse-baseline/include",
+               "-I", ".ci-deps/reuse-baseline/src", ".ci-deps/reuse-oracle/tests/test_native_filesystem.cpp",
+               "build-reuse-baseline/libflitzfs_core.a",
                "build-reuse-baseline/libflitzfs_blake3.a", "-o", "build-reuse-baseline/native-reuse-regression"],
           ]
           for command in commands:
@@ -135,6 +144,7 @@ jobs:
                                   capture_output=True, text=True, timeout=45)
           print(result.stdout)
           print(result.stderr)
+          print(f"Historical oracle exit status {result.returncode}")
           if result.returncode != 1 or not result.stderr.strip().endswith(": identical full write replaced payload records"):
               raise RuntimeError("prior implementation did not reproduce the specific write-amplification regression")
       - name: Test

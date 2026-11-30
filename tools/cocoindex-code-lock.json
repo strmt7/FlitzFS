@@ -1,0 +1,9 @@
+{
+  "version": "0.2.44",
+  "source_commit": "e1c6636a046cb7cd1ff697ea72eb336043a4a4a6",
+  "wheel": {
+    "url": "https://github.com/cocoindex-io/cocoindex-code/releases/download/v0.2.44/cocoindex_code-0.2.44-py3-none-any.whl",
+    "bytes": 102700,
+    "sha256": "b7968c34b3153a6c282989875ed1e1e8fd0dbcfb6a11938ccfdc497e7295c654"
+  }
+}

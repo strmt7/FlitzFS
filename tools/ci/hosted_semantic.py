@@ -26,9 +26,12 @@ import zipfile
 
 MIB=1024**2
 GIB=1024**3
-VERSION="0.2.43"
-WHEEL_URL="https://github.com/cocoindex-io/cocoindex-code/releases/download/v0.2.43/cocoindex_code-0.2.43-py3-none-any.whl"
-WHEEL_SHA="76b23b3c176f3cdace1f51ea1a332f4285e74fd296449e827be2134dbbdc885d"
+PROVIDER_LOCK=json.loads((Path(__file__).resolve().parents[1]/"cocoindex-code-lock.json").read_text(encoding="utf-8"))
+VERSION=PROVIDER_LOCK["version"]
+SOURCE_COMMIT=PROVIDER_LOCK["source_commit"]
+WHEEL_URL=PROVIDER_LOCK["wheel"]["url"]
+WHEEL_SHA=PROVIDER_LOCK["wheel"]["sha256"]
+WHEEL_BYTES=PROVIDER_LOCK["wheel"]["bytes"]
 MODEL="Snowflake/snowflake-arctic-embed-xs"
 QUERIES=(
     "native filesystem inode namespace sparse extent mutation commit and metadata encoding",
@@ -274,8 +277,8 @@ class Provider:
             require(expanded<=2*GIB and self.expanded_bytes+expanded<=4*GIB,"wheel expanded budget")
             self.expanded_bytes+=expanded
     def provision(self):
-        coco=self.root/"packages/cocoindex_code-0.2.43-py3-none-any.whl"
-        self.download(WHEEL_URL,coco,MIB,WHEEL_SHA,96682)
+        coco=self.root/"packages"/f"cocoindex_code-{VERSION}-py3-none-any.whl"
+        self.download(WHEEL_URL,coco,MIB,WHEEL_SHA,WHEEL_BYTES)
         cpu_report=self.root/"cpu-resolver.json"
         self.pip(["install","--dry-run","--no-deps","--only-binary=:all:","--report",cpu_report,
             "--index-url","https://download.pytorch.org/whl/cpu","torch"])

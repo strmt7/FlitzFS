@@ -97,7 +97,9 @@ def main():
         raise RuntimeError("source Git root mismatch")
     head = run([git, "rev-parse", "HEAD"]).decode().strip()
     patch_digest = digest(run([git, "diff", "--binary", "HEAD", "--"]))
-    if run([ccc, "version"]).decode().strip() != "0.2.43":
+    lock = Path(__file__).resolve().parents[1] / "cocoindex-code-lock.json"
+    provider_version = json.loads(lock.read_text(encoding="utf-8"))["version"]
+    if run([ccc, "version"]).decode().strip() != provider_version:
         raise RuntimeError("installed CocoIndex version differs")
     paths = run([git, "ls-files", "-z"]).decode().split("\0")
     suffixes = {".md"} if args.scope == "documentation" else {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hip", ".py", ".ps1", ".rs"}
@@ -170,7 +172,7 @@ def main():
         receipt = dict(repository=str(repo), commit=head,
              dirty_patch_sha256=patch_digest, source_files=len(entries), source_bytes=total,
              inventory_sha256=digest((root / "source-inventory.json").read_bytes()),
-             provider_version="0.2.43", model=str(model), scope=args.scope,
+             provider_version=provider_version, model=str(model), scope=args.scope,
              path_prefixes=args.path_prefix, query=args.query,
              native_response_sha256=digest(response), actual_searches=1, cpu_only=True,
              offline_model=True, shared_mcp_modified=False, commands=commands)

@@ -7,6 +7,18 @@ system packages/drivers and other applications; no blanket off-host rule applies
 The dated alert/dependency observations below are historical and require a fresh
 check before release acceptance.
 
+## 30 November 2026 pin refresh
+
+The dependency inventory passed after updating CocoIndex Code to 0.2.44 and
+BLAKE3 to 1.8.8. The CocoIndex wheel uses the release asset's exact SHA-256.
+An offline CPU search verified indexed excerpts against the local source.
+Within FlitzFS's vendored BLAKE3 set, the release changes the version header.
+The C implementation, assembly, license files and known-answer vectors match
+the previous release byte for byte. Runtime digest parity passed in Linux.
+[CocoIndex release](https://github.com/cocoindex-io/cocoindex-code/releases/tag/v0.2.44) ·
+[BLAKE3 release](https://github.com/BLAKE3-team/BLAKE3/releases/tag/1.8.8) ·
+[Cloud tool and dependency evidence](evidence/cloud-dependency-validation-2026-11-30.json)
+
 ## 21 November 2026 Linux tool refresh
 
 The official inventory check refused staged CMake 4.5.0 and LLVM 23.1.5

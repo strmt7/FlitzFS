@@ -7,6 +7,13 @@ its CPU recovery path, mounted callbacks or an end-user installer.
 
 ## Source-bound semantic routing
 
+The CocoIndex lock binds the provider used by hosted provisioning, the
+local source runner and the dependency
+inventory. Version 0.2.44 passed a private offline CPU search with exact
+source excerpt checks in the cloud.
+[Provider lock](../tools/cocoindex-code-lock.json) ·
+[Provider evidence](evidence/cloud-dependency-validation-2026-11-30.json)
+
 hosted_semantic.py provisions the official CocoIndex Code 0.2.43 wheel with exact
 size/SHA-256 verification into a fresh private venv. Native pip resolver reports
 select compatible binary wheels; each selected wheel is separately downloaded,

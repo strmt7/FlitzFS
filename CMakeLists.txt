@@ -65,7 +65,7 @@ if(FLITZFS_REQUIRE_ZSTD AND NOT FLITZFS_WITH_ZSTD)
   message(FATAL_ERROR "REQUIRE_ZSTD conflicts with WITH_ZSTD=OFF")
 endif()
 
-# Exact upstream BLAKE3 1.8.7: baseline dispatcher + portable fallback. ISA
+# Exact upstream BLAKE3 1.8.8: baseline dispatcher + portable fallback. ISA
 # implementations are separate translation units, never global /arch or -march.
 option(FLITZFS_CPU_SIMD "Use source-verified runtime-dispatched CPU digest acceleration" ON)
 option(FLITZFS_BOUNDED_DIGEST_COMPARISON "Build Windows digest/memory comparison containment" OFF)

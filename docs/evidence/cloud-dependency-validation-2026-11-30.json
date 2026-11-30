@@ -1,0 +1,416 @@
+{
+  "schema": 1,
+  "date_utc": "2026-11-30",
+  "scope": "Development dependencies and hosted validation tooling",
+  "source": {
+    "parent": "c668fa1fd7b7b6554b90466e7ca1da957affa886",
+    "tested_tree": "391b808b5f0f3807c23d4c6a2c1c967be414d179",
+    "diff_sha256": "91464fc6e29b85c462a8a185fcdfe128e0ab78f1cedf638e22fb0e06acd9b557",
+    "changed_blobs": {
+      ".github/workflows/ci.yml": "930b26a18a546f6183d42de133325b5bb0b239d2",
+      ".github/workflows/dependency-audit.yml": "99ba1b7c77b94e26ead53d6b46715338121e8de8",
+      ".github/workflows/semantic-routing.yml": "66b56bdb4df8f91188bf749ec5758b8f6d90fca3",
+      "CMakeLists.txt": "3abf100b2d58462bc27079992b52f4b3fd10e703",
+      "third_party/blake3/c/blake3.h": "d24830f57c3a222beeff18cd00d41124a9af7a1d",
+      "third_party/blake3/provenance.json": "674b35b6d8b02779a81cc8eff3c70d088298b435",
+      "tools/ci/dependency_audit.py": "d4d4f2c5317f2cf127a1f87dbcb792bab3835556",
+      "tools/ci/hosted_semantic.py": "27c5084b1521f7c836e06b6d0086c346c03b55f6",
+      "tools/ci/verify_blake3_sources.py": "c13ad0592843c1dbafa70f23797e66598bc96bb6",
+      "tools/cocoindex-code-lock.json": "0a6b20b52ef9f7b58c0b0a0fb31e0398d9f6fbfc",
+      "tools/dev/semantic_search.py": "13f0320fe8a9cf0e9df2d38a3d3bf97233a457d7"
+    }
+  },
+  "inventory": {
+    "all_configured_pins_current": true,
+    "checked_releases": [
+      {
+        "repository": "cocoindex-io/cocoindex-code",
+        "declared_tag": "v0.2.44",
+        "latest_stable": "v0.2.44",
+        "declared_commit": "e1c6636a046cb7cd1ff697ea72eb336043a4a4a6",
+        "latest_commit": "e1c6636a046cb7cd1ff697ea72eb336043a4a4a6",
+        "current": true,
+        "release_url": "https://github.com/cocoindex-io/cocoindex-code/releases/tag/v0.2.44",
+        "published_at": "2026-11-25T17:41:41Z",
+        "official_wheel": {
+          "url": "https://github.com/cocoindex-io/cocoindex-code/releases/download/v0.2.44/cocoindex_code-0.2.44-py3-none-any.whl",
+          "bytes": 102700,
+          "sha256": "b7968c34b3153a6c282989875ed1e1e8fd0dbcfb6a11938ccfdc497e7295c654"
+        }
+      },
+      {
+        "repository": "meta/zstd",
+        "declared_tag": "v1.6.0",
+        "latest_stable": "v1.6.0",
+        "declared_commit": "916e8e70b33317d469a41ee837e47317807815c8",
+        "latest_commit": "916e8e70b33317d469a41ee837e47317807815c8",
+        "current": true,
+        "release_url": "https://github.com/meta/zstd/releases/tag/v1.6.0",
+        "published_at": "2026-11-23T22:55:19Z"
+      },
+      {
+        "repository": "lz4/lz4",
+        "declared_tag": "v1.11.1",
+        "latest_stable": "v1.11.1",
+        "declared_commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+        "latest_commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+        "current": true,
+        "release_url": "https://github.com/lz4/lz4/releases/tag/v1.11.1",
+        "published_at": "2026-11-10T05:49:08Z"
+      },
+      {
+        "repository": "BLAKE3-team/BLAKE3",
+        "declared_tag": "1.8.8",
+        "latest_stable": "1.8.8",
+        "declared_commit": "282d06646f0f47d90091e3413d0be2ba5bee3b1e",
+        "latest_commit": "282d06646f0f47d90091e3413d0be2ba5bee3b1e",
+        "current": true,
+        "release_url": "https://github.com/BLAKE3-team/BLAKE3/releases/tag/1.8.8",
+        "published_at": "2026-11-26T20:54:41Z"
+      },
+      {
+        "repository": "winfsp/winfsp",
+        "declared_tag": "v2.2",
+        "declared_commit": "ada6de157df4fa99f5a866b6ac7af66918d6d838",
+        "latest_stable": "v2.2",
+        "latest_available": "v2.2",
+        "latest_commit": "ada6de157df4fa99f5a866b6ac7af66918d6d838",
+        "current": true,
+        "selected_prerelease": false,
+        "release_url": "https://github.com/winfsp/winfsp/releases/tag/v2.2",
+        "published_at": "2026-11-19T11:52:35Z",
+        "policy": "Stable SDK and signed driver for development and disposable Windows qualification.",
+        "official_asset": {
+          "url": "https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi",
+          "bytes": 2220032,
+          "sha256": "36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19"
+        },
+        "release_inventory": [
+          {
+            "tag": "v2.2",
+            "prerelease": false,
+            "published": "2026-11-19T11:52:35Z"
+          },
+          {
+            "tag": "v2.2B5",
+            "prerelease": true,
+            "published": "2026-10-13T14:17:29Z"
+          },
+          {
+            "tag": "v2.2B4",
+            "prerelease": true,
+            "published": "2026-08-03T14:44:39Z"
+          },
+          {
+            "tag": "v2.2B3",
+            "prerelease": true,
+            "published": "2026-07-13T10:21:11Z"
+          },
+          {
+            "tag": "v2.2B2",
+            "prerelease": true,
+            "published": "2026-07-02T10:33:48Z"
+          },
+          {
+            "tag": "v2.2B1",
+            "prerelease": true,
+            "published": "2026-04-22T15:54:04Z"
+          },
+          {
+            "tag": "v2.1",
+            "prerelease": false,
+            "published": "2025-06-05T15:28:51Z"
+          },
+          {
+            "tag": "v2.1B2",
+            "prerelease": true,
+            "published": "2024-09-11T14:19:44Z"
+          },
+          {
+            "tag": "v2.1B1",
+            "prerelease": true,
+            "published": "2024-02-20T13:11:55Z"
+          },
+          {
+            "tag": "v2.0",
+            "prerelease": false,
+            "published": "2023-03-16T11:27:08Z"
+          }
+        ]
+      },
+      {
+        "repository": "actions/checkout",
+        "declared_tag": "v7.0.1",
+        "latest_stable": "v7.0.1",
+        "declared_commit": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "latest_commit": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "current": true,
+        "release_url": "https://github.com/actions/checkout/releases/tag/v7.0.1",
+        "published_at": "2026-07-20T15:10:05Z"
+      },
+      {
+        "repository": "actions/setup-python",
+        "declared_tag": "v7.1.0",
+        "latest_stable": "v7.1.0",
+        "declared_commit": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "latest_commit": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+        "current": true,
+        "release_url": "https://github.com/actions/setup-python/releases/tag/v7.1.0",
+        "published_at": "2026-10-22T02:56:04Z"
+      },
+      {
+        "repository": "actions/upload-artifact",
+        "declared_tag": "v7.0.2",
+        "latest_stable": "v7.0.2",
+        "declared_commit": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+        "latest_commit": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+        "current": true,
+        "release_url": "https://github.com/actions/upload-artifact/releases/tag/v7.0.2",
+        "published_at": "2026-10-07T10:08:14Z"
+      }
+    ],
+    "build_tool_releases": {
+      "Kitware/CMake": {
+        "latest_stable": "v4.5.1",
+        "release_url": "https://github.com/Kitware/CMake/releases/tag/v4.5.1"
+      },
+      "llvm/llvm-project": {
+        "latest_stable": "llvmorg-23.1.6",
+        "release_url": "https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.6"
+      }
+    },
+    "native_api_receipts": [
+      {
+        "url": "https://api.github.com/repos/cocoindex-io/cocoindex-code/releases/latest",
+        "status": 200,
+        "native_file": "api-1.json",
+        "sha256": "b5726c4c4465d2b45f6de780a7d22107096e3ce213da298e75eead56bdcd5ab5",
+        "captured_utc": "2026-11-30T19:50:13.421576+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/cocoindex-io/cocoindex-code/git/ref/tags/v0.2.44",
+        "status": 200,
+        "native_file": "api-2.json",
+        "sha256": "ed7f1f0353353ddfb033c3899696c77a09cfdc34cabad508e2126f411b658609",
+        "captured_utc": "2026-11-30T19:50:13.935806+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/meta/zstd/releases/latest",
+        "status": 200,
+        "native_file": "api-3.json",
+        "sha256": "7ecfd6f2f93b1e7fa8ba5e63a3a000d980181fc5a0132390b69028cf27be6272",
+        "captured_utc": "2026-11-30T19:50:14.482055+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/meta/zstd/git/ref/tags/v1.6.0",
+        "status": 200,
+        "native_file": "api-4.json",
+        "sha256": "aef5d7664ee69e5a3c0644db5cc3492fc8137bde3e9322bdce679f49f37f4e03",
+        "captured_utc": "2026-11-30T19:50:14.880818+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/meta/zstd/git/tags/f51e6be603b4a801bff221f18929e93bd8d0eff5",
+        "status": 200,
+        "native_file": "api-5.json",
+        "sha256": "906fb632216e7b57f4a166bd4cd5cb546a27e34e93bfbbf05eaa3d7bcd187bff",
+        "captured_utc": "2026-11-30T19:50:15.479642+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/lz4/lz4/releases/latest",
+        "status": 200,
+        "native_file": "api-6.json",
+        "sha256": "11b88b873d130ab685ad29cde8fd2bd21c88f6be5f08cfb559d82c38d0920d6a",
+        "captured_utc": "2026-11-30T19:50:15.978177+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/lz4/lz4/git/ref/tags/v1.11.1",
+        "status": 200,
+        "native_file": "api-7.json",
+        "sha256": "191fc8827ed93d01f0cacafd9bf65fb33b86d328fe72e37d9f5a2ecf024f12b7",
+        "captured_utc": "2026-11-30T19:50:16.275805+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/BLAKE3-team/BLAKE3/releases/latest",
+        "status": 200,
+        "native_file": "api-8.json",
+        "sha256": "97e24b040be1d7a55d8b0a3b20376db8785c328d7e6593ecafdcf96e3329c831",
+        "captured_utc": "2026-11-30T19:50:16.678586+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/BLAKE3-team/BLAKE3/git/ref/tags/1.8.8",
+        "status": 200,
+        "native_file": "api-9.json",
+        "sha256": "6057d8c6c14893f89b5444228e9a28bd88feb36d1ca91b0b864d317d1d8ddced",
+        "captured_utc": "2026-11-30T19:50:17.225686+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/winfsp/winfsp/releases/latest",
+        "status": 200,
+        "native_file": "api-10.json",
+        "sha256": "60abff6daae386d02944d9c171a4f2e2911a3c4e535d32120edd96371437bea0",
+        "captured_utc": "2026-11-30T19:50:17.519739+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/winfsp/winfsp/releases/tags/v2.2",
+        "status": 200,
+        "native_file": "api-11.json",
+        "sha256": "60abff6daae386d02944d9c171a4f2e2911a3c4e535d32120edd96371437bea0",
+        "captured_utc": "2026-11-30T19:50:18.120120+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/winfsp/winfsp/releases?per_page=10",
+        "status": 200,
+        "native_file": "api-12.json",
+        "sha256": "5a316d3f4f056745aa2a6a4156a8d184de1cc6ccfbdf2d65364566f9ca561132",
+        "captured_utc": "2026-11-30T19:50:18.844537+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/winfsp/winfsp/git/ref/tags/v2.2",
+        "status": 200,
+        "native_file": "api-13.json",
+        "sha256": "4c9d55fcb60c3c2ca7edc5a2a63f0b48eca683202d65f929f2b346952f58ef5b",
+        "captured_utc": "2026-11-30T19:50:19.407781+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/winfsp/winfsp/git/tags/f273cc48c3ca03476a5d60134639854108e11313",
+        "status": 200,
+        "native_file": "api-14.json",
+        "sha256": "5038a8556c57ab16deaa8378024a96bd1b3a4a447024d748d96a986140fb1352",
+        "captured_utc": "2026-11-30T19:50:19.989790+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/actions/checkout/releases/latest",
+        "status": 200,
+        "native_file": "api-15.json",
+        "sha256": "bbd106cb2ee81b98a70840ffeb14436f6aa8d7d35d3a5da2ddfb3caf473ff632",
+        "captured_utc": "2026-11-30T19:50:20.302599+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/actions/checkout/git/ref/tags/v7.0.1",
+        "status": 200,
+        "native_file": "api-16.json",
+        "sha256": "2d93602db4d23c52722ac2e83e9553fa46d84b00dd83ed8557f32b39278fe62e",
+        "captured_utc": "2026-11-30T19:50:20.919179+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/actions/setup-python/releases/latest",
+        "status": 200,
+        "native_file": "api-17.json",
+        "sha256": "c2e9cb59adb01472067bb52202236e8db59a4133501491abacf5514cb2294013",
+        "captured_utc": "2026-11-30T19:50:21.232526+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/actions/setup-python/git/ref/tags/v7.1.0",
+        "status": 200,
+        "native_file": "api-18.json",
+        "sha256": "c2ef87874d821dfa666998e016cfbc6e1e68fbe33b19ada090cc289d0b22fdb3",
+        "captured_utc": "2026-11-30T19:50:21.574412+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/actions/upload-artifact/releases/latest",
+        "status": 200,
+        "native_file": "api-19.json",
+        "sha256": "1cd4b7da146610d5396bc37b83b7bf1ed46e0bbedfec232cd330e9d238baa05a",
+        "captured_utc": "2026-11-30T19:50:21.836135+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/actions/upload-artifact/git/ref/tags/v7.0.2",
+        "status": 200,
+        "native_file": "api-20.json",
+        "sha256": "b3236df40ecab4cf18e1ea4f72bfb4cbf5745efc4936f5197f35409132ad3a40",
+        "captured_utc": "2026-11-30T19:50:22.253216+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/Kitware/CMake/releases/latest",
+        "status": 200,
+        "native_file": "api-21.json",
+        "sha256": "61cdb527502b0967622f99caec37a7880b066c25968b0ce20889eb92ff7946fd",
+        "captured_utc": "2026-11-30T19:50:22.653099+00:00"
+      },
+      {
+        "url": "https://api.github.com/repos/llvm/llvm-project/releases/latest",
+        "status": 200,
+        "native_file": "api-22.json",
+        "sha256": "fd623507ea66adff44f8d871818840ab68a0acd8099794dcb45e50133aa8ee05",
+        "captured_utc": "2026-11-30T19:50:23.023510+00:00"
+      }
+    ],
+    "audit_sha256": "e7990202ec2e294fb854f8cf47ccd3e97ccce45b427f513f31c38b8c3e68b4d7"
+  },
+  "cocoindex": {
+    "pins": {
+      "version": "0.2.44",
+      "source_commit": "e1c6636a046cb7cd1ff697ea72eb336043a4a4a6",
+      "wheel": {
+        "url": "https://github.com/cocoindex-io/cocoindex-code/releases/download/v0.2.44/cocoindex_code-0.2.44-py3-none-any.whl",
+        "bytes": 102700,
+        "sha256": "b7968c34b3153a6c282989875ed1e1e8fd0dbcfb6a11938ccfdc497e7295c654"
+      }
+    },
+    "new_minimum_sqlite_vec": "0.1.9",
+    "verified_installed_sqlite_vec": "0.1.9",
+    "verified_wheel_dependency_graph": true,
+    "routing_receipt_sha256": "80231a0989f519030bcd811bc74046dfc9c92790a62faef06e50e5b0c0d4b1d8",
+    "routing": {
+      "commit": "a846045dd3792ffbf4f1db40a2c6e86bf5f1f080",
+      "dirty_patch_sha256": "ea511af959208a271cba6979e31e7117e25c9a540522186675e31b200e850acf",
+      "inventory_sha256": "d9e75e66cfa7489c74000673b71ea50ed1b94ca78c045e9b4169db7686e6e4b4",
+      "provider_version": "0.2.44",
+      "query": "short file packing candidate discovery from sparse fingerprint postings and verified namespace index page ownership",
+      "native_response_sha256": "67175517f07f7f4247e252dfe496b73b9a225517ef0cd21ea140768b1fa2f69b",
+      "actual_searches": 1,
+      "cpu_only": true,
+      "offline_model": true
+    },
+    "model_revision": "d8c86521100d3556476a063fc2342036d45c106f"
+  },
+  "blake3": {
+    "source_commit": "282d06646f0f47d90091e3413d0be2ba5bee3b1e",
+    "verified_vendored_files": 17,
+    "changed_upstream_file": "c/blake3.h",
+    "changed_field": "BLAKE3_VERSION_STRING"
+  },
+  "historical_reuse_oracle": {
+    "baseline_source": "94d0b3d85764843c6d7855c889137c8ea103689d",
+    "frozen_fixture_source": "03d65d62b313ed94b44d5e9caf5d3f3c909a283e",
+    "baseline_headers_used": true,
+    "expected_exit": 1,
+    "matched_diagnostic": "native filesystem failure after 1917: identical full write replaced payload records",
+    "diagnostic_sha256": "7601d6eb247c2e7f97ebb6e712d2aa66b5d78b5f65bbc589f9a9fc4a9c1e854a"
+  },
+  "checks": {
+    "tool_provisioning": {
+      "passed": 7,
+      "log_sha256": "e19a86747084065fc6026e9e5463e2291a2e56061843e8a27e0424f4fed284be"
+    },
+    "hosted_semantic_guards": {
+      "passed": 23,
+      "log_sha256": "5c569b75a73e2d0cfe9169043642bb2c90e9249b47834376ca548f35cda5c965"
+    },
+    "native_runtime_digest_parity": {
+      "passed": 1,
+      "log_sha256": "dd711a135f2a0edf66f46ad34e625004e9728e89d3fc13e3283e80767df2d75f"
+    },
+    "current_native_filesystem": {
+      "passed": 1,
+      "log_sha256": "66b1eca2358f04cb4616bbca40e021cec3c6db4fd812f0372f2205da787304ed"
+    }
+  },
+  "retained_failures": [
+    {
+      "workflow": "Official dependency release inventory",
+      "run": "https://github.com/strmt7/FlitzFS/actions/runs/46497636659",
+      "finding": "The official latest release was ahead of the configured CocoIndex and BLAKE3 pins."
+    },
+    {
+      "workflow": "Safe CPU and native callback checks",
+      "job": "https://github.com/strmt7/FlitzFS/actions/runs/46497636384/job/142126710565",
+      "finding": "The historical comparison failed to reach the expected assertion when built with current headers."
+    },
+    {
+      "check": "Local provisioning test on Python 3.12",
+      "finding": "tarfile lacks the required stream and Zstandard support",
+      "recovery": "Seven provisioning checks passed on private Python 3.15.2."
+    }
+  ]
+}

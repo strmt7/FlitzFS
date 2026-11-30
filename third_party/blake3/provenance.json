@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "repository": "https://github.com/BLAKE3-team/BLAKE3",
-  "tag": "1.8.7",
-  "commit": "f3149ec5bb5449af877ba20377a11008ff499fa2",
+  "tag": "1.8.8",
+  "commit": "282d06646f0f47d90091e3413d0be2ba5bee3b1e",
   "build": "Unmodified C plus official Windows x64 assembly/runtime dispatch; portable fallback retained; internal Linux analysis uses instrumentable C intrinsics. NEON/TBB/GPU disabled.",
   "files": [
     {
       "source": "c/blake3.h",
       "path": "third_party/blake3/c/blake3.h",
-      "git_blob": "c5b799870ad392890e33478629788919a8e89930"
+      "git_blob": "d24830f57c3a222beeff18cd00d41124a9af7a1d"
     },
     {
       "source": "c/blake3.c",
