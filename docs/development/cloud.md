@@ -65,6 +65,12 @@ every admitted pack after compaction. The evidence identifies the two
 source-pinned inputs and their whole-image results.
 [Profile inputs and results](../evidence/cloud-release-validation-2026-11-30.json)
 
+The indexed test executable accepts `--profile-packed-reopen-order 32768
+permuted` for the cache pressure regression. The owned memory image has a
+320 MiB limit. The fixture records both writable fences and checks exact CPU
+readback and a 90 MiB image read budget during reopen.
+[Cache pressure evidence](../evidence/cloud-packed-inode-pressure-2026-11-30.json)
+
 ## Carry the evidence forward
 
 Record the revision, build options, dependencies and actual results.

@@ -1292,7 +1292,8 @@ creation. The audit retains checked pages by object ID during the name
 walk. The cache sizes itself from the selected image's inode geometry
 and shares the existing scratch allowance with the extent-owner list.
 It charges each retained frame's allocated capacity. Short pages can fill
-more slots under the same allowance. A large page can still use the
+more slots under the same allowance. It evicts the least recently used
+pages when it needs room for another frame. A large page can still use the
 single-page fallback when it would exceed the available space.
 The cache is released before the separate object walk, which still
 verifies both replicas. Name bindings, inode inventory, extent owners
@@ -1313,6 +1314,17 @@ checks. These measurements cover the complete audit and expose the
 effect of name order. A durable changed-page proof remains a separate
 writable admission requirement.
 [Paired writable reopen evidence](evidence/windows-packed-audit-locality-2026-11-26.json)
+
+The Linux 32,768-file permuted fixture exceeded the cache budget and exposed
+repeated reads after new pages stopped entering the cache. The earlier
+fixed-size cache read 94,334,561 image bytes. Capacity accounting alone read
+105,139,673 bytes. Evicting the least recently used pages reduced that to
+90,293,849 bytes under the same scratch allowance. The 16,384-file result
+stayed at 42,756,456 bytes. All three policies read 40,324,358 bytes with
+32,768 files visited in creation order. The larger fixture verified all
+names and payloads, flushed the image and selector once each, and wrote zero
+backing bytes on reopen.
+[Cache pressure evidence](evidence/cloud-packed-inode-pressure-2026-11-30.json)
 
 ### Compare ownership across changed generations
 

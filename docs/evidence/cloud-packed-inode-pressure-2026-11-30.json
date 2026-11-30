@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "date_utc": "2026-11-30",
+  "scope": "Matched Linux x86-64 memory-backed packed inode reopen with independent CPU readback",
+  "source": {
+    "fixed_cache_commit": "6ea1b1c63b1b1e31571bb645b53e41732df7f8f6",
+    "capacity_only_commit": "6a79dedc1b06f91696792c71ff54e8c7d49149c0",
+    "tested_source_tree": "386fbbc6cb7c72f1ef2e665ca99cf38e86668e70",
+    "source_delta_sha256": "a98688f2782af056536c2f309e5aedc6b7a7ca377ed4a06a6cc45a18a7fe57a3",
+    "changed_source_sha256": {
+      "src/native_indexed_volume.cpp": "d1ea8d86fa24e4076222a8b34132e787283cc4c052ee4ff0359f50f43f29fc45",
+      "tests/test_native_indexed_volume.cpp": "1acd379549cb1a9f0f90ee0dec4792237830adb102f1855317ba2c4fcb0e18d3"
+    }
+  },
+  "fixture": {
+    "files": 32768,
+    "logical_bytes_per_file": 17,
+    "fixture_capacity_bytes": 335544320,
+    "failure_unit_bytes": 4096,
+    "permuted_creation": "file number is inode creation index multiplied by 257 modulo file count",
+    "ingest_transaction_files": 32,
+    "build": "GCC 14.2.0, CMake 4.5.1, static raw Release",
+    "matched_extension": "The two baseline harnesses and the matched replacement probe raise the fixture file and memory bounds and report image extent in the same profile. Each arm retains its own core source.",
+    "measurements": {
+      "permuted": {
+        "fixed_worst_case_slots": {
+          "files": 32768,
+          "image_pre_flush_bytes": 81414665,
+          "image_post_flush_bytes": 12919896,
+          "image_read_calls": 38969,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "logical_bytes": 557056,
+          "workload": "packed_permuted",
+          "objects": 4360,
+          "object_tree_height": 2,
+          "image_extent_bytes": 258834432,
+          "stored_payload_bytes": 10262296,
+          "image_reopen_bytes": 94334561,
+          "receipt_sha256": "8bab2cd12ce3f86d70523b58732f863ffe3d10d6336978eac0542a033b7736e7"
+        },
+        "actual_capacity_without_eviction": {
+          "files": 32768,
+          "image_pre_flush_bytes": 92219777,
+          "image_post_flush_bytes": 12919896,
+          "image_read_calls": 44001,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "logical_bytes": 557056,
+          "workload": "packed_permuted",
+          "objects": 4360,
+          "object_tree_height": 2,
+          "image_extent_bytes": 258834432,
+          "stored_payload_bytes": 10262296,
+          "image_reopen_bytes": 105139673,
+          "receipt_sha256": "eb4994d8423ed33a4fc9723cca4895527add59f8ff1d39dc55e9208bdfa41c78"
+        },
+        "actual_capacity_with_eviction": {
+          "files": 32768,
+          "image_pre_flush_bytes": 77373953,
+          "image_post_flush_bytes": 12919896,
+          "image_read_calls": 37110,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "logical_bytes": 557056,
+          "workload": "packed_permuted",
+          "objects": 4360,
+          "object_tree_height": 2,
+          "image_extent_bytes": 258834432,
+          "stored_payload_bytes": 10262296,
+          "image_reopen_bytes": 90293849,
+          "receipt_sha256": "3a0f0cb3cc14e2e9e7e4cea2f1999c54ad97a093d53680f34c2f47cf0a39cf92"
+        }
+      },
+      "ordered": {
+        "fixed_worst_case_slots": {
+          "files": 32768,
+          "image_pre_flush_bytes": 27302398,
+          "image_post_flush_bytes": 13021960,
+          "image_read_calls": 26478,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "logical_bytes": 557056,
+          "workload": "packed_ordered",
+          "objects": 4512,
+          "object_tree_height": 2,
+          "image_extent_bytes": 87449600,
+          "stored_payload_bytes": 10284488,
+          "image_reopen_bytes": 40324358,
+          "receipt_sha256": "2b45550880da0bc9e6dd06a570a4707543321af9cb26b3b154df63c11218e36a"
+        },
+        "actual_capacity_without_eviction": {
+          "files": 32768,
+          "image_pre_flush_bytes": 27302398,
+          "image_post_flush_bytes": 13021960,
+          "image_read_calls": 26478,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "logical_bytes": 557056,
+          "workload": "packed_ordered",
+          "objects": 4512,
+          "object_tree_height": 2,
+          "image_extent_bytes": 87449600,
+          "stored_payload_bytes": 10284488,
+          "image_reopen_bytes": 40324358,
+          "receipt_sha256": "3f2ab63d5b1d0075151de91f396d7fc9c9acdc46ca210d4078d3d9ddcac2dc25"
+        },
+        "actual_capacity_with_eviction": {
+          "files": 32768,
+          "image_pre_flush_bytes": 27302398,
+          "image_post_flush_bytes": 13021960,
+          "image_read_calls": 26478,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "logical_bytes": 557056,
+          "workload": "packed_ordered",
+          "objects": 4512,
+          "object_tree_height": 2,
+          "image_extent_bytes": 87449600,
+          "stored_payload_bytes": 10284488,
+          "image_reopen_bytes": 40324358,
+          "receipt_sha256": "f323271f5fc5b6fe29f8dd6f8587b7c7a3369b388ed5edc08925b74a2cc86aad"
+        }
+      }
+    }
+  },
+  "regression": {
+    "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 32768 permuted",
+    "image_read_byte_limit": 94371840,
+    "release": {
+      "files": 32768,
+      "image_pre_flush_bytes": 77373953,
+      "image_post_flush_bytes": 12919896,
+      "image_read_calls": 37110,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "logical_bytes": 557056,
+      "workload": "packed_permuted",
+      "objects": 4360,
+      "object_tree_height": 2,
+      "stored_payload_bytes": 10262296,
+      "image_reopen_bytes": 90293849,
+      "receipt_sha256": "ac2c5bd2915e1a37c1b18e0abcb64c67ef3a12356b0fa007004d7174d5ef32b2"
+    },
+    "asan_ubsan_lsan": {
+      "files": 32768,
+      "image_pre_flush_bytes": 77373953,
+      "image_post_flush_bytes": 12919896,
+      "image_read_calls": 37110,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "logical_bytes": 557056,
+      "workload": "packed_permuted",
+      "objects": 4360,
+      "object_tree_height": 2,
+      "stored_payload_bytes": 10262296,
+      "image_reopen_bytes": 90293849,
+      "receipt_sha256": "d137181e8ef463b2c43c3f65bce2e2d0e50aab429fa213ea0c038498bad4e219"
+    },
+    "sanitizer_attempts": {
+      "initial_deadline_seconds": 390,
+      "initial_result": "Reached the deadline while the full Linux release suites were running",
+      "successful_deadline_seconds": 660
+    },
+    "smaller_release_control": {
+      "files": 16384,
+      "image_pre_flush_bytes": 36179222,
+      "image_post_flush_bytes": 6577234,
+      "image_read_calls": 17916,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "logical_bytes": 278528,
+      "workload": "packed_permuted",
+      "objects": 2205,
+      "object_tree_height": 2,
+      "stored_payload_bytes": 5134866,
+      "image_reopen_bytes": 42756456,
+      "receipt_sha256": "f92736cbd50787d2460b971c53364e08b6743b838ff034126ea54b434b97f062"
+    }
+  },
+  "ctest": {
+    "raw": {
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "receipt_sha256": "0ccd500f81478eb902e9ba451b018323a80dd2a8f4906cc83945588495485ea5"
+    },
+    "codec": {
+      "passed": 201,
+      "skipped": [],
+      "receipt_sha256": "a10cca5180f21a5bb2a2701ef550b45aa966ab53d7cebbc3063ec967d29d5737"
+    },
+    "focused_asan_ubsan_lsan": {
+      "passed": 5,
+      "skipped": [],
+      "receipt_sha256": "f0bc8761328d6c470fd046a8873878509f0ce87f5c3ca74fdd48f9c14b1f34be"
+    }
+  },
+  "relocated_cpu_cli": {
+    "raw": {
+      "static_elf64": true,
+      "commands": 31,
+      "receipt_sha256": "ec86bc59a1c323139b312ebabaf82a23244ed2cec47c8cc2be9945663aa65731"
+    },
+    "native": {
+      "static_elf64": true,
+      "commands": 31,
+      "receipt_sha256": "b37ca3e20cd274bff95df49efa938d069dafcc4041f9fa97a90fd5d08e9737b4"
+    }
+  }
+}

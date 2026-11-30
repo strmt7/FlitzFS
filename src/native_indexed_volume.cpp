@@ -3017,10 +3017,14 @@ struct IndexedVolumeView::InodePageCache {
   struct Slot {
     std::uint64_t object=0;
     std::optional<Bytes> bytes;
+    Slot* older=nullptr;
+    Slot* newer=nullptr;
     std::size_t charge() const noexcept {return bytes?bytes->capacity():0;}
   };
   Slot single;
   std::unique_ptr<Slot[]> slots;
+  Slot* oldest=nullptr;
+  Slot* newest=nullptr;
   std::size_t slot_count=0;
   std::size_t page_budget=0,retained_bytes=0;
 
@@ -3044,21 +3048,47 @@ struct IndexedVolumeView::InodePageCache {
     }
   }
 
+  void unlink(Slot& slot) noexcept {
+    if(slot.older)slot.older->newer=slot.newer;
+    else oldest=slot.newer;
+    if(slot.newer)slot.newer->older=slot.older;
+    else newest=slot.older;
+  }
+  void touch(Slot& slot) noexcept {
+    slot.older=newest;
+    slot.newer=nullptr;
+    if(newest)newest->newer=&slot;
+    else oldest=&slot;
+    newest=&slot;
+  }
+  void evict(Slot& slot) noexcept {
+    unlink(slot);
+    retained_bytes-=slot.charge();
+    slot=Slot{};
+  }
+
   std::optional<IndexedInodeInput> read(const PagedObjectStoreSnapshot& store,const IndexedVolumeRoot& root,
       std::uint64_t inode) {
     if(!root.packed_inodes || inode<=1)return {};
     const auto key=inode_page_object(inode);
     auto* slot=slot_count?&slots[(key&ordinal_mask)%slot_count]:nullptr;
-    if(slot && slot->object==key)return inode_from_page(root,inode,slot->bytes);
+    if(slot && slot->object==key) {
+      if(slot!=newest) {
+        unlink(*slot);
+        touch(*slot);
+      }
+      return inode_from_page(root,inode,slot->bytes);
+    }
     if(single.object==key)return inode_from_page(root,inode,single.bytes);
     Slot loaded{key,fetch(store,key,maximum_inode_page_bytes)};
-    if(slot) {
-      const auto other_pages=retained_bytes-slot->charge();
-      if(loaded.charge()<=page_budget-other_pages) {
-        retained_bytes=other_pages+loaded.charge();
-        *slot=std::move(loaded);
-        return inode_from_page(root,inode,slot->bytes);
-      }
+    const auto charge=loaded.charge();
+    if(slot && charge<=page_budget) {
+      if(slot->object)evict(*slot);
+      while(charge>page_budget-retained_bytes)evict(*oldest);
+      retained_bytes+=charge;
+      *slot=std::move(loaded);
+      touch(*slot);
+      return inode_from_page(root,inode,slot->bytes);
     }
     single=std::move(loaded);
     return inode_from_page(root,inode,single.bytes);

@@ -50,7 +50,7 @@ Bytes payload(unsigned index) {
 }
 
 template<class Verify>
-void profile_indexed_reopen(const std::shared_ptr<Ram>& image,const NativeFilesystemSnapshot& source,unsigned files,
+std::uint64_t profile_indexed_reopen(const std::shared_ptr<Ram>& image,const NativeFilesystemSnapshot& source,unsigned files,
     std::uint64_t logical_bytes,std::string_view workload,const Verify& verify,StoreCompressionOptions encoding=raw) {
   const auto volume=identity_for(82);
   auto head=empty();
@@ -67,6 +67,7 @@ void profile_indexed_reopen(const std::shared_ptr<Ram>& image,const NativeFilesy
   const auto session=NativeFileSession::resume_closed_indexed_volume(head,volume,1,resolve,encoding);
   const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count();
   const auto read_after=image->read_bytes-image->read_bytes_at_flush;
+  const auto reopened_bytes=image->read_bytes-read_before;
   std::cout<<"indexed_scale_reopen files="<<files
       <<" image_pre_flush_bytes="<<image->read_bytes_at_flush-read_before
       <<" image_post_flush_bytes="<<read_after
@@ -83,6 +84,7 @@ void profile_indexed_reopen(const std::shared_ptr<Ram>& image,const NativeFilesy
   require(restored.sequence()==source.sequence(),"scaled writable reopen selected a different namespace");
   verify(restored);
   std::cout<<"indexed_reopen_readback files="<<files<<" workload="<<workload<<" exact=1\n";
+  return reopened_bytes;
 }
 
 void indexed_reopen_checks_batched_replicas() {
@@ -2301,10 +2303,11 @@ void profile_cpython_reopen(const char* path,bool compressed=false) {
 }
 
 enum class NamedInlineProfile { inline_control, fresh_packed, migrated, packed_reclaim };
+constexpr unsigned packed_reopen_pressure_files=32768;
 void profile_packed_reopen_order(unsigned files,bool permuted) {
   constexpr unsigned batch=32;
   const auto backing=empty();
-  backing->capacity=192ULL*1024*1024;
+  backing->capacity=(std::max)(192ULL*1024*1024,files*10ULL*1024);
   const auto name=[&](unsigned i){return file(permuted?(i*257U)%files:i);};
   const auto published=[&] {
     auto writer=NativeFilesystemWriter::initialize_indexed(
@@ -2323,7 +2326,8 @@ void profile_packed_reopen_order(unsigned files,bool permuted) {
     }
     return writer.snapshot();
   }();
-  profile_indexed_reopen(backing,published,files,files*17ULL,permuted?"packed_permuted":"packed_ordered",
+  const auto reopened_bytes=profile_indexed_reopen(backing,published,files,files*17ULL,
+      permuted?"packed_permuted":"packed_ordered",
       [&](const auto& snapshot) {
         for(unsigned i=0;i<files;++i) {
           const auto path="Data/"+name(i);
@@ -2331,6 +2335,8 @@ void profile_packed_reopen_order(unsigned files,bool permuted) {
               "Packed reopen changed the name binding or file bytes");
         }
       });
+  if(permuted && files==packed_reopen_pressure_files)
+    require(reopened_bytes<=90ULL*1024*1024,"Packed reopen reread too many pages under cache pressure");
 }
 
 void profile_named_inline(const std::filesystem::path& path,NamedInlineProfile mode=NamedInlineProfile::inline_control,
@@ -2531,7 +2537,7 @@ int main(int argc,char** argv) {
       unsigned files=0;
       const auto result=std::from_chars(value.data(),value.data()+value.size(),files);
       require(result.ec==std::errc{} && result.ptr==value.data()+value.size() && files &&
-          !(files&(files-1)) && files<=16384 && (order=="ordered" || order=="permuted"),
+          !(files&(files-1)) && files<=packed_reopen_pressure_files && (order=="ordered" || order=="permuted"),
           "invalid packed reopen profile size or order");
       profile_packed_reopen_order(files,order=="permuted");
       return 0;

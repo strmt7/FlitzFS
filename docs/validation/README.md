@@ -38,6 +38,10 @@ reached the previous 20-minute job limit after 173 passing cases.
 [Complete run](https://github.com/strmt7/FlitzFS/actions/runs/46497636384/job/142126710475) ·
 [Interrupted run](https://github.com/strmt7/FlitzFS/actions/runs/46502216132/job/142142961762)
 
+The first run with the 30-minute budget passed all 202 cases in 1,051 seconds
+of testing and completed the job.
+[Verified 30-minute run](https://github.com/strmt7/FlitzFS/actions/runs/46506967791/job/142159706615)
+
 | Question | Source |
 | --- | --- |
 | What was executed? | [Validation records](../VALIDATION.md) |
