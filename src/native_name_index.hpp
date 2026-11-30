@@ -83,10 +83,11 @@ class NativeNameIndex final {
   std::uint64_t verify_reachable_pages() const;
   void account_verified_page(std::uint64_t id,std::uint64_t& remaining) const;
   void verify_all() const;
-  // Reconcile the changed page with the checked tree path. For a removal,
-  // also check the old page's route in the successor tree.
-  void audit_changed_page(std::uint64_t id,std::span<const std::byte>,const NativeNameIndex* successor,
-      const std::function<void(const NativeNameKey&,std::uint64_t)>& visit) const;
+  // Check a changed page's route and report its leaf bindings or child links.
+  // The root record contributes the incoming link to the tree's top page.
+  void audit_changed_page(std::uint64_t id,std::span<const std::byte>,
+      const std::function<void(const NativeNameKey&,std::uint64_t)>& visit_entry,
+      const std::function<void(std::uint64_t)>& visit_child) const;
 
   // Initialize the reserved object domain in a new namespace.
   static PagedStoreInfo initialize(PagedObjectStoreWriter&,

@@ -2114,19 +2114,52 @@ void indexed_ownership_shadow() {
   const auto old_store=PagedObjectStoreSnapshot::open(backing,limits);
   const auto before=ownership_view(old_store);
   const auto names=old_store.read(kNativeNameIndexObject,40);
-  std::uint64_t branch=0;
-  for(unsigned i=0;i<8;++i)branch|=std::to_integer<std::uint64_t>(names.at(16+i))<<(8*i);
+  const auto read_id=[](const Bytes& bytes,std::size_t offset) {
+    std::uint64_t id=0;
+    for(unsigned i=0;i<8;++i)id|=std::to_integer<std::uint64_t>(bytes.at(offset+i))<<(8*i);
+    return id;
+  };
+  const auto write_id=[](Bytes& bytes,std::size_t offset,std::uint64_t id) {
+    for(unsigned i=0;i<8;++i)bytes.at(offset+i)=static_cast<std::byte>(id>>(8*i));
+  };
+  const auto branch=read_id(names,16);
   require(branch && std::to_integer<unsigned>(names.at(12)),"indexed ownership fixture lacks a name branch");
+  const auto rerouted=image(backing->stable,4096);
+  const auto rerouted_baseline=PagedObjectStoreSnapshot::open(rerouted,limits);
+  const auto prior_view=ownership_view(rerouted_baseline);
+  auto new_names=names;
+  auto new_branch=old_store.read(branch,4096);
+  const auto next_page=read_id(names,24),replacement=kNativeNameIndexObject|next_page;
+  write_id(new_names,16,replacement);
+  write_id(new_names,24,next_page+1);
+  write_id(new_branch,24,replacement);
+  const std::array move_root{StoreMutation{kNativeNameIndexObject,false,std::move(new_names)},
+      StoreMutation{replacement,false,std::move(new_branch)}};
+  const StoreMutation removal{branch,true,{}};
+  {
+    auto editor=PagedObjectStoreWriter::resume(rerouted,identity(),rerouted_baseline.info().generation,limits,raw);
+    editor.commit(move_root);
+    const auto orphaned=editor.snapshot();
+    const auto orphaned_view=ownership_view(orphaned);
+    refuses(NativeFsErrorCode::corrupt,[&]{orphaned_view.verify_all();});
+    refuses(NativeFsErrorCode::corrupt,[&]{(void)orphaned_view.compare_ownership(prior_view,steps,work);});
+    editor.commit({&removal,1});
+    const auto settled=editor.snapshot();
+    const auto settled_view=ownership_view(settled);
+    settled_view.verify_all();
+    require(settled_view.compare_ownership(prior_view,steps,work).has_value(),
+        "shadow refused a rerouted name root after retiring its former branch");
+  }
   {
     auto editor=PagedObjectStoreWriter::resume(backing,identity(),old_store.info().generation,limits,raw);
-    const StoreMutation removal{branch,true,{}};
     editor.commit({&removal,1});
   }
   const auto new_store=PagedObjectStoreSnapshot::open(backing,limits);
   const auto after=ownership_view(new_store);
   refuses(NativeFsErrorCode::corrupt,[&]{(void)after.compare_ownership(before,steps,work);});
   refuses(NativeFsErrorCode::storage_failure,[&]{after.verify_all();});
-  std::cout<<"indexed_ownership_links missing_referenced_branch_refused=1\n";
+  std::cout<<"indexed_ownership_links missing_referenced_branch_refused=1"
+      " orphaned_branch_refused=1 retired_branch_accepted=1\n";
 }
 
 void indexed_ownership_recovery() {

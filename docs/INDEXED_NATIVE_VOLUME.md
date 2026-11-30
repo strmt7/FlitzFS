@@ -1326,15 +1326,18 @@ backing or exhausted budget defers to the full audit.
 
 The result carries both checked paged generations and their root-pair
 digests. Each changed name page must match the route from its tree root.
-Changed branches check their immediate child bindings. A removed page
-must disappear from its former route in the successor tree.
+Changed branches check their immediate child bindings. The comparison
+reconciles changes to incoming links with changes to the stored pages.
+The root record contributes the link to the top page. The check rejects
+a missing referenced page and a branch left behind after root replacement.
 
 The Linux 2,048-file fixture covered create, sparse growth, rename,
 reservation, shrink, deletion, inode packing and group publication and
 retirement. The shadow check matched independent CPU recovery through 33
 modeled publication cuts and deferred on eight degraded outcomes. Full
-verification and both fences govern writable admission. A future durable
-summary still needs complete reachable coverage, allocator and retained
-reader proofs, provider-specific fences and background verification.
+verification and both fences govern writable admission. A durable summary
+still needs allocator and retained reader proofs, provider-specific fences
+and background verification.
 [Cloud source and validation](evidence/cloud-indexed-ownership-2026-11-30.json)
 [Root binding and changed-page validation](evidence/cloud-release-validation-2026-11-30.json)
+[Name-page link validation](evidence/cloud-name-page-links-2026-11-30.json)

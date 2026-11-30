@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "date_utc": "2026-11-30",
+  "scope": "Changed name-page reachability against a fully audited indexed checkpoint",
+  "source": {
+    "baseline_commit": "495ee1e0cf542ea44d9a544419c0ff1c4161cb48",
+    "baseline_tree": "0381c68448599b9aa8cb7ed41999583c156dd103",
+    "tested_source_tree": "a973b59a166a4e7805e9bc066c7bf37c5fae4878",
+    "source_delta_sha256": "c6e9ce74bcc776b4fef2ec5f14b538dbe75de3f15be8835c667d22b342f617de",
+    "changed_source_sha256": {
+      "src/native_indexed_volume.cpp": "a1c0ac52bf9d8a43cb46cb89e1e0fae83cd4ec9c72d1ff038f58baa357d4ef13",
+      "src/native_name_index.cpp": "887540ebaf0e349ec9ffa7f9ec707a55f5a5d460646f62d88413878b5ef0febc",
+      "src/native_name_index.hpp": "0fda1fc617fcaa0d90d83e613b68f609093ab7aab0a8dd3abc3b46aaa7c772a0",
+      "tests/test_native_indexed_volume.cpp": "ae7d2475c9124efcd0e8b161a9bc56a7ad925dbc237f7c7fc92ae7eb3a1623a1"
+    }
+  },
+  "environment": {
+    "platform": "Linux x86-64",
+    "compiler": "GCC 14.2.0",
+    "cmake": "4.5.1",
+    "backing": "Owned memory with modeled 4 KiB failure units",
+    "codec_libraries": "Static pinned Zstandard 1.6.0 and LZ4 1.11.1",
+    "sanitizers": "AddressSanitizer, LeakSanitizer and UndefinedBehaviorSanitizer instrumented FlitzFS and its tests"
+  },
+  "fixture": {
+    "files": 2048,
+    "baseline_full_cpu_audit_rejected_orphaned_branch": true,
+    "baseline_shadow_accepted_orphaned_branch": true,
+    "candidate_shadow_rejected_orphaned_branch": true,
+    "candidate_shadow_rejected_missing_referenced_branch": true,
+    "candidate_shadow_accepted_replaced_root_after_retirement": true,
+    "candidate_shadow_rejected_inconsistent_name_binding": true,
+    "cuts": {
+      "previous": 25,
+      "committed": 8,
+      "degraded_shadow_deferrals": 8
+    },
+    "transcript_sha256": {
+      "baseline": "694f490d15812fbb8a0a7472007716d31efb0f200e902d51889ee229eaf4a035",
+      "raw": "c10b668b2577dd30a638ecabc2d501dab709c280be37fc4b483825c8f9488145",
+      "codec": "c10b668b2577dd30a638ecabc2d501dab709c280be37fc4b483825c8f9488145"
+    }
+  },
+  "codec_transition_reads": [
+    {
+      "operation": "create",
+      "changed_objects": 6,
+      "steps": 139,
+      "shadow_read_bytes": 286063,
+      "full_read_bytes": 25608859
+    },
+    {
+      "operation": "promote",
+      "changed_objects": 8,
+      "steps": 142,
+      "shadow_read_bytes": 324566,
+      "full_read_bytes": 25635068
+    },
+    {
+      "operation": "rename",
+      "changed_objects": 10,
+      "steps": 143,
+      "shadow_read_bytes": 307832,
+      "full_read_bytes": 25618700
+    },
+    {
+      "operation": "reserve",
+      "changed_objects": 2,
+      "steps": 142,
+      "shadow_read_bytes": 172150,
+      "full_read_bytes": 25618700
+    },
+    {
+      "operation": "truncate",
+      "changed_objects": 8,
+      "steps": 142,
+      "shadow_read_bytes": 324555,
+      "full_read_bytes": 25592485
+    },
+    {
+      "operation": "pending",
+      "changed_objects": 3,
+      "steps": 140,
+      "shadow_read_bytes": 193409,
+      "full_read_bytes": 25626152
+    },
+    {
+      "operation": "detach",
+      "changed_objects": 8,
+      "steps": 140,
+      "shadow_read_bytes": 339309,
+      "full_read_bytes": 25609254
+    },
+    {
+      "operation": "retire",
+      "changed_objects": 3,
+      "steps": 140,
+      "shadow_read_bytes": 141897,
+      "full_read_bytes": 25583415
+    },
+    {
+      "operation": "migrate",
+      "changed_objects": 6,
+      "steps": 139,
+      "shadow_read_bytes": 181680,
+      "full_read_bytes": 25599383
+    },
+    {
+      "operation": "group",
+      "changed_objects": 7,
+      "steps": 76,
+      "shadow_read_bytes": 836556,
+      "full_read_bytes": 25841392
+    },
+    {
+      "operation": "drop-base",
+      "changed_objects": 14,
+      "steps": 141,
+      "shadow_read_bytes": 746496,
+      "full_read_bytes": 25591223
+    }
+  ],
+  "ctest": {
+    "raw": {
+      "registered": 200,
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "receipt_sha256": "8f4020215d25b525380924fa2d4f1aecec086442ad8eb6f27e1c18ac1d46e6c8"
+    },
+    "codec": {
+      "registered": 201,
+      "passed": 201,
+      "skipped": [],
+      "receipt_sha256": "491e3f3a6d3689245b6f7a7e6c2b3e28fcecd81ac4271ad79ff5e4d1a1213a65"
+    },
+    "asan": {
+      "registered": 6,
+      "passed": 6,
+      "skipped": [],
+      "receipt_sha256": "dd7f4e7ba15a2c18fa938da6fb1ef5153fe68a3b789f517ebe06126b5a142d5d",
+      "sandbox_attempt": {
+        "result": "LeakSanitizer could not inspect its test processes under the shell sandbox",
+        "receipt_sha256": "84f1820c9c4ceed79dddd825536837f1ee80ee34657dfa115ecf26c4886b67db"
+      }
+    }
+  },
+  "relocated_cpu_cli": {
+    "raw": {
+      "commands": 31,
+      "static_elf64": true,
+      "receipt_sha256": "7d198a6674f640d5801bb9ef97100b5fae968726f12dc64794e8d37e2d51b7f4"
+    },
+    "native": {
+      "commands": 31,
+      "static_elf64": true,
+      "receipt_sha256": "f4c19b2988c548d2e6d7112370b0229454dfae24e762c2351a327d4c5f34140e"
+    }
+  },
+  "writable_admission": "The full CPU audit and both fences govern writable admission."
+}

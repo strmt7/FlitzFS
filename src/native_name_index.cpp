@@ -679,12 +679,15 @@ void NativeNameIndex::account_verified_page(std::uint64_t id,std::uint64_t& rema
 }
 
 void NativeNameIndex::audit_changed_page(std::uint64_t id,std::span<const std::byte> bytes,
-    const NativeNameIndex* successor,
-    const std::function<void(const NativeNameKey&,std::uint64_t)>& visit) const {
+    const std::function<void(const NativeNameKey&,std::uint64_t)>& visit_entry,
+    const std::function<void(std::uint64_t)>& visit_child) const {
+  const QueryReader query(*this);
+  Page scratch{};
+  auto reachable=root_reference(root_);
   if(id==kNativeNameIndexObject) {
-    if(root_.page) {
-      Page scratch{};
-      (void)QueryReader(*this)(root_reference(root_),scratch);
+    if(reachable.id) {
+      (void)query(reachable,scratch);
+      visit_child(reachable.id);
     }
     return;
   }
@@ -693,31 +696,22 @@ void NativeNameIndex::audit_changed_page(std::uint64_t id,std::span<const std::b
   if(height>root_.height)fail(Error::corrupt,"changed name index page exceeds tree height");
   const Reference reference{id,get(bytes,32,8),height,{},{}};
   const auto page=read_page(root_,reference,[&](std::uint64_t,Bytes&) {return bytes;});
-  const auto locate=[&](const NativeNameIndex& index) {
-    auto ref=root_reference(index.root_);
-    const QueryReader query(index);
-    const auto& key=page.rows.back().key;
-    Page scratch{};
-    while(ref.id && ref.height>height) {
-      const auto& parent=query(ref,scratch);
-      const auto position=lower_slot(parent,key);
-      if(position==parent.rows.size())return Reference{};
-      ref=child_reference(parent,ref,position);
-    }
-    return ref;
-  };
-  const auto reachable=locate(*this);
+  while(reachable.id && reachable.height>height) {
+    const auto& parent=query(reachable,scratch);
+    const auto position=lower_slot(parent,page.rows.back().key);
+    if(position==parent.rows.size())fail(Error::corrupt,"changed name index page is unreachable");
+    reachable=child_reference(parent,reachable,position);
+  }
   check_reference(page,reachable,reference.entries);
-  if(successor && locate(*successor).id==id)
-    fail(Error::corrupt,"retired name index page remains reachable");
   if(!height) {
-    for(const auto& row:page.rows)visit(row.key,row.value);
+    for(const auto& row:page.rows)visit_entry(row.key,row.value);
     return;
   }
-  const QueryReader query(*this);
-  Page scratch{};
-  for(std::size_t i=0;i<page.rows.size();++i)
-    (void)query(child_reference(page,reachable,i),scratch);
+  for(std::size_t i=0;i<page.rows.size();++i) {
+    const auto child=child_reference(page,reachable,i);
+    (void)query(child,scratch);
+    visit_child(child.id);
+  }
 }
 
 void NativeNameIndex::verify_all() const {

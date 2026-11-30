@@ -192,12 +192,14 @@ checks replica continuity after both fences. The owned memory store can
 reuse the observed replica checks through a matched content revision.
 First file selection can retain the audited backing after a fence failure.
 The cloud shadow comparison now matches changed ownership and name leaf
-bindings across live churn and 33 modeled cuts. It defers degraded
-checkpoints. Close the branch reachability, reuse and provider proofs and
-bind the result to protected persistent state before testing faster admission.
+bindings across live churn and 33 modeled cuts. It also reconciles changed
+name-page links with stored page membership and defers degraded checkpoints.
+Add the allocator and retained reader proofs, verify provider fences, and bind
+the result to protected persistent state before testing faster admission.
 [Indexed namespace contract](INODE_RECORD_NAMESPACE.md) ·
 [On-disk store contract](OBJECT_STORE_FORMAT.md) ·
 [Cloud ownership comparison](evidence/cloud-indexed-ownership-2026-11-30.json) ·
+[Name-page link validation](evidence/cloud-name-page-links-2026-11-30.json) ·
 [Fenced inventory evidence](evidence/windows-fenced-indexed-reopen-audit-2026-11-26.json)
 
 ## 3. Allocation, reclamation and acknowledged data
