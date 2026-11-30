@@ -3228,7 +3228,8 @@ std::optional<PagedObjectDifference> IndexedVolumeView::compare_ownership(const 
     if(!bindings.emplace(std::move(key),value).second)
       fail(Code::corrupt,"duplicate changed indexed ownership binding");
   };
-  const auto account=[&](const IndexedVolumeView& view,Changes& changes,std::uint64_t id,const Bytes& bytes) {
+  const auto account=[&](const IndexedVolumeView& view,Changes& changes,std::uint64_t id,const Bytes& bytes,
+      const NativeNameIndex* successor) {
     const auto account_inode=[&](const IndexedInodeInput& inode) {
       ++changes.inodes;
       changes.lifetimes+=active_lifetime(inode.lifetime);
@@ -3263,7 +3264,7 @@ std::optional<PagedObjectDifference> IndexedVolumeView::compare_ownership(const 
       if(marker_id(inode.inode,inode.lifetime)!=id)
         fail(Code::corrupt,"unreferenced changed indexed lifetime marker");
     }else if(kind==kNativeNameIndexObject) {
-      view.index_.visit_audit_leaf(id,bytes,[&](const NativeNameKey& key,std::uint64_t value) {
+      view.index_.audit_changed_page(id,bytes,successor,[&](const NativeNameKey& key,std::uint64_t value) {
         bind(changes.leaves,key,value);
       });
     }else if(kind==kNativeIndexedDataObject) {
@@ -3299,8 +3300,8 @@ std::optional<PagedObjectDifference> IndexedVolumeView::compare_ownership(const 
     try {
       return store_.visit_changed_objects(baseline.store_,maximum_steps,maximum_object_work_bytes,
           [&](std::uint64_t id,const std::optional<Bytes>& before,const std::optional<Bytes>& after) {
-        if(before)account(baseline,removed,id,*before);
-        if(after)account(*this,added,id,*after);
+        if(before)account(baseline,removed,id,*before,after?nullptr:&index_);
+        if(after)account(*this,added,id,*after,nullptr);
       });
     }catch(const std::bad_alloc&){throw;}
     catch(const NativeFsError&){throw;}

@@ -53,7 +53,8 @@ struct GroupMemoryBudget {std::size_t members=0,representatives=0;};
 GroupMemoryBudget group_memory_budget(const detail::MaintenanceResources& resources,bool indexed,
     bool sections=false,bool packing=false,bool assembled_prefix=false) noexcept {
   const bool prefixed=sections && store_zstd_available();
-  const auto scratch=fixed_scratch+(indexed?detail::kNativeGroupAnchorIndexBytes:0)+(packing?2*kNativeExtentBytes:0)+
+  const auto packing_scratch=2*kNativeExtentBytes+kNativeMaxDirtyExtents*packing_index_scratch;
+  const auto scratch=fixed_scratch+(indexed?detail::kNativeGroupAnchorIndexBytes:0)+(packing?packing_scratch:0)+
       (prefixed?(std::max)(detail::kStorePrefixEncoderMemoryCap+kNativeExtentBytes,detail::kStoreDecoderMemoryCap):0);
   if(resources.memory_allowance<=scratch)return {};
   const auto available=resources.memory_allowance-scratch;
@@ -210,6 +211,7 @@ struct NativeGroupMaintenance::Impl {
     GroupTrial trial;
   };
   using Band=std::pair<unsigned,std::uint64_t>;
+  using PackingPosting=std::pair<Band,std::uint64_t>;
   struct Bucket {
     std::vector<std::uint64_t> ids;
     std::uint64_t incumbent_bytes=0;
@@ -253,10 +255,11 @@ struct NativeGroupMaintenance::Impl {
   std::uint64_t coherence_after=0,coherence_binding=0;
   std::uint64_t packing_after=0,affinity_pack_after=0;
   struct PackingWindow {
-    std::vector<std::pair<Band,std::uint64_t>> postings;
+    std::vector<PackingPosting> postings;
     std::vector<std::pair<std::uint32_t,std::uint64_t>> prior_sizes;
   };
   std::optional<PackingWindow> packing_window;
+  std::optional<std::vector<PackingPosting>> affinity_postings;
   unsigned coherence_query=0;
   struct CoherenceAlternateProbe {Band key;std::uint64_t generation,after=0;};
   std::optional<CoherenceAlternateProbe> coherence_alternate;
@@ -300,7 +303,8 @@ struct NativeGroupMaintenance::Impl {
     else representatives.clear();
     refresh_base.reset();extent_scan_exhausted=false;
     coherence_after=coherence_binding=0;
-    coherence_query=0;coherence_alternate.reset();packing_after=affinity_pack_after=0;packing_window.reset();
+    coherence_query=0;coherence_alternate.reset();packing_after=affinity_pack_after=0;
+    packing_window.reset();affinity_postings.reset();
     checkpoint_loaded=checkpoint_due=false;checkpoint_samples=state.sampled_extents;scan_revisit=false;
     update_count=next_update=0;
     updates_need_sweep=false;
@@ -502,18 +506,19 @@ struct NativeGroupMaintenance::Impl {
     }
     return feature;
   }
+  static void append_packing_postings(std::vector<PackingPosting>& postings,std::uint64_t id,const Feature& feature) {
+    for(unsigned lane=0;lane<fragment_lanes;++lane)
+      if(feature.packing[lane])postings.emplace_back(Band{lane,feature.packing[lane]},id);
+  }
   void nominate_fragments() {
-    using Posting=std::pair<Band,std::uint64_t>;
     if(features.size()+representatives.size()<2)return;
-    std::vector<Posting> postings;
+    std::vector<PackingPosting> postings;
     postings.reserve((features.size()+representatives.size())*fragment_lanes);
     const auto add=[&](const auto& entries,bool retained) {
       for(const auto& [id,value]:entries) {
         if((retained && features.contains(id)) ||
             (!indexed_member_candidate(value.token) && !value.token.exact_base))continue;
-        for(unsigned lane=0;lane<fragment_lanes;++lane) {
-          if(value.packing[lane])postings.emplace_back(Band{lane,value.packing[lane]},id);
-        }
+        append_packing_postings(postings,id,value);
       }
     };
     add(features,false);
@@ -542,7 +547,7 @@ struct NativeGroupMaintenance::Impl {
       for(unsigned lane=0;lane<fragment_lanes;++lane) {
         if(!seed.packing[lane])continue;
         const auto matches=std::ranges::equal_range(postings,Band{lane,seed.packing[lane]},
-            std::ranges::less{},&Posting::first);
+            std::ranges::less{},&PackingPosting::first);
         const auto count=static_cast<std::size_t>(std::ranges::distance(matches));
         // Common minima provide weak evidence and can have long postings.
         if(count<2 || count>fragment_lanes)continue;
@@ -676,7 +681,7 @@ struct NativeGroupMaintenance::Impl {
     trim_representatives(maximum);
     features.clear();buckets.clear();candidate_order.clear();
     coherence_after=0;coherence_query=0;coherence_alternate.reset();
-    packing_after=affinity_pack_after=0;packing_window.reset();
+    packing_after=affinity_pack_after=0;packing_window.reset();affinity_postings.reset();
   }
   void accept_coherence_candidate(const OptimizationGroupFeature& hit,Band key,
       std::size_t maximum_representatives) {
@@ -951,8 +956,7 @@ struct NativeGroupMaintenance::Impl {
       const auto bytes=feature.token.standalone_bytes;
       if(features.contains(id) || !bytes || bytes>=kNativeExtentBytes)continue;
       window.prior_sizes.emplace_back(bytes,id);
-      for(unsigned i=0;i<feature.packing.size();++i)
-        if(feature.packing[i])window.postings.emplace_back(Band{i,feature.packing[i]},id);
+      append_packing_postings(window.postings,id,feature);
     }
     std::ranges::sort(window.postings);
     std::ranges::sort(window.prior_sizes,[](auto a,auto b){return a.first==b.first?a.second>b.second:a.first<b.first;});
@@ -1046,6 +1050,17 @@ struct NativeGroupMaintenance::Impl {
     phase=Phase::preparing;
     return true;
   }
+  const std::vector<PackingPosting>& current_packing_index() {
+    if(affinity_postings)return *affinity_postings;
+    std::vector<PackingPosting> postings;
+    postings.reserve(features.size()*fragment_lanes);
+    for(const auto& [id,feature]:features) {
+      const auto bytes=feature.token.standalone_bytes;
+      if(bytes && bytes<kNativeExtentBytes)append_packing_postings(postings,id,feature);
+    }
+    std::ranges::sort(postings);
+    return affinity_postings.emplace(std::move(postings));
+  }
   bool propose_affinity_pack(NativeFilesystemWriter& writer,std::size_t maximum_members) {
     static_assert(fragment_lanes<=std::numeric_limits<std::uint32_t>::digits);
     struct Peer {
@@ -1053,6 +1068,8 @@ struct NativeGroupMaintenance::Impl {
       std::uint32_t lanes;
     };
     std::vector<Peer> peers;
+    const auto& postings=current_packing_index();
+    using PostingRange=std::ranges::subrange<std::vector<PackingPosting>::const_iterator>;
     // Keep a related family in one independently decoded block when the
     // current byte and member grants can accommodate it.
     for(auto seed=features.upper_bound(affinity_pack_after);seed!=features.end();++seed) {
@@ -1062,14 +1079,32 @@ struct NativeGroupMaintenance::Impl {
       if(!packing_candidate(left) || deferred_batch_objects.contains(seed->first))continue;
       const auto capacity=kNativeExtentBytes-left.token.standalone_bytes;
       peers.clear();
-      for(auto next=std::next(seed);next!=features.end();++next) {
-        const auto& right=next->second;
-        if(!packing_candidate(right) || right.token.standalone_bytes>capacity ||
-            deferred_batch_objects.contains(next->first))continue;
-        std::uint32_t lanes=0;
-        for(std::size_t lane=0;lane<left.packing.size();++lane)
-          if(left.packing[lane] && left.packing[lane]==right.packing[lane])lanes|=std::uint32_t{1}<<lane;
-        if(std::popcount(lanes)>=2)peers.push_back({&right.token,lanes});
+      std::array<PostingRange,fragment_lanes> matches{};
+      std::size_t matching_lanes=0;
+      for(unsigned lane=0;lane<fragment_lanes;++lane) {
+        if(!left.packing[lane])continue;
+        const auto range=std::ranges::equal_range(postings,Band{lane,left.packing[lane]},
+            std::ranges::less{},&PackingPosting::first);
+        const auto later=std::ranges::upper_bound(range,seed->first,std::ranges::less{},&PackingPosting::second);
+        matches[lane]={later,range.end()};
+        matching_lanes+=!matches[lane].empty();
+      }
+      // One shared fingerprint cannot produce a family. Skip even a long
+      // posting list when it has no corroborating lane in this window.
+      if(matching_lanes<2)continue;
+      std::map<std::uint64_t,std::uint32_t> lane_hits;
+      for(unsigned lane=0;lane<fragment_lanes;++lane) {
+        for(const auto& posting:matches[lane]) {
+          ++state.packing_affinity_postings_examined;
+          lane_hits[posting.second]|=std::uint32_t{1}<<lane;
+        }
+      }
+      for(const auto& [id,lanes]:lane_hits) {
+        if(std::popcount(lanes)<2)continue;
+        const auto match=features.find(id);
+        if(match==features.end() || !packing_candidate(match->second) ||
+            match->second.token.standalone_bytes>capacity || deferred_batch_objects.contains(id))continue;
+        peers.push_back({&match->second.token,lanes});
       }
       if(peers.empty())continue;
       std::ranges::sort(peers,[](const Peer& a,const Peer& b) {
@@ -1561,6 +1596,7 @@ NativeMaintenanceProgress NativeGroupMaintenance::advance(const NativeMaintenanc
   };
   const auto packing_budget=group_memory_budget(*resources,indexed,sections,true);
   const auto packing_members=indexed && store_zstd_available() && fits(packing_budget)?packing_budget.members:0;
+  if(!packing_members)p.affinity_postings.reset();
   // Fund optional trials on the live staged group without reducing the
   // ordinary scan or batch grant. Account for a simultaneous packed proposal.
   const bool staged_reference=indexed && p.active_group() &&

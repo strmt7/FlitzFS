@@ -55,6 +55,16 @@ ctest --test-dir build-cloud-codecs --no-tests=error --output-on-failure \
   --timeout 60 --parallel 1 -R '^bounded_native_indexed_(packed_short_extents|pack_distinct_short_extents|cross_window_pack)$'
 ```
 
+For the ownership comparison, build `flitzfs_native_indexed_volume_tests`
+and run `bounded_native_indexed_ownership_shadow`. It compares live churn
+and modeled commit interruptions with a full CPU audit. For the packing
+oracle, pass `--profile-indexed-named-pack-oracle` and a `FLSTREE1` fixture to
+`flitzfs_native_group_maintenance_tests`. It enumerates the fitting subsets
+of two to eight eligible short extents on a frozen checkpoint and verifies
+every admitted pack after compaction. The evidence identifies the two
+source-pinned inputs and their whole-image results.
+[Profile inputs and results](../evidence/cloud-release-validation-2026-11-30.json)
+
 ## Carry the evidence forward
 
 Record the revision, build options, dependencies and actual results.

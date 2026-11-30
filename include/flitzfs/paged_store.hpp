@@ -33,10 +33,6 @@ class NativeNameIndex;
 class PagedReadMetadata;
 struct PagedGroupReadFrame;
 struct PagedGroupReadRecord;
-struct PagedObjectDifference {
-  std::size_t steps=0,changed_objects=0;
-  std::uint64_t object_work_bytes=0;
-};
 inline constexpr std::uint64_t kPagedStoreCheckpointWriteBytes=8192;
 }
 // Scalable object storage for native volumes. The caller supplies an
@@ -101,6 +97,13 @@ struct PagedPayloadCheckpointObservation {
   std::uint64_t generation=0;
   std::array<std::byte,32> roots{};
 };
+namespace detail {
+struct PagedObjectDifference {
+  PagedPayloadCheckpointObservation baseline,current;
+  std::size_t steps=0,changed_objects=0;
+  std::uint64_t object_work_bytes=0;
+};
+}
 struct PagedPayloadScrubResult {
   PagedPayloadScrubState state=PagedPayloadScrubState::idle;
   std::uint64_t object_id=0,verified_record_bytes=0;

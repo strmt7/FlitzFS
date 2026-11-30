@@ -2646,6 +2646,8 @@ std::optional<detail::PagedObjectDifference> PagedObjectStoreSnapshot::visit_cha
     ++result.changed_objects;
   }
   if(!difference.done() || !can_reuse_query(before) || !can_reuse_query(after))return {};
+  result.baseline={before.id,before.generation,folded_checkpoint(before).roots};
+  result.current={after.id,after.generation,folded_checkpoint(after).roots};
   result.steps=maximum_steps-steps;
   return result;
 }

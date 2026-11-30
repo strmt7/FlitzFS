@@ -501,6 +501,10 @@ The overlapping handle flush outcomes have a stable record order after
 both calls return. The fixture checks their actual overlap separately.
 Use `tools/dev/verify_mounted_client_trace.py` on the exported transcripts to
 validate their operation order, file lengths and matched content witnesses.
+The verifier compares a read with the most recent witnessed write or mapped
+update when both cover the same range. A replace rename carries the source
+witness to the destination. Earlier view-flush rows without a byte range
+invalidate the preceding witness for that file.
 The separate checkpoint rows report backing EOF, allocated bytes, indexed
 generation, namespace sequence and active payload bytes. Reclamation rows
 report obsolete image bytes and pending retirement separately from recovered

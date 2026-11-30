@@ -4,6 +4,7 @@
   "goal_status": "active",
   "cloud_handoff": "docs/development/cloud.md",
   "cloud_indexed_ownership": "docs/evidence/cloud-indexed-ownership-2026-11-30.json",
+  "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "product": "Windows 11 AMD64 filesystem/helper/driver integration; AMD acceleration with independent CPU recovery",
   "assessment": "docs/REPOSITORY_OVERVIEW.md",
   "plan": "docs/DEVELOPMENT_PLAN.json",

@@ -83,9 +83,9 @@ class NativeNameIndex final {
   std::uint64_t verify_reachable_pages() const;
   void account_verified_page(std::uint64_t id,std::uint64_t& remaining) const;
   void verify_all() const;
-  // Inspect the rows of an independently verified changed page. A branch
-  // is checked for framing and contributes no leaf bindings.
-  void visit_audit_leaf(std::uint64_t id,std::span<const std::byte>,
+  // Reconcile the changed page with the checked tree path. For a removal,
+  // also check the old page's route in the successor tree.
+  void audit_changed_page(std::uint64_t id,std::span<const std::byte>,const NativeNameIndex* successor,
       const std::function<void(const NativeNameKey&,std::uint64_t)>& visit) const;
 
   // Initialize the reserved object domain in a new namespace.

@@ -678,15 +678,46 @@ void NativeNameIndex::account_verified_page(std::uint64_t id,std::uint64_t& rema
   --remaining;
 }
 
-void NativeNameIndex::visit_audit_leaf(std::uint64_t id,std::span<const std::byte> bytes,
+void NativeNameIndex::audit_changed_page(std::uint64_t id,std::span<const std::byte> bytes,
+    const NativeNameIndex* successor,
     const std::function<void(const NativeNameKey&,std::uint64_t)>& visit) const {
-  if(id==kNativeNameIndexObject)return;
+  if(id==kNativeNameIndexObject) {
+    if(root_.page) {
+      Page scratch{};
+      (void)QueryReader(*this)(root_reference(root_),scratch);
+    }
+    return;
+  }
   if(bytes.size()<header_bytes)fail(Error::corrupt,"truncated changed name index page");
   const auto height=static_cast<std::uint32_t>(get(bytes,12,4));
   if(height>root_.height)fail(Error::corrupt,"changed name index page exceeds tree height");
   const Reference reference{id,get(bytes,32,8),height,{},{}};
   const auto page=read_page(root_,reference,[&](std::uint64_t,Bytes&) {return bytes;});
-  if(!height)for(const auto& row:page.rows)visit(row.key,row.value);
+  const auto locate=[&](const NativeNameIndex& index) {
+    auto ref=root_reference(index.root_);
+    const QueryReader query(index);
+    const auto& key=page.rows.back().key;
+    Page scratch{};
+    while(ref.id && ref.height>height) {
+      const auto& parent=query(ref,scratch);
+      const auto position=lower_slot(parent,key);
+      if(position==parent.rows.size())return Reference{};
+      ref=child_reference(parent,ref,position);
+    }
+    return ref;
+  };
+  const auto reachable=locate(*this);
+  check_reference(page,reachable,reference.entries);
+  if(successor && locate(*successor).id==id)
+    fail(Error::corrupt,"retired name index page remains reachable");
+  if(!height) {
+    for(const auto& row:page.rows)visit(row.key,row.value);
+    return;
+  }
+  const QueryReader query(*this);
+  Page scratch{};
+  for(std::size_t i=0;i<page.rows.size();++i)
+    (void)query(child_reference(page,reachable,i),scratch);
 }
 
 void NativeNameIndex::verify_all() const {

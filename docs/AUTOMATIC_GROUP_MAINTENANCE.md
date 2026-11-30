@@ -169,6 +169,14 @@ features for matching content after insertions and removals. The sparse inverted
 index maps matching features to candidates. Larger buckets are considered first,
 with deterministically ordered, memory-admitted member windows.
 
+Short-file packing indexes fingerprint lanes within the current funded
+window. One shared lane is insufficient to nominate a family. The controller
+looks up later matching extents, combines the corroborating lanes, then checks
+the live ownership, byte grant and stable ranking. Sorted postings and ranking
+scratch count toward the packing grant. The writer still compares the known
+protected footprint and independently verifies bytes before publication.
+[Matched packing and held-out oracle results](evidence/cloud-release-validation-2026-11-30.json)
+
 For a new masked-XOR group with at least three sampled members, discovery
 retains the bit patterns from eight complete 256-byte tiles per extent.
 The selector compares the estimated dense and sparse body sizes. It

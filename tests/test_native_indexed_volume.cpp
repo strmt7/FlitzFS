@@ -2064,6 +2064,9 @@ void indexed_ownership_shadow() {
     const auto shadow_bytes=backing->read_bytes-reads;
     require(result && result->changed_objects && result->steps<=steps && result->object_work_bytes<=work,
         "indexed ownership comparison did not cover a healthy change");
+    require(result->baseline.image==old_store.identity() && result->current.image==new_store.identity() &&
+        result->baseline.generation==old_store.info().generation && result->current.generation==new_store.info().generation &&
+        result->baseline.roots!=result->current.roots,"indexed ownership observation lost its root binding");
     const auto opened=NativeFilesystemSnapshot::open_image(backing,indexed);
     const auto full_start=backing->read_bytes;
     opened.verify_all();
@@ -2106,6 +2109,24 @@ void indexed_ownership_shadow() {
   const auto reopened=NativeFilesystemSnapshot::open_image(backing,indexed);
   for(unsigned i=0;i<2048;++i)
     require(reopened.read("Left/"+file((i*257U)%2048),0,100)==payload(i),"shadow churn changed a retained file");
+
+  {auto retired=std::move(writer);}
+  const auto old_store=PagedObjectStoreSnapshot::open(backing,limits);
+  const auto before=ownership_view(old_store);
+  const auto names=old_store.read(kNativeNameIndexObject,40);
+  std::uint64_t branch=0;
+  for(unsigned i=0;i<8;++i)branch|=std::to_integer<std::uint64_t>(names.at(16+i))<<(8*i);
+  require(branch && std::to_integer<unsigned>(names.at(12)),"indexed ownership fixture lacks a name branch");
+  {
+    auto editor=PagedObjectStoreWriter::resume(backing,identity(),old_store.info().generation,limits,raw);
+    const StoreMutation removal{branch,true,{}};
+    editor.commit({&removal,1});
+  }
+  const auto new_store=PagedObjectStoreSnapshot::open(backing,limits);
+  const auto after=ownership_view(new_store);
+  refuses(NativeFsErrorCode::corrupt,[&]{(void)after.compare_ownership(before,steps,work);});
+  refuses(NativeFsErrorCode::storage_failure,[&]{after.verify_all();});
+  std::cout<<"indexed_ownership_links missing_referenced_branch_refused=1\n";
 }
 
 void indexed_ownership_recovery() {
