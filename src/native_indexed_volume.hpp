@@ -285,6 +285,11 @@ class IndexedVolumeView final {
       const std::function<bool(const NativeContentToken&)>& read_payload) const;
   void verify_all(const IndexedReopenAdmission& admission={}) const;
   void verify_equivalent(const IndexedVolumeView& target) const;
+  // Shadow comparison between protected generations of one backing. The
+  // caller first independently audits the baseline. This observes changed
+  // ownership, leaf bindings and root accounting. Reopen still runs verify_all.
+  std::optional<PagedObjectDifference> compare_ownership(const IndexedVolumeView& baseline,
+      std::size_t maximum_steps,std::uint64_t maximum_object_work_bytes) const;
 
  private:
   friend class IndexedVolumeBuilder;

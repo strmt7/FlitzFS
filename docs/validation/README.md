@@ -27,6 +27,10 @@ not establish speed or size superiority over other filesystems.
 
 ## Developer evidence
 
+The cloud indexed lane records matched backing I/O, a changed-generation
+ownership comparison and the independent CPU recovery results.
+[Linux indexed evidence](../evidence/cloud-indexed-ownership-2026-11-30.json)
+
 | Question | Source |
 | --- | --- |
 | What was executed? | [Validation records](../VALIDATION.md) |

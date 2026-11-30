@@ -1291,7 +1291,9 @@ A namespace can visit packed inodes in a different order from their
 creation. The audit retains checked pages by object ID during the name
 walk. The cache sizes itself from the selected image's inode geometry
 and shares the existing scratch allowance with the extent-owner list.
-If allocation declines, the audit uses its single checked page.
+It charges each retained frame's allocated capacity. Short pages can fill
+more slots under the same allowance. A large page can still use the
+single-page fallback when it would exceed the available space.
 The cache is released before the separate object walk, which still
 verifies both replicas. Name bindings, inode inventory, extent owners
 and the two writable fences remain required.
@@ -1311,3 +1313,22 @@ checks. These measurements cover the complete audit and expose the
 effect of name order. A durable changed-page proof remains a separate
 writable admission requirement.
 [Paired writable reopen evidence](evidence/windows-packed-audit-locality-2026-11-26.json)
+
+### Compare ownership across changed generations
+
+The shadow check starts from a fully audited checkpoint on the same
+mirrored backing. It skips identical copy-on-write subtree references and
+verifies both copies of changed records. It reconciles changed inode,
+extent and shared-base bindings with the changed name-index leaves.
+It then compares live, detached, retired, grouped and charged extent
+counts with the two native roots. A degraded observation, incompatible
+backing or exhausted budget defers to the full audit.
+
+The Linux 2,048-file fixture covered create, sparse growth, rename,
+reservation, shrink, deletion, inode packing and group publication and
+retirement. The shadow check matched independent CPU recovery through 33
+modeled publication cuts and deferred on eight degraded outcomes. Full
+verification and both fences govern writable admission. A future durable
+summary also needs checked branch reachability, allocator and retained
+reader proofs, provider-specific fences and background verification.
+[Cloud source and validation](evidence/cloud-indexed-ownership-2026-11-30.json)

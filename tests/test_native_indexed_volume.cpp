@@ -2029,6 +2029,157 @@ void indexed_transaction_recovery() {
   std::cout<<"indexed_writer_faults="<<old+complete<<" previous="<<old<<" committed="<<complete<<'\n';
 }
 
+IndexedVolumeView ownership_view(const PagedObjectStoreSnapshot& store) {
+  return IndexedVolumeView(store,store.read(1,kIndexedVolumeRootMaximumBytes));
+}
+void indexed_ownership_shadow() {
+  constexpr std::size_t steps=4096;
+  constexpr auto work=kNativeMaxReadBytes;
+  const auto backing=empty();
+  auto writer=NativeFilesystemWriter::initialize_indexed(
+      PagedObjectStoreWriter::create_mirrored(backing,identity(),limits,raw,PagedStoreBankLayout::compact),
+      NativeIndexedDataLayout::inline_small_files);
+  writer.apply(std::array{file_create("Left",true),file_create("Right",true)});
+  for(unsigned first=0;first<2048;first+=32) {
+    std::vector<NativeFileMutation> batch;
+    for(unsigned i=first;i<first+32;++i) {
+      const auto path="Left/"+file((i*257U)%2048);
+      batch.push_back(file_create(path));
+      batch.push_back(file_write(path,0,payload(i)));
+    }
+    writer.apply(batch);
+  }
+  writer.snapshot().verify_all();
+  const auto audit=[&](std::string_view operation,const auto& change) {
+    const auto old_store=PagedObjectStoreSnapshot::open(backing,limits);
+    const auto before=ownership_view(old_store);
+    change();
+    const auto new_store=PagedObjectStoreSnapshot::open(backing,limits);
+    const auto after=ownership_view(new_store);
+    require(!after.compare_ownership(before,1,work) && !after.compare_ownership(before,steps,1),
+        "indexed ownership comparison escaped its budget");
+    const auto writes=backing->write_bytes;
+    const auto reads=backing->read_bytes;
+    const auto result=after.compare_ownership(before,steps,work);
+    const auto shadow_bytes=backing->read_bytes-reads;
+    require(result && result->changed_objects && result->steps<=steps && result->object_work_bytes<=work,
+        "indexed ownership comparison did not cover a healthy change");
+    const auto opened=NativeFilesystemSnapshot::open_image(backing,indexed);
+    const auto full_start=backing->read_bytes;
+    opened.verify_all();
+    const auto full_bytes=backing->read_bytes-full_start;
+    require(backing->write_bytes==writes && shadow_bytes<full_bytes,
+        "indexed ownership comparison wrote backing or did more I/O than the full audit");
+    std::cout<<"indexed_ownership operation="<<operation<<" changed_objects="<<result->changed_objects
+        <<" steps="<<result->steps<<" shadow_read_bytes="<<shadow_bytes<<" full_read_bytes="<<full_bytes<<'\n';
+  };
+  const auto first=payload(281),second=payload(282);
+  std::uint64_t inode=0;
+  audit("create",[&] {
+    inode=writer.apply(std::array{file_create("Left/working"),file_write("Left/working",0,first)}).created_inodes.front();
+  });
+  audit("promote",[&]{file_apply(writer,file_write("Left/working",kNativeExtentBytes+13,second));});
+  audit("rename",[&]{file_apply(writer,file_rename("Left/working","Right/moved"));});
+  audit("reserve",[&]{writer.reserve_inode_result(inode,3ULL*kNativeExtentBytes);});
+  audit("truncate",[&]{file_apply(writer,file_truncate("Right/moved",first.size()));});
+  require(writer.snapshot().read("Right/moved",0,1024)==first,"shadow churn changed acknowledged bytes");
+  audit("pending",[&]{writer.set_delete_pending(inode,true);});
+  audit("detach",[&]{writer.unlink_inode(inode);});
+  audit("retire",[&]{writer.retire_inode(inode);});
+  audit("migrate",[&] {
+    require(writer.advance_packed_inode_migration(0,8*kStoreCommitUnit).packed_inodes>=2,
+        "shadow fixture did not migrate any packed pages");
+  });
+  const auto base=data(kNativeExtentBytes,283);
+  auto variant=base;
+  variant[721]^=std::byte{17};
+  const auto members=writer.apply(std::array{file_create("Left/base"),file_write("Left/base",0,base),
+      file_create("Right/variant"),file_write("Right/variant",0,variant)}).created_inodes;
+  writer.snapshot().verify_all();
+  audit("group",[&] {
+    const std::array<NativeExtentSelection,2> group{{{members[0],0},{members[1],0}}};
+    require(writer.compress_shared_base(group.front(),group).applied,"shadow fixture did not publish a group");
+  });
+  audit("drop-base",[&] {
+    writer.apply(std::array{file_remove("Left/base"),file_remove("Right/variant")});
+  });
+  const auto reopened=NativeFilesystemSnapshot::open_image(backing,indexed);
+  for(unsigned i=0;i<2048;++i)
+    require(reopened.read("Left/"+file((i*257U)%2048),0,100)==payload(i),"shadow churn changed a retained file");
+}
+
+void indexed_ownership_recovery() {
+  using Error=NativeFsErrorCode;
+  constexpr std::size_t steps=4096;
+  constexpr auto work=kNativeMaxReadBytes;
+  const auto seed=empty();
+  const auto keep=payload(881),edit=payload(882);
+  const auto seeded=[&] {
+    auto writer=new_writer(seed);
+    return writer.apply(std::array{file_create("keep"),file_write("keep",0,keep),file_create("edit")});
+  }();
+  const std::array change{file_write("edit",7,edit),file_rename("edit","updated")};
+  auto probe=image(seed->stable,4096);
+  std::size_t boundaries=0;
+  {
+    auto writer=resume_writer(probe,seeded.storage.generation);
+    const auto calls=probe->calls;
+    writer.apply(change);
+    boundaries=probe->calls-calls;
+  }
+  std::size_t old=0,complete=0,deferred=0;
+  for(unsigned mode=0;mode<3;++mode)for(std::size_t cut=0;cut<boundaries;++cut) {
+    const auto backing=image(seed->stable,4096);
+    const auto baseline=PagedObjectStoreSnapshot::open(backing,limits);
+    const auto before=ownership_view(baseline);
+    before.verify_all();
+    {
+      auto writer=resume_writer(backing,seeded.storage.generation);
+      backing->failure=mode;
+      backing->fail_at=backing->calls+cut;
+      refuses(Error::storage_failure,[&]{writer.apply(change);});
+      require(writer.poisoned(),"shadow fault did not fence the interrupted owner");
+    }
+    backing->live=backing->stable;
+    const auto current=PagedObjectStoreSnapshot::open(backing,limits);
+    const auto after=ownership_view(current);
+    const auto result=after.compare_ownership(before,steps,work);
+    const auto reopened=NativeFilesystemSnapshot::open_image(backing,indexed);
+    const bool committed=after.root().sequence!=before.root().sequence;
+    reopened.verify_all();
+    require(reopened.read("keep",0,100)==keep,"shadow recovery lost acknowledged contents");
+    if(committed) {
+      require(reopened.read("updated",7,100)==edit,"shadow recovery mixed rename and data publication");
+      ++complete;
+    }else {
+      require(reopened.read("edit",0,100).empty(),"shadow recovery exposed unpublished bytes");
+      ++old;
+    }
+    const auto health=current.info();
+    const bool degraded=health.degraded_roots || health.degraded_metadata || health.degraded_payloads;
+    require(bool(result)!=degraded && (!result || bool(result->changed_objects)==committed),
+        "shadow recovery disagreed with the independent checkpoint");
+    if(!result)++deferred;
+  }
+  require(old && complete && deferred,"shadow fault campaign missed a recovery outcome");
+  const auto baseline=PagedObjectStoreSnapshot::open(seed,limits);
+  const auto before=ownership_view(baseline);
+  before.verify_all();
+  const auto foreign=PagedObjectStoreSnapshot::open(image(seed->stable,4096),limits);
+  require(!ownership_view(foreign).compare_ownership(before,steps,work),"shadow accepted a different backing");
+  {
+    auto writer=PagedObjectStoreWriter::resume(seed,identity(),seeded.storage.generation,limits,raw);
+    const NativeNameEdit inconsistent{{1,"edit"},seeded.created_inodes[1],seeded.created_inodes[0]};
+    NativeNameIndex::commit(writer,{&inconsistent,1});
+  }
+  const auto current=PagedObjectStoreSnapshot::open(seed,limits);
+  const auto after=ownership_view(current);
+  refuses(Error::corrupt,[&]{(void)after.compare_ownership(before,steps,work);});
+  refuses(Error::corrupt,[&]{after.verify_all();});
+  std::cout<<"indexed_ownership_recovery cuts="<<old+complete<<" previous="<<old<<" committed="<<complete
+      <<" degraded_deferred="<<deferred<<" inconsistent_name_refused=1\n";
+}
+
 void profile_cpython_reopen(const char* path,bool compressed=false) {
   if(compressed)require(store_zstd_available(),"compressed CPython profile requires Zstandard");
   const auto encoding=compressed?StoreCompressionOptions{StoreCompressionMode::automatic,3,true}:raw;
@@ -2339,6 +2490,11 @@ int main(int argc,char** argv) {
     if(argc==2 && std::string_view(argv[1])=="--reopen-replicas"){
       indexed_reopen_checks_batched_replicas();
       std::cout<<"PASS: pre-fence inode and extent runs, post-fence replica failures, and CPU readback\n";
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--ownership-shadow") {
+      indexed_ownership_shadow();
+      indexed_ownership_recovery();
       return 0;
     }
     require(argc==1,"unknown indexed volume test option");

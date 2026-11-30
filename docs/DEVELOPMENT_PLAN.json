@@ -1,9 +1,10 @@
 {
   "schema": 1,
-  "updated": "2026-11-26",
+  "updated": "2026-11-30",
   "forward_work_rule": "Use current_release_sequence for integration order, and execution_programme and the implementation plan for package dependencies and exits. Historical checkpoints describe completed or partial evidence.",
   "current_release_sequence": {
     "current_reconciliation": "docs/RELEASE_RECONCILIATION_2026-11-26.md",
+    "indexed_ownership_shadow": "docs/evidence/cloud-indexed-ownership-2026-11-30.json",
     "latest_cross_window_pair_comparison": "docs/evidence/windows-cross-window-pair-comparison-2026-11-26.json",
     "tested_cross_window_pair_comparison_tree": "4d0dd9cac9f4edd02aa1f6efb3ceae9a5b05dee7",
     "latest_amd_initial_write_group": "docs/evidence/windows-amd-initial-write-group-2026-11-26.json",
@@ -223,7 +224,7 @@
     "commit": "f4928c2d2510cacb55da664a0338c8592194d9a0",
     "tree": "0ab1b0f5955aaf3090f8fd5d741a6ac13dab62b4"
   },
-  "goal_status": "paused",
+  "goal_status": "active",
   "scope": "Complete Windows 11 AMD64 filesystem/helper/driver; effective AMD GPU acceleration, independent CPU recovery, high sustained throughput, exceptional lossless reduction, autonomous low-impact persistent learning and verified resilience.",
   "next": [
     "S01",

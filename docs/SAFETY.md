@@ -8,6 +8,12 @@ physical power-loss qualification; native mounted integration remains separate.
 
 ## Current execution policy
 
+The indexed ownership comparison borrows two checked roots on one
+mirrored backing. Both copies of changed records are verified against
+their descriptors. Writable reopen uses the full inventory and both
+fences, including when a shadow comparison succeeds.
+[Changed ownership scope](INDEXED_NATIVE_VOLUME.md#compare-ownership-across-changed-generations)
+
 Packed compaction keeps protected payload and index regions in disjoint
 failure units. Candidate index descriptors must reproduce the digest of the
 headers written and checked during copy. The independent CPU pass verifies

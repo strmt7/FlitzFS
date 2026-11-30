@@ -281,6 +281,14 @@ Mirrored payloads in capability 2 can supply verified bytes for an append-only
 repair. Healthy source and snapshot references stay usable through the existing
 checkpoint protocol. [Mirrored payload repair](MIRRORED_PAYLOADS.md#automatic-repair-after-a-verified-read)
 
+The indexed shadow comparison uses the existing copy-on-write tree
+difference. For two roots on the same mirrored backing, identical child
+references reuse the prior audit. Changed records receive fresh checks
+of both replicas and decoded bytes. Traversal and record-work grants
+bound the comparison. The observation is available in memory for the
+native ownership check.
+[Indexed shadow comparison](INDEXED_NATIVE_VOLUME.md#compare-ownership-across-changed-generations)
+
 Rebuild now refuses newly written degraded metadata before publication and
 independently reparses/scrubs the completed root pair before returning success.
 The [native maintenance regression](NATIVE_PAGED_MAINTENANCE.md) exercises both

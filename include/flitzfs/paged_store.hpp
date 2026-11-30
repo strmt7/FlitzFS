@@ -33,6 +33,10 @@ class NativeNameIndex;
 class PagedReadMetadata;
 struct PagedGroupReadFrame;
 struct PagedGroupReadRecord;
+struct PagedObjectDifference {
+  std::size_t steps=0,changed_objects=0;
+  std::uint64_t object_work_bytes=0;
+};
 inline constexpr std::uint64_t kPagedStoreCheckpointWriteBytes=8192;
 }
 // Scalable object storage for native volumes. The caller supplies an
@@ -184,6 +188,13 @@ class PagedObjectStoreSnapshot final {
   // For an already decoded and audited checkpoint under the same backing
   // lease. Both stored replicas still receive fresh reads and digest checks.
   void recheck_verified_mirrors(const PagedObjectStoreSnapshot& audited) const;
+  // Compare retained checkpoints of the same append-only backing. The
+  // baseline's immutable shared subtrees need an independent prior audit.
+  // Discard partial visitor results if this returns an empty observation.
+  std::optional<detail::PagedObjectDifference> visit_changed_objects(
+      const PagedObjectStoreSnapshot& baseline,std::size_t maximum_steps,std::uint64_t maximum_object_work_bytes,
+      const std::function<void(std::uint64_t,const std::optional<std::vector<std::byte>>&,
+          const std::optional<std::vector<std::byte>>&)>& visit) const;
   struct Impl;
   class QueryScope {
    public:

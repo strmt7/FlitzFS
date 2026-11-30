@@ -1,0 +1,455 @@
+{
+  "schema": 1,
+  "date_utc": "2026-11-30",
+  "scope": "Linux x86-64 CPU on mirrored memory fixtures. Backing byte counts measure modeled reads, independent CPU recovery and both reopen fences.",
+  "source": {
+    "parent": "6ea1b1c63b1b1e31571bb645b53e41732df7f8f6",
+    "parent_tree": "623cd52a5d54e79e0280be0f8aeb25d6cb827463",
+    "tested_tree": "e11360ca27dbfb86b2bc6a54298c057daf76da8f",
+    "source_patch_sha256": "a997e264b76030fe8d0ad011e2bcc1ad066dcc7f87c1ec827245e823aa1cdf2d",
+    "changed_blobs": {
+      "CMakeLists.txt": "f983d7bd84febdc037a5fe83612bf7df34e38e2e",
+      "include/flitzfs/paged_store.hpp": "21056d01428c574dbf752b6c3bbc7aa931bc2f78",
+      "src/native_indexed_volume.cpp": "f766b1be776ee964a0f048829221579abe77d056",
+      "src/native_indexed_volume.hpp": "82fb69208ecca6b96ba15fc42cc535c3be3dee3e",
+      "src/native_name_index.cpp": "84d6b1a4d171b8e5e6108e16206084b5171e3661",
+      "src/native_name_index.hpp": "b0ac19955f7748fbdc9116317626adce6602bc26",
+      "src/paged_store.cpp": "6c58a9680245c3184dbc081097b5ecfd5a018853",
+      "tests/test_native_indexed_volume.cpp": "3a4827d5b24845e74be99302a21ccb74d3697adf"
+    }
+  },
+  "configuration": {
+    "system": "Debian 13.7 x86-64",
+    "compiler": "GCC 14.2.0",
+    "cmake": "4.5.1",
+    "cpu_quota": 4,
+    "memory_limit_bytes": 17179869184,
+    "build_parallelism": 2,
+    "codec_sources": {
+      "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+      "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    }
+  },
+  "routing": {
+    "commit": "6ea1b1c63b1b1e31571bb645b53e41732df7f8f6",
+    "dirty_patch_sha256": "f44308a5eb888fa93fb0b3ed433abb64651d31e8bfea49eda5d3960c0b56f6c6",
+    "inventory_sha256": "e742f33ffb8809fce9c13d1d3764ceb9449556472c254c166ef1993eaae15fd5",
+    "provider_version": "0.2.43",
+    "query": "copy on write checked paged object tree immutable references verify checkpoint changed pages diff indexed namespace ownership root approval and recovery",
+    "native_response_sha256": "90b4b18ea68501ec2c1173d1af729f99abd5901fda88dd756294a3aca2aa7aaa",
+    "actual_searches": 1,
+    "cpu_only": true,
+    "offline_model": true,
+    "model_revision": "d8c86521100d3556476a063fc2342036d45c106f",
+    "hits": [
+      {
+        "file_path": "src/paged_store.cpp",
+        "start_line": 2186,
+        "end_line": 2203,
+        "score": 0.8142366065702618
+      },
+      {
+        "file_path": "src/paged_store.cpp",
+        "start_line": 2841,
+        "end_line": 2857,
+        "score": 0.8138400622849087
+      },
+      {
+        "file_path": "src/native_indexed_volume.cpp",
+        "start_line": 3099,
+        "end_line": 3114,
+        "score": 0.8109592981008813
+      },
+      {
+        "file_path": "include/flitzfs/paged_store.hpp",
+        "start_line": 95,
+        "end_line": 111,
+        "score": 0.8076947351370265
+      },
+      {
+        "file_path": "src/paged_store.cpp",
+        "start_line": 3343,
+        "end_line": 3360,
+        "score": 0.8052722302995505
+      }
+    ]
+  },
+  "packed_reopen": {
+    "mode": "--profile-packed-reopen-order",
+    "baseline_binary_sha256": "d2fa6406a00c61ef45cbd1bb90d099fd0e0bd5fb5b0612ba5525f83231c80486",
+    "cache_only_binary_sha256": "47b2132297dedcc0684b9ad1591c779891614ba35f8c42858ba129e4bb368ffb",
+    "cache_only_cpp_sha256": "72590e40c78c484c20fb005a1acbf922fb55829c1b4685ef6d3731721766951d",
+    "profiles": [
+      {
+        "workload": "1024-permuted",
+        "before": {
+          "files": 1024,
+          "image_pre_flush_bytes": 737847,
+          "image_post_flush_bytes": 548182,
+          "image_read_calls": 791,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 4334245,
+          "logical_bytes": 17408,
+          "workload": "packed_permuted",
+          "objects": 143,
+          "object_tree_height": 1,
+          "stored_payload_bytes": 321814,
+          "total_image_read_bytes": 1286029,
+          "output_sha256": "c0622f0ad6e59e5b0221fe34aee94be46b52a826540e96903f3ec0132dd07c29"
+        },
+        "after": {
+          "files": 1024,
+          "image_pre_flush_bytes": 737847,
+          "image_post_flush_bytes": 548182,
+          "image_read_calls": 791,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 4938510,
+          "logical_bytes": 17408,
+          "workload": "packed_permuted",
+          "objects": 143,
+          "object_tree_height": 1,
+          "stored_payload_bytes": 321814,
+          "total_image_read_bytes": 1286029,
+          "output_sha256": "f1368b50b93f2e92179780a67a084ff2494490b54d1f1404fabdeff9fae8a670"
+        }
+      },
+      {
+        "workload": "16384-ordered",
+        "before": {
+          "files": 16384,
+          "image_pre_flush_bytes": 13399693,
+          "image_post_flush_bytes": 6615326,
+          "image_read_calls": 13155,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 62370928,
+          "logical_bytes": 278528,
+          "workload": "packed_ordered",
+          "objects": 2259,
+          "object_tree_height": 2,
+          "stored_payload_bytes": 5142750,
+          "total_image_read_bytes": 20015019,
+          "output_sha256": "72f8e2916cbd1019b9a9369a920a37debbab589508a8608e7d098546baa46517"
+        },
+        "after": {
+          "files": 16384,
+          "image_pre_flush_bytes": 13399693,
+          "image_post_flush_bytes": 6615326,
+          "image_read_calls": 13155,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 42387174,
+          "logical_bytes": 278528,
+          "workload": "packed_ordered",
+          "objects": 2259,
+          "object_tree_height": 2,
+          "stored_payload_bytes": 5142750,
+          "total_image_read_bytes": 20015019,
+          "output_sha256": "7a7ed8a2435c9e29784e0b1eaec6bb6cc3166d1b1192c6972b4030b9a4d564c2"
+        }
+      },
+      {
+        "workload": "16384-permuted",
+        "before": {
+          "files": 16384,
+          "image_pre_flush_bytes": 41309470,
+          "image_post_flush_bytes": 6577234,
+          "image_read_calls": 20059,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 141412524,
+          "logical_bytes": 278528,
+          "workload": "packed_permuted",
+          "objects": 2205,
+          "object_tree_height": 2,
+          "stored_payload_bytes": 5134866,
+          "total_image_read_bytes": 47886704,
+          "output_sha256": "64e1ac73367c5a13bdf327d01280bfccb31341419d4b862794b2118b4ee7b9d6"
+        },
+        "after": {
+          "files": 16384,
+          "image_pre_flush_bytes": 36179222,
+          "image_post_flush_bytes": 6577234,
+          "image_read_calls": 17916,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 145294504,
+          "logical_bytes": 278528,
+          "workload": "packed_permuted",
+          "objects": 2205,
+          "object_tree_height": 2,
+          "stored_payload_bytes": 5134866,
+          "total_image_read_bytes": 42756456,
+          "output_sha256": "6af9746b80079372d8303d2eb5cf4de08e6db39bf3aecd552f51374f02562ed5"
+        }
+      },
+      {
+        "workload": "4096-ordered",
+        "before": {
+          "files": 4096,
+          "image_pre_flush_bytes": 2718130,
+          "image_post_flush_bytes": 1744312,
+          "image_read_calls": 2940,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 46156591,
+          "logical_bytes": 69632,
+          "workload": "packed_ordered",
+          "objects": 568,
+          "object_tree_height": 1,
+          "stored_payload_bytes": 1286264,
+          "total_image_read_bytes": 4462442,
+          "output_sha256": "7d6bcd2ed3664ded4f7800d02f3d7920e4039305d2724d891e483575e17d5a0a"
+        },
+        "after": {
+          "files": 4096,
+          "image_pre_flush_bytes": 2718130,
+          "image_post_flush_bytes": 1744312,
+          "image_read_calls": 2940,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 15648740,
+          "logical_bytes": 69632,
+          "workload": "packed_ordered",
+          "objects": 568,
+          "object_tree_height": 1,
+          "stored_payload_bytes": 1286264,
+          "total_image_read_bytes": 4462442,
+          "output_sha256": "6e827e64c3d55eb80a2b5fa337ea9f751d4275bcecfa9f4674a3d2bb864c34fa"
+        }
+      },
+      {
+        "workload": "4096-permuted",
+        "before": {
+          "files": 4096,
+          "image_pre_flush_bytes": 5059876,
+          "image_post_flush_bytes": 1737076,
+          "image_read_calls": 3544,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 16065286,
+          "logical_bytes": 69632,
+          "workload": "packed_permuted",
+          "objects": 550,
+          "object_tree_height": 1,
+          "stored_payload_bytes": 1283636,
+          "total_image_read_bytes": 6796952,
+          "output_sha256": "4cd64a239771a7a3765d511deb297993b955bb8c63d62543b749344463768e5a"
+        },
+        "after": {
+          "files": 4096,
+          "image_pre_flush_bytes": 4916092,
+          "image_post_flush_bytes": 1737076,
+          "image_read_calls": 3406,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 20202363,
+          "logical_bytes": 69632,
+          "workload": "packed_permuted",
+          "objects": 550,
+          "object_tree_height": 1,
+          "stored_payload_bytes": 1283636,
+          "total_image_read_bytes": 6653168,
+          "output_sha256": "248054b66204d0478a9ab9294a003af08e8c2d7971f6fdf3338565ea0799210e"
+        }
+      },
+      {
+        "workload": "8192-permuted",
+        "before": {
+          "files": 8192,
+          "image_pre_flush_bytes": 16931172,
+          "image_post_flush_bytes": 3380148,
+          "image_read_calls": 9273,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 79264039,
+          "logical_bytes": 139264,
+          "workload": "packed_permuted",
+          "objects": 1094,
+          "object_tree_height": 2,
+          "stored_payload_bytes": 2566260,
+          "total_image_read_bytes": 20311320,
+          "output_sha256": "21f0478c2d45ef6b40fa9b89b77f1de42f96706ed4271dd5fda19da8017947b9"
+        },
+        "after": {
+          "files": 8192,
+          "image_pre_flush_bytes": 13267932,
+          "image_post_flush_bytes": 3380148,
+          "image_read_calls": 7718,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 52803355,
+          "logical_bytes": 139264,
+          "workload": "packed_permuted",
+          "objects": 1094,
+          "object_tree_height": 2,
+          "stored_payload_bytes": 2566260,
+          "total_image_read_bytes": 16648080,
+          "output_sha256": "9a191fb3d9b5a3e5525a846dc816c7b1694e72d15663cb122d892530bfdb9769"
+        }
+      }
+    ],
+    "all_independent_cpu_reads_exact": true
+  },
+  "ownership_shadow": {
+    "files": 2048,
+    "transitions": [
+      {
+        "operation": "create",
+        "changed_objects": 6,
+        "steps": 139,
+        "shadow_read_bytes": 182365,
+        "full_read_bytes": 25608859
+      },
+      {
+        "operation": "promote",
+        "changed_objects": 8,
+        "steps": 142,
+        "shadow_read_bytes": 204239,
+        "full_read_bytes": 25635068
+      },
+      {
+        "operation": "rename",
+        "changed_objects": 10,
+        "steps": 143,
+        "shadow_read_bytes": 203891,
+        "full_read_bytes": 25618700
+      },
+      {
+        "operation": "reserve",
+        "changed_objects": 2,
+        "steps": 142,
+        "shadow_read_bytes": 172150,
+        "full_read_bytes": 25618700
+      },
+      {
+        "operation": "truncate",
+        "changed_objects": 8,
+        "steps": 142,
+        "shadow_read_bytes": 204230,
+        "full_read_bytes": 25592485
+      },
+      {
+        "operation": "pending",
+        "changed_objects": 3,
+        "steps": 140,
+        "shadow_read_bytes": 193409,
+        "full_read_bytes": 25626152
+      },
+      {
+        "operation": "detach",
+        "changed_objects": 8,
+        "steps": 140,
+        "shadow_read_bytes": 235611,
+        "full_read_bytes": 25609254
+      },
+      {
+        "operation": "retire",
+        "changed_objects": 3,
+        "steps": 140,
+        "shadow_read_bytes": 141897,
+        "full_read_bytes": 25583415
+      },
+      {
+        "operation": "migrate",
+        "changed_objects": 6,
+        "steps": 139,
+        "shadow_read_bytes": 181680,
+        "full_read_bytes": 25599383
+      },
+      {
+        "operation": "group",
+        "changed_objects": 7,
+        "steps": 76,
+        "shadow_read_bytes": 711720,
+        "full_read_bytes": 25841392
+      },
+      {
+        "operation": "drop-base",
+        "changed_objects": 14,
+        "steps": 141,
+        "shadow_read_bytes": 630119,
+        "full_read_bytes": 25591223
+      }
+    ],
+    "recovery": {
+      "cuts": 33,
+      "previous": 25,
+      "committed": 8,
+      "degraded_deferred": 8,
+      "inconsistent_name_refused": 1
+    },
+    "output_sha256": "1be1b3cf07b5509366a64ff6dbc99fd0cc5c7657265ae3ee2a2b251a9d4ac003",
+    "writable_admission": "full audit and both fences"
+  },
+  "checks": {
+    "baseline_raw_release": {
+      "registered": 199,
+      "passed": 198,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "log_sha256": "d3a9fd78fcd36ae55370e3c3c3a7506a805f0c3043e5fdf031353dd95e8a42e4"
+    },
+    "baseline_pinned_codec_release": {
+      "registered": 200,
+      "passed": 200,
+      "skipped": [],
+      "log_sha256": "6d3bcf25a9c311e3c8355bfccdb4cb38eacd7116b6c483c462c7c3f8886411fc"
+    },
+    "changed_raw_release": {
+      "registered": 200,
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "log_sha256": "1de864406fe8bc3634cb2ee6a72ff44a25cc2367fd14070feeda03b463a0c1e4"
+    },
+    "changed_pinned_codec_release_selected": {
+      "registered": 11,
+      "passed": 11,
+      "skipped": [],
+      "log_sha256": "71fd6662c59ca014195ea92be7e6eca6528de1736533db34a7fa5c5018dc64b7"
+    },
+    "changed_raw_address_undefined_and_leak_sanitizers_selected": {
+      "registered": 8,
+      "passed": 8,
+      "skipped": [],
+      "log_sha256": "6ff5d3b4354a1e212e687cd6fc7843d8e16b7bfd39902b21e6b869d84aeee599"
+    },
+    "cache_change_raw_selected": {
+      "registered": 4,
+      "passed": 4,
+      "skipped": [],
+      "log_sha256": "e47730da89b4f0dfbb80c4a5fa4302fa99467600669d568d2f5ed4ae56df99e1"
+    }
+  },
+  "retained_failures": [
+    {
+      "run": "sanitizer in the command sandbox",
+      "reason": "LeakSanitizer could not inspect its process",
+      "log_sha256": "301b547090fca017769798dd7062400639f199d93d5b3ed2273068aacb3d1d1d",
+      "recovery": "same build passed on the executor"
+    }
+  ],
+  "open_release_gates": [
+    "Persistent ownership summary and allocator/readers proof",
+    "Windows 11 mounted compatibility",
+    "Provider-specific durability",
+    "Automatic Radeon benefit"
+  ]
+}

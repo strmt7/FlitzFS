@@ -7,6 +7,12 @@ priorities, the [detailed implementation tickets](IMPLEMENTATION_PLAN.md#next-im
 for source-level handoffs, and the [current review receipt](evidence/release-plan-refresh-2026-11-23.json)
 for scope and evidence. The entries below retain implementation history.
 
+The cloud indexed comparison checks changed ownership and leaf bindings
+against the full CPU recovery oracle. The next attach work needs a
+persistent summary that binds branch reachability, allocation and
+retained readers to the checked generation.
+[Cloud ownership evidence](evidence/cloud-indexed-ownership-2026-11-30.json)
+
 Verified LZ4 write candidates can skip CPU re-encoding when they leave
 the protected append size unchanged. Qualified write routes can prepare
 one worker while the CPU serves callbacks. The next AMD comparison needs

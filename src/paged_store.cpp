@@ -1217,7 +1217,7 @@ struct TreeFrontier {
 struct TreeDifference {
   struct Edit {
     std::uint64_t id;
-    std::optional<Entry> source;
+    std::optional<Entry> before,after;
   };
   TreeFrontier prior,current;
 
@@ -1237,9 +1237,14 @@ struct TreeDifference {
         prior.open(before);continue;
       }
       if(new_first && !current.has_entries()) {current.open(after);continue;}
-      if(!new_first)return Edit{prior.take().id,{}};
+      if(!new_first) {
+        const auto entry=prior.take();
+        return Edit{entry.id,entry,{}};
+      }
       const auto entry=current.take();
-      if(!old_first || !(prior.take()==entry))return Edit{entry.id,entry};
+      if(!old_first)return Edit{entry.id,{},entry};
+      const auto previous=prior.take();
+      if(previous!=entry)return Edit{entry.id,previous,entry};
     }
     return {};
   }
@@ -1972,8 +1977,8 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
       if(edit)--steps;
       else edit=work.edits.next(original,work.source,steps);
       if(!edit)break;
-      if(!edit->source) {changes.push_back({edit->id,true,{}});continue;}
-      const auto& entry=*edit->source;
+      if(!edit->after) {changes.push_back({edit->id,true,{}});continue;}
+      const auto& entry=*edit->after;
       if(entry.logical>remaining) {work.deferred=std::move(edit);break;}
       remaining-=entry.logical;
       auto from=read_record(work.source,entry);
@@ -2011,8 +2016,8 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     auto steps=leaf_capacity(work.source);
     if(const auto edit=work.edits.next(original,work.source,steps)) {
       const auto entry=lookup(build.next,edit->id);
-      if(entry.has_value()!=edit->source.has_value())fail("reconciled rebuild membership differs");
-      if(entry)compare(work.source,*edit->source,*entry,build.readback(*entry),work.root);
+      if(entry.has_value()!=edit->after.has_value())fail("reconciled rebuild membership differs");
+      if(entry)compare(work.source,*edit->after,*entry,build.readback(*entry),work.root);
     }
     if(work.edits.done()) {
       original=std::move(work.source);
@@ -2603,6 +2608,46 @@ void PagedObjectStoreSnapshot::recheck_verified_mirrors(const PagedObjectStoreSn
   // The checked root binds every leaf descriptor to its exact stored frame.
   // A matching frame retains the earlier decoded digest and native audit.
   verify(current,nullptr,PayloadVerification::stored);
+}
+std::optional<detail::PagedObjectDifference> PagedObjectStoreSnapshot::visit_changed_objects(
+    const PagedObjectStoreSnapshot& baseline,std::size_t maximum_steps,std::uint64_t maximum_object_work_bytes,
+    const std::function<void(std::uint64_t,const std::optional<Bytes>&,const std::optional<Bytes>&)>& visit) const {
+  if(!impl_ || !baseline.impl_ || !visit)fail("invalid paged inventory comparison");
+  const auto& before=baseline.impl_->state;
+  const auto& after=impl_->state;
+  const CheckpointKey key(before);
+  if(!before.mirrored || before.image!=after.image || !key.same_image(after) ||
+      after.end<before.end || after.generation<before.generation || after.checkpoint<before.checkpoint ||
+      (after.generation==before.generation && !key.matches(after)) ||
+      !can_reuse_query(before) || !can_reuse_query(after))return {};
+
+  const auto work=[](const std::optional<Entry>& entry) -> std::uint64_t {
+    return entry?2ULL*(record_header_bytes+entry->stored+entry->logical):0;
+  };
+  const auto read=[](const State& state,const std::optional<Entry>& entry) -> std::optional<Bytes> {
+    if(!entry)return {};
+    Bytes bytes;
+    verify_object(state,*entry,&bytes);
+    return bytes;
+  };
+  detail::PagedObjectDifference result;
+  TreeDifference difference(before.root,after.root);
+  auto steps=maximum_steps;
+  while(steps && !difference.done()) {
+    const auto edit=difference.next(before,after,steps);
+    if(!edit)break;
+    const auto cost=work(edit->before)+work(edit->after);
+    if(cost>maximum_object_work_bytes-result.object_work_bytes)return {};
+    const auto removed=read(before,edit->before);
+    const auto added=read(after,edit->after);
+    if(!can_reuse_query(before) || !can_reuse_query(after))return {};
+    visit(edit->id,removed,added);
+    result.object_work_bytes+=cost;
+    ++result.changed_objects;
+  }
+  if(!difference.done() || !can_reuse_query(before) || !can_reuse_query(after))return {};
+  result.steps=maximum_steps-steps;
+  return result;
 }
 PagedObjectStoreWriter::PagedObjectStoreWriter(std::unique_ptr<Impl> p) noexcept:impl_(std::move(p)){}
 PagedObjectStoreWriter::PagedObjectStoreWriter(PagedObjectStoreWriter&&) noexcept=default;

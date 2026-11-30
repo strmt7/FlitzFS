@@ -13,6 +13,7 @@
 #include <limits>
 #include <map>
 #include <new>
+#include <set>
 #include <utility>
 
 namespace flitzfs::detail {
@@ -23,6 +24,7 @@ constexpr std::string_view root_magic="FLTXPV01",extent_magic="FLTXPE01";
 constexpr std::string_view inode_page_magic="FLTXIP01";
 constexpr std::size_t inode_page_slots=8;
 constexpr std::size_t inode_page_header=8+2*inode_page_slots;
+constexpr std::size_t indexed_inode_header_bytes=104;
 constexpr std::size_t maximum_packed_inode_bytes=1024;
 constexpr std::size_t maximum_inode_page_bytes=inode_page_header+inode_page_slots*maximum_packed_inode_bytes;
 constexpr std::string_view member_magic="FLTXPD01",packed_member_magic="FLTXPD02",base_magic="FLTXPA01";
@@ -49,7 +51,7 @@ constexpr NativeGroupMethod available_group_method(std::uint32_t capability) noe
   return NativeGroupMethod::aligned_patches;
 }
 static_assert(kNativeIndexedDataObject==kNativeGroupBaseBit);
-constexpr std::size_t maximum_inode_bytes=104+kIndexedNameBytes+kNativeMaxSecurityBytes+
+constexpr std::size_t maximum_inode_bytes=indexed_inode_header_bytes+kIndexedNameBytes+kNativeMaxSecurityBytes+
     (std::max)(kIndexedInlineFileBytes,
         kIndexedShapeHeaderBytes+kIndexedShapeBucketBytes*(kIndexedPathUnits+kIndexedPathDepth));
 
@@ -3015,21 +3017,28 @@ struct IndexedVolumeView::InodePageCache {
   struct Slot {
     std::uint64_t object=0;
     std::optional<Bytes> bytes;
+    std::size_t charge() const noexcept {return bytes?bytes->capacity():0;}
   };
   Slot single;
   std::unique_ptr<Slot[]> slots;
   std::size_t slot_count=0;
+  std::size_t page_budget=0,retained_bytes=0;
 
   InodePageCache()=default;
   InodePageCache(const IndexedVolumeRoot& root,std::size_t scratch_bytes) {
     if(!root.packed_inodes)return;
     const auto possible_pages=1+(root.next_inode-1)/inode_page_slots;
-    const auto capacity=scratch_bytes/(maximum_inode_page_bytes+sizeof(Slot));
+    if(scratch_bytes<=maximum_inode_page_bytes)return;
+    scratch_bytes-=maximum_inode_page_bytes;
+    // Reserve room for the slot table and at least one inode row per slot.
+    // Admission below charges each retained frame's actual allocation.
+    const auto capacity=scratch_bytes/(inode_page_header+indexed_inode_header_bytes+sizeof(Slot));
     const auto count=static_cast<std::size_t>((std::min)({root.inodes,possible_pages,std::uint64_t{capacity}}));
     if(count<2)return;
     try {
       slots=std::make_unique<Slot[]>(count);
       slot_count=count;
+      page_budget=scratch_bytes-count*sizeof(Slot);
     }catch(const std::bad_alloc&) {
       // Cache allocation is optional. The checked single page still serves reads.
     }
@@ -3039,12 +3048,20 @@ struct IndexedVolumeView::InodePageCache {
       std::uint64_t inode) {
     if(!root.packed_inodes || inode<=1)return {};
     const auto key=inode_page_object(inode);
-    auto& slot=slot_count?slots[(key&ordinal_mask)%slot_count]:single;
-    if(key!=slot.object) {
-      slot.bytes=fetch(store,key,maximum_inode_page_bytes);
-      slot.object=key;
+    auto* slot=slot_count?&slots[(key&ordinal_mask)%slot_count]:nullptr;
+    if(slot && slot->object==key)return inode_from_page(root,inode,slot->bytes);
+    if(single.object==key)return inode_from_page(root,inode,single.bytes);
+    Slot loaded{key,fetch(store,key,maximum_inode_page_bytes)};
+    if(slot) {
+      const auto other_pages=retained_bytes-slot->charge();
+      if(loaded.charge()<=page_budget-other_pages) {
+        retained_bytes=other_pages+loaded.charge();
+        *slot=std::move(loaded);
+        return inode_from_page(root,inode,slot->bytes);
+      }
     }
-    return inode_from_page(root,inode,slot.bytes);
+    single=std::move(loaded);
+    return inode_from_page(root,inode,single.bytes);
   }
 };
 std::uint64_t IndexedVolumeView::verify_namespace(const IndexedInodeInput& directory,std::size_t path_units,
@@ -3193,6 +3210,150 @@ void IndexedVolumeView::verify_inventory(bool published,const IndexedReopenAdmis
     fail(Code::corrupt,"indexed volume inventory mismatch");
 }
 void IndexedVolumeView::verify_all(const IndexedReopenAdmission& admission) const {verify_inventory(true,admission);}
+
+std::optional<PagedObjectDifference> IndexedVolumeView::compare_ownership(const IndexedVolumeView& baseline,
+    std::size_t maximum_steps,std::uint64_t maximum_object_work_bytes) const {
+  const auto& prior=baseline.root_;
+  if(prior.name_profile!=root_.name_profile)return {};
+  if(root_.sequence<prior.sequence || root_.next_inode<prior.next_inode || root_.next_extent<prior.next_extent)
+    return {};
+
+  using Bindings=std::map<NativeNameKey,std::uint64_t>;
+  struct Changes {
+    Bindings records,leaves;
+    std::uint64_t inodes=0,extents=0,lifetimes=0,detached=0,retiring=0,bases=0,members=0;
+  } removed,added;
+  std::set<std::uint64_t> affected_inodes;
+  const auto bind=[](Bindings& bindings,NativeNameKey key,std::uint64_t value) {
+    if(!bindings.emplace(std::move(key),value).second)
+      fail(Code::corrupt,"duplicate changed indexed ownership binding");
+  };
+  const auto account=[&](const IndexedVolumeView& view,Changes& changes,std::uint64_t id,const Bytes& bytes) {
+    const auto account_inode=[&](const IndexedInodeInput& inode) {
+      ++changes.inodes;
+      changes.lifetimes+=active_lifetime(inode.lifetime);
+      changes.detached+=indexed_detached(inode.lifetime);
+      changes.retiring+=inode.lifetime==IndexedLifetime::retiring;
+      affected_inodes.insert(inode.inode);
+      if(inode.inode!=1 && !indexed_detached(inode.lifetime)) {
+        NativeNameKey key{inode.parent,name_key(inode.name)};
+        if(view.index_.find(key)!=inode.inode)fail(Code::corrupt,"changed inode lost its name binding");
+        bind(changes.records,std::move(key),inode.inode);
+      }
+    };
+    const auto kind=domain(id);
+    if(id==namespace_object) {
+      if(bytes!=encode_root(view.root_))fail(Code::corrupt,"changed indexed root differs");
+    }else if(kind==inode_domain) {
+      const auto inode=id&ordinal_mask;
+      if(view.root_.packed_inodes && inode>1 && inode_from_page(view.root_,inode,
+          fetch(view.store_,inode_page_object(inode),maximum_inode_page_bytes)))
+        fail(Code::corrupt,"changed inode has two representations");
+      account_inode(decode_inode_with_lifetime(view.store_,view.root_,inode,bytes));
+    }else if(kind==kIndexedInodePageObject) {
+      const auto first=first_page_inode(view.root_,id);
+      const auto rows=inode_page_rows(view.root_,id,bytes);
+      for(std::size_t i=0;i<rows.size();++i) {
+        if(rows[i].empty())continue;
+        if(view.store_.stat(inode_domain|(first+i)))fail(Code::corrupt,"changed inode has two representations");
+        account_inode(decode_packed_inode(view.root_,first+i,rows[i]));
+      }
+    }else if(kind==lifetime_domain || kind==retirement_domain) {
+      const auto inode=view.referenced_inode(id&ordinal_mask,InodeReference::allow_retiring);
+      if(marker_id(inode.inode,inode.lifetime)!=id)
+        fail(Code::corrupt,"unreferenced changed indexed lifetime marker");
+    }else if(kind==kNativeNameIndexObject) {
+      view.index_.visit_audit_leaf(id,bytes,[&](const NativeNameKey& key,std::uint64_t value) {
+        bind(changes.leaves,key,value);
+      });
+    }else if(kind==kNativeIndexedDataObject) {
+      if(!(id&ordinal_mask) || (id&ordinal_mask)>=view.root_.next_extent ||
+          bytes.size()>extent_header+kNativeExtentBytes)
+        fail(Code::corrupt,"changed indexed data frame is outside its allocator or bounds");
+      if(magic(bytes,base_magic)) {
+        verify_base_frame(bytes);
+        if(view.root_.format<3 || !view.index_.group_reference_count(id))
+          fail(Code::corrupt,"unreferenced changed indexed base");
+        ++changes.bases;
+        return;
+      }
+      if(bytes.size()<=extent_header)fail(Code::corrupt,"truncated changed indexed extent");
+      const auto inode=get(bytes,8),block=get(bytes,16);
+      const IndexedExtentOwner owner(view.referenced_inode(inode,InodeReference::allow_retiring));
+      const auto extent=decode_extent(view.store_,view.index_,view.root_,id,bytes,owner,block);
+      const auto key=native_extent_key(inode,block);
+      if(view.index_.find(key)!=id)fail(Code::corrupt,"unreferenced changed indexed extent");
+      bind(changes.records,key,id);
+      ++changes.extents;
+      affected_inodes.insert(inode);
+      if(extent.base) {
+        bind(changes.records,native_group_reference_key(extent.base,id),id);
+        ++changes.members;
+      }
+    }else fail(Code::corrupt,"foreign changed indexed object domain");
+  };
+
+  const auto old_query=baseline.store_.scoped_query(),new_query=store_.scoped_query();
+  const auto old_names=baseline.index_.scoped_audit(),new_names=index_.scoped_audit();
+  const auto compare=[&] {
+    try {
+      return store_.visit_changed_objects(baseline.store_,maximum_steps,maximum_object_work_bytes,
+          [&](std::uint64_t id,const std::optional<Bytes>& before,const std::optional<Bytes>& after) {
+        if(before)account(baseline,removed,id,*before);
+        if(after)account(*this,added,id,*after);
+      });
+    }catch(const std::bad_alloc&){throw;}
+    catch(const NativeFsError&){throw;}
+    catch(const std::exception&){fail(Code::storage_failure,"changed indexed object verification failed");}
+  };
+  const auto observed=compare();
+  if(!observed)return {};
+
+  const auto discard_unchanged=[](Bindings& before,Bindings& after) {
+    for(auto at=before.begin();at!=before.end();) {
+      const auto peer=after.find(at->first);
+      if(peer!=after.end() && at->second==peer->second) {
+        after.erase(peer);
+        at=before.erase(at);
+      }else ++at;
+    }
+  };
+  discard_unchanged(removed.records,added.records);
+  discard_unchanged(removed.leaves,added.leaves);
+  if(removed.records!=removed.leaves || added.records!=added.leaves)
+    fail(Code::corrupt,"changed name index leaves disagree with indexed ownership");
+
+  const auto charged=[&](const IndexedVolumeView& view) {
+    std::uint64_t charges=0;
+    for(const auto id:affected_inodes) {
+      try {
+        const auto inode=load_inode(view.store_,view.root_,id);
+        charges=add(charges,inode_charge(inode));
+        if(!inode.allocation && !inode.directory)charges=add(charges,view.index_.extent_count(id));
+      }catch(const NativeFsError& error) {
+        if(error.code()!=Code::not_found)throw;
+      }
+    }
+    return charges;
+  };
+  const auto matches=[](std::uint64_t before,std::uint64_t after,std::uint64_t lost,std::uint64_t gained) {
+    return before>=lost && after>=gained && before-lost==after-gained;
+  };
+  if(!matches(prior.inodes,root_.inodes,removed.inodes,added.inodes) ||
+      !matches(prior.extents,root_.extents,removed.extents,added.extents) ||
+      !matches(prior.active_lifetimes,root_.active_lifetimes,removed.lifetimes,added.lifetimes) ||
+      !matches(prior.detached_inodes,root_.detached_inodes,removed.detached,added.detached) ||
+      !matches(prior.retiring_inodes,root_.retiring_inodes,removed.retiring,added.retiring) ||
+      !matches(prior.shared_bases,root_.shared_bases,removed.bases,added.bases) ||
+      !matches(prior.shared_members,root_.shared_members,removed.members,added.members) ||
+      !matches(prior.charged_extents,root_.charged_extents,charged(baseline),charged(*this)))
+    fail(Code::corrupt,"changed indexed ownership disagrees with root accounting");
+  const auto healthy=[](const PagedStoreInfo& info) {
+    return !info.degraded_roots && !info.degraded_metadata && !info.degraded_payloads;
+  };
+  if(!healthy(baseline.store_.info()) || !healthy(store_.info()))return {};
+  return observed;
+}
 
 void IndexedVolumeView::verify_equivalent(const IndexedVolumeView& target) const {
   auto rebound=root_;

@@ -678,6 +678,17 @@ void NativeNameIndex::account_verified_page(std::uint64_t id,std::uint64_t& rema
   --remaining;
 }
 
+void NativeNameIndex::visit_audit_leaf(std::uint64_t id,std::span<const std::byte> bytes,
+    const std::function<void(const NativeNameKey&,std::uint64_t)>& visit) const {
+  if(id==kNativeNameIndexObject)return;
+  if(bytes.size()<header_bytes)fail(Error::corrupt,"truncated changed name index page");
+  const auto height=static_cast<std::uint32_t>(get(bytes,12,4));
+  if(height>root_.height)fail(Error::corrupt,"changed name index page exceeds tree height");
+  const Reference reference{id,get(bytes,32,8),height,{},{}};
+  const auto page=read_page(root_,reference,[&](std::uint64_t,Bytes&) {return bytes;});
+  if(!height)for(const auto& row:page.rows)visit(row.key,row.value);
+}
+
 void NativeNameIndex::verify_all() const {
   auto remaining=verify_reachable_pages();
   auto cursor=kNativeNameIndexObject;
