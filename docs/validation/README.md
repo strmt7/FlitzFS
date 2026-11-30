@@ -31,6 +31,13 @@ The cloud indexed lane records matched backing I/O, a changed-generation
 ownership comparison and the independent CPU recovery results.
 [Linux indexed evidence](../evidence/cloud-indexed-ownership-2026-11-30.json)
 
+The hosted Linux sanitizer job allows 30 minutes for provisioning, builds,
+serial tests and evidence upload. Individual tests have a 45-second limit.
+One complete run passed 202 cases in 879 seconds of testing. A later run
+reached the previous 20-minute job limit after 173 passing cases.
+[Complete run](https://github.com/strmt7/FlitzFS/actions/runs/46497636384/job/142126710475) ·
+[Interrupted run](https://github.com/strmt7/FlitzFS/actions/runs/46502216132/job/142142961762)
+
 | Question | Source |
 | --- | --- |
 | What was executed? | [Validation records](../VALIDATION.md) |
