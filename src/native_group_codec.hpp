@@ -104,6 +104,13 @@ class NativeGroupSections final {
 
 inline constexpr std::size_t kNativeGroupMemberHeaderBytes=128;
 inline constexpr std::size_t kNativeGroupTileBytes=256;
+// Gather the selected bit from each little-endian byte in its original order.
+inline unsigned native_xor_plane_byte(std::uint64_t differences,unsigned bit) noexcept {
+  constexpr std::uint64_t low_bits=0x0101010101010101ULL;
+  constexpr std::uint64_t gather=0x0102040810204080ULL;
+  const auto bits=(differences>>bit)&low_bits;
+  return static_cast<unsigned>((bits*gather)>>56);
+}
 using NativeGroupTileOffsets=std::array<std::uint16_t,kNativeExtentBytes/kNativeGroupTileBytes+1>;
 struct NativeGroupTileParameters {
   std::uint64_t bias=0;

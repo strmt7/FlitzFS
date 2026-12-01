@@ -233,6 +233,13 @@ extent coordinate, object and physical revision. Group preparation uses the
 current representation and independently verifies the selected data. Changed
 images rebuild discovery from their current index.
 
+The CPU reference sampler uses the grouped encoder's word-sized bit packing.
+It used 70% less CPU in the isolated sampling profile, with every sampled
+plane checked against a byte-at-a-time reconstruction. Across three named
+corpora, the portable maintenance runs kept the same group selections,
+settled size and backing traffic and verified every file on CPU.
+[Sampling and named-file comparisons](evidence/cloud-group-replay-cpu-2026-12-01.json)
+
 ### Reusing samples after a verified copy
 
 An indexed relocation that independently verifies every copied record can

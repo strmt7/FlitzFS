@@ -115,7 +115,7 @@ XorReferenceSample sample_xor_reference(std::span<const std::byte> extent) {
     for(std::size_t segment=0;segment<anchor_match::xor_plane_bytes;++segment) {
       const auto bytes=word(tile.subspan(segment*8,8));
       for(unsigned bit=0;bit<xor_planes;++bit) {
-        const auto plane=anchor_match::xor_plane_bits(bytes,bit);
+        const auto plane=detail::native_xor_plane_byte(bytes,bit);
         observations[i*xor_planes+bit][segment/8]|=std::uint64_t(plane)<<(8*(segment%8));
       }
     }

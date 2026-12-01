@@ -232,6 +232,14 @@ Sparse-format decoding used 33–48% less CPU time on inputs with dense planes.
 Every case produced the same stored bytes and passed exact CPU recovery.
 [Matched CPU measurements](evidence/cloud-group-xor-cpu-2026-12-01.json)
 
+Modular-delta recovery applies the fixed bias directly to tiles with no
+residual planes and uses the existing packed expansion for byte-wide words.
+Across all four word widths, the portable codec profile used 22–74% less CPU
+for bias-only frames and 41–81% less CPU for sparse residuals. The near-full
+64-bit residual frames took about the same time. Each case kept the same
+frame digest and recovered the original bytes.
+[Modular recovery measurements](evidence/cloud-group-replay-cpu-2026-12-01.json)
+
 Across four alternating Windows native-session pairs on fifteen public-source
 files with controlled edits, whole-file median read time fell from 57.0 to
 49.0 ms and sampled 4 KiB read time fell from 49.6 to 42.7 ms. Each run verified

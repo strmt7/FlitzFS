@@ -282,13 +282,8 @@ unsigned xor_differences(std::span<const std::byte> member,std::span<const std::
 }
 
 void xor_plane(const XorDifferences& differences,unsigned bit,XorPlane& plane) {
-  constexpr std::uint64_t low_bits=0x0101010101010101ULL;
-  constexpr std::uint64_t gather=0x0102040810204080ULL;
-  for(std::size_t byte=0;byte<plane.size();++byte) {
-    // Gather one bit from each little-endian byte into its original order.
-    const auto bits=(differences[byte]>>bit)&low_bits;
-    plane[byte]=static_cast<std::byte>((bits*gather)>>56);
-  }
+  for(std::size_t byte=0;byte<plane.size();++byte)
+    plane[byte]=static_cast<std::byte>(native_xor_plane_byte(differences[byte],bit));
 }
 
 std::size_t sparse_xor_plane_bytes(std::size_t ones) noexcept {
@@ -444,17 +439,36 @@ template<class Word>void unpack_delta(std::span<const std::byte> body,std::uint6
     const auto word=static_cast<Word>(std::uint64_t{load_little_endian<Word>(target)}+bias+delta);
     store_little_endian(target,word);
   };
+  const auto add_bias=[&](std::span<std::byte> target) {
+    const auto word_bias=static_cast<Word>(bias);
+    for(std::size_t offset=0;offset<target.size();offset+=sizeof(Word)) {
+      auto* at=target.data()+offset;
+      const auto word=static_cast<Word>(load_little_endian<Word>(at)+word_bias);
+      store_little_endian(at,word);
+    }
+  };
   if(body.empty()) {
-    for(std::size_t at=0;at<extent;at+=sizeof(Word))add_residual(at,0);
+    add_bias(result);
     return;
   }
   visit_delta_tiles(body,sizeof(Word),[&](std::size_t tile,unsigned bits,std::span<const std::byte> planes) {
+    if(!bits) {
+      // The result already holds this tile's base bytes.
+      if(bias)add_bias(result.subspan(tile,xor_tile_bytes));
+      return;
+    }
     std::array<Word,words> residuals{};
     for(unsigned bit=0;bit<bits;++bit) {
-      for(std::size_t i=0;i<plane_bytes;++i) {
-        const auto packed=std::to_integer<unsigned>(planes[bit*plane_bytes+i]);
-        for(unsigned j=0;j<8;++j)
-          residuals[i*8+j]|=static_cast<Word>(std::uint64_t{(packed>>j)&1U}<<bit);
+      if constexpr(sizeof(Word)==1) {
+        // Each plane occupies a disjoint bit of the zero-initialized bytes.
+        apply_dense_xor_plane(std::as_writable_bytes(std::span(residuals)),bit,
+            planes.subspan(bit*plane_bytes,plane_bytes));
+      } else {
+        for(std::size_t i=0;i<plane_bytes;++i) {
+          const auto packed=std::to_integer<unsigned>(planes[bit*plane_bytes+i]);
+          for(unsigned j=0;j<8;++j)
+            residuals[i*8+j]|=static_cast<Word>(std::uint64_t{(packed>>j)&1U}<<bit);
+        }
       }
     }
     for(std::size_t i=0;i<words;++i)add_residual(tile+i*sizeof(Word),residuals[i]);

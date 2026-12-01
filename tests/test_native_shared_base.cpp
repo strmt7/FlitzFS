@@ -754,12 +754,90 @@ void profile_group_xor() {
     }
   }
 }
+struct ModularFixture {
+  Bytes advice,member;
+};
+ModularFixture modular_fixture(const Bytes& base,unsigned width,std::uint64_t bias,std::string_view cohort) {
+  constexpr std::size_t extent=kNativeExtentBytes,tile_bytes=detail::kNativeGroupTileBytes;
+  const auto words=tile_bytes/width,plane_bytes=words/8;
+  ModularFixture fixture{{},base};
+  fixture.advice.push_back(static_cast<std::byte>(width));
+  fixture.advice.resize(4);
+  for(unsigned i=0;i<8;++i)fixture.advice.push_back(static_cast<std::byte>(bias>>(8*i)));
+  std::uint64_t state=0x5d56fa9b280de731ULL;
+  for(std::size_t tile=0;tile<extent;tile+=tile_bytes) {
+    std::array<std::uint64_t,tile_bytes> residual{};
+    unsigned planes=0;
+    for(std::size_t word=0;word<words;++word) {
+      std::uint64_t encoded=0;
+      if(cohort=="sparse" && tile/tile_bytes%23==1 && word==words-1)encoded=3;
+      if(cohort=="few_planes" || cohort=="many_planes") {
+        state^=state<<13;state^=state>>7;state^=state<<17;
+        const auto bits=cohort=="few_planes"?3U:8*width-1;
+        encoded=state&((std::uint64_t{1}<<bits)-1);
+      }
+      residual[word]=encoded;
+      planes=(std::max)(planes,static_cast<unsigned>(std::bit_width(encoded)));
+      const auto magnitude=encoded/2;
+      const auto shift=encoded%2?bias-1-magnitude:bias+magnitude;
+      add_little_endian(std::span(fixture.member).subspan(tile+word*width,width),shift);
+    }
+    if(cohort=="bias")continue;
+    fixture.advice.push_back(static_cast<std::byte>(planes));
+    const auto at=fixture.advice.size();
+    fixture.advice.resize(at+planes*plane_bytes);
+    for(unsigned bit=0;bit<planes;++bit) {
+      for(std::size_t word=0;word<words;++word) {
+        if((residual[word]>>bit)&1U)
+          fixture.advice[at+bit*plane_bytes+word/8]|=static_cast<std::byte>(1U<<(word%8));
+      }
+    }
+  }
+  return fixture;
+}
+void profile_modular_decoder() {
+  using namespace detail;
+  constexpr auto id=kNativeGroupBaseBit+1;
+  constexpr auto method=NativeGroupMethod::modular_delta;
+  constexpr unsigned iterations=128,trials=4;
+  const auto base=family(0);
+  const NativeGroupBase checked(base,0);
+  (void)checked.payload_digest();
+  for(const unsigned width:{1U,2U,4U,8U}) {
+    const auto bias=0xc74482fa26e3bd97ULL>>(64-8*width);
+    for(const std::string_view cohort:{"bias","sparse","few_planes","many_planes","zero_bias_sparse"}) {
+      const auto fixture=cohort=="zero_bias_sparse"?modular_fixture(base,width,0,"sparse"):
+          modular_fixture(base,width,bias,cohort);
+      const auto checked_frame=check_native_group_delta_body(fixture.advice,fixture.member,base,id,17,kNativeExtentBytes);
+      require(checked_frame.frame && checked_frame.check==NativePackedGroupCheck::verified,
+          "Modular profile failed independent check");
+      const auto& frame=*checked_frame.frame;
+      for(unsigned trial=0;trial<trials;++trial) {
+        Bytes decoded;
+        const auto start=std::clock();
+        for(unsigned n=0;n<iterations;++n)decoded=decode_native_group_member(frame,checked,method);
+        const auto ticks=std::clock()-start;
+        require(decoded==fixture.member,"Modular profile changed recovered bytes");
+        std::cout<<"group_delta cohort="<<cohort<<" width="<<width<<" trial="<<trial<<" iterations="<<iterations
+            <<" clock_hz="<<CLOCKS_PER_SEC<<" ticks="<<ticks<<" bytes="<<frame.size()<<" frame_digest=";
+        for(const auto part:record_digest(frame))
+          std::cout<<std::hex<<std::setw(2)<<std::setfill('0')<<std::to_integer<unsigned>(part);
+        std::cout<<std::dec<<" exact=1\n";
+      }
+    }
+  }
+}
 void modular_delta_codec() {
   using detail::NativeGroupMethod;
   constexpr auto method=NativeGroupMethod::modular_delta;
   constexpr auto id=detail::kNativeGroupBaseBit+1;
   const auto base=family(0);
   for(unsigned width:{1U,2U,4U,8U}) {
+    const auto sparse=modular_fixture(base,width,0,"sparse");
+    const auto zero_bias=detail::check_native_group_delta_body(sparse.advice,sparse.member,base,id,17,kNativeExtentBytes);
+    require(zero_bias.frame && zero_bias.check==NativePackedGroupCheck::verified &&
+        detail::decode_native_group_member(*zero_bias.frame,base,method)==sparse.member,
+        "Bias-free modular tiles changed unchanged base bytes or signed residuals");
     auto member=base;
     for(std::size_t at=0;at<member.size();at+=width)
       add_little_endian(std::span(member).subspan(at,width),0xc74482fa26e3bd97ULL);
@@ -1522,6 +1600,10 @@ int main(int argc,char** argv){try {
   }
   if(argc==2 && std::string_view(argv[1])=="--profile-xor-cpu") {
     profile_group_xor();
+    return 0;
+  }
+  if(argc==2 && std::string_view(argv[1])=="--profile-modular-decoder") {
+    profile_modular_decoder();
     return 0;
   }
   require(argc==1,"unknown shared-base test mode");
