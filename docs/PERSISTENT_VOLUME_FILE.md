@@ -647,6 +647,9 @@ provider requires an explicit isolated range reclamation contract, a
 sparse-capable NTFS volume and compatible live cluster geometry. It
 queries allocated suffixes with a bounded binary search and uses the
 Windows sparse range operation only for the checked retired region.
+If the sparse preflight refuses an image, the diagnostic identifies the
+filesystem, sparse support or allocation-unit check that prevented admission.
+[Hosted refusal and CPU policy evidence](evidence/cloud-sparse-range-diagnostics-2026-12-01.json) ·
 [Windows sparse allocation](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_set_sparse) ·
 [Allocated range query](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_query_allocated_ranges) ·
 [Range retirement](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_set_zero_data)

@@ -36,6 +36,7 @@ namespace {
 [[noreturn]] void fail(const char* message) { throw std::runtime_error(std::string("FlitzFS store file: ")+message); }
 constexpr std::uint64_t kReserve=1024ULL*1024*1024;
 constexpr std::uint64_t kMemory=640ULL*1024*1024; // 512 MiB reserve + 64 MiB cache + 64 MiB staging allowance.
+constexpr auto maximum_windows_file_bytes=static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)());
 void memory_headroom() {
 #ifdef _WIN32
   MEMORYSTATUSEX m{};m.dwLength=sizeof(m);
@@ -77,7 +78,6 @@ void path_policy(const std::filesystem::path& p) {
 #endif
 }
 #ifdef _WIN32
-constexpr auto maximum_windows_file_bytes=static_cast<std::uint64_t>((std::numeric_limits<LONGLONG>::max)());
 struct PinnedDirectory {
   HANDLE handle=INVALID_HANDLE_VALUE;
   std::wstring volume_path,volume_root;
@@ -256,8 +256,8 @@ class Output final:public NativeVolumeRangeIo
     observed.complete();
   }
   void constrain_volume_extent(VolumeFileGeometry geometry,bool reopen) {
-    if(contract_.isolated_range_reclamation && !geometry.isolated_sparse_ranges)
-      fail("isolated file ranges need qualified NTFS sparse storage and allocation geometry");
+    if(contract_.isolated_range_reclamation && geometry.sparse_range_refusal)
+      fail(geometry.sparse_range_refusal);
     if(!reopen && capacity_>geometry.maximum_extent)
       fail("the requested volume exceeds the backing filesystem's maximum file size");
     capacity_=(std::min)(capacity_,geometry.maximum_extent);
@@ -686,19 +686,28 @@ std::shared_ptr<StoreByteIo> reopen_store_file_for_hosted_test(const std::filesy
 std::shared_ptr<StoreByteIo> read_store_file(const std::filesystem::path& path,std::uint64_t limit) {
   return std::make_shared<Input>(path,limit);
 }
-#ifdef _WIN32
 VolumeFileGeometry volume_file_geometry(std::wstring_view filesystem,bool supports_sparse_files,
     std::uint64_t cluster_bytes) noexcept {
-  if(filesystem==L"FAT32")return {(std::numeric_limits<std::uint32_t>::max)(),false};
+  if(filesystem.empty())
+    return {maximum_windows_file_bytes,0,"cannot identify the volume filesystem for isolated sparse ranges"};
+  if(filesystem!=L"NTFS") {
+    const auto maximum=filesystem==L"FAT32"?(std::numeric_limits<std::uint32_t>::max)():maximum_windows_file_bytes;
+    return {maximum,0,"isolated sparse ranges require an NTFS volume"};
+  }
   constexpr std::uint64_t ntfs_cluster_limit=1ULL<<32;
   constexpr std::uint64_t ntfs_reserved_tail=65536;
-  if(filesystem!=L"NTFS" || !std::has_single_bit(cluster_bytes) ||
+  if(!std::has_single_bit(cluster_bytes) ||
       cluster_bytes>maximum_windows_file_bytes/ntfs_cluster_limit)
-    return {maximum_windows_file_bytes,false};
+    return {maximum_windows_file_bytes,0,"cannot qualify the NTFS allocation unit for isolated sparse ranges"};
   // The current Windows NTFS maximum is (2^32 * cluster size) - 64 KiB.
-  return {ntfs_cluster_limit*cluster_bytes-ntfs_reserved_tail,
-      supports_sparse_files && kStoreCommitUnit%cluster_bytes==0,cluster_bytes};
+  const auto maximum=ntfs_cluster_limit*cluster_bytes-ntfs_reserved_tail;
+  if(!supports_sparse_files)
+    return {maximum,cluster_bytes,"the NTFS volume does not support sparse files"};
+  if(kStoreCommitUnit%cluster_bytes)
+    return {maximum,cluster_bytes,"the NTFS allocation unit is incompatible with isolated sparse ranges"};
+  return {maximum,cluster_bytes,nullptr};
 }
+#ifdef _WIN32
 std::optional<VolumeFileProfile> volume_file_profile(const StoreByteIo* backing) noexcept {
   const auto* file=dynamic_cast<const Output*>(backing);
   return file?file->volume_profile():std::nullopt;

@@ -15,17 +15,18 @@ class DenseFileTailIo {
 std::shared_ptr<StoreByteIo> new_store_file(const std::filesystem::path&,StoreIoContract);
 std::shared_ptr<StoreByteIo> read_store_file(const std::filesystem::path&,
     std::uint64_t maximum_physical_bytes=kStoreMaxPhysicalBytes);
-#ifdef _WIN32
-// Persistent volume files have a caller-qualified contract and independent
-// extent limits. Opening never truncates, follows a reparse path or shares a writer.
 struct VolumeFileGeometry {
   std::uint64_t maximum_extent;
-  bool isolated_sparse_ranges;
-  std::uint64_t allocation_unit_bytes=0;
+  std::uint64_t allocation_unit_bytes;
+  const char* sparse_range_refusal;
+  bool isolated_sparse_ranges() const noexcept {return sparse_range_refusal==nullptr;}
 };
 VolumeFileGeometry volume_file_geometry(std::wstring_view filesystem,bool supports_sparse_files,
     std::uint64_t cluster_bytes) noexcept;
 
+#ifdef _WIN32
+// Persistent volume files have a caller-qualified contract and independent
+// extent limits. Opening never truncates, follows a reparse path or shares a writer.
 struct VolumeFileDestination {
   std::wstring volume_root;
   std::uint64_t available_growth;

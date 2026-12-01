@@ -25,22 +25,31 @@ void backing_file_geometry() {
   const auto ordinary_ntfs=detail::volume_file_geometry(L"NTFS",true,4096);
   const auto large=detail::volume_file_geometry(L"NTFS",true,2ULL<<20);
   const auto dense_ntfs=detail::volume_file_geometry(L"NTFS",false,65536);
-  require(ordinary_ntfs.maximum_extent==(16ULL<<40)-65536 && ordinary_ntfs.isolated_sparse_ranges,
+  require(ordinary_ntfs.maximum_extent==(16ULL<<40)-65536 && ordinary_ntfs.isolated_sparse_ranges(),
       "The NTFS 4 KiB layout ignored the per-file limit or range alignment");
-  require(large.maximum_extent==(8ULL<<50)-65536 && !large.isolated_sparse_ranges,
+  require(large.maximum_extent==(8ULL<<50)-65536 && !large.isolated_sparse_ranges(),
       "A large NTFS cluster admitted a smaller isolated range");
-  require(dense_ntfs.maximum_extent==(256ULL<<40)-65536 && !dense_ntfs.isolated_sparse_ranges,
+  require(dense_ntfs.maximum_extent==(256ULL<<40)-65536 && !dense_ntfs.isolated_sparse_ranges(),
       "NTFS file extent and sparse capability were coupled");
   const auto fat32=detail::volume_file_geometry(L"FAT32",false,4096);
   const auto exfat=detail::volume_file_geometry(L"exFAT",false,4096);
   const auto unresolved=detail::volume_file_geometry(L"NTFS",true,0);
   const auto overflow=detail::volume_file_geometry(L"NTFS",true,1ULL<<32);
-  require(fat32.maximum_extent==(1ULL<<32)-1 && !fat32.isolated_sparse_ranges,
+  require(fat32.maximum_extent==(1ULL<<32)-1 && !fat32.isolated_sparse_ranges(),
       "FAT32 admitted an unrepresentable backing extent");
-  require(!exfat.isolated_sparse_ranges && exfat.maximum_extent==(1ULL<<63)-1 &&
-      !unresolved.isolated_sparse_ranges && unresolved.maximum_extent==exfat.maximum_extent &&
-      !overflow.isolated_sparse_ranges && overflow.maximum_extent==exfat.maximum_extent,
+  require(!exfat.isolated_sparse_ranges() && exfat.maximum_extent==(1ULL<<63)-1 &&
+      !unresolved.isolated_sparse_ranges() && unresolved.maximum_extent==exfat.maximum_extent &&
+      !overflow.isolated_sparse_ranges() && overflow.maximum_extent==exfat.maximum_extent,
       "Unknown, dense or overflowing backing geometry admitted isolated ranges");
+  const auto refusal=[](const detail::VolumeFileGeometry& geometry,std::string_view expected) {
+    require(geometry.sparse_range_refusal && expected==geometry.sparse_range_refusal,
+        "The sparse range refusal did not identify the failing geometry check");
+  };
+  refusal(detail::volume_file_geometry({},false,0),"cannot identify the volume filesystem for isolated sparse ranges");
+  refusal(exfat,"isolated sparse ranges require an NTFS volume");
+  refusal(unresolved,"cannot qualify the NTFS allocation unit for isolated sparse ranges");
+  refusal(dense_ntfs,"the NTFS volume does not support sparse files");
+  refusal(large,"the NTFS allocation unit is incompatible with isolated sparse ranges");
 }
 
 struct Provider {

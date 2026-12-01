@@ -192,7 +192,7 @@ std::unique_ptr<VolumeAttachment> make_volume_app_file_attachment(const VolumeFi
   if(!geometry.allocation_unit_bytes || kStoreCommitUnit%geometry.allocation_unit_bytes)
     throw std::runtime_error("The selected backing requires qualified NTFS allocation geometry");
   StoreIoContract contract{static_cast<std::uint32_t>(kStoreCommitUnit),true,
-      geometry.isolated_sparse_ranges,true};
+      geometry.isolated_sparse_ranges(),true};
   WinFspVolumeFileSelection selection{};
   if(request.action==VolumeFileAction::create_new) {
     const auto extent=(std::min)(destination.available_growth,geometry.maximum_extent);
