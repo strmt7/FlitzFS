@@ -1,0 +1,688 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-01T17:23:26+00:00",
+  "scope": "Independent source comparison during both staged replacement verification passes",
+  "source": {
+    "baseline_commit": "0113772f627d0b664761e520d0c5b0fb387eae09",
+    "baseline_tree": "c550f706d23f80ef873ac55abe071d2835cba943",
+    "candidate_source_tree": "9b206fee1a0469c136df3e271653e9737d9f179e",
+    "candidate_source_sha256": {
+      "src/paged_store.cpp": "c38a82eee270a5a76d2eff66b9c79f06395cfe854f6923c7a526284cc85ab6e8",
+      "tests/test_staged_paged_rebuild.cpp": "3fbb948c8cc60afb6a476344b9b08bb935f9a53a59a97b910d89d6d9cc36ac56"
+    },
+    "codec_core_archives_sha256": {
+      "baseline": "b1b0b704651169e61a6968f0d0b7f4586851f29957e385caddd3138bc85e733a",
+      "candidate": "2828189e85de6c6bf282d53bd6ef7ab4569ad22540325232b73fc6f68ca9d10d",
+      "verification": "04c0002528057912ab8ba536e9efa39e3e9d5884d47bd2a3fa8b707e85037d5d"
+    },
+    "instrumented_fixture_sha256": "c83f2314771d9f34ee8076ca8c0d92723c3f63f0380661afa333f6c55a705852"
+  },
+  "semantic_routing": {
+    "commit": "0113772f627d0b664761e520d0c5b0fb387eae09",
+    "source_files": 2,
+    "inventory_sha256": "3caece366c6b949984fb87e134bb0474ad1a9c69acce2614bf390a4550f97566",
+    "provider_version": "0.2.44",
+    "native_response_sha256": "b948aa651cbcd5ef5e26d5a5e6a3f7e8acb27169815ba22141882062572b2aaa",
+    "actual_searches": 1,
+    "cpu_only": true
+  },
+  "environment": {
+    "platform": "Debian 13 cloud VM, AMD EPYC 9V74 x86-64",
+    "build": "GCC 14.2.0, CMake 4.5.1, raw and pinned Zstandard 1.6.0 and LZ4 1.11.1 Release plus codec-enabled ASan and UBSan",
+    "backing": "Owned RAM with separate modeled failure units"
+  },
+  "mirrored_fixture": {
+    "command": "flitzfs_staged_paged_rebuild_tests",
+    "failure_unit_bytes": 4096,
+    "order": [
+      "coalesced copy",
+      "coalesced copy and verification"
+    ],
+    "matching_lanes": [
+      "raw Release",
+      "codec Release",
+      "ASan and UBSan"
+    ],
+    "verification": [
+      {
+        "fragmented": 0,
+        "spanning": 0,
+        "objects": 1024,
+        "target_calls": 508,
+        "source_bytes": 752858,
+        "target_bytes": 1325492,
+        "target_writes": 0,
+        "target_write_bytes": 0,
+        "steps": 94,
+        "phase": "verify_target",
+        "source_calls": [
+          1206,
+          278
+        ]
+      },
+      {
+        "fragmented": 0,
+        "spanning": 0,
+        "objects": 1024,
+        "target_calls": 508,
+        "source_bytes": 769242,
+        "target_bytes": 1325492,
+        "target_writes": 0,
+        "target_write_bytes": 0,
+        "steps": 94,
+        "phase": "verify_publication",
+        "source_calls": [
+          1210,
+          282
+        ]
+      },
+      {
+        "fragmented": 1,
+        "spanning": 0,
+        "objects": 1024,
+        "target_calls": 508,
+        "source_bytes": 752858,
+        "target_bytes": 1325492,
+        "target_writes": 0,
+        "target_write_bytes": 0,
+        "steps": 94,
+        "phase": "verify_target",
+        "source_calls": [
+          1200,
+          1200
+        ]
+      },
+      {
+        "fragmented": 1,
+        "spanning": 0,
+        "objects": 1024,
+        "target_calls": 508,
+        "source_bytes": 769242,
+        "target_bytes": 1325492,
+        "target_writes": 0,
+        "target_write_bytes": 0,
+        "steps": 94,
+        "phase": "verify_publication",
+        "source_calls": [
+          1204,
+          1204
+        ]
+      },
+      {
+        "fragmented": 1,
+        "spanning": 1,
+        "objects": 1024,
+        "target_calls": 1342,
+        "source_bytes": 2458551,
+        "target_bytes": 4736878,
+        "target_writes": 0,
+        "target_write_bytes": 0,
+        "steps": 94,
+        "phase": "verify_target",
+        "source_calls": [
+          2526,
+          1616
+        ]
+      },
+      {
+        "fragmented": 1,
+        "spanning": 1,
+        "objects": 1024,
+        "target_calls": 1342,
+        "source_bytes": 2474935,
+        "target_bytes": 4736878,
+        "target_writes": 0,
+        "target_write_bytes": 0,
+        "steps": 94,
+        "phase": "verify_publication",
+        "source_calls": [
+          2530,
+          1620
+        ]
+      }
+    ],
+    "completed_images": [
+      {
+        "fragmented": 0,
+        "spanning": 0,
+        "bytes": 1458176,
+        "blake3": "d8c999266fae130d8dc338b1756336fa870ad2a2a4cd6b7ee6b286f8abb142f2"
+      },
+      {
+        "fragmented": 1,
+        "spanning": 0,
+        "bytes": 1458176,
+        "blake3": "0374411eddea106228f82b46248e694145e3828a6c2b5d7c344e2a8db5efff11"
+      },
+      {
+        "fragmented": 1,
+        "spanning": 1,
+        "bytes": 4874240,
+        "blake3": "b282ce5e4f85707318c2e417905a3fe727c206832d4f1cf511325d4b2e23e52b"
+      }
+    ],
+    "modeled_write_and_barrier_failures": 1431,
+    "source_read_cases": {
+      "phases": [
+        "copy",
+        "verification before private roots",
+        "verification after private roots"
+      ],
+      "geometries": [
+        "within one bank",
+        "into a later bank"
+      ],
+      "faults": [
+        "invalid primary",
+        "both frames invalid",
+        "provider read exception"
+      ],
+      "recovery": "Verify a readable source copy. Loss of both frames stops the step without target writes."
+    }
+  },
+  "named_reclaim": {
+    "order": [
+      "85faf84",
+      "0113772",
+      "coalesced verification candidate"
+    ],
+    "instrumentation_evidence": "cloud-staged-copy-source-reads-2026-12-01.json",
+    "header_fixture": {
+      "complete_fixture_evidence": "cloud-libstdcpp-reopen-2026-12-01.json",
+      "complete_fixture_sha256": "f78e0b006ddb40f87086f39a82d77430a1bdfeb72892bfe98539ce6d81a1ea7b",
+      "selection": "For i from 0 to 191, select original FLSTREE1 record floor(i * 801 / 192) with zero-based indexing. In that order encode a new FLSTREE1 header for 192 records and append the selected records verbatim."
+    },
+    "cohorts": [
+      {
+        "name": "cpython-short",
+        "sha256": "bdfe7f341c91aec60f0ff6059e0c483096a22244fcf829858886ab2c17c98055",
+        "cases": [
+          {
+            "layout": "inline",
+            "failure_unit": 4096,
+            "files": 8,
+            "directories": 8,
+            "logical_bytes": 70119,
+            "compacted_bytes": 73728,
+            "compacted_blake3": "010aa552033c07da0d44f22b2a2b9ff5960c5cd8da3db861fb35d1b66daea239",
+            "reclaim_source_read_bytes": 305066,
+            "reclaim_target_read_bytes": 269476,
+            "compaction_write_bytes": 81920,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              38,
+              24,
+              24
+            ],
+            "reclaim_source_calls": [
+              202,
+              188,
+              162
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 4096,
+            "files": 8,
+            "directories": 8,
+            "logical_bytes": 70119,
+            "compacted_bytes": 73728,
+            "compacted_blake3": "010aa552033c07da0d44f22b2a2b9ff5960c5cd8da3db861fb35d1b66daea239",
+            "reclaim_source_read_bytes": 317179,
+            "reclaim_target_read_bytes": 269476,
+            "compaction_write_bytes": 81920,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              38,
+              24,
+              24
+            ],
+            "reclaim_source_calls": [
+              220,
+              206,
+              180
+            ]
+          },
+          {
+            "layout": "inline",
+            "failure_unit": 65536,
+            "files": 8,
+            "directories": 8,
+            "logical_bytes": 70119,
+            "compacted_bytes": 393216,
+            "compacted_blake3": "16500646e68d3799bd8f54efe8d6edd34714555683d23802709d7eb5c3937444",
+            "reclaim_source_read_bytes": 305061,
+            "reclaim_target_read_bytes": 269470,
+            "compaction_write_bytes": 401408,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              38,
+              11,
+              11
+            ],
+            "reclaim_source_calls": [
+              174,
+              147,
+              93
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 65536,
+            "files": 8,
+            "directories": 8,
+            "logical_bytes": 70119,
+            "compacted_bytes": 393216,
+            "compacted_blake3": "16500646e68d3799bd8f54efe8d6edd34714555683d23802709d7eb5c3937444",
+            "reclaim_source_read_bytes": 317173,
+            "reclaim_target_read_bytes": 269470,
+            "compaction_write_bytes": 401408,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              38,
+              11,
+              11
+            ],
+            "reclaim_source_calls": [
+              192,
+              165,
+              111
+            ]
+          }
+        ]
+      },
+      {
+        "name": "khronos-short",
+        "sha256": "2bd5a872d1d778576b41ed88ec9dc78127e4c5bbea090bfb7b6634324194ff45",
+        "cases": [
+          {
+            "layout": "inline",
+            "failure_unit": 4096,
+            "files": 7,
+            "directories": 5,
+            "logical_bytes": 170747,
+            "compacted_bytes": 188416,
+            "compacted_blake3": "0ef78088b6867ee0e42bfaec2b2a0d6d8fa7df53b709a55b42930249c3238850",
+            "reclaim_source_read_bytes": 593284,
+            "reclaim_target_read_bytes": 614572,
+            "compaction_write_bytes": 196608,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              47,
+              38,
+              38
+            ],
+            "reclaim_source_calls": [
+              253,
+              244,
+              224
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 4096,
+            "files": 7,
+            "directories": 5,
+            "logical_bytes": 170747,
+            "compacted_bytes": 188416,
+            "compacted_blake3": "0ef78088b6867ee0e42bfaec2b2a0d6d8fa7df53b709a55b42930249c3238850",
+            "reclaim_source_read_bytes": 604624,
+            "reclaim_target_read_bytes": 614572,
+            "compaction_write_bytes": 196608,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              47,
+              38,
+              38
+            ],
+            "reclaim_source_calls": [
+              267,
+              258,
+              238
+            ]
+          },
+          {
+            "layout": "inline",
+            "failure_unit": 65536,
+            "files": 7,
+            "directories": 5,
+            "logical_bytes": 170747,
+            "compacted_bytes": 524288,
+            "compacted_blake3": "831277a27264a8fd6893fa5c1b969171fabc4a7fc4985b53c8452f7b6b3ebc25",
+            "reclaim_source_read_bytes": 593279,
+            "reclaim_target_read_bytes": 614566,
+            "compaction_write_bytes": 532480,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              31,
+              13,
+              13
+            ],
+            "reclaim_source_calls": [
+              155,
+              137,
+              99
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 65536,
+            "files": 7,
+            "directories": 5,
+            "logical_bytes": 170747,
+            "compacted_bytes": 524288,
+            "compacted_blake3": "831277a27264a8fd6893fa5c1b969171fabc4a7fc4985b53c8452f7b6b3ebc25",
+            "reclaim_source_read_bytes": 604618,
+            "reclaim_target_read_bytes": 614566,
+            "compaction_write_bytes": 532480,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              31,
+              13,
+              13
+            ],
+            "reclaim_source_calls": [
+              169,
+              151,
+              113
+            ]
+          }
+        ]
+      },
+      {
+        "name": "calibration",
+        "sha256": "717b4c73e12e7ef76154855b5db96f43b1b6f65bd7da5ec0a56a4391c8f1ccb5",
+        "cases": [
+          {
+            "layout": "inline",
+            "failure_unit": 4096,
+            "files": 13,
+            "directories": 10,
+            "logical_bytes": 2975822,
+            "compacted_bytes": 3317760,
+            "compacted_blake3": "855c18d8a0af17178bbfa1693946743078061d6e5083bd6ce3f12955d30ac318",
+            "reclaim_source_read_bytes": 8493235,
+            "reclaim_target_read_bytes": 10045720,
+            "compaction_write_bytes": 3325952,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              528,
+              520,
+              520
+            ],
+            "reclaim_source_calls": [
+              2582,
+              2574,
+              2470
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 4096,
+            "files": 13,
+            "directories": 10,
+            "logical_bytes": 2975822,
+            "compacted_bytes": 3317760,
+            "compacted_blake3": "855c18d8a0af17178bbfa1693946743078061d6e5083bd6ce3f12955d30ac318",
+            "reclaim_source_read_bytes": 8515780,
+            "reclaim_target_read_bytes": 10045720,
+            "compaction_write_bytes": 3325952,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              528,
+              520,
+              520
+            ],
+            "reclaim_source_calls": [
+              2610,
+              2602,
+              2498
+            ]
+          },
+          {
+            "layout": "inline",
+            "failure_unit": 65536,
+            "files": 13,
+            "directories": 10,
+            "logical_bytes": 2975822,
+            "compacted_bytes": 3670016,
+            "compacted_blake3": "05e727b532e35309e3169d39ce89a1b9286114bbeaaf7e6d9f0dff48df0d80b4",
+            "reclaim_source_read_bytes": 8493260,
+            "reclaim_target_read_bytes": 10045750,
+            "compaction_write_bytes": 3678208,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              156,
+              130,
+              130
+            ],
+            "reclaim_source_calls": [
+              686,
+              660,
+              520
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 65536,
+            "files": 13,
+            "directories": 10,
+            "logical_bytes": 2975822,
+            "compacted_bytes": 3670016,
+            "compacted_blake3": "05e727b532e35309e3169d39ce89a1b9286114bbeaaf7e6d9f0dff48df0d80b4",
+            "reclaim_source_read_bytes": 8524002,
+            "reclaim_target_read_bytes": 10045750,
+            "compaction_write_bytes": 3678208,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              156,
+              130,
+              130
+            ],
+            "reclaim_source_calls": [
+              716,
+              690,
+              550
+            ]
+          }
+        ]
+      },
+      {
+        "name": "holdout",
+        "sha256": "ccc693c69e142cbd28c98575cb1c1c61d1bcd52a450fe1e681cfa5b196f98f10",
+        "cases": [
+          {
+            "layout": "inline",
+            "failure_unit": 4096,
+            "files": 15,
+            "directories": 10,
+            "logical_bytes": 1857848,
+            "compacted_bytes": 2015232,
+            "compacted_blake3": "557b94ed57da61f226d601b31518c696baecf6b2b2548faf03666d36f5881966",
+            "reclaim_source_read_bytes": 5237966,
+            "reclaim_target_read_bytes": 6137988,
+            "compaction_write_bytes": 2023424,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              341,
+              318,
+              318
+            ],
+            "reclaim_source_calls": [
+              1663,
+              1640,
+              1552
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 4096,
+            "files": 15,
+            "directories": 10,
+            "logical_bytes": 1857848,
+            "compacted_bytes": 2015232,
+            "compacted_blake3": "557b94ed57da61f226d601b31518c696baecf6b2b2548faf03666d36f5881966",
+            "reclaim_source_read_bytes": 5260879,
+            "reclaim_target_read_bytes": 6137988,
+            "compaction_write_bytes": 2023424,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              341,
+              318,
+              318
+            ],
+            "reclaim_source_calls": [
+              1692,
+              1669,
+              1581
+            ]
+          },
+          {
+            "layout": "inline",
+            "failure_unit": 65536,
+            "files": 15,
+            "directories": 10,
+            "logical_bytes": 1857848,
+            "compacted_bytes": 2359296,
+            "compacted_blake3": "886c7f6b4315ceb3dc4c4fb5fb71e87a5c027a418e228c40e74b472526234bae",
+            "reclaim_source_read_bytes": 5237968,
+            "reclaim_target_read_bytes": 6137992,
+            "compaction_write_bytes": 2367488,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              121,
+              81,
+              81
+            ],
+            "reclaim_source_calls": [
+              529,
+              489,
+              367
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 65536,
+            "files": 15,
+            "directories": 10,
+            "logical_bytes": 1857848,
+            "compacted_bytes": 2359296,
+            "compacted_blake3": "886c7f6b4315ceb3dc4c4fb5fb71e87a5c027a418e228c40e74b472526234bae",
+            "reclaim_source_read_bytes": 5269079,
+            "reclaim_target_read_bytes": 6137992,
+            "compaction_write_bytes": 2367488,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              121,
+              81,
+              81
+            ],
+            "reclaim_source_calls": [
+              560,
+              520,
+              398
+            ]
+          }
+        ]
+      },
+      {
+        "name": "libstdcpp-192",
+        "sha256": "baa72016bf38e617f8e445094582526fa22c43cb6dba199d43fb5a4ae1083b12",
+        "cases": [
+          {
+            "layout": "inline",
+            "failure_unit": 4096,
+            "files": 192,
+            "directories": 33,
+            "logical_bytes": 3066449,
+            "compacted_bytes": 1703936,
+            "compacted_blake3": "445b8dae99c8efe90f63e6cbcb28215eba4c305efc163d3a670b11cee26cbed3",
+            "reclaim_source_read_bytes": 4746775,
+            "reclaim_target_read_bytes": 5200298,
+            "compaction_write_bytes": 1712128,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              781,
+              575,
+              575
+            ],
+            "reclaim_source_calls": [
+              3505,
+              3299,
+              2879
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 4096,
+            "files": 192,
+            "directories": 33,
+            "logical_bytes": 3066449,
+            "compacted_bytes": 1703936,
+            "compacted_blake3": "445b8dae99c8efe90f63e6cbcb28215eba4c305efc163d3a670b11cee26cbed3",
+            "reclaim_source_read_bytes": 4877271,
+            "reclaim_target_read_bytes": 5200298,
+            "compaction_write_bytes": 1712128,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              781,
+              575,
+              575
+            ],
+            "reclaim_source_calls": [
+              3758,
+              3552,
+              3132
+            ]
+          },
+          {
+            "layout": "inline",
+            "failure_unit": 65536,
+            "files": 192,
+            "directories": 33,
+            "logical_bytes": 3066449,
+            "compacted_bytes": 1966080,
+            "compacted_blake3": "9471b6f338d70ff7c7a1e9a94d1cd8e7f202ce2de262abc1143fdca1e0e505d0",
+            "reclaim_source_read_bytes": 4550177,
+            "reclaim_target_read_bytes": 5200310,
+            "compaction_write_bytes": 1974272,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              673,
+              106,
+              106
+            ],
+            "reclaim_source_calls": [
+              2251,
+              1684,
+              538
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 65536,
+            "files": 192,
+            "directories": 33,
+            "logical_bytes": 3066449,
+            "compacted_bytes": 1966080,
+            "compacted_blake3": "9471b6f338d70ff7c7a1e9a94d1cd8e7f202ce2de262abc1143fdca1e0e505d0",
+            "reclaim_source_read_bytes": 4664291,
+            "reclaim_target_read_bytes": 5200310,
+            "compaction_write_bytes": 1974272,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              673,
+              106,
+              106
+            ],
+            "reclaim_source_calls": [
+              2491,
+              1924,
+              778
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

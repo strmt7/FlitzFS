@@ -190,6 +190,20 @@ candidate before and after private root publication. A damaged source
 replica still permitted a verified rebuild from its surviving copy.
 [Bank-spanning verification evidence](evidence/windows-bank-spanning-verification-2026-11-25.json)
 
+Both target verification passes now batch the corresponding source reads.
+Each step retains its bounded set of decoded target records and reuses the
+frame buffer to read their independently checked source records. The verifier
+compares each record's decoded bytes, including the rebound native root.
+
+In the contiguous 1,024-record RAM fixture, source reads fell from 1,206
+to 278 before private publication and from 1,210 to 282 afterward. The
+larger fragmented records saved 910 calls per pass. Across the two source
+read changes, the 192-header fixture used 2,251 then 538 total source calls
+at 64 KiB. Read and write byte counts and the completed images matched.
+Source faults exercised the copy and both verification passes, with exact
+CPU recovery from a readable peer and refusal when both copies failed.
+[Matched source verification and header replay](evidence/cloud-staged-verification-source-reads-2026-12-01.json)
+
 Resource admission remains the provider/controller's responsibility. There is
 no thread, service, timer, online model or GPU launch. An OS flush can still
 block; this is a bounded-work contract, not a wall-clock or zero-interference

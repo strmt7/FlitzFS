@@ -211,9 +211,13 @@ void mirrored_rebuild_io(bool fragmented,bool spanning=false) {
   if(!fragmented)
     require(copy_work.source_calls<count/2,"contiguous copy did not combine adjacent source frames");
   if(!spanning) {
-    for(const auto phase:{Phase::verifying_target,Phase::verifying_publication})
+    for(const auto phase:{Phase::verifying_target,Phase::verifying_publication}) {
       require(phases[static_cast<std::size_t>(phase)].target_calls<count,
           "packed verification did not combine adjacent target frames");
+      if(!fragmented)
+        require(phases[static_cast<std::size_t>(phase)].source_calls<count/2,
+            "packed verification did not combine adjacent source frames");
+    }
   }
   for(const auto phase:{Phase::verifying_source,Phase::copying,Phase::building_index,Phase::verifying_target,
       Phase::verifying_publication}) {
@@ -300,11 +304,11 @@ void mirrored_rebuild_read_faults(bool spanning=false) {
   const auto first_primary=payload_offsets(*source,records[0].bytes).front();
   const auto [primary,peer]=payload_offsets(*source,damaged_record);
   enum class SourceFault {primary_frame,both_frames,backing_read};
-  for(const auto fault:{SourceFault::primary_frame,SourceFault::both_frames,SourceFault::backing_read}) {
+  const auto exercise_source_fault=[&](Phase phase,SourceFault fault) {
     auto target=std::make_shared<Ram>();target->failure_unit=4096;
     auto candidate=writer.prepare_rebuild(target,next_id(),raw,false);
-    for(unsigned step=0;candidate.progress().phase!=Phase::copying;++step) {
-      require(step<32,"source copy fault phase unreachable");
+    for(unsigned step=0;candidate.progress().phase!=phase;++step) {
+      require(step<32,"staged source fault phase unreachable");
       candidate.advance(writer);
     }
     if(fault==SourceFault::backing_read)source_io->fail_at=primary;
@@ -316,26 +320,30 @@ void mirrored_rebuild_read_faults(bool spanning=false) {
     }
     const auto target_calls=target->calls;
     if(fault==SourceFault::both_frames) {
-      rejects([&]{candidate.advance(writer);},"copy accepted a frame with no verified replica");
+      rejects([&]{candidate.advance(writer);},"rebuild accepted a source frame with no verified replica");
       require(candidate.progress().phase==Phase::failed && target->calls==target_calls &&
           source->corrupt_followup_offset==Ram::no_read_fault,
-          "unreadable source frame changed the staged target");
+          "unreadable source frame changed the target during this step");
     }else {
       for(unsigned step=0;!candidate.advance(writer);++step)
-        require(step<32,"source copy fault recovery stalled");
+        require(step<32,"staged source fault recovery stalled");
       const auto completed=candidate.finish(writer);
       const auto reader=PagedObjectStoreSnapshot::open(target,limits);
       reader.verify_all();
-      require(completed.snapshot().info().objects==records.size(),"source copy fault changed rebuilt inventory");
+      require(completed.snapshot().info().objects==records.size(),"staged source fault changed rebuilt inventory");
       for(const auto& record:records)
-        require(reader.read(record.id)==record.bytes,"source copy fault changed rebuilt content");
+        require(reader.read(record.id)==record.bytes,"staged source fault changed rebuilt content");
       const auto observed=fault==SourceFault::backing_read?source_io->failed_read_start.value_or(Ram::no_read_fault):
           source->corrupted_read_start;
       const auto bank=primary-primary%source->failure_unit;
       require(spanning?observed==bank:observed<first_primary,"injected fault missed the coalesced primary read");
     }
     source->corrupt_read_offset=Ram::no_read_fault;
-    require(!writer.poisoned() && source->calls==source_calls,"source copy fault changed or fenced the writer");
+    require(!writer.poisoned() && source->calls==source_calls,"staged source fault changed or fenced the writer");
+  };
+  for(const auto phase:{Phase::copying,Phase::verifying_target,Phase::verifying_publication}) {
+    for(const auto fault:{SourceFault::primary_frame,SourceFault::both_frames,SourceFault::backing_read})
+      exercise_source_fault(phase,fault);
   }
 
   source->live[static_cast<std::size_t>(peer)]^=std::byte{1};

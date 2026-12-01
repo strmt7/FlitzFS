@@ -511,8 +511,10 @@ Bytes decode_record(const State& s,const Entry& e,std::span<const std::byte> h,s
   return decode_record(s,e.logical,h,payload);
 }
 Bytes consume_decoded_record(const State& s,const Entry& e,ObjectRecord& record) {
-  if(get32(record.header,12)==detail::kStoreRaw)return std::move(record.payload);
-  return decode_record(s,e,record.header,record.payload);
+  auto decoded=get32(record.header,12)==detail::kStoreRaw?std::move(record.payload):
+      decode_record(s,e,record.header,record.payload);
+  if(record.recovered_primary && s.payload_repairs)s.payload_repairs->observe(e);
+  return decoded;
 }
 Bytes read_object(const State& s,const Entry& e,detail::NativeLz4ReadRoute* route=nullptr) {
   auto record=read_record(s,e);
@@ -525,9 +527,7 @@ Bytes read_object(const State& s,const Entry& e,detail::NativeLz4ReadRoute* rout
       route->reject(key);
     }
   }
-  auto bytes=consume_decoded_record(s,e,record);
-  if(record.recovered_primary && s.payload_repairs)s.payload_repairs->observe(e);
-  return bytes;
+  return consume_decoded_record(s,e,record);
 }
 enum class PayloadVerification { decoded, stored };
 unsigned verify_payload_copies(const State& s,const Entry& e,Bytes* payload=nullptr,
@@ -629,6 +629,22 @@ std::span<const std::byte> try_read_primary_run(const State& s,const Entry& firs
     return {};
   }
   return frames;
+}
+template<class Record,class Visit,class EntryOf=std::identity>
+void visit_mirrored_primary_records(const State& s,std::span<const Record> records,Bytes& scratch,
+    Visit&& visit,EntryOf entry_of={}) {
+  while(!records.empty()) {
+    const auto run=mirrored_record_run(s,records,entry_of);
+    auto primary=run.combines_reads()?try_read_primary_run(s,std::invoke(entry_of,records.front()),run.bytes,scratch):
+        std::span<const std::byte>{};
+    for(const auto& record:records.first(run.count)) {
+      const auto& entry=std::invoke(entry_of,record);
+      const auto size=record_header_bytes+entry.stored;
+      visit(record,read_record(s,entry,primary.empty()?primary:primary.first(size)));
+      if(!primary.empty())primary=primary.subspan(size);
+    }
+    records=records.subspan(run.count);
+  }
 }
 template<class Record,class EntryOf=std::identity>
 bool verify_stored_run(const State& s,std::span<Record> records,std::size_t length,Bytes& scratch,
@@ -1807,26 +1823,17 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     destinations.reserve(selected);
     decoded.reserve(selected);
     frames.reserve(frame_bytes);
-    for(auto remaining=sources;!remaining.empty();) {
-      const auto run=mirrored_record_run(original,remaining);
-      auto primary=run.combines_reads()?try_read_primary_run(original,remaining.front(),run.bytes,verification_frames):
-          std::span<const std::byte>{};
-      for(const auto& entry:remaining.first(run.count)) {
-        const auto size=record_header_bytes+entry.stored;
-        auto source=read_record(original,entry,primary.empty()?primary:primary.first(size));
-        if(!primary.empty())primary=primary.subspan(size);
-        decoded.push_back(decode_record(original,entry,source.header,source.payload));
-        const bool improve=cold_copy_candidate(entry);
-        bool evaluated=false;
-        auto prepared=prepare_rebuilt_object(build.next,entry,std::move(source),decoded.back(),
-            target->encoder,false,improve?&evaluated:nullptr);
-        if(improve && !evaluated)cold_through=(std::min)(cold_through,entry.generation-1);
-        destinations.push_back(prepared.entry);
-        frames.insert(frames.end(),prepared.header.begin(),prepared.header.end());
-        frames.insert(frames.end(),prepared.payload.begin(),prepared.payload.end());
-      }
-      remaining=remaining.subspan(run.count);
-    }
+    visit_mirrored_primary_records(original,sources,verification_frames,[&](const Entry& entry,ObjectRecord source) {
+      decoded.push_back(decode_record(original,entry,source.header,source.payload));
+      const bool improve=cold_copy_candidate(entry);
+      bool evaluated=false;
+      auto prepared=prepare_rebuilt_object(build.next,entry,std::move(source),decoded.back(),
+          target->encoder,false,improve?&evaluated:nullptr);
+      if(improve && !evaluated)cold_through=(std::min)(cold_through,entry.generation-1);
+      destinations.push_back(prepared.entry);
+      frames.insert(frames.end(),prepared.header.begin(),prepared.header.end());
+      frames.insert(frames.end(),prepared.payload.begin(),prepared.payload.end());
+    });
     build.append_mirrored_records(destinations,frames,decoded,verification_frames);
     for(const auto& entry:sources)count(entry);
     frontier->advance(selected);
@@ -1970,13 +1977,20 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     zeros(*target->lease.image,0,build.next.data_start());
     reset(PagedRewritePhase::copying);
   }
-  void compare(const State& source,const Entry& expected_entry,const Entry& entry,std::span<const std::byte> actual,
-      std::span<const std::byte> native_root) const {
+  static void check_comparison_entry(const Entry& expected_entry,const Entry& entry) {
     if(expected_entry.generation!=entry.generation || expected_entry.logical!=entry.logical)
       fail("staged target object differs");
-    auto expected=read_object(source,expected_entry);
-    if(entry.id==1 && !native_root.empty())expected.assign(native_root.begin(),native_root.end());
+  }
+  static void compare_bytes(std::uint64_t object,std::span<const std::byte> actual,std::span<const std::byte> expected,
+      std::span<const std::byte> native_root) {
+    if(object==1 && !native_root.empty())expected=native_root;
     if(!std::ranges::equal(actual,expected))fail("staged target CPU comparison");
+  }
+  void compare(const State& source,const Entry& expected_entry,const Entry& entry,std::span<const std::byte> actual,
+      std::span<const std::byte> native_root) const {
+    check_comparison_entry(expected_entry,entry);
+    const auto expected=read_object(source,expected_entry);
+    compare_bytes(entry.id,actual,expected,native_root);
   }
   void mark_ready(const State& current) {
     source_check(current);
@@ -2141,7 +2155,9 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
       }
     } else if(phase==PagedRewritePhase::verifying_target || phase==PagedRewritePhase::verifying_publication) {
       if(!comparison_source_pages)comparison_source_pages.emplace();
-      if(!verify_quantum(build.next,!build.folded,[&](const Entry& entry,const Bytes& bytes,bool){
+      struct SourceComparison {Entry source;Bytes target;};
+      std::vector<SourceComparison> comparisons;
+      const auto advanced=verify_quantum(build.next,!build.folded,[&](const Entry& entry,Bytes bytes,bool){
         if(projection && entry.id>=projection->first_output) {
           const auto* group=projection->group(entry.id);
           if(!group || group->object!=entry.id || entry.generation!=original.generation || bytes!=group->bytes)
@@ -2151,8 +2167,19 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
         if(projected_member(entry.id))fail("staged target retained a packed inode's standalone record");
         const auto source=lookup(original,entry.id,&*comparison_source_pages);
         if(!source)fail("staged target object differs");
-        compare(original,*source,entry,bytes,replacement);
-      })) {
+        if(original.mirrored) {
+          check_comparison_entry(*source,entry);
+          comparisons.push_back({*source,std::move(bytes)});
+        }else compare(original,*source,entry,bytes,replacement);
+      });
+      // The target bytes belong to this bounded verification step. Once its
+      // frame views are gone, reuse the scratch buffer to read the source.
+      visit_mirrored_primary_records(original,std::span<const SourceComparison>(comparisons),verification_frames,
+          [&](const SourceComparison& comparison,ObjectRecord record) {
+            const auto source=consume_decoded_record(original,comparison.source,record);
+            compare_bytes(comparison.source.id,comparison.target,source,replacement);
+          },&SourceComparison::source);
+      if(!advanced) {
         totals(build.next);
         if(phase==PagedRewritePhase::verifying_target)reset(PagedRewritePhase::publishing);
         else mark_ready(current);

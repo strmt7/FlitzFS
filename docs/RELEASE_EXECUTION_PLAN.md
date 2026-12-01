@@ -297,6 +297,11 @@ with a 64 KiB unit. Held snapshots stayed readable, and an independent CPU
 reader verified all files after each switch and after one final write by a
 fresh owner. [Packed sparse churn evidence](evidence/cloud-indexed-extent-trim-2026-12-01.json)
 
+Staged reclamation now combines adjacent source reads during copy and both
+independent target checks. The matched RAM fixtures record provider call
+counts and complete read, write and image bytes for the mounted trace.
+[Staged reclamation measurements](STAGED_PAGED_REBUILD.md#work-phases)
+
 ## 4. Useful AMD work and independent CPU continuity
 
 1. Keep the CPU path selectable for every stored method and adequate for cold
