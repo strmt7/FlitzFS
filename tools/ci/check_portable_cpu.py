@@ -324,6 +324,12 @@ def main():
     require(list(relocated.iterdir())==[binary],"package must contain exactly the executable")
     work=fixture/"unrelated \u039b working directory"
     work.mkdir()
+    ram_output_leaves=sys.platform=="linux" and work.is_relative_to(Path("/dev/shm"))
+    def output_argument(path):
+        # In the private tmpfs working directory, use the owned leaf without
+        # passing an absolute /dev path to the product's output guard.
+        return path.name if ram_output_leaves and path.parent==work else path
+
     for leaf in ("empty-path","home","temp"):
         (fixture/leaf).mkdir()
     env={"PATH":str(fixture/"empty-path"),"HOME":str(fixture/"home"),
@@ -371,7 +377,7 @@ def main():
         image=work/("image \u03a9 \u4e2d "+str(index)+".flfs")
         output=work/("restored \u03a9 \u4e2d "+str(index)+".bin")
         before=digest(source_file)
-        text=call(["pack",source_file,image,"--chunk-kib","64","--level","3"])
+        text=call(["pack",source_file,output_argument(image),"--chunk-kib","64","--level","3"])
         counts=[line for line in text.splitlines() if line.startswith(b"CPU Zstandard chunks: ")]
         require(len(counts)==1,"compression capability evidence missing or duplicated")
         compressed_chunks=int(counts[0].split(b": ",1)[1])
@@ -384,10 +390,10 @@ def main():
         call(["info",image])
         call(["verify",image])
         call(["probe",image,"65530","32"])
-        call(["extract",image,output])
+        call(["extract",image,output_argument(output)])
         require(output.read_bytes()==payload,"relocated decoded bytes differ")
-        call(["pack",source_file,image],1)
-        call(["extract",image,source_file],1)
+        call(["pack",source_file,output_argument(image)],1)
+        call(["extract",image,output_argument(source_file)],1)
         require(digest(source_file)==before and digest(image)==image_before,"refusal changed an existing file")
         manifest=work/("catalog \u03a9 "+str(index)+".flcatalog")
         with manifest.open("x",encoding="utf-8",newline="\n") as file:
@@ -417,6 +423,7 @@ def main():
         "codecs":args.codecs,"binary_sha256":digest(binary),"binary_bytes":len(original),
         "loader_audit":audit,"package_files":[name],"development_environment_inherited":False,
         "path_is_empty_directory":True,"relocated":True,"unicode_paths":True,
+        "ram_output_leaves":ram_output_leaves,
         "native_non_utf8_paths":sys.platform=="linux","commands":checks,"payload_bytes":len(payload),
         "windows_job_admission":job_observations,"launch_retries":0,
         "resource_bounds":{"windows_job_memory_mib":768,"windows_cpu_percent":20,

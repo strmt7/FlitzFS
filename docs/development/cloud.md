@@ -50,6 +50,25 @@ ctest --test-dir build-cloud-raw --no-tests=error --output-on-failure \
   --timeout 60 --parallel 1 -R '^bounded_native_(filesystem|shared_extents)$'
 ```
 
+Run the complete relocated CPU CLI check on Linux with at least 2 GiB
+free in the RAM-backed fixture directory. The private test working
+directory uses relative output leaves for the legacy archive commands.
+The CLI still refuses absolute device and virtual-system destinations
+and opens every output exclusively.
+
+```sh
+cmake -S . -B build-cloud-static -DCMAKE_BUILD_TYPE=Release \
+  -DFLITZFS_PORTABLE_CPU=ON -DFLITZFS_WITH_ZSTD=OFF -DFLITZFS_WITH_LZ4=OFF
+cmake --build build-cloud-static --parallel 2 \
+  --target flitzfs flitzfs_native_volume_file_tests
+RUNNER_TEMP=/dev/shm python3 tools/ci/check_portable_cpu.py \
+  build-cloud-static/flitzfs --codecs raw \
+  --native-fixture-generator build-cloud-static/flitzfs_native_volume_file_tests
+```
+
+The check also covers linear and packed native volume recovery, sparse
+files and Unicode paths. [Static raw and native codec results](../evidence/cloud-ram-portable-cli-2026-12-01.json)
+
 For compression work, stage clean pinned Zstandard and LZ4 checkouts
 at `.ci-deps/zstd` and `.ci-deps/lz4` during cloud setup. The
 [portable CPU workflow](../../.github/workflows/portable-cpu.yml) gives

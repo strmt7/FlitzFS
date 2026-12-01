@@ -1,0 +1,102 @@
+{
+  "date_utc": "2026-12-01",
+  "source": {
+    "binary_source_commit": "070adb22b3a27f7882f9e97fe32d633933b0c7c4",
+    "binary_source_tree": "999eb103878ce5fdd2fc697afe146156db266700",
+    "qualification_script_sha256": "72ab171c991ccbc951444157804554d1938abc04e3d573112f8c2a3c76f8e917"
+  },
+  "environment": {
+    "platform": "Linux x86_64",
+    "configuration": "Release with FLITZFS_PORTABLE_CPU=ON",
+    "backing": "Private RAM-backed fixture directories under /dev/shm",
+    "child_environment": "Relocated executable, independent working directory, empty PATH and task-owned HOME and TEMP",
+    "native_codec_pins": {
+      "Zstandard": "1.6.0",
+      "LZ4": "1.11.1"
+    },
+    "resource_bounds": {
+      "windows_job_memory_mib": 768,
+      "windows_cpu_percent": 20,
+      "linux_address_space_mib": 512,
+      "child_timeout_seconds": 10,
+      "max_fixture_bytes": 8388608
+    },
+    "launch_retries": 0
+  },
+  "control": {
+    "script": "Unmodified checker at the binary source commit",
+    "result": "The first legacy archive pack refused the absolute /dev destination before creating output.",
+    "output_sha256": "899c3c061c26273137e1ed04cd30253916d6dc31a1533af3eafe61a2d48f4f00"
+  },
+  "qualification": {
+    "raw": {
+      "receipt_sha256": "b667d932991b3fac903d0a5818ecf097009eaa695e58a046240bf9555138393d",
+      "binary_sha256": "5aee76e3b0c4c8ca6fe6b2df8e97ab189b8eadc107b5f8751dda2aadbf2ec03f",
+      "loader_audit": {
+        "format": "ELF64",
+        "architecture": "x86_64",
+        "dynamic_loader": false,
+        "program_headers": 11
+      },
+      "expected_successes": 39,
+      "expected_refusals": 12,
+      "fixture_bytes_excluding_binary": 6323811,
+      "native_recovery": {
+        "generator_sha256": "2cfc6f086ff865be976c1639eea0a750b4eea8f22aa03b82cd84704715db4ab6",
+        "fixtures": [
+          {
+            "layout": "linear",
+            "volume_bytes": 655360,
+            "volume_sha256": "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec",
+            "extracted_bytes": 141402,
+            "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "degraded_selector_reported": true
+          },
+          {
+            "layout": "dense",
+            "volume_bytes": 917504,
+            "volume_sha256": "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574",
+            "extracted_bytes": 141402,
+            "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "packed_allocation_recovery_reported": true
+          }
+        ]
+      }
+    },
+    "native": {
+      "receipt_sha256": "5a2510720025accfabab88d0d547de0ea71a7908cff5be382875a87cde3a962f",
+      "binary_sha256": "3e91d0d206a6a31f9b1bbc9853a03b5a5d49adda69adfc19c57862e93b76aa23",
+      "loader_audit": {
+        "format": "ELF64",
+        "architecture": "x86_64",
+        "dynamic_loader": false,
+        "program_headers": 11
+      },
+      "expected_successes": 39,
+      "expected_refusals": 12,
+      "fixture_bytes_excluding_binary": 4381945,
+      "native_recovery": {
+        "generator_sha256": "be2de2862dc8233b74e61043363a05941a035e886b3e512fb5fc01b7053b4b2e",
+        "fixtures": [
+          {
+            "layout": "linear",
+            "volume_bytes": 499712,
+            "volume_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+            "extracted_bytes": 141402,
+            "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "degraded_selector_reported": true
+          },
+          {
+            "layout": "dense",
+            "volume_bytes": 786432,
+            "volume_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+            "extracted_bytes": 141402,
+            "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "packed_allocation_recovery_reported": true
+          }
+        ]
+      }
+    }
+  },
+  "scope": "Archive, catalog and native volume command qualification for static Linux executables with the existing exclusive output and device guards."
+}
