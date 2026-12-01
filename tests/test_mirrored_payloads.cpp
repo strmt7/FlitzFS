@@ -831,8 +831,12 @@ void native_shared_lifetime() {
   PagedObjectStoreSnapshot::open(ram,limits).verify_all();
 }
 
-void profile_short_replica_audit() {
-  constexpr unsigned objects=16384,stripes=16,batch_size=128;
+void profile_replica_audit(bool wide) {
+  const auto objects=wide?512U:16384U;
+  const auto stripes=wide?4U:16U;
+  const auto batch_size=wide?32U:128U;
+  const auto payload_bytes=wide?64U*1024:96U;
+  const std::string_view cohort=wide?"wide":"short";
   constexpr PagedStoreLimits capacity{128ULL*1024*1024};
   auto ram=std::make_shared<Ram>();
   ram->failure_unit=4096;
@@ -845,16 +849,16 @@ void profile_short_replica_audit() {
     // Consecutive keys land in different physical streams across stripes.
     for(unsigned stripe=0;stripe<stripes;++stripe) {
       for(unsigned key=1+stripe;key<=objects;key+=stripes) {
-        batch.push_back({key,false,data(96,key)});
+        batch.push_back({key,false,data(payload_bytes,key)});
         if(batch.size()!=batch_size)continue;
         writer.commit(batch);
         batch.clear();
       }
     }
-    require(batch.empty(),"short audit fixture left an unpublished batch");
+    require(batch.empty(),"audit fixture left an unpublished batch");
   }
   const auto snapshot=PagedObjectStoreSnapshot::open(ram,capacity);
-  require(snapshot.info().objects==objects,"short audit fixture inventory differs");
+  require(snapshot.info().objects==objects,"audit fixture inventory differs");
   const auto mutations=ram->calls;
   for(unsigned trial=0;trial<9;++trial) {
     const auto bytes=ram->read_bytes,calls=ram->read_calls;
@@ -864,24 +868,26 @@ void profile_short_replica_audit() {
     const auto elapsed=std::chrono::steady_clock::now()-wall;
     const auto cpu_ticks=std::clock()-cpu;
     const auto info=snapshot.info();
-    require(!info.degraded_payloads && !info.degraded_metadata,"healthy short audit degraded");
-    std::cout<<"short_replica_audit trial="<<trial<<" cpu_ticks="<<cpu_ticks<<" clock_hz="<<CLOCKS_PER_SEC
+    require(!info.degraded_payloads && !info.degraded_metadata,"healthy audit degraded");
+    std::cout<<cohort<<"_replica_audit trial="<<trial<<" cpu_ticks="<<cpu_ticks<<" clock_hz="<<CLOCKS_PER_SEC
         <<" wall_ns="<<std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count()
         <<" reads="<<ram->read_calls-calls<<" bytes="<<ram->read_bytes-bytes<<'\n';
   }
-  for(unsigned id=1;id<=objects;++id)require(snapshot.read(id,96)==data(96,id),"short audit changed a payload");
+  for(unsigned id=1;id<=objects;++id)
+    require(snapshot.read(id,payload_bytes)==data(payload_bytes,id),"audit changed a payload");
   const auto records=locations(*ram);
-  require(records.size()==objects && records.front().id==1,"short audit record fixture differs");
+  require(records.size()==objects && records.front().id==1,"audit record fixture differs");
   const auto& record=records.front();
   for(const auto offset:{record.primary,record.peer}) {
     damage_record(*ram,offset);
     const auto damaged=PagedObjectStoreSnapshot::open(ram,capacity);
     damaged.verify_all();
-    require(damaged.info().degraded_payloads && damaged.read(1,96)==data(96,1),"short audit lost a survivor");
+    require(damaged.info().degraded_payloads && damaged.read(1,payload_bytes)==data(payload_bytes,1),
+        "audit lost a survivor");
     damage_record(*ram,offset);
   }
-  require(ram->calls==mutations,"short audit mutated the fixture");
-  std::cout<<"short_replica_readback objects="<<objects<<" stored_bytes="<<snapshot.info().physical_end
+  require(ram->calls==mutations,"audit mutated the fixture");
+  std::cout<<cohort<<"_replica_readback objects="<<objects<<" stored_bytes="<<snapshot.info().physical_end
       <<" replica_damage_cases=2 exact=1 writes=0 flushes=0\n";
 }
 
@@ -1059,8 +1065,9 @@ void profile_batched_scrub() {
 }
 }
 int main(int argc,char** argv){try {
-  if(argc==2 && std::string_view(argv[1])=="--short-audit-profile"){
-    profile_short_replica_audit();
+  if(argc==2 && (std::string_view(argv[1])=="--short-audit-profile" ||
+      std::string_view(argv[1])=="--wide-audit-profile")) {
+    profile_replica_audit(std::string_view(argv[1])=="--wide-audit-profile");
     return 0;
   }
   if(argc==2 && std::string_view(argv[1])=="--scrub-batch-profile"){

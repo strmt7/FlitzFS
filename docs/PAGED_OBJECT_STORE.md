@@ -39,7 +39,7 @@ signal, with no new wire fields. [Provider contract](WINDOWS_MEMORY_VOLUME_FACTO
 
 There is no whole-inventory vector or volume-sized in-memory key map. A lookup
 visits a root-to-leaf path; pagination prunes key ranges and returns at most
-4,096 entries. Full CPU verification streams one object at a time. Tree height
+4,096 entries. Full CPU verification streams bounded groups of records. Tree height
 is bounded at 16 for malformed-input/depth admission. Indexed range reads can
 reuse up to four verified lookup nodes during a single request. The ordered
 index also reuses checked page bytes within that scope.
@@ -273,7 +273,9 @@ immutable references. The writer lease is shared with the flat store API.
 Opening checks roots and the root page, then validates descendants/payloads on
 access; unlike the legacy eager reader, it does not scan the whole inventory.
 `verify_all()` performs an explicit full CPU scrub. Single metadata-copy loss
-can recover through its bound peer and is reported as degradation. Root-only
+can recover through its bound peer and is reported as degradation. Metadata
+reads check both copies. An exact match shares the first verified digest and
+a differing copy receives its own check. Root-only
 repair follows a fully verified, identity/generation-leased resume; orphan tails
 are fenced and retained. Damaged descendant metadata refuses in-place writable
 resume. A streaming rebuild can recover its surviving peers into a new image.
@@ -307,6 +309,11 @@ A matched Linux memory audit of 16,384 interleaved short records took a median
 13.7 ms of process CPU time, down from 20.2 ms. Both arms read back every object,
 reported damage on either replica, and issued zero writes and flushes.
 [Short-record audit profile](evidence/cloud-paged-short-audit-2026-12-01.json)
+
+A later comparison used 512 mirrored 64 KiB records. Bulk byte comparison
+and shared metadata verification reduced median CPU time from 27.9 ms to
+18.6 ms with equal backing reads and exact readback in both arms.
+[Bulk replica audit profile](evidence/cloud-paged-replica-bytes-2026-12-01.json)
 
 The 16,384-file indexed fixture used 186,089 backing reads per healthy reopen,
 down from 350,772. It checked 76,462,421 backing bytes, flushed the image and

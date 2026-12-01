@@ -10,6 +10,7 @@
 #include "flitzfs/read_only_file.hpp"
 #include <charconv>
 #include <chrono>
+#include <ctime>
 #include <iostream>
 #include <map>
 
@@ -51,35 +52,42 @@ Bytes payload(unsigned index) {
 
 template<class Verify>
 std::uint64_t profile_indexed_reopen(const std::shared_ptr<Ram>& image,const NativeFilesystemSnapshot& source,unsigned files,
-    std::uint64_t logical_bytes,std::string_view workload,const Verify& verify,StoreCompressionOptions encoding=raw) {
+    std::uint64_t logical_bytes,std::string_view workload,const Verify& verify,StoreCompressionOptions encoding=raw,
+    unsigned passes=1) {
   const auto volume=identity_for(82);
   auto head=empty();
   {auto owner=NativeVolumeHeadWriter::create(head,volume,source);}
   const auto layout=PagedObjectStoreSnapshot::open(image,{source.image_storage().maximum_physical_bytes}).info();
-  const auto read_before=image->read_bytes,calls_before=image->read_calls;
-  const auto image_fences=image->flushes,head_fences=head->flushes;
   const auto bytes_written=image->write_bytes,head_written=head->write_bytes;
   const auto resolve=[&](const auto& id)->std::shared_ptr<StoreByteIo> {
     require(id==source.identity(),"scale reopen selected a different image");
     return image;
   };
-  const auto started=std::chrono::steady_clock::now();
-  const auto session=NativeFileSession::resume_closed_indexed_volume(head,volume,1,resolve,encoding);
-  const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count();
-  const auto read_after=image->read_bytes-image->read_bytes_at_flush;
-  const auto reopened_bytes=image->read_bytes-read_before;
-  std::cout<<"indexed_scale_reopen files="<<files
-      <<" image_pre_flush_bytes="<<image->read_bytes_at_flush-read_before
-      <<" image_post_flush_bytes="<<read_after
-      <<" image_read_calls="<<image->read_calls-calls_before
-      <<" image_flushes="<<image->flushes-image_fences
-      <<" head_flushes="<<head->flushes-head_fences
-      <<" backing_write_bytes="<<image->write_bytes-bytes_written+head->write_bytes-head_written
-      <<" reopen_ns="<<elapsed<<" logical_bytes="<<logical_bytes<<" workload="<<workload
-      <<" objects="<<layout.objects<<" object_tree_height="<<layout.height
-      <<" stored_payload_bytes="<<layout.stored_payload_bytes<<'\n';
-  require(image->write_bytes==bytes_written && head->write_bytes==head_written,
-      "clean indexed reopen rewrote the image or selector");
+  std::uint64_t reopened_bytes=0;
+  for(unsigned pass=0;pass<passes;++pass) {
+    const auto read_before=image->read_bytes,calls_before=image->read_calls;
+    const auto image_fences=image->flushes,head_fences=head->flushes;
+    const auto cpu=std::clock();
+    const auto started=std::chrono::steady_clock::now();
+    const auto session=NativeFileSession::resume_closed_indexed_volume(head,volume,1,resolve,encoding);
+    const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count();
+    const auto cpu_ticks=std::clock()-cpu;
+    const auto read_after=image->read_bytes-image->read_bytes_at_flush;
+    reopened_bytes=(std::max)(reopened_bytes,image->read_bytes-read_before);
+    std::cout<<"indexed_scale_reopen files="<<files
+        <<" image_pre_flush_bytes="<<image->read_bytes_at_flush-read_before
+        <<" image_post_flush_bytes="<<read_after
+        <<" image_read_calls="<<image->read_calls-calls_before
+        <<" image_flushes="<<image->flushes-image_fences
+        <<" head_flushes="<<head->flushes-head_fences
+        <<" backing_write_bytes="<<image->write_bytes-bytes_written+head->write_bytes-head_written
+        <<" reopen_ns="<<elapsed<<" cpu_ticks="<<cpu_ticks<<" clock_hz="<<CLOCKS_PER_SEC
+        <<" logical_bytes="<<logical_bytes<<" workload="<<workload
+        <<" objects="<<layout.objects<<" object_tree_height="<<layout.height
+        <<" stored_payload_bytes="<<layout.stored_payload_bytes<<" pass="<<pass<<'\n';
+    require(image->write_bytes==bytes_written && head->write_bytes==head_written,
+        "clean indexed reopen rewrote the image or selector");
+  }
   const auto restored=NativeFilesystemSnapshot::open_image(image,source.image_storage());
   require(restored.sequence()==source.sequence(),"scaled writable reopen selected a different namespace");
   verify(restored);
@@ -2304,7 +2312,7 @@ void profile_cpython_reopen(const char* path,bool compressed=false) {
 
 enum class NamedInlineProfile { inline_control, fresh_packed, migrated, packed_reclaim };
 constexpr unsigned packed_reopen_pressure_files=32768;
-void profile_packed_reopen_order(unsigned files,bool permuted) {
+void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes) {
   constexpr unsigned batch=32;
   const auto backing=empty();
   backing->capacity=(std::max)(192ULL*1024*1024,files*10ULL*1024);
@@ -2334,7 +2342,7 @@ void profile_packed_reopen_order(unsigned files,bool permuted) {
           require(snapshot.stat(path).inode==i+3 && snapshot.read(path,0,17)==payload(i),
               "Packed reopen changed the name binding or file bytes");
         }
-      });
+      },raw,passes);
   if(permuted && files==packed_reopen_pressure_files)
     require(reopened_bytes<=90ULL*1024*1024,"Packed reopen reread too many pages under cache pressure");
 }
@@ -2532,14 +2540,21 @@ int main(int argc,char** argv) {
       populated_native_snapshot(files,true);
       return 0;
     }
-    if(argc==4 && std::string_view(argv[1])=="--profile-packed-reopen-order") {
+    if((argc==4 || argc==5) && std::string_view(argv[1])=="--profile-packed-reopen-order") {
       const std::string_view value(argv[2]),order(argv[3]);
       unsigned files=0;
       const auto result=std::from_chars(value.data(),value.data()+value.size(),files);
       require(result.ec==std::errc{} && result.ptr==value.data()+value.size() && files &&
           !(files&(files-1)) && files<=packed_reopen_pressure_files && (order=="ordered" || order=="permuted"),
           "invalid packed reopen profile size or order");
-      profile_packed_reopen_order(files,order=="permuted");
+      unsigned passes=1;
+      if(argc==5) {
+        const std::string_view repeat(argv[4]);
+        const auto count=std::from_chars(repeat.data(),repeat.data()+repeat.size(),passes);
+        require(count.ec==std::errc{} && count.ptr==repeat.data()+repeat.size() && passes && passes<=9,
+            "invalid packed reopen profile pass count");
+      }
+      profile_packed_reopen_order(files,order=="permuted",passes);
       return 0;
     }
     if(argc==3 && (std::string_view(argv[1])=="--profile-cpython-reopen" ||

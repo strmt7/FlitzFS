@@ -1326,6 +1326,13 @@ names and payloads, flushed the image and selector once each, and wrote zero
 backing bytes on reopen.
 [Cache pressure evidence](evidence/cloud-packed-inode-pressure-2026-11-30.json)
 
+Bulk replica comparison reduced median Linux CPU time for the complete
+16,384-file ordered reopen from 40.3 ms to 32.3 ms. In the 32,768-file
+permuted reopen it fell from 172.2 ms to 129.9 ms. Both arms read the same
+image bytes, verified every file, flushed the image and selector once per open,
+and wrote zero backing bytes.
+[Matched packed reopen evidence](evidence/cloud-paged-replica-bytes-2026-12-01.json)
+
 ### Compare ownership across changed generations
 
 The shadow check starts from a fully audited checkpoint on the same

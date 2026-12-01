@@ -291,11 +291,18 @@ Node read_node(const State& s,const Ref& r) {
     catch(const std::bad_alloc&){throw;}
     catch(const detail::StoreCaptureInterrupted&){throw;}
     catch(const std::exception&){return false;}
+    return true;
+  };
+  const auto matches_digest=[&](std::span<const std::byte> bytes) {
     return field<32>(bytes,signature)==r.digest &&
         detail::record_digest(bytes.first(signature))==r.digest;
   };
   const auto first=std::span(a).first(s.metadata_bytes),second=std::span(b).first(s.metadata_bytes);
-  const bool own=read(r.primary,first),peer=read(r.peer,second);
+  const bool own=read(r.primary,first) && matches_digest(first);
+  // An exact copy of a verified page shares its digest check. If the copies
+  // differ or the primary failed, check the peer independently.
+  const bool peer=read(r.peer,second) &&
+      ((own && std::memcmp(first.data(),second.data(),first.size())==0) || matches_digest(second));
   if(!own && !peer)fail("both metadata replicas invalid; no rollback");
   if(!own || !peer)s.degraded_metadata=true;
   const std::span<const std::byte> bytes=own?first:second;
@@ -619,7 +626,7 @@ bool verify_stored_run(const State& s,std::span<Record> records,std::size_t leng
     read_record_bytes(*s.image,first.peer,0,peer,s.unit);
     // Both banks must return the exact frame bytes. Full equality lets the
     // peer share the framing and digest checks on those identical bytes.
-    if(!std::ranges::equal(primary,peer))fail("stored replica bytes disagree");
+    if(std::memcmp(primary.data(),peer.data(),length)!=0)fail("stored replica bytes disagree");
     std::span<const std::byte> remaining=primary;
     for(const auto& record:records) {
       const auto& entry=std::invoke(entry_of,record);
