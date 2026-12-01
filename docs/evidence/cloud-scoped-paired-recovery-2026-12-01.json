@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Single-worker Linux raw CPU diagnostic on immutable RAM copies of paired, packed and sealed native volumes.",
+  "base_commit": "ff72c65b19352c898d55d936d0203c770aa9b67e",
+  "base_tree": "da799e6758db3be2a67a1dedb31be8ee155969b4",
+  "source": {
+    "src/native_volume_file.cpp": "4eb460df13bcb1d6e08c228e3461e666de3ad883",
+    "src/volume_head.cpp": "9166f97008d0322c90f1fab68c2f7ed80edbf4e3",
+    "src/native_filesystem.cpp": "a99e5984104a3fc0b780e3cd36245470eca4fa11",
+    "src/native_indexed_volume.cpp": "af3040dfd959328304c1fcb57b763b5e7f1b9649",
+    "src/native_hybrid_backing.cpp": "05e0aa41b31571b89aff7e2813819a2242669ea5",
+    "src/dense_volume_backing.cpp": "746d3d79ea40b7e56396dc8f25f103521081043b",
+    "src/protected_stripe_image.cpp": "21588bfaaee931be332be91ac4da24fe67463e3f",
+    "tests/test_native_volume_file.cpp": "c1fb296b07861d5c739c9eef2d503c529bc78626"
+  },
+  "prototype_cpp_sha256": "b5c4b3d0943d88d8dd90251f21add17dce43c730becff396ae8877a1a777e4c9",
+  "prototype_binary_sha256": "6b79ef1b1af7e9e263c60af53e0705b10d13b095a92698a9b860d6cd5c4c5673",
+  "raw_core_archive_sha256": "a3c0e0ac61d17ffbe5ba29f2e7c8412460e3b1bbeeee0f619752db86848e8ed7",
+  "log_sha256": "e959b78b1c524c5d887c17c8e84ed60c82c55c5540306883f6ea69cc5329d974",
+  "earlier_linear_scope": "docs/evidence/cloud-selected-file-recovery-review-2026-12-01.json",
+  "fixture": {
+    "selected_payload_bytes": 135170,
+    "shape": "Two directories with a selected file, an independent sparse data gap and a two-extent crossing. The sealed arm adds provisioned and sparse files to admit paired sealing.",
+    "geometry_bytes": [
+      4096,
+      65536
+    ],
+    "layouts": [
+      "paired mirrored image",
+      "packed outer allocator with a mirrored image",
+      "paired sealed base and writable tail"
+    ],
+    "strict": "NativeVolumeFile::inspect plus checked stat and inode read.",
+    "selected_only": "Open checked read-only allocation mapping and bounded image ranges. Bind selector, image identity, checkpoint and namespace sequence. For the sealed arm, match the checked tail binding and frozen base. Resolve the exact path, read the inode and compare the selector again.",
+    "backing": "Read-only copies are independent and immutable for every trial. No mutation operations reached a source."
+  },
+  "comparison_count": 56,
+  "assertions_passed": 1098,
+  "healthy": [
+    {
+      "layout": "paired",
+      "unit": 4096,
+      "strict_bytes": 731321,
+      "scoped_bytes": 429321,
+      "strict_calls": 158,
+      "scoped_calls": 62
+    },
+    {
+      "layout": "packed",
+      "unit": 4096,
+      "strict_bytes": 731729,
+      "scoped_bytes": 429729,
+      "strict_calls": 163,
+      "scoped_calls": 67
+    },
+    {
+      "layout": "sealed",
+      "unit": 4096,
+      "strict_bytes": 11002896,
+      "scoped_bytes": 406160,
+      "strict_calls": 2636,
+      "scoped_calls": 46
+    },
+    {
+      "layout": "paired",
+      "unit": 65536,
+      "strict_bytes": 731321,
+      "scoped_bytes": 429321,
+      "strict_calls": 77,
+      "scoped_calls": 45
+    },
+    {
+      "layout": "packed",
+      "unit": 65536,
+      "strict_bytes": 731921,
+      "scoped_bytes": 429921,
+      "strict_calls": 82,
+      "scoped_calls": 50
+    },
+    {
+      "layout": "sealed",
+      "unit": 65536,
+      "strict_bytes": 8922128,
+      "scoped_bytes": 860816,
+      "strict_calls": 148,
+      "scoped_calls": 22
+    }
+  ],
+  "fault_cases": {
+    "unrelated_dual_loss": {
+      "comparisons": 4,
+      "strict_exact": false,
+      "selected_only_exact": true
+    },
+    "selected_dual_loss": {
+      "comparisons": 4,
+      "strict_exact": false,
+      "selected_only_exact": false
+    },
+    "one_allocation_peer": {
+      "comparisons": 2,
+      "strict_exact": true,
+      "selected_only_exact": true
+    },
+    "one_selector": {
+      "comparisons": 4,
+      "strict_exact": true,
+      "selected_only_exact": true
+    },
+    "both_selectors": {
+      "comparisons": 4,
+      "strict_exact": false,
+      "selected_only_exact": false
+    },
+    "wrong_identity": {
+      "comparisons": 6,
+      "strict_exact": false,
+      "selected_only_exact": false
+    },
+    "selected_data_loss": {
+      "comparisons": 2,
+      "strict_exact": true,
+      "selected_only_exact": true
+    },
+    "unrelated_data_loss": {
+      "comparisons": 2,
+      "strict_exact": true,
+      "selected_only_exact": true
+    },
+    "selected_data_and_parity_loss": {
+      "comparisons": 2,
+      "strict_exact": false,
+      "selected_only_exact": false
+    },
+    "near_unrelated_data_and_parity_loss": {
+      "comparisons": 2,
+      "strict_exact": false,
+      "selected_only_exact": false
+    },
+    "distant_unrelated_data_and_parity_loss": {
+      "comparisons": 2,
+      "strict_exact": false,
+      "selected_only_exact": true
+    }
+  },
+  "sealed_scope_controls": [
+    {
+      "unit": 4096,
+      "site": "near_unrelated",
+      "selected_reads_fault_byte": 1
+    },
+    {
+      "unit": 4096,
+      "site": "selected",
+      "selected_reads_fault_byte": 1
+    },
+    {
+      "unit": 4096,
+      "site": "distant_unrelated",
+      "selected_reads_fault_byte": 0
+    },
+    {
+      "unit": 65536,
+      "site": "near_unrelated",
+      "selected_reads_fault_byte": 1
+    },
+    {
+      "unit": 65536,
+      "site": "selected",
+      "selected_reads_fault_byte": 1
+    },
+    {
+      "unit": 65536,
+      "site": "distant_unrelated",
+      "selected_reads_fault_byte": 0
+    }
+  ],
+  "first_shared_unit_observation_sha256": "bffc222b52a2191195d39c6751cebeff4f1a7e2c8ce87e48b92d9ab3f1bf08f1",
+  "qualification_boundary": "The near unrelated file occupies a unit the scoped reader also needs. The scoped reader correctly refused unrecoverable damage to that unit. Both geometries recovered the selected file after equivalent damage to the separately observed distant unit. The product CLI keeps complete verification. A future selected recovery path needs the production file pin and binding checks plus shared-group and changing-source qualification."
+}

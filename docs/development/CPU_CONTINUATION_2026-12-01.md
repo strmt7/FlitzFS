@@ -1,8 +1,8 @@
 # FlitzFS CPU continuation and release implementation
 
 This checkpoint covers the work from `85faf8437668d8925e2b16e89f273880c0e228fa`
-through `5edc38b2e1f092fbc764f1c541a932421c215e28`, with tree
-`88e9640f4929d1eab9159b1c9b11c3a8dbcbec1b` at the published implementation
+through `ff72c65b19352c898d55d936d0203c770aa9b67e`, with tree
+`da799e6758db3be2a67a1dedb31be8ee155969b4` at the published implementation
 checkpoint. Follow each evidence link for its exact source and test scope.
 Use a single development worker on `main`. Complete and verify
 one change before starting the next. Publish verified checkpoints through
@@ -36,6 +36,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Build provenance | The compiled Zstandard capability checks re-evaluate the selected header and library bytes after replacement. The Linux portable check binds generated CMake link and include selections, compiler inputs and final ELF bytes to the pinned codec materials. Its current hosted Linux and Windows jobs passed. [CMake cache controls](../evidence/cloud-zstd-link-probe-binding-2026-12-01.json) · [Linux provenance](../evidence/cloud-linux-codec-build-provenance-2026-12-01.json) |
 | Format compatibility | The historical and current packed allocator comparison exercised 96 opens across 24 modeled images, with exact compatible reads, defined unsupported-format refusals and zero backing writes. The supported historical install, reader and rollback matrix remains to be qualified. [Allocator transition](../evidence/cloud-dense-format-transition-2026-12-01.json) |
 | CPU salvage | A scoped diagnostic recovered a 135,170-byte sparse file after both copies of an unrelated payload were lost. Its checked path and touched records read 520,776 bytes where the full linear audit read 1,340,954. The current CLI uses the full audit. After a forced write failure, its linear and packed paths now report the exact retained prefix and return failure. [Scoped salvage evidence](../evidence/cloud-selected-file-recovery-review-2026-12-01.json) · [Incomplete output](../evidence/cloud-native-partial-output-2026-12-01.json) |
+| Paired recovery feasibility | The scoped diagnostic recovered the exact 135,170-byte fixture from paired, packed and sealed volumes after damage outside its read dependencies. It refused irrecoverable damage to a shared sealed unit, even when the changed bytes belonged to another file. Both geometries passed all authority and payload controls in 56 comparisons. [Paired recovery matrix](../evidence/cloud-scoped-paired-recovery-2026-12-01.json) |
 
 The earlier Windows fixture change used an undefined helper in an MSVC-only
 translation unit. The correction restored Windows raw, native and portable
@@ -257,13 +258,18 @@ queries, and the full scope remains available through workflow dispatch.
    actual flush results. Record namespace and metadata along with bytes.
    Apply fault cuts at the protected append, root, selector and allocation
    transitions, and keep an independent reader for result comparison.
-2. Keep full native verification as the reference. Extend selected-file
-   recovery feasibility to paired, packed and sealed images, checking
-   authoritative identities, pinned source, checked ancestry, extents,
-   holes and exact dependencies. Reuse the checked CLI output bound and
-   exclusive creation. The relocated raw and codec builds both reported
-   and retained the exact 65,536-byte prefix after a forced short write
-   on linear and packed fixtures.
+2. Keep full native verification as the reference. Start from the checked
+   paired, packed and sealed feasibility matrix at both failure units.
+   Bind the production reader's source lease, selected image and checkpoint
+   together. Require exact ancestry, extents, holes and every compressed
+   or shared dependency that the selected file touches. Repeat the refusal
+   where the damaged unit contains another file's data and a selected dependency.
+   Add changed-source and allocation-map controls around the dedicated
+   ordinary-file pin before qualifying a command. Reuse the CLI output
+   bound, exclusive creation and incomplete-output status. Relocated raw
+   and codec builds reported and retained the exact 65,536-byte prefix
+   after forced short writes on linear and packed fixtures.
+   [Selected path feasibility](../evidence/cloud-scoped-paired-recovery-2026-12-01.json) ·
    [Output failure evidence](../evidence/cloud-native-partial-output-2026-12-01.json)
 3. Qualify each physical provider under its declared failure and flush
    conditions in a disposable setting. Exercise failed writes and flushes,

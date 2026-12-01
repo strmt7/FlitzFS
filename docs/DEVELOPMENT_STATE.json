@@ -13,8 +13,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "5edc38b2e1f092fbc764f1c541a932421c215e28",
-    "published_tree": "88e9640f4929d1eab9159b1c9b11c3a8dbcbec1b",
+    "published_through": "ff72c65b19352c898d55d936d0203c770aa9b67e",
+    "published_tree": "da799e6758db3be2a67a1dedb31be8ee155969b4",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -49,7 +49,8 @@
       "8760caef650fe054eb68e6eb13838644a5df001f": "docs/evidence/cloud-indexed-million-reopen-2026-12-01.json",
       "864c8b5209d1d835e45b66cbbb00b20082a5c7a4": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
       "16959fdf13815280930b236314094930fbaf32fc": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
-      "5edc38b2e1f092fbc764f1c541a932421c215e28": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json"
+      "5edc38b2e1f092fbc764f1c541a932421c215e28": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
+      "ff72c65b19352c898d55d936d0203c770aa9b67e": "docs/evidence/cloud-native-partial-output-2026-12-01.json"
     },
     "hosted": {
       "observed_utc": "2026-12-01T22:55:00Z",
@@ -211,6 +212,7 @@
   "cloud_indexed_million_reopen": "docs/evidence/cloud-indexed-million-reopen-2026-12-01.json",
   "cloud_windows_mount_retirement": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
   "cloud_native_partial_output": "docs/evidence/cloud-native-partial-output-2026-12-01.json",
+  "cloud_scoped_paired_recovery": "docs/evidence/cloud-scoped-paired-recovery-2026-12-01.json",
   "prior_source_and_portability_review": "docs/architecture/RELEASE_REVIEW_2026-11-26.md",
   "release_blocker_research": "docs/research/release-blockers-2026-11-26.md",
   "short_family_packing": {
