@@ -39,5 +39,14 @@
       "raw-model-tests.log": "af90d4858fa93444e63f1c4e168beaba6dc42ed7a10be7475b08895fe7776eb5"
     },
     "hosted_check": "Run the regular CTest registrations and explicitly exercise fallback from a missing build directory on the hosted Windows static runtime."
+  },
+  "first_candidate_build": {
+    "commit": "c51f8023fc9dbffe77f5092feaad616378575a67",
+    "run_id": 46721293880,
+    "job_id": 142907132988,
+    "url": "https://github.com/strmt7/FlitzFS/actions/runs/46721293880/job/142907132988",
+    "failure": "MSVC C3861: 'fail': identifier not found",
+    "correction": "Use the fixture translation unit\u2019s runtime_error pattern directly. The first portable model supplied the undefined helper. The corrected model compiles without it.",
+    "corrected_model_sanitizer_sha256": "37246671da94ed3c91ea04d8602ba8471b64ca3c93b72297aab059853584f74d"
   }
 }

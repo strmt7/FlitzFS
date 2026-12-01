@@ -3320,7 +3320,7 @@ std::filesystem::path create_sparse_fixture_directory(const std::filesystem::pat
       std::cout<<"windows_sparse_fixture_parent source="<<source<<" unavailable=1\n";
     }
   }
-  fail("no qualified NTFS directory for the hosted sparse fixture");
+  throw std::runtime_error("no qualified NTFS directory for the hosted sparse fixture");
 }
 void disposable_sparse_file(const std::filesystem::path& base) {
   const auto root=create_sparse_fixture_directory(base,"flitzfs-sparse-volume-");
