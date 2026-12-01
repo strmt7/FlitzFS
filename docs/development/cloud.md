@@ -24,6 +24,11 @@ accepts explicit provider and model paths. The
 records the reviewed source and dependency setup. Its runner commands
 apply to its disposable environment.
 
+A hosted semantic timeout keeps the partial output, command deadline and
+daemon stop result in the workflow artifact. The job reports the original
+index failure when cleanup also reports a problem.
+[Timeout and recovery evidence](../evidence/cloud-semantic-timeout-2026-12-01.json)
+
 ## Run the portable baseline
 
 From the repository root on Linux, use CMake 3.22 or newer, a C and

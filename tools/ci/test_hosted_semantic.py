@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Hostile-wheel and authoritative-digest admission regressions."""
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import stat
@@ -39,6 +41,54 @@ class QueryGroups(unittest.TestCase):
             with self.subTest(repository=repository,group=group),\
                  self.assertRaisesRegex(RuntimeError,"source/query binding"):
                 provider.route("unused",group)
+
+
+class CommandLifecycle(unittest.TestCase):
+    def test_timeout_records_partial_outputs_and_allows_next_command(self):
+        with tempfile.TemporaryDirectory(prefix="flitzfs-semantic-command-",dir=os.environ["RUNNER_TEMP"]) as raw:
+            provider=object.__new__(subject.Provider)
+            provider.root=Path(raw);provider.end=time.monotonic()+15
+            provider.log_number=0;provider.commands=[];provider.env={}
+            command=[sys.executable,"-c","import sys,time; print('partial',flush=True); "
+                "print('diagnostic',file=sys.stderr,flush=True); time.sleep(20)"]
+            with redirect_stdout(io.StringIO()),self.assertRaises(subprocess.TimeoutExpired):
+                provider.run(command,2,json_output=True)
+            receipt=json.loads((provider.root/"command-receipt-current.json").read_bytes())
+            self.assertEqual(receipt,provider.commands[0])
+            self.assertEqual(receipt["argv"],command)
+            self.assertEqual(receipt["deadline_seconds"],2)
+            self.assertIsNone(receipt["returncode"])
+            self.assertTrue(receipt["timed_out"])
+            for name,field,expected in (("log","sha256",b"partial\n"),
+                    ("stderr_log","stderr_sha256",b"diagnostic\n")):
+                content=(provider.root/receipt[name]).read_bytes()
+                self.assertEqual(content,expected)
+                self.assertEqual(receipt[field],hashlib.sha256(content).hexdigest())
+            self.assertEqual(provider.run([sys.executable,"-c","print('then')"],5),b"then\n")
+            self.assertFalse(provider.commands[1]["timed_out"])
+
+    def test_index_timeout_attempts_daemon_stop_and_preserves_original_failure(self):
+        with tempfile.TemporaryDirectory(prefix="flitzfs-semantic-index-",dir=os.environ["RUNNER_TEMP"]) as raw:
+            root=Path(raw)
+            provider=object.__new__(subject.Provider)
+            provider.root=root;provider.repo=root/"source";provider.repo.mkdir()
+            provider.repository="strmt7/FlitzFS";provider.ccc=root/"ccc"
+            for leaf in ("config","mirror"):(root/leaf).mkdir()
+            source=b"int source=1;\n"
+            (provider.repo/"source.cpp").write_bytes(source)
+            provider.inventory=lambda:[dict(path="source.cpp",bytes=len(source),sha256=subject.digest(source))]
+            calls=[]
+            def run(args,seconds,cwd):
+                calls.append((args,seconds,cwd))
+                if args[1]=="index":raise subprocess.TimeoutExpired(args,seconds)
+                return b"Warning: daemon may not have stopped cleanly.\n"
+            provider.run=run
+            with redirect_stderr(io.StringIO()) as stderr,self.assertRaises(subprocess.TimeoutExpired):
+                provider.route("fixture-model")
+            self.assertEqual(calls,[([provider.ccc,"index"],360,root/"mirror"),
+                ([provider.ccc,"daemon","stop"],30,root/"mirror")])
+            self.assertIn("semantic daemon retirement unconfirmed",stderr.getvalue())
+            self.assertFalse((root/"routing-receipt.json").exists())
 
 
 class DocumentationInventory(unittest.TestCase):

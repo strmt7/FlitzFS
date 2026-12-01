@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "source": {
+    "parent": "89ac2e1436ee59f4704be15391c51d5a269c33cb",
+    "tested_tree": "19e3d3133402a1cdba2a4364af481ae74d212843",
+    "diff_sha256": "3423976bc8ecbd87038567392115bb3a6a0c7fa3eaf44d5e3994b6c541e7b6a4",
+    "source_sha256": {
+      "tools/ci/hosted_semantic.py": "4372c9d33134c0767850b42f9e1f75d236f160150136f4ca8dc34cecd9ef1fba",
+      "tools/ci/test_hosted_semantic.py": "5e360b22cf69084333962e6302e222729d1bc9e940b6aa9e4b1e786fe3275eb5"
+    }
+  },
+  "hosted": {
+    "commit": "992aefbeb1bec96e4cc316d39b05e80b9d95ed4b",
+    "run_id": 46709608887,
+    "url": "https://github.com/strmt7/FlitzFS/actions/runs/46709608887",
+    "inventory_files": 288,
+    "inventory_sha256": "69b6153b51a621b4b742c14f9ea16d6b66666e519bd39948e155c67f88aa7947",
+    "provider_version": "0.2.44",
+    "model_revision": "d8c86521100d3556476a063fc2342036d45c106f",
+    "first_attempt": {
+      "job_id": 142865182895,
+      "artifact_id": 15521216252,
+      "artifact_sha256": "361d056a5ea2a9aea115c3af4c9c1f116420143df66efb579f59a73e4bcd310a",
+      "failure": "subprocess.TimeoutExpired: command ccc index timed out after 360 seconds",
+      "output_bytes": 57,
+      "output_sha256": "7a2b153158113b0e4a81586ea5cba4a4487742f6458067bc5851d64f086f356f",
+      "completed_searches": 0,
+      "command_receipt_present": false,
+      "index_stdout": "Project: /home/runner/work/_temp/flitzfs-semantic/mirror"
+    },
+    "same_source_retry": {
+      "job_id": 142877934740,
+      "artifact_id": 15523353554,
+      "artifact_sha256": "580a9f85c6d214db19f902ee0b46d60674d4c21e8c5823b1328fd47c63ca5b2d",
+      "index_seconds": 193.6,
+      "index_stdout_sha256": "701f9a4a5479ff996656ec6a4d7db831aebf6ab9c840a4d05d099ca27c4fa63a",
+      "indexed_chunks": 5078,
+      "actual_searches": 8,
+      "daemon_stop_output": "Daemon stopped."
+    },
+    "decision": "Preserve the partial command receipt on timeout and check daemon retirement before completing qualification. The original host delay remains unexplained."
+  },
+  "verification": {
+    "python_tests": 25,
+    "actual_offline_provider": {
+      "version": "0.2.44",
+      "model": "d8c86521100d3556476a063fc2342036d45c106f",
+      "forced_2_second_timeout": {
+        "timeout": {
+          "argv": [
+            "ccc",
+            "index"
+          ],
+          "returncode": null,
+          "timed_out": true,
+          "deadline_seconds": 2,
+          "log": "command-2.log",
+          "sha256": "2b3b7eb6bfd382a0c79f36ba9ea8aa04c79e917575a8538481faf427605c814b",
+          "stderr_log": "command-2.stderr.log",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "seconds": 2.005
+        },
+        "cleanup": {
+          "argv": [
+            "ccc",
+            "daemon",
+            "stop"
+          ],
+          "returncode": 0,
+          "timed_out": false,
+          "deadline_seconds": 30,
+          "log": "command-3.log",
+          "sha256": "a663d00ca45f9e1faffffc854550bfc91f43f1ba7ac9a9509795391866690b11",
+          "stderr_log": "command-3.stderr.log",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "seconds": 0.415
+        },
+        "confirmation": "Daemon stopped."
+      },
+      "successful_control": {
+        "source_files": 3,
+        "fixture_source_sha256": "c301e50491d8d2a7b1fec5655ff61a8c785e70935adefbc30844244ec339a783",
+        "source_inventory": [
+          {
+            "bytes": 45593,
+            "path": "include/flitzfs/native_filesystem.hpp",
+            "sha256": "fbec4d540ce8659941c3a669e74bd3581e48815d624bbb0343707fd492e38847"
+          },
+          {
+            "bytes": 21130,
+            "path": "src/indexed_coherence.cpp",
+            "sha256": "2e269cbb9e96a55f8657f65cbf9363b1b76fcf9715013ed9a79ce116f608e838"
+          },
+          {
+            "bytes": 35310,
+            "path": "src/store_file.cpp",
+            "sha256": "0ff6e99a823505c410efb59d5583a83c4b6517f4529b910fcf1cfdf89d2b38a1"
+          }
+        ],
+        "actual_searches": 8,
+        "chunks": 141
+      },
+      "initial_local_failure": "A long temporary path exceeded the Unix socket path limit. An owned shorter runtime directory completed both controls."
+    }
+  },
+  "resource_contract": {
+    "command_index_seconds": 360,
+    "daemon_stop_seconds": 30,
+    "overall_seconds": 1150,
+    "service_seconds": 1200,
+    "hosted_memory_bytes": 3221225472,
+    "hosted_maximum_tasks": 256,
+    "hosted_cpu_quota": 2
+  }
+}

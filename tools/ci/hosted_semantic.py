@@ -146,19 +146,29 @@ class Provider:
         path=self.root/("command-"+str(self.log_number)+".log")
         start=time.monotonic()
         error_path=self.root/("command-"+str(self.log_number)+".stderr.log")
+        command=[str(arg) for arg in args]
+        deadline=min(seconds,max(1,int(self.end-start)))
+        timeout=None
         with path.open("xb") as output,error_path.open("xb") as errors:
-            result=subprocess.run([str(a) for a in args],cwd=cwd or self.root,env=self.env,
-                stdout=output,stderr=errors if json_output else subprocess.STDOUT,
-                timeout=min(seconds,max(1,int(self.end-time.monotonic()))))
+            try:
+                result=subprocess.run(command,cwd=cwd or self.root,env=self.env,
+                    stdout=output,stderr=errors if json_output else subprocess.STDOUT,timeout=deadline)
+                returncode=result.returncode
+            except subprocess.TimeoutExpired as error:
+                timeout=error
+                returncode=None
         require(path.stat().st_size+error_path.stat().st_size<=16*MIB,"command output exceeds budget")
-        data=path.read_bytes()
-        self.commands.append(dict(argv=[str(a) for a in args],returncode=result.returncode,
-            log=path.name,sha256=digest(data),stderr_log=error_path.name,
-            stderr_sha256=digest(error_path.read_bytes()),seconds=round(time.monotonic()-start,3)))
+        data=path.read_bytes();stderr=error_path.read_bytes()
+        self.commands.append(dict(argv=command,returncode=returncode,timed_out=timeout is not None,
+            deadline_seconds=deadline,log=path.name,sha256=digest(data),stderr_log=error_path.name,
+            stderr_sha256=digest(stderr),seconds=round(time.monotonic()-start,3)))
         save(self.root/"command-receipt-current.json" if self.log_number==1 else
             self.root/("command-receipt-"+str(self.log_number)+".json"),self.commands[-1])
-        if result.returncode:
-            print((data+error_path.read_bytes())[-8192:].decode("utf-8","replace"),flush=True)
+        if timeout is not None or returncode:
+            print((data+stderr)[-8192:].decode("utf-8","replace"),flush=True)
+        if timeout is not None:
+            raise timeout
+        if returncode:
             raise RuntimeError("isolated command failed; native log retained: "+path.name)
         return data
     def pip(self,arguments,seconds=360):
@@ -433,12 +443,13 @@ class Provider:
         (self.root/"mirror/.cocoindex_code").mkdir()
         save(self.root/"mirror/.cocoindex_code/settings.yml",project)
         config_digest=digest(encoded([global_settings,project]))
-        indexed=self.run([self.ccc,"index"],360,self.root/"mirror").decode("utf-8","replace")
-        require(re.search(r"error:\s*0(?:\D|$)",indexed) is not None and
-            re.search(r"Chunks:\s*[1-9][0-9]*",indexed) is not None,"index did not report successful chunks")
-        print(indexed[-2200:],flush=True)
         by_path={entry["path"]:entry for entry in entries};receipts=[]
+        completed=False
         try:
+            indexed=self.run([self.ccc,"index"],360,self.root/"mirror").decode("utf-8","replace")
+            require(re.search(r"error:\s*0(?:\D|$)",indexed) is not None and
+                re.search(r"Chunks:\s*[1-9][0-9]*",indexed) is not None,"index did not report successful chunks")
+            print(indexed[-2200:],flush=True)
             for index,query in enumerate(queries):
                 raw=self.run([self.ccc,"search","--limit","5","--json",query],120,self.root/"mirror",json_output=True)
                 require(len(raw)<=2*MIB,"semantic response budget")
@@ -469,8 +480,15 @@ class Provider:
                     if hit["path"] not in {x["path"] for x in distinct}:distinct.append(hit)
                     if len(distinct)==5:break
                 print(json.dumps(dict(semantic_query=query,source_sha256=binding,hits=distinct)),flush=True)
+            completed=True
         finally:
-            self.run([self.ccc,"daemon","stop"],30,self.root/"mirror")
+            try:
+                stopped=self.run([self.ccc,"daemon","stop"],30,self.root/"mirror").strip()
+                require(stopped in (b"Daemon stopped.",b"Daemon is not running."),
+                    "semantic daemon retirement unconfirmed")
+            except Exception as error:
+                if completed:raise
+                print(f"semantic daemon cleanup failed: {error}",file=sys.stderr,flush=True)
         save(self.root/"routing-receipt.json",dict(experimental=True,commit=self.commit,
             repository=self.repository,workflow_commit=self.workflow_commit,source_sha256=binding,source_files=len(entries),config_sha256=config_digest,
             provider_version=VERSION,model_revision=revision,query_group=query_group,actual_searches=len(receipts),cpu_only=True,
