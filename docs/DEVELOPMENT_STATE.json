@@ -3,6 +3,7 @@
   "updated": "2026-12-01",
   "goal_status": "active",
   "cloud_handoff": "docs/development/cloud.md",
+  "cpu_continuation_plan": "docs/development/CPU_CONTINUATION_2026-12-01.md",
   "cloud_indexed_ownership": "docs/evidence/cloud-indexed-ownership-2026-11-30.json",
   "cloud_dense_reopen_fences": "docs/evidence/cloud-dense-reopen-fences-2026-12-01.json",
   "cloud_dense_retirement_fences": "docs/evidence/cloud-dense-retirement-fences-2026-12-01.json",
@@ -12,8 +13,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "cf237add8008b10d3b49422cdc87267516a045d9",
-    "published_tree": "5e8a06cd96842995dab4729ef04f05d3aa195a65",
+    "published_through": "69a82a642928ae20bd67cb35491ac8414055654c",
+    "published_tree": "2046fd28833e220e2318bbd1659f5e92183b4fca",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -40,10 +41,11 @@
       "adb53c89497f2a117428582bbf9cd5b0cd8dcdfa": "docs/evidence/cloud-architecture-review-2026-12-01.json",
       "dff1afa314b8c6e38a5f43e8722019fa8e8f18ee": "docs/evidence/cloud-writable-probe-transfer-2026-12-01.json",
       "4d034235286531b50ee2fa587f22e9fa2a7bb7b9": "docs/evidence/cloud-linux-codec-build-provenance-2026-12-01.json",
-      "cf237add8008b10d3b49422cdc87267516a045d9": "docs/evidence/cloud-indexed-100k-reopen-2026-12-01.json"
+      "cf237add8008b10d3b49422cdc87267516a045d9": "docs/evidence/cloud-indexed-100k-reopen-2026-12-01.json",
+      "69a82a642928ae20bd67cb35491ac8414055654c": "docs/evidence/cloud-semantic-focused-push-2026-12-01.json"
     },
     "hosted": {
-      "observed_utc": "2026-12-01T21:26:00Z",
+      "observed_utc": "2026-12-01T21:47:00Z",
       "all_push_workflow_runs_successful_at_latest_attempt": {
         "85faf8437668d8925e2b16e89f273880c0e228fa": 3,
         "0113772f627d0b664761e520d0c5b0fb387eae09": 12,
@@ -101,9 +103,10 @@
       "in_progress_at_observation": [
         {
           "commit": "cf237add8008b10d3b49422cdc87267516a045d9",
-          "successful_workflows": 2,
+          "successful_workflows": 5,
           "total_workflows": 6,
-          "run": "https://github.com/strmt7/FlitzFS/actions/runs/46747460274"
+          "run": "https://github.com/strmt7/FlitzFS/actions/runs/46747460274",
+          "remaining": "Same-source retry of WinFsp SDK upstream HTTP 500 in the Windows mutations job"
         }
       ],
       "relocated_native_cpu": {
@@ -152,6 +155,21 @@
         "failure": "The full CPU index reached its 360-second limit on a hosted runner.",
         "retry_job": "https://github.com/strmt7/FlitzFS/actions/runs/46744338582/job/143003897694",
         "retry_result": "The same source again reached the 360-second full index limit."
+      },
+      "focused_push_semantic": {
+        "source_commit": "69a82a642928ae20bd67cb35491ac8414055654c",
+        "job": "https://github.com/strmt7/FlitzFS/actions/runs/46751168218/job/143014374292",
+        "artifact": "https://github.com/strmt7/FlitzFS/actions/runs/46751168218/artifacts/15543067325",
+        "artifact_sha256": "ce133c7196b9f38664a185a814537690771c202bccad5b85107b1aeaf32cf80e",
+        "artifact_bytes": 729646,
+        "indexed_chunks": 2071,
+        "verified_queries": 8,
+        "path_and_line_console_output": true
+      },
+      "latest_sdk_network_failure": {
+        "job": "https://github.com/strmt7/FlitzFS/actions/runs/46747460274/job/143017129756",
+        "result": "Upstream HTTP 500 during pinned SDK download. Secondary artifact upload also reported a missing path.",
+        "next_observation": "Requested one retry of the same job on the same source."
       }
     }
   },

@@ -79,5 +79,15 @@
     "receipt_sha256": "8ca363d68ab8159930df5ab7f0d3234e542da0bbcb2081e010de0efb34677bd5",
     "console_bytes": 5154,
     "python_tests_passed": 26
+  },
+  "hosted_scope": {
+    "source_commit": "69a82a642928ae20bd67cb35491ac8414055654c",
+    "job": "https://github.com/strmt7/FlitzFS/actions/runs/46751168218/job/143014374292",
+    "artifact": "https://github.com/strmt7/FlitzFS/actions/runs/46751168218/artifacts/15543067325",
+    "artifact_sha256": "ce133c7196b9f38664a185a814537690771c202bccad5b85107b1aeaf32cf80e",
+    "artifact_bytes": 729646,
+    "indexed_chunks": 2071,
+    "verified_queries": 8,
+    "path_and_line_console_output": true
   }
 }

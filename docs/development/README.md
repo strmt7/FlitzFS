@@ -17,7 +17,7 @@ the task directory and prints the ranked paths with verified line ranges.
 | Work | Canonical guide |
 | --- | --- |
 | Set up and build | [Building and testing](building.md), [host independence](../HOST_INDEPENDENCE.md) |
-| Continue in the cloud | [Cloud handoff and portable checks](cloud.md) |
+| Continue in the cloud | [CPU status and implementation steps](CPU_CONTINUATION_2026-12-01.md), [cloud builds and portable checks](cloud.md) |
 | Choose checks and interpret results | [Validation](../validation/README.md), [validation details](../VALIDATION.md) |
 | Understand architecture | [Current diagrams](../architecture/CURRENT.md), [source review](../architecture/REVIEW.md), [revised architecture](../architecture/TARGET.md) |
 | Plan implementation | [Current repository overview](../REPOSITORY_OVERVIEW.md), [detailed implementation plan](../IMPLEMENTATION_PLAN.md), [execution ledger](../DEVELOPMENT_PLAN.json), [current state](../DEVELOPMENT_STATE.json) |

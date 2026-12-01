@@ -85,6 +85,8 @@ def main():
         print(f"Cloud handoff  {state['cloud_handoff']}")
         print(f"Product overview  {state['assessment']}")
         print(f"Source review  {state['source_and_portability_review']}")
+        if handoff := state.get("cpu_continuation_plan"):
+            print(f"CPU implementation plan  {handoff}")
         print(f"Release gates  {state['release_execution_plan']}#current-gate-ledger")
         print("Component contracts  docs/reference/README.md")
         print("Targeted lookup  --packages, --package E01, --evidence KEY")

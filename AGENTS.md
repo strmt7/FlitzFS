@@ -114,6 +114,10 @@ unrelated drivers; qualified FlitzFS driver deployment follows the condition abo
 
 ## Local source and Git workflow
 
+Use one development worker and one active implementation thread. Work and
+publish on `main`. Carry each change through review and the relevant checks
+before moving to the next work package.
+
 For forward product work, use the current review, the repository overview and
 the scoped steps in the implementation plan. The context tool resolves their
 current locations and the numbered package dependencies from the ledgers.
@@ -122,10 +126,8 @@ Prioritize complete native Windows paths, scalable native metadata, automatic
 reclamation and useful ordinary GPU/collective operation. Honor the
 owner's pause and resume decisions.
 
-1. Inspect Git history/status and preserve existing changes before editing.
-   Prefer an appropriate existing checkout; use a separate local checkout if
-   needed to protect another dirty working tree. Develop on main only. Preserve
-   other work and use the publication procedure below.
+1. Inspect Git history and status in the main checkout. Preserve existing
+   changes before editing and select verified paths for publication.
 2. Edit, review diffs, build and test locally. Validate the actual changed source;
    bind reports to commit plus dirty-diff/source digests when not yet committed.
    Batch small, validated changes into meaningful publication checkpoints.
@@ -165,8 +167,8 @@ Advance `main` through the connector with the expected old head and force
 disabled. Fetch and synchronize local metadata after GitHub confirms the new
 head. Preserve unrelated index entries and working files.
 
-Development branches, pull requests, and published-history rewrites require
-explicit owner authorization. Before an authorized rewrite, preserve a verified
+Pull requests and published-history rewrites require explicit owner
+authorization. Before an authorized rewrite, preserve a verified
 recovery bundle and check every tree, parent relationship, commit message, and
 timestamp. Use an expected-head lease. Report a specific connector limitation
 before choosing an exceptional publication method. Keep original commit IDs in
