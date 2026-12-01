@@ -137,6 +137,13 @@ run used 3.04 GB peak process RSS and took about 15 minutes. The 64 KiB run
 used 3.64 GB and took about 19 minutes.
 [100,000-file scope and measured resources](../evidence/cloud-indexed-100k-reopen-2026-12-01.json)
 
+Append `paged` to the scale command to verify the root, every directory
+page and every named inode and payload. The default point lookups remain
+available for comparison. Use explicit `point` and `paged` arguments with
+`--profile-packed-reopen-order 8192 permuted 1 16` to reproduce the measured
+readback difference on the smaller fixture.
+[Paged verification and sanitizer checks](../evidence/cloud-paged-readback-2026-12-01.json)
+
 ## Carry the evidence forward
 
 Record the revision, build options, dependencies and actual results.

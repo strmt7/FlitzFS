@@ -177,6 +177,7 @@
   "cloud_packing_geometry_floor": "docs/evidence/cloud-packing-geometry-floor-2026-12-01.json",
   "cloud_semantic_focused_push": "docs/evidence/cloud-semantic-focused-push-2026-12-01.json",
   "cloud_winfsp_sdk_retry": "docs/evidence/cloud-winfsp-sdk-retry-2026-12-01.json",
+  "cloud_indexed_paged_readback": "docs/evidence/cloud-paged-readback-2026-12-01.json",
   "prior_source_and_portability_review": "docs/architecture/RELEASE_REVIEW_2026-11-26.md",
   "release_blocker_research": "docs/research/release-blockers-2026-11-26.md",
   "short_family_packing": {

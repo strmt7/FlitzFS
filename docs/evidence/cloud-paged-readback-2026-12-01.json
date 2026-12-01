@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "source_before": "ffeaffe27a7e49c7b1c850f558b93e6d08e23cd3",
+  "fixture_source_sha256": "c4484fa17d3530e313ac8eca9b46af906e2623cdcf99189406871167ed8f63b7",
+  "scope": "Single-worker Linux Release and GCC ASan/UBSan. Exact independent readback of small packed-file inodes and the current format.",
+  "matched_8192": {
+    "point": {
+      "files": 8192,
+      "directories": 16,
+      "readback": "point",
+      "image_bytes": 54935552,
+      "attach_image_reads": 16736409,
+      "readback_image_reads": 2675742173,
+      "readback_cpu_ticks": 2474576,
+      "readback_wall_ns": 2485606058,
+      "log_sha256": "c096f4d050a8aa6b66073efc795e518e6ad63c24a3717aa921d8fad3225ad8d1"
+    },
+    "paged": {
+      "files": 8192,
+      "directories": 16,
+      "readback": "paged",
+      "image_bytes": 54935552,
+      "attach_image_reads": 16736409,
+      "readback_image_reads": 441839082,
+      "readback_cpu_ticks": 449916,
+      "readback_wall_ns": 460776936,
+      "log_sha256": "656f8a5e55d2fdc9bbec11076974bc036bb5023bdf1ab71d40f84734f7c82553"
+    }
+  },
+  "flat_ordered_control": {
+    "files": 512,
+    "directories": 1,
+    "readback": "paged",
+    "image_bytes": 638976,
+    "attach_image_reads": 763854,
+    "readback_image_reads": 18789687,
+    "readback_cpu_ticks": 15808,
+    "readback_wall_ns": 15804377,
+    "log_sha256": "02252dc89f8918f4f7222c5c3ea5db09f0fe3ae96cbf95279e7c868d745c388c"
+  },
+  "sanitizer_control": {
+    "files": 1024,
+    "directories": 16,
+    "readback": "paged",
+    "image_bytes": 2105344,
+    "attach_image_reads": 1474130,
+    "readback_image_reads": 39854557,
+    "readback_cpu_ticks": 146341,
+    "readback_wall_ns": 146336349,
+    "log_sha256": "76a3438d6fd757ed193973a05993f2256564209be16ec38826afbfa57a508949"
+  },
+  "registered_tests_passed": 3,
+  "invalid_readback_mode_refused": true,
+  "reproduce": [
+    "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 8192 permuted 1 16 point",
+    "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 8192 permuted 1 16 paged"
+  ]
+}
