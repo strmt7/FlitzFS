@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "tested_paths_sha256": {
+    ".github/workflows/ci.yml": "29d4e85d3800c138390c659da489bf167f6e6ea93cc0a868777fbe11b5d47f91",
+    "tools/ci/write_probe_artifact.py": "4d51d18c9a7a3728f484050ad41143abe645febc1df8f1ceeca30a3f4a932251"
+  },
+  "baseline": {
+    "commit": "b9ad654587772e47c3594e0534e559edf2f20c52",
+    "run": "https://github.com/strmt7/FlitzFS/actions/runs/46729207840",
+    "isolated_writable_jobs": 7,
+    "duplicate_compile_seconds": 1700,
+    "native_job_compile_seconds": 18,
+    "sdk_runtime_bytes": 200816,
+    "sdk_runtime_sha256": "91d033a687cfa43504c2a8d399e241929f754856668842ded8815fad2e3b00d7"
+  },
+  "local_validation": {
+    "workflow_syntax": "actionlint 1.7.12",
+    "cases": 32,
+    "case_names": [
+      "fresh build stages private payloads",
+      "producer cannot overwrite existing path",
+      "producer must have designated compile job",
+      "producer refuses stale file-backed options",
+      "blank artifact ID refuses download",
+      "alphanumeric artifact ID refuses download",
+      "multiple artifact ID refuses download",
+      "unsafe number artifact ID refuses download",
+      "missing receipt digest refuses download",
+      "future producer attempt refuses download",
+      "fresh isolated download directory ready",
+      "consumer refuses preexisting destination",
+      "exact input passes on initial attempt",
+      "exact earlier producer in same workflow run passes on rerun",
+      "matching hashes with wrong workflow run refuse",
+      "wrong checkout SHA refuses",
+      "receipt from different producer attempt refuses",
+      "wrong repository refuses",
+      "foreign source receipt refuses with its own recomputed digest",
+      "one changed byte in flitzfs_write_probe.exe refuses",
+      "one changed byte in winfsp-x64.dll refuses",
+      "wrong local SDK runtime refuses despite correct transported DLL",
+      "altered receipt refuses producer digest",
+      "oversized receipt refuses",
+      "extra entry refuses",
+      "missing flitzfs_write_probe.exe refuses",
+      "symlink flitzfs_write_probe.exe refuses even with exact contents",
+      "missing winfsp-x64.dll refuses",
+      "symlink winfsp-x64.dll refuses even with exact contents",
+      "missing receipt.json refuses",
+      "symlink receipt.json refuses even with exact contents",
+      "restored exact transfer passes"
+    ],
+    "receipt_sha256": "12632e2052330ccbe8c17d5f8dccf6c0570fdb53d7c6b588b3c75daf65e02f91"
+  },
+  "transport": "The compile-only Windows job produces the x64 Release probe once. The seven hosted guests verify the immutable artifact ID, current run, producer receipt, individual payload hashes and independent SDK runtime before any driver setup.",
+  "observation": "Local transfer controls use ordinary development files. The exact Windows artifact and runtime comparisons await the hosted workflow."
+}

@@ -263,6 +263,10 @@ jobs:
   windows-native:
     runs-on: windows-2025-vs2026
     timeout-minutes: 20
+    outputs:
+      write_probe_artifact_id: ${{ steps.upload-write-probe.outcome == 'success' && steps.upload-write-probe.outputs.artifact-id || '' }}
+      write_probe_receipt_sha256: ${{ steps.stage-write-probe.outputs.receipt_sha256 }}
+      write_probe_build_attempt: ${{ steps.stage-write-probe.outputs.build_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -349,6 +353,22 @@ jobs:
           path: build-native/Testing/Temporary/LastTest.log
           retention-days: 30
           if-no-files-found: warn
+      - name: Stage the source-bound writable probe and SDK runtime
+        id: stage-write-probe
+        # Only writable trials depend on transport. Their preflight requires a successful upload.
+        continue-on-error: true
+        run: python tools/ci/write_probe_artifact.py stage
+      - name: Upload the immutable writable probe for the seven disposable VMs
+        id: upload-write-probe
+        if: steps.stage-write-probe.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-write-probe-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/flitzfs-writable-bundle
+          if-no-files-found: error
+          overwrite: false
+          retention-days: 30
 
 
   windows-mount:
@@ -489,6 +509,9 @@ jobs:
 
   windows-write-mount:
     needs: [windows-native, windows-mount]
+    permissions:
+      actions: read
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -498,6 +521,9 @@ jobs:
     env:
       FLITZFS_ALLOW_DISPOSABLE_MOUNT: '1'
       FLITZFS_ALLOW_DISPOSABLE_WRITE: '1'
+      FLITZFS_WRITE_PROBE_ARTIFACT_ID: ${{ needs.windows-native.outputs.write_probe_artifact_id }}
+      FLITZFS_WRITE_PROBE_RECEIPT_SHA256: ${{ needs.windows-native.outputs.write_probe_receipt_sha256 }}
+      FLITZFS_WRITE_PROBE_BUILD_ATTEMPT: ${{ needs.windows-native.outputs.write_probe_build_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -507,6 +533,16 @@ jobs:
         with:
           python-version: '3.15'
           check-latest: true
+      - name: Require an exact producer artifact ID and a fresh destination
+        run: python tools/ci/write_probe_artifact.py prepare
+      - name: Download the immutable writable probe by ID from this workflow run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ env.FLITZFS_WRITE_PROBE_ARTIFACT_ID }}
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          path: ${{ runner.temp }}/flitzfs-writable-bundle
+          digest-mismatch: error
       - name: Verify owned-fixture tool provisioning guards
         run: python tools/ci/test_hosted_tools.py
       - name: Stage official checksum-pinned CMake
@@ -535,23 +571,8 @@ jobs:
           path: ${{ env.FLITZFS_WINFSP_PROVENANCE }}
           if-no-files-found: warn
           retention-days: 30
-      - name: Check out pinned Zstandard source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: meta/zstd
-          ref: 916e8e70b33317d469a41ee837e47317807815c8 # v1.6.0
-          path: .ci-deps/zstd
-          persist-credentials: false
-      - name: Check out pinned LZ4 native dictionary decoder
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: lz4/lz4
-          ref: aa4647fad575d01a874aaaadcdbe8e6a40e072f5 # v1.11.1
-          path: .ci-deps/lz4
-          persist-credentials: false
-      - name: Build bounded writable mount probe
-        shell: pwsh
-        run: ./tools/ci/build_windows_native.ps1 -BuildWriteProbe
+      - name: Verify the writable probe identity and independently staged SDK bytes
+        run: python tools/ci/write_probe_artifact.py verify
       - name: Provision driver on this disposable hosted VM only
         shell: pwsh
         run: ./tools/ci/provision_disposable_winfsp.ps1
@@ -577,7 +598,7 @@ jobs:
             default { throw 'Invalid fixed writable profile' }
           }
           $start = [Diagnostics.ProcessStartInfo]::new()
-          $start.FileName = (Resolve-Path './build-native/Release/flitzfs_write_probe.exe').Path
+          $start.FileName = (Resolve-Path -LiteralPath (Join-Path $env:RUNNER_TEMP 'flitzfs-writable-bundle/flitzfs_write_probe.exe')).Path
           $start.ArgumentList.Add($mode)
           $start.UseShellExecute = $false
           $start.CreateNoWindow = $true
