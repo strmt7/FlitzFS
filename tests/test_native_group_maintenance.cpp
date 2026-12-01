@@ -969,7 +969,8 @@ void profile_group_seal(Fixture& f,NativeHybridControls controls,std::string_vie
     if(arm.empty())std::cout<<"grouped_seal";
     else std::cout<<"named_merge_seal arm="<<arm;
   };
-  auto workspace=ram(4096),base=ram(4096),tail=ram(4096);
+  const auto unit=f.image->failure_unit;
+  auto workspace=ram(unit),base=ram(unit),tail=ram(unit);
   const auto retained=f.session->snapshot();
   const auto group=retained.shared_base_info();
   const auto selected=f.session->volume_info().selection;
@@ -994,13 +995,27 @@ void profile_group_seal(Fixture& f,NativeHybridControls controls,std::string_vie
   }else {
     std::shared_ptr<NativeHybridBacking> sealed;
     const auto before=f.head->write_bytes;
-    require(stage.publish(*f.session,sealed) && sealed,"admitted grouped seal did not win its comparison");
+    if(!stage.publish(*f.session,sealed)) {
+      const auto candidate=base->extent()+tail->extent()+f.head->extent();
+      require(!sealed && candidate>=mirror && f.session->volume_info().selection==selected &&
+          f.head->write_bytes==before,"declined grouped seal changed the selected image or selector");
+      verify(retained);
+      verify_ranges(retained);
+      report_arm();
+      std::cout<<" mirror_bytes="<<mirror<<" settled_bytes="<<mirror<<" candidate_bytes="<<candidate
+          <<" workspace_write_bytes="<<workspace->write_bytes
+          <<" backing_write_bytes="<<base->write_bytes+tail->write_bytes
+          <<" members="<<group.members<<" bases="<<group.bases
+          <<" selected=0 declined_before_staging=0 cpu_exact=1\n";
+      return;
+    }
+    require(sealed!=nullptr,"selected grouped seal lost its checked backing");
     require(f.session->volume_info().selection.parent_identity==selected.image_identity,
         "grouped seal lost its selected source provenance");
-    auto copied_base=image(base->stable,4096),copied_tail=image(tail->stable,4096);
+    auto copied_base=image(base->stable,unit),copied_tail=image(tail->stable,unit);
     const auto reopened=NativeHybridBacking::open(copied_base,copied_tail,id(8),
         kStoreMaxPhysicalBytes,kStoreMaxPhysicalBytes);
-    const auto view=NativeVolumeHeadView::open(image(f.head->stable,4096),id(90),
+    const auto view=NativeVolumeHeadView::open(image(f.head->stable,f.head->failure_unit),id(90),
         [&](const auto& identity)->std::shared_ptr<StoreByteIo>{return identity==id(8)?reopened:nullptr;});
     const auto& recovered=view.filesystem();
     require(recovered.shared_base_info().members==group.members && recovered.shared_base_info().bases==group.bases,
@@ -1317,7 +1332,8 @@ void shifted_fragment_discovery() {
 enum class PairOracleProfile {first_extents,tails,named,named_seal,named_packs,named_pack_portfolios};
 
 void profile_indexed_pair_oracle(const std::filesystem::path& filename,
-    PairOracleProfile profile=PairOracleProfile::first_extents) {
+    PairOracleProfile profile=PairOracleProfile::first_extents,
+    std::uint32_t unit=4096,bool memory_layout=false) {
   require(store_zstd_available(),"pair oracle requires Zstandard");
   const bool seal=profile==PairOracleProfile::named_seal;
   const bool portfolios=profile==PairOracleProfile::named_pack_portfolios;
@@ -1333,7 +1349,10 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
   constexpr std::size_t file_limit=32,extent_limit=64;
   struct SampledFile {std::string path;Bytes bytes;std::size_t first_extent,extent_count;};
   std::vector<SampledFile> cohort;
-  Fixture volume(4096,0,true,policy);
+  const auto layout=memory_layout?NativeIndexedDataLayout::inline_small_files:NativeIndexedDataLayout::extents;
+  const auto selector=memory_layout?NativeVolumeHeadLayout::compact:NativeVolumeHeadLayout::legacy;
+  const auto banks=memory_layout?PagedStoreBankLayout::compact:PagedStoreBankLayout::shared;
+  Fixture volume(unit,0,true,policy,layout,selector,banks);
   if(named) {
     const native_fixture::NamedCorpusFixture corpus(filename);
     require(corpus.files().size()<=file_limit,"named pair oracle cohort exceeds 32 files");
@@ -1386,7 +1405,7 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
     }
   };
   const auto occupied=[&](const std::shared_ptr<Ram>& source) {
-    auto compacted=ram(4096);
+    auto compacted=ram(unit);
     (void)NativeFilesystemWriter::compact(NativeFilesystemSnapshot::open_image(source,storage),compacted,id(20),policy);
     const auto checked=NativeFilesystemSnapshot::open_image(compacted,storage);
     verify(checked);
@@ -1394,7 +1413,7 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
     return compacted->extent()+volume.head->extent();
   };
   volume.session.reset();
-  const auto trial_source=packs?image(volume.image->stable,4096):volume.image;
+  const auto trial_source=packs?image(volume.image->stable,unit):volume.image;
   const auto independent=occupied(volume.image);
   const auto ingest_write_bytes=volume.image->write_bytes;
   const auto resolve=[&](const StoreIdentity& key)->std::shared_ptr<StoreByteIo>{
@@ -1436,7 +1455,7 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
   const auto publish_trial=[&](const std::shared_ptr<Ram>& parent,std::uint64_t generation,
       const NativeContentToken& base,std::span<const NativeContentToken> members,bool pack)
       ->std::optional<OraclePublication> {
-    auto trial=image(parent->stable,4096);
+    auto trial=image(parent->stable,unit);
     NativeSharedBaseCommit result;
     {
       auto writer=PagedObjectStoreWriter::resume(trial,id(1),generation,limits,policy);
@@ -1487,7 +1506,10 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
       if(token.standalone_bytes && token.standalone_bytes<kNativeExtentBytes)eligible.push_back(token);
     }
     constexpr std::size_t maximum_extents=8;
-    require(eligible.size()>=2 && eligible.size()<=maximum_extents,"packing oracle needs two to eight short extents");
+    require(eligible.size()<=maximum_extents && (portfolios || eligible.size()>=2),
+        "packing oracle extent count exceeds its profile bounds");
+    if(portfolios)std::cout<<"packing_portfolio_geometry unit_bytes="<<unit
+        <<" memory_layout="<<memory_layout<<'\n';
     std::ranges::sort(eligible,{},&NativeContentToken::object);
     for(std::size_t i=0;i<eligible.size();++i) {
       const auto& token=eligible[i];
@@ -1512,19 +1534,19 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
       }
       if(bytes<=kNativeExtentBytes)fitting.push_back({mask,bytes,std::move(selected)});
     }
-    const auto cold_copy=[](Fixture& lane) {
-      auto compacted=ram(4096);
+    const auto cold_copy=[unit](Fixture& lane) {
+      auto compacted=ram(unit);
       if(reconcile_profile_image(lane,compacted))lane.image=compacted;
       return compacted;
     };
     struct ColdCost {std::uint64_t bytes=0,written=0;};
     const auto cold_price=[&](const std::shared_ptr<Ram>& backing) {
-      Fixture lane(image(volume.head->stable,4096),image(backing->stable,4096),policy);
+      Fixture lane(image(volume.head->stable,unit),image(backing->stable,unit),policy);
       const auto target=cold_copy(lane);
       const auto identity=lane.session->volume_info().selection.image_identity;
       lane.session.reset();
-      const auto durable=image(lane.image->stable,4096);
-      const auto reopened=NativeVolumeHeadView::open(image(lane.head->stable,4096),id(90),
+      const auto durable=image(lane.image->stable,unit);
+      const auto reopened=NativeVolumeHeadView::open(image(lane.head->stable,unit),id(90),
           [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==identity?durable:nullptr;});
       verify(reopened.filesystem());
       verify_ranges(reopened.filesystem());
@@ -1624,7 +1646,7 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
           <<" automatic_written_bytes="<<automatic_write_bytes+cold_automatic.written<<" cpu_verified=1\n";
     }
     const auto settle=[&](const std::shared_ptr<Ram>& backing,std::string_view arm) {
-      Fixture lane(image(volume.head->stable,4096),image(backing->stable,4096),policy);
+      Fixture lane(image(volume.head->stable,unit),image(backing->stable,unit),policy);
       (void)cold_copy(lane);
       profile_group_seal(lane,NativeHybridControls::packed_descriptors,arm,verify,verify_ranges);
     };
@@ -1739,8 +1761,8 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
   if(settled_merge) {
     verify(NativeFilesystemSnapshot::open_image(volume.image,storage));
     const auto settle=[&](const std::shared_ptr<Ram>& backing,std::string_view arm) {
-      Fixture lane(image(volume.head->stable,4096),image(backing->stable,4096),policy);
-      auto cold=ram(4096);
+      Fixture lane(image(volume.head->stable,unit),image(backing->stable,unit),policy);
+      auto cold=ram(unit);
       if(reconcile_profile_image(lane,cold))lane.image=std::move(cold);
       profile_group_seal(lane,NativeHybridControls::compact,arm,verify,verify_ranges);
     };
@@ -4955,8 +4977,13 @@ int main(int argc,char** argv){try{
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named);
   } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-named-pack-oracle") {
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_packs);
-  } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-named-pack-portfolios") {
-    profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_pack_portfolios);
+  } else if(argc>=3 && argc<=5 && std::string_view(argv[1])=="--profile-indexed-named-pack-portfolios") {
+    const auto unit=argc>=4?std::string_view(argv[3]):"4096";
+    const auto layout=argc==5?std::string_view(argv[4]):"extents";
+    require(unit=="4096" || unit=="65536","packing oracle failure unit must be 4096 or 65536");
+    require(layout=="extents" || layout=="memory","packing oracle layout must be extents or memory");
+    profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_pack_portfolios,
+        unit=="4096"?4096U:65536U,layout=="memory");
   } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-named-merge-seal") {
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_seal);
   } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-pair-oracle") {

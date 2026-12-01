@@ -84,6 +84,12 @@ writer, then independently reopens each admitted branch after a cold copy.
 It reports protected bytes and cumulative image and selector writes.
 [Input manifests and verified results](../evidence/cloud-pack-portfolios-2026-12-01.json)
 
+Optional `4096|65536` and `extents|memory` arguments select the modeled
+failure unit and layout, in that order. The `memory` layout uses inline
+small files, compact paged roots and a compact selector. The profile also
+records candidate bytes and writes when live selection declines a prepared
+sealed image. [Geometry matrix](../evidence/cloud-pack-geometry-2026-12-01.json)
+
 The indexed test executable accepts `--profile-packed-reopen-order 32768
 permuted` for the cache pressure regression. The owned memory image has a
 320 MiB limit. The fixture records both writable fences and checks exact CPU

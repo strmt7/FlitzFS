@@ -1,0 +1,1256 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "CPU-only Linux x86-64, GCC 14.2.0. RAM images with 4 KiB and 64 KiB modeled failure units.",
+  "source": {
+    "parent": "3f6f8661ec3ce3a240f8b8ad313bf7a077ec51c1",
+    "profile_sha256": "3ec228cc6ba59e142c39fa67d1342f62527d9ab17c754fb67e7bd6e678a39d32",
+    "prototype_source_sha256": "6ea9d0c55c82da0c85951590fd1cef0ae6ec61e9c00e0380d017beab5f2cdb7d",
+    "exact_release_binary_sha256": "a18a67975efdf331796467c09f322264e850643d15a7a5b26cb43c17c0324c8b",
+    "prototype_sanitizer_binary_sha256": "5e34084e037cf7679b6fa1a2d330f71b8af413166e5b4bce45a140fe487e19ce"
+  },
+  "geometry": {
+    "extents": "Existing extent-only, shared bank and legacy head control.",
+    "memory": "Inline short files with compact native image root banks and compact selector as used by indexed Windows memory volumes."
+  },
+  "inputs": {
+    "existing": "The five named cohorts retain their bytes and order from cloud-pack-portfolios-2026-12-01.json.",
+    "tiny": "Six generated files of 127 plus 77 times the file ordinal bytes. Python Random seeded by 7411 plus 29 times ordinal. Alternate two subdirectories in one parent."
+  },
+  "fixture_failure": "The first compact-layout Khronos run assumed a fully prepared candidate always wins. The normal live size comparison refused it. The corrected profile checks the selected image and selector, and reports the costs of that refusal.",
+  "validation": {
+    "cases": 24,
+    "attempts": 18046,
+    "admitted": 4630,
+    "equivalent_ledgers": "All structural output matched between the exact Release run, prototype Release and the earlier sanitizer run of the same matrix. Each accepted trial was verified by independent CPU reopen.",
+    "registered_release_passed": 8,
+    "registered_release_log_sha256": "b2f32ba27a6a7f619dc6100ee3000fcefad24dec34fc414ba63135c8429cf5c0",
+    "arguments": "Explicit 4 KiB extent layout matched the argument defaults. An unsupported unit and an unrecognized layout each failed with the specific diagnostic."
+  },
+  "cases": [
+    {
+      "fixture": "code-and-assets.flstree",
+      "bytes": 100581,
+      "sha256": "459f2abe679d716efc2082b63b0e473a630a387654557725791d73846703d109",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "trials": 179,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 385024,
+        "written_bytes": 393216,
+        "independent_bytes": 385024,
+        "independent_written_bytes": 393216,
+        "automatic_bytes": 385024,
+        "automatic_written_bytes": 393216,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 385024,
+          "settled_bytes": 376832,
+          "base_bytes": 229376,
+          "tail_bytes": 16384,
+          "selector_bytes": 131072,
+          "workspace_write_bytes": 200704,
+          "backing_write_bytes": 377344,
+          "sampled_range_read_bytes": 69632,
+          "members": 0,
+          "bases": 0,
+          "selected": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 385024,
+          "settled_bytes": 376832,
+          "base_bytes": 229376,
+          "tail_bytes": 16384,
+          "selector_bytes": 131072,
+          "workspace_write_bytes": 200704,
+          "backing_write_bytes": 377344,
+          "sampled_range_read_bytes": 69632,
+          "members": 0,
+          "bases": 0,
+          "selected": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "005d9260cec360c9fdb2c531a434b1d45f39b7a3e32b9e9e4085992b58ac2d2f",
+      "prototype_asan_ubsan_log_sha256": "005d9260cec360c9fdb2c531a434b1d45f39b7a3e32b9e9e4085992b58ac2d2f"
+    },
+    {
+      "fixture": "code-and-assets.flstree",
+      "bytes": 100581,
+      "sha256": "459f2abe679d716efc2082b63b0e473a630a387654557725791d73846703d109",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "trials": 86,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 139264,
+        "written_bytes": 147456,
+        "independent_bytes": 139264,
+        "independent_written_bytes": 147456,
+        "automatic_bytes": 139264,
+        "automatic_written_bytes": 147456,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 139264,
+          "settled_bytes": 139264,
+          "candidate_bytes": 253952,
+          "workspace_write_bytes": 200704,
+          "backing_write_bytes": 246272,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 0,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 139264,
+          "settled_bytes": 139264,
+          "candidate_bytes": 253952,
+          "workspace_write_bytes": 200704,
+          "backing_write_bytes": 246272,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 0,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "299b5141a7488c3d9dbf75684fe4bfd1a29cf830135f337238ed1d2cbe68b6ac",
+      "prototype_asan_ubsan_log_sha256": "299b5141a7488c3d9dbf75684fe4bfd1a29cf830135f337238ed1d2cbe68b6ac"
+    },
+    {
+      "fixture": "code-and-assets.flstree",
+      "bytes": 100581,
+      "sha256": "459f2abe679d716efc2082b63b0e473a630a387654557725791d73846703d109",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "trials": 179,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 524288,
+        "written_bytes": 532480,
+        "independent_bytes": 524288,
+        "independent_written_bytes": 532480,
+        "automatic_bytes": 524288,
+        "automatic_written_bytes": 532480,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "64423e71734ea84329fb2e04baee43f180dc1533d56981d80b3f51a1b35ab692",
+      "prototype_asan_ubsan_log_sha256": "64423e71734ea84329fb2e04baee43f180dc1533d56981d80b3f51a1b35ab692"
+    },
+    {
+      "fixture": "code-and-assets.flstree",
+      "bytes": 100581,
+      "sha256": "459f2abe679d716efc2082b63b0e473a630a387654557725791d73846703d109",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "trials": 86,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 524288,
+        "written_bytes": 532480,
+        "independent_bytes": 524288,
+        "independent_written_bytes": 532480,
+        "automatic_bytes": 524288,
+        "automatic_written_bytes": 532480,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "6a03662312d19a9e3223f2ff2ac339a1b6318a87d3e821d52027b3eedf1d4258",
+      "prototype_asan_ubsan_log_sha256": "6a03662312d19a9e3223f2ff2ac339a1b6318a87d3e821d52027b3eedf1d4258"
+    },
+    {
+      "fixture": "cpython-short.flstree",
+      "bytes": 70367,
+      "sha256": "bdfe7f341c91aec60f0ff6059e0c483096a22244fcf829858886ab2c17c98055",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "trials": 4432,
+      "admitted": 2120,
+      "cold": {
+        "best_packs": "10,245",
+        "protected_bytes": 294912,
+        "written_bytes": 360448,
+        "independent_bytes": 319488,
+        "independent_written_bytes": 327680,
+        "automatic_bytes": 294912,
+        "automatic_written_bytes": 360448,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 319488,
+          "settled_bytes": 319488,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 294912,
+          "settled_bytes": 294912,
+          "members": 8,
+          "bases": 2,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_single_pack",
+          "mirror_bytes": 303104,
+          "settled_bytes": 303104,
+          "members": 6,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_pack_portfolio",
+          "mirror_bytes": 294912,
+          "settled_bytes": 294912,
+          "members": 8,
+          "bases": 2,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_cold_pack_portfolio",
+          "mirror_bytes": 294912,
+          "settled_bytes": 294912,
+          "members": 8,
+          "bases": 2,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "2ba1dac05559f80a6bf91c7ad7d6c5021a5617e0502f1c70a33b84e774db5db8",
+      "prototype_asan_ubsan_log_sha256": "2ba1dac05559f80a6bf91c7ad7d6c5021a5617e0502f1c70a33b84e774db5db8"
+    },
+    {
+      "fixture": "cpython-short.flstree",
+      "bytes": 70367,
+      "sha256": "bdfe7f341c91aec60f0ff6059e0c483096a22244fcf829858886ab2c17c98055",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "trials": 4432,
+      "admitted": 2120,
+      "cold": {
+        "best_packs": "10,245",
+        "protected_bytes": 49152,
+        "written_bytes": 114688,
+        "independent_bytes": 73728,
+        "independent_written_bytes": 81920,
+        "automatic_bytes": 49152,
+        "automatic_written_bytes": 114688,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 73728,
+          "settled_bytes": 73728,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 49152,
+          "settled_bytes": 49152,
+          "members": 8,
+          "bases": 2,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_single_pack",
+          "mirror_bytes": 57344,
+          "settled_bytes": 57344,
+          "members": 6,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_pack_portfolio",
+          "mirror_bytes": 49152,
+          "settled_bytes": 49152,
+          "members": 8,
+          "bases": 2,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_cold_pack_portfolio",
+          "mirror_bytes": 49152,
+          "settled_bytes": 49152,
+          "members": 8,
+          "bases": 2,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "65d03493fea4e912f039d0a39bf2c22ec69c75aab4e0707645092ba0738acdc1",
+      "prototype_asan_ubsan_log_sha256": "65d03493fea4e912f039d0a39bf2c22ec69c75aab4e0707645092ba0738acdc1"
+    },
+    {
+      "fixture": "cpython-short.flstree",
+      "bytes": 70367,
+      "sha256": "bdfe7f341c91aec60f0ff6059e0c483096a22244fcf829858886ab2c17c98055",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "trials": 242,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 524288,
+        "written_bytes": 532480,
+        "independent_bytes": 524288,
+        "independent_written_bytes": 532480,
+        "automatic_bytes": 524288,
+        "automatic_written_bytes": 532480,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "b1fba08e2dca84f807f8489d0fa5bf77c499445a83251d2951d502895a2757dc",
+      "prototype_asan_ubsan_log_sha256": "b1fba08e2dca84f807f8489d0fa5bf77c499445a83251d2951d502895a2757dc"
+    },
+    {
+      "fixture": "cpython-short.flstree",
+      "bytes": 70367,
+      "sha256": "bdfe7f341c91aec60f0ff6059e0c483096a22244fcf829858886ab2c17c98055",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "trials": 242,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 524288,
+        "written_bytes": 532480,
+        "independent_bytes": 524288,
+        "independent_written_bytes": 532480,
+        "automatic_bytes": 524288,
+        "automatic_written_bytes": 532480,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "b418ec950408de7800fe29808e388a4daf5d00f3dee907faeafeae4f8782e6a8",
+      "prototype_asan_ubsan_log_sha256": "b418ec950408de7800fe29808e388a4daf5d00f3dee907faeafeae4f8782e6a8"
+    },
+    {
+      "fixture": "khronos-short.flstree",
+      "bytes": 171166,
+      "sha256": "2bd5a872d1d778576b41ed88ec9dc78127e4c5bbea090bfb7b6634324194ff45",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "trials": 34,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 434176,
+        "written_bytes": 442368,
+        "independent_bytes": 434176,
+        "independent_written_bytes": 442368,
+        "automatic_bytes": 434176,
+        "automatic_written_bytes": 442368,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 434176,
+          "settled_bytes": 405504,
+          "base_bytes": 258048,
+          "tail_bytes": 16384,
+          "selector_bytes": 131072,
+          "workspace_write_bytes": 225280,
+          "backing_write_bytes": 406016,
+          "sampled_range_read_bytes": 110592,
+          "members": 0,
+          "bases": 0,
+          "selected": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 434176,
+          "settled_bytes": 405504,
+          "base_bytes": 258048,
+          "tail_bytes": 16384,
+          "selector_bytes": 131072,
+          "workspace_write_bytes": 225280,
+          "backing_write_bytes": 406016,
+          "sampled_range_read_bytes": 110592,
+          "members": 0,
+          "bases": 0,
+          "selected": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "e6be59ca04f710394926d9568d00e6b427c99319a56870fa4c64f1680e6d5e2b",
+      "prototype_asan_ubsan_log_sha256": "e6be59ca04f710394926d9568d00e6b427c99319a56870fa4c64f1680e6d5e2b"
+    },
+    {
+      "fixture": "khronos-short.flstree",
+      "bytes": 171166,
+      "sha256": "2bd5a872d1d778576b41ed88ec9dc78127e4c5bbea090bfb7b6634324194ff45",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "trials": 14,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 188416,
+        "written_bytes": 196608,
+        "independent_bytes": 188416,
+        "independent_written_bytes": 196608,
+        "automatic_bytes": 188416,
+        "automatic_written_bytes": 196608,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 188416,
+          "settled_bytes": 188416,
+          "candidate_bytes": 282624,
+          "workspace_write_bytes": 225280,
+          "backing_write_bytes": 274944,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 0,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 188416,
+          "settled_bytes": 188416,
+          "candidate_bytes": 282624,
+          "workspace_write_bytes": 225280,
+          "backing_write_bytes": 274944,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 0,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "92e3a4e4c7e13be1951c5a4e2dab7b70fdf9d1296b01ba8e48ca8c59c30593d2",
+      "prototype_asan_ubsan_log_sha256": "92e3a4e4c7e13be1951c5a4e2dab7b70fdf9d1296b01ba8e48ca8c59c30593d2"
+    },
+    {
+      "fixture": "khronos-short.flstree",
+      "bytes": 171166,
+      "sha256": "2bd5a872d1d778576b41ed88ec9dc78127e4c5bbea090bfb7b6634324194ff45",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "trials": 34,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 655360,
+        "written_bytes": 663552,
+        "independent_bytes": 655360,
+        "independent_written_bytes": 663552,
+        "automatic_bytes": 655360,
+        "automatic_written_bytes": 663552,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 655360,
+          "settled_bytes": 655360,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 655360,
+          "settled_bytes": 655360,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "ae0067d22da22e9028f6efe231531d8c6654e205ff13ffa0cc8329850d7cf188",
+      "prototype_asan_ubsan_log_sha256": "ae0067d22da22e9028f6efe231531d8c6654e205ff13ffa0cc8329850d7cf188"
+    },
+    {
+      "fixture": "khronos-short.flstree",
+      "bytes": 171166,
+      "sha256": "2bd5a872d1d778576b41ed88ec9dc78127e4c5bbea090bfb7b6634324194ff45",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "trials": 14,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 655360,
+        "written_bytes": 663552,
+        "independent_bytes": 655360,
+        "independent_written_bytes": 663552,
+        "automatic_bytes": 655360,
+        "automatic_written_bytes": 663552,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 655360,
+          "settled_bytes": 655360,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 655360,
+          "settled_bytes": 655360,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "bf92b63965ec85649a53296fef161b863b5b0acbf19a7cd6e8ffab9b60049893",
+      "prototype_asan_ubsan_log_sha256": "bf92b63965ec85649a53296fef161b863b5b0acbf19a7cd6e8ffab9b60049893"
+    },
+    {
+      "fixture": "libstdcpp-reverse.flstree",
+      "bytes": 131780,
+      "sha256": "49a1a002ec036cf95c86ca130c53a34e84ec898fb9c3607e52baaa5944870314",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "trials": 1846,
+      "admitted": 97,
+      "cold": {
+        "best_packs": 112,
+        "protected_bytes": 344064,
+        "written_bytes": 385024,
+        "independent_bytes": 352256,
+        "independent_written_bytes": 360448,
+        "automatic_bytes": 352256,
+        "automatic_written_bytes": 401408,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_single_pack",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_pack_portfolio",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_cold_pack_portfolio",
+          "mirror_bytes": 344064,
+          "settled_bytes": 344064,
+          "members": 3,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "110fb8a5b7e39a1782fb0bccc7c964f283267fe4368d87cc66d7c74fe5125f61",
+      "prototype_asan_ubsan_log_sha256": "110fb8a5b7e39a1782fb0bccc7c964f283267fe4368d87cc66d7c74fe5125f61"
+    },
+    {
+      "fixture": "libstdcpp-reverse.flstree",
+      "bytes": 131780,
+      "sha256": "49a1a002ec036cf95c86ca130c53a34e84ec898fb9c3607e52baaa5944870314",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "trials": 1846,
+      "admitted": 97,
+      "cold": {
+        "best_packs": 112,
+        "protected_bytes": 98304,
+        "written_bytes": 139264,
+        "independent_bytes": 106496,
+        "independent_written_bytes": 114688,
+        "automatic_bytes": 106496,
+        "automatic_written_bytes": 155648,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 106496,
+          "settled_bytes": 106496,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 106496,
+          "settled_bytes": 106496,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_single_pack",
+          "mirror_bytes": 106496,
+          "settled_bytes": 106496,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_pack_portfolio",
+          "mirror_bytes": 106496,
+          "settled_bytes": 106496,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_cold_pack_portfolio",
+          "mirror_bytes": 98304,
+          "settled_bytes": 98304,
+          "members": 3,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "772c09bd6dfb91b37d4d44aaeb9e068624eb1e3d25f412b8078271be23d1d337",
+      "prototype_asan_ubsan_log_sha256": "2a847da4363204cf2dbff14377bbd80da5efa45cfcf4843b6afc853c8c717007"
+    },
+    {
+      "fixture": "libstdcpp-reverse.flstree",
+      "bytes": 131780,
+      "sha256": "49a1a002ec036cf95c86ca130c53a34e84ec898fb9c3607e52baaa5944870314",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "trials": 118,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 524288,
+        "written_bytes": 532480,
+        "independent_bytes": 524288,
+        "independent_written_bytes": 532480,
+        "automatic_bytes": 524288,
+        "automatic_written_bytes": 532480,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "b158adc8a96d27afaa4a2aa3a17d0059b20a89d3a5d7d139888378653bddf258",
+      "prototype_asan_ubsan_log_sha256": "b158adc8a96d27afaa4a2aa3a17d0059b20a89d3a5d7d139888378653bddf258"
+    },
+    {
+      "fixture": "libstdcpp-reverse.flstree",
+      "bytes": 131780,
+      "sha256": "49a1a002ec036cf95c86ca130c53a34e84ec898fb9c3607e52baaa5944870314",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "trials": 118,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 524288,
+        "written_bytes": 532480,
+        "independent_bytes": 524288,
+        "independent_written_bytes": 532480,
+        "automatic_bytes": 524288,
+        "automatic_written_bytes": 532480,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "97e607fde717b10d48bb6bc90d9207b65ca3622a4dc7f25d34cb77912213067d",
+      "prototype_asan_ubsan_log_sha256": "97e607fde717b10d48bb6bc90d9207b65ca3622a4dc7f25d34cb77912213067d"
+    },
+    {
+      "fixture": "libstdcpp-sorted.flstree",
+      "bytes": 131780,
+      "sha256": "48ee604eae49e38578df828ad0fc5d2993c865b6d06f393439604bc4f3f3ef15",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "trials": 1897,
+      "admitted": 98,
+      "cold": {
+        "best_packs": 11,
+        "protected_bytes": 344064,
+        "written_bytes": 385024,
+        "independent_bytes": 352256,
+        "independent_written_bytes": 360448,
+        "automatic_bytes": 352256,
+        "automatic_written_bytes": 401408,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_single_pack",
+          "mirror_bytes": 344064,
+          "settled_bytes": 344064,
+          "members": 3,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_pack_portfolio",
+          "mirror_bytes": 344064,
+          "settled_bytes": 344064,
+          "members": 3,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "2d7acd065f538144d08b931179d2bc10b31fe2f78c411af785cf37d56a001300",
+      "prototype_asan_ubsan_log_sha256": "081049097dcaff16955c94cf34a8cd62a9a12619f55dea94c064d1821cab4af4"
+    },
+    {
+      "fixture": "libstdcpp-sorted.flstree",
+      "bytes": 131780,
+      "sha256": "48ee604eae49e38578df828ad0fc5d2993c865b6d06f393439604bc4f3f3ef15",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "trials": 1897,
+      "admitted": 98,
+      "cold": {
+        "best_packs": 11,
+        "protected_bytes": 98304,
+        "written_bytes": 139264,
+        "independent_bytes": 106496,
+        "independent_written_bytes": 114688,
+        "automatic_bytes": 106496,
+        "automatic_written_bytes": 155648,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 106496,
+          "settled_bytes": 106496,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 106496,
+          "settled_bytes": 106496,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_single_pack",
+          "mirror_bytes": 98304,
+          "settled_bytes": 98304,
+          "members": 3,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_pack_portfolio",
+          "mirror_bytes": 98304,
+          "settled_bytes": 98304,
+          "members": 3,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "625f74ded7e310dc7f1a3adf0f953f299cfd5aba0cd8e20d8bc1457684cb1567",
+      "prototype_asan_ubsan_log_sha256": "625f74ded7e310dc7f1a3adf0f953f299cfd5aba0cd8e20d8bc1457684cb1567"
+    },
+    {
+      "fixture": "libstdcpp-sorted.flstree",
+      "bytes": 131780,
+      "sha256": "48ee604eae49e38578df828ad0fc5d2993c865b6d06f393439604bc4f3f3ef15",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "trials": 118,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 524288,
+        "written_bytes": 532480,
+        "independent_bytes": 524288,
+        "independent_written_bytes": 532480,
+        "automatic_bytes": 524288,
+        "automatic_written_bytes": 532480,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "a4cceae5b2fda045ef33a944da89e4244c2bacfb79cee52d2d4d5138db43325c",
+      "prototype_asan_ubsan_log_sha256": "8ffde27646a77547176d6e885fc68414e2d21cbf6a6fa89f9807465d4543bef0"
+    },
+    {
+      "fixture": "libstdcpp-sorted.flstree",
+      "bytes": 131780,
+      "sha256": "48ee604eae49e38578df828ad0fc5d2993c865b6d06f393439604bc4f3f3ef15",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "trials": 118,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 524288,
+        "written_bytes": 532480,
+        "independent_bytes": 524288,
+        "independent_written_bytes": 532480,
+        "automatic_bytes": 524288,
+        "automatic_written_bytes": 532480,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "262da1bd709757640bcbbf054c472e88e1b421e85329fd109766c92ececdf13a",
+      "prototype_asan_ubsan_log_sha256": "262da1bd709757640bcbbf054c472e88e1b421e85329fd109766c92ececdf13a"
+    },
+    {
+      "fixture": "tiny.flstree",
+      "bytes": 2121,
+      "sha256": "24229a3c0c571f7807c73ba156d1026108918d2c362035718e389f8ce287c025",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "trials": 57,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 286720,
+        "written_bytes": 294912,
+        "independent_bytes": 286720,
+        "independent_written_bytes": 294912,
+        "automatic_bytes": 286720,
+        "automatic_written_bytes": 294912,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 286720,
+          "settled_bytes": 286720,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 286720,
+          "settled_bytes": 286720,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "6d003ca03a85773fe3c10d2a344416961e1903ae92e2781323115564e9cc50a3",
+      "prototype_asan_ubsan_log_sha256": "6d003ca03a85773fe3c10d2a344416961e1903ae92e2781323115564e9cc50a3"
+    },
+    {
+      "fixture": "tiny.flstree",
+      "bytes": 2121,
+      "sha256": "24229a3c0c571f7807c73ba156d1026108918d2c362035718e389f8ce287c025",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "trials": 0,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 40960,
+        "written_bytes": 49152,
+        "independent_bytes": 40960,
+        "independent_written_bytes": 49152,
+        "automatic_bytes": 40960,
+        "automatic_written_bytes": 49152,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 40960,
+          "settled_bytes": 40960,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 40960,
+          "settled_bytes": 40960,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "76eb4069995ed8968c8628ddc1753e36356839c2892d642f5f8458b2c4bba91f",
+      "prototype_asan_ubsan_log_sha256": "76eb4069995ed8968c8628ddc1753e36356839c2892d642f5f8458b2c4bba91f"
+    },
+    {
+      "fixture": "tiny.flstree",
+      "bytes": 2121,
+      "sha256": "24229a3c0c571f7807c73ba156d1026108918d2c362035718e389f8ce287c025",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "trials": 57,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 524288,
+        "written_bytes": 532480,
+        "independent_bytes": 524288,
+        "independent_written_bytes": 532480,
+        "automatic_bytes": 524288,
+        "automatic_written_bytes": 532480,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "42693ef0f3839dee17f76f9e55baacc49e0f24ee53a29451b03c86dda1a0019a",
+      "prototype_asan_ubsan_log_sha256": "42693ef0f3839dee17f76f9e55baacc49e0f24ee53a29451b03c86dda1a0019a"
+    },
+    {
+      "fixture": "tiny.flstree",
+      "bytes": 2121,
+      "sha256": "24229a3c0c571f7807c73ba156d1026108918d2c362035718e389f8ce287c025",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "trials": 0,
+      "admitted": 0,
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 524288,
+        "written_bytes": 532480,
+        "independent_bytes": 524288,
+        "independent_written_bytes": 532480,
+        "automatic_bytes": 524288,
+        "automatic_written_bytes": 532480,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "release_log_sha256": "8400199c75bb36abe1f869dd3ab010d1b1ef7b5441b3724a83b69e2595e68638",
+      "prototype_asan_ubsan_log_sha256": "8400199c75bb36abe1f869dd3ab010d1b1ef7b5441b3724a83b69e2595e68638"
+    }
+  ]
+}
