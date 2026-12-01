@@ -81,8 +81,33 @@ void checked(std::size_t code,const char* operation) {if(ZSTD_isError(code))fail
 // verify EVERY input byte before admitting it. No probabilistic equality.
 std::size_t pattern_period(std::span<const std::byte> input) {
   if(input.size()<2) return 0;
-  std::array<std::uint16_t,8192> prefix{};
-  const auto n=(std::min)(input.size(),prefix.size());
+  constexpr std::size_t probe_width=8,sample_limit=2*kStoreMaxPatternBytes;
+  const auto n=(std::min)(input.size(),sample_limit);
+  if(n>=kStoreMaxPatternBytes+probe_width) {
+    // Any admitted period must repeat the first eight bytes at its offset.
+    // Stop screening dense candidates and let the bounded KMP scan continue.
+    auto candidates=input.subspan(1,kStoreMaxPatternBytes);
+    for(unsigned attempt=0;attempt<32;++attempt) {
+      if(candidates.empty())return 0;
+      const auto* match=static_cast<const std::byte*>(std::memchr(candidates.data(),
+          std::to_integer<unsigned char>(input.front()),candidates.size()));
+      if(!match)return 0;
+      const auto period=static_cast<std::size_t>(match-input.data());
+      if(std::memcmp(input.data(),match,probe_width)==0) {
+        const auto overlap=n-period;
+        if(std::memcmp(input.data(),match,overlap)==0) {
+          // Earlier offsets failed the prefix check. Verify the suffix
+          // beyond the sample before accepting this shortest period.
+          return std::memcmp(input.data()+overlap,input.data()+n,input.size()-n)==0?period:0;
+        }
+        break;
+      }
+      // Many matches in a short prefix make individual probes expensive.
+      if(attempt==7 && period<128)break;
+      candidates=input.subspan(period+1,kStoreMaxPatternBytes-period);
+    }
+  }
+  std::array<std::uint16_t,sample_limit> prefix{};
   for(std::size_t i=1;i<n;++i) {
     auto j=std::size_t(prefix[i-1]);
     while(j && input[i]!=input[j]) j=prefix[j-1];
@@ -91,7 +116,7 @@ std::size_t pattern_period(std::span<const std::byte> input) {
   }
   const auto period=n-prefix[n-1];
   if(!period || period>kStoreMaxPatternBytes || period>=input.size()) return 0;
-  if(!std::equal(input.begin()+static_cast<std::ptrdiff_t>(period),input.end(),input.begin())) return 0;
+  if(std::memcmp(input.data()+period,input.data(),input.size()-period)!=0) return 0;
   return period;
 }
 }
@@ -331,8 +356,10 @@ EncodedStoreObject StoreCodecEncoder::encode_compressed(std::span<const std::byt
   if(input.size()>kStoreMaxObjectBytes)fail("object exceeds codec limit");
   EncodedStoreObject result;
   if(impl_->options.mode==StoreCompressionMode::raw || input.empty())return result;
-  if(std::all_of(input.begin(),input.end(),[](auto b){return b==std::byte{0};})) result.codec=kStoreZero;
-  else if(const auto period=pattern_period(input)) {
+  // Equal adjacent bytes establish a single repeated value across the input.
+  const bool uniform=std::memcmp(input.data()+1,input.data(),input.size()-1)==0;
+  if(uniform && input.front()==std::byte{0})result.codec=kStoreZero;
+  else if(const auto period=uniform && input.size()>1?1:pattern_period(input)) {
     result.codec=kStorePattern;
     result.payload.assign(input.begin(),input.begin()+static_cast<std::ptrdiff_t>(period));
   }

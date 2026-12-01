@@ -1,0 +1,798 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-01T10:06:37+00:00",
+  "scope": "Portable CPU and memory-backed verification",
+  "host": "Debian 13 cloud VM, AMD EPYC 9V74, one pinned logical CPU, shared four-CPU quota",
+  "build": "GCC 14.2.0, CMake 4.5.1, static Release",
+  "source": {
+    "base_commit": "6f011da01d9e55f079ca8fb5a7f7c2468dc010cc",
+    "code_patch_sha256": "9c196c25ade3cd53ef1521be58527ee0e979aab43e2ebdffa5e9a8f96d0b7c70",
+    "blobs": {
+      "src/store_codec.cpp": "3a95871e99ed16940c33bcfc5cb3e4d6e3d7c258",
+      "tests/test_store_codec.cpp": "c667977d46c12ee752326af7990d95312fdc3707"
+    },
+    "codec_commits": {
+      "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+      "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    },
+    "baseline_core_sha256": {
+      "raw": "aec87acf4faa9e16718a72670c1b29e4e1f6ed168a34e2c963397097d93a7f11",
+      "codecs": "94fbbf07c66724538b4d089b4ef34f2f66c5a12832b5f9dbe01854f16506142b"
+    },
+    "candidate_core_sha256": {
+      "raw": "7496e0d4b7aa9bbfcd11065135bc534ae5d1c22fb13cb91de65d7785572c7246",
+      "codecs": "43fc54061fe39763d6f04763e69e9e692078f01d9f67c9d91d8a08b195789d53"
+    },
+    "routing": {
+      "commit": "3371edbcc36fc22ff9cd6d3436bed2ef72f97f51",
+      "provider_version": "0.2.44",
+      "source_files": 3,
+      "actual_searches": 1,
+      "native_response_sha256": "a88ead6f7bcf73220c6f186c86a8a7e134b018cc9d994570d528f64d17ac87b7"
+    }
+  },
+  "pattern_profile": {
+    "command": "flitzfs_store_codec_tests --pattern-scan-profile",
+    "record_bytes": 65560,
+    "encodes_per_sample": 128,
+    "builds": {
+      "raw": {
+        "cases": {
+          "entropy": {
+            "codec": 0,
+            "stored_bytes": 65560,
+            "encoded_blake3": "c90fcf261f6550860f08d928a63acae4a82f73dcee63489a35b903ef1810714f",
+            "decoded_digest_field": "0000000000000000000000000000000000000000000000000000000000000000",
+            "median_cpu_us": {
+              "control": 1081.5,
+              "candidate": 171.5
+            },
+            "process_cpu_reduction_percent": 84.14,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [1168, 1072, 1077, 1064, 1068],
+                "wall_ns": [1152870, 1071069, 1076206, 1064018, 1066553]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [213, 170, 183, 168, 170],
+                "wall_ns": [209740, 170231, 183040, 168339, 169089]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [214, 171, 188, 169, 169],
+                "wall_ns": [211622, 170111, 188208, 168909, 168157]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [1112, 1072, 1220, 1101, 1079],
+                "wall_ns": [1108604, 1070869, 1218917, 1100322, 1078600]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [1149, 1091, 1067, 1069, 1082],
+                "wall_ns": [1145549, 1090267, 1067033, 1068645, 1081284]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [214, 172, 169, 182, 191],
+                "wall_ns": [210791, 171213, 168438, 182008, 191092]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [310, 171, 169, 174, 170],
+                "wall_ns": [240996, 170301, 168388, 173656, 169270]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [1148, 1086, 1067, 1081, 1084],
+                "wall_ns": [1143806, 1085079, 1066752, 1081074, 1083297]
+              }
+            ]
+          },
+          "zero": {
+            "codec": 2,
+            "stored_bytes": 0,
+            "encoded_blake3": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+            "decoded_digest_field": "5284caeac4a971992a377a954a8f405bd932c82084e2f56b0204c425ee06d51b",
+            "median_cpu_us": {
+              "control": 5758.5,
+              "candidate": 4361.5
+            },
+            "process_cpu_reduction_percent": 24.26,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [5567, 5510, 5585, 5562, 5523],
+                "wall_ns": [5566706, 5508722, 5584203, 5561348, 5522141]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4168, 4163, 4142, 4169, 4212],
+                "wall_ns": [4166652, 4162827, 4140525, 4167123, 8209793]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4180, 4160, 4165, 4148, 4193],
+                "wall_ns": [8174993, 4158711, 4163468, 4146914, 4210007]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [5987, 5529, 5575, 6011, 5560],
+                "wall_ns": [5994387, 5528140, 10104907, 6006505, 5558725]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [6203, 5746, 6368, 5771, 6100],
+                "wall_ns": [6202174, 5745200, 9182558, 5769415, 6099171]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [5145, 6168, 5898, 5082, 4511],
+                "wall_ns": [5148480, 6164738, 5894691, 5095953, 4507886]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [5224, 5068, 5335, 6955, 6778],
+                "wall_ns": [5221418, 5198673, 5330288, 6951969, 6774647]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [5692, 6240, 7006, 6459, 7124],
+                "wall_ns": [5689118, 6251445, 7024105, 6456118, 7122650]
+              }
+            ]
+          },
+          "uniform": {
+            "codec": 3,
+            "stored_bytes": 1,
+            "encoded_blake3": "fe16f7d0a637b81708752769d7dcefe43496afd44012c2c745aa30bb86d8e6c6",
+            "decoded_digest_field": "7c2c0de87bd51a3a2e17771d2a1687b4d7a1a7b003f69e82fd22f64e9778ffbf",
+            "median_cpu_us": {
+              "control": 9212.5,
+              "candidate": 4977.5
+            },
+            "process_cpu_reduction_percent": 45.97,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [9459, 8627, 8650, 8648, 8601],
+                "wall_ns": [9457372, 8626077, 8648720, 8646087, 8600480]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4228, 4251, 4248, 4232, 4251],
+                "wall_ns": [4227152, 4249796, 4246751, 4231688, 4248633]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4257, 5076, 6467, 6757, 6550],
+                "wall_ns": [4255443, 5073590, 6464811, 6754006, 6548214]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [9623, 13304, 13588, 13497, 13580],
+                "wall_ns": [9621104, 13300839, 13584827, 13493763, 13578318]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [8755, 9035, 9374, 8988, 10132],
+                "wall_ns": [8774506, 9038174, 9372598, 21554827, 10128772]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4879, 4568, 4719, 4807, 5285],
+                "wall_ns": [4895067, 4566572, 4717034, 4805594, 5282759]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [7165, 7123, 7271, 7169, 7105],
+                "wall_ns": [7218562, 7119436, 7266693, 7165955, 7101660]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [9143, 9282, 9558, 8691, 9089],
+                "wall_ns": [9140626, 9288834, 10088122, 8688750, 9093025]
+              }
+            ]
+          },
+          "periodic": {
+            "codec": 3,
+            "stored_bytes": 17,
+            "encoded_blake3": "e708d524fe115409fed78242e679c5c662f04600dd7a991f1f88ebb6234a6b2b",
+            "decoded_digest_field": "0b7a8593fbcdd8396d9c78acdd229e582aee1037a1414cf7a1d60d595e6a3a82",
+            "median_cpu_us": {
+              "control": 9573.0,
+              "candidate": 4682.0
+            },
+            "process_cpu_reduction_percent": 51.09,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [8889, 8829, 8601, 8685, 8642],
+                "wall_ns": [9425846, 12830255, 8600109, 8683192, 8640528]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4279, 4385, 4284, 4277, 4286],
+                "wall_ns": [4277436, 4383222, 4282354, 4275202, 4285457]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4776, 4272, 4304, 4277, 4280],
+                "wall_ns": [4772587, 4270615, 4302663, 4276294, 4279298]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [13899, 13706, 13683, 13060, 9709],
+                "wall_ns": [30430833, 13702771, 13679207, 13056595, 9707180]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [9723, 9020, 9437, 14829, 10185],
+                "wall_ns": [9720640, 9017764, 9435130, 14824184, 10181400]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4830, 23138, 4979, 4691, 4673],
+                "wall_ns": [4827026, 23132843, 4976306, 4688912, 5205465]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [7177, 7189, 6970, 7260, 7178],
+                "wall_ns": [7252001, 7185343, 6966270, 7256188, 7174286]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [8691, 9188, 32001, 32886, 8591],
+                "wall_ns": [8690552, 9185952, 31996661, 32881877, 8589783]
+              }
+            ]
+          },
+          "changed_tail": {
+            "codec": 0,
+            "stored_bytes": 65560,
+            "encoded_blake3": "7961b8c7933cb42e4dc7adb4a5bb63fdd4a2e69913f54ef826a37ea74d941245",
+            "decoded_digest_field": "0000000000000000000000000000000000000000000000000000000000000000",
+            "median_cpu_us": {
+              "control": 4071.0,
+              "candidate": 260.5
+            },
+            "process_cpu_reduction_percent": 93.6,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [3873, 3874, 3904, 3888, 3884],
+                "wall_ns": [3871879, 3873721, 7912815, 3887021, 3883296]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [248, 242, 242, 257, 242],
+                "wall_ns": [247234, 241977, 241706, 256138, 241777]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [249, 242, 278, 242, 243],
+                "wall_ns": [248076, 241656, 276808, 241637, 241957]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [5304, 4106, 4486, 5478, 4531],
+                "wall_ns": [5301456, 4105182, 4483970, 5476264, 4528817]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [5232, 5316, 4036, 5062, 4268],
+                "wall_ns": [5229019, 5313884, 4034217, 5059579, 4266380]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [264, 301, 309, 287, 243],
+                "wall_ns": [263368, 300313, 308786, 287133, 242247]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [335, 502, 326, 392, 348],
+                "wall_ns": [334884, 500367, 325240, 389795, 347963]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [3886, 3867, 3865, 3851, 4488],
+                "wall_ns": [3885289, 3865119, 3863866, 3850236, 4487196]
+              }
+            ]
+          },
+          "dense_prefix": {
+            "codec": 0,
+            "stored_bytes": 65560,
+            "encoded_blake3": "47dcbc3b70c9de62bcab185f78f3a147480d195fff9ebbf72a49f7fe8264ceea",
+            "decoded_digest_field": "0000000000000000000000000000000000000000000000000000000000000000",
+            "median_cpu_us": {
+              "control": 1623.5,
+              "candidate": 1595.5
+            },
+            "process_cpu_reduction_percent": 1.72,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [1576, 1641, 1594, 1568, 1532],
+                "wall_ns": [1574742, 1640769, 1593339, 1567511, 1530847]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [1490, 1364, 1522, 1519, 1547],
+                "wall_ns": [1510307, 1363661, 1521784, 1517958, 1546249]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [1400, 1604, 1471, 1599, 1552],
+                "wall_ns": [1399182, 1602993, 1469837, 1598356, 1551026]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [1748, 1630, 1742, 1629, 1667],
+                "wall_ns": [1746214, 1628971, 1740406, 1627639, 1666167]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [1717, 1787, 1723, 1517, 2754],
+                "wall_ns": [1715840, 1786264, 1722589, 1516245, 3117776]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [1493, 1594, 1613, 1604, 1597],
+                "wall_ns": [1492220, 1593950, 1612337, 1603033, 1595912]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [2426, 2378, 2315, 2423, 1674],
+                "wall_ns": [2423944, 2376404, 2312499, 2420218, 1672746]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [1560, 1546, 1603, 1576, 1618],
+                "wall_ns": [1559419, 1544376, 1602523, 1576094, 1617724]
+              }
+            ]
+          }
+        },
+        "output_sha256": [
+          "b676e30213f3f21e81f1416233a77d63ef86142cf471acc73d49bb01a4e51ac0",
+          "74809773019b63b60635b4ed138808be0cdf64c4274c5cae5cd75197748fd60f",
+          "d58f92f4b384faae6f50a3ecda840ae93e691d04cc851b2b79fa005a3c4a6e51",
+          "194dbf535ef1ea8aafe2ef48f293732836e25307116ab4815d305be71cfa0269",
+          "76db4170970428d9e07be3b949696b755d214640d7b67b9104b68f84a03843fc",
+          "d8acf9ca4df9e757b0a2ce9f32be8eaef17c3323f87d1b7d86b3d902fcc775eb",
+          "df2a0ea3d722bd6ec1cb7f1d306fe9ad0017d06a3c41176a3068ee4475b3f3d9",
+          "3d80016d71aaa9c3dae251e5b9373d1c6913243b5e8f8838eacf71586ffe728c"
+        ]
+      },
+      "codecs": {
+        "cases": {
+          "entropy": {
+            "codec": 0,
+            "stored_bytes": 65560,
+            "encoded_blake3": "c90fcf261f6550860f08d928a63acae4a82f73dcee63489a35b903ef1810714f",
+            "decoded_digest_field": "0000000000000000000000000000000000000000000000000000000000000000",
+            "median_cpu_us": {
+              "control": 4040.5,
+              "candidate": 3143.5
+            },
+            "process_cpu_reduction_percent": 22.2,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [4030, 3815, 3792, 4051, 4120],
+                "wall_ns": [8018877, 3814122, 3790927, 4050460, 4118009]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [3430, 3633, 3412, 3235, 4081],
+                "wall_ns": [3425759, 3631632, 3410416, 3234106, 4079673]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [2940, 2898, 2854, 2986, 2947],
+                "wall_ns": [2933343, 2897130, 2853636, 2984949, 2946552]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [3960, 3721, 3743, 3787, 4202],
+                "wall_ns": [3957013, 3719914, 3743008, 3785861, 4212921]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [4273, 4745, 5257, 4578, 4096],
+                "wall_ns": [4268442, 4743594, 5254997, 4576196, 4159401]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4823, 4628, 4613, 4696, 4651],
+                "wall_ns": [4817473, 4626631, 4630447, 4734139, 4648522]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [3052, 2902, 3035, 2904, 2931],
+                "wall_ns": [3047463, 2901127, 3032921, 2903240, 2955487]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [4113, 4340, 3960, 3901, 4002],
+                "wall_ns": [4106574, 4337244, 3957965, 3898648, 3999306]
+              }
+            ]
+          },
+          "zero": {
+            "codec": 2,
+            "stored_bytes": 0,
+            "encoded_blake3": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+            "decoded_digest_field": "5284caeac4a971992a377a954a8f405bd932c82084e2f56b0204c425ee06d51b",
+            "median_cpu_us": {
+              "control": 6081.0,
+              "candidate": 4547.0
+            },
+            "process_cpu_reduction_percent": 25.23,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [5809, 6120, 6127, 5639, 5794],
+                "wall_ns": [5807619, 6118487, 6125567, 5637469, 5792618]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [5732, 4554, 4208, 4567, 4540],
+                "wall_ns": [5729574, 4552350, 4207992, 4565268, 4537708]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4892, 5053, 4272, 4197, 4610],
+                "wall_ns": [4900772, 5051114, 4332886, 4196504, 4608882]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [7322, 5859, 6896, 5619, 5936],
+                "wall_ns": [7319410, 5915591, 6894404, 5617932, 5935219]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [5886, 6308, 6447, 6042, 6140],
+                "wall_ns": [5883864, 6306146, 6445071, 6041085, 6138249]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [7299, 7153, 5493, 4275, 4119],
+                "wall_ns": [7297027, 7150982, 5491656, 4273270, 4118341]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4443, 4220, 4131, 4560, 4195],
+                "wall_ns": [4441748, 4219290, 4130519, 4558370, 4193843]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [6259, 5498, 5762, 6276, 14893],
+                "wall_ns": [6257204, 5496773, 5834471, 6273078, 14889685]
+              }
+            ]
+          },
+          "uniform": {
+            "codec": 3,
+            "stored_bytes": 1,
+            "encoded_blake3": "fe16f7d0a637b81708752769d7dcefe43496afd44012c2c745aa30bb86d8e6c6",
+            "decoded_digest_field": "7c2c0de87bd51a3a2e17771d2a1687b4d7a1a7b003f69e82fd22f64e9778ffbf",
+            "median_cpu_us": {
+              "control": 9814.0,
+              "candidate": 4494.5
+            },
+            "process_cpu_reduction_percent": 54.2,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [9969, 9579, 9144, 9214, 9827],
+                "wall_ns": [9967158, 9578125, 9141483, 9213018, 9824418]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4839, 4355, 4769, 4494, 4525],
+                "wall_ns": [5042902, 4353847, 4767436, 4492782, 4523967]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4495, 4796, 4303, 4283, 4358],
+                "wall_ns": [4618507, 4794747, 4300878, 4281510, 4356580]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [9474, 9410, 9569, 8690, 8689],
+                "wall_ns": [9472104, 9407348, 9567625, 8688919, 8686706]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [11717, 10079, 9635, 9801, 10234],
+                "wall_ns": [11712136, 10075794, 9631959, 9798505, 10230322]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4670, 4824, 4652, 4593, 4671],
+                "wall_ns": [4667701, 4822480, 4650225, 4592100, 4669404]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [4289, 4445, 4213, 4279, 4204],
+                "wall_ns": [4287751, 4443120, 4211759, 4277386, 4203787]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [42300, 13574, 13239, 13523, 13635],
+                "wall_ns": [42316918, 13570576, 13234500, 13518138, 13631345]
+              }
+            ]
+          },
+          "periodic": {
+            "codec": 3,
+            "stored_bytes": 17,
+            "encoded_blake3": "e708d524fe115409fed78242e679c5c662f04600dd7a991f1f88ebb6234a6b2b",
+            "decoded_digest_field": "0b7a8593fbcdd8396d9c78acdd229e582aee1037a1414cf7a1d60d595e6a3a82",
+            "median_cpu_us": {
+              "control": 10873.5,
+              "candidate": 6299.5
+            },
+            "process_cpu_reduction_percent": 42.07,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [10841, 10958, 10796, 10652, 10455],
+                "wall_ns": [10838093, 10955245, 10855979, 10651349, 10454317]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [6457, 9015, 7568, 6886, 9359],
+                "wall_ns": [6454823, 9011355, 7566050, 6882724, 9355868]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [7131, 6193, 6079, 6244, 6254],
+                "wall_ns": [7126793, 6192086, 6077848, 6242109, 6251002]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [10765, 10548, 11950, 17346, 16728],
+                "wall_ns": [10764098, 10545075, 11946852, 17342326, 16725497]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [13520, 10906, 12092, 11124, 10770],
+                "wall_ns": [13516295, 10903935, 12089652, 11122376, 10768775]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [6440, 6003, 6889, 6345, 6774],
+                "wall_ns": [6451170, 5999805, 6887363, 6343341, 6770982]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [5960, 5901, 5931, 5963, 5942],
+                "wall_ns": [5959075, 5899938, 5930332, 5962009, 5941649]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [15009, 10293, 10401, 10346, 10975],
+                "wall_ns": [15005351, 10291451, 10399611, 10350128, 10971604]
+              }
+            ]
+          },
+          "changed_tail": {
+            "codec": 1,
+            "stored_bytes": 4124,
+            "encoded_blake3": "9e246f09df8105add69fb1c45723d3b8ebf4353a005a99088fd841781a0050a8",
+            "decoded_digest_field": "7961b8c7933cb42e4dc7adb4a5bb63fdd4a2e69913f54ef826a37ea74d941245",
+            "median_cpu_us": {
+              "control": 11522.0,
+              "candidate": 7377.5
+            },
+            "process_cpu_reduction_percent": 35.97,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [11200, 11212, 11501, 11493, 11585],
+                "wall_ns": [11531754, 11211183, 11500168, 11491025, 11582169]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [8113, 9335, 7988, 8235, 7770],
+                "wall_ns": [8110873, 9332403, 7986050, 8232091, 7768279]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [7249, 7106, 7504, 7251, 7191],
+                "wall_ns": [7247400, 7104190, 7500654, 7249654, 7189235]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [18133, 17928, 17957, 18092, 13776],
+                "wall_ns": [18130317, 17940959, 17953236, 18088436, 13773860]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [11376, 11607, 12068, 11365, 11543],
+                "wall_ns": [11373577, 11604448, 12072477, 11361880, 11540212]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [7977, 7635, 8380, 7195, 8418],
+                "wall_ns": [7975327, 7632933, 8376619, 7192764, 8416187]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [7216, 7123, 7103, 7113, 7123],
+                "wall_ns": [7213995, 7121739, 7101609, 7110662, 7120888]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [11679, 11249, 11195, 11066, 11383],
+                "wall_ns": [11676303, 11246020, 11191949, 11064060, 11381348]
+              }
+            ]
+          },
+          "dense_prefix": {
+            "codec": 1,
+            "stored_bytes": 40153,
+            "encoded_blake3": "e34090d9bbcc582702f0065595ddffc691ab0f7bf96f60abfddbad35d86656b0",
+            "decoded_digest_field": "47dcbc3b70c9de62bcab185f78f3a147480d195fff9ebbf72a49f7fe8264ceea",
+            "median_cpu_us": {
+              "control": 66996.0,
+              "candidate": 65578.5
+            },
+            "process_cpu_reduction_percent": 2.12,
+            "trials": [
+              {
+                "arm": "control",
+                "cpu_us": [65232, 76403, 135147, 66601, 66430],
+                "wall_ns": [65226919, 76288030, 134980999, 66594163, 66424193]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [70465, 65681, 65476, 63880, 68657],
+                "wall_ns": [70976456, 65708698, 65478270, 63874385, 68650950]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [66259, 63125, 62206, 65362, 71952],
+                "wall_ns": [66781339, 63124661, 62200378, 65843226, 71947051]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [61732, 61517, 60912, 67391, 94676],
+                "wall_ns": [61727688, 61512171, 60914339, 67385590, 94672596]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [74337, 106966, 114407, 93928, 99157],
+                "wall_ns": [74332140, 106961918, 114400438, 93921729, 99149936]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [76891, 68196, 83942, 87504, 63493],
+                "wall_ns": [76893226, 68696532, 83938271, 87485600, 63488164]
+              },
+              {
+                "arm": "candidate",
+                "cpu_us": [61463, 61932, 61521, 77675, 61911],
+                "wall_ns": [61459954, 61936156, 61517378, 77670250, 61907474]
+              },
+              {
+                "arm": "control",
+                "cpu_us": [62065, 78460, 63541, 60861, 63683],
+                "wall_ns": [62061230, 78465113, 63535143, 60855042, 63678645]
+              }
+            ]
+          }
+        },
+        "output_sha256": [
+          "a816bc61ef4659b00b19916f59950e82393251bca05cac9da05d493afb38b9a2",
+          "0a5872af92e8dcf01a28265992c8ae50b2d952160ac79bd0b6ede58230db08f8",
+          "ab1f77da661ec4ad6cba08021d3c782b0f13e4e735b07e410fed8710362a97f2",
+          "9427d2f52975ba0e0780bc06d67830ad3e61374654b30f49aa6a5e3f1473e3a6",
+          "825ac2afe0e3548ce7a3b7a03723bedbac32666f3e7d45ec63307838e8c55e70",
+          "cecfc282ab4e30991e06809751a9ec428c7f8e338b41cb91364d72a6cee4b707",
+          "e08ab1679da59c121d13d2f2aea6bd21be19e1f671a47e483141ad8197b3f625",
+          "c3b05071ea33bebcf069169191b6c4c62b4866c8686a710631f1a46a75d191b8"
+        ]
+      }
+    }
+  },
+  "named_corpus": {
+    "cpython-short": {
+      "fixture_sha256": "bdfe7f341c91aec60f0ff6059e0c483096a22244fcf829858886ab2c17c98055",
+      "files": 8,
+      "logical_bytes": 70119,
+      "physical_bytes": 245760,
+      "stored_payload_bytes": 43146,
+      "matched_image_blake3": "e194e805e3b5fcde05a997cd7c84ca86ec5579ccd9aae242d7f0e29131ded5f9",
+      "independent_exact_readback": true,
+      "trials": [
+        {
+          "arm": "control",
+          "cpu_us": 2077,
+          "wall_ns": 2074508,
+          "output_sha256": "5b64104c2ca94c611e050b2ec3c68bc273cec7f358a4436c20ed51b7442c8a27"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": 1920,
+          "wall_ns": 1918288,
+          "output_sha256": "9e230d49b3b1d4d7f27ea03a8621af708ad55902ce5b3070884d8ff187cae9b9"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": 2111,
+          "wall_ns": 2108979,
+          "output_sha256": "29f62540f59670ea1f5fc35bbe2ca0f6fb71da2f2305612e478291fe0b5f6e9a"
+        },
+        {
+          "arm": "control",
+          "cpu_us": 2261,
+          "wall_ns": 2258410,
+          "output_sha256": "36ef2d6de3cc7498b0935b9161f7bc433cde3d30db657a4ef4de5b73cd338df2"
+        }
+      ]
+    },
+    "holdout": {
+      "fixture_sha256": "ccc693c69e142cbd28c98575cb1c1c61d1bcd52a450fe1e681cfa5b196f98f10",
+      "files": 15,
+      "logical_bytes": 1857848,
+      "physical_bytes": 2195456,
+      "stored_payload_bytes": 1959768,
+      "matched_image_blake3": "3113569d1adfac628087774d72606b432abcd76eaea3e89e54a820c08fdbae63",
+      "independent_exact_readback": true,
+      "trials": [
+        {
+          "arm": "control",
+          "cpu_us": 23462,
+          "wall_ns": 23742742,
+          "output_sha256": "969ae5be81b60b4f5a39f781ababef694a492b0d302de08bca500bced9370371"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": 21356,
+          "wall_ns": 21385968,
+          "output_sha256": "cae4abe1337f0a2522934cef3226f3e8078184c1099f2d027b235900dd0b975a"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": 22265,
+          "wall_ns": 22291532,
+          "output_sha256": "dde4f81c10bf651ee7eac4b57c339842176dab5a67228ec55cec4980509ae0c7"
+        },
+        {
+          "arm": "control",
+          "cpu_us": 23636,
+          "wall_ns": 23656374,
+          "output_sha256": "2b8a00e243c748c71491684e0b47ac52d3f2dd4ce4a4451dd4f5c6d349fed553"
+        }
+      ]
+    }
+  },
+  "ctest": {
+    "raw": {
+      "build": "Raw-only Release",
+      "passed": 199,
+      "skipped": 1,
+      "ctest_output_sha256": "1d1a1b43f00912e520fa3875d398f33c1b4d922206ede02c7766886d5684e2cf"
+    },
+    "codecs": {
+      "build": "Pinned Zstandard and LZ4 Release",
+      "passed": 201,
+      "skipped": 0,
+      "ctest_output_sha256": "1294509ca571f2fa4cd4ab6120cf1c3b2c422b613e04ff3c86329640ccf93aaa"
+    },
+    "sanitizer": {
+      "build": "Pinned codecs with ASan, UBSan and leak detection",
+      "passed": 3,
+      "skipped": 0,
+      "ctest_output_sha256": "f1c5cc09a1b81f2de7af5bc046b0abaf03f70710c3385ad51494ea323cb2ba78"
+    }
+  },
+  "evidence_boundary": "Model backing only. Windows mount timing and physical durability are separate release checks."
+}

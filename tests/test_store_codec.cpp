@@ -2,10 +2,14 @@
 #include "repeat_bytes.hpp"
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <ctime>
 #include <cstring>
+#include <iomanip>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #ifdef FLITZFS_TEST_HAS_LZ4
 #include <lz4.h>
 #endif
@@ -95,6 +99,69 @@ void policies_and_patterns() {
   rejects([&]{(void)raw.encode(Bytes(kStoreMaxObjectBytes+1));},"oversized encode admitted");
   rejects([&]{StoreCodecEncoder bad({},kStoreEncoderMemoryCap+1);},"encoder cap raised");
   rejects([&]{StoreCodecDecoder bad(kStoreDecoderMemoryCap+1);},"decoder cap raised");
+}
+void pattern_probe_boundaries() {
+  StoreCodecEncoder encoder({StoreCompressionMode::automatic,3,false});
+  StoreCodecDecoder decoder;
+  const auto check=[&](const Bytes& input,std::span<const std::byte> motif) {
+    const auto encoded=encoder.encode(input);
+    require(decoder.decode(encoded.codec,encoded.payload,static_cast<std::uint32_t>(input.size()))==input,
+        "period screening changed decoded bytes");
+    if(!store_zstd_available())
+      require(encoded.codec==kStorePattern && std::ranges::equal(encoded.payload,motif),
+          "period screening lost the shortest raw-build motif");
+  };
+  for(const auto size:{4103U,4104U,8191U,8192U,8193U}) {
+    const auto input=repeated(size,kStoreMaxPatternBytes);
+    check(input,std::span(input).first<kStoreMaxPatternBytes>());
+  }
+  auto motif=noise(1024);
+  for(std::size_t offset=2;offset<motif.size();offset+=2)motif[offset]=motif.front();
+  Bytes input(65560);
+  repeat_bytes(motif,input);
+  check(input,motif);
+  motif=noise(1024);
+  std::copy_n(motif.begin(),8,motif.begin()+16);
+  repeat_bytes(motif,input);
+  check(input,motif);
+}
+void print_digest(const Digest& bytes) {
+  for(const auto byte:bytes)std::cout<<std::hex<<std::setw(2)<<std::setfill('0')<<std::to_integer<unsigned>(byte);
+  std::cout<<std::dec;
+}
+void profile_pattern_scan() {
+  constexpr std::size_t size=64*1024+24;
+  constexpr unsigned repetitions=128;
+  auto dense=noise(size),near=repeated(size,4096);
+  dense[0]=std::byte{91};
+  for(std::size_t offset=16;offset<dense.size();offset+=2)dense[offset]=dense.front();
+  near.back()^=std::byte{1};
+  const std::array<std::pair<std::string_view,Bytes>,6> cases{{
+      {"entropy",noise(size)},{"zero",Bytes(size)},{"uniform",Bytes(size,std::byte{73})},
+      {"periodic",repeated(size,17)},{"changed_tail",std::move(near)},{"dense_prefix",std::move(dense)}}};
+  StoreCodecEncoder encoder({StoreCompressionMode::automatic,3,false});
+  StoreCodecDecoder decoder;
+  for(const auto& [label,input]:cases) {
+    const auto expected=encoder.encode(input);
+    for(unsigned trial=0;trial<5;++trial) {
+      EncodedStoreObject last;
+      const auto cpu=std::clock();
+      const auto wall=std::chrono::steady_clock::now();
+      for(unsigned i=0;i<repetitions;++i)last=encoder.encode(input);
+      const auto elapsed=std::chrono::steady_clock::now()-wall;
+      const auto ticks=std::clock()-cpu;
+      require(last.codec==expected.codec && last.payload==expected.payload && last.decoded_digest==expected.decoded_digest &&
+          decoder.decode(last.codec,last.payload,static_cast<std::uint32_t>(size))==input,
+          "unstable or inexact codec profile output");
+      std::cout<<"codec_scan label="<<label<<" trial="<<trial<<" cpu_ticks="<<ticks<<" clock_hz="<<CLOCKS_PER_SEC
+          <<" wall_ns="<<std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count()<<" reps="<<repetitions
+          <<" codec="<<last.codec<<" bytes="<<last.payload.size()<<" encoded=";
+      print_digest(record_digest(last.payload));
+      std::cout<<" decoded=";
+      print_digest(last.decoded_digest);
+      std::cout<<" exact=1\n";
+    }
+  }
 }
 void independent_lz4_record_oracle() {
   // Complete block: one literal, a 15-byte offset-one match, five final literals.
@@ -250,8 +317,15 @@ void malformed_and_budget() {
 #endif
 }
 }
-int main(){
-  try{independent_lz4_record_oracle();repeated_copy_guards();policies_and_patterns();malformed_and_budget();cold_trial_outcomes();cold_byte_planes();
+int main(int argc,char** argv){
+  try{
+    if(argc==2 && std::string_view(argv[1])=="--pattern-scan-profile") {
+      profile_pattern_scan();
+      return 0;
+    }
+    require(argc==1,"unknown store codec test option");
+    independent_lz4_record_oracle();repeated_copy_guards();policies_and_patterns();pattern_probe_boundaries();
+    malformed_and_budget();cold_trial_outcomes();cold_byte_planes();
     std::cout<<"PASS: "<<checks<<" native store compression checks; exact patterns, raw fallback, CPU frames and allocator caps.\n";return 0;
   }catch(const std::exception& e){std::cerr<<"store codec failure after "<<checks<<": "<<e.what()<<'\n';return 1;}
 }

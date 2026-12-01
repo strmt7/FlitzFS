@@ -24,6 +24,19 @@ selection and transactional publication. Storage qualification passed at 0d96d90
 The separate native inode advisory hook changes no stored fields and requires
 its own new-source qualification.
 
+## CPU pattern selection
+
+The encoder recognizes uniform input with a bulk comparison of adjacent
+bytes. For longer records it screens possible motif offsets against the
+opening bytes. Dense or ambiguous candidates use the bounded prefix scan.
+The encoder checks the complete record before saving a motif. The paired
+Linux profile preserved the chosen codec, stored bytes and decoded digest
+across six controls. CPU time fell by 22% on the high-entropy control and
+54% on the uniform nonzero control in the codec-enabled build. Two named
+memory-backed file trees produced matching complete image digests and
+exact readback after reopen.
+[Pattern screening evidence](evidence/cloud-cpu-pattern-screening-2026-12-01.json)
+
 ## API and ownership
 
 include/flitzfs/object_store.hpp exposes StoreByteIo, ObjectStoreWriter and
