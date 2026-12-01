@@ -225,6 +225,13 @@ checks the reconstructed bytes independently. The existing checkpoint and
 degradation checks clear the cached frame and its digest together. Dense XOR
 planes reconstruct eight bytes per word update on little-endian hosts.
 
+CPU encoders gather each XOR plane from the same words used for size pricing.
+Readers check sparse-format dense planes a word at a time. In the portable
+64 KiB codec profile, median CPU encoding time fell 18–54% across six cases.
+Sparse-format decoding used 33–48% less CPU time on inputs with dense planes.
+Every case produced the same stored bytes and passed exact CPU recovery.
+[Matched CPU measurements](evidence/cloud-group-xor-cpu-2026-12-01.json)
+
 Across four alternating Windows native-session pairs on fifteen public-source
 files with controlled edits, whole-file median read time fell from 57.0 to
 49.0 ms and sampled 4 KiB read time fell from 49.6 to 42.7 ms. Each run verified

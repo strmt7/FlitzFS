@@ -6,6 +6,8 @@
 #include "anchor_search_fixture.hpp"
 #include <bit>
 #include <cstring>
+#include <ctime>
+#include <iomanip>
 #include <iostream>
 #include <set>
 namespace {
@@ -546,6 +548,17 @@ void packed_xor_codec() {
     }
   }
   const auto pattern_frame=detail::encode_native_group_xor(patterns,base,id,17,kNativeExtentBytes);
+  require(pattern_frame && pattern_frame->size()==128+256+64*32,"Packed pattern frame size changed");
+  auto pattern_body=std::span(*pattern_frame).subspan(128);
+  for(unsigned tile=0;tile<256;++tile) {
+    const auto mask=tile<64?1U<<(tile/8):0U;
+    require(pattern_body[0]==static_cast<std::byte>(mask),"Packed pattern tile mask changed");
+    pattern_body=pattern_body.subspan(1);
+    if(!mask)continue;
+    for(unsigned lane=0;lane<32;++lane)
+      require(pattern_body[lane]==static_cast<std::byte>((tile%8)*32+lane),"Packed bit order changed");
+    pattern_body=pattern_body.subspan(32);
+  }
   Bytes record(8,std::byte{42});
   record.insert(record.end(),base.begin(),base.end());
   const detail::NativeGroupBase retained(record,8);
@@ -681,6 +694,65 @@ void sparse_xor_codec() {
       "Reference price requires a representable dense frame");
   std::cout<<"sparse_xor_codec dense_bytes="<<dense->size()<<" sparse_bytes="<<frame->size()
       <<" sparse_only_bytes="<<sparse_only->size()<<" malformed_cases=11 byte_exact=true\n";
+}
+void profile_group_xor() {
+  using namespace detail;
+  constexpr std::size_t extent=kNativeExtentBytes,tile_bytes=kNativeGroupTileBytes;
+  constexpr auto id=kNativeGroupBaseBit+19;
+  constexpr unsigned iterations=128;
+  auto noise=[](std::uint64_t state) {
+    Bytes bytes(kNativeExtentBytes);
+    for(auto& byte:bytes) {
+      state^=state<<13;state^=state>>7;state^=state<<17;
+      byte=static_cast<std::byte>(state>>21);
+    }
+    return bytes;
+  };
+  const auto base=noise(0x5d56fa9b280de731ULL),pattern=noise(0x670dd83eaf4e2112ULL);
+  const NativeGroupBase checked(base,0);
+  (void)checked.payload_digest();
+  for(const std::string_view cohort:{"dense","sparse","mixed"}) {
+    auto member=base;
+    for(std::size_t at=0;at<extent;++at) {
+      const auto tile=at/tile_bytes,within=at%tile_bytes;
+      const auto flip=within==((tile*47U+3U)%tile_bytes);
+      if(cohort=="dense" || (cohort=="mixed" && tile%4==0))member[at]^=pattern[at]&std::byte{0xa5};
+      else if(cohort=="sparse" || tile%4==1 || tile%4==2) {
+        if(flip!=(tile%4==2))member[at]^=static_cast<std::byte>(1U<<(tile%8));
+      }
+    }
+    const auto packed=encode_native_group_xor(member,base,id,2,extent);
+    const auto sparse=encode_native_group_sparse_xor(member,base,id,2,extent);
+    require(packed && sparse,"XOR CPU profile requires both frames");
+    const auto price=price_native_group_xor(member,base);
+    require(price==(std::min)(packed->size(),sparse->size()),"XOR price differs from the exact frames");
+    for(const bool use_sparse:{false,true}) {
+      const auto method=use_sparse?NativeGroupMethod::sparse_xor:NativeGroupMethod::packed_xor;
+      const auto encode=use_sparse?encode_native_group_sparse_xor:encode_native_group_xor;
+      const auto& expected=use_sparse?*sparse:*packed;
+      for(unsigned trial=0;trial<5;++trial) {
+        std::optional<Bytes> frame;
+        const auto start=std::clock();
+        for(unsigned n=0;n<iterations;++n)frame=encode(member,base,id,2,extent);
+        const auto encode_ticks=std::clock()-start;
+        require(frame && *frame==expected,"Repeated XOR encoding changed the frame");
+        const auto ref=parse_native_group_member(*frame,method);
+        require(ref.method==method && ref.base_generation==2 && ref.base_id==id,"XOR frame binding changed");
+        Bytes decoded;
+        const auto reading=std::clock();
+        for(unsigned n=0;n<iterations;++n)decoded=decode_native_group_member(*frame,checked,method);
+        const auto decode_ticks=std::clock()-reading;
+        require(decoded==member,"XOR CPU readback differs");
+        std::cout<<"group_xor cohort="<<cohort<<" method="<<(use_sparse?"sparse":"packed")
+            <<" trial="<<trial<<" iterations="<<iterations<<" clock_hz="<<CLOCKS_PER_SEC
+            <<" encode_ticks="<<encode_ticks<<" decode_ticks="<<decode_ticks
+            <<" bytes="<<frame->size()<<" price="<<price<<" frame_digest=";
+        for(const auto part:record_digest(*frame))
+          std::cout<<std::hex<<std::setw(2)<<std::setfill('0')<<std::to_integer<unsigned>(part);
+        std::cout<<std::dec<<" exact=1\n";
+      }
+    }
+  }
 }
 void modular_delta_codec() {
   using detail::NativeGroupMethod;
@@ -1446,6 +1518,10 @@ int main(int argc,char** argv){try {
     sparse_xor_codec();
     for(const auto unit:{4096U,65536U})fault_matrix(unit,true,GroupFixture::sparse_xor);
     std::cout<<"PASS: "<<checks<<" sparse XOR checks; "<<faults<<" injected write/barrier cases\n";
+    return 0;
+  }
+  if(argc==2 && std::string_view(argv[1])=="--profile-xor-cpu") {
+    profile_group_xor();
     return 0;
   }
   require(argc==1,"unknown shared-base test mode");

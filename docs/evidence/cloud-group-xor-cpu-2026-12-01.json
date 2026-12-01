@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-01T14:09:41+00:00",
+  "scope": "Portable CPU XOR encoding, exact pricing and verified group-member reconstruction",
+  "source": {
+    "control_commit": "5d5f2a67491c2bb00d1497f9d29204791fdbcc40",
+    "control_tree": "f8c5cd0a1b5d7f8e97eab5016337a2f2d3ab01f6",
+    "tested_source_tree": "cb05647d8df9f6fdab36b65a795015936faa68c7",
+    "source_delta_sha256": "d6412438bd1dd03196bf5448cb089ba3099fd9b549fa3384926601bc7dd9c91c",
+    "changed_source_sha256": {
+      "src/native_group_codec.cpp": "c056763676fac4fbbc8368b1f2917d304ec0d5306d6f7a82363f3be3589ab6cb",
+      "tests/test_native_shared_base.cpp": "43377f2f5efae81058eb742b3068e71fb90400945be2c926a43d64783960abe2"
+    },
+    "control_core_archive_sha256": "4f48aef02b6223a214e8c48df7736a1e78d6ea25a852f030ea6f0c0fc4d098c9",
+    "candidate_core_archive_sha256": "9d47bcd7c27f8f079ea87eaecd5d24187a92b760207c53a2d40d03fe821767dc"
+  },
+  "routing": {
+    "commit": "5d5f2a67491c2bb00d1497f9d29204791fdbcc40",
+    "source_files": 3,
+    "query": "bounded CPU normal collective read write compression exact replay decoder predicate shared base copy XOR byte plane repeated overlapping work product integration",
+    "provider_version": "0.2.44",
+    "inventory_sha256": "7d6c7186e76909dafa38c595231cbbfabbfcf61c1bda54390e8c0d08c961d3ac",
+    "native_response_sha256": "3ffae1633a606e5fd64a5637248f1496b9265363387ce8fc043e3cce4b9ad02e",
+    "receipt_sha256": "d78fc3a60f79a76cca0791787504a0409471ad7da36bdb9fac93a6923af66ebd"
+  },
+  "environment": {
+    "platform": "Debian 13 cloud VM, AMD EPYC 9V74 x86-64, CPU affinity 2",
+    "build": "GCC 14.2.0, CMake 4.5.1, statically linked Release raw control",
+    "sanitizers": "AddressSanitizer, UndefinedBehaviorSanitizer and leak detection with pinned LZ4 and Zstandard"
+  },
+  "profile": {
+    "command": "flitzfs_native_shared_base_tests --profile-xor-cpu",
+    "comparison": "One identical profile object linked against each core. Six alternating process pairs, five trials of 128 encodes and decodes per case per process.",
+    "extent_bytes": 65536,
+    "inputs": "Dense bit positions, sparse and inverse sparse exceptions, and a mixture with unchanged tiles.",
+    "validation": "Matching complete stored frame BLAKE3, exact encoded-byte price, generation and base identity, plus byte-exact decoded output. The packed regression also verifies every packed byte value in all eight bit planes against the wire layout.",
+    "cases": [
+      {
+        "case": "dense",
+        "codec": "packed",
+        "matched": {
+          "bytes": 33152,
+          "price": 33152,
+          "frame_blake3": "f024fd170e2a244a6131a9fbedf47662b4fbd2c8b6253166b2cdcef7e9291699"
+        },
+        "median_cpu_us_per_128": {
+          "control": {
+            "encode": 8205.0,
+            "decode": 6812.5
+          },
+          "candidate": {
+            "encode": 6052.0,
+            "decode": 6772.5
+          }
+        },
+        "cpu_time_reduction_percent": {
+          "encode": 26.24,
+          "decode": 0.59
+        }
+      },
+      {
+        "case": "dense",
+        "codec": "sparse",
+        "matched": {
+          "bytes": 33408,
+          "price": 33152,
+          "frame_blake3": "4d8560a6c482749f793038849f86cc9acdaf7d71d3e7e088e1d0d8b4c4fafad2"
+        },
+        "median_cpu_us_per_128": {
+          "control": {
+            "encode": 15060.0,
+            "decode": 14427.5
+          },
+          "candidate": {
+            "encode": 6993.0,
+            "decode": 7535.5
+          }
+        },
+        "cpu_time_reduction_percent": {
+          "encode": 53.57,
+          "decode": 47.77
+        }
+      },
+      {
+        "case": "sparse",
+        "codec": "packed",
+        "matched": {
+          "bytes": 8576,
+          "price": 1152,
+          "frame_blake3": "59bc3365dc07eded27323aed93d5654b31c36d6d49033183bc32b49cf6081e7e"
+        },
+        "median_cpu_us_per_128": {
+          "control": {
+            "encode": 5017.0,
+            "decode": 3169.5
+          },
+          "candidate": {
+            "encode": 4034.5,
+            "decode": 2997.5
+          }
+        },
+        "cpu_time_reduction_percent": {
+          "encode": 19.58,
+          "decode": 5.43
+        }
+      },
+      {
+        "case": "sparse",
+        "codec": "sparse",
+        "matched": {
+          "bytes": 1152,
+          "price": 1152,
+          "frame_blake3": "821dc571e2849109941d6f35aaa1bb5a6336ae0a1e7d08b4a4b17f0c64fc59c1"
+        },
+        "median_cpu_us_per_128": {
+          "control": {
+            "encode": 7844.0,
+            "decode": 1985.5
+          },
+          "candidate": {
+            "encode": 5422.5,
+            "decode": 2052.5
+          }
+        },
+        "cpu_time_reduction_percent": {
+          "encode": 30.87,
+          "decode": -3.37
+        }
+      },
+      {
+        "case": "mixed",
+        "codec": "packed",
+        "matched": {
+          "bytes": 12672,
+          "price": 9024,
+          "frame_blake3": "d3bb6c82b3c819556f762b5a3462a4b8b793bc47e93800a39853141bb577b3fb"
+        },
+        "median_cpu_us_per_128": {
+          "control": {
+            "encode": 5562.0,
+            "decode": 3717.0
+          },
+          "candidate": {
+            "encode": 4533.0,
+            "decode": 3743.0
+          }
+        },
+        "cpu_time_reduction_percent": {
+          "encode": 18.5,
+          "decode": -0.7
+        }
+      },
+      {
+        "case": "mixed",
+        "codec": "sparse",
+        "matched": {
+          "bytes": 9024,
+          "price": 9024,
+          "frame_blake3": "fc7d2ca2fb910243387862475710ecb9e4b75093b8d87f60b619862a80bbfa7a"
+        },
+        "median_cpu_us_per_128": {
+          "control": {
+            "encode": 8399.0,
+            "decode": 4978.5
+          },
+          "candidate": {
+            "encode": 5240.5,
+            "decode": 3340.0
+          }
+        },
+        "cpu_time_reduction_percent": {
+          "encode": 37.61,
+          "decode": 32.91
+        }
+      }
+    ],
+    "process_stdout": [
+      {
+        "arm": "control",
+        "stdout_sha256": "385f297d9cbc379914c74eabfe39bedd6f4d050ad7bc8e332dbc134eefbb58ba"
+      },
+      {
+        "arm": "candidate",
+        "stdout_sha256": "08538be3e8aed96d54cdf26687eb3cd53c807cd067b7476c0ab985a8192fcdfc"
+      },
+      {
+        "arm": "candidate",
+        "stdout_sha256": "af89b1aa79338e08520aa824dc556f2c74755ad0ac9586212060848722ee2d2e"
+      },
+      {
+        "arm": "control",
+        "stdout_sha256": "7dc82516231a7e174256d951e5ccf14cf0a31dc13676f8d075b3b5290e66af5b"
+      },
+      {
+        "arm": "candidate",
+        "stdout_sha256": "e816b87c13dc6c564a1ae5b460151ed462378c78204a8f41a13cd8cd720b4683"
+      },
+      {
+        "arm": "control",
+        "stdout_sha256": "a4d2a51841a7f0f6469b8acf4844185d77b2b84da3e76c145454a7f562f98bd7"
+      },
+      {
+        "arm": "control",
+        "stdout_sha256": "d98ba002806a9ed2478ba6b7d53f880c1ba0568243d3f7b65390a22d42729a70"
+      },
+      {
+        "arm": "candidate",
+        "stdout_sha256": "102f0d61ffed6e6dd4636a58284451af16a508c39e2cd32297a80de121f48f60"
+      },
+      {
+        "arm": "control",
+        "stdout_sha256": "244dff86c2a2acfeddf69275bc3340fd8e6a550444b574d6252aca4314ead7f6"
+      },
+      {
+        "arm": "candidate",
+        "stdout_sha256": "80f75b34554d77063fc70711905fe8c8c142c275b6149423dac03fddbc7bd7bf"
+      },
+      {
+        "arm": "candidate",
+        "stdout_sha256": "261fb1f3fc13625f3bd00f032224832aa86a2fdf13f6442bf9e4e25b92e87455"
+      },
+      {
+        "arm": "control",
+        "stdout_sha256": "5c469f74bfda674c2cd8bf2e687a257429d2442aa8d4e271dc916871fc195729"
+      }
+    ]
+  },
+  "ctest": {
+    "raw": {
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "stdout_sha256": "e73e2e7cf5cab010d9b39e2a06bec8f2493d5915a47ae2af93303497d3865b35"
+    },
+    "codecs": {
+      "passed": 201,
+      "skipped": [],
+      "stdout_sha256": "154e6f853d42b10c9a10942aa0801432ba29590265ef96972f699b6a68aa7572"
+    },
+    "sanitized": {
+      "passed": 9,
+      "skipped": [],
+      "stdout_sha256": "795006d7918bb7aa395818eab672702efd82bab14188a155a7bb375e162cdfed"
+    }
+  }
+}

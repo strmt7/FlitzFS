@@ -146,9 +146,9 @@ template<class Apply>void packed_xor_tiles(std::span<const std::byte> body,Apply
     const auto payload=static_cast<std::size_t>(std::popcount(mask))*xor_plane_bytes;
     if(payload>body.size()-input)fail();
     const auto planes=body.subspan(input,payload);
+    constexpr std::array<std::byte,xor_plane_bytes> empty_plane{};
     for(std::size_t at=0;at<planes.size();at+=xor_plane_bytes) {
-      const auto plane=planes.subspan(at,xor_plane_bytes);
-      if(std::ranges::all_of(plane,[](auto packed){return packed==std::byte{};}))fail();
+      if(std::memcmp(planes.data()+at,empty_plane.data(),empty_plane.size())==0)fail();
     }
     apply(tile,mask,planes);
     input+=payload;
@@ -189,9 +189,14 @@ void apply_packed_xor(std::span<const std::byte> body,std::span<std::byte> resul
   });
 }
 
-unsigned plane_ones(std::span<const std::byte> plane) noexcept {
+unsigned plane_ones(std::span<const std::byte,xor_plane_bytes> plane) noexcept {
+  static_assert(xor_plane_bytes%sizeof(std::uint64_t)==0);
   unsigned count=0;
-  for(const auto byte:plane)count+=std::popcount(std::to_integer<unsigned>(byte));
+  for(std::size_t at=0;at<plane.size();at+=sizeof(std::uint64_t)) {
+    std::uint64_t word;
+    std::memcpy(&word,plane.data()+at,sizeof(word));
+    count+=static_cast<unsigned>(std::popcount(word));
+  }
   return count;
 }
 
@@ -214,7 +219,7 @@ std::size_t sparse_xor_planes(std::span<const std::byte> body,Dense dense,Sparse
       if(!(mask&(1U<<bit)))continue;
       if(!(compact&(1U<<bit))) {
         if(body.size()<xor_plane_bytes)fail();
-        const auto plane=body.first(xor_plane_bytes);
+        const auto plane=body.first<xor_plane_bytes>();
         const auto count=plane_ones(plane);
         if(count<=sparse_plane_max || xor_tile_bytes-count<=sparse_plane_max)fail();
         dense(output,bit,plane);
@@ -247,23 +252,42 @@ std::size_t apply_sparse_xor(std::span<const std::byte> body,std::span<std::byte
   });
 }
 
-using XorDifferences=std::array<unsigned char,xor_tile_bytes>;
+template<class Word>Word load_little_endian(const std::byte* data) noexcept {
+  Word value{};
+  if constexpr(std::endian::native==std::endian::little) {
+    std::memcpy(&value,data,sizeof(value));
+  } else {
+    std::uint64_t widened=0;
+    for(std::size_t i=0;i<sizeof(value);++i)widened|=std::to_integer<std::uint64_t>(data[i])<<(8*i);
+    value=static_cast<Word>(widened);
+  }
+  return value;
+}
+using XorDifferences=std::array<std::uint64_t,xor_plane_bytes>;
 using XorPlane=std::array<std::byte,xor_plane_bytes>;
+static_assert(sizeof(XorDifferences)==xor_tile_bytes);
 unsigned xor_differences(std::span<const std::byte> member,std::span<const std::byte> base,
     std::size_t at,XorDifferences& differences) {
-  unsigned mask=0;
+  std::uint64_t changed=0;
   for(std::size_t i=0;i<differences.size();++i) {
-    differences[i]=std::to_integer<unsigned char>(member[at+i]^base[at+i]);
-    mask|=differences[i];
+    const auto offset=at+i*sizeof(std::uint64_t);
+    differences[i]=load_little_endian<std::uint64_t>(member.data()+offset)^
+        load_little_endian<std::uint64_t>(base.data()+offset);
+    changed|=differences[i];
   }
-  return mask;
+  changed|=changed>>32;
+  changed|=changed>>16;
+  changed|=changed>>8;
+  return static_cast<unsigned>(changed&255U);
 }
 
 void xor_plane(const XorDifferences& differences,unsigned bit,XorPlane& plane) {
+  constexpr std::uint64_t low_bits=0x0101010101010101ULL;
+  constexpr std::uint64_t gather=0x0102040810204080ULL;
   for(std::size_t byte=0;byte<plane.size();++byte) {
-    unsigned packed=0;
-    for(unsigned i=0;i<8;++i)packed|=((differences[byte*8+i]>>bit)&1U)<<i;
-    plane[byte]=static_cast<std::byte>(packed);
+    // Gather one bit from each little-endian byte into its original order.
+    const auto bits=(differences[byte]>>bit)&low_bits;
+    plane[byte]=static_cast<std::byte>((bits*gather)>>56);
   }
 }
 
@@ -283,7 +307,7 @@ bool append_sparse_xor_tile(std::vector<std::byte>& frame,std::size_t limit,
   frame.push_back(std::byte{});
   for(unsigned bit=0;bit<8;++bit) {
     if(!(mask&(1U<<bit)))continue;
-    const std::span<const std::byte> plane=get_plane(bit);
+    const std::span<const std::byte,xor_plane_bytes> plane=get_plane(bit);
     const auto ones=plane_ones(plane);
     const bool invert=ones>xor_tile_bytes/2;
     const auto count=invert?xor_tile_bytes-ones:ones;
@@ -307,17 +331,6 @@ bool append_sparse_xor_tile(std::vector<std::byte>& frame,std::size_t limit,
   return true;
 }
 
-template<class Word>Word load_little_endian(const std::byte* data) noexcept {
-  Word value{};
-  if constexpr(std::endian::native==std::endian::little) {
-    std::memcpy(&value,data,sizeof(value));
-  } else {
-    std::uint64_t widened=0;
-    for(std::size_t i=0;i<sizeof(value);++i)widened|=std::to_integer<std::uint64_t>(data[i])<<(8*i);
-    value=static_cast<Word>(widened);
-  }
-  return value;
-}
 template<class Word>void store_little_endian(std::byte* data,Word value) noexcept {
   if constexpr(std::endian::native==std::endian::little) {
     std::memcpy(data,&value,sizeof(value));
@@ -694,7 +707,7 @@ std::optional<std::vector<std::byte>> encode_native_group_sparse_xor(std::span<c
     const auto mask=xor_differences(member,base,tile*xor_tile_bytes,differences);
     if(!append_sparse_xor_tile(frame,exclusive_limit,tile,mask,[&](unsigned bit) {
       xor_plane(differences,bit,plane);
-      return std::span<const std::byte>(plane);
+      return std::span<const std::byte,xor_plane_bytes>(plane);
     }))return {};
   }
   if(frame.size()==header+xor_tiles)return {};
@@ -706,22 +719,10 @@ std::size_t price_native_group_xor(std::span<const std::byte> member,std::span<c
   if(member.size()!=extent || base.size()!=extent)fail();
   constexpr auto masks=header+xor_tiles;
   std::size_t dense=masks,sparse=masks;
-  std::array<std::uint64_t,xor_tile_bytes/sizeof(std::uint64_t)> differences;
+  XorDifferences differences;
   for(std::size_t tile=0;tile<extent;tile+=xor_tile_bytes) {
-    std::uint64_t changed=0;
-    for(std::size_t word=0;word<differences.size();++word) {
-      const auto offset=tile+word*sizeof(std::uint64_t);
-      std::uint64_t a=0,b=0;
-      std::memcpy(&a,member.data()+offset,sizeof(a));
-      std::memcpy(&b,base.data()+offset,sizeof(b));
-      differences[word]=a^b;
-      changed|=differences[word];
-    }
-    if(!changed)continue;
-    changed|=changed>>32;
-    changed|=changed>>16;
-    changed|=changed>>8;
-    auto planes=static_cast<unsigned>(changed&255U);
+    auto planes=xor_differences(member,base,tile,differences);
+    if(!planes)continue;
     dense+=static_cast<std::size_t>(std::popcount(planes))*xor_plane_bytes;
     ++sparse; // A changed tile carries a second mask for the sparse planes.
     while(planes) {
@@ -846,7 +847,7 @@ NativeGroupPackedCandidate check_native_group_xor_body(std::span<const std::byte
     packed_xor_tiles(body,[&](std::size_t tile,unsigned mask,std::span<const std::byte> planes) {
       if(!fits)return;
       fits=append_sparse_xor_tile(sparse,sparse_limit,tile,mask,[&](unsigned) {
-        const auto plane=planes.first(xor_plane_bytes);
+        const auto plane=planes.first<xor_plane_bytes>();
         planes=planes.subspan(xor_plane_bytes);
         return plane;
       });
