@@ -226,6 +226,13 @@ All 70 opens passed with one fence per backing and zero writes. Every prepared
 image passed independent CPU readback.
 [Current portable reopen scale results](evidence/cloud-packed-reopen-scale-2026-12-01.json)
 
+At 8,192 files, increasing the nested directory count from four to 64 raised
+image reads from 9.85 MB to 10.34 MB in creation order and from 16.78 MB to
+17.90 MB in shuffled order. The selector controls measured 512 KiB with
+legacy slots and 32 KiB with compact slots. Each selector control used the
+same image reads, two backing fences and exact CPU readback.
+[Directory fan-out and selector measurements](evidence/cloud-packed-reopen-fanout-2026-12-01.json)
+
 ## 3. Allocation, reclamation and acknowledged data
 
 1. Extend the repeated packed/sparse fixture to a sustained attached client

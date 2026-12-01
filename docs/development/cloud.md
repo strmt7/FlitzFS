@@ -71,6 +71,13 @@ permuted` for the cache pressure regression. The owned memory image has a
 readback and a 90 MiB image read budget during reopen.
 [Cache pressure evidence](../evidence/cloud-packed-inode-pressure-2026-11-30.json)
 
+Use `--profile-packed-reopen-order 8192 permuted 5 16` for five attaches of an
+image whose files are spread evenly across sixteen child directories. The
+profile records image and selector reads on each side of the fences, occupied
+image bytes and independent path, inode and payload readback. The last two
+arguments set the attach count and the number of file-containing directories.
+[Directory fan-out and selector evidence](../evidence/cloud-packed-reopen-fanout-2026-12-01.json)
+
 ## Carry the evidence forward
 
 Record the revision, build options, dependencies and actual results.
