@@ -191,19 +191,22 @@ Matched Linux CPU reopen runs checked all names, inode bindings and payloads
 for 32,768 shuffled 17-byte files across 64 directories on a RAM provider.
 At both modeled 4 KiB and 64 KiB failure units, writable reopen read
 90,231,667 image bytes, fenced the image and selector once each and issued
-zero backing writes. The native scale gate still requires the 100,000- and
-1,000,000-named-file tiers, measured working set and latency for attach and
-ordinary I/O, and representative Windows 11 mount results. Collective groups
-also need practical access latency at varied group sizes.
+zero backing writes. A 4 KiB RAM run extended the workload to 100,000 names
+across 50 directories. Attach took 424 ms, read 336,192,979 image bytes and
+issued zero writes. An independent pass verified every name, inode and
+payload. The scale gate still requires one million named files, ordinary
+I/O and attach measurements, and representative Windows 11 mount results.
+Collective groups also need practical access latency at varied group sizes.
 [4 KiB replay](evidence/cloud-cpu-cross-revision-2026-12-01.json) ·
 [64 KiB replay](evidence/cloud-packed-reopen-64k-2026-12-01.json) ·
+[100,000-file CPU run](evidence/cloud-indexed-100k-reopen-2026-12-01.json) ·
 [Scale plan](IMPLEMENTATION_PLAN.md#4-e01--scalable-native-inode-name-and-extent-storage)
 
 | Area | Current position | Required exit |
 |---|---|---|
 | Ordinary Windows GPU I/O | Three unmounted GPU requests in a matched six-request series passed; real CPU-only mounted responses passed separately; automatic activation remains absent | Explorer/Win32 writes use admitted GPU work automatically when useful; reads and fallback work with GPU absent; cancellation and shutdown retire exactly |
 | GPU benefit | Actual bounded GPU bytes and CPU recovery demonstrated | Repeated controlled comparisons on varied real data show useful complete-operation throughput and/or net stored-size benefit |
-| Capacity | Native indexed writable reopen and independent readback verified 32,768 named files with 17-byte payloads across 64 directories in RAM. | Qualify bounded resident state, practical I/O and attach latency on the remaining populated native scale tiers and representative Windows 11 mounts |
+| Capacity | Native indexed writable reopen and independent readback verified 100,000 named files with 17-byte payloads across 50 directories on a 4 KiB RAM model. | Qualify bounded resident state, practical I/O and attach latency on the remaining populated native scale tiers and representative Windows 11 mounts |
 | Extreme collective compression | Protected shared-base literal-patch groups and automatic aligned discovery exist; stronger learned/multi-reference methods remain research | A lossless cross-file representation produces substantial held-out TOTAL-size gains after automatic reclamation, with practical individually addressed reads and protected dependencies |
 | Resource adaptation | Live admission, resource-sized layouts/planner and terminal recovery exist | Automatic configuration/shape cost acquisition, contention-aware selection and finite low-priority work; no host-specific product defaults |
 | Learning and maintenance | Persistent advisory-state, automatic volatile grouping, live Windows opportunities and explicit recompression/handoff primitives exist | Persistent scalable workload learning drives grouping/codec/layout choices and resumes after restart while promptly yielding to foreground work |
