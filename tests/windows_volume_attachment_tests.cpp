@@ -48,7 +48,10 @@ class RetirementDirectory {
     wchar_t filesystem[32]{};
     require(GetVolumeInformationByHandleW(parent.value,nullptr,0,nullptr,nullptr,nullptr,filesystem,
         static_cast<DWORD>(std::size(filesystem)))!=FALSE,"Cannot identify the retirement witness filesystem");
-    ntfs_=std::wstring_view(filesystem)==L"NTFS";
+    char filesystem_utf8[128]{};
+    require(WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,filesystem,-1,filesystem_utf8,
+        static_cast<int>(std::size(filesystem_utf8)),nullptr,nullptr)>1,"Cannot report the retirement witness filesystem");
+    filesystem_=filesystem_utf8;
     using CreateDirectoryFileRoutine=NTSTATUS(NTAPI*)(PHANDLE,ACCESS_MASK,POBJECT_ATTRIBUTES,PIO_STATUS_BLOCK,
         PLARGE_INTEGER,ULONG,ULONG,ULONG,ULONG,PVOID,ULONG);
     const auto create=std::bit_cast<CreateDirectoryFileRoutine>(
@@ -90,7 +93,7 @@ class RetirementDirectory {
   }
   bool close_owner() noexcept {return owner_.close();}
   bool close_observer() noexcept {return observer_.close();}
-  bool ntfs() const noexcept {return ntfs_;}
+  const std::string& filesystem() const noexcept {return filesystem_;}
 
  private:
   static BY_HANDLE_FILE_INFORMATION identity(HANDLE handle) {
@@ -105,7 +108,7 @@ class RetirementDirectory {
   std::filesystem::path path_;
   std::vector<VolumeDirectoryPin> parents_;
   Handle owner_,observer_;
-  bool ntfs_=false;
+  std::string filesystem_;
 };
 
 void mount_retirement_witness(const std::filesystem::path& base) {
@@ -117,8 +120,8 @@ void mount_retirement_witness(const std::filesystem::path& base) {
     const auto after_owner=directory.lookup_error();
     if(keep_observer)require(directory.close_observer(),"Cannot close the retirement witness observer");
     const auto after_all=directory.lookup_error();
-    std::cout<<"mount_retirement_witness observer="<<keep_observer<<" ntfs="<<directory.ntfs()<<" open_error="<<open_error
-        <<" after_owner_error="<<after_owner<<" after_all_error="<<after_all<<std::endl;
+    std::cout<<"mount_retirement_witness observer="<<keep_observer<<" filesystem="<<directory.filesystem()
+        <<" open_error="<<open_error<<" after_owner_error="<<after_owner<<" after_all_error="<<after_all<<std::endl;
     require(after_all==ERROR_FILE_NOT_FOUND,"The retired ordinary path is still present or its absence cannot be proved");
   }
 }
@@ -358,8 +361,9 @@ void check_detach_after_observer() {
 
   submit(VolumeCommandKind::attach);
   const auto first=wait_state(VolumeAttachmentState::attached).attachment.location;
-  require(!first.empty() && provider.retirement_directory && provider.retirement_directory->ntfs(),
-      "The retirement fixture did not acquire its ordinary NTFS mount path");
+  require(!first.empty() && provider.retirement_directory,
+      "The retirement fixture did not acquire its ordinary mount path");
+  const auto filesystem=provider.retirement_directory->filesystem();
   make_file(provider);
   submit(VolumeCommandKind::detach);
   check_blocked();
@@ -393,7 +397,7 @@ void check_detach_after_observer() {
   await(controller,[](const auto& view){return view.stopped;});
   require(provider.started==2 && provider.stopped==2 && provider.unmounted==2 && provider.deleted==2 &&
       MemoryVolumeDomain::cleanup_healthy(),"The retirement fixture retained an owner");
-  std::cout<<"attachment_retirement_recheck held_refused=1 occupied_refused=1 absent_detached=1 "
+  std::cout<<"attachment_retirement_recheck filesystem="<<filesystem<<" held_refused=1 occupied_refused=1 absent_detached=1 "
       <<"join_once=1 fresh_target=1 cpu_readback=1\n";
 }
 

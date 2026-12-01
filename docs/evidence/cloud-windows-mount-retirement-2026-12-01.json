@@ -29,5 +29,16 @@
     "all_six_child_trees_retired": true,
     "winfsp_registered_driver_state_before_and_after": []
   },
+  "first_recheck_run": {
+    "commit": "16959fdf13815280930b236314094930fbaf32fc",
+    "job": "https://github.com/strmt7/FlitzFS/actions/runs/46762022590/job/143052842580",
+    "artifact": "https://github.com/strmt7/FlitzFS/actions/runs/46762022590/artifacts/15546559475",
+    "artifact_sha256": "440828652b7acd74d73dce9d91688dcd2ea4e6d1bf90ae0218e873c8b057e5fc",
+    "ordinary_directory_observations": [
+      {"observer": false, "ntfs": false, "after_owner_close": 2, "after_last_close": 2},
+      {"observer": true, "ntfs": false, "after_owner_close": 5, "after_last_close": 2}
+    ],
+    "failure": "The test refused the hosted filesystem before the controller recheck because the fixture required the NTFS label. The ordinary directory observations had already matched the original result. The failed fixture logged only whether the filesystem was NTFS."
+  },
   "qualification_boundary": "The witness uses ordinary exclusively owned directories and matches WinFsp's native directory creation and deletion flags. A real mounted junction and installed Windows 11 client require separate tests."
 }
