@@ -506,6 +506,7 @@ class NativeFileSession final {
   friend class NativeGroupMaintenance;
   friend class NativeHybridBacking;
   const NativeFilesystemWriter& hybrid_source(bool owned_file_target) const;
+  std::uint64_t selected_indexed_image_bytes() const;
   bool publish_hybrid_replacement(const std::shared_ptr<NativeHybridBacking>&,
       const NativeFilesystemSnapshot&,bool owned_file_target);
   std::weak_ptr<detail::NativeMaintenanceSource> maintenance_source();

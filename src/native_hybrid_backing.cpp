@@ -539,6 +539,11 @@ std::uint64_t NativeHybridBacking::Build::required_store_bytes() const noexcept 
   }
   return 0;
 }
+bool NativeHybridBacking::Build::reduces_selected_footprint(const NativeFileSession& session) const {
+  if(phase()!=BuildPhase::awaiting_base || !source_current(session))return false;
+  const auto& binding=impl_->binding;
+  return binding.base_occupied+binding.tail_prefix()<session.selected_indexed_image_bytes();
+}
 void NativeHybridBacking::Build::provide_store(const NativeFileSession& session,std::shared_ptr<StoreByteIo> store) {
   const auto needed=phase();
   if(needed!=BuildPhase::awaiting_base && needed!=BuildPhase::awaiting_tail)

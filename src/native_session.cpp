@@ -1655,13 +1655,19 @@ const NativeFilesystemWriter& NativeFileSession::hybrid_source(bool owned_file_t
   return self.writer;
 }
 
+std::uint64_t NativeFileSession::selected_indexed_image_bytes() const {
+  const auto& self=ready();
+  if(!self.volume || !self.volume->active_io)fail(E::invalid_options,"session has no selected indexed backing");
+  const auto& backing=*self.volume->active_io;
+  return occupied_indexed_image(backing,backing.extent());
+}
+
 bool NativeFileSession::publish_hybrid_replacement(const std::shared_ptr<NativeHybridBacking>& target,
     const NativeFilesystemSnapshot& verified,bool owned_file_target) {
   auto& self=ready();
   admit_replacement(self,target,verified.identity(),owned_file_target);
   const auto& volume=*self.volume;
-  const auto selected_size=occupied_indexed_image(*volume.active_io,volume.active_io->extent());
-  if(target->occupied()>=selected_size)return false;
+  if(target->occupied()>=selected_indexed_image_bytes())return false;
   auto candidate=NativeFilesystemWriter::lease_verified_indexed_reopen(verified,volume.foreground);
   target->verify_prepared_binding();
   const auto seal=owned_file_target?std::optional(target->sealed_range()):std::nullopt;

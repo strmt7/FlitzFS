@@ -34,9 +34,14 @@ StoreIdentity id(unsigned number) {
 auto empty(std::uint32_t unit){return image({},unit);}
 std::string path(std::size_t i){return "docs/f"+std::to_string(i)+".bin";}
 
-std::shared_ptr<Ram> make_indexed(std::span<const Bytes> files,std::uint32_t unit,StoreCompressionOptions policy) {
+std::shared_ptr<Ram> make_indexed(std::span<const Bytes> files,std::uint32_t unit,StoreCompressionOptions policy,
+    bool memory_layout=false) {
   auto head=empty(unit),data=empty(unit);
-  auto session=NativeFileSession::create_indexed_volume(head,id(9),data,id(1),limits,policy);
+  auto session=NativeFileSession::create_indexed_volume(head,id(9),data,id(1),limits,policy,
+      NativeDispositionPolicy::aggregate,{},NativeVolumePlacement::external,
+      memory_layout?NativeIndexedDataLayout::inline_small_files:NativeIndexedDataLayout::extents,
+      memory_layout?NativeVolumeHeadLayout::compact:NativeVolumeHeadLayout::legacy,
+      memory_layout?PagedStoreBankLayout::compact:PagedStoreBankLayout::shared);
   session.create_entry("docs",true);
   for(std::size_t i=0;i<files.size();++i) {
     const auto name=path(i);
@@ -652,7 +657,7 @@ void deferred_hybrid_placement() {
   auto work=make_work(scratch);
   advance_to(work,Phase::awaiting_base);
   const auto base_bytes=work.required_store_bytes();
-  require(base_bytes && scratch.use_count()==2 && !work.advance(session) &&
+  require(base_bytes && work.reduces_selected_footprint(session) && scratch.use_count()==2 && !work.advance(session) &&
       work.phase()==Phase::awaiting_base && !base->writes,
       "waiting for an exact base changed the candidate");
   work.provide_store(session,base);
@@ -672,6 +677,61 @@ void deferred_hybrid_placement() {
   session.close(file);
   std::cout<<"deferred_hybrid_placement base_bytes="<<base_bytes<<" tail_reservation="<<tail_bytes
       <<" workspace_released=1 invalid_contract_refused=1 stale_refused=1\n";
+}
+
+void refuse_larger_live_seal() {
+  using Phase=NativeHybridBacking::BuildPhase;
+  constexpr auto unit=4096U;
+  const std::array files{data(38891,46603),data(41254,46620),data(43617,46637)};
+  auto initial=make_indexed(files,unit,raw,true);
+  auto source=empty(unit),head=empty(unit);
+  (void)NativeFilesystemWriter::compact(NativeFilesystemSnapshot::open_image(initial,ordinary_storage),
+      source,id(2),raw);
+  {const auto owner=NativeVolumeHeadWriter::create(head,id(9),NativeFilesystemSnapshot::open_image(source,ordinary_storage));}
+  auto session=NativeFileSession::resume_closed_indexed_volume(head,id(9),1,
+      [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==id(2)?source:nullptr;},raw);
+  const auto selected=head->stable;
+  const auto prior=session.snapshot();
+  for(const auto controls:{NativeHybridControls::compact,NativeHybridControls::packed_descriptors}) {
+    const auto prepare=[&](const auto& workspace) {
+      return NativeHybridBacking::prepare(session,workspace,source->contract(),id(3),
+          limits.maximum_physical_bytes,limits.maximum_physical_bytes,raw,controls);
+    };
+    const auto advance_to=[&](auto& work,Phase stop) {
+      for(unsigned step=0;work.phase()!=stop;++step) {
+        require(step<8192,"live seal footprint fixture did not reach its stage");
+        (void)work.advance(session);
+      }
+    };
+    auto skipped_workspace=empty(unit);
+    auto skipped=prepare(skipped_workspace);
+    advance_to(skipped,Phase::awaiting_base);
+    require(skipped.required_store_bytes() && !skipped.reduces_selected_footprint(session),
+        "live seal reserved a base for a larger replacement");
+    skipped.cancel();
+    require(skipped_workspace.use_count()==1 && skipped_workspace->write_bytes,
+        "early refusal retained the folded workspace lease");
+
+    auto workspace=empty(unit),base=empty(unit),tail=empty(unit);
+    auto completed=prepare(workspace);
+    advance_to(completed,Phase::awaiting_base);
+    completed.provide_store(session,base);
+    advance_to(completed,Phase::awaiting_tail);
+    completed.provide_store(session,tail);
+    advance_to(completed,Phase::ready);
+    std::shared_ptr<NativeHybridBacking> candidate;
+    require(!completed.publish(session,candidate) && !candidate && head->stable==selected &&
+        base->extent()+tail->extent()>source->extent(),"live seal footprint disagreed with the final decision");
+    verify(prior,files);
+    std::cout<<"larger_live_seal controls="<<static_cast<unsigned>(controls)
+        <<" selected_bytes="<<source->extent()<<" candidate_bytes="<<base->extent()+tail->extent()
+        <<" deferred_base_tail_writes="<<base->write_bytes+tail->write_bytes
+        <<" checked_workspace_writes="<<skipped_workspace->write_bytes<<" selector_unchanged=1\n";
+  }
+  const auto durable=image(source->stable,unit);
+  const auto reopened=NativeVolumeHeadView::open(image(head->stable,unit),id(9),
+      [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==id(2)?durable:nullptr;});
+  verify(reopened.filesystem(),files);
 }
 
 void cooperative_hybrid() {
@@ -1149,6 +1209,7 @@ int main(int argc,char** argv) {
       for(const auto unit:{4096U,65536U})hybrid_faults(unit);
       interrupted_hybrid_binding();
       deferred_hybrid_placement();
+      refuse_larger_live_seal();
       cooperative_hybrid();
       for(const auto unit:{4096U,65536U})live_hybrid_selection_faults(unit);
       cold_seal_recovery();

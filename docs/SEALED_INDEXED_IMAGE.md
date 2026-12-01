@@ -243,6 +243,11 @@ contexts stay bound to the same inodes across the switch. Provisional and
 deletion-pending contexts defer selection.
 
 Selection compares occupied bytes of both the active and prepared images.
+Once the folded workspace verifies, the memory and persistent allocators
+compare its priced base and empty tail with the selected image. They retire
+the workspace before reserving those components when it cannot reduce the
+occupied bytes. Live publication still checks the prepared binding and exact
+selected checkpoint.
 An ordinary mirrored compaction also uses the occupied size of a selected
 hybrid. Verified capacity repair can still admit a rotation. The caller
 accounts for staging space and pinned generations until their actual
@@ -250,6 +255,7 @@ retirement. Owned indexed Windows memory volumes now use this path in
 ordinary background maintenance. Paired backing files can carry a sealed
 selection with a versioned placement in the head. The CPU reader also
 accepts older mirrored selections.
+[Early seal admission evidence](evidence/cloud-live-seal-footprint-2026-12-01.json)
 [Persistent paired placement](PERSISTENT_VOLUME_FILE.md#sealed-paired-images)
 [Windows write barriers](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers) ·
 [ReFS parity rotation](https://learn.microsoft.com/en-us/windows-server/storage/refs/mirror-accelerated-parity)

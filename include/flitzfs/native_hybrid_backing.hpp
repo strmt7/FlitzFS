@@ -87,6 +87,9 @@ class NativeHybridBacking::Build final {
   // Returns zero unless a store is requested. Reserve the reported bytes for
   // the exact base or the full admissible writable tail.
   std::uint64_t required_store_bytes() const noexcept;
+  // Price the checked base and empty tail against the live selection before
+  // reserving the base. Only valid while waiting for that base on its source.
+  bool reduces_selected_footprint(const NativeFileSession&) const;
   void provide_store(const NativeFileSession&,std::shared_ptr<StoreByteIo>);
   std::shared_ptr<NativeHybridBacking> finish(const NativeFileSession&);
   // Select a smaller verified image on the same serialized session. The

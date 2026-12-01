@@ -493,6 +493,11 @@ Progress NativeVolumeFileReclaimer::advance_seal(NativeFileSession& session) {
   }
   const auto stage=seal_->phase();
   if(stage==Stage::awaiting_base) {
+    if(!seal_->reduces_selected_footprint(session)) {
+      discard_seal();
+      phase_=Phase::retiring;
+      return Progress::retiring;
+    }
     base_bytes_=seal_->required_store_bytes();
     if(workspace_ && base_bytes_>workspace_->offset-spare_->offset)
       fail(Error::storage_failure,"sealed base overlaps its private workspace");

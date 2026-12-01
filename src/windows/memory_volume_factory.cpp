@@ -149,6 +149,10 @@ MemoryCompactionStep MemoryVolumeBacking::advance_sealing(NativeFileSession& ses
     return MemoryCompactionStep::retiring;
   }
   const auto phase=hybrid_->phase();
+  if(phase==Phase::awaiting_base && !hybrid_->reduces_selected_footprint(session)) {
+    retire_alternate(false);
+    return MemoryCompactionStep::retiring;
+  }
   if(phase==Phase::awaiting_tail && workspace_) {
     const auto step=domain->retire_store(workspace_);
     return step==MemoryStoreRetirement::pinned?MemoryCompactionStep::pinned:MemoryCompactionStep::copying;

@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "GCC 14.2.0 Linux x86-64 CPU Release and ASan/UBSan. Model RAM volumes and backings; the two losing seals use a 4 KiB failure unit.",
+  "source": {
+    "parent": "19730a05740a5924b6b1cbef6274f90d02c98c0f",
+    "tested_tree": "fa4313ac908d8278ea763eaeeaa791de34cd36ab",
+    "file_sha256": {
+      "include/flitzfs/native_hybrid_backing.hpp": "274800cdbaf353a5cb1438c58d4d684a3000b03ac41fbfcb5a821cb6629b719d",
+      "include/flitzfs/native_session.hpp": "3398f8a600f3a85bf592d6b76eb3a7df3a40a249ba6a6cfb9f9d66066afb3c09",
+      "src/native_hybrid_backing.cpp": "c978d86a9239a678a216aa5ed71f94defe8144cfba625c0d9456983125fc97f4",
+      "src/native_session.cpp": "74467404788cb739333907df398b6f7e387a2f74305380c2e1c28d10e1e5ec2d",
+      "src/native_volume_file.cpp": "bbc8577af69ea904da3183cb1d8a084ee6ccc0de05a2fb93bd025e95a6ce361b",
+      "src/windows/memory_volume_factory.cpp": "b98bd1bf6c29aed6cc7be07c8076f77634b8f10ddd8d733e4475f5e55f674a71",
+      "tests/test_protected_indexed_image.cpp": "579222d3ce262057af9d78623ad12f7860f8c5a4e7b491dda71aa0e7bdab335c"
+    }
+  },
+  "fixture": {
+    "files": [
+      38891,
+      41254,
+      43617
+    ],
+    "seeds": [
+      46603,
+      46620,
+      46637
+    ],
+    "source": "Inline short files, compact native root banks and compact selector. Ordinary compaction supplies a tightly packed selected image.",
+    "comparison": "The early check prices the checked folded workspace. A second execution provides all stores, completes all validation and attempts live publication."
+  },
+  "cases": [
+    {
+      "controls": "compact",
+      "selected_bytes": 270336,
+      "candidate_bytes": 352256,
+      "workspace_write_bytes": 270336,
+      "full_build_base_and_tail_write_bytes": 352768,
+      "early_refusal_base_and_tail_write_bytes": 0,
+      "selector_unchanged": true,
+      "readback": "All three source files matched, including after an independent CPU reopen."
+    },
+    {
+      "controls": "packed descriptors",
+      "selected_bytes": 270336,
+      "candidate_bytes": 323584,
+      "workspace_write_bytes": 270336,
+      "full_build_base_and_tail_write_bytes": 324096,
+      "early_refusal_base_and_tail_write_bytes": 0,
+      "selector_unchanged": true,
+      "readback": "All three source files matched, including after an independent CPU reopen."
+    }
+  ],
+  "validation": {
+    "codec_release_passed": 205,
+    "raw_release_passed": 203,
+    "expected_raw_skip": 1,
+    "codec_release_log_sha256": "1627f8f0ef3bbd4a117b3db1fee91c4a330f653cde3ea4b18d8603b2a04deca8",
+    "raw_release_log_sha256": "3c24526d01ef0271e4251e74a0abe8ad23f9b0d9c0ffe928943f73aafc50e64e",
+    "asan_ubsan_log_sha256": {
+      "hybrid": "9142c539dccb2c0a9e368ccadf9b77e749e89f2f3fa034eb996f03e0c0285e88",
+      "compact": "3306350567209fee3afe8a85c088fd6858ea8e9c3ac0893eb672ceb4cf5f67ed",
+      "packed-descriptors": "fd1b0cbb6bef321deb62824049f8ebb3cd113f1ba7d39e42613b9c00c24474e8",
+      "near-full-seal": "c3ba49183ceaf15cb8ee38dd6ad85c7e64dd7bd183804402e1d688fd3190b03a",
+      "private-seal-credit": "bffb6f1023874007180da12924b7e488b683f5d99e232ecfade8ccb5b0782774",
+      "sealed-ranges": "47d549c9a259646ac07ecf73f3a8df6146b75d11bf9ad2595d3572e273d92115"
+    },
+    "reducing_case": "An independently verified smaller live candidate passes the early size comparison and retains the existing preparation and finish checks."
+  },
+  "boundary": "Folded workspace construction and verification still run. The write reduction counts the base and tail of refused candidates in the model."
+}
