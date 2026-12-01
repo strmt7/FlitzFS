@@ -48,6 +48,19 @@ function Get-SdkSha256([string]$Path) {
         $sha.Dispose()
     }
 }
+function Get-WinfspAssetResponse([Net.Http.HttpClient]$Client, [uri]$Asset,
+    [Threading.CancellationToken]$Cancellation) {
+    $headers = [Net.Http.HttpCompletionOption]::ResponseHeadersRead
+    $reply = $Client.GetAsync($Asset, $headers, $Cancellation).GetAwaiter().GetResult()
+    if ([int]$reply.StatusCode -ne 618) { return $reply }
+    $reply.Dispose()
+
+    # GitHub's release CDN reports 618 for an expired signed redirect. Ask
+    # the original public asset endpoint for a fresh redirect once.
+    $fresh = [UriBuilder]::new($Asset)
+    $fresh.Query = 'flitzfs-sdk-request=' + [guid]::NewGuid().ToString('N')
+    return $Client.GetAsync($fresh.Uri, $headers, $Cancellation).GetAwaiter().GetResult()
+}
 $base = [IO.Path]::GetFullPath($taskStageParent)
 $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($base))
 if ($drive.AvailableFreeSpace - 1GB -lt 2 * $recipe.bytes) { throw 'Insufficient temporary storage headroom for MSI and cabinet.' }
@@ -62,7 +75,7 @@ $cancel = [Threading.CancellationTokenSource]::new([TimeSpan]::FromSeconds(60))
 $client = [Net.Http.HttpClient]::new()
 $response = $null; $inputStream = $null; $outputStream = $null
 try {
-    $response = $client.GetAsync($url, [Net.Http.HttpCompletionOption]::ResponseHeadersRead, $cancel.Token).GetAwaiter().GetResult()
+    $response = Get-WinfspAssetResponse $client ([uri]$url) $cancel.Token
     $response.EnsureSuccessStatusCode() | Out-Null
     if ($response.Content.Headers.ContentLength -ne $recipe.bytes) { throw 'SDK download length differs from official pinned asset.' }
     $inputStream = $response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()

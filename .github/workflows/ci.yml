@@ -289,6 +289,9 @@ jobs:
           if-no-files-found: warn
       - name: Verify pinned digest source bytes before building
         run: python tools/ci/verify_blake3_sources.py
+      - name: Verify WinFsp asset retry behavior
+        shell: pwsh
+        run: ./tools/ci/test_winfsp_sdk_download.ps1
       - name: Stage checksum-pinned SDK without installation
         shell: pwsh
         run: ./tools/ci/prepare_winfsp_sdk.ps1

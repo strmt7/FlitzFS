@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Refresh one expired public WinFsp download redirect",
+  "baseline_commit": "1d2fa5f290648f5c404fb61a799f885f3016cec3",
+  "tested_source_tree": "9cddb4b3d933abda7e950144483ef9898fd4ade2",
+  "observed_hosted_failure": {
+    "job": 142496046806,
+    "status": 618
+  },
+  "offline_response_sequences": [
+    [
+      200
+    ],
+    [
+      618,
+      200
+    ],
+    [
+      618,
+      618
+    ],
+    [
+      404
+    ]
+  ],
+  "maximum_requests": 2,
+  "official_asset_after_modeled_expiry": {
+    "bytes": 2220032,
+    "sha256": "36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19",
+    "verified": true
+  },
+  "hosted_tool_provisioning_fixtures_passed": 7
+}
