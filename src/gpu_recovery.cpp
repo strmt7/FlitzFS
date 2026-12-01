@@ -67,6 +67,10 @@ GpuRouteDecision GpuRecoveryPolicy::consider_uniform_preparation(bool worthwhile
 }
 GpuRouteReason GpuRecoveryPolicy::binding_status(const GpuConfigurationId& configuration,
     std::uint64_t recovery_generation) const noexcept {
+  return inspect_binding(configuration,recovery_generation,nullptr);
+}
+GpuRouteReason GpuRecoveryPolicy::inspect_binding(const GpuConfigurationId& configuration,
+    std::uint64_t recovery_generation,const GpuMemorySnapshot* memory) const noexcept {
   if(active_ticket_)return GpuRouteReason::worker_busy;
   if(!nonzero(configuration))return GpuRouteReason::unqualified;
   if(quarantine_full_)return GpuRouteReason::exhausted;
@@ -74,6 +78,8 @@ GpuRouteReason GpuRecoveryPolicy::binding_status(const GpuConfigurationId& confi
     if(entry.configuration!=configuration)continue;
     if(entry.hard)return GpuRouteReason::configuration_blocked;
     if(recovery_generation<=entry.recovery_floor)return GpuRouteReason::device_quarantined;
+    if(memory && (memory->luid != entry.luid || memory->node_mask != entry.node_mask))
+      return GpuRouteReason::bad_evidence;
   }
   return GpuRouteReason::candidate;
 }
@@ -89,10 +95,13 @@ GpuRouteDecision GpuRecoveryPolicy::consider_work(bool consent,bool worthwhile,
     healthy_ = 0;
     return {GpuRouteReason::unqualified};
   }
-  const auto binding=binding_status(e.configuration,e.recovery_generation);
-  if(binding!=GpuRouteReason::candidate)return {binding};
-
   const bool changed = e.configuration != configuration_;
+  const auto binding=inspect_binding(e.configuration,e.recovery_generation,&e.memory);
+  if(binding!=GpuRouteReason::candidate) {
+    if(!changed)healthy_=0;
+    return {binding};
+  }
+
   if(!changed && (e.memory.luid != luid_ || e.memory.node_mask != node_mask_))
     { healthy_ = 0; return {GpuRouteReason::bad_evidence}; }
   const auto admission = check_gpu_memory_budget(e.memory,e.memory.luid,e.memory.node_mask,
@@ -105,18 +114,12 @@ GpuRouteDecision GpuRecoveryPolicy::consider_work(bool consent,bool worthwhile,
   }
   if(changed) {
     configuration_ = e.configuration; luid_ = e.memory.luid; node_mask_ = e.memory.node_mask;
-    last_sequence_ = 0; last_capture_ = 0; recovery_floor_ = 0;
+    last_sequence_ = 0; last_capture_ = 0;
     failures_ = healthy_ = successes_ = 0;
-    last_outcome_ = GpuRecoveryOutcome::accepted;
-  } else {
-    if(e.sequence < last_sequence_ || e.memory.captured_ms < last_capture_ ||
-        e.recovery_generation < observed_recovery_) { healthy_ = 0; return {GpuRouteReason::bad_evidence}; }
-    if(last_outcome_ == GpuRecoveryOutcome::runtime_unavailable ||
-        last_outcome_ == GpuRecoveryOutcome::unsupported_configuration ||
-        last_outcome_ == GpuRecoveryOutcome::integrity_failure)
-      return {GpuRouteReason::configuration_blocked};
-    if(last_outcome_ == GpuRecoveryOutcome::device_fault &&
-        e.recovery_generation <= recovery_floor_) return {GpuRouteReason::device_quarantined};
+  } else if(e.sequence < last_sequence_ || e.memory.captured_ms < last_capture_ ||
+            e.recovery_generation < observed_recovery_) {
+    healthy_ = 0;
+    return {GpuRouteReason::bad_evidence};
   }
   // Repeated calls with the same snapshot cannot manufacture healthy samples.
   // A new sequence paired with old capture time also cannot accelerate retries.
@@ -136,13 +139,11 @@ bool GpuRecoveryPolicy::finish(std::uint64_t ticket, GpuRecoveryOutcome outcome,
     bool quiescent) noexcept {
   if(!ticket || ticket != active_ticket_ || reported_ || !known_outcome(outcome)) return false;
   reported_ = true;
-  last_outcome_ = outcome;
   if(outcome == GpuRecoveryOutcome::accepted) {
     // One lucky success does not erase a failure history during flapping.
     if(++successes_ >= 2) { failures_ = 0; successes_ = 0; }
   } else {
     failures_ = (std::min)(failures_+1,6u); successes_ = 0;
-    recovery_floor_ = observed_recovery_;
     if(outcome != GpuRecoveryOutcome::temporary_pressure) {
       Quarantine* entry = nullptr;
       for(auto& q:quarantines_) if(q.configuration == configuration_) { entry = &q; break; }
@@ -150,7 +151,9 @@ bool GpuRecoveryPolicy::finish(std::uint64_t ticket, GpuRecoveryOutcome outcome,
       if(!entry) quarantine_full_ = true;
       else {
         entry->configuration = configuration_;
-        entry->recovery_floor = (std::max)(entry->recovery_floor,recovery_floor_);
+        entry->luid = luid_;
+        entry->node_mask = node_mask_;
+        entry->recovery_floor = (std::max)(entry->recovery_floor,observed_recovery_);
         entry->hard = entry->hard || outcome != GpuRecoveryOutcome::device_fault;
       }
     }

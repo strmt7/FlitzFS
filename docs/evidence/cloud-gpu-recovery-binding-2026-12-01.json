@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "GPU recovery backoff and adapter binding under independently qualified recovery",
+  "baseline_commit": "50b094ef2c732f02fa6b9e18c04aa2f57bcc4c66",
+  "tested_source_tree": "83a39cad40527e4f5b41d46baef741193c1c2606",
+  "execution": "CPU-only fixtures with synthetic GPU health observations",
+  "cases": [
+    "Recovery generation rolls back between two healthy observations after a device fault",
+    "The original quarantined configuration returns through a different adapter LUID",
+    "The original quarantined configuration returns through a different node mask"
+  ],
+  "baseline_unsafe_retry_count": 3,
+  "candidate_unsafe_retry_count": 0,
+  "fresh_qualified_retry_count": 3,
+  "policy_checks_per_build": 1007,
+  "ctest": {
+    "raw_release": {
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ]
+    },
+    "codec_release": {
+      "passed": 201,
+      "skipped": []
+    },
+    "focused_asan_ubsan_lsan": {
+      "passed": 9,
+      "skipped": []
+    }
+  }
+}

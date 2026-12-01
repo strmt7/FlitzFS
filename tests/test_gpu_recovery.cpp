@@ -34,11 +34,61 @@ void advance(flitzfs::GpuHealthEvidence& e) { ++e.sequence; ++e.memory.captured_
 auto choose(flitzfs::GpuRecoveryPolicy& policy, const flitzfs::GpuHealthEvidence& e) {
   return policy.consider(true,true,e,batch(),e.memory.captured_ms);
 }
+
+void recovery_generation_rollback() {
+  using namespace flitzfs;
+  GpuRecoveryPolicy policy;
+  auto health=evidence();
+  auto tried=choose(policy,health);
+  require(tried.try_gpu() && policy.finish(tried.ticket,GpuRecoveryOutcome::temporary_pressure,true),
+          "recovery rollback pressure setup");
+  advance(health);
+  tried=choose(policy,health);
+  require(tried.try_gpu() && policy.finish(tried.ticket,GpuRecoveryOutcome::device_fault,true),
+          "recovery rollback fault setup");
+  advance(health);
+  ++health.recovery_generation;
+  require(choose(policy,health).reason==GpuRouteReason::recovering,"recovery rollback streak setup");
+  advance(health);
+  auto outdated=health;
+  --outdated.recovery_generation;
+  require(choose(policy,outdated).reason==GpuRouteReason::device_quarantined,"outdated device proof escaped quarantine");
+  advance(health);
+  require(choose(policy,health).reason==GpuRouteReason::recovering,"outdated device proof kept a partial recovery streak");
+  advance(health);
+  require(choose(policy,health).try_gpu(),"two independent observations did not restore the device route");
+}
+
+void quarantined_adapter_binding() {
+  using namespace flitzfs;
+  for(const bool different_luid:{true,false}) {
+    GpuRecoveryPolicy policy;
+    auto health=evidence(), other=health;
+    auto tried=choose(policy,health);
+    require(tried.try_gpu() && policy.finish(tried.ticket,GpuRecoveryOutcome::device_fault,true),
+            "adapter binding fault setup");
+    other.configuration[0]=std::byte{2};
+    advance(other);
+    tried=choose(policy,other);
+    require(tried.try_gpu() && policy.finish(tried.ticket,GpuRecoveryOutcome::accepted,true),
+            "independent adapter binding setup");
+    advance(health);
+    advance(health);
+    ++health.recovery_generation;
+    auto wrong=health;
+    if(different_luid)wrong.memory.luid[0]=std::byte{9};
+    else wrong.memory.node_mask=2;
+    require(choose(policy,wrong).reason==GpuRouteReason::bad_evidence,"quarantined route admitted another adapter or node");
+    require(choose(policy,health).try_gpu(),"original requalified device binding did not recover");
+  }
+}
 }
 
 int main() {
   try {
     using namespace flitzfs;
+    recovery_generation_rollback();
+    quarantined_adapter_binding();
     // Compression admission accounts for the complete candidate slab, not
     // just plaintext, and a moved-from batch cannot launch work.
     {

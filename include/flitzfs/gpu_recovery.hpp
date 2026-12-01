@@ -84,22 +84,25 @@ class GpuRecoveryPolicy final {
  private:
   GpuRouteDecision consider_work(bool,bool,const GpuHealthEvidence&,
       bool has_work,std::uint64_t device_bytes,std::uint64_t now_ms) noexcept;
+  GpuRouteReason inspect_binding(const GpuConfigurationId&,std::uint64_t recovery_generation,
+      const GpuMemorySnapshot*) const noexcept;
   GpuConfigurationId configuration_{};
   std::array<std::byte,8> luid_{};
   std::uint32_t node_mask_ = 0;
   std::uint64_t last_sequence_ = 0, last_capture_ = 0, last_now_ = 0;
-  std::uint64_t recovery_floor_ = 0, observed_recovery_ = 0;
+  std::uint64_t observed_recovery_ = 0;
   std::uint64_t active_ticket_ = 0, next_ticket_ = 1;
   unsigned failures_ = 0, healthy_ = 0, successes_ = 0;
-  GpuRecoveryOutcome last_outcome_ = GpuRecoveryOutcome::accepted;
   bool reported_ = false, clock_seen_ = false;
   struct Quarantine {
     GpuConfigurationId configuration{};
     std::uint64_t recovery_floor = 0;
+    std::array<std::byte,8> luid{};
+    std::uint32_t node_mask = 0;
     bool hard = false;
   };
-  // Switching A->B->A must not forget a known bad configuration. Exhaustion
-  // disables further GPU candidates rather than evicting safety history.
+  // Keep the original adapter binding and recovery floor across route
+  // switches. Exhaustion disables new candidates and preserves this history.
   std::array<Quarantine,8> quarantines_{};
   bool quarantine_full_ = false;
 };
