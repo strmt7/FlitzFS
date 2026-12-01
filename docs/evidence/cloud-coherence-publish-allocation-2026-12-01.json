@@ -1,0 +1,291 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "source": {
+    "parent": "767b50c32087ba063c27ea998da22acf2d561c02",
+    "tested_parent": "c51f8023fc9dbffe77f5092feaad616378575a67",
+    "tested_tree": "599af7c01b61cff418f9f8223dde39fe69ce6a0c",
+    "diff_sha256": "c5c2c4ab95d677429abc6c6f01414712ef7e02f98309e4c573b9a0e5d06fd5b7",
+    "source_sha256": {
+      "src/indexed_coherence.cpp": "bdc65d90dd4539d8113ee9c8091c2643dac2a644d13831a3b9dfb6358702d14a",
+      "tests/test_native_group_maintenance.cpp": "3a94fdc76cc637648c6c31beaf182664d2923b65fede60a624ccdeb48f659ab5"
+    },
+    "routing_receipt_sha256": "f0af87fa658ed209fc3d5445ab7a5efd7c2ec929766bb9535cfec0feffba9568"
+  },
+  "scope": "GCC 14.2.0 Linux x86-64 CPU Release and ASan/UBSan. Catalogs live in 4 KiB model RAM backings.",
+  "profile": {
+    "arms": {
+      "before": "bb6878fc90d42a522efa4f10f633f285b30f9bf295d0b0cfafcc166e5dc4bb0d",
+      "after": "a1a9a12abda88bd88da4efbe65e42bbd600246086ade069dc35fb04df0d255e6"
+    },
+    "source_sha256": "508a7927cf76650c9d718aa58b24d0bcfa218f4e00cee092165d4d2f1db7f6c0",
+    "alternated_pairs": 6,
+    "transactions_per_case_per_arm": 64,
+    "observation": "Collect ordinary scalar and array operator new calls and requested bytes during the actual catalog publish. Use the thread CPU clock. Reopen each complete catalog, verify every primary row and compare the chained digest of all durable image bytes.",
+    "corpus": "1 and 64 unique bucket posts and 256 posts distributed over 16 buckets. Each workload measures initial publication and exact replay."
+  },
+  "validation": {
+    "codec_release_passed": 205,
+    "raw_release_passed": 203,
+    "expected_raw_skip": 1,
+    "sanitizer_scopes": {
+      "indexed-displaced-coherence": "aa9736f91e381d694305bf4a97b68ae72613f0311b67546f1292faea3f2e9ce0",
+      "indexed-coherence-ranges": "391b74bfeb9831ac0f319ddbc563bd5838e71fbbd77a714ae7dc53bf5fac5310",
+      "indexed-projected-coherence": "8f8c1c5fb9def5e3bf4cf56d455fd5234145bd6231082bf8bf5356ddd059d86c",
+      "indexed-coherence": "0c78286f4d8e37957d61894eebd3a2e4c13f6434f45a107aff404562f15ac8d9"
+    },
+    "release_log_sha256": {
+      "raw-full-tests.log": "a1a33e0103921cc5ba6a23066cd5d5a86d8398c685d435f0d121796e5860c82e",
+      "codec-full-tests.log": "01c72b429c830c95187a4a399f37874c8492f31b1bfa43598fda63188139f9cb"
+    },
+    "tie_policy": "The first offered representative wins an equal physical revision and object ID. A later exact-order replay cannot displace it."
+  },
+  "cases": [
+    {
+      "matched": {
+        "offered": 1,
+        "dense": 0,
+        "replay": 0,
+        "count": 64,
+        "reads": 576,
+        "read_bytes": 927744,
+        "writes": 576,
+        "write_bytes": 1310720,
+        "digest": "aceec97e3a3362844c4b65f664e510cc01d2be0d700aeca96cabf2d523bfdad6"
+      },
+      "arms": {
+        "before": {
+          "allocations": 1792,
+          "requested_bytes": 10429952,
+          "cpu_ns": [
+            4145438,
+            5677955,
+            4879621,
+            4225498,
+            5608367,
+            4304575
+          ],
+          "median_cpu_ns": 4592098.0
+        },
+        "after": {
+          "allocations": 1664,
+          "requested_bytes": 10411520,
+          "cpu_ns": [
+            4277277,
+            6159513,
+            4002094,
+            4106981,
+            4204686,
+            5441100
+          ],
+          "median_cpu_ns": 4240981.5
+        }
+      }
+    },
+    {
+      "matched": {
+        "offered": 64,
+        "dense": 0,
+        "replay": 0,
+        "count": 64,
+        "reads": 576,
+        "read_bytes": 927744,
+        "writes": 9280,
+        "write_bytes": 2883584,
+        "digest": "48b723d1443ea74eb9808a2c827b1ebd712ef1177d24e9a339c64dcd91fff6f0"
+      },
+      "arms": {
+        "before": {
+          "allocations": 19456,
+          "requested_bytes": 21995520,
+          "cpu_ns": [
+            7787849,
+            9058388,
+            8172319,
+            7287105,
+            9277884,
+            8010614
+          ],
+          "median_cpu_ns": 8091466.5
+        },
+        "after": {
+          "allocations": 11264,
+          "requested_bytes": 20815872,
+          "cpu_ns": [
+            7043970,
+            19102775,
+            6972018,
+            6943666,
+            6989599,
+            7872697
+          ],
+          "median_cpu_ns": 7016784.5
+        }
+      }
+    },
+    {
+      "matched": {
+        "offered": 256,
+        "dense": 1,
+        "replay": 0,
+        "count": 64,
+        "reads": 576,
+        "read_bytes": 927744,
+        "writes": 34752,
+        "write_bytes": 8650752,
+        "digest": "bd3c3eb66039be42aad678ad03cfb669442549e6c472cffc3531cafaa4bb1ea2"
+      },
+      "arms": {
+        "before": {
+          "allocations": 83840,
+          "requested_bytes": 88747520,
+          "cpu_ns": [
+            31560436,
+            34429751,
+            40035274,
+            29802044,
+            37253620,
+            32902359
+          ],
+          "median_cpu_ns": 33666055.0
+        },
+        "after": {
+          "allocations": 67520,
+          "requested_bytes": 88223232,
+          "cpu_ns": [
+            30884432,
+            38288612,
+            29624725,
+            31165677,
+            30445473,
+            30455437
+          ],
+          "median_cpu_ns": 30669934.5
+        }
+      }
+    },
+    {
+      "matched": {
+        "offered": 1,
+        "dense": 0,
+        "replay": 1,
+        "count": 64,
+        "reads": 256,
+        "read_bytes": 161280,
+        "writes": 0,
+        "write_bytes": 0,
+        "digest": "aceec97e3a3362844c4b65f664e510cc01d2be0d700aeca96cabf2d523bfdad6"
+      },
+      "arms": {
+        "before": {
+          "allocations": 512,
+          "requested_bytes": 103424,
+          "cpu_ns": [
+            214608,
+            220416,
+            301819,
+            248088,
+            213808,
+            218543
+          ],
+          "median_cpu_ns": 219479.5
+        },
+        "after": {
+          "allocations": 512,
+          "requested_bytes": 101376,
+          "cpu_ns": [
+            213593,
+            327053,
+            208679,
+            229970,
+            446988,
+            228083
+          ],
+          "median_cpu_ns": 229026.5
+        }
+      }
+    },
+    {
+      "matched": {
+        "offered": 64,
+        "dense": 0,
+        "replay": 1,
+        "count": 64,
+        "reads": 4928,
+        "read_bytes": 2074624,
+        "writes": 0,
+        "write_bytes": 0,
+        "digest": "48b723d1443ea74eb9808a2c827b1ebd712ef1177d24e9a339c64dcd91fff6f0"
+      },
+      "arms": {
+        "before": {
+          "allocations": 8896,
+          "requested_bytes": 1362432,
+          "cpu_ns": [
+            4786810,
+            4381601,
+            5730428,
+            4395097,
+            4549860,
+            4427729
+          ],
+          "median_cpu_ns": 4488794.5
+        },
+        "after": {
+          "allocations": 4864,
+          "requested_bytes": 1231360,
+          "cpu_ns": [
+            4575723,
+            5174657,
+            4219628,
+            4244942,
+            4650350,
+            5188390
+          ],
+          "median_cpu_ns": 4613036.5
+        }
+      }
+    },
+    {
+      "matched": {
+        "offered": 256,
+        "dense": 1,
+        "replay": 1,
+        "count": 64,
+        "reads": 1856,
+        "read_bytes": 1116160,
+        "writes": 0,
+        "write_bytes": 0,
+        "digest": "bd3c3eb66039be42aad678ad03cfb669442549e6c472cffc3531cafaa4bb1ea2"
+      },
+      "arms": {
+        "before": {
+          "allocations": 18176,
+          "requested_bytes": 1372672,
+          "cpu_ns": [
+            4134145,
+            4584321,
+            5363541,
+            4580394,
+            4438049,
+            4709127
+          ],
+          "median_cpu_ns": 4582357.5
+        },
+        "after": {
+          "allocations": 1856,
+          "requested_bytes": 848384,
+          "cpu_ns": [
+            6029046,
+            4646587,
+            3679536,
+            3975226,
+            4467593,
+            4633854
+          ],
+          "median_cpu_ns": 4550723.5
+        }
+      }
+    }
+  ]
+}

@@ -144,18 +144,22 @@ IndexedCoherencePosting decode_posting(std::uint64_t key,std::span<const std::by
     throw std::runtime_error("invalid coherence catalog posting binding");
   return posting;
 }
-std::multimap<std::uint64_t,const IndexedCoherencePosting*> collect_postings(
-    std::span<const IndexedCoherencePosting> postings) {
+using PostingOrder=std::pair<std::uint64_t,std::size_t>;
+std::vector<PostingOrder> collect_postings(std::span<const IndexedCoherencePosting> postings) {
   if(postings.size()>kStoreMaxObjects)throw PagedStoreCapacityError("coherence catalog transaction size");
-  std::multimap<std::uint64_t,const IndexedCoherencePosting*> pending;
-  for(const auto& posting:postings) {
+  std::vector<PostingOrder> pending;
+  pending.reserve(postings.size());
+  for(std::size_t i=0;i<postings.size();++i) {
+    const auto& posting=postings[i];
     if(posting.band>=kCoherenceBandCount ||
         (posting.band<kOptimizationGroupBands && posting.projected_fingerprint) ||
         !detail::valid_optimization_group_feature(posting.representative) ||
         !fingerprint_of(posting))throw std::invalid_argument("coherence catalog posting fields");
     const auto key=posting_key(posting.band,fingerprint_of(posting));
-    pending.emplace(key,&posting);
+    pending.emplace_back(key,i);
   }
+  // Preserve the offered order for equal keys and tied revision/object pairs.
+  std::ranges::sort(pending);
   return pending;
 }
 std::optional<IndexedCoherencePosting> read_posting(const PagedObjectStoreSnapshot* store,
@@ -176,10 +180,11 @@ PostingPlan plan_postings(std::span<const IndexedCoherencePosting> postings,
   std::map<std::uint64_t,IndexedCoherencePosting> displaced;
   for(auto first=pending.begin();first!=pending.end();) {
     const auto key=first->first;
-    const auto end=pending.upper_bound(key);
-    const auto& newest=*std::max_element(first,end,[](const auto& a,const auto& b) {
-      return revision_order(*a.second)<revision_order(*b.second);
-    })->second;
+    const auto end=std::ranges::upper_bound(first+1,pending.end(),key,{},&PostingOrder::first);
+    const auto newest_row=std::max_element(first,end,[&](const auto& a,const auto& b) {
+      return revision_order(postings[a.second])<revision_order(postings[b.second]);
+    });
+    const auto& newest=postings[newest_row->second];
     const auto previous=read_posting(store,key,format);
     if(!previous || revision_order(*previous)<revision_order(newest)) {
       plan.band_schema=(std::max)(plan.band_schema,posting_schema(newest.band));
@@ -191,9 +196,10 @@ PostingPlan plan_postings(std::span<const IndexedCoherencePosting> postings,
         if(!inserted && revision_order(position->second)<revision_order(posting))position->second=posting;
       };
       if(previous)offer(*previous);
-      for(auto observation=first;observation!=end;++observation)
-        if(!previous || revision_order(*observation->second)>revision_order(*previous))
-          offer(*observation->second);
+      for(auto row=first;row!=end;++row) {
+        const auto& observation=postings[row->second];
+        if(!previous || revision_order(observation)>revision_order(*previous))offer(observation);
+      }
     }
     first=end;
   }
@@ -216,7 +222,7 @@ auto publish_plan(PostingPlan plan,StoreIdentity volume,StoreIdentity image,Cata
     return !reserve || reserve(bytes);
   };
   const auto attempt=[&](CatalogFormat format,bool alternates) {
-    auto mutations=plan.primary;
+    auto mutations=alternates?plan.primary:std::move(plan.primary);
     if(needs_root(format))mutations.push_back({root_object,false,root_record(volume,image,format,identified)});
     if(alternates) {
       const auto count=(std::min)(plan.alternates.size(),kStoreMaxObjects-mutations.size());

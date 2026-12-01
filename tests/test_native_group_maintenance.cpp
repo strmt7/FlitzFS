@@ -3796,6 +3796,21 @@ void indexed_catalog_alternate_publication() {
   const auto make_writer=[&](const auto& backing) {
     return IndexedCoherenceWriter::create(backing,id(90),id(1),limits);
   };
+  {
+    auto tie=postings.back();
+    tie.representative.content.front()^=std::byte{1};
+    auto tied=std::array{tie,postings.back()};
+    auto backing=ram(4096);
+    auto writer=make_writer(backing);
+    require(writer.publish(tied,UINT64_MAX).write_bytes_upper_bound &&
+        writer.snapshot().find(0,fingerprint)==tie.representative,
+        "equal coherence revisions lost the first offered representative");
+    const auto writes=backing->writes;
+    std::ranges::reverse(tied);
+    require(!writer.publish(tied,0).write_bytes_upper_bound && backing->writes==writes &&
+        writer.snapshot().find(0,fingerprint)==tie.representative,
+        "equal revision replay replaced the selected representative");
+  }
   auto control_backing=ram(4096);
   auto control=make_writer(control_backing);
   const auto latest=std::span(postings).last(1);

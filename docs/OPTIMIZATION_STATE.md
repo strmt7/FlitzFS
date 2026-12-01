@@ -477,14 +477,17 @@ and fingerprint before returning its nomination.
 
 The writer batches postings under an explicit maximum write-byte allowance.
 It retains the latest observed physical revision at the primary key, with
-object ID breaking ties. Advancing that observation can preserve the displaced
-extent and recent distinct extents from the same offered batch in alternate
+object ID breaking ties. A sorted list of keys and offered positions keeps
+the first representative for equal revisions and object IDs. Advancing that
+observation can preserve the displaced extent and recent distinct extents from
+the same offered batch in alternate
 slots. When the expanded plan exceeds geometric capacity or its byte allowance
 before reservation, the writer can publish the primary rows alone. The selected
 transaction reserves its full charge once and includes appended objects, index
 pages, padding and both root writes. Exact replays and older observations
 consume no write allowance.
 [Paginated object storage](PAGED_OBJECT_STORE.md#memory-and-capacity)
+[Batch allocation and replay evidence](evidence/cloud-coherence-publish-allocation-2026-12-01.json)
 
 After ordinary window candidates are exhausted, the maintenance controller
 can look up the primary band, up to four masked signatures and up to four
