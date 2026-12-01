@@ -119,9 +119,13 @@ logical stream. The group stays within a quarter of one verified leaf and two
 commit units of combined logical, stored and framing work. The mapper splits
 each replica's read and write at physical bank boundaries. Every entry must
 match the assigned stream position and peer offset. Both replicas are checked
-before the independent CPU comparison of every record. Cold trials, root
-rebinding, filtered retention, folded layout and oversized records use their
-existing paths.
+before the independent CPU comparison of every record. In the private folded
+workspace, the same stream occupies a contiguous span. One read back from that
+span checks each frame and its decoded bytes. Cold trials have a separate
+one-commit-unit work bound within the group. Re-encoding, root rebinding,
+filtered retention and oversized records use per-record copy.
+[Folded workspace measurements](evidence/cloud-folded-workspace-batches-2026-12-01.json)
+
 During verification, adjacent frames in one checked leaf can share
 reads across the paired logical stream. Every next entry must start at
 the expected mapped offset in each replica, so gaps still split runs.

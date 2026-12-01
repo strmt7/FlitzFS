@@ -1374,7 +1374,7 @@ struct Rebuild {
   }
   void append_mirrored_records(std::span<Entry> entries,std::span<const std::byte> frames,
       std::span<const Bytes> decoded,Bytes& readback_frames) {
-    if(!next.mirrored || folded || entries.size()<2 || decoded.size()!=entries.size())
+    if(!next.mirrored || entries.size()<2 || decoded.size()!=entries.size())
       fail("invalid mirrored rebuild batch");
     std::uint64_t length=0;
     for(auto& entry:entries) {
@@ -1389,21 +1389,29 @@ struct Rebuild {
     if(length!=frames.size())fail("mirrored rebuild frame length");
     admit_target(payload_cursor);
     write_padding();
-    // Each logical replica uses disjoint physical bank writes. The private
-    // stream still needs verified readback before any root can name it.
-    write_mirrored_record_run(next,entries.front(),frames);
-    if(!verify_stored_run(next,entries,frames.size(),readback_frames))
-      fail("rebuild produced degraded payload replicas");
+    if(folded) {
+      // The folded workspace is private. Consecutive logical primary banks
+      // occupy a single physical span and share each bank with its peer.
+      const auto offset=detail::folded_mirror_offset(entries.front().offset,next.unit);
+      if(readback_frames.size()<frames.size())readback_frames.resize(frames.size());
+      folded->write_exact(offset,frames);
+      folded->read_exact(offset,std::span(readback_frames).first(frames.size()));
+    }else {
+      write_mirrored_record_run(next,entries.front(),frames);
+      if(!verify_stored_run(next,entries,frames.size(),readback_frames))
+        fail("rebuild produced degraded payload replicas");
+    }
     auto verified=std::span<const std::byte>(readback_frames).first(frames.size());
     for(std::size_t i=0;i<entries.size();++i) {
       const auto& entry=entries[i];
-      const auto header=verified.first<record_header_bytes>();
-      const auto payload=verified.subspan(record_header_bytes,entry.stored);
+      const auto frame_size=record_header_bytes+entry.stored;
+      const auto frame=verified.first(frame_size);
+      const auto header=frame.first<record_header_bytes>();
+      const auto payload=folded?checked_frame_payload(next,entry,frame):frame.subspan<record_header_bytes>();
       const bool matches=get32(header,12)==detail::kStoreRaw?std::ranges::equal(payload,decoded[i]):
           decode_record(next,entry,header,payload)==decoded[i];
       if(!matches)fail("rebuild CPU comparison");
       written_headers=detail::record_digest(written_headers,frames.first<record_header_bytes>());
-      const auto frame_size=record_header_bytes+entry.stored;
       frames=frames.subspan(frame_size);
       verified=verified.subspan(frame_size);
     }
@@ -1799,7 +1807,7 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     return true;
   }
   bool copy_mirrored_prefix(std::span<const Entry> leaf) {
-    if(reencode || retention || build.folded || !build.next.mirrored)return false;
+    if(reencode || retention || !build.next.mirrored)return false;
     const auto limit=(std::min)(leaf.size(),(std::max)(std::size_t{1},leaf_capacity(original)/4));
     std::uint64_t work_left=2*kStoreCommitUnit,cold_left=kStoreCommitUnit;
     std::size_t selected=0,frame_bytes=0;

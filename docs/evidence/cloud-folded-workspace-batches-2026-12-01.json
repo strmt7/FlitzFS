@@ -1,0 +1,737 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "GCC 14.2.0 Linux x86-64 Release and ASan/UBSan. RAM backings under 4 KiB and 64 KiB failure units.",
+  "source": {
+    "parent": "371fe80e38abca2672906110fd5f8728f5306ae8",
+    "tested_tree": "d47c88372731b8ecd2338353a7279b2e86966140",
+    "file_sha256": {
+      "src/paged_store.cpp": "893fa5fc7724f5d6bfd05a4a3ce27d15058526aac66551bd13c84c59144626c8",
+      "tests/test_protected_indexed_image.cpp": "ccfeb58a6b1c25e3fc0402b57267d348adcb4eb9247c2f74159e1f4fd90f5fc9"
+    },
+    "routing_receipt_sha256": "8b415033e4f4e9aac93a21575637be3434cfc54784753f381ffdc7a7e141deb6"
+  },
+  "method": {
+    "arms": {
+      "before": "4b300b85e475692aa069a358f53856ed53d01a18a641b5aeb53d8e96e10c5c27",
+      "after": "ea51366b378607dc3423cc044220d336c74ebdeaebf67f3d81089395067119f7"
+    },
+    "harness_source_sha256": "3604f7c2e4d9c9c97ff0b33dd837fb4a153e8fb2f24447aee7a468146e1b7f5f",
+    "counters": "Record exact backing calls and bytes from build preparation to the checked folded checkpoint. Use the same frozen files, paths, layout, codec and geometry. Inspect the prior selection and reopen an independent CPU image after a successful seal.",
+    "synthetic": {
+      "small": "384 deterministic ordinary files sized 257 plus ordinal times 617 modulo 4096 bytes.",
+      "mixed": "The small fixture plus reproducible 65216-byte structured replacements at every fifth ordinal starting with 1.",
+      "cold": "Three 24-extent structured inputs, using the native cold test generator and enabling the folded byte-plane trial."
+    },
+    "early_refusal": "The small CPython sample declined during footprint admission and left both stages empty. This control is counted separately from the twelve completed folded workspaces.",
+    "timing": "These matched counts are model I/O and barrier observations. They do not measure installed or mounted wall time."
+  },
+  "validation": {
+    "codec_release_passed": 205,
+    "raw_release_passed": 203,
+    "expected_raw_skip": 1,
+    "codec_release_log_sha256": "34bedb1d9bc1a6db43e99c5eb9f6db535e5ee6aa30cd336620a74d4e4bf5d5f4",
+    "raw_release_log_sha256": "efae9bec1d3d591d27bfbe8615943ed2d6dab17fa23b58841975c7912c0fadb1",
+    "asan_ubsan_passed": 7,
+    "asan_ubsan_log_sha256": [
+      "c6f8bf1a475230f6d070b801a87a2df977c735ec9ffe250b2b785bbb99321226",
+      "3dd495b8e6079cbb700c5dbf4354df3237e89253c5be383dad718831cc9a7678"
+    ],
+    "fault_cases": 3,
+    "grouped_reads": 3,
+    "grouped_fault_log_sha256": "632cdc6c7aa9d74981417da14942dca67f37d1cd6125af872f4e6434575a6e71",
+    "baseline_regression_sha256": "be4a406e9dd8e0a2fb3389ba615380ec529dc7b83008fa5e691161ad5c08df5f"
+  },
+  "cases": [
+    {
+      "profile": "code-assets-4k",
+      "input": {
+        "name": "code-and-assets.flstree",
+        "bytes": 100581,
+        "sha256": "459f2abe679d716efc2082b63b0e473a630a387654557725791d73846703d109"
+      },
+      "matched": {
+        "unit": 4096,
+        "codecs": 1,
+        "cold": 0,
+        "memory": 1,
+        "files": 8,
+        "directories": 7,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 459964,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 203613,
+        "work_write_bytes": 200704,
+        "work_flushes": 3,
+        "source_extent": 483328,
+        "workspace_extent": 192512,
+        "base_extent": 229376,
+        "tail_extent": 16384,
+        "workspace_digest": "624256571056681c69672d72709f61f361a6a6c5cccf9de6daf522ff3c072681",
+        "base_digest": "d6623e6c166c5813b52d7d5c75300c9183eedf56f3ca05e9688789814d7c77fc",
+        "tail_digest": "486c6df3296bcae4715dab0d9f29e742d7f3bd4e1e7f3c875ba9373fdfe153f6",
+        "source_digest": "27ed1b8613e596e69164301c7c099bd207c44cbb12edd1390433e0c1bd2ffd4b",
+        "selector_digest": "84950a6fffa965349c11f19a70b88b17c3f8d7fff24fd0ed249acd3354386362",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 44,
+        "source_reads": 205,
+        "work_reads": 172,
+        "work_writes": 88
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 22,
+        "source_reads": 192,
+        "work_reads": 130,
+        "work_writes": 41
+      },
+      "release_log_sha256": [
+        "920b928c15bbaa79899d447baa7db90ab2853f86c62d4fd11fd4f9aa771c978a",
+        "81ef6eb325b50b7fd798ad4fb018810cdc389f640f32079cc554d8b8706f0cdd"
+      ]
+    },
+    {
+      "profile": "cold-extents-4k",
+      "input": {
+        "generator": "cold"
+      },
+      "matched": {
+        "unit": 4096,
+        "codecs": 1,
+        "cold": 1,
+        "memory": 0,
+        "files": 3,
+        "directories": 1,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 4953353,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 2879441,
+        "work_write_bytes": 1089536,
+        "work_flushes": 3,
+        "source_extent": 2170880,
+        "workspace_extent": 1081344,
+        "base_extent": 1236992,
+        "tail_extent": 16384,
+        "workspace_digest": "eb80ce901aa8298c2222e49e726d2fbc998969ea851aaa3ce62a63de0f6c728d",
+        "base_digest": "ec48b35552e7f17e3c88be1bf1571f7eaacf3fb9b1984ac8eb697ac047bf9548",
+        "tail_digest": "a014b36084df26c475e53737e333e6bad518144e5169bedf109460921e41167e",
+        "source_digest": "7687b281bda5c0e7afe83ef5cedcef5ca4f6d1c70f6ef53e8f0c9bd28f5093e2",
+        "selector_digest": "6d35923a3112b486896f420802f68c906bcbe84f6068d3e029d514a1d246d79f",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 306,
+        "source_reads": 1673,
+        "work_reads": 1237,
+        "work_writes": 198
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 300,
+        "source_reads": 1672,
+        "work_reads": 1230,
+        "work_writes": 185
+      },
+      "release_log_sha256": [
+        "ae4e7602733fb68f1edae27fd527b2ea23cef464e30027b42fe9e794516d5852",
+        "d3d0044447520d1e10c72ec84779974e492725fa635e2d56de0b8be565daa9df"
+      ]
+    },
+    {
+      "profile": "cold-extents-64k",
+      "input": {
+        "generator": "cold"
+      },
+      "matched": {
+        "unit": 65536,
+        "codecs": 1,
+        "cold": 1,
+        "memory": 0,
+        "files": 3,
+        "directories": 1,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 4953353,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 2879441,
+        "work_write_bytes": 1187840,
+        "work_flushes": 3,
+        "source_extent": 2883584,
+        "workspace_extent": 1179648,
+        "base_extent": 1572864,
+        "tail_extent": 262144,
+        "workspace_digest": "531c30b704bc7e0a70fe24e82697f00ec1853b69c0c0c637ba8fa8634b54445c",
+        "base_digest": "956b5da596398e0cc5744a49991d68a28237203dd4ea2bd773b8018d316d3051",
+        "tail_digest": "8a2f80b7ddb21afc3282f3cee44e314b92531c37992b0954317c55395b55a9ae",
+        "source_digest": "e201374841cf3e660cd4570f3a1dfc13fc8fe56b38831751c809678279d0be92",
+        "selector_digest": "6d35923a3112b486896f420802f68c906bcbe84f6068d3e029d514a1d246d79f",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 306,
+        "source_reads": 593,
+        "work_reads": 594,
+        "work_writes": 222
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 300,
+        "source_reads": 592,
+        "work_reads": 588,
+        "work_writes": 209
+      },
+      "release_log_sha256": [
+        "8292a43daccabe93095492395451c0740fa936566b932b02fef61d82d63b3bfb",
+        "bd3b02f2bf34e51297e15b43c443e72e1ec29483c10f94348942a6410094bba6"
+      ]
+    },
+    {
+      "profile": "cpython-4k",
+      "input": {
+        "name": "cpython-short.flstree",
+        "bytes": 70367,
+        "sha256": "bdfe7f341c91aec60f0ff6059e0c483096a22244fcf829858886ab2c17c98055"
+      },
+      "matched": {
+        "unit": 4096,
+        "codecs": 1,
+        "cold": 0,
+        "memory": 1,
+        "files": 8,
+        "directories": 8,
+        "offered": 0,
+        "max_step_write_bytes": 0,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 124899,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 0,
+        "work_write_bytes": 0,
+        "work_flushes": 0,
+        "source_extent": 458752,
+        "workspace_extent": 0,
+        "base_extent": 0,
+        "tail_extent": 0,
+        "workspace_digest": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+        "base_digest": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+        "tail_digest": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+        "source_digest": "920b60be5890d13ed1088962e9140a25147e4287d73d9f562ec44b12d0eda565",
+        "selector_digest": "84950a6fffa965349c11f19a70b88b17c3f8d7fff24fd0ed249acd3354386362",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 0,
+        "quanta": 4,
+        "source_reads": 67,
+        "work_reads": 0,
+        "work_writes": 0
+      },
+      "after": {
+        "max_step_write_calls": 0,
+        "quanta": 4,
+        "source_reads": 67,
+        "work_reads": 0,
+        "work_writes": 0
+      },
+      "release_log_sha256": [
+        "15135bb9ca4dce41043c23ccf688ae091bd89e355c61a9d794a88ca01d4dbdc8",
+        "839c33dc2221b37f6dde1910dde0c4dcf4b1133a6c9d3838e86e63b0f946ead5"
+      ]
+    },
+    {
+      "profile": "khronos-4k",
+      "input": {
+        "name": "khronos-short.flstree",
+        "bytes": 171166,
+        "sha256": "2bd5a872d1d778576b41ed88ec9dc78127e4c5bbea090bfb7b6634324194ff45"
+      },
+      "matched": {
+        "unit": 4096,
+        "codecs": 1,
+        "cold": 0,
+        "memory": 1,
+        "files": 7,
+        "directories": 5,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 596832,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 285226,
+        "work_write_bytes": 229376,
+        "work_flushes": 3,
+        "source_extent": 491520,
+        "workspace_extent": 221184,
+        "base_extent": 262144,
+        "tail_extent": 16384,
+        "workspace_digest": "362f7da9cc4163cfe7503dec16a87ccf57a2936796ecdb4c855e302e9782340d",
+        "base_digest": "c7121b3cf7d81e349ce40d77a4620fd7e1fe6b09b9762728fc5417d24de420d6",
+        "tail_digest": "9bd80b2793dd317fe1bfa6178ffc4f74d9fb98d09f15fe495f34304099ae67af",
+        "source_digest": "cffc5d2e0b64744fd3d7956984d120b046ac127c90ee0a3ad066ca5a9aa7f935",
+        "selector_digest": "84950a6fffa965349c11f19a70b88b17c3f8d7fff24fd0ed249acd3354386362",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 43,
+        "source_reads": 232,
+        "work_reads": 174,
+        "work_writes": 80
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 26,
+        "source_reads": 223,
+        "work_reads": 136,
+        "work_writes": 43
+      },
+      "release_log_sha256": [
+        "7aaf63a8aa69f2bdb95f27d96e0343cb1ad50dbf1743639dc0e742101f92756b",
+        "16ef0bd8e3133641677635b7002c256660a4f597857edada9c79b6154c111df3"
+      ]
+    },
+    {
+      "profile": "libstdcpp-4k",
+      "input": {
+        "name": "libstdcpp-192.flstree",
+        "bytes": 3073321,
+        "sha256": "baa72016bf38e617f8e445094582526fa22c43cb6dba199d43fb5a4ae1083b12"
+      },
+      "matched": {
+        "unit": 4096,
+        "codecs": 1,
+        "cold": 0,
+        "memory": 1,
+        "files": 192,
+        "directories": 33,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 4659359,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 2614249,
+        "work_write_bytes": 974848,
+        "work_flushes": 3,
+        "source_extent": 17244160,
+        "workspace_extent": 966656,
+        "base_extent": 1110016,
+        "tail_extent": 16384,
+        "workspace_digest": "e84fa6835f4669ccdd1fba517dff5420c7311c0c98e61f3ea15584980489ff64",
+        "base_digest": "702c5b97d0a416857abbc3794dbff3227012562196abc6fc784956220f5f65ab",
+        "tail_digest": "7418a398e5f7abf61e6964fc4953d678ba48edfdf0454d2dceeec6631546b29c",
+        "source_digest": "00663229ed35dff355d77938d471e00f04e128ec8e8815e36202a445de72b8ae",
+        "selector_digest": "84950a6fffa965349c11f19a70b88b17c3f8d7fff24fd0ed249acd3354386362",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 641,
+        "source_reads": 3073,
+        "work_reads": 3004,
+        "work_writes": 929
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 262,
+        "source_reads": 2867,
+        "work_reads": 2248,
+        "work_writes": 113
+      },
+      "release_log_sha256": [
+        "d497606e285ece2eb6f239342da585948b5ff558b1e4ba9b376e3ff603545f5f",
+        "d5ff50e087288693ad51753f04742a57fe1f0d574c6af972b7ceb2a0bc7603ba"
+      ]
+    },
+    {
+      "profile": "libstdcpp-64k",
+      "input": {
+        "name": "libstdcpp-192.flstree",
+        "bytes": 3073321,
+        "sha256": "baa72016bf38e617f8e445094582526fa22c43cb6dba199d43fb5a4ae1083b12"
+      },
+      "matched": {
+        "unit": 65536,
+        "codecs": 1,
+        "cold": 0,
+        "memory": 1,
+        "files": 192,
+        "directories": 33,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 4659359,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 2614249,
+        "work_write_bytes": 1056768,
+        "work_flushes": 3,
+        "source_extent": 55181312,
+        "workspace_extent": 1048576,
+        "base_extent": 1376256,
+        "tail_extent": 262144,
+        "workspace_digest": "ba797d5f351cb46e4b537e11efa5e585e23ec67d486cc60594c206f07f54170e",
+        "base_digest": "ea20ddaaf31f742c408efc10bca0f6a19e67b7f487db3c58bd9323b48b163572",
+        "tail_digest": "16a5d0762b4cdbdc3e77bfe3aa61b8dcaa6fb74a2f066ae062bcabbdffd417ea",
+        "source_digest": "d05c8c9c61091c1d381fb50023fa577fc18d3966d1e49f6d9c4d8b119de87a57",
+        "selector_digest": "6d35923a3112b486896f420802f68c906bcbe84f6068d3e029d514a1d246d79f",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 641,
+        "source_reads": 2538,
+        "work_reads": 2446,
+        "work_writes": 949
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 262,
+        "source_reads": 2332,
+        "work_reads": 1861,
+        "work_writes": 133
+      },
+      "release_log_sha256": [
+        "37b053ec0d20c27e77654aaca4b79bf607d5968382db212242207e8bff773a77",
+        "4f9612cf8fa78bbb0696a58e85404ec2d1f3b0e6f35302b7e705386cad67958d"
+      ]
+    },
+    {
+      "profile": "mixed-memory-4k",
+      "input": {
+        "generator": "mixed"
+      },
+      "matched": {
+        "unit": 4096,
+        "codecs": 1,
+        "cold": 0,
+        "memory": 1,
+        "files": 384,
+        "directories": 1,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 20920354,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 12277504,
+        "work_write_bytes": 4173824,
+        "work_flushes": 3,
+        "source_extent": 39788544,
+        "workspace_extent": 4165632,
+        "base_extent": 4747264,
+        "tail_extent": 16384,
+        "workspace_digest": "1ed66d0deb1bc19511c8026a56bba0f8baed03688800d8699c77e6b85cb39641",
+        "base_digest": "cde3810eab8a62c62250f1e797a2d3ffb9cc52c53e067fcfbd16a1b3f07e3b05",
+        "tail_digest": "fddaf6cd279d46d8e729a454944e2f6197cf9f3c4613b25f90b1594b1b912e4c",
+        "source_digest": "fee36c44723ae5d5716f89e88b081a50e7faacc16f5624f66cd11af9fde90310",
+        "selector_digest": "84950a6fffa965349c11f19a70b88b17c3f8d7fff24fd0ed249acd3354386362",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 1164,
+        "source_reads": 8454,
+        "work_reads": 7054,
+        "work_writes": 1574
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 533,
+        "source_reads": 8116,
+        "work_reads": 5117,
+        "work_writes": 182
+      },
+      "release_log_sha256": [
+        "91d0d425d2994b85e0e5be79ebfc4a72392dddbaf8bf14753fc33bc0d27e9f6f",
+        "e3dee48a09180f8d8b0dd36d489dab1878271d10acb98ae35a65c6a188dca61a"
+      ]
+    },
+    {
+      "profile": "mixed-memory-64k",
+      "input": {
+        "generator": "mixed"
+      },
+      "matched": {
+        "unit": 65536,
+        "codecs": 1,
+        "cold": 0,
+        "memory": 1,
+        "files": 384,
+        "directories": 1,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 20920354,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 12277504,
+        "work_write_bytes": 4202496,
+        "work_flushes": 3,
+        "source_extent": 107610112,
+        "workspace_extent": 4194304,
+        "base_extent": 4915200,
+        "tail_extent": 262144,
+        "workspace_digest": "57f27ee20844c9358caa2aac8662e2cea963d44887bcc564d9ae9303955b4d84",
+        "base_digest": "194ad27ae4f26fa414fb1261f3db92f64e5c663d3064d4fe97ee404540f2ec5d",
+        "tail_digest": "9ee0d85c92bdb6a2134019d2f6c40df30646d688b0e4d4dda641a559cfcdfb8f",
+        "source_digest": "2a220d43c55f9472599ccba6de28b65b073d66e2ab35c0d514d584264379f830",
+        "selector_digest": "6d35923a3112b486896f420802f68c906bcbe84f6068d3e029d514a1d246d79f",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 1164,
+        "source_reads": 4404,
+        "work_reads": 4304,
+        "work_writes": 1581
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 533,
+        "source_reads": 4066,
+        "work_reads": 3276,
+        "work_writes": 189
+      },
+      "release_log_sha256": [
+        "3d06eebc036bc718fa8d3e06c62116412bcd7fe265e1bab285f32f00ca4f0a59",
+        "ee9cf5b478935a2e6cdedb0c9cc88aed8a6f99be90a95f3ead7e82ac4d6f5515"
+      ]
+    },
+    {
+      "profile": "revision-4k",
+      "input": {
+        "name": "holdout.flstree",
+        "bytes": 1858799,
+        "sha256": "ccc693c69e142cbd28c98575cb1c1c61d1bcd52a450fe1e681cfa5b196f98f10"
+      },
+      "matched": {
+        "unit": 4096,
+        "codecs": 1,
+        "cold": 0,
+        "memory": 1,
+        "files": 15,
+        "directories": 10,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 5212886,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 3039062,
+        "work_write_bytes": 1142784,
+        "work_flushes": 3,
+        "source_extent": 2711552,
+        "workspace_extent": 1134592,
+        "base_extent": 1302528,
+        "tail_extent": 16384,
+        "workspace_digest": "99b0c0aecd13ec17b047fe0e45040e3bfadda6e1e0f7bdf2f3b0317445c5014c",
+        "base_digest": "5b1d849670e685e5a9b74b02e7c1021b939b5dfb526be5d41f67f24fd3610534",
+        "tail_digest": "a913f5535b62c87ee951f67d55e0387b216e27112f8cd77b9c31653d2fe00f16",
+        "source_digest": "681166352f311c6672858e911c76e9bb861894d4374c8fa553dcf26fcf1079f4",
+        "selector_digest": "84950a6fffa965349c11f19a70b88b17c3f8d7fff24fd0ed249acd3354386362",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 168,
+        "source_reads": 1568,
+        "work_reads": 1109,
+        "work_writes": 168
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 135,
+        "source_reads": 1545,
+        "work_reads": 992,
+        "work_writes": 92
+      },
+      "release_log_sha256": [
+        "310e075031b8a0409cf8eed475621403c51a8018148133f65a531c23717d6f56",
+        "549a1289dd3a43ee85f53121dc3e07d16f22e16e836397eb3b7db4c3b2952258"
+      ]
+    },
+    {
+      "profile": "revision-64k",
+      "input": {
+        "name": "holdout.flstree",
+        "bytes": 1858799,
+        "sha256": "ccc693c69e142cbd28c98575cb1c1c61d1bcd52a450fe1e681cfa5b196f98f10"
+      },
+      "matched": {
+        "unit": 65536,
+        "codecs": 1,
+        "cold": 0,
+        "memory": 1,
+        "files": 15,
+        "directories": 10,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 5212886,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 3039062,
+        "work_write_bytes": 1253376,
+        "work_flushes": 3,
+        "source_extent": 7077888,
+        "workspace_extent": 1245184,
+        "base_extent": 1638400,
+        "tail_extent": 262144,
+        "workspace_digest": "7b8453982af865b82d90a8ac477f87b8bf030385e76cadddaa0cb9de7d449453",
+        "base_digest": "a9f0963fb361a96fe10ab7c02b6cf0524c067327faac0355e6935c8b13702023",
+        "tail_digest": "aa8fbe115021a12c0731152c9e67f808012d7f5ed7a6ff2eccbf23b6e0ebea25",
+        "source_digest": "41383dcd8821ab0c64e04919a8833f6c4210a1ab76af8a350af8fdbbfbdb73f5",
+        "selector_digest": "6d35923a3112b486896f420802f68c906bcbe84f6068d3e029d514a1d246d79f",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 168,
+        "source_reads": 448,
+        "work_reads": 429,
+        "work_writes": 195
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 135,
+        "source_reads": 425,
+        "work_reads": 376,
+        "work_writes": 119
+      },
+      "release_log_sha256": [
+        "454245ae044fa874cf185529cecbc8c92d5bea4fe72eb7d2ddbfe4c4e8daf2aa",
+        "7236629ed8d161abb47a6ee49339005b29fc0e7d2f5bc83f24dbe2b58e561984"
+      ]
+    },
+    {
+      "profile": "small-memory-4k",
+      "input": {
+        "generator": "small"
+      },
+      "matched": {
+        "unit": 4096,
+        "codecs": 0,
+        "cold": 0,
+        "memory": 1,
+        "files": 384,
+        "directories": 1,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 6304115,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 3507045,
+        "work_write_bytes": 1253376,
+        "work_flushes": 3,
+        "source_extent": 37347328,
+        "workspace_extent": 1245184,
+        "base_extent": 1425408,
+        "tail_extent": 16384,
+        "workspace_digest": "bc9dbefaee341079c1ef0c48538b61832ea3ffe57e801530166b898e4e0631a9",
+        "base_digest": "e44e7e1bdbb80ead90f541baaf4eee28e60ecac62dd99a1cfd3faab07f3cd0d5",
+        "tail_digest": "1a2201a604dfec9e661aa2f028d6d56b0c32a62479ab49cddc2624f14eda240b",
+        "source_digest": "24dd2d8fe5aba0348f3dc13ee36ddbdf217adf772dac434dcfe7814ae7e41b0f",
+        "selector_digest": "84950a6fffa965349c11f19a70b88b17c3f8d7fff24fd0ed249acd3354386362",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 996,
+        "source_reads": 4791,
+        "work_reads": 4886,
+        "work_writes": 1564
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 319,
+        "source_reads": 4457,
+        "work_reads": 3621,
+        "work_writes": 132
+      },
+      "release_log_sha256": [
+        "8241dbbeff96d922ea4da3dc81c028fc814c29896d470284354641b6eac138c7",
+        "eb57f43b3c0d0c0e6eb57420112f1df9cfef16a4d48bd495b360b9052f828371"
+      ]
+    },
+    {
+      "profile": "small-memory-64k",
+      "input": {
+        "generator": "small"
+      },
+      "matched": {
+        "unit": 65536,
+        "codecs": 0,
+        "cold": 0,
+        "memory": 1,
+        "files": 384,
+        "directories": 1,
+        "offered": 1,
+        "max_step_write_bytes": 131072,
+        "ticks_per_second": 1000000,
+        "source_read_bytes": 6304115,
+        "source_writes": 0,
+        "source_write_bytes": 0,
+        "source_flushes": 0,
+        "work_read_bytes": 3507045,
+        "work_write_bytes": 1318912,
+        "work_flushes": 3,
+        "source_extent": 101187584,
+        "workspace_extent": 1310720,
+        "base_extent": 1703936,
+        "tail_extent": 262144,
+        "workspace_digest": "e19ff01be32059f5cc910116d1e03e6db19dbd9c94dc9c5b068bdc90a98827ad",
+        "base_digest": "03d4946b415a18e55c2625d9f91824b14ea443aaec5047f652b3540b46337bf6",
+        "tail_digest": "8ff30b336e18f601724e71fd9752e9557818d1f3b38e4c9a147f7c45b30e5095",
+        "source_digest": "a4d179a0467fc9d1a13b08555f6c3b07de6711a6f6511a54711919164c426c1a",
+        "selector_digest": "6d35923a3112b486896f420802f68c906bcbe84f6068d3e029d514a1d246d79f",
+        "cpu_exact": 1
+      },
+      "before": {
+        "max_step_write_calls": 32,
+        "quanta": 996,
+        "source_reads": 4376,
+        "work_reads": 4145,
+        "work_writes": 1580
+      },
+      "after": {
+        "max_step_write_calls": 32,
+        "quanta": 319,
+        "source_reads": 4042,
+        "work_reads": 3120,
+        "work_writes": 148
+      },
+      "release_log_sha256": [
+        "c75cf6cf1748bde07114ea02bd864103bd0d63cb2d868383ffedae4109e06d86",
+        "7e76be04d423bb352497006fe0b15895609e79cd1745a6f73f883bd5076e2332"
+      ]
+    }
+  ]
+}

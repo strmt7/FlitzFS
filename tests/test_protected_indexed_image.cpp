@@ -734,6 +734,66 @@ void refuse_larger_live_seal() {
   verify(reopened.filesystem(),files);
 }
 
+void folded_batch_readback() {
+  using Phase=NativeHybridBacking::BuildPhase;
+  constexpr auto unit=4096U;
+  std::array<Bytes,48> files;
+  for(unsigned i=0;i<files.size();++i)files[i]=data(3901+37*i,7259+61*i);
+  auto source=make_indexed(files,unit,raw,true),head=empty(unit);
+  {const auto owner=NativeVolumeHeadWriter::create(
+      head,id(9),NativeFilesystemSnapshot::open_image(source,ordinary_storage));}
+  auto session=NativeFileSession::resume_closed_indexed_volume(head,id(9),1,
+      [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==id(1)?source:nullptr;},raw);
+  const auto selector=head->stable;
+  const auto source_writes=source->writes;
+  const auto prepare=[&](auto workspace) {
+    return NativeHybridBacking::prepare(session,std::move(workspace),source->contract(),id(2),
+        limits.maximum_physical_bytes,limits.maximum_physical_bytes,raw,NativeHybridControls::packed_descriptors);
+  };
+  const auto finish_workspace=[&](auto& work) {
+    for(unsigned step=0;work.phase()!=Phase::awaiting_base;++step) {
+      require(step<8192,"folded batch did not finish its workspace");
+      (void)work.advance(session);
+    }
+  };
+  const auto control=empty(unit);
+  auto work=prepare(control);
+  finish_workspace(work);
+  require(control->flushes==3,"folded batch lost a workspace barrier");
+  work.cancel();
+
+  constexpr auto header_bytes=128U;
+  std::uint64_t cursor=prefix;
+  unsigned faults=0,grouped_reads=0;
+  for(unsigned frame=0;frame<8;++frame) {
+    require(cursor<=control->stable.size() && header_bytes<=control->stable.size()-cursor,
+        "folded batch fixture lost its frame bounds");
+    const auto header=std::span(control->stable).subspan(cursor,header_bytes);
+    require(std::string_view(reinterpret_cast<const char*>(header.data()),8)=="FLTXDAT1",
+        "folded batch fixture lost a record header");
+    std::uint32_t stored=0;
+    for(unsigned byte=0;byte<4;++byte)
+      stored|=std::to_integer<std::uint32_t>(header[36+byte])<<(8*byte);
+    if(frame>1 && frame%2==0) {
+      auto faulty=empty(unit);
+      faulty->corrupt_read_offset=cursor+96; // Stored descriptor digest.
+      faulty->corrupt_read_number=1;
+      auto rejected=prepare(faulty);
+      rejects([&]{finish_workspace(rejected);},"folded batch accepted a changed frame digest");
+      require(faulty->corrupted_read_start!=Ram::no_read_fault && !faulty->flushes &&
+          rejected.phase()==Phase::stopped && !session.poisoned() && head->stable==selector &&
+          source->writes==source_writes,"failed folded readback changed the selected image or reached a barrier");
+      grouped_reads+=faulty->corrupted_read_start<cursor;
+      ++faults;
+    }
+    cursor+=header_bytes+stored;
+  }
+  require(grouped_reads!=0,"fixture missed readback of a later record in a batched write");
+  verify(session.snapshot(),files);
+  std::cout<<"folded_batch_readback faults="<<faults<<" grouped_readbacks="<<grouped_reads
+      <<" selector_unchanged=1 cpu_exact=1\n";
+}
+
 void cooperative_hybrid() {
   using Phase=NativeHybridBacking::BuildPhase;
   constexpr auto unit=4096U;
@@ -1210,6 +1270,7 @@ int main(int argc,char** argv) {
       interrupted_hybrid_binding();
       deferred_hybrid_placement();
       refuse_larger_live_seal();
+      folded_batch_readback();
       cooperative_hybrid();
       for(const auto unit:{4096U,65536U})live_hybrid_selection_faults(unit);
       cold_seal_recovery();
