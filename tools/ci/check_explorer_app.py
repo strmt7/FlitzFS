@@ -116,6 +116,8 @@ def main():
         run_case(evidence, "memory attachment", owned, harness, [], 0, "attachment_lifecycle "),
         run_case(evidence, "file attachment backed by memory", owned, harness,
                  ["--memory-volume-file"], 0, "selected_volume_file "),
+        run_case(evidence, "ordinary directory retirement", owned, harness,
+                 ["--mount-retirement-witness", str(owned)], 0, "mount_retirement_witness observer=1 "),
     ]
     matching = owned / "Relocated Explorer helper"
     matching.mkdir()
@@ -135,7 +137,7 @@ def main():
         cases.append(run_case(evidence, f"{label} private DLL", matching, negative / APP,
                               ["--check-installation"], 5))
 
-    receipt = dict(source_commit=source_commit, profile="Explorer helper and in-memory callbacks",
+    receipt = dict(source_commit=source_commit, profile="Explorer helper, in-memory callbacks and ordinary directory retirement",
                    bundle_sha256=digest(manifest), sdk_provenance_sha256=digest(sdk_provenance),
                    attachment_harness_sha256=harness_digest, cases=cases)
     write_new(evidence / "explorer-qualification.json", (json.dumps(receipt, indent=2) + "\n").encode("utf-8"))

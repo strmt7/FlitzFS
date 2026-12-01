@@ -5,10 +5,12 @@
 #include "flitzfs/native_volume_file.hpp"
 #include "../src/store_file.hpp"
 #include "volume_range_fixture.hpp"
+#include "volume_directory_pin.hpp"
 #include "winfsp_native.hpp"
 #include <chrono>
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <cstring>
 #include <iostream>
 #include <limits>
@@ -19,6 +21,87 @@ using namespace flitzfs;
 namespace {
 void require(bool condition,const char* message) {
   if(!condition)throw std::runtime_error(message);
+}
+
+void mount_retirement_witness(const std::filesystem::path& base) {
+  struct Handle {
+    explicit Handle(HANDLE opened=INVALID_HANDLE_VALUE):value(opened){}
+    Handle(const Handle&)=delete;
+    Handle& operator=(const Handle&)=delete;
+    ~Handle(){if(value!=INVALID_HANDLE_VALUE)CloseHandle(value);}
+    void close() {
+      require(CloseHandle(value)!=FALSE,"Cannot close the retirement witness handle");
+      value=INVALID_HANDLE_VALUE;
+    }
+    HANDLE value;
+  };
+  const auto pins=pin_volume_path_parents((base/L"owner-alone").native());
+  constexpr DWORD share=FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE;
+  constexpr DWORD ordinary=FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT;
+  const Handle parent(CreateFileW(base.c_str(),FILE_READ_ATTRIBUTES,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,
+      OPEN_EXISTING,ordinary,nullptr));
+  require(parent.value!=INVALID_HANDLE_VALUE,"Cannot open the pinned retirement witness parent");
+  wchar_t filesystem[32]{};
+  require(GetVolumeInformationByHandleW(parent.value,nullptr,0,nullptr,nullptr,nullptr,filesystem,
+      static_cast<DWORD>(std::size(filesystem)))!=FALSE,"Cannot identify the retirement witness filesystem");
+  const auto ntfs=std::wstring_view(filesystem)==L"NTFS";
+  using CreateDirectoryFileRoutine=NTSTATUS(NTAPI*)(PHANDLE,ACCESS_MASK,POBJECT_ATTRIBUTES,PIO_STATUS_BLOCK,
+      PLARGE_INTEGER,ULONG,ULONG,ULONG,ULONG,PVOID,ULONG);
+  const auto create=std::bit_cast<CreateDirectoryFileRoutine>(
+      GetProcAddress(GetModuleHandleW(L"ntdll.dll"),"NtCreateFile"));
+  require(create!=nullptr,"Cannot bind ordinary directory creation");
+  const auto identity=[](HANDLE handle) {
+    BY_HANDLE_FILE_INFORMATION result{};
+    require(GetFileInformationByHandle(handle,&result)!=FALSE &&
+        (result.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY) && !(result.dwFileAttributes&FILE_ATTRIBUTE_REPARSE_POINT),
+        "Retirement witness needs an ordinary directory identity");
+    return result;
+  };
+  const auto observe=[](const std::filesystem::path& path) {
+    const auto attributes=GetFileAttributesW(path.c_str());
+    if(attributes==INVALID_FILE_ATTRIBUTES)return GetLastError();
+    require((attributes&FILE_ATTRIBUTE_DIRECTORY) && !(attributes&FILE_ATTRIBUTE_REPARSE_POINT),
+        "Retirement witness returned a different path type");
+    return DWORD{ERROR_SUCCESS};
+  };
+
+  for(const bool keep_observer:{false,true}) {
+    std::wstring leaf=keep_observer?L"owner-and-observer":L"owner-alone";
+    const auto path=base/leaf;
+    require(valid_mount_directory(path.native()) && observe(path)==ERROR_FILE_NOT_FOUND,
+        "Retirement witness leaf must be absent beneath the pinned parent");
+    const auto bytes=static_cast<USHORT>(leaf.size()*sizeof(wchar_t));
+    UNICODE_STRING name{bytes,bytes,leaf.data()};
+    OBJECT_ATTRIBUTES attributes{};
+    attributes.Length=sizeof(attributes);
+    attributes.RootDirectory=parent.value;
+    attributes.ObjectName=&name;
+    IO_STATUS_BLOCK result{};
+    Handle owner;
+    // Use the same exclusive directory create and delete-on-close options as WinFsp.
+    const auto status=create(&owner.value,SYNCHRONIZE|FILE_READ_ATTRIBUTES|FILE_WRITE_ATTRIBUTES|DELETE,
+        &attributes,&result,nullptr,0,share,FILE_CREATE,
+        FILE_DIRECTORY_FILE|FILE_OPEN_FOR_BACKUP_INTENT|FILE_DELETE_ON_CLOSE,nullptr,0);
+    require(NT_SUCCESS(status) && result.Information==FILE_CREATED && owner.value!=INVALID_HANDLE_VALUE,
+        "Cannot create the exclusive retirement witness");
+    const auto created=identity(owner.value);
+    const auto open_error=observe(path);
+    Handle observer(keep_observer?CreateFileW(path.c_str(),FILE_LIST_DIRECTORY|FILE_READ_ATTRIBUTES,share,nullptr,
+        OPEN_EXISTING,ordinary,nullptr):INVALID_HANDLE_VALUE);
+    if(keep_observer) {
+      require(observer.value!=INVALID_HANDLE_VALUE,"Cannot open the share-delete retirement observer");
+      const auto held=identity(observer.value);
+      require(held.dwVolumeSerialNumber==created.dwVolumeSerialNumber && held.nFileIndexHigh==created.nFileIndexHigh &&
+          held.nFileIndexLow==created.nFileIndexLow,"Retirement observer opened a different directory");
+    }
+    owner.close();
+    const auto after_owner=observe(path);
+    if(keep_observer)observer.close();
+    const auto after_all=observe(path);
+    std::cout<<"mount_retirement_witness observer="<<keep_observer<<" ntfs="<<ntfs<<" open_error="<<open_error
+        <<" after_owner_error="<<after_owner<<" after_all_error="<<after_all<<std::endl;
+    require(after_all==ERROR_FILE_NOT_FOUND,"The retired ordinary path is still present or its absence cannot be proved");
+  }
 }
 
 void backing_file_geometry() {
@@ -606,6 +689,8 @@ int wmain(int argc,wchar_t** argv) {
       lifecycle();
     }
     else if(argc==2 && std::wstring_view(argv[1])==L"--memory-volume-file")file_lifecycle_in_memory();
+    else if(argc==3 && std::wstring_view(argv[1])==L"--mount-retirement-witness")
+      mount_retirement_witness(std::filesystem::path(argv[2]));
     else if(argc==3 && std::wstring_view(argv[1])==L"--disposable-volume-file")
       disposable_file_lifecycle(std::filesystem::path(argv[2]));
     else throw std::invalid_argument("Invalid attachment fixture mode");
