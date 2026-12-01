@@ -885,6 +885,13 @@ publication. A resource or capacity refusal during preparation leaves the
 checkpoint and writer usable. An ambiguous publication fences the writer until
 independent recovery.
 
+Each indexed path transaction can reuse four verified name-index records
+from its source snapshot. The cache lasts for that transaction. Publication
+still reads the current checkpoint and independently verifies the appended
+replicas. The 100,000-name RAM controls preserved exact attach and readback
+while population read fewer bytes in both name orders.
+[Transaction read evidence](evidence/cloud-indexed-transaction-query-2026-12-01.json)
+
 The indexed layout uses 61-bit inode and extent IDs and admits path batches
 against the paged transaction's working budget for owned input and affected
 records. Shrinking a live file can still exceed one transaction. Large file

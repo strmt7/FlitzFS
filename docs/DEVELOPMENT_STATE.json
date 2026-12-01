@@ -213,6 +213,7 @@
   "cloud_windows_mount_retirement": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
   "cloud_native_partial_output": "docs/evidence/cloud-native-partial-output-2026-12-01.json",
   "cloud_scoped_paired_recovery": "docs/evidence/cloud-scoped-paired-recovery-2026-12-01.json",
+  "cloud_indexed_transaction_query": "docs/evidence/cloud-indexed-transaction-query-2026-12-01.json",
   "prior_source_and_portability_review": "docs/architecture/RELEASE_REVIEW_2026-11-26.md",
   "release_blocker_research": "docs/research/release-blockers-2026-11-26.md",
   "short_family_packing": {

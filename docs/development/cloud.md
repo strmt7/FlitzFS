@@ -159,6 +159,12 @@ and run one profile at a time. The recorded million-name runs used an
 11 GiB address-space cap, a 2 GiB memory reserve and a 30 minute deadline.
 [Million-name commands and measured resources](../evidence/cloud-indexed-million-reopen-2026-12-01.json)
 
+The same commands measure transaction-local reuse of verified name records.
+Use the phase counters to distinguish lower population reads from writable
+attach and independent readback. The ordered and shuffled 100,000-name
+controls preserve the same feature settings and verify every filename and byte.
+[Matched transaction reads](../evidence/cloud-indexed-transaction-query-2026-12-01.json)
+
 ## Carry the evidence forward
 
 Record the revision, build options, dependencies and actual results.

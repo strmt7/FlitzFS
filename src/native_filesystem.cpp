@@ -2451,6 +2451,8 @@ NativeFsCommit NativeFilesystemWriter::transact(std::span<const NativeFileMutati
     const detail::IndexedVolumeEdit request{action,inode,operations,basic,security,automatic,overwrite,
         reservation,delete_requested,trim_allocation};
     return impl_->mutate_indexed([&](auto& writer,const auto& source,auto& root,auto watched) {
+      // Reuse checked name pages only while reading this transaction's source.
+      const auto query=source.scoped_query();
       return detail::commit_indexed_volume(writer,source,root,request,published,allocation,watched);
     });
   }
