@@ -1,6 +1,7 @@
 #include "native_fs_fixture.hpp"
 #include "record_digest.hpp"
 #include <iostream>
+#include <optional>
 #include <set>
 namespace {
 using namespace flitzfs;
@@ -207,6 +208,8 @@ void mirrored_rebuild_io(bool fragmented,bool spanning=false) {
   const auto& copy_work=phases[static_cast<std::size_t>(Phase::copying)];
   require(copy_work.target_calls<2*count && copy_work.target_writes<2*count && copy_work.steps<count/4,
       "mirrored copy did not group bounded physical bank operations");
+  if(!fragmented)
+    require(copy_work.source_calls<count/2,"contiguous copy did not combine adjacent source frames");
   if(!spanning) {
     for(const auto phase:{Phase::verifying_target,Phase::verifying_publication})
       require(phases[static_cast<std::size_t>(phase)].target_calls<count,
@@ -231,6 +234,27 @@ void mirrored_rebuild_io(bool fragmented,bool spanning=false) {
   std::cout<<"staged_copy_image fragmented="<<fragmented<<" spanning="<<spanning
       <<" bytes="<<target->extent()<<" blake3="<<digest<<'\n';
 }
+class RebuildReadSource final : public StoreByteIo {
+ public:
+  explicit RebuildReadSource(std::shared_ptr<Ram> backing):backing_(std::move(backing)) {}
+  std::uint64_t extent() const override{return backing_->extent();}
+  StoreIoContract contract() const noexcept override{return backing_->contract();}
+  void admit_write(std::uint64_t end) override{backing_->admit_write(end);}
+  void write_exact(std::uint64_t at,std::span<const std::byte> bytes) override{backing_->write_exact(at,bytes);}
+  void flush() override{backing_->flush();}
+  void read_exact(std::uint64_t at,std::span<std::byte> bytes) const override {
+    if(fail_at && *fail_at>=at && *fail_at-at<bytes.size()) {
+      fail_at.reset();
+      failed_read_start=at;
+      throw std::runtime_error("injected copy source read failure");
+    }
+    backing_->read_exact(at,bytes);
+  }
+  mutable std::optional<std::uint64_t> fail_at,failed_read_start;
+
+ private:
+  std::shared_ptr<Ram> backing_;
+};
 void mirrored_rebuild_read_faults(bool spanning=false) {
   using Phase=PagedRewritePhase;
   constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
@@ -240,14 +264,16 @@ void mirrored_rebuild_read_faults(bool spanning=false) {
       StoreMutation{2,false,data(spanning?2145:271,867)},StoreMutation{3,false,data(401,868)}};
   const auto& damaged_record=records[spanning?2:1].bytes;
   auto source=std::make_shared<Ram>();source->failure_unit=4096;
-  auto writer=PagedObjectStoreWriter::create_mirrored(source,identity(),limits,raw);
+  auto source_io=std::make_shared<RebuildReadSource>(source);
+  auto writer=PagedObjectStoreWriter::create_mirrored(source_io,identity(),limits,raw);
   writer.commit(records);
-  const auto mirror_payload=[](const Ram& io,const Bytes& bytes) {
+  const auto payload_offsets=[](const Ram& io,const Bytes& bytes) {
     const auto first=std::search(io.live.begin(),io.live.end(),bytes.begin(),bytes.end());
     require(first!=io.live.end(),"verification fixture payload missing");
     const auto peer=std::search(first+bytes.size(),io.live.end(),bytes.begin(),bytes.end());
     require(peer!=io.live.end(),"verification fixture peer missing");
-    return static_cast<std::uint64_t>(peer-io.live.begin());
+    return std::array{static_cast<std::uint64_t>(first-io.live.begin()),
+        static_cast<std::uint64_t>(peer-io.live.begin())};
   };
   const auto source_calls=source->calls;
   for(const auto phase:{Phase::verifying_target,Phase::verifying_publication}) {
@@ -257,8 +283,8 @@ void mirrored_rebuild_read_faults(bool spanning=false) {
       require(step<32,"mirrored verification fault phase unreachable");
       candidate.advance(writer);
     }
-    const auto first_peer=mirror_payload(*target,records[0].bytes);
-    target->corrupt_read_offset=mirror_payload(*target,damaged_record);
+    const auto first_peer=payload_offsets(*target,records[0].bytes).back();
+    target->corrupt_read_offset=payload_offsets(*target,damaged_record).back();
     target->corrupt_read_number=1;
     rejects([&]{candidate.advance(writer);},"transient packed replica mismatch admitted a candidate");
     if(spanning) {
@@ -271,8 +297,48 @@ void mirrored_rebuild_read_faults(bool spanning=false) {
         "batched target corruption failed to fence just the candidate");
   }
 
-  const auto damaged=mirror_payload(*source,damaged_record);
-  source->live[static_cast<std::size_t>(damaged)]^=std::byte{1};
+  const auto first_primary=payload_offsets(*source,records[0].bytes).front();
+  const auto [primary,peer]=payload_offsets(*source,damaged_record);
+  enum class SourceFault {primary_frame,both_frames,backing_read};
+  for(const auto fault:{SourceFault::primary_frame,SourceFault::both_frames,SourceFault::backing_read}) {
+    auto target=std::make_shared<Ram>();target->failure_unit=4096;
+    auto candidate=writer.prepare_rebuild(target,next_id(),raw,false);
+    for(unsigned step=0;candidate.progress().phase!=Phase::copying;++step) {
+      require(step<32,"source copy fault phase unreachable");
+      candidate.advance(writer);
+    }
+    if(fault==SourceFault::backing_read)source_io->fail_at=primary;
+    else {
+      source->corrupt_read_offset=primary;
+      source->corrupt_read_number=1;
+      source->matching_reads=0;
+      if(fault==SourceFault::both_frames)source->corrupt_followup_offset=peer;
+    }
+    const auto target_calls=target->calls;
+    if(fault==SourceFault::both_frames) {
+      rejects([&]{candidate.advance(writer);},"copy accepted a frame with no verified replica");
+      require(candidate.progress().phase==Phase::failed && target->calls==target_calls &&
+          source->corrupt_followup_offset==Ram::no_read_fault,
+          "unreadable source frame changed the staged target");
+    }else {
+      for(unsigned step=0;!candidate.advance(writer);++step)
+        require(step<32,"source copy fault recovery stalled");
+      const auto completed=candidate.finish(writer);
+      const auto reader=PagedObjectStoreSnapshot::open(target,limits);
+      reader.verify_all();
+      require(completed.snapshot().info().objects==records.size(),"source copy fault changed rebuilt inventory");
+      for(const auto& record:records)
+        require(reader.read(record.id)==record.bytes,"source copy fault changed rebuilt content");
+      const auto observed=fault==SourceFault::backing_read?source_io->failed_read_start.value_or(Ram::no_read_fault):
+          source->corrupted_read_start;
+      const auto bank=primary-primary%source->failure_unit;
+      require(spanning?observed==bank:observed<first_primary,"injected fault missed the coalesced primary read");
+    }
+    source->corrupt_read_offset=Ram::no_read_fault;
+    require(!writer.poisoned() && source->calls==source_calls,"source copy fault changed or fenced the writer");
+  }
+
+  source->live[static_cast<std::size_t>(peer)]^=std::byte{1};
   auto target=std::make_shared<Ram>();target->failure_unit=4096;
   auto candidate=writer.prepare_rebuild(target,next_id(),raw,false);
   for(unsigned step=0;!candidate.advance(writer);++step)

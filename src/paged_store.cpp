@@ -458,11 +458,15 @@ std::span<const std::byte> checked_frame_payload(const State& s,const Entry& e,
   verify_stored_digest(e,header,payload);
   return payload;
 }
-std::span<const std::byte> read_checked_frame(const State& s,const Entry& e,std::uint64_t offset,
+std::span<const std::byte> read_frame(const State& s,const Entry& e,std::uint64_t offset,
     std::span<std::byte> scratch) {
   const auto frame=scratch.first(record_header_bytes+e.stored);
   read_record_bytes(*s.image,offset,0,frame,s.mirrored?s.unit:0);
-  return checked_frame_payload(s,e,frame);
+  return frame;
+}
+ObjectRecord checked_frame_record(const State& s,const Entry& e,std::span<const std::byte> frame) {
+  const auto payload=checked_frame_payload(s,e,frame);
+  return {field<record_header_bytes>(frame,0),Bytes(payload.begin(),payload.end())};
 }
 void read_record_payload(const State& s,const Entry& e,std::uint64_t offset,ObjectRecord& record) {
   auto& payload=record.payload;
@@ -471,23 +475,20 @@ void read_record_payload(const State& s,const Entry& e,std::uint64_t offset,Obje
   verify_stored_digest(e,record.header,payload);
 }
 ObjectRecord read_record_at(const State& s,const Entry& e,std::uint64_t offset) {
-  ObjectRecord record;
   if(e.stored<=inline_record_read_bytes-record_header_bytes) {
     // Tiny objects share a bounded read for framing and payload. The stream
     // mapper still stops each backing read at the paired-bank boundary.
     std::array<std::byte,inline_record_read_bytes> scratch;
-    const auto payload=read_checked_frame(s,e,offset,scratch);
-    std::copy_n(scratch.begin(),record.header.size(),record.header.begin());
-    record.payload.assign(payload.begin(),payload.end());
-    return record;
+    return checked_frame_record(s,e,read_frame(s,e,offset,scratch));
   }
+  ObjectRecord record;
   read_record_bytes(*s.image,offset,0,record.header,s.mirrored?s.unit:0);
   verify_record_header(s,e,record.header);
   read_record_payload(s,e,offset,record);
   return record;
 }
-ObjectRecord read_record(const State& s,const Entry& e) {
-  try{return read_record_at(s,e,e.offset);}
+ObjectRecord read_record(const State& s,const Entry& e,std::span<const std::byte> primary={}) {
+  try{return primary.empty()?read_record_at(s,e,e.offset):checked_frame_record(s,e,primary);}
   catch(const std::bad_alloc&){throw;}
   catch(const detail::StoreCaptureInterrupted&){throw;}
   catch(const std::exception&) {
@@ -538,7 +539,7 @@ unsigned verify_payload_copies(const State& s,const Entry& e,Bytes* payload=null
       if(stored_frame) {
         const auto length=record_header_bytes+e.stored;
         if(stored_frame->size()<length)stored_frame->resize(length);
-        (void)read_checked_frame(s,e,at,*stored_frame);
+        (void)checked_frame_payload(s,e,read_frame(s,e,at,*stored_frame));
         ++verified;
         continue;
       }
@@ -613,6 +614,21 @@ MirroredRecordRun mirrored_record_run(const State& s,std::span<Record> records,E
     ++run.count;
   }
   return run;
+}
+std::span<const std::byte> try_read_primary_run(const State& s,const Entry& first,
+    std::size_t length,Bytes& scratch) {
+  if(scratch.size()<length)scratch.resize(length);
+  const auto frames=std::span(scratch).first(length);
+  try{read_record_bytes(*s.image,first.offset,0,frames,s.unit);}
+  catch(const std::bad_alloc&){throw;}
+  catch(const detail::StoreCaptureInterrupted&){throw;}
+  catch(const std::exception&) {
+    // Retry individual records to recover a readable source after a failed
+    // backing read. A bad frame in a successful run goes directly to its peer.
+    s.degraded_payloads=true;
+    return {};
+  }
+  return frames;
 }
 template<class Record,class EntryOf=std::identity>
 bool verify_stored_run(const State& s,std::span<Record> records,std::size_t length,Bytes& scratch,
@@ -1791,17 +1807,25 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     destinations.reserve(selected);
     decoded.reserve(selected);
     frames.reserve(frame_bytes);
-    for(const auto& entry:sources) {
-      auto source=read_record(original,entry);
-      decoded.push_back(decode_record(original,entry,source.header,source.payload));
-      const bool improve=cold_copy_candidate(entry);
-      bool evaluated=false;
-      auto prepared=prepare_rebuilt_object(build.next,entry,std::move(source),decoded.back(),
-          target->encoder,false,improve?&evaluated:nullptr);
-      if(improve && !evaluated)cold_through=(std::min)(cold_through,entry.generation-1);
-      destinations.push_back(prepared.entry);
-      frames.insert(frames.end(),prepared.header.begin(),prepared.header.end());
-      frames.insert(frames.end(),prepared.payload.begin(),prepared.payload.end());
+    for(auto remaining=sources;!remaining.empty();) {
+      const auto run=mirrored_record_run(original,remaining);
+      auto primary=run.combines_reads()?try_read_primary_run(original,remaining.front(),run.bytes,verification_frames):
+          std::span<const std::byte>{};
+      for(const auto& entry:remaining.first(run.count)) {
+        const auto size=record_header_bytes+entry.stored;
+        auto source=read_record(original,entry,primary.empty()?primary:primary.first(size));
+        if(!primary.empty())primary=primary.subspan(size);
+        decoded.push_back(decode_record(original,entry,source.header,source.payload));
+        const bool improve=cold_copy_candidate(entry);
+        bool evaluated=false;
+        auto prepared=prepare_rebuilt_object(build.next,entry,std::move(source),decoded.back(),
+            target->encoder,false,improve?&evaluated:nullptr);
+        if(improve && !evaluated)cold_through=(std::min)(cold_through,entry.generation-1);
+        destinations.push_back(prepared.entry);
+        frames.insert(frames.end(),prepared.header.begin(),prepared.header.end());
+        frames.insert(frames.end(),prepared.payload.begin(),prepared.payload.end());
+      }
+      remaining=remaining.subspan(run.count);
     }
     build.append_mirrored_records(destinations,frames,decoded,verification_frames);
     for(const auto& entry:sources)count(entry);

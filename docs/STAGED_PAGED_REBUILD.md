@@ -166,6 +166,20 @@ writes of a two-bank batch and retained the original authority.
 [Bank-spanning copy evidence](evidence/windows-bank-spanning-rebuild-2026-11-25.json)
 [Coalesced rebuild verification evidence](evidence/windows-rebuild-verification-reads-2026-11-25.json)
 
+The copy phase also groups neighboring source frames in one checked leaf.
+It reads the primary stream within its bank boundaries and verifies each
+frame against its own descriptor. A bad primary frame retries its peer.
+A failed provider read falls back to verifying the affected records
+individually. The target still verifies both new copies before publication.
+
+In the cloud RAM fixture, grouped source reads cut copy calls from 1,206
+to 265 for 1,024 contiguous short records and from 2,526 to 1,616 for
+the fragmented fixture with larger records. The fragmented short records
+used 1,200 calls in each run. Sixteen named compactions at 4 KiB and 64 KiB
+also used fewer source calls. Read and write byte counts, complete image
+digests and independent CPU readback matched each control.
+[Matched source copy and fault evidence](evidence/cloud-staged-copy-source-reads-2026-12-01.json)
+
 Using the paired stream in both target audits cut provider reads from
 4,564 to 1,342 per audit on the fragmented medium-record fixture. The
 short-record controls fell from 1,020 to 508 reads each. Each pair read the

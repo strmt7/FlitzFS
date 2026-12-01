@@ -1,0 +1,588 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-01T17:10:51+00:00",
+  "scope": "Coalesced source reads during bounded staged mirrored copy",
+  "source": {
+    "baseline_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
+    "baseline_tree": "7185738391f8b49c0f4388c11762d1be848aed0e",
+    "candidate_source_tree": "c02bcdcd7bb4440ffe5e7375c688af4a7c873249",
+    "candidate_source_sha256": {
+      "src/paged_store.cpp": "03464dfdfc17c71ccc8004382d10a99a8f6f80caa8ec9392b054e7c79d87fc83",
+      "tests/test_staged_paged_rebuild.cpp": "203b738815f120d13018eae92676883d014cc96983ea6a731f61517a9b644b3e"
+    },
+    "codec_core_archives_sha256": [
+      "b1b0b704651169e61a6968f0d0b7f4586851f29957e385caddd3138bc85e733a",
+      "2828189e85de6c6bf282d53bd6ef7ab4569ad22540325232b73fc6f68ca9d10d"
+    ]
+  },
+  "semantic_routing": {
+    "commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
+    "source_files": 3,
+    "inventory_sha256": "27fda756b7d0e0ddcb610e106cb66e529c2eb414be0087c0b69aa7c13d8b73c1",
+    "provider_version": "0.2.44",
+    "native_response_sha256": "b6b26e076a3fa17a536d4349de58bc429a0db7f769b68eb801e538fd99aa733a",
+    "actual_searches": 1,
+    "cpu_only": true
+  },
+  "environment": {
+    "platform": "Debian 13 cloud VM, AMD EPYC 9V74 x86-64",
+    "build": "GCC 14.2.0, CMake 4.5.1, statically linked Release, raw or pinned Zstandard 1.6.0 and LZ4 1.11.1",
+    "backing": "Owned RAM with separate modeled failure units",
+    "comparison_order": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  "mirrored_copy": {
+    "command": "flitzfs_staged_paged_rebuild_tests",
+    "matched_raw_and_codecs": true,
+    "failure_unit_bytes": 4096,
+    "copy_phase": [
+      {
+        "fragmented": 0,
+        "spanning": 0,
+        "objects": 1024,
+        "target_calls": 442,
+        "source_bytes": 752858,
+        "target_bytes": 1161652,
+        "target_writes": 444,
+        "target_write_bytes": 1163264,
+        "steps": 81,
+        "exact_cpu": 1,
+        "source_calls": [
+          1206,
+          265
+        ]
+      },
+      {
+        "fragmented": 1,
+        "spanning": 0,
+        "objects": 1024,
+        "target_calls": 442,
+        "source_bytes": 752858,
+        "target_bytes": 1161652,
+        "target_writes": 444,
+        "target_write_bytes": 1163264,
+        "steps": 81,
+        "exact_cpu": 1,
+        "source_calls": [
+          1200,
+          1200
+        ]
+      },
+      {
+        "fragmented": 1,
+        "spanning": 1,
+        "objects": 1024,
+        "target_calls": 1276,
+        "source_bytes": 2458551,
+        "target_bytes": 4573038,
+        "target_writes": 1278,
+        "target_write_bytes": 4579328,
+        "steps": 81,
+        "exact_cpu": 1,
+        "source_calls": [
+          2526,
+          1616
+        ]
+      }
+    ],
+    "completed_images": [
+      {
+        "fragmented": 0,
+        "spanning": 0,
+        "bytes": 1458176,
+        "blake3": "d8c999266fae130d8dc338b1756336fa870ad2a2a4cd6b7ee6b286f8abb142f2"
+      },
+      {
+        "fragmented": 1,
+        "spanning": 0,
+        "bytes": 1458176,
+        "blake3": "0374411eddea106228f82b46248e694145e3828a6c2b5d7c344e2a8db5efff11"
+      },
+      {
+        "fragmented": 1,
+        "spanning": 1,
+        "bytes": 4874240,
+        "blake3": "b282ce5e4f85707318c2e417905a3fe727c206832d4f1cf511325d4b2e23e52b"
+      }
+    ],
+    "source_write_or_flush_calls": 0,
+    "modeled_write_and_barrier_failures": 1431,
+    "additional_source_read_controls": [
+      "Invalid primary frame recovers from its peer",
+      "Invalid primary and peer stop before target writes in that copy step",
+      "Provider read failure recovers by verifying individual records",
+      "Each source fault exercised in a single bank and in a later bank"
+    ]
+  },
+  "named_reclaim": {
+    "source_fixture_provenance": [
+      "cloud-group-replay-cpu-2026-12-01.json",
+      "cloud-indexed-extent-trim-2026-12-01.json"
+    ],
+    "fixture_path": "tests/test_native_indexed_volume.cpp",
+    "fixture_sha256": "530a69d37a77a86129bc82cfa61a7c8c9ac0e3e901fc62942776afaef85f6e1c",
+    "instrumented_fixture_sha256": "c83f2314771d9f34ee8076ca8c0d92723c3f63f0380661afa333f6c55a705852",
+    "instrumentation_patch": [
+      "--- a/tests/test_native_indexed_volume.cpp",
+      "+++ b/tests/test_native_indexed_volume.cpp",
+      "@@ -1,3 +1,4 @@",
+      " #include \"native_indexed_volume.hpp\"",
+      "+#include \"record_digest.hpp\"",
+      " #include \"indexed_names.hpp\"",
+      " #include \"native_corpus_fixture.hpp\"",
+      "@@ -2416,13 +2417,29 @@",
+      "     constexpr auto kind=NativeDispositionPolicy::windows_global;",
+      "     std::uint64_t reclaim_source_reads=0,reclaim_target_reads=0;",
+      "+    std::uint64_t reclaim_source_calls=0,copy_source_calls=0,copy_source_bytes=0;",
+      "     bool packed_active=false;",
+      "     const auto reclaim=[&](NativeFileSession& session) {",
+      "-      const auto writes=backing->write_bytes,reads=backing->read_bytes;",
+      "+      const auto writes=backing->write_bytes,reads=backing->read_bytes,calls=backing->read_calls;",
+      "       const auto rewrite=packed?PagedRewriteMode::pack_short_inodes:PagedRewriteMode::exact_checkpoint;",
+      "       require(session.begin_idle_compaction(compacted,identity_for(29),rewrite),\"named reclaim could not begin\");",
+      "-      advance_to_compaction_ready(session);",
+      "+      using Progress=NativeFileSession::RecompressionProgress;",
+      "+      bool ready=false;",
+      "+      for(unsigned step=0;step<2000 && !ready;++step) {",
+      "+        const auto stage=session.idle_compaction_progress();",
+      "+        const auto in_copy=stage && stage->phase==PagedRewritePhase::copying;",
+      "+        const auto before=backing->read_calls,bytes=backing->read_bytes;",
+      "+        const auto result=session.advance_recompression();",
+      "+        ready=result==Progress::ready;",
+      "+        require(ready || result==Progress::copying,\"unchanged staged compaction became stale\");",
+      "+        if(in_copy) {",
+      "+          copy_source_calls+=backing->read_calls-before;",
+      "+          copy_source_bytes+=backing->read_bytes-bytes;",
+      "+        }",
+      "+      }",
+      "+      require(ready,\"staged compaction did not finish\");",
+      "       require(session.publish_idle_recompression().has_value() && backing->write_bytes==writes,",
+      "           \"named reclaim did not select its copy without source writes\");",
+      "       reclaim_source_reads=backing->read_bytes-reads;",
+      "+      reclaim_source_calls=backing->read_calls-calls;",
+      "       reclaim_target_reads=compacted->read_bytes;",
+      "     };",
+      "@@ -2509,4 +2526,11 @@",
+      "     const auto name=migrate?\"migrated\":packed?(staged?\"packed_reclaim\":\"packed\"):",
+      "         layout==NativeIndexedDataLayout::inline_small_files?\"inline\":\"extents\";",
+      "+    std::string digest;",
+      "+    constexpr std::string_view hex=\"0123456789abcdef\";",
+      "+    for(auto byte:detail::record_digest(compacted->live)) {",
+      "+      const auto value=std::to_integer<unsigned>(byte);",
+      "+      digest.push_back(hex[value>>4]);",
+      "+      digest.push_back(hex[value&15U]);",
+      "+    }",
+      "     std::cout<<\"named_inline_profile layout=\"<<name",
+      "         <<\" failure_unit=\"<<unit<<\" packed_active=\"<<packed_active",
+      "@@ -2519,4 +2543,8 @@",
+      "         <<\" reclaim_source_read_bytes=\"<<reclaim_source_reads",
+      "         <<\" reclaim_target_read_bytes=\"<<reclaim_target_reads",
+      "+        <<\" reclaim_source_calls=\"<<reclaim_source_calls",
+      "+        <<\" copy_source_calls=\"<<copy_source_calls",
+      "+        <<\" copy_source_bytes=\"<<copy_source_bytes",
+      "+        <<\" compacted_blake3=\"<<digest",
+      "         <<\" live_extents=\"<<selected.allocation_usage().live_extents<<\" cpu_exact=1\\n\";",
+      "   }"
+    ],
+    "commands": [
+      "fixture --profile-packed-inode-reclaim INPUT",
+      "fixture --profile-packed-inode-reclaim-64k INPUT"
+    ],
+    "inputs": [
+      {
+        "name": "cpython-short",
+        "sha256": "bdfe7f341c91aec60f0ff6059e0c483096a22244fcf829858886ab2c17c98055",
+        "cases": [
+          {
+            "layout": "inline",
+            "failure_unit": 4096,
+            "packed_active": 0,
+            "files": 8,
+            "directories": 8,
+            "logical_bytes": 70119,
+            "compacted_bytes": 73728,
+            "compacted_blake3": "010aa552033c07da0d44f22b2a2b9ff5960c5cd8da3db861fb35d1b66daea239",
+            "compaction_write_bytes": 81920,
+            "copy_source_bytes": 34554,
+            "reclaim_source_read_bytes": 305066,
+            "reclaim_target_read_bytes": 269476,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              38,
+              24
+            ],
+            "reclaim_source_calls": [
+              202,
+              188
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 4096,
+            "packed_active": 0,
+            "files": 8,
+            "directories": 8,
+            "logical_bytes": 70119,
+            "compacted_bytes": 73728,
+            "compacted_blake3": "010aa552033c07da0d44f22b2a2b9ff5960c5cd8da3db861fb35d1b66daea239",
+            "compaction_write_bytes": 81920,
+            "copy_source_bytes": 34554,
+            "reclaim_source_read_bytes": 317179,
+            "reclaim_target_read_bytes": 269476,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              38,
+              24
+            ],
+            "reclaim_source_calls": [
+              220,
+              206
+            ]
+          },
+          {
+            "layout": "inline",
+            "failure_unit": 65536,
+            "packed_active": 0,
+            "files": 8,
+            "directories": 8,
+            "logical_bytes": 70119,
+            "compacted_bytes": 393216,
+            "compacted_blake3": "16500646e68d3799bd8f54efe8d6edd34714555683d23802709d7eb5c3937444",
+            "compaction_write_bytes": 401408,
+            "copy_source_bytes": 34553,
+            "reclaim_source_read_bytes": 305061,
+            "reclaim_target_read_bytes": 269470,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              38,
+              11
+            ],
+            "reclaim_source_calls": [
+              174,
+              147
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 65536,
+            "packed_active": 0,
+            "files": 8,
+            "directories": 8,
+            "logical_bytes": 70119,
+            "compacted_bytes": 393216,
+            "compacted_blake3": "16500646e68d3799bd8f54efe8d6edd34714555683d23802709d7eb5c3937444",
+            "compaction_write_bytes": 401408,
+            "copy_source_bytes": 34553,
+            "reclaim_source_read_bytes": 317173,
+            "reclaim_target_read_bytes": 269470,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              38,
+              11
+            ],
+            "reclaim_source_calls": [
+              192,
+              165
+            ]
+          }
+        ]
+      },
+      {
+        "name": "khronos-short",
+        "sha256": "2bd5a872d1d778576b41ed88ec9dc78127e4c5bbea090bfb7b6634324194ff45",
+        "cases": [
+          {
+            "layout": "inline",
+            "failure_unit": 4096,
+            "packed_active": 0,
+            "files": 7,
+            "directories": 5,
+            "logical_bytes": 170747,
+            "compacted_bytes": 188416,
+            "compacted_blake3": "0ef78088b6867ee0e42bfaec2b2a0d6d8fa7df53b709a55b42930249c3238850",
+            "compaction_write_bytes": 196608,
+            "copy_source_bytes": 92200,
+            "reclaim_source_read_bytes": 593284,
+            "reclaim_target_read_bytes": 614572,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              47,
+              38
+            ],
+            "reclaim_source_calls": [
+              253,
+              244
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 4096,
+            "packed_active": 0,
+            "files": 7,
+            "directories": 5,
+            "logical_bytes": 170747,
+            "compacted_bytes": 188416,
+            "compacted_blake3": "0ef78088b6867ee0e42bfaec2b2a0d6d8fa7df53b709a55b42930249c3238850",
+            "compaction_write_bytes": 196608,
+            "copy_source_bytes": 92200,
+            "reclaim_source_read_bytes": 604624,
+            "reclaim_target_read_bytes": 614572,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              47,
+              38
+            ],
+            "reclaim_source_calls": [
+              267,
+              258
+            ]
+          },
+          {
+            "layout": "inline",
+            "failure_unit": 65536,
+            "packed_active": 0,
+            "files": 7,
+            "directories": 5,
+            "logical_bytes": 170747,
+            "compacted_bytes": 524288,
+            "compacted_blake3": "831277a27264a8fd6893fa5c1b969171fabc4a7fc4985b53c8452f7b6b3ebc25",
+            "compaction_write_bytes": 532480,
+            "copy_source_bytes": 92199,
+            "reclaim_source_read_bytes": 593279,
+            "reclaim_target_read_bytes": 614566,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              31,
+              13
+            ],
+            "reclaim_source_calls": [
+              155,
+              137
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 65536,
+            "packed_active": 0,
+            "files": 7,
+            "directories": 5,
+            "logical_bytes": 170747,
+            "compacted_bytes": 524288,
+            "compacted_blake3": "831277a27264a8fd6893fa5c1b969171fabc4a7fc4985b53c8452f7b6b3ebc25",
+            "compaction_write_bytes": 532480,
+            "copy_source_bytes": 92199,
+            "reclaim_source_read_bytes": 604618,
+            "reclaim_target_read_bytes": 614566,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              31,
+              13
+            ],
+            "reclaim_source_calls": [
+              169,
+              151
+            ]
+          }
+        ]
+      },
+      {
+        "name": "calibration",
+        "sha256": "717b4c73e12e7ef76154855b5db96f43b1b6f65bd7da5ec0a56a4391c8f1ccb5",
+        "cases": [
+          {
+            "layout": "inline",
+            "failure_unit": 4096,
+            "packed_active": 0,
+            "files": 13,
+            "directories": 10,
+            "logical_bytes": 2975822,
+            "compacted_bytes": 3317760,
+            "compacted_blake3": "855c18d8a0af17178bbfa1693946743078061d6e5083bd6ce3f12955d30ac318",
+            "compaction_write_bytes": 3325952,
+            "copy_source_bytes": 1665637,
+            "reclaim_source_read_bytes": 8493235,
+            "reclaim_target_read_bytes": 10045720,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              528,
+              520
+            ],
+            "reclaim_source_calls": [
+              2582,
+              2574
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 4096,
+            "packed_active": 0,
+            "files": 13,
+            "directories": 10,
+            "logical_bytes": 2975822,
+            "compacted_bytes": 3317760,
+            "compacted_blake3": "855c18d8a0af17178bbfa1693946743078061d6e5083bd6ce3f12955d30ac318",
+            "compaction_write_bytes": 3325952,
+            "copy_source_bytes": 1665637,
+            "reclaim_source_read_bytes": 8515780,
+            "reclaim_target_read_bytes": 10045720,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              528,
+              520
+            ],
+            "reclaim_source_calls": [
+              2610,
+              2602
+            ]
+          },
+          {
+            "layout": "inline",
+            "failure_unit": 65536,
+            "packed_active": 0,
+            "files": 13,
+            "directories": 10,
+            "logical_bytes": 2975822,
+            "compacted_bytes": 3670016,
+            "compacted_blake3": "05e727b532e35309e3169d39ce89a1b9286114bbeaaf7e6d9f0dff48df0d80b4",
+            "compaction_write_bytes": 3678208,
+            "copy_source_bytes": 1665642,
+            "reclaim_source_read_bytes": 8493260,
+            "reclaim_target_read_bytes": 10045750,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              156,
+              130
+            ],
+            "reclaim_source_calls": [
+              686,
+              660
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 65536,
+            "packed_active": 0,
+            "files": 13,
+            "directories": 10,
+            "logical_bytes": 2975822,
+            "compacted_bytes": 3670016,
+            "compacted_blake3": "05e727b532e35309e3169d39ce89a1b9286114bbeaaf7e6d9f0dff48df0d80b4",
+            "compaction_write_bytes": 3678208,
+            "copy_source_bytes": 1665642,
+            "reclaim_source_read_bytes": 8524002,
+            "reclaim_target_read_bytes": 10045750,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              156,
+              130
+            ],
+            "reclaim_source_calls": [
+              716,
+              690
+            ]
+          }
+        ]
+      },
+      {
+        "name": "holdout",
+        "sha256": "ccc693c69e142cbd28c98575cb1c1c61d1bcd52a450fe1e681cfa5b196f98f10",
+        "cases": [
+          {
+            "layout": "inline",
+            "failure_unit": 4096,
+            "packed_active": 0,
+            "files": 15,
+            "directories": 10,
+            "logical_bytes": 1857848,
+            "compacted_bytes": 2015232,
+            "compacted_blake3": "557b94ed57da61f226d601b31518c696baecf6b2b2548faf03666d36f5881966",
+            "compaction_write_bytes": 2023424,
+            "copy_source_bytes": 1014582,
+            "reclaim_source_read_bytes": 5237966,
+            "reclaim_target_read_bytes": 6137988,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              341,
+              318
+            ],
+            "reclaim_source_calls": [
+              1663,
+              1640
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 4096,
+            "packed_active": 0,
+            "files": 15,
+            "directories": 10,
+            "logical_bytes": 1857848,
+            "compacted_bytes": 2015232,
+            "compacted_blake3": "557b94ed57da61f226d601b31518c696baecf6b2b2548faf03666d36f5881966",
+            "compaction_write_bytes": 2023424,
+            "copy_source_bytes": 1014582,
+            "reclaim_source_read_bytes": 5260879,
+            "reclaim_target_read_bytes": 6137988,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              341,
+              318
+            ],
+            "reclaim_source_calls": [
+              1692,
+              1669
+            ]
+          },
+          {
+            "layout": "inline",
+            "failure_unit": 65536,
+            "packed_active": 0,
+            "files": 15,
+            "directories": 10,
+            "logical_bytes": 1857848,
+            "compacted_bytes": 2359296,
+            "compacted_blake3": "886c7f6b4315ceb3dc4c4fb5fb71e87a5c027a418e228c40e74b472526234bae",
+            "compaction_write_bytes": 2367488,
+            "copy_source_bytes": 1014584,
+            "reclaim_source_read_bytes": 5237968,
+            "reclaim_target_read_bytes": 6137992,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              121,
+              81
+            ],
+            "reclaim_source_calls": [
+              529,
+              489
+            ]
+          },
+          {
+            "layout": "packed_reclaim",
+            "failure_unit": 65536,
+            "packed_active": 0,
+            "files": 15,
+            "directories": 10,
+            "logical_bytes": 1857848,
+            "compacted_bytes": 2359296,
+            "compacted_blake3": "886c7f6b4315ceb3dc4c4fb5fb71e87a5c027a418e228c40e74b472526234bae",
+            "compaction_write_bytes": 2367488,
+            "copy_source_bytes": 1014584,
+            "reclaim_source_read_bytes": 5269079,
+            "reclaim_target_read_bytes": 6137992,
+            "cpu_exact": 1,
+            "copy_source_calls": [
+              121,
+              81
+            ],
+            "reclaim_source_calls": [
+              560,
+              520
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
