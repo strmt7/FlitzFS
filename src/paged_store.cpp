@@ -1397,9 +1397,11 @@ struct Rebuild {
     auto verified=std::span<const std::byte>(readback_frames).first(frames.size());
     for(std::size_t i=0;i<entries.size();++i) {
       const auto& entry=entries[i];
-      if(decode_record(next,entry,verified.first<record_header_bytes>(),
-          verified.subspan(record_header_bytes,entry.stored))!=decoded[i])
-        fail("rebuild CPU comparison");
+      const auto header=verified.first<record_header_bytes>();
+      const auto payload=verified.subspan(record_header_bytes,entry.stored);
+      const bool matches=get32(header,12)==detail::kStoreRaw?std::ranges::equal(payload,decoded[i]):
+          decode_record(next,entry,header,payload)==decoded[i];
+      if(!matches)fail("rebuild CPU comparison");
       written_headers=detail::record_digest(written_headers,frames.first<record_header_bytes>());
       const auto frame_size=record_header_bytes+entry.stored;
       frames=frames.subspan(frame_size);

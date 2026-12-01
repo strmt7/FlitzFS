@@ -279,6 +279,20 @@ The normal path still needs to select and settle a compact image under churn.
 [Read accounting and mounted evidence](evidence/windows-staged-reclamation-reads-2026-11-24.json) ·
 [Retirement evidence](evidence/windows-mounted-range-retirement-2026-11-24.json)
 
+Immediate mirrored copy readback compares verified raw payloads directly in
+the readback buffer. Compressed payloads still decode for the byte comparison.
+Median copy CPU time fell by 4.9% in the contiguous RAM fixture across twelve
+paired runs. The fragmented results were mixed. Read and write counts and
+completed image digests matched in every pair.
+
+A separate RAM replay interleaved writes, renames and replacements with 16
+staged rebuilds of 128 files across eight directories. It covered both backing
+failure-unit sizes and both source encoding policies. Each prior snapshot and
+selected image passed independent readback. The source batching reduced reads
+in all 16 cases while preserving the complete selected images. A final write
+after each four-cycle run also passed independent reopen.
+[Raw readback and foreground reconciliation evidence](evidence/cloud-staged-reclaim-readback-2026-12-01.json)
+
 The dedicated memory suite checks all three layouts under 4-KiB and 64-KiB
 failure contracts, both encoding modes, generic empty/1-MiB objects, all phases,
 foreground reads, mutation invalidation, owner retirement, cancellation/lease

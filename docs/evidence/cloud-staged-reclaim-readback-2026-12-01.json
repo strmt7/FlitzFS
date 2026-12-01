@@ -1,0 +1,918 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-01T17:40:19+00:00",
+  "scope": "Raw staged readback and foreground reconciliation through repeated CPU rebuilds",
+  "source": {
+    "readback_baseline_commit": "0f6446a0a064feb723ef5bd375f70ae880cbcaa0",
+    "readback_baseline_tree": "d0e6db2bab73bf6f4d2266569ecfb31f859d8806",
+    "readback_candidate_source_tree": "98e841d0193007c28826bf84c0252d4fa90f2332",
+    "readback_source_sha256": "a35036c14840c68bce867c76bd3efb0adaa493192a9eddb9f82de23bb3061d82",
+    "raw_profile_core_archives_sha256": [
+      "0089f6a5da1c5d2eef89fa567fc4b91c6040888288015d1692db940f4749510c",
+      "ac6daccbf3dbeb201201aca346a18259d77bde2bd729547652f16376f895ec90"
+    ]
+  },
+  "environment": {
+    "platform": "Debian 13 cloud VM, AMD EPYC 9V74 x86-64",
+    "build": "GCC 14.2.0, CMake 4.5.1, statically linked Release and codec-enabled ASan and UBSan",
+    "backing": "Owned RAM with separate modeled failure units"
+  },
+  "direct_raw_readback": {
+    "fixture_path": "tests/test_staged_paged_rebuild.cpp",
+    "fixture_sha256": "3fbb948c8cc60afb6a476344b9b08bb935f9a53a59a97b910d89d6d9cc36ac56",
+    "instrumented_fixture_sha256": "e1896ac0e9207b74da0f3bd450bd056f8b86624e4625abab9e2792a9e2e71cbd",
+    "instrumentation_patch": [
+      "--- a/tests/test_staged_paged_rebuild.cpp",
+      "+++ b/tests/test_staged_paged_rebuild.cpp",
+      "@@ -2,4 +2,5 @@",
+      " #include \"record_digest.hpp\"",
+      " #include <iostream>",
+      "+#include <ctime>",
+      " #include <optional>",
+      " #include <set>",
+      "@@ -173,5 +174,5 @@",
+      "   struct Work {",
+      "     std::uint64_t source_calls=0,target_calls=0,source_bytes=0,target_bytes=0;",
+      "-    std::uint64_t target_writes=0,target_write_bytes=0,steps=0;",
+      "+    std::uint64_t target_writes=0,target_write_bytes=0,steps=0,copy_cpu_ticks=0;",
+      "   };",
+      "   const auto counters=[&]{return Work{source->read_calls,target->read_calls,source->read_bytes,target->read_bytes,",
+      "@@ -184,5 +185,7 @@",
+      "     const auto phase=candidate.progress().phase;",
+      "     const auto before=counters();",
+      "+    const auto started=phase==Phase::copying?std::clock():0;",
+      "     const bool complete=candidate.advance(writer);",
+      "+    const auto cpu=phase==Phase::copying?std::clock()-started:0;",
+      "     const auto after=counters();",
+      "     auto& measured=phases[static_cast<std::size_t>(phase)];",
+      "@@ -194,4 +197,5 @@",
+      "     measured.target_write_bytes+=after.target_write_bytes-before.target_write_bytes;",
+      "     ++measured.steps;",
+      "+    measured.copy_cpu_ticks+=static_cast<std::uint64_t>(cpu);",
+      "     if(complete)break;",
+      "   }",
+      "@@ -227,5 +231,5 @@",
+      "         <<\" source_bytes=\"<<measured.source_bytes<<\" target_bytes=\"<<measured.target_bytes",
+      "         <<\" target_writes=\"<<measured.target_writes<<\" target_write_bytes=\"<<measured.target_write_bytes",
+      "-        <<\" steps=\"<<measured.steps<<\" exact_cpu=1\\n\";",
+      "+        <<\" steps=\"<<measured.steps<<\" copy_cpu_ticks=\"<<measured.copy_cpu_ticks<<\" exact_cpu=1\\n\";",
+      "   }",
+      "   constexpr std::string_view hex=\"0123456789abcdef\";",
+      "@@ -495,5 +499,13 @@",
+      " }",
+      " }",
+      "-int main(){try {",
+      "+int main(int argc,char** argv){try {",
+      "+  if(argc==2 && std::string_view(argv[1])==\"--profile-copy-batches\") {",
+      "+    for (unsigned i=0;i<24;++i) {",
+      "+      mirrored_rebuild_io(false);",
+      "+      mirrored_rebuild_io(true);",
+      "+      mirrored_rebuild_io(true,true);",
+      "+    }",
+      "+    return 0;",
+      "+  }",
+      "   generic_maximum_and_empty();cancellation_and_owner();admission_and_read_failures();",
+      "   mirrored_rebuild_io(false);mirrored_rebuild_io(true);mirrored_rebuild_io(true,true);"
+    ],
+    "command": "taskset -c 3 fixture --profile-copy-batches",
+    "order": [
+      "baseline",
+      "direct raw comparison"
+    ],
+    "method": "Twelve alternating pairs, 24 independent 1,024-record rebuilds per layout per arm. Sum process CPU ticks during copying and record the per-process median. Other cloud test workloads ran within the CPU quota.",
+    "pair_trials": [
+      {
+        "pair": 1,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3716.5,
+            3621.0
+          ],
+          "fragmented_short": [
+            3423.0,
+            3196.0
+          ],
+          "fragmented_spanning": [
+            14480.0,
+            13107.5
+          ]
+        },
+        "log_sha256": [
+          "df1c02776ffd8d746c2bfb5315172c39a2cd436ebb29a1947121161c31072c23",
+          "d6429eaa48a9268069215272912fc451aa57fb664c9e7ac75c2d67847275fb59"
+        ]
+      },
+      {
+        "pair": 2,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3959.5,
+            3517.5
+          ],
+          "fragmented_short": [
+            3321.0,
+            3188.0
+          ],
+          "fragmented_spanning": [
+            14095.5,
+            12828.0
+          ]
+        },
+        "log_sha256": [
+          "ca8c83ffc9bc264524cab12a573196d2d161ebd83df4d76d3947af591b4a4d62",
+          "c8d26c9583a0731d4763bade56fccf95c0dd0ec9ca40ec241b7a2e72148c4de3"
+        ]
+      },
+      {
+        "pair": 3,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3849.5,
+            3636.0
+          ],
+          "fragmented_short": [
+            3364.0,
+            3485.0
+          ],
+          "fragmented_spanning": [
+            13531.5,
+            13661.0
+          ]
+        },
+        "log_sha256": [
+          "abfe18b6e8c4b2634c28e3d6fb64d76c10f37e63e0edc760b56c2b79964170e1",
+          "f791f3dff4cf4e6807e4d88ba14efe5861b2fd6341b6d10c4174ddac3a0a894f"
+        ]
+      },
+      {
+        "pair": 4,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3870.5,
+            3543.5
+          ],
+          "fragmented_short": [
+            3328.5,
+            3325.5
+          ],
+          "fragmented_spanning": [
+            13588.0,
+            13778.0
+          ]
+        },
+        "log_sha256": [
+          "d618ea871abf7100e2cab27b455bd2d95c8b8a7401c8d8b17031e70c81b9dc25",
+          "a6b2f7e007a8e9c2be1cc3a7302365f5ba524a8ad47a777c9d489417ca371713"
+        ]
+      },
+      {
+        "pair": 5,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3612.0,
+            3516.0
+          ],
+          "fragmented_short": [
+            3275.5,
+            3233.0
+          ],
+          "fragmented_spanning": [
+            13079.5,
+            13288.5
+          ]
+        },
+        "log_sha256": [
+          "b11d46c158b235b41a8f31c644dcdaa53cfb977a34950c108bba2974bf9a0667",
+          "40941ffadc8eed230381675b2668722c726709d43cbcda7a47dcc90c8432fa65"
+        ]
+      },
+      {
+        "pair": 6,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3730.0,
+            3596.0
+          ],
+          "fragmented_short": [
+            3498.5,
+            3317.5
+          ],
+          "fragmented_spanning": [
+            14665.0,
+            13794.0
+          ]
+        },
+        "log_sha256": [
+          "dfe85c4591099889f878219211615fd15561cb56bb6afbf12e6766fa51be2123",
+          "357d6e426c3ee21f0071aff474315f59fc2f7bac019ac74494636ae4cc9ce88b"
+        ]
+      },
+      {
+        "pair": 7,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3749.5,
+            3569.0
+          ],
+          "fragmented_short": [
+            3311.0,
+            3284.5
+          ],
+          "fragmented_spanning": [
+            13232.5,
+            14075.0
+          ]
+        },
+        "log_sha256": [
+          "923e43d8e583dadff3fb373dc721f22554f48b543e02ab0f32416848149a20cb",
+          "788f505240000a7ae68d5b7d7bf1eb1fb57ca0076dd01bd9af734edb0e07328f"
+        ]
+      },
+      {
+        "pair": 8,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3672.5,
+            3616.0
+          ],
+          "fragmented_short": [
+            3192.0,
+            3402.5
+          ],
+          "fragmented_spanning": [
+            13252.0,
+            13298.0
+          ]
+        },
+        "log_sha256": [
+          "8457324e83f7eeff36d327496013376ac4d037dae1fba3ddefb9cef768921461",
+          "cdb402ea63cf1bedd9d78651189bbd76e229e7f1002cfcb685289d287a51fda7"
+        ]
+      },
+      {
+        "pair": 9,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3848.0,
+            3624.5
+          ],
+          "fragmented_short": [
+            3333.0,
+            3502.0
+          ],
+          "fragmented_spanning": [
+            13684.5,
+            14586.5
+          ]
+        },
+        "log_sha256": [
+          "6bfea1f383421fabb1017a72d292ecb5d7103cb25aeed43cc09fc35aecb55ba0",
+          "22c0bcdeb9b3ecaebfe76a082bcf10a199efb02814a0ccf0f9db0ce4110544a2"
+        ]
+      },
+      {
+        "pair": 10,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3863.5,
+            3657.5
+          ],
+          "fragmented_short": [
+            3536.0,
+            3417.5
+          ],
+          "fragmented_spanning": [
+            14026.5,
+            13691.0
+          ]
+        },
+        "log_sha256": [
+          "d3b92f429a5a81f3dd1932d46fedef0d8ed0071068587d2f573a9734dac7dbb9",
+          "b504e4d2c71081bc87c7633e9d2ceb154c19c4a23aaa3694eb5ae9bdcb247db2"
+        ]
+      },
+      {
+        "pair": 11,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3624.5,
+            3692.0
+          ],
+          "fragmented_short": [
+            3340.5,
+            3436.0
+          ],
+          "fragmented_spanning": [
+            13242.5,
+            13515.0
+          ]
+        },
+        "log_sha256": [
+          "cd3ec5ffb09a0480aaad1097bdc55d56c6484e06158bfaeeb54d491ef25574bf",
+          "07e71649a34d78ceaeaadc40568f779d25852628c532f7d4c40e25ae667f1f10"
+        ]
+      },
+      {
+        "pair": 12,
+        "median_cpu_ticks": {
+          "contiguous": [
+            3728.0,
+            3546.0
+          ],
+          "fragmented_short": [
+            3248.0,
+            3384.0
+          ],
+          "fragmented_spanning": [
+            13489.0,
+            13258.5
+          ]
+        },
+        "log_sha256": [
+          "1c665937452526f340a932b36440a44f59a4c1bbe545c83fa322d8a6ba648457",
+          "18709e944a7677833d185705904d485f509c438130dd19df1dbf032c41b0812c"
+        ]
+      }
+    ],
+    "median_change_percent": {
+      "contiguous": -4.85,
+      "fragmented_short": -0.45,
+      "fragmented_spanning": 0.65
+    },
+    "matched": "Every matched pair had identical read and write counts, byte totals, stage counts, image digests and independent readback."
+  },
+  "foreground_reconciliation": {
+    "comparison_commits": [
+      "85faf8437668d8925e2b16e89f273880c0e228fa",
+      "0f6446a0a064feb723ef5bd375f70ae880cbcaa0"
+    ],
+    "source_call_order": [
+      "before source batching",
+      "source batching plus direct raw comparison"
+    ],
+    "matching_lanes": [
+      "source batching Release",
+      "source batching ASan and UBSan",
+      "direct raw comparison Release"
+    ],
+    "codec_core_archives_sha256": {
+      "baseline": "b1b0b704651169e61a6968f0d0b7f4586851f29957e385caddd3138bc85e733a",
+      "source_batching": "04c0002528057912ab8ba536e9efa39e3e9d5884d47bd2a3fa8b707e85037d5d",
+      "direct_raw_comparison": "cc56bebc20893ba0293f00e1b23bb596fa1a4677a62144c1f307d8b76e9edeac"
+    },
+    "modeled_capacity_bytes": 100663296,
+    "fixture_sha256": "f0b00faf57a99b14623e1d9b1b9913f8027fe5db8e686ce8107cee6be472016f",
+    "fixture_source": [
+      "#include \"native_fs_fixture.hpp\"",
+      "#include \"record_digest.hpp\"",
+      "#include <array>",
+      "#include <cstdint>",
+      "#include <iostream>",
+      "#include <map>",
+      "#include <stdexcept>",
+      "#include <string>",
+      "#include <vector>",
+      "",
+      "namespace {",
+      "using namespace flitzfs;",
+      "using namespace native_fixture;",
+      "using Phase=PagedRewritePhase;",
+      "constexpr auto count=128U;",
+      "constexpr auto directories=8U;",
+      "constexpr PagedStoreLimits limits{96ULL*1024*1024};",
+      "constexpr NativeImageStorage image_type{NativeImageKind::indexed_paged,limits.maximum_physical_bytes};",
+      "",
+      "void require(bool valid,const char* why) {if(!valid)throw std::runtime_error(why);}",
+      "StoreIdentity id(unsigned value) {auto next=identity();next[3]=static_cast<std::byte>(value);return next;}",
+      "std::string directory(unsigned i) {return \"dir\"+std::to_string(i);}",
+      "std::string path(unsigned serial,unsigned parent) {return directory(parent)+\"/file\"+std::to_string(serial);}",
+      "std::shared_ptr<Ram> ram(unsigned unit) {",
+      "  auto it=std::make_shared<Ram>();it->capacity=limits.maximum_physical_bytes;it->failure_unit=unit;return it;",
+      "}",
+      "std::string digest(std::span<const std::byte> bytes) {",
+      "  constexpr std::string_view hex=\"0123456789abcdef\";",
+      "  std::string out;",
+      "  for(const auto item:detail::record_digest(bytes)) {",
+      "    const auto value=std::to_integer<unsigned>(item);",
+      "    out.push_back(hex[value>>4]);out.push_back(hex[value&15]);",
+      "  }",
+      "  return out;",
+      "}",
+      "struct Record {std::string name;Bytes contents;std::uint64_t inode=0;};",
+      "",
+      "void demand(const NativeFilesystemSnapshot& snapshot,const std::array<Record,count>& records) {",
+      "  std::size_t files=0;",
+      "  for(unsigned i=0;i<directories;++i) {",
+      "    const auto dir=directory(i);",
+      "    require(snapshot.stat(dir).directory,\"reconciliation dropped a directory\");",
+      "    files+=snapshot.list(dir).size();",
+      "  }",
+      "  require(files==records.size(),\"reconciliation exposed extra or missing names\");",
+      "  for(const auto& record:records) {",
+      "    const auto info=snapshot.stat(record.name);",
+      "    require(info.inode==record.inode && info.logical_bytes==record.contents.size(),\"reconciliation changed file identity or length\");",
+      "    require(snapshot.read(record.name,0,record.contents.size())==record.contents,\"reconciliation changed file bytes\");",
+      "  }",
+      "}",
+      "void run(unsigned unit,bool compressed) {",
+      "  const StoreCompressionOptions encoding{compressed?StoreCompressionMode::automatic:StoreCompressionMode::raw,1,false};",
+      "  auto source=ram(unit);",
+      "  auto writer=NativeFilesystemWriter::initialize_indexed(PagedObjectStoreWriter::create_mirrored(",
+      "      source,id(1),limits,encoding,PagedStoreBankLayout::compact),NativeIndexedDataLayout::packed_small_file_inodes);",
+      "  std::vector<NativeFileMutation> batch;",
+      "  for(unsigned i=0;i<directories;++i)batch.push_back(file_create(directory(i),true));",
+      "  writer.apply(batch);",
+      "  std::array<Record,count> expected;",
+      "  constexpr std::array lengths{17U,381U,2981U,14321U,69111U};",
+      "  for(unsigned begin=0;begin<count;begin+=12) {",
+      "    batch.clear();",
+      "    for(auto i=begin;i<std::min(begin+12,count);++i) {",
+      "      auto& record=expected[i];",
+      "      record.name=path(i,i%directories);",
+      "      auto value=i%3==0?Bytes(lengths[i%lengths.size()],std::byte{0x36}):data(lengths[i%lengths.size()],900+i);",
+      "      const auto offset=i%7==0?2*kNativeExtentBytes+17:0;",
+      "      record.contents.resize(offset);",
+      "      record.contents.insert(record.contents.end(),value.begin(),value.end());",
+      "      batch.push_back(file_create(record.name));",
+      "      batch.push_back(file_write(record.name,offset,std::move(value)));",
+      "    }",
+      "    writer.apply(batch);",
+      "  }",
+      "  {",
+      "    const auto snapshot=writer.snapshot();",
+      "    for(auto& record:expected)record.inode=snapshot.stat(record.name).inode;",
+      "    demand(snapshot,expected);",
+      "  }",
+      "  const auto overwrite=[&](unsigned i,unsigned salt) {",
+      "    auto& record=expected.at(i);",
+      "    const auto bytes=data(77,salt);",
+      "    const auto offset=std::min<std::size_t>(record.contents.size(),111);",
+      "    require(file_apply(writer,file_write(record.name,offset,bytes)).sequence>0,\"foreground write failed\");",
+      "    if(record.contents.size()<offset+bytes.size())record.contents.resize(offset+bytes.size());",
+      "    std::copy(bytes.begin(),bytes.end(),record.contents.begin()+static_cast<std::ptrdiff_t>(offset));",
+      "  };",
+      "  for(unsigned round=0;round<4;++round) {",
+      "    for(unsigned i=0;i<10;++i)overwrite(45,9000+round*30+i);",
+      "    const auto prior=writer.snapshot();",
+      "    const auto previous=expected;",
+      "    auto target=ram(unit);",
+      "    const auto next=id(10+round);",
+      "    auto work=writer.prepare_paged_recompression(target,next,encoding,false,PagedRewriteMode::reconcile_foreground);",
+      "    unsigned copy=0,catchup=0,late=0;",
+      "    std::uint64_t source_reads=0,target_reads=0,read_bytes=0;",
+      "    const auto advance=[&] {",
+      "      const auto a=source->read_calls,b=target->read_calls,bytes=source->read_bytes+target->read_bytes;",
+      "      const auto done=writer.advance_paged_recompression(work);",
+      "      source_reads+=source->read_calls-a;",
+      "      target_reads+=target->read_calls-b;",
+      "      read_bytes+=source->read_bytes+target->read_bytes-bytes;",
+      "      return done;",
+      "    };",
+      "    while(work.progress().phase!=Phase::copying)require(!advance() && ++copy<2000,\"copy did not start\");",
+      "    for(unsigned i=0;i<8;++i) {",
+      "      const auto index=(17*i+round*7)%count;",
+      "      overwrite(index,11000+i+round*30);",
+      "      require(!advance() && ++copy<2000,\"private copy finished during foreground writes\");",
+      "    }",
+      "    for(unsigned i=0;i<4;++i) {",
+      "      auto& record=expected[(i*13+2+round*5)%count];",
+      "      const auto renamed=path(200+round*4+i,(i+round+2)%directories);",
+      "      file_apply(writer,file_rename(record.name,renamed));",
+      "      record.name=renamed;",
+      "    }",
+      "    auto& replaced=expected[(round*23+11)%count];",
+      "    const auto new_name=path(400+round,(round+1)%directories);",
+      "    auto replacement=data(8421,12000+round);",
+      "    const auto rewritten=writer.apply(std::array{file_remove(replaced.name),file_create(new_name),file_write(new_name,19,replacement)});",
+      "    require(rewritten.created_inodes.size()==1,\"reconciliation fixture failed inode replacement\");",
+      "    replaced={new_name,Bytes(19),rewritten.created_inodes.front()};",
+      "    replaced.contents.insert(replaced.contents.end(),replacement.begin(),replacement.end());",
+      "    while(work.progress().phase!=Phase::reconciling)",
+      "      require(!advance() && ++copy<2000,\"copy did not enter checkpoint reconciliation\");",
+      "    overwrite((round*5+19)%count,14000+round);",
+      "    while(!advance())require(++catchup<800,\"live reconciliation did not settle\");",
+      "    overwrite((round*9+27)%count,15000+round);",
+      "    require(!writer.paged_recompression_ready(work),\"late foreground write left the private checkpoint publishable\");",
+      "    while(!advance())require(++late<100,\"late commit repeated the full inventory pass\");",
+      "    const auto covered=writer.snapshot();",
+      "    const auto source_writes=source->calls;",
+      "    auto next_writer=writer.finish_paged_recompression(work);",
+      "    const auto reopened=NativeFilesystemSnapshot::open_image(target,image_type);",
+      "    reopened.verify_all();",
+      "    require(reopened.sequence()==covered.sequence() && reopened.identity()==next && source->calls==source_writes,",
+      "        \"reconciled selection changed source or lost its current generation\");",
+      "    demand(prior,previous);",
+      "    demand(reopened,expected);",
+      "    require(target->extent()<source->extent(),\"reconciled rebuild did not reduce occupied bytes\");",
+      "    std::cout<<\"reconcile_churn unit=\"<<unit<<\" compressed=\"<<compressed<<\" round=\"<<round",
+      "        <<\" files=\"<<count<<\" directories=\"<<directories<<\" foreground_commits=15\"",
+      "        <<\" copy_steps=\"<<copy<<\" catchup_steps=\"<<catchup<<\" late_steps=\"<<late",
+      "        <<\" source_calls=\"<<source_reads<<\" target_calls=\"<<target_reads<<\" read_bytes=\"<<read_bytes",
+      "        <<\" source_bytes=\"<<source->extent()<<\" selected_bytes=\"<<target->extent()",
+      "        <<\" selected_blake3=\"<<digest(target->live)<<\" prior_exact=1 selected_exact=1\\n\";",
+      "    source=std::move(target);",
+      "    writer=std::move(next_writer);",
+      "  }",
+      "  overwrite(33,19037);",
+      "  const auto continued=NativeFilesystemSnapshot::open_image(source,image_type);",
+      "  demand(continued,expected);",
+      "  std::cout<<\"reconcile_churn_complete unit=\"<<unit<<\" compressed=\"<<compressed",
+      "      <<\" final_blake3=\"<<digest(source->live)<<\" final_write_exact=1\\n\";",
+      "}",
+      "}",
+      "int main() {",
+      "  try {",
+      "    for(auto unit:{4096U,65536U})for(bool compressed:{false,true})run(unit,compressed);",
+      "    return 0;",
+      "  }catch(const std::exception& error){std::cerr<<error.what()<<'\\n';return 1;}",
+      "}"
+    ],
+    "case_count": 16,
+    "cases": [
+      {
+        "unit": 4096,
+        "compressed": 0,
+        "round": 0,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 261,
+        "catchup_steps": 46,
+        "late_steps": 7,
+        "target_calls": 4320,
+        "read_bytes": 27159008,
+        "source_bytes": 6340608,
+        "selected_bytes": 5087232,
+        "selected_blake3": "b0ae1d92a6a6457fd8f5f1c1f0a3a5beb6a7f71c7ecd91e6a09b1c2ea392a54e",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          4296,
+          3603
+        ]
+      },
+      {
+        "unit": 4096,
+        "compressed": 0,
+        "round": 1,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 265,
+        "catchup_steps": 48,
+        "late_steps": 7,
+        "target_calls": 4381,
+        "read_bytes": 27500884,
+        "source_bytes": 6463488,
+        "selected_bytes": 5251072,
+        "selected_blake3": "df2cca53cc5bd97c828b0c0b0ce9250fd17c046638ad9595f0bf53ed8b6d30dc",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          4358,
+          3660
+        ]
+      },
+      {
+        "unit": 4096,
+        "compressed": 0,
+        "round": 2,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 259,
+        "catchup_steps": 45,
+        "late_steps": 7,
+        "target_calls": 4232,
+        "read_bytes": 26564658,
+        "source_bytes": 6488064,
+        "selected_bytes": 4997120,
+        "selected_blake3": "703fd70238f6ec32914e840830ccdac8c96a2d621f188c297335de53446a4ddb",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          4261,
+          3548
+        ]
+      },
+      {
+        "unit": 4096,
+        "compressed": 0,
+        "round": 3,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 261,
+        "catchup_steps": 49,
+        "late_steps": 7,
+        "target_calls": 4283,
+        "read_bytes": 26824053,
+        "source_bytes": 6307840,
+        "selected_bytes": 5087232,
+        "selected_blake3": "a8f94a8d36d30851098b2407036fff87ecf2a208bd8ef907cc5bf0e722c86d11",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          4294,
+          3583
+        ]
+      },
+      {
+        "unit": 4096,
+        "compressed": 1,
+        "round": 0,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 227,
+        "catchup_steps": 46,
+        "late_steps": 7,
+        "target_calls": 3192,
+        "read_bytes": 19152517,
+        "source_bytes": 4759552,
+        "selected_bytes": 3620864,
+        "selected_blake3": "ea96f8b85475f2541a85c44c6af7a13511939173a6f7cda2f8afd4f804fb8dd4",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          3251,
+          2663
+        ]
+      },
+      {
+        "unit": 4096,
+        "compressed": 1,
+        "round": 1,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 233,
+        "catchup_steps": 48,
+        "late_steps": 7,
+        "target_calls": 3190,
+        "read_bytes": 18995665,
+        "source_bytes": 4677632,
+        "selected_bytes": 3522560,
+        "selected_blake3": "5b5841a5d6357a46a69fd14b6071baf3a8119e23c14380a8fc9a9249bad65b33",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          3256,
+          2654
+        ]
+      },
+      {
+        "unit": 4096,
+        "compressed": 1,
+        "round": 2,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 227,
+        "catchup_steps": 45,
+        "late_steps": 7,
+        "target_calls": 3062,
+        "read_bytes": 18260406,
+        "source_bytes": 4546560,
+        "selected_bytes": 3375104,
+        "selected_blake3": "2b3638a0bc65dce12ee2ffecd7a01e051edb9286f5e7dfa61904e29d8a0496b0",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          3170,
+          2555
+        ]
+      },
+      {
+        "unit": 4096,
+        "compressed": 1,
+        "round": 3,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 227,
+        "catchup_steps": 49,
+        "late_steps": 7,
+        "target_calls": 3124,
+        "read_bytes": 18534154,
+        "source_bytes": 4472832,
+        "selected_bytes": 3465216,
+        "selected_blake3": "f0afea8bd1c3c0c75f6ee8bf74be2082808df587ea1e951d54936d8c1a88d3f7",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          3213,
+          2595
+        ]
+      },
+      {
+        "unit": 65536,
+        "compressed": 0,
+        "round": 0,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 261,
+        "catchup_steps": 46,
+        "late_steps": 7,
+        "target_calls": 1177,
+        "read_bytes": 27159008,
+        "source_bytes": 9961472,
+        "selected_bytes": 6160384,
+        "selected_blake3": "82c615d81e1e73331cd817888526a9ad2b1754f2d09fcfac410d228f78f30a4a",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          1658,
+          965
+        ]
+      },
+      {
+        "unit": 65536,
+        "compressed": 0,
+        "round": 1,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 265,
+        "catchup_steps": 48,
+        "late_steps": 7,
+        "target_calls": 1197,
+        "read_bytes": 27500884,
+        "source_bytes": 9830400,
+        "selected_bytes": 6422528,
+        "selected_blake3": "e8f1f501c51e94b3464b6e459fa369f6d7b30f9d4cd2f685f41f39ae643db0bd",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          1700,
+          1002
+        ]
+      },
+      {
+        "unit": 65536,
+        "compressed": 0,
+        "round": 2,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 259,
+        "catchup_steps": 45,
+        "late_steps": 7,
+        "target_calls": 1162,
+        "read_bytes": 26564658,
+        "source_bytes": 9961472,
+        "selected_bytes": 6160384,
+        "selected_blake3": "a905565ed609904b442632141ecbe4b63822fc643825047070995a5a0766c104",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          1693,
+          980
+        ]
+      },
+      {
+        "unit": 65536,
+        "compressed": 0,
+        "round": 3,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 261,
+        "catchup_steps": 49,
+        "late_steps": 7,
+        "target_calls": 1194,
+        "read_bytes": 26824053,
+        "source_bytes": 9699328,
+        "selected_bytes": 6291456,
+        "selected_blake3": "dd898657c32729569d16a0ddc9d1f074b91909fb42f795926bfec09230aa3c02",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          1709,
+          998
+        ]
+      },
+      {
+        "unit": 65536,
+        "compressed": 1,
+        "round": 0,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 227,
+        "catchup_steps": 46,
+        "late_steps": 7,
+        "target_calls": 1045,
+        "read_bytes": 19152517,
+        "source_bytes": 8126464,
+        "selected_bytes": 4718592,
+        "selected_blake3": "714b079fc80f2111b4747d691ba6c6e9a0ec847bb9e02e738cfd07103f64f7f5",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          1461,
+          873
+        ]
+      },
+      {
+        "unit": 65536,
+        "compressed": 1,
+        "round": 1,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 233,
+        "catchup_steps": 48,
+        "late_steps": 7,
+        "target_calls": 1065,
+        "read_bytes": 18995665,
+        "source_bytes": 8126464,
+        "selected_bytes": 4718592,
+        "selected_blake3": "5ad6adeb77aeb21af9f0e2b23c1c29a5b033c53ebebbd9286e163b099f893316",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          1486,
+          884
+        ]
+      },
+      {
+        "unit": 65536,
+        "compressed": 1,
+        "round": 2,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 227,
+        "catchup_steps": 45,
+        "late_steps": 7,
+        "target_calls": 1030,
+        "read_bytes": 18260406,
+        "source_bytes": 8126464,
+        "selected_bytes": 4587520,
+        "selected_blake3": "5f2424803081fc06e5bdf3a6b32a9c9f54df06ebd9abdd1057f59f9de2314c1d",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          1481,
+          866
+        ]
+      },
+      {
+        "unit": 65536,
+        "compressed": 1,
+        "round": 3,
+        "files": 128,
+        "directories": 8,
+        "foreground_commits": 15,
+        "copy_steps": 227,
+        "catchup_steps": 49,
+        "late_steps": 7,
+        "target_calls": 1061,
+        "read_bytes": 18534154,
+        "source_bytes": 7995392,
+        "selected_bytes": 4718592,
+        "selected_blake3": "f67a0a40a88f5cf14692c8e56d4f5cac7e53aa73d8c0294df70f9549bc6c1014",
+        "prior_exact": 1,
+        "selected_exact": 1,
+        "source_calls": [
+          1509,
+          891
+        ]
+      }
+    ],
+    "continued_writes": [
+      {
+        "unit": 4096,
+        "compressed": 0,
+        "final_blake3": "856a69bdd906092aba76780c6a6581da551db81d82780a0d97eca647b3c5e389",
+        "final_write_exact": 1
+      },
+      {
+        "unit": 4096,
+        "compressed": 1,
+        "final_blake3": "ec53410abbde84ad93916beb24a90b71eedcc8f2657cc6cbb0734e0946292735",
+        "final_write_exact": 1
+      },
+      {
+        "unit": 65536,
+        "compressed": 0,
+        "final_blake3": "175252df8751e14ee9ba604c33835e9a132eef5e98696d0d6dc0339c184a3aa8",
+        "final_write_exact": 1
+      },
+      {
+        "unit": 65536,
+        "compressed": 1,
+        "final_blake3": "9ce0190010cd009c88b07ac75c4e6b1f1e7deb7b5618d184b3b0f4c890f2104b",
+        "final_write_exact": 1
+      }
+    ],
+    "log_sha256": {
+      "baseline": "e314375a5828074570869efd97eeba7409a58271e709bc2d16490bfee8abde1e",
+      "verification": "d1411b1c34ab14afaf7de39a16ec201909d7cadf92dcef7dffb81405162bf4e1",
+      "sanitized": "d1411b1c34ab14afaf7de39a16ec201909d7cadf92dcef7dffb81405162bf4e1",
+      "readback": "d1411b1c34ab14afaf7de39a16ec201909d7cadf92dcef7dffb81405162bf4e1"
+    }
+  }
+}
