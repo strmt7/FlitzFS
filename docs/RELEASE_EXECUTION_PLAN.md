@@ -210,6 +210,13 @@ fences and bind a durable summary before testing faster admission.
 [Packed retirement fence validation](evidence/cloud-dense-retirement-fences-2026-12-01.json) ·
 [Fenced inventory evidence](evidence/windows-fenced-indexed-reopen-audit-2026-11-26.json)
 
+The portable CPU reference now compares complete stored replica frames in
+bulk and reuses matching metadata digest checks. The namespace audit derives
+the canonical key and UTF-16 length in one pass. The matched Linux runs kept
+both writable fences, exact file readback and zero backing writes.
+[Bulk audit and reopen measurements](evidence/cloud-paged-replica-bytes-2026-12-01.json) ·
+[Inode validation on packed fixtures](evidence/cloud-indexed-inode-validation-2026-12-01.json)
+
 ## 3. Allocation, reclamation and acknowledged data
 
 1. Extend the repeated packed/sparse fixture to a sustained attached client

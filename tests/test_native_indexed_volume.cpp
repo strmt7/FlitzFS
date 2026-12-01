@@ -1,4 +1,5 @@
 #include "native_indexed_volume.hpp"
+#include "indexed_names.hpp"
 #include "native_corpus_fixture.hpp"
 #include "native_fs_fixture.hpp"
 #include "native_lz4_fixture.hpp"
@@ -976,6 +977,22 @@ void indexed_directory_backfill() {
 
 void indexed_windows_names() {
   using Error=NativeFsErrorCode;
+  IndexedVolumeRoot root;
+  root.sequence=2;
+  root.next_inode=3;
+  root.name_profile=kIndexedOrdinalNames;
+  IndexedInodeInput inode{2,1,0,2,2,false,"Readme"};
+  auto inode_frame=encode_indexed_inode(inode,root);
+  require(decode_indexed_inode(inode_frame,2,root).name==inode.name,"valid stored inode name changed");
+  inode_frame.back()=std::byte{'/'};
+  refuses(Error::corrupt,[&]{(void)decode_indexed_inode(inode_frame,2,root);});
+
+  inode.security=native_security_fixture::descriptor();
+  inode_frame=encode_indexed_inode(inode,root);
+  require(decode_indexed_inode(inode_frame,2,root).security==inode.security,"valid stored descriptor changed");
+  inode_frame[inode_frame.size()-inode.security->size()]=std::byte{};
+  refuses(Error::corrupt,[&]{(void)decode_indexed_inode(inode_frame,2,root);});
+
   const auto utf8=[](std::u8string_view value){return std::string(reinterpret_cast<const char*>(value.data()),value.size());};
   const auto read_root=[](const auto& medium){return PagedObjectStoreSnapshot::open(medium,limits).read(1);};
   auto ram=empty();

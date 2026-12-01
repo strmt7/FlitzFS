@@ -542,8 +542,8 @@ void subtract(std::uint64_t& count,std::uint64_t removed=1) {
 // This limits one retirement transaction, independent of total file size.
 constexpr std::size_t retirement_quantum=kStoreMaxObjects/4;
 
-IndexedPathBound child_path_bound(std::string_view name,IndexedPathBound suffix) {
-  const auto units=indexed_utf16_length(name)+(suffix.units?1+suffix.units:0);
+IndexedPathBound child_path_bound(std::size_t name_units,IndexedPathBound suffix) {
+  const auto units=name_units+(suffix.units?1+suffix.units:0);
   const auto components=1+suffix.components;
   if(!units || units>kIndexedPathUnits || components>static_cast<int>(kIndexedPathDepth))
     fail(Code::corrupt,"indexed child exceeds directory shape bounds");
@@ -552,7 +552,7 @@ IndexedPathBound child_path_bound(std::string_view name,IndexedPathBound suffix)
 
 std::optional<IndexedPathBound> child_path_bound(const IndexedInodeInput& inode) {
   if(inode.directory && !inode.shape)return {};
-  return child_path_bound(inode.name,inode.shape?inode.shape->bound():IndexedPathBound{});
+  return child_path_bound(indexed_utf16_length(inode.name),inode.shape?inode.shape->bound():IndexedPathBound{});
 }
 
 class IndexedVolumeTransaction final {
@@ -1168,8 +1168,9 @@ class IndexedVolumeTransaction final {
       directory->shape->replace(before,after);
       const auto new_bound=directory->shape->bound();
       if(old_bound==new_bound || !directory->parent)return;
-      before=child_path_bound(directory->name,old_bound);
-      after=child_path_bound(directory->name,new_bound);
+      const auto name_units=indexed_utf16_length(directory->name);
+      before=child_path_bound(name_units,old_bound);
+      after=child_path_bound(name_units,new_bound);
       directory=&edit(directory->parent);
     }
   }
@@ -3118,14 +3119,16 @@ std::uint64_t IndexedVolumeView::verify_namespace(const IndexedInodeInput& direc
       if(!bytes)fail(Code::corrupt,"indexed reference has no inode");
       return decode_inode_with_lifetime(store_,root_,inode,*bytes);
     }();
-    if(indexed_detached(child.lifetime) || child.parent!=directory.inode || name_key(child.name)!=key)
+    if(indexed_detached(child.lifetime) || child.parent!=directory.inode)
       fail(Code::corrupt,"indexed namespace child differs from its name binding");
-    const auto units=path_units+(components?1:0)+indexed_utf16_length(child.name);
+    const auto name=indexed_path_name(child.name);
+    if(name.key!=key)fail(Code::corrupt,"indexed namespace child differs from its name binding");
+    const auto units=path_units+(components?1:0)+name.utf16_units;
     if(units>limit)fail(Code::corrupt,"indexed namespace path exceeds its profile");
     if(directory.shape) {
-      const auto bound=child_path_bound(child);
-      if(!bound)fail(Code::corrupt,"indexed directory shape has an unmeasured child");
-      expected.replace({},bound);
+      if(child.directory && !child.shape)fail(Code::corrupt,"indexed directory shape has an unmeasured child");
+      const auto suffix=child.shape?child.shape->bound():IndexedPathBound{};
+      expected.replace({},child_path_bound(name.utf16_units,suffix));
     }
     visit(child,verified);
     reachable=add(reachable,child.directory?verify_namespace(child,units,components+1,reads,pages,visit):1);

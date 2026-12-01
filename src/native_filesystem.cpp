@@ -1034,7 +1034,7 @@ struct Stage {
 
 namespace detail {
 namespace {
-void validate_indexed_inode(const Node& n,const IndexedVolumeRoot& root) {
+void validate_indexed_inode_state(const Node& n,const IndexedVolumeRoot& root) {
   if(!n.inode || n.inode>=root.next_inode || !n.born || n.born>n.modified ||
       n.modified>root.sequence || !n.extents.empty() ||
       (n.delete_pending && n.unlinked) || (root.format==1 && (n.delete_pending || n.unlinked)) ||
@@ -1046,15 +1046,9 @@ void validate_indexed_inode(const Node& n,const IndexedVolumeRoot& root) {
       fail(Code::corrupt,"invalid indexed root inode");
   } else if(n.unlinked) {
     if(n.parent || !n.name.empty())fail(Code::corrupt,"invalid indexed detached inode name");
-  } else {
-    if(!n.parent || n.parent>=root.next_inode || n.parent==n.inode)
-      fail(Code::corrupt,"invalid indexed inode parent");
-    if(root.name_profile)(void)indexed_component_key(n.name);
-    else (void)component(n.name);
+  } else if(!n.parent || n.parent>=root.next_inode || n.parent==n.inode) {
+    fail(Code::corrupt,"invalid indexed inode parent");
   }
-  if(n.basic)validate_basic(*n.basic,n.directory);
-  if(n.security && (n.security->size()>kNativeMaxSecurityBytes || !native_security_descriptor_framed(*n.security)))
-    fail(Code::corrupt,"invalid indexed inode security");
 }
 void append_directory_shape(Bytes& bytes,const IndexedDirectoryShape& shape) {
   const auto start=bytes.size();
@@ -1098,7 +1092,14 @@ Bytes encode_indexed_inode(const IndexedInodeInput& input,const IndexedVolumeRoo
   n.inode=input.inode;n.parent=input.parent;n.size=input.size;n.born=input.born;n.modified=input.modified;
   n.directory=input.directory;n.name=input.name;n.basic=input.basic;n.security=input.security;n.allocation=input.allocation;
   n.delete_pending=input.lifetime==IndexedLifetime::pending;n.unlinked=indexed_detached(input.lifetime);
-  validate_indexed_inode(n,root);
+  validate_indexed_inode_state(n,root);
+  if(n.inode!=1 && !n.unlinked) {
+    if(root.name_profile)(void)indexed_component_key(n.name);
+    else (void)component(n.name);
+  }
+  if(n.basic)validate_basic(*n.basic,n.directory);
+  if(n.security && (n.security->size()>kNativeMaxSecurityBytes || !native_security_descriptor_framed(*n.security)))
+    fail(Code::corrupt,"invalid indexed inode security");
   auto bytes=inode_frame(n,7);
   if(input.shape) {
     if(!root.directory_shapes || !n.directory || (input.lifetime!=IndexedLifetime::linked && input.shape->bound().components))
@@ -1120,8 +1121,11 @@ IndexedInodeInput decode_indexed_inode(std::span<const std::byte> bytes,std::uin
   std::size_t cursor=0;
   auto node=decode_inode(bytes,7,cursor,0,root.name_profile);
   if(node.inode!=inode)fail(Code::corrupt,"indexed inode identity mismatch");
-  try { validate_indexed_inode(node,root); }
-  catch(const NativeFsError&) { fail(Code::corrupt,"invalid indexed inode fields"); }
+  // The inode decoder already checked the stored component and descriptor framing.
+  try {
+    validate_indexed_inode_state(node,root);
+    if(node.basic)validate_basic(*node.basic,node.directory);
+  }catch(const NativeFsError&) { fail(Code::corrupt,"invalid indexed inode fields"); }
   std::optional<IndexedDirectoryShape> shape;
   Bytes inline_data;
   if(cursor!=bytes.size()) {

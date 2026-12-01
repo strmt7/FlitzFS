@@ -1333,6 +1333,13 @@ image bytes, verified every file, flushed the image and selector once per open,
 and wrote zero backing bytes.
 [Matched packed reopen evidence](evidence/cloud-paged-replica-bytes-2026-12-01.json)
 
+The stored inode decoder checks component syntax and descriptor framing as it
+reads the frame. The namespace walk uses one checked name for its binding,
+UTF-16 length and contribution to the parent directory shape. Direct frame
+tests cover invalid names and descriptor framing. The 32,768-file pressure
+fixture remained within its read budget with exact file and inode readback.
+[Inode validation evidence](evidence/cloud-indexed-inode-validation-2026-12-01.json)
+
 ### Compare ownership across changed generations
 
 The shadow check starts from a fully audited checkpoint on the same

@@ -1,0 +1,473 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-01T10:17:34+00:00",
+  "scope": "Portable CPU and memory-backed verification",
+  "source": {
+    "base_commit": "e29be6d36f87721a66de47b3c82a0bb05d183c6c",
+    "code_patch_sha256": "e0781638a88feeab08126685e2ba51a7bcf554234cabe28813f2b4cf64f90923",
+    "blobs": {
+      "src/native_filesystem.cpp": "a99e5984104a3fc0b780e3cd36245470eca4fa11",
+      "src/native_indexed_volume.cpp": "673dc4a533d1572c0556c6cdecb0e36afce0af09",
+      "tests/test_native_indexed_volume.cpp": "799fffe547857083069ec00e343f85ad211a36e4"
+    },
+    "baseline_core_sha256": "7496e0d4b7aa9bbfcd11065135bc534ae5d1c22fb13cb91de65d7785572c7246",
+    "candidate_core_sha256": "329aabe33ef82fd07a13e3b3fe9a1ff1591c70a65d937d7c2f138226838072c0",
+    "routing": {
+      "commit": "3371edbcc36fc22ff9cd6d3436bed2ef72f97f51",
+      "provider_version": "0.2.44",
+      "source_files": 3,
+      "actual_searches": 1,
+      "native_response_sha256": "a88ead6f7bcf73220c6f186c86a8a7e134b018cc9d994570d528f64d17ac87b7"
+    }
+  },
+  "host": "Debian 13 cloud VM, AMD EPYC 9V74, one pinned logical CPU, shared four-CPU quota",
+  "build": "GCC 14.2.0, CMake 4.5.1, static raw Release",
+  "pressure_control": {
+    "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 32768 permuted 1",
+    "observation": {
+      "files": 32768,
+      "image_pre_flush_bytes": 77365761,
+      "image_post_flush_bytes": 12911704,
+      "image_read_calls": 37106,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "reopen_ns": 127390392,
+      "cpu_ticks": 127413,
+      "clock_hz": 1000000,
+      "logical_bytes": 557056,
+      "workload": "packed_permuted",
+      "objects": 4360,
+      "object_tree_height": 2,
+      "stored_payload_bytes": 10262296,
+      "pass": 0
+    },
+    "output_sha256": "93126144967421735ac813f7cced3e90f2ece7baf951782c391574913bcb675d",
+    "independent_exact_readback": true
+  },
+  "packed_indexed_reopen": {
+    "ordered": {
+      "median_cpu_us": {
+        "control": 15184.5,
+        "candidate": 14410.5
+      },
+      "process_cpu_reduction_percent": 5.1,
+      "fixed_observations": {
+        "files": 8192,
+        "image_pre_flush_bytes": 6382411,
+        "image_post_flush_bytes": 3395022,
+        "image_read_calls": 6446,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "backing_write_bytes": 0,
+        "clock_hz": 1000000,
+        "logical_bytes": 139264,
+        "workload": "packed_ordered",
+        "objects": 1131,
+        "object_tree_height": 2,
+        "stored_payload_bytes": 2571662
+      },
+      "trials": [
+        {
+          "arm": "control",
+          "cpu_us": [
+            16475,
+            15707,
+            14849,
+            15204,
+            16010,
+            15442,
+            14796
+          ],
+          "wall_ns": [
+            16505474,
+            16245150,
+            14846418,
+            15201872,
+            16008201,
+            15446623,
+            14793840
+          ],
+          "output_sha256": "ab6899ab3de3889b449779932eae48ca7d04e2bb929e8726680a59742ee269fe"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": [
+            15044,
+            13945,
+            13247,
+            14203,
+            15140,
+            14599,
+            14433
+          ],
+          "wall_ns": [
+            15033693,
+            13942836,
+            13243395,
+            30778686,
+            15137728,
+            14596880,
+            17033952
+          ],
+          "output_sha256": "f3677aaf5e1292387fd12cbb0ac81cdb2fdbf527ebd1548d66bad6ca9908f01c"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": [
+            13723,
+            13966,
+            13756,
+            14020,
+            13983,
+            14053,
+            14388
+          ],
+          "wall_ns": [
+            13710482,
+            13962894,
+            13753476,
+            14016614,
+            13979308,
+            14049612,
+            14384496
+          ],
+          "output_sha256": "b91a71f2dec584641e23e158d0496fefb50cf8e28f57168c805ff68451777a9b"
+        },
+        {
+          "arm": "control",
+          "cpu_us": [
+            14817,
+            14822,
+            16004,
+            15165,
+            14868,
+            15011,
+            20139
+          ],
+          "wall_ns": [
+            14806107,
+            14818205,
+            16025576,
+            15188060,
+            14865275,
+            15022375,
+            20134903
+          ],
+          "output_sha256": "88f832322410349312f72f5da7c66d485471995b2639ca02f204239ef0634664"
+        },
+        {
+          "arm": "control",
+          "cpu_us": [
+            14652,
+            14301,
+            13862,
+            14858,
+            14084,
+            14100,
+            13798
+          ],
+          "wall_ns": [
+            14639572,
+            14296537,
+            13868414,
+            14854839,
+            14079817,
+            14097513,
+            13796038
+          ],
+          "output_sha256": "45eb49a901fd3558c0077fe7e04a280f66cc4effe5e5efc4b300597b0c7132b8"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": [
+            15574,
+            14051,
+            15058,
+            14952,
+            14104,
+            15052,
+            13932
+          ],
+          "wall_ns": [
+            15562203,
+            14048201,
+            15055297,
+            14950140,
+            14100798,
+            15049106,
+            13928874
+          ],
+          "output_sha256": "4754e0b9731936dfb716f0447a99075f0795e1733b2182ddbd34b9cbf68c0aaa"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": [
+            15561,
+            15312,
+            16069,
+            15284,
+            14235,
+            14937,
+            14916
+          ],
+          "wall_ns": [
+            15548622,
+            15307998,
+            16084502,
+            15279966,
+            14232171,
+            14933976,
+            14911012
+          ],
+          "output_sha256": "60f6b869308665ac6d136cca869ade5db6dd83bd64225539f3366a55f4983764"
+        },
+        {
+          "arm": "control",
+          "cpu_us": [
+            16888,
+            16210,
+            16455,
+            17169,
+            16357,
+            16389,
+            16107
+          ],
+          "wall_ns": [
+            16859996,
+            16206372,
+            16449421,
+            17163863,
+            16353830,
+            16386108,
+            16101929
+          ],
+          "output_sha256": "119418e84b69457b2617fd9e31ad88e088527a8da1fc77915384c58555f2b0c9"
+        }
+      ],
+      "independent_exact_readback": true
+    },
+    "permuted": {
+      "median_cpu_us": {
+        "control": 24247.0,
+        "candidate": 22887.5
+      },
+      "process_cpu_reduction_percent": 5.61,
+      "fixed_observations": {
+        "files": 8192,
+        "image_pre_flush_bytes": 13259740,
+        "image_post_flush_bytes": 3371956,
+        "image_read_calls": 7714,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "backing_write_bytes": 0,
+        "clock_hz": 1000000,
+        "logical_bytes": 139264,
+        "workload": "packed_permuted",
+        "objects": 1094,
+        "object_tree_height": 2,
+        "stored_payload_bytes": 2566260
+      },
+      "trials": [
+        {
+          "arm": "control",
+          "cpu_us": [
+            22865,
+            23304,
+            23533,
+            23040,
+            23676,
+            22949,
+            23568
+          ],
+          "wall_ns": [
+            22835267,
+            23323706,
+            23547226,
+            23036472,
+            23673402,
+            22944567,
+            23615837
+          ],
+          "output_sha256": "a20ab4e82afddc7a3c239ae6fd154e58b58d5d63b1e556b386c4530ed14437c7"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": [
+            21504,
+            21308,
+            25899,
+            26839,
+            26809,
+            28181,
+            24416
+          ],
+          "wall_ns": [
+            21493142,
+            21305716,
+            25894203,
+            26834875,
+            26804720,
+            28176373,
+            24411753
+          ],
+          "output_sha256": "338f6168e841a2625fda922b259bdfe00b6becfa9b2a2b2e6a2996b9058e26e1"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": [
+            22702,
+            22875,
+            24989,
+            22173,
+            22568,
+            22397,
+            21622
+          ],
+          "wall_ns": [
+            22693333,
+            22889662,
+            24984380,
+            22169381,
+            22564693,
+            22393131,
+            21618929
+          ],
+          "output_sha256": "8e095c77a4c5bccbfe75a24d17387285522c6e3f9882c839d28397aa006c8633"
+        },
+        {
+          "arm": "control",
+          "cpu_us": [
+            22919,
+            22322,
+            21918,
+            22237,
+            22465,
+            22213,
+            22020
+          ],
+          "wall_ns": [
+            22908381,
+            22318912,
+            21916237,
+            22232404,
+            22461191,
+            22209800,
+            22015805
+          ],
+          "output_sha256": "93511b63e497b2bc4054229ff2388c07ec98dcf3e6458aeeb77e460869dc904f"
+        },
+        {
+          "arm": "control",
+          "cpu_us": [
+            30416,
+            28612,
+            29228,
+            27812,
+            24818,
+            27844,
+            26151
+          ],
+          "wall_ns": [
+            30387446,
+            28608775,
+            29224022,
+            27807823,
+            24814560,
+            27839410,
+            26299130
+          ],
+          "output_sha256": "e52649f2b8d1c1a4aa92bec037fed1d20a9bc7e0ea851e05e01c86ff0cf6470b"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": [
+            23365,
+            26541,
+            22198,
+            22900,
+            23153,
+            23034,
+            22131
+          ],
+          "wall_ns": [
+            23336723,
+            26547827,
+            22194649,
+            23073114,
+            23147994,
+            23030091,
+            22127941
+          ],
+          "output_sha256": "314ed07a1df63354c407fa59fd8bd472aef53ad3b7f548606ae173e81121de3a"
+        },
+        {
+          "arm": "candidate",
+          "cpu_us": [
+            21741,
+            22796,
+            22353,
+            23052,
+            22274,
+            24338,
+            22969
+          ],
+          "wall_ns": [
+            21738849,
+            22793163,
+            22350010,
+            23048489,
+            22270192,
+            24333094,
+            22965016
+          ],
+          "output_sha256": "70ef47c79da4f73c03f261f35489ff71c22b7196be25171991d6eb5747482769"
+        },
+        {
+          "arm": "control",
+          "cpu_us": [
+            26526,
+            27538,
+            65858,
+            32379,
+            27420,
+            26670,
+            26822
+          ],
+          "wall_ns": [
+            26509152,
+            27532651,
+            81331250,
+            32380675,
+            27425671,
+            26676036,
+            26816703
+          ],
+          "output_sha256": "a092066e472057947f9c8a5fffc7c8a88119dc0a4e3809395b639a5a7df2d4c6"
+        }
+      ],
+      "independent_exact_readback": true
+    }
+  },
+  "ctest": {
+    "raw": {
+      "build": "Raw-only Release",
+      "passed": 199,
+      "skipped": 1,
+      "ctest_output_sha256": "3e643b1ca311b45790db16b4a19febc6717156da8da8d91ebb6b4b0aa3d893ce"
+    },
+    "codecs": {
+      "build": "Pinned Zstandard and LZ4 Release",
+      "passed": 201,
+      "skipped": 0,
+      "ctest_output_sha256": "2c29b7efd0885a0a38904f3bbb5ab2494bea8d8468d5c8ce331104c0f2ae4c71"
+    },
+    "sanitizer": {
+      "build": "Pinned codecs with ASan, UBSan and leak detection",
+      "passed": 6,
+      "skipped": 0,
+      "ctest_output_sha256": "df5a7aac8d499a8a0fb2b6db4936af9e46376e2dc853d58b9442f32e470a1b06"
+    }
+  },
+  "evidence_boundary": "Model backing only. Windows mount timing and physical durability are separate release checks."
+}
