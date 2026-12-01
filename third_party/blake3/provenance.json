@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "repository": "https://github.com/BLAKE3-team/BLAKE3",
-  "tag": "1.8.8",
-  "commit": "282d06646f0f47d90091e3413d0be2ba5bee3b1e",
+  "tag": "1.8.9",
+  "commit": "3d2992d47ca48a023da9f20dd458d1dadc3ab895",
   "build": "Unmodified C plus official Windows x64 assembly/runtime dispatch; portable fallback retained; internal Linux analysis uses instrumentable C intrinsics. NEON/TBB/GPU disabled.",
   "files": [
     {
       "source": "c/blake3.h",
       "path": "third_party/blake3/c/blake3.h",
-      "git_blob": "d24830f57c3a222beeff18cd00d41124a9af7a1d"
+      "git_blob": "23fa48463583d37efae8fb7bbdc73298f88bdf0c"
     },
     {
       "source": "c/blake3.c",
@@ -83,12 +83,12 @@
     {
       "source": "c/blake3_avx2_x86-64_windows_msvc.asm",
       "path": "third_party/blake3/c/blake3_avx2_x86-64_windows_msvc.asm",
-      "git_blob": "352298edd2e8af288122b4d396b2a55847f42c96"
+      "git_blob": "ee4051c889176d82704dbf1bd2a54263d3cbc6af"
     },
     {
       "source": "c/blake3_avx512_x86-64_windows_msvc.asm",
       "path": "third_party/blake3/c/blake3_avx512_x86-64_windows_msvc.asm",
-      "git_blob": "b19efbaaeb362f6237c8bd220a4068e5ea1005ba"
+      "git_blob": "20a43e2208cba03dd4ddbbd50ee2483b37f85248"
     }
   ]
 }

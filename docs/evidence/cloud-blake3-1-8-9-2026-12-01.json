@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Verified source update for the BLAKE3 1.8.9 stable release",
+  "baseline_commit": "35acb234f53fd0b7e06c8a5ebc7b8d409acc767b",
+  "tested_source_tree": "01be56e666f85722ea760c169ff24b1cab4facf9",
+  "upstream_commit": "3d2992d47ca48a023da9f20dd458d1dadc3ab895",
+  "tag": "1.8.9",
+  "release": "https://github.com/BLAKE3-team/BLAKE3/releases/tag/1.8.9",
+  "verified_vendored_files": 17,
+  "known_answer_vectors": 35,
+  "changed_vendored_files": [
+    "c/blake3.h",
+    "c/blake3_avx2_x86-64_windows_msvc.asm",
+    "c/blake3_avx512_x86-64_windows_msvc.asm"
+  ],
+  "linux_digest_parity": {
+    "raw": {
+      "backend": "analysis-x64-upstream-intrinsics",
+      "checks": 3081,
+      "complete": true
+    },
+    "codec": {
+      "backend": "analysis-x64-upstream-intrinsics",
+      "checks": 3081,
+      "complete": true
+    },
+    "portable": {
+      "backend": "portable",
+      "checks": 3081,
+      "complete": true
+    }
+  },
+  "pre_update_portable_images_recovered_byte_exact": 6,
+  "modeled_catalog_compaction": {
+    "primary_postings": 15748,
+    "alternate_postings": 3937,
+    "before_bytes": 67096576,
+    "after_bytes": 8970240,
+    "last_flush_interruption_retained_original": true,
+    "independent_cpu_readback": true
+  },
+  "ctest": {
+    "raw_release": {
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ]
+    },
+    "codec_release": {
+      "passed": 201,
+      "skipped": []
+    },
+    "focused_asan_ubsan_lsan": {
+      "passed": 6,
+      "skipped": []
+    }
+  }
+}

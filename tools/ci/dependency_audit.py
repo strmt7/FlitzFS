@@ -21,7 +21,7 @@ PINS=(
     ("cocoindex-io/cocoindex-code","v"+SEMANTIC_VERSION,SEMANTIC_COMMIT),
     ("meta/zstd","v1.6.0","916e8e70b33317d469a41ee837e47317807815c8"),
     ("lz4/lz4","v1.11.1","aa4647fad575d01a874aaaadcdbe8e6a40e072f5"),
-    ("BLAKE3-team/BLAKE3","1.8.8","282d06646f0f47d90091e3413d0be2ba5bee3b1e"),
+    ("BLAKE3-team/BLAKE3","1.8.9","3d2992d47ca48a023da9f20dd458d1dadc3ab895"),
     ("winfsp/winfsp",None,None),
     ("actions/checkout","v7.0.1","3d3c42e5aac5ba805825da76410c181273ba90b1"),
     ("actions/setup-python","v7.1.0","6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"),
