@@ -45,7 +45,7 @@
       "69a82a642928ae20bd67cb35491ac8414055654c": "docs/evidence/cloud-semantic-focused-push-2026-12-01.json"
     },
     "hosted": {
-      "observed_utc": "2026-12-01T21:47:00Z",
+      "observed_utc": "2026-12-01T21:49:39Z",
       "all_push_workflow_runs_successful_at_latest_attempt": {
         "85faf8437668d8925e2b16e89f273880c0e228fa": 3,
         "0113772f627d0b664761e520d0c5b0fb387eae09": 12,
@@ -62,7 +62,8 @@
         "b9ad654587772e47c3594e0534e559edf2f20c52": 12,
         "9f10291ec393c48f396db8fe0995d3bdbb19de8e": 15,
         "070adb22b3a27f7882f9e97fe32d633933b0c7c4": 13,
-        "dff1afa314b8c6e38a5f43e8722019fa8e8f18ee": 5
+        "dff1afa314b8c6e38a5f43e8722019fa8e8f18ee": 5,
+        "cf237add8008b10d3b49422cdc87267516a045d9": 6
       },
       "earlier_failures_and_same_source_retries": [
         {
@@ -100,15 +101,7 @@
         "windows_portable_tests_passed": 217,
         "forced_fallback": "The absent build directory was skipped and runner temp qualified with a 4096 byte NTFS allocation unit."
       },
-      "in_progress_at_observation": [
-        {
-          "commit": "cf237add8008b10d3b49422cdc87267516a045d9",
-          "successful_workflows": 5,
-          "total_workflows": 6,
-          "run": "https://github.com/strmt7/FlitzFS/actions/runs/46747460274",
-          "remaining": "Same-source retry of WinFsp SDK upstream HTTP 500 in the Windows mutations job"
-        }
-      ],
+      "in_progress_at_observation": [],
       "relocated_native_cpu": {
         "commit": "070adb22b3a27f7882f9e97fe32d633933b0c7c4",
         "windows_job": "https://github.com/strmt7/FlitzFS/actions/runs/46737605149/job/142965633590",
@@ -169,7 +162,7 @@
       "latest_sdk_network_failure": {
         "job": "https://github.com/strmt7/FlitzFS/actions/runs/46747460274/job/143017129756",
         "result": "Upstream HTTP 500 during pinned SDK download. Secondary artifact upload also reported a missing path.",
-        "next_observation": "Requested one retry of the same job on the same source."
+        "next_observation": "https://github.com/strmt7/FlitzFS/actions/runs/46747460274/job/143019317839"
       }
     }
   },
@@ -183,6 +176,7 @@
   "cloud_indexed_100k_reopen": "docs/evidence/cloud-indexed-100k-reopen-2026-12-01.json",
   "cloud_packing_geometry_floor": "docs/evidence/cloud-packing-geometry-floor-2026-12-01.json",
   "cloud_semantic_focused_push": "docs/evidence/cloud-semantic-focused-push-2026-12-01.json",
+  "cloud_winfsp_sdk_retry": "docs/evidence/cloud-winfsp-sdk-retry-2026-12-01.json",
   "prior_source_and_portability_review": "docs/architecture/RELEASE_REVIEW_2026-11-26.md",
   "release_blocker_research": "docs/research/release-blockers-2026-11-26.md",
   "short_family_packing": {

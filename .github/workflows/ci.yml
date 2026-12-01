@@ -300,7 +300,7 @@ jobs:
         shell: pwsh
         run: ./tools/ci/prepare_winfsp_sdk.ps1
       - name: Retain exact SDK candidate provenance
-        if: always()
+        if: always() && env.FLITZFS_WINFSP_PROVENANCE != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: winfsp-sdk-${{ github.job }}-${{ github.sha }}
@@ -407,7 +407,7 @@ jobs:
         shell: pwsh
         run: ./tools/ci/prepare_winfsp_sdk.ps1 -IncludeDriverEvidence
       - name: Retain exact SDK candidate provenance
-        if: always()
+        if: always() && env.FLITZFS_WINFSP_PROVENANCE != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: winfsp-sdk-${{ github.job }}-${{ github.sha }}
@@ -564,7 +564,7 @@ jobs:
         shell: pwsh
         run: ./tools/ci/prepare_winfsp_sdk.ps1 -IncludeDriverEvidence
       - name: Retain exact SDK candidate provenance
-        if: always()
+        if: always() && env.FLITZFS_WINFSP_PROVENANCE != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: winfsp-sdk-${{ github.job }}-${{ matrix.profile }}-${{ github.sha }}

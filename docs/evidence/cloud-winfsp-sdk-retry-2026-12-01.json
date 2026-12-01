@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Preparation of unchanged checksum-pinned WinFsp SDK bytes and provenance reporting.",
+  "source_before": "11a6eb8071a5cf97a8aa6f9fe31e7191d9d29e66",
+  "candidate_file_sha256": {
+    "tools/ci/prepare_winfsp_sdk.ps1": "12487321726d5fd6bf31aece78048dffb23ea65d309b303bdfcb11b2dd73037e",
+    "tools/ci/test_winfsp_sdk_download.ps1": "a9d2d7269b449400fd26ff626aa15853733e38d70f357cdd2c87361de59d5857",
+    ".github/workflows/ci.yml": "aee0875ecd3423760ca8f65c97a3f89f833edffe49f3b6e5c55399d4d16d2212",
+    ".github/workflows/retirement-reference.yml": "d9053f57a6a97cde7f26354ff33701e7dfcd379701e49aafeb2929982bdab2f9"
+  },
+  "observed_upstream_failure": {
+    "exact_source_commit": "cf237add8008b10d3b49422cdc87267516a045d9",
+    "job": "https://github.com/strmt7/FlitzFS/actions/runs/46747460274/job/143017129756",
+    "primary": "HTTP 500 while opening response headers for the original pinned MSI.",
+    "secondary": "SDK provenance upload had a missing input path.",
+    "successful_same_source_retry": "https://github.com/strmt7/FlitzFS/actions/runs/46747460274/job/143019317839"
+  },
+  "local": {
+    "power_shell_controls": 9,
+    "original_rejects_new_500_recovery_control": true,
+    "baseline_log_sha256": "0d0eed53031f8317019dbafa41deae092ee12a55cdfbb76bf0e75c4ea648f199",
+    "candidate_log_sha256": "10fbaf725db5644ef90f5a7d76cbecd6aa49e2986685c2338dfdc1decf4a6e60",
+    "workflow_yaml_lint": "actionlint 1.7.12 passed both changed workflows"
+  },
+  "contract": "HTTP 500 and expired redirect 618 receive one refreshed request to the same pinned URL path under the same timeout, before any output receives bytes. A second response still has to pass the existing exact length and SHA-256 checks."
+}

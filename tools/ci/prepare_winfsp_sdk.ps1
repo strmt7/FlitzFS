@@ -52,11 +52,13 @@ function Get-WinfspAssetResponse([Net.Http.HttpClient]$Client, [uri]$Asset,
     [Threading.CancellationToken]$Cancellation) {
     $headers = [Net.Http.HttpCompletionOption]::ResponseHeadersRead
     $reply = $Client.GetAsync($Asset, $headers, $Cancellation).GetAwaiter().GetResult()
-    if ([int]$reply.StatusCode -ne 618) { return $reply }
+    $status = [int]$reply.StatusCode
+    if ($status -notin @(500, 618)) { return $reply }
     $reply.Dispose()
 
-    # GitHub's release CDN reports 618 for an expired signed redirect. Ask
-    # the original public asset endpoint for a fresh redirect once.
+    # Ask the same pinned endpoint for a fresh redirect after an upstream
+    # failure or an expired signed redirect. Both attempts share the deadline.
+    Write-Verbose "Retrying the pinned WinFsp SDK request after HTTP $status."
     $fresh = [UriBuilder]::new($Asset)
     $fresh.Query = 'flitzfs-sdk-request=' + [guid]::NewGuid().ToString('N')
     return $Client.GetAsync($fresh.Uri, $headers, $Cancellation).GetAwaiter().GetResult()
@@ -70,7 +72,7 @@ if (Test-Path -LiteralPath $root) { throw 'Fresh SDK staging directory already e
 $msi = Join-Path $root 'winfsp.msi'
 $url = $recipe.url
 $expected = $recipe.sha256
-# Limit the entire response to the pinned asset length and 60 seconds.
+# Limit the requests and complete response to the shared 60-second deadline.
 $cancel = [Threading.CancellationTokenSource]::new([TimeSpan]::FromSeconds(60))
 $client = [Net.Http.HttpClient]::new()
 $response = $null; $inputStream = $null; $outputStream = $null

@@ -46,6 +46,8 @@ public sealed class SdkResponseFixture : HttpMessageHandler {
         int next = Requests.Count;
         if (next >= statuses.Length || request.Method != HttpMethod.Get)
             throw new InvalidOperationException("Unexpected SDK request");
+        if (next > 0 && !Bodies[next - 1].Released)
+            throw new InvalidOperationException("SDK response still open on retry");
         Requests.Add(request.RequestUri);
         SdkReplyBody content = new SdkReplyBody();
         Bodies.Add(content);
@@ -71,7 +73,7 @@ function Test-AssetRoute([int[]]$Statuses, [int]$Expected) {
                 $refresh.AbsolutePath -cne $source.AbsolutePath -or
                 $refresh.Query -cnotmatch '^\?flitzfs-sdk-request=[0-9a-f]{32}$' -or
                 -not $fixture.Bodies[0].Released) {
-                throw 'Refresh changed the asset or kept the expired response open.'
+                throw 'Retry changed the asset or kept the failed response open.'
             }
         }
     } finally {
@@ -81,7 +83,12 @@ function Test-AssetRoute([int[]]$Statuses, [int]$Expected) {
 }
 
 Test-AssetRoute @(200) 200
+Test-AssetRoute @(500, 200) 200
+Test-AssetRoute @(500, 500) 500
+Test-AssetRoute @(500, 618) 618
 Test-AssetRoute @(618, 200) 200
 Test-AssetRoute @(618, 618) 618
+Test-AssetRoute @(618, 500) 500
 Test-AssetRoute @(404) 404
-Write-Output 'PASS: four WinFsp SDK download status and redirect cases'
+Test-AssetRoute @(429) 429
+Write-Output 'PASS: nine WinFsp SDK download status and redirect cases'
