@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Packed tail relocation and roll-forward recovery through the allocator publication fences",
+  "source": {
+    "baseline_commit": "2d823b61f03dfa122fab242d2ebca3f1e0fa6b82",
+    "baseline_tree": "6970f92dc8aa2a55e5d7deab60f6b3fbf7565fff",
+    "tested_source_tree": "01661ecf83201d21053293dd97b3de17fc9be9bb",
+    "source_delta_sha256": "198b9087189babbe93eb42c2e95afc4d05b031c17de60626a40bfa710660e764",
+    "changed_source_sha256": {
+      "src/dense_volume_backing.cpp": "846db48f0095f200f1a5d96a3e11f243c1314ae815c6a77cdc338d9165a0c896",
+      "tests/test_native_volume_file.cpp": "29e450c6eecc0caad49972a054d747784bef489503a19b515ceaa228ca10408c"
+    }
+  },
+  "environment": {
+    "platform": "Linux x86-64",
+    "build": "GCC 14.2.0 and CMake 4.5.1",
+    "backing": "Owned RAM with modeled 4 KiB and 64 KiB failure units",
+    "codecs": "Raw and static pinned Zstandard 1.6.0 and LZ4 1.11.1"
+  },
+  "failure": "One allocator peer digest byte changes immediately after a selected successful relocation or recovery flush",
+  "baseline": {
+    "advanced_after_damage": [
+      "same-group move",
+      "cross-group move"
+    ],
+    "same_group_healthy_control": {
+      "flushes": 5,
+      "read_bytes": 459584
+    },
+    "cross_group_healthy_control": {
+      "failure_unit": 4096,
+      "flushes": 11,
+      "read_bytes": 459904
+    },
+    "same_group_receipt_sha256": "3cda6db8ec51399e1da7c06c94c065bc1f5d9d358eacfb4b0262b0c649ad8c4f",
+    "cross_group_receipt_sha256": "dfe4befe0060a4bd75684ac06232e73c4c29530247d9dfb50d271c8fbb61151b"
+  },
+  "candidate": {
+    "raw": {
+      "same_group": {
+        "healthy_control": {
+          "flushes": 5,
+          "read_bytes": 460128
+        },
+        "peer_damage": {
+          "refused": 4,
+          "exact_cpu": 1,
+          "subsequent_write": 1
+        },
+        "interruption_matrix": {
+          "boundaries": 9,
+          "cuts": 27,
+          "retained_prefix_verified": 1
+        }
+      },
+      "cross_group": {
+        "healthy_controls": [
+          {
+            "failure_unit": 4096,
+            "flushes": 11,
+            "read_bytes": 463824
+          },
+          {
+            "failure_unit": 65536,
+            "flushes": 11,
+            "read_bytes": 463824
+          }
+        ],
+        "peer_damage": {
+          "move_refused": 24,
+          "recovery_refused": 6,
+          "exact_cpu": 1,
+          "subsequent_write": 1
+        },
+        "interruption_matrix": {
+          "move_cuts": 126,
+          "repair_cuts": 90,
+          "released_bytes": 262144,
+          "continued_writes": 1,
+          "legacy_transition_checked": 1
+        }
+      },
+      "managed_session": {
+        "peak_eof": 275316736,
+        "before_eof": 275316736,
+        "after_eof": 4915200,
+        "before_allocation": 275316736,
+        "after_allocation": 4915200,
+        "overwritten": 63,
+        "steps": 68,
+        "independent_reopen": 1,
+        "continued_write": 1,
+        "held_reader": 1,
+        "upgraded_anchors": 2
+      },
+      "same_group_receipt_sha256": "040a763e909e09f9b88eab7eb70f36cb224ff3cbd8b7be53185790487091f299",
+      "cross_group_receipt_sha256": "83f5a69aaf6438829dc218db9ca98e75243617a28b7d7185590a1e8e6971a0da",
+      "managed_session_receipt_sha256": "ae694f54fa338d19dea78a1a2e6547911d2257d8b35c3ffcd1d4d64a3653f326"
+    },
+    "codec": {
+      "same_group": {
+        "healthy_control": {
+          "flushes": 5,
+          "read_bytes": 460128
+        },
+        "peer_damage": {
+          "refused": 4,
+          "exact_cpu": 1,
+          "subsequent_write": 1
+        },
+        "interruption_matrix": {
+          "boundaries": 9,
+          "cuts": 27,
+          "retained_prefix_verified": 1
+        }
+      },
+      "cross_group": {
+        "healthy_controls": [
+          {
+            "failure_unit": 4096,
+            "flushes": 11,
+            "read_bytes": 463824
+          },
+          {
+            "failure_unit": 65536,
+            "flushes": 11,
+            "read_bytes": 463824
+          }
+        ],
+        "peer_damage": {
+          "move_refused": 24,
+          "recovery_refused": 6,
+          "exact_cpu": 1,
+          "subsequent_write": 1
+        },
+        "interruption_matrix": {
+          "move_cuts": 126,
+          "repair_cuts": 90,
+          "released_bytes": 262144,
+          "continued_writes": 1,
+          "legacy_transition_checked": 1
+        }
+      },
+      "managed_session": {
+        "peak_eof": 275316736,
+        "before_eof": 275316736,
+        "after_eof": 4915200,
+        "before_allocation": 275316736,
+        "after_allocation": 4915200,
+        "overwritten": 63,
+        "steps": 68,
+        "independent_reopen": 1,
+        "continued_write": 1,
+        "held_reader": 1,
+        "upgraded_anchors": 2
+      },
+      "same_group_receipt_sha256": "040a763e909e09f9b88eab7eb70f36cb224ff3cbd8b7be53185790487091f299",
+      "cross_group_receipt_sha256": "83f5a69aaf6438829dc218db9ca98e75243617a28b7d7185590a1e8e6971a0da",
+      "managed_session_receipt_sha256": "ae694f54fa338d19dea78a1a2e6547911d2257d8b35c3ffcd1d4d64a3653f326"
+    }
+  },
+  "additional_healthy_read_bytes": {
+    "same_group": 544,
+    "cross_group": 3920
+  },
+  "ctest": {
+    "raw_release": {
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "receipt_sha256": "a0b3339255c470e84d5733c1042d74064a24954a39c9cc365b9e704807be5f35"
+    },
+    "codec_release": {
+      "passed": 201,
+      "skipped": [],
+      "receipt_sha256": "3e4707fdf5cb0dc144ce58a5232489b5b2257e2daceb4c1dff6ad9604e047b78"
+    },
+    "focused_asan_ubsan_lsan": {
+      "passed": 7,
+      "skipped": [],
+      "receipt_sha256": "f5161f37ab692b92e106668ae7515a4c5f8f5fee0a4e1dc80c7ecc78d2d57d23"
+    }
+  }
+}

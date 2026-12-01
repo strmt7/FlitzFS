@@ -1122,6 +1122,9 @@ class DenseStrideRam final:public StoreByteIo,public detail::DenseFileTailIo {
   std::uint32_t failure_unit=4096;
   unsigned failure=0;
   bool hit=false;
+  std::size_t flushes=0;
+  mutable std::uint64_t read_bytes=0;
+  std::optional<DenseTailRam::FlushDamage> flush_damage;
   std::uint64_t extent() const override {return live_.extent;}
   StoreIoContract contract() const noexcept override {return {failure_unit,true,false,true};}
   void admit_write(std::uint64_t end) override {if(end>limit_)throw std::runtime_error("stride fixture capacity");}
@@ -1129,6 +1132,14 @@ class DenseStrideRam final:public StoreByteIo,public detail::DenseFileTailIo {
     const auto fail=interruption();
     if(!fail || failure)stable_=live_;
     if(fail)throw std::runtime_error("stride fixture interrupted flush");
+    ++flushes;
+    if(flush_damage && flushes==flush_damage->after) {
+      std::array<std::byte,1> changed;
+      read_exact(flush_damage->offset,changed);
+      changed[0]^=std::byte{1};
+      write(live_,flush_damage->offset,changed);
+      write(stable_,flush_damage->offset,changed);
+    }
   }
   std::shared_ptr<DenseStrideRam> replay() const {
     auto output=std::make_shared<DenseStrideRam>(limit_);
@@ -1166,6 +1177,7 @@ class DenseStrideRam final:public StoreByteIo,public detail::DenseFileTailIo {
   }
   void read_exact(std::uint64_t offset,std::span<std::byte> output) const override {
     if(offset>extent() || output.size()>extent()-offset)throw std::runtime_error("stride fixture read");
+    read_bytes+=output.size();
     while(!output.empty()) {
       const auto slot=offset/kStoreCommitUnit;
       const auto start=offset%kStoreCommitUnit;
@@ -1301,7 +1313,7 @@ void dense_cross_group_moves() {
   constexpr auto quantum=4*unit;
   const auto payload=data(3*unit,6037);
   const Bytes zero(unit);
-  std::uint64_t move_cuts=0,recovery_cuts=0;
+  std::uint64_t move_cuts=0,recovery_cuts=0,move_fences=0,recovery_fences=0;
   for(const auto unit_bytes:{4096U,65536U}) {
     auto seed=std::make_shared<DenseStrideRam>(capacity);
     seed->failure_unit=unit_bytes;
@@ -1368,6 +1380,8 @@ void dense_cross_group_moves() {
     auto control=seed->replay();
     require(pair(control),"cross-group control failed");
     const auto boundaries=control->calls;
+    std::cout<<"dense_cross_group_control failure_unit="<<unit_bytes<<" flushes="<<control->flushes
+        <<" read_bytes="<<control->read_bytes<<'\n';
     require(boundaries==21,"cross-group control missed a data, anchor, directory or length boundary");
     {
       auto repeated=control->replay();
@@ -1389,6 +1403,37 @@ void dense_cross_group_moves() {
       require(!pair(trial),"cross-group interruption was not observed");
       finish(trial);
       ++move_cuts;
+    }
+    const auto refuse_at_fence=[&](const std::shared_ptr<DenseStrideRam>& image,DenseTailRam::FlushDamage damage) {
+      auto trial=image->replay();
+      trial->flush_damage=damage;
+      {
+        const auto writer=detail::DenseVolumeBacking::open(trial,true);
+        bool refused=false;
+        try { (void)writer->advance_tail(quantum); }
+        catch(const NativeFsError& error) {
+          require(error.code()==NativeFsErrorCode::storage_failure,"relocation fence lost its storage failure status");
+          refused=true;
+        }
+        require(refused && trial->flushes==damage.after && trial->extent()==capacity,
+            "relocation advanced past damaged allocation metadata");
+        rejects([&]{writer->flush();},"damaged relocation left the writer usable");
+        require(!writer->advance_tail(quantum),"damaged relocation exposed its old source to shortening");
+        verify(*writer);
+      }
+      finish(trial);
+    };
+    using Damage=DenseTailRam::FlushDamage;
+    // Both peers of each relocation stage, including damage to earlier
+    // directory records during the final intent-clear fences.
+    constexpr std::array<Damage,12> move_damage{{
+        {3,unit+48},{4,48},{5,2*unit+48},{6,3*unit+48},{7,group_end+unit+48},
+        {8,group_end+48},{8,2*unit+48},{8,unit+48},{9,48},{10,unit+48},
+        {10,2*unit+48},{10,group_end+unit+48},
+    }};
+    for(const auto damage:move_damage) {
+      refuse_at_fence(seed,damage);
+      ++move_fences;
     }
 
     auto mixed=seed->replay();
@@ -1452,9 +1497,18 @@ void dense_cross_group_moves() {
       finish(trial);
       ++recovery_cuts;
     }
+    constexpr std::array<Damage,3> recovery_damage{{
+        {3,2*unit+48},{6,48},{8,group_end+48},
+    }};
+    for(const auto damage:recovery_damage) {
+      refuse_at_fence(damaged,damage);
+      ++recovery_fences;
+    }
   }
   std::cout<<"dense_cross_group move_cuts="<<move_cuts<<" repair_cuts="<<recovery_cuts
       <<" released_bytes="<<capacity-group_end<<" continued_writes=1 legacy_transition_checked=1\n";
+  std::cout<<"dense_cross_group_fences move_refused="<<move_fences<<" recovery_refused="<<recovery_fences
+      <<" exact_cpu=1 subsequent_write=1\n";
 }
 
 constexpr PagedStoreLimits cross_fixture_limits{384ULL*1024*1024};
@@ -1972,6 +2026,8 @@ void dense_tail_retirement() {
   const auto control=DenseTailRam::replay(*source);
   require(turn(control,true),"dense tail control failed");
   const auto boundaries=control->bytes.calls;
+  std::cout<<"dense_tail_control flushes="<<control->bytes.flushes
+      <<" read_bytes="<<control->bytes.read_bytes<<'\n';
   require(boundaries>=9 && boundaries<16,"tail recovery matrix missed publication or shortening boundaries");
   for(unsigned mode=0;mode<3;++mode)
     for(std::size_t cut=0;cut<boundaries;++cut) {
@@ -2008,6 +2064,36 @@ void dense_tail_retirement() {
     require(mismatched->bytes.writes==1,"readback disagreement rewrote ownership metadata");
     check(*detail::DenseVolumeBacking::open(DenseTailRam::replay(*mismatched),false));
   }
+  using Damage=DenseTailRam::FlushDamage;
+  constexpr std::array<Damage,4> replica_damage{{{3,2*unit+48},{4,2*unit+48},{4,3*unit+48},{4,48}}};
+  for(const auto damage:replica_damage) {
+    auto trial=DenseTailRam::replay(*source);
+    trial->flush_damage=damage;
+    {
+      const auto writer=detail::DenseVolumeBacking::open(trial,true);
+      bool refused=false;
+      try { (void)writer->advance_tail(unit); }
+      catch(const NativeFsError& error) {
+        require(error.code()==NativeFsErrorCode::storage_failure,"same-group relocation lost its storage failure status");
+        refused=true;
+      }
+      require(refused && trial->bytes.flushes==damage.after && trial->extent()==11*unit,
+          "same-group relocation advanced past damaged allocation metadata");
+      rejects([&]{writer->flush();},"damaged same-group relocation left the writer usable");
+      require(!writer->advance_tail(unit),"damaged same-group relocation exposed its old source to shortening");
+      check(*writer);
+    }
+    const auto recovered=DenseTailRam::replay(*trial);
+    check(*detail::DenseVolumeBacking::open(recovered,false));
+    {
+      const auto writer=detail::DenseVolumeBacking::open(recovered,true);
+      require(writer->advance_tail(unit),"fresh owner could not continue the recovered same-group relocation");
+      writer->write_exact(25*unit,witness);
+      writer->flush();
+    }
+    check(*detail::DenseVolumeBacking::open(DenseTailRam::replay(*recovered),false));
+  }
+  std::cout<<"dense_tail_fences refused="<<replica_damage.size()<<" exact_cpu=1 subsequent_write=1\n";
   std::cout<<"dense_tail_interruption boundaries="<<boundaries<<" cuts="<<boundaries*3
       <<" retained_prefix_verified=1\n";
 }

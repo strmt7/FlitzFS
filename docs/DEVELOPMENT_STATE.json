@@ -6,6 +6,7 @@
   "cloud_indexed_ownership": "docs/evidence/cloud-indexed-ownership-2026-11-30.json",
   "cloud_dense_reopen_fences": "docs/evidence/cloud-dense-reopen-fences-2026-12-01.json",
   "cloud_dense_retirement_fences": "docs/evidence/cloud-dense-retirement-fences-2026-12-01.json",
+  "cloud_dense_relocation_fences": "docs/evidence/cloud-dense-relocation-fences-2026-12-01.json",
   "cloud_name_page_links": "docs/evidence/cloud-name-page-links-2026-11-30.json",
   "cloud_packed_inode_pressure": "docs/evidence/cloud-packed-inode-pressure-2026-11-30.json",
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",

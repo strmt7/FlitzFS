@@ -235,7 +235,13 @@ fences and bind a durable summary before testing faster admission.
    acknowledged write after recovery. Record whether a plateau is imposed by
    quantum rollover, alignment or legitimate deferred retention.
 
+The cloud relocation fixture checks both records at the directory and
+cross-group intent fences. Single-peer damage stopped the current owner
+before shortening, and a fresh owner recovered, finished the evacuation
+and continued writing. The mounted plateau and physical provider gates
+remain open.
 [Backing and media contracts](architecture/ADAPTIVE_STORAGE_EXECUTION.md#4-backing-provider-qualification) ·
+[Cloud relocation fence validation](evidence/cloud-dense-relocation-fences-2026-12-01.json) ·
 [Retirement evidence](evidence/windows-mounted-repeated-reclamation-2026-11-23.json)
 
 ## 4. Useful AMD work and independent CPU continuity

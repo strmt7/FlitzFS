@@ -196,9 +196,11 @@ stays unknown when the provider cannot confirm the sample.
 The idle owner can move live tail units into a lower hole in the same
 allocation group. It copies the bytes, flushes them and verifies exact
 CPU readback. Each copy of the updated directory is then written and
-flushed independently. Readers use the original location until both
-copies settle. The inverse index switches under its reader lock and an
-active snapshot retains the same virtual offsets and byte contents.
+flushed independently. The owner checks the first copy before replacing
+the second, then reads both copies and the anchors before switching the
+inverse index under the reader lock. Readers use the original location
+until the switch. An active snapshot retains the same virtual offsets and
+byte contents.
 Recovery follows the valid newer directory while both physical locations
 still exist.
 
@@ -246,9 +248,11 @@ copy, directory publication and shortening.
 
 An earlier free range can receive the last live units of a later group.
 The owner copies and verifies up to one store transaction of bytes during
-an admitted idle opportunity. It flushes both anchors with the relocation
-intent before changing either directory. It then settles the destination
-directory pair, the source directory pair and the cleared anchor pair.
+an admitted idle opportunity. It flushes and checks both anchors with the
+relocation intent before changing either directory. It then settles the
+destination directory pair, the source directory pair and the cleared
+anchor pair. The owner checks the affected directories before clearing the
+intent and again after the anchor fences.
 The inverse mapping switches after readers using the old location drain.
 A separate admitted operation can shorten the now-unused suffix.
 [Write-ahead ordering and roll-forward recovery](https://www.postgresql.org/docs/current/wal-intro.html)
@@ -273,9 +277,9 @@ Reopen selects the newer valid anchor and checks both affected directories
 against the recorded states. It reconstructs the resulting mappings in
 memory and verifies the copied bytes. When the destination fails
 verification, a checked original can serve reads and repair the
-destination. Writable recovery settles missing peers and clears the
-intent before it allows reuse. Ambiguous ownership, unrelated directory
-content and loss of both copies stop the operation.
+destination. Writable recovery checks repaired peers and both directories
+before it clears the intent and allows reuse. Ambiguous ownership,
+unrelated directory content and loss of both copies stop the operation.
 
 The storage model passed 126 move interruptions and 90 interruptions
 while repairing a damaged destination. The ordinary NTFS fixture moved a
@@ -283,6 +287,13 @@ held image back into the first group and reduced allocation from
 276,037,632 to 4,915,200 bytes. It independently reopened and durably
 wrote again. These byte counts measure recovery of retired history.
 [Cross-group evidence](evidence/dense-cross-group-2026-11-23.json)
+
+A Linux memory model also changed one allocator peer after a successful
+flush. Four same-group moves, 24 cross-group moves and six in-progress
+recoveries stopped before releasing the original location. Independent
+CPU readers recovered the exact bytes, and fresh writers repaired the
+peer and continued. Healthy moves kept their flush counts.
+[Relocation fence evidence](evidence/cloud-dense-relocation-fences-2026-12-01.json)
 
 ### Data image compaction and retirement
 

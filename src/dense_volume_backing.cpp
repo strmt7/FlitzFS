@@ -655,11 +655,25 @@ struct DenseVolumeBacking::Impl {
       verify_directory_pair(index, groups[index].directory.sequence);
   }
 
+  void verify_written_record(std::uint64_t at, std::span<const std::byte> record) const {
+    Bytes readback(record.size());
+    if (!try_read(*physical, physical_end, at, readback) ||
+        !std::equal(readback.begin(), readback.end(), record.begin()))
+      fail(Code::storage_failure, "dense relocation record differs at a fence");
+  }
+
+  void verify_written_pair(std::uint64_t base, std::span<const std::byte> record) const {
+    verify_written_record(base, record);
+    verify_written_record(base + unit, record);
+  }
+
   void write_pair(std::uint64_t base, unsigned first, std::span<const std::byte> record) {
     write(base + first * unit, record);
     flush_physical();
+    verify_written_record(base + first * unit, record);
     write(base + (1 - first) * unit, record);
     flush_physical();
+    verify_written_pair(base, record);
   }
 
   void publish_anchor(const Anchor& next) {
@@ -690,6 +704,13 @@ struct DenseVolumeBacking::Impl {
         flush_physical();
       }
     }
+    // Keep the intent authoritative until both directories have settled.
+    const auto& range = anchor.move->range;
+    for (const auto index : {group_at(range.destination), group_at(range.source)}) {
+      const auto group = static_cast<std::size_t>(index);
+      verify_directory_pair(group, groups[group].directory.sequence);
+    }
+    verify_allocation_anchors();
     publish_anchor({anchor.sequence + 1, {}});
     move_repairs = {};
     // Before reusing the old source, drain readers that used the verified fallback.
@@ -864,6 +885,8 @@ struct DenseVolumeBacking::Impl {
     auto& target = destination_after ? *destination_after : source_after;
     erase(source_after.physical, move.source, move.source + move.units);
     insert(target.physical, move.destination, {move.logical, move.units});
+    const auto source_base = group_start(source_index) * unit;
+    const auto destination_base = group_start(destination_index) * unit;
     const auto source_record = directory_record(geometry, source_index, source_after.sequence, source_after.physical);
     const auto destination_record = destination_after ?
         directory_record(geometry, destination_index, target.sequence, target.physical) : Bytes{};
@@ -896,10 +919,18 @@ struct DenseVolumeBacking::Impl {
               digest_at_offset(destination_record, digest_at)},
           record_digest(source)};
       publish_anchor({anchor.sequence + 1, intent});
-      write_pair(group_start(destination_index) * unit, static_cast<unsigned>(target.sequence % 2), destination_record);
+      write_pair(destination_base, static_cast<unsigned>(target.sequence % 2), destination_record);
     }
-    write_pair(group_start(source_index) * unit, static_cast<unsigned>(source_after.sequence % 2), source_record);
-    if (cross_group) publish_anchor({anchor.sequence + 1, {}});
+    write_pair(source_base, static_cast<unsigned>(source_after.sequence % 2), source_record);
+    verify_allocation_anchors();
+    if (cross_group) {
+      // Recheck the destination before clearing the intent, then confirm
+      // that the intent-clear fences preserved both directory pairs.
+      verify_written_pair(destination_base, destination_record);
+      publish_anchor({anchor.sequence + 1, {}});
+      verify_written_pair(destination_base, destination_record);
+      verify_written_pair(source_base, source_record);
+    }
 
     // Drain reads already using the previous physical location before later
     // maintenance can reuse or shorten it. Captured logical offsets survive.
