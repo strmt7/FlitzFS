@@ -240,6 +240,12 @@ independent readback. The sanitizer build also passed the named tree and the
 32,768-file shuffled pressure fixture.
 [Named header tree and sanitizer evidence](evidence/cloud-libstdcpp-reopen-2026-12-01.json)
 
+The current CPU builds also reopened 32,768 shuffled files spread across 64
+directories. Each run read 90,231,667 image bytes and 524,288 selector bytes,
+fenced each backing once and issued zero writes. Both digest implementations
+verified every file and inode binding through a separate CPU reader.
+[Nested scale replay](evidence/cloud-cpu-cross-revision-2026-12-01.json)
+
 ## 3. Allocation, reclamation and acknowledged data
 
 1. Extend the repeated packed/sparse fixture to a sustained attached client
@@ -436,6 +442,14 @@ fresh owner. [Packed sparse churn evidence](evidence/cloud-indexed-extent-trim-2
   advanced formats before declaring the boundary. Test old readers against
   each supported image and unsupported-writer refusal before an old program
   can change it.
+
+The December CPU refactors passed 16 cross-revision packed-volume replays.
+Each direction created an image, edited a grouped member and a sparse file
+with the other revision, then reopened on the creator revision. Full files,
+grouped ranges and retained snapshots matched. Completed image digests also
+matched across directions for each failure unit and codec profile, including
+the sanitizer and portable-digest controls.
+[Cross-revision CPU replay evidence](evidence/cloud-cpu-cross-revision-2026-12-01.json)
 
 [Windows helper](WINDOWS_VOLUME_APP.md) · [Compatibility and migration package](IMPLEMENTATION_PLAN.md#12-e09--multi-release-readers-and-gradual-format-migration) ·
 [Package lifecycle](IMPLEMENTATION_PLAN.md#13-e10--safe-dependency-setup-packaging-and-supported-volume-workflows)

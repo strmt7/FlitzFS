@@ -1,0 +1,472 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-01T15:03:34+00:00",
+  "scope": "Bidirectional packed-volume replay across the December CPU refactors",
+  "source": {
+    "baseline": {
+      "commit": "5d5f2a67491c2bb00d1497f9d29204791fdbcc40",
+      "tree": "f8c5cd0a1b5d7f8e97eab5016337a2f2d3ab01f6",
+      "core_archive_sha256": {
+        "raw": "4f48aef02b6223a214e8c48df7736a1e78d6ea25a852f030ea6f0c0fc4d098c9",
+        "codecs": "3eb05b46a02b5d541dfca8870154dd2c94b317a1fcdbc92c120a6c739f747d07"
+      }
+    },
+    "candidate": {
+      "commit": "4e7ebe913df5cb37ceaf0a2af031684c843368bc",
+      "tree": "b116cc3d4f2449df8bd13a4e3f6936a2a73a5510",
+      "core_archive_sha256": {
+        "raw": "fbe4d400f0644afcf33450207e5f79fcab4dc8e7eac4611d562e5a6010d68c40",
+        "codecs": "b1b0b704651169e61a6968f0d0b7f4586851f29957e385caddd3138bc85e733a"
+      }
+    },
+    "probe_source_sha256": "2cfd6421fa27fce3cc3cf2091b75e1f147a3b9f788e1d12c922b965d24ac0155",
+    "probe_source": [
+      "#include \"flitzfs/native_volume_file.hpp\"",
+      "#include \"flitzfs/native_session.hpp\"",
+      "#include \"dense_file_fixture.hpp\"",
+      "#include \"anchor_search_fixture.hpp\"",
+      "#include \"native_fs_fixture.hpp\"",
+      "#include \"record_digest.hpp\"",
+      "#include <array>",
+      "#include <iomanip>",
+      "#include <iostream>",
+      "#include <stdexcept>",
+      "",
+      "namespace {",
+      "using namespace flitzfs;",
+      "using namespace native_fixture;",
+      "constexpr auto unit=kStoreCommitUnit;",
+      "constexpr std::uint64_t cap=48ULL*1024*1024;",
+      "constexpr PagedStoreLimits limits{24ULL*1024*1024};",
+      "constexpr auto count=5U;",
+      "constexpr auto sparse_eof=3U*kNativeExtentBytes+19;",
+      "",
+      "void require(bool valid,const char* why) {if(!valid)throw std::runtime_error(why);}",
+      "StoreIdentity id(unsigned value) {",
+      "  auto selected=identity();selected[0]=static_cast<std::byte>(value);return selected;",
+      "}",
+      "std::string name(unsigned family,unsigned member) {",
+      "  return \"g\"+std::to_string(family)+\"/member-\"+std::to_string(member);",
+      "}",
+      "Bytes content(unsigned family,unsigned member) {",
+      "  auto base=data(kNativeExtentBytes,12761U+family*1901U);",
+      "  if(!member)return base;",
+      "  if(family==1) {",
+      "    const auto pattern=data(kNativeExtentBytes,9017U+member);",
+      "    for(std::size_t i=0;i<base.size();++i)base[i]^=pattern[i]&std::byte{1};",
+      "  } else if(family==2) {",
+      "    anchor_search_fixture::apply_sparse_xor_variation(base,member);",
+      "  } else {",
+      "    base=calibrated_extent(base,member);",
+      "  }",
+      "  return base;",
+      "}",
+      "Bytes sparse_file(bool edited) {",
+      "  Bytes bytes(sparse_eof);",
+      "  bytes[31]=std::byte{0xc3};",
+      "  if(!edited)bytes[2*kNativeExtentBytes+63]=std::byte{0x9b};",
+      "  return bytes;",
+      "}",
+      "void put(NativeFileSession& session,const std::string& path,std::span<const std::byte> bytes) {",
+      "  session.create_entry(path);",
+      "  const auto handle=session.open(path,{true,true,false});",
+      "  session.write(handle,0,bytes);",
+      "  session.cleanup(handle,false);",
+      "  session.close(handle);",
+      "}",
+      "void verify(const NativeFilesystemSnapshot& snapshot,bool edited) {",
+      "  snapshot.verify_all();",
+      "  const auto info=snapshot.shared_base_info();",
+      "  require(info.enabled && info.bases==3 && info.members==3*count-(edited?1U:0U),",
+      "      \"Cross-version group references differ\");",
+      "  require(snapshot.list().size()==4,\"Cross-version directory entries differ\");",
+      "  for(unsigned family=1;family<=3;++family)for(unsigned member=0;member<count;++member) {",
+      "    auto expected=content(family,member);",
+      "    if(edited && family==1 && member==1)expected[7]^=std::byte{0x6a};",
+      "    const auto path=name(family,member);",
+      "    require(snapshot.stat(path).logical_bytes==expected.size() &&",
+      "        snapshot.read(path,0,kNativeExtentBytes)==expected,\"Cross-version group bytes differ\");",
+      "    require(snapshot.read(path,101,8192)==Bytes(expected.begin()+101,expected.begin()+8293),",
+      "        \"Cross-version group range differs\");",
+      "  }",
+      "  require(snapshot.stat(\"sparse\").logical_bytes==sparse_eof &&",
+      "      snapshot.read(\"sparse\",0,sparse_eof)==sparse_file(edited),\"Cross-version sparse EOF or bytes differ\");",
+      "}",
+      "void build(DenseTailRam& backing,const std::shared_ptr<DenseTailRam>& reusable,StoreCompressionOptions options) {",
+      "  auto session=NativeVolumeFile::create_dense(reusable,cap,id(90),id(91),limits,options);",
+      "  for(unsigned family=1;family<=3;++family) {",
+      "    session.create_entry(\"g\"+std::to_string(family),true);",
+      "    std::array<NativeExtentSelection,count> keys;",
+      "    for(unsigned member=0;member<count;++member) {",
+      "      const auto path=name(family,member);",
+      "      put(session,path,content(family,member));",
+      "      keys[member]={session.snapshot().stat(path).inode,0};",
+      "    }",
+      "    auto work=session.prepare_shared_base(keys.front(),keys);",
+      "    unsigned advances=0;",
+      "    while(!session.advance_shared_base(work))require(++advances<128,\"Cross-version preparation did not settle\");",
+      "    require(session.finish_shared_base(work).applied,\"Cross-version group was not beneficial\");",
+      "  }",
+      "  put(session,\"sparse\",sparse_file(false));",
+      "  verify(session.snapshot(),false);",
+      "  require(backing.bytes.flushes,\"Groups were not made durable\");",
+      "}",
+      "void edit(const std::shared_ptr<DenseTailRam>& backing,StoreCompressionOptions options) {",
+      "  auto session=NativeVolumeFile::resume(backing,id(90),options);",
+      "  const auto retained=session.snapshot();",
+      "  verify(retained,false);",
+      "  const auto replace=[&](const std::string& path,std::uint64_t offset,std::byte value) {",
+      "    const auto handle=session.open(path,{true,true,false});",
+      "    session.write(handle,offset,{&value,1});",
+      "    session.cleanup(handle,false);",
+      "    session.close(handle);",
+      "  };",
+      "  replace(name(1,1),7,content(1,1)[7]^std::byte{0x6a});",
+      "  replace(\"sparse\",2*kNativeExtentBytes+63,std::byte{});",
+      "  verify(retained,false);",
+      "  verify(session.snapshot(),true);",
+      "}",
+      "void read_handoff(DenseTailRam& backing) {",
+      "  std::array<char,65536> input;",
+      "  for(;;) {",
+      "    std::cin.read(input.data(),input.size());",
+      "    const auto count=static_cast<std::size_t>(std::cin.gcount());",
+      "    require(count<=cap-backing.bytes.live.size(),\"Cross-version handoff exceeds the fixture cap\");",
+      "    const auto bytes=std::as_bytes(std::span(input).first(count));",
+      "    backing.bytes.live.insert(backing.bytes.live.end(),bytes.begin(),bytes.end());",
+      "    if(std::cin.eof())break;",
+      "    require(bool(std::cin),\"Cross-version handoff read failed\");",
+      "  }",
+      "  require(!backing.bytes.live.empty(),\"Cross-version handoff is empty\");",
+      "  backing.bytes.stable=backing.bytes.live;",
+      "}",
+      "void report(const DenseTailRam& backing,std::string_view stage,bool compressed) {",
+      "  const auto digest=detail::record_digest(backing.bytes.stable);",
+      "  std::cerr<<\"cross_version stage=\"<<stage<<\" mode=\"<<(compressed?\"zstd\":\"raw\")",
+      "      <<\" bytes=\"<<backing.bytes.stable.size()<<\" image_blake3=\";",
+      "  for(auto byte:digest)std::cerr<<std::hex<<std::setw(2)<<std::setfill('0')<<std::to_integer<unsigned>(byte);",
+      "  std::cerr<<std::dec<<\" cpu_exact=1\\n\";",
+      "}",
+      "}",
+      "int main(int argc,char** argv) {",
+      "  try {",
+      "    require(argc==4,\"Expected stage, codec and failure unit\");",
+      "    const auto stage=std::string_view(argv[1]);",
+      "    require(stage==\"produce\" || stage==\"edit\" || stage==\"verify\",\"Unknown cross-version stage\");",
+      "    const bool compressed=std::string_view(argv[2])==\"zstd\";",
+      "    const StoreCompressionOptions options{compressed?StoreCompressionMode::automatic:StoreCompressionMode::raw,",
+      "        3,compressed};",
+      "    const auto backing=std::make_shared<DenseTailRam>();",
+      "    backing->bytes.capacity=cap;",
+      "    backing->bytes.failure_unit=std::string_view(argv[3])==\"65536\"?65536:4096;",
+      "    if(stage==\"produce\")build(*backing,backing,options);",
+      "    else {",
+      "      read_handoff(*backing);",
+      "      if(stage==\"edit\")edit(backing,options);",
+      "      else {",
+      "        const auto checked=NativeVolumeFile::inspect(backing,id(90));",
+      "        verify(checked.filesystem(),true);",
+      "        require(!backing->bytes.calls,\"Independent cross-version read changed the image\");",
+      "      }",
+      "    }",
+      "    report(*backing,stage,compressed);",
+      "    if(stage!=\"verify\") {",
+      "      require(backing->bytes.stable==backing->bytes.live,\"Handoff contains an unsettled write\");",
+      "      std::cout.write(reinterpret_cast<const char*>(backing->bytes.stable.data()),",
+      "          static_cast<std::streamsize>(backing->bytes.stable.size()));",
+      "      require(bool(std::cout),\"Cross-version handoff write failed\");",
+      "    }",
+      "  }catch(const std::exception& e){std::cerr<<e.what()<<'\\n';return 1;}",
+      "}"
+    ]
+  },
+  "environment": {
+    "platform": "Debian 13 cloud VM, AMD EPYC 9V74 x86-64",
+    "compiler": "GCC 14.2.0 and CMake 4.5.1",
+    "backing": "RAM and bounded pipes between separate processes. Each producer emits its durable fixture to the writer, which emits the updated fixture to an independent reader.",
+    "lanes": {
+      "raw": "Static raw-only Release using runtime-dispatched BLAKE3.",
+      "codecs": "Static Release using Zstandard 1.6.0 and LZ4 1.11.1.",
+      "scalar": "Raw Release baseline paired with the latest raw Release using portable BLAKE3.",
+      "sanitized": "Codec-enabled Release baseline paired with the latest codec-enabled build under AddressSanitizer, UndefinedBehaviorSanitizer and leak detection."
+    }
+  },
+  "fixture": "15 members sharing three bases, one standalone sparse file, complete and ranged CPU reads, one grouped member detached by a fresh write, one sparse marker removed with the file size retained, and one held snapshot verified after both edits.",
+  "cross_version_round_trips": 16,
+  "cases": [
+    {
+      "mode": "zstd",
+      "failure_unit_bytes": 4096,
+      "initial_bytes": 3735552,
+      "initial_blake3": "434de1fdaee47682965a4bf68240e0c7aec83db761e27b587b73806f9e2e8b18",
+      "edited_bytes": 3932160,
+      "edited_blake3": "a4a1935808462291093c2cba35294e9a3a9f1c67f035a324e5894d226dc00e10",
+      "lanes": [
+        [
+          "codecs",
+          "baseline"
+        ],
+        [
+          "codecs",
+          "latest"
+        ],
+        [
+          "sanitized",
+          "baseline"
+        ],
+        [
+          "sanitized",
+          "latest"
+        ]
+      ]
+    },
+    {
+      "mode": "zstd",
+      "failure_unit_bytes": 65536,
+      "initial_bytes": 8257536,
+      "initial_blake3": "0ee4ee91afe8de42d0585ee028b41284d1a164ecb5b7c5d622a51fc264dbf63b",
+      "edited_bytes": 8650752,
+      "edited_blake3": "6807cd05e6c840d2b7b6843ce54d3a07f09388282f93c0226e00f493105b613e",
+      "lanes": [
+        [
+          "codecs",
+          "baseline"
+        ],
+        [
+          "codecs",
+          "latest"
+        ],
+        [
+          "sanitized",
+          "baseline"
+        ],
+        [
+          "sanitized",
+          "latest"
+        ]
+      ]
+    },
+    {
+      "mode": "raw",
+      "failure_unit_bytes": 4096,
+      "initial_bytes": 3801088,
+      "initial_blake3": "7ce51e98eb343a39ea2ef0e570198c2955892926f670ff12b3905923b6427b28",
+      "edited_bytes": 3997696,
+      "edited_blake3": "54a58eaa954c4debde3ea26aa1a24154d0e127b82a46cc8da1da7dbada8fe663",
+      "lanes": [
+        [
+          "raw",
+          "baseline"
+        ],
+        [
+          "raw",
+          "latest"
+        ],
+        [
+          "scalar",
+          "baseline"
+        ],
+        [
+          "scalar",
+          "latest"
+        ]
+      ]
+    },
+    {
+      "mode": "raw",
+      "failure_unit_bytes": 65536,
+      "initial_bytes": 8257536,
+      "initial_blake3": "e5c09d33d29506dd94eca1df91db14d40bef49f9e4dfd84af232cfc58cd99eff",
+      "edited_bytes": 8650752,
+      "edited_blake3": "4b97ff015cacd7f08e3f4ef69efff76ba7560349dfcf37bb397baa696e0eb215",
+      "lanes": [
+        [
+          "raw",
+          "baseline"
+        ],
+        [
+          "raw",
+          "latest"
+        ],
+        [
+          "scalar",
+          "baseline"
+        ],
+        [
+          "scalar",
+          "latest"
+        ]
+      ]
+    }
+  ],
+  "raw_4k_grouped_frame_marker_counts": {
+    "baseline": {
+      "FLTXGM01": 6,
+      "FLTXGM02": 0,
+      "FLTXGM03": 8,
+      "FLTXGM04": 8,
+      "FLTXGM05": 8
+    },
+    "latest": {
+      "FLTXGM01": 6,
+      "FLTXGM02": 0,
+      "FLTXGM03": 8,
+      "FLTXGM04": 8,
+      "FLTXGM05": 8
+    }
+  },
+  "raw_frame_marker_receipts": [
+    {
+      "arm": "baseline",
+      "receipt_sha256": "52a239f3dad7ad258ffe470873b8823acd50e4569f03e2f35aa7f133116a35ba"
+    },
+    {
+      "arm": "latest",
+      "receipt_sha256": "52a239f3dad7ad258ffe470873b8823acd50e4569f03e2f35aa7f133116a35ba"
+    }
+  ],
+  "process_stderr": [
+    {
+      "lane": "codecs",
+      "failure_unit_bytes": 4096,
+      "creator_and_final_reader": "baseline",
+      "stderr_sha256": "4d83a1746dfea5a2b7cf0571bd302f7d6711218772e1af289864af0ed16da7d0"
+    },
+    {
+      "lane": "codecs",
+      "failure_unit_bytes": 4096,
+      "creator_and_final_reader": "latest",
+      "stderr_sha256": "4d83a1746dfea5a2b7cf0571bd302f7d6711218772e1af289864af0ed16da7d0"
+    },
+    {
+      "lane": "codecs",
+      "failure_unit_bytes": 65536,
+      "creator_and_final_reader": "baseline",
+      "stderr_sha256": "fb316c45e94bd6c8a4b338bfd15bf47377cca098f1f9ef2c381648686a0d7038"
+    },
+    {
+      "lane": "codecs",
+      "failure_unit_bytes": 65536,
+      "creator_and_final_reader": "latest",
+      "stderr_sha256": "fb316c45e94bd6c8a4b338bfd15bf47377cca098f1f9ef2c381648686a0d7038"
+    },
+    {
+      "lane": "raw",
+      "failure_unit_bytes": 4096,
+      "creator_and_final_reader": "baseline",
+      "stderr_sha256": "9fb90f943e8ebf393db426e0b560e4b1399bd69c81413b2abd8208d9a2b0d498"
+    },
+    {
+      "lane": "raw",
+      "failure_unit_bytes": 4096,
+      "creator_and_final_reader": "latest",
+      "stderr_sha256": "9fb90f943e8ebf393db426e0b560e4b1399bd69c81413b2abd8208d9a2b0d498"
+    },
+    {
+      "lane": "raw",
+      "failure_unit_bytes": 65536,
+      "creator_and_final_reader": "baseline",
+      "stderr_sha256": "cb1b2745c70f3df11b04478aac2182a2c0d2fc89a6ebd5f6845eebac3d9c8dd6"
+    },
+    {
+      "lane": "raw",
+      "failure_unit_bytes": 65536,
+      "creator_and_final_reader": "latest",
+      "stderr_sha256": "cb1b2745c70f3df11b04478aac2182a2c0d2fc89a6ebd5f6845eebac3d9c8dd6"
+    },
+    {
+      "lane": "sanitized",
+      "failure_unit_bytes": 4096,
+      "creator_and_final_reader": "baseline",
+      "stderr_sha256": "4d83a1746dfea5a2b7cf0571bd302f7d6711218772e1af289864af0ed16da7d0"
+    },
+    {
+      "lane": "sanitized",
+      "failure_unit_bytes": 4096,
+      "creator_and_final_reader": "latest",
+      "stderr_sha256": "4d83a1746dfea5a2b7cf0571bd302f7d6711218772e1af289864af0ed16da7d0"
+    },
+    {
+      "lane": "sanitized",
+      "failure_unit_bytes": 65536,
+      "creator_and_final_reader": "baseline",
+      "stderr_sha256": "fb316c45e94bd6c8a4b338bfd15bf47377cca098f1f9ef2c381648686a0d7038"
+    },
+    {
+      "lane": "sanitized",
+      "failure_unit_bytes": 65536,
+      "creator_and_final_reader": "latest",
+      "stderr_sha256": "fb316c45e94bd6c8a4b338bfd15bf47377cca098f1f9ef2c381648686a0d7038"
+    },
+    {
+      "lane": "scalar",
+      "failure_unit_bytes": 4096,
+      "creator_and_final_reader": "baseline",
+      "stderr_sha256": "9fb90f943e8ebf393db426e0b560e4b1399bd69c81413b2abd8208d9a2b0d498"
+    },
+    {
+      "lane": "scalar",
+      "failure_unit_bytes": 4096,
+      "creator_and_final_reader": "latest",
+      "stderr_sha256": "9fb90f943e8ebf393db426e0b560e4b1399bd69c81413b2abd8208d9a2b0d498"
+    },
+    {
+      "lane": "scalar",
+      "failure_unit_bytes": 65536,
+      "creator_and_final_reader": "baseline",
+      "stderr_sha256": "cb1b2745c70f3df11b04478aac2182a2c0d2fc89a6ebd5f6845eebac3d9c8dd6"
+    },
+    {
+      "lane": "scalar",
+      "failure_unit_bytes": 65536,
+      "creator_and_final_reader": "latest",
+      "stderr_sha256": "cb1b2745c70f3df11b04478aac2182a2c0d2fc89a6ebd5f6845eebac3d9c8dd6"
+    }
+  ],
+  "nested_scale_replay": {
+    "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 32768 permuted 1 64",
+    "source_path": "tests/test_native_indexed_volume.cpp",
+    "source_sha256": "530a69d37a77a86129bc82cfa61a7c8c9ac0e3e901fc62942776afaef85f6e1c",
+    "fixture": "32,768 shuffled 17-byte files spread across 64 subdirectories. Verified each name, inode and payload after independent reopen.",
+    "matched": {
+      "files": 32768,
+      "image_pre_flush_bytes": 77266825,
+      "image_post_flush_bytes": 12964842,
+      "image_read_calls": 37185,
+      "head_pre_flush_bytes": 262144,
+      "head_post_flush_bytes": 262144,
+      "head_read_calls": 8,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "logical_bytes": 557056,
+      "objects": 4425,
+      "object_tree_height": 2,
+      "image_physical_bytes": 276029440,
+      "stored_payload_bytes": 10282410,
+      "pass": 0
+    },
+    "cases": {
+      "raw": {
+        "reopen_elapsed_ns": 153631422,
+        "reopen_process_cpu_ticks": 153668,
+        "clock_hz": 1000000,
+        "whole_fixture_elapsed_seconds": 99,
+        "stdout_sha256": "86c5feb2075428c4890a4b44b701e74ad8209e7b880170bc7359717ee3524ed6"
+      },
+      "scalar": {
+        "reopen_elapsed_ns": 181601208,
+        "reopen_process_cpu_ticks": 181616,
+        "clock_hz": 1000000,
+        "whole_fixture_elapsed_seconds": 102,
+        "stdout_sha256": "114b8cec810365ba90e731040c161213bc1aa69bed632efd11f34ee1a735d390"
+      }
+    },
+    "initial_attempt": {
+      "deadline_seconds": 90,
+      "outcome": "No reopen result before deadline",
+      "partial_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "completed_attempts_deadline_seconds": 240
+  }
+}
