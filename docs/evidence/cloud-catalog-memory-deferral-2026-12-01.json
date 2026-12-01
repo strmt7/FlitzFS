@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Temporary memory failure during an indexed coherence catalog read",
+  "baseline_commit": "4a48464069bdd747e06093b4a836040e5e5bfa32",
+  "tested_source_tree": "7b22283ded50a441b88aa9b878e9f6c6630ceafa",
+  "execution": "Linux CPU tests with owned memory fixtures",
+  "failure": "One allocation exception during a catalog lookup, followed by ordinary reads",
+  "baseline": {
+    "deferred": 0,
+    "retained": 0,
+    "groups": 0,
+    "failures": 1
+  },
+  "candidate": {
+    "deferred": 1,
+    "retained": 1,
+    "groups": 1,
+    "failures": 0
+  },
+  "recovery": "The catalog stayed attached without a catalog write. A subsequent group published and an independent CPU reader recovered both exact file contents.",
+  "ctest": {
+    "raw_release": {
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ]
+    },
+    "codec_release": {
+      "passed": 201,
+      "skipped": []
+    },
+    "focused_asan_ubsan_lsan": {
+      "passed": 3,
+      "skipped": []
+    }
+  }
+}

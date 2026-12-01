@@ -3204,10 +3204,15 @@ class CatalogReadGate final:public StoreByteIo {
  public:
   explicit CatalogReadGate(std::shared_ptr<Ram> backing):backing_(std::move(backing)) {}
   bool refuse=false;
+  mutable bool refuse_memory_once=false;
   std::uint64_t extent() const override{return backing_->extent();}
   StoreIoContract contract() const noexcept override{return backing_->contract();}
   void read_exact(std::uint64_t at,std::span<std::byte> out) const override {
     if(refuse)throw std::runtime_error("injected coherence catalog read failure");
+    if(refuse_memory_once) {
+      refuse_memory_once=false;
+      throw std::bad_alloc{};
+    }
     backing_->read_exact(at,out);
   }
   void admit_write(std::uint64_t) override{throw std::runtime_error("read-only catalog fixture");}
@@ -3216,7 +3221,7 @@ class CatalogReadGate final:public StoreByteIo {
  private:
   std::shared_ptr<Ram> backing_;
 };
-enum class CatalogCase {available,unavailable,stale,aligned_only};
+enum class CatalogCase {available,unavailable,stale,aligned_only,memory_pressure};
 void indexed_catalog_discovery(CatalogCase scenario,bool projected=false) {
   Fixture f(4096,0,true);
   auto advice=ram(4096);
@@ -3309,13 +3314,17 @@ void indexed_catalog_discovery(CatalogCase scenario,bool projected=false) {
       {StoreCompressionMode::raw,1,false}));
   auto gate=std::make_shared<CatalogReadGate>(backing);
   const auto catalog_reads_before=backing->read_calls;
+  const auto catalog_writes_before=backing->writes;
   rejects([&]{f.session->bind_indexed_coherence(f.image,{kStoreMaxPhysicalBytes});},
       "native image accepted as optional catalog backing");
   NativeGroupMaintenance controller(*f.session);
   if(edited)finish_pending(f,controller);
   f.session->bind_indexed_coherence(gate,{kStoreMaxPhysicalBytes});
   gate->refuse=scenario==CatalogCase::unavailable;
+  const bool memory_pressure=scenario==CatalogCase::memory_pressure;
+  gate->refuse_memory_once=memory_pressure;
   require(controller.pending(),"new catalog did not wake settled maintenance");
+  bool memory_deferred=false;
   const auto lookup_quanta=(noise_count+2)*(2+kOptimizationXorProjections+kCoherenceModularWidths);
   for(std::size_t tick=0;tick<3000+lookup_quanta && controller.pending();++tick) {
     auto observation=f.clock.next();
@@ -3323,12 +3332,21 @@ void indexed_catalog_discovery(CatalogCase scenario,bool projected=false) {
     // cached representatives, forcing the original out of the live window.
     observation.physical_available=observation.physical_total/16+64*(33ULL*kNativeExtentBytes);
     const auto lookups=controller.progress().coherence_lookups;
+    const auto pending_memory_refusal=gate->refuse_memory_once;
     const auto progress=controller.advance(observation,f.clock.now);
+    if(pending_memory_refusal && !gate->refuse_memory_once)
+      memory_deferred=progress.deferral==Defer::memory;
     require(progress.phase!=Phase::failed && progress.coherence_lookups<=lookups+1,
         "optional catalog exceeded one lookup or affected data maintenance health");
   }
   const auto progress=controller.progress();
   require(!controller.pending() && !f.session->poisoned(),"indexed catalog maintenance did not settle");
+  if(memory_pressure) {
+    std::cout<<"catalog_memory_lookup deferred="<<memory_deferred<<" retained="<<(progress.coherence_catalog_bytes!=0)
+        <<" groups="<<progress.published_groups<<" failures="<<progress.coherence_failures<<'\n';
+    require(!gate->refuse_memory_once && memory_deferred && progress.coherence_catalog_bytes==backing->extent() &&
+        backing->writes==catalog_writes_before,"transient catalog memory pressure retired or rewrote its backing");
+  }
   if(scenario==CatalogCase::unavailable)
     require(progress.coherence_lookups==1 && progress.coherence_failures==1 && progress.published_groups==0,
         "failed catalog lookup retried or manufactured a group");
@@ -3342,8 +3360,18 @@ void indexed_catalog_discovery(CatalogCase scenario,bool projected=false) {
   const auto view=f.session->snapshot();
   require(view.read("original",0,kNativeExtentBytes)==current_original &&
       view.read("distant",0,kNativeExtentBytes)==distant &&
-      view.shared_base_info().members==(scenario==CatalogCase::available?2:0),"catalog integration changed file data");
+      view.shared_base_info().members==(scenario==CatalogCase::available || memory_pressure?2:0),
+      "catalog integration changed file data");
   view.verify_all();
+  if(memory_pressure) {
+    const auto stable=image(f.image->stable,4096);
+    const auto reopened=NativeVolumeHeadView::open(image(f.head->stable,4096),id(90),
+        [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==id(1)?stable:nullptr;});
+    reopened.filesystem().verify_all();
+    require(reopened.filesystem().read("original",0,kNativeExtentBytes)==original &&
+        reopened.filesystem().read("distant",0,kNativeExtentBytes)==distant,
+        "catalog memory deferral changed independently recovered data");
+  }
   if(long_range)std::cout<<"projected_catalog_discovery aligned_only="<<(scenario==CatalogCase::aligned_only)
       <<" intervening_extents="<<noise_count<<" lookups="<<progress.coherence_lookups
       <<" groups="<<progress.published_groups<<" minimum_compacted_bytes_saved="<<progress.minimum_compacted_bytes_saved
@@ -4643,7 +4671,7 @@ int main(int argc,char** argv){try{
     for(const auto scenario:{CatalogCase::available,CatalogCase::aligned_only,CatalogCase::unavailable,CatalogCase::stale})
       indexed_catalog_discovery(scenario,true);
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-coherence") {
-    for(const auto scenario:{CatalogCase::available,CatalogCase::unavailable,CatalogCase::stale})
+    for(const auto scenario:{CatalogCase::available,CatalogCase::unavailable,CatalogCase::memory_pressure,CatalogCase::stale})
       indexed_catalog_discovery(scenario);
     for(const auto outcome:{CatalogFunding::available,CatalogFunding::checkpoint_only,
         CatalogFunding::journal_failure,CatalogFunding::catalog_failure}) {

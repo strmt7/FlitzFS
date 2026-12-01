@@ -772,6 +772,7 @@ struct NativeGroupMaintenance::Impl {
             else ++coherence_query;
           }
         }
+        catch(const std::bad_alloc&){throw;}
         catch(const std::exception&){owner.retire_coherence();++state.coherence_failures;return true;}
         if(hit)accept_coherence_candidate(*hit,key,maximum_representatives);
         return true; // One checked lookup in an admitted opportunity.
