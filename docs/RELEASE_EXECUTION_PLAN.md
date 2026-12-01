@@ -277,6 +277,13 @@ remain open.
 [Cloud relocation fence validation](evidence/cloud-dense-relocation-fences-2026-12-01.json) ·
 [Retirement evidence](evidence/windows-mounted-repeated-reclamation-2026-11-23.json)
 
+A packed RAM workload kept 24 sparse files in two directories through six
+compaction and reopen cycles in each of four raw and Zstandard cases. The
+backing extent settled at 3.67–3.74 MB with a 4 KiB failure unit and 14.29 MB
+with a 64 KiB unit. Held snapshots stayed readable, and an independent CPU
+reader verified all files after each switch and after one final write by a
+fresh owner. [Packed sparse churn evidence](evidence/cloud-indexed-extent-trim-2026-12-01.json)
+
 ## 4. Useful AMD work and independent CPU continuity
 
 1. Keep the CPU path selectable for every stored method and adequate for cold

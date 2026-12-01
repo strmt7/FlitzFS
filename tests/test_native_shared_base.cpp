@@ -3,6 +3,7 @@
 #include "native_capture.hpp"
 #include "native_group_read_wire.hpp"
 #include "native_group_codec.hpp"
+#include "extent_size.hpp"
 #include "anchor_search_fixture.hpp"
 #include <bit>
 #include <cstring>
@@ -694,6 +695,75 @@ void sparse_xor_codec() {
       "Reference price requires a representable dense frame");
   std::cout<<"sparse_xor_codec dense_bytes="<<dense->size()<<" sparse_bytes="<<frame->size()
       <<" sparse_only_bytes="<<sparse_only->size()<<" malformed_cases=11 byte_exact=true\n";
+}
+void extent_trim_boundaries() {
+  constexpr std::size_t length=137;
+  Bytes padded(length+7);
+  for(std::size_t alignment=0;alignment<8;++alignment) {
+    const auto bytes=std::span(padded).subspan(alignment,length);
+    require(detail::trimmed_extent_size(bytes)==0,"All-zero extent retained a stored prefix");
+    for(std::size_t prefix=1;prefix<=length;++prefix) {
+      bytes[prefix-1]=std::byte{0x80};
+      require(detail::trimmed_extent_size(bytes)==prefix,"Trim lost the last nonzero byte or retained padding");
+      bytes[prefix-1]=std::byte{};
+    }
+  }
+  require(detail::trimmed_extent_size({})==0,"Empty extent retained a stored prefix");
+
+  const auto backing=std::make_shared<Ram>();
+  backing->failure_unit=4096;
+  auto writer=fresh(backing,true);
+  Bytes data(kNativeExtentBytes);
+  data[31]=std::byte{1};
+  data[64]=std::byte{2};
+  writer.apply(std::array{file_create("sparse"),file_write("sparse",0,data)});
+  const auto retained=view(backing);
+  require(retained.read("sparse",0,kNativeExtentBytes)==data && retained.allocation_usage().live_extents==1,
+      "Indexed publication lost sparse data or allocated extra extents");
+  file_apply(writer,file_write("sparse",64,{std::byte{}}));
+  data[64]=std::byte{};
+  const auto shortened=view(backing);
+  require(shortened.read("sparse",0,kNativeExtentBytes)==data && shortened.allocation_usage().live_extents==1,
+      "Zeroing the suffix changed an earlier byte or discarded its extent");
+  file_apply(writer,file_write("sparse",31,{std::byte{}}));
+  const auto hole=view(backing);
+  hole.verify_all();
+  require(hole.allocation_usage().live_extents==0 && hole.stat("sparse").logical_bytes==kNativeExtentBytes &&
+      hole.read("sparse",0,kNativeExtentBytes)==Bytes(kNativeExtentBytes) &&
+      retained.read("sparse",64,1)==Bytes{std::byte{2}},
+      "Removing the last stored byte changed EOF or a retained snapshot");
+}
+void profile_trim_shift() {
+  using namespace flitzfs::detail;
+  constexpr std::size_t extent=kNativeExtentBytes;
+  constexpr unsigned iterations=256;
+  std::vector<std::byte> backing(extent+1);
+  auto bytes=std::span(backing).subspan(1);
+  for(const std::size_t live:std::array<std::size_t,7>{0,1,31,1010,4097,extent-17,extent}) {
+    std::ranges::fill(bytes,std::byte{});
+    std::uint64_t state=0x5d56fa9b280de731ULL;
+    for(auto& byte:bytes.first(live)) {
+      state^=state<<13;state^=state>>7;state^=state<<17;
+      byte=static_cast<std::byte>(state>>21);
+    }
+    if(live)bytes[live-1]=std::byte{1};
+    NativePackingSketch full{},trimmed{};
+    const auto expected=native_group_shift_features(bytes.first(live),&trimmed);
+    require(expected==native_group_shift_features(bytes,&full) && full==trimmed,
+        "Zero padding changed indexed discovery features");
+    for(unsigned trial=0;trial<5;++trial) {
+      const auto began=std::clock();
+      std::array<std::uint64_t,kNativeGroupShiftFeatures> features{};
+      for(unsigned i=0;i<iterations;++i)features=native_group_shift_features(bytes,&full);
+      const auto ticks=std::clock()-began;
+      require(features==expected && full==trimmed,"Trimmed feature profile returned different bits");
+      std::cout<<"trim_shift live="<<live<<" trial="<<trial<<" iterations="<<iterations
+          <<" clock_hz="<<CLOCKS_PER_SEC<<" ticks="<<ticks<<" digest=";
+      const auto digest=record_digest(std::as_bytes(std::span(features)),std::as_bytes(std::span(full)));
+      for(auto byte:digest)std::cout<<std::hex<<std::setw(2)<<std::setfill('0')<<std::to_integer<unsigned>(byte);
+      std::cout<<std::dec<<" exact=1\n";
+    }
+  }
 }
 void profile_group_xor() {
   using namespace detail;
@@ -1581,6 +1651,7 @@ int main(int argc,char** argv){try {
   }
   if(argc==2 && std::string_view(argv[1])=="--packed-xor") {
     packed_xor_codec();
+    extent_trim_boundaries();
     for(const auto unit:{4096U,65536U})fault_matrix(unit,true,GroupFixture::packed_xor);
     std::cout<<"PASS: "<<checks<<" packed XOR checks; "<<faults<<" injected write/barrier cases\n";
     return 0;
@@ -1604,6 +1675,10 @@ int main(int argc,char** argv){try {
   }
   if(argc==2 && std::string_view(argv[1])=="--profile-modular-decoder") {
     profile_modular_decoder();
+    return 0;
+  }
+  if(argc==2 && std::string_view(argv[1])=="--profile-trim-shift") {
+    profile_trim_shift();
     return 0;
   }
   require(argc==1,"unknown shared-base test mode");

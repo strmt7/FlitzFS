@@ -1,4 +1,5 @@
 #include "native_group_codec.hpp"
+#include "extent_size.hpp"
 #include "store_codec.hpp"
 #include "flitzfs/gpu_anchor_match.hpp"
 #include <algorithm>
@@ -908,7 +909,7 @@ NativeGroupPackedCandidate check_native_group_sparse_xor_body(std::span<const st
 std::array<std::uint64_t,kNativeGroupShiftFeatures> native_group_shift_features(
     std::span<const std::byte> bytes,NativePackingSketch* packing) noexcept {
   if(packing)packing->fill(0);
-  while(!bytes.empty() && bytes.back()==std::byte{})bytes=bytes.first(bytes.size()-1);
+  bytes=bytes.first(trimmed_extent_size(bytes));
   std::array<std::uint64_t,kNativeGroupShiftFeatures> features{},minima{};
   if(bytes.size()<window_bytes)return features;
   const auto bins=packing?std::span<std::uint64_t>(*packing):std::span<std::uint64_t>(minima);
@@ -963,8 +964,7 @@ void NativeGroupSections::sample(std::span<const std::byte> bytes) {
   }();
   constexpr std::size_t min_section=96,max_section=512;
   constexpr auto boundary_mask=255U;
-  auto length=bytes.size();
-  while(length && bytes[length-1]==std::byte{})--length;
+  const auto length=trimmed_extent_size(bytes);
   ++samples_;
   std::size_t start=0;
   std::uint64_t hash=0;

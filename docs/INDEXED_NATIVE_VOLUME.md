@@ -274,6 +274,14 @@ omitted. Readers check the owner, range and frame before copying. Missing
 extents and omitted tails read as zeros. Data objects retain the paged store's
 independent CPU decoders and mirrored-payload verification.
 
+Indexed writes, checked grouped readback and discovery share the same bounded
+zero-tail scan. The sparse-write regression preserves the logical file size and
+the retained snapshot when the current extent becomes a hole. On 64 KiB discovery
+inputs with up to 4,097 live bytes, the portable profile used 58–88% less CPU
+and reproduced the same feature digests. Named-corpus runs reproduced the same
+packing decisions, file bytes and settled layouts, with variable total timings.
+[Sparse extent and discovery evidence](evidence/cloud-indexed-extent-trim-2026-12-01.json)
+
 ### Directory summaries
 
 New indexed directories carry exact maximum descendant path lengths and

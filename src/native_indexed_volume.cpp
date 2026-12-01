@@ -1,4 +1,5 @@
 #include "native_indexed_volume.hpp"
+#include "extent_size.hpp"
 #include "indexed_names.hpp"
 #include "native_lz4_read.hpp"
 #include "native_group_codec.hpp"
@@ -483,7 +484,7 @@ DecodedIndexedExtent decode_extent(const PagedObjectStoreSnapshot& source,const 
     }
     auto decoded=decode_native_group_member(member,*anchor->base,maximum_method);
     const auto reusable=compare_anchor && std::ranges::equal(decoded,anchor->base->payload())?anchor->generation:0;
-    while(!decoded.empty() && decoded.back()==std::byte{})decoded.pop_back();
+    decoded.resize(trimmed_extent_size(decoded));
     validate_payload(inode,block,decoded);
     if(retained && anchor==&scratch)retained->remember(scratch);
     return {std::move(decoded),0,reference.base_id,reusable,false,native_group_tiled(reference.method)};
@@ -1321,7 +1322,7 @@ class IndexedVolumeTransaction final {
   }
 
   void trim(ExtentEdit& extent) {
-    while(!extent.payload.empty() && extent.payload.back()==std::byte{})extent.payload.pop_back();
+    extent.payload.resize(trimmed_extent_size(extent.payload));
     if(extent.payload.empty())clear_extent(extent);
   }
 

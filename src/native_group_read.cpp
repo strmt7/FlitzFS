@@ -1,4 +1,5 @@
 #include "native_group_read.hpp"
+#include "extent_size.hpp"
 #include <algorithm>
 #include <utility>
 
@@ -50,7 +51,7 @@ void NativeGroupReadyReads::discard_before(std::uint64_t offset) noexcept {
 bool NativeGroupReadyReads::append_checked(const NativeGroupReadBatch& batch,std::vector<std::byte> bytes) {
   const auto& member=batch.members_[members_.size()];
   if(bytes.size()!=kNativeExtentBytes || record_digest(bytes)!=member.decoded_digest)return false;
-  while(!bytes.empty() && bytes.back()==std::byte{})bytes.pop_back();
+  bytes.resize(trimmed_extent_size(bytes));
   if(bytes.empty() || bytes.size()>member.maximum_payload)return false;
   members_.push_back({member.record,batch.bases_[member.base].record,member.block,
       member.method,member.maximum_payload,0,std::move(bytes)});
