@@ -58,10 +58,15 @@ jobs:
           persist-credentials: false
       - name: Build bounded static Linux codecs
         if: runner.os == 'Linux'
-        run: python tools/ci/build_linux_codecs.py
+        run: |
+          python tools/ci/build_linux_codecs.py
+          set -o noclobber
+          cat .ci-deps/linux-codecs/build-receipt.json > "$RUNNER_TEMP/flitzfs-linux-codec-materials.json"
       - name: Build self-contained Linux CPU diagnostics
         if: runner.os == 'Linux'
         run: |
+          mkdir -p build-portable/.cmake/api/v1/query
+          touch build-portable/.cmake/api/v1/query/{codemodel-v2,toolchains-v1}
           cmake -C .ci-deps/linux-codecs/codec-cache.cmake -S . -B build-portable -DCMAKE_BUILD_TYPE=Release -DFLITZFS_PORTABLE_CPU=ON -DFLITZFS_REGISTER_INTEGRATION_FIXTURES=ON -DFLITZFS_REQUIRE_ZSTD=ON -DFLITZFS_REQUIRE_LZ4=ON
           cmake --build build-portable --config Release --parallel 2
       - name: Build self-contained Windows CPU diagnostics without SDK or driver
@@ -85,6 +90,7 @@ jobs:
         run: >
           python tools/ci/check_portable_cpu.py build-portable/flitzfs --codecs native
           --native-fixture-generator build-portable/flitzfs_native_volume_file_tests
+          --codec-build-receipt .ci-deps/linux-codecs/build-receipt.json
       - name: Verify private-job launch admission and retirement
         if: runner.os == 'Windows'
         run: python tools/ci/test_portable_job_lifecycle.py
@@ -101,6 +107,7 @@ jobs:
           path: |
             ${{ runner.temp }}/flitzfs-portable-*/portability.json
             ${{ runner.temp }}/flitzfs-*-provision.json
+            ${{ runner.temp }}/flitzfs-linux-codec-materials.json
             build-portable/Testing/Temporary/LastTest.log
           retention-days: 30
           if-no-files-found: warn

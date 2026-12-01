@@ -299,12 +299,25 @@ def main():
     parser.add_argument("binary",type=Path)
     parser.add_argument("--codecs",choices=("raw","native"),required=True)
     parser.add_argument("--native-fixture-generator",type=Path)
+    parser.add_argument("--codec-build-receipt",type=Path,
+                        help="bind a Linux native Release build to its pinned codec materials")
     args=parser.parse_args()
+    commit=os.environ.get("GITHUB_SHA") or subprocess.run(
+        ["git","-C",str(Path(__file__).resolve().parents[2]),"rev-parse","HEAD"],
+        check=True,capture_output=True,text=True,timeout=10).stdout.strip()
+    require(len(commit)==40 and all(c in "0123456789abcdef" for c in commit),"exact source commit required")
     source=args.binary.resolve(strict=True)
     require(source.is_file() and not source.is_symlink(),"input executable must be an ordinary owned build artifact")
     require(source.stat().st_size<=32*MIB,"executable exceeds budget")
     original=source.read_bytes()
     audit=audit_binary(original)
+    provenance = None
+    if args.codec_build_receipt:
+        require(sys.platform == "linux" and args.codecs == "native",
+                "codec materials require a Linux native build")
+        from build_linux_codecs import portable_build_provenance, verify_codec_materials
+        provenance = portable_build_provenance(source, args.codec_build_receipt.resolve(strict=True))
+        require(provenance["materials_commit"] == commit, "codec materials source commit differs")
     contain()
     parent=Path(os.environ.get("RUNNER_TEMP",tempfile.gettempdir())).resolve(strict=True)
     require(shutil.disk_usage(parent).free>=2*1024**3,"qualification requires 2 GiB free headroom")
@@ -415,10 +428,6 @@ def main():
         call(["--emit-cpu-recovery-fixtures"], executable=generator)
         native_recovery = dict(generator_sha256=generator_digest,
                                fixtures=check_native_volume_recovery(work, call))
-    commit=os.environ.get("GITHUB_SHA") or subprocess.run(
-        ["git","-C",str(Path(__file__).resolve().parents[2]),"rev-parse","HEAD"],
-        check=True,capture_output=True,text=True,timeout=10).stdout.strip()
-    require(len(commit)==40 and all(c in "0123456789abcdef" for c in commit),"exact source commit required")
     report={"experimental":True,"commit":commit,"platform":sys.platform,
         "codecs":args.codecs,"binary_sha256":digest(binary),"binary_bytes":len(original),
         "loader_audit":audit,"package_files":[name],"development_environment_inherited":False,
@@ -430,11 +439,17 @@ def main():
             "linux_address_space_mib":512,"child_timeout_seconds":10,"max_fixture_bytes":8*MIB}}
     if native_recovery:
         report["native_volume_recovery"] = native_recovery
+    if provenance:
+        verify_codec_materials(provenance["codecs"])
     total=sum(p.stat().st_size for p in fixture.rglob("*") if p.is_file() and p!=binary)
     require(total<=8*MIB,"synthetic fixture exceeded aggregate budget")
     report["fixture_bytes_excluding_binary"]=total
-    with (fixture/"portability.json").open("x",encoding="utf-8") as file:
-        json.dump(report,file,indent=2,ensure_ascii=True);file.write("\n")
+    receipt=fixture/"portability.json"
+    extra={"linux_build_provenance": provenance} if provenance else {}
+    with receipt.open("x",encoding="utf-8") as file:
+        json.dump({**report, **extra},file,indent=2,ensure_ascii=True);file.write("\n")
+    if provenance:
+        report["qualification_receipt"] = str(receipt)
     print(json.dumps(report,ensure_ascii=True))
 if __name__=="__main__":
     main()

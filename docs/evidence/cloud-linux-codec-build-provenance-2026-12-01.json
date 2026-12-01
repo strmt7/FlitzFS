@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Linux x86-64 static codec build and relocated CPU CLI. Digest verification covers CMake-generated Release links and selected includes.",
+  "runtime_source_commit": "e4ee8d9d3e6ae25b378250ccf6b3d98d48459f0f",
+  "changed_file_sha256": {
+    ".github/workflows/portable-cpu.yml": "6d26ff2360986b8cc925193ad317f1856d4f354b2d1c0ee5fb191665ec389024",
+    "tools/ci/build_linux_codecs.py": "546ede37669d61ee3c3ee2b1981bb29a115642af4c02940ec710b8613d4f9154",
+    "tools/ci/check_portable_cpu.py": "95a65df7ab9fe1168c2cf974515d5f198d96a0b5362cf040981c2b6d61dfb59a"
+  },
+  "selected_materials": {
+    "zstd": {
+      "source": "916e8e70b33317d469a41ee837e47317807815c8",
+      "archive_sha256": "f93e0a6631f4eb9f9989e49c0808fd9a6f5f20f90e38f511ce21e12cba704d93",
+      "header_sha256": {
+        "zstd.h": "cad5fadfeea9087daa99d72e9533810dc2dd7b96c6cf5efc4b4be0b49a307af2",
+        "zstd_errors.h": "66a8c3f71d12ea6e797e4f622f31f3f8f81c41b36f48cad4f5de7d8bfb6aac0a"
+      }
+    },
+    "lz4": {
+      "source": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+      "archive_sha256": "fb842ab8652a22b4eeb7172be7eb8c97ecd59567340875c61a317c0fb9c39dbb",
+      "header_sha256": {
+        "lz4.h": "c204caad0638a12c9ce80831094ec8fffb34aa57e74307067b08fc9452fc2611"
+      }
+    }
+  },
+  "generated_release_build": {
+    "compiler": "GNU 14.2.0",
+    "main_link_description_sha256": "019d3cc6f05143fbf26a12f4d8c0c9627285380f11159a8881b47af5ae45ad4a",
+    "static_executable_sha256": "3e91d0d206a6a31f9b1bbc9853a03b5a5d49adda69adfc19c57862e93b76aa23",
+    "materials_receipt_sha256": "fb1a1063f3169e01ff2affad70837146f5b1d967ce67ba6c4e801779483bdc31",
+    "relocated_receipt_sha256": "3e1ec45e9b145ac915308c3d4141df99d86484488cb7828d3aa4b3c179afe274",
+    "relocated_commands": 51,
+    "exact_native_recovery_layouts": [
+      "linear",
+      "packed"
+    ],
+    "fresh_codec_builder_receipt_sha256": "e85fd358d89ef39458ae72ae4d07ee8417e6f0dbbe26fc12d267becf455162de",
+    "sanitizer_codec_builder_receipt_sha256": "43766a926486181a74913508948259f09eae7be80830350bd46ea10b4503079c"
+  },
+  "controls": {
+    "zstd_archive_changed": {
+      "error": "codec material SHA-256 differs: /workspace/scratch/flitzfs-cloud/continuation-2026-12-01d.aaam1MB0/provenance-final.bIvugsBi/replay.D7dwSmqP/controls/libzstd.a",
+      "portability_fixtures": 0,
+      "log_sha256": "fc819204e768329082237e30a82cbed7a88aa1c4e0c99f862ac48a47e81821e3"
+    },
+    "lz4_headers_changed": {
+      "error": "codec material SHA-256 differs: /workspace/scratch/flitzfs-cloud/continuation-2026-12-01d.aaam1MB0/provenance-final.bIvugsBi/replay.D7dwSmqP/controls/lz4.h",
+      "portability_fixtures": 0,
+      "log_sha256": "7b43d507b4939f29b1a5b14b023059d34d1ca1c80abf2887460b3b438ec293b7"
+    },
+    "same_bytes_wrong_cache_path": {
+      "error": "effective CMake inputs differ for zstd",
+      "portability_fixtures": 0,
+      "log_sha256": "1d50e27dabf97c80953109091c65fa59caea7beeedfc62a1aa110f3ff096865f"
+    },
+    "same_bytes_wrong_link_plan_path": {
+      "error": "effective CMake inputs differ for zstd",
+      "portability_fixtures": 0,
+      "log_sha256": "1d50e27dabf97c80953109091c65fa59caea7beeedfc62a1aa110f3ff096865f"
+    },
+    "legacy_raw": {
+      "commands": 31,
+      "binary_sha256": "5aee76e3b0c4c8ca6fe6b2df8e97ab189b8eadc107b5f8751dda2aadbf2ec03f",
+      "portability_json_sha256": "8ba8904b02910585d56bd3fc34972b34d63051767355e05a50aa246beb533539"
+    },
+    "legacy_native": {
+      "commands": 31,
+      "binary_sha256": "3e91d0d206a6a31f9b1bbc9853a03b5a5d49adda69adfc19c57862e93b76aa23",
+      "portability_json_sha256": "60e966243b07dab97661ca2b3fe825a3ee822b02e08b8da8121d3e6aaf4f13a3"
+    },
+    "raw_rejects_material_option": {
+      "error": "codec materials require a Linux native build",
+      "portability_fixtures": 0,
+      "log_sha256": "814c6b527427e48fcd0d1760e1734e431ca0ab718945bf07b86ee03d41cadb05"
+    }
+  },
+  "separate_refusals": {
+    "late_archive_change": {
+      "recovery_layouts_completed_before_private_archive_change": 2,
+      "after_runtime_digest_check_refusal": true,
+      "qualification_receipt_count": 0,
+      "verified_original_archive_sha256": "f93e0a6631f4eb9f9989e49c0808fd9a6f5f20f90e38f511ce21e12cba704d93",
+      "log_sha256": "2258621264512d4d910ebe46c0d8f7024b559cdcd2b8a3297f148afa699fc3c6"
+    },
+    "wrong_source_before_fixtures": {
+      "log_sha256": "afbc405cd1333c7a51923f4b8ecff1a29e30e8c768ad0f5bcf5a4fdda3867a7a",
+      "created_fixtures": 0
+    }
+  },
+  "console_bytes": {
+    "initial_full_provenance_output": 12971,
+    "compact_relocated_output": 3910,
+    "full_saved_relocated_receipt": 17031,
+    "compact_builder_json": 884,
+    "full_saved_builder_receipt": 6812
+  },
+  "limit": "The generated link materials and executable are bound in one receipt. Linker member extraction is outside this measurement."
+}
