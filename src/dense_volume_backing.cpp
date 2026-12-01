@@ -331,24 +331,34 @@ std::optional<Bytes> read_directory_record(const StoreByteIo& io,
   if (records > slots_per_group) return {};
   Bytes bytes(header_bytes + static_cast<std::size_t>(records) * run_bytes);
   std::copy(header.begin(), header.end(), bytes.begin());
-  if ((records && !try_read(io, end, offset + header_bytes, std::span(bytes).subspan(header_bytes))) ||
-      !verified(bytes)) return {};
+  if (records && !try_read(io, end, offset + header_bytes, std::span(bytes).subspan(header_bytes))) return {};
   return bytes;
 }
 
-using DirectoryPeers = std::array<std::optional<Bytes>, 2>;
+struct DirectoryPeers {
+  std::array<std::optional<Bytes>, 2> records;
+  bool identical;
+};
 
 DirectoryPeers read_directory_peers(const StoreByteIo& io, std::uint64_t end, std::uint64_t group) {
-  return {read_directory_record(io, end, group, 0), read_directory_record(io, end, group, 1)};
+  auto first = read_directory_record(io, end, group, 0);
+  auto second = read_directory_record(io, end, group, 1);
+  if (first && !verified(*first)) first.reset();
+  // Each peer is read from its own location. An exact match shares the
+  // checked checksum and directory decode of the first intact copy.
+  const auto identical = first && second && *first == *second;
+  if (second && !identical && !verified(*second)) second.reset();
+  return {{std::move(first), std::move(second)}, identical};
 }
 
 Digest fold_directory_peers(const Digest& previous, const DirectoryPeers& peers) noexcept {
   constexpr auto stride = 1 + Digest{}.size();
   std::array<std::byte, 2 * stride> checked{};
-  for (std::size_t slot = 0; slot < peers.size(); ++slot) {
-    if (!peers[slot]) continue;
+  for (std::size_t slot = 0; slot < peers.records.size(); ++slot) {
+    const auto& record = peers.records[slot];
+    if (!record) continue;
     checked[slot * stride] = std::byte{1};
-    put_digest(checked, slot * stride + 1, digest_at_offset(*peers[slot], digest_at));
+    put_digest(checked, slot * stride + 1, digest_at_offset(*record, digest_at));
   }
   return record_digest(previous, checked);
 }
@@ -569,22 +579,23 @@ struct DenseVolumeBacking::Impl {
       const auto peers = read_directory_peers(*physical, physical_end, index);
       if (open_allocation)
         open_allocation->directories = fold_directory_peers(open_allocation->directories, peers);
-      auto a = peers[0] ? std::optional{decode_directory(geometry, physical_end, index, *peers[0])} : std::nullopt;
-      auto b = peers[1] ? std::optional{decode_directory(geometry, physical_end, index, *peers[1])} : std::nullopt;
+      const auto& [first_record, second_record] = peers.records;
+      auto a = first_record ? std::optional{decode_directory(geometry, physical_end, index, *first_record)} : std::nullopt;
       const auto* change = intended_change(index);
-      if (change) {
-        check_move_peer(index, a, *change);
-        check_move_peer(index, b, *change);
-      }
+      if (change) check_move_peer(index, a, *change);
       Group group;
       group.available = payload_start(index);
-      if (!a && !b) {
-        // No payload byte can be written before the initial directory is
-        // durable. An interrupted empty tail needs no ownership reconstruction.
-        if (physical_end > group.available * unit)
-          fail(Code::corrupt, "no intact dense directory for an existing data group");
+      if (peers.identical) {
+        group.directory = std::move(*a);
       } else {
-        if (a && b && a->sequence == b->sequence) {
+        auto b = second_record ? std::optional{decode_directory(geometry, physical_end, index, *second_record)} : std::nullopt;
+        if (change) check_move_peer(index, b, *change);
+        if (!a && !b) {
+          // No payload byte can be written before the initial directory is
+          // durable. An interrupted empty tail needs no ownership reconstruction.
+          if (physical_end > group.available * unit)
+            fail(Code::corrupt, "no intact dense directory for an existing data group");
+        } else if (a && b && a->sequence == b->sequence) {
           if (a->physical != b->physical) fail(Code::corrupt, "same-generation dense directories disagree");
           group.directory = std::move(*a);
         } else {
@@ -639,7 +650,7 @@ struct DenseVolumeBacking::Impl {
   void verify_directory_pair(std::size_t index, std::uint64_t sequence) const {
     if (!sequence) {
       const auto peers = read_directory_peers(*physical, physical_end, index);
-      if (peers[0] || peers[1])
+      if (peers.records[0] || peers.records[1])
         fail(Code::storage_failure, "unexpected dense allocation directory at a fence");
       return;
     }

@@ -19,6 +19,7 @@
 #include <thread>
 #endif
 #include <chrono>
+#include <ctime>
 #include <iostream>
 #include <string_view>
 
@@ -1113,6 +1114,33 @@ void dense_allocation() {
       "two unusable directories were treated as reusable space");
 }
 
+void dense_divergent_directory_peers() {
+  constexpr auto unit=kStoreCommitUnit;
+  const auto content=data(373,663);
+  const auto make=[&](std::uint64_t at) {
+    auto backing=empty(4096);
+    {
+      auto writer=detail::DenseVolumeBacking::create(backing,id(72),4*unit,5*unit);
+      writer->write_exact(at,content);
+      writer->flush();
+    }
+    const auto opened=detail::DenseVolumeBacking::open(backing,false);
+    Bytes recovered(content.size());
+    opened->read_exact(at,recovered);
+    require(recovered==content,"Directory peer fixture did not produce an intact map");
+    return backing;
+  };
+  const auto first=make(0),second=make(unit);
+  auto combined=image(first->stable,4096);
+  // Both writers published one run at the same sequence, with different owners.
+  std::copy_n(second->stable.begin()+3*unit,unit,combined->live.begin()+3*unit);
+  combined->stable=combined->live;
+  for(const auto writable:{false,true})
+    rejects([&]{(void)detail::DenseVolumeBacking::open(combined,writable,true);},
+        "Valid same-generation directory peers with different owners were admitted");
+  require(!combined->calls && combined->live==combined->stable,"Divergent directory refusal changed the source");
+}
+
 // Store unchanged zero units implicitly to exercise the on-disk group stride
 // with bounded RAM. The reported physical extent still includes those units.
 class DenseStrideRam final:public StoreByteIo,public detail::DenseFileTailIo {
@@ -1232,6 +1260,64 @@ class DenseStrideRam final:public StoreByteIo,public detail::DenseFileTailIo {
   std::uint64_t limit_;
   Image live_,stable_;
 };
+
+void profile_dense_allocator_reopen() {
+  constexpr std::uint64_t unit=kStoreCommitUnit,slots=4091;
+  constexpr unsigned groups=4,trials=6,iterations=100;
+  const auto volume=id(211);
+  for(const std::uint64_t run_units:{std::uint64_t{slots},std::uint64_t{64},std::uint64_t{4}}) {
+    const auto capacity=(2+groups*(2+slots))*unit;
+    auto backing=std::make_shared<DenseStrideRam>(capacity);
+    const auto zero=Bytes(run_units*unit);
+    const auto marker=data(79,627);
+    std::uint64_t logical=0;
+    std::vector<std::uint64_t> last_runs;
+    {
+      auto writer=detail::DenseVolumeBacking::create(backing,volume,2*capacity,capacity);
+      for(unsigned group=0;group<groups;++group) {
+        auto remaining=slots;
+        while(remaining) {
+          const auto used=(std::min)(remaining,run_units);
+          writer->write_exact(logical*unit,std::span(zero).first(used*unit));
+          if(used==remaining) {
+            writer->write_exact(logical*unit+17,marker);
+            last_runs.push_back(logical*unit);
+          }
+          logical+=used+1;
+          remaining-=used;
+        }
+      }
+      writer->flush();
+    }
+    require(backing->extent()==capacity,"Directory fixture failed to fill its expected groups");
+    for(unsigned trial=0;trial<trials;++trial) {
+      auto observed=backing->replay();
+      const auto started=std::clock();
+      for(unsigned i=0;i<iterations;++i) {
+        auto writer=detail::DenseVolumeBacking::open(observed,true,true);
+        writer->flush();
+        writer->finish_reopen();
+      }
+      const auto ticks=std::clock()-started;
+      require(observed->calls==2*iterations && observed->flushes==2*iterations,
+          "Directory profile changed clean fences or wrote backing bytes");
+      const auto measured=observed->read_bytes;
+      const auto reader=detail::DenseVolumeBacking::open(observed,false);
+      Bytes checked(marker.size());
+      for(const auto last:last_runs) {
+        reader->read_exact(last+17,checked);
+        require(checked==marker,"Directory oracle changed live bytes");
+        if(last) {
+          reader->read_exact(last-checked.size(),checked);
+          require(std::ranges::all_of(checked,[](std::byte b){return b==std::byte{};}),"Directory oracle lost a hole");
+        }
+      }
+      std::cout<<"dense_peers groups="<<groups<<" runs_per_group="<<(slots+run_units-1)/run_units
+          <<" trial="<<trial<<" iterations="<<iterations<<" clock_hz="<<CLOCKS_PER_SEC
+          <<" ticks="<<ticks<<" read_bytes="<<measured<<" flushes="<<observed->flushes<<" exact=1\n";
+    }
+  }
+}
 
 void dense_group_boundary() {
   constexpr auto unit=kStoreCommitUnit;
@@ -3328,6 +3414,7 @@ int main(int argc,char** argv){
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-allocation") {
       dense_allocation();
+      dense_divergent_directory_peers();
       dense_replacement_admission();
       dense_group_boundary();
       dense_directory_cuts();
@@ -3335,6 +3422,10 @@ int main(int argc,char** argv){
       dense_new_allocation_fences();
       dense_claim_after_retirement_fence();
       std::cout<<"PASS: "<<checks<<" dense ownership checks\n";
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--profile-dense-allocator-reopen") {
+      profile_dense_allocator_reopen();
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session") {

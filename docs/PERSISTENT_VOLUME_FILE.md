@@ -150,6 +150,13 @@ startup flush checks the settled allocation against the physical records.
 An allocator failure during advisory binding also prevents writable admission
 because that journal shares the packed backing.
 
+The allocator reads each directory peer separately and shares the checksum
+and ownership decode when the records match byte for byte. Across three
+four-group RAM fixtures with different fragmentation, median CPU time for
+the allocator reopen fell 15–28%. Each run kept the same backing reads and
+fences and checked live bytes and holes through an independent reader.
+[Matched directory reopen measurements](evidence/cloud-dense-directory-peers-2026-12-01.json)
+
 A Linux memory-backed trial damaged each anchor and first-group directory
 peer after each of four startup flushes. All 16 attempts refused writable
 admission before a backing write. Independent CPU readers recovered the

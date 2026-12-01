@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-01T14:18:54+00:00",
+  "scope": "Packed allocator ownership reconstruction and fenced replay with matching or divergent directory replicas",
+  "source": {
+    "control_commit": "8e5732617931dc6bb0b2cc07ddf4c5c32c935a84",
+    "control_tree": "d7132d5a65da6b4188303e820c7b7beb615b8618",
+    "tested_source_tree": "e220c86a908231c2f3da58f8eab96e49b6c05941",
+    "source_delta_sha256": "a85e8289ccf56521fc51cd1b71e42d12d96c937eb9d0570a472e46566a2e0fd1",
+    "changed_source_sha256": {
+      "src/dense_volume_backing.cpp": "ebeb3561331c7b8239663b220f01be18a92ac9ec9e47c8a70b1ee97383726531",
+      "tests/test_native_volume_file.cpp": "0ecc544608d36dbf06190d5bcb8fd46553845ac4f8651fa1d3e221ea4c49bcb8"
+    },
+    "control_core_archive_sha256": "9d47bcd7c27f8f079ea87eaecd5d24187a92b760207c53a2d40d03fe821767dc",
+    "candidate_core_archive_sha256": "8ba3e1f76289c1b0316f1ade134242e0bc55e0740d62863ca9bcc8f6de4bdf6e"
+  },
+  "initial_reopen_routing": {
+    "commit": "5d5f2a67491c2bb00d1497f9d29204791fdbcc40",
+    "source_files": 3,
+    "query": "writable reopen startup verify backing revision authority selector matching checkpoint after image and head flush allocation states reclamation revalidation",
+    "provider_version": "0.2.44",
+    "inventory_sha256": "86d5f7433c04c18f403e20a828e36f835b5a2bd9c7639a52a4f121b04f9d8f00",
+    "native_response_sha256": "95912036f244de750734773399b163e182ed47fac2b55c78f495d30334bb2718",
+    "receipt_sha256": "d9ababa67584973ebe6fd3741e1941c42d1f335ca1c5eb97df6ce7d098d57476"
+  },
+  "environment": {
+    "platform": "Debian 13 cloud VM, AMD EPYC 9V74 x86-64, CPU affinity 2",
+    "build": "GCC 14.2.0, CMake 4.5.1, statically linked Release raw control",
+    "backing": "Owned RAM with a 4 KiB modeled failure unit and implicit zero data units"
+  },
+  "profile": {
+    "command": "flitzfs_native_volume_file_tests --profile-dense-allocator-reopen",
+    "comparison": "One identical profile object linked against each core. Four alternating pairs with six 100-open trials per case per process. Timing covers allocator reopen, first flush and settled allocation checks.",
+    "writes_per_healthy_open": 0,
+    "independent_exact_readback": true,
+    "cases": [
+      {
+        "runs_per_group": 1,
+        "matched_per_100_opens": {
+          "groups": 4,
+          "read_bytes": 278400,
+          "flushes": 200
+        },
+        "median_cpu_us_per_100_opens": {
+          "control": 678.0,
+          "candidate": 576.5
+        },
+        "cpu_time_reduction_percent": 14.97
+      },
+      {
+        "runs_per_group": 64,
+        "matched_per_100_opens": {
+          "groups": 4,
+          "read_bytes": 2697600,
+          "flushes": 200
+        },
+        "median_cpu_us_per_100_opens": {
+          "control": 7641.5,
+          "candidate": 5528.5
+        },
+        "cpu_time_reduction_percent": 27.65
+      },
+      {
+        "runs_per_group": 1023,
+        "matched_per_100_opens": {
+          "groups": 4,
+          "read_bytes": 39523200,
+          "flushes": 200
+        },
+        "median_cpu_us_per_100_opens": {
+          "control": 94976.0,
+          "candidate": 70542.5
+        },
+        "cpu_time_reduction_percent": 25.73
+      }
+    ],
+    "process_stdout": [
+      {
+        "arm": "control",
+        "stdout_sha256": "90df74e377342c4926d59956d8f732fbfef9276e44f95a978acdee117f45bad4"
+      },
+      {
+        "arm": "candidate",
+        "stdout_sha256": "2d20b308f77b4214b38a0b071a7c70e24c50d1d3182440486879b0392d926cad"
+      },
+      {
+        "arm": "candidate",
+        "stdout_sha256": "7488aef3fc7e2310af5a06e7030e80796f232ac2f35fd5a740335c4d73d851df"
+      },
+      {
+        "arm": "control",
+        "stdout_sha256": "bb276a1ed6eedc2362b0123bd5d60bc6aadb9eee832fd7675a29c71bf5848750"
+      },
+      {
+        "arm": "candidate",
+        "stdout_sha256": "d5a5a3c6fb8e3b2a9a12b352ffc273ba46297d174cc170ba6d954b9868507dff"
+      },
+      {
+        "arm": "control",
+        "stdout_sha256": "abf0711ef7936e1efe2995a614abc5ff35fcacf26534a35734afbb8463e04582"
+      },
+      {
+        "arm": "control",
+        "stdout_sha256": "d73d9d76c1ea96a673c4ed4c7bf0399d19d61d7fb56598d8e4839be6c9efa36a"
+      },
+      {
+        "arm": "candidate",
+        "stdout_sha256": "453f34b5a090df2e75fdc2b0769468b6a3ba979b60799fefeecc2644f8824fd5"
+      }
+    ]
+  },
+  "recovery": "Independently produced same-generation peers with different owners refused read-only and writable reopen. The existing peer loss and startup-fence cases retained their exact CPU readback or refusal. Cut tests covered directory publication, retirement, relocation and managed reopen.",
+  "ctest": {
+    "raw": {
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "stdout_sha256": "96eb9297af0f906b59666e59b50b398c0daffa84f1d9e6f91cc1d56427767b74"
+    },
+    "codecs": {
+      "passed": 201,
+      "skipped": [],
+      "stdout_sha256": "a148809691751056accb4253c52b0d92bc7b44614966aa87a49a9505042d1e74"
+    },
+    "sanitized": {
+      "passed": 7,
+      "skipped": [],
+      "stdout_sha256": "52a490d6df9b1e78bb1b206ac4f2b9c618fcfb46942b5811114c853556a934dc"
+    }
+  }
+}
