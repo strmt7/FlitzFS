@@ -217,10 +217,14 @@ def wait_for_job_slot(*,on_busy=None):
             raise RuntimeError("previous qualification child has not retired: "+json.dumps(state))
         time.sleep(0.01)
 
-def child_limits():
+def child_limits(file_size_limit=None):
     import resource
     resource.setrlimit(resource.RLIMIT_AS,(256*MIB,256*MIB))
     resource.setrlimit(resource.RLIMIT_CPU,(5,5))
+    if file_size_limit is not None:
+        import signal
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        resource.setrlimit(resource.RLIMIT_FSIZE,(file_size_limit,file_size_limit))
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -264,6 +268,14 @@ def check_native_volume_recovery(work, call):
         require(empty.is_file() and empty.stat().st_size == 0, "portable CPU recovery lost an empty file")
         arms.append(dict(layout=layout, volume_bytes=volume.stat().st_size, volume_sha256=prior,
                          extracted_bytes=len(expected), extracted_sha256=digest(output)))
+        if sys.platform == "linux":
+            limit = 65536
+            partial = work / (layout + "-partial.bin")
+            call(["volume-extract", volume.name, virtual_path, partial.name], 1, file_size_limit=limit,
+                 stderr_marker=b"New output retained after 65536 bytes written. FlitzFS: output write failed")
+            require(partial.read_bytes() == expected[:limit] and digest(volume) == prior,
+                    "Failed extraction lost its exact partial output or changed its source")
+            arms[-1]["failed_extraction"] = dict(retained_bytes=limit, retained_sha256=digest(partial))
         if layout == "linear":
             degraded = work / "one selector peer.flitzfs"
             original = volume.read_bytes()
@@ -353,8 +365,8 @@ def main():
         env["SystemRoot"]=os.environ["SystemRoot"]
         env["WINDIR"]=os.environ["SystemRoot"]
     checks=[];job_observations=[]
-    def call(arguments,expected=0,*,executable=None):
-        options={"preexec_fn":child_limits} if sys.platform=="linux" else {}
+    def call(arguments,expected=0,*,executable=None,file_size_limit=None,stderr_marker=None):
+        options={"preexec_fn":lambda: child_limits(file_size_limit)} if sys.platform=="linux" else {}
         before=wait_for_job_slot()
         require(len(job_observations)<64,"job observation report budget")
         try:
@@ -375,6 +387,8 @@ def main():
         require(len(result.stdout)+len(result.stderr)<=16384,"diagnostic output exceeded budget")
         require(result.returncode==expected,
                 "relocated command failed: "+repr(arguments)+": "+result.stderr.decode("utf-8","replace"))
+        require(stderr_marker is None or stderr_marker in result.stderr,
+                "relocated command missed its output failure detail: "+result.stderr.decode("utf-8","replace"))
         checks.append({"command":str(arguments[0]),"returncode":result.returncode})
         return result.stdout
     require(b"filesystem" in call(["--help"]),"help output not recognized")

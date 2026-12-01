@@ -17,8 +17,10 @@ class NewFileWriter final {
 
   void write(const void*, std::size_t);
   void flush();
+  std::uint64_t written_bytes() const noexcept { return written_bytes_; }
 
  private:
+  std::uint64_t written_bytes_ = 0;
 #ifdef _WIN32
   void* handle_ = nullptr;
 #else

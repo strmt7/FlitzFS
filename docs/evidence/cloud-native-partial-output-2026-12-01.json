@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Linux CPU-only static CLI after relocation, with exclusively created tmpfs outputs and single-worker raw and pinned-codec builds.",
+  "source_parent": "3e88822eef108dd219f71bf7b022ebf1cf7d32ee",
+  "changed_source_sha256": {
+    "src/cli.cpp": "f21e2b9c38b67f600569d7ef1cd8a8aad9aca1029132d8a997dfbeb6889b6c34",
+    "src/new_file_writer.cpp": "806b946d8d282c34d34cba9f19254e43927c533bb63b569bf2a44967d2d26a88",
+    "src/new_file_writer.hpp": "6a7475f9c3b23ec7a34d4f4dfddd644e3865a2a0e000f550ef26cf54accd4c67",
+    "tools/ci/check_portable_cpu.py": "0f48cdfee24c8f3af1f395cc09a4b6cff44278cede47f7f88013ec614c5411df"
+  },
+  "earlier_output_control": "docs/evidence/cloud-selected-file-recovery-review-2026-12-01.json",
+  "failed_write_control": {
+    "method": "Set RLIMIT_FSIZE to 65536 and ignore SIGXFSZ in the isolated portable CLI child. The new destination receives a short write and the next write fails.",
+    "exit_code": 1,
+    "error": "ERROR: incomplete native extraction. New output retained after 65536 bytes written. FlitzFS: output write failed",
+    "source_unchanged": true,
+    "retained_output_is_exact_prefix": true,
+    "baseline": "The existing raw CLI retained the partial output and returned 1, but its diagnostic omitted the retained-file status and byte count.",
+    "baseline_log_sha256": "319362a4480e104dfdf38d5691329654a7dce4e2b786ecab07157e94262de857"
+  },
+  "profiles": [
+    {
+      "codecs": "raw",
+      "binary_sha256": "1a47546743e8e77b7f9981135d17380f5258c96910b83cc906768b7e3e434a90",
+      "generator_sha256": "8d391a91d3ad8a588e0eb2c6caa245359b2035c004493c49b01328c14b697a2d",
+      "commands_succeeded": 39,
+      "expected_refusals": 14,
+      "fixtures": [
+        {
+          "layout": "linear",
+          "volume_bytes": 655360,
+          "volume_sha256": "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "degraded_selector_reported": true
+        },
+        {
+          "layout": "dense",
+          "volume_bytes": 917504,
+          "volume_sha256": "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "packed_allocation_recovery_reported": true
+        }
+      ],
+      "portable_receipt_sha256": "3a8cb3bfc0e725ae54fc6c6d08be5ce07dcb79b824ccbf0603fb84f25d73876a",
+      "focused_ctest_cases_passed": 5,
+      "focused_ctest_log_sha256": "80dcc645c0799dd11cae88cc474e3d5bd40fb8824e14bf0d8ccbf539f549e86a"
+    },
+    {
+      "codecs": "native",
+      "binary_sha256": "165a6ad456ac1c16ec045785958122f91b49de1facf86000eb8192684e145698",
+      "generator_sha256": "3e8e8975bb6732aedc709a0da04cb0797b219f973c23f6848f8dd6baa6cbe574",
+      "commands_succeeded": 39,
+      "expected_refusals": 14,
+      "fixtures": [
+        {
+          "layout": "linear",
+          "volume_bytes": 499712,
+          "volume_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "degraded_selector_reported": true
+        },
+        {
+          "layout": "dense",
+          "volume_bytes": 786432,
+          "volume_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "packed_allocation_recovery_reported": true
+        }
+      ],
+      "portable_receipt_sha256": "b8d76f43a4680b8875bd854d072685ae49cb6d26c793af91f70f9ac22dff8ff4",
+      "focused_ctest_cases_passed": 5,
+      "focused_ctest_log_sha256": "84ac3d0b5a87c557b95fc68992ac0a915eaf7a164570162c8d051960d067f84d"
+    }
+  ],
+  "qualification_boundary": "The expected write fault is caused by the Linux test child file-size limit. Successful relocation also exercises native recovery, container commands, exact bytes and refusal to modify existing outputs. Physical-device durability and Windows storage faults require separate observations."
+}

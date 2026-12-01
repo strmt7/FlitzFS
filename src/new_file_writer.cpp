@@ -101,6 +101,7 @@ void NewFileWriter::write(const void* input, std::size_t n) {
     if (actual <= 0) fail("output write failed");
     const auto used = static_cast<std::size_t>(actual);
 #endif
+    written_bytes_ += used;
     data += used;
     n -= used;
   }

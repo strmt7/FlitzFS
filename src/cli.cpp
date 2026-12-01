@@ -148,15 +148,20 @@ void extract_native_file(const std::filesystem::path& volume, std::string_view f
     throw std::runtime_error("native file exceeds extraction size cap");
   flitzfs::detail::ensure_capacity_for_new_file(output, entry.logical_bytes);
   flitzfs::detail::NewFileWriter target(output);
-  for (std::uint64_t offset = 0; offset < entry.logical_bytes;) {
-    const auto count = static_cast<std::uint32_t>((std::min)(
-        entry.logical_bytes - offset, std::uint64_t{flitzfs::kNativeMaxReadBytes}));
-    const auto bytes = filesystem.read_inode(entry.inode, offset, count);
-    if (bytes.size() != count) throw std::runtime_error("short native file read during extraction");
-    target.write(bytes.data(), bytes.size());
-    offset += count;
+  try {
+    for (std::uint64_t offset = 0; offset < entry.logical_bytes;) {
+      const auto count = static_cast<std::uint32_t>((std::min)(
+          entry.logical_bytes - offset, std::uint64_t{flitzfs::kNativeMaxReadBytes}));
+      const auto bytes = filesystem.read_inode(entry.inode, offset, count);
+      if (bytes.size() != count) throw std::runtime_error("short native file read during extraction");
+      target.write(bytes.data(), bytes.size());
+      offset += count;
+    }
+    target.flush();
+  } catch (const std::exception& error) {
+    throw std::runtime_error("incomplete native extraction. New output retained after " +
+        std::to_string(target.written_bytes()) + " bytes written. " + error.what());
   }
-  target.flush();
   std::cout << "Recovered " << entry.logical_bytes << " bytes to a new file\n";
 }
 } // namespace

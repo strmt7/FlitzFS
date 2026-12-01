@@ -35,7 +35,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Attachment retirement | Ordinary NTFS and ReFS directories reported access denied while the extra share-delete handle remained open. The hosted ReFS controller test kept the volume retained for the held and occupied cases, then reattached at a fresh path and read acknowledged bytes after the exact absence check. [Windows retirement evidence](../evidence/cloud-windows-mount-retirement-2026-12-01.json) |
 | Build provenance | The compiled Zstandard capability checks re-evaluate the selected header and library bytes after replacement. The Linux portable check binds generated CMake link and include selections, compiler inputs and final ELF bytes to the pinned codec materials. Its current hosted Linux and Windows jobs passed. [CMake cache controls](../evidence/cloud-zstd-link-probe-binding-2026-12-01.json) · [Linux provenance](../evidence/cloud-linux-codec-build-provenance-2026-12-01.json) |
 | Format compatibility | The historical and current packed allocator comparison exercised 96 opens across 24 modeled images, with exact compatible reads, defined unsupported-format refusals and zero backing writes. The supported historical install, reader and rollback matrix remains to be qualified. [Allocator transition](../evidence/cloud-dense-format-transition-2026-12-01.json) |
-| CPU salvage | A scoped diagnostic recovered a 135,170-byte sparse file after both copies of an unrelated payload were lost. Its authoritative path and touched-record checks read 520,776 bytes where the full linear audit read 1,340,954. The current CLI uses the full audit. A failed extraction retains the newly written prefix and returns failure. [Scoped salvage evidence](../evidence/cloud-selected-file-recovery-review-2026-12-01.json) |
+| CPU salvage | A scoped diagnostic recovered a 135,170-byte sparse file after both copies of an unrelated payload were lost. Its checked path and touched records read 520,776 bytes where the full linear audit read 1,340,954. The current CLI uses the full audit. After a forced write failure, its linear and packed paths now report the exact retained prefix and return failure. [Scoped salvage evidence](../evidence/cloud-selected-file-recovery-review-2026-12-01.json) · [Incomplete output](../evidence/cloud-native-partial-output-2026-12-01.json) |
 
 The earlier Windows fixture change used an undefined helper in an MSVC-only
 translation unit. The correction restored Windows raw, native and portable
@@ -260,8 +260,11 @@ queries, and the full scope remains available through workflow dispatch.
 2. Keep full native verification as the reference. Extend selected-file
    recovery feasibility to paired, packed and sealed images, checking
    authoritative identities, pinned source, checked ancestry, extents,
-   holes and exact dependencies. Require an output bound, exclusive new
-   creation, a usable error code and explicit partial output status.
+   holes and exact dependencies. Reuse the checked CLI output bound and
+   exclusive creation. The relocated raw and codec builds both reported
+   and retained the exact 65,536-byte prefix after a forced short write
+   on linear and packed fixtures.
+   [Output failure evidence](../evidence/cloud-native-partial-output-2026-12-01.json)
 3. Qualify each physical provider under its declared failure and flush
    conditions in a disposable setting. Exercise failed writes and flushes,
    interrupted repair and interrupted publication, and preserve durable
