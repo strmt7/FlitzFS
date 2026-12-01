@@ -1827,6 +1827,53 @@ std::uint64_t indexed_cross_window_pack(bool replace_retained,bool compare) {
   return after;
 }
 
+void indexed_packing_affinity_fit() {
+  if(!store_zstd_available())return;
+  // Four rolling windows with low fingerprints in different fine lanes.
+  constexpr std::array<std::array<unsigned char,16>,4> shared{{
+      {0x85,0x14,0x8f,0xad,0x89,0x6b,0xce,0xe0,0x3d,0xb0,0xb2,0x40,0xb2,0xc8,0xb7,0xd6},
+      {0xf1,0xef,0x4c,0x92,0xa4,0x71,0x5a,0x61,0xf0,0xae,0x2b,0xdd,0xeb,0xf8,0x35,0xb3},
+      {0x0a,0x8c,0x77,0xa4,0x29,0x81,0xd8,0x7c,0x56,0xaf,0xb5,0x7b,0x5c,0xf7,0x4e,0x61},
+      {0x78,0x45,0xd8,0x89,0xf0,0x19,0x78,0x34,0xa9,0x49,0x03,0x0f,0x55,0x73,0xef,0xe8}}};
+  constexpr StoreCompressionOptions policy{StoreCompressionMode::automatic,3,true};
+  constexpr NativeImageStorage storage{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes};
+  for(const bool fits:{false,true}) {
+    std::array files{data(fits?28672:38401,638914),data(36864,638931)};
+    std::array<detail::NativePackingSketch,2> sketches{};
+    Fixture volume(4096,0,true,policy);
+    for(std::size_t i=0;i<files.size();++i) {
+      auto& bytes=files[i];
+      bytes.back()=std::byte{1};
+      for(std::size_t lane=0;lane<shared.size();++lane) {
+        const auto offset=1021+1801*lane+i*137;
+        std::ranges::copy(std::as_bytes(std::span(shared[lane])),bytes.data()+offset);
+      }
+      (void)detail::native_group_shift_features(bytes,&sketches[i]);
+      put(*volume.session,"width-"+std::to_string(i),bytes);
+    }
+    unsigned matches=0;
+    for(std::size_t lane=0;lane<sketches.front().size();++lane)
+      matches+=sketches[0][lane] && sketches[0][lane]==sketches[1][lane];
+    require(matches>=2,"packing geometry fixture lost the common affinity lanes");
+    NativeMaintenancePolicy settings;
+    settings.fragment_nominations=false;
+    NativeMaintenanceProgress progress;
+    {
+      NativeGroupMaintenance maintenance(*volume.session,settings);
+      progress=volume.finish(maintenance);
+    }
+    require(fits?(progress.packing_affinity_postings_examined && progress.attempted_groups):
+        (!progress.packing_affinity_postings_examined && !progress.attempted_groups),
+        "packing geometry did not keep exactly fitting attempts or skip overwide pairs");
+    volume.session.reset();
+    const auto checked=NativeFilesystemSnapshot::open_image(image(volume.image->stable,4096),storage);
+    checked.verify_all();
+    for(std::size_t i=0;i<files.size();++i)
+      require(checked.read("width-"+std::to_string(i),0,files[i].size())==files[i],
+          "packing geometry changed file bytes");
+  }
+}
+
 void indexed_pack_distinct_short_extents() {
   if(!store_zstd_available())return;
   constexpr unsigned count=40;
@@ -4852,6 +4899,7 @@ int main(int argc,char** argv){try{
     profile_short_pack_family();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-pack-distinct-short-extents") {
     indexed_pack_distinct_short_extents();
+    indexed_packing_affinity_fit();
     indexed_uneven_short_packs(true);
     if(store_zstd_available()) {
       profile_cross_window_short_families(true);

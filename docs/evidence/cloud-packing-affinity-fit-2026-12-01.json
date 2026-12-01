@@ -1,0 +1,488 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "GCC 14.2.0 Linux x86-64 CPU Release and ASan/UBSan, 4 KiB model RAM backings.",
+  "source": {
+    "parent": "c23b6b159b14d635683690ee174f4e8aacf0d241",
+    "tested_tree": "834ec5c34590f1e944e1fcf926531246859945a8",
+    "diff_sha256": "fb33b56192c4f1bbb567cb99f2b2656b963fc06ba0c6e015424ad905b6319294",
+    "baseline_binary_sha256": "fbf4387640c488fb62501d5a7cde639fa8b586997375ef96fd5b40bd77d16928",
+    "selected_binary_sha256": "5aed46dad0a5b3345a0bcb5d4c3055fd18cd87eee697aeb4aa0f18f88f257a7c"
+  },
+  "inputs": {
+    "pattern_seed": 384731,
+    "matching_lanes": {
+      "0": [
+        94987525170576,
+        1236224
+      ],
+      "4": [
+        12878983519284,
+        521502
+      ],
+      "8": [
+        630732969283176,
+        864579
+      ],
+      "12": [
+        169484194740908,
+        1255922
+      ]
+    },
+    "generator_sha256": "d020100544d9b9acbb405f57ce44b58204598f91277f700fbc04269386b877d9",
+    "generator": "Scan a 2 MiB pseudorandom stream for the minimum rolling window in each of four fine lanes. Insert those four 16-byte windows at deterministic displaced offsets into otherwise unrelated synthetic files.",
+    "sizes": {
+      "no-fit": "38401+83*i",
+      "mixed-fit": "10241+53*i at every eighth object, 57001+47*i for other objects",
+      "fit": "11003+311*i"
+    }
+  },
+  "validation": {
+    "codec_release_passed": 205,
+    "raw_release_passed": 203,
+    "raw_codec_skip": 1,
+    "targeted_sanitizer_passed": 21,
+    "log_sha256": {
+      "raw-full-tests.log": "22cddb80364de77cfecc027c2f6317e737fe20c94fe6dc56b5644a3be102ea4a",
+      "codec-full-tests.log": "29884b074961afe70813287e718fc01daa0f42df0cede28aba699762eac405cd",
+      "group-sanitizer-tests.log": "ae809f3423c98923d8cff5f8f8efe1eb98e66f8b38ae44231421ae40668a4465"
+    },
+    "boundary": "Common rolling lanes with a 28 KiB plus 36 KiB pair still enter the writer. Two tails over 32 KiB yield no affinity visits or group attempts. Base code fails the overwide assertion with the same test."
+  },
+  "repeated_pairs_per_case": 8,
+  "scheduling": "Alternate before/after order. The three width fixtures have exact independent CPU readback and matching image footprint/storage I/O.",
+  "results": [
+    {
+      "fixture": {
+        "name": "no-fit.flstree",
+        "count": 127,
+        "bytes": 5546102,
+        "sha256": "a305fe8ac83770a1cc1b6a3ee664424f74b9655f3eb2e54ac408e97ab16d66a5"
+      },
+      "before_affinity_postings": 14782,
+      "after_affinity_postings": 0,
+      "matched": {
+        "files": 127,
+        "before_compacted": 11362304,
+        "after_compacted": 11362304,
+        "input_bytes": 5541010,
+        "selector_bytes": 131072,
+        "ingested_image_bytes": 20701184,
+        "maintained_image_bytes": 20701184,
+        "before_range_read_bytes": 9710499,
+        "after_range_read_bytes": 9710499,
+        "maintenance_read_bytes": 10403293,
+        "maintenance_read_calls": 3455,
+        "sampled_extents": 127,
+        "reused_features": 0,
+        "maintenance_write_bytes": 0,
+        "packed_groups": 0,
+        "attempts": 0,
+        "yield_observations": 0,
+        "fragment_nominations": 0,
+        "members": 0,
+        "cpu_exact": 1,
+        "retained_snapshot_exact": 1,
+        "idle_io": 0
+      },
+      "seal": "grouped_seal mirror_bytes=11493376 settled_bytes=7344128 base_bytes=7196672 tail_bytes=16384 selector_bytes=131072 workspace_write_bytes=5754880 backing_write_bytes=7344640 sampled_range_read_bytes=11214848 members=0 bases=0 selected=1 cpu_exact=1",
+      "elapsed_work_ns": {
+        "before": [
+          29393108,
+          31033496,
+          30053601,
+          29089820,
+          27573265,
+          28567831,
+          30020546,
+          26354423
+        ],
+        "after": [
+          27946604,
+          31046172,
+          36109710,
+          27707935,
+          26390179,
+          26141208,
+          29113245,
+          28404446
+        ]
+      },
+      "median_elapsed_work_ns": {
+        "before": 29241464.0,
+        "after": 28175525.0
+      },
+      "log_sha256": {
+        "before": [
+          "639e5e49920398d12da16f810f9a41d57961ae4b6722797d1df9f1c1ec94f0cb",
+          "91d5ea71bf3a9fa53000a2a6ce001947a79cd00e606dffb2d2e42dfa6d0b85bd",
+          "1aa5559af7aa034765c9e33e81147b9838902f8db5d691abc30821faff0fbf42",
+          "1fa1bc624d6b6efed796119edeccf2fb9382526064ef83ff6d42fc112a1b7fa2",
+          "023a319cc55b960da47e21b73eb2f50d2a71e817bdbaf158ccc09130ebc115ee",
+          "6b85a14e258eb8df663275e1abddd88bea8888b2e9ef3a3b1e39ca2436159231",
+          "073c6b65d0497655ca1ec9794f33194ed2cf706d9926595aedf87164f1daae66",
+          "cf1ea841c3535ed7bf3047f44b32f28c9b3b5aacc52e96a2adc27ca48ee44bb0"
+        ],
+        "after": [
+          "d01b5fc878b09c7aeab987e4185e6f059ae6f8cd0e3b169a8888532e87a1feb0",
+          "8e9a0c431bf3362f05de132334c75a74a804557f2d548ba7c48277bb81b12922",
+          "a2897bdede25434e9bcdda0e90b166d89ebf62657a7638ee9694762254741355",
+          "c75f75ef432e8b10781f7be7d4adb705e47f139e80f540649836eac10bc1b71e",
+          "f7c378dd6b03d593a5740ff3f868c2a58d6b7b1543b21428acbf417a31a30397",
+          "6e7df710bd3a88f617f04070cc2da2a0066ed441a48fb5e468c72f066ba63563",
+          "4380eb057d90e84f74d6a96e29daa0436eff9a8f3d14b25ed1084c346dabd704",
+          "79a7bb0b3aad54c2b67094616dab792c40b739c4235abbc61d2d8d41086622d1"
+        ]
+      },
+      "scoped_affinity_cpu": {
+        "before": [
+          {
+            "calls": 260,
+            "total_ns": 1090629,
+            "max_ns": 301028,
+            "log_sha256": "20d9e9ad13ddcb63e575b579c725ffda916675be997e5606aee62347ea91c183"
+          },
+          {
+            "calls": 260,
+            "total_ns": 1185218,
+            "max_ns": 335338,
+            "log_sha256": "f9533514d5069636a0d60b7e22a6e29726b3742a74ff4e3c16ceb9d833110937"
+          },
+          {
+            "calls": 260,
+            "total_ns": 1518494,
+            "max_ns": 402859,
+            "log_sha256": "63ec45c1c9b24837a8cc924e8262ffd7a3f18efaf6bf244339304731afb2e32e"
+          },
+          {
+            "calls": 260,
+            "total_ns": 1128709,
+            "max_ns": 311823,
+            "log_sha256": "17ec95a69994451bfbc9ae971c5b79b78dfca3f20512f38c43fa4ab52b1072f8"
+          }
+        ],
+        "after": [
+          {
+            "calls": 260,
+            "total_ns": 44269,
+            "max_ns": 2203,
+            "log_sha256": "102732e5d021a9f61533003e5fc9503ea15a0b95fab899ccf9188692e35df46e"
+          },
+          {
+            "calls": 260,
+            "total_ns": 53348,
+            "max_ns": 2393,
+            "log_sha256": "5e3b35f63fbd86cd1fc15b16e4331ff465ab09e5e0d9dacedf948c0a4cc1a8e7"
+          },
+          {
+            "calls": 260,
+            "total_ns": 55490,
+            "max_ns": 3835,
+            "log_sha256": "a332e0ee86be41daa8d2c040847ba29111664be659939806936e135369f0b422"
+          },
+          {
+            "calls": 260,
+            "total_ns": 40290,
+            "max_ns": 1602,
+            "log_sha256": "223625e150f9f00554de9a11ef74396f5faaa4f99b8e6bd1cc8c18a73a4e5a2e"
+          }
+        ]
+      },
+      "median_affinity_cpu_ns": {
+        "before": 1156963.5,
+        "after": 48808.5
+      }
+    },
+    {
+      "fixture": {
+        "name": "mixed-fit.flstree",
+        "count": 128,
+        "bytes": 6940876,
+        "sha256": "77740a0364ad19e69fb1f7b270269f9b4d5dac99e5bd22f4766d4a6dcb23106b"
+      },
+      "before_affinity_postings": 16659,
+      "after_affinity_postings": 440,
+      "matched": {
+        "files": 128,
+        "before_compacted": 14147584,
+        "after_compacted": 14147584,
+        "input_bytes": 6935744,
+        "selector_bytes": 131072,
+        "ingested_image_bytes": 23576576,
+        "maintained_image_bytes": 23576576,
+        "before_range_read_bytes": 11141891,
+        "after_range_read_bytes": 11141891,
+        "maintenance_read_bytes": 17623046,
+        "maintenance_read_calls": 6046,
+        "sampled_extents": 128,
+        "reused_features": 0,
+        "maintenance_write_bytes": 0,
+        "packed_groups": 0,
+        "attempts": 28,
+        "yield_observations": 0,
+        "fragment_nominations": 0,
+        "members": 0,
+        "cpu_exact": 1,
+        "retained_snapshot_exact": 1,
+        "idle_io": 0
+      },
+      "seal": "grouped_seal mirror_bytes=14278656 settled_bytes=9080832 base_bytes=8933376 tail_bytes=16384 selector_bytes=131072 workspace_write_bytes=7147520 backing_write_bytes=9081344 sampled_range_read_bytes=11956224 members=0 bases=0 selected=1 cpu_exact=1",
+      "elapsed_work_ns": {
+        "before": [
+          45055247,
+          45193461,
+          43775717,
+          42689761,
+          43972649,
+          46861923,
+          53231283,
+          51377741
+        ],
+        "after": [
+          44627444,
+          48945615,
+          43700300,
+          51621266,
+          49058552,
+          55231153,
+          49998109,
+          43964657
+        ]
+      },
+      "median_elapsed_work_ns": {
+        "before": 45124354.0,
+        "after": 49002083.5
+      },
+      "log_sha256": {
+        "before": [
+          "af679f5a293ed2db6bac27f667cc2167e56f4f90171711bf2b778c7fc9f6e7ac",
+          "324dd72bb70c1ee93a6d51404d2b25e638b2c3abb62bd5af35ef5581fb241102",
+          "93f13d276c93ffea126a23dcb44d0c2a423edddec58437a15299c7776545464a",
+          "7f10957a09dc8aa6f995d3e5b2300909a0b95fa5a5dc69fd1bce8bda50569456",
+          "a6d2de5312ee0163f71305a16108ab4800fbe8c1bc3b4169c659b192fe8cfb3a",
+          "fa250a301c3abfcfaa4bab231b701839147fdaa17a8961556a1f49506921d602",
+          "b8938fdfacacadf54328beec8ae0471b40d0e8b5225613888ab569bc4c76f927",
+          "6f37ce9012889ae76e526aaca72ce84f5bf86657447ea8d417a05cd993939939"
+        ],
+        "after": [
+          "c666a346c09dab4119dd94f49804719f9d0fc47c00ecd1155c55e1ec7fd5c210",
+          "c7906f00b1acf7c492d8cc9a5719552181b1f0aa50e98f1913752799a6f41599",
+          "a1f90a700b1122beb0b3991acbc152dc28028c3af75c0f6bf28fbf9a623d2449",
+          "4508b2d1d4704baf3df113f66b9dd35c3c1c55f14f153a4f44486927be16998c",
+          "294b35e5069099d1eeb3d906d203cdb2ede4d7ef0d0ff9d8495f7bcac10c1809",
+          "a3e028c16ad750b83ec7b627fa11b0ae907a5283da6f64762d8867d264caa6db",
+          "0d51710502582608919fbcab44ecba600a93fdf46e9b3441337fbe0c49f73ef3",
+          "81e2fd34c79975c7d5ffa2d8cf548fd5615a381cbb2164864702c32060536c3b"
+        ]
+      },
+      "scoped_affinity_cpu": {
+        "before": [
+          {
+            "calls": 290,
+            "total_ns": 1500081,
+            "max_ns": 74771,
+            "log_sha256": "d7d97c12ba725e4d2ef1a5d61a6dd0b4786f954b76251abe073d0f926f578b6d"
+          },
+          {
+            "calls": 290,
+            "total_ns": 1752997,
+            "max_ns": 100910,
+            "log_sha256": "2731a3a8586561cb99405a17152cd9e09812a3a81a8b13dfa437ce7495f81fb6"
+          },
+          {
+            "calls": 290,
+            "total_ns": 2086538,
+            "max_ns": 116734,
+            "log_sha256": "c3ce6855be09d581085eb64514cb887057621002617e5bbbb62cb2b720c5b564"
+          },
+          {
+            "calls": 290,
+            "total_ns": 1752793,
+            "max_ns": 330632,
+            "log_sha256": "790cc3e9e7950810629f7e558c76c8b2260d1cb605cb959964762a7ea371fa13"
+          }
+        ],
+        "after": [
+          {
+            "calls": 290,
+            "total_ns": 309609,
+            "max_ns": 18247,
+            "log_sha256": "11a3301311d8867542ded5ebec713df427b38977bd58754d9ab6a7c234ab800d"
+          },
+          {
+            "calls": 290,
+            "total_ns": 467891,
+            "max_ns": 31697,
+            "log_sha256": "ce9b02557845065b57e0527a3b08c0f8b30b5725ed1d124bf3e06de63e629ee9"
+          },
+          {
+            "calls": 290,
+            "total_ns": 450357,
+            "max_ns": 25217,
+            "log_sha256": "08f81972ad45b5181deccf61eba3c16871e2d06546f88c431d3a8889129eb793"
+          },
+          {
+            "calls": 290,
+            "total_ns": 454109,
+            "max_ns": 80730,
+            "log_sha256": "a6e9b66c2a61d33dd2cf7e298073b4bd039f94d458eb7c1acb3ffc288e015630"
+          }
+        ]
+      },
+      "median_affinity_cpu_ns": {
+        "before": 1752895.0,
+        "after": 452233.0
+      }
+    },
+    {
+      "fixture": {
+        "name": "fit.flstree",
+        "count": 64,
+        "bytes": 1333740,
+        "sha256": "0b898010e0ddd94da2a4fadd17dad68d708b3ec0127be6696f37b7c01585425f"
+      },
+      "before_affinity_postings": 12015,
+      "after_affinity_postings": 12015,
+      "matched": {
+        "files": 64,
+        "before_compacted": 2883584,
+        "after_compacted": 2883584,
+        "input_bytes": 1331168,
+        "selector_bytes": 131072,
+        "ingested_image_bytes": 6750208,
+        "maintained_image_bytes": 6750208,
+        "before_range_read_bytes": 3237672,
+        "after_range_read_bytes": 3237672,
+        "maintenance_read_bytes": 22258186,
+        "maintenance_read_calls": 8395,
+        "sampled_extents": 64,
+        "reused_features": 0,
+        "maintenance_write_bytes": 0,
+        "packed_groups": 0,
+        "attempts": 107,
+        "yield_observations": 0,
+        "fragment_nominations": 0,
+        "members": 0,
+        "cpu_exact": 1,
+        "retained_snapshot_exact": 1,
+        "idle_io": 0
+      },
+      "seal": "grouped_seal mirror_bytes=3014656 settled_bytes=2039808 base_bytes=1892352 tail_bytes=16384 selector_bytes=131072 workspace_write_bytes=1515520 backing_write_bytes=2040320 sampled_range_read_bytes=3338240 members=0 bases=0 selected=1 cpu_exact=1",
+      "elapsed_work_ns": {
+        "before": [
+          55316142,
+          51884142,
+          49494403,
+          48392731,
+          50735576,
+          55632218,
+          70044931,
+          59860975
+        ],
+        "after": [
+          58724707,
+          56525478,
+          56819388,
+          54721343,
+          54066213,
+          55316490,
+          53455696,
+          67207346
+        ]
+      },
+      "median_elapsed_work_ns": {
+        "before": 53600142.0,
+        "after": 55920984.0
+      },
+      "log_sha256": {
+        "before": [
+          "87a917814a3034502afc38a57f1c43795b6ed854b36c40f148c7da140e079503",
+          "804c335e4fb041fd1a1235b60dd2b2e7e3896c700c145a683a4cbd8541fa75be",
+          "f7a58cd9a838c7ebf4485ec6b509e972869e220cf81b06a9e431320d9c2d660d",
+          "825eabd2997bdf800dfdbf0fc829f30d9c519ed33aacfa0c92c4997afd84cbdc",
+          "e0cce393c90fe599579bb7732bdafc254f6eef8f91331339002ec333156f8b9e",
+          "e011a6dd85dae2373662781a23bbfb40b41eab1f77066b505485ea8c725c9587",
+          "ca124e503197c876b979eebb09831ede325f5fbfb8b340e6b3542aedf13959e6",
+          "e7cf913bad6741bf16bbf00a1cb972e9b42e68508580066dd6b84fc5a52d07d1"
+        ],
+        "after": [
+          "9826f2619c7b6f536e0462acd5702bc4e09a342f67c1b23957972296eafc35dd",
+          "db3bdd852918f4deb1b8322c433ce375e1c3d76abd691a949191e87517e57529",
+          "2d244c4babfc672f16ce932fc54ecdaeddd16796491a1feb9682376154569f52",
+          "0431e8773795b5f8932ed6494ed9a242f2ecdf0984599ca7b21812570295030a",
+          "371f8e501cadba432a1e4e18c11c3c9cca23e495ecd66c25081896cc86cc93eb",
+          "d8c248d307d2e4e009f251ca10cd15bef7a12a8937b66b3c186308df28b2025f",
+          "553178eb0d00ca607b060e3c2902484ea27f177e38461de9ae354be81c12cf77",
+          "9a47f44a77713e8947d3becae817299c2f48e9755a4d3a9c3c2ec6f62cb6e909"
+        ]
+      },
+      "scoped_affinity_cpu": {
+        "before": [
+          {
+            "calls": 220,
+            "total_ns": 1586584,
+            "max_ns": 67841,
+            "log_sha256": "94e09036a65fd96bca6af97029efa181b13e0aabc8cfa78e8c06a5accda57999"
+          },
+          {
+            "calls": 220,
+            "total_ns": 2431400,
+            "max_ns": 88351,
+            "log_sha256": "58041792328082c1fde569eb25a4d6f6214c29a93e5e9254fb664267a9e99df4"
+          },
+          {
+            "calls": 220,
+            "total_ns": 1626372,
+            "max_ns": 67029,
+            "log_sha256": "6cc5bae4e02a43d32c1b25e9c3b7a3fff664633c0b1a53326f441de613a5fd47"
+          },
+          {
+            "calls": 220,
+            "total_ns": 1878572,
+            "max_ns": 173267,
+            "log_sha256": "253edbc183f9253623515c516bdd3336e8a482b725c19e2183fe573fd3706967"
+          }
+        ],
+        "after": [
+          {
+            "calls": 220,
+            "total_ns": 2227869,
+            "max_ns": 276751,
+            "log_sha256": "b62c5dd2645ee960fc8ceddcab668d4622c786fba12d39444b376c457d4a1031"
+          },
+          {
+            "calls": 220,
+            "total_ns": 2117714,
+            "max_ns": 79658,
+            "log_sha256": "6f39c6ec4c65f193389c0377568c6771af28ab6323101a7c167a0c5f2907d8e1"
+          },
+          {
+            "calls": 220,
+            "total_ns": 1748386,
+            "max_ns": 112327,
+            "log_sha256": "452aaebb4ac73620900a5488264c6a6fc6564ca16d0695288582909f35fe59b5"
+          },
+          {
+            "calls": 220,
+            "total_ns": 2161541,
+            "max_ns": 143423,
+            "log_sha256": "c20e4f839e53b325e76f7ceb0d0fa26f28e94080028f89b669ca40b676be4440"
+          }
+        ]
+      },
+      "median_affinity_cpu_ns": {
+        "before": 1752472.0,
+        "after": 2139627.5
+      }
+    }
+  ],
+  "scoped_measurement": {
+    "clock": "CLOCK_THREAD_CPUTIME_ID around only propose_affinity_pack, including its initial index build and old path operations",
+    "paired_trials": 4,
+    "temporary_instrumentation_sha256": {
+      "before": "916bc88f5c9f85c874f0ba2b2d5b8202667effcd43bde27dbe3b19df2bc6267a",
+      "after": "1a44a010fb9130d285398a2d93be5b9c07c0fcd41f4c079a69f689ea62d32e9c"
+    },
+    "decision": "The scoped CPU cost fell for the two impossible-width controls and rose for the fitting control. Whole maintenance wall time varied with the cohort. The change removes provably impossible work on the funded scan window."
+  }
+}

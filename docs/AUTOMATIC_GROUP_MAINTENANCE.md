@@ -170,12 +170,15 @@ index maps matching features to candidates. Larger buckets are considered first,
 with deterministically ordered, memory-admitted member windows.
 
 Short-file packing indexes fingerprint lanes within the current funded
-window. One shared lane is insufficient to nominate a family. The controller
-looks up later matching extents, combines the corroborating lanes, then checks
+window. The two smallest resident extent sizes determine whether any pair
+can fit. The affinity index only retains extents that can fit alongside the
+smallest size. One shared lane is insufficient to nominate a family. The
+controller looks up later matching extents, combines the corroborating lanes, then checks
 the live ownership, byte grant and stable ranking. Sorted postings and ranking
 scratch count toward the packing grant. The writer still compares the known
 protected footprint and independently verifies bytes before publication.
 [Matched packing and held-out oracle results](evidence/cloud-release-validation-2026-11-30.json)
+[Affinity width checks and matched profiles](evidence/cloud-packing-affinity-fit-2026-12-01.json)
 
 The ordered-pack oracle tries every fitting disjoint extension that can
 publish after an admitted pack. It measures the compacted image and selector,
