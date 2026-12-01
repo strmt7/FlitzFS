@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Focused push routing and full on-demand routing of the same eight filesystem questions.",
+  "source": {
+    "base_commit": "cf237add8008b10d3b49422cdc87267516a045d9",
+    "scope_inventory_sha256": "cb184c6abaa37ca0d4fdeed926ae4352f575e868e8997fcc1691f77999fccb8f",
+    "changed_files_sha256": {
+      "tools/ci/hosted_semantic.py": "2033ff365a9a0e3b246a4ce1c7e5848fa58527817dee8ae274130cea4eb9fb91",
+      "tools/ci/test_hosted_semantic.py": "eb8ba132d5682f46ae6c3a7551657e11bf1a665cae09e178521c0ccac4965012",
+      ".github/workflows/semantic-routing.yml": "c0f7154e097ebea676ac1cdffefcc17a09fe292fce977c98b962f999dcd38865"
+    }
+  },
+  "full_scope_baseline": {
+    "successful_workflow": "https://github.com/strmt7/FlitzFS/actions/runs/46742663928/job/142983747206",
+    "indexed_chunks": 5124,
+    "latest_same_source_timeout_jobs": [
+      142989749864,
+      143003897694
+    ],
+    "index_timeout_seconds": 360
+  },
+  "local_scope": {
+    "provider_version": "0.2.44",
+    "source_paths": 31,
+    "indexed_chunks": 2071,
+    "index_seconds": 160.897,
+    "actual_searches": 8,
+    "distinct_matched_paths_agree_with_full_scope_for_all_queries": true,
+    "matched_paths_per_query": [
+      [
+        "include/flitzfs/native_filesystem.hpp",
+        "src/native_filesystem.cpp"
+      ],
+      [
+        "include/flitzfs/object_store.hpp",
+        "src/object_store.cpp"
+      ],
+      [
+        "src/windows/gpu_lz4_worker_controller.cpp",
+        "src/windows/gpu_lz4_worker_controller.hpp",
+        "src/windows/gpu_match_worker_controller.hpp",
+        "tools/ci/hosted_research.py"
+      ],
+      [
+        "include/flitzfs/optimization_state.hpp",
+        "src/paged_store.cpp",
+        "src/store_codec.cpp"
+      ],
+      [
+        "include/flitzfs/native_filesystem.hpp",
+        "include/flitzfs/object_store.hpp",
+        "src/paged_store.cpp",
+        "tools/ci/hosted_research.py",
+        "tools/ci/hosted_semantic.py"
+      ],
+      [
+        "include/flitzfs/native_filesystem.hpp",
+        "src/windows/winfsp_native.hpp",
+        "src/windows/winfsp_session.hpp",
+        "tools/ci/hosted_research.py",
+        "tools/ci/hosted_semantic.py"
+      ],
+      [
+        "src/windows/hip_decode_worker.cpp",
+        "src/windows/hip_module_verification.cpp",
+        "src/windows/hip_route_discovery.cpp",
+        "src/windows/hip_worker_main.cpp"
+      ],
+      [
+        "src/windows/winfsp_session.hpp",
+        "tools/ci/hosted_research.py",
+        "tools/ci/hosted_semantic.py",
+        "tools/ci/retirement_reference.py",
+        "tools/ci/test_windows_write_probe.py"
+      ]
+    ],
+    "confirmed_daemon_retirement": true,
+    "receipt_sha256": "8ca363d68ab8159930df5ab7f0d3234e542da0bbcb2081e010de0efb34677bd5",
+    "console_bytes": 5154,
+    "python_tests_passed": 26
+  }
+}

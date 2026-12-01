@@ -9,6 +9,7 @@ on:
         default: filesystem
         options:
           - filesystem
+          - filesystem-smoke
           - maintenance
           - hipcomp
           - documentation
@@ -68,7 +69,7 @@ jobs:
       - name: Resolve verified CPU-only tools and perform actual source-bound searches
         shell: bash
         env:
-          SEMANTIC_QUERY_GROUP: ${{ inputs.query_group || 'filesystem' }}
+          SEMANTIC_QUERY_GROUP: ${{ inputs.query_group || 'filesystem-smoke' }}
         run: |
           set -euo pipefail
           test "$RUNNER_ENVIRONMENT" = github-hosted

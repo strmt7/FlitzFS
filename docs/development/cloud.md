@@ -132,8 +132,9 @@ Run `flitzfs_native_indexed_volume_tests --profile-packed-reopen-scale 100000 40
 to measure the larger named fixture. Use `65536` for the matched failure
 geometry. The profile holds both live and durable model bytes in RAM, uses
 one worker and prints population, selector setup, writable attach and
-independent readback separately. The 4 KiB run used 3.04 GB peak process RSS
-and completed in about 15 minutes under a 7 GiB address space cap.
+independent readback separately. With a 7 GiB address space cap, the 4 KiB
+run used 3.04 GB peak process RSS and took about 15 minutes. The 64 KiB run
+used 3.64 GB and took about 19 minutes.
 [100,000-file scope and measured resources](../evidence/cloud-indexed-100k-reopen-2026-12-01.json)
 
 ## Carry the evidence forward

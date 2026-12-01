@@ -61,7 +61,24 @@ DOCUMENTATION_QUERIES=(
 FLITZZIP_REPOSITORY="strmt7/FlitzZip"
 FLITZZIP_COMMIT="dc1a5f0582b95bb389d658d9caef6f973e8b94fe"
 QUERY_GROUPS={"filesystem":QUERIES,"maintenance":MAINTENANCE_QUERIES,"hipcomp":HIPCOMP_QUERIES,
-    "documentation":DOCUMENTATION_QUERIES,"flitzzip-documentation":DOCUMENTATION_QUERIES}
+    "filesystem-smoke":QUERIES,"documentation":DOCUMENTATION_QUERIES,
+    "flitzzip-documentation":DOCUMENTATION_QUERIES}
+FILESYSTEM_SMOKE_PATHS=frozenset({
+    "CMakeLists.txt",
+    "include/flitzfs/native_filesystem.hpp", "include/flitzfs/native_volume_file.hpp",
+    "include/flitzfs/object_store.hpp", "include/flitzfs/optimization_state.hpp",
+    "src/native_filesystem.cpp", "src/native_indexed_volume.cpp", "src/native_session.cpp",
+    "src/native_volume_file.cpp", "src/object_store.cpp", "src/paged_store.cpp",
+    "src/protected_stripe_image.cpp", "src/store_codec.cpp", "src/volume_head.cpp",
+    "src/windows/bounded_process.cpp", "src/windows/gpu_lz4_worker_controller.cpp",
+    "src/windows/gpu_lz4_worker_controller.hpp", "src/windows/gpu_match_worker_controller.hpp",
+    "src/windows/hip_decode_worker.cpp", "src/windows/hip_module_verification.cpp",
+    "src/windows/hip_route_discovery.cpp", "src/windows/hip_worker_main.cpp",
+    "src/windows/winfsp_controller.cpp", "src/windows/winfsp_native.cpp", "src/windows/winfsp_native.hpp",
+    "src/windows/winfsp_session.cpp", "src/windows/winfsp_session.hpp",
+    "tools/ci/hosted_research.py", "tools/ci/hosted_semantic.py",
+    "tools/ci/retirement_reference.py", "tools/ci/test_windows_write_probe.py",
+})
 HIPCOMP_NOTICES=(
     ("LICENSE","upstream-hipcomp-LICENSE.txt","74e309b2672c84f53290161efaa80b59c068ddaca84842cb5e02f1d34eae29ef"),
     ("CMakeLists.txt","upstream-hipcomp-CMakeLists.txt","19c5e33cf8f3c4f3a01236d4fa1869d7f7497c84e07bb6b0ee98628692b550e7"),
@@ -395,12 +412,13 @@ class Provider:
             with (self.root/output).open("xb") as file:file.write(data)
             notices.append(dict(path=name,file=output,bytes=len(data),sha256=expected))
         save(self.root/"source-notices.json",dict(repository=self.repository,commit=self.commit,notices=notices))
-    def inventory(self):
+    def inventory(self, paths=None):
         raw=self.run(["git","-C",self.repo,"ls-files","-z"],30)
         entries=[]
         for raw_name in raw.split(b"\0"):
             if not raw_name:continue
             name=raw_name.decode("utf-8");pure=PurePosixPath(name)
+            if paths is not None and name not in paths:continue
             if pure.parts[0] in ("tests","third_party",".github"):continue
             candidate=self.repository==HIPCOMP_REPOSITORY
             if candidate and any(part in ("test","tests") for part in pure.parts):continue
@@ -417,6 +435,8 @@ class Provider:
             require(len(data)<=MIB and b"\0" not in data,"source file outside text/size bound")
             entries.append(dict(path=name,bytes=len(data),sha256=digest(data)))
         entries.sort(key=lambda x:x["path"])
+        if paths is not None:
+            require({item["path"] for item in entries}==paths,"curated semantic inventory is incomplete")
         require(0<len(entries)<=512 and sum(x["bytes"] for x in entries)<=16*MIB,"source inventory budget")
         return entries
     def route(self,revision,query_group="filesystem"):
@@ -426,7 +446,8 @@ class Provider:
         require(self.repository==expected,"semantic source/query binding differs")
         self.documentation=query_group in ("documentation","flitzzip-documentation")
         queries=QUERY_GROUPS[query_group]
-        entries=self.inventory();binding=digest(encoded(entries))
+        paths=FILESYSTEM_SMOKE_PATHS if query_group=="filesystem-smoke" else None
+        entries=self.inventory(paths);binding=digest(encoded(entries))
         save(self.root/"source-inventory.json",entries)
         for entry in entries:
             target=self.root/"mirror"/entry["path"];target.parent.mkdir(parents=True,exist_ok=True)
@@ -468,7 +489,7 @@ class Provider:
                         "semantic candidate does not match live source")
                     hits.append(dict(path=name,start_line=start,end_line=end,score=hit["score"],
                         file_sha256=by_path[name]["sha256"],excerpt=" ".join(hit["content"].split())[:240]))
-                require(digest(encoded(self.inventory()))==binding,"live source changed during semantic search")
+                require(digest(encoded(self.inventory(paths)))==binding,"live source changed during semantic search")
                 row=dict(commit=self.commit,repository=self.repository,workflow_commit=self.workflow_commit,source_sha256=binding,
                     config_sha256=config_digest,provider=VERSION,provider_wheel_sha256=WHEEL_SHA,
                     model=MODEL,model_revision=revision,query=query,query_sha256=digest(query.encode()),
@@ -479,6 +500,8 @@ class Provider:
                 for hit in hits:
                     if hit["path"] not in {x["path"] for x in distinct}:distinct.append(hit)
                     if len(distinct)==5:break
+                if paths is not None:
+                    distinct=[{key:hit[key] for key in ("path","start_line","end_line","score")} for hit in distinct]
                 print(json.dumps(dict(semantic_query=query,source_sha256=binding,hits=distinct)),flush=True)
             completed=True
         finally:

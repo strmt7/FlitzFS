@@ -145,6 +145,15 @@ evidence workflow uploads these diagnostics separately before source packaging.
 No owner-PC process, shared provider registration or product dependency changes
 follow from this development investigation.
 
+## Source scope on pushes
+
+Pushes use `filesystem-smoke`, a fixed set of tracked implementation,
+runtime, and build paths. It runs all eight filesystem queries against
+this exact source inventory. Console output contains ranked paths and
+line ranges. The job retains complete matches and hashes in its artifacts.
+Choose `filesystem` when dispatching the workflow to index the full code
+inventory. Both scopes use the same pinned CPU model and process limits.
+
 ## Documentation scopes
 
 The same isolated provider supports two closed Markdown-only query groups:
@@ -158,8 +167,8 @@ These groups index admitted tracked Markdown, including documentation entry
 points, instead of mixing documentation searches with C/C++ source results.
 They keep the existing file/count/aggregate limits, checked source paths,
 CPU-only model, cgroup limits, immutable source binding, native search receipts
-and explicit daemon retirement. The default filesystem/maintenance and hipCOMP
-source scopes retain their existing behavior.
+and explicit daemon retirement. The manual filesystem, maintenance and
+hipCOMP groups use their corresponding code inventories.
 
 Use workflow dispatch with the required query group. The reference checkout is
 public source read only; it does not change FlitzZip, another checkout's shared

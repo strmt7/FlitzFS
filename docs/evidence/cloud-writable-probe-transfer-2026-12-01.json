@@ -54,5 +54,60 @@
     "receipt_sha256": "12632e2052330ccbe8c17d5f8dccf6c0570fdb53d7c6b588b3c75daf65e02f91"
   },
   "transport": "The compile-only Windows job produces the x64 Release probe once. The seven hosted guests verify the immutable artifact ID, current run, producer receipt, individual payload hashes and independent SDK runtime before any driver setup.",
-  "observation": "Local transfer controls use ordinary development files. The exact Windows artifact and runtime comparisons await the hosted workflow."
+  "observation": "Local transfer controls use owned ordinary files. Hosted consumers independently verified the exact source and SDK runtime.",
+  "hosted_transfer": {
+    "source_commit": "dff1afa314b8c6e38a5f43e8722019fa8e8f18ee",
+    "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46742663948",
+    "producer_job_id": 142983749430,
+    "artifact_id": 15538874784,
+    "archive_bytes": 1214358,
+    "archive_sha256": "9fa0cd1cd2ac4903b949356ac41b212220e1f501f74b670d126ed3dd9df4c35a",
+    "verified_receipt_sha256": "c5ff7456ea0995229f363c7302dcc43804b7948b79d150c23f7ca428f95e6408",
+    "core_jobs_passed": 13,
+    "consumer_jobs": [
+      {
+        "name": "windows-write-mount (crash-restart)",
+        "job_id": 143003083250,
+        "passed": true,
+        "download_milliseconds": 1147
+      },
+      {
+        "name": "windows-write-mount (basic)",
+        "job_id": 143003083346,
+        "passed": true,
+        "download_milliseconds": 1563
+      },
+      {
+        "name": "windows-write-mount (delete)",
+        "job_id": 143003083364,
+        "passed": true,
+        "download_milliseconds": 1213
+      },
+      {
+        "name": "windows-write-mount (mutations)",
+        "job_id": 143003083424,
+        "passed": true,
+        "download_milliseconds": 1241
+      },
+      {
+        "name": "windows-write-mount (ram-handoff)",
+        "job_id": 143003083469,
+        "passed": true,
+        "download_milliseconds": 1433
+      },
+      {
+        "name": "windows-write-mount (crash)",
+        "job_id": 143003083492,
+        "passed": true,
+        "download_milliseconds": 1183
+      },
+      {
+        "name": "windows-write-mount (restart)",
+        "job_id": 143003083540,
+        "passed": true,
+        "download_milliseconds": 1509
+      }
+    ],
+    "download_total_milliseconds": 9289
+  }
 }

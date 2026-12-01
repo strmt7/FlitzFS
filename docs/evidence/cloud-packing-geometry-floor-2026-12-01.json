@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Observed exact compacted-size arithmetic and scratch-only variant early-exit comparison on Linux codec Release RAM fixtures.",
+  "source": {
+    "observed_core_source_sha256": "893fa5fc7724f5d6bfd05a4a3ce27d15058526aac66551bd13c84c59144626c8",
+    "instrumented_source_sha256": "7bab28ebfac82db0d253b2e980e11d3d9c0bf4448ab90703ccd8e3da5547f4c9",
+    "candidate_source_sha256": "d434ce2f24df883bc0c606ad0224beccc45404613469f10d17f983902018889b"
+  },
+  "named_inputs": {
+    "cohort": "Held-out libstdc++ headers in the external indexed layout",
+    "profiles": {
+      "4096": {
+        "pricing_calls": 1906,
+        "ideal_replacement_floor_refusals": 2,
+        "current_image_at_absolute_floor": 0,
+        "pricer_log_sha256": "14086618c71d3fc6707eea416c6f551478e0f24313fe4ab459ffc6925d6b86b8",
+        "matched_structural_rows": 2032,
+        "runs": [
+          {
+            "arm": "baseline",
+            "variant_encodes": 2,
+            "log_sha256": "c399e486653874e2c66698c2486398cb6db0d11c3c9372995f727585d2921d2c"
+          },
+          {
+            "arm": "candidate",
+            "variant_encodes": 0,
+            "log_sha256": "de7364ad0dbf414ef01fba99172a9cecc9107656cc77d74fcf2a1225e294f07c"
+          }
+        ]
+      },
+      "65536": {
+        "pricing_calls": 134,
+        "ideal_replacement_floor_refusals": 134,
+        "current_image_at_absolute_floor": 134,
+        "pricer_log_sha256": "70930e9ccd78364ca07ae3df8085785e83f045204122142104ac5a1610faf072",
+        "matched_structural_rows": 249,
+        "runs": [
+          {
+            "arm": "baseline",
+            "variant_encodes": 0,
+            "log_sha256": "3c2553dae149600e6432e54a7b657d7aed0fdce1807d1e0c6932a3b2ed7c7efb"
+          },
+          {
+            "arm": "candidate",
+            "variant_encodes": 0,
+            "log_sha256": "65cac877949d13d45b1af7f79c16d17d0410879a4030ec8c7b15f399c8c175f5"
+          }
+        ]
+      }
+    }
+  },
+  "positive_64k_control": {
+    "profile": "--indexed-prefix",
+    "initial_size_bound_bytes": 786432,
+    "minimum_size_bound_bytes": 393216,
+    "publication_cuts_checked": 189,
+    "log_sha256": "049c7e25da8f7751df086c6113000ed01e66eb06574471834e41af2b9a521d0e"
+  },
+  "decision": "The late shortcut skipped two optional encodes at 4 KiB and none at 64 KiB, with matching structural and checked access results. Keep live selection on the existing contract. A group-level screen can use the absolute-floor equality before payload work if tied to the current verified generation and the existing scheduling, repair and retirement rules."
+}

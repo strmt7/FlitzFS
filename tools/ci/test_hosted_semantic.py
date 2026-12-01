@@ -20,8 +20,10 @@ import hosted_semantic as subject
 
 class QueryGroups(unittest.TestCase):
     def test_closed_groups_preserve_default_and_bound_maintenance_queries(self):
-        self.assertEqual(set(subject.QUERY_GROUPS),{"filesystem","maintenance","hipcomp","documentation","flitzzip-documentation"})
+        self.assertEqual(set(subject.QUERY_GROUPS),{"filesystem","filesystem-smoke","maintenance","hipcomp",
+                                                  "documentation","flitzzip-documentation"})
         self.assertIs(subject.QUERY_GROUPS["filesystem"],subject.QUERIES)
+        self.assertIs(subject.QUERY_GROUPS["filesystem-smoke"],subject.QUERIES)
         self.assertEqual(len(subject.QUERIES),8)
         self.assertEqual(len(subject.QUERY_GROUPS["maintenance"]),2)
         self.assertEqual(len(subject.QUERY_GROUPS["hipcomp"]),2)
@@ -76,7 +78,7 @@ class CommandLifecycle(unittest.TestCase):
             for leaf in ("config","mirror"):(root/leaf).mkdir()
             source=b"int source=1;\n"
             (provider.repo/"source.cpp").write_bytes(source)
-            provider.inventory=lambda:[dict(path="source.cpp",bytes=len(source),sha256=subject.digest(source))]
+            provider.inventory=lambda paths=None:[dict(path="source.cpp",bytes=len(source),sha256=subject.digest(source))]
             calls=[]
             def run(args,seconds,cwd):
                 calls.append((args,seconds,cwd))
@@ -191,6 +193,11 @@ class SourceBinding(unittest.TestCase):
         self.git_run(["git","-C",self.repo,"add","alias.hpp"])
         with self.assertRaisesRegex(RuntimeError,"source path escaped"):
             self.provider().inventory()
+    def test_curated_inventory_requires_every_selected_tracked_path(self):
+        provider=self.provider()
+        self.assertEqual([row["path"] for row in provider.inventory({"core.cpp"})],["core.cpp"])
+        with self.assertRaisesRegex(RuntimeError,"curated semantic inventory is incomplete"):
+            provider.inventory({"core.cpp","missing.cpp"})
     def test_notice_digest_and_exclusive_creation(self):
         data=b"Private fixture notice\n";(self.repo/"LICENSE").write_bytes(data)
         spec=(("LICENSE","candidate-notice.txt",hashlib.sha256(data).hexdigest()),)
