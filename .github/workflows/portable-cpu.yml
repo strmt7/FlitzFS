@@ -72,7 +72,14 @@ jobs:
         if: runner.os == 'Windows'
         run: ./build-portable/Release/flitzfs_worker_exchange_tests.exe --native-error-resource-probe
       - name: Run bounded core tests with the static runtime
-        run: ctest --test-dir build-portable -C Release --output-on-failure --timeout 45 --parallel 1
+        run: ctest --test-dir build-portable -C Release --interactive-debug-mode 0 --output-on-failure --timeout 45 --parallel 1
+      - name: Exercise sparse fixture fallback on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $absent = Join-Path $env:RUNNER_TEMP ('flitzfs-absent-' + [guid]::NewGuid().ToString('N'))
+          ./build-portable/Release/flitzfs_native_volume_file_tests.exe --disposable-sparse-file $absent
+          if ($LASTEXITCODE) { throw 'Hosted sparse fixture fallback failed' }
       - name: Move and check only the Linux executable
         if: runner.os == 'Linux'
         run: python tools/ci/check_portable_cpu.py build-portable/flitzfs --codecs native

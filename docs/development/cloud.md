@@ -29,6 +29,12 @@ daemon stop result in the workflow artifact. The job reports the original
 index failure when cleanup also reports a problem.
 [Timeout and recovery evidence](../evidence/cloud-semantic-timeout-2026-12-01.json)
 
+Hosted Windows sparse-file tests qualify the backing directory before they
+create a fixture. They check the build directory, runner temporary directory
+and local application data using the native volume probe. The relocated CPU
+workflow also exercises fallback from a missing build directory.
+[Hosted NTFS fixture evidence](../evidence/hosted-sparse-fixture-parent-2026-12-01.json)
+
 ## Run the portable baseline
 
 From the repository root on Linux, use CMake 3.22 or newer, a C and

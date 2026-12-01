@@ -15,6 +15,7 @@
 #include "native_capture.hpp"
 #include "native_lz4_fixture.hpp"
 #include "store_codec.hpp"
+#include "store_file.hpp"
 #include <future>
 #include <thread>
 #endif
@@ -3276,10 +3277,53 @@ std::uint64_t allocated_bytes(const std::filesystem::path& file) {
   require(low!=INVALID_FILE_SIZE || GetLastError()==ERROR_SUCCESS,"Cannot query Windows allocated bytes");
   return (static_cast<std::uint64_t>(high)<<32)|low;
 }
-void disposable_sparse_file(const std::filesystem::path& base) {
+std::wstring fixture_environment(const wchar_t* name) {
+  const auto required=GetEnvironmentVariableW(name,nullptr,0);
+  if(!required)return {};
+  std::wstring value(required,L'\0');
+  const auto copied=GetEnvironmentVariableW(name,value.data(),required);
+  if(!copied || copied>=required)return {};
+  value.resize(copied);
+  return value;
+}
+std::filesystem::path create_sparse_fixture_directory(const std::filesystem::path& base,
+    std::string_view prefix) {
   const auto ticks=std::chrono::steady_clock::now().time_since_epoch().count();
-  const auto root=std::filesystem::canonical(base)/("flitzfs-sparse-volume-"+std::to_string(ticks));
-  require(std::filesystem::create_directory(root),"Could not exclusively create the sparse volume fixture");
+  const auto name=std::string(prefix)+std::to_string(ticks);
+  const auto create=[&](const std::filesystem::path& parent) {
+    const auto root=parent/name;
+    require(std::filesystem::create_directory(root),"could not exclusively create the sparse fixture directory");
+    return root;
+  };
+  if(fixture_environment(L"GITHUB_ACTIONS")!=L"true" || fixture_environment(L"RUNNER_ENVIRONMENT")!=L"github-hosted")
+    return create(std::filesystem::canonical(base));
+
+  using Candidate=std::pair<const char*,std::filesystem::path>;
+  const std::array locations{Candidate{"build",base},
+      Candidate{"runner-temp",fixture_environment(L"RUNNER_TEMP")},
+      Candidate{"local-app-data",fixture_environment(L"LOCALAPPDATA")}};
+  for(const auto& [source,path]:locations) {
+    if(path.empty())continue;
+    try {
+      const auto parent=std::filesystem::canonical(path);
+      const auto destination=detail::volume_file_destination(parent/name);
+      if(const auto refusal=destination.geometry.sparse_range_refusal) {
+        std::cout<<"windows_sparse_fixture_parent source="<<source<<" refused="<<refusal<<'\n';
+        continue;
+      }
+      auto root=create(parent);
+      std::cout<<"windows_sparse_fixture_parent source="<<source<<" selected=1 allocation_unit_bytes="
+          <<destination.geometry.allocation_unit_bytes<<'\n';
+      return root;
+    }catch(const std::bad_alloc&){throw;}
+    catch(const std::exception&){
+      std::cout<<"windows_sparse_fixture_parent source="<<source<<" unavailable=1\n";
+    }
+  }
+  fail("no qualified NTFS directory for the hosted sparse fixture");
+}
+void disposable_sparse_file(const std::filesystem::path& base) {
+  const auto root=create_sparse_fixture_directory(base,"flitzfs-sparse-volume-");
   const auto path=root/"reclaimable.flfs";
   constexpr StoreIoContract isolated{65536,true,true};
   Bytes expected;
@@ -3320,9 +3364,7 @@ void disposable_sparse_file(const std::filesystem::path& base) {
 
 void disposable_positioned_file(const std::filesystem::path& base) {
   require(store_lz4_available(),"positioned file qualification needs the CPU LZ4 codec");
-  const auto ticks=std::chrono::steady_clock::now().time_since_epoch().count();
-  const auto root=std::filesystem::canonical(base)/("flitzfs-positioned-volume-"+std::to_string(ticks));
-  require(std::filesystem::create_directory(root),"could not create the positioned file fixture");
+  const auto root=create_sparse_fixture_directory(base,"flitzfs-positioned-volume-");
   const auto path=root/"positioned.flfs";
   constexpr StoreIoContract isolated{65536,true,true};
   constexpr StoreCompressionOptions fast{StoreCompressionMode::fast,1,false};

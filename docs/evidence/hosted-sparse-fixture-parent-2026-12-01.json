@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "source": {
+    "parent": "238f9bb15d7fac358fdda20da9f88678688855d8",
+    "tested_tree": "8df9bef1f884639155d6073a6098dc3372b01cc2",
+    "diff_sha256": "3126a4c2d3cb0927981d7e126139d90f521d8aa77fdcd5aefa17e5389676ce0d"
+  },
+  "original_failure": {
+    "commit": "89ac2e1436ee59f4704be15391c51d5a269c33cb",
+    "run_id": 46715726979,
+    "job_id": 142887121896,
+    "url": "https://github.com/strmt7/FlitzFS/actions/runs/46715726979/job/142887121896",
+    "suite": "portable-cpu (windows-2025-vs2026)",
+    "test_count": 217,
+    "failed": [
+      "isolated_native_sparse_volume_file",
+      "isolated_native_positioned_volume_file"
+    ],
+    "refusal": "FlitzFS store file: isolated sparse ranges require an NTFS volume",
+    "observed": "Both NTFS-only fixtures received the generic build directory. The native destination reported a non-NTFS filesystem."
+  },
+  "implementation": "On GitHub-hosted Windows use the native volume probe on the build, temporary and local application directories. Create a uniquely owned fixture only in a qualified parent. Retain the explicitly supplied parent for manual runs.",
+  "validation": {
+    "native_file_release_tests": 5,
+    "modeled_parent_controls": [
+      "qualified build",
+      "non-NTFS build chooses runner temp",
+      "non-sparse temp chooses local application data",
+      "missing build directory chooses qualified fallback",
+      "all sources refused",
+      "explicit self-hosted parent preserved"
+    ],
+    "release_model": true,
+    "asan_ubsan_model": true,
+    "log_sha256": {
+      "model.log": "37246671da94ed3c91ea04d8602ba8471b64ca3c93b72297aab059853584f74d",
+      "model-san.log": "37246671da94ed3c91ea04d8602ba8471b64ca3c93b72297aab059853584f74d",
+      "raw-model-tests.log": "af90d4858fa93444e63f1c4e168beaba6dc42ed7a10be7475b08895fe7776eb5"
+    },
+    "hosted_check": "Run the regular CTest registrations and explicitly exercise fallback from a missing build directory on the hosted Windows static runtime."
+  }
+}
