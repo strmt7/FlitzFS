@@ -2,8 +2,10 @@
 #include "flitzfs/native_session.hpp"
 #include "flitzfs/paged_store.hpp"
 #include <iostream>
-#include <optional>
 #include <new>
+#include <optional>
+#include <stdexcept>
+#include <string_view>
 
 namespace {
 using namespace flitzfs;
@@ -734,8 +736,7 @@ void directory_maximum_recovery() {
 }
 #endif
 #endif
-}
-int main() {try {
+void paged_backend() {
   shared_engine();sharing_and_sessions();closed_session_and_foreign_objects();
   failure_matrix(4096);failure_matrix(65536);flush_failures();paged_barrier_pressure();directory_pages();
   maintenance_success_and_admission();maintenance_faults(4096);maintenance_faults(65536);
@@ -743,7 +744,26 @@ int main() {try {
   inode_records_and_incremental_writes();checked_live_reads();inode_record_capacity_and_large_delete();forged_inode_records();
 #endif
 #ifdef FLITZFS_TEST_DIRECTORY_INDEX
-  directory_record_updates();forged_directory_records();directory_maximum_recovery();
+  directory_record_updates();forged_directory_records();
+#endif
+}
+}
+int main(int argc,char** argv) {try {
+  const bool all=argc==1;
+  const auto mode=argc==2?std::string_view(argv[1]):std::string_view{};
+  if(all || mode=="--backend") {
+    paged_backend();
+  }
+#ifdef FLITZFS_TEST_DIRECTORY_INDEX
+  else if(mode=="--maximum-recovery") {
+    directory_maximum_recovery();
+  }
+#endif
+  else {
+    throw std::invalid_argument("unknown paged-backend test mode");
+  }
+#ifdef FLITZFS_TEST_DIRECTORY_INDEX
+  if(all)directory_maximum_recovery();
 #endif
   std::cout<<"PASS: "<<checks<<" native paged-backend checks; "<<faults
       <<" injected write/barrier cases; memory CPU only, namespace still bounded.\n";return 0;

@@ -32,7 +32,13 @@ ownership comparison and the independent CPU recovery results.
 [Linux indexed evidence](../evidence/cloud-indexed-ownership-2026-11-30.json)
 
 The hosted Linux sanitizer job allows 30 minutes for provisioning, builds,
-serial tests and evidence upload. Individual tests have a 45-second limit.
+serial tests and evidence upload. CTest gives each case 45 seconds by default.
+The per-test limits in [CMakeLists.txt](../../CMakeLists.txt) take precedence.
+CTest runs the directory index's maximum-size recovery matrix separately
+and reports the managed paged-volume checks for each failure-unit size.
+The volume-file suite reports lifecycle, repair and range-publication cases
+individually. These executables run their complete suites without arguments.
+
 One complete run passed 202 cases in 879 seconds of testing. A later run
 reached the previous 20-minute job limit after 173 passing cases.
 [Complete run](https://github.com/strmt7/FlitzFS/actions/runs/46497636384/job/142126710475) ·

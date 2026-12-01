@@ -3,6 +3,8 @@
 #include "native_security_fixture.hpp"
 #include "record_digest.hpp"
 #include <iostream>
+#include <stdexcept>
+#include <string_view>
 namespace {
 using namespace flitzfs;using namespace native_fixture;
 constexpr PagedStoreLimits limits{kStoreMaxPhysicalBytes};
@@ -186,7 +188,23 @@ void handoff_faults(std::uint32_t unit) {
   }
   std::cout<<"paged_volume_faults unit="<<unit<<" head_cuts="<<cuts[0]<<" source_cuts="<<cuts[1]<<" target_cuts="<<cuts[2]<<" modes=3\n";
 }
+void managed_geometry(std::uint32_t unit) {
+  lifecycle(unit);
+  surviving_repair(unit);
+  handoff_faults(unit);
 }
-int main(){try{for(auto unit:{4096U,65536U}){lifecycle(unit);surviving_repair(unit);handoff_faults(unit);}namespace_inventory();malformed_heads();
+}
+int main(int argc,char** argv) {try {
+  const bool all=argc==1;
+  const auto mode=argc==2?std::string_view(argv[1]):std::string_view{};
+  const bool run_4k=all || mode=="--unit-4096";
+  const bool run_64k=all || mode=="--unit-65536";
+  if(!run_4k && !run_64k)throw std::invalid_argument("unknown managed paged-volume test mode");
+  if(run_4k)managed_geometry(4096);
+  if(run_64k)managed_geometry(65536);
+  if(run_4k) {
+    namespace_inventory();
+    malformed_heads();
+  }
   std::cout<<"PASS: "<<checks<<" managed paged-volume checks; "<<faults<<" injected handoff cases; memory CPU only\n";return 0;
 }catch(const std::exception& error){std::cerr<<"after "<<checks<<" checks: "<<error.what()<<'\n';return 1;}}

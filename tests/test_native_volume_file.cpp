@@ -3554,14 +3554,25 @@ int main(int argc,char** argv){
       std::cout<<"PASS: "<<checks<<" paired sealed range checks\n";
       return 0;
     }
-    require(argc==1,"unexpected volume file fixture mode");
-    retired_and_reopened();
-    geometry_and_advice();
-    publication_cuts();
-    inline_file_publication_cuts();
-    reclaimed_ranges();
-    reclamation_after_reopen();
-    capacity_repair_rotation();full_startup_repair_rotation();range_publication_cuts();
+    const bool all=argc==1;
+    const auto mode=argc==2?std::string_view(argv[1]):std::string_view{};
+    const bool lifecycle=all || mode=="--lifecycle";
+    const bool repair=all || mode=="--repair-recovery";
+    const bool range_cuts=all || mode=="--range-publication-cuts";
+    require(lifecycle || repair || range_cuts,"unexpected volume file fixture mode");
+    if(lifecycle) {
+      retired_and_reopened();
+      geometry_and_advice();
+      publication_cuts();
+      inline_file_publication_cuts();
+      reclaimed_ranges();
+      reclamation_after_reopen();
+    }
+    if(repair) {
+      capacity_repair_rotation();
+      full_startup_repair_rotation();
+    }
+    if(range_cuts)range_publication_cuts();
     std::cout<<"PASS: "<<checks<<" memory-backed volume-file checks\n";
     return 0;
   }catch(const std::exception& error){std::cerr<<"after "<<checks<<" checks: "<<error.what()<<'\n';return 1;}
