@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Packed backing creation, first-group initialization and publication of new owners",
+  "source": {
+    "baseline_commit": "861cba67ebd7c79c716d12456bb8b69a8923702f",
+    "baseline_tree": "d54f71c9b6d99e623af8a963b886be7a1fe7bcc6",
+    "tested_source_tree": "ffeb3bb12ed701ded215fff38a78e3273bb98b0e",
+    "source_delta_sha256": "f19d4eb74163473f068025e42c3da6c4d8370f0731e9dd180d3ac34fe50e2123",
+    "changed_source_sha256": {
+      "src/dense_volume_backing.cpp": "148331efdb3fd963e233cf97150a03befad0e28e889d25df6df9888aa1e60983",
+      "tests/test_native_volume_file.cpp": "6570eec915cc99cee84731f60f0d14caccd2b0aa306434959289354d71a3b900"
+    }
+  },
+  "environment": {
+    "platform": "Linux x86-64",
+    "build": "GCC 14.2.0 and CMake 4.5.1",
+    "backing": "Owned RAM with a modeled 4 KiB failure unit",
+    "codecs": "Raw and static pinned Zstandard 1.6.0 and LZ4 1.11.1"
+  },
+  "failure": "One digest byte changes immediately after the final allocator flush for the selected operation",
+  "baseline": {
+    "accepted_damaged_empty_backing": true,
+    "empty_backing_receipt_sha256": "e7ad2de1023200eeaf7e37692eec56c61208c0aadb9d3a04529f17f158f05ee6",
+    "first_group_and_new_owner_cases": [
+      {
+        "initialize": 1,
+        "refused": 0,
+        "recovered": 0,
+        "cases": 4
+      },
+      {
+        "initialize": 0,
+        "refused": 0,
+        "recovered": 0,
+        "cases": 4
+      }
+    ],
+    "first_group_and_new_owner_receipt_sha256": "1c8daca9bc7af216d6a8e025bbeaab28337675cbffd3d7eb933da106f8ff1b13"
+  },
+  "candidate": {
+    "raw": {
+      "healthy_control": {
+        "empty_backing": {
+          "flushes": 1,
+          "read_bytes": 160,
+          "writes": 2
+        },
+        "first_group": {
+          "initialize": 1,
+          "flushes": 1,
+          "read_bytes": 320,
+          "writes": 3
+        },
+        "new_owner": {
+          "initialize": 0,
+          "flushes": 3,
+          "read_bytes": 384,
+          "writes": 2
+        }
+      },
+      "empty_backing_peer_damage": {
+        "refused": 2,
+        "recovered": 2
+      },
+      "first_group_peer_damage": {
+        "initialize": 1,
+        "refused": 4,
+        "recovered": 4
+      },
+      "new_owner_peer_damage": {
+        "initialize": 0,
+        "refused": 4,
+        "recovered": 4
+      },
+      "receipt_sha256": "57ce60712b36aa7a63e80dc3c852428a2899e7e0349a76dd9c885f2f6b194b57"
+    },
+    "codec": {
+      "healthy_control": {
+        "empty_backing": {
+          "flushes": 1,
+          "read_bytes": 160,
+          "writes": 2
+        },
+        "first_group": {
+          "initialize": 1,
+          "flushes": 1,
+          "read_bytes": 320,
+          "writes": 3
+        },
+        "new_owner": {
+          "initialize": 0,
+          "flushes": 3,
+          "read_bytes": 384,
+          "writes": 2
+        }
+      },
+      "empty_backing_peer_damage": {
+        "refused": 2,
+        "recovered": 2
+      },
+      "first_group_peer_damage": {
+        "initialize": 1,
+        "refused": 4,
+        "recovered": 4
+      },
+      "new_owner_peer_damage": {
+        "initialize": 0,
+        "refused": 4,
+        "recovered": 4
+      },
+      "receipt_sha256": "57ce60712b36aa7a63e80dc3c852428a2899e7e0349a76dd9c885f2f6b194b57"
+    }
+  },
+  "ctest": {
+    "raw_release": {
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "receipt_sha256": "3be3e787736f2ad5f079e9f784b4d7d89a8d0ced36cc2286f7bafa69015dff84"
+    },
+    "codec_release": {
+      "passed": 201,
+      "skipped": [],
+      "receipt_sha256": "c1fb54965544937df6d4f086b30a9adbbc4a11cfdb25d5c23751b8701e06603e"
+    },
+    "focused_asan_ubsan_lsan": {
+      "passed": 7,
+      "skipped": [],
+      "receipt_sha256": "07413d986a096bda61c92fbd89f0670c84665bec6b7399fc60bb20fbf36b2152"
+    }
+  }
+}

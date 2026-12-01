@@ -195,7 +195,9 @@ The cloud shadow comparison now matches changed ownership and name leaf
 bindings across live churn and 33 modeled cuts. It also reconciles changed
 name-page links with stored page membership and defers degraded checkpoints.
 Packed writable reopen checks the outer allocation records through its
-startup flushes. The memory-backed retirement trial retained a reader across
+startup flushes. Empty allocator creation, first-group preparation and
+changed owner publication also check their allocation records. The
+memory-backed retirement trial retained a reader across
 the selector switch and checked the changed directory pairs before reuse,
 including when a foreground write requested the range. Qualify provider
 fences and bind a durable summary before testing faster admission.
@@ -204,6 +206,7 @@ fences and bind a durable summary before testing faster admission.
 [Cloud ownership comparison](evidence/cloud-indexed-ownership-2026-11-30.json) ·
 [Name-page link validation](evidence/cloud-name-page-links-2026-11-30.json) ·
 [Packed allocation fence validation](evidence/cloud-dense-reopen-fences-2026-12-01.json) ·
+[New owner publication validation](evidence/cloud-dense-allocation-publication-2026-12-01.json) ·
 [Packed retirement fence validation](evidence/cloud-dense-retirement-fences-2026-12-01.json) ·
 [Fenced inventory evidence](evidence/windows-fenced-indexed-reopen-audit-2026-11-26.json)
 

@@ -749,6 +749,8 @@ struct DenseVolumeBacking::Impl {
       write_directory(index, 0, 1);
       write_directory(index, 1, 1);
       flush_physical();
+      verify_allocation_anchors();
+      verify_directory_pair(static_cast<std::size_t>(index), 1);
       group.directory.sequence = 1;
     }
     if (group.directory.sequence == maximum_sequence)
@@ -846,9 +848,9 @@ struct DenseVolumeBacking::Impl {
         write_directory(index, 1 - static_cast<unsigned>(sequence % 2), sequence);
       }
       flush_physical();
-      // Confirm changed ownership before the new holes can be reused.
+      // Confirm changed ownership before an upper layer can acknowledge it.
       // Managed reopen verifies the complete allocator below.
-      if (pending_release && !verify_reopen_fences) {
+      if (!verify_reopen_fences) {
         verify_allocation_anchors();
         for (const auto index : dirty_groups) {
           const auto group = static_cast<std::size_t>(index);
@@ -987,6 +989,7 @@ std::shared_ptr<DenseVolumeBacking> DenseVolumeBacking::create(std::shared_ptr<S
   state->write(0, anchor);
   state->write(unit, anchor);
   state->flush_physical();
+  state->verify_allocation_anchors();
   return std::shared_ptr<DenseVolumeBacking>(new DenseVolumeBacking(std::move(state)));
 }
 

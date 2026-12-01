@@ -114,7 +114,8 @@ flowchart LR
     W[Write candidate data] --> D[Flush data]
     D --> P[Write and flush first directory peer]
     P --> M[Write and flush second directory peer]
-    M --> C[Publish inner filesystem checkpoint]
+    M --> A[Read back changed ownership]
+    A --> C[Publish inner filesystem checkpoint]
     C --> R[Wait for both selectors and old readers]
     R --> T[Retire inactive virtual ranges]
     T --> F[Flush both directory peers]
@@ -122,13 +123,24 @@ flowchart LR
     V --> U[Reuse the retired physical units]
 ```
 
-A newly reached group has two durable empty directories before its first
-data write. One valid directory can recover an interrupted peer update.
+Creation reads both anchors after their first flush. A newly reached group
+has two flushed and verified empty directories before its first data write.
+After a directory update, the owner verifies both changed copies and the
+anchors before a filesystem checkpoint can acknowledge the new owners.
+One valid directory can recover an interrupted peer update.
 When intact peers differ by one generation, recovery follows the newer
 directory. Same-generation disagreements and data groups without an intact
 directory stop reopen. Writable recovery stabilizes known peers before
 mapping changes or physical reuse. An uncertain storage operation fences the
 writer until reopen.
+
+A Linux memory trial changed one allocator peer when creating an empty
+backing, preparing its first group or publishing a new owner. All ten
+attempts refused the changed allocation. Fresh owners repaired the peers
+and continued writing. On healthy controls the checks added 160 backing
+read bytes during creation, 320 for the initial empty group and 384 for a
+two-run directory update. Flush and write counts stayed the same.
+[Allocation publication evidence](evidence/cloud-dense-allocation-publication-2026-12-01.json)
 
 Packed writable reopen binds the physical extent, both anchors, and the
 verified directory peers before the first file flush. It reads them again

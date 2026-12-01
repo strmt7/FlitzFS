@@ -1675,6 +1675,109 @@ void dense_directory_cuts() {
 constexpr std::array<std::size_t,4> dense_first_group_replica_digests{
     48,kStoreCommitUnit+48,2*kStoreCommitUnit+48,3*kStoreCommitUnit+48};
 
+void dense_anchor_creation_fences() {
+  constexpr auto unit=kStoreCommitUnit;
+  const auto original=data(unit,727);
+  const auto create=[](const std::shared_ptr<DenseTailRam>& backing) {
+    backing->bytes.failure_unit=4096;
+    return detail::DenseVolumeBacking::create(backing,id(70),16*unit,8*unit);
+  };
+  const auto healthy=std::make_shared<DenseTailRam>();
+  require(create(healthy)->extent()==0 && healthy->bytes.flushes==1 && healthy->bytes.writes==2,
+      "healthy anchors changed empty ownership or their publication fences");
+  std::cout<<"dense_anchor_creation_control flushes="<<healthy->bytes.flushes
+      <<" read_bytes="<<healthy->bytes.read_bytes<<" writes="<<healthy->bytes.writes<<'\n';
+
+  for(const auto offset:std::span(dense_first_group_replica_digests).first(2)) {
+    const auto backing=std::make_shared<DenseTailRam>();
+    backing->flush_damage=DenseTailRam::FlushDamage{1,offset};
+    bool refused=false;
+    try { (void)create(backing); }
+    catch(const NativeFsError& error) {
+      require(error.code()==NativeFsErrorCode::storage_failure,"anchor creation lost its storage failure status");
+      refused=true;
+    }
+    require(refused && backing->bytes.flushes==1 && backing->bytes.writes==2,
+        "dense creation accepted a damaged anchor");
+    const auto durable=DenseTailRam::replay(*backing);
+    require(detail::DenseVolumeBacking::open(durable,false)->extent()==0,
+        "independent inspection recovered an unexpected owner from empty anchors");
+    {
+      const auto writer=detail::DenseVolumeBacking::open(durable,true);
+      writer->write_exact(0,original);
+      writer->flush();
+    }
+    const auto reader=detail::DenseVolumeBacking::open(DenseTailRam::replay(*durable),false);
+    Bytes recovered(unit);
+    reader->read_exact(0,recovered);
+    require(recovered==original,"fresh writer could not use the repaired empty backing");
+  }
+  std::cout<<"dense_anchor_creation_fences refused=2 recovered=2\n";
+}
+
+void dense_new_allocation_fences() {
+  constexpr auto unit=kStoreCommitUnit;
+  const auto original=data(unit,728),added=data(unit,729);
+  for(const bool initialize:{true,false}) {
+    for(std::size_t i=0;i<=dense_first_group_replica_digests.size();++i) {
+      const auto backing=std::make_shared<DenseTailRam>();
+      backing->bytes.failure_unit=4096;
+      auto writer=detail::DenseVolumeBacking::create(backing,id(70),16*unit,8*unit);
+      if(!initialize) {
+        writer->write_exact(0,original);
+        writer->flush();
+        writer->write_exact(2*unit,added);
+      }
+      const auto before=backing->bytes.flushes,writes=backing->bytes.writes;
+      const auto reads=backing->bytes.read_bytes;
+      const unsigned fences=initialize?1:3;
+      const bool healthy=i==dense_first_group_replica_digests.size();
+      if(!healthy)
+        backing->flush_damage=DenseTailRam::FlushDamage{before+fences,dense_first_group_replica_digests[i]};
+      bool refused=false;
+      try {
+        if(initialize)writer->write_exact(0,original);
+        else writer->flush();
+      } catch(const NativeFsError& error) {
+        require(error.code()==NativeFsErrorCode::storage_failure,"changed ownership lost its storage failure status");
+        refused=true;
+      }
+      require(backing->bytes.flushes==before+fences,"allocation changed its flush boundary");
+      if(healthy) {
+        require(!refused && backing->bytes.writes==writes+(initialize?3:2),
+            "healthy allocation changed its write count");
+        std::cout<<"dense_publication_control initialize="<<initialize<<" flushes="<<fences
+            <<" read_bytes="<<backing->bytes.read_bytes-reads<<" writes="<<backing->bytes.writes-writes<<'\n';
+        continue;
+      }
+      require(refused && backing->bytes.writes==writes+2,"allocation advanced past damaged ownership metadata");
+      rejects([&]{writer->flush();},"damaged allocation left the writer usable");
+      writer.reset();
+      const auto durable=DenseTailRam::replay(*backing);
+      {
+        const auto reader=detail::DenseVolumeBacking::open(durable,false);
+        require(reader->extent()==(initialize?0:3*unit),"damaged metadata changed the recovered logical extent");
+        if(!initialize) {
+          Bytes retained(unit),newest(unit);
+          reader->read_exact(0,retained);
+          reader->read_exact(2*unit,newest);
+          require(retained==original && newest==added,"a lost peer changed exact recovered bytes");
+        }
+      }
+      writer=detail::DenseVolumeBacking::open(durable,true);
+      writer->write_exact(4*unit,original);
+      writer->flush();
+      writer.reset();
+      const auto reader=detail::DenseVolumeBacking::open(DenseTailRam::replay(*durable),false);
+      Bytes checked(unit);
+      reader->read_exact(4*unit,checked);
+      require(checked==original,"new allocation did not persist after peer repair");
+    }
+    std::cout<<"dense_publication_fences initialize="<<initialize<<" refused="<<dense_first_group_replica_digests.size()
+        <<" recovered="<<dense_first_group_replica_digests.size()<<'\n';
+  }
+}
+
 void dense_claim_after_retirement_fence() {
   constexpr auto unit=kStoreCommitUnit;
   const auto original=data(2*unit,721), replacement=data(unit,722);
@@ -3225,6 +3328,8 @@ int main(int argc,char** argv){
       dense_replacement_admission();
       dense_group_boundary();
       dense_directory_cuts();
+      dense_anchor_creation_fences();
+      dense_new_allocation_fences();
       dense_claim_after_retirement_fence();
       std::cout<<"PASS: "<<checks<<" dense ownership checks\n";
       return 0;
