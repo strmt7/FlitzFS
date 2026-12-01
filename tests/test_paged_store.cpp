@@ -321,6 +321,14 @@ void remove_all_keys() {
     writer.commit(batch);
   }
   require(writer.snapshot().info().objects==0 && writer.snapshot().info().height==0,"empty tree retained branch");
+  auto damaged=image(ram->stable);
+  const auto empty=PagedObjectStoreSnapshot::open(damaged,limits);
+  const auto slot=empty.info().generation%2*kStoreCommitUnit;
+  for(const auto offset:{104U,112U}) {
+    const auto page=get64(damaged->live,slot+offset);
+    damaged->live[page]^=std::byte{1};
+  }
+  rejects([&]{empty.verify_all();},"empty scrub ignored metadata lost after open");
   apply(writer,put(43));require(writer.snapshot().read(43)==payload(43),"empty tree did not regrow");
 }
 void append_write_accounting(PagedStoreBankLayout layout=PagedStoreBankLayout::separate) {

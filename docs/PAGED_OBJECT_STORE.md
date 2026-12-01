@@ -297,9 +297,16 @@ not new payload redundancy or physical durability evidence.
 
 Short object records read their header and stored payload together. Reads that
 cross the replica layout's failure-unit boundary follow the same separate
-bank segments. Each copy still gets its own header and stored digest check
-before decoding. The post-fence mirror pass reuses one frame buffer bounded by
-the checked descriptor and the one-object size limit.
+bank segments. The full audit and post-fence mirror pass compare the complete
+stored frames from both banks, including short single records. Identical frames
+share a header and stored digest check. A mismatch falls back to independent
+replica validation. The leaf traversal checks the root once, and an empty tree
+verifies its root directly.
+
+A matched Linux memory audit of 16,384 interleaved short records took a median
+13.7 ms of process CPU time, down from 20.2 ms. Both arms read back every object,
+reported damage on either replica, and issued zero writes and flushes.
+[Short-record audit profile](evidence/cloud-paged-short-audit-2026-12-01.json)
 
 The 16,384-file indexed fixture used 186,089 backing reads per healthy reopen,
 down from 350,772. It checked 76,462,421 backing bytes, flushed the image and

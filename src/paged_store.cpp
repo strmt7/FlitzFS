@@ -664,7 +664,8 @@ void verify_decoded_run(const State& s,std::span<Record> records,std::span<const
 void verify(const State& s,const VerifiedObjectVisitor* consume=nullptr,
     PayloadVerification verification=PayloadVerification::decoded,std::span<const std::uint64_t> verified={}) {
   s.image->verify_backing();
-  (void)read_node(s,s.root);
+  // The leaf walk verifies the root unless the tree is empty.
+  if(!s.root.count)(void)read_node(s,s.root);
   bool done=false;
   Bytes scratch;
   const bool stored=verification==PayloadVerification::stored;
@@ -689,7 +690,9 @@ void verify(const State& s,const VerifiedObjectVisitor* consume=nullptr,
         entries=entries.subspan(run.count);
         continue;
       }
-      if(run.combines_reads() && verify_stored_run(s,records,run.bytes,scratch)) {
+      // Short singletons already read each frame in one call. Comparing
+      // both frames still saves a digest and avoids duplicate raw copies.
+      if(run.bytes<=maximum_mirrored_io_bytes && verify_stored_run(s,records,run.bytes,scratch)) {
         if(!stored)verify_decoded_run(s,records,std::span<const std::byte>(scratch).first(run.bytes),consume);
       }else {
         for(const auto& entry:records)visit_one(entry);
