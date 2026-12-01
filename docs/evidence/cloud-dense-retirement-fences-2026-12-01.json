@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Packed-range retirement after a retained reader and before physical slot reuse",
+  "source": {
+    "baseline_commit": "05f9f39b7b63f3bcdeeb722ed79f40404f8ac0c6",
+    "baseline_tree": "9d88de789c9c6160691d7c84765ae38182032d01",
+    "tested_source_tree": "7b1a675a29576d244656f24189978bb1f4199f05",
+    "source_delta_sha256": "1bfd21904b88eddf33a498b35d99b1ffc729165b8be05444f7ac1de7ca59e11c",
+    "changed_source_sha256": {
+      "src/dense_volume_backing.cpp": "63bda5f627f319cf757e132fd05f1edf94f7fc1afa38e2234d3340dc42be95ae",
+      "tests/test_native_volume_file.cpp": "1319a52468c0fce697cbcd5ffaf47db056a363a760b0df44275581f91f2e1ad9"
+    }
+  },
+  "environment": {
+    "platform": "Linux x86-64",
+    "build": "GCC 14.2.0 and CMake 4.5.1",
+    "backing": "Owned RAM with a modeled 4 KiB failure unit",
+    "codecs": "Raw and static pinned Zstandard 1.6.0 and LZ4 1.11.1"
+  },
+  "failure": "One digest byte changes immediately after the second physical directory flush for retirement",
+  "baseline": {
+    "managed_refusal": false,
+    "managed_reader_pin_respected": true,
+    "direct_claim_refused_before_payload_io": false,
+    "session_receipt_sha256": "bde10fab1d785212a42a115fae258356c0c3663b5d470f215d8849fdf38f1ed0",
+    "ownership_receipt_sha256": "a058d69329e240043bf20295523f3b3f0efeadbca39d4bb9764c5fef1283c628"
+  },
+  "candidate": {
+    "raw": {
+      "pinned_image": {
+        "pinned": 1,
+        "fence": 2,
+        "refused": 1,
+        "exact_cpu": 1,
+        "subsequent_write": 1
+      },
+      "allocate_before_flush": {
+        "refused": 4,
+        "fresh_reuse": 1,
+        "clean_retirement_fences": 2
+      },
+      "healthy_flush_counts": {
+        "clean": 2,
+        "new_owner": 3,
+        "dirty": 3,
+        "unchanged": 1
+      },
+      "session_receipt_sha256": "94d7ccc900f082924e9c5d3b22a617df20010e93dbf6142d861cf917fe3d0ad5",
+      "ownership_receipt_sha256": "4a5e75b0ffaab8462d848d34fd49da544ea17a103270438f112f8e24da06118f"
+    },
+    "codec": {
+      "pinned_image": {
+        "pinned": 1,
+        "fence": 2,
+        "refused": 1,
+        "exact_cpu": 1,
+        "subsequent_write": 1
+      },
+      "allocate_before_flush": {
+        "refused": 4,
+        "fresh_reuse": 1,
+        "clean_retirement_fences": 2
+      },
+      "healthy_flush_counts": {
+        "clean": 2,
+        "new_owner": 3,
+        "dirty": 3,
+        "unchanged": 1
+      },
+      "session_receipt_sha256": "b2a7257b1a3d995b114ea9028b783d1a406e802525b4d6dadeab39528d8785da",
+      "ownership_receipt_sha256": "4a5e75b0ffaab8462d848d34fd49da544ea17a103270438f112f8e24da06118f"
+    }
+  },
+  "ctest": {
+    "raw_release": {
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "receipt_sha256": "a1623e9c101a3faee46a4a89782501b10c6d9f8e2f5aea5827b1472dc67dffd3"
+    },
+    "codec_release": {
+      "passed": 201,
+      "skipped": [],
+      "receipt_sha256": "67de448ea2a35df423b9c96bfad029cf3b1b5908c9d2621871ba3724db653575"
+    },
+    "focused_asan_ubsan_lsan": {
+      "passed": 7,
+      "skipped": [],
+      "receipt_sha256": "4b866bb58f6748f81b55e67ca1694b102d734f1fd30ce8da930fa0f063c80052"
+    }
+  }
+}

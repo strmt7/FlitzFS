@@ -6,6 +6,7 @@
     "current_reconciliation": "docs/RELEASE_RECONCILIATION_2026-11-26.md",
     "indexed_ownership_shadow": "docs/evidence/cloud-indexed-ownership-2026-11-30.json",
     "dense_reopen_fences": "docs/evidence/cloud-dense-reopen-fences-2026-12-01.json",
+    "dense_retirement_fences": "docs/evidence/cloud-dense-retirement-fences-2026-12-01.json",
     "indexed_name_page_links": "docs/evidence/cloud-name-page-links-2026-11-30.json",
     "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
     "latest_cross_window_pair_comparison": "docs/evidence/windows-cross-window-pair-comparison-2026-11-26.json",

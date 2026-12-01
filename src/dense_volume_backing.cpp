@@ -629,21 +629,30 @@ struct DenseVolumeBacking::Impl {
       fail(Code::storage_failure, "dense allocation directories changed at the first reopen fence");
   }
 
-  void verify_settled_allocation() const {
-    const OpenAnchor expected_anchor{geometry, anchor};
-    if (physical->extent() != physical_end || read_anchor(*physical, physical_end, 0) != expected_anchor ||
-        read_anchor(*physical, physical_end, 1) != expected_anchor)
-      fail(Code::storage_failure, "dense allocation anchor pair differs at a managed reopen fence");
-    for (std::size_t index = 0; index < groups.size(); ++index) {
-      const auto peers = read_directory_peers(*physical, physical_end, index);
-      const auto& directory = groups[index].directory;
-      const auto expected = directory.sequence ? std::optional{directory_digest(geometry, index, directory)} : std::nullopt;
-      for (const auto& peer : peers) {
-        const auto seen = peer ? std::optional{digest_at_offset(*peer, digest_at)} : std::nullopt;
-        if (seen != expected)
-          fail(Code::storage_failure, "dense allocation directory pair differs at a managed reopen fence");
-      }
+  void verify_allocation_anchors() const {
+    const OpenAnchor expected{geometry, anchor};
+    if (physical->extent() != physical_end || read_anchor(*physical, physical_end, 0) != expected ||
+        read_anchor(*physical, physical_end, 1) != expected)
+      fail(Code::storage_failure, "dense allocation anchor pair differs at a fence");
+  }
+
+  void verify_directory_pair(std::size_t index, std::uint64_t sequence) const {
+    const auto peers = read_directory_peers(*physical, physical_end, index);
+    const auto& runs = groups[index].directory.physical;
+    const auto expected = sequence ?
+        std::optional{digest_at_offset(directory_record(geometry, index, sequence, runs), digest_at)} :
+        std::nullopt;
+    for (const auto& peer : peers) {
+      const auto seen = peer ? std::optional{digest_at_offset(*peer, digest_at)} : std::nullopt;
+      if (seen != expected)
+        fail(Code::storage_failure, "dense allocation directory pair differs at a fence");
     }
+  }
+
+  void verify_settled_allocation() const {
+    verify_allocation_anchors();
+    for (std::size_t index = 0; index < groups.size(); ++index)
+      verify_directory_pair(index, groups[index].directory.sequence);
   }
 
   void write_pair(std::uint64_t base, unsigned first, std::span<const std::byte> record) {
@@ -816,6 +825,15 @@ struct DenseVolumeBacking::Impl {
         write_directory(index, 1 - static_cast<unsigned>(sequence % 2), sequence);
       }
       flush_physical();
+      // Confirm changed ownership before the new holes can be reused.
+      // Managed reopen verifies the complete allocator below.
+      if (pending_release && !verify_reopen_fences) {
+        verify_allocation_anchors();
+        for (const auto index : dirty_groups) {
+          const auto group = static_cast<std::size_t>(index);
+          verify_directory_pair(group, groups[group].directory.sequence + 1);
+        }
+      }
       for (const auto index : dirty_groups) ++groups[static_cast<std::size_t>(index)].directory.sequence;
       dirty_groups.clear();
       pending_release = false;

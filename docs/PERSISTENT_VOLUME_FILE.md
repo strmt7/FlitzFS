@@ -118,7 +118,8 @@ flowchart LR
     C --> R[Wait for both selectors and old readers]
     R --> T[Retire inactive virtual ranges]
     T --> F[Flush both directory peers]
-    F --> U[Reuse the retired physical units]
+    F --> V[Read back allocation peers]
+    V --> U[Reuse the retired physical units]
 ```
 
 A newly reached group has two durable empty directories before its first
@@ -144,6 +145,22 @@ acknowledged payload, and a fresh writer repaired each degraded pair.
 The healthy control read 1,664 additional backing bytes and kept the same
 four flushes and zero writes.
 [Allocation fence evidence](evidence/cloud-dense-reopen-fences-2026-12-01.json)
+
+After both directory fences for retirement, the owner reads the backing
+extent, both anchors and the changed directory pairs before admitting reuse.
+This also applies when a foreground write first has to settle a pending
+release. Failure fences the owner and leaves the surviving records available
+for independent CPU recovery.
+
+A Linux memory-backed trial kept a reader on the previous image through a
+selector switch. Retirement issued no writes or flushes while the reader
+held the pin.
+After the reader released it, a damaged directory stopped retirement and a
+subsequent foreground write. Four direct allocation trials each damaged a
+different anchor or directory peer and stopped before the replacement data
+write. Fresh owners repaired and reused the released range with its neighbors
+intact. Healthy clean retirement still used two flushes.
+[Retirement fence evidence](evidence/cloud-dense-retirement-fences-2026-12-01.json)
 
 The outer file provider replaces its growth admission on every successful
 request. The packed allocator retains the latest granted physical extent.

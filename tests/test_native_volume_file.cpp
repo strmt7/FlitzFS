@@ -1618,6 +1618,55 @@ void dense_directory_cuts() {
   std::cout<<"dense_directory_cuts boundaries="<<boundaries<<" injected_failures="<<3*boundaries<<'\n';
 }
 
+constexpr std::array<std::size_t,4> dense_first_group_replica_digests{
+    48,kStoreCommitUnit+48,2*kStoreCommitUnit+48,3*kStoreCommitUnit+48};
+
+void dense_claim_after_retirement_fence() {
+  constexpr auto unit=kStoreCommitUnit;
+  const auto original=data(2*unit,721), replacement=data(unit,722);
+  for(const auto offset:dense_first_group_replica_digests) {
+    const auto backing=std::make_shared<DenseTailRam>();
+    backing->bytes.failure_unit=4096;
+    auto writer=detail::DenseVolumeBacking::create(backing,id(70),16*unit,8*unit);
+    writer->write_exact(0,original);
+    writer->flush();
+    writer->reclaim_range(0,unit);
+    const auto before=backing->bytes.flushes, writes=backing->bytes.writes;
+    const auto end=backing->extent();
+    backing->flush_damage=DenseTailRam::FlushDamage{before+2,offset};
+    bool refused=false;
+    try { writer->write_exact(8*unit,replacement); }
+    catch(const NativeFsError& error) {
+      require(error.code()==NativeFsErrorCode::storage_failure,"range reuse lost its storage failure status");
+      refused=true;
+    }
+    require(refused && backing->bytes.flushes==before+2 && backing->bytes.writes==writes+2 &&
+        backing->extent()==end,"range reuse wrote past an unsettled retirement fence");
+    rejects([&]{writer->flush();},"unsettled range retirement left the writer usable");
+    writer.reset();
+    const auto durable=DenseTailRam::replay(*backing);
+    Bytes retained(unit), reused(unit);
+    {
+      const auto reader=detail::DenseVolumeBacking::open(durable,false);
+      require(!reader->allocated_extent(0,unit) && !reader->allocated_extent(8*unit,unit),
+          "independent inspection found a retired or unwritten owner");
+      reader->read_exact(unit,retained);
+      require(std::equal(retained.begin(),retained.end(),original.begin()+unit),
+          "interrupted range reuse lost the neighboring owner");
+    }
+    writer=detail::DenseVolumeBacking::open(durable,true);
+    writer->write_exact(8*unit,replacement);
+    writer->flush();
+    writer.reset();
+    const auto reader=detail::DenseVolumeBacking::open(DenseTailRam::replay(*durable),false);
+    reader->read_exact(8*unit,reused);
+    require(reused==replacement && durable->extent()==end,
+        "fresh writer could not reuse the repaired range without growing the backing");
+  }
+  std::cout<<"dense_retirement_claim refused="<<dense_first_group_replica_digests.size()
+      <<" fresh_reuse=1 clean_retirement_fences=2\n";
+}
+
 void dense_reopen_allocation_fences() {
   const auto seed=std::make_shared<DenseTailRam>();
   seed->bytes.failure_unit=4096;
@@ -1640,10 +1689,8 @@ void dense_reopen_allocation_fences() {
 
   // The damage affects one allocator replica. Inner selectors and payloads
   // stay byte-identical through the in-memory dense run map.
-  constexpr std::array<std::size_t,4> replica_digests{
-      48,kStoreCommitUnit+48,2*kStoreCommitUnit+48,3*kStoreCommitUnit+48};
   unsigned refused=0;
-  for(std::size_t fence=1;fence<=fences;++fence)for(const auto offset:replica_digests) {
+  for(std::size_t fence=1;fence<=fences;++fence)for(const auto offset:dense_first_group_replica_digests) {
     const auto damaged=DenseTailRam::replay(*seed);
     damaged->flush_damage=DenseTailRam::FlushDamage{fence,offset};
     try { (void)NativeVolumeFile::resume(damaged,id(90),raw); }
@@ -1665,10 +1712,62 @@ void dense_reopen_allocation_fences() {
         damaged->bytes.stable.at(offset)==seed->bytes.stable.at(offset),
         "fresh packed reopen did not repair the already degraded allocation");
   }
-  const auto cases=fences*replica_digests.size();
+  const auto cases=fences*dense_first_group_replica_digests.size();
   std::cout<<"dense_reopen_allocation_fences fences="<<fences<<" refused="<<refused
       <<" cpu_recovered="<<cases<<" healthy_read_bytes="<<reopen_reads<<" healthy_writes=0\n";
   require(refused==cases,"packed reopen admitted a changed allocation checkpoint");
+}
+
+void dense_retirement_fences() {
+  const auto backing=std::make_shared<DenseTailRam>();
+  backing->bytes.failure_unit=4096;
+  Bytes expected;
+  constexpr auto directory_digest=dense_first_group_replica_digests[2];
+  {
+    auto session=NativeVolumeFile::create_dense(backing,backing->bytes.capacity,id(90),id(91),limits,raw);
+    expected=establish_history(session);
+    std::size_t before_retire=0;
+    {
+      const auto retained=session.snapshot();
+      require(stage_compaction(session)==Reclaim::ready &&
+          session.advance_persistent_reclamation({})==Reclaim::published &&
+          session.volume_info().selection.epoch==2,"reclamation fence fixture did not switch images");
+      before_retire=backing->bytes.flushes;
+      const auto writes=backing->bytes.writes;
+      backing->flush_damage=DenseTailRam::FlushDamage{before_retire+2,directory_digest};
+      require(session.advance_persistent_reclamation({})==Reclaim::pinned &&
+          backing->bytes.flushes==before_retire && backing->bytes.writes==writes &&
+          retained.read("payload",0,50000)==expected,
+          "retained reader did not protect its range before retirement");
+    }
+    const auto retired=session.advance_persistent_reclamation({});
+    const auto writes=backing->bytes.writes;
+    std::cout<<"dense_retirement_fences pinned=1 fence="<<backing->bytes.flushes-before_retire
+        <<" refused="<<(retired==Reclaim::failed)<<"\n";
+    require(backing->bytes.flushes==before_retire+2 && retired==Reclaim::failed,
+        "dense range retirement accepted a damaged allocation peer");
+    rejects([&]{update(session,data(expected.size(),725));},
+        "a fenced allocator accepted another foreground write");
+    require(backing->bytes.writes==writes,"fenced retirement wrote new payload");
+  }
+  const auto durable=DenseTailRam::replay(*backing);
+  {
+    const auto recovered=NativeVolumeFile::inspect(durable,id(90));
+    recovered.filesystem().verify_all();
+    require(recovered.info().selection.epoch==2 &&
+        recovered.filesystem().read("payload",0,50000)==expected,
+        "independent CPU reopen lost the selected image after retirement damage");
+  }
+  const auto changed=data(expected.size(),726);
+  {
+    auto session=NativeVolumeFile::resume(durable,id(90),raw);
+    release_inactive(session);
+    update(session,changed);
+  }
+  const auto checked=NativeVolumeFile::inspect(DenseTailRam::replay(*durable),id(90));
+  require(checked.filesystem().read("payload",0,50000)==changed,
+      "fresh allocator owner could not reuse the repaired range");
+  std::cout<<"dense_retirement_recovery exact_cpu=1 subsequent_write=1\n";
 }
 
 void dense_session_reuse() {
@@ -3040,11 +3139,13 @@ int main(int argc,char** argv){
       dense_replacement_admission();
       dense_group_boundary();
       dense_directory_cuts();
+      dense_claim_after_retirement_fence();
       std::cout<<"PASS: "<<checks<<" dense ownership checks\n";
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session") {
       dense_reopen_allocation_fences();
+      dense_retirement_fences();
       dense_session_reuse();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";
