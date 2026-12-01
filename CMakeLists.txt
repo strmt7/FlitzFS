@@ -144,6 +144,29 @@ if(FLITZFS_WITH_ZSTD)
     # They cap every transactional-codec allocation before calling malloc.
     include(CheckCXXSourceCompiles)
     function(flitzfs_check_store_zstd)
+      # The compile checks cache their results across reconfiguration.
+      # Recheck when the selected header or library is replaced in place.
+      set(zstd_probe_inputs "")
+      foreach(input IN ITEMS "${FLITZFS_ZSTD_INCLUDE}/zstd.h" "${FLITZFS_ZSTD_INCLUDE}/zstd_errors.h"
+                             "${FLITZFS_ZSTD_LIBRARY}")
+        set(input_digest "missing")
+        if(EXISTS "${input}" AND NOT IS_DIRECTORY "${input}")
+          file(SIZE "${input}" input_bytes)
+          if(input_bytes GREATER 0)
+            file(SHA256 "${input}" input_digest)
+          else()
+            set(input_digest "empty")
+          endif()
+        endif()
+        string(APPEND zstd_probe_inputs "${input}:${input_digest}\n")
+      endforeach()
+      string(SHA256 zstd_probe_fingerprint "${zstd_probe_inputs}")
+      if(NOT "${zstd_probe_fingerprint}" STREQUAL "${FLITZFS_STORE_ZSTD_PROBE_FINGERPRINT}")
+        unset(FLITZFS_STORE_ZSTD_LINKS CACHE)
+        unset(FLITZFS_STORE_SEQUENCE_API_LINKS CACHE)
+        set(FLITZFS_STORE_ZSTD_PROBE_FINGERPRINT "${zstd_probe_fingerprint}" CACHE INTERNAL
+          "Selected Zstandard header and library for the transactional link checks")
+      endif()
       set(CMAKE_REQUIRED_INCLUDES "${FLITZFS_ZSTD_INCLUDE}")
       set(CMAKE_REQUIRED_LIBRARIES "${FLITZFS_ZSTD_LIBRARY}")
       check_cxx_source_compiles("

@@ -1,0 +1,193 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Linux x86_64 configure-only controls with CMake 4.5.1 and GNU C++ 14.2.0.",
+  "source": {
+    "tested_base": "070adb22b3a27f7882f9e97fe32d633933b0c7c4",
+    "tested_tree": "2c50551906ca254d2a691d9fa9ee2f53b5d37ca5",
+    "baseline_commit": "332703e2c26e892f49fabdb0ea9821244a8a2dd5",
+    "baseline_cmake_sha256": "bb2c557bff1d64c73d45b64c6a3fafa80c2b39be6117d2a31fc853cf0943ac37",
+    "candidate_cmake_sha256": "4014dd56c8cf8d48fce777df33a097115dff65ecfe7b5a7adafd5bf578e631f5",
+    "cmake_diff_sha256": "32d7646bf78e3db719a0f41897b2cf88dd99924476667b12a498a70eaf843326",
+    "semantic_routing_receipt_sha256": "96c1da3f395ec8ae193fe2211b0ffc730b330d3e916d7f85e2de984b3f14b22d"
+  },
+  "dependency": {
+    "zstandard": "1.6.0",
+    "source_commit": "916e8e70b33317d469a41ee837e47317807815c8",
+    "selected_input_sha256": {
+      "zstd.h": "cad5fadfeea9087daa99d72e9533810dc2dd7b96c6cf5efc4b4be0b49a307af2",
+      "zstd_errors.h": "66a8c3f71d12ea6e797e4f622f31f3f8f81c41b36f48cad4f5de7d8bfb6aac0a",
+      "libzstd.a": "f93e0a6631f4eb9f9989e49c0808fd9a6f5f20f90e38f511ce21e12cba704d93"
+    }
+  },
+  "method": {
+    "build": "Use the ordinary FlitzFS project with the self-contained CPU and required Zstandard options. Disable LZ4, SIMD and test registration for the configure comparison.",
+    "fixture": "Copy the clean pinned Zstandard headers and matching built static library into an owned temporary directory. Replace the archive signature or one header at a time in the private copy, retaining the selected path, file size and modification time. Restore the exact pinned bytes after each refusal.",
+    "legacy_cache": "Copy the updated CMake file into an archived checkout after reproducing the old failure. Reconfigure the same legacy-cache directory to check migration.",
+    "reuse": "Advance the selected archive modification time with unchanged bytes and verify that neither compile probe repeats.",
+    "optional_and_raw": "Use an empty archive in the optional configure arm and confirm that the transactional probes grant no codec capability. Disable Zstandard in the raw arm and confirm that no link probes execute."
+  },
+  "results": {
+    "configure_cases": 17,
+    "original_stale_success_reproduced": true,
+    "original_stale_failure_reproduced": true,
+    "replacements_and_restores_detected": true,
+    "unchanged_content_reuses_probe_results": true,
+    "suite_receipt_sha256": "daf27dc9858f73192fd485d0c86c900f182165e8d6c7275096b342c0d6871eaa",
+    "cases": [
+      {
+        "case": "original-valid",
+        "configure_exit": 0,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": true,
+        "custom_allocation_cache": "1",
+        "sequence_cache": "1",
+        "configure_log_sha256": "255d596c18248a49a6039096c0a1a293cb58e0a4ae226fb389754e1928685ef1"
+      },
+      {
+        "case": "original-invalid-same-path-stale-success",
+        "configure_exit": 0,
+        "reran_custom_allocation_probe": false,
+        "reran_sequence_probe": false,
+        "custom_allocation_cache": "1",
+        "sequence_cache": "1",
+        "configure_log_sha256": "a7ad1ce4ed4e927fb7cc0879397c2ed2174bb45a16eaef3028be4864fe1efd28"
+      },
+      {
+        "case": "original-fresh-invalid",
+        "configure_exit": 1,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": false,
+        "custom_allocation_cache": "",
+        "sequence_cache": null,
+        "configure_log_sha256": "ebe7b3e6206033c1f7ee087ecfb4f76481dd231c8b63d9b186b1685c97e269d1"
+      },
+      {
+        "case": "original-restored-same-path-stale-failure",
+        "configure_exit": 1,
+        "reran_custom_allocation_probe": false,
+        "reran_sequence_probe": false,
+        "custom_allocation_cache": "",
+        "sequence_cache": null,
+        "configure_log_sha256": "4e9dd6c6c4e209cb39ed1cda424f0c29f2c3612c04e4542b84800f30424437d2"
+      },
+      {
+        "case": "updated-invalid-legacy-cache-rejected",
+        "configure_exit": 1,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": false,
+        "custom_allocation_cache": "",
+        "sequence_cache": null,
+        "configure_log_sha256": "de0557c9d0bb738db133b76b3605693a911e4ff784f7cb436293401311fb7093"
+      },
+      {
+        "case": "updated-restored-legacy-cache-accepted",
+        "configure_exit": 0,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": true,
+        "custom_allocation_cache": "1",
+        "sequence_cache": "1",
+        "configure_log_sha256": "09a037bc9b57469850f7a06e1451183fe982853c30f18d0624cfa52854191ea7"
+      },
+      {
+        "case": "updated-valid",
+        "configure_exit": 0,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": true,
+        "custom_allocation_cache": "1",
+        "sequence_cache": "1",
+        "configure_log_sha256": "6385261d5599655b8c6b5cd1f9df538bd3818e4c4d16d4ef4691407097d5836a"
+      },
+      {
+        "case": "updated-invalid-same-path-rejected",
+        "configure_exit": 1,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": false,
+        "custom_allocation_cache": "",
+        "sequence_cache": null,
+        "configure_log_sha256": "de0557c9d0bb738db133b76b3605693a911e4ff784f7cb436293401311fb7093"
+      },
+      {
+        "case": "updated-restored-same-path-accepted",
+        "configure_exit": 0,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": true,
+        "custom_allocation_cache": "1",
+        "sequence_cache": "1",
+        "configure_log_sha256": "41de95d981ff5daa41ffd47d009c77cf23bbbb543a9c362ea8cf51f97b9c94f1"
+      },
+      {
+        "case": "updated-unchanged-bytes-new-timestamp-reused",
+        "configure_exit": 0,
+        "reran_custom_allocation_probe": false,
+        "reran_sequence_probe": false,
+        "custom_allocation_cache": "1",
+        "sequence_cache": "1",
+        "configure_log_sha256": "2210502dffe812fe85597172b2ec9e0a0473c4ad9d82c5dd59db80681008c1dc"
+      },
+      {
+        "case": "updated-invalid-header-rejected",
+        "configure_exit": 1,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": false,
+        "custom_allocation_cache": "",
+        "sequence_cache": null,
+        "configure_log_sha256": "de0557c9d0bb738db133b76b3605693a911e4ff784f7cb436293401311fb7093"
+      },
+      {
+        "case": "updated-restored-header-accepted",
+        "configure_exit": 0,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": true,
+        "custom_allocation_cache": "1",
+        "sequence_cache": "1",
+        "configure_log_sha256": "5fd44b85a9596944413d16c4dfe47e238d45e09cfaace7ec248f5a144b03dc84"
+      },
+      {
+        "case": "updated-invalid-included-header-rejected",
+        "configure_exit": 1,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": false,
+        "custom_allocation_cache": "",
+        "sequence_cache": null,
+        "configure_log_sha256": "de0557c9d0bb738db133b76b3605693a911e4ff784f7cb436293401311fb7093"
+      },
+      {
+        "case": "updated-restored-included-header-accepted",
+        "configure_exit": 0,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": true,
+        "custom_allocation_cache": "1",
+        "sequence_cache": "1",
+        "configure_log_sha256": "5fd44b85a9596944413d16c4dfe47e238d45e09cfaace7ec248f5a144b03dc84"
+      },
+      {
+        "case": "updated-optional-empty-library-deconfigures-store-codec",
+        "configure_exit": 0,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": false,
+        "custom_allocation_cache": "",
+        "sequence_cache": null,
+        "configure_log_sha256": "c67ef31ac5fefd8fd721d00fc45d78386850f9e54c709dc0f6b558b6c7325aff"
+      },
+      {
+        "case": "updated-raw-lane-bypasses-probes",
+        "configure_exit": 0,
+        "reran_custom_allocation_probe": false,
+        "reran_sequence_probe": false,
+        "custom_allocation_cache": null,
+        "sequence_cache": null,
+        "configure_log_sha256": "497d4ae8c87185ed3531f6fbc858d54e9b70d9a70b7422836f070e72c7d138be"
+      },
+      {
+        "case": "updated-restored-after-optional-accepted",
+        "configure_exit": 0,
+        "reran_custom_allocation_probe": true,
+        "reran_sequence_probe": true,
+        "custom_allocation_cache": "1",
+        "sequence_cache": "1",
+        "configure_log_sha256": "41de95d981ff5daa41ffd47d009c77cf23bbbb543a9c362ea8cf51f97b9c94f1"
+      }
+    ]
+  }
+}
