@@ -85,11 +85,17 @@ or qualification work.
 Apply the installed caveman skill for every task. Keep internal context bounded;
 use normal clear public prose and preserve exact safety/technical meaning.
 
+Start from `python tools/dev/repo_context.py` for the current review and gate
+links. Use `--package E01` for one plan section or `--evidence KEY` for one
+receipt. Open the relevant section and source symbols. Keep full logs in the
+task directory and read the failed checks or measured results.
+
 Before broad/conceptual repository navigation, use the installed cocoindex-code
 skill and a current source-bound semantic search. Confirm candidates in live
 source and retain an actual search receipt. Exact filenames, symbols, counts
 and small known scopes use rg directly. Bind a local provider/cache explicitly;
 never overwrite another repository's MCP registration, credentials or index.
+Use the search runner's `--limit` for narrowly scoped queries.
 If unavailable/stale, diagnose and restore it before dependent broad navigation.
 
 For web-page reading, apply crawl4ai-research with a reviewed isolated provider,
@@ -108,10 +114,9 @@ unrelated drivers; qualified FlitzFS driver deployment follows the condition abo
 
 ## Local source and Git workflow
 
-For forward product work, use docs/REPOSITORY_OVERVIEW.md and the scoped steps
-in docs/IMPLEMENTATION_PLAN.md. The execution_programme in
-docs/DEVELOPMENT_PLAN.json indexes the numbered steps and their completion dependencies;
-read the relevant step/component, not every historical checkpoint on every turn.
+For forward product work, use the current review, the repository overview and
+the scoped steps in the implementation plan. The context tool resolves their
+current locations and the numbered package dependencies from the ledgers.
 Do not mistake a completed foundation/fixture for a closed product requirement.
 Prioritize complete native Windows paths, scalable native metadata, automatic
 reclamation and useful ordinary GPU/collective operation. Honor the
@@ -235,29 +240,12 @@ minimum support window; it is not an implemented updater or a release grant.
 
 ## Component reading and current boundaries
 
-Read the relevant canonical contracts before changing their implementation.
-[Reference index](docs/reference/README.md) and its [catalog](docs/reference/catalog.md)
-cover narrower contracts. In particular:
-
-- Storage/format/publication: docs/OBJECT_STORE_FORMAT.md,
-  docs/RESILIENT_STORE_DESIGN.md, docs/REPLICATED_CHECKPOINTS.md,
-  docs/PERSISTENCE_MODEL.md, docs/STORE_RESUME_AND_INTERRUPTION.md.
-- Namespace/session/maintenance: docs/NATIVE_FILESYSTEM.md,
-  docs/INODE_RECORD_NAMESPACE.md, docs/DIRECTORY_NAME_INDEX.md,
-  docs/NATIVE_PAGED_MAINTENANCE.md, docs/MANAGED_PAGED_VOLUMES.md, docs/STAGED_PAGED_REBUILD.md, docs/MIRRORED_PAYLOADS.md, docs/SHARED_BASE_GROUPS.md,
-  docs/NATIVE_FILE_LIFETIME.md, docs/VOLUME_SESSION.md, docs/COMPACTED_COPY.md,
-  docs/RECOMPRESSION.md, docs/OPTIMIZATION_STATE.md, docs/COLD_COMPRESSION_RESEARCH.md.
-- Windows callbacks and pending ownership: docs/WINFSP_CALLBACKS.md,
-  docs/WINFSP_PAGED_VOLUMES.md,
-  docs/NATIVE_WRITABLE_ADAPTER.md, docs/OWNED_DEFERRED_WRITES.md,
-  docs/NATIVE_WINDOWS_LZ4_ADVICE.md, docs/MOUNT_PROCESS_ISOLATION.md.
-- GPU/runtime/worker boundaries: docs/HIP_BATCH_PLAN.md, docs/GPU_RECOVERY.md,
-  docs/WORKER_CHANNEL.md, docs/HIP_LZ4_RUNTIME.md, docs/HIP_LZ4_COMPUTE.md,
-  docs/ASYNC_LZ4_CONTROLLER.md, docs/ADAPTIVE_LZ4_EXECUTION.md,
-  docs/UNIFORM_LZ4_REUSE.md, docs/UNIFORM_LZ4_SWEEP_PROFILE.md.
-- Encoders/readers: docs/NATIVE_FAST_INGESTION.md, docs/NATIVE_CODEC_PLAN.md,
-  docs/FLZIP_READONLY.md. Compatibility readers are bounded CPU subsets, never
-  grounds to initialize HIP or claim full upstream interoperability.
+Read the canonical contracts for the affected components before editing.
+The reference index routes storage, native sessions, Windows callbacks,
+worker ownership and compression. The full catalog links narrower format
+and codec contracts. Compatibility readers are bounded CPU subsets, never
+grounds to initialize HIP or claim full upstream interoperability.
+[Reference index](docs/reference/README.md) · [Complete catalog](docs/reference/catalog.md)
 
 Normal callbacks/tests do not install/load a driver or create a mount. Native
 pending writes own copied input and opaque request identity; use one control

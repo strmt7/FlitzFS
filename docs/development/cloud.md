@@ -8,13 +8,12 @@ state, default test inputs and published evidence.
 
 ## Choose the next change
 
-Start from the [state ledger](../DEVELOPMENT_STATE.json),
-[release assessment](../RELEASE_RECONCILIATION_2026-11-26.md) and
-[prioritized research](../research/release-blockers-2026-11-26.md).
-The [implementation plan](../IMPLEMENTATION_PLAN.md) links the work
-packages. Good first cloud tasks are proving incremental ownership
+Run `python tools/dev/repo_context.py` to locate the current review and
+gate ledger. Choose a work package with `--package` to find its exact
+section and dependencies. Good first cloud tasks are proving incremental ownership
 checks against full indexed recovery and comparing compression
 candidates by protected bytes and exact CPU readback.
+[Developer guide](README.md) · [Current architecture decisions](../architecture/REVIEW_2026-12-01.md)
 
 Use the agent workflow in AGENTS.md. Provision the required tools
 in task-owned locations during environment setup when network access

@@ -34,6 +34,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--scope", choices=("documentation", "code"), required=True)
     parser.add_argument("--query", required=True)
+    parser.add_argument("--limit", type=int, choices=range(1, 6), default=5,
+                        help="Maximum ranked hits in the source routing receipt")
     parser.add_argument("--path-prefix", action="append", default=[],
                         help="Admit selected repository-relative path prefixes")
     parser.add_argument("--reuse-cache", action="store_true",
@@ -153,9 +155,9 @@ def main():
         indexed += (root / f"command-{offset + len(commands) - 1}.stderr").read_text(encoding="utf-8", errors="replace")
         if not re.search(r"error:\s*0(?:\D|$)", indexed) or not re.search(r"Chunks:\s*[1-9][0-9]*", indexed):
             raise RuntimeError("index did not report complete successful chunks")
-        response = run([ccc, "search", "--limit", "5", "--json", args.query], mirror, 90)
+        response = run([ccc, "search", "--limit", str(args.limit), "--json", args.query], mirror, 90)
         native = json.loads(response)
-        if native.get("success") is not True or not 0 < len(native.get("results", [])) <= 5:
+        if native.get("success") is not True or not 0 < len(native.get("results", [])) <= args.limit:
             raise RuntimeError("semantic response empty/unsuccessful")
         by_path = {item["path"]: item for item in entries}
         for hit in native["results"]:

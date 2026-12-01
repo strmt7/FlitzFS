@@ -12,8 +12,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "b9ad654587772e47c3594e0534e559edf2f20c52",
-    "published_tree": "091020717dd9492d4f564a65ef386b308eeed3f2",
+    "published_through": "dff1afa314b8c6e38a5f43e8722019fa8e8f18ee",
+    "published_tree": "e9829043e95883790bfd618ca114b3deaed9bec5",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -28,10 +28,20 @@
       "19730a05740a5924b6b1cbef6274f90d02c98c0f": "docs/evidence/cloud-coherence-publish-allocation-2026-12-01.json",
       "3f6f8661ec3ce3a240f8b8ad313bf7a077ec51c1": "docs/evidence/cloud-live-seal-footprint-2026-12-01.json",
       "371fe80e38abca2672906110fd5f8728f5306ae8": "docs/evidence/cloud-pack-geometry-2026-12-01.json",
-      "b9ad654587772e47c3594e0534e559edf2f20c52": "docs/evidence/cloud-folded-workspace-batches-2026-12-01.json"
+      "b9ad654587772e47c3594e0534e559edf2f20c52": "docs/evidence/cloud-folded-workspace-batches-2026-12-01.json",
+      "9f10291ec393c48f396db8fe0995d3bdbb19de8e": "docs/evidence/cloud-native-volume-recovery-cli-2026-12-01.json",
+      "4bbaa9838978a9b4758c016e5268d33874c5add3": "docs/evidence/cloud-dense-format-transition-2026-12-01.json",
+      "4a8f5f15f0d600cf26296be4574e46c0e2eb746f": "docs/evidence/cloud-packing-connected-families-2026-12-01.json",
+      "332703e2c26e892f49fabdb0ea9821244a8a2dd5": "docs/evidence/cloud-paired-stripe-copies-2026-12-01.json",
+      "070adb22b3a27f7882f9e97fe32d633933b0c7c4": "docs/evidence/cloud-native-packed-allocation-health-2026-12-01.json",
+      "e74fe52685b0fcad3b738a9ce0947447d52f88a2": "docs/evidence/cloud-ram-portable-cli-2026-12-01.json",
+      "3ec164c4ff5078b7f955f7bdf0eb644d6133658f": "docs/evidence/cloud-zstd-link-probe-binding-2026-12-01.json",
+      "e9ded43f267eb269017b902e5377cb9e2489ed71": "docs/evidence/cloud-pack-opportunity-profile-2026-12-01.json",
+      "adb53c89497f2a117428582bbf9cd5b0cd8dcdfa": "docs/evidence/cloud-architecture-review-2026-12-01.json",
+      "dff1afa314b8c6e38a5f43e8722019fa8e8f18ee": "docs/evidence/cloud-writable-probe-transfer-2026-12-01.json"
     },
     "hosted": {
-      "observed_utc": "2026-12-01T19:58:00Z",
+      "observed_utc": "2026-12-01T20:54:00Z",
       "all_push_workflow_runs_successful_at_latest_attempt": {
         "85faf8437668d8925e2b16e89f273880c0e228fa": 3,
         "0113772f627d0b664761e520d0c5b0fb387eae09": 12,
@@ -44,7 +54,9 @@
         "767b50c32087ba063c27ea998da22acf2d561c02": 6,
         "19730a05740a5924b6b1cbef6274f90d02c98c0f": 12,
         "3f6f8661ec3ce3a240f8b8ad313bf7a077ec51c1": 12,
-        "371fe80e38abca2672906110fd5f8728f5306ae8": 6
+        "371fe80e38abca2672906110fd5f8728f5306ae8": 6,
+        "b9ad654587772e47c3594e0534e559edf2f20c52": 12,
+        "9f10291ec393c48f396db8fe0995d3bdbb19de8e": 15
       },
       "earlier_failures_and_same_source_retries": [
         {
@@ -84,12 +96,45 @@
       },
       "in_progress_at_observation": [
         {
-          "commit": "b9ad654587772e47c3594e0534e559edf2f20c52",
-          "successful_workflows": 11,
-          "total_workflows": 12,
-          "run": "https://github.com/strmt7/FlitzFS/actions/runs/46729207840"
+          "commit": "070adb22b3a27f7882f9e97fe32d633933b0c7c4",
+          "successful_workflows": 12,
+          "total_workflows": 13,
+          "run": "https://github.com/strmt7/FlitzFS/actions/runs/46737605079"
+        },
+        {
+          "commit": "dff1afa314b8c6e38a5f43e8722019fa8e8f18ee",
+          "successful_workflows": 0,
+          "total_workflows": 5,
+          "run": "https://github.com/strmt7/FlitzFS/actions/runs/46742663948"
         }
-      ]
+      ],
+      "relocated_native_cpu": {
+        "commit": "070adb22b3a27f7882f9e97fe32d633933b0c7c4",
+        "windows_job": "https://github.com/strmt7/FlitzFS/actions/runs/46737605149/job/142965633590",
+        "linux_job": "https://github.com/strmt7/FlitzFS/actions/runs/46737605149/job/142965633277",
+        "windows_registered_tests": 217,
+        "windows_relocated_child_commands": 41,
+        "native_recovery_layouts": [
+          "linear",
+          "packed"
+        ],
+        "exact_extracted_bytes_per_layout": 141402,
+        "selector_and_packed_recovery_states_observed": true
+      },
+      "explorer_helper": {
+        "commit": "e4ee8d9d3e6ae25b378250ccf6b3d98d48459f0f",
+        "job": "https://github.com/strmt7/FlitzFS/actions/runs/46739747923/job/142973304791",
+        "artifact": "https://github.com/strmt7/FlitzFS/actions/runs/46739747923/artifacts/15538306693",
+        "artifact_sha256": "bb5a1c9b8a8a2397d260c34c6b1581033aa6b1ffed9b02b5512128344bd8a9dc",
+        "driver_state_before_and_after": "No registered WinFsp system drivers observed",
+        "ram_attachment_fixtures_passed": 2,
+        "relocated_runtime_exit_codes": {
+          "matching": 0,
+          "missing": 5,
+          "changed": 5
+        },
+        "all_five_child_trees_retired": true
+      }
     }
   },
   "product": "Windows 11 AMD64 filesystem/helper/driver integration; AMD acceleration with independent CPU recovery",
@@ -97,7 +142,9 @@
   "plan": "docs/DEVELOPMENT_PLAN.json",
   "release_execution_plan": "docs/RELEASE_EXECUTION_PLAN.md",
   "current_release_review": "docs/RELEASE_RECONCILIATION_2026-11-26.md",
-  "source_and_portability_review": "docs/architecture/RELEASE_REVIEW_2026-11-26.md",
+  "source_and_portability_review": "docs/architecture/REVIEW_2026-12-01.md",
+  "cloud_architecture_review": "docs/evidence/cloud-architecture-review-2026-12-01.json",
+  "prior_source_and_portability_review": "docs/architecture/RELEASE_REVIEW_2026-11-26.md",
   "release_blocker_research": "docs/research/release-blockers-2026-11-26.md",
   "short_family_packing": {
     "source_parent": "30be66335ad34667eb81d3b695806037f53c88da",

@@ -3,6 +3,17 @@
 Start with [CONTRIBUTING.md](../../CONTRIBUTING.md), then read the guide for the
 affected component. [End-user documentation](../README.md) is separate.
 
+Run `python tools/dev/repo_context.py` from the checkout for the current
+review, release gates, and component index. Use `--packages` to list the
+work packages, `--package E01` for its exact plan heading and dependencies,
+or `--evidence KEY` for a single evidence path. The last option accepts a
+state key or a unique cloud continuation commit prefix of at least seven
+characters. The ledgers hold the full history behind these views.
+
+For a scoped semantic search, pass `--limit 2` to
+`tools/dev/semantic_search.py`. The runner keeps source and match receipts in
+the task directory and prints the ranked paths.
+
 | Work | Canonical guide |
 | --- | --- |
 | Set up and build | [Building and testing](building.md), [host independence](../HOST_INDEPENDENCE.md) |
