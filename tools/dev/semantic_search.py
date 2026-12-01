@@ -160,13 +160,19 @@ def main():
         if native.get("success") is not True or not 0 < len(native.get("results", [])) <= args.limit:
             raise RuntimeError("semantic response empty/unsuccessful")
         by_path = {item["path"]: item for item in entries}
+        hits = []
         for hit in native["results"]:
             name = hit["file_path"]
             if name not in by_path or digest((repo / name).read_bytes()) != by_path[name]["sha256"]:
                 raise RuntimeError("semantic hit source drift")
+            start, end = hit["start_line"], hit["end_line"]
+            lines = (repo / name).read_text(encoding="utf-8").splitlines()
             excerpt = hit["content"].replace("\r\n", "\n").strip()
-            if excerpt not in (repo / name).read_text(encoding="utf-8"):
-                raise RuntimeError("semantic excerpt differs from source")
+            if (type(start) is not int or type(end) is not int or
+                    not 1 <= start <= end <= len(lines) + 1 or not excerpt or
+                    excerpt not in "\n".join(lines[start-1:end])):
+                raise RuntimeError("semantic excerpt differs from its reported source lines")
+            hits.append(dict(path=name, start_line=start, end_line=end, score=hit["score"]))
         for entry in entries:
             if digest((repo / entry["path"]).read_bytes()) != entry["sha256"]:
                 raise RuntimeError("source inventory changed during search")
@@ -187,7 +193,7 @@ def main():
     save(receipt_path, receipt)
     print(json.dumps(dict(repository=str(repo), commit=head, files=len(entries),
                           receipt=str(receipt_path),
-                          hits=[dict(path=h["file_path"], score=h["score"]) for h in native["results"]])))
+                          hits=hits)))
 
 
 if __name__ == "__main__":

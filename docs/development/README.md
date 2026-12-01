@@ -12,7 +12,7 @@ characters. The ledgers hold the full history behind these views.
 
 For a scoped semantic search, pass `--limit 2` to
 `tools/dev/semantic_search.py`. The runner keeps source and match receipts in
-the task directory and prints the ranked paths.
+the task directory and prints the ranked paths with verified line ranges.
 
 | Work | Canonical guide |
 | --- | --- |
