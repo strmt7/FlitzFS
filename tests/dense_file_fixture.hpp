@@ -7,8 +7,10 @@ namespace native_fixture {
 
 class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
  public:
+  struct FlushDamage {std::size_t after; std::size_t offset;};
   Ram bytes;
   bool truncate_qualified=true;
+  std::optional<FlushDamage> flush_damage;
   std::uint64_t extent() const override {
     const std::lock_guard lock(mutex_);
     return bytes.extent();
@@ -34,6 +36,10 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   void flush() override {
     const std::lock_guard lock(mutex_);
     bytes.flush();
+    if(flush_damage && bytes.flushes==flush_damage->after) {
+      bytes.live.at(flush_damage->offset)^=std::byte{1};
+      bytes.stable.at(flush_damage->offset)^=std::byte{1};
+    }
   }
   std::optional<std::uint64_t> allocated_file_bytes(std::uint64_t expected) const override {
     return expected==extent()?std::optional{expected}:std::nullopt;

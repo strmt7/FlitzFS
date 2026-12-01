@@ -1618,6 +1618,59 @@ void dense_directory_cuts() {
   std::cout<<"dense_directory_cuts boundaries="<<boundaries<<" injected_failures="<<3*boundaries<<'\n';
 }
 
+void dense_reopen_allocation_fences() {
+  const auto seed=std::make_shared<DenseTailRam>();
+  seed->bytes.failure_unit=4096;
+  const auto contents=data(12289,719);
+  {
+    auto session=NativeVolumeFile::create_dense(seed,seed->bytes.capacity,id(90),id(91),limits,raw);
+    put(session,"payload",contents);
+  }
+  const auto healthy=DenseTailRam::replay(*seed);
+  std::size_t fences=0;
+  std::uint64_t reopen_reads=0;
+  {
+    const auto session=NativeVolumeFile::resume(healthy,id(90),raw);
+    fences=healthy->bytes.flushes;
+    reopen_reads=healthy->bytes.read_bytes;
+    require(session.snapshot().read("payload",0,50000)==contents && !healthy->bytes.writes,
+        "healthy packed reopen changed acknowledged bytes or allocation");
+  }
+  require(fences>=2,"packed reopen did not exercise both backing fences");
+
+  // The damage affects one allocator replica. Inner selectors and payloads
+  // stay byte-identical through the in-memory dense run map.
+  constexpr std::array<std::size_t,4> replica_digests{
+      48,kStoreCommitUnit+48,2*kStoreCommitUnit+48,3*kStoreCommitUnit+48};
+  unsigned refused=0;
+  for(std::size_t fence=1;fence<=fences;++fence)for(const auto offset:replica_digests) {
+    const auto damaged=DenseTailRam::replay(*seed);
+    damaged->flush_damage=DenseTailRam::FlushDamage{fence,offset};
+    try { (void)NativeVolumeFile::resume(damaged,id(90),raw); }
+    catch(const NativeFsError& error) {
+      require(error.code()==NativeFsErrorCode::storage_failure,"allocator fence failure lost its storage status");
+      ++refused;
+    }
+    require(damaged->bytes.flushes>=fence && !damaged->bytes.writes &&
+        damaged->bytes.stable.at(offset)!=seed->bytes.stable.at(offset),
+        "packed reopen allocation damage fixture did not reach the intended fence");
+    {
+      const auto rescue=NativeVolumeFile::inspect(damaged,id(90));
+      rescue.filesystem().verify_all();
+      require(rescue.filesystem().read("payload",0,50000)==contents,
+          "allocator peer loss prevented exact independent CPU recovery");
+    }
+    const auto repaired=NativeVolumeFile::resume(damaged,id(90),raw);
+    require(repaired.snapshot().read("payload",0,50000)==contents && damaged->bytes.writes &&
+        damaged->bytes.stable.at(offset)==seed->bytes.stable.at(offset),
+        "fresh packed reopen did not repair the already degraded allocation");
+  }
+  const auto cases=fences*replica_digests.size();
+  std::cout<<"dense_reopen_allocation_fences fences="<<fences<<" refused="<<refused
+      <<" cpu_recovered="<<cases<<" healthy_read_bytes="<<reopen_reads<<" healthy_writes=0\n";
+  require(refused==cases,"packed reopen admitted a changed allocation checkpoint");
+}
+
 void dense_session_reuse() {
   auto backing=empty(4096);
   Bytes expected;
@@ -2991,6 +3044,7 @@ int main(int argc,char** argv){
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session") {
+      dense_reopen_allocation_fences();
       dense_session_reuse();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";

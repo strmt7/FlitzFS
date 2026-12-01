@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Packed-volume allocator continuity through writable reopen",
+  "source": {
+    "baseline_commit": "06f9f1f97a87eacc2b599ca2269ce6758f9bf86a",
+    "baseline_tree": "befc72a419765f366106762f7fbe99198a6881b1",
+    "tested_source_tree": "107917091b2010a06a17ba688bcb065bccd51828",
+    "source_delta_sha256": "689b5207deafe95da0784d48d5fb94343f810ae36e16e82c2e803b308d325a00",
+    "changed_source_sha256": {
+      "src/dense_volume_backing.cpp": "f49b5a5b897f4efe789aa721d9f89cbf159cc44098fa982684d81e5d44b7d9a6",
+      "src/dense_volume_backing.hpp": "292bb1561f19dc56b8c76b17ee1bea158daa969c87a33a98da25c5034026730b",
+      "src/native_volume_file.cpp": "2e2e2f6117f7bef000376bbefa3c1071098f11465f8e5653c7f63e0c36885ca8",
+      "tests/dense_file_fixture.hpp": "545ff4033aa4882a279fc821e35bbe27732c355d730f379cc8f61b0c19abb4d3",
+      "tests/test_native_volume_file.cpp": "151cae422b43d33b1288bb5041e21382118af5fee43c5734947522febf9a5212"
+    }
+  },
+  "environment": {
+    "platform": "Linux x86-64",
+    "build": "GCC 14.2.0 and CMake 4.5.1",
+    "backing": "Owned RAM with a modeled 4 KiB failure unit",
+    "codecs": "Raw and static pinned Zstandard 1.6.0 and LZ4 1.11.1"
+  },
+  "routing": [
+    {
+      "commit": "06f9f1f97a87eacc2b599ca2269ce6758f9bf86a",
+      "source_files": 7,
+      "query": "copy on write protected allocator anchors free ranges retained reader generation pin live interval reuse and writable recovery proof",
+      "provider_version": "0.2.44",
+      "inventory_sha256": "e1962b21187469fe15f3a452dc843256616ff60b3e23b9a6a3baf4decc05c1a8",
+      "native_response_sha256": "e1ee645b2e1814ef37c065a2f10b5b6e2b0f19315cc93758d670e9c0f4054a00",
+      "receipt_sha256": "fa92a06fb89f16b0d8d4fd3fd222bacf33292cac0271e0e736334255ef77c5cc"
+    },
+    {
+      "commit": "06f9f1f97a87eacc2b599ca2269ce6758f9bf86a",
+      "source_files": 5,
+      "query": "protected dense allocation root directory anchors and range reuse after durable selection with open reader pins",
+      "provider_version": "0.2.44",
+      "inventory_sha256": "360da3ce236b1507eacf12dac7bc7509ce676167693186e260596811a8e8604b",
+      "native_response_sha256": "aa7e742e9b2f384f81c1af236e5cb8269d7d5ad0a692564344b67d53c80de9f9",
+      "receipt_sha256": "ab77def0d1a7d97df012267c3c2e01b7e936ceb1bf31fa050a104348e4c7c82b"
+    }
+  ],
+  "fixture": {
+    "protected_payload_bytes": 12289,
+    "damage": "One flipped digest byte in each anchor or first-group directory peer immediately after each of four physical startup flushes",
+    "baseline": {
+      "fences": 4,
+      "refused": 0,
+      "cpu_recovered": 16,
+      "healthy_read_bytes": 1327870,
+      "healthy_writes": 0,
+      "log_sha256": "b37aaa03d43bc40fec909643584029afaf8c7736d684f00e0fdfe24d76bc1ce2"
+    },
+    "raw_candidate": {
+      "fences": 4,
+      "refused": 16,
+      "cpu_recovered": 16,
+      "healthy_read_bytes": 1329534,
+      "healthy_writes": 0,
+      "log_sha256": "614b74f81a860d680f5acde5713ae0ce0d57f354aa3afcd064bd8ef8169b7f78"
+    },
+    "codec_candidate": {
+      "fences": 4,
+      "refused": 16,
+      "cpu_recovered": 16,
+      "healthy_read_bytes": 1329534,
+      "healthy_writes": 0,
+      "log_sha256": "fe7e2c2de5e98f15aac47eef001aa95312d1edb9451e2aaa4df4d1456135d788"
+    },
+    "additional_healthy_read_bytes": 1664,
+    "repair": "Independent CPU verification and exact user data before a fresh writable owner repairs the damaged peer"
+  },
+  "ctest": {
+    "raw_release": {
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "receipt_sha256": "50aba929d8c8d08bcb3570b85ecf47982abc8adf4adedc32bdff38053d2b5cb2"
+    },
+    "codec_release": {
+      "passed": 201,
+      "skipped": [],
+      "receipt_sha256": "908412a6f02105d7b9cd00ea52936d051e500a8148e130abc037403e0d10e224"
+    },
+    "focused_asan_ubsan_lsan": {
+      "passed": 7,
+      "skipped": [],
+      "receipt_sha256": "f564eddc4b8a1868471f4b9921c0f469985d8db733c2978c6c62fba20b9a314c"
+    }
+  }
+}

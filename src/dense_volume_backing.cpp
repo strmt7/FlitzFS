@@ -195,6 +195,7 @@ struct Anchor {
 struct OpenAnchor {
   Geometry geometry;
   Anchor anchor;
+  bool operator==(const OpenAnchor&) const = default;
 };
 
 bool in_payload(std::uint64_t first, std::uint64_t count, std::uint64_t end) noexcept {
@@ -321,7 +322,7 @@ Bytes directory_record(const Geometry& geometry, std::uint64_t group, std::uint6
   return bytes;
 }
 
-std::optional<Directory> read_directory(const StoreByteIo& io, const Geometry& geometry,
+std::optional<Bytes> read_directory_record(const StoreByteIo& io,
     std::uint64_t end, std::uint64_t group, unsigned slot) {
   const auto offset = (group_start(group) + slot) * unit;
   std::array<std::byte, header_bytes> header;
@@ -332,6 +333,28 @@ std::optional<Directory> read_directory(const StoreByteIo& io, const Geometry& g
   std::copy(header.begin(), header.end(), bytes.begin());
   if ((records && !try_read(io, end, offset + header_bytes, std::span(bytes).subspan(header_bytes))) ||
       !verified(bytes)) return {};
+  return bytes;
+}
+
+using DirectoryPeers = std::array<std::optional<Bytes>, 2>;
+
+DirectoryPeers read_directory_peers(const StoreByteIo& io, std::uint64_t end, std::uint64_t group) {
+  return {read_directory_record(io, end, group, 0), read_directory_record(io, end, group, 1)};
+}
+
+Digest fold_directory_peers(const Digest& previous, const DirectoryPeers& peers) noexcept {
+  constexpr auto stride = 1 + Digest{}.size();
+  std::array<std::byte, 2 * stride> checked{};
+  for (std::size_t slot = 0; slot < peers.size(); ++slot) {
+    if (!peers[slot]) continue;
+    checked[slot * stride] = std::byte{1};
+    put_digest(checked, slot * stride + 1, digest_at_offset(*peers[slot], digest_at));
+  }
+  return record_digest(previous, checked);
+}
+
+Directory decode_directory(const Geometry& geometry, std::uint64_t end,
+    std::uint64_t group, std::span<const std::byte> bytes) {
   Directory result{get(bytes, 24), {}};
   if (std::memcmp(bytes.data(), directory_magic, 8) || get(bytes, 8, 4) != 1 ||
       get(bytes, 16) != group || identity_at(bytes) != geometry.volume || !result.sequence)
@@ -380,6 +403,11 @@ struct DirectoryRepair {
   unsigned first_slot;
   bool both;
 };
+
+struct AllocationObservation {
+  std::optional<OpenAnchor> first, second;
+  Digest directories{};
+};
 }
 
 struct DenseVolumeBacking::Impl {
@@ -388,8 +416,10 @@ struct DenseVolumeBacking::Impl {
   const Geometry geometry;
   const bool writable;
   std::uint64_t physical_end, admitted_end = 0, used_slots = 0;
-  bool fenced = false, needs_open_barrier = false, pending_release = false;
+  bool fenced = false, pending_release = false;
   bool physical_writes_pending = false;
+  bool verify_reopen_fences = false;
+  std::optional<AllocationObservation> open_allocation;
   std::optional<unsigned> anchor_repair;
   Anchor anchor;
   std::array<std::optional<DirectoryRepair>, 2> move_repairs;
@@ -536,8 +566,11 @@ struct DenseVolumeBacking::Impl {
 
   void load_groups() {
     for (std::uint64_t index = 0; group_start(index) * unit < physical_end; ++index) {
-      auto a = read_directory(*physical, geometry, physical_end, index, 0);
-      auto b = read_directory(*physical, geometry, physical_end, index, 1);
+      const auto peers = read_directory_peers(*physical, physical_end, index);
+      if (open_allocation)
+        open_allocation->directories = fold_directory_peers(open_allocation->directories, peers);
+      auto a = peers[0] ? std::optional{decode_directory(geometry, physical_end, index, *peers[0])} : std::nullopt;
+      auto b = peers[1] ? std::optional{decode_directory(geometry, physical_end, index, *peers[1])} : std::nullopt;
       const auto* change = intended_change(index);
       if (change) {
         check_move_peer(index, a, *change);
@@ -580,6 +613,35 @@ struct DenseVolumeBacking::Impl {
         if (!verified_move_bytes(range.source, bytes, digest))
           fail(Code::corrupt, "dense relocation has no verified copy");
         read_fallback = range;
+      }
+    }
+  }
+
+  void verify_open_allocation(const AllocationObservation& observed) const {
+    if (physical->extent() != physical_end ||
+        read_anchor(*physical, physical_end, 0) != observed.first ||
+        read_anchor(*physical, physical_end, 1) != observed.second)
+      fail(Code::storage_failure, "dense allocation anchors changed at the first reopen fence");
+    Digest directories{};
+    for (std::size_t index = 0; index < groups.size(); ++index)
+      directories = fold_directory_peers(directories, read_directory_peers(*physical, physical_end, index));
+    if (directories != observed.directories)
+      fail(Code::storage_failure, "dense allocation directories changed at the first reopen fence");
+  }
+
+  void verify_settled_allocation() const {
+    const OpenAnchor expected_anchor{geometry, anchor};
+    if (physical->extent() != physical_end || read_anchor(*physical, physical_end, 0) != expected_anchor ||
+        read_anchor(*physical, physical_end, 1) != expected_anchor)
+      fail(Code::storage_failure, "dense allocation anchor pair differs at a managed reopen fence");
+    for (std::size_t index = 0; index < groups.size(); ++index) {
+      const auto peers = read_directory_peers(*physical, physical_end, index);
+      const auto& directory = groups[index].directory;
+      const auto expected = directory.sequence ? std::optional{directory_digest(geometry, index, directory)} : std::nullopt;
+      for (const auto& peer : peers) {
+        const auto seen = peer ? std::optional{digest_at_offset(*peer, digest_at)} : std::nullopt;
+        if (seen != expected)
+          fail(Code::storage_failure, "dense allocation directory pair differs at a managed reopen fence");
       }
     }
   }
@@ -629,17 +691,21 @@ struct DenseVolumeBacking::Impl {
   void begin_writes() {
     // The ordinary file may still contain a previous owner's cached writes.
     // Make recovered ownership stable before writing any data into its holes.
-    if (!needs_open_barrier) return;
+    if (!open_allocation) return;
+    flush_physical();
+    verify_open_allocation(*open_allocation);
     if (anchor_repair) write(*anchor_repair * unit, anchor_record(geometry, anchor));
     for (std::size_t index = 0; index < groups.size(); ++index) {
       const auto& group = groups[index];
       if (group.repair_slot) write_directory(index, *group.repair_slot, group.directory.sequence);
     }
-    flush_physical();
+    const auto repaired = physical_writes_pending || anchor.move.has_value();
+    if (physical_writes_pending) flush_physical();
     anchor_repair.reset();
     for (auto& group : groups) group.repair_slot.reset();
     if (anchor.move) recover_move();
-    needs_open_barrier = false;
+    if (repaired) verify_settled_allocation();
+    open_allocation.reset();
   }
 
   void write_directory(std::uint64_t index, unsigned slot, std::uint64_t sequence) {
@@ -737,22 +803,24 @@ struct DenseVolumeBacking::Impl {
     // physical flush, without writing data. Both directory fences still
     // precede reuse. New writes need a leading fence before changing a peer.
     if (dirty_groups.empty() || !pending_release || physical_writes_pending) flush_physical();
-    if (dirty_groups.empty()) return;
-    // Data reaches stable storage before either directory records its owners.
-    // Separate barriers keep one usable peer during a directory update.
-    for (const auto index : dirty_groups) {
-      const auto sequence = groups[static_cast<std::size_t>(index)].directory.sequence + 1;
-      write_directory(index, static_cast<unsigned>(sequence % 2), sequence);
+    if (!dirty_groups.empty()) {
+      // Data reaches stable storage before either directory records its owners.
+      // Separate barriers keep one usable peer during a directory update.
+      for (const auto index : dirty_groups) {
+        const auto sequence = groups[static_cast<std::size_t>(index)].directory.sequence + 1;
+        write_directory(index, static_cast<unsigned>(sequence % 2), sequence);
+      }
+      flush_physical();
+      for (const auto index : dirty_groups) {
+        const auto sequence = groups[static_cast<std::size_t>(index)].directory.sequence + 1;
+        write_directory(index, 1 - static_cast<unsigned>(sequence % 2), sequence);
+      }
+      flush_physical();
+      for (const auto index : dirty_groups) ++groups[static_cast<std::size_t>(index)].directory.sequence;
+      dirty_groups.clear();
+      pending_release = false;
     }
-    flush_physical();
-    for (const auto index : dirty_groups) {
-      const auto sequence = groups[static_cast<std::size_t>(index)].directory.sequence + 1;
-      write_directory(index, 1 - static_cast<unsigned>(sequence % 2), sequence);
-    }
-    flush_physical();
-    for (const auto index : dirty_groups) ++groups[static_cast<std::size_t>(index)].directory.sequence;
-    dirty_groups.clear();
-    pending_release = false;
+    if (verify_reopen_fences) verify_settled_allocation();
   }
 
   void shorten(std::uint64_t end) {
@@ -873,7 +941,8 @@ std::shared_ptr<DenseVolumeBacking> DenseVolumeBacking::create(std::shared_ptr<S
   return std::shared_ptr<DenseVolumeBacking>(new DenseVolumeBacking(std::move(state)));
 }
 
-std::shared_ptr<DenseVolumeBacking> DenseVolumeBacking::open(std::shared_ptr<StoreByteIo> io, bool writable) {
+std::shared_ptr<DenseVolumeBacking> DenseVolumeBacking::open(std::shared_ptr<StoreByteIo> io, bool writable,
+    bool verify_reopen_fences) {
   if (writable && (!valid_store_io_contract(io->contract()) || io->contract().isolated_range_reclamation))
     fail(Code::invalid_operation, "dense reopen requires a qualified ordinary stream");
   const auto end = io->extent();
@@ -888,9 +957,18 @@ std::shared_ptr<DenseVolumeBacking> DenseVolumeBacking::open(std::shared_ptr<Sto
   auto state = std::make_unique<Impl>(std::move(io), selected.geometry, writable, end);
   state->anchor = selected.anchor;
   if (!other || selected.anchor != other->anchor) state->anchor_repair = first ? 1 : 0;
+  if (writable) state->open_allocation = AllocationObservation{a, b};
+  state->verify_reopen_fences = writable && verify_reopen_fences;
   state->load_groups();
-  state->needs_open_barrier = writable;
   return std::shared_ptr<DenseVolumeBacking>(new DenseVolumeBacking(std::move(state)));
+}
+
+void DenseVolumeBacking::finish_reopen() {
+  // Advisory binding may handle its own failure. A fenced shared backing
+  // still prevents returning a writable session.
+  if (state_->fenced || state_->open_allocation)
+    fail(Code::storage_failure, "dense allocation did not retain writable reopen authority");
+  state_->verify_reopen_fences = false;
 }
 
 StoreIdentity DenseVolumeBacking::volume_identity() const noexcept { return state_->geometry.volume; }

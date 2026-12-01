@@ -699,7 +699,7 @@ NativeVolumeFile::Regions NativeVolumeFile::open_regions(std::shared_ptr<StoreBy
   std::shared_ptr<detail::DenseVolumeBacking> dense;
   if(detail::DenseVolumeBacking::recognizes(*owner->physical)) {
     owner->pin_reader();
-    dense=detail::DenseVolumeBacking::open(owner->physical,writable);
+    dense=detail::DenseVolumeBacking::open(owner->physical,writable,true);
     if(expected && *expected!=dense->volume_identity())
       fail(Error::corrupt,"dense volume-file identity mismatch");
     expected=dense->volume_identity();
@@ -793,6 +793,7 @@ NativeFileSession NativeVolumeFile::resume_regions(Regions region,StoreCompressi
     NativeDispositionPolicy disposition,const std::function<StoreIdentity()>& startup_repair_identity,
     const detail::IndexedReopenAdmission& admission,const std::function<void(StoreIdentity)>& retain_verified) {
   const auto& selected=region.selection;
+  auto* const dense=static_cast<const Region&>(*region.head).owner->dense_file;
   NativeStartupRepairProvider target;
   if(region.reclaimer && startup_repair_identity)
     target=[&](const auto& authority){return region.reclaimer->startup_repair_image(authority,startup_repair_identity);};
@@ -801,6 +802,7 @@ NativeFileSession NativeVolumeFile::resume_regions(Regions region,StoreCompressi
   if(region.reclaimer)region.reclaimer->adopt_startup_repair(selected,session.volume_info().selection);
   if(const auto sequence=region.advice_sequence())
     session.resume_budgeted_optimization_area(std::move(region.advice),sequence);
+  if(dense)dense->finish_reopen();
   region.configure_catalog(session);
   session.bind_persistent_reclamation(std::move(region.reclaimer));
   return session;

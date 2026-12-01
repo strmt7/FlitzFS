@@ -129,6 +129,22 @@ directory stop reopen. Writable recovery stabilizes known peers before
 mapping changes or physical reuse. An uncertain storage operation fences the
 writer until reopen.
 
+Packed writable reopen binds the physical extent, both anchors, and the
+verified directory peers before the first file flush. It reads them again
+after that flush before repairing any peer or changing allocation. Repaired
+peers are read back before writes can use the recovered map. Each managed
+startup flush checks the settled allocation against the physical records.
+An allocator failure during advisory binding also prevents writable admission
+because that journal shares the packed backing.
+
+A Linux memory-backed trial damaged each anchor and first-group directory
+peer after each of four startup flushes. All 16 attempts refused writable
+admission before a backing write. Independent CPU readers recovered the
+acknowledged payload, and a fresh writer repaired each degraded pair.
+The healthy control read 1,664 additional backing bytes and kept the same
+four flushes and zero writes.
+[Allocation fence evidence](evidence/cloud-dense-reopen-fences-2026-12-01.json)
+
 The outer file provider replaces its growth admission on every successful
 request. The packed allocator retains the latest granted physical extent.
 A later write that crosses it obtains a fresh grant before modifying the
