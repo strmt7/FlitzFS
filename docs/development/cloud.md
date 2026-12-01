@@ -150,6 +150,15 @@ written ranges at each simulated fence. Both 100,000-name runs took about
 fence and 32-file batch remain the default for historical comparisons.
 [Batched population and modeled cut controls](../evidence/cloud-batched-indexed-population-2026-12-01.json)
 
+Run `flitzfs_native_indexed_volume_tests --profile-packed-reopen-scale 1000000 4096 paged batched ordered`
+for the ordered million-name profile. Use `65536` for the matching failure
+unit. The profile reserves 4 GiB of address space for each of the two
+RAM-image buffers to avoid vector growth peaks. Its 100,000-name sizing
+control takes the same flags. Size the run against the host or cgroup headroom
+and run one profile at a time. The recorded million-name runs used an
+11 GiB address-space cap, a 2 GiB memory reserve and a 30 minute deadline.
+[Million-name commands and measured resources](../evidence/cloud-indexed-million-reopen-2026-12-01.json)
+
 ## Carry the evidence forward
 
 Record the revision, build options, dependencies and actual results.

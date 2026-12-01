@@ -13,8 +13,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "69a82a642928ae20bd67cb35491ac8414055654c",
-    "published_tree": "2046fd28833e220e2318bbd1659f5e92183b4fca",
+    "published_through": "202b452fc1e5e229808e2c06aca24bca124b4ee7",
+    "published_tree": "57ba0afea3fa7a76e42b86724c5eff517f16183b",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -42,7 +42,10 @@
       "dff1afa314b8c6e38a5f43e8722019fa8e8f18ee": "docs/evidence/cloud-writable-probe-transfer-2026-12-01.json",
       "4d034235286531b50ee2fa587f22e9fa2a7bb7b9": "docs/evidence/cloud-linux-codec-build-provenance-2026-12-01.json",
       "cf237add8008b10d3b49422cdc87267516a045d9": "docs/evidence/cloud-indexed-100k-reopen-2026-12-01.json",
-      "69a82a642928ae20bd67cb35491ac8414055654c": "docs/evidence/cloud-semantic-focused-push-2026-12-01.json"
+      "69a82a642928ae20bd67cb35491ac8414055654c": "docs/evidence/cloud-semantic-focused-push-2026-12-01.json",
+      "ffeaffe27a7e49c7b1c850f558b93e6d08e23cd3": "docs/evidence/cloud-winfsp-sdk-retry-2026-12-01.json",
+      "c17a3b47875d9ea81ecd9408a9b835d8ce544099": "docs/evidence/cloud-paged-readback-2026-12-01.json",
+      "202b452fc1e5e229808e2c06aca24bca124b4ee7": "docs/evidence/cloud-batched-indexed-population-2026-12-01.json"
     },
     "hosted": {
       "observed_utc": "2026-12-01T21:49:39Z",
@@ -163,6 +166,14 @@
         "job": "https://github.com/strmt7/FlitzFS/actions/runs/46747460274/job/143017129756",
         "result": "Upstream HTTP 500 during pinned SDK download. Secondary artifact upload also reported a missing path.",
         "next_observation": "https://github.com/strmt7/FlitzFS/actions/runs/46747460274/job/143019317839"
+      },
+      "sdk_retry_controls": {
+        "commit": "ffeaffe27a7e49c7b1c850f558b93e6d08e23cd3",
+        "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46753217971",
+        "native_job": "https://github.com/strmt7/FlitzFS/actions/runs/46753217971/job/143021665774",
+        "core_jobs_passed": 13,
+        "native_tests_passed": 255,
+        "powershell_retry_controls_passed": 9
       }
     }
   },
@@ -179,6 +190,7 @@
   "cloud_winfsp_sdk_retry": "docs/evidence/cloud-winfsp-sdk-retry-2026-12-01.json",
   "cloud_indexed_paged_readback": "docs/evidence/cloud-paged-readback-2026-12-01.json",
   "cloud_batched_indexed_population": "docs/evidence/cloud-batched-indexed-population-2026-12-01.json",
+  "cloud_indexed_million_reopen": "docs/evidence/cloud-indexed-million-reopen-2026-12-01.json",
   "prior_source_and_portability_review": "docs/architecture/RELEASE_REVIEW_2026-11-26.md",
   "release_blocker_research": "docs/research/release-blockers-2026-11-26.md",
   "short_family_packing": {

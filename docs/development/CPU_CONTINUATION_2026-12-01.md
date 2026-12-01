@@ -1,9 +1,10 @@
 # FlitzFS CPU continuation and release implementation
 
 This checkpoint covers the work from `85faf8437668d8925e2b16e89f273880c0e228fa`
-through `69a82a642928ae20bd67cb35491ac8414055654c`, with tree
-`2046fd28833e220e2318bbd1659f5e92183b4fca` at the tested implementation
-checkpoint. Use a single development worker on `main`. Complete and verify
+through `202b452fc1e5e229808e2c06aca24bca124b4ee7`, with tree
+`57ba0afea3fa7a76e42b86724c5eff517f16183b` at the published implementation
+checkpoint. Follow each evidence link for its exact source and test scope.
+Use a single development worker on `main`. Complete and verify
 one change before starting the next. Publish verified checkpoints through
 the official connector and synchronize the checkout from the confirmed
 remote head. [Working rules](../../AGENTS.md) ·
@@ -21,12 +22,13 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 
 | Area | Latest evidence |
 | --- | --- |
-| Source and tooling | The exact architecture baseline verified 1,246 canonical Git files. The later local archive verified 1,258. The navigation tool starts with a 390-byte summary before opening a plan section or evidence receipt. The hosted push index used 2,071 chunks and completed the same eight questions as the full-scope baseline, whose successful run used 5,124 chunks. [Architecture receipt](../evidence/cloud-architecture-review-2026-12-01.json) · [Focused routing](../evidence/cloud-semantic-focused-push-2026-12-01.json) |
+| Source and tooling | The exact architecture baseline verified 1,246 canonical Git files. The later local archive verified 1,258. The navigation tool starts with a 463-byte summary before opening a plan section or evidence receipt. The hosted push index used 2,071 chunks and completed the same eight questions as the full-scope baseline, whose successful run used 5,124 chunks. [Architecture receipt](../evidence/cloud-architecture-review-2026-12-01.json) · [Focused routing](../evidence/cloud-semantic-focused-push-2026-12-01.json) |
 | Local CPU tests | The latest codec Release run passed all 205 tests. Raw Release passed 203, with one expected codec skip. Full and focused sanitizer evidence belongs to the exact source recorded in the ledger. [CPU and hosted record](../DEVELOPMENT_STATE.json) |
 | Native recovery | The relocated executable verifies, lists and extracts a selected native volume with the independent CPU reader. Hosted Windows passed 217 registered checks and 41 relocated child invocations on the packed health checkpoint. Both linear and packed test files recovered the exact 141,402-byte payload. The packed allocator health report identifies an unsettled ownership map independently of selected-image protection. [CLI qualification](../evidence/cloud-native-volume-recovery-cli-2026-12-01.json) · [Allocation health](../evidence/cloud-native-packed-allocation-health-2026-12-01.json) · [Latest checked executable](https://github.com/strmt7/FlitzFS/actions/runs/46737605149/job/142965633590) |
 | Namespace scale | Both 4 KiB and 64 KiB RAM models reopened 100,000 shuffled named files in 50 directories. Attach took 424 and 444 ms. Each read 336,192,979 image bytes, made one image fence and one selector fence, and wrote zero bytes. Both independently verified every name, inode binding and 17-byte payload. Population and readback times have their own counters. [100,000-name evidence](../evidence/cloud-indexed-100k-reopen-2026-12-01.json) |
 | Readback cost | The checked paged verifier is available in the scale profile. On 8,192 names, it verified the same files with 442 MB of modeled reads. Point verification used 2.68 GB. Smaller flat and sanitizer controls also passed. [Current readback evidence](../evidence/cloud-paged-readback-2026-12-01.json) |
 | Population cost | The new 128-file batch and written-range RAM fences populated 100,000 names in about 23 seconds for each geometry. Both paged readbacks recovered every file. The full-copy and written-range models agreed on live and durable bytes through sparse, overlapping and interrupted writes. [Batched CPU population](../evidence/cloud-batched-indexed-population-2026-12-01.json) |
+| Million-name namespace | Both failure units reopened one million ordered files across 50 directories and independently checked all 17,000,000 payload bytes. Attach took 1.73 and 1.67 seconds, read 1.46 GB of modeled image data and issued zero writes in each run. Population at this tier read 160.1 GB per run, which gives the next CPU investigation a concrete target. [Phase and memory evidence](../evidence/cloud-indexed-million-reopen-2026-12-01.json) |
 | Rebuild and reclamation | The 64 KiB C++ header fixture reduced verified workspace writes from 949 to 133. Paired private stripe copying reduced its base write count from 23 to 15. The prior verified image survived interrupted publication. Concentrate the next work on actual allocation settlement under churn and retained pins. [Workspace writes](../evidence/cloud-folded-workspace-batches-2026-12-01.json) · [Paired stripe writes](../evidence/cloud-paired-stripe-copies-2026-12-01.json) |
 | Compression and scheduling | The same 4 KiB C++ header checkpoint settled at 344,064 bytes with automatic or oracle-selected packing. The oracle wrote 385,024 bytes and automatic wrote 401,408. At 64 KiB all branches tied on settled size and writes, while automatic used 86 modeled opportunities and cold-only used 28. Checkpoint geometry placed all 134 priced calls for that source at the 393,216-byte image floor. A separate 64 KiB group case showed useful savings above that floor. [Opportunity trace](../evidence/cloud-pack-opportunity-profile-2026-12-01.json) · [Floor controls](../evidence/cloud-packing-geometry-floor-2026-12-01.json) |
 | Hosted Windows | The Explorer-enabled helper passed two RAM-backed real-SDK callback fixtures. The relocated helper returned 0, 5 and 5 with its matching, missing and modified private DLL. The runner observed an empty WinFsp driver inventory before and after. Separately, seven isolated writable mount cases independently verified one build artifact and all passed. [Explorer job](https://github.com/strmt7/FlitzFS/actions/runs/46739747923/job/142973304791) · [Writable artifact receipt](../evidence/cloud-writable-probe-transfer-2026-12-01.json) |
@@ -44,9 +46,10 @@ queries, and the full scope remains available through workflow dispatch.
 
 ## Work in this order
 
-1. Finish the CPU namespace proof. Use the checked 100,000-name batched
-   fixture to size an ordered one-million-name trial. Preserve the
-   shuffled inputs as a locality control.
+1. Carry the CPU namespace proof into the indexed ownership and attach
+   work. Use the ordered million-name runs to identify where population and
+   attach read the most bytes. Preserve the shuffled 100,000-name inputs as
+   a locality control and qualify mounted startup and ordinary I/O separately.
 2. Continue storage authority and settlement. Trace indexed ownership and
    packed backing separately. Compare any incremental decision with full
    verification, then exercise reclamation across steady churn and retained
@@ -77,11 +80,14 @@ queries, and the full scope remains available through workflow dispatch.
    selector construction, writable attach and independent readback
    separately. Charge both image and selector reads around their fences
    and carry the reported RSS interval and full-process peak.
-3. Choose a one-million-name population method using measured image
-   footprint and live memory. Generate directory and inode inputs in
-   bounded batches, with a frozen name permutation and reference checked
-   at the existing 100,000 tier first. Record append history, live bytes
-   and duplicate model buffers independently.
+3. Use the checked ordered million-name runs as the next CPU reference.
+   They use the same 128-file batch and written-range fences as the shuffled
+   100,000-name runs. Compare the ordered 100,000 and million-name profiles
+   before tuning population or attach. Report modeled reads separately from
+   live payload, occupied image bytes and process residency. A shuffled
+   million-name trial should start with a separate footprint estimate from
+   the observed locality penalty at 100,000 names.
+   [Million-name evidence](../evidence/cloud-indexed-million-reopen-2026-12-01.json)
 4. Put any faster attach decision into shadow comparison against the
    existing complete CPU audit. Include wrong identity, stale generation,
    selected index damage, missing payload copy, detached records, old

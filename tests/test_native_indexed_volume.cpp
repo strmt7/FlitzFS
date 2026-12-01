@@ -2427,9 +2427,11 @@ struct PackedReopenOptions {
   bool measure_phases=false;
   PackedReadback readback=PackedReadback::point;
   bool batched_ingest=false;
+  std::uint64_t reserved_extent=0;
 };
 constexpr unsigned packed_reopen_pressure_files=32768;
 constexpr unsigned packed_reopen_scale_files=100000;
+constexpr unsigned packed_reopen_million_files=1000000;
 PackedReadback packed_readback(std::string_view mode) {
   require(mode=="point" || mode=="paged","packed reopen readback must be point or paged");
   return mode=="paged"?PackedReadback::paged:PackedReadback::point;
@@ -2445,17 +2447,28 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
   const auto nested=directories>1;
   const bool paged=options.readback==PackedReadback::paged;
   backing->capacity=(std::max)(192ULL*1024*1024,files*(nested?20ULL:10ULL)*1024);
+  if(options.reserved_extent) {
+    require(options.reserved_extent<=backing->live.max_size(),"packed reopen model extent exceeds addressable size");
+    backing->capacity=options.reserved_extent;
+    const auto capacity=static_cast<std::size_t>(backing->capacity);
+    backing->live.reserve(capacity);
+    backing->stable.reserve(capacity);
+  }
   if(options.measure_phases)std::cout<<"indexed_profile_scale files="<<files<<" directories="<<directories
       <<" failure_unit_bytes="<<options.failure_unit<<" multiplier="<<multiplier<<" batch_files="<<batch
       <<" readback="<<(paged?"paged":"point")
+      <<" name_order="<<(permuted?"permuted":"ordered")
       <<" model_fence="<<(options.batched_ingest?"written_ranges":"full_image")
       <<" model_image_capacity_bytes="<<backing->capacity<<std::endl;
   const auto directory=[](unsigned i){return "Data/d"+std::to_string(1000+i);};
   const auto name_index=[&](unsigned i){return permuted?(i*multiplier)%files:i;};
+  const auto name_width=file(files-1).size();
   const auto path_for=[&](unsigned i) {
     const auto key=name_index(i);
     const auto parent=nested?directory(key/(files/directories)):"Data";
-    return parent+"/"+file(key);
+    auto leaf=file(key);
+    if(leaf.size()<name_width)leaf.insert(1,name_width-leaf.size(),'0');
+    return parent+"/"+leaf;
   };
   const IndexedProfilePhase population("population",options.measure_phases,*backing);
   const auto published=[&] {
@@ -2761,17 +2774,25 @@ int main(int argc,char** argv) {
       profile_packed_reopen_order(files,order=="permuted",passes,directories,options);
       return 0;
     }
-    if(argc>=4 && argc<=6 && std::string_view(argv[1])=="--profile-packed-reopen-scale") {
+    if(argc>=4 && argc<=7 && std::string_view(argv[1])=="--profile-packed-reopen-scale") {
       const std::string_view files(argv[2]),unit(argv[3]);
-      require(files=="100000" && (unit=="4096" || unit=="65536"),
-          "packed reopen scale requires 100000 files and a 4096 or 65536 byte failure unit");
+      const bool million=files=="1000000";
+      require((files=="100000" || million) && (unit=="4096" || unit=="65536"),
+          "packed reopen scale requires 100000 or 1000000 files and a 4096 or 65536 byte failure unit");
       PackedReopenOptions options{unit=="4096"?4096U:65536U,true};
       if(argc>=5)options.readback=packed_readback(argv[4]);
-      if(argc==6) {
+      if(argc>=6) {
         require(std::string_view(argv[5])=="batched","packed reopen ingest mode must be batched");
         options.batched_ingest=true;
       }
-      profile_packed_reopen_order(packed_reopen_scale_files,true,1,50,options);
+      const bool ordered=argc==7;
+      if(ordered)require(std::string_view(argv[6])=="ordered","packed reopen name order must be ordered");
+      if(million) {
+        require(ordered && options.batched_ingest && options.readback==PackedReadback::paged,
+            "million-name profile requires paged batched ordered mode");
+        options.reserved_extent=4ULL*1024*1024*1024;
+      }
+      profile_packed_reopen_order(million?packed_reopen_million_files:packed_reopen_scale_files,!ordered,1,50,options);
       return 0;
     }
     if(argc==3 && (std::string_view(argv[1])=="--profile-cpython-reopen" ||
