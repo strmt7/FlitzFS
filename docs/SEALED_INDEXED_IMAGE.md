@@ -221,11 +221,16 @@ stateDiagram-v2
 
 The folded rebuild traverses and checks the existing paged records in bounded
 units. It projects the base, tail and workspace before the first output write.
-Each seal advance processes one stripe or one publication step. The workspace,
-parity base and tail each issue at most one ordered flush per advance. The
-candidate reopens through the independent CPU reader after the final tail
-binding. The source must still match its exact in-memory checkpoint on each
-advance and its checked backing checkpoint when the candidate leaves.
+Each seal advance processes one stripe or one publication step. The private
+parity base copies two adjacent data units at a time using the same two units
+of scratch space needed for verification. The independent pass verifies every
+data unit and the parity before root publication. The workspace, parity base
+and tail each issue at most one ordered flush per advance. The candidate reopens
+through the independent CPU reader after the final tail binding. The source
+must still match its exact in-memory checkpoint on each advance and its checked
+backing checkpoint when the candidate leaves.
+[Matched stripe copy and fault results](evidence/cloud-paired-stripe-copies-2026-12-01.json)
+
 A staged allocator can use `required_store_bytes` to reserve the exact
 parity image after the workspace check and the maximum usable tail after
 the base check. Sealing releases the build's last workspace pin before

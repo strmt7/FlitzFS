@@ -225,6 +225,44 @@ void packed_descriptor_recovery(std::uint32_t unit) {
       <<" exact_cpu=1 double_failure_refused=1\n";
 }
 
+void paired_stripe_copy(std::uint32_t unit) {
+  constexpr auto format=ProtectedStripeFormat::packed_descriptors;
+  constexpr auto full=detail::kProtectedStripeDataUnits;
+  constexpr auto tail=5U;
+  constexpr auto data_groups=full/2+(tail+1)/2;
+  const auto bytes=data((full+tail)*unit-31,431);
+  const auto source=image(bytes,unit);
+  auto target=empty(unit);
+  auto work=ProtectedStripeImage::begin_seal(source,target,id(2),limits.maximum_physical_bytes,format);
+  for(unsigned steps=0;!target->flushes;++steps) {
+    require(steps<12 && !work.advance(),"paired stripe copy passed its data barrier");
+  }
+  require(source->read_calls==data_groups && target->writes==2+data_groups+2+1,
+      "private stripe copies did not combine adjacent data units");
+  for(unsigned steps=0;!work.advance();++steps)
+    require(steps<12,"paired stripe copy did not publish its roots");
+  const auto sealed=work.finish();
+  const auto independent=ProtectedStripeImage::open(image(target->stable,unit),limits.maximum_physical_bytes);
+  independent->verify_all();
+  Bytes recovered(bytes.size());
+  independent->read_exact(0,recovered);
+  require(recovered==bytes && sealed->occupied()==target->extent() && target->flushes==3,
+      "paired stripe copy changed the verified stream or barriers");
+
+  auto broken=empty(unit);
+  // Corrupt the readback of the second data unit in the first written pair.
+  broken->corrupt_read_offset=3*unit+17;
+  broken->corrupt_read_number=1;
+  rejects([&]{(void)ProtectedStripeImage::seal(source,broken,id(2),limits.maximum_physical_bytes,format);},
+      "paired stripe verification accepted altered readback");
+  require(broken->corrupted_read_start==3*unit && broken->flushes==1 && !source->writes &&
+      source->stable==bytes,"paired stripe failure reached a root or changed source bytes");
+  rejects([&]{(void)ProtectedStripeImage::open(image(broken->stable,unit),limits.maximum_physical_bytes);},
+      "failed stripe readback left a selectable root");
+  std::cout<<"paired_stripe_copy unit="<<unit<<" data_groups="<<data_groups
+      <<" protected_writes="<<target->writes<<" verified_cpu=1 bad_second_unit_refused=1\n";
+}
+
 void interrupted_seal(ProtectedStripeFormat format=ProtectedStripeFormat::legacy) {
   constexpr std::uint32_t unit=4096;
   const auto bytes=data((format==ProtectedStripeFormat::legacy?7:17)*unit+113,1711);
@@ -1288,6 +1326,7 @@ int main(int argc,char** argv) {
         packed_descriptor_recovery(unit);
         compact_control_recovery(unit,NativeHybridControls::packed_descriptors);
       }
+      for(const auto unit:{4096U,65536U})paired_stripe_copy(unit);
       interrupted_seal(ProtectedStripeFormat::packed_descriptors);
       hybrid_faults(4096U,NativeHybridControls::packed_descriptors);
       interrupted_hybrid_binding(NativeHybridControls::packed_descriptors);

@@ -189,13 +189,18 @@ Digest data_digest(std::span<const std::byte> descriptor,std::uint64_t slot) {
 bool check_data(std::span<const std::byte> bytes,std::span<const std::byte> descriptor,std::uint64_t slot) noexcept {
   return record_digest(bytes)==data_digest(descriptor,slot);
 }
-bool read_descriptor(const StoreByteIo& io,const Stripe& stripe,std::span<std::byte> descriptor,Bytes& scratch) {
+bool read_descriptor(const StoreByteIo& io,const Stripe& stripe,std::span<std::byte> descriptor,
+    std::span<std::byte> scratch={}) {
   auto record=descriptor.first(stripe.descriptor_bytes());
   const auto padding=descriptor.subspan(record.size());
   std::ranges::fill(padding,std::byte{});
   if(read_copy(io,stripe.descriptor_at(),record) && valid_descriptor(record,stripe))return false;
   read_backing(io,stripe.parity_at(),descriptor);
-  scratch.resize(stripe.layout.unit);
+  Bytes temporary;
+  if(scratch.empty()) {
+    temporary.resize(stripe.layout.unit);
+    scratch=temporary;
+  }
   for(std::uint64_t i=0;i<stripe.count();++i) {
     read_backing(io,stripe.data_at(i),scratch);
     merge_xor(descriptor,scratch);
@@ -216,13 +221,15 @@ void recover_data(const StoreByteIo& io,const Stripe& stripe,std::uint64_t missi
   if(!check_data(bytes,descriptor,missing))fail("unrecoverable protected data unit");
 }
 struct StripeBuffers {
-  explicit StripeBuffers(std::size_t unit):descriptor(unit),data(unit),scratch(unit),parity(unit) {}
-  Bytes descriptor,data,scratch,parity;
+  explicit StripeBuffers(std::size_t unit):descriptor(unit),payload(2*unit),parity(unit) {}
+  Bytes descriptor,payload,parity;
 };
 
 bool verify_stripe(const StoreByteIo& stored,const Stripe& stripe,StripeBuffers& buffers,
     const StoreByteIo* clean_source) {
-  auto& [descriptor,data,scratch,parity]=buffers;
+  auto& [descriptor,payload,parity]=buffers;
+  auto data=std::span(payload).first(stripe.layout.unit);
+  auto scratch=std::span(payload).last(stripe.layout.unit);
   bool damaged=read_descriptor(stored,stripe,descriptor,scratch);
   if(damaged && clean_source)fail("damaged descriptor in newly sealed image");
   std::ranges::copy(descriptor,parity.begin());
@@ -242,7 +249,7 @@ bool verify_stripe(const StoreByteIo& stored,const Stripe& stripe,StripeBuffers&
     }
     merge_xor(parity,data);
   }
-  if(!read_copy(stored,stripe.parity_at(),scratch) || scratch!=parity) {
+  if(!read_copy(stored,stripe.parity_at(),scratch) || !std::ranges::equal(scratch,parity)) {
     if(damaged || clean_source)fail("damaged parity in protected image verification");
     damaged=true;
   }
@@ -292,19 +299,25 @@ struct ProtectedStripeImage::SealWork::Impl {
        descriptor_unit(packs_descriptors(layout)?layout.unit:0) {}
 
   void copy_stripe(const Stripe& stripe) {
-    auto& descriptor=buffers.descriptor;
-    auto& data=buffers.data;
-    auto& parity=buffers.parity;
+    auto& [descriptor,payload,parity]=buffers;
     initialize_descriptor(descriptor,stripe);
     std::ranges::fill(parity,std::byte{});
-    for(std::uint64_t i=0;i<stripe.count();++i) {
+    // Copy adjacent private data units together. The same two units serve
+    // as separate data and scratch buffers during independent verification.
+    for(std::uint64_t i=0;i<stripe.count();) {
+      const auto units=(std::min)(std::uint64_t{2},stripe.count()-i);
+      const auto records=std::span(payload).first(units*layout.unit);
       const auto offset=stripe.logical_at(i);
-      const auto length=(std::min)(layout.unit,layout.logical_bytes-offset);
-      input->read_exact(offset,std::span(data).first(length));
-      std::ranges::fill(std::span(data).subspan(length),std::byte{});
-      std::ranges::copy(record_digest(data),descriptor.begin()+descriptor_hashes+i*Digest{}.size());
-      merge_xor(parity,data);
-      output->write_exact(stripe.data_at(i),data);
+      const auto length=(std::min)(units*layout.unit,layout.logical_bytes-offset);
+      input->read_exact(offset,records.first(length));
+      std::ranges::fill(records.subspan(length),std::byte{});
+      for(std::uint64_t at=0;at<units;++at) {
+        const auto data=records.subspan(at*layout.unit,layout.unit);
+        std::ranges::copy(record_digest(data),descriptor.begin()+descriptor_hashes+(i+at)*Digest{}.size());
+        merge_xor(parity,data);
+      }
+      output->write_exact(stripe.data_at(i),records);
+      i+=units;
     }
     const auto record=std::span(descriptor).first(stripe.descriptor_bytes());
     write_checksum(record);
@@ -422,8 +435,8 @@ Digest ProtectedStripeImage::data_checksum(std::uint64_t index,std::uint64_t slo
   }
 
   const Stripe stripe{layout_,index};
-  Bytes descriptor(layout_.unit),scratch;
-  if(read_descriptor(*backing_,stripe,descriptor,scratch))degraded_.store(true,std::memory_order_release);
+  Bytes descriptor(layout_.unit);
+  if(read_descriptor(*backing_,stripe,descriptor))degraded_.store(true,std::memory_order_release);
   CheckedStripe loaded{index};
   for(std::uint64_t i=0;i<stripe.count();++i)loaded.checksums[i]=data_digest(descriptor,i);
   {
