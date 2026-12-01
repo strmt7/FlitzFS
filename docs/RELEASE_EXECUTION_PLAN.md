@@ -241,10 +241,17 @@ independent readback. The sanitizer build also passed the named tree and the
 [Named header tree and sanitizer evidence](evidence/cloud-libstdcpp-reopen-2026-12-01.json)
 
 The current CPU builds also reopened 32,768 shuffled files spread across 64
-directories. Each run read 90,231,667 image bytes and 524,288 selector bytes,
-fenced each backing once and issued zero writes. Both digest implementations
-verified every file and inode binding through a separate CPU reader.
+directories at a 4 KiB failure unit. Each run read 90,231,667 image bytes and
+524,288 selector bytes, fenced each backing once and issued zero writes. Both
+digest implementations verified every file and inode binding through a
+separate CPU reader.
 [Nested scale replay](evidence/cloud-cpu-cross-revision-2026-12-01.json)
+
+Both digest builds passed the same nested fixture with 64 KiB failure units
+for the image and selector. Read bytes, fences and exact CPU readback matched
+the 4 KiB runs. The 64 KiB image occupied 337,248,256 bytes and required 30,209
+image read calls, compared with 276,029,440 bytes and 37,185 calls at 4 KiB.
+[64 KiB nested scale replay](evidence/cloud-packed-reopen-64k-2026-12-01.json)
 
 ## 3. Allocation, reclamation and acknowledged data
 

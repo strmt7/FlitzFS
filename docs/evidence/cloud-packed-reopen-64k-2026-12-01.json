@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-01T15:48:10+00:00",
+  "scope": "Writable CPU reopen of packed nested directories with 64 KiB failure units",
+  "source": {
+    "commit": "7231c14bc203f5050de7510aafbed7a57dceeff8",
+    "tree": "f98c32a45ec8d8224c05fa7c0cef8d32bed8182d",
+    "base_fixture_path": "tests/test_native_indexed_volume.cpp",
+    "base_fixture_sha256": "530a69d37a77a86129bc82cfa61a7c8c9ac0e3e901fc62942776afaef85f6e1c",
+    "wide_fixture_sha256": "076c3665aea47f277d98452c0956d6d5260012147619de1a78a12235e52fca02",
+    "fixture_patch": [
+      "--- a/tests/test_native_indexed_volume.cpp",
+      "+++ b/tests/test_native_indexed_volume.cpp",
+      "@@ -57,6 +57,7 @@",
+      "     unsigned passes=1) {",
+      "   const auto volume=identity_for(82);",
+      "   auto head=empty();",
+      "+  head->failure_unit=image->failure_unit;",
+      "   {auto owner=NativeVolumeHeadWriter::create(head,volume,source);}",
+      "   const auto layout=PagedObjectStoreSnapshot::open(image,{source.image_storage().maximum_physical_bytes}).info();",
+      "   const auto bytes_written=image->write_bytes,head_written=head->write_bytes;",
+      "@@ -2340,7 +2341,9 @@",
+      "   constexpr unsigned batch=32;",
+      "   const auto backing=empty();",
+      "   const auto nested=directories>1;",
+      "-  backing->capacity=(std::max)(192ULL*1024*1024,files*(nested?20ULL:10ULL)*1024);",
+      "+  backing->failure_unit=65536;",
+      "+  backing->capacity=1024ULL*1024*1024;",
+      "+  std::cout<<\"wide_scale_fixture failure_unit=65536 capacity=\"<<backing->capacity<<std::endl;",
+      "   const auto directory=[](unsigned i){return \"Data/d\"+std::to_string(1000+i);};",
+      "   const auto path_for=[&](unsigned i) {",
+      "     const auto key=permuted?(i*257U)%files:i;"
+    ],
+    "core_archive_sha256": "fbe4d400f0644afcf33450207e5f79fcab4dc8e7eac4611d562e5a6010d68c40",
+    "digest_archive_sha256": {
+      "default": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+      "portable": "a2fd08a0ec2bc1e828e49f046d4f51cc2c459d637723c7b695f43c7d64a533e0"
+    }
+  },
+  "environment": {
+    "platform": "Debian 13 cloud VM, AMD EPYC 9V74 x86-64",
+    "build": "GCC 14.2.0, CMake 4.5.1, statically linked Release with Zstandard and LZ4 off",
+    "backing": "Owned RAM for both the packed checkpoint and the legacy selector",
+    "failure_unit_bytes": 65536,
+    "image_capacity_bytes": 1073741824,
+    "process_virtual_memory_limit_kib": 4460544,
+    "per_run_deadline_seconds": 330
+  },
+  "fixture": {
+    "directory_count": 64,
+    "file_bytes": 17,
+    "creation_order": "Permuted",
+    "independent_readback": "All directory names, file names, inode bindings and payload bytes verified after writable reopen.",
+    "preflight_command": "fixture --profile-packed-reopen-order 8192 permuted 1 64",
+    "scale_command": "fixture --profile-packed-reopen-order 32768 permuted 1 64"
+  },
+  "preflight": {
+    "metrics": {
+      "files": 8192,
+      "image_pre_flush_bytes": 14471101,
+      "image_post_flush_bytes": 3429114,
+      "image_read_calls": 6713,
+      "head_pre_flush_bytes": 262144,
+      "head_post_flush_bytes": 262144,
+      "head_read_calls": 8,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "logical_bytes": 139264,
+      "objects": 1169,
+      "object_tree_height": 2,
+      "image_physical_bytes": 79691776,
+      "stored_payload_bytes": 2587834,
+      "pass": 0
+    },
+    "run": {
+      "digest_simd": true,
+      "reopen_elapsed_ns": 26861188,
+      "reopen_process_cpu_ticks": 26873,
+      "clock_hz": 1000000,
+      "whole_fixture_elapsed_seconds": 10.654,
+      "whole_fixture_user_cpu_seconds": 7.195,
+      "whole_fixture_system_cpu_seconds": 3.424,
+      "log_sha256": "ba2fbb2ad95509eabd50eaf8bde0371eb67579a95554b9a1f70c4a5bdfbcfdeb"
+    }
+  },
+  "wide_scale": {
+    "matched": {
+      "files": 32768,
+      "image_pre_flush_bytes": 77266825,
+      "image_post_flush_bytes": 12964842,
+      "image_read_calls": 30209,
+      "head_pre_flush_bytes": 262144,
+      "head_post_flush_bytes": 262144,
+      "head_read_calls": 8,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "logical_bytes": 557056,
+      "objects": 4425,
+      "object_tree_height": 2,
+      "image_physical_bytes": 337248256,
+      "stored_payload_bytes": 10282410,
+      "pass": 0
+    },
+    "runs": [
+      {
+        "digest_simd": true,
+        "reopen_elapsed_ns": 152885041,
+        "reopen_process_cpu_ticks": 152900,
+        "clock_hz": 1000000,
+        "whole_fixture_elapsed_seconds": 118.186,
+        "whole_fixture_user_cpu_seconds": 67.031,
+        "whole_fixture_system_cpu_seconds": 50.879,
+        "log_sha256": "07efb04d517d33a1d4158ceafd2c04418ac4febb0339f782734097d1772888ab"
+      },
+      {
+        "digest_simd": false,
+        "reopen_elapsed_ns": 128420379,
+        "reopen_process_cpu_ticks": 128451,
+        "clock_hz": 1000000,
+        "whole_fixture_elapsed_seconds": 122.976,
+        "whole_fixture_user_cpu_seconds": 71.273,
+        "whole_fixture_system_cpu_seconds": 51.515,
+        "log_sha256": "f1689bed7ba7d030f8a152899c1c0071af02e364a7ce29cdfe579fc48f3a5b4e"
+      }
+    ]
+  },
+  "comparison_to_4k": {
+    "evidence": "cloud-cpu-cross-revision-2026-12-01.json",
+    "matched_image_read_bytes": 90231667,
+    "matched_selector_read_bytes": 524288,
+    "image_read_calls": {
+      "4k": 37185,
+      "64k": 30209
+    },
+    "image_physical_bytes": {
+      "4k": 276029440,
+      "64k": 337248256
+    }
+  }
+}
