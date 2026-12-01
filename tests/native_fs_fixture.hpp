@@ -74,6 +74,9 @@ inline NativeFileMutation file_remove(std::string path) {
 inline NativeFsCommit file_apply(NativeFilesystemWriter& writer,NativeFileMutation op){return writer.apply({&op,1});}
 class Ram final:public StoreByteIo {
  public:
+  enum class FlushMode { full_image, written_ranges };
+  // Range-mode fixtures change live bytes through write_exact.
+  explicit Ram(FlushMode mode=FlushMode::full_image):flush_mode_(mode){}
   Bytes live,stable;std::size_t calls=0,writes=0,fail_at=(std::numeric_limits<std::size_t>::max)();
   mutable std::uint64_t read_bytes=0,read_calls=0;
   std::uint64_t read_bytes_at_flush=0;
@@ -117,16 +120,34 @@ class Ram final:public StoreByteIo {
         const auto unit=at/failure_unit*failure_unit;
         if(stable.size()<unit+failure_unit)stable.resize(static_cast<std::size_t>(unit+failure_unit));
         std::fill_n(stable.begin()+static_cast<std::ptrdiff_t>(unit),failure_unit,std::byte{0});live=stable;
+        written_.clear();
       }
       throw std::runtime_error("injected native write failure");
     }
-    copy(live,at,in,capacity);
+    if(flush_mode_==FlushMode::full_image)copy(live,at,in,capacity);
+    else {
+      written_.emplace_back(at,in.size());
+      try {copy(live,at,in,capacity);}
+      catch(...) {written_.pop_back();throw;}
+    }
   }
   void flush() override {
     read_bytes_at_flush=read_bytes;
     ++flushes;const bool fail=calls++==fail_at;if(fail && failure==0)throw std::runtime_error("injected native flush failure");
-    stable=live;if(fail)throw std::runtime_error("injected native post-flush failure");
+    if(flush_mode_==FlushMode::full_image)stable=live;
+    else {
+      stable.resize(live.size());
+      for(const auto& [offset,bytes]:written_) {
+        const auto at=static_cast<std::ptrdiff_t>(offset);
+        std::copy_n(live.begin()+at,bytes,stable.begin()+at);
+      }
+      written_.clear();
+    }
+    if(fail)throw std::runtime_error("injected native post-flush failure");
   }
+ private:
+  FlushMode flush_mode_;
+  std::vector<std::pair<std::uint64_t,std::size_t>> written_;
 };
 // All access to the modeled bytes goes through this provider during a test
 // with concurrent I/O. The fixture may inspect the model after readers join.

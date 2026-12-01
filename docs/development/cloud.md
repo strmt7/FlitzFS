@@ -144,6 +144,12 @@ available for comparison. Use explicit `point` and `paged` arguments with
 readback difference on the smaller fixture.
 [Paged verification and sanitizer checks](../evidence/cloud-paged-readback-2026-12-01.json)
 
+Add `batched` after `paged` to populate 128 files per transaction and copy
+written ranges at each simulated fence. Both 100,000-name runs took about
+23 seconds to populate and independently verified every file. The full-image
+fence and 32-file batch remain the default for historical comparisons.
+[Batched population and modeled cut controls](../evidence/cloud-batched-indexed-population-2026-12-01.json)
+
 ## Carry the evidence forward
 
 Record the revision, build options, dependencies and actual results.

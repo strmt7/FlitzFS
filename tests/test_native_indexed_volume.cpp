@@ -258,6 +258,34 @@ void indexed_reopen_checks_batched_replicas() {
       "failed batched replica check changed the recoverable files");
 }
 
+void ram_range_fences_match_full_copy() {
+  const auto bytes=data(91,1604);
+  for(unsigned cut=0;cut<3;++cut) {
+    Ram full,ranges(Ram::FlushMode::written_ranges);
+    full.failure_unit=ranges.failure_unit=4096;
+    full.failure=ranges.failure=cut;
+    const auto check=[&](const auto& action,bool fault=false) {
+      for(auto* backing:std::array{&full,&ranges}) {
+        bool threw=false;
+        try{action(*backing);}catch(const std::runtime_error&){threw=true;}
+        require(threw==fault,"range fence changed the modeled fault outcome");
+      }
+      require(full.live==ranges.live && full.stable==ranges.stable && full.calls==ranges.calls &&
+          full.writes==ranges.writes && full.flushes==ranges.flushes,"range fence changed the modeled bytes");
+    };
+    check([&](Ram& backing){backing.write_exact(120,bytes);});
+    check([&](Ram& backing){backing.write_exact(4096+10,bytes);});
+    check([&](Ram& backing){backing.write_exact(150,bytes);});
+    check([](Ram& backing){backing.flush();});
+    check([&](Ram& backing){backing.write_exact(100,bytes);});
+    check([&](Ram& backing){backing.fail_at=backing.calls;backing.write_exact(8192,bytes);},true);
+    check([](Ram& backing){backing.flush();});
+    check([&](Ram& backing){backing.write_exact(16384,bytes);});
+    check([](Ram& backing){backing.fail_at=backing.calls;backing.flush();},true);
+    check([](Ram& backing){backing.flush();});
+  }
+}
+
 void populated_native_snapshot(unsigned files=1024,bool reopen_only=false) {
   constexpr unsigned batch=32;
   const std::uint64_t sparse=3+files;
@@ -2398,6 +2426,7 @@ struct PackedReopenOptions {
   unsigned failure_unit=4096;
   bool measure_phases=false;
   PackedReadback readback=PackedReadback::point;
+  bool batched_ingest=false;
 };
 constexpr unsigned packed_reopen_pressure_files=32768;
 constexpr unsigned packed_reopen_scale_files=100000;
@@ -2407,10 +2436,11 @@ PackedReadback packed_readback(std::string_view mode) {
 }
 void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,unsigned directories,
     PackedReopenOptions options={}) {
-  constexpr unsigned batch=32;
+  const unsigned batch=options.batched_ingest?128:32;
   constexpr unsigned multiplier=257;
   require(!permuted || std::gcd(multiplier,files)==1,"packed reopen order would repeat a name");
-  const auto backing=empty();
+  const auto backing=std::make_shared<Ram>(options.batched_ingest?
+      Ram::FlushMode::written_ranges:Ram::FlushMode::full_image);
   backing->failure_unit=options.failure_unit;
   const auto nested=directories>1;
   const bool paged=options.readback==PackedReadback::paged;
@@ -2418,6 +2448,7 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
   if(options.measure_phases)std::cout<<"indexed_profile_scale files="<<files<<" directories="<<directories
       <<" failure_unit_bytes="<<options.failure_unit<<" multiplier="<<multiplier<<" batch_files="<<batch
       <<" readback="<<(paged?"paged":"point")
+      <<" model_fence="<<(options.batched_ingest?"written_ranges":"full_image")
       <<" model_image_capacity_bytes="<<backing->capacity<<std::endl;
   const auto directory=[](unsigned i){return "Data/d"+std::to_string(1000+i);};
   const auto name_index=[&](unsigned i){return permuted?(i*multiplier)%files:i;};
@@ -2730,12 +2761,16 @@ int main(int argc,char** argv) {
       profile_packed_reopen_order(files,order=="permuted",passes,directories,options);
       return 0;
     }
-    if((argc==4 || argc==5) && std::string_view(argv[1])=="--profile-packed-reopen-scale") {
+    if(argc>=4 && argc<=6 && std::string_view(argv[1])=="--profile-packed-reopen-scale") {
       const std::string_view files(argv[2]),unit(argv[3]);
       require(files=="100000" && (unit=="4096" || unit=="65536"),
           "packed reopen scale requires 100000 files and a 4096 or 65536 byte failure unit");
       PackedReopenOptions options{unit=="4096"?4096U:65536U,true};
-      if(argc==5)options.readback=packed_readback(argv[4]);
+      if(argc>=5)options.readback=packed_readback(argv[4]);
+      if(argc==6) {
+        require(std::string_view(argv[5])=="batched","packed reopen ingest mode must be batched");
+        options.batched_ingest=true;
+      }
       profile_packed_reopen_order(packed_reopen_scale_files,true,1,50,options);
       return 0;
     }
@@ -2746,6 +2781,7 @@ int main(int argc,char** argv) {
     }
     if(argc==2 && std::string_view(argv[1])=="--reopen-replicas"){
       indexed_reopen_checks_batched_replicas();
+      ram_range_fences_match_full_copy();
       std::cout<<"PASS: pre-fence inode and extent runs, post-fence replica failures, and CPU readback\n";
       return 0;
     }

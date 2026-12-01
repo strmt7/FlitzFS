@@ -1,0 +1,212 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Single-worker Linux raw Release RAM profile with identical named files, packed inode layout and independent CPU verification.",
+  "base_commit": "c17a3b47875d9ea81ecd9408a9b835d8ce544099",
+  "changed_code_sha256": {
+    "tests/native_fs_fixture.hpp": "daea408ad011e49c03d80a5048827b20456d693ed388b2e3cf0486c71bb189f2",
+    "tests/test_native_indexed_volume.cpp": "074fc4a026614e41900d9bf1e1ac89bc9751b688b2a53580d4f1f41cb1615306"
+  },
+  "reference": {
+    "evidence": "docs/evidence/cloud-indexed-100k-reopen-2026-12-01.json",
+    "full_copy_32_file_batch_population_seconds": [
+      829.02813083,
+      1091.412813267
+    ]
+  },
+  "runs": [
+    {
+      "fixture": {
+        "files": 100000,
+        "directories": 50,
+        "failure_unit_bytes": 4096,
+        "multiplier": 257,
+        "batch_files": 128,
+        "readback": "paged",
+        "model_fence": "written_ranges",
+        "model_image_capacity_bytes": 2048000000
+      },
+      "phases": {
+        "population": {
+          "phase": "population",
+          "elapsed_ns": 22853363985,
+          "cpu_ticks": 22737014,
+          "clock_hz": 1000000,
+          "image_read_bytes": 14117286015,
+          "image_read_calls": 6807262,
+          "image_write_bytes": 676823040,
+          "image_flushes": 2358,
+          "head_read_bytes": 0,
+          "head_read_calls": 0,
+          "head_write_bytes": 0,
+          "head_flushes": 0,
+          "model_image_extent_bytes": 670384128,
+          "model_image_live_capacity_bytes": 952508416,
+          "model_image_stable_capacity_bytes": 923009024
+        },
+        "selector_setup": {
+          "phase": "selector_setup",
+          "elapsed_ns": 925870050,
+          "cpu_ticks": 924819,
+          "clock_hz": 1000000,
+          "image_read_bytes": 888057738,
+          "image_read_calls": 315636,
+          "image_write_bytes": 0,
+          "image_flushes": 1,
+          "head_read_bytes": 131072,
+          "head_read_calls": 2,
+          "head_write_bytes": 262144,
+          "head_flushes": 2,
+          "model_image_extent_bytes": 670384128,
+          "model_image_live_capacity_bytes": 952508416,
+          "model_image_stable_capacity_bytes": 923009024
+        },
+        "writable_attach": {
+          "phase": "writable_attach",
+          "elapsed_ns": 346817190,
+          "cpu_ticks": 346744,
+          "clock_hz": 1000000,
+          "image_read_bytes": 334726872,
+          "image_read_calls": 118349,
+          "image_write_bytes": 0,
+          "image_flushes": 1,
+          "head_read_bytes": 524288,
+          "head_read_calls": 8,
+          "head_write_bytes": 0,
+          "head_flushes": 1,
+          "model_image_extent_bytes": 670384128,
+          "model_image_live_capacity_bytes": 952508416,
+          "model_image_stable_capacity_bytes": 923009024
+        },
+        "independent_readback": {
+          "phase": "independent_readback",
+          "elapsed_ns": 4585306452,
+          "cpu_ticks": 4585152,
+          "clock_hz": 1000000,
+          "image_read_bytes": 5453003955,
+          "image_read_calls": 1746912,
+          "image_write_bytes": 0,
+          "image_flushes": 0,
+          "head_read_bytes": 0,
+          "head_read_calls": 0,
+          "head_write_bytes": 0,
+          "head_flushes": 0,
+          "model_image_extent_bytes": 670384128,
+          "model_image_live_capacity_bytes": 952508416,
+          "model_image_stable_capacity_bytes": 923009024
+        }
+      },
+      "whole_elapsed_seconds": 28.758351854005014,
+      "whole_peak_rss_bytes": 1433919488,
+      "profile_log_sha256": "5a00d1b53acbd130e180fc687577d9cc3d185f70967670b3498947d25f6db803",
+      "supervisor_receipt_sha256": "0bb54dc31a829d77957e768e3271063a55b2473f7d6c5c31f99c655fb24e92f6"
+    },
+    {
+      "fixture": {
+        "files": 100000,
+        "directories": 50,
+        "failure_unit_bytes": 65536,
+        "multiplier": 257,
+        "batch_files": 128,
+        "readback": "paged",
+        "model_fence": "written_ranges",
+        "model_image_capacity_bytes": 2048000000
+      },
+      "phases": {
+        "population": {
+          "phase": "population",
+          "elapsed_ns": 23472059754,
+          "cpu_ticks": 23388422,
+          "clock_hz": 1000000,
+          "image_read_bytes": 14117286015,
+          "image_read_calls": 5867587,
+          "image_write_bytes": 724713472,
+          "image_flushes": 2358,
+          "head_read_bytes": 0,
+          "head_read_calls": 0,
+          "head_write_bytes": 0,
+          "head_flushes": 0,
+          "model_image_extent_bytes": 718274560,
+          "model_image_live_capacity_bytes": 1054998528,
+          "model_image_stable_capacity_bytes": 996671488
+        },
+        "selector_setup": {
+          "phase": "selector_setup",
+          "elapsed_ns": 1049108721,
+          "cpu_ticks": 1048347,
+          "clock_hz": 1000000,
+          "image_read_bytes": 888057738,
+          "image_read_calls": 277791,
+          "image_write_bytes": 0,
+          "image_flushes": 1,
+          "head_read_bytes": 131072,
+          "head_read_calls": 2,
+          "head_write_bytes": 262144,
+          "head_flushes": 2,
+          "model_image_extent_bytes": 718274560,
+          "model_image_live_capacity_bytes": 1054998528,
+          "model_image_stable_capacity_bytes": 996671488
+        },
+        "writable_attach": {
+          "phase": "writable_attach",
+          "elapsed_ns": 368503181,
+          "cpu_ticks": 367563,
+          "clock_hz": 1000000,
+          "image_read_bytes": 334726872,
+          "image_read_calls": 97774,
+          "image_write_bytes": 0,
+          "image_flushes": 1,
+          "head_read_bytes": 524288,
+          "head_read_calls": 8,
+          "head_write_bytes": 0,
+          "head_flushes": 1,
+          "model_image_extent_bytes": 718274560,
+          "model_image_live_capacity_bytes": 1054998528,
+          "model_image_stable_capacity_bytes": 996671488
+        },
+        "independent_readback": {
+          "phase": "independent_readback",
+          "elapsed_ns": 4994952191,
+          "cpu_ticks": 4966790,
+          "clock_hz": 1000000,
+          "image_read_bytes": 5453003955,
+          "image_read_calls": 1688869,
+          "image_write_bytes": 0,
+          "image_flushes": 0,
+          "head_read_bytes": 0,
+          "head_read_calls": 0,
+          "head_write_bytes": 0,
+          "head_flushes": 0,
+          "model_image_extent_bytes": 718274560,
+          "model_image_live_capacity_bytes": 1054998528,
+          "model_image_stable_capacity_bytes": 996671488
+        }
+      },
+      "whole_elapsed_seconds": 29.935814837997896,
+      "whole_peak_rss_bytes": 1588092928,
+      "profile_log_sha256": "314098fdb41c77f56edddea722fac4e9f59463d1d0337093d5da581394b88934",
+      "supervisor_receipt_sha256": "258835800308dcecc23338211fc056ca28a166e378d112ab29e252bf69792b35"
+    }
+  ],
+  "range_fence_control": {
+    "modes": [
+      "full_image",
+      "written_ranges"
+    ],
+    "fault_modes_checked": 3,
+    "paired_operations": 30,
+    "equivalent_live_and_durable_bytes": true,
+    "test_log_sha256": "c0854b65093a7cb143d06fa989ecaed7ec1f719a0030b6552545300222a68d56"
+  },
+  "reproduce": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-scale 100000 4096|65536 paged batched",
+  "qualification_boundary": "Population changes the transaction batch and the RAM shadow-copy strategy. The observed speedup includes both changes. The test checks all logical file bytes after independent CPU reopen and records separate storage calls, fences and memory phases.",
+  "verification": {
+    "raw_release_tests_passed": 203,
+    "raw_release_expected_codec_skips": 1,
+    "raw_release_log_sha256": "9e0c04f213e4fad80c4a3a67b2458354de13e92fbb2116002500727b8e28c833",
+    "sanitizer_scopes_passed": 2,
+    "asan_ubsan_log_sha256": "cc58c48e2395cd1661ddbb2322e40c66338553eb4224c632010ddaf8420f0a3c",
+    "build_workers": 1,
+    "ctest_workers": 1
+  }
+}
