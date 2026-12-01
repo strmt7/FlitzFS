@@ -1,7 +1,7 @@
 # Input: staged SDK and pinned .ci-deps/zstd and .ci-deps/lz4 on Windows.
 # Output: native build; no downloads, driver installation or mount operations.
 [CmdletBinding()]
-param([switch]$BuildMountProbe, [switch]$BuildWriteProbe, [switch]$PortableCpu, [switch]$RamHostProbe, [switch]$VolumeApp, [switch]$FileBackedFixtures)
+param([switch]$BuildMountProbe, [switch]$BuildWriteProbe, [switch]$PortableCpu, [switch]$RamHostProbe, [switch]$VolumeApp, [switch]$FileBackedFixtures, [switch]$ExplorerApp)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
@@ -14,9 +14,21 @@ if (-not $taskSourceCommit) {
 }
 if ($taskSourceCommit -notmatch '^[0-9a-f]{40}$') { throw 'Exact source identity is required.' }
 if ($BuildMountProbe -and $BuildWriteProbe) { throw 'Select one isolated mount profile.' }
-if ($PortableCpu -and ($BuildMountProbe -or $BuildWriteProbe)) { throw 'Portable CPU qualification never mounts or loads the SDK.' }
+if ($PortableCpu -and ($BuildMountProbe -or $BuildWriteProbe)) { throw 'Portable CPU qualification cannot build a mount probe.' }
 if ($VolumeApp -and (-not $PortableCpu -or $RamHostProbe)) { throw 'Volume app qualification requires a separate portable CPU profile.' }
 if ($RamHostProbe -and -not $PortableCpu) { throw 'RAM host probe requires portable CPU mode.' }
+if ($ExplorerApp -and (-not $PortableCpu -or $VolumeApp -or $RamHostProbe -or $FileBackedFixtures)) {
+    throw 'Explorer app qualification requires its own portable CPU profile and in-memory fixtures.'
+}
+if ($ExplorerApp) {
+    $sourceDirectory = Join-Path $PSScriptRoot '../..'
+    $currentCommit = git -C $sourceDirectory rev-parse HEAD
+    if ($LASTEXITCODE -or $currentCommit -cne $taskSourceCommit) { throw 'Explorer build source differs from the selected commit.' }
+    git -C $sourceDirectory diff --quiet HEAD --
+    if ($LASTEXITCODE) { throw 'Explorer qualification requires unmodified tracked source.' }
+    if (-not $env:FLITZFS_WINFSP_SDK) { throw 'Explorer build requires the staged user-mode WinFsp SDK.' }
+    if (Test-Path -LiteralPath 'build-explorer') { throw 'Explorer qualification requires a fresh build directory.' }
+}
 $zstdRuntime = if ($PortableCpu) { 'ON' } else { 'OFF' }
 $runtimeFlags = if ($PortableCpu) {
     @('-DCMAKE_POLICY_DEFAULT_CMP0091=NEW', '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded')
@@ -47,12 +59,15 @@ if ($lz4Libraries.Count -ne 1) { throw 'Expected one pinned static LZ4 library' 
 $lz4Headers = (Resolve-Path .ci-deps/lz4/lib).Path
 $probe = if ($BuildMountProbe) { 'ON' } else { 'OFF' }
 $writeProbe = if ($BuildWriteProbe) { 'ON' } else { 'OFF' }
-$native = if ($PortableCpu) { 'OFF' } else { 'ON' }
+$native = if ($PortableCpu -and -not $ExplorerApp) { 'OFF' } else { 'ON' }
 $portable = if ($PortableCpu) { 'ON' } else { 'OFF' }
-$buildDirectory = if ($PortableCpu) { 'build-portable' } else { 'build-native' }
+$buildDirectory = if ($ExplorerApp) { 'build-explorer' } elseif ($PortableCpu) { 'build-portable' } else { 'build-native' }
 $rootOptions = @("-DFLITZFS_BUILD_VOLUME_APP=$(if ($VolumeApp) { 'ON' } else { 'OFF' })")
 $rootOptions += "-DFLITZFS_REGISTER_INTEGRATION_FIXTURES=$(if ($FileBackedFixtures) { 'ON' } else { 'OFF' })"
-if (-not $PortableCpu) { $rootOptions += "-DFLITZFS_WINFSP_SDK=$env:FLITZFS_WINFSP_SDK" }
+if ($native -eq 'ON') { $rootOptions += "-DFLITZFS_WINFSP_SDK=$env:FLITZFS_WINFSP_SDK" }
+if ($ExplorerApp) {
+    $rootOptions += @('-DFLITZFS_BUILD_TESTS=ON', '-DFLITZFS_BUILD_EXPLORER_APP=ON', '-DFLITZFS_EXPLORER_FILE_BACKING=ON')
+}
 $hipRouteProbe = if (-not $PortableCpu -and -not $BuildMountProbe -and -not $BuildWriteProbe) { 'ON' } else { 'OFF' }
 $rootOptions += "-DFLITZFS_BUILD_HIP_ROUTE_PROBE=$hipRouteProbe"
 if ($RamHostProbe) {
@@ -64,7 +79,9 @@ cmake -S . -B $buildDirectory -A x64 "-DFLITZFS_PORTABLE_CPU=$portable" -DFLITZF
 if ($LASTEXITCODE) { throw 'Native configure failed' }
 # The gated mount job launches only this executable and its own children.
 # Ordinary/native qualification still builds/tests ALL targets separately.
-if ($VolumeApp) {
+if ($ExplorerApp) {
+    cmake --build $buildDirectory --config Release --target flitzfs_stage_volume_app flitzfs_volume_attachment_tests --parallel 2 -- /nr:false
+} elseif ($VolumeApp) {
     cmake --build $buildDirectory --config Release --target flitzfs_volume_app flitzfs_volume_app_tests --parallel 2 -- /nr:false
 } elseif ($RamHostProbe) {
     cmake --build $buildDirectory --config Release --target flitzfs_ram_host_probe flitzfs_gpu_ram_probe flitzfs_worker_exchange_tests --parallel 2 -- /nr:false

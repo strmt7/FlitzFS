@@ -11,7 +11,14 @@ on:
       - 'tools/ci/build_windows_native.ps1'
       - 'tools/ci/prepare_hosted_tools.py'
       - 'tools/ci/check_volume_app.py'
+      - 'tools/ci/check_explorer_app.py'
       - 'tools/ci/check_portable_cpu.py'
+      - 'tools/ci/prepare_winfsp_sdk.ps1'
+      - 'tools/ci/stage_volume_app.py'
+      - 'tools/ci/bind_installed_amd_package.py'
+      - 'tools/ci/hip_runtime_exports.py'
+      - 'tools/dev/windows_run.py'
+      - 'tools/winfsp-sdk-lock.json'
       - '.github/workflows/volume-app.yml'
 permissions:
   contents: read
@@ -111,4 +118,77 @@ jobs:
             ${{ env.FLITZFS_APP_RECEIPT }}
             ${{ env.FLITZFS_APP_NOTICES }}
           if-no-files-found: error
+          retention-days: 14
+
+  explorer-cpu:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15'
+          check-latest: true
+      - name: Stage checksum-pinned current CMake
+        run: python tools/ci/prepare_hosted_tools.py cmake
+      - name: Verify pinned digest source
+        run: python tools/ci/verify_blake3_sources.py
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: meta/zstd
+          ref: 916e8e70b33317d469a41ee837e47317807815c8
+          path: .ci-deps/zstd
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lz4/lz4
+          ref: aa4647fad575d01a874aaaadcdbe8e6a40e072f5
+          path: .ci-deps/lz4
+          persist-credentials: false
+      - name: Observe WinFsp driver state and stage the pinned user-mode SDK
+        shell: pwsh
+        run: |
+          $drivers = @(Get-CimInstance Win32_SystemDriver -Filter "Name LIKE 'WinFsp%'" | Sort-Object Name | Select-Object Name, State, StartMode, PathName)
+          $state = ConvertTo-Json -InputObject $drivers -Compress
+          "FLITZFS_EXPLORER_DRIVER_STATE=$state" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          ./tools/ci/prepare_winfsp_sdk.ps1
+      - name: Build and stage the Explorer helper with pinned CPU codecs
+        shell: pwsh
+        run: |
+          $shell = (Get-Command pwsh).Source
+          $script = (Resolve-Path tools/ci/build_windows_native.ps1).Path
+          $report = python -B tools/dev/windows_run.py --output-root $env:RUNNER_TEMP --timeout 1200 -- $shell -NoProfile -File $script -PortableCpu -ExplorerApp
+          $code = $LASTEXITCODE
+          Write-Output $report
+          if ($report) {
+            $run = ($report | ConvertFrom-Json).run
+            Get-Content -LiteralPath (Join-Path $run 'output.log') -Tail 30
+          }
+          if ($code) { throw 'Explorer helper build or staging failed' }
+      - name: Exercise WinFsp callbacks in memory and qualify the relocated helper
+        run: python -B tools/ci/check_explorer_app.py --build-dir build-explorer
+      - name: Verify observed WinFsp driver state was preserved
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not $env:FLITZFS_EXPLORER_DRIVER_STATE) { return }
+          $drivers = @(Get-CimInstance Win32_SystemDriver -Filter "Name LIKE 'WinFsp%'" | Sort-Object Name | Select-Object Name, State, StartMode, PathName)
+          $state = ConvertTo-Json -InputObject $drivers -Compress
+          if ($state -cne $env:FLITZFS_EXPLORER_DRIVER_STATE) { throw 'Observed WinFsp driver state changed during qualification' }
+          Write-Output "WinFsp driver state before and after qualification: $state"
+      - name: Retain exact-source Explorer qualification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: explorer-cpu-evidence-${{ github.sha }}
+          path: |
+            ${{ env.FLITZFS_WINFSP_PROVENANCE }}
+            ${{ runner.temp }}/local-run-*/result.json
+            ${{ runner.temp }}/local-run-*/output.log
+            ${{ runner.temp }}/flitzfs-explorer-*/evidence/*.json
+            ${{ runner.temp }}/flitzfs-explorer-*/evidence/local-run-*/result.json
+            ${{ runner.temp }}/flitzfs-explorer-*/evidence/local-run-*/output.log
+          if-no-files-found: warn
           retention-days: 14
