@@ -1,0 +1,955 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "CPU-only Linux x86-64, GCC 14.2.0 and CMake 4.5.1. All filesystem images use RAM and a 4 KiB modeled failure unit.",
+  "source": {
+    "parent": "992aefbeb1bec96e4cc316d39b05e80b9d95ed4b",
+    "tested_tree": "0d6619b59e825380241a146fc907d46dd5a61af4",
+    "tested_diff_sha256": "9ce44676ce8e4b688de5beb04d7723ac505ea3fd19dcff033990b9e0fc277f44",
+    "binary_sha256": {
+      "release": "fbf4387640c488fb62501d5a7cde639fa8b586997375ef96fd5b40bd77d16928",
+      "asan_ubsan": "17ef867ba824ef6409cd874e300c5b2f8318bedbb1a10d658100f5a7bfc85a3a"
+    }
+  },
+  "settings": {
+    "zstandard": "1.6.0",
+    "lz4": "1.11.1",
+    "ingest_compression_level": 3,
+    "original_paths": true,
+    "maximum_eligible_extents": 8,
+    "maximum_ordered_candidates": 17341,
+    "mode": "--profile-indexed-named-pack-portfolios",
+    "control_sources": "The CPython and Khronos fixtures have unchanged bytes from cloud-release-validation-2026-11-30.json.",
+    "held_out_inputs": {
+      "gcc_version": "14.2.0",
+      "selector": "First four sorted regular .h entries in bits at [4,12) KiB and ext at [12,32) KiB; plus the first four names in the prior Khronos control for the mixed fixture.",
+      "fixtures": [
+        {
+          "filename": "libstdcpp-sorted.flstree",
+          "bytes": 131780,
+          "sha256": "48ee604eae49e38578df828ad0fc5d2993c865b6d06f393439604bc4f3f3ef15",
+          "ordered_files": [
+            {
+              "path": "include/c++/14/bits/allocator.h",
+              "bytes": 8815,
+              "sha256": "a7c201885fc96082e7291394ec41a6e838b9b8219dfd034651b1c1459e5d5a97"
+            },
+            {
+              "path": "include/c++/14/bits/exception_ptr.h",
+              "bytes": 8215,
+              "sha256": "c962967c939ef564709ea2e520aba7bb3e6ff9c75858103726d987ccab7070aa"
+            },
+            {
+              "path": "include/c++/14/bits/fs_fwd.h",
+              "bytes": 11172,
+              "sha256": "f6a15219344bae919aa94cdf8dda4792c22839c8163cb294220234c865802be7"
+            },
+            {
+              "path": "include/c++/14/bits/fs_ops.h",
+              "bytes": 10743,
+              "sha256": "fd1405cb786096fd8ecca935e97972cda4d2c9a4e8b6d9c7b7976d711c77fb5a"
+            },
+            {
+              "path": "include/c++/14/ext/bitmap_allocator.h",
+              "bytes": 32124,
+              "sha256": "8d7aa23efadb2d5a338b7aca6fd3c448a2720100336588629f454b821d4dd136"
+            },
+            {
+              "path": "include/c++/14/ext/codecvt_specializations.h",
+              "bytes": 16428,
+              "sha256": "0de8d26b0a6820bb585a1f49d44d4a0175c07dfa0608120f25a13d1960360de0"
+            },
+            {
+              "path": "include/c++/14/ext/mt_allocator.h",
+              "bytes": 23725,
+              "sha256": "98f2da08da78de3f9992100007c1e46dbe35283bfaebf9ad11d8a475bfc5f19e"
+            },
+            {
+              "path": "include/c++/14/ext/pointer.h",
+              "bytes": 20218,
+              "sha256": "469922187c2915f03508fe23101878b5ed89e26c4f907d8de711a5a849aa20ba"
+            }
+          ]
+        },
+        {
+          "filename": "libstdcpp-reverse.flstree",
+          "bytes": 131780,
+          "sha256": "49a1a002ec036cf95c86ca130c53a34e84ec898fb9c3607e52baaa5944870314",
+          "ordered_files": [
+            {
+              "path": "include/c++/14/ext/pointer.h",
+              "bytes": 20218,
+              "sha256": "469922187c2915f03508fe23101878b5ed89e26c4f907d8de711a5a849aa20ba"
+            },
+            {
+              "path": "include/c++/14/ext/mt_allocator.h",
+              "bytes": 23725,
+              "sha256": "98f2da08da78de3f9992100007c1e46dbe35283bfaebf9ad11d8a475bfc5f19e"
+            },
+            {
+              "path": "include/c++/14/ext/codecvt_specializations.h",
+              "bytes": 16428,
+              "sha256": "0de8d26b0a6820bb585a1f49d44d4a0175c07dfa0608120f25a13d1960360de0"
+            },
+            {
+              "path": "include/c++/14/ext/bitmap_allocator.h",
+              "bytes": 32124,
+              "sha256": "8d7aa23efadb2d5a338b7aca6fd3c448a2720100336588629f454b821d4dd136"
+            },
+            {
+              "path": "include/c++/14/bits/fs_ops.h",
+              "bytes": 10743,
+              "sha256": "fd1405cb786096fd8ecca935e97972cda4d2c9a4e8b6d9c7b7976d711c77fb5a"
+            },
+            {
+              "path": "include/c++/14/bits/fs_fwd.h",
+              "bytes": 11172,
+              "sha256": "f6a15219344bae919aa94cdf8dda4792c22839c8163cb294220234c865802be7"
+            },
+            {
+              "path": "include/c++/14/bits/exception_ptr.h",
+              "bytes": 8215,
+              "sha256": "c962967c939ef564709ea2e520aba7bb3e6ff9c75858103726d987ccab7070aa"
+            },
+            {
+              "path": "include/c++/14/bits/allocator.h",
+              "bytes": 8815,
+              "sha256": "a7c201885fc96082e7291394ec41a6e838b9b8219dfd034651b1c1459e5d5a97"
+            }
+          ]
+        },
+        {
+          "filename": "code-and-assets.flstree",
+          "bytes": 100581,
+          "sha256": "459f2abe679d716efc2082b63b0e473a630a387654557725791d73846703d109",
+          "ordered_files": [
+            {
+              "path": "include/c++/14/bits/allocator.h",
+              "bytes": 8815,
+              "sha256": "a7c201885fc96082e7291394ec41a6e838b9b8219dfd034651b1c1459e5d5a97"
+            },
+            {
+              "path": "include/c++/14/bits/exception_ptr.h",
+              "bytes": 8215,
+              "sha256": "c962967c939ef564709ea2e520aba7bb3e6ff9c75858103726d987ccab7070aa"
+            },
+            {
+              "path": "include/c++/14/bits/fs_fwd.h",
+              "bytes": 11172,
+              "sha256": "f6a15219344bae919aa94cdf8dda4792c22839c8163cb294220234c865802be7"
+            },
+            {
+              "path": "include/c++/14/bits/fs_ops.h",
+              "bytes": 10743,
+              "sha256": "fd1405cb786096fd8ecca935e97972cda4d2c9a4e8b6d9c7b7976d711c77fb5a"
+            },
+            {
+              "path": "Models/CompareVolume/glTF/CompareVolume.gltf",
+              "bytes": 12493,
+              "sha256": "cbb84ddb6d02d03f1d7e524f05558b62d42cac325b7e7686a59ddcca0a5c4b1f"
+            },
+            {
+              "path": "Models/CompareVolume/glTF/Compare_Volume_img0.jpg",
+              "bytes": 32773,
+              "sha256": "bc4d4f87566ad11b6fcc9630d6ff7fb7a22c2178e33f129bbf040def0f736993"
+            },
+            {
+              "path": "Models/CompareVolume/glTF/Compare_Volume_img2.png",
+              "bytes": 97,
+              "sha256": "ea58fe2331675ece5e2597ae332921996e05531b9b2439e0dca0203c8be97b70"
+            },
+            {
+              "path": "Models/CompareVolume/glTF/Compare_Volume_img3.jpg",
+              "bytes": 15884,
+              "sha256": "116e33c6bfc2d560d15cb2d2470ddc2d37ffca6bcdd384021e0c1283fa4f8fd0"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "admission": "Enumerate every disjoint ordered extension after a successful ordinary packed-only publication. Each group uses object order internally. A refused extension writes zero bytes and ends that branch.",
+    "direct": "Compacted protected image and selector size under the ingest codec policy.",
+    "cold": "Run the ordinary staged cold copy on a separate private branch after each admitted sequence. Read every named file and midpoint range after independent reopen through the selected durable head. Charge the packed append, actual cold attempt and any selector writes.",
+    "hybrid": "CPU-check experimental hybrid sealing for the independent, automatic and distinct chosen winners.",
+    "limits": "The oracle covers current sequential admission at this geometry. Atomic multi-pack commits, permutations within one pack, alternative layouts and the physical media contract are outside its scope."
+  },
+  "validation": {
+    "trials": 8388,
+    "admitted": 2315,
+    "ledger_checks": "Verified completeness at each accepted prefix, disjointness and 64 KiB fit, no write after decline, exact direct and cold winners, and matching Release and sanitizer structural ledgers.",
+    "exact_cpu_readback": true
+  },
+  "cases": [
+    {
+      "fixture": "cpython-short.flstree",
+      "bytes": 70367,
+      "sha256": "bdfe7f341c91aec60f0ff6059e0c483096a22244fcf829858886ab2c17c98055",
+      "release_log_sha256": "8dc7658f7c65abe28731e07fd615098f66e4518fc80645ef7f55ce10faab37d2",
+      "sanitizer_log_sha256": "8dc7658f7c65abe28731e07fd615098f66e4518fc80645ef7f55ce10faab37d2",
+      "structural_ledgers_match": true,
+      "trials": 4432,
+      "admitted": 2120,
+      "extents": [
+        {
+          "index": 0,
+          "path": "v3.13.9/Lib/queue.py",
+          "block": 0,
+          "bytes": 13455
+        },
+        {
+          "index": 1,
+          "path": "v3.13.9/Lib/colorsys.py",
+          "block": 0,
+          "bytes": 4062
+        },
+        {
+          "index": 2,
+          "path": "v3.14.5/Lib/queue.py",
+          "block": 0,
+          "bytes": 13455
+        },
+        {
+          "index": 3,
+          "path": "v3.14.5/Lib/colorsys.py",
+          "block": 0,
+          "bytes": 4062
+        },
+        {
+          "index": 4,
+          "path": "v3.15.0/Lib/queue.py",
+          "block": 0,
+          "bytes": 13455
+        },
+        {
+          "index": 5,
+          "path": "v3.15.0/Lib/colorsys.py",
+          "block": 0,
+          "bytes": 4062
+        },
+        {
+          "index": 6,
+          "path": "v3.15.2/Lib/queue.py",
+          "block": 0,
+          "bytes": 13506
+        },
+        {
+          "index": 7,
+          "path": "v3.15.2/Lib/colorsys.py",
+          "block": 0,
+          "bytes": 4062
+        }
+      ],
+      "depths": [
+        {
+          "packs": 1,
+          "tested": 242,
+          "improving": 226
+        },
+        {
+          "packs": 2,
+          "tested": 3162,
+          "improving": 1444
+        },
+        {
+          "packs": 3,
+          "tested": 1028,
+          "improving": 450
+        },
+        {
+          "packs": 4,
+          "tested": 0,
+          "improving": 0
+        }
+      ],
+      "single_pack": {
+        "files": 8,
+        "short_extents": 8,
+        "tested": 242,
+        "improving": 226,
+        "best_subset": 63,
+        "independent_bytes": 327680,
+        "automatic_bytes": 294912,
+        "best_single_pack_bytes": 303104,
+        "automatic_attempts": 2,
+        "automatic_groups": 2,
+        "affinity_postings": 0,
+        "cpu_verified": 1
+      },
+      "direct": {
+        "best_packs": "85,170",
+        "protected_bytes": 294912,
+        "written_bytes": 57344,
+        "automatic_written_bytes": 57344,
+        "cpu_verified": 1
+      },
+      "cold": {
+        "best_packs": "10,245",
+        "protected_bytes": 294912,
+        "written_bytes": 360448,
+        "independent_bytes": 319488,
+        "independent_written_bytes": 327680,
+        "automatic_bytes": 294912,
+        "automatic_written_bytes": 360448,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 319488,
+          "settled_bytes": 319488,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 294912,
+          "settled_bytes": 294912,
+          "members": 8,
+          "bases": 2,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_single_pack",
+          "mirror_bytes": 303104,
+          "settled_bytes": 303104,
+          "members": 6,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_pack_portfolio",
+          "mirror_bytes": 294912,
+          "settled_bytes": 294912,
+          "members": 8,
+          "bases": 2,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_cold_pack_portfolio",
+          "mirror_bytes": 294912,
+          "settled_bytes": 294912,
+          "members": 8,
+          "bases": 2,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ]
+    },
+    {
+      "fixture": "khronos-short.flstree",
+      "bytes": 171166,
+      "sha256": "2bd5a872d1d778576b41ed88ec9dc78127e4c5bbea090bfb7b6634324194ff45",
+      "release_log_sha256": "f8bcba510e2fe007715fe64cf4bd077112b364c696b80eb621fffb2e97d27373",
+      "sanitizer_log_sha256": "f8bcba510e2fe007715fe64cf4bd077112b364c696b80eb621fffb2e97d27373",
+      "structural_ledgers_match": true,
+      "trials": 34,
+      "admitted": 0,
+      "extents": [
+        {
+          "index": 0,
+          "path": "Models/CompareVolume/glTF/CompareVolume.gltf",
+          "block": 0,
+          "bytes": 12493
+        },
+        {
+          "index": 1,
+          "path": "Models/CompareVolume/glTF/Compare_Volume_img0.jpg",
+          "block": 0,
+          "bytes": 32773
+        },
+        {
+          "index": 2,
+          "path": "Models/CompareVolume/glTF/Compare_Volume_img2.png",
+          "block": 0,
+          "bytes": 97
+        },
+        {
+          "index": 3,
+          "path": "Models/CompareVolume/glTF/Compare_Volume_img3.jpg",
+          "block": 0,
+          "bytes": 15884
+        },
+        {
+          "index": 4,
+          "path": "Models/CompareClearcoat/glTF/CompareClearcoat.gltf",
+          "block": 0,
+          "bytes": 7498
+        },
+        {
+          "index": 5,
+          "path": "Models/CompareClearcoat/glTF/Compare_Clearcoat_img0.jpg",
+          "block": 0,
+          "bytes": 48897
+        },
+        {
+          "index": 6,
+          "path": "Models/CompareClearcoat/glTF/Compare_Clearcoat_img1.jpg",
+          "block": 0,
+          "bytes": 53105
+        }
+      ],
+      "depths": [
+        {
+          "packs": 1,
+          "tested": 34,
+          "improving": 0
+        },
+        {
+          "packs": 2,
+          "tested": 0,
+          "improving": 0
+        },
+        {
+          "packs": 3,
+          "tested": 0,
+          "improving": 0
+        },
+        {
+          "packs": 4,
+          "tested": 0,
+          "improving": 0
+        }
+      ],
+      "single_pack": {
+        "files": 7,
+        "short_extents": 7,
+        "tested": 34,
+        "improving": 0,
+        "best_subset": 0,
+        "independent_bytes": 442368,
+        "automatic_bytes": 442368,
+        "best_single_pack_bytes": 442368,
+        "automatic_attempts": 3,
+        "automatic_groups": 0,
+        "affinity_postings": 3,
+        "cpu_verified": 1
+      },
+      "direct": {
+        "best_packs": "-",
+        "protected_bytes": 442368,
+        "written_bytes": 0,
+        "automatic_written_bytes": 0,
+        "cpu_verified": 1
+      },
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 434176,
+        "written_bytes": 442368,
+        "independent_bytes": 434176,
+        "independent_written_bytes": 442368,
+        "automatic_bytes": 434176,
+        "automatic_written_bytes": 442368,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 434176,
+          "settled_bytes": 405504,
+          "base_bytes": 258048,
+          "tail_bytes": 16384,
+          "selector_bytes": 131072,
+          "workspace_write_bytes": 225280,
+          "backing_write_bytes": 406016,
+          "sampled_range_read_bytes": 110592,
+          "members": 0,
+          "bases": 0,
+          "selected": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 434176,
+          "settled_bytes": 405504,
+          "base_bytes": 258048,
+          "tail_bytes": 16384,
+          "selector_bytes": 131072,
+          "workspace_write_bytes": 225280,
+          "backing_write_bytes": 406016,
+          "sampled_range_read_bytes": 110592,
+          "members": 0,
+          "bases": 0,
+          "selected": 1,
+          "cpu_exact": 1
+        }
+      ]
+    },
+    {
+      "fixture": "libstdcpp-sorted.flstree",
+      "bytes": 131780,
+      "sha256": "48ee604eae49e38578df828ad0fc5d2993c865b6d06f393439604bc4f3f3ef15",
+      "release_log_sha256": "290a72a00eb14508d4840e17f5ef3339a5af20b7c2c94cb40d7b055caa440887",
+      "sanitizer_log_sha256": "290a72a00eb14508d4840e17f5ef3339a5af20b7c2c94cb40d7b055caa440887",
+      "structural_ledgers_match": true,
+      "trials": 1897,
+      "admitted": 98,
+      "extents": [
+        {
+          "index": 0,
+          "path": "include/c++/14/bits/allocator.h",
+          "block": 0,
+          "bytes": 8815
+        },
+        {
+          "index": 1,
+          "path": "include/c++/14/bits/exception_ptr.h",
+          "block": 0,
+          "bytes": 8215
+        },
+        {
+          "index": 2,
+          "path": "include/c++/14/bits/fs_fwd.h",
+          "block": 0,
+          "bytes": 11172
+        },
+        {
+          "index": 3,
+          "path": "include/c++/14/bits/fs_ops.h",
+          "block": 0,
+          "bytes": 10743
+        },
+        {
+          "index": 4,
+          "path": "include/c++/14/ext/bitmap_allocator.h",
+          "block": 0,
+          "bytes": 32124
+        },
+        {
+          "index": 5,
+          "path": "include/c++/14/ext/codecvt_specializations.h",
+          "block": 0,
+          "bytes": 16428
+        },
+        {
+          "index": 6,
+          "path": "include/c++/14/ext/mt_allocator.h",
+          "block": 0,
+          "bytes": 23725
+        },
+        {
+          "index": 7,
+          "path": "include/c++/14/ext/pointer.h",
+          "block": 0,
+          "bytes": 20218
+        }
+      ],
+      "depths": [
+        {
+          "packs": 1,
+          "tested": 118,
+          "improving": 98
+        },
+        {
+          "packs": 2,
+          "tested": 1779,
+          "improving": 0
+        },
+        {
+          "packs": 3,
+          "tested": 0,
+          "improving": 0
+        },
+        {
+          "packs": 4,
+          "tested": 0,
+          "improving": 0
+        }
+      ],
+      "single_pack": {
+        "files": 8,
+        "short_extents": 8,
+        "tested": 118,
+        "improving": 98,
+        "best_subset": 7,
+        "independent_bytes": 360448,
+        "automatic_bytes": 352256,
+        "best_single_pack_bytes": 352256,
+        "automatic_attempts": 6,
+        "automatic_groups": 1,
+        "affinity_postings": 21,
+        "cpu_verified": 1
+      },
+      "direct": {
+        "best_packs": 11,
+        "protected_bytes": 352256,
+        "written_bytes": 32768,
+        "automatic_written_bytes": 40960,
+        "cpu_verified": 1
+      },
+      "cold": {
+        "best_packs": 11,
+        "protected_bytes": 344064,
+        "written_bytes": 385024,
+        "independent_bytes": 352256,
+        "independent_written_bytes": 360448,
+        "automatic_bytes": 352256,
+        "automatic_written_bytes": 401408,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_single_pack",
+          "mirror_bytes": 344064,
+          "settled_bytes": 344064,
+          "members": 3,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_pack_portfolio",
+          "mirror_bytes": 344064,
+          "settled_bytes": 344064,
+          "members": 3,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ]
+    },
+    {
+      "fixture": "libstdcpp-reverse.flstree",
+      "bytes": 131780,
+      "sha256": "49a1a002ec036cf95c86ca130c53a34e84ec898fb9c3607e52baaa5944870314",
+      "release_log_sha256": "9cc3a1348c0a65c826c8f25c05569da5fb6785d3d05ddd6cc2ccdb05c8d67278",
+      "sanitizer_log_sha256": "9cc3a1348c0a65c826c8f25c05569da5fb6785d3d05ddd6cc2ccdb05c8d67278",
+      "structural_ledgers_match": true,
+      "trials": 1846,
+      "admitted": 97,
+      "extents": [
+        {
+          "index": 0,
+          "path": "include/c++/14/ext/pointer.h",
+          "block": 0,
+          "bytes": 20218
+        },
+        {
+          "index": 1,
+          "path": "include/c++/14/ext/mt_allocator.h",
+          "block": 0,
+          "bytes": 23725
+        },
+        {
+          "index": 2,
+          "path": "include/c++/14/ext/codecvt_specializations.h",
+          "block": 0,
+          "bytes": 16428
+        },
+        {
+          "index": 3,
+          "path": "include/c++/14/ext/bitmap_allocator.h",
+          "block": 0,
+          "bytes": 32124
+        },
+        {
+          "index": 4,
+          "path": "include/c++/14/bits/fs_ops.h",
+          "block": 0,
+          "bytes": 10743
+        },
+        {
+          "index": 5,
+          "path": "include/c++/14/bits/fs_fwd.h",
+          "block": 0,
+          "bytes": 11172
+        },
+        {
+          "index": 6,
+          "path": "include/c++/14/bits/exception_ptr.h",
+          "block": 0,
+          "bytes": 8215
+        },
+        {
+          "index": 7,
+          "path": "include/c++/14/bits/allocator.h",
+          "block": 0,
+          "bytes": 8815
+        }
+      ],
+      "depths": [
+        {
+          "packs": 1,
+          "tested": 118,
+          "improving": 97
+        },
+        {
+          "packs": 2,
+          "tested": 1728,
+          "improving": 0
+        },
+        {
+          "packs": 3,
+          "tested": 0,
+          "improving": 0
+        },
+        {
+          "packs": 4,
+          "tested": 0,
+          "improving": 0
+        }
+      ],
+      "single_pack": {
+        "files": 8,
+        "short_extents": 8,
+        "tested": 118,
+        "improving": 97,
+        "best_subset": 3,
+        "independent_bytes": 360448,
+        "automatic_bytes": 352256,
+        "best_single_pack_bytes": 352256,
+        "automatic_attempts": 6,
+        "automatic_groups": 1,
+        "affinity_postings": 20,
+        "cpu_verified": 1
+      },
+      "direct": {
+        "best_packs": 48,
+        "protected_bytes": 352256,
+        "written_bytes": 32768,
+        "automatic_written_bytes": 40960,
+        "cpu_verified": 1
+      },
+      "cold": {
+        "best_packs": 112,
+        "protected_bytes": 344064,
+        "written_bytes": 385024,
+        "independent_bytes": 352256,
+        "independent_written_bytes": 360448,
+        "automatic_bytes": 352256,
+        "automatic_written_bytes": 401408,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_single_pack",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_pack_portfolio",
+          "mirror_bytes": 352256,
+          "settled_bytes": 352256,
+          "members": 2,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_cold_pack_portfolio",
+          "mirror_bytes": 344064,
+          "settled_bytes": 344064,
+          "members": 3,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ]
+    },
+    {
+      "fixture": "code-and-assets.flstree",
+      "bytes": 100581,
+      "sha256": "459f2abe679d716efc2082b63b0e473a630a387654557725791d73846703d109",
+      "release_log_sha256": "3f680b9792249a9988e45ab40e672d57974f78855dd9c0713ca027b143160fdb",
+      "sanitizer_log_sha256": "3f680b9792249a9988e45ab40e672d57974f78855dd9c0713ca027b143160fdb",
+      "structural_ledgers_match": true,
+      "trials": 179,
+      "admitted": 0,
+      "extents": [
+        {
+          "index": 0,
+          "path": "include/c++/14/bits/allocator.h",
+          "block": 0,
+          "bytes": 8815
+        },
+        {
+          "index": 1,
+          "path": "include/c++/14/bits/exception_ptr.h",
+          "block": 0,
+          "bytes": 8215
+        },
+        {
+          "index": 2,
+          "path": "include/c++/14/bits/fs_fwd.h",
+          "block": 0,
+          "bytes": 11172
+        },
+        {
+          "index": 3,
+          "path": "include/c++/14/bits/fs_ops.h",
+          "block": 0,
+          "bytes": 10743
+        },
+        {
+          "index": 4,
+          "path": "Models/CompareVolume/glTF/CompareVolume.gltf",
+          "block": 0,
+          "bytes": 12493
+        },
+        {
+          "index": 5,
+          "path": "Models/CompareVolume/glTF/Compare_Volume_img0.jpg",
+          "block": 0,
+          "bytes": 32773
+        },
+        {
+          "index": 6,
+          "path": "Models/CompareVolume/glTF/Compare_Volume_img2.png",
+          "block": 0,
+          "bytes": 97
+        },
+        {
+          "index": 7,
+          "path": "Models/CompareVolume/glTF/Compare_Volume_img3.jpg",
+          "block": 0,
+          "bytes": 15884
+        }
+      ],
+      "depths": [
+        {
+          "packs": 1,
+          "tested": 179,
+          "improving": 0
+        },
+        {
+          "packs": 2,
+          "tested": 0,
+          "improving": 0
+        },
+        {
+          "packs": 3,
+          "tested": 0,
+          "improving": 0
+        },
+        {
+          "packs": 4,
+          "tested": 0,
+          "improving": 0
+        }
+      ],
+      "single_pack": {
+        "files": 8,
+        "short_extents": 8,
+        "tested": 179,
+        "improving": 0,
+        "best_subset": 0,
+        "independent_bytes": 385024,
+        "automatic_bytes": 385024,
+        "best_single_pack_bytes": 385024,
+        "automatic_attempts": 4,
+        "automatic_groups": 0,
+        "affinity_postings": 6,
+        "cpu_verified": 1
+      },
+      "direct": {
+        "best_packs": "-",
+        "protected_bytes": 385024,
+        "written_bytes": 0,
+        "automatic_written_bytes": 0,
+        "cpu_verified": 1
+      },
+      "cold": {
+        "best_packs": "-",
+        "protected_bytes": 385024,
+        "written_bytes": 393216,
+        "independent_bytes": 385024,
+        "independent_written_bytes": 393216,
+        "automatic_bytes": 385024,
+        "automatic_written_bytes": 393216,
+        "cpu_verified": 1
+      },
+      "seal_controls": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 385024,
+          "settled_bytes": 376832,
+          "base_bytes": 229376,
+          "tail_bytes": 16384,
+          "selector_bytes": 131072,
+          "workspace_write_bytes": 200704,
+          "backing_write_bytes": 377344,
+          "sampled_range_read_bytes": 69632,
+          "members": 0,
+          "bases": 0,
+          "selected": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 385024,
+          "settled_bytes": 376832,
+          "base_bytes": 229376,
+          "tail_bytes": 16384,
+          "selector_bytes": 131072,
+          "workspace_write_bytes": 200704,
+          "backing_write_bytes": 377344,
+          "sampled_range_read_bytes": 69632,
+          "members": 0,
+          "bases": 0,
+          "selected": 1,
+          "cpu_exact": 1
+        }
+      ]
+    }
+  ]
+}

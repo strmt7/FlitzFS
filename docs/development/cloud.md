@@ -65,6 +65,14 @@ every admitted pack after compaction. The evidence identifies the two
 source-pinned inputs and their whole-image results.
 [Profile inputs and results](../evidence/cloud-release-validation-2026-11-30.json)
 
+For ordered packs, run `flitzfs_native_group_maintenance_tests
+--profile-indexed-named-pack-portfolios <fixture.flstree>` with the same
+codec configuration. The profile admits up to eight eligible short extents.
+It explores every fitting order of disjoint packs through the ordinary
+writer, then independently reopens each admitted branch after a cold copy.
+It reports protected bytes and cumulative image and selector writes.
+[Input manifests and verified results](../evidence/cloud-pack-portfolios-2026-12-01.json)
+
 The indexed test executable accepts `--profile-packed-reopen-order 32768
 permuted` for the cache pressure regression. The owned memory image has a
 320 MiB limit. The fixture records both writable fences and checks exact CPU

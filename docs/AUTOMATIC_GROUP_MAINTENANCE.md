@@ -177,6 +177,17 @@ scratch count toward the packing grant. The writer still compares the known
 protected footprint and independently verifies bytes before publication.
 [Matched packing and held-out oracle results](evidence/cloud-release-validation-2026-11-30.json)
 
+The ordered-pack oracle tries every fitting disjoint extension that can
+publish after an admitted pack. It measures the compacted image and selector,
+then runs the ordinary cold copy and verifies the recovered files. In the
+CPython cohort, two packs matched the automatic 294,912-byte settled image.
+In both C++ header orders, the oracle reached 344,064 bytes and automatic
+maintenance reached 352,256 bytes. The oracle also used 16,384 fewer bytes of
+group publication and cold-copy writes in each order. The Khronos and mixed
+asset cohorts declined every pack. The five comparisons used 4 KiB model
+backing and delimit where to test a different automatic selection order.
+[Ordered-pack and cold-settlement evidence](evidence/cloud-pack-portfolios-2026-12-01.json)
+
 For a new masked-XOR group with at least three sampled members, discovery
 retains the bit patterns from eight complete 256-byte tiles per extent.
 The selector compares the estimated dense and sparse body sizes. It

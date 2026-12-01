@@ -1314,13 +1314,14 @@ void shifted_fragment_discovery() {
       <<" fine_minima_matches="<<matches<<" cpu_exact=1\n";
 }
 
-enum class PairOracleProfile {first_extents,tails,named,named_seal,named_packs};
+enum class PairOracleProfile {first_extents,tails,named,named_seal,named_packs,named_pack_portfolios};
 
 void profile_indexed_pair_oracle(const std::filesystem::path& filename,
     PairOracleProfile profile=PairOracleProfile::first_extents) {
   require(store_zstd_available(),"pair oracle requires Zstandard");
   const bool seal=profile==PairOracleProfile::named_seal;
-  const bool packs=profile==PairOracleProfile::named_packs;
+  const bool portfolios=profile==PairOracleProfile::named_pack_portfolios;
+  const bool packs=profile==PairOracleProfile::named_packs || portfolios;
   const StoreCompressionOptions policy{StoreCompressionMode::automatic,3,true,seal};
   constexpr PagedStoreLimits limits{kStoreMaxPhysicalBytes};
   constexpr NativeImageStorage storage{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes};
@@ -1395,6 +1396,7 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
   volume.session.reset();
   const auto trial_source=packs?image(volume.image->stable,4096):volume.image;
   const auto independent=occupied(volume.image);
+  const auto ingest_write_bytes=volume.image->write_bytes;
   const auto resolve=[&](const StoreIdentity& key)->std::shared_ptr<StoreByteIo>{
     return key==id(1)?volume.image:nullptr;
   };
@@ -1406,6 +1408,7 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
   }
   volume.session.reset();
   const auto automatic=occupied(volume.image);
+  const auto automatic_write_bytes=volume.image->write_bytes-ingest_write_bytes;
 
   const auto frozen=PagedObjectStoreSnapshot::open(trial_source,limits);
   const detail::IndexedVolumeView view(frozen,frozen.read(1));
@@ -1426,13 +1429,17 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
     }
   }
 
-  const auto price=[&](const NativeContentToken& base,std::span<const NativeContentToken> members,
-      bool pack=false,std::shared_ptr<Ram>* retained_trial=nullptr)
-      ->std::optional<std::uint64_t> {
-    auto trial=image(trial_source->stable,4096);
+  struct OraclePublication {
+    std::shared_ptr<Ram> backing;
+    std::uint64_t generation;
+  };
+  const auto publish_trial=[&](const std::shared_ptr<Ram>& parent,std::uint64_t generation,
+      const NativeContentToken& base,std::span<const NativeContentToken> members,bool pack)
+      ->std::optional<OraclePublication> {
+    auto trial=image(parent->stable,4096);
     NativeSharedBaseCommit result;
     {
-      auto writer=PagedObjectStoreWriter::resume(trial,id(1),frozen.info().generation,limits,policy);
+      auto writer=PagedObjectStoreWriter::resume(trial,id(1),generation,limits,policy);
       const auto source=writer.snapshot();
       auto root=detail::IndexedVolumeView(source,source.read(1)).root();
       std::vector<NativeExtentSelection> selected;
@@ -1453,13 +1460,23 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
       bool done=false;
       for(std::size_t i=0;i<8*expected.size() && !done;++i)done=work.advance({},nullptr);
       require(done,"pair oracle did not finish a candidate");
-      if(work.progress().phase==NativeSharedBasePhase::declined)return {};
-      result=work.finish(writer,source,root);
+      if(work.progress().phase!=NativeSharedBasePhase::declined)result=work.finish(writer,source,root);
     }
-    if(!result.applied)return {};
-    const auto bytes=occupied(trial);
-    require(bytes<(packs?independent:automatic),"pair oracle published a non-improving protected layout");
-    if(retained_trial)*retained_trial=std::move(trial);
+    if(!result.applied) {
+      require(!trial->write_bytes,"declined oracle trial changed its private image");
+      return {};
+    }
+    if(pack)require(result.packed_reference && result.members==members.size()+1,
+        "packing oracle did not publish the exact selected pack");
+    return OraclePublication{std::move(trial),result.transaction.storage.generation};
+  };
+  const auto price=[&](const NativeContentToken& base,std::span<const NativeContentToken> members,
+      bool pack=false,std::shared_ptr<Ram>* retained_trial=nullptr)->std::optional<std::uint64_t> {
+    auto trial=publish_trial(trial_source,frozen.info().generation,base,members,pack);
+    if(!trial)return {};
+    const auto bytes=occupied(trial->backing);
+    require(bytes<automatic,"pair oracle published a non-improving protected layout");
+    if(retained_trial)*retained_trial=std::move(trial->backing);
     return bytes;
   };
 
@@ -1478,9 +1495,12 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
       std::cout<<"packing_oracle_extent index="<<i<<" path="<<cohort[file->first].path
           <<" block="<<token.extent.extent_index<<" bytes="<<token.standalone_bytes<<'\n';
     }
-    auto best=independent;
-    std::shared_ptr<Ram> winner;
-    unsigned best_mask=0,tested=0,improving=0;
+    struct FittingPack {
+      unsigned mask;
+      std::uint64_t bytes;
+      std::vector<NativeContentToken> members;
+    };
+    std::vector<FittingPack> fitting;
     for(unsigned mask=1;mask<(1U<<eligible.size());++mask) {
       if(std::popcount(mask)<2)continue;
       std::vector<NativeContentToken> selected;
@@ -1490,36 +1510,130 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
         selected.push_back(eligible[i]);
         bytes+=eligible[i].standalone_bytes;
       }
-      if(bytes>kNativeExtentBytes)continue;
-      ++tested;
-      std::shared_ptr<Ram> trial;
-      const auto result=price(selected.front(),std::span(selected).subspan(1),true,&trial);
-      std::cout<<"packing_oracle_trial subset="<<mask<<" members="<<selected.size()
-          <<" packed_input_bytes="<<bytes<<" admitted="<<bool(result);
-      if(result)std::cout<<" protected_bytes="<<*result;
-      std::cout<<'\n';
-      if(!result)continue;
-      ++improving;
-      if(*result>=best)continue;
-      best=*result;
-      best_mask=mask;
-      winner=std::move(trial);
+      if(bytes<=kNativeExtentBytes)fitting.push_back({mask,bytes,std::move(selected)});
     }
+    const auto cold_copy=[](Fixture& lane) {
+      auto compacted=ram(4096);
+      if(reconcile_profile_image(lane,compacted))lane.image=compacted;
+      return compacted;
+    };
+    struct ColdCost {std::uint64_t bytes=0,written=0;};
+    const auto cold_price=[&](const std::shared_ptr<Ram>& backing) {
+      Fixture lane(image(volume.head->stable,4096),image(backing->stable,4096),policy);
+      const auto target=cold_copy(lane);
+      const auto identity=lane.session->volume_info().selection.image_identity;
+      lane.session.reset();
+      const auto durable=image(lane.image->stable,4096);
+      const auto reopened=NativeVolumeHeadView::open(image(lane.head->stable,4096),id(90),
+          [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==identity?durable:nullptr;});
+      verify(reopened.filesystem());
+      verify_ranges(reopened.filesystem());
+      return ColdCost{durable->extent()+lane.head->extent(),target->write_bytes+lane.head->write_bytes};
+    };
+    const auto cold_independent=portfolios?cold_price(trial_source):ColdCost{};
+    const auto cold_automatic=portfolios?cold_price(volume.image):ColdCost{};
+    auto best_cold=cold_independent;
+    auto best_single=independent,best_portfolio=independent;
+    std::uint64_t best_written=0;
+    unsigned best_mask=0;
+    std::shared_ptr<Ram> winning_single,winning_portfolio,winning_cold;
+    std::vector<unsigned> sequence,best_sequence,best_cold_sequence;
+    std::array<unsigned,maximum_extents/2> tested{},improving{};
+    const auto print_sequence=[](std::span<const unsigned> masks) {
+      if(masks.empty())std::cout<<'-';
+      for(std::size_t i=0;i<masks.size();++i) {
+        if(i)std::cout<<',';
+        std::cout<<masks[i];
+      }
+    };
+    // Visit each order of disjoint fitting packs. Each attempt keeps its parent
+    // intact and reuses the ordinary writer's admission at that checkpoint.
+    const auto visit=[&](auto&& descend,const std::shared_ptr<Ram>& parent,std::uint64_t generation,
+        unsigned used,std::uint64_t before,std::uint64_t written) -> void {
+      const auto depth=sequence.size();
+      if(depth==tested.size())return;
+      for(const auto& pack:fitting) {
+        if(pack.mask&used)continue;
+        ++tested[depth];
+        const auto trial=publish_trial(parent,generation,pack.members.front(),
+            std::span(pack.members).subspan(1),true);
+        const auto bytes=trial?occupied(trial->backing):before;
+        if(trial) {
+          require(bytes<before,"packing oracle published a non-improving protected layout");
+          ++improving[depth];
+        }
+        if(!depth) {
+          std::cout<<"packing_oracle_trial subset="<<pack.mask<<" members="<<pack.members.size()
+              <<" packed_input_bytes="<<pack.bytes<<" admitted="<<bool(trial);
+          if(trial)std::cout<<" protected_bytes="<<bytes;
+          std::cout<<'\n';
+          if(trial && bytes<best_single) {
+            best_single=bytes;
+            best_mask=pack.mask;
+            winning_single=trial->backing;
+          }
+        }
+        if(!portfolios)continue;
+        sequence.push_back(pack.mask);
+        const auto total_written=written+(trial?trial->backing->write_bytes:0);
+        const auto cold=trial?cold_price(trial->backing):ColdCost{};
+        std::cout<<"packing_portfolio_trial packs=";
+        print_sequence(sequence);
+        std::cout<<" admitted="<<bool(trial)<<" before_protected_bytes="<<before
+            <<" protected_bytes="<<bytes<<" written_bytes="<<total_written;
+        if(trial)std::cout<<" cold_bytes="<<cold.bytes<<" cold_written_bytes="<<cold.written;
+        std::cout<<'\n';
+        if(trial) {
+          if(bytes<best_portfolio || (bytes==best_portfolio && total_written<best_written)) {
+            best_portfolio=bytes;
+            best_written=total_written;
+            best_sequence=sequence;
+            winning_portfolio=trial->backing;
+          }
+          if(std::pair{cold.bytes,total_written+cold.written}<std::pair{best_cold.bytes,best_cold.written}) {
+            best_cold={cold.bytes,total_written+cold.written};
+            best_cold_sequence=sequence;
+            winning_cold=trial->backing;
+          }
+          descend(descend,trial->backing,trial->generation,used|pack.mask,bytes,total_written);
+        }
+        sequence.pop_back();
+      }
+    };
+    visit(visit,trial_source,frozen.info().generation,0,independent,0);
     std::cout<<"packing_oracle_summary files="<<cohort.size()<<" short_extents="<<eligible.size()
-        <<" tested="<<tested<<" improving="<<improving<<" best_subset="<<best_mask
-        <<" independent_bytes="<<independent<<" automatic_bytes="<<automatic<<" best_single_pack_bytes="<<best
+        <<" tested="<<tested.front()<<" improving="<<improving.front()<<" best_subset="<<best_mask
+        <<" independent_bytes="<<independent<<" automatic_bytes="<<automatic
+        <<" best_single_pack_bytes="<<best_single
         <<" automatic_attempts="<<progress.attempted_groups<<" automatic_groups="<<progress.published_groups
         <<" affinity_postings="<<progress.packing_affinity_postings_examined
         <<" cpu_verified=1\n";
+    if(portfolios) {
+      for(std::size_t i=0;i<tested.size();++i)
+        std::cout<<"packing_portfolio_depth packs="<<i+1<<" tested="<<tested[i]
+            <<" improving="<<improving[i]<<'\n';
+      std::cout<<"packing_portfolio_summary best_packs=";
+      print_sequence(best_sequence);
+      std::cout<<" protected_bytes="<<best_portfolio<<" written_bytes="<<best_written
+          <<" automatic_written_bytes="<<automatic_write_bytes<<" cpu_verified=1\n";
+      std::cout<<"packing_cold_portfolio_summary best_packs=";
+      print_sequence(best_cold_sequence);
+      std::cout<<" protected_bytes="<<best_cold.bytes<<" written_bytes="<<best_cold.written
+          <<" independent_bytes="<<cold_independent.bytes<<" independent_written_bytes="<<cold_independent.written
+          <<" automatic_bytes="<<cold_automatic.bytes
+          <<" automatic_written_bytes="<<automatic_write_bytes+cold_automatic.written<<" cpu_verified=1\n";
+    }
     const auto settle=[&](const std::shared_ptr<Ram>& backing,std::string_view arm) {
       Fixture lane(image(volume.head->stable,4096),image(backing->stable,4096),policy);
-      const auto compacted=ram(4096);
-      if(reconcile_profile_image(lane,compacted))lane.image=compacted;
+      (void)cold_copy(lane);
       profile_group_seal(lane,NativeHybridControls::packed_descriptors,arm,verify,verify_ranges);
     };
     settle(trial_source,"independent");
     settle(volume.image,"automatic");
-    if(winner)settle(winner,"best_single_pack");
+    if(winning_single)settle(winning_single,"best_single_pack");
+    if(winning_portfolio && winning_portfolio!=winning_single)settle(winning_portfolio,"best_pack_portfolio");
+    if(winning_cold && winning_cold!=winning_single && winning_cold!=winning_portfolio)
+      settle(winning_cold,"best_cold_pack_portfolio");
     return;
   }
 
@@ -4778,6 +4892,8 @@ int main(int argc,char** argv){try{
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named);
   } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-named-pack-oracle") {
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_packs);
+  } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-named-pack-portfolios") {
+    profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_pack_portfolios);
   } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-named-merge-seal") {
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_seal);
   } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-pair-oracle") {
