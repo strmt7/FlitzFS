@@ -13,6 +13,7 @@
 #include "native_fs_fixture.hpp"
 #include "native_corpus_fixture.hpp"
 #include <bit>
+#include <chrono>
 #include <cstring>
 #include <iostream>
 #include <iterator>
@@ -1353,14 +1354,59 @@ void shifted_fragment_discovery() {
       <<" fine_minima_matches="<<matches<<" cpu_exact=1\n";
 }
 
-enum class PairOracleProfile {first_extents,tails,named,named_seal,named_packs,named_pack_portfolios};
+enum class PairOracleProfile {first_extents,tails,named,named_seal,named_packs,named_pack_portfolios,
+    named_pack_opportunities};
+
+struct PackProfileOpportunities {
+  static constexpr unsigned limit=128,foreground_interval=8;
+  struct Cost {
+    unsigned steps=0,over_nominal=0;
+    std::uint64_t wall_ns=0,max_ns=0,reads=0,image_writes=0,selector_writes=0;
+  } group,copy,selection;
+  Clock clock;
+  unsigned slots=0,foreground_slots=0,duty_slots=0;
+  std::uint64_t ready_ms=0,proved_group_savings=0;
+  static constexpr std::uint64_t work_share_ppm=10000;
+
+  template<class Operation>
+  bool step(Cost& cost,const Ram& source,const Ram* target,const Ram* selector,Operation&& operation) {
+    while(slots<limit) {
+      const auto observation=clock.next();
+      if(++slots%foreground_interval==0){++foreground_slots;continue;}
+      if(observation.captured_ms<ready_ms){++duty_slots;continue;}
+      const auto counters=[&] {
+        return std::array{source.read_bytes+(target?target->read_bytes:0)+(selector?selector->read_bytes:0),
+            source.write_bytes+(target?target->write_bytes:0),selector?selector->write_bytes:0};
+      };
+      const auto before=counters();
+      const auto started=std::chrono::steady_clock::now();
+      operation(observation);
+      const auto ns=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+          std::chrono::steady_clock::now()-started).count());
+      const auto after=counters();
+      ++cost.steps;
+      // A slow cooperative operation charges future opportunities before any
+      // arm can do more work. This models elapsed pacing at one-percent duty.
+      ready_ms=observation.captured_ms+ns/1000000+ns/work_share_ppm+(ns%work_share_ppm!=0);
+      if(ns>observation.cpu_window_ms*work_share_ppm)++cost.over_nominal;
+      cost.wall_ns+=ns;
+      cost.max_ns=(std::max)(cost.max_ns,ns);
+      cost.reads+=after[0]-before[0];
+      cost.image_writes+=after[1]-before[1];
+      cost.selector_writes+=after[2]-before[2];
+      return true;
+    }
+    return false;
+  }
+};
 
 void profile_indexed_pair_oracle(const std::filesystem::path& filename,
     PairOracleProfile profile=PairOracleProfile::first_extents,
     std::uint32_t unit=4096,bool memory_layout=false) {
   require(store_zstd_available(),"pair oracle requires Zstandard");
   const bool seal=profile==PairOracleProfile::named_seal;
-  const bool portfolios=profile==PairOracleProfile::named_pack_portfolios;
+  const bool opportunities=profile==PairOracleProfile::named_pack_opportunities;
+  const bool portfolios=profile==PairOracleProfile::named_pack_portfolios || opportunities;
   const bool packs=profile==PairOracleProfile::named_packs || portfolios;
   const StoreCompressionOptions policy{StoreCompressionMode::automatic,3,true,seal};
   constexpr PagedStoreLimits limits{kStoreMaxPhysicalBytes};
@@ -1419,14 +1465,19 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
           checked.read(file.path,0,file.bytes.size())==file.bytes,"pair oracle CPU reopen differs");
     }
   };
-  const auto verify_ranges=[&](const NativeFilesystemSnapshot& checked) {
-    for(const auto& file:cohort) {
+  const auto check_ranges=[&](const auto& read) {
+    for(std::size_t i=0;i<cohort.size();++i) {
+      const auto& file=cohort[i];
       const auto length=(std::min)(std::size_t{128},file.bytes.size());
       const auto offset=(file.bytes.size()-length)/2;
-      require(std::ranges::equal(checked.read(file.path,offset,length),
-          std::span(file.bytes).subspan(offset,length)),
-          "pair oracle CPU range differs");
+      require(std::ranges::equal(read(i,offset,static_cast<std::uint32_t>(length)),
+          std::span(file.bytes).subspan(offset,length)),"pair oracle CPU range differs");
     }
+  };
+  const auto verify_ranges=[&](const NativeFilesystemSnapshot& checked) {
+    check_ranges([&](std::size_t i,std::size_t offset,std::uint32_t length) {
+      return checked.read(cohort[i].path,offset,length);
+    });
   };
   const auto occupied=[&](const std::shared_ptr<Ram>& source) {
     auto compacted=ram(unit);
@@ -1477,33 +1528,47 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
     std::uint64_t generation;
   };
   const auto publish_trial=[&](const std::shared_ptr<Ram>& parent,std::uint64_t generation,
-      const NativeContentToken& base,std::span<const NativeContentToken> members,bool pack)
-      ->std::optional<OraclePublication> {
+      const NativeContentToken& base,std::span<const NativeContentToken> members,bool pack,
+      PackProfileOpportunities* trace=nullptr)->std::optional<OraclePublication> {
     auto trial=image(parent->stable,unit);
     NativeSharedBaseCommit result;
     {
-      auto writer=PagedObjectStoreWriter::resume(trial,id(1),generation,limits,policy);
-      const auto source=writer.snapshot();
-      auto root=detail::IndexedVolumeView(source,source.read(1)).root();
-      std::vector<NativeExtentSelection> selected;
-      std::vector<NativeContentToken> expected{base};
-      for(const auto& member:members) {
-        selected.push_back(member.extent);
-        expected.push_back(member);
-      }
-      detail::IndexedSharedBasePreparation work(source,root,base.extent,selected,expected,false,pack);
-      work.admit_variants(true,true,true,true);
+      const auto step=[&](const auto& action) {
+        if(trace)return trace->step(trace->group,*trial,nullptr,nullptr,[&](const auto&){action();});
+        action();
+        return true;
+      };
+      std::optional<PagedObjectStoreWriter> writer;
+      std::optional<PagedObjectStoreSnapshot> source;
+      detail::IndexedVolumeRoot root;
+      std::optional<detail::IndexedSharedBasePreparation> work;
+      if(!step([&] {
+        writer.emplace(PagedObjectStoreWriter::resume(trial,id(1),generation,limits,policy));
+        source.emplace(writer->snapshot());
+        root=detail::IndexedVolumeView(*source,source->read(1)).root();
+        std::vector<NativeExtentSelection> selected;
+        std::vector<NativeContentToken> expected{base};
+        for(const auto& member:members) {
+          selected.push_back(member.extent);
+          expected.push_back(member);
+        }
+        work.emplace(*source,root,base.extent,selected,expected,false,pack);
+        work->admit_variants(true,true,true,true);
+      }))return {};
       if(!pack) {
-        require(!work.advance({},nullptr),"pair oracle did not enter encoding");
+        require(!work->advance({},nullptr),"pair oracle did not enter encoding");
         std::weak_ptr<const void> owned_window;
         for(std::size_t i=0;i<members.size();++i)
-          require(work.stage_search(members.size(),owned_window,NativeSharedBaseSearchPurpose::advice),
+          require(work->stage_search(members.size(),owned_window,NativeSharedBaseSearchPurpose::advice),
               "pair oracle did not stage its checked members");
       }
       bool done=false;
-      for(std::size_t i=0;i<8*expected.size() && !done;++i)done=work.advance({},nullptr);
+      for(std::size_t i=0;i<8*(members.size()+1) && !done;++i) {
+        if(!step([&]{done=work->advance({},nullptr);}))return {};
+      }
       require(done,"pair oracle did not finish a candidate");
-      if(work.progress().phase!=NativeSharedBasePhase::declined)result=work.finish(writer,source,root);
+      if(work->progress().phase!=NativeSharedBasePhase::declined &&
+          !step([&]{result=work->finish(*writer,*source,root);}))return {};
     }
     if(!result.applied) {
       require(!trial->write_bytes,"declined oracle trial changed its private image");
@@ -1511,6 +1576,7 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
     }
     if(pack)require(result.packed_reference && result.members==members.size()+1,
         "packing oracle did not publish the exact selected pack");
+    if(trace)trace->proved_group_savings+=result.before_compacted_lower_bound-result.after_compacted_upper_bound;
     return OraclePublication{std::move(trial),result.transaction.storage.generation};
   };
   const auto price=[&](const NativeContentToken& base,std::span<const NativeContentToken> members,
@@ -1668,6 +1734,141 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
           <<" independent_bytes="<<cold_independent.bytes<<" independent_written_bytes="<<cold_independent.written
           <<" automatic_bytes="<<cold_automatic.bytes
           <<" automatic_written_bytes="<<automatic_write_bytes+cold_automatic.written<<" cpu_verified=1\n";
+    }
+    if(opportunities) {
+      const auto replay=[&](std::string_view arm,bool use_automatic,std::span<const unsigned> masks,bool cut) {
+        PackProfileOpportunities trace;
+        auto source=image(trial_source->stable,unit);
+        auto head=image(volume.head->stable,unit);
+        NativeMaintenanceProgress groups_result;
+        std::uint64_t published_packs=0;
+        if(use_automatic) {
+          std::optional<Fixture> lane;
+          require(trace.step(trace.group,*source,nullptr,head.get(),[&](const auto&) {
+            lane.emplace(head,source,policy);
+          }),"automatic replay had no setup opportunity");
+          NativeGroupMaintenance groups(*lane->session);
+          while(groups.pending() && trace.step(trace.group,*source,nullptr,head.get(),[&](const auto& observation) {
+            groups_result=groups.advance(observation,trace.clock.now);
+            require(groups_result.phase!=Phase::failed,"automatic replay failed");
+          })){}
+        }
+        auto generation=frozen.info().generation;
+        for(const auto mask:masks) {
+          const auto pack=std::ranges::find(fitting,mask,&FittingPack::mask);
+          require(pack!=fitting.end(),"oracle replay selected an unknown mask");
+          const auto& members=pack->members;
+          auto trial=publish_trial(source,generation,members.front(),std::span(members).subspan(1),true,&trace);
+          if(!trial) {
+            require(trace.slots==trace.limit,"oracle replay declined a previously verified pack");
+            break;
+          }
+          source=std::move(trial->backing);
+          generation=trial->generation;
+          ++published_packs;
+        }
+        auto target=ram(unit);
+        std::optional<Fixture> lane;
+        using Recompression=NativeFileSession::RecompressionProgress;
+        auto state=Recompression::copying;
+        if(trace.step(trace.copy,*source,target.get(),head.get(),[&](const auto&) {
+          lane.emplace(head,source,policy);
+          require(lane->session->begin_idle_compaction(target,id(5),PagedRewriteMode::reconcile_foreground),
+              "opportunity replay cold copy did not start");
+        })) {
+          while(state==Recompression::copying && trace.step(trace.copy,*source,target.get(),head.get(),[&](const auto&) {
+            state=lane->session->advance_recompression();
+          })){}
+          require(state!=Recompression::stale,"opportunity replay used a stale source");
+        }
+        bool switched=false,cut_checked=false;
+        if(state==Recompression::ready)trace.step(trace.selection,*source,target.get(),head.get(),[&](const auto&) {
+          if(cut) {
+            head->fail_at=head->calls+1;
+            rejects([&]{(void)lane->session->publish_idle_recompression();},"selector cut did not fire");
+            require(head->calls==head->fail_at+1,"selector cut failed before the first barrier");
+            cut_checked=true;
+          } else switched=lane->session->publish_idle_recompression().has_value();
+        });
+        lane.reset();
+        const auto open=[&](const std::shared_ptr<Ram>& selector,const std::shared_ptr<Ram>& old_image,
+            const std::shared_ptr<Ram>& new_image) {
+          return NativeVolumeHeadView::open(selector,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo>{
+            if(key==id(1))return old_image;
+            return key==id(5)?new_image:nullptr;
+          });
+        };
+        NativeVolumeHeadInfo selected;
+        {
+          // Use only flushed bytes after the old owner and staged work retire.
+          const auto reopened=open(image(head->stable,unit),image(source->stable,unit),image(target->stable,unit));
+          selected=reopened.info();
+          require(selected.selection.image_identity==id(switched?5:1),"opportunity replay recovered wrong selector");
+          verify(reopened.filesystem());
+          verify_ranges(reopened.filesystem());
+        }
+        require(!cut || cut_checked,"opportunity replay did not reach the selector cut");
+        const auto inactive_bytes=(switched?source:target)->extent();
+        const std::weak_ptr<Ram> retired=switched?source:target;
+        if(switched)source.reset();else target.reset();
+        require(retired.expired(),"opportunity replay retained an inactive RAM image");
+        const auto& backing=switched?target:source;
+        const auto sample=[&](std::string_view access,const auto& read,const Ram& sampled,const Ram& selector) {
+          for(unsigned pass=0;pass<3;++pass) {
+            const auto reads=sampled.read_bytes+selector.read_bytes;
+            const auto calls=sampled.read_calls+selector.read_calls;
+            check_ranges(read);
+            if(pass!=1)std::cout<<"packing_opportunity_access arm="<<arm<<" access="<<access<<" warm="<<(pass==2)
+                <<" read_bytes="<<sampled.read_bytes+selector.read_bytes-reads
+                <<" read_calls="<<sampled.read_calls+selector.read_calls-calls<<" cpu_exact=1\n";
+          }
+          require(!sampled.write_bytes && !selector.write_bytes,"opportunity replay range wrote storage");
+        };
+        {
+          const auto durable_head=image(head->stable,unit);
+          const auto durable=image(backing->stable,unit);
+          const auto reopened=open(durable_head,switched?nullptr:durable,switched?durable:nullptr);
+          sample("snapshot",[&](std::size_t i,std::size_t offset,std::uint32_t length) {
+            return reopened.filesystem().read(cohort[i].path,offset,length);
+          },*durable,*durable_head);
+        }
+        {
+          const auto durable_head=image(head->stable,unit);
+          const auto durable=image(backing->stable,unit);
+          auto reopened=NativeFileSession::resume_closed_indexed_volume(durable_head,id(90),selected.selection.epoch,
+              [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==selected.selection.image_identity?durable:nullptr;},
+              policy);
+          std::vector<NativeFileHandle> handles;
+          for(const auto& file:cohort)handles.push_back(reopened.open(file.path,{true,false,false}));
+          sample("handle",[&](std::size_t i,std::size_t offset,std::uint32_t length) {
+            return reopened.read(handles[i],offset,length);
+          },*durable,*durable_head);
+          for(const auto& handle:handles){reopened.cleanup(handle,false);reopened.close(handle);}
+        }
+        const auto print=[&](std::string_view stage,const PackProfileOpportunities::Cost& cost) {
+          std::cout<<"packing_opportunity_work arm="<<arm<<" stage="<<stage<<" steps="<<cost.steps
+              <<" wall_ns="<<cost.wall_ns<<" max_ns="<<cost.max_ns<<" over_nominal="<<cost.over_nominal
+              <<" backing_reads="<<cost.reads<<" image_writes="<<cost.image_writes
+              <<" selector_writes="<<cost.selector_writes<<'\n';
+        };
+        print("group",trace.group);print("copy",trace.copy);print("selection",trace.selection);
+        std::cout<<"packing_opportunity_summary arm="<<arm<<" slots="<<trace.slots
+            <<" limit="<<trace.limit<<" foreground_slots="<<trace.foreground_slots<<" duty_slots="<<trace.duty_slots
+            <<" attempts="<<groups_result.attempted_groups+published_packs
+            <<" groups="<<groups_result.published_groups+published_packs
+            <<" declined="<<groups_result.declined_groups
+            <<" minimum_compacted_gain="<<groups_result.minimum_compacted_bytes_saved+trace.proved_group_savings
+            <<" cold_selected="<<switched
+            <<" cut_checked="<<cut_checked<<" image_bytes="<<backing->stable.size()
+            <<" selector_bytes="<<head->stable.size()<<" inactive_ram_bytes_released="<<inactive_bytes
+            <<" cpu_exact=1\n";
+        return switched;
+      };
+      const bool cold_selected=replay("cold_only",false,{},false);
+      replay("automatic",true,{},false);
+      replay("oracle",false,best_cold_sequence,false);
+      if(unit==4096 && cold_selected)replay("selector_cut",false,{},true);
+      return;
     }
     const auto settle=[&](const std::shared_ptr<Ram>& backing,std::string_view arm) {
       Fixture lane(image(volume.head->stable,unit),image(backing->stable,unit),policy);
@@ -5002,13 +5203,15 @@ int main(int argc,char** argv){try{
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named);
   } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-named-pack-oracle") {
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_packs);
-  } else if(argc>=3 && argc<=5 && std::string_view(argv[1])=="--profile-indexed-named-pack-portfolios") {
+  } else if(argc>=3 && argc<=5 && (std::string_view(argv[1])=="--profile-indexed-named-pack-portfolios" ||
+      std::string_view(argv[1])=="--profile-indexed-named-pack-opportunities")) {
     const auto unit=argc>=4?std::string_view(argv[3]):"4096";
     const auto layout=argc==5?std::string_view(argv[4]):"extents";
     require(unit=="4096" || unit=="65536","packing oracle failure unit must be 4096 or 65536");
     require(layout=="extents" || layout=="memory","packing oracle layout must be extents or memory");
-    profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_pack_portfolios,
-        unit=="4096"?4096U:65536U,layout=="memory");
+    const auto profile=std::string_view(argv[1])=="--profile-indexed-named-pack-opportunities"?
+        PairOracleProfile::named_pack_opportunities:PairOracleProfile::named_pack_portfolios;
+    profile_indexed_pair_oracle(argv[2],profile,unit=="4096"?4096U:65536U,layout=="memory");
   } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-named-merge-seal") {
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_seal);
   } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-pair-oracle") {

@@ -1,0 +1,632 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Linux x86-64 Release, GCC 14.2.0, LZ4 and Zstandard, external indexed images in owned model RAM.",
+  "source": {
+    "source_parent": "e4ee8d9d3e6ae25b378250ccf6b3d98d48459f0f",
+    "profile_cpp_sha256": "82beae54da28a3d87e528520ae2e4dfea28f6067eefc037fcf9dc6eddd8a0670",
+    "profile_source_blob": "c2fc97776d3de621c315eeb06520be37bad424bb",
+    "linked_core_archive_sha256": "83da58410fab2c10074770a90204dde9a0db4e9679f15c082952d00b2d3e23f1",
+    "linked_core_build_tree": "653589f297dcb3ee70a45e14ecfbe5039fe439ea",
+    "profile_binary_sha256": "518abb2d349cda6d140263f55a68b267ee60aa7ddda2bebbc928a2e89103b250",
+    "routing_receipt_sha256": "6339d230d0e95679348b26383f5dca92b49ad96a7642c5bf9ab5fa0a6817777b"
+  },
+  "input": {
+    "fixture": "libstdcpp-sorted.flstree",
+    "fixture_sha256": "48ee604eae49e38578df828ad0fc5d2993c865b6d06f393439604bc4f3f3ef15",
+    "provenance": "cloud-pack-portfolios-2026-12-01.json"
+  },
+  "reproduce": [
+    "flitzfs_native_group_maintenance_tests --profile-indexed-named-pack-opportunities libstdcpp-sorted.flstree 4096 extents",
+    "flitzfs_native_group_maintenance_tests --profile-indexed-named-pack-opportunities libstdcpp-sorted.flstree 65536 extents"
+  ],
+  "profile": {
+    "trace": "Every arm starts from a clone of the same durable ingest checkpoint. It can consume up to 128 modeled one-second opportunities. Every eighth slot is reserved for foreground. Each actual timed call adds its measured wall time and a one-percent duty delay before the next admission. The controller also enforces its normal CPU-only observation and credit gates.",
+    "branches": "Cold-only goes directly to the ordinary reconciled cold copy. Automatic first runs the native CPU group controller. The oracle replays the already priced winning ordered sequence through checked prepare, advance and publish calls. Selection of the oracle sequence belongs to the preceding comparison outside the matched replay budget.",
+    "ledger": "Group, private copy and separate selector stages charge the bytes passed to the image and selector backings and every counted read. Timings cover the measured cooperative calls. Inactive RAM backings are released after independent durable verification. A separate exact full-file audit and measured access sweeps follow publication.",
+    "access": "From separate durable clones, verify one 128-byte midpoint per file through an independent snapshot and through NativeFileSession handles. Record the first and warm sweep with one intervening verified warm-up. Both paths use CPU and perform zero backing writes during the measured requests.",
+    "cut": "Fail the first cold selector flush before it changes durable bytes, and then retire the failed owner. Independently reopen both available durable images using the selector. The previous checkpoint must win and all files and sampled ranges must match.",
+    "bounds": "This logical opportunity trace uses modeled resource observations and a sampled outer wall-time debit. It can charge an overlong call to future slots. The test exercises direct cold-copy APIs in an external RAM fixture. Installed scheduling, persisted work-credit decisions, provider retirement I/O, physical durability and production latency have separate evidence requirements."
+  },
+  "observations": [
+    {
+      "failure_unit_bytes": 4096,
+      "layout": "extents",
+      "best_cold_pack_sequence": "11",
+      "log_sha256": "a5b7da6dfc4a523f0d3a328897fffea91b7c93424c301cc2e11880298e816927",
+      "arms": {
+        "cold_only": {
+          "stages": {
+            "group": {
+              "steps": 0,
+              "wall_ns": 0,
+              "max_ns": 0,
+              "over_nominal": 0,
+              "backing_reads": 0,
+              "image_writes": 0,
+              "selector_writes": 0
+            },
+            "copy": {
+              "steps": 22,
+              "wall_ns": 52422996,
+              "max_ns": 17941948,
+              "over_nominal": 3,
+              "backing_reads": 1435361,
+              "image_writes": 229376,
+              "selector_writes": 0
+            },
+            "selection": {
+              "steps": 1,
+              "wall_ns": 351759,
+              "max_ns": 351759,
+              "over_nominal": 0,
+              "backing_reads": 411764,
+              "image_writes": 0,
+              "selector_writes": 131072
+            }
+          },
+          "access": {
+            "snapshot": {
+              "first": {
+                "read_bytes": 112084,
+                "read_calls": 97,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 112084,
+                "read_calls": 97,
+                "cpu_exact": 1
+              }
+            },
+            "handle": {
+              "first": {
+                "read_bytes": 48796,
+                "read_calls": 60,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 40184,
+                "read_calls": 57,
+                "cpu_exact": 1
+              }
+            }
+          },
+          "slots": 28,
+          "limit": 128,
+          "foreground_slots": 3,
+          "duty_slots": 2,
+          "attempts": 0,
+          "groups": 0,
+          "declined": 0,
+          "minimum_compacted_gain": 0,
+          "cold_selected": 1,
+          "cut_checked": 0,
+          "image_bytes": 221184,
+          "selector_bytes": 131072,
+          "inactive_ram_bytes_released": 540672,
+          "cpu_exact": 1,
+          "selected_protected_bytes": 352256,
+          "total_write_bytes": 360448
+        },
+        "automatic": {
+          "stages": {
+            "group": {
+              "steps": 38,
+              "wall_ns": 10316897,
+              "max_ns": 3769005,
+              "over_nominal": 0,
+              "backing_reads": 1304627,
+              "image_writes": 49152,
+              "selector_writes": 0
+            },
+            "copy": {
+              "steps": 23,
+              "wall_ns": 56761715,
+              "max_ns": 25974750,
+              "over_nominal": 2,
+              "backing_reads": 1422525,
+              "image_writes": 221184,
+              "selector_writes": 0
+            },
+            "selection": {
+              "steps": 1,
+              "wall_ns": 384868,
+              "max_ns": 384868,
+              "over_nominal": 0,
+              "backing_reads": 411812,
+              "image_writes": 0,
+              "selector_writes": 131072
+            }
+          },
+          "access": {
+            "snapshot": {
+              "first": {
+                "read_bytes": 132056,
+                "read_calls": 105,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 132056,
+                "read_calls": 105,
+                "cpu_exact": 1
+              }
+            },
+            "handle": {
+              "first": {
+                "read_bytes": 47094,
+                "read_calls": 58,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 27642,
+                "read_calls": 50,
+                "cpu_exact": 1
+              }
+            }
+          },
+          "slots": 74,
+          "limit": 128,
+          "foreground_slots": 9,
+          "duty_slots": 3,
+          "attempts": 4,
+          "groups": 1,
+          "declined": 3,
+          "minimum_compacted_gain": 8192,
+          "cold_selected": 1,
+          "cut_checked": 0,
+          "image_bytes": 212992,
+          "selector_bytes": 131072,
+          "inactive_ram_bytes_released": 581632,
+          "cpu_exact": 1,
+          "selected_protected_bytes": 344064,
+          "total_write_bytes": 401408
+        },
+        "oracle": {
+          "stages": {
+            "group": {
+              "steps": 5,
+              "wall_ns": 1482546,
+              "max_ns": 893818,
+              "over_nominal": 0,
+              "backing_reads": 448627,
+              "image_writes": 32768,
+              "selector_writes": 0
+            },
+            "copy": {
+              "steps": 23,
+              "wall_ns": 62430026,
+              "max_ns": 22633244,
+              "over_nominal": 3,
+              "backing_reads": 1422802,
+              "image_writes": 221184,
+              "selector_writes": 0
+            },
+            "selection": {
+              "steps": 1,
+              "wall_ns": 442593,
+              "max_ns": 442593,
+              "over_nominal": 0,
+              "backing_reads": 411812,
+              "image_writes": 0,
+              "selector_writes": 131072
+            }
+          },
+          "access": {
+            "snapshot": {
+              "first": {
+                "read_bytes": 122265,
+                "read_calls": 103,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 122265,
+                "read_calls": 103,
+                "cpu_exact": 1
+              }
+            },
+            "handle": {
+              "first": {
+                "read_bytes": 47530,
+                "read_calls": 58,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 33189,
+                "read_calls": 51,
+                "cpu_exact": 1
+              }
+            }
+          },
+          "slots": 37,
+          "limit": 128,
+          "foreground_slots": 4,
+          "duty_slots": 4,
+          "attempts": 1,
+          "groups": 1,
+          "declined": 0,
+          "minimum_compacted_gain": 8192,
+          "cold_selected": 1,
+          "cut_checked": 0,
+          "image_bytes": 212992,
+          "selector_bytes": 131072,
+          "inactive_ram_bytes_released": 565248,
+          "cpu_exact": 1,
+          "selected_protected_bytes": 344064,
+          "total_write_bytes": 385024
+        },
+        "selector_cut": {
+          "stages": {
+            "group": {
+              "steps": 0,
+              "wall_ns": 0,
+              "max_ns": 0,
+              "over_nominal": 0,
+              "backing_reads": 0,
+              "image_writes": 0,
+              "selector_writes": 0
+            },
+            "copy": {
+              "steps": 22,
+              "wall_ns": 51200663,
+              "max_ns": 17836873,
+              "over_nominal": 3,
+              "backing_reads": 1435361,
+              "image_writes": 229376,
+              "selector_writes": 0
+            },
+            "selection": {
+              "steps": 1,
+              "wall_ns": 4591809,
+              "max_ns": 4591809,
+              "over_nominal": 0,
+              "backing_reads": 280692,
+              "image_writes": 0,
+              "selector_writes": 65536
+            }
+          },
+          "access": {
+            "snapshot": {
+              "first": {
+                "read_bytes": 115842,
+                "read_calls": 93,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 115842,
+                "read_calls": 93,
+                "cpu_exact": 1
+              }
+            },
+            "handle": {
+              "first": {
+                "read_bytes": 52554,
+                "read_calls": 56,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 43942,
+                "read_calls": 53,
+                "cpu_exact": 1
+              }
+            }
+          },
+          "slots": 28,
+          "limit": 128,
+          "foreground_slots": 3,
+          "duty_slots": 2,
+          "attempts": 0,
+          "groups": 0,
+          "declined": 0,
+          "minimum_compacted_gain": 0,
+          "cold_selected": 0,
+          "cut_checked": 1,
+          "image_bytes": 540672,
+          "selector_bytes": 131072,
+          "inactive_ram_bytes_released": 221184,
+          "cpu_exact": 1,
+          "selected_protected_bytes": 671744,
+          "total_write_bytes": 294912
+        }
+      }
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "layout": "extents",
+      "best_cold_pack_sequence": "-",
+      "log_sha256": "43a923764c9be8891896b6f24946f3559115904e851ad1dc5839b926eb1ce57c",
+      "arms": {
+        "cold_only": {
+          "stages": {
+            "group": {
+              "steps": 0,
+              "wall_ns": 0,
+              "max_ns": 0,
+              "over_nominal": 0,
+              "backing_reads": 0,
+              "image_writes": 0,
+              "selector_writes": 0
+            },
+            "copy": {
+              "steps": 22,
+              "wall_ns": 50522172,
+              "max_ns": 16520513,
+              "over_nominal": 3,
+              "backing_reads": 1435361,
+              "image_writes": 401408,
+              "selector_writes": 0
+            },
+            "selection": {
+              "steps": 1,
+              "wall_ns": 361032,
+              "max_ns": 361032,
+              "over_nominal": 0,
+              "backing_reads": 411764,
+              "image_writes": 0,
+              "selector_writes": 131072
+            }
+          },
+          "access": {
+            "snapshot": {
+              "first": {
+                "read_bytes": 112084,
+                "read_calls": 88,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 112084,
+                "read_calls": 88,
+                "cpu_exact": 1
+              }
+            },
+            "handle": {
+              "first": {
+                "read_bytes": 48796,
+                "read_calls": 51,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 40184,
+                "read_calls": 48,
+                "cpu_exact": 1
+              }
+            }
+          },
+          "slots": 28,
+          "limit": 128,
+          "foreground_slots": 3,
+          "duty_slots": 2,
+          "attempts": 0,
+          "groups": 0,
+          "declined": 0,
+          "minimum_compacted_gain": 0,
+          "cold_selected": 1,
+          "cut_checked": 0,
+          "image_bytes": 393216,
+          "selector_bytes": 131072,
+          "inactive_ram_bytes_released": 3145728,
+          "cpu_exact": 1,
+          "selected_protected_bytes": 524288,
+          "total_write_bytes": 532480
+        },
+        "automatic": {
+          "stages": {
+            "group": {
+              "steps": 50,
+              "wall_ns": 6454804,
+              "max_ns": 1001826,
+              "over_nominal": 0,
+              "backing_reads": 1448675,
+              "image_writes": 0,
+              "selector_writes": 0
+            },
+            "copy": {
+              "steps": 22,
+              "wall_ns": 50722010,
+              "max_ns": 17251500,
+              "over_nominal": 3,
+              "backing_reads": 1435361,
+              "image_writes": 401408,
+              "selector_writes": 0
+            },
+            "selection": {
+              "steps": 1,
+              "wall_ns": 352650,
+              "max_ns": 352650,
+              "over_nominal": 0,
+              "backing_reads": 411764,
+              "image_writes": 0,
+              "selector_writes": 131072
+            }
+          },
+          "access": {
+            "snapshot": {
+              "first": {
+                "read_bytes": 112084,
+                "read_calls": 88,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 112084,
+                "read_calls": 88,
+                "cpu_exact": 1
+              }
+            },
+            "handle": {
+              "first": {
+                "read_bytes": 48796,
+                "read_calls": 51,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 40184,
+                "read_calls": 48,
+                "cpu_exact": 1
+              }
+            }
+          },
+          "slots": 86,
+          "limit": 128,
+          "foreground_slots": 10,
+          "duty_slots": 3,
+          "attempts": 8,
+          "groups": 0,
+          "declined": 8,
+          "minimum_compacted_gain": 0,
+          "cold_selected": 1,
+          "cut_checked": 0,
+          "image_bytes": 393216,
+          "selector_bytes": 131072,
+          "inactive_ram_bytes_released": 3145728,
+          "cpu_exact": 1,
+          "selected_protected_bytes": 524288,
+          "total_write_bytes": 532480
+        },
+        "oracle": {
+          "stages": {
+            "group": {
+              "steps": 0,
+              "wall_ns": 0,
+              "max_ns": 0,
+              "over_nominal": 0,
+              "backing_reads": 0,
+              "image_writes": 0,
+              "selector_writes": 0
+            },
+            "copy": {
+              "steps": 22,
+              "wall_ns": 49339370,
+              "max_ns": 16443679,
+              "over_nominal": 3,
+              "backing_reads": 1435361,
+              "image_writes": 401408,
+              "selector_writes": 0
+            },
+            "selection": {
+              "steps": 1,
+              "wall_ns": 353331,
+              "max_ns": 353331,
+              "over_nominal": 0,
+              "backing_reads": 411764,
+              "image_writes": 0,
+              "selector_writes": 131072
+            }
+          },
+          "access": {
+            "snapshot": {
+              "first": {
+                "read_bytes": 112084,
+                "read_calls": 88,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 112084,
+                "read_calls": 88,
+                "cpu_exact": 1
+              }
+            },
+            "handle": {
+              "first": {
+                "read_bytes": 48796,
+                "read_calls": 51,
+                "cpu_exact": 1
+              },
+              "warm": {
+                "read_bytes": 40184,
+                "read_calls": 48,
+                "cpu_exact": 1
+              }
+            }
+          },
+          "slots": 28,
+          "limit": 128,
+          "foreground_slots": 3,
+          "duty_slots": 2,
+          "attempts": 0,
+          "groups": 0,
+          "declined": 0,
+          "minimum_compacted_gain": 0,
+          "cold_selected": 1,
+          "cut_checked": 0,
+          "image_bytes": 393216,
+          "selector_bytes": 131072,
+          "inactive_ram_bytes_released": 3145728,
+          "cpu_exact": 1,
+          "selected_protected_bytes": 524288,
+          "total_write_bytes": 532480
+        }
+      }
+    }
+  ],
+  "validation": {
+    "named_geometry_replays": 2,
+    "release_packing_regression_checks": 1519,
+    "release_packing_regression_faults": 45,
+    "release_packing_regression_log_sha256": "424435c0739cd7a20638bb6d83b062b27f606d3b69da77e341cf7b08ee8bc44f",
+    "existing_portfolio_control": {
+      "checks": 7411,
+      "matched_packing_rows": true,
+      "log_sha256": "39e910c9078775a1cc73fdcf789f0a2ab64ef1d56f9eb19c1a636d3d5664c2aa"
+    }
+  },
+  "independent_integrated_replay": {
+    "build": "Normal CMake codec Release target",
+    "registered_matching_ctest_passed": 3,
+    "comparison": "Both independent runs matched protected sizes, backing writes and exact CPU reads. Charged slot counts can vary with measured wall time.",
+    "runs": [
+      {
+        "unit_bytes": 4096,
+        "log_sha256": "453eb37cd2256b220e3ccf437fe9b7ba0ac40f6af42ffe0b2e8907a8af4496f0",
+        "outcomes": {
+          "cold_only": {
+            "slots": 30,
+            "protected_bytes": 352256,
+            "write_bytes": 360448,
+            "cpu_exact": true
+          },
+          "automatic": {
+            "slots": 73,
+            "protected_bytes": 344064,
+            "write_bytes": 401408,
+            "cpu_exact": true
+          },
+          "oracle": {
+            "slots": 39,
+            "protected_bytes": 344064,
+            "write_bytes": 385024,
+            "cpu_exact": true
+          },
+          "selector_cut": {
+            "slots": 29,
+            "protected_bytes": 671744,
+            "write_bytes": 294912,
+            "cpu_exact": true
+          }
+        }
+      },
+      {
+        "unit_bytes": 65536,
+        "log_sha256": "926537f67d7ae0d51664c2e609cc6704805c8d0ccaf915a8d2f97d58dada390b",
+        "outcomes": {
+          "cold_only": {
+            "slots": 29,
+            "protected_bytes": 524288,
+            "write_bytes": 532480,
+            "cpu_exact": true
+          },
+          "automatic": {
+            "slots": 86,
+            "protected_bytes": 524288,
+            "write_bytes": 532480,
+            "cpu_exact": true
+          },
+          "oracle": {
+            "slots": 28,
+            "protected_bytes": 524288,
+            "write_bytes": 532480,
+            "cpu_exact": true
+          }
+        }
+      }
+    ]
+  }
+}

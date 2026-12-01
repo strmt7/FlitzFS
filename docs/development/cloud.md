@@ -109,6 +109,13 @@ small files, compact paged roots and a compact selector. The profile also
 records candidate bytes and writes when live selection declines a prepared
 sealed image. [Geometry matrix](../evidence/cloud-pack-geometry-2026-12-01.json)
 
+Pass `--profile-indexed-named-pack-opportunities` with the same fixture,
+geometry and layout arguments to compare cold-only, automatic and
+preselected pack choices under a bounded CPU opportunity trace. The
+profile records reads, writes and time by stage, independently reopens
+each selected image, and checks short reads through both a snapshot and
+open file handles. [Matched opportunity results](../evidence/cloud-pack-opportunity-profile-2026-12-01.json)
+
 The indexed test executable accepts `--profile-packed-reopen-order 32768
 permuted` for the cache pressure regression. The owned memory image has a
 320 MiB limit. The fixture records both writable fences and checks exact CPU
