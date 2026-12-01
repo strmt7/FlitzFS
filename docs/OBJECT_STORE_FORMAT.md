@@ -37,6 +37,13 @@ memory-backed file trees produced matching complete image digests and
 exact readback after reopen.
 [Pattern screening evidence](evidence/cloud-cpu-pattern-screening-2026-12-01.json)
 
+After encoding, the verifier compares the complete independently decoded
+record with the original input in bulk. The same check applies to LZ4 advice
+and Zstandard match proposals. In the codec-enabled Linux profile, median CPU
+time fell another 54% for zero records and 52% for uniform nonzero records.
+Each arm produced the same stored bytes and exact CPU readback.
+[Codec readback evidence](evidence/cloud-codec-readback-2026-12-01.json)
+
 ## API and ownership
 
 include/flitzfs/object_store.hpp exposes StoreByteIo, ObjectStoreWriter and

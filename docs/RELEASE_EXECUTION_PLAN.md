@@ -217,6 +217,15 @@ both writable fences, exact file readback and zero backing writes.
 [Bulk audit and reopen measurements](evidence/cloud-paged-replica-bytes-2026-12-01.json) ·
 [Inode validation on packed fixtures](evidence/cloud-indexed-inode-validation-2026-12-01.json)
 
+The portable population sweep covered one to 32,768 files in both creation
+and shuffled name order. At 32,768 files the two layouts read 40,307,974 and
+90,277,465 image bytes respectively. The ordered held-out cases were within
+1% of their linear fit. The shuffled 8,192-file case differed from its fit by
+20%, so the recorded estimates cover the measured fixtures and locality.
+All 70 opens passed with one fence per backing and zero writes. Every prepared
+image passed independent CPU readback.
+[Current portable reopen scale results](evidence/cloud-packed-reopen-scale-2026-12-01.json)
+
 ## 3. Allocation, reclamation and acknowledged data
 
 1. Extend the repeated packed/sparse fixture to a sustained attached client

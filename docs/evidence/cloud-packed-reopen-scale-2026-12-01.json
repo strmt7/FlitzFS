@@ -1,0 +1,752 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-01T10:24:22+00:00",
+  "scope": "Portable CPU reopen of bounded packed indexed memory fixtures",
+  "host": "Debian 13 cloud VM, AMD EPYC 9V74, one pinned logical CPU per active fixture",
+  "build": "GCC 14.2.0, CMake 4.5.1, static raw Release",
+  "source": {
+    "base_commit": "ba51b95251344de4851b491c0179daee90d13de9",
+    "candidate_patch_sha256": "00a67f3188ba80a5402dba46cef28dd41f0578dc7590d8f5ddbf7dfd618ad56e",
+    "fixture_blob": "799fffe547857083069ec00e343f85ad211a36e4",
+    "core_archive_sha256": "4f48aef02b6223a214e8c48df7736a1e78d6ea25a852f030ea6f0c0fc4d098c9"
+  },
+  "fixture": {
+    "live_bytes_per_file": 17,
+    "files_per_ingest_transaction": 32,
+    "failure_unit_bytes": 4096,
+    "permuted_index_multiplier": 257,
+    "max_fixture_capacity_bytes": 335544320,
+    "same_prepared_image_attaches_per_tier": 5
+  },
+  "workloads": {
+    "ordered": {
+      "measured_tiers": [
+        {
+          "observed_utc": "2026-12-01T10:22:10+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 1 ordered 5",
+          "profile": "ordered",
+          "files": 1,
+          "fixture_peak_rss_bytes": 10747904,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 1,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 102502,
+            "image_pre_flush_bytes": 78545,
+            "image_read_calls": 60,
+            "logical_bytes": 17,
+            "object_tree_height": 0,
+            "objects": 6,
+            "stored_payload_bytes": 1318,
+            "workload": "packed_ordered"
+          },
+          "samples": [
+            {
+              "cpu_us": 471,
+              "wall_ns": 464918
+            },
+            {
+              "cpu_us": 722,
+              "wall_ns": 720776
+            },
+            {
+              "cpu_us": 3227,
+              "wall_ns": 3224648
+            },
+            {
+              "cpu_us": 563,
+              "wall_ns": 562331
+            },
+            {
+              "cpu_us": 544,
+              "wall_ns": 543524
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "566d3b70fffd75cf463e9951b827d12ca55119554e9fceb37925cb782d2feb87",
+          "image_total_read_bytes": 181047,
+          "median_process_cpu_us": 563
+        },
+        {
+          "observed_utc": "2026-12-01T10:22:10+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 1024 ordered 5",
+          "profile": "ordered",
+          "files": 1024,
+          "fixture_peak_rss_bytes": 10485760,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 1024,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 541196,
+            "image_pre_flush_bytes": 731968,
+            "image_read_calls": 772,
+            "logical_bytes": 17408,
+            "object_tree_height": 1,
+            "objects": 146,
+            "stored_payload_bytes": 322252,
+            "workload": "packed_ordered"
+          },
+          "samples": [
+            {
+              "cpu_us": 1775,
+              "wall_ns": 1769297
+            },
+            {
+              "cpu_us": 1885,
+              "wall_ns": 1892459
+            },
+            {
+              "cpu_us": 1713,
+              "wall_ns": 1713454
+            },
+            {
+              "cpu_us": 1738,
+              "wall_ns": 1737309
+            },
+            {
+              "cpu_us": 1748,
+              "wall_ns": 1746683
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "169c185e19f6efac9149cfe308e70743fa7366a50e26bb652b76b10d55609c7a",
+          "image_total_read_bytes": 1273164,
+          "median_process_cpu_us": 1748
+        },
+        {
+          "observed_utc": "2026-12-01T10:22:11+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 2048 ordered 5",
+          "profile": "ordered",
+          "files": 2048,
+          "fixture_peak_rss_bytes": 12636160,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 2048,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 939638,
+            "image_pre_flush_bytes": 1394279,
+            "image_read_calls": 1470,
+            "logical_bytes": 34816,
+            "object_tree_height": 1,
+            "objects": 287,
+            "stored_payload_bytes": 643638,
+            "workload": "packed_ordered"
+          },
+          "samples": [
+            {
+              "cpu_us": 5292,
+              "wall_ns": 5281210
+            },
+            {
+              "cpu_us": 4662,
+              "wall_ns": 4658459
+            },
+            {
+              "cpu_us": 4663,
+              "wall_ns": 4658860
+            },
+            {
+              "cpu_us": 4234,
+              "wall_ns": 4231668
+            },
+            {
+              "cpu_us": 4222,
+              "wall_ns": 4219871
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "f3f658933ec9b988ceca9d5c7608877727aea5febd7941583ad4afd6401b3f00",
+          "image_total_read_bytes": 2333917,
+          "median_process_cpu_us": 4662
+        },
+        {
+          "observed_utc": "2026-12-01T10:22:12+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 4096 ordered 5",
+          "profile": "ordered",
+          "files": 4096,
+          "fixture_peak_rss_bytes": 23879680,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 4096,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 1736120,
+            "image_pre_flush_bytes": 2709938,
+            "image_read_calls": 2936,
+            "logical_bytes": 69632,
+            "object_tree_height": 1,
+            "objects": 568,
+            "stored_payload_bytes": 1286264,
+            "workload": "packed_ordered"
+          },
+          "samples": [
+            {
+              "cpu_us": 8572,
+              "wall_ns": 8559330
+            },
+            {
+              "cpu_us": 8350,
+              "wall_ns": 8346206
+            },
+            {
+              "cpu_us": 8347,
+              "wall_ns": 8343803
+            },
+            {
+              "cpu_us": 8501,
+              "wall_ns": 8496979
+            },
+            {
+              "cpu_us": 8513,
+              "wall_ns": 8509397
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "8303abcb6585d22f90cca838ee4bbd43c45dc68522620acc45d9a7b6587c143e",
+          "image_total_read_bytes": 4446058,
+          "median_process_cpu_us": 8501
+        },
+        {
+          "observed_utc": "2026-12-01T10:22:15+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 8192 ordered 5",
+          "profile": "ordered",
+          "files": 8192,
+          "fixture_peak_rss_bytes": 49819648,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 8192,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 3395022,
+            "image_pre_flush_bytes": 6382411,
+            "image_read_calls": 6446,
+            "logical_bytes": 139264,
+            "object_tree_height": 2,
+            "objects": 1131,
+            "stored_payload_bytes": 2571662,
+            "workload": "packed_ordered"
+          },
+          "samples": [
+            {
+              "cpu_us": 14027,
+              "wall_ns": 14016116
+            },
+            {
+              "cpu_us": 14447,
+              "wall_ns": 14443697
+            },
+            {
+              "cpu_us": 13610,
+              "wall_ns": 13607103
+            },
+            {
+              "cpu_us": 13933,
+              "wall_ns": 13930910
+            },
+            {
+              "cpu_us": 13662,
+              "wall_ns": 13660452
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "04e390b9a1a1904417db03d227edc71ee903f6ae7bdc2924f0bf9b84749cdafb",
+          "image_total_read_bytes": 9777433,
+          "median_process_cpu_us": 13933
+        },
+        {
+          "observed_utc": "2026-12-01T10:22:26+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 16384 ordered 5",
+          "profile": "ordered",
+          "files": 16384,
+          "fixture_peak_rss_bytes": 117354496,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 16384,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 6607134,
+            "image_pre_flush_bytes": 13391501,
+            "image_read_calls": 13151,
+            "logical_bytes": 278528,
+            "object_tree_height": 2,
+            "objects": 2259,
+            "stored_payload_bytes": 5142750,
+            "workload": "packed_ordered"
+          },
+          "samples": [
+            {
+              "cpu_us": 30841,
+              "wall_ns": 30829777
+            },
+            {
+              "cpu_us": 29042,
+              "wall_ns": 29038269
+            },
+            {
+              "cpu_us": 29247,
+              "wall_ns": 29242718
+            },
+            {
+              "cpu_us": 28659,
+              "wall_ns": 28674207
+            },
+            {
+              "cpu_us": 29090,
+              "wall_ns": 29116423
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "ce067074899582d1444036cbfb8ad33453fdf21c89ba33903f9969a7d8057e1d",
+          "image_total_read_bytes": 19998635,
+          "median_process_cpu_us": 29090
+        },
+        {
+          "observed_utc": "2026-12-01T10:23:04+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 32768 ordered 5",
+          "profile": "ordered",
+          "files": 32768,
+          "fixture_peak_rss_bytes": 265842688,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 32768,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 13013768,
+            "image_pre_flush_bytes": 27294206,
+            "image_read_calls": 26474,
+            "logical_bytes": 557056,
+            "object_tree_height": 2,
+            "objects": 4512,
+            "stored_payload_bytes": 10284488,
+            "workload": "packed_ordered"
+          },
+          "samples": [
+            {
+              "cpu_us": 80126,
+              "wall_ns": 80113309
+            },
+            {
+              "cpu_us": 84156,
+              "wall_ns": 84149931
+            },
+            {
+              "cpu_us": 68742,
+              "wall_ns": 68736083
+            },
+            {
+              "cpu_us": 67501,
+              "wall_ns": 67496735
+            },
+            {
+              "cpu_us": 65891,
+              "wall_ns": 65907712
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "9f127ec715d20e65b4539b9c0bf6f8a180e756b8b6559041c5496b73aff228b1",
+          "image_total_read_bytes": 40307974,
+          "median_process_cpu_us": 68742
+        }
+      ],
+      "linear_image_read_model": {
+        "training_files": [
+          1024,
+          2048,
+          4096,
+          16384
+        ],
+        "intercept_bytes": -232878.36,
+        "bytes_per_file": 1230.6083,
+        "held_out": [
+          {
+            "files": 8192,
+            "linear_prediction_bytes": 9848265,
+            "observed_bytes": 9777433,
+            "prediction_error_percent": 0.72
+          },
+          {
+            "files": 32768,
+            "linear_prediction_bytes": 40091695,
+            "observed_bytes": 40307974,
+            "prediction_error_percent": -0.54
+          }
+        ]
+      }
+    },
+    "permuted": {
+      "measured_tiers": [
+        {
+          "observed_utc": "2026-12-01T10:22:10+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 1 permuted 5",
+          "profile": "permuted",
+          "files": 1,
+          "fixture_peak_rss_bytes": 10747904,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 1,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 102502,
+            "image_pre_flush_bytes": 78545,
+            "image_read_calls": 60,
+            "logical_bytes": 17,
+            "object_tree_height": 0,
+            "objects": 6,
+            "stored_payload_bytes": 1318,
+            "workload": "packed_permuted"
+          },
+          "samples": [
+            {
+              "cpu_us": 465,
+              "wall_ns": 461152
+            },
+            {
+              "cpu_us": 442,
+              "wall_ns": 441884
+            },
+            {
+              "cpu_us": 410,
+              "wall_ns": 408504
+            },
+            {
+              "cpu_us": 1479,
+              "wall_ns": 1477034
+            },
+            {
+              "cpu_us": 428,
+              "wall_ns": 426941
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "5ac8fac8e0ff4faf41a215e97be2038b27542a5eb15c63861a99978a98c7c47b",
+          "image_total_read_bytes": 181047,
+          "median_process_cpu_us": 442
+        },
+        {
+          "observed_utc": "2026-12-01T10:22:10+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 1024 permuted 5",
+          "profile": "permuted",
+          "files": 1024,
+          "fixture_peak_rss_bytes": 10747904,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 1024,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 539990,
+            "image_pre_flush_bytes": 729655,
+            "image_read_calls": 787,
+            "logical_bytes": 17408,
+            "object_tree_height": 1,
+            "objects": 143,
+            "stored_payload_bytes": 321814,
+            "workload": "packed_permuted"
+          },
+          "samples": [
+            {
+              "cpu_us": 1788,
+              "wall_ns": 1782086
+            },
+            {
+              "cpu_us": 1914,
+              "wall_ns": 1912579
+            },
+            {
+              "cpu_us": 1716,
+              "wall_ns": 1714626
+            },
+            {
+              "cpu_us": 1777,
+              "wall_ns": 1776948
+            },
+            {
+              "cpu_us": 1795,
+              "wall_ns": 1793973
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "90dcc053a0e26786c8603559a052be3bb7d01d709e6ee126c7cb25e98aed9843",
+          "image_total_read_bytes": 1269645,
+          "median_process_cpu_us": 1788
+        },
+        {
+          "observed_utc": "2026-12-01T10:22:11+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 2048 permuted 5",
+          "profile": "permuted",
+          "files": 2048,
+          "fixture_peak_rss_bytes": 19279872,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 2048,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 936020,
+            "image_pre_flush_bytes": 3361612,
+            "image_read_calls": 1967,
+            "logical_bytes": 34816,
+            "object_tree_height": 1,
+            "objects": 278,
+            "stored_payload_bytes": 642324,
+            "workload": "packed_permuted"
+          },
+          "samples": [
+            {
+              "cpu_us": 6378,
+              "wall_ns": 6366665
+            },
+            {
+              "cpu_us": 6250,
+              "wall_ns": 6247539
+            },
+            {
+              "cpu_us": 6172,
+              "wall_ns": 6170065
+            },
+            {
+              "cpu_us": 6177,
+              "wall_ns": 6174150
+            },
+            {
+              "cpu_us": 6112,
+              "wall_ns": 6109524
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "5fbb90614ecc513d889853b2a761374629da9642f09c7c33f50cd644d4b81880",
+          "image_total_read_bytes": 4297632,
+          "median_process_cpu_us": 6177
+        },
+        {
+          "observed_utc": "2026-12-01T10:22:12+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 4096 permuted 5",
+          "profile": "permuted",
+          "files": 4096,
+          "fixture_peak_rss_bytes": 51433472,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 4096,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 1728884,
+            "image_pre_flush_bytes": 4907900,
+            "image_read_calls": 3402,
+            "logical_bytes": 69632,
+            "object_tree_height": 1,
+            "objects": 550,
+            "stored_payload_bytes": 1283636,
+            "workload": "packed_permuted"
+          },
+          "samples": [
+            {
+              "cpu_us": 9363,
+              "wall_ns": 9350337
+            },
+            {
+              "cpu_us": 9487,
+              "wall_ns": 9484494
+            },
+            {
+              "cpu_us": 9055,
+              "wall_ns": 9052087
+            },
+            {
+              "cpu_us": 8953,
+              "wall_ns": 8950517
+            },
+            {
+              "cpu_us": 8976,
+              "wall_ns": 8973872
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "885d3024e572582734691247fb7cdabb6b92cc0add0af44f08f4e31934d99647",
+          "image_total_read_bytes": 6636784,
+          "median_process_cpu_us": 9055
+        },
+        {
+          "observed_utc": "2026-12-01T10:22:19+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 8192 permuted 5",
+          "profile": "permuted",
+          "files": 8192,
+          "fixture_peak_rss_bytes": 161857536,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 8192,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 3371956,
+            "image_pre_flush_bytes": 13259740,
+            "image_read_calls": 7714,
+            "logical_bytes": 139264,
+            "object_tree_height": 2,
+            "objects": 1094,
+            "stored_payload_bytes": 2566260,
+            "workload": "packed_permuted"
+          },
+          "samples": [
+            {
+              "cpu_us": 28539,
+              "wall_ns": 28525935
+            },
+            {
+              "cpu_us": 28397,
+              "wall_ns": 28393018
+            },
+            {
+              "cpu_us": 28413,
+              "wall_ns": 28407679
+            },
+            {
+              "cpu_us": 26823,
+              "wall_ns": 26818795
+            },
+            {
+              "cpu_us": 27758,
+              "wall_ns": 27753825
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "671951fe0714f5540cd6daf16e469533af18d5da747ecc5cf2204fafb925f7db",
+          "image_total_read_bytes": 16631696,
+          "median_process_cpu_us": 28397
+        },
+        {
+          "observed_utc": "2026-12-01T10:22:41+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 16384 permuted 5",
+          "profile": "permuted",
+          "files": 16384,
+          "fixture_peak_rss_bytes": 351670272,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 16384,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 6569042,
+            "image_pre_flush_bytes": 36171030,
+            "image_read_calls": 17912,
+            "logical_bytes": 278528,
+            "object_tree_height": 2,
+            "objects": 2205,
+            "stored_payload_bytes": 5134866,
+            "workload": "packed_permuted"
+          },
+          "samples": [
+            {
+              "cpu_us": 72818,
+              "wall_ns": 72835100
+            },
+            {
+              "cpu_us": 79029,
+              "wall_ns": 79123044
+            },
+            {
+              "cpu_us": 68018,
+              "wall_ns": 68013828
+            },
+            {
+              "cpu_us": 77129,
+              "wall_ns": 77124276
+            },
+            {
+              "cpu_us": 68116,
+              "wall_ns": 68234314
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "fe3fe7852499b91ccced2df7940b60e36cff371cf010e5c7693cbd75862d8c14",
+          "image_total_read_bytes": 42740072,
+          "median_process_cpu_us": 72818
+        },
+        {
+          "observed_utc": "2026-12-01T10:24:07+00:00",
+          "command": "flitzfs_native_indexed_volume_tests --profile-packed-reopen-order 32768 permuted 5",
+          "profile": "permuted",
+          "files": 32768,
+          "fixture_peak_rss_bytes": 780496896,
+          "observations": {
+            "backing_write_bytes": 0,
+            "clock_hz": 1000000,
+            "files": 32768,
+            "head_flushes": 1,
+            "image_flushes": 1,
+            "image_post_flush_bytes": 12911704,
+            "image_pre_flush_bytes": 77365761,
+            "image_read_calls": 37106,
+            "logical_bytes": 557056,
+            "object_tree_height": 2,
+            "objects": 4360,
+            "stored_payload_bytes": 10262296,
+            "workload": "packed_permuted"
+          },
+          "samples": [
+            {
+              "cpu_us": 121564,
+              "wall_ns": 121685804
+            },
+            {
+              "cpu_us": 122862,
+              "wall_ns": 122856472
+            },
+            {
+              "cpu_us": 122534,
+              "wall_ns": 122534866
+            },
+            {
+              "cpu_us": 121875,
+              "wall_ns": 122066396
+            },
+            {
+              "cpu_us": 139056,
+              "wall_ns": 145737943
+            }
+          ],
+          "cpu_reader_exact": true,
+          "output_sha256": "9583dcac4b0d3881db756ebe3047b8e6a3553e1206d464e6d5063dff2eddf498",
+          "image_total_read_bytes": 90277465,
+          "median_process_cpu_us": 122534
+        }
+      ],
+      "linear_image_read_model": {
+        "training_files": [
+          1024,
+          2048,
+          4096,
+          16384
+        ],
+        "intercept_bytes": -2325213.63,
+        "bytes_per_file": 2727.7933,
+        "held_out": [
+          {
+            "files": 8192,
+            "linear_prediction_bytes": 20020869,
+            "observed_bytes": 16631696,
+            "prediction_error_percent": 20.38
+          },
+          {
+            "files": 32768,
+            "linear_prediction_bytes": 87059117,
+            "observed_bytes": 90277465,
+            "prediction_error_percent": -3.56
+          }
+        ]
+      }
+    }
+  },
+  "evidence_boundary": "Model backing only. Fixture RSS includes population and readback. The linear fits are checked only at measured tiers."
+}

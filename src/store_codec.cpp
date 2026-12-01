@@ -40,6 +40,10 @@ bool store_zstd_available() noexcept {return store_zstd_version()>=10504;}
 namespace detail {
 namespace {
 using Bytes=std::vector<std::byte>;
+bool equal_bytes(std::span<const std::byte> first,std::span<const std::byte> second) noexcept {
+  return first.size()==second.size() &&
+      (first.empty() || std::memcmp(first.data(),second.data(),first.size())==0);
+}
 constexpr std::size_t plane_prefix_bytes=24,plane_width=4,plane_extent_bytes=64U*1024U;
 constexpr char plane_extent_magic[]="FLTXPE01";
 constexpr std::array plane_header{std::byte{1},std::byte{4},std::byte{24},std::byte{0}};
@@ -416,7 +420,7 @@ EncodedStoreObject StoreCodecEncoder::verify_encoding(EncodedStoreObject result,
   // Compressed candidates remain private until independent CPU readback.
   const auto decoded=impl_->verifier.decode(result.codec,result.payload,static_cast<std::uint32_t>(input.size()),
       store_codec_features(result.codec));
-  if(!std::ranges::equal(decoded,input))fail("compression round-trip mismatch");
+  if(!equal_bytes(decoded,input))fail("compression round-trip mismatch");
   result.decoded_digest=record_digest(input);
   return result;
 }
@@ -558,7 +562,7 @@ std::optional<EncodedStoreObject> StoreCodecEncoder::verify_lz4_candidate(std::s
   Bytes owned;
   try {
     const auto decoded=impl_->verifier.decode(kStoreLz4,candidate,static_cast<std::uint32_t>(suffix.size()));
-    if(std::ranges::equal(decoded,suffix)) {
+    if(equal_bytes(decoded,suffix)) {
       if(literal_prefix_bytes)
         owned=prepend_lz4_literals(input.first(literal_prefix_bytes),candidate,suffix.size());
       else
@@ -613,8 +617,8 @@ EncodedStoreObject StoreCodecEncoder::encode_with_matches(Bytes input,std::span<
           sequences.data(),sequences.size(),input.data(),input.size());
       if(ZSTD_isError(n) || n>baseline.payload.size() || n+16>input.size())return baseline;
       candidate.resize(n);
-      if(impl_->verifier.decode(kStoreZstd,candidate,static_cast<std::uint32_t>(input.size()))!=input)
-        return baseline;
+      if(const auto decoded=impl_->verifier.decode(kStoreZstd,candidate,static_cast<std::uint32_t>(input.size()));
+          !equal_bytes(decoded,input))return baseline;
       return {kStoreZstd,std::move(candidate),record_digest(input),true,
           static_cast<std::uint32_t>(baseline.payload.size())};
     }catch(const std::exception&) {
