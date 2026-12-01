@@ -49,6 +49,11 @@ at most 4 MiB at a time. The default per-file limit is 256 MiB. Use
 `--max-mib` with a value from 1 to 4096 to set another limit.
 [CPU recovery qualification](evidence/cloud-native-volume-recovery-cli-2026-12-01.json)
 
+If extraction fails after creating the destination, the command can leave a
+partial file at the requested path. Treat that file as incomplete and use a
+new path when retrying. The command leaves the source volume unchanged.
+[Output failure evidence](evidence/cloud-selected-file-recovery-review-2026-12-01.json)
+
 ### Mounted publication and process recovery
 
 An ordinary indexed write flushes the appended image data, then writes and

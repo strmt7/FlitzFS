@@ -1,6 +1,9 @@
 # Source and architecture review
 
-The current reconciliation follows ordinary Windows attachment, indexed
+The [December review](REVIEW_2026-12-01.md) follows the published source
+boundaries and records the current implementation priorities by work package.
+
+The November reconciliation follows ordinary Windows attachment, indexed
 admission, protected placement, device delivery and settled allocation.
 The fenced reopen source is based on `5af12cb463a451d261be7b63d25db12cca7daaf6`.
 It preserves the exact selector and checkpoint across both fences and

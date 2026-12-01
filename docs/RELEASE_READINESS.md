@@ -14,8 +14,8 @@ owner makes the release decision.
 [Mounted recovery](evidence/windows-mounted-mixed-flush-recovery-2026-11-23.json)
 
 Use the [current gate ledger](RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
-for status and acceptance. The [architecture review](architecture/REVIEW.md)
-records current source evidence and release risks, and the
+for status and acceptance. The [December architecture review](architecture/REVIEW_2026-12-01.md)
+records current design decisions and their evidence. The
 [detailed implementation plan](IMPLEMENTATION_PLAN.md) gives the work packages.
 
 The release plan estimates **60–130 person-weeks** at low confidence.
@@ -180,25 +180,30 @@ is specific to this duplicate fixture; both images exceed the 131,072-byte input
 It does not demonstrate learned/extreme compression or a GPU benefit.
 [Local scope and retained failures](evidence/local-native-shared-minimum-2026-11-15.json).
 
-The required scale is millions of files with persistent incremental scanning
-and paged metadata/content indices. Groups may contain one, two or thousands of
-files, with separately indexed retrieval units and practical measured latency.
-The current flat-store limits still need replacement. These requirements keep
-the project substantially short of release readiness.
+New native volume files use indexed inode, name and extent storage. The legacy
+flat profile retains its 256-inode and 64 MiB image limits. The November paged
+object-store experiment separately populated one million synthetic 16-byte
+records. [Indexed native transactions](INDEXED_NATIVE_VOLUME.md#writable-transactions) ·
+[Legacy limits](NATIVE_FILESYSTEM.md) ·
+[Paged object experiment](evidence/local-paged-store-2026-11-15.json)
 
-The separate [paged storage API](PAGED_OBJECT_STORE.md) now passes three selected
-local raw/AddressSanitizer suites and a one-million-populated-object experiment.
-It has real writes, lookup, pagination, deletion and streaming rebuild; opening
-that million-object image reads 16 KiB. This closes a storage-foundation step,
-not the native namespace/Explorer scale exit. The synthetic 16-byte records
-occupy a 434,147,328-byte image, so no compression or filesystem-speed benefit is
-inferred. [Exact evidence](evidence/local-paged-store-2026-11-15.json).
+Matched Linux CPU reopen runs checked all names, inode bindings and payloads
+for 32,768 shuffled 17-byte files across 64 directories on a RAM provider.
+At both modeled 4 KiB and 64 KiB failure units, writable reopen read
+90,231,667 image bytes, fenced the image and selector once each and issued
+zero backing writes. The native scale gate still requires the 100,000- and
+1,000,000-named-file tiers, measured working set and latency for attach and
+ordinary I/O, and representative Windows 11 mount results. Collective groups
+also need practical access latency at varied group sizes.
+[4 KiB replay](evidence/cloud-cpu-cross-revision-2026-12-01.json) ·
+[64 KiB replay](evidence/cloud-packed-reopen-64k-2026-12-01.json) ·
+[Scale plan](IMPLEMENTATION_PLAN.md#4-e01--scalable-native-inode-name-and-extent-storage)
 
 | Area | Current position | Required exit |
 |---|---|---|
 | Ordinary Windows GPU I/O | Three unmounted GPU requests in a matched six-request series passed; real CPU-only mounted responses passed separately; automatic activation remains absent | Explorer/Win32 writes use admitted GPU work automatically when useful; reads and fallback work with GPU absent; cancellation and shutdown retire exactly |
 | GPU benefit | Actual bounded GPU bytes and CPU recovery demonstrated | Repeated controlled comparisons on varied real data show useful complete-operation throughput and/or net stored-size benefit |
-| Capacity | Opt-in paged store tested with one million objects; native namespace retains 256 nodes/about 15.94 MiB populated extent references. The flat profile has a 64-MiB image bound; paged capacity is explicit. | Integrate paged inode/name/extent transactions, bounded caches, migration and reader-safe reclamation; qualify populated named files |
+| Capacity | Native indexed writable reopen and independent readback verified 32,768 named files with 17-byte payloads across 64 directories in RAM. | Qualify bounded resident state, practical I/O and attach latency on the remaining populated native scale tiers and representative Windows 11 mounts |
 | Extreme collective compression | Protected shared-base literal-patch groups and automatic aligned discovery exist; stronger learned/multi-reference methods remain research | A lossless cross-file representation produces substantial held-out TOTAL-size gains after automatic reclamation, with practical individually addressed reads and protected dependencies |
 | Resource adaptation | Live admission, resource-sized layouts/planner and terminal recovery exist | Automatic configuration/shape cost acquisition, contention-aware selection and finite low-priority work; no host-specific product defaults |
 | Learning and maintenance | Persistent advisory-state, automatic volatile grouping, live Windows opportunities and explicit recompression/handoff primitives exist | Persistent scalable workload learning drives grouping/codec/layout choices and resumes after restart while promptly yielding to foreground work |
@@ -206,10 +211,10 @@ inferred. [Exact evidence](evidence/local-paged-store-2026-11-15.json).
 | Windows product | Native callbacks, helper/app/tray and disposable-VM writable probes exist | Complete promised Win32 semantics, Windows 11 client qualification, lifecycle, packaging, secure installation/update and supported volume-creation workflows |
 | Security and comparisons | Source/dependency inventories and bounded-input checks exist | Independent review, malformed-input/fuzz campaigns, reproducible filesystem comparisons, supply-chain/installer review and exact-build acceptance |
 
-Capacity values above were rechecked in current object/native headers. A large
-sparse logical address range is not populated capacity. SDK and mounted hosted
-Windows Server fixtures are not qualification on the latest Windows 11 client.
-RAM-backed interruption tests do not prove physical power-loss durability.
+Populated capacity counts actual named files and stored payloads. Hosted Windows
+Server mount results apply to the tested guest. The release gates require
+separate Windows 11 client qualification and physical power-loss evidence for
+the persistent providers that claim it.
 
 CPU fallback may encode with a different codec and produce a different size.
 It must continue operations and independently decode every admitted GPU-stored

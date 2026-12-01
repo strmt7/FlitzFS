@@ -1,0 +1,67 @@
+{
+  "schema": "flitzfs.cloud-selected-file-recovery-review.v1",
+  "date_utc": "2026-12-01",
+  "scope": "Current strict native volume extraction and a separate selected-file read feasibility control on Linux CPU",
+  "source": {
+    "equivalent_source_commit": "070adb22b3a27f7882f9e97fe32d633933b0c7c4",
+    "tested_build_tree": "653589f297dcb3ee70a45e14ecfbe5039fe439ea",
+    "tracked_source_blobs": {
+      "include/flitzfs/native_volume_file.hpp": "0426b3259d4832fae9e504f4763294f692421d96",
+      "src/cli.cpp": "7a65463b05c13bfeee64dea36b03e210ed2fe8d6",
+      "src/native_volume_file.cpp": "4eb460df13bcb1d6e08c228e3461e666de3ad883",
+      "src/volume_head.cpp": "9166f97008d0322c90f1fab68c2f7ed80edbf4e3",
+      "src/native_filesystem.cpp": "a99e5984104a3fc0b780e3cd36245470eca4fa11",
+      "src/native_indexed_volume.cpp": "af3040dfd959328304c1fcb57b763b5e7f1b9649",
+      "src/new_file_writer.cpp": "a1aa16326d788d3a2fb04c989dd2319ccdd299eb",
+      "tests/native_fs_fixture.hpp": "d0481ab20e4384819b7f37cc3f7411c45288b850"
+    },
+    "routing_base_commit": "332703e2c26e892f49fabdb0ea9821244a8a2dd5",
+    "routing_receipt_sha256": "6e980dde70a478f35da23dc76b19a194437190d27af34482fe22c7a7d7a82d39",
+    "matched_cli_qualification": "docs/evidence/cloud-native-packed-allocation-health-2026-12-01.json"
+  },
+  "runtime": {
+    "platform": "Linux 6.18.64 x86_64, GCC 14.2.0, CMake 4.5.1 raw Release core",
+    "raw_cli_sha256": "5aee76e3b0c4c8ca6fe6b2df8e97ab189b8eadc107b5f8751dda2aadbf2ec03f",
+    "raw_core_archive_sha256": "5d656512155349e868d345704118e0580465721ff1e547ca0667f89d708f1bf8",
+    "blake3_archive_sha256": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+    "scope_control_cpp_sha256": "412f1c7e508299b93717f449a223fab45b0819cecb9af5ebd76df7504be1e580",
+    "scope_control_binary_sha256": "3caf3eb8f963ba23be0e994cde11c9fed98fc00f6fc7b425cd12d34d7ab3d40f"
+  },
+  "scoped_control": {
+    "fixture": "NativeVolumeFile::create linear image on an owned RAM provider. 65 named files under two directories and an independently assembled 135170-byte selected file with a sparse gap and an extent-boundary crossing.",
+    "strict": "NativeVolumeFile::inspect followed by a checked path and file read.",
+    "scoped": "Scratch-only diagnostic with a frozen linear image, authoritative selector and checkpoint binding, path and extent reads, and a repeated selector check.",
+    "matched_read_bytes": {"strict": 1340954, "scoped": 520776},
+    "read_calls": [
+      {"failure_unit_bytes": 4096, "strict": 628, "scoped": 86},
+      {"failure_unit_bytes": 65536, "strict": 428, "scoped": 66}
+    ],
+    "fault_outcomes_per_geometry": {
+      "single_unrelated_replica_lost": "Strict reader returns the exact selected file.",
+      "both_unrelated_replicas_lost": "Strict reader refuses. Scoped read returns the exact selected file.",
+      "one_selected_replica_lost_each_in_turn": "Both paths return exact bytes. Strict observes both isolated peer losses. The scoped read observes only the loss that causes fallback for its selected read.",
+      "both_selected_replicas_lost": "Both paths refuse.",
+      "one_selector_peer_lost": "Scoped read returns the exact selected file.",
+      "both_selector_peers_lost": "Both paths refuse.",
+      "wrong_volume_identity": "Scoped read refuses."
+    },
+    "source_writes": 0,
+    "source_flushes": 0,
+    "log_sha256": "5d703b787830c5f1d6cab518f69ef76b64d11720a3daf92a524840e2d4d0c464"
+  },
+  "current_cli_output_failure": {
+    "method": "Run the raw CLI on an exclusively created tmpfs copy of the 4 KiB model and compare the ordinary and file-size-limited output against an independent byte reference. Ignore SIGXFSZ in the limited child so the failed write returns an error.",
+    "complete_output_bytes": 135170,
+    "complete_output_sha256": "69a4f53253fa001f9a51b40b0bd3760d782cd80eaa1b2179c22f40a6e68bc0d0",
+    "file_size_limit_bytes": 65536,
+    "failed_exit_code": 1,
+    "failed_error": "ERROR: FlitzFS: output write failed",
+    "retained_output_bytes": 65536,
+    "retained_output_is_exact_prefix": true,
+    "retained_output_sha256": "9eb58e8c29b839ab1bb9b10b40e4f8eae23111261244d054431f68ddb654dc47",
+    "unchanged_source_sha256": "27008b9069f47936f3089b0d34bb5ceb287e57991635f9f5be1f448a7eddc4a3",
+    "test_driver_sha256": "08724996f40eac17f08fc8c973e9af5777941ea95669ab9a73704e6b1cc16fa0",
+    "log_sha256": "fb1dacc35e6b8f383ec2ee4fd17c02992a6da9a5424bb8a2728369f34524b337"
+  },
+  "limits": "The scoped observations cover a linear RAM fixture and selected bytes. They provide no whole-image health result. The failed output control is current CLI behavior on Linux tmpfs. The strict commands remain the product path. Windows, packed and sealed scoped recovery and physical persistence remain unqualified by these controls."
+}

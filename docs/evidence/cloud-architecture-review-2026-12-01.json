@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Canonical verified repository inventory, syntax checks, source-guided subsystem and build review, and comparisons scoped to the referenced measurements.",
+  "tracked_source": {
+    "commit": "3ec164c4ff5078b7f955f7bdf0eb644d6133658f",
+    "tree": "873b0f7948cb67830e27f901584bf92f1ec776a8",
+    "inventory": {
+      "zip_entries": 1276,
+      "expanded_bytes": 23239562,
+      "inventory_sha256": "9efad0c9cb70b683e27b6664a6c1a6de01b281a02c33955f7fa3fc37ebe5c0a5",
+      "canonical_files_verified": 1246,
+      "archive_bytes": 23463810
+    },
+    "parsed": {
+      "python_files": 60,
+      "json_files": 578,
+      "github_workflow_yaml_files": 19,
+      "issues": [],
+      "github_workflow_yaml_parsed": true,
+      "canonical_zip_sha256": "14729c091f0d6f7a4011b70dd4378639a6525a95554f0d2400d343267a9f25e0"
+    },
+    "counts_by_directory": {
+      "include": 42,
+      "src": 184,
+      "tests": 153,
+      "tools": 71,
+      "docs": 741,
+      "docs/evidence": 562,
+      ".github/workflows": 19
+    }
+  },
+  "source_navigation": {
+    "base_commit": "332703e2c26e892f49fabdb0ea9821244a8a2dd5",
+    "method": "CPU-only pinned CocoIndex on six relevant source files with a named dirty overlay recorded by the tool. Reviewed behavior was checked against the verified source archive and exact component evidence.",
+    "receipt_sha256": "df30d2dfa50aab115989ab72637f39d846ba693dc7809871ddda61a5763d4a2b"
+  },
+  "manual_trace_blobs": {
+    "Windows attachment and retirement": {
+      "src/windows/volume_app.cpp": "98ccab78499b561a24bd0fd1867ffda22a1ce48a",
+      "src/windows/volume_app_winfsp.cpp": "afc33fda4597e07ff5796e59f9650cfea55fa74c",
+      "src/windows/volume_controller.cpp": "84edb910754f9ddbc2eb71a021e8c6764124d8be",
+      "src/windows/winfsp_volume_attachment.cpp": "2a6679721afdc30b6281059c3c4eba6275e4556b",
+      "src/windows/winfsp_session.cpp": "20495d64e99ab362dcac15ce4782dab987123a0b",
+      "src/windows/winfsp_native.cpp": "9c8709974baebed20f7773f09dfed278672438b4",
+      "src/windows/memory_volume_factory.cpp": "a1dcad7c6337cb53f372f6b6b5090c1e645f76e4",
+      "tests/windows_volume_attachment_tests.cpp": "b78868f9f0274c6e275f4ad89b6c47f6575376fd"
+    },
+    "Indexed storage, placement and recovery": {
+      "include/flitzfs/object_store.hpp": "34575491e9721434f407d639ec35388d53b9ff47",
+      "src/native_session.cpp": "508d1897b00f4f3e57bc44f2084c5c984d4206be",
+      "src/native_volume_file.cpp": "4eb460df13bcb1d6e08c228e3461e666de3ad883",
+      "src/volume_head.cpp": "9166f97008d0322c90f1fab68c2f7ed80edbf4e3",
+      "src/paged_store.cpp": "af29446cf6f22ce7f0b9c898228612d082265363",
+      "src/dense_volume_backing.cpp": "746d3d79ea40b7e56396dc8f25f103521081043b",
+      "src/native_indexed_volume.cpp": "af3040dfd959328304c1fcb57b763b5e7f1b9649",
+      "src/native_hybrid_backing.cpp": "05e0aa41b31571b89aff7e2813819a2242669ea5",
+      "src/store_file.cpp": "ccccb0204f5a25c97446fe041dd173865454cd92",
+      "src/cli.cpp": "7a65463b05c13bfeee64dea36b03e210ed2fe8d6",
+      "src/new_file_writer.cpp": "a1aa16326d788d3a2fb04c989dd2319ccdd299eb"
+    },
+    "Optional compression and AMD work": {
+      "src/native_maintenance.cpp": "4290fc8239c854ca47ae73c6af511111205c75fd",
+      "src/optimization_state.cpp": "8596df7d9b80ca7076106751955ac59fdaada1a6",
+      "src/indexed_coherence.cpp": "74e73bf2a63e6949160596e906bdc356f646aec3",
+      "src/windows/winfsp_controller.cpp": "6a8d59718c54adfbbedbbea7163c52541cde5298",
+      "src/windows/native_amd_write_policy.cpp": "ecaedff69f341fb6b623b9581b448e07e7c7b0f2",
+      "src/windows/worker_exchange.cpp": "84cbfc27dcb1480afbe0c84703cab033db69b64a",
+      "tests/test_native_group_maintenance.cpp": "6481bcc73f094c2ae3e767f7dcae3e23125100b0"
+    },
+    "Build, qualification and packaging": {
+      "CMakeLists.txt": "a164510281fb12ade84d288bc4632a1160502b0b",
+      "tools/ci/build_linux_codecs.py": "a897d5b3392aabde859d7c6286650b1d3e5d3eec",
+      "tools/ci/build_windows_native.ps1": "3f141b7ae09a968d6edd1cfd1b25a7fc1d8d9145",
+      "tools/ci/check_portable_cpu.py": "ddf51aecb3cf1dad191181968feecfca5f9eaeab",
+      "tools/ci/stage_volume_app.py": "4283896f68c602167f1cc9c76e7950b6563b5e10",
+      ".github/workflows/ci.yml": "8b5fc355e51f112e98b923e2b7d0a702e134bb92",
+      ".github/workflows/portable-cpu.yml": "38d4496a19b6e39dcc7d3d4b4a9217926ceedeee",
+      ".github/workflows/volume-app.yml": "2c7bd349bb26852e66df53306498e761c9447826",
+      ".github/workflows/source-evidence.yml": "0d6e6df1d003a37101d3a1536f2d51285d035f6f"
+    }
+  },
+  "result_evidence": {
+    "indexed_reopen": "docs/evidence/cloud-packed-reopen-64k-2026-12-01.json",
+    "workspace_batching": "docs/evidence/cloud-folded-workspace-batches-2026-12-01.json",
+    "selected_file_feasibility": "docs/evidence/cloud-selected-file-recovery-review-2026-12-01.json",
+    "packed_allocator_compatibility": "docs/evidence/cloud-dense-format-transition-2026-12-01.json",
+    "compression_opportunity_trace": "docs/evidence/cloud-pack-opportunity-profile-2026-12-01.json",
+    "driver_free_cpu_recovery": "docs/evidence/cloud-ram-portable-cli-2026-12-01.json",
+    "zstandard_configure_controls": "docs/evidence/cloud-zstd-link-probe-binding-2026-12-01.json",
+    "hosted_writable_compilation_baseline": "https://github.com/strmt7/FlitzFS/actions/runs/46729207840",
+    "first_explorer_hosted_run": "https://github.com/strmt7/FlitzFS/actions/runs/46739747923"
+  }
+}

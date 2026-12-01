@@ -11,14 +11,15 @@ its own memory allowance at a funded cold-seal opportunity. It retains
 the checked inactive range for the protected base and writable tail.
 [Cold-seal flow and current reconciliation](../RELEASE_RECONCILIATION_2026-11-26.md#protected-placement-evidence) ·
 [Layout and verification evidence](../evidence/windows-owned-packed-reclaim-2026-11-25.json) ·
-[Revised architecture](TARGET.md)
+[Revised architecture](TARGET.md) ·
+[December source review](REVIEW_2026-12-01.md)
 
 ## 1. Process and build boundaries
 
 Windows applications reach a mounted volume through the WinFsp driver and its
 user-mode dispatcher. The experimental helper currently hosts the writable
-adapter and its controller in the same process as the window and tray. Its
-unmounted preview and the legacy single-stream CPU CLI are separate entry points.
+adapter and its controller in the same process as the window and tray. The
+standalone CPU CLI exposes archive, catalog, and native volume recovery.
 
 ```mermaid
 flowchart TD
@@ -40,6 +41,7 @@ flowchart TD
     IO --> Provider["Memory or qualified ordinary volume-file provider"]
     Maintenance -. "qualified request" .-> AMD["Separately supervised optional AMD worker"]
     CLI["CPU CLI"] --> Stream["Legacy single-stream / catalog tools"]
+    CLI --> Inspect
     Inspect["Independent native CPU inspection API"]
     Inspect --> Provider
 ```
@@ -48,7 +50,8 @@ The portable core and CLI can build independently of the Windows app, the WinFsp
 SDK and the ROCm worker. Explorer attachment, persistent file controls and
 installed AMD acquisition have separate build inputs. The read-only catalog
 callback adapter also remains a separate path. [Build options](../../CMakeLists.txt#L34)
-· [app targets](../../CMakeLists.txt#L1289) · [Windows backings](../WINDOWS_VOLUME_BACKENDS.md)
+· [app targets](../../CMakeLists.txt#L1397) · [Windows backings](../WINDOWS_VOLUME_BACKENDS.md)
+· [Native CPU commands](../PERSISTENT_VOLUME_FILE.md#recover-files-with-the-cpu-diagnostics)
 
 ## 2. Attach, stop and keep ownership
 
