@@ -290,7 +290,8 @@ bool group_base_id(std::uint64_t id){return id>detail::kNativeGroupBaseBit && id
 Bytes extent_bytes(const detail::NativeObjectSnapshot& objects,const Model& model,std::uint64_t id) {
   auto bytes=object_bytes(objects,id);const auto found=model.members.find(id);
   if(found==model.members.end()) {
-    if(bytes.size()!=kNativeExtentBytes)fail(Code::corrupt,"native plain extent size");return bytes;
+    if(bytes.size()!=kNativeExtentBytes)fail(Code::corrupt,"native plain extent size");
+    return bytes;
   }
   if(!model.shared_bases || group_reference(bytes)!=found->second)fail(Code::corrupt,"shared dependency cache differs");
   const auto& ref=found->second;const auto base=objects.stat(ref.base_id);
@@ -1316,7 +1317,8 @@ NativeFilesystemWriter::SharedBaseWork::SharedBaseWork(SharedBaseWork&&) noexcep
 NativeFilesystemWriter::SharedBaseWork& NativeFilesystemWriter::SharedBaseWork::operator=(SharedBaseWork&&) noexcept=default;
 NativeFilesystemWriter::SharedBaseWork::~SharedBaseWork()=default;
 NativeSharedBaseProgress NativeFilesystemWriter::SharedBaseWork::progress() const noexcept {
-  if(!impl_)return {};auto state=impl_->state;
+  if(!impl_)return {};
+  auto state=impl_->state;
   if((impl_->owner.expired() || (impl_->indexed && impl_->indexed->invalidated())) &&
       (state.phase==NativeSharedBasePhase::reading_base ||
       state.phase==NativeSharedBasePhase::encoding_members || state.phase==NativeSharedBasePhase::ready))
@@ -1664,7 +1666,8 @@ NativeFilesystemSnapshot NativeFilesystemSnapshot::create_indexed_copy(std::shar
     constexpr std::size_t inode_batch=64,extent_batch=16;
     std::vector<detail::IndexedInodeInput> inodes;inodes.reserve(inode_batch);
     for(const auto& [id,n]:model.nodes) {
-      inodes.push_back({id,n.parent,n.size,n.born,n.modified,n.directory,n.name,n.basic,n.security,n.allocation});
+      inodes.push_back({id,n.parent,n.size,n.born,n.modified,n.directory,n.name,n.basic,n.security,n.allocation,
+          detail::IndexedLifetime::linked,std::nullopt,{}});
       if(inodes.size()==inode_batch){builder.append(inodes);inodes.clear();}
     }
     if(!inodes.empty())builder.append(inodes);
@@ -1897,12 +1900,15 @@ bool NativeFilesystemWriter::shared_base_step(SharedBaseWork& work,std::span<con
     if(p->state.completed_members==p->state.total_members)p->state.phase=NativeSharedBasePhase::ready;
     return p->state.phase==NativeSharedBasePhase::ready;
   }catch(const std::bad_alloc&){
-    if(p)p->retire(NativeSharedBasePhase::failed);fail(Code::limit,"shared-base step allocation failure");
+    if(p)p->retire(NativeSharedBasePhase::failed);
+    fail(Code::limit,"shared-base step allocation failure");
   }catch(const NativeFsError& error){
     if(impl_ && (error.code()==Code::corrupt || error.code()==Code::storage_failure))impl_->poisoned=true;
-    if(p)p->retire(NativeSharedBasePhase::failed);throw;
+    if(p)p->retire(NativeSharedBasePhase::failed);
+    throw;
   }catch(const std::exception&){
-    if(impl_)impl_->poisoned=true;if(p)p->retire(NativeSharedBasePhase::failed);
+    if(impl_)impl_->poisoned=true;
+    if(p)p->retire(NativeSharedBasePhase::failed);
     fail(Code::storage_failure,"shared-base preparation read failed; recover independently");
   }
 }
@@ -1973,14 +1979,17 @@ NativeSharedBaseCommit NativeFilesystemWriter::finish_shared_base(SharedBaseWork
     result.applied=true;p->retire(NativeSharedBasePhase::completed);return result;
   }catch(const std::bad_alloc&){
     if(committing && impl_ && impl_->objects.poisoned())impl_->poisoned=true;
-    if(p)p->retire(NativeSharedBasePhase::failed);fail(Code::limit,"shared-base publication allocation failure");
+    if(p)p->retire(NativeSharedBasePhase::failed);
+    fail(Code::limit,"shared-base publication allocation failure");
   }catch(const NativeFsError& error){
     if(impl_ && (error.code()==Code::corrupt || (error.code()==Code::storage_failure && (!committing || impl_->objects.poisoned()))))
       impl_->poisoned=true;
-    if(p)p->retire(NativeSharedBasePhase::failed);throw;
+    if(p)p->retire(NativeSharedBasePhase::failed);
+    throw;
   }catch(const std::exception&){
     if(impl_ && (!committing || impl_->objects.poisoned()))impl_->poisoned=true;
-    if(p)p->retire(NativeSharedBasePhase::failed);fail(Code::storage_failure,"shared-base transaction failed; recover independently");
+    if(p)p->retire(NativeSharedBasePhase::failed);
+    fail(Code::storage_failure,"shared-base transaction failed; recover independently");
   }
 }
 NativeSharedBaseCommit NativeFilesystemWriter::compress_shared_base(NativeExtentSelection base,

@@ -13,8 +13,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "ff72c65b19352c898d55d936d0203c770aa9b67e",
-    "published_tree": "da799e6758db3be2a67a1dedb31be8ee155969b4",
+    "published_through": "d317e26083ea291bc5c116deaa2f9eb0b8a7d111",
+    "published_tree": "d73f30f751beee9b3486f6040d5871e55517baaa",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -50,10 +50,12 @@
       "864c8b5209d1d835e45b66cbbb00b20082a5c7a4": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
       "16959fdf13815280930b236314094930fbaf32fc": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
       "5edc38b2e1f092fbc764f1c541a932421c215e28": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
-      "ff72c65b19352c898d55d936d0203c770aa9b67e": "docs/evidence/cloud-native-partial-output-2026-12-01.json"
+      "ff72c65b19352c898d55d936d0203c770aa9b67e": "docs/evidence/cloud-native-partial-output-2026-12-01.json",
+      "76e4d298534e21430bcf9275cfa90889fda8076e": "docs/evidence/cloud-scoped-paired-recovery-2026-12-01.json",
+      "d317e26083ea291bc5c116deaa2f9eb0b8a7d111": "docs/evidence/cloud-indexed-transaction-query-2026-12-01.json"
     },
     "hosted": {
-      "observed_utc": "2026-12-01T22:55:00Z",
+      "observed_utc": "2026-12-01T23:32:35Z",
       "all_push_workflow_runs_successful_at_latest_attempt": {
         "85faf8437668d8925e2b16e89f273880c0e228fa": 3,
         "0113772f627d0b664761e520d0c5b0fb387eae09": 12,
@@ -193,6 +195,12 @@
         "observed_filesystem": "ReFS",
         "driver_free_child_trees_retired": 6,
         "fresh_reattach_and_exact_readback": true
+      },
+      "native_partial_output_checkpoint": {
+        "commit": "ff72c65b19352c898d55d936d0203c770aa9b67e",
+        "linux_job": "https://github.com/strmt7/FlitzFS/actions/runs/46765955260/job/143066572893",
+        "windows_job": "https://github.com/strmt7/FlitzFS/actions/runs/46765955260/job/143066572223",
+        "both_portable_jobs_passed": true
       }
     }
   },

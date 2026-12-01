@@ -656,5 +656,15 @@
       "log_sha256": "acdd9867250b7fe587402d0633dc730299e8802821d66db821133c389be2521b"
     }
   },
-  "qualification_boundary": "Modeled backing traffic counts repeated reads. Times and memory come from the Linux RAM fixture. The shuffled 100,000-name control exercises different locality. Installed Windows and persistent-device latency require separate measurements."
+  "qualification_boundary": "Modeled backing traffic counts repeated reads. Times and memory come from the Linux RAM fixture. The shuffled 100,000-name control exercises different locality. Installed Windows and persistent-device latency require separate measurements.",
+  "compiler_diagnostics_followup": {
+    "source_parent": "d317e26083ea291bc5c116deaa2f9eb0b8a7d111",
+    "changed_source_sha256": "d753a99a8b9ceca0e91c92a7725a61aa5e1cc48f398e841e779d5be9f405c16f",
+    "prior_module_warnings": 10,
+    "gcc_flags": "-Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror",
+    "warning_free_raw_release_module": true,
+    "identical_raw_release_object_sha256": "e7f6912cc9745e45fff36c4731fc21688561f4b0230ec44e75b2bef87df113be",
+    "focused_cases_passed": 5,
+    "focused_log_sha256": "648fce221b35de7404405d559ae96364b95cd508f892e5fbae5c97c0326195e7"
+  }
 }

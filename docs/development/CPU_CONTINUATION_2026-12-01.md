@@ -1,8 +1,8 @@
 # FlitzFS CPU continuation and release implementation
 
 This checkpoint covers the work from `85faf8437668d8925e2b16e89f273880c0e228fa`
-through `ff72c65b19352c898d55d936d0203c770aa9b67e`, with tree
-`da799e6758db3be2a67a1dedb31be8ee155969b4` at the published implementation
+through `d317e26083ea291bc5c116deaa2f9eb0b8a7d111`, with tree
+`d73f30f751beee9b3486f6040d5871e55517baaa` at the published implementation
 checkpoint. Follow each evidence link for its exact source and test scope.
 Use a single development worker on `main`. Complete and verify
 one change before starting the next. Publish verified checkpoints through
@@ -23,7 +23,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Area | Latest evidence |
 | --- | --- |
 | Source and tooling | The exact architecture baseline verified 1,246 canonical Git files. The later local archive verified 1,258. The navigation tool starts with a 463-byte summary before opening a plan section or evidence receipt. The hosted push index used 2,071 chunks and completed the same eight questions as the full-scope baseline, whose successful run used 5,124 chunks. [Architecture receipt](../evidence/cloud-architecture-review-2026-12-01.json) · [Focused routing](../evidence/cloud-semantic-focused-push-2026-12-01.json) |
-| Local CPU tests | The latest codec Release run passed all 205 tests. Raw Release passed 203, with one expected codec skip. Full and focused sanitizer evidence belongs to the exact source recorded in the ledger. [CPU and hosted record](../DEVELOPMENT_STATE.json) |
+| Local CPU tests | The last complete codec Release run passed 205 tests. The current transaction change passed 203 raw tests with one expected codec skip, five focused codec tests and three sanitizer checks. All 129 indexed transaction cuts reopened the previous or complete new checkpoint. The follow-up cleared ten warnings and produced the same raw Release object bytes. [Exact test scope](../evidence/cloud-indexed-transaction-query-2026-12-01.json) |
 | Native recovery | The relocated executable verifies, lists and extracts a selected native volume with the independent CPU reader. Hosted Windows passed 217 registered checks and 41 relocated child invocations on the packed health checkpoint. Both linear and packed test files recovered the exact 141,402-byte payload. The packed allocator health report identifies an unsettled ownership map independently of selected-image protection. [CLI qualification](../evidence/cloud-native-volume-recovery-cli-2026-12-01.json) · [Allocation health](../evidence/cloud-native-packed-allocation-health-2026-12-01.json) · [Latest checked executable](https://github.com/strmt7/FlitzFS/actions/runs/46737605149/job/142965633590) |
 | Namespace scale | Both 4 KiB and 64 KiB RAM models reopened 100,000 shuffled named files in 50 directories. Attach took 424 and 444 ms. Each read 336,192,979 image bytes, made one image fence and one selector fence, and wrote zero bytes. Both independently verified every name, inode binding and 17-byte payload. Population and readback times have their own counters. [100,000-name evidence](../evidence/cloud-indexed-100k-reopen-2026-12-01.json) |
 | Readback cost | The checked paged verifier is available in the scale profile. On 8,192 names, it verified the same files with 442 MB of modeled reads. Point verification used 2.68 GB. Smaller flat and sanitizer controls also passed. [Current readback evidence](../evidence/cloud-paged-readback-2026-12-01.json) |
