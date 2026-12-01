@@ -33,10 +33,12 @@ struct MountLocation {
     if(!absent())throw std::runtime_error("The proposed mount path is already in use or inaccessible");
   }
 
-  bool absent() const noexcept {
-    if(GetFileAttributesW(path.c_str())!=INVALID_FILE_ATTRIBUTES)return false;
-    return GetLastError()==ERROR_FILE_NOT_FOUND;
+  DWORD lookup_error() const noexcept {
+    if(GetFileAttributesW(path.c_str())!=INVALID_FILE_ATTRIBUTES)return ERROR_SUCCESS;
+    return GetLastError();
   }
+
+  bool absent() const noexcept {return lookup_error()==ERROR_FILE_NOT_FOUND;}
 };
 
 }
@@ -91,8 +93,12 @@ class WinFspVolumeAttachment final:public VolumeAttachment {
   }
 
   void detach() override {
-    if(!target_ || state_.state!=VolumeAttachmentState::attached)
+    if(!target_ || !state_.can_request_detach())
       throw std::runtime_error("No running volume attachment");
+    if(state_.mount_path_check_available) {
+      if(target_->absent())finish_detach(state_.status,state_.integrity_warning);
+      return;
+    }
     retire();
   }
 
@@ -161,14 +167,23 @@ class WinFspVolumeAttachment final:public VolumeAttachment {
       final=memory_->view();
     }
     const auto status=static_cast<std::int32_t>(final.start_status);
-    if(final.write_restart_ready && target_->absent()) {
-      set_state(VolumeAttachmentState::detached,{},status);
-      file_controller_.reset();
-      target_.reset();
-    } else {
-      set_state(VolumeAttachmentState::blocked,{},status);
+    const auto warning=final.payload_scrub_faults!=0;
+    const auto error=final.write_restart_ready?target_->lookup_error():ERROR_SUCCESS;
+    if(error==ERROR_FILE_NOT_FOUND) {
+      finish_detach(status,warning);
+      return;
     }
-    state_.integrity_warning=final.payload_scrub_faults!=0;
+    set_state(VolumeAttachmentState::blocked,{},status);
+    state_.integrity_warning=warning;
+    // A delete-pending directory may report access denied until another handle closes.
+    state_.mount_path_check_available=final.write_restart_ready && error==ERROR_ACCESS_DENIED;
+  }
+
+  void finish_detach(std::int32_t status,bool integrity_warning) {
+    set_state(VolumeAttachmentState::detached,{},status);
+    state_.integrity_warning=integrity_warning;
+    file_controller_.reset();
+    target_.reset();
   }
 
   WinFspSessionApi (*load_api_)();

@@ -191,6 +191,7 @@
   "cloud_indexed_paged_readback": "docs/evidence/cloud-paged-readback-2026-12-01.json",
   "cloud_batched_indexed_population": "docs/evidence/cloud-batched-indexed-population-2026-12-01.json",
   "cloud_indexed_million_reopen": "docs/evidence/cloud-indexed-million-reopen-2026-12-01.json",
+  "cloud_windows_mount_retirement": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
   "prior_source_and_portability_review": "docs/architecture/RELEASE_REVIEW_2026-11-26.md",
   "release_blocker_research": "docs/research/release-blockers-2026-11-26.md",
   "short_family_packing": {

@@ -16,7 +16,10 @@ std::string attachment_message(const VolumeAttachmentView& attachment) {
       if(attachment.status<0)return volume+" retained after attachment failure. Windows status "+
           std::to_string(attachment.status)+".";
       return volume+" detached and retained.";
-    case VolumeAttachmentState::blocked:return volume+" retained because attachment retirement is unconfirmed.";
+    case VolumeAttachmentState::blocked:
+      if(attachment.mount_path_check_available)
+        return volume+" retained while Windows releases the mount directory. Close its open handles and select Check detach.";
+      return volume+" retained because attachment retirement is unconfirmed.";
   }
   return {};
 }
@@ -55,7 +58,7 @@ bool VolumeController::submit(VolumeCommand command) {
   if(command.kind==VolumeCommandKind::attach_file && !view_.can_select_file())return false;
   if(command.kind==VolumeCommandKind::attach &&
       (view_.volume.ready || (state!=VolumeAttachmentState::empty && state!=VolumeAttachmentState::detached)))return false;
-  if(command.kind==VolumeCommandKind::detach && state!=VolumeAttachmentState::attached)return false;
+  if(command.kind==VolumeCommandKind::detach && !view_.attachment.can_request_detach())return false;
   if(view_.attachment.retained() && command.kind!=VolumeCommandKind::attach &&
       command.kind!=VolumeCommandKind::detach &&
       (command.kind!=VolumeCommandKind::discard || state!=VolumeAttachmentState::detached))return false;

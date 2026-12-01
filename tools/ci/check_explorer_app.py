@@ -117,7 +117,7 @@ def main():
         run_case(evidence, "file attachment backed by memory", owned, harness,
                  ["--memory-volume-file"], 0, "selected_volume_file "),
         run_case(evidence, "ordinary directory retirement", owned, harness,
-                 ["--mount-retirement-witness", str(owned)], 0, "mount_retirement_witness observer=1 "),
+                 ["--mount-retirement-witness", str(owned)], 0, "attachment_retirement_recheck "),
     ]
     matching = owned / "Relocated Explorer helper"
     matching.mkdir()

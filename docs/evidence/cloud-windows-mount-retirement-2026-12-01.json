@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Ordinary NTFS directory retirement and driver-free Explorer helper qualification on a hosted Windows Server runner.",
+  "winfsp_source": {
+    "commit": "ada6de157df4fa99f5a866b6ac7af66918d6d838",
+    "files_sha256": {
+      "src/dll/fs.c": "17df7498863300861292b82cbdfe718206ced33d835a1f95f965fa93dbdbffe9",
+      "src/dll/mount.c": "93adb064e13aefc756052c5972e8869249da43d00f7925e64c3838cb27668979",
+      "src/dll/util.c": "58726fbaa3110c8f1866599e1103ffe216f699905cadfad4224ea7c01e18aa60"
+    },
+    "mechanism": "WinFsp creates its directory exclusively through NtCreateFile with FILE_DIRECTORY_FILE and FILE_DELETE_ON_CLOSE. Removal closes the mount handle. The public remove call does not return the result."
+  },
+  "ordinary_directory": {
+    "commit": "864c8b5209d1d835e45b66cbbb00b20082a5c7a4",
+    "job": "https://github.com/strmt7/FlitzFS/actions/runs/46759705654/job/143044742688",
+    "artifact": "https://github.com/strmt7/FlitzFS/actions/runs/46759705654/artifacts/15547032727",
+    "artifact_bytes": 14463,
+    "artifact_sha256": "5048ac47fd7fa051fa194b21afc65879fec470b9ea6405fed1e97a001120d464",
+    "attachment_harness_sha256": "e3fc42a7da667f69d8bad615c222ec735a659d7a7413b816772a22c1fe9d2bea",
+    "sdk_provenance_sha256": "4a03cfa3a1b4d68011081a23540e20e668142a1b099ad4c9258cf172fa8478b5",
+    "filesystem": "NTFS",
+    "observations": [
+      {"observer": false, "before_owner_close": 0, "after_owner_close": 2, "after_last_close": 2},
+      {"observer": true, "before_owner_close": 0, "after_owner_close": 5, "after_last_close": 2}
+    ],
+    "status_codes": {"0": "ERROR_SUCCESS", "2": "ERROR_FILE_NOT_FOUND", "5": "ERROR_ACCESS_DENIED"},
+    "observer_identity_verified": true,
+    "all_six_child_trees_retired": true,
+    "winfsp_registered_driver_state_before_and_after": []
+  },
+  "qualification_boundary": "The witness uses ordinary exclusively owned directories and matches WinFsp's native directory creation and deletion flags. A real mounted junction and installed Windows 11 client require separate tests."
+}

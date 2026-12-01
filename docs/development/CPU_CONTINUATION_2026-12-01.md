@@ -201,12 +201,13 @@ queries, and the full scope remains available through workflow dispatch.
 
 1. Keep the driver-free private-DLL job and exact relocated CPU recovery
    receipt alongside the isolated mounted probes.
-2. Probe ordinary Windows delete-on-close with a task-owned directory
-   handle and an additional observer handle. Capture the pinned child
-   absence predicate while the observer is open and after it closes.
-   If this reproduces a transient, test a finite observation-only retry
-   after confirmed dispatcher and worker retirement. Preserve blocked
-   state for any unconfirmed retirement or occupied path.
+2. Use the exact ordinary Windows delete-on-close witness. The path
+   returned access denied while a second handle to that directory remained
+   open, and file not found after it closed. **Check detach** requests one
+   observation after confirmed dispatcher and worker retirement. Verify
+   that a held or occupied path keeps the volume retained and that absence
+   permits reattach with exact file bytes.
+   [Hosted directory witness](../evidence/cloud-windows-mount-retirement-2026-12-01.json)
 3. Exercise attach, collisions, recovery, detach, tray shutdown, reattach
    and cleanup through the installed helper and external Win32/Explorer
    clients. Include share modes, namespace operations, mapped and cached

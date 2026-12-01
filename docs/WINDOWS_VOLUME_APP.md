@@ -75,8 +75,15 @@ the dispatcher and workers while keeping the data in RAM. Another Attach
 verifies that retained volume before opening it at a new path. Discard is
 available after confirmed detachment. Window and tray notifications follow
 the native lifecycle events.
-[WinFsp directory creation](https://github.com/winfsp/winfsp/blob/14d6e0280ae15e2550c44d6dbc476be51649727f/src/dll/util.c) ·
+[WinFsp directory creation](https://github.com/winfsp/winfsp/blob/ada6de157df4fa99f5a866b6ac7af66918d6d838/src/dll/util.c#L93-L190) ·
 [Windows temporary directory API](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppath2w)
+
+After the dispatcher and workers confirm retirement, Windows can still report
+access denied on the old path while another directory handle remains open.
+Close the remaining handles and select **Check detach** in the window or tray.
+Each request observes the same pinned path once. FlitzFS enables reattach
+and close after Windows confirms the path is absent.
+[Ordinary directory retirement evidence](evidence/cloud-windows-mount-retirement-2026-12-01.json)
 
 The SDK fixture uses injected lifecycle operations and verifies file bytes
 after attach, detach and reattach. GUI tests exercise the actual executable

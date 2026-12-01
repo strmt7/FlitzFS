@@ -19,9 +19,14 @@ struct VolumeAttachmentView {
   bool persistent=false;
   bool integrity_warning=false;
   std::wstring backing_path;
+  bool mount_path_check_available=false;
   bool operator==(const VolumeAttachmentView&) const = default;
   bool retained() const noexcept {
     return state!=VolumeAttachmentState::unavailable && state!=VolumeAttachmentState::empty;
+  }
+  bool can_request_detach() const noexcept {
+    return state==VolumeAttachmentState::attached ||
+        (state==VolumeAttachmentState::blocked && mount_path_check_available);
   }
 };
 

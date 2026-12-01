@@ -201,7 +201,8 @@ struct App {
     if(buttons[6]) {
       EnableWindow(buttons[6],idle&&!v.volume.ready &&
           (state==VolumeAttachmentState::empty || state==VolumeAttachmentState::detached));
-      EnableWindow(buttons[7],idle&&state==VolumeAttachmentState::attached);
+      EnableWindow(buttons[7],idle&&v.attachment.can_request_detach());
+      SetWindowTextW(buttons[7],v.attachment.mount_path_check_available?L"Check detach":L"Detach and retain");
       EnableWindow(buttons[8],idle&&state==VolumeAttachmentState::attached);
       const auto attach_label=state==VolumeAttachmentState::detached?
           (v.attachment.persistent?L"Reattach volume file":L"Reattach memory volume"):L"Attach memory volume";
@@ -307,7 +308,8 @@ struct App {
           AppendMenuW(menu,flags,open_volume_file_id,L"Open volume file...");
         }
         AppendMenuW(menu,MF_STRING|(IsWindowEnabled(buttons[8])?0:MF_GRAYED),explorer_id,L"Open in Explorer");
-        AppendMenuW(menu,MF_STRING|(IsWindowEnabled(buttons[7])?0:MF_GRAYED),detach_id,L"Detach and retain");
+        AppendMenuW(menu,MF_STRING|(IsWindowEnabled(buttons[7])?0:MF_GRAYED),detach_id,
+            v.attachment.mount_path_check_available?L"Check detach":L"Detach and retain");
       }
       AppendMenuW(menu,MF_STRING|((v.can_exit_without_discard()&&(v.idle()||v.stopped))?0:MF_GRAYED),exit_id,L"Exit");
       POINT p{};GetCursorPos(&p);SetForegroundWindow(window);
