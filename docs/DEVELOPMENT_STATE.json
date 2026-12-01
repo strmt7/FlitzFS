@@ -10,6 +10,88 @@
   "cloud_name_page_links": "docs/evidence/cloud-name-page-links-2026-11-30.json",
   "cloud_packed_inode_pressure": "docs/evidence/cloud-packed-inode-pressure-2026-11-30.json",
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
+  "cloud_cpu_continuation": {
+    "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
+    "published_through": "b9ad654587772e47c3594e0534e559edf2f20c52",
+    "published_tree": "091020717dd9492d4f564a65ef386b308eeed3f2",
+    "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
+    "release_qualified": false,
+    "evidence_by_commit": {
+      "0113772f627d0b664761e520d0c5b0fb387eae09": "docs/evidence/cloud-staged-copy-source-reads-2026-12-01.json",
+      "0f6446a0a064feb723ef5bd375f70ae880cbcaa0": "docs/evidence/cloud-staged-verification-source-reads-2026-12-01.json",
+      "fe72dad5e6cff4098c45096206a9b8cb6bf2b39c": "docs/evidence/cloud-staged-reclaim-readback-2026-12-01.json",
+      "992aefbeb1bec96e4cc316d39b05e80b9d95ed4b": "docs/evidence/cloud-sparse-range-diagnostics-2026-12-01.json",
+      "89ac2e1436ee59f4704be15391c51d5a269c33cb": "docs/evidence/cloud-pack-portfolios-2026-12-01.json",
+      "c23b6b159b14d635683690ee174f4e8aacf0d241": "docs/evidence/cloud-semantic-timeout-2026-12-01.json",
+      "238f9bb15d7fac358fdda20da9f88678688855d8": "docs/evidence/cloud-packing-affinity-fit-2026-12-01.json",
+      "767b50c32087ba063c27ea998da22acf2d561c02": "docs/evidence/hosted-sparse-fixture-parent-2026-12-01.json",
+      "19730a05740a5924b6b1cbef6274f90d02c98c0f": "docs/evidence/cloud-coherence-publish-allocation-2026-12-01.json",
+      "3f6f8661ec3ce3a240f8b8ad313bf7a077ec51c1": "docs/evidence/cloud-live-seal-footprint-2026-12-01.json",
+      "371fe80e38abca2672906110fd5f8728f5306ae8": "docs/evidence/cloud-pack-geometry-2026-12-01.json",
+      "b9ad654587772e47c3594e0534e559edf2f20c52": "docs/evidence/cloud-folded-workspace-batches-2026-12-01.json"
+    },
+    "hosted": {
+      "observed_utc": "2026-12-01T19:58:00Z",
+      "all_push_workflow_runs_successful_at_latest_attempt": {
+        "85faf8437668d8925e2b16e89f273880c0e228fa": 3,
+        "0113772f627d0b664761e520d0c5b0fb387eae09": 12,
+        "0f6446a0a064feb723ef5bd375f70ae880cbcaa0": 12,
+        "fe72dad5e6cff4098c45096206a9b8cb6bf2b39c": 12,
+        "992aefbeb1bec96e4cc316d39b05e80b9d95ed4b": 12,
+        "89ac2e1436ee59f4704be15391c51d5a269c33cb": 6,
+        "c23b6b159b14d635683690ee174f4e8aacf0d241": 5,
+        "238f9bb15d7fac358fdda20da9f88678688855d8": 12,
+        "767b50c32087ba063c27ea998da22acf2d561c02": 6,
+        "19730a05740a5924b6b1cbef6274f90d02c98c0f": 12,
+        "3f6f8661ec3ce3a240f8b8ad313bf7a077ec51c1": 12,
+        "371fe80e38abca2672906110fd5f8728f5306ae8": 6
+      },
+      "earlier_failures_and_same_source_retries": [
+        {
+          "commit": "0113772f627d0b664761e520d0c5b0fb387eae09",
+          "failure": "The Windows raw CPU sparse test refused the backing with the original aggregate NTFS, sparse storage and allocation geometry diagnostic. The failed admission predicate remains unknown.",
+          "failed_job": "https://github.com/strmt7/FlitzFS/actions/runs/46701046319/job/142834321983",
+          "successful_retry_job": "https://github.com/strmt7/FlitzFS/actions/runs/46701046319/job/142854584154",
+          "retry_tests_passed": 215
+        },
+        {
+          "commit": "992aefbeb1bec96e4cc316d39b05e80b9d95ed4b",
+          "failure": "The semantic index exceeded its 360 second deadline. The retry indexed 5078 chunks and completed eight searches.",
+          "failed_job": "https://github.com/strmt7/FlitzFS/actions/runs/46709608887/job/142865182895",
+          "successful_retry_job": "https://github.com/strmt7/FlitzFS/actions/runs/46709608887/job/142877934740"
+        },
+        {
+          "commit": "89ac2e1436ee59f4704be15391c51d5a269c33cb",
+          "failure": "The relocated Windows CPU sparse and positioned tests both reported that isolated sparse ranges require an NTFS volume.",
+          "failed_job": "https://github.com/strmt7/FlitzFS/actions/runs/46715726979/job/142887121896",
+          "successful_retry_job": "https://github.com/strmt7/FlitzFS/actions/runs/46715726979/job/142903472530",
+          "retry_tests_passed": 217
+        }
+      ],
+      "sparse_fixture_correction": {
+        "initial_commit": "c51f8023fc9dbffe77f5092feaad616378575a67",
+        "successful_workflows": 5,
+        "total_workflows": 7,
+        "failure": "MSVC C3861 identified an undefined fixture fail helper in the Windows raw, native callback and portable builds.",
+        "failed_core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46721293625",
+        "failed_portable_run": "https://github.com/strmt7/FlitzFS/actions/runs/46721293880",
+        "corrected_commit": "767b50c32087ba063c27ea998da22acf2d561c02",
+        "successful_core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46722683468",
+        "core_jobs_passed": 13,
+        "successful_windows_portable_job": "https://github.com/strmt7/FlitzFS/actions/runs/46722683594/job/142912078636",
+        "windows_portable_tests_passed": 217,
+        "forced_fallback": "The absent build directory was skipped and runner temp qualified with a 4096 byte NTFS allocation unit."
+      },
+      "in_progress_at_observation": [
+        {
+          "commit": "b9ad654587772e47c3594e0534e559edf2f20c52",
+          "successful_workflows": 11,
+          "total_workflows": 12,
+          "run": "https://github.com/strmt7/FlitzFS/actions/runs/46729207840"
+        }
+      ]
+    }
+  },
   "product": "Windows 11 AMD64 filesystem/helper/driver integration; AMD acceleration with independent CPU recovery",
   "assessment": "docs/REPOSITORY_OVERVIEW.md",
   "plan": "docs/DEVELOPMENT_PLAN.json",
