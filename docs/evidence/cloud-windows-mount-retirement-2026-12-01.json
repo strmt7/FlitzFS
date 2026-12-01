@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date_utc": "2026-12-01",
-  "scope": "Ordinary NTFS directory retirement and driver-free Explorer helper qualification on a hosted Windows Server runner.",
+  "scope": "Ordinary NTFS and ReFS directory retirement and driver-free Explorer helper qualification on hosted Windows Server 2025 runners.",
   "winfsp_source": {
     "commit": "ada6de157df4fa99f5a866b6ac7af66918d6d838",
     "files_sha256": {
@@ -39,6 +39,30 @@
       {"observer": true, "ntfs": false, "after_owner_close": 5, "after_last_close": 2}
     ],
     "failure": "The test refused the hosted filesystem before the controller recheck because the fixture required the NTFS label. The ordinary directory observations had already matched the original result. The failed fixture logged only whether the filesystem was NTFS."
+  },
+  "attachment_recheck": {
+    "commit": "5edc38b2e1f092fbc764f1c541a932421c215e28",
+    "tree": "88e9640f4929d1eab9159b1c9b11c3a8dbcbec1b",
+    "job": "https://github.com/strmt7/FlitzFS/actions/runs/46763284517/job/143057196506",
+    "portable_gui_job": "https://github.com/strmt7/FlitzFS/actions/runs/46763284517/job/143057196046",
+    "artifact": "https://github.com/strmt7/FlitzFS/actions/runs/46763284517/artifacts/15549860466",
+    "artifact_bytes": 14521,
+    "artifact_sha256": "6f9e55c94b2a1fd26673e032d4ac2effc7a5656978a518152b52f1ad1e279c77",
+    "attachment_harness_sha256": "81aba15633afb6fd9dec8e5e900ef1400dade0f15f4dbec1a7faaa78921a23f5",
+    "sdk_provenance_sha256": "f2caa71df4ba0030930c174a17a6e2830c5585ac150af1194b553aff94430831",
+    "filesystem": "ReFS",
+    "observations": [
+      {"observer": false, "before_owner_close": 0, "after_owner_close": 2, "after_last_close": 2},
+      {"observer": true, "before_owner_close": 0, "after_owner_close": 5, "after_last_close": 2}
+    ],
+    "held_path_retained_volume": true,
+    "occupied_replacement_path_retained_volume": true,
+    "unconfirmed_dispatcher_refused_recheck": true,
+    "dispatcher_joined_once": true,
+    "absent_path_allowed_detach": true,
+    "fresh_reattach_and_exact_readback": true,
+    "all_six_child_trees_retired": true,
+    "winfsp_registered_driver_state_before_and_after": []
   },
   "qualification_boundary": "The witness uses ordinary exclusively owned directories and matches WinFsp's native directory creation and deletion flags. A real mounted junction and installed Windows 11 client require separate tests."
 }

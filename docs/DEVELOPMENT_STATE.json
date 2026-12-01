@@ -13,8 +13,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "202b452fc1e5e229808e2c06aca24bca124b4ee7",
-    "published_tree": "57ba0afea3fa7a76e42b86724c5eff517f16183b",
+    "published_through": "5edc38b2e1f092fbc764f1c541a932421c215e28",
+    "published_tree": "88e9640f4929d1eab9159b1c9b11c3a8dbcbec1b",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -45,10 +45,14 @@
       "69a82a642928ae20bd67cb35491ac8414055654c": "docs/evidence/cloud-semantic-focused-push-2026-12-01.json",
       "ffeaffe27a7e49c7b1c850f558b93e6d08e23cd3": "docs/evidence/cloud-winfsp-sdk-retry-2026-12-01.json",
       "c17a3b47875d9ea81ecd9408a9b835d8ce544099": "docs/evidence/cloud-paged-readback-2026-12-01.json",
-      "202b452fc1e5e229808e2c06aca24bca124b4ee7": "docs/evidence/cloud-batched-indexed-population-2026-12-01.json"
+      "202b452fc1e5e229808e2c06aca24bca124b4ee7": "docs/evidence/cloud-batched-indexed-population-2026-12-01.json",
+      "8760caef650fe054eb68e6eb13838644a5df001f": "docs/evidence/cloud-indexed-million-reopen-2026-12-01.json",
+      "864c8b5209d1d835e45b66cbbb00b20082a5c7a4": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
+      "16959fdf13815280930b236314094930fbaf32fc": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
+      "5edc38b2e1f092fbc764f1c541a932421c215e28": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json"
     },
     "hosted": {
-      "observed_utc": "2026-12-01T21:49:39Z",
+      "observed_utc": "2026-12-01T22:55:00Z",
       "all_push_workflow_runs_successful_at_latest_attempt": {
         "85faf8437668d8925e2b16e89f273880c0e228fa": 3,
         "0113772f627d0b664761e520d0c5b0fb387eae09": 12,
@@ -174,6 +178,20 @@
         "core_jobs_passed": 13,
         "native_tests_passed": 255,
         "powershell_retry_controls_passed": 9
+      },
+      "million_named_reopen_checkpoint": {
+        "commit": "8760caef650fe054eb68e6eb13838644a5df001f",
+        "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46758986491",
+        "core_jobs_passed": 13,
+        "isolated_writable_jobs_passed": 7,
+        "portable_cpu_run": "https://github.com/strmt7/FlitzFS/actions/runs/46758986482"
+      },
+      "mount_path_recheck": {
+        "commit": "5edc38b2e1f092fbc764f1c541a932421c215e28",
+        "job": "https://github.com/strmt7/FlitzFS/actions/runs/46763284517/job/143057196506",
+        "observed_filesystem": "ReFS",
+        "driver_free_child_trees_retired": 6,
+        "fresh_reattach_and_exact_readback": true
       }
     }
   },

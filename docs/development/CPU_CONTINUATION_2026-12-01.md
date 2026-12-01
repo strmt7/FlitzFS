@@ -1,8 +1,8 @@
 # FlitzFS CPU continuation and release implementation
 
 This checkpoint covers the work from `85faf8437668d8925e2b16e89f273880c0e228fa`
-through `202b452fc1e5e229808e2c06aca24bca124b4ee7`, with tree
-`57ba0afea3fa7a76e42b86724c5eff517f16183b` at the published implementation
+through `5edc38b2e1f092fbc764f1c541a932421c215e28`, with tree
+`88e9640f4929d1eab9159b1c9b11c3a8dbcbec1b` at the published implementation
 checkpoint. Follow each evidence link for its exact source and test scope.
 Use a single development worker on `main`. Complete and verify
 one change before starting the next. Publish verified checkpoints through
@@ -32,6 +32,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Rebuild and reclamation | The 64 KiB C++ header fixture reduced verified workspace writes from 949 to 133. Paired private stripe copying reduced its base write count from 23 to 15. The prior verified image survived interrupted publication. Concentrate the next work on actual allocation settlement under churn and retained pins. [Workspace writes](../evidence/cloud-folded-workspace-batches-2026-12-01.json) · [Paired stripe writes](../evidence/cloud-paired-stripe-copies-2026-12-01.json) |
 | Compression and scheduling | The same 4 KiB C++ header checkpoint settled at 344,064 bytes with automatic or oracle-selected packing. The oracle wrote 385,024 bytes and automatic wrote 401,408. At 64 KiB all branches tied on settled size and writes, while automatic used 86 modeled opportunities and cold-only used 28. Checkpoint geometry placed all 134 priced calls for that source at the 393,216-byte image floor. A separate 64 KiB group case showed useful savings above that floor. [Opportunity trace](../evidence/cloud-pack-opportunity-profile-2026-12-01.json) · [Floor controls](../evidence/cloud-packing-geometry-floor-2026-12-01.json) |
 | Hosted Windows | The Explorer-enabled helper passed two RAM-backed real-SDK callback fixtures. The relocated helper returned 0, 5 and 5 with its matching, missing and modified private DLL. The runner observed an empty WinFsp driver inventory before and after. Separately, seven isolated writable mount cases independently verified one build artifact and all passed. [Explorer job](https://github.com/strmt7/FlitzFS/actions/runs/46739747923/job/142973304791) · [Writable artifact receipt](../evidence/cloud-writable-probe-transfer-2026-12-01.json) |
+| Attachment retirement | Ordinary NTFS and ReFS directories reported access denied while the extra share-delete handle remained open. The hosted ReFS controller test kept the volume retained for the held and occupied cases, then reattached at a fresh path and read acknowledged bytes after the exact absence check. [Windows retirement evidence](../evidence/cloud-windows-mount-retirement-2026-12-01.json) |
 | Build provenance | The compiled Zstandard capability checks re-evaluate the selected header and library bytes after replacement. The Linux portable check binds generated CMake link and include selections, compiler inputs and final ELF bytes to the pinned codec materials. Its current hosted Linux and Windows jobs passed. [CMake cache controls](../evidence/cloud-zstd-link-probe-binding-2026-12-01.json) · [Linux provenance](../evidence/cloud-linux-codec-build-provenance-2026-12-01.json) |
 | Format compatibility | The historical and current packed allocator comparison exercised 96 opens across 24 modeled images, with exact compatible reads, defined unsupported-format refusals and zero backing writes. The supported historical install, reader and rollback matrix remains to be qualified. [Allocator transition](../evidence/cloud-dense-format-transition-2026-12-01.json) |
 | CPU salvage | A scoped diagnostic recovered a 135,170-byte sparse file after both copies of an unrelated payload were lost. Its authoritative path and touched-record checks read 520,776 bytes where the full linear audit read 1,340,954. The current CLI uses the full audit. A failed extraction retains the newly written prefix and returns failure. [Scoped salvage evidence](../evidence/cloud-selected-file-recovery-review-2026-12-01.json) |
@@ -54,9 +55,10 @@ queries, and the full scope remains available through workflow dispatch.
    packed backing separately. Compare any incremental decision with full
    verification, then exercise reclamation across steady churn and retained
    readers.
-3. Qualify the next Windows lifecycle edge in the existing driver-free
-   harness. Confirm the pinned mount-path and dispatcher predicates before
-   changing runtime retirement behavior.
+3. Carry the checked Windows detach behavior into mounted client testing.
+   Use the exact held, occupied and absent path controls with real
+   Explorer or Win32 clients. Observe dispatcher and backing ownership
+   through a subsequent reattach.
 4. Close the next CPU compression question with a blind corpus and an
    equal-opportunity comparison. Implement a limited decision only when it
    improves settled size, access or resource cost under the same recovery
@@ -204,9 +206,10 @@ queries, and the full scope remains available through workflow dispatch.
 2. Use the exact ordinary Windows delete-on-close witness. The path
    returned access denied while a second handle to that directory remained
    open, and file not found after it closed. **Check detach** requests one
-   observation after confirmed dispatcher and worker retirement. Verify
-   that a held or occupied path keeps the volume retained and that absence
-   permits reattach with exact file bytes.
+   observation after confirmed dispatcher and worker retirement. The
+   driver-free fixture kept the volume retained for held and occupied
+   paths, then reattached and recovered exact file bytes after absence.
+   The next check should use a real WinFsp mount junction.
    [Hosted directory witness](../evidence/cloud-windows-mount-retirement-2026-12-01.json)
 3. Exercise attach, collisions, recovery, detach, tray shutdown, reattach
    and cleanup through the installed helper and external Win32/Explorer
