@@ -431,6 +431,7 @@ struct DenseVolumeBacking::Impl {
   bool verify_reopen_fences = false;
   std::optional<AllocationObservation> open_allocation;
   std::optional<unsigned> anchor_repair;
+  std::optional<NativePackedAllocationHealth> inspection_health;
   Anchor anchor;
   std::array<std::optional<DirectoryRepair>, 2> move_repairs;
   std::optional<TailMove> read_fallback; // Guarded by the inverse-index lock.
@@ -603,6 +604,7 @@ struct DenseVolumeBacking::Impl {
           if (a && b && (first ? a->sequence - b->sequence : b->sequence - a->sequence) != 1)
             fail(Code::corrupt, "dense directory peers have unrelated generations");
           group.repair_slot = first ? 1 : 0;
+          if (inspection_health) inspection_health = NativePackedAllocationHealth::recovery_pending;
           group.directory = std::move(first ? *a : *b);
         }
       }
@@ -1015,7 +1017,12 @@ std::shared_ptr<DenseVolumeBacking> DenseVolumeBacking::open(std::shared_ptr<Sto
   auto state = std::make_unique<Impl>(std::move(io), selected.geometry, writable, end);
   state->anchor = selected.anchor;
   if (!other || selected.anchor != other->anchor) state->anchor_repair = first ? 1 : 0;
-  if (writable) state->open_allocation = AllocationObservation{a, b};
+  if (writable) {
+    state->open_allocation = AllocationObservation{a, b};
+  } else {
+    state->inspection_health = state->anchor_repair || state->anchor.move
+        ? NativePackedAllocationHealth::recovery_pending : NativePackedAllocationHealth::settled;
+  }
   state->verify_reopen_fences = writable && verify_reopen_fences;
   state->load_groups();
   return std::shared_ptr<DenseVolumeBacking>(new DenseVolumeBacking(std::move(state)));
@@ -1027,6 +1034,10 @@ void DenseVolumeBacking::finish_reopen() {
   if (state_->fenced || state_->open_allocation)
     fail(Code::storage_failure, "dense allocation did not retain writable reopen authority");
   state_->verify_reopen_fences = false;
+}
+
+std::optional<NativePackedAllocationHealth> DenseVolumeBacking::read_only_allocation_health() const noexcept {
+  return state_->inspection_health;
 }
 
 StoreIdentity DenseVolumeBacking::volume_identity() const noexcept { return state_->geometry.volume; }

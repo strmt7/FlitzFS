@@ -38,6 +38,12 @@ recognizes linear, paired, packed and sealed selections. Use an unmounted
 volume or a stable copy. Linux file locking coordinates with writers that use
 the same lock.
 
+For packed volumes, `volume-verify` reports `Packed allocation settled` or
+`Packed allocation recovery pending`. A missing or older allocation metadata
+peer or an unfinished relocation produces the pending status. Writable
+reopen verifies and repairs the allocation metadata before admitting writes.
+[Packed allocation inspection evidence](evidence/cloud-native-packed-allocation-health-2026-12-01.json)
+
 Extraction checks space before creating the destination exclusively and copies
 at most 4 MiB at a time. The default per-file limit is 256 MiB. Use
 `--max-mib` with a value from 1 to 4096 to set another limit.

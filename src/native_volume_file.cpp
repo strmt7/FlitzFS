@@ -814,11 +814,22 @@ NativeFileSession NativeVolumeFile::resume_regions(Regions region,StoreCompressi
 }
 NativeVolumeHeadView NativeVolumeFile::inspect(std::shared_ptr<StoreByteIo> existing,
     std::optional<StoreIdentity> expected) {
-  auto region=open_regions(std::move(existing),false,expected);
-  return NativeVolumeHeadView::open_indexed_recovery(std::move(region.head),region.selection.volume_identity,region.resolver());
+  return inspect_recovery(std::move(existing),expected).view;
 }
 NativeVolumeHeadView NativeVolumeFile::inspect(const std::filesystem::path& path,std::optional<StoreIdentity> expected) {
-  return inspect(detail::read_store_file(path,maximum_file_bytes),expected);
+  return inspect_recovery(path,expected).view;
+}
+NativeVolumeFileInspection NativeVolumeFile::inspect_recovery(std::shared_ptr<StoreByteIo> existing,
+    std::optional<StoreIdentity> expected) {
+  auto region=open_regions(std::move(existing),false,expected);
+  const auto owner=static_cast<const Region&>(*region.head).owner;
+  auto view=NativeVolumeHeadView::open_indexed_recovery(
+      std::move(region.head),region.selection.volume_identity,region.resolver());
+  return {std::move(view),owner->dense_file?owner->dense_file->read_only_allocation_health():std::nullopt};
+}
+NativeVolumeFileInspection NativeVolumeFile::inspect_recovery(const std::filesystem::path& path,
+    std::optional<StoreIdentity> expected) {
+  return inspect_recovery(detail::read_store_file(path,maximum_file_bytes),expected);
 }
 #ifdef _WIN32
 std::shared_ptr<StoreByteIo> NativeVolumeFile::create_backing(const std::filesystem::path& path,StoreIoContract contract,

@@ -1,0 +1,164 @@
+{
+  "schema": "flitzfs.cloud-native-packed-allocation-health.v1",
+  "date_utc": "2026-12-01",
+  "scope": "Read-only packed allocation status through NativeVolumeFile and the CPU volume-verify command",
+  "source": {
+    "base_commit": "4a8f5f15f0d600cf26296be4574e46c0e2eb746f",
+    "base_tree": "cd391dfd4866d6db3b614b2720be55a991205e04",
+    "frozen_overlay_tree": "c63f125b950a79abf2f6a95f2a8d643e1cc3ad79",
+    "tracked_overlay_blobs": {
+      "include/flitzfs/native_volume_file.hpp": "0426b3259d4832fae9e504f4763294f692421d96",
+      "src/cli.cpp": "7a65463b05c13bfeee64dea36b03e210ed2fe8d6",
+      "src/dense_volume_backing.cpp": "746d3d79ea40b7e56396dc8f25f103521081043b",
+      "src/dense_volume_backing.hpp": "33d9b6a0716a547493f5cb7dc6df3e3f8e5291d6",
+      "src/native_volume_file.cpp": "4eb460df13bcb1d6e08c228e3461e666de3ad883",
+      "tests/test_native_volume_file.cpp": "c1fb296b07861d5c739c9eef2d503c529bc78626",
+      "tools/ci/check_portable_cpu.py": "847be66d824eb110d101c520b66a6b111397901c"
+    },
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "build_flags": "-std=c++20 -O2 -DNDEBUG, linked with -static -pthread",
+    "borrowed_raw_release_archive_sha256": "77236c57ab8462cdca6e625a7f6df31232f5918ba06949aa75bb7e92bab4a60f",
+    "borrowed_portable_blake3_archive_sha256": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+    "compile_driver_sha256": "7513a1517fc0aec00afa94ae8995c3d068532ce827c2f31d158b4468379e0829"
+  },
+  "native_byte_io": {
+    "failure_unit_bytes": [
+      4096,
+      65536
+    ],
+    "settled_packed_views": 10,
+    "pending_packed_views": 8,
+    "linear_or_paired_views_with_no_packed_status": 4,
+    "single_peer_losses": [
+      "anchor slot 0",
+      "anchor slot 1",
+      "directory slot 0",
+      "directory slot 1"
+    ],
+    "inspection_writes": 0,
+    "inspection_flushes": 0,
+    "byte_exact_readback": true,
+    "independent_selected_protection_on_pending_views": "healthy",
+    "writable_repairs_returning_to_settled": 8,
+    "existing_writable_fence_refusals_with_read_only_recovery": 16,
+    "dense_session_checks": 161,
+    "dense_allocation_checks": 291,
+    "test_binary_sha256": "2de9402b518e95e004ed90cd374a80a1f552fbad8db4b5c222b27111ccf7aad5",
+    "session_log_sha256": "03e9000d5a8edc9a6e7d8757e21973ff53ad7ada82572457de48bc6058bffe5f",
+    "allocation_log_sha256": "0afb97af50e56c3e77f9dfd8960a4a22da82a7df043b66948d553bb126dd16aa"
+  },
+  "relocated_static_cli": {
+    "command_count": 25,
+    "loader": {
+      "format": "ELF64",
+      "architecture": "x86_64",
+      "dynamic_loader": false,
+      "program_headers": 11
+    },
+    "log_sha256": "d76da47b9dea2e5ba4d39388f94f323a5544a6ee20225058627e2a8d4202d2e8",
+    "fixture_generator_sha256": "2de9402b518e95e004ed90cd374a80a1f552fbad8db4b5c222b27111ccf7aad5",
+    "cases": [
+      {
+        "layout": "linear",
+        "volume_bytes": 655360,
+        "volume_sha256": "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec",
+        "extracted_bytes": 141402,
+        "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+        "degraded_selector_reported": true
+      },
+      {
+        "layout": "dense",
+        "volume_bytes": 917504,
+        "volume_sha256": "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574",
+        "extracted_bytes": 141402,
+        "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+        "packed_allocation_recovery_reported": true
+      }
+    ],
+    "reference_receipt": "docs/evidence/cloud-native-volume-recovery-cli-2026-12-01.json",
+    "same_damaged_input_before_and_after": {
+      "reference_binary_sha256": "d1597ab33e59f846f3f88e61a913ed53e83cc667151770139b236f67ebba7eab",
+      "candidate_binary_sha256": "95940ca3ce335ba63226a86958a5fed63ba971b1ff1c3c4a6112cf7316d2fb79",
+      "damaged_input_sha256": "a65523220219cbd171377a4ec432936858d3a3a256bdddc6f59b42d3ccbf7106",
+      "reference_output": [
+        "Verified native volume using CPU recovery",
+        "Selector epoch 1",
+        "Image checkpoint 13",
+        "Namespace sequence 6",
+        "Selected protection healthy"
+      ],
+      "candidate_output": [
+        "Verified native volume using CPU recovery",
+        "Selector epoch 1",
+        "Image checkpoint 13",
+        "Namespace sequence 6",
+        "Selected protection healthy",
+        "Packed allocation recovery pending"
+      ]
+    },
+    "damaged_input_sha256_after_extraction": "a65523220219cbd171377a4ec432936858d3a3a256bdddc6f59b42d3ccbf7106",
+    "exact_damaged_input_extraction_bytes": 141402,
+    "exact_damaged_input_extraction_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+  },
+  "allocator_prototype": {
+    "scope": "Separate byte-I/O prototype with modeled relocation intent and peer loss",
+    "receipt_sha256": "ca011e613401304758aed28430a9ee4d90ea64c0ee728ae26f94c0eed3b7c94a",
+    "validation": {
+      "failure_unit_bytes": [
+        4096,
+        65536
+      ],
+      "fixtures": 38,
+      "unchanged_hashes": 38,
+      "identical_previously_frozen_inputs": 22,
+      "open_attempts_per_build": 76,
+      "candidate_open_outcomes": {
+        "pending": 26,
+        "writer_exact": 32,
+        "reader_refused": 6,
+        "writer_refused": 6,
+        "settled": 6
+      },
+      "writes_during_open": 0,
+      "flushes_during_open": 0,
+      "generic_backing_degraded_false_per_build": 64,
+      "matched_explicit_writable_repairs": 32,
+      "total_writes_per_build_during_repair": 66,
+      "total_flushes_per_build_during_repair": 126,
+      "standalone_directory_peer_losses": 4,
+      "exact_post_repair_status": "settled"
+    }
+  },
+  "limits": "Focused Linux CPU run using the frozen overlay and two immutable archive inputs. Fixtures used owned RAM. Hosted Windows and physical interruption are separate qualification work.",
+  "integrated_validation": {
+    "source_parent": "332703e2c26e892f49fabdb0ea9821244a8a2dd5",
+    "tested_tree": "653589f297dcb3ee70a45e14ecfbe5039fe439ea",
+    "codec_release_passed": 205,
+    "raw_release_passed": 203,
+    "expected_raw_skip": 1,
+    "asan_ubsan_passed": 9,
+    "ctest_log_sha256": {
+      "codec": "86d84692aa017809d4e9a2652b9275aeb4e0263babd67b2851c1f127e2b774ac",
+      "raw": "d1bf65a1a4db947b8f38e98f0bec0a508c970a355e03c0f4454a95989d0df204",
+      "asan": "c00333e154e32b333772ea0f91c11ebfdcf25ca75b26d9feae6c9e4bbca7b9b0"
+    },
+    "cpu_cli_workloads": {
+      "native": {
+        "commands": 25,
+        "sha256": "e1cf07adc02ff9d89438dfb9bc66fa33e9a03994cd98bd8feb31192dcbf2200d",
+        "binary_sha256": "3e91d0d206a6a31f9b1bbc9853a03b5a5d49adda69adfc19c57862e93b76aa23"
+      },
+      "raw": {
+        "commands": 25,
+        "sha256": "56aa7c05a823321547635c53ccd581ea4e62a2dca297793bc7e9183d2a159ca1",
+        "binary_sha256": "5aee76e3b0c4c8ca6fe6b2df8e97ab189b8eadc107b5f8751dda2aadbf2ec03f"
+      },
+      "asan": {
+        "commands": 25,
+        "sha256": "3ec6052b294da6c35d2f6f618b16e673769944f1b6f9e72426b28e50afc6384d",
+        "binary_sha256": "0751d41c677d5c846b1713760f39d4955ddde086dc6c632825680e1284b0a0b5"
+      }
+    },
+    "cli_scope": "Exact integrated build replay in owned tmpfs. The static raw and codec packages and ASan/UBSan agree on healthy, missing selector and missing outer allocation peer cases."
+  }
+}

@@ -19,6 +19,10 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo {
   void finish_reopen();
   ~DenseVolumeBacking() override;
 
+  // Present for read-only inspection. The status describes the checked
+  // allocation metadata at open, including unresolved relocation.
+  std::optional<NativePackedAllocationHealth> read_only_allocation_health() const noexcept;
+
   StoreIdentity volume_identity() const noexcept;
   std::uint64_t logical_limit() const noexcept;
   std::uint64_t extent() const override;

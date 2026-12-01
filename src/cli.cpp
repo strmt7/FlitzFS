@@ -83,7 +83,8 @@ void print_info(const flitzfs::ContainerInfo& info) {
   }
 }
 void verify_native_volume(const std::filesystem::path& path) {
-  const auto view = flitzfs::NativeVolumeFile::inspect(path);
+  const auto inspected = flitzfs::NativeVolumeFile::inspect_recovery(path);
+  const auto& view = inspected.view;
   const auto selector = view.info();
   const auto& filesystem = view.filesystem();
   const auto storage = filesystem.storage_info();
@@ -93,6 +94,10 @@ void verify_native_volume(const std::filesystem::path& path) {
             << "Image checkpoint " << storage.checkpoint_generation << '\n'
             << "Namespace sequence " << filesystem.sequence() << '\n'
             << "Selected protection " << (degraded ? "degraded" : "healthy") << '\n';
+  if (inspected.packed_allocation_health) {
+    const bool settled = inspected.packed_allocation_health == flitzfs::NativePackedAllocationHealth::settled;
+    std::cout << "Packed allocation " << (settled ? "settled" : "recovery pending") << '\n';
+  }
   if (filesystem.needs_session_recovery())
     std::cout << "Unresolved file contexts require writable recovery\n";
 }

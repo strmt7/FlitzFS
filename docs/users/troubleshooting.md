@@ -31,6 +31,22 @@ Keep the error text and the exact action that led to it. Do not treat a refusal
 as successful storage or delete an original file. Experimental capacity and
 resource limits may prevent an operation.
 
+## Recover a file from a saved volume
+
+Detach the volume or exit the app before reading the saved file with the
+`flitzfs` CPU diagnostics. Verify the volume, find the file's path and
+choose a new destination.
+
+```sh
+flitzfs volume-verify "saved volume.flitzfs"
+flitzfs volume-list "saved volume.flitzfs" "docs"
+flitzfs volume-extract "saved volume.flitzfs" "docs/report.pdf" "recovered-report.pdf"
+```
+
+The destination must be a new file. Verification can report degraded
+protection when the volume is readable through a surviving copy.
+[Volume recovery commands](../PERSISTENT_VOLUME_FILE.md#recover-files-with-the-cpu-diagnostics)
+
 ## Report a problem
 
 Use [GitHub Issues](https://github.com/strmt7/FlitzFS/issues) with:

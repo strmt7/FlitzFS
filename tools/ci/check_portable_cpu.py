@@ -242,6 +242,9 @@ def check_native_volume_recovery(work, call):
         verified = call(["volume-verify", volume.name]).splitlines()
         require(b"Selected protection healthy" in verified and b"Selector epoch 1" in verified,
                 "portable CPU verification missed the selected native checkpoint")
+        packed_status = [line for line in verified if line.startswith(b"Packed allocation ")]
+        require(packed_status == ([b"Packed allocation settled"] if layout == "dense" else []),
+                "portable CPU verification reported the wrong packed allocation status")
         require(call(["volume-list", volume.name]).splitlines() == [b"directory\t0\tdocs"],
                 "portable CPU root directory differs")
         require(call(["volume-list", volume.name, "docs"]).splitlines() ==
@@ -275,6 +278,18 @@ def check_native_volume_recovery(work, call):
                     recovered.read_bytes() == expected,
                     "read-only recovery failed to report the missing selector peer")
             arms[-1]["degraded_selector_reported"] = True
+        else:
+            peer_loss = work / "one packed directory peer.flitzfs"
+            original = bytearray(volume.read_bytes())
+            original[2 * 65536 + 48] ^= 1
+            with peer_loss.open("xb") as file:
+                file.write(original)
+            before = digest(peer_loss)
+            verified = call(["volume-verify", peer_loss.name]).splitlines()
+            require(b"Packed allocation recovery pending" in verified and
+                    b"Selected protection healthy" in verified and digest(peer_loss) == before,
+                    "read-only recovery failed to report the missing packed directory peer")
+            arms[-1]["packed_allocation_recovery_reported"] = True
     return arms
 
 def main():

@@ -1998,6 +1998,60 @@ void dense_reopen_allocation_fences() {
   require(refused==cases,"packed reopen admitted a changed allocation checkpoint");
 }
 
+void inspect_packed_allocation_health() {
+  using Health=NativePackedAllocationHealth;
+  const auto payload=data(12289,719);
+  const auto check=[&](const std::shared_ptr<StoreByteIo>& backing,const Ram& model,
+                       std::optional<Health> health) {
+    const auto prior=model.stable;
+    const auto calls=model.calls;
+    const auto inspected=NativeVolumeFile::inspect_recovery(backing,id(90));
+    const auto& view=inspected.view;
+    const auto storage=view.filesystem().storage_info();
+    require(inspected.packed_allocation_health==health,"CPU inspection reported the wrong packed allocation status");
+    require(!view.info().degraded && !storage.degraded_root && !storage.degraded_checkpoint &&
+        view.filesystem().read("payload",0,50000)==payload,
+        "packed allocation status changed selected image protection or bytes");
+    require(model.calls==calls && model.stable==prior && model.live==prior,
+        "CPU inspection modified the backing or issued a durability barrier");
+  };
+  for(const auto unit:{4096U,65536U}) {
+    auto packed=empty(unit);
+    {
+      auto session=NativeVolumeFile::create_dense(packed,limits.maximum_physical_bytes,id(90),id(91),limits,raw);
+      put(session,"payload",payload);
+    }
+    check(packed,*packed,Health::settled);
+    for(const auto offset:dense_first_group_replica_digests) {
+      auto damaged=image(packed->stable,unit);
+      damaged->live.at(offset)^=std::byte{1};
+      damaged->stable=damaged->live;
+      check(damaged,*damaged,Health::recovery_pending);
+      {
+        auto session=NativeVolumeFile::resume(damaged,id(90),raw);
+        require(session.snapshot().read("payload",0,50000)==payload && damaged->writes==1 &&
+            damaged->stable.at(offset)==packed->stable.at(offset),
+            "writable reopen did not repair the packed metadata peer");
+      }
+      check(damaged,*damaged,Health::settled);
+    }
+    auto linear=empty(unit);
+    {
+      auto session=NativeVolumeFile::create(linear,id(90),id(91),limits,raw);
+      put(session,"payload",payload);
+    }
+    check(linear,*linear,std::nullopt);
+    auto paired=std::make_shared<SparseVolumeRam>(unit);
+    {
+      auto session=NativeVolumeFile::create(paired,id(90),id(91),limits,raw);
+      put(session,"payload",payload);
+    }
+    check(paired,paired->io,std::nullopt);
+  }
+  std::cout<<"cpu_packed_allocation_health settled=10 recovery_pending=8 unpacked=4 writable_repairs=8"
+      <<" inspection_writes=0 inspection_flushes=0 exact_readback=1\n";
+}
+
 void dense_retirement_fences() {
   const auto backing=std::make_shared<DenseTailRam>();
   backing->bytes.failure_unit=4096;
@@ -3509,6 +3563,7 @@ int main(int argc,char** argv){
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session") {
       dense_reopen_allocation_fences();
+      inspect_packed_allocation_health();
       dense_retirement_fences();
       dense_session_reuse();
       dense_seal_workspace_alignment();

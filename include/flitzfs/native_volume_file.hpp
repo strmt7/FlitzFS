@@ -1,6 +1,7 @@
 #pragma once
 #include "flitzfs/native_session.hpp"
 #include <filesystem>
+#include <optional>
 #include <string_view>
 
 namespace flitzfs {
@@ -21,6 +22,12 @@ class NativeVolumeRangeIo : public StoreByteIo {
     admit_range_write(projected_file_extent,end-begin);
   }
   virtual void reclaim_range(std::uint64_t offset,std::uint64_t bytes)=0;
+};
+
+enum class NativePackedAllocationHealth { settled, recovery_pending };
+struct NativeVolumeFileInspection {
+  NativeVolumeHeadView view;
+  std::optional<NativePackedAllocationHealth> packed_allocation_health;
 };
 
 // Composes the indexed engine over a single qualified byte-I/O owner. The
@@ -50,6 +57,12 @@ class NativeVolumeFile final {
       std::optional<StoreIdentity> expected_volume=std::nullopt);
   // Read an existing closed volume using the ordinary file adapter and CPU recovery.
   static NativeVolumeHeadView inspect(const std::filesystem::path&,
+      std::optional<StoreIdentity> expected_volume=std::nullopt);
+  // Return the checked read-only volume and its outer allocation status
+  // when the backing uses packed allocation.
+  static NativeVolumeFileInspection inspect_recovery(std::shared_ptr<StoreByteIo> existing,
+      std::optional<StoreIdentity> expected_volume=std::nullopt);
+  static NativeVolumeFileInspection inspect_recovery(const std::filesystem::path&,
       std::optional<StoreIdentity> expected_volume=std::nullopt);
 #ifdef _WIN32
   // Exclusive OS creation and reopen of an explicit local file. The contract

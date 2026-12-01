@@ -77,6 +77,7 @@ Start with the [documentation index](docs/README.md).
 | --- | --- |
 | Try the experimental application | [Getting started](docs/users/getting-started.md) |
 | Understand available and planned features | [Features and limitations](docs/users/features.md) |
+| Recover a file from a saved volume | [CPU volume recovery](docs/users/troubleshooting.md#recover-a-file-from-a-saved-volume) |
 | Resolve a problem | [Troubleshooting](docs/users/troubleshooting.md) |
 | Check readiness and performance claims | [Readiness and validation](docs/validation/README.md) |
 
