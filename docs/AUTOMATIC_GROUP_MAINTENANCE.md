@@ -177,6 +177,10 @@ controller looks up later matching extents, combines the corroborating lanes, th
 the live ownership, byte grant and stable ranking. Sorted postings and ranking
 scratch count toward the packing grant. The writer still compares the known
 protected footprint and independently verifies bytes before publication.
+When the pair has room and no common-lane extension earns a trial, one more
+extent can join on two shared lanes with either member. It must contribute
+at least a page of stored payload. If the extended trial declines, the pair
+remains eligible at the same checkpoint.
 [Matched packing and held-out oracle results](evidence/cloud-release-validation-2026-11-30.json)
 [Affinity width checks and matched profiles](evidence/cloud-packing-affinity-fit-2026-12-01.json)
 
@@ -184,12 +188,17 @@ The ordered-pack oracle tries every fitting disjoint extension that can
 publish after an admitted pack. It measures the compacted image and selector,
 then runs the ordinary cold copy and verifies the recovered files. In the
 CPython cohort, two packs matched the automatic 294,912-byte settled image.
-In both C++ header orders, the oracle reached 344,064 bytes and automatic
-maintenance reached 352,256 bytes. The oracle also used 16,384 fewer bytes of
-group publication and cold-copy writes in each order. The Khronos and mixed
-asset cohorts declined every pack. The five comparisons used 4 KiB model
-backing and delimit where to test a different automatic selection order.
+The first C++ header comparisons measured 344,064 bytes for the oracle and
+352,256 for automatic maintenance in both orders. The extended selection
+now reaches 344,064 bytes with the same combined write cost as the earlier
+automatic result. It also recovers the 8 KiB difference in the compact
+memory layout. The 64 KiB header controls performed one or two additional
+declined trials without changing settled bytes or writes.
+After cold settlement, repeated midpoint reads through open handles used
+about 12% fewer backing bytes. Independent snapshot path reads in the
+same four cases used about 11% more backing bytes.
 [Ordered-pack and cold-settlement evidence](evidence/cloud-pack-portfolios-2026-12-01.json)
+[Matched connected packing profiles](evidence/cloud-packing-connected-families-2026-12-01.json)
 
 For a new masked-XOR group with at least three sampled members, discovery
 retains the bit patterns from eight complete 256-byte tiles per extent.

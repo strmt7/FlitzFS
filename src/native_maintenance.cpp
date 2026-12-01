@@ -40,6 +40,7 @@ static_assert(std::tuple_size_v<detail::NativeGroupDeltaSignatures> == kCoherenc
 constexpr auto packing_index_scratch=sizeof(detail::NativePackingSketch)+128+
     std::tuple_size_v<detail::NativePackingSketch>*sizeof(std::pair<std::pair<unsigned,std::uint64_t>,std::uint64_t>);
 constexpr auto fragment_lanes=std::tuple_size_v<detail::NativePackingSketch>;
+constexpr auto minimum_pack_extension_bytes=detail::kPagedStoreCheckpointWriteBytes/2;
 // Sorted postings cover one current window and its funded representatives.
 // The rare-key filter bounds the per-seed counters and each seed can add
 // one pair to the existing candidate order.
@@ -1078,6 +1079,35 @@ struct NativeGroupMaintenance::Impl {
     std::ranges::sort(index.postings);
     return affinity_index.emplace(std::move(index));
   }
+  const NativeContentToken* packing_extension(std::map<std::uint64_t,Feature>::const_iterator seed,
+      const NativeContentToken& peer,std::uint32_t remaining) const {
+    // Look for one fitting member in the funded window with at least two
+    // shared fingerprint lanes with either endpoint of the pair.
+    const auto& left=seed->second.packing;
+    const auto& right=features.at(peer.object).packing;
+    const NativeContentToken* best=nullptr;
+    unsigned best_matches=1;
+    for(auto at=std::next(seed);at!=features.end();++at) {
+      const auto& feature=at->second;
+      const auto& token=feature.token;
+      if(token.object==peer.object || token.standalone_bytes>remaining ||
+          token.stored_payload_bytes<minimum_pack_extension_bytes ||
+          !packing_candidate(feature) || deferred_batch_objects.contains(token.object))continue;
+      unsigned left_matches=0,right_matches=0;
+      for(std::size_t lane=0;lane<fragment_lanes;++lane) {
+        const auto key=feature.packing[lane];
+        left_matches+=key && key==left[lane];
+        right_matches+=key && key==right[lane];
+      }
+      const auto matches=(std::max)(left_matches,right_matches);
+      if(matches>best_matches || (best && matches==best_matches &&
+          token.stored_payload_bytes>best->stored_payload_bytes)) {
+        best=&token;
+        best_matches=matches;
+      }
+    }
+    return best;
+  }
   bool propose_affinity_pack(NativeFilesystemWriter& writer,std::size_t maximum_members) {
     static_assert(fragment_lanes<=std::numeric_limits<std::uint32_t>::digits);
     struct Peer {
@@ -1135,9 +1165,10 @@ struct NativeGroupMaintenance::Impl {
         return a.token->object<b.token->object;
       });
       const std::array pair{left.token,*peers.front().token};
-      if(maximum_members>2 && peers.size()>1) {
+      const auto spare=capacity-pair.back().standalone_bytes;
+      if(maximum_members>2 && spare>=index.minimum_bytes) {
         std::vector<NativeContentToken> family(pair.begin(),pair.end());
-        auto remaining=capacity-pair.back().standalone_bytes;
+        auto remaining=spare;
         auto common_lanes=peers.front().lanes;
         std::uint64_t additional_payload=0;
         for(const auto& peer:std::span(peers).subspan(1)) {
@@ -1149,10 +1180,17 @@ struct NativeGroupMaintenance::Impl {
           remaining-=peer.token->standalone_bytes;
           additional_payload+=peer.token->stored_payload_bytes;
         }
+        if(additional_payload<minimum_pack_extension_bytes) {
+          if(const auto* extra=packing_extension(seed,pair.back(),spare)) {
+            family.resize(2);
+            family.push_back(*extra);
+            additional_payload=extra->stored_payload_bytes;
+          }
+        }
         // Spend another transaction trial when the additional stored payload
         // is at least one paged-store page. Smaller candidates retain the
         // pair and regular packing passes.
-        if(additional_payload>=detail::kPagedStoreCheckpointWriteBytes/2) {
+        if(additional_payload>=minimum_pack_extension_bytes) {
           std::ranges::sort(family,{},&NativeContentToken::object);
           if(begin_packed_group(writer,family)) {
             // Revisit the pair if the full family fails its size comparison.

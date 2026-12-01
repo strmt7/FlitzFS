@@ -1210,6 +1210,30 @@ void profile_short_pack_family(bool regression=false) {
   if(regression)require(packed==inputs.size(),"short family packing missed the fitting member");
 }
 
+void indexed_pack_family_with_distinct_matches() {
+  if(!store_zstd_available())return;
+  constexpr unsigned seed=37197,shared=8300;
+  std::array<Bytes,3> inputs{data(18421,seed+7),data(23237,seed+11),data(18713,seed+29)};
+  std::copy_n(inputs[0].begin()+211,shared,inputs[1].begin()+431);
+  std::copy_n(inputs[2].begin()+317,shared,inputs[1].begin()+12007);
+  std::array<detail::NativePackingSketch,3> fingerprints;
+  for(std::size_t i=0;i<fingerprints.size();++i)
+    (void)detail::native_group_shift_features(inputs[i],&fingerprints[i]);
+  unsigned left=0,right=0,common=0;
+  for(std::size_t i=0;i<fingerprints[1].size();++i) {
+    const auto middle=fingerprints[1][i];
+    const bool matches_left=middle && middle==fingerprints[0][i];
+    const bool matches_right=middle && middle==fingerprints[2][i];
+    left+=matches_left;
+    right+=matches_right;
+    common+=matches_left && matches_right;
+  }
+  require(left>=2 && right>=2 && common<2,"packing fixture lost its distinct fingerprint matches");
+  const auto packed=profile_similarity_packing(inputs,0,false,NativeIndexedDataLayout::inline_small_files,
+      NativeVolumeHeadLayout::compact,PagedStoreBankLayout::compact);
+  require(packed==inputs.size(),"packing stopped at the pair with distinct third-member matches");
+}
+
 void profile_shuffled_short_packs() {
   constexpr unsigned pairs=6;
   std::array<Bytes,2*pairs> inputs;
@@ -4932,6 +4956,7 @@ int main(int argc,char** argv){try{
     indexed_packed_short_extents();
     indexed_packed_subset();
     profile_short_pack_family(true);
+    indexed_pack_family_with_distinct_matches();
   } else if(argc==2 && std::string_view(argv[1])=="--profile-short-pack-family") {
     profile_short_pack_family();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-pack-distinct-short-extents") {

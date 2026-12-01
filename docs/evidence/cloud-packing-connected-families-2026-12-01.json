@@ -1,0 +1,1457 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "GCC 14.2.0 Linux x86-64 Release. Model RAM images and independent CPU readback.",
+  "source": {
+    "working_base": "b9ad654587772e47c3594e0534e559edf2f20c52",
+    "changed_file_sha256": {
+      "src/native_maintenance.cpp": "908004caeeaace708f55014d9041bb9cc5ae2204d18ed523673314f1006c4150",
+      "tests/test_native_group_maintenance.cpp": "a8753254ae634a4631fc658848c4bebd9c30e99d4004d7a5bd01d9e92c332291"
+    },
+    "diff_sha256": "1d261b5ab56e845d6a3368ec4b75ab4f56d737c1618fac06b7c50b6c19ae4d2d",
+    "common_archive_commit": "371fe80e38abca2672906110fd5f8728f5306ae8",
+    "common_archive_sha256": "329a0034d64193a05762dab4e93b2e672a01e926505b690ee3e0dc8d48097c51",
+    "exact_binary_sha256": {
+      "baseline": "b0bdb0ceb29e15e7dce34ce92f88bed9be3d8d025a49b2c487afb71eafb52693",
+      "candidate": "98011bedc8fe64607cb4454826e2e07c774c99dc275ac1a7cd96679de773e1b7"
+    },
+    "prototype_source_sha256": "90ffd53e9987b04a5fa8e23ed9fa70d469b832bb2e349e2ef4fd9c0abb04e9f4",
+    "prototype_binary_sha256": {
+      "profile-before": "2f648faa8d6b606f7689c5e398efa8e689da36ad8fb09ca5584b6b0dc1abb9b7",
+      "profile-bridged": "ba39be2132fffd6112a2d6f2ceb1bddf115f037c11c777f16dc38b5ddcf3da34"
+    },
+    "routing_receipt_sha256": "d5822226514d9df8c28efb3d1e1e4d997f446af880b5d81616d8efca8e9b267a"
+  },
+  "selection": {
+    "candidate": "When the common-lane family falls short of a page of additional stored payload, retry with one fitting extent that shares at least two fingerprint lanes with either endpoint of the pair.",
+    "bound": "Use the current funded scan window and the remaining space in one native decode block. Keep existing protected-size admission, revision checks and pair retry.",
+    "objective": "Count complete protected image and selector bytes after the ordinary cold copy. Count group and cold-copy writes together.",
+    "tradeoff": "The 64 KiB header controls add one or two declined group attempts. The synthetic family increases group publication writes and sampled range-read bytes."
+  },
+  "inputs": {
+    "existing": "The existing cohorts and geometry are described in cloud-pack-geometry-2026-12-01.json.",
+    "fixture_hashes": {
+      "code-and-assets.flstree": {
+        "bytes": 100581,
+        "sha256": "459f2abe679d716efc2082b63b0e473a630a387654557725791d73846703d109"
+      },
+      "cpython-short.flstree": {
+        "bytes": 70367,
+        "sha256": "bdfe7f341c91aec60f0ff6059e0c483096a22244fcf829858886ab2c17c98055"
+      },
+      "khronos-short.flstree": {
+        "bytes": 171166,
+        "sha256": "2bd5a872d1d778576b41ed88ec9dc78127e4c5bbea090bfb7b6634324194ff45"
+      },
+      "libstdcpp-reverse.flstree": {
+        "bytes": 131780,
+        "sha256": "49a1a002ec036cf95c86ca130c53a34e84ec898fb9c3607e52baaa5944870314"
+      },
+      "libstdcpp-sorted.flstree": {
+        "bytes": 131780,
+        "sha256": "48ee604eae49e38578df828ad0fc5d2993c865b6d06f393439604bc4f3f3ef15"
+      },
+      "tiny.flstree": {
+        "bytes": 2121,
+        "sha256": "24229a3c0c571f7807c73ba156d1026108918d2c362035718e389f8ce287c025"
+      },
+      "openssl.flstree": {
+        "bytes": 177032,
+        "sha256": "aae77ca2bc529f8c2a99d8c097168f903de0b778f0c29fb147305847f24108ff"
+      },
+      "linux.flstree": {
+        "bytes": 84495,
+        "sha256": "e4cdf02bf061c5f793078da5fd4f969a51b6e33cea9623f0c272e422032c126e"
+      },
+      "zstd.flstree": {
+        "bytes": 119311,
+        "sha256": "dd3a240793152c60815bb87a0487d109649a97f2127b8de0ea0efb27722f4770"
+      }
+    },
+    "additional_header_controls": {
+      "openssl": {
+        "source": "libssl-dev 3.5.7-1~deb13u3",
+        "files": [
+          {
+            "path": "usr/include/openssl/bio.h",
+            "size": 41407,
+            "sha256": "c2aa5855e8b17a316d5ec8222db127816c601ce5f19ef239788ad4cc24a1ea53"
+          },
+          {
+            "path": "usr/include/openssl/ct.h",
+            "size": 22241,
+            "sha256": "bafa52d57bb3da74016273aca034fdf1f402b935430cbc0943a7526bd7939d0a"
+          },
+          {
+            "path": "usr/include/openssl/dtls1.h",
+            "size": 1239,
+            "sha256": "3477022a712ecbb2bfb61b297c57026f1c354d52c638dfb22292183bd68d2e8f"
+          },
+          {
+            "path": "usr/include/openssl/quic.h",
+            "size": 2101,
+            "sha256": "a80af6c42394132eaad8de7177c6b0b3f747711730e8dd687acdc34284b3c2f8"
+          },
+          {
+            "path": "usr/include/openssl/ssl3.h",
+            "size": 12748,
+            "sha256": "f98e0eb1702bf99614e92e2d09f1af5b59309e156441e40ab711df7d661536aa"
+          },
+          {
+            "path": "usr/include/openssl/sslerr.h",
+            "size": 15413,
+            "sha256": "7a9dab7a198ea5c17fe5cf8e1905a54ae88c0044a86c1accf1e7cc9e7de374e2"
+          },
+          {
+            "path": "usr/include/openssl/sslerr_legacy.h",
+            "size": 18269,
+            "sha256": "988c235994713d83d73ee904804f7edb4f6e321b4ab94c5aa5a9a0c7134fb499"
+          },
+          {
+            "path": "usr/include/openssl/tls1.h",
+            "size": 63321,
+            "sha256": "f075f51b48cdc3503e40b8f81fb2b760ba2d4f315d2844759d9089ffb10613dc"
+          }
+        ],
+        "bytes": 177032,
+        "sha256": "aae77ca2bc529f8c2a99d8c097168f903de0b778f0c29fb147305847f24108ff"
+      },
+      "linux": {
+        "source": "linux-libc-dev 6.12.117-1",
+        "files": [
+          {
+            "path": "usr/include/linux/fiemap.h",
+            "size": 2774,
+            "sha256": "e2075cb425c6a74f7118c9e1e8239c809ef4ecbf28ae745918f5e142a29fd23b"
+          },
+          {
+            "path": "usr/include/linux/fs.h",
+            "size": 21733,
+            "sha256": "40bbfb639152e1a5b523816411556d35178731f20ee971f585bd82edd43fc53a"
+          },
+          {
+            "path": "usr/include/linux/fscrypt.h",
+            "size": 6592,
+            "sha256": "a37bdd9048bcc9e236dd865b675f004d37e9945a879ad43c1c2206e1bcbdcd50"
+          },
+          {
+            "path": "usr/include/linux/fuse.h",
+            "size": 29504,
+            "sha256": "11b90b496088ebc84f9d679fcdc9dcf24b7ed6e2dd1f1057e2341f4191dcc6b5"
+          },
+          {
+            "path": "usr/include/linux/mount.h",
+            "size": 8314,
+            "sha256": "edeb1d0d23b08e70e8368be5ebc420ead788c011b38d3e7e7cedbb0d8faa22fd"
+          },
+          {
+            "path": "usr/include/linux/openat2.h",
+            "size": 1450,
+            "sha256": "d152b660d23065a6fb368a9304700a9aedceb226a7e317b12cef615b5f82b27a"
+          },
+          {
+            "path": "usr/include/linux/quota.h",
+            "size": 6312,
+            "sha256": "ce5484b654f33927e42fcd1eaa59cdb0f33237032a845a2c85770b52b3dd212d"
+          },
+          {
+            "path": "usr/include/linux/stat.h",
+            "size": 7540,
+            "sha256": "ede923fe967c5bf5b5e81239236f1c326e50fb573ce58f55ab12f311fa3840bb"
+          }
+        ],
+        "bytes": 84495,
+        "sha256": "e4cdf02bf061c5f793078da5fd4f969a51b6e33cea9623f0c272e422032c126e"
+      },
+      "zstd": {
+        "source": "916e8e70b33317d469a41ee837e47317807815c8",
+        "files": [
+          {
+            "path": "lib/common/bitstream.h",
+            "size": 18759,
+            "sha256": "4cea5346c901cbcd6107b54af281d3b347a9abac1ba8bf4944eb7cc7b172cfd7"
+          },
+          {
+            "path": "lib/common/fse.h",
+            "size": 30033,
+            "sha256": "5235ce1e512bf80204d013b1f4cecd776fdaa9effddb48308bce08f6d0b84499"
+          },
+          {
+            "path": "lib/common/huf.h",
+            "size": 14119,
+            "sha256": "9a83d899c8c9bf03389d482562090ec2443bc0f87f27864a2b891b180333f2d4"
+          },
+          {
+            "path": "lib/common/zstd_internal.h",
+            "size": 11058,
+            "sha256": "ddf2dfe9067ebf16e155a976afdb41d7ed2c2c6e2f2d52993792db9e71bd8f06"
+          },
+          {
+            "path": "lib/compress/zstd_cwksp.h",
+            "size": 28892,
+            "sha256": "ed77c2739b18b9800b97785262526a1dd4f385311ca5c2caa20b6f2a35f3735d"
+          },
+          {
+            "path": "lib/compress/zstd_double_fast.h",
+            "size": 1767,
+            "sha256": "d9c29c9c004f572532265e12af78d5949c0908f4ef0bb0158977bcf80e1cf92b"
+          },
+          {
+            "path": "lib/compress/zstd_lazy.h",
+            "size": 9684,
+            "sha256": "6f13007fbd6824058a73b097960446defe265e33b22c7c6dc2304dcf53998bbf"
+          },
+          {
+            "path": "lib/compress/zstd_ldm.h",
+            "size": 4740,
+            "sha256": "40730143cd6dba14481e291f959cc7ba70f833a04ffb9541c7bf8a3416de0d5d"
+          }
+        ],
+        "bytes": 119311,
+        "sha256": "dd3a240793152c60815bb87a0487d109649a97f2127b8de0ea0efb27722f4770"
+      }
+    }
+  },
+  "comparison": {
+    "prototype_pairs": 36,
+    "exact_candidate_replays": 9,
+    "improved_by_8192_bytes": 4,
+    "matched_settled_bytes": 32,
+    "matched_group_and_cold_writes": 36,
+    "pair_order": [
+      "baseline",
+      "candidate"
+    ],
+    "cases": [
+      {
+        "fixture": "code-and-assets.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "extents",
+        "settled_bytes": [
+          385024,
+          385024
+        ],
+        "group_and_cold_write_bytes": 393216,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          4,
+          4
+        ],
+        "log_sha256": [
+          "520f77667f532a4288339388433375bad744dff4f470996a93c47cb18ab1ae6d",
+          "520f77667f532a4288339388433375bad744dff4f470996a93c47cb18ab1ae6d"
+        ]
+      },
+      {
+        "fixture": "code-and-assets.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "memory",
+        "settled_bytes": [
+          139264,
+          139264
+        ],
+        "group_and_cold_write_bytes": 147456,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          4,
+          4
+        ],
+        "log_sha256": [
+          "11c11080d53954222e03da6450b739cd44d4e5c8dbe7a7340578af8a25c80131",
+          "11c11080d53954222e03da6450b739cd44d4e5c8dbe7a7340578af8a25c80131"
+        ]
+      },
+      {
+        "fixture": "code-and-assets.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "extents",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          4,
+          4
+        ],
+        "log_sha256": [
+          "76b72a22596bff020ac453d48b4a83046f2ddea4d31b28ac32e3d3a589620dab",
+          "76b72a22596bff020ac453d48b4a83046f2ddea4d31b28ac32e3d3a589620dab"
+        ]
+      },
+      {
+        "fixture": "code-and-assets.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "memory",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          4,
+          4
+        ],
+        "log_sha256": [
+          "5e1e55bb9fe71a28172bb3b217f42bfe124dbc73b10da9dd9cd36231d735be6c",
+          "5e1e55bb9fe71a28172bb3b217f42bfe124dbc73b10da9dd9cd36231d735be6c"
+        ]
+      },
+      {
+        "fixture": "cpython-short.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "extents",
+        "settled_bytes": [
+          294912,
+          294912
+        ],
+        "group_and_cold_write_bytes": 360448,
+        "published_groups": [
+          2,
+          2
+        ],
+        "attempted_groups": [
+          2,
+          2
+        ],
+        "log_sha256": [
+          "a3802ff14fbe63125341a2003eaa87e8b13c53dde942003c98854c266a0300b8",
+          "a3802ff14fbe63125341a2003eaa87e8b13c53dde942003c98854c266a0300b8"
+        ]
+      },
+      {
+        "fixture": "cpython-short.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "memory",
+        "settled_bytes": [
+          49152,
+          49152
+        ],
+        "group_and_cold_write_bytes": 114688,
+        "published_groups": [
+          2,
+          2
+        ],
+        "attempted_groups": [
+          2,
+          2
+        ],
+        "log_sha256": [
+          "4e6af15f610d4a4392beea2a4d86090c8bc49becc2608fbded1f1b438e15afa3",
+          "4e6af15f610d4a4392beea2a4d86090c8bc49becc2608fbded1f1b438e15afa3"
+        ]
+      },
+      {
+        "fixture": "cpython-short.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "extents",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          13,
+          13
+        ],
+        "log_sha256": [
+          "59b3101b7d047cbd0fdded26aeb6644e3d24d352783a66ab56a324eb3c53e0ff",
+          "59b3101b7d047cbd0fdded26aeb6644e3d24d352783a66ab56a324eb3c53e0ff"
+        ]
+      },
+      {
+        "fixture": "cpython-short.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "memory",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          13,
+          13
+        ],
+        "log_sha256": [
+          "0963b0847b73309dff068aefa98fc46df76ad301213f1421c204bdd4fe25ca01",
+          "0963b0847b73309dff068aefa98fc46df76ad301213f1421c204bdd4fe25ca01"
+        ]
+      },
+      {
+        "fixture": "khronos-short.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "extents",
+        "settled_bytes": [
+          434176,
+          434176
+        ],
+        "group_and_cold_write_bytes": 442368,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "3b0c9e706e507d33faf07c1b9f7cb7cb85cb18fb1130b256d63c9dff1cce64eb",
+          "3b0c9e706e507d33faf07c1b9f7cb7cb85cb18fb1130b256d63c9dff1cce64eb"
+        ]
+      },
+      {
+        "fixture": "khronos-short.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "memory",
+        "settled_bytes": [
+          188416,
+          188416
+        ],
+        "group_and_cold_write_bytes": 196608,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "a9103f48bde0f3b516f6c2b812b137fa11706734f8ce07a61be68e5bcfb0c009",
+          "a9103f48bde0f3b516f6c2b812b137fa11706734f8ce07a61be68e5bcfb0c009"
+        ]
+      },
+      {
+        "fixture": "khronos-short.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "extents",
+        "settled_bytes": [
+          655360,
+          655360
+        ],
+        "group_and_cold_write_bytes": 663552,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "c0f1c3e9fa13386c229514369c0dc1c10df0d7bd306d0690f28594bd6d311919",
+          "c0f1c3e9fa13386c229514369c0dc1c10df0d7bd306d0690f28594bd6d311919"
+        ]
+      },
+      {
+        "fixture": "khronos-short.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "memory",
+        "settled_bytes": [
+          655360,
+          655360
+        ],
+        "group_and_cold_write_bytes": 663552,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "a0aa88b0fa61359cdcbf30d62fba8491cd94dd1bc51a504fdd7b18e685394ae8",
+          "a0aa88b0fa61359cdcbf30d62fba8491cd94dd1bc51a504fdd7b18e685394ae8"
+        ]
+      },
+      {
+        "fixture": "libstdcpp-reverse.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "extents",
+        "settled_bytes": [
+          352256,
+          344064
+        ],
+        "group_and_cold_write_bytes": 401408,
+        "published_groups": [
+          1,
+          1
+        ],
+        "attempted_groups": [
+          6,
+          4
+        ],
+        "log_sha256": [
+          "91088353ee9c0e24dc8684317c4fbe89f624af98089922bb6d050ac49ca57750",
+          "b8206e142c19b1589d2bb75d9ed2ce598177c409c2ea4efc4f68fa8f62fd57f5"
+        ],
+        "exact_candidate_log_sha256": "5777c7da20e83b75a3f918e6c1f2b293da4b15f18d0c118df955ae6da88e1a76"
+      },
+      {
+        "fixture": "libstdcpp-reverse.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "memory",
+        "settled_bytes": [
+          106496,
+          98304
+        ],
+        "group_and_cold_write_bytes": 155648,
+        "published_groups": [
+          1,
+          1
+        ],
+        "attempted_groups": [
+          6,
+          4
+        ],
+        "log_sha256": [
+          "ea7c5a538ec0beeef26920c71a77a21289f97f0a7f756f2878b94afd0ca11bd9",
+          "2f0fee671bee66c8b3e4adaba0d7035d39f505df3a034906d82ef6ae5348b713"
+        ],
+        "exact_candidate_log_sha256": "2eb8e5d2d4c0a0bf3b4c1fe970a20bd122495d2defc202cae914f259a91a7901"
+      },
+      {
+        "fixture": "libstdcpp-reverse.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "extents",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          5,
+          6
+        ],
+        "log_sha256": [
+          "70d76d8f55ab5bc07ec6ad507b2aaa4b79f3e4badd427014977d73446d249189",
+          "8a65e082d6c3106939d2c1ed48c1fbe7c6fa00bd7dca5e6cf34024c0a495dd28"
+        ],
+        "exact_candidate_log_sha256": "ba09a86f7f040d0ae54fdc05845f4f5eaf998013073e886a1dbe1fd706661280"
+      },
+      {
+        "fixture": "libstdcpp-reverse.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "memory",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          5,
+          6
+        ],
+        "log_sha256": [
+          "62d63b981f14b157fb75988b99172d4afe9dcdae17a2c61fa2c97586c28a6741",
+          "6653a9cc53500e888a01f7037561f07d861b622d71891c27b93643dcea877c07"
+        ]
+      },
+      {
+        "fixture": "libstdcpp-sorted.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "extents",
+        "settled_bytes": [
+          352256,
+          344064
+        ],
+        "group_and_cold_write_bytes": 401408,
+        "published_groups": [
+          1,
+          1
+        ],
+        "attempted_groups": [
+          6,
+          4
+        ],
+        "log_sha256": [
+          "a5184493333bbca84fac0b115644dbca2a1a6b437edcb5bc09dbff0fce87a71a",
+          "e7c9d5f55a12a5da5986e7c029ca2b5544ae1725a9c92e8f8f4c3f7892b511f3"
+        ],
+        "exact_candidate_log_sha256": "c76d7fd4be8a91e0458a7040e1124a32d64b6cf1984cad32fabf4344eed45679"
+      },
+      {
+        "fixture": "libstdcpp-sorted.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "memory",
+        "settled_bytes": [
+          106496,
+          98304
+        ],
+        "group_and_cold_write_bytes": 155648,
+        "published_groups": [
+          1,
+          1
+        ],
+        "attempted_groups": [
+          6,
+          4
+        ],
+        "log_sha256": [
+          "71691f5e0ce653c2bd55ad64debab43457921269c3707d37175f10447b60b0f0",
+          "e26a4f225e5a95715c3914f77fefad62498dcbf7708155e4fd94146032b866e7"
+        ],
+        "exact_candidate_log_sha256": "3fe1e8e5004120c09d759de996c2f090c6e3158cd7b7b9d8d9380d88924eec6a"
+      },
+      {
+        "fixture": "libstdcpp-sorted.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "extents",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          6,
+          8
+        ],
+        "log_sha256": [
+          "c048a5177cad30cfb0fda9a6c54e234b61d9f34ba86df8b368bd705154622c25",
+          "ebb76a4b75b127ad0bf3955ea145b84521af335339231bfcecff045992c47146"
+        ],
+        "exact_candidate_log_sha256": "600fb5a8467625f82d9c604e5e7c0a8d2bc0e8e231bc16e13e114b20ece7ba5f"
+      },
+      {
+        "fixture": "libstdcpp-sorted.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "memory",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          6,
+          8
+        ],
+        "log_sha256": [
+          "e7d1fd6a6434d294dbdb125d11ea47753fc6a9dc1bb0e2b2ce189160cc847ea2",
+          "4cb5e454a41a7d80c6cc3c34b683cfac51e009b764a6aa86b62581bb7c7c9bb0"
+        ]
+      },
+      {
+        "fixture": "linux.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "extents",
+        "settled_bytes": [
+          335872,
+          335872
+        ],
+        "group_and_cold_write_bytes": 344064,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          4,
+          4
+        ],
+        "log_sha256": [
+          "8864250e2fa8d0ffc7f8ff03dcc51e38ac3ad2534c06cf5c87ac6751f9e34101",
+          "8864250e2fa8d0ffc7f8ff03dcc51e38ac3ad2534c06cf5c87ac6751f9e34101"
+        ]
+      },
+      {
+        "fixture": "linux.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "memory",
+        "settled_bytes": [
+          90112,
+          90112
+        ],
+        "group_and_cold_write_bytes": 98304,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          4,
+          4
+        ],
+        "log_sha256": [
+          "301021ecb59c2e3665e097b0f0f00904cb90c6a56f61b19c5af3702dcceaeec7",
+          "301021ecb59c2e3665e097b0f0f00904cb90c6a56f61b19c5af3702dcceaeec7"
+        ],
+        "exact_candidate_log_sha256": "d87534100760b80f1736a1f680c17f26f9252f043ecfde47f0efbb48283bfe8f"
+      },
+      {
+        "fixture": "linux.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "extents",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          4,
+          4
+        ],
+        "log_sha256": [
+          "0155b6d92af1430666f0ac31e796463f82519f45ccaf20f12eee2bb8825e4743",
+          "0155b6d92af1430666f0ac31e796463f82519f45ccaf20f12eee2bb8825e4743"
+        ]
+      },
+      {
+        "fixture": "linux.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "memory",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          4,
+          4
+        ],
+        "log_sha256": [
+          "c481381a3986f421fbde5df2dfd2b9c7ee0db679d583f31414adee646e5fef22",
+          "c481381a3986f421fbde5df2dfd2b9c7ee0db679d583f31414adee646e5fef22"
+        ]
+      },
+      {
+        "fixture": "openssl.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "extents",
+        "settled_bytes": [
+          352256,
+          352256
+        ],
+        "group_and_cold_write_bytes": 360448,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "d0869ab64fcd33b05c5b1120711d70d8a9f509d901062c169b514be04944a60f",
+          "d0869ab64fcd33b05c5b1120711d70d8a9f509d901062c169b514be04944a60f"
+        ]
+      },
+      {
+        "fixture": "openssl.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "memory",
+        "settled_bytes": [
+          106496,
+          106496
+        ],
+        "group_and_cold_write_bytes": 114688,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "f1261682dacb904f50711b93795c20b8ff702025e691d9ddee3b077d53953fc1",
+          "f1261682dacb904f50711b93795c20b8ff702025e691d9ddee3b077d53953fc1"
+        ],
+        "exact_candidate_log_sha256": "58024e9b5305304e6ef70545ebcb37d50dc8caf6c4156524428fb42506a4dbd9"
+      },
+      {
+        "fixture": "openssl.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "extents",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "bfe3692241fcf614b0de678cc97cba924e5052bdfc728a94b9fc99ec382901cd",
+          "bfe3692241fcf614b0de678cc97cba924e5052bdfc728a94b9fc99ec382901cd"
+        ]
+      },
+      {
+        "fixture": "openssl.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "memory",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "7a654385a955ed64a6e029a1e0c4ef1166bb2e4e46f0cb596ba16eac28e40123",
+          "7a654385a955ed64a6e029a1e0c4ef1166bb2e4e46f0cb596ba16eac28e40123"
+        ]
+      },
+      {
+        "fixture": "tiny.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "extents",
+        "settled_bytes": [
+          286720,
+          286720
+        ],
+        "group_and_cold_write_bytes": 294912,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          1,
+          1
+        ],
+        "log_sha256": [
+          "0df8fd55f85354809dae08b92e0d09ec7f87d4de82d708c5a024e5c583ee41dc",
+          "0df8fd55f85354809dae08b92e0d09ec7f87d4de82d708c5a024e5c583ee41dc"
+        ]
+      },
+      {
+        "fixture": "tiny.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "memory",
+        "settled_bytes": [
+          40960,
+          40960
+        ],
+        "group_and_cold_write_bytes": 49152,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          0,
+          0
+        ],
+        "log_sha256": [
+          "76eb4069995ed8968c8628ddc1753e36356839c2892d642f5f8458b2c4bba91f",
+          "76eb4069995ed8968c8628ddc1753e36356839c2892d642f5f8458b2c4bba91f"
+        ]
+      },
+      {
+        "fixture": "tiny.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "extents",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          1,
+          1
+        ],
+        "log_sha256": [
+          "53fd285c836f93ff306d8d0fa4c4c104feb2e2fe14387d9133d2eb7c569396e6",
+          "53fd285c836f93ff306d8d0fa4c4c104feb2e2fe14387d9133d2eb7c569396e6"
+        ]
+      },
+      {
+        "fixture": "tiny.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "memory",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          0,
+          0
+        ],
+        "log_sha256": [
+          "8400199c75bb36abe1f869dd3ab010d1b1ef7b5441b3724a83b69e2595e68638",
+          "8400199c75bb36abe1f869dd3ab010d1b1ef7b5441b3724a83b69e2595e68638"
+        ]
+      },
+      {
+        "fixture": "zstd.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "extents",
+        "settled_bytes": [
+          344064,
+          344064
+        ],
+        "group_and_cold_write_bytes": 352256,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "bfe71986d355f371932ec106fd474223bb95b99e2c0f9ef125e4bf1ca9e33929",
+          "bfe71986d355f371932ec106fd474223bb95b99e2c0f9ef125e4bf1ca9e33929"
+        ]
+      },
+      {
+        "fixture": "zstd.flstree",
+        "failure_unit_bytes": 4096,
+        "layout": "memory",
+        "settled_bytes": [
+          98304,
+          98304
+        ],
+        "group_and_cold_write_bytes": 106496,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "e9ed2ecb5f8f88a9ec8f23b9f60a25c71df13d88a269cb3414b20929cda239ff",
+          "4aed95cf7794f1732c76dc9960d36e6b3bae9f6871763e41bb20fd742149ff0e"
+        ],
+        "exact_candidate_log_sha256": "cd3582d9e2d9772c22d5b3e778fbceea8817790a66ff99b745f8dd287de3c038"
+      },
+      {
+        "fixture": "zstd.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "extents",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "eb4bf29bb43708bf2327290eb18bb3df1672b987eaa9cdfc0abb61f7dd9a8f45",
+          "eb4bf29bb43708bf2327290eb18bb3df1672b987eaa9cdfc0abb61f7dd9a8f45"
+        ]
+      },
+      {
+        "fixture": "zstd.flstree",
+        "failure_unit_bytes": 65536,
+        "layout": "memory",
+        "settled_bytes": [
+          524288,
+          524288
+        ],
+        "group_and_cold_write_bytes": 532480,
+        "published_groups": [
+          0,
+          0
+        ],
+        "attempted_groups": [
+          3,
+          3
+        ],
+        "log_sha256": [
+          "b1b4ed1e507ed5dc7ac14269aaf00bec4c3b85b25b640c986e027c85eedbc00a",
+          "b1b4ed1e507ed5dc7ac14269aaf00bec4c3b85b25b640c986e027c85eedbc00a"
+        ]
+      }
+    ]
+  },
+  "synthetic": {
+    "case": "Three files use the deterministic generator in indexed_pack_family_with_distinct_matches. The middle file shares different regions with the two endpoints.",
+    "input_bytes": 60371,
+    "shared_lanes": [
+      4,
+      3
+    ],
+    "lanes_shared_by_all_three": 0,
+    "before": {
+      "members": 2,
+      "before_compacted": 147456,
+      "after_compacted": 131072,
+      "selector_bytes": 8192,
+      "maintenance_write_bytes": 90112,
+      "after_range_read_bytes": 112857,
+      "cpu_exact": 1,
+      "retained_snapshot_exact": 1,
+      "idle_io": 0
+    },
+    "after": {
+      "members": 3,
+      "before_compacted": 147456,
+      "after_compacted": 114688,
+      "selector_bytes": 8192,
+      "maintenance_write_bytes": 114688,
+      "after_range_read_bytes": 159017,
+      "cpu_exact": 1,
+      "retained_snapshot_exact": 1,
+      "idle_io": 0
+    },
+    "packing_publication_write_increase_bytes": 24576,
+    "sampled_range_read_increase_bytes": 46160
+  },
+  "validation": {
+    "exact_regression_failure": {
+      "exit_code": 1,
+      "assertion": "packing stopped at the pair with distinct third-member matches",
+      "log_sha256": "644007fb626f27758e69313781f8579d5a6f374458645cf27b3aba5fa612ba65"
+    },
+    "exact_candidate": {
+      "indexed-packed-short-extents": {
+        "checks": 1519,
+        "injected_publication_cases": 45,
+        "log_sha256": "a7d401cf2ded0a7f962757100cee36dccd8abd7c7dfed24037ba1439b3f99c73"
+      },
+      "indexed-pack-distinct-short-extents": {
+        "checks": 1378,
+        "injected_publication_cases": 6,
+        "log_sha256": "553379c72c3e01df6e88c407f66b226d8b9932c7641c7c955d809ceb05b71809"
+      },
+      "indexed-cross-window-pack": {
+        "checks": 883,
+        "injected_publication_cases": 0,
+        "log_sha256": "97f1c182b46ec1a714053d941cea06a0602662b20a11e85cc094f5710c71b6f9"
+      }
+    },
+    "integrated": {
+      "parent": "4bbaa9838978a9b4758c016e5268d33874c5add3",
+      "tested_tree": "2523fdd076e79c71734edf7da79ae847ae9c228b",
+      "codec_release_passed": 205,
+      "raw_release_passed": 203,
+      "expected_raw_skip": 1,
+      "asan_ubsan_passed": 9,
+      "log_sha256": {
+        "codec": "ad7254a36694c298be7437f8b5df3c7f78f91fccf3e0417c360057a3744cab9b",
+        "raw": "c218f76e3fb9ab01ac2b46798d79d40a964eefa01c5e2380b33b32b03dafade0",
+        "asan": "d81b062a210c4c08a20bea0cb03c936a22c9463e11103f9eba66048ac7d8fa2c"
+      }
+    }
+  },
+  "settled_access_replay": {
+    "schema": 1,
+    "date_utc": "2026-12-01",
+    "scope": "Linux x86-64 Release, 4 KiB model RAM backings, ordinary CPU reads.",
+    "source": {
+      "fixture_harness_sha256": "9d161efd4067487b58b0a586c1ed6c4ba30b2432267b1d53ca27c5e9349413df",
+      "candidate_object_sha256": "9e333fd097f1372d00bc8e62654e2c2b50d632ab078a62fcd882915da3c95fbd",
+      "binary_sha256": {
+        "baseline": "6661706e448d84880e47e98134d4185af0b89190547234982fdebb416b9ff0b1",
+        "candidate": "79daa3f4da2b2880a1505322e80d52124e4e7c82d0e456ec27133b7ed21e06cb"
+      },
+      "changed_source_file_sha256": {
+        "src/native_maintenance.cpp": "908004caeeaace708f55014d9041bb9cc5ae2204d18ed523673314f1006c4150",
+        "tests/test_native_group_maintenance.cpp": "a8753254ae634a4631fc658848c4bebd9c30e99d4004d7a5bd01d9e92c332291"
+      },
+      "inherited_common_archive_commit": "371fe80e38abca2672906110fd5f8728f5306ae8",
+      "inherited_common_archive_sha256": "329a0034d64193a05762dab4e93b2e672a01e926505b690ee3e0dc8d48097c51"
+    },
+    "measurement": {
+      "cases": 4,
+      "repetitions_per_arm": 2,
+      "arm_orders": [
+        [
+          "baseline",
+          "candidate"
+        ],
+        [
+          "candidate",
+          "baseline"
+        ]
+      ],
+      "workload": "Deliver the same 128-byte midpoint range from each of eight files per pass in the original corpus order.",
+      "verification": "Reopen a separate clone to verify every file byte and range. Verify every sampled byte again during all requested access passes.",
+      "isolation": "Measure a fresh durable RAM clone for each path. Reopen, verify the selected image, and open the handles where applicable before counting backing reads. Snapshot reads resolve the path each time. Handle reads use NativeFileSession without a device route.",
+      "warmup": "Count one initial sweep, perform one verified warm-up sweep, and count three repeated sweeps using the same handles or snapshot. The three repeated sweeps match in every trial.",
+      "counted": "Sum image and selector backing bytes and calls during the requests. Both read paths complete with zero backing writes.",
+      "limitation": "These counts describe model backing I/O. They do not measure installed filesystem latency or physical-device performance."
+    },
+    "results": [
+      {
+        "fixture": "libstdcpp-sorted.flstree",
+        "fixture_sha256": "48ee604eae49e38578df828ad0fc5d2993c865b6d06f393439604bc4f3f3ef15",
+        "layout": "extents",
+        "baseline": {
+          "settled": {
+            "unit": 4096,
+            "memory_layout": 0,
+            "occupied_bytes": 352256,
+            "written_bytes": 401408,
+            "attempted_groups": 6,
+            "published_groups": 1,
+            "verified": 1
+          },
+          "reads": {
+            "snapshot": {
+              "first": {
+                "bytes": 119307,
+                "calls": 101
+              },
+              "repeated": {
+                "bytes": 119307,
+                "calls": 101
+              }
+            },
+            "handle": {
+              "first": {
+                "bytes": 48069,
+                "calls": 60
+              },
+              "repeated": {
+                "bytes": 31519,
+                "calls": 53
+              }
+            }
+          },
+          "log_sha256": [
+            "8b18698e361753d871fb29d3999e888996a16e7bb3b4e40023b08374d92cede5",
+            "8b18698e361753d871fb29d3999e888996a16e7bb3b4e40023b08374d92cede5"
+          ]
+        },
+        "candidate": {
+          "settled": {
+            "unit": 4096,
+            "memory_layout": 0,
+            "occupied_bytes": 344064,
+            "written_bytes": 401408,
+            "attempted_groups": 4,
+            "published_groups": 1,
+            "verified": 1
+          },
+          "reads": {
+            "snapshot": {
+              "first": {
+                "bytes": 132056,
+                "calls": 105
+              },
+              "repeated": {
+                "bytes": 132056,
+                "calls": 105
+              }
+            },
+            "handle": {
+              "first": {
+                "bytes": 47094,
+                "calls": 58
+              },
+              "repeated": {
+                "bytes": 27642,
+                "calls": 50
+              }
+            }
+          },
+          "log_sha256": [
+            "0ab8db7a2ac6cbb75a41882dc168bafe9505c1bba37d4181bea696aa8a6d972d",
+            "0ab8db7a2ac6cbb75a41882dc168bafe9505c1bba37d4181bea696aa8a6d972d"
+          ]
+        }
+      },
+      {
+        "fixture": "libstdcpp-sorted.flstree",
+        "fixture_sha256": "48ee604eae49e38578df828ad0fc5d2993c865b6d06f393439604bc4f3f3ef15",
+        "layout": "memory",
+        "baseline": {
+          "settled": {
+            "unit": 4096,
+            "memory_layout": 1,
+            "occupied_bytes": 106496,
+            "written_bytes": 155648,
+            "attempted_groups": 6,
+            "published_groups": 1,
+            "verified": 1
+          },
+          "reads": {
+            "snapshot": {
+              "first": {
+                "bytes": 119307,
+                "calls": 101
+              },
+              "repeated": {
+                "bytes": 119307,
+                "calls": 101
+              }
+            },
+            "handle": {
+              "first": {
+                "bytes": 48069,
+                "calls": 60
+              },
+              "repeated": {
+                "bytes": 31519,
+                "calls": 53
+              }
+            }
+          },
+          "log_sha256": [
+            "960fd8bca8ad8f46278b94c6dd673c053f25d0139918611439f9196809d0506d",
+            "960fd8bca8ad8f46278b94c6dd673c053f25d0139918611439f9196809d0506d"
+          ]
+        },
+        "candidate": {
+          "settled": {
+            "unit": 4096,
+            "memory_layout": 1,
+            "occupied_bytes": 98304,
+            "written_bytes": 155648,
+            "attempted_groups": 4,
+            "published_groups": 1,
+            "verified": 1
+          },
+          "reads": {
+            "snapshot": {
+              "first": {
+                "bytes": 132056,
+                "calls": 105
+              },
+              "repeated": {
+                "bytes": 132056,
+                "calls": 105
+              }
+            },
+            "handle": {
+              "first": {
+                "bytes": 47094,
+                "calls": 58
+              },
+              "repeated": {
+                "bytes": 27642,
+                "calls": 50
+              }
+            }
+          },
+          "log_sha256": [
+            "3e5fff4077ceedfd1f2439362a5c338675eadd11c27e808add1cb710e32e43ff",
+            "3e5fff4077ceedfd1f2439362a5c338675eadd11c27e808add1cb710e32e43ff"
+          ]
+        }
+      },
+      {
+        "fixture": "libstdcpp-reverse.flstree",
+        "fixture_sha256": "49a1a002ec036cf95c86ca130c53a34e84ec898fb9c3607e52baaa5944870314",
+        "layout": "extents",
+        "baseline": {
+          "settled": {
+            "unit": 4096,
+            "memory_layout": 0,
+            "occupied_bytes": 352256,
+            "written_bytes": 401408,
+            "attempted_groups": 6,
+            "published_groups": 1,
+            "verified": 1
+          },
+          "reads": {
+            "snapshot": {
+              "first": {
+                "bytes": 119280,
+                "calls": 101
+              },
+              "repeated": {
+                "bytes": 119280,
+                "calls": 101
+              }
+            },
+            "handle": {
+              "first": {
+                "bytes": 48059,
+                "calls": 60
+              },
+              "repeated": {
+                "bytes": 31514,
+                "calls": 53
+              }
+            }
+          },
+          "log_sha256": [
+            "dbc85e30a7ebc1a8f1bedabebabf07b71d4d5d5a97bd16e468d1a4860840fc19",
+            "dbc85e30a7ebc1a8f1bedabebabf07b71d4d5d5a97bd16e468d1a4860840fc19"
+          ]
+        },
+        "candidate": {
+          "settled": {
+            "unit": 4096,
+            "memory_layout": 0,
+            "occupied_bytes": 344064,
+            "written_bytes": 401408,
+            "attempted_groups": 4,
+            "published_groups": 1,
+            "verified": 1
+          },
+          "reads": {
+            "snapshot": {
+              "first": {
+                "bytes": 132029,
+                "calls": 105
+              },
+              "repeated": {
+                "bytes": 132029,
+                "calls": 105
+              }
+            },
+            "handle": {
+              "first": {
+                "bytes": 47083,
+                "calls": 58
+              },
+              "repeated": {
+                "bytes": 27639,
+                "calls": 50
+              }
+            }
+          },
+          "log_sha256": [
+            "6a68fa71f03bebe6b17c74df3976e519579b38ea05f06281cd7f0f8191c1f7c5",
+            "6a68fa71f03bebe6b17c74df3976e519579b38ea05f06281cd7f0f8191c1f7c5"
+          ]
+        }
+      },
+      {
+        "fixture": "libstdcpp-reverse.flstree",
+        "fixture_sha256": "49a1a002ec036cf95c86ca130c53a34e84ec898fb9c3607e52baaa5944870314",
+        "layout": "memory",
+        "baseline": {
+          "settled": {
+            "unit": 4096,
+            "memory_layout": 1,
+            "occupied_bytes": 106496,
+            "written_bytes": 155648,
+            "attempted_groups": 6,
+            "published_groups": 1,
+            "verified": 1
+          },
+          "reads": {
+            "snapshot": {
+              "first": {
+                "bytes": 119280,
+                "calls": 101
+              },
+              "repeated": {
+                "bytes": 119280,
+                "calls": 101
+              }
+            },
+            "handle": {
+              "first": {
+                "bytes": 48059,
+                "calls": 60
+              },
+              "repeated": {
+                "bytes": 31514,
+                "calls": 53
+              }
+            }
+          },
+          "log_sha256": [
+            "48584d63f8973b00f983940ec19e2f590b7da52cc0ae3b16b33a26ad84bab43d",
+            "48584d63f8973b00f983940ec19e2f590b7da52cc0ae3b16b33a26ad84bab43d"
+          ]
+        },
+        "candidate": {
+          "settled": {
+            "unit": 4096,
+            "memory_layout": 1,
+            "occupied_bytes": 98304,
+            "written_bytes": 155648,
+            "attempted_groups": 4,
+            "published_groups": 1,
+            "verified": 1
+          },
+          "reads": {
+            "snapshot": {
+              "first": {
+                "bytes": 132029,
+                "calls": 105
+              },
+              "repeated": {
+                "bytes": 132029,
+                "calls": 105
+              }
+            },
+            "handle": {
+              "first": {
+                "bytes": 47083,
+                "calls": 58
+              },
+              "repeated": {
+                "bytes": 27639,
+                "calls": 50
+              }
+            }
+          },
+          "log_sha256": [
+            "0e11aa76c289b254ee8d3689dc99e78a06034b17fc4dc17e22428e1c992eaf5d",
+            "0e11aa76c289b254ee8d3689dc99e78a06034b17fc4dc17e22428e1c992eaf5d"
+          ]
+        }
+      }
+    ],
+    "summary_sha256": "c63bc12ebdbd51a9c6d6c08b09e421bce9af9f56eb24ad447d1a855436a4a757"
+  }
+}
