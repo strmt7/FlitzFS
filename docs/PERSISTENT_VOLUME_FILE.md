@@ -305,6 +305,12 @@ prefix, so an earlier reader sees the intact new version and refuses the
 file before writing. The current reader also reads original version-1
 volumes. The directory geometry and lower record format are unchanged.
 
+A matched replay ran the pre-version-2 and current allocators through 96
+opens at 4 KiB and 64 KiB. It covered the first durable version-2 anchor,
+an interrupted extension, settled relocation, loss of a destination copy
+and loss of both copies. Each open left the fixture bytes unchanged.
+[Allocator format transition evidence](evidence/cloud-dense-format-transition-2026-12-01.json)
+
 | Extension offset | Fields |
 | --- | --- |
 | 0 | 64-bit sequence. Odd sequences identify a move. Even sequences identify settled ownership. |

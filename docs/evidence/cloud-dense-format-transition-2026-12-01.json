@@ -1,0 +1,170 @@
+{
+  "scope": "Packed allocator version transition and source-copy fallback through production DenseVolumeBacking open",
+  "date": "2026-12-01",
+  "platform": "Linux x86-64, GCC 14.2.0, CPU only, owned tmpfs fixture transport and sparse in-memory recovery model",
+  "source": {
+    "old": {
+      "commit": "8f035645067b334a6cc0ddbac401b9733676d3bc",
+      "tree": "7ad9b0cbd3ed9d87a740b5b8093b61e9a3887fc4",
+      "source_blobs_and_trees": {
+        "include/flitzfs/native_volume_file.hpp": "54d6c112eaef48da46369cd6974ffb26ae4016d5",
+        "include/flitzfs/object_store.hpp": "861a54bc7fcca4665a2d93ba6a3f650c8583da09",
+        "src/dense_volume_backing.cpp": "220ef88089ce9744668d59019651df141b895ddb",
+        "src/dense_volume_backing.hpp": "5280cb9a976c12f876b77be18712c52966075111",
+        "src/object_store.cpp": "adc2cff01984e93534b3000f2dcc3c188c8827e0",
+        "src/record_digest.cpp": "a526d4b1444c6f44e9e64c71ca7dedb81e9aa1f6",
+        "src/record_digest.hpp": "7533d2d546569143ca851e616a65b658b1c06ac8",
+        "src/store_file.hpp": "84c02c1ef35b63a9754542a0607c3b0e58036401",
+        "third_party/blake3/c": "20271059c6b93d1b433da48cb7722d1bcd619f0a"
+      },
+      "binary_sha256": "76a6f62c27b99506fcb96e3c9d44cb03351946038d2ec7c69fe9dfb519d0c813",
+      "outcomes_sha256": "3bf9fbfb2a49b3ed68aad90a109d30d143ff406e4356ec26af7123e21851e179",
+      "opens": 48,
+      "byte_exact": 16,
+      "unsupported_format_refusal": 32,
+      "no_surviving_relocation_copy_refusal": 0,
+      "underlying_writes": 0,
+      "underlying_flushes": 0
+    },
+    "current": {
+      "commit": "b9ad654587772e47c3594e0534e559edf2f20c52",
+      "tree": "091020717dd9492d4f564a65ef386b308eeed3f2",
+      "source_blobs_and_trees": {
+        "include/flitzfs/native_volume_file.hpp": "f9e8928e6c3d96c3af33163d60e0f3a2e343dddc",
+        "include/flitzfs/object_store.hpp": "34575491e9721434f407d639ec35388d53b9ff47",
+        "src/dense_volume_backing.cpp": "2fb805d11c0fbe6c6f40f46b42c50cf0cd5fc599",
+        "src/dense_volume_backing.hpp": "dbd120ca801e11c94d33a42f5eb43ab459a672a0",
+        "src/object_store.cpp": "06940a4eff4fbe9b6b8ede4f8025e638e6f21b8f",
+        "src/record_digest.cpp": "a526d4b1444c6f44e9e64c71ca7dedb81e9aa1f6",
+        "src/record_digest.hpp": "7533d2d546569143ca851e616a65b658b1c06ac8",
+        "src/store_file.hpp": "0fe67f700e318a8e2796e6e8b6ae8d6bcb36183d",
+        "third_party/blake3/c": "f546adefe45fb8bdef2081bd29902a0c1495af7c"
+      },
+      "binary_sha256": "d2df7659bdd203e8a9b4dce5da9faea51edfd5c7c9a8bb4ba8b1b17a0bbefbf4",
+      "outcomes_sha256": "a79ef1fd5927637f624cdabf05961487f37f0dde2b2bb4e11ec108ca77611cec",
+      "opens": 48,
+      "byte_exact": 36,
+      "unsupported_format_refusal": 8,
+      "no_surviving_relocation_copy_refusal": 4,
+      "underlying_writes": 0,
+      "underlying_flushes": 0
+    }
+  },
+  "routing": {
+    "receipt_sha256": "3cd188c35f9b15c5b0fc89090a9fb177a4f08160df737f3dd465075ea3142f84",
+    "provider_version": "0.2.44",
+    "source_snapshot": "b9ad654587772e47c3594e0534e559edf2f20c52",
+    "actual_searches": 1
+  },
+  "method": {
+    "shared_driver_sha256": "e6606cac5fe0ac9ed81615ddd1b104717325238b7d68c2a51d63b73411f3f59b",
+    "stride_fixture_sha256": "b6e82148c7f6aa06be26f38b50afeb2ce7ef56e49979dc137e087c40856c0836",
+    "compile_driver_sha256": "7b97bd501c4873210926ae935f7389b18eb59d23095abbe92078c2d2702401a5",
+    "run_driver_sha256": "41c0af4ecb56e988ae13236e2bdcd55ae8dc494b9def524932b36634053044e7",
+    "build_flags": "-std=c++20 -O2 -g0 -ffunction-sections -fdata-sections -Wl,--gc-sections -pthread. Each executable uses the portable BLAKE3 sources recorded in its commit.",
+    "legacy_producer": "The pre-feature code generated its own v1 fixture in each geometry. The corresponding current producer emitted identical physical bytes.",
+    "production_transition": "The current code relocated a checked two-unit tail to an interior hole. Cut 5 left one durable v2 intent anchor. Cut 7 left both durable intent anchors before directory changes. The settled control completed the move and shortened the old physical suffix.",
+    "controlled_damage": "Fixtures removed one v1 anchor and one directory copy, tore one v2 extension, damaged the relocation destination, damaged both relocation copies, or supplied a v1 peer beside a checksum-valid unsupported v3 anchor.",
+    "oracle": "Every admitted open checked the complete 196608-byte input payload, 131072 bytes of retired logical holes and the exact virtual extent. The test measured writes and flushes before any explicit writer mutation.",
+    "v2_activation_commit": "c8c313faa5bc998bce3db617435703d80aa70322",
+    "dense_tail_model_blob": "fb5557f4d4f3fdd22138098db5806e8cf8248acf"
+  },
+  "matrix": {
+    "failure_unit_bytes": [
+      4096,
+      65536
+    ],
+    "image_fixtures": 24,
+    "open_attempts": 96,
+    "exact_payload_opens": 52,
+    "refused_opens": 44,
+    "unchanged_fixture_hashes": 24,
+    "underlying_writes": 0,
+    "underlying_flushes": 0,
+    "raw_output_before_sha256": "b896a61b7d456057b41a43f2431c082b622a1183af1950d11dd1c5f6e0bca2c5",
+    "raw_output_unchanged_sha256": "83b90f43d1c521958c84610b4bfb140b708b5403e3262d481fd4edaa59d2692d",
+    "identical_v1_fixtures_across_builds_and_geometries": 4,
+    "ram_allocated_bytes": 15204352,
+    "opens_per_fixture_per_build": 2
+  },
+  "limits": "Qualification covers the packed allocator through byte I/O and modeled interruptions in Linux RAM. Mounted Windows and physical interruption qualification remain open.",
+  "fixtures": [
+    {
+      "scenario": "Original v1 anchors from both producers",
+      "physical_image_sha256": "3ac616934a3a4013a766e5fcd571d58a79dd78ad4d1d66ef6f5460190a0052c7",
+      "physical_extent_bytes": 268632064,
+      "old_open": "exact",
+      "current_open": "exact"
+    },
+    {
+      "scenario": "Lost v1 anchor and directory in slot 0",
+      "physical_image_sha256": "ae5c97b29321ea1a76dd301497f02a1e25b5707332cf6db1217a105bdda46935",
+      "physical_extent_bytes": 268632064,
+      "old_open": "exact",
+      "current_open": "exact"
+    },
+    {
+      "scenario": "Lost v1 anchor and directory in slot 1",
+      "physical_image_sha256": "e5a3e8e5c407ec7344720ece39908e964e807a4cd649ebc7d8db1a98664bc8ff",
+      "physical_extent_bytes": 268632064,
+      "old_open": "exact",
+      "current_open": "exact"
+    },
+    {
+      "scenario": "First durable v2 intent anchor beside a v1 peer",
+      "physical_image_sha256": "5998fcd45773c760f4e927ba2fc2ec1dd2b8ae9d9a972f7a89960707a87c4a70",
+      "physical_extent_bytes": 268632064,
+      "old_open": "unsupported format",
+      "current_open": "exact"
+    },
+    {
+      "scenario": "Torn v2 intent extension beside an intact v1 peer",
+      "physical_image_sha256": "5a0287b56ad373f10aeca761177605390377004c8ee8b18ddd082181be537bff",
+      "physical_extent_bytes": 268632064,
+      "old_open": "unsupported format",
+      "current_open": "exact"
+    },
+    {
+      "scenario": "Both v2 intent anchors durable before directory changes",
+      "physical_image_sha256": "7f2c3db294cabe924a74479d041a6b23421245e251412cb63864310fad7ad312",
+      "physical_extent_bytes": 268632064,
+      "old_open": "unsupported format",
+      "current_open": "exact"
+    },
+    {
+      "scenario": "v2 intent with only the original relocation copy intact",
+      "physical_image_sha256": "5061c61f6fc4100ab2a132bfcfb7aa1e4a6b1c66f58d0e769f309d98c9182191",
+      "physical_extent_bytes": 268632064,
+      "old_open": "unsupported format",
+      "current_open": "exact"
+    },
+    {
+      "scenario": "v2 intent with damage to both relocation copies",
+      "physical_image_sha256": "dcdbe27e75b024205f725107a2ebc87f26fd1ec2606d35150496db136c60860c",
+      "physical_extent_bytes": 268632064,
+      "old_open": "unsupported format",
+      "current_open": "no verified relocation copy"
+    },
+    {
+      "scenario": "Settled v2 anchors after relocation and shortening",
+      "physical_image_sha256": "57dbec31d6a0e21c73d0014f48d5168fdd6bb38c7020df8340786e2b39147d41",
+      "physical_extent_bytes": 268369920,
+      "old_open": "unsupported format",
+      "current_open": "exact"
+    },
+    {
+      "scenario": "Checksum-valid unsupported v3 anchor in slot 0 beside a v1 peer",
+      "physical_image_sha256": "13b6d751258062e0cc71079a3f3d897e1b36c7244a40b6c278552feae4bb622b",
+      "physical_extent_bytes": 268632064,
+      "old_open": "unsupported format",
+      "current_open": "unsupported format"
+    },
+    {
+      "scenario": "Checksum-valid unsupported v3 anchor in slot 1 beside a v1 peer",
+      "physical_image_sha256": "1ffb0b8990d3fc52d973771a6598b73d595659b8cf0113b6e91b7c287aff2b08",
+      "physical_extent_bytes": 268632064,
+      "old_open": "unsupported format",
+      "current_open": "unsupported format"
+    }
+  ]
+}
