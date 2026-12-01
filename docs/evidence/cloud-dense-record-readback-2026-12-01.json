@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "scope": "Exact record readback for written packed allocation directories",
+  "baseline_commit": "c52282b2da1bdf517877985bdbc9fa03651175d1",
+  "tested_source_tree": "820ca71912841436e62f282e1174fa927c1cbe09",
+  "execution": "Linux CPU tests with owned memory fixtures",
+  "healthy_managed_reopen": {
+    "before_read_calls": 140,
+    "after_read_calls": 134,
+    "read_bytes": 1329534,
+    "flushes": 4,
+    "writes": 0,
+    "fault_refusals_with_exact_cpu_recovery": 16
+  },
+  "changed_group_publication": [
+    {
+      "groups": 1,
+      "before_read_calls": 6,
+      "after_read_calls": 4,
+      "read_bytes": 352,
+      "flushes": 3
+    },
+    {
+      "groups": 2,
+      "before_read_calls": 10,
+      "after_read_calls": 6,
+      "read_bytes": 544,
+      "flushes": 3
+    },
+    {
+      "groups": 4,
+      "before_read_calls": 18,
+      "after_read_calls": 10,
+      "read_bytes": 928,
+      "flushes": 3
+    }
+  ],
+  "ctest": {
+    "raw_release": {
+      "passed": 199,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ]
+    },
+    "codec_release": {
+      "passed": 201,
+      "skipped": []
+    },
+    "focused_asan_ubsan_lsan": {
+      "passed": 16,
+      "skipped": []
+    }
+  },
+  "sanitizer_retry": "The sealed-ranges fixture timed out during concurrent suites and passed in the full isolated retry."
+}

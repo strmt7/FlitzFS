@@ -1729,7 +1729,7 @@ void dense_new_allocation_fences() {
         writer->write_exact(2*unit,added);
       }
       const auto before=backing->bytes.flushes,writes=backing->bytes.writes;
-      const auto reads=backing->bytes.read_bytes;
+      const auto reads=backing->bytes.read_bytes, calls=backing->bytes.read_calls;
       const unsigned fences=initialize?1:3;
       const bool healthy=i==dense_first_group_replica_digests.size();
       if(!healthy)
@@ -1747,7 +1747,8 @@ void dense_new_allocation_fences() {
         require(!refused && backing->bytes.writes==writes+(initialize?3:2),
             "healthy allocation changed its write count");
         std::cout<<"dense_publication_control initialize="<<initialize<<" flushes="<<fences
-            <<" read_bytes="<<backing->bytes.read_bytes-reads<<" writes="<<backing->bytes.writes-writes<<'\n';
+            <<" read_bytes="<<backing->bytes.read_bytes-reads<<" read_calls="<<backing->bytes.read_calls-calls
+            <<" writes="<<backing->bytes.writes-writes<<'\n';
         continue;
       }
       require(refused && backing->bytes.writes==writes+2,"allocation advanced past damaged ownership metadata");
@@ -1834,11 +1835,12 @@ void dense_reopen_allocation_fences() {
   }
   const auto healthy=DenseTailRam::replay(*seed);
   std::size_t fences=0;
-  std::uint64_t reopen_reads=0;
+  std::uint64_t reopen_reads=0,reopen_calls=0;
   {
     const auto session=NativeVolumeFile::resume(healthy,id(90),raw);
     fences=healthy->bytes.flushes;
     reopen_reads=healthy->bytes.read_bytes;
+    reopen_calls=healthy->bytes.read_calls;
     require(session.snapshot().read("payload",0,50000)==contents && !healthy->bytes.writes,
         "healthy packed reopen changed acknowledged bytes or allocation");
   }
@@ -1871,7 +1873,8 @@ void dense_reopen_allocation_fences() {
   }
   const auto cases=fences*dense_first_group_replica_digests.size();
   std::cout<<"dense_reopen_allocation_fences fences="<<fences<<" refused="<<refused
-      <<" cpu_recovered="<<cases<<" healthy_read_bytes="<<reopen_reads<<" healthy_writes=0\n";
+      <<" cpu_recovered="<<cases<<" healthy_read_bytes="<<reopen_reads
+      <<" healthy_read_calls="<<reopen_calls<<" healthy_writes=0\n";
   require(refused==cases,"packed reopen admitted a changed allocation checkpoint");
 }
 

@@ -637,16 +637,14 @@ struct DenseVolumeBacking::Impl {
   }
 
   void verify_directory_pair(std::size_t index, std::uint64_t sequence) const {
-    const auto peers = read_directory_peers(*physical, physical_end, index);
-    const auto& runs = groups[index].directory.physical;
-    const auto expected = sequence ?
-        std::optional{digest_at_offset(directory_record(geometry, index, sequence, runs), digest_at)} :
-        std::nullopt;
-    for (const auto& peer : peers) {
-      const auto seen = peer ? std::optional{digest_at_offset(*peer, digest_at)} : std::nullopt;
-      if (seen != expected)
-        fail(Code::storage_failure, "dense allocation directory pair differs at a fence");
+    if (!sequence) {
+      const auto peers = read_directory_peers(*physical, physical_end, index);
+      if (peers[0] || peers[1])
+        fail(Code::storage_failure, "unexpected dense allocation directory at a fence");
+      return;
     }
+    const auto expected = directory_record(geometry, index, sequence, groups[index].directory.physical);
+    verify_record_copies(group_start(index) * unit, expected, 2);
   }
 
   void verify_settled_allocation() const {
@@ -655,25 +653,22 @@ struct DenseVolumeBacking::Impl {
       verify_directory_pair(index, groups[index].directory.sequence);
   }
 
-  void verify_written_record(std::uint64_t at, std::span<const std::byte> record) const {
+  void verify_record_copies(std::uint64_t at, std::span<const std::byte> record, unsigned copies) const {
     Bytes readback(record.size());
-    if (!try_read(*physical, physical_end, at, readback) ||
-        !std::equal(readback.begin(), readback.end(), record.begin()))
-      fail(Code::storage_failure, "dense relocation record differs at a fence");
-  }
-
-  void verify_written_pair(std::uint64_t base, std::span<const std::byte> record) const {
-    verify_written_record(base, record);
-    verify_written_record(base + unit, record);
+    for (unsigned slot = 0; slot < copies; ++slot) {
+      if (!try_read(*physical, physical_end, at + slot * unit, readback) ||
+          !std::equal(readback.begin(), readback.end(), record.begin()))
+        fail(Code::storage_failure, "dense allocation record differs at a fence");
+    }
   }
 
   void write_pair(std::uint64_t base, unsigned first, std::span<const std::byte> record) {
     write(base + first * unit, record);
     flush_physical();
-    verify_written_record(base + first * unit, record);
+    verify_record_copies(base + first * unit, record, 1);
     write(base + (1 - first) * unit, record);
     flush_physical();
-    verify_written_pair(base, record);
+    verify_record_copies(base, record, 2);
   }
 
   void publish_anchor(const Anchor& next) {
@@ -928,10 +923,10 @@ struct DenseVolumeBacking::Impl {
     if (cross_group) {
       // Recheck the destination before clearing the intent, then confirm
       // that the intent-clear fences preserved both directory pairs.
-      verify_written_pair(destination_base, destination_record);
+      verify_record_copies(destination_base, destination_record, 2);
       publish_anchor({anchor.sequence + 1, {}});
-      verify_written_pair(destination_base, destination_record);
-      verify_written_pair(source_base, source_record);
+      verify_record_copies(destination_base, destination_record, 2);
+      verify_record_copies(source_base, source_record, 2);
     }
 
     // Drain reads already using the previous physical location before later
