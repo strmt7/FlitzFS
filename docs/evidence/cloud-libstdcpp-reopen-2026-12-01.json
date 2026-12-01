@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-01T10:56:35+00:00",
+  "scope": "Portable compressed indexed ingest and reopen of a held-out C++ header tree",
+  "host": "Debian 13 cloud VM, AMD EPYC 9V74, one pinned logical CPU per Release profile",
+  "release_build": "GCC 14.2.0, CMake 4.5.1, pinned Zstandard and LZ4, statically linked",
+  "source": {
+    "control_commit": "4452982cf33496e53ac031df8001a3edd1aa198f",
+    "candidate_commit": "8ef27f3a31c49bdb902396d4a94df4d89a13a305",
+    "control_archive_sha256": "34d3cdcbd015802c90bf52c5147397632e70b8a82a3ca610fbf193e43a9e4531",
+    "candidate_archive_sha256": "3eb05b46a02b5d541dfca8870154dd2c94b317a1fcdbc92c120a6c739f747d07",
+    "profile_fixture_base_commit": "6f011da01d9e55f079ca8fb5a7f7c2468dc010cc",
+    "profile_fixture_source_sha256": "1e4f068949c9da34dd0a098a7dd06919c18f82f9f1566ffe194644a5ea0fa1af",
+    "profile_fixture_patch": [
+      "--- a/tests/test_native_indexed_volume.cpp",
+      "+++ b/tests/test_native_indexed_volume.cpp",
+      "@@ -12,6 +12,8 @@",
+      " #include <chrono>",
+      " #include <ctime>",
+      " #include <iostream>",
+      "+#include <iomanip>",
+      "+#include \"record_digest.hpp\"",
+      " #include <map>",
+      " ",
+      " namespace {",
+      "@@ -2255,6 +2257,8 @@",
+      " ",
+      "   auto backing=empty();",
+      "   backing->capacity=2*total+160ULL*1024*1024;",
+      "+  const auto start_cpu=std::clock();",
+      "+  const auto start_wall=std::chrono::steady_clock::now();",
+      "   IndexedVolumeBuilder builder(PagedObjectStoreWriter::create_mirrored(backing,identity(),",
+      "       {backing->capacity},encoding),2,directories.size()+files.size()+1,{},2);",
+      "   std::vector<IndexedInodeInput> directory_batch;",
+      "@@ -2298,6 +2302,15 @@",
+      "   }",
+      "   if(!inode_batch.empty())publish();",
+      "   const auto published=builder.finish();",
+      "+  const auto cpu_ticks=std::clock()-start_cpu;",
+      "+  const auto wall_ns=std::chrono::duration_cast<std::chrono::nanoseconds>(",
+      "+      std::chrono::steady_clock::now()-start_wall).count();",
+      "+  const auto hash=record_digest(backing->live);",
+      "+  std::cout<<\"corpus_ingest files=\"<<files.size()<<\" logical_bytes=\"<<total",
+      "+      <<\" physical_bytes=\"<<backing->extent()<<\" stored_bytes=\"<<published.storage_info().stored_payload_bytes",
+      "+      <<\" cpu_ticks=\"<<cpu_ticks<<\" clock_hz=\"<<CLOCKS_PER_SEC<<\" wall_ns=\"<<wall_ns<<\" digest=\";",
+      "+  for(const auto byte:hash)std::cout<<std::hex<<std::setw(2)<<std::setfill('0')<<std::to_integer<unsigned>(byte);",
+      "+  std::cout<<std::dec<<'\\n';",
+      "   profile_indexed_reopen(backing,published,static_cast<unsigned>(files.size()),total,",
+      "       compressed?\"cpython_compressed\":\"cpython_lib\",",
+      "       [&](const NativeFilesystemSnapshot& restored) {"
+    ]
+  },
+  "input": {
+    "package": "libstdc++-14-dev",
+    "package_version": "14.2.0-19",
+    "package_directory": "/usr/include/c++/14",
+    "selection": "Sorted regular non-symlink files at most 1 MiB with ASCII letters, digits, dot, underscore and hyphen in each relative component.",
+    "fixture_sha256": "f78e0b006ddb40f87086f39a82d77430a1bdfeb72892bfe98539ce6d81a1ea7b",
+    "file_manifest_sha256": "122f6feb3f946c3aeaa5a1bdfc665860dc188ccf0fb3c8d9cdbc863bd2e50259",
+    "files": 801,
+    "logical_bytes": 12878380
+  },
+  "profile": {
+    "command": "flitzfs_native_indexed_volume_tests --profile-cpython-compressed-reopen CORPUS",
+    "mode": "Indexed mirrored object store with automatic level-3 compression",
+    "matched_image": {
+      "files": 801,
+      "logical_bytes": 12878380,
+      "physical_bytes": 8192000,
+      "stored_bytes": 6011240,
+      "digest": "33c7539c335fe1af5575311c681f501f322de413611a43c9d6fb6ebc6eeaf843"
+    },
+    "matched_reopen": {
+      "image_pre_flush_bytes": 7865837,
+      "image_post_flush_bytes": 7076708,
+      "image_read_calls": 4208,
+      "objects": 1726,
+      "object_tree_height": 2
+    },
+    "writes_per_reopen": 0,
+    "image_fences_per_reopen": 1,
+    "head_fences_per_reopen": 1,
+    "independent_exact_readback": true,
+    "median_process_cpu_us": {
+      "control": {
+        "ingest_cpu_us": 276261.0,
+        "reopen_cpu_us": 37067.0
+      },
+      "candidate": {
+        "ingest_cpu_us": 211878.0,
+        "reopen_cpu_us": 31614.0
+      }
+    },
+    "process_cpu_reduction_percent": {
+      "ingest_cpu_us": 23.31,
+      "reopen_cpu_us": 14.71
+    },
+    "trials": [
+      {
+        "arm": "control",
+        "ingest_cpu_us": 317421,
+        "ingest_wall_ns": 317427440,
+        "reopen_cpu_us": 43577,
+        "reopen_wall_ns": 43628410,
+        "output_sha256": "659ed384ac17477c5041ad0fc68fc36f5c4544c2290945e5a3a46ecf02d81b08"
+      },
+      {
+        "arm": "candidate",
+        "ingest_cpu_us": 255442,
+        "ingest_wall_ns": 255454552,
+        "reopen_cpu_us": 31043,
+        "reopen_wall_ns": 31033905,
+        "output_sha256": "f1609012caaaffeda836f7bf03ebb1a3eccad59bec8182d994fd825a4c278901"
+      },
+      {
+        "arm": "candidate",
+        "ingest_cpu_us": 196776,
+        "ingest_wall_ns": 196792853,
+        "reopen_cpu_us": 29793,
+        "reopen_wall_ns": 29788029,
+        "output_sha256": "b97e9832ea7b5da8283fbe9119d85234f30b376d0611c67f3f676bfb7feb2aeb"
+      },
+      {
+        "arm": "control",
+        "ingest_cpu_us": 319167,
+        "ingest_wall_ns": 319194900,
+        "reopen_cpu_us": 34871,
+        "reopen_wall_ns": 34866425,
+        "output_sha256": "f8980f86cb50154f5eb969600b19f25fa4abc5cd2d48b8be75eb97e8f0bf6486"
+      },
+      {
+        "arm": "control",
+        "ingest_cpu_us": 230561,
+        "ingest_wall_ns": 230602822,
+        "reopen_cpu_us": 33104,
+        "reopen_wall_ns": 33098639,
+        "output_sha256": "715b9182f19c6c65683eb9240547426f9bee8bc7bf56f133514f40722c3d96bd"
+      },
+      {
+        "arm": "candidate",
+        "ingest_cpu_us": 213955,
+        "ingest_wall_ns": 214134976,
+        "reopen_cpu_us": 32237,
+        "reopen_wall_ns": 32237199,
+        "output_sha256": "dab4feae31ee006f7df679c1f22e7796b64c788c020e3bbd99606ba8cd17f3e0"
+      },
+      {
+        "arm": "candidate",
+        "ingest_cpu_us": 209801,
+        "ingest_wall_ns": 209845438,
+        "reopen_cpu_us": 32185,
+        "reopen_wall_ns": 32180340,
+        "output_sha256": "9236f8a54eb83bb11facbec4dfe431cf54c12f68d8b96a39c593e2747b550766"
+      },
+      {
+        "arm": "control",
+        "ingest_cpu_us": 235101,
+        "ingest_wall_ns": 235126288,
+        "reopen_cpu_us": 39263,
+        "reopen_wall_ns": 39256620,
+        "output_sha256": "9b61dd23809b9c9367fc8e9d5684bb6057c99a67250299d027660cb28fe50d84"
+      }
+    ]
+  },
+  "sanitizer": {
+    "build": "ASan, UBSan and leak detection with pinned codecs",
+    "named_headers": {
+      "files": 801,
+      "exact": true,
+      "output_sha256": "c75d27688fbc79401c143083df192458d7f190b34c01756c790bc6e41fd5d724"
+    },
+    "packed_pressure": {
+      "files": 32768,
+      "order": "permuted",
+      "image_read_bytes": 90277465,
+      "cpu_reader_exact": true,
+      "output_sha256": "b1ec01784292448c68b705a0f614457cb4eeea075cb97d53ae0506f8ec579f0d"
+    }
+  },
+  "evidence_boundary": "Model backing only. Windows mount timing, Radeon execution and physical recovery are separate release checks."
+}

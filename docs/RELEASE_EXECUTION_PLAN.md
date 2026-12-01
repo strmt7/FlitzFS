@@ -233,6 +233,13 @@ legacy slots and 32 KiB with compact slots. Each selector control used the
 same image reads, two backing fences and exact CPU readback.
 [Directory fan-out and selector measurements](evidence/cloud-packed-reopen-fanout-2026-12-01.json)
 
+A held-out tree of 801 C++ standard library headers produced the same complete
+protected image digest on both revisions. Median CPU time fell from 276 ms to
+212 ms for ingest and from 37.1 ms to 31.6 ms for reopen. Every file passed
+independent readback. The sanitizer build also passed the named tree and the
+32,768-file shuffled pressure fixture.
+[Named header tree and sanitizer evidence](evidence/cloud-libstdcpp-reopen-2026-12-01.json)
+
 ## 3. Allocation, reclamation and acknowledged data
 
 1. Extend the repeated packed/sparse fixture to a sustained attached client
