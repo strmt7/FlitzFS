@@ -817,6 +817,9 @@ NativeVolumeHeadView NativeVolumeFile::inspect(std::shared_ptr<StoreByteIo> exis
   auto region=open_regions(std::move(existing),false,expected);
   return NativeVolumeHeadView::open_indexed_recovery(std::move(region.head),region.selection.volume_identity,region.resolver());
 }
+NativeVolumeHeadView NativeVolumeFile::inspect(const std::filesystem::path& path,std::optional<StoreIdentity> expected) {
+  return inspect(detail::read_store_file(path,maximum_file_bytes),expected);
+}
 #ifdef _WIN32
 std::shared_ptr<StoreByteIo> NativeVolumeFile::create_backing(const std::filesystem::path& path,StoreIoContract contract,
     PagedStoreLimits limits,std::wstring_view expected_volume,std::optional<std::uint64_t> dense_physical_limit) {
@@ -851,9 +854,6 @@ NativeFileSession NativeVolumeFile::create_dense(const std::filesystem::path& pa
 NativeFileSession NativeVolumeFile::resume(const std::filesystem::path& path,StoreIoContract contract,
     std::optional<StoreIdentity> expected,StoreCompressionOptions foreground,NativeDispositionPolicy disposition) {
   return resume(reopen_backing(path,contract),expected,foreground,disposition);
-}
-NativeVolumeHeadView NativeVolumeFile::inspect(const std::filesystem::path& path,std::optional<StoreIdentity> expected) {
-  return inspect(detail::read_store_file(path,maximum_file_bytes),expected);
 }
 #endif
 } // namespace flitzfs

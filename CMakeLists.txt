@@ -121,6 +121,7 @@ target_sources(flitzfs_core PRIVATE src/paged_store.cpp src/native_name_index.cp
 target_sources(flitzfs_core PRIVATE src/native_maintenance.cpp src/native_lz4_decode.cpp
   src/native_lz4_decode_wire.cpp src/native_group_read.cpp src/native_group_read_wire.cpp)
 target_sources(flitzfs_core PRIVATE src/native_group_lz4.cpp src/native_group_anchor.cpp)
+target_sources(flitzfs_core PRIVATE src/new_file_writer.cpp)
 target_sources(flitzfs_core PRIVATE src/uniform_lz4_batch.cpp)
 target_compile_features(flitzfs_core PUBLIC cxx_std_20)
 target_include_directories(flitzfs_core PRIVATE third_party/blake3/c)

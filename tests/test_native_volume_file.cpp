@@ -6,6 +6,7 @@
 #include "dense_file_fixture.hpp"
 #include "native_fs_fixture.hpp"
 #include "native_volume_file_reclaimer.hpp"
+#include "new_file_writer.hpp"
 #include "record_digest.hpp"
 #include "volume_range_fixture.hpp"
 #ifdef _WIN32
@@ -52,6 +53,38 @@ void update(NativeFileSession& session,const Bytes& bytes) {
   const auto handle=session.open("payload",{true,true,false});
   session.write(handle,0,bytes);
   session.cleanup(handle,false);session.close(handle);
+}
+void emit_cpu_recovery_fixtures() {
+  const auto pattern=[](std::size_t length,unsigned multiplier,unsigned bias) {
+    Bytes bytes(length);
+    for(std::size_t i=0;i<bytes.size();++i)
+      bytes[i]=static_cast<std::byte>((multiplier*i+bias)&255);
+    return bytes;
+  };
+  const auto prefix=pattern(4133,37,11),tail=pattern(10337,73,19);
+  constexpr std::u8string_view name=u8"docs/payload \u03a9 \u6f22 \U0001f680.bin";
+  const std::string path(reinterpret_cast<const char*>(name.data()),name.size());
+  for(const bool dense:{false,true}) {
+    auto backing=empty(4096);
+    {
+      constexpr StoreCompressionOptions policy{StoreCompressionMode::automatic,3,false};
+      auto session=dense?NativeVolumeFile::create_dense(backing,limits.maximum_physical_bytes,id(90),id(91),limits,policy):
+          NativeVolumeFile::create(backing,id(90),id(91),limits,policy);
+      session.create_entry("docs",true);
+      session.create_entry("docs/empty");
+      session.create_entry(path);
+      const auto handle=session.open(path,{true,true,false});
+      require(session.write(handle,0,prefix).bytes==prefix.size() &&
+          session.write(handle,2*kNativeExtentBytes-7,tail).bytes==tail.size(),"recovery fixture write differed");
+      session.cleanup(handle,false);
+      session.close(handle);
+    }
+    const std::filesystem::path output=dense?"dense-recovery.flitzfs":"linear-recovery.flitzfs";
+    detail::ensure_capacity_for_new_file(output,backing->stable.size());
+    detail::NewFileWriter writer(output);
+    writer.write(backing->stable.data(),backing->stable.size());
+    writer.flush();
+  }
 }
 void cold_relocation(const Bytes& payload,bool require_reduction) {
   if(!store_zstd_available())return;
@@ -3449,6 +3482,10 @@ void disposable_positioned_file(const std::filesystem::path& base) {
 }
 int main(int argc,char** argv){
   try {
+    if(argc==2 && std::string_view(argv[1])=="--emit-cpu-recovery-fixtures") {
+      emit_cpu_recovery_fixtures();
+      return 0;
+    }
     if(argc==2 && std::string_view(argv[1])=="--packed-range-reclaim") {
       packed_range_reclamation();
       std::cout<<"PASS: "<<checks<<" packed owned-range checks\n";

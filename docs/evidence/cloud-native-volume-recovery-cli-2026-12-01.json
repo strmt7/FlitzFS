@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-01",
+  "source": {
+    "parent": "bb7202b7c2bcadad118228b582b67277574e338d",
+    "tested_tree": "f8db01ae500d202b17064db115644ec19eef4bdf",
+    "changed_file_sha256": {
+      ".github/workflows/portable-cpu.yml": "1f7e4b2464ca8541c1a092cfdb6488c3e589be66fb7b64fe88dc615d022796af",
+      "CMakeLists.txt": "bb2c557bff1d64c73d45b64c6a3fafa80c2b39be6117d2a31fc853cf0943ac37",
+      "include/flitzfs/native_volume_file.hpp": "8249962d4e884b3d9c93cc772e66d4a04fd9a055befc191645c2de3de14eb9d7",
+      "src/cli.cpp": "2ff4050d0b40d134b6cc2fec6f8b2ed54ed340a81a9ca99caf05bc4bb3d4a856",
+      "src/container.cpp": "fab4c131583e205c9e52b43c3a3c21263aaf4f823636a333b62a3faa82aa775c",
+      "src/native_volume_file.cpp": "87a5767503767f25a3d0928387602ffe8e111cc6f8a2b077209b5c377fe8b6a3",
+      "src/new_file_writer.cpp": "4e81eb7da5b0f9102f6d8a1c9b2b0fefea19fa5d596447c2205d6cc399e9054c",
+      "src/new_file_writer.hpp": "31356b23844b426bfcbfd87b53446e96322fd28427be348cbf627ed4c061fad1",
+      "tests/test_native_volume_file.cpp": "a5379ef15eb3fae4814aa0f3bf0d002668708ce16f8eb7ed265310a5d9be7e28",
+      "tools/ci/check_portable_cpu.py": "35b49c7ef9a4f4774288da2b87fa89ff3b26372b20b8cb19a0a7182b40e44f47"
+    },
+    "routing_receipt_sha256": "fe0e63ccbed00b1cd49d1997071591bd70c510b95953433d5ff74f742a995d0d"
+  },
+  "scope": "GCC 14.2.0 on Linux x86-64. Static CPU Release with pinned native codecs and raw only, plus ASan/UBSan with codecs. All volume and extraction fixtures reside in owned tmpfs directories.",
+  "method": {
+    "portable": "The real CLI opens linear and packed model volumes through the ordinary read-only file adapter. Verify and list use the selected checkpoint. Extraction checks against a separately generated expected byte stream.",
+    "commands": "UTF-8 virtual paths and Unicode OS paths, a file with a sparse hole crossing an extent, read-only loss of one selector and extraction, missing paths, refusal to overwrite both an existing output and the source, empty file, active writer lock, and two missing selectors.",
+    "previous_cli": "The preceding unchanged legacy CLI and this CLI wrote identical container bytes and extracted one another\u2019s output exactly. The new shared output writer retains the previous overwrite and argument checks.",
+    "console": "Windows listing uses UTF-16 console output and UTF-8 bytes when redirected. The source review covered that path, and the hosted portability workflow is configured to exercise redirected Unicode and byte recovery.",
+    "sanitizer": "ASan leak detection and ASan/UBSan halt-on-error remained enabled for the final command suite.",
+    "extended": "A separate CPU-only fixture writes a file larger than one 4 MiB read, 145 entries spanning directory pages, and a published paired sealed image. CLI readback independently compares exact SHA-256 values and leaves both input images intact."
+  },
+  "arms": {
+    "native": {
+      "commands": 29,
+      "fixtures": [
+        {
+          "layout": "linear",
+          "volume_bytes": 499712,
+          "volume_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "degraded_selector_reported": true
+        },
+        {
+          "layout": "dense",
+          "volume_bytes": 786432,
+          "volume_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+        }
+      ],
+      "loader": {
+        "format": "ELF64",
+        "architecture": "x86_64",
+        "dynamic_loader": false,
+        "program_headers": 11
+      },
+      "binary_sha256": "5cd0bb4c46214cc36c41e2fce04b2361bf8293c6e4c27be2c7c0e8d2938a09d3",
+      "fixture_generator_sha256": "12d6f21e1fd722c09f825c5b661d34ccea31337a5b83819881aac170135d04a3",
+      "log_sha256": "15b545bdbd59d743eceba517bb04c5d73e1533ed3e184e2a14f749c04240c2a1"
+    },
+    "raw": {
+      "commands": 24,
+      "fixtures": [
+        {
+          "layout": "linear",
+          "volume_bytes": 655360,
+          "volume_sha256": "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "degraded_selector_reported": true
+        },
+        {
+          "layout": "dense",
+          "volume_bytes": 917504,
+          "volume_sha256": "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+        }
+      ],
+      "loader": {
+        "format": "ELF64",
+        "architecture": "x86_64",
+        "dynamic_loader": false,
+        "program_headers": 11
+      },
+      "binary_sha256": "d1597ab33e59f846f3f88e61a913ed53e83cc667151770139b236f67ebba7eab",
+      "fixture_generator_sha256": "ee916f3d28e8d39a7699876f8d7aabfa1f80f8a81ce7c816777857ac157849b9",
+      "log_sha256": "336a18e91895d437528dcc64e9c2db050ba4f59ad1038b0bd8d99ddb56955675"
+    },
+    "asan_ubsan": {
+      "commands": 24,
+      "fixtures": [
+        {
+          "layout": "linear",
+          "volume_bytes": 499712,
+          "volume_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "degraded_selector_reported": true
+        },
+        {
+          "layout": "dense",
+          "volume_bytes": 786432,
+          "volume_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+        }
+      ],
+      "loader": {},
+      "binary_sha256": "8cbdb7f07d5b40746f9dc15f7bdc46219148220796b928b72e8d669d37d07e05",
+      "fixture_generator_sha256": "d15586f83e59ba7144c351d921c5a3f0a8b46633b2adfef07754bb557e53712a",
+      "log_sha256": "e8578c632c6052853a48851561d2841e2dd50efd9feab7c30c2f1248a62b942c"
+    }
+  },
+  "extended": {
+    "cases": [
+      {
+        "case": "multi-window",
+        "bytes": 5284928,
+        "sha256": "e8c4df7f882b0454eb56be86fec4a50c99e9cc71d56a78099042e06098118c44",
+        "epoch": 1,
+        "volume_sha256": "21b7a2df06884a1a97ebb8a4ba77195fa75a59dca46f9be86fd4db244eb76fa0"
+      },
+      {
+        "case": "sealed-selected",
+        "bytes": 2861348,
+        "sha256": "8ad04adfc0a393a54dea76f02e91eabd3cb911100baa430ef8cc1c279e67a820",
+        "epoch": 2,
+        "volume_sha256": "62f59c4312e9c1a731534f10e42bdb73ed8c3ee5f0b5b8175b04f1247cfba24b"
+      }
+    ],
+    "paginated_entries": 145,
+    "refused_size_cap_mib": 5,
+    "log_sha256": "44fd59d0696ae7cf1178fd5894f4eaa25c60897956d3dc802210b3eb117e8113"
+  },
+  "validation": {
+    "asan_registered_passed": 4,
+    "asan_registered_log_sha256": "21effeeacf4b820bb0df5c18b4b5767dc89c2438e97c562830b04e8f55bc3b08",
+    "initial_build": "An overly broad local output-buffer edit removed the existing CRC32 input cast. The compiler refused it. Restoring the cast preserved legacy container bytes and every checked command."
+  }
+}

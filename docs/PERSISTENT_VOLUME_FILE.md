@@ -21,6 +21,28 @@ limits. File creation commits only the bytes used by initialization.
 Creation publishes the image before the paired selector. Missing or
 damaged advice leaves the data image usable.
 
+### Recover files with the CPU diagnostics
+
+The `flitzfs` executable can verify a closed indexed volume file, list a
+directory, and recover a file through the independent CPU reader.
+
+```sh
+flitzfs volume-verify "work.flitzfs"
+flitzfs volume-list "work.flitzfs" "docs"
+flitzfs volume-extract "work.flitzfs" "docs/report.pdf" "recovered-report.pdf"
+```
+
+Verification checks the selected image and reports degraded protection when
+one surviving selector or image replica makes recovery possible. The reader
+recognizes linear, paired, packed and sealed selections. Use an unmounted
+volume or a stable copy. Linux file locking coordinates with writers that use
+the same lock.
+
+Extraction checks space before creating the destination exclusively and copies
+at most 4 MiB at a time. The default per-file limit is 256 MiB. Use
+`--max-mib` with a value from 1 to 4096 to set another limit.
+[CPU recovery qualification](evidence/cloud-native-volume-recovery-cli-2026-12-01.json)
+
 ### Mounted publication and process recovery
 
 An ordinary indexed write flushes the appended image data, then writes and

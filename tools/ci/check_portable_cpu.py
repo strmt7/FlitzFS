@@ -225,12 +225,65 @@ def child_limits():
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
+def check_native_volume_recovery(work, call):
+    virtual_path = "docs/payload \u03a9 \u6f22 \U0001f680.bin"
+    offset = 2 * 65536 - 7
+    expected = bytearray(offset + 10337)
+    expected[:4133] = bytes((37 * index + 11) & 255 for index in range(4133))
+    expected[offset:] = bytes((73 * index + 19) & 255 for index in range(10337))
+    arms = []
+    for layout in ("linear", "dense"):
+        sample = work / (layout + "-recovery.flitzfs")
+        volume = work / (layout + " \u0394 volume.flitzfs")
+        require(0 < sample.stat().st_size <= 2 * MIB and not volume.exists(),
+                "native rescue fixture extent or destination")
+        sample.rename(volume)
+        prior = digest(volume)
+        verified = call(["volume-verify", volume.name]).splitlines()
+        require(b"Selected protection healthy" in verified and b"Selector epoch 1" in verified,
+                "portable CPU verification missed the selected native checkpoint")
+        require(call(["volume-list", volume.name]).splitlines() == [b"directory\t0\tdocs"],
+                "portable CPU root directory differs")
+        require(call(["volume-list", volume.name, "docs"]).splitlines() ==
+                [b"file\t0\tdocs/empty", f"file\t{len(expected)}\t{virtual_path}".encode("utf-8")],
+                "portable CPU directory bytes differ")
+        output = work / (layout + " \u03a9 extracted.bin")
+        call(["volume-extract", volume.name, virtual_path, output.name, "--max-mib", "1"])
+        require(output.read_bytes() == expected, "portable CPU recovery changed sparse or extent bytes")
+        call(["volume-extract", volume.name, virtual_path, output.name], 1)
+        call(["volume-extract", volume.name, virtual_path, volume.name], 1)
+        missing = work / (layout + "-refused-output.bin")
+        call(["volume-extract", volume.name, "docs", missing.name], 1)
+        require(not missing.exists() and output.read_bytes() == expected and digest(volume) == prior,
+                "portable recovery changed a source or existing output")
+        empty = work / (layout + "-empty.bin")
+        call(["volume-extract", volume.name, "docs/empty", empty.name])
+        require(empty.is_file() and empty.stat().st_size == 0, "portable CPU recovery lost an empty file")
+        arms.append(dict(layout=layout, volume_bytes=volume.stat().st_size, volume_sha256=prior,
+                         extracted_bytes=len(expected), extracted_sha256=digest(output)))
+        if layout == "linear":
+            degraded = work / "one selector peer.flitzfs"
+            original = volume.read_bytes()
+            with degraded.open("xb") as file:
+                file.write(bytes(65536))
+                file.write(original[65536:])
+            before = digest(degraded)
+            verified = call(["volume-verify", degraded.name]).splitlines()
+            recovered = work / "one selector peer extracted.bin"
+            call(["volume-extract", degraded.name, virtual_path, recovered.name])
+            require(b"Selected protection degraded" in verified and digest(degraded) == before and
+                    recovered.read_bytes() == expected,
+                    "read-only recovery failed to report the missing selector peer")
+            arms[-1]["degraded_selector_reported"] = True
+    return arms
+
 def main():
     require(sys.platform in ("linux","win32") and platform.machine().lower() in ("x86_64","amd64"),
             "unqualified OS/architecture")
     parser=argparse.ArgumentParser()
     parser.add_argument("binary",type=Path)
     parser.add_argument("--codecs",choices=("raw","native"),required=True)
+    parser.add_argument("--native-fixture-generator",type=Path)
     args=parser.parse_args()
     source=args.binary.resolve(strict=True)
     require(source.is_file() and not source.is_symlink(),"input executable must be an ordinary owned build artifact")
@@ -266,12 +319,12 @@ def main():
         env["SystemRoot"]=os.environ["SystemRoot"]
         env["WINDIR"]=os.environ["SystemRoot"]
     checks=[];job_observations=[]
-    def call(arguments,expected=0):
+    def call(arguments,expected=0,*,executable=None):
         options={"preexec_fn":child_limits} if sys.platform=="linux" else {}
         before=wait_for_job_slot()
         require(len(job_observations)<64,"job observation report budget")
         try:
-            result=subprocess.run([str(binary),*[str(a) for a in arguments]],cwd=work,env=env,
+            result=subprocess.run([str(executable or binary),*[str(a) for a in arguments]],cwd=work,env=env,
                 capture_output=True,timeout=10,**options)
         except OSError as error:
             try:
@@ -332,6 +385,15 @@ def main():
         call(["catalog-list",manifest])
         call(["catalog-verify",manifest])
         call(["catalog-probe",manifest,"virtual.bin","65530","32"])
+    native_recovery = None
+    if args.native_fixture_generator:
+        generator = args.native_fixture_generator.resolve(strict=True)
+        require(generator.is_file() and 0 < generator.stat().st_size <= 32 * MIB,
+                "native recovery fixture generator extent")
+        generator_digest = digest(generator)
+        call(["--emit-cpu-recovery-fixtures"], executable=generator)
+        native_recovery = dict(generator_sha256=generator_digest,
+                               fixtures=check_native_volume_recovery(work, call))
     commit=os.environ.get("GITHUB_SHA") or subprocess.run(
         ["git","-C",str(Path(__file__).resolve().parents[2]),"rev-parse","HEAD"],
         check=True,capture_output=True,text=True,timeout=10).stdout.strip()
@@ -344,6 +406,8 @@ def main():
         "windows_job_admission":job_observations,"launch_retries":0,
         "resource_bounds":{"windows_job_memory_mib":768,"windows_cpu_percent":20,
             "linux_address_space_mib":512,"child_timeout_seconds":10,"max_fixture_bytes":8*MIB}}
+    if native_recovery:
+        report["native_volume_recovery"] = native_recovery
     total=sum(p.stat().st_size for p in fixture.rglob("*") if p.is_file() and p!=binary)
     require(total<=8*MIB,"synthetic fixture exceeded aggregate budget")
     report["fixture_bytes_excluding_binary"]=total

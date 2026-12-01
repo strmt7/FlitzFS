@@ -1,27 +1,18 @@
 #include "flitzfs/container.hpp"
 #include "zstd_frame.hpp"
-#include "flitzfs/windows_path.hpp"
+#include "new_file_writer.hpp"
 
 #include <algorithm>
 #include <array>
-#include <cerrno>
 #include <cstring>
 #include <limits>
 #include <span>
 #include <stdexcept>
 #include <string>
-#include <system_error>
 #include <utility>
 
 #ifdef FLITZFS_HAS_ZSTD
   #include <zstd.h>
-#endif
-#ifdef _WIN32
-  #define NOMINMAX
-  #include <windows.h>
-#else
-  #include <fcntl.h>
-  #include <unistd.h>
 #endif
 
 namespace flitzfs {
@@ -92,99 +83,6 @@ void validate_chunk_size(std::uint32_t value) {
   if (value < kMinChunkBytes || value > kMaxChunkBytes || (value & (value - 1U)) != 0U)
     fail("chunk size must be a power of two between 4 KiB and 1 MiB");
 }
-
-void validate_output_path(const std::filesystem::path& path) {
-  if (path.empty() || path.filename().empty() || path == path.root_path())
-    fail("output must be a specific new ordinary file");
-#ifdef _WIN32
-  if (!ordinary_windows_file_path(path.native()))
-    fail("unsafe Windows output path rejected before OS creation");
-
-#else
-  if (path.native().find(char(0)) != std::string::npos) fail("embedded NUL in output path");
-  const auto s = path.lexically_normal().string();
-  if (s == "/dev" || s.rfind("/dev/", 0) == 0 ||
-      s == "/proc" || s.rfind("/proc/", 0) == 0 ||
-      s == "/sys" || s.rfind("/sys/", 0) == 0)
-    fail("device and virtual-system outputs are forbidden");
-#endif
-}
-
-void ensure_capacity_for_new_file(const std::filesystem::path& output, std::uint64_t maximum_output_bytes) {
-  validate_output_path(output);
-  const auto parent = output.parent_path().empty() ? std::filesystem::current_path() : output.parent_path();
-  std::error_code ec;
-  const auto stats = std::filesystem::space(parent, ec);
-  if (ec || stats.available == static_cast<std::uintmax_t>(-1))
-    fail("unable to verify backing-volume free space; refusing to write");
-  if (maximum_output_bytes > (std::numeric_limits<std::uint64_t>::max)() - kFreeSpaceReserveBytes ||
-      stats.available < maximum_output_bytes + kFreeSpaceReserveBytes)
-    fail("insufficient available space with 1 GiB protected headroom; refusing to write");
-}
-
-class NewFileWriter {
- public:
-  explicit NewFileWriter(const std::filesystem::path& path) {
-    validate_output_path(path);
-#ifdef _WIN32
-    handle_ = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
-                          FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
-    if (handle_ == INVALID_HANDLE_VALUE) fail("cannot create output exclusively (Windows error " + std::to_string(GetLastError()) + ")");
-    FILE_ATTRIBUTE_TAG_INFO attr{};
-    if (GetFileType(handle_) != FILE_TYPE_DISK ||
-        !GetFileInformationByHandleEx(handle_, FileAttributeTagInfo, &attr, sizeof(attr)) ||
-        (attr.FileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) {
-      CloseHandle(handle_);
-      handle_ = INVALID_HANDLE_VALUE;
-      fail("created output is not an ordinary regular file");
-    }
-#else
-    fd_ = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
-    if (fd_ < 0) fail("cannot create output exclusively: " + std::string(std::strerror(errno)));
-#endif
-  }
-  NewFileWriter(const NewFileWriter&) = delete;
-  NewFileWriter& operator=(const NewFileWriter&) = delete;
-  ~NewFileWriter() {
-#ifdef _WIN32
-    if (handle_ != INVALID_HANDLE_VALUE) CloseHandle(handle_);
-#else
-    if (fd_ >= 0) ::close(fd_);
-#endif
-  }
-  void write(const std::uint8_t* data, std::size_t n) {
-    while (n != 0) {
-#ifdef _WIN32
-      const auto amount = static_cast<DWORD>((std::min)(n, static_cast<std::size_t>(0x7ffff000U)));
-      DWORD actual = 0;
-      if (!WriteFile(handle_, data, amount, &actual, nullptr) || actual == 0) fail("output write failed");
-      const std::size_t used = actual;
-#else
-      const auto amount = (std::min)(n, static_cast<std::size_t>(0x7ffff000U));
-      const auto actual = ::write(fd_, data, amount);
-      if (actual < 0 && errno == EINTR) continue;
-      if (actual <= 0) fail("output write failed");
-      const std::size_t used = static_cast<std::size_t>(actual);
-#endif
-      data += used;
-      n -= used;
-    }
-  }
-  void write(const Bytes& bytes) { write(bytes.data(), bytes.size()); }
-  void flush() {
-#ifdef _WIN32
-    if (!FlushFileBuffers(handle_)) fail("failed to flush output");
-#else
-    if (::fsync(fd_) != 0) fail("failed to fsync output");
-#endif
-  }
- private:
-#ifdef _WIN32
-  HANDLE handle_ = INVALID_HANDLE_VALUE;
-#else
-  int fd_ = -1;
-#endif
-};
 
 Bytes make_header(std::uint32_t chunk, std::uint64_t logical, std::uint64_t count) {
   Bytes b(kMagic.begin(), kMagic.end());
@@ -287,10 +185,11 @@ ContainerInfo pack_new(const std::filesystem::path& input, const std::filesystem
 
   // Check worst-case raw payload + index before exclusive creation.
   // Compression will never increase stored payload size because raw fallback is used.
-  ensure_capacity_for_new_file(output, logical + count * kIndexEntryBytes + kHeaderBytes + kFooterBytes);
+  detail::ensure_capacity_for_new_file(output, logical + count * kIndexEntryBytes + kHeaderBytes + kFooterBytes);
   // Exclusive creation happens after validation; no path is replaced or deleted.
-  NewFileWriter target(output);
-  target.write(make_header(options.chunk_bytes, logical, count));
+  detail::NewFileWriter target(output);
+  const auto header = make_header(options.chunk_bytes, logical, count);
+  target.write(header.data(), header.size());
   Bytes index;
   index.reserve(static_cast<std::size_t>(count * kIndexEntryBytes));
   std::uint64_t next_offset = kHeaderBytes;
@@ -313,14 +212,14 @@ ContainerInfo pack_new(const std::filesystem::path& input, const std::filesystem
   }
   if (remaining != 0 || index.size() != count * kIndexEntryBytes) fail("internal index size mismatch");
   const auto index_offset = next_offset;
-  target.write(index);
+  target.write(index.data(), index.size());
   Bytes footer(kFooterMagic.begin(), kFooterMagic.end());
   append_u64(footer, index_offset);
   append_u64(footer, static_cast<std::uint64_t>(index.size()));
   append_u32(footer, crc32(index.data(), index.size()));
   append_u32(footer, 0);
   if (footer.size() != kFooterBytes) fail("internal footer size mismatch");
-  target.write(footer);
+  target.write(footer.data(), footer.size());
   target.flush();
   return {options.chunk_bytes, logical, next_offset + index.size() + footer.size(), count, zstd_count};
 }
@@ -458,14 +357,14 @@ void Reader::verify_all() {
 void Reader::extract_new(const std::filesystem::path& output, std::uint64_t max_output_bytes) {
   if (max_output_bytes == 0 || max_output_bytes > kMaxExplicitInputBytes ||
       info_.logical_bytes > max_output_bytes) fail("extraction exceeds configured size budget");
-  ensure_capacity_for_new_file(output, info_.logical_bytes);
+  detail::ensure_capacity_for_new_file(output, info_.logical_bytes);
   // Verify first: on known corruption, refuse before creating any output.
   // Concurrent modification of the backing file remains outside this preview's guarantees.
   verify_all();
-  NewFileWriter target(output);
+  detail::NewFileWriter target(output);
   for (std::size_t i = 0; i < entries_.size(); ++i) {
     read_chunk(i);
-    target.write(reinterpret_cast<const std::uint8_t*>(cached_chunk_.data()), cached_chunk_.size());
+    target.write(cached_chunk_.data(), cached_chunk_.size());
   }
   target.flush();
 }

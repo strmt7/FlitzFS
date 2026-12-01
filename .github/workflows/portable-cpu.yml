@@ -82,13 +82,17 @@ jobs:
           if ($LASTEXITCODE) { throw 'Hosted sparse fixture fallback failed' }
       - name: Move and check only the Linux executable
         if: runner.os == 'Linux'
-        run: python tools/ci/check_portable_cpu.py build-portable/flitzfs --codecs native
+        run: >
+          python tools/ci/check_portable_cpu.py build-portable/flitzfs --codecs native
+          --native-fixture-generator build-portable/flitzfs_native_volume_file_tests
       - name: Verify private-job launch admission and retirement
         if: runner.os == 'Windows'
         run: python tools/ci/test_portable_job_lifecycle.py
       - name: Move and check only the Windows executable
         if: runner.os == 'Windows'
-        run: python tools/ci/check_portable_cpu.py build-portable/Release/flitzfs.exe --codecs native
+        run: >
+          python tools/ci/check_portable_cpu.py build-portable/Release/flitzfs.exe --codecs native
+          --native-fixture-generator build-portable/Release/flitzfs_native_volume_file_tests.exe
       - name: Retain exact hosted qualification receipts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

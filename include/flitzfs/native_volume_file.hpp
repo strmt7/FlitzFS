@@ -48,6 +48,9 @@ class NativeVolumeFile final {
       const std::function<StoreIdentity()>& startup_repair_identity={});
   static NativeVolumeHeadView inspect(std::shared_ptr<StoreByteIo> existing,
       std::optional<StoreIdentity> expected_volume=std::nullopt);
+  // Read an existing closed volume using the ordinary file adapter and CPU recovery.
+  static NativeVolumeHeadView inspect(const std::filesystem::path&,
+      std::optional<StoreIdentity> expected_volume=std::nullopt);
 #ifdef _WIN32
   // Exclusive OS creation and reopen of an explicit local file. The contract
   // comes from independent provider qualification and must fit live geometry.
@@ -62,8 +65,6 @@ class NativeVolumeFile final {
   static NativeFileSession resume(const std::filesystem::path&,StoreIoContract,
       std::optional<StoreIdentity> expected_volume=std::nullopt,StoreCompressionOptions foreground={},
       NativeDispositionPolicy=NativeDispositionPolicy::aggregate);
-  static NativeVolumeHeadView inspect(const std::filesystem::path&,
-      std::optional<StoreIdentity> expected_volume=std::nullopt);
 #endif
 
  private:
