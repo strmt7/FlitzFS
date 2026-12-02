@@ -76,7 +76,8 @@ std::vector<std::byte> encode_match_worker_reply(const PreparedGpuMatchSearch& s
   }
   return frame;
 }
-std::vector<StoreMatchProposal> accept_match_worker_reply(std::span<const std::byte> frame,
+namespace {
+std::vector<match_detail::Match> read_reply_matches(std::span<const std::byte> frame,
     const PreparedGpuMatchSearch& search,std::uint64_t id,WorkerExecution execution) {
   validate_input(search,id);validate_execution(execution);
   header(frame,kMatchWorkerReplyLimit,reply_magic);
@@ -95,6 +96,17 @@ std::vector<StoreMatchProposal> accept_match_worker_reply(std::span<const std::b
     match.candidates=static_cast<match_detail::u16>(get(frame,at,2));at+=2;
     match.compared=static_cast<match_detail::u16>(get(frame,at,2));at+=2;
   }
+  return matches;
+}
+}
+void verify_match_worker_reply(std::span<const std::byte> frame,const PreparedGpuMatchSearch& search,
+    std::uint64_t id,WorkerExecution execution) {
+  const auto matches=read_reply_matches(frame,search,id,execution);
+  search.verify_matches(matches);
+}
+std::vector<StoreMatchProposal> accept_match_worker_reply(std::span<const std::byte> frame,
+    const PreparedGpuMatchSearch& search,std::uint64_t id,WorkerExecution execution) {
+  const auto matches=read_reply_matches(frame,search,id,execution);
   return search.verified_proposals(matches);
 }
 }

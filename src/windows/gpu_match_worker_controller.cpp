@@ -32,7 +32,7 @@ bool GpuMatchWorkerController::try_retire() noexcept {
     auto outcome=worker_transport_failure(*session_,*late,expected_);
     if(late->code==WorkerExchangeCode::completed) {
       outcome=GpuRecoveryOutcome::temporary_pressure;
-      try{(void)accept_match_worker_reply(late->response,*pending_,generation_,expected_);}
+      try{verify_match_worker_reply(late->response,*pending_,generation_,expected_);}
       catch(const std::bad_alloc&){}
       catch(...){outcome=GpuRecoveryOutcome::integrity_failure;}
     }

@@ -79,6 +79,7 @@ void roundtrip(std::vector<Bytes> chunks,bool mutate) {
   if(gpu_lz4_cpu_verification_available()) {
     const auto encoded=encode_lz4_worker_reply(parsed.batch,519,payload_views,WorkerExecution::cpu_semantics);
     require(encoded==frame,"Independent fixture/producer framing disagreement");
+    verify_lz4_worker_reply(frame,p,519,WorkerExecution::cpu_semantics);
     require(accept_lz4_worker_reply(frame,p,519,WorkerExecution::cpu_semantics)==payloads,"Candidate roundtrip");
     auto mutable_frame=frame;
     const auto accepted=accept_lz4_worker_reply(mutable_frame,p,519,WorkerExecution::cpu_semantics);
@@ -88,6 +89,7 @@ void roundtrip(std::vector<Bytes> chunks,bool mutate) {
     require(accept_lz4_worker_reply(hip_tag,p,520,WorkerExecution::hip)==payloads,"Synthetic backend declaration");
   }else {
     unavailable([&]{(void)encode_lz4_worker_reply(p,519,payload_views,WorkerExecution::cpu_semantics);});
+    unavailable([&]{verify_lz4_worker_reply(frame,p,519,WorkerExecution::cpu_semantics);});
     unavailable([&]{(void)accept_lz4_worker_reply(frame,p,519,WorkerExecution::cpu_semantics);});
   }
   require(std::ranges::equal(p.plaintext(),source_copy),"Reply verification changed source");

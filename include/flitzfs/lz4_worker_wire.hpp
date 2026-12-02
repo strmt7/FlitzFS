@@ -43,13 +43,14 @@ class PreparedLz4WorkerBatch final {
 struct Lz4WorkerRequest {std::uint64_t request_id;PreparedLz4WorkerBatch batch;};
 std::vector<std::byte> encode_lz4_worker_request(const PreparedLz4WorkerBatch&,std::uint64_t);
 Lz4WorkerRequest decode_lz4_worker_request(Lz4WorkerBytes);
-// Both paths independently CPU-decode every block before copying candidate
-// bytes. This does not authorize publication or a launch: callers still require
+// Each path independently CPU-decodes every block. Callers still require
 // successful exact child/supervisor retirement and fresh result/resource gates.
 // Missing optional LZ4 rejects explicitly. Preflight its availability
 // before any future worker launch. Backend tags do not attest GPU execution.
 std::vector<std::byte> encode_lz4_worker_reply(const PreparedLz4WorkerBatch&,
     std::uint64_t,std::span<const Lz4WorkerBytes>,WorkerExecution);
+// Verify all blocks in the original frame without owning the payloads.
+void verify_lz4_worker_reply(Lz4WorkerBytes,const PreparedLz4WorkerBatch&,std::uint64_t,WorkerExecution);
 std::vector<std::vector<std::byte>> accept_lz4_worker_reply(Lz4WorkerBytes,
     const PreparedLz4WorkerBatch&,std::uint64_t,WorkerExecution);
 } // namespace flitzfs

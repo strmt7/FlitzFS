@@ -27,6 +27,7 @@ int main(){try {
       std::ranges::equal(plan.predecessors(),parsed.search.predecessors()),"match request changed source/index");
   const auto matches=cpu(parsed.search);
   const auto frame=encode_match_worker_reply(parsed.search,519,matches,WorkerExecution::cpu_semantics);
+  verify_match_worker_reply(frame,plan,519,WorkerExecution::cpu_semantics);
   const auto proposals=accept_match_worker_reply(frame,plan,519,WorkerExecution::cpu_semantics);
   require(!proposals.empty(),"valid match wire produced no proposals");
   for(std::size_t size=0;size<request.size();++size)
@@ -44,6 +45,7 @@ int main(){try {
   auto extended=request;extended.push_back(std::byte{0});
   rejects([&]{(void)decode_match_worker_request(extended);});
   auto malformed=frame;malformed[64]=std::byte{1};
+  rejects([&]{verify_match_worker_reply(malformed,plan,519,WorkerExecution::cpu_semantics);});
   rejects([&]{(void)accept_match_worker_reply(malformed,plan,519,WorkerExecution::cpu_semantics);});
   rejects([&]{(void)accept_match_worker_reply(frame,plan,520,WorkerExecution::cpu_semantics);});
   rejects([&]{(void)accept_match_worker_reply(frame,plan,519,WorkerExecution::hip);});

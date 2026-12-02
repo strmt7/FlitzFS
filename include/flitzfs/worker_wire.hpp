@@ -44,6 +44,10 @@ std::vector<std::byte> encode_worker_reply(const GpuBatchReply& reply,
 // Reject wrong request/backend, truncation, trailing data, pending/failed tasks,
 // and unequal output BEFORE returning any candidate bytes. Backend tags are
 // declarations by a trusted helper, not attestation of GPU execution.
+// Keep the verified reply in its original frame when no owned output is needed.
+void verify_worker_reply(std::span<const std::byte> frame,
+    const PreparedGpuBatch& expected, std::uint64_t request_id,
+    WorkerExecution execution);
 GpuBatchReply accept_worker_reply(std::span<const std::byte> frame,
     const PreparedGpuBatch& expected, std::uint64_t request_id,
     WorkerExecution execution);

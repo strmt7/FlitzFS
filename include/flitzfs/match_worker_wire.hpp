@@ -15,6 +15,9 @@ std::vector<std::byte> encode_match_worker_request(const PreparedGpuMatchSearch&
 MatchWorkerRequest decode_match_worker_request(std::span<const std::byte>);
 std::vector<std::byte> encode_match_worker_reply(const PreparedGpuMatchSearch&,std::uint64_t request_id,
     std::span<const match_detail::Match>,WorkerExecution);
+// Check every match against the owned input without collecting proposals.
+void verify_match_worker_reply(std::span<const std::byte>,
+    const PreparedGpuMatchSearch&,std::uint64_t request_id,WorkerExecution);
 std::vector<StoreMatchProposal> accept_match_worker_reply(std::span<const std::byte>,
     const PreparedGpuMatchSearch&,std::uint64_t request_id,WorkerExecution);
 }

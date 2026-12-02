@@ -41,12 +41,14 @@ void roundtrip(const std::vector<Block>& blocks) {
   // Worker owns its bytes; subsequent changes in transport storage cannot alter them.
   std::fill(wire.begin(),wire.end(),std::byte{0});
   auto frame=encode_worker_reply(host(request),WorkerExecution::cpu_semantics);
+  verify_worker_reply(frame,batch,817,WorkerExecution::cpu_semantics);
   auto accepted=accept_worker_reply(frame,batch,817,WorkerExecution::cpu_semantics);
   check(accepted.bytes==Bytes(batch.cpu_reference().begin(),batch.cpu_reference().end()),"accepted output parity");
   rejects([&]{accept_worker_reply(frame,batch,818,WorkerExecution::cpu_semantics);});
   rejects([&]{accept_worker_reply(frame,batch,817,WorkerExecution::hip);});
   // Successful semantic execution cannot be relabeled hardware by the parent.
   frame.back()^=std::byte{1};
+  rejects([&]{verify_worker_reply(frame,batch,817,WorkerExecution::cpu_semantics);});
   rejects([&]{accept_worker_reply(frame,batch,817,WorkerExecution::cpu_semantics);});
 }
 }

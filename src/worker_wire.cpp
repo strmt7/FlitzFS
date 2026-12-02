@@ -97,7 +97,9 @@ std::vector<std::byte> encode_worker_reply(const GpuBatchReply& reply, WorkerExe
   for (const auto status:reply.status) put(result,status,4);
   result.insert(result.end(),reply.bytes.begin(),reply.bytes.end());return result;
 }
-GpuBatchReply accept_worker_reply(std::span<const std::byte> frame, const PreparedGpuBatch& expected,
+namespace {
+std::span<const std::byte> checked_reply_output(std::span<const std::byte> frame,
+    const PreparedGpuBatch& expected,
     std::uint64_t id, WorkerExecution execution) {
   backend(execution);header(frame,kWorkerReplyLimit,reply_magic);
   if (!id || expected.tasks().empty() || expected.tasks().size()>gpu_detail::max_tasks ||
@@ -113,8 +115,18 @@ GpuBatchReply accept_worker_reply(std::span<const std::byte> frame, const Prepar
     if (cursor.number(4)!=gpu_detail::success) invalid("worker task failed or incomplete");
   if (!std::equal(cursor.bytes.begin(),cursor.bytes.end(),expected.cpu_reference().begin()))
     invalid("worker output disagrees with independent CPU reference");
+  return cursor.bytes;
+}
+}
+void verify_worker_reply(std::span<const std::byte> frame,const PreparedGpuBatch& expected,
+    std::uint64_t id,WorkerExecution execution) {
+  (void)checked_reply_output(frame,expected,id,execution);
+}
+GpuBatchReply accept_worker_reply(std::span<const std::byte> frame,const PreparedGpuBatch& expected,
+    std::uint64_t id,WorkerExecution execution) {
+  const auto output=checked_reply_output(frame,expected,id,execution);
   GpuBatchReply result;result.generation=id;
-  result.status.assign(static_cast<std::size_t>(tasks),gpu_detail::success);
-  result.bytes.assign(cursor.bytes.begin(),cursor.bytes.end());return result;
+  result.status.assign(expected.tasks().size(),gpu_detail::success);
+  result.bytes.assign(output.begin(),output.end());return result;
 }
 } // namespace flitzfs

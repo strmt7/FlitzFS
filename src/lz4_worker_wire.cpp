@@ -169,7 +169,8 @@ Bytes encode_lz4_worker_reply(const PreparedLz4WorkerBatch& batch,std::uint64_t 
   for(const auto chunk:chunks)result.insert(result.end(),chunk.begin(),chunk.end());
   return result;
 }
-std::vector<Bytes> accept_lz4_worker_reply(Lz4WorkerBytes frame,
+namespace {
+std::array<Lz4WorkerBytes,8> checked_reply_chunks(Lz4WorkerBytes frame,
     const PreparedLz4WorkerBatch& batch,std::uint64_t id,WorkerExecution execution) {
   batch_id(batch,id);backend(execution);
   header(frame,kLz4WorkerReplyLimit,reply_magic);
@@ -192,6 +193,16 @@ std::vector<Bytes> accept_lz4_worker_reply(Lz4WorkerBytes frame,
     const auto stored=u32(frame,68+8*i);chunks[i]=frame.subspan(at,stored);at+=stored;
   }
   (void)verify_all(batch,std::span(chunks).first(batch.count()));
+  return chunks;
+}
+}
+void verify_lz4_worker_reply(Lz4WorkerBytes frame,const PreparedLz4WorkerBatch& batch,
+    std::uint64_t id,WorkerExecution execution) {
+  (void)checked_reply_chunks(frame,batch,id,execution);
+}
+std::vector<Bytes> accept_lz4_worker_reply(Lz4WorkerBytes frame,
+    const PreparedLz4WorkerBatch& batch,std::uint64_t id,WorkerExecution execution) {
+  const auto chunks=checked_reply_chunks(frame,batch,id,execution);
   std::vector<Bytes> result;result.reserve(batch.count());
   for(std::size_t i=0;i<batch.count();++i)result.emplace_back(chunks[i].begin(),chunks[i].end());
   return result;

@@ -7,7 +7,7 @@
 #include <utility>
 namespace flitzfs {
 namespace {
-// Two independently owned batches, bounded accepted/late candidate buffers and
+// Two independently owned batches, bounded accepted candidate buffers and
 // bounded transport frames. No runtime allocation is part of CPU selection.
 static_assert(4*gpu_detail::max_batch_bytes+kLz4WorkerRequestLimit+
     kLz4WorkerReplyLimit+4096<=2U*1024*1024);
@@ -34,7 +34,7 @@ bool GpuLz4WorkerController::try_retire() noexcept {
     auto outcome=worker_transport_failure(*session_,*late,expected_);
     if(late->code==WorkerExchangeCode::completed) {
       outcome=GpuRecoveryOutcome::temporary_pressure;
-      try{(void)accept_lz4_worker_reply(late->response,*pending_,generation_,expected_);}
+      try{verify_lz4_worker_reply(late->response,*pending_,generation_,expected_);}
       catch(const std::bad_alloc&){}
       catch(...){outcome=GpuRecoveryOutcome::integrity_failure;}
     }

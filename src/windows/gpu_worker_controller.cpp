@@ -6,8 +6,8 @@ namespace flitzfs {
 namespace {
 constexpr std::size_t prepared_buffers=2*gpu_detail::max_batch_bytes+
     gpu_detail::max_tasks*sizeof(gpu_detail::Task);
-// One pending gate + one later CPU batch; either one accepted output or a
-// temporary late-validation candidate/status vector. Transport is separate.
+// One pending gate and one later CPU batch, with one accepted output and
+// status vector. Transport is separate.
 static_assert(2*prepared_buffers+gpu_detail::max_batch_bytes+
     gpu_detail::max_tasks*sizeof(std::uint32_t)<=2U*1024*1024);
 
@@ -38,7 +38,7 @@ bool GpuWorkerController::try_retire() noexcept {
       // Terminal CPU bytes stay untouched. Late integrity/availability evidence
       // still belongs to THIS pending configuration before its ticket retires.
       outcome=GpuRecoveryOutcome::temporary_pressure;
-      try {(void)accept_worker_reply(late->response,gate_->batch(),generation_,expected_);}
+      try {verify_worker_reply(late->response,gate_->batch(),generation_,expected_);}
       catch(const std::bad_alloc&){} // Resource failure is not corruption proof.
       catch(...){outcome=GpuRecoveryOutcome::integrity_failure;}
     }
