@@ -144,6 +144,29 @@ bytes. Both 64 KiB layouts settled at 524,288 bytes with zero automatic
 packing writes. Compare the tied 4 KiB choices through a later replacement
 and retirement before changing policy. [Benchmark protocol](../BENCHMARK_PROTOCOL.md#postgresql-18-held-out-source-comparison)
 
+## Retained reads and later writes
+
+The dense replay moves the earlier size comparison into the ordinary volume
+session, where old images remain allocated while their snapshots are held.
+At 4 KiB, grouping's final allocation lead survived the next 32 writes in
+both source trees. The initial cold seal saved a further 128 KiB for
+PostgreSQL and 64 KiB for SQLite. After the later publication and
+retirement, the grouped and cold arms settled at the same allocation.
+The SQLite group also increased final sampled reads from 318,015 to
+484,783 bytes and later foreground plus retirement writes from 8,913,990
+to 9,328,563 bytes. At 64 KiB SQLite declined grouping after a read-only
+scan, while PostgreSQL retained a 128 KiB allocation lead. [Replay results](../evidence/cloud-dense-rewrite-profile-2026-12-02.json)
+
+Keep selection anchored to the protected settled footprint. Include the
+observed time a candidate remains useful, the retirement delay of a retained
+reader and the backing cost of rewriting one member before spending cold
+work. This follows the fixed read-unit comparison in RubikFS and accounts
+for the base and rewrite costs measured in MedFS. Use the same offset
+sequence on the tied short-file arms, then measure how changes to group
+bases and stable siblings affect the access envelope. [Benchmark protocol](../BENCHMARK_PROTOCOL.md#dense-rewrite-after-selection) ·
+[RubikFS](https://www.usenix.org/conference/fast26/presentation/huang) ·
+[MedFS](https://www.usenix.org/conference/fast25/presentation/wu)
+
 ## Pinned baseline dependencies
 
 The current locked versions match the latest stable publisher metadata

@@ -27,6 +27,9 @@
   "cloud_maintenance_representatives": "docs/evidence/cloud-maintenance-representatives-2026-12-02.json",
   "cloud_archive_index_window": "docs/evidence/cloud-archive-index-window-2026-12-02.json",
   "cloud_winfsp_startup_admission": "docs/evidence/cloud-winfsp-startup-admission-2026-12-02.json",
+  "cloud_winfsp_open_lookup": "docs/evidence/cloud-winfsp-open-lookup-2026-12-02.json",
+  "cloud_focused_storage_build": "docs/evidence/cloud-focused-storage-build-2026-12-02.json",
+  "cloud_dense_rewrite_profile": "docs/evidence/cloud-dense-rewrite-profile-2026-12-02.json",
   "cloud_postgresql_held_out_packing": "docs/evidence/cloud-postgresql-held-out-packing-2026-12-02.json",
   "cloud_sqlite_held_out_packing": "docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json",
   "cloud_blake3_app_notices": "docs/evidence/cloud-blake3-app-notices-2026-12-02.json",
@@ -44,8 +47,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "0543b62be654341751fc3057aa717f2c5cdaba38",
-    "published_tree": "6bbf37d9df06983ef3b20ebcd6319daebc822466",
+    "published_through": "0877b7a8607b1fb43e34be031f2c1fbe6e7ff4f6",
+    "published_tree": "46738aced88bbd5016c7472ca65662efef3bba3a",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -117,7 +120,10 @@
       "1cf58ba3e9d9dd0349b5da6fffd3536d07f68d2d": "docs/evidence/cloud-catalog-path-allocations-2026-12-02.json",
       "0ce24d368eb1cc69095e6066fdeea4b5318e5dc7": "docs/evidence/cloud-winfsp-startup-admission-2026-12-02.json",
       "0eddaa47946ce55a890a493b7a954c82c69d625f": "docs/evidence/cloud-maintenance-representatives-2026-12-02.json",
-      "c39e0c6348badf7ac197671802e2bd2e7a5aae6a": "docs/evidence/cloud-archive-index-window-2026-12-02.json"
+      "c39e0c6348badf7ac197671802e2bd2e7a5aae6a": "docs/evidence/cloud-archive-index-window-2026-12-02.json",
+      "f0bbf001ec2a938872dcc88105af3745045b46c1": "docs/evidence/cloud-winfsp-open-lookup-2026-12-02.json",
+      "958f71439b85cbe5e7811b53c7f4064c1c6ba406": "docs/evidence/cloud-focused-storage-build-2026-12-02.json",
+      "0877b7a8607b1fb43e34be031f2c1fbe6e7ff4f6": "docs/evidence/cloud-dense-rewrite-profile-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

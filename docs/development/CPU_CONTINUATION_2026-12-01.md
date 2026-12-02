@@ -57,7 +57,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Windows preview | Both Windows application jobs passed at `0bca4f9`. The portable job completed 857 model checks and 50 GUI checks. The tray and file-list fixture selects two distinct entries and verifies their editor contents. The Explorer job observed the same empty WinFsp driver state before and after the private SDK checks. [Latest app evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json) · [Tray and list regressions](../evidence/cloud-windows-file-list-tray-2026-12-02.json) |
 | Windows SDK selection | Every configure resolves headers, library and DLL from the selected root. Eight checks switch roots in place, refuse missing components and retain the header-only write-control build. The same regression and the native callback build passed on hosted Windows. [SDK evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json) |
 | Application notices | The three BLAKE3 notices cite the exact upstream commit for the 1.8.9 build. The notice-copy check verified all eight files, and both Windows application jobs passed on the updated source. The compact verifier checks all 17 vendored files and 35 known-answer vectors. [Notice and publisher evidence](../evidence/cloud-blake3-app-notices-2026-12-02.json) |
-| Release review | The review covers 221 baseline files and 61,820 lines with canonical Git blob IDs. It includes the WinFsp callback adapter, session lifetimes and read and write workers. Another 269 files and 92,155 baseline lines remain. `--review-current` finds the next changed, added or still pending file at the committed source. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
+| Release review | The review covers 225 baseline files and 63,040 lines with canonical Git blob IDs. It includes the WinFsp callback adapter, session lifetimes, read and write workers, the anchor geometry and the dense model. Another 265 files and 90,935 baseline lines remain. `--review-current` finds the next changed, added or still pending file at the committed source. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
 | Native directory pages | The ordinary multi-entry page checks for any runtime delete intent once and still validates persisted intent for every linked result. Median process CPU time fell by 42% on the 241-entry flat fixture and 22–23% on the 1,001-entry indexed fixtures. Backing read calls and bytes matched. [Directory enumeration evidence](../evidence/cloud-directory-intent-scan-2026-12-02.json) |
 | Legacy directory allocation | Reserving at most the available namespace count avoided 128 KiB of allocation on an empty legacy session page requesting 1,024 entries. Across 48 cases, flat and older paged formats preserved exact results, continuation and backing reads. [Reservation evidence](../evidence/cloud-legacy-directory-reserve-2026-12-02.json) |
 | Legacy namespace validation | Exact bindings and the map size replace the extra validation set. Across six matched 240-name fixtures, each flat rename avoided 960 allocation requests and each older paged rename avoided 1,200. Image digests and independent readback matched. [Name validation evidence](../evidence/cloud-legacy-name-bindings-2026-12-02.json) |
@@ -68,6 +68,9 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Maintenance scan storage | The 129-file independent scan avoided 129 allocations and 319,920 requested bytes in both builds and at both failure units. The related indexed and flat cases also used fewer allocations. All 16 matched runs retained the same durable images, scheduled work, backing traffic and CPU readback. [Maintenance evidence](../evidence/cloud-maintenance-representatives-2026-12-02.json) |
 | Archive index memory | Opening the maximum-size legacy index used a 256 KiB serialized workspace and requested 31.75 MiB less memory. Eighteen matched cases covered both builds, exact range reads, empty and maximum indexes, and the same checksum, malformed-record and budget diagnoses. [Archive evidence](../evidence/cloud-archive-index-window-2026-12-02.json) |
 | Windows startup | The read worker uses the adapter after successful startup. New RAM volumes check their provider before preparing backing. At `0ce24d3`, all 258 user-mode tests passed, including the retained remount test. Both application jobs passed, and Explorer observed an empty WinFsp driver state before and after the checks. [Hosted Windows evidence](../evidence/cloud-winfsp-startup-admission-2026-12-02.json) |
+| Windows Open | The serialized callback reuses its own checked lookup. In the matched CPU model, deep file Open used 18 and 14 backing reads in the paged and indexed layouts, down from 36 and 28. The hosted source passed 258 user-mode tests and both application jobs. [Matched reads and hosted evidence](../evidence/cloud-winfsp-open-lookup-2026-12-02.json) |
+| Storage compilation | GCC compiled the maintenance, hybrid backing and volume file units with `-Werror` under both local Release profiles. All 45 focused tests passed. Sixteen maintenance phases matched their previous backing traffic, durable image digest and allocation totals. [Exact compiler and test evidence](../evidence/cloud-focused-storage-build-2026-12-02.json) |
+| Dense rewrite | Twelve full-tree cases verified every retained and selected file across two failure units and three encoding arms. Both grouped 4 KiB gains survived the later writes. The extra initial cold seal gain ended at the next replacement, and SQLite grouping increased sampled range and later write traffic. [Repeatable profile](../BENCHMARK_PROTOCOL.md#dense-rewrite-after-selection) · [Phase counters](../evidence/cloud-dense-rewrite-profile-2026-12-02.json) |
 | PostgreSQL compression | Grouping before cold recompression used 32,768 fewer settled bytes and 376,832 fewer image stage-write bytes than the reverse order at 4 KiB. Both short-file layouts saved 16,384 bytes at 4 KiB. The matched 64 KiB profiles retained their original footprint with zero automatic packing writes. [Held-out PostgreSQL evidence](../evidence/cloud-postgresql-held-out-packing-2026-12-02.json) |
 | Held-out CPU compression | Five full-tree and four short-file profiles used pinned SQLite and CMake sources. Grouping before cold recompression saved 40,960 settled bytes over the reverse order. Both short-file layouts saved 16,384 bytes at 4 KiB and declined all 57 candidates at 64 KiB. [Corpus and cost evidence](../evidence/cloud-sqlite-held-out-packing-2026-12-02.json) |
 | Full Linux Release | Exact source `5d1745b` passed 203 raw-profile cases with one expected Zstandard-dependent skip and all 208 codec-enabled cases. [Suite logs and archive identities](../evidence/cloud-sqlite-held-out-packing-2026-12-02.json) |
@@ -309,9 +312,13 @@ confirmed absence.
    pinned rewrite and another retirement cycle. Verify zero staging writes
    when 64 KiB rounding removes the gain. The independent PostgreSQL
    family confirms the size result and changes the sampled range costs.
-   Replay both families with the same retained read and rewrite sequence
-   before changing automatic policy.
-   [PostgreSQL replay](../BENCHMARK_PROTOCOL.md#postgresql-18-held-out-source-comparison)
+   The full-tree dense profile now covers the retained read and rewrite
+   sequence. Extend its selection, held snapshot, rewrite and retirement
+   phases to both short-file alternatives. Vary write frequency, which
+   member is edited, and the time the reader retains its old view. Check
+   the full phase totals and the access envelope before tuning policy.
+   [PostgreSQL replay](../BENCHMARK_PROTOCOL.md#postgresql-18-held-out-source-comparison) ·
+   [Dense rewrite profile](../BENCHMARK_PROTOCOL.md#dense-rewrite-after-selection)
 
 ### E06 · Protected representation and evolution
 
@@ -379,6 +386,11 @@ confirmed absence.
    provider is refused before new RAM admission. Keep the ordinary controller,
    rollback and remount traces on the exact candidate source.
    [Startup and remount evidence](../evidence/cloud-winfsp-startup-admission-2026-12-02.json)
+   Preserve the checked Open lookup only within the serialized callback.
+   Compare the same deep names on the installed client with cold and warm
+   handles, a pending delete, separate overwrite and supersede grants,
+   and already-full context admission.
+   [Open qualification](../evidence/cloud-winfsp-open-lookup-2026-12-02.json)
 2. Use the exact ordinary Windows delete-on-close witness. The path
    returned access denied while a second handle to that directory remained
    open, and file not found after it closed. **Check detach** requests one

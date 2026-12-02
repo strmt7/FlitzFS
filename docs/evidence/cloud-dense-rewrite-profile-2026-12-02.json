@@ -1,0 +1,361 @@
+{
+  "schema": 1,
+  "source": {
+    "commit": "0877b7a8607b1fb43e34be031f2c1fbe6e7ff4f6",
+    "tree": "46738aced88bbd5016c7472ca65662efef3bba3a"
+  },
+  "source_sha256": "fa1f82b931d997843899d431a6d9ef3df82b8b40dea774962bffd38966288df9",
+  "cmake_sha256": "6979e67bc55e18ca41583151f5bd97afc6a2394556791717f2a8ca7c1f7b09d1",
+  "method": {
+    "toolchain": "Linux x86-64 GCC 14.2.0 Release, CMake 4.5.1",
+    "outer_capacity_bytes": 100663296,
+    "per_image_limit_bytes": 33554432,
+    "history_writes": 32,
+    "later_writes": 32,
+    "edit_offset": 65517,
+    "bytes_per_edit": 3119,
+    "group_headroom": "Synthetic identical resource samples, real ordinary CPU group maintenance.",
+    "encoding": "CPU auto level 3, Zstandard required, cold byte planes enabled, inline small files",
+    "observation": "Owned count sampled only when allocator ownership is settled. File size sampled at maintenance boundaries.",
+    "readback": "Exact immediate children of each directory and full bytes of every file in the initial reopened, held old and final reopened views. Initial and final independent opens made zero writes and fences."
+  },
+  "corpora": {
+    "postgres": {
+      "fixture_sha256": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+      "target": "postgres/v18.7/heapam.c",
+      "recipe": "cloud-postgresql-held-out-packing-2026-12-02.json"
+    },
+    "sqlite": {
+      "fixture_sha256": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9",
+      "target": "sqlite/v3.54.1/src/json.c",
+      "recipe": "cloud-sqlite-held-out-packing-2026-12-02.json"
+    }
+  },
+  "profiles": {
+    "raw": {
+      "binary_sha256": "703592dee7ab854d2ce6b745dc82d93c1a093bd7f9fa49be35db9d61b5e57037",
+      "core_archive_sha256": "09a88ae7d198794b4163e7b27e7c23e0622db35d56c4291e5a1ee1681d7c1fcb"
+    },
+    "codecs": {
+      "binary_sha256": "2fa3196bbfd3d0d0cb2acb714f3f27bbab9ab0ecf8d229b170da54a598736a90",
+      "core_archive_sha256": "b0c9ac05e347477946001845698de6e90dbb4c8a208b0a930e581e482148b81f"
+    }
+  },
+  "refusals": {
+    "arguments": "expected fixture, target path, failure unit and comparison arm",
+    "arm": "unknown comparison arm",
+    "failure-unit": "invalid failure unit",
+    "path": "requested corpus target missing",
+    "unavailable-codecs": "corpus profile requires pinned CPU codecs"
+  },
+  "leading_attempts": [
+    {
+      "outcome": "Fixture sampled owned allocation during private relocation. The allocator returned its documented unsettled-ownership refusal.",
+      "log_sha256": "1750496ade2634aa66804b0ef48e8aceeeba57cec50b3a5fb2d03d25d5713d73"
+    },
+    {
+      "outcome": "Fixture assumed a recursive listing. The actual snapshot API lists the immediate children of a single directory.",
+      "log_sha256": "2bfa570adc6f79a21813e0d298ef0650001996b126932ff8c66931274d298bde"
+    }
+  ],
+  "matched_replay": "All 12 final cases exactly matched shared counters from their previous diagnostic run. The tracked replay also verifies pinned no-write refusal, records grouping I/O and checks zero-write initial reopen.",
+  "phase_columns": {
+    "initial_groups": [
+      "samples",
+      "selected",
+      "minimum_compacted_bytes_saved",
+      "file_bytes",
+      "read_bytes",
+      "written_bytes",
+      "fences"
+    ],
+    "initial_settlement": [
+      "copy_steps",
+      "published",
+      "retiring",
+      "pinned",
+      "maximum_file_bytes",
+      "maximum_observed_owned",
+      "accounting_deferred",
+      "file_bytes",
+      "owned",
+      "epoch",
+      "sealed",
+      "read_bytes",
+      "written_bytes",
+      "fences"
+    ],
+    "before_ranges": [
+      "read_bytes",
+      "written_bytes",
+      "fences"
+    ],
+    "foreground": [
+      "bytes",
+      "file_bytes",
+      "owned",
+      "read_bytes",
+      "written_bytes",
+      "fences"
+    ],
+    "held_settlement": [
+      "copy_steps",
+      "published",
+      "retiring",
+      "pinned",
+      "maximum_file_bytes",
+      "maximum_observed_owned",
+      "accounting_deferred",
+      "file_bytes",
+      "owned",
+      "epoch",
+      "sealed",
+      "read_bytes",
+      "written_bytes",
+      "fences"
+    ],
+    "released_settlement": [
+      "copy_steps",
+      "published",
+      "retiring",
+      "pinned",
+      "maximum_file_bytes",
+      "maximum_observed_owned",
+      "accounting_deferred",
+      "file_bytes",
+      "owned",
+      "epoch",
+      "sealed",
+      "read_bytes",
+      "written_bytes",
+      "fences"
+    ],
+    "after_ranges": [
+      "read_bytes",
+      "written_bytes",
+      "fences"
+    ],
+    "independent_reopen": [
+      "read_bytes"
+    ]
+  },
+  "cases": [
+    {
+      "corpus": "postgres",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "phase_values": {
+        "initial_groups": [0, 0, 0, 5177344, 0, 0, 0],
+        "initial_settlement": [100, 1, 7, 0, 6160384, 5898240, 53, 1507328, 1245184, 2, 0, 8292767, 3044172, 20],
+        "before_ranges": [308814, 0, 0],
+        "foreground": [99808, 4653056, 4390912, 5285155, 6366208, 160],
+        "held_settlement": [99, 1, 0, 1, 5701632, 5439488, 53, 5701632, 5439488, 3, 0, 5243551, 2134890, 7],
+        "released_settlement": [0, 0, 5, 0, 5701632, 5439488, 0, 1572864, 1310720, 3, 0, 2753936, 1049280, 10],
+        "after_ranges": [342130, 0, 0],
+        "independent_reopen": [
+          3363791
+        ]
+      },
+      "log_sha256": "36151f5a47c54a9530a457fc40ca17237b1e62310da72484e3cc78a53e2492af"
+    },
+    {
+      "corpus": "postgres",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "phase_values": {
+        "initial_groups": [32, 7, 417792, 5505024, 1974020, 726349, 31],
+        "initial_settlement": [61, 1, 7, 0, 6160384, 5898240, 33, 1179648, 917504, 2, 0, 5426855, 2026666, 20],
+        "before_ranges": [312310, 0, 0],
+        "foreground": [99808, 4325376, 4063232, 5320887, 6366208, 160],
+        "held_settlement": [70, 1, 0, 1, 5046272, 4784128, 38, 5046272, 4784128, 3, 0, 3532098, 1504432, 7],
+        "released_settlement": [0, 0, 5, 0, 5046272, 4784128, 0, 1245184, 983040, 3, 0, 2098576, 721600, 10],
+        "after_ranges": [345491, 0, 0],
+        "independent_reopen": [
+          2974071
+        ]
+      },
+      "log_sha256": "08bed5c75d9a92839e0afcd44080bf2e770f6f64a5c979687a07eb43463e800a"
+    },
+    {
+      "corpus": "postgres",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "phase_values": {
+        "initial_groups": [32, 7, 417792, 5505024, 1974020, 726349, 31],
+        "initial_settlement": [158, 2, 12, 0, 6160384, 5898240, 79, 1048576, 786432, 3, 1, 11440167, 4524188, 50],
+        "before_ranges": [434176, 0, 0],
+        "foreground": [99808, 4194304, 3932160, 5331377, 6365184, 160],
+        "held_settlement": [70, 1, 0, 1, 4915200, 4653056, 38, 4915200, 4653056, 4, 0, 3675390, 1504400, 7],
+        "released_settlement": [0, 0, 5, 0, 4915200, 4653056, 0, 1245184, 983040, 4, 0, 2098624, 721632, 10],
+        "after_ranges": [345491, 0, 0],
+        "independent_reopen": [
+          2974103
+        ]
+      },
+      "log_sha256": "1822b4911a1589d2af1f07dffb2ae9890c791de8298972e0791941082845e80a"
+    },
+    {
+      "corpus": "postgres",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "phase_values": {
+        "initial_groups": [0, 0, 0, 9043968, 0, 0, 0],
+        "initial_settlement": [100, 1, 7, 0, 10223616, 9961472, 53, 1703936, 1441792, 2, 0, 8686751, 3577330, 20],
+        "before_ranges": [308814, 0, 0],
+        "foreground": [99808, 5898240, 5636096, 5285155, 5900472, 160],
+        "held_settlement": [99, 1, 0, 1, 7077888, 6815744, 53, 7077888, 6815744, 3, 0, 5243551, 2421140, 7],
+        "released_settlement": [0, 0, 7, 0, 7077888, 6815744, 0, 1703936, 1441792, 3, 0, 3278672, 1180640, 13],
+        "after_ranges": [342130, 0, 0],
+        "independent_reopen": [
+          3363791
+        ]
+      },
+      "log_sha256": "c51515246dea6c21d7bcf9fa73c871005509388ca07f31b7381ef9a8177ca71a"
+    },
+    {
+      "corpus": "postgres",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "phase_values": {
+        "initial_groups": [27, 2, 262144, 9306112, 2101515, 452448, 10],
+        "initial_settlement": [84, 1, 7, 0, 10354688, 10092544, 46, 1572864, 1310720, 2, 0, 7604166, 3207404, 20],
+        "before_ranges": [309375, 0, 0],
+        "foreground": [99808, 5767168, 5505024, 5311361, 5898224, 160],
+        "held_settlement": [88, 1, 0, 1, 6815744, 6553600, 48, 6815744, 6553600, 3, 0, 4661573, 2147010, 7],
+        "released_settlement": [0, 0, 7, 0, 6815744, 6553600, 0, 1572864, 1310720, 3, 0, 3016528, 1049568, 13],
+        "after_ranges": [342624, 0, 0],
+        "independent_reopen": [
+          3228238
+        ]
+      },
+      "log_sha256": "3f0f7fb722f37a2a4f28bbd7a9c68bd6cfa3245df1f4dfdb322839ed0372b892"
+    },
+    {
+      "corpus": "postgres",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "phase_values": {
+        "initial_groups": [27, 2, 262144, 9306112, 2101515, 452448, 10],
+        "initial_settlement": [84, 1, 7, 0, 10354688, 10092544, 46, 1572864, 1310720, 2, 0, 7604166, 3207404, 20],
+        "before_ranges": [309375, 0, 0],
+        "foreground": [99808, 5767168, 5505024, 5311361, 5898224, 160],
+        "held_settlement": [88, 1, 0, 1, 6815744, 6553600, 48, 6815744, 6553600, 3, 0, 4661573, 2147010, 7],
+        "released_settlement": [0, 0, 7, 0, 6815744, 6553600, 0, 1572864, 1310720, 3, 0, 3016528, 1049568, 13],
+        "after_ranges": [342624, 0, 0],
+        "independent_reopen": [
+          3228238
+        ]
+      },
+      "log_sha256": "b1bb732a5539d2681a9ae80c12867cb5b653968ab2a360c84b350ec37269c2e7"
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "phase_values": {
+        "initial_groups": [0, 0, 0, 4980736, 0, 0, 0],
+        "initial_settlement": [99, 1, 7, 0, 5963776, 5701632, 53, 1507328, 1245184, 2, 0, 7963043, 2980640, 20],
+        "before_ranges": [281685, 0, 0],
+        "foreground": [99808, 4456448, 4194304, 5083776, 5936169, 160],
+        "held_settlement": [99, 1, 0, 1, 5439488, 5177344, 53, 5439488, 5177344, 3, 0, 4897052, 1994077, 7],
+        "released_settlement": [0, 0, 5, 0, 5439488, 5177344, 0, 1507328, 1245184, 3, 0, 2622864, 983744, 10],
+        "after_ranges": [318015, 0, 0],
+        "independent_reopen": [
+          3609408
+        ]
+      },
+      "log_sha256": "b3151bafe25efecc2a547ffd10f90d30522bfe2e4364a858a7ee2e773c3f0279"
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "phase_values": {
+        "initial_groups": [36, 9, 352256, 5505024, 2878078, 1091584, 43],
+        "initial_settlement": [66, 1, 7, 0, 6094848, 5832704, 36, 1114112, 851968, 2, 0, 5332417, 1877806, 20],
+        "before_ranges": [424279, 0, 0],
+        "foreground": [99808, 4653056, 4390912, 6227385, 7119857, 160],
+        "held_settlement": [76, 1, 0, 1, 5373952, 5111808, 42, 5373952, 5111808, 3, 0, 3536787, 1487106, 7],
+        "released_settlement": [0, 0, 5, 0, 5373952, 5111808, 0, 1245184, 983040, 3, 0, 2098576, 721600, 10],
+        "after_ranges": [484783, 0, 0],
+        "independent_reopen": [
+          4699841
+        ]
+      },
+      "log_sha256": "6668bab3bb1471d6889af31054ad6e71631ce7cf89fc4eaa8c3331f352b3b0e0"
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "phase_values": {
+        "initial_groups": [36, 9, 352256, 5505024, 2878078, 1091584, 43],
+        "initial_settlement": [167, 2, 14, 0, 6094848, 5832704, 85, 1048576, 786432, 3, 1, 11651385, 4337953, 56],
+        "before_ranges": [454656, 0, 0],
+        "foreground": [99808, 4587520, 4325376, 6206085, 7118833, 160],
+        "held_settlement": [76, 1, 0, 1, 5308416, 5046272, 42, 5308416, 5046272, 4, 0, 3634287, 1487074, 7],
+        "released_settlement": [0, 0, 5, 0, 5308416, 5046272, 0, 1245184, 983040, 4, 0, 2098624, 721632, 10],
+        "after_ranges": [484783, 0, 0],
+        "independent_reopen": [
+          4699873
+        ]
+      },
+      "log_sha256": "5ec5425cc8186e398615229b796a3f236893fa71fbc5a1415d9b5165f79d31ac"
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "phase_values": {
+        "initial_groups": [0, 0, 0, 9699328, 0, 0, 0],
+        "initial_settlement": [99, 1, 9, 0, 10747904, 10485760, 53, 1572864, 1310720, 2, 0, 8357475, 3211626, 23],
+        "before_ranges": [281685, 0, 0],
+        "foreground": [99808, 5767168, 5505024, 5083776, 6039456, 160],
+        "held_settlement": [99, 1, 0, 1, 6815744, 6553600, 53, 6815744, 6553600, 3, 0, 4897052, 2154858, 7],
+        "released_settlement": [0, 0, 7, 0, 6815744, 6553600, 0, 1572864, 1310720, 3, 0, 3016528, 1049568, 13],
+        "after_ranges": [318015, 0, 0],
+        "independent_reopen": [
+          3609408
+        ]
+      },
+      "log_sha256": "a07f8bca1d9a609dead00228b59377e1c1bc594e2cb7123cb970fe0174b2e5c1"
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "phase_values": {
+        "initial_groups": [27, 0, 0, 9699328, 3189337, 0, 0],
+        "initial_settlement": [99, 1, 9, 0, 10747904, 10485760, 53, 1572864, 1310720, 2, 0, 8357475, 3211626, 23],
+        "before_ranges": [281685, 0, 0],
+        "foreground": [99808, 5767168, 5505024, 5083776, 6039456, 160],
+        "held_settlement": [99, 1, 0, 1, 6815744, 6553600, 53, 6815744, 6553600, 3, 0, 4897052, 2154858, 7],
+        "released_settlement": [0, 0, 7, 0, 6815744, 6553600, 0, 1572864, 1310720, 3, 0, 3016528, 1049568, 13],
+        "after_ranges": [318015, 0, 0],
+        "independent_reopen": [
+          3609408
+        ]
+      },
+      "log_sha256": "31c24ecc78f815e846e8bdf2f2079aa01a1b43ba6c848a208703ff815beff299"
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "phase_values": {
+        "initial_groups": [27, 0, 0, 9699328, 3189337, 0, 0],
+        "initial_settlement": [99, 1, 9, 0, 10747904, 10485760, 53, 1572864, 1310720, 2, 0, 8357475, 3211626, 23],
+        "before_ranges": [281685, 0, 0],
+        "foreground": [99808, 5767168, 5505024, 5083776, 6039456, 160],
+        "held_settlement": [99, 1, 0, 1, 6815744, 6553600, 53, 6815744, 6553600, 3, 0, 4897052, 2154858, 7],
+        "released_settlement": [0, 0, 7, 0, 6815744, 6553600, 0, 1572864, 1310720, 3, 0, 3016528, 1049568, 13],
+        "after_ranges": [318015, 0, 0],
+        "independent_reopen": [
+          3609408
+        ]
+      },
+      "log_sha256": "779027887be9db19911de980d025fd7f31d477a99da6d6765b11e942c62ab0ef"
+    }
+  ],
+  "scope": "RAM model and held-out source trees at two modeled failure units. No wall-time, real allocation or power-loss claim."
+}

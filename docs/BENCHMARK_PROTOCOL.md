@@ -334,6 +334,20 @@ fences. Each phase reports backing reads, writes and fences. Extent size
 is sampled at each maintenance boundary. The owner count is omitted
 when private relocation temporarily has unsettled ownership.
 
+| Source family | Failure unit | Final independent bytes | Final grouped bytes | Independent and grouped reads at the final fixed offsets |
+| --- | ---: | ---: | ---: | ---: |
+| PostgreSQL | 4 KiB | 1,572,864 | 1,245,184 | 342,130 and 345,491 |
+| SQLite | 4 KiB | 1,507,328 | 1,245,184 | 318,015 and 484,783 |
+| PostgreSQL | 64 KiB | 1,703,936 | 1,572,864 | 342,130 and 342,624 |
+| SQLite | 64 KiB | 1,572,864 | 1,572,864 | 318,015 and 318,015 |
+
+At 4 KiB the cold arm initially selected a sealed image in both families.
+The next ordinary rebuild left both cold arms at their grouped arm's final
+allocation. At 64 KiB both cold arms stayed on the mirrored image. SQLite
+selected zero groups at that unit and spent zero grouping writes and
+fences. All twelve cases verified pinned and final selected bytes.
+[Phase data, fixture hashes and exact source](evidence/cloud-dense-rewrite-profile-2026-12-02.json)
+
 ### Revision and wider workload coverage
 
 The 26 November named fragment comparison pins the Khronos sample

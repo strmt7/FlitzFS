@@ -1,0 +1,348 @@
+{
+  "schema": 1,
+  "scope": "Checked Windows Open lookup reuse in the serialized callback.",
+  "source": {
+    "control": {
+      "commit": "c8aab723a9309f4615e9fcaa307108be5a3a45da",
+      "tree": "ae72f1cbc33a18d45a9bfdb7f9ea4ea72b12e43a"
+    },
+    "candidate": {
+      "commit": "f0bbf001ec2a938872dcc88105af3745045b46c1",
+      "tree": "3bc761097d653beeb371dbb43b128f28b4420b6e"
+    },
+    "tested_diff_sha256": "26961682577415ed55be5e10deeb79310ae917aebb673bfb39ac3d947f3c4216"
+  },
+  "method": {
+    "toolchain": "Linux x86_64 GCC 14.2.0 Release, CMake 4.5.1",
+    "cpu_model": "The harness runs the already checked lookup and context admission inside one ordinary NativeFileSession owner.",
+    "harness_sha256": "395c3138c802ed2a5f1418b87972d4a0768043ad89031769d88933a8f7f1f805",
+    "allocator_sha256": "b9cc0dde6d72032d224c00b7d4c676141fb9aae5a654ae5a6f97d613f008152b",
+    "layouts": [
+      "paged",
+      "indexed"
+    ],
+    "failure_units": [4096, 65536],
+    "deep_path_components": 7,
+    "independently_verified_payload_bytes": 4129,
+    "matched_fields": [
+      "acceptance or typed refusal",
+      "context count",
+      "complete durable image BLAKE3",
+      "zero open writes",
+      "independent readback"
+    ],
+    "profile_names": [
+      "raw",
+      "codecs"
+    ],
+    "allocation_metrics": [
+      "backing_read_calls",
+      "backing_read_bytes",
+      "C++ allocation requests",
+      "C++ requested bytes"
+    ]
+  },
+  "linux_profiles": {
+    "raw": {
+      "focused_tests_passed": 22,
+      "test_log_sha256": "0d71a6ed11eecc0411197e7f5455e0e73fedcfd4d10585c9842c9bc0a862db4a",
+      "focused_seconds": 43.75,
+      "model_report_sha256": {
+        "control": "1e4b15722294090a544c34a869f28af7ad14572f3dee6be872aa0db5c4a7005b",
+        "candidate": "87542f1f54ee61c01d59461cd1725289754b7f2955f5fcaeba0cd807e4dc59af"
+      }
+    },
+    "codecs": {
+      "focused_tests_passed": 22,
+      "test_log_sha256": "c1f9d77e465ed31f831002aac7f9b70f614b69c7e36c6532e4620bc86dcbdd9a",
+      "focused_seconds": 46.83,
+      "model_report_sha256": {
+        "control": "1e4b15722294090a544c34a869f28af7ad14572f3dee6be872aa0db5c4a7005b",
+        "candidate": "87542f1f54ee61c01d59461cd1725289754b7f2955f5fcaeba0cd807e4dc59af"
+      }
+    }
+  },
+  "matched_outcomes_per_profile": [
+    {
+      "layout": "paged",
+      "failure_unit": 4096,
+      "operation": "open-file",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "df85a2016dd0d9de2dc9910d5d31ecce8a9061542d8bf33709027cd1ac924e2c",
+      "control": [36, 23124, 67, 9976],
+      "candidate": [18, 11562, 30, 4808]
+    },
+    {
+      "layout": "paged",
+      "failure_unit": 4096,
+      "operation": "open-directory",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "df85a2016dd0d9de2dc9910d5d31ecce8a9061542d8bf33709027cd1ac924e2c",
+      "control": [32, 22228, 57, 9069],
+      "candidate": [16, 11114, 26, 4421]
+    },
+    {
+      "layout": "paged",
+      "failure_unit": 4096,
+      "operation": "overwrite-admission",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "df85a2016dd0d9de2dc9910d5d31ecce8a9061542d8bf33709027cd1ac924e2c",
+      "control": [36, 23124, 67, 9976],
+      "candidate": [18, 11562, 30, 4808]
+    },
+    {
+      "layout": "paged",
+      "failure_unit": 4096,
+      "operation": "supersede-admission",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "df85a2016dd0d9de2dc9910d5d31ecce8a9061542d8bf33709027cd1ac924e2c",
+      "control": [36, 23124, 67, 9976],
+      "candidate": [18, 11562, 30, 4808]
+    },
+    {
+      "layout": "paged",
+      "failure_unit": 4096,
+      "operation": "delete-pending",
+      "accepted": false,
+      "contexts": 1,
+      "image_blake3": "5532c181c1e751cb12beff832217cceaea17f867434d4499f5225a39ba458e13",
+      "control": [36, 23124, 68, 10030],
+      "candidate": [18, 11562, 31, 4862]
+    },
+    {
+      "layout": "paged",
+      "failure_unit": 4096,
+      "operation": "initial-delete-root",
+      "accepted": false,
+      "contexts": 0,
+      "image_blake3": "30016a7cdb0e71591f3ca8d08484a162effbc420b7e6102c67460c3ed54a0715",
+      "control": [8, 17232, 13, 5349],
+      "candidate": [4, 8616, 7, 2709]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 4096,
+      "operation": "open-file",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "92d4bb2f56dccc397ae23bca4612d89906b7a04f30c8ae9dc425925444944b19",
+      "control": [28, 22732, 107, 15161],
+      "candidate": [14, 11366, 52, 7474]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 4096,
+      "operation": "open-directory",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "92d4bb2f56dccc397ae23bca4612d89906b7a04f30c8ae9dc425925444944b19",
+      "control": [26, 22232, 91, 13645],
+      "candidate": [13, 11116, 44, 6716]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 4096,
+      "operation": "overwrite-admission",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "92d4bb2f56dccc397ae23bca4612d89906b7a04f30c8ae9dc425925444944b19",
+      "control": [28, 22732, 107, 15161],
+      "candidate": [14, 11366, 52, 7474]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 4096,
+      "operation": "supersede-admission",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "92d4bb2f56dccc397ae23bca4612d89906b7a04f30c8ae9dc425925444944b19",
+      "control": [28, 22732, 107, 15161],
+      "candidate": [14, 11366, 52, 7474]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 4096,
+      "operation": "delete-pending",
+      "accepted": false,
+      "contexts": 1,
+      "image_blake3": "83e6fc9cb94223b4ecc95f1b62a8732f8bd86571a6e26fdf57cb1d817815950c",
+      "control": [30, 22990, 112, 15363],
+      "candidate": [15, 11495, 55, 7602]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 4096,
+      "operation": "initial-delete-root",
+      "accepted": false,
+      "contexts": 0,
+      "image_blake3": "0dacc90036e6eba6570a1a67df34fb7df81f8c514f96bd609f77e13e8b1ed87b",
+      "control": [12, 18240, 23, 5045],
+      "candidate": [6, 9120, 12, 2557]
+    },
+    {
+      "layout": "paged",
+      "failure_unit": 65536,
+      "operation": "open-file",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "46910b327f59c7902425476942e31bc4282975bec7f9f0e5cf5c140168edf30f",
+      "control": [36, 23124, 67, 9976],
+      "candidate": [18, 11562, 30, 4808]
+    },
+    {
+      "layout": "paged",
+      "failure_unit": 65536,
+      "operation": "open-directory",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "46910b327f59c7902425476942e31bc4282975bec7f9f0e5cf5c140168edf30f",
+      "control": [32, 22228, 57, 9069],
+      "candidate": [16, 11114, 26, 4421]
+    },
+    {
+      "layout": "paged",
+      "failure_unit": 65536,
+      "operation": "overwrite-admission",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "46910b327f59c7902425476942e31bc4282975bec7f9f0e5cf5c140168edf30f",
+      "control": [36, 23124, 67, 9976],
+      "candidate": [18, 11562, 30, 4808]
+    },
+    {
+      "layout": "paged",
+      "failure_unit": 65536,
+      "operation": "supersede-admission",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "46910b327f59c7902425476942e31bc4282975bec7f9f0e5cf5c140168edf30f",
+      "control": [36, 23124, 67, 9976],
+      "candidate": [18, 11562, 30, 4808]
+    },
+    {
+      "layout": "paged",
+      "failure_unit": 65536,
+      "operation": "delete-pending",
+      "accepted": false,
+      "contexts": 1,
+      "image_blake3": "da742ce842a43e523bfd00d98a8bbb4fb928f91b3049f10a4a53347e7bbfe04f",
+      "control": [36, 23124, 68, 10030],
+      "candidate": [18, 11562, 31, 4862]
+    },
+    {
+      "layout": "paged",
+      "failure_unit": 65536,
+      "operation": "initial-delete-root",
+      "accepted": false,
+      "contexts": 0,
+      "image_blake3": "639da0d28ac6d6128e6c16785edf984f363ee41a170a764357c6bd93ed22333a",
+      "control": [8, 17232, 13, 5349],
+      "candidate": [4, 8616, 7, 2709]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 65536,
+      "operation": "open-file",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "bc0d544ba101de81c5613de14896e3347de668244d1efdb6f87d8b33067f950a",
+      "control": [28, 22732, 107, 15161],
+      "candidate": [14, 11366, 52, 7474]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 65536,
+      "operation": "open-directory",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "bc0d544ba101de81c5613de14896e3347de668244d1efdb6f87d8b33067f950a",
+      "control": [26, 22232, 91, 13645],
+      "candidate": [13, 11116, 44, 6716]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 65536,
+      "operation": "overwrite-admission",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "bc0d544ba101de81c5613de14896e3347de668244d1efdb6f87d8b33067f950a",
+      "control": [28, 22732, 107, 15161],
+      "candidate": [14, 11366, 52, 7474]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 65536,
+      "operation": "supersede-admission",
+      "accepted": true,
+      "contexts": 1,
+      "image_blake3": "bc0d544ba101de81c5613de14896e3347de668244d1efdb6f87d8b33067f950a",
+      "control": [28, 22732, 107, 15161],
+      "candidate": [14, 11366, 52, 7474]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 65536,
+      "operation": "delete-pending",
+      "accepted": false,
+      "contexts": 1,
+      "image_blake3": "9b4efc2c77091e10236bf6c61b212338c2f4a0b601cdf2efeac3a02f8d0cd355",
+      "control": [30, 22990, 112, 15363],
+      "candidate": [15, 11495, 55, 7602]
+    },
+    {
+      "layout": "indexed",
+      "failure_unit": 65536,
+      "operation": "initial-delete-root",
+      "accepted": false,
+      "contexts": 0,
+      "image_blake3": "4bb9a3bc6a83ee32a500a89d99935c8454693eb6d0ca8d01d9c1ae6ad984da82",
+      "control": [12, 18240, 23, 5045],
+      "candidate": [6, 9120, 12, 2557]
+    }
+  ],
+  "hosted": {
+    "run_id": 46913130582,
+    "linux_raw": {
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46913130582/job/143573721558",
+      "registered": 205,
+      "passed": 204,
+      "skipped": 1,
+      "seconds": 321.63
+    },
+    "linux_codecs": {
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46913130582/job/143573721602",
+      "registered": 209,
+      "passed": 209,
+      "skipped": 0,
+      "seconds": 387.92
+    },
+    "windows_raw": {
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46913130582/job/143573721542",
+      "registered": 215,
+      "passed": 214,
+      "skipped": 1,
+      "seconds": 333.22
+    },
+    "windows_sdk_callbacks": {
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46913130582/job/143573720897",
+      "registered": 258,
+      "passed": 258,
+      "skipped": 0,
+      "seconds": 337.84
+    },
+    "application": {
+      "run_id": 46913126678,
+      "gui_job": 143573701692,
+      "explorer_cpu_job": 143573702830,
+      "result": "success",
+      "driver_state_before": [],
+      "driver_state_after": [],
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46913126678/job/143573702830"
+    }
+  },
+  "verification_scope": "Linux model attribution and hosted pinned-SDK callbacks. The measured provider counts belong to the Linux model."
+}

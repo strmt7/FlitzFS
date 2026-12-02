@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 221 files account for 61,820 reviewed lines on the baseline. The
-remaining 269 files and 92,155 baseline lines are queued. Add a
+These 225 files account for 63,040 reviewed lines on the baseline. The
+remaining 265 files and 90,935 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -249,6 +249,10 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Windows uniform write interface](../../src/windows/native_uniform_write.hpp) | `6a56712297b982a85b7c2ead45a31759ef7a9933` | 1–122 | Prepared dispatch binding, retained operation and checked completion receipt |
 | [AMD write qualification](../../src/windows/native_amd_write_policy.cpp) | `ecaedff69f341fb6b623b9581b448e07e7c7b0f2` | 1–613 | Fixed-shape CPU and device comparisons, backed CPU replay and bounded exchange |
 | [AMD write qualification interface](../../src/windows/native_amd_write_policy.hpp) | `1870ae24d8b6f61b3a71db9cb50f693e954a436d` | 1–125 | Measured route and work grants, group replay and ordered burst boundaries |
+| [Anchor matching interface](../../include/flitzfs/gpu_anchor_match.hpp) | `acb5cad0d83c8e8a92ad6541bb5b64d7034556f5` | 1–263 | Fixed transfer units, sparse arena sizing and bytewise source matches |
+| [Anchor matching CPU tests](../../tests/test_gpu_anchor_match.cpp) | `c48018877f269ff972706b556cf67a62c659349d` | 1–861 | Canonical sweep and arena bytes, independent reconstruction and verified size refusals |
+| [Dense RAM file model](../../tests/dense_file_fixture.hpp) | `fb5557f4d4f3fdd22138098db5806e8cf8248acf` | 1–76 | Checked write admission, durable clones and owned tail shortening |
+| [Digest dispatch test wrapper](../../tests/blake3_masked_dispatch.c) | `c82b7c87febbf9bb08e14b8cc3d32298c7b25f3f` | 1–20 | Exact publisher dispatcher compiled in the fixture, with host feature masking |
 
 ### Reviewed work after the baseline
 
@@ -265,13 +269,22 @@ original baseline.
 | [Catalog manifests](../../src/catalog_manifest.cpp) | `4e51c1130b5812c68301cc1492b7ea74c0fe3d5f` | 1–101 | Checked leaf and complete namespace admission with matched wire bytes |
 | [Archive reader](../../src/container.cpp) | `2f5f71de4444eeb790f07f84d808649ab69e3fae` | 1–384 | Finite index workspace and complete checksum before reader publication |
 | [Archive test](../../tests/test_container.cpp) | `a9bacc9cc408b07cfe9116d3fab9e17d84b1b951` | 1–445 | Retained compatibility coverage and exact boundary read in a later index window |
-| [Native maintenance](../../src/native_maintenance.cpp) | `98af0c0ce6d0060a1a3f5f918083628de1d95778` | 1–1,759 | Same-allocator sample transfer and bounded candidate reservation |
+| [Native maintenance](../../src/native_maintenance.cpp) | `20617d60d15bfce133347e303dc6adb5d0f2781b` | 1–1,762 | Same-allocator sample transfer, bounded candidate reservation and preserved trial identity bytes |
 | [WinFsp controller](../../src/windows/winfsp_controller.cpp) | `728b72ee6429c60d3ed12f9c81ad4b0259135bbb` | 1–1,289 | Start result governs adapter use during retirement |
 | [WinFsp RAM volume](../../src/windows/winfsp_memory_volume.cpp) | `12b566ded1641cbc8c6c97118e983fb5aa2a503f` | 1–77 | Provider validation before backing admission |
 | [Windows volume application](../../src/windows/volume_app.cpp) | `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d` | 1–430 | App ownership and checked tray and file-list transitions |
 | [Windows tray helper](../../src/windows/volume_app_tray.hpp) | `89e8d9ad419c1b7632ab6d06c737efd708e36b7e` | 1–32 | Notification icon addition, callback version and cleanup |
 | [Windows file-list helper](../../src/windows/volume_app_file_list.hpp) | `f292e2bc8177833caaafaaa11e151d35e8b13a5f` | 1–40 | Displayed row and bound file identity |
 | [Source navigation tool](../../tools/dev/repo_context.py) | `c73d3ab769d03e28486893bb906d660e0cdbe6c6` | 1–189 | Exact Git HEAD or baseline blob with bounded continuation |
+| [WinFsp writable adapter](../../src/windows/winfsp_native.cpp) | `6a60dddd963d14abfcd427eec3abc808487b3588` | 1–2,136 | The checked path lookup remains within the serialized Open callback |
+| [Native session](../../src/native_session.cpp) | `61e615f12c35d72170158a826ae749007cf79035` | 1–2,250 | One delete-intent scan per page and private checked Open metadata reuse |
+| [Native session interface](../../include/flitzfs/native_session.hpp) | `3f2dc6671a9e445e0de562a5e86835791b0f2268` | 1–569 | Checked lookup is optional at the private context admission boundary |
+| [Hybrid backing](../../src/native_hybrid_backing.cpp) | `ed02751c4363e5c7f2c5399b91f9834f0736d697` | 1–706 | Clear root-preparation state and explicit unchanged constructor inputs |
+| [Native volume file](../../src/native_volume_file.cpp) | `d55d7513cec7b10e67c812e6e4b6eef0266b4c21` | 1–878 | Explicit selected image parameter for the shared pin |
+| [Anchor matching interface](../../include/flitzfs/gpu_anchor_match.hpp) | `4cc13c5426a68240393187b4ec3afab67cd616bf` | 1–264 | The arena word ceiling uses its fixed-width device operand |
+| [Dense rewrite profile](../../tests/profile_dense_rewrite.cpp) | `1db7f677b626cdebc0e1d165d06d53a0ec8e3855` | 1–278 | Independent selected and pinned readback, publication and phase-separated modeled allocation |
+| [Main build graph](../../CMakeLists.txt) | `dcba43e2665f9e03b6111c6cea0e589cce1f3ebe` | 1–1,506 | Private explicit SDK selection, split prefix checks and an opt-in dense replay target |
+| [Recovery CLI](../../src/cli.cpp) | `fae136a0cca101eae3095162f88c6defbe5238e7` | 1–311 | Checked native listing output and independent recovery authority |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -304,6 +317,12 @@ and the memory-volume blob is `12b566ded1641cbc8c6c97118e983fb5aa2a503f`,
 lines 1–77. The user-mode lifecycle fixture checks incomplete provider
 admission while a retained volume owns the RAM domain.
 [Startup ownership change](https://github.com/strmt7/FlitzFS/commit/0ce24d368eb1cc69095e6066fdeea4b5318e5dc7)
+
+The Open callback and the session use the same validated path binding under
+the callback owner. The session still checks access kind, initial delete,
+available contexts and provisional overwrite or supersede grants. The Linux
+model checked both paged layouts and failure units. The corresponding hosted
+Windows callback and application jobs passed. [Open evidence](../evidence/cloud-winfsp-open-lookup-2026-12-02.json)
 
 The storage walkthrough follows the provider lease into the selected
 region, the checked selector and the independent CPU reader. A reader pin

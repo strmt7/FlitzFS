@@ -404,8 +404,15 @@ counts and complete read, write and image bytes for the mounted trace.
    comparisons favor grouping before cold recompression on settled size
    and image stage writes. Their sampled range costs differ. Compare
    dependency lifetime, backed reads and stage writes through a later
-   rewrite for each tied short-file alternative. Keep the 64 KiB zero-write
-   admission controls. [SQLite comparison](BENCHMARK_PROTOCOL.md#sqlite-354-held-out-source-comparison) ·
+   rewrite for each tied short-file alternative. The full trees now have
+   an ordinary retained-rewrite comparison. At 4 KiB their grouped size
+   gains survived, while the initial cold seal's incremental size gains
+   ended at the next ordinary replacement. SQLite's grouping also raised
+   late foreground traffic. Price the useful lifetime of a seal and
+   repeated writes at a selected member before changing its automatic
+   admission. Keep the 64 KiB zero-write admission controls.
+   [Dense rewrite comparison](BENCHMARK_PROTOCOL.md#dense-rewrite-after-selection) ·
+   [SQLite comparison](BENCHMARK_PROTOCOL.md#sqlite-354-held-out-source-comparison) ·
    [PostgreSQL comparison](BENCHMARK_PROTOCOL.md#postgresql-18-held-out-source-comparison) ·
    [ZipLLM, NSDI 2026](https://www.usenix.org/conference/nsdi26/presentation/wang-zirui)
 5. Compare a calibrated hand-tuned policy against a compact offline ranker

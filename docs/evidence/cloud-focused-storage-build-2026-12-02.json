@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "scope": "Focused GCC storage diagnostic cleanup with unchanged trial identity and checked backing behavior.",
+  "control": {
+    "commit": "f0bbf001ec2a938872dcc88105af3745045b46c1",
+    "tree": "3bc761097d653beeb371dbb43b128f28b4420b6e"
+  },
+  "candidate": {
+    "commit": "958f71439b85cbe5e7811b53c7f4064c1c6ba406",
+    "tree": "0c4c94a1e267ededec12ee0151082ecec7b7360f"
+  },
+  "tested_diff_sha256": "be86ec0d766013b09eb3134c27eeda8ee5048464dbeab4043bd6eb51aea9be6a",
+  "compiler": "GCC 14.2.0 x86-64 Release, normal translation-unit flags plus -Werror for strict compilation",
+  "strict_replacements": [
+    "native_maintenance",
+    "native_hybrid_backing",
+    "native_volume_file"
+  ],
+  "profiles": {
+    "raw": {
+      "focused_tests_passed": 22,
+      "seconds": 114.09,
+      "focused_log_sha256": "bc3f6c337fafde002c4a08d984c264baf665b748808c756ce0be3c2781deca67",
+      "strict_compiler_log_sha256": {
+        "native_maintenance": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_hybrid_backing": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_volume_file": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_sha256": {
+        "libflitzfs_core.a": "09a88ae7d198794b4163e7b27e7c23e0622db35d56c4291e5a1ee1681d7c1fcb",
+        "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b"
+      },
+      "maintenance_phases_matched": 8,
+      "maintenance_candidate_report_sha256": "59c4e6c1194432f5459ebf29051d967c06308fe419d90173f2ca08278bf8a379"
+    },
+    "codecs": {
+      "focused_tests_passed": 23,
+      "seconds": 111.01,
+      "focused_log_sha256": "d54653d06854ce1e9be56f7df1e70d83bcdcb701f8d3f39c534b19440b9e6e91",
+      "strict_compiler_log_sha256": {
+        "native_maintenance": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_hybrid_backing": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_volume_file": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archive_sha256": {
+        "libflitzfs_core.a": "b0c9ac05e347477946001845698de6e90dbb4c8a208b0a930e581e482148b81f",
+        "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+        "libzstd.a": "f93e0a6631f4eb9f9989e49c0808fd9a6f5f20f90e38f511ce21e12cba704d93",
+        "liblz4.a": "fb842ab8652a22b4eeb7172be7eb8c97ecd59567340875c61a317c0fb9c39dbb"
+      },
+      "maintenance_phases_matched": 8,
+      "maintenance_candidate_report_sha256": "b3cdb7285e16e7fea9565b82e491904a22db332f801cb86923e545ada2edc4c1"
+    }
+  },
+  "matched_fields": [
+    "selected outcomes and durable image digests",
+    "provider reads, writes and fences",
+    "work and allocation totals"
+  ],
+  "retained_limits": "Maintenance duty refusal counts depend on host timing. Additional warnings in other translation units were outside the strict check."
+}
