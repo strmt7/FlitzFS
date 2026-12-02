@@ -199,9 +199,9 @@ RELEASE_SOURCE_GROUPS = {
         *WINDOWS_PROTOCOL_SOURCES[:2],
         ("windows-flush-file", "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers",
          "FlushFileBuffers", "buffered"),
-        SOURCES[3],
+        (*SOURCES[3][:3], "system file cache"),
         WINDOWS_FRAMEWORK_SOURCES[0],
-        WINDOWS_FRAMEWORK_SOURCES[2],
+        (*WINDOWS_FRAMEWORK_SOURCES[2][:3], "case sensitive"),
         *SOURCES[:2],
     ),
     "windows-release-shell": (
