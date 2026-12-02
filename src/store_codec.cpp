@@ -350,6 +350,9 @@ EncodedStoreObject StoreCodecEncoder::encode(Bytes input) {
   }
   return verify_encoding(std::move(result),input);
 }
+EncodedStoreObject StoreCodecEncoder::encode(std::span<const std::byte> input) {
+  return verify_encoding(encode_compressed(input,true),input);
+}
 EncodedStoreObject StoreCodecEncoder::encode_compressed(std::span<const std::byte> input,bool cpu_fast) {
   if(input.size()>kStoreMaxObjectBytes)fail("object exceeds codec limit");
   EncodedStoreObject result;
@@ -581,7 +584,7 @@ EncodedStoreObject StoreCodecEncoder::encode_with_lz4(std::span<const std::byte>
     if(auto cpu=compare_lz4_with_cpu(input,verified->payload.size()))return std::move(*cpu);
     return std::move(*verified);
   }
-  return verify_encoding(encode_compressed(input,true),input);
+  return encode(input);
 }
 EncodedStoreObject StoreCodecEncoder::encode_with_matches(Bytes input,std::span<const StoreMatchProposal> matches) {
 #ifdef FLITZFS_STORE_HAS_SEQUENCE_API

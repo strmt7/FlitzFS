@@ -75,6 +75,8 @@ class StoreCodecEncoder final {
   StoreCodecEncoder& operator=(const StoreCodecEncoder&)=delete;
   // Takes ownership. Compression/round-trip validation finish before I/O.
   EncodedStoreObject encode(std::vector<std::byte> input);
+  // Reads caller-owned input. Raw output takes its own copy.
+  EncodedStoreObject encode(std::span<const std::byte> input);
   EncodedStoreObject encode_with_lz4(std::span<const std::byte> input,std::span<const std::byte> candidate,
       std::uint32_t literal_prefix_bytes=0);
   std::optional<EncodedStoreObject> verify_lz4_candidate(std::span<const std::byte> input,

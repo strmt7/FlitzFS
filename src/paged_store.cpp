@@ -1010,19 +1010,25 @@ void verify_prepared_objects(const State& state,std::span<const PreparedObject> 
     objects=objects.subspan(run.count);
   }
 }
-PreparedObject make_prepared_object(const State& state,const StoreMutation& mutation,detail::EncodedStoreObject encoded) {
+PreparedObject frame_prepared_object(const StoreIdentity& image,std::uint64_t object,std::uint64_t generation,
+    std::size_t decoded_bytes,detail::EncodedStoreObject encoded) {
   PreparedObject record;
-  auto& e=record.entry;
-  e={mutation.id,state.checkpoint,0,static_cast<std::uint32_t>(mutation.bytes.size()),
-     static_cast<std::uint32_t>(encoded.payload.size()),{}};
-  auto& h=record.header;
-  set_magic(h,data_magic);put32(h,8,1);put32(h,12,encoded.codec);
-  put64(h,16,e.id);put64(h,24,e.generation);put32(h,32,e.logical);put32(h,36,e.stored);copy(h,40,state.id);
-  if(encoded.codec!=detail::kStoreRaw)copy(h,56,encoded.decoded_digest);
-  e.digest=detail::record_digest(std::span<const std::byte>(h).first(96),encoded.payload);copy(h,96,e.digest);
+  auto& entry=record.entry;
+  entry={object,generation,0,static_cast<std::uint32_t>(decoded_bytes),
+         static_cast<std::uint32_t>(encoded.payload.size()),{}};
+  auto& header=record.header;
+  set_magic(header,data_magic);put32(header,8,1);put32(header,12,encoded.codec);
+  put64(header,16,entry.id);put64(header,24,entry.generation);put32(header,32,entry.logical);
+  put32(header,36,entry.stored);copy(header,40,image);
+  if(encoded.codec!=detail::kStoreRaw)copy(header,56,encoded.decoded_digest);
+  entry.digest=detail::record_digest(std::span<const std::byte>(header).first(96),encoded.payload);
+  copy(header,96,entry.digest);
   record.payload=std::move(encoded.payload);
   record.used_lz4_candidate=encoded.used_lz4_candidate;
   return record;
+}
+PreparedObject make_prepared_object(const State& state,const StoreMutation& mutation,detail::EncodedStoreObject encoded) {
+  return frame_prepared_object(state.id,mutation.id,state.checkpoint,mutation.bytes.size(),std::move(encoded));
 }
 PreparedObject prepare_object(const State& state,detail::StoreCodecEncoder& encoder,
     const StoreMutation& mutation,bool consider_allocation=false) {
@@ -1501,7 +1507,7 @@ struct Rebuild {
   }
 };
 PreparedObject prepare_rebuilt_object(State& target,const Entry& source_entry,ObjectRecord source_record,
-    const Bytes& decoded,detail::StoreCodecEncoder& encoder,bool reencode,bool* cold_evaluated=nullptr) {
+    std::span<const std::byte> decoded,detail::StoreCodecEncoder& encoder,bool reencode,bool* cold_evaluated=nullptr) {
   auto encoded=[&] {
     if(reencode)return encoder.encode(decoded);
     if(cold_evaluated) {
@@ -1516,18 +1522,7 @@ PreparedObject prepare_rebuilt_object(State& target,const Entry& source_entry,Ob
     if(!target.mirrored)fail("byte-plane records need mirrored storage");
     target.required_features|=feature;
   }
-  PreparedObject record;
-  auto& entry=record.entry;
-  entry={source_entry.id,source_entry.generation,0,static_cast<std::uint32_t>(decoded.size()),
-         static_cast<std::uint32_t>(encoded.payload.size()),{}};
-  auto& header=record.header;
-  set_magic(header,data_magic);put32(header,8,1);put32(header,12,encoded.codec);
-  put64(header,16,entry.id);put64(header,24,entry.generation);put32(header,32,entry.logical);
-  put32(header,36,entry.stored);copy(header,40,target.id);
-  if(encoded.codec!=detail::kStoreRaw)copy(header,56,encoded.decoded_digest);
-  entry.digest=detail::record_digest(std::span<const std::byte>(header).first(96),encoded.payload);copy(header,96,entry.digest);
-  record.payload=std::move(encoded.payload);
-  return record;
+  return frame_prepared_object(target.id,source_entry.id,source_entry.generation,decoded.size(),std::move(encoded));
 }
 bool copy_rebuild_object(Rebuild& build,const State& original,const Entry& source_entry,
     detail::StoreCodecEncoder& encoder,std::uint64_t replacement_id,
@@ -1780,10 +1775,10 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
       fail("projected inode inventory exceeds its source");
     const auto unchanged_stored=original.root.stored-original_root_stored;
     const auto control=packed_rebuild_size(build.next,original.root.count,
-        add(unchanged_stored,target->encoder.encode(replacement).payload.size()));
+        add(unchanged_stored,target->encoder.encode(std::span<const std::byte>(replacement)).payload.size()));
     const auto projected=packed_rebuild_size(build.next,add(original.root.count-removed.objects,added.objects),
         add(add(unchanged_stored-removed.stored,added.stored),
-            target->encoder.encode(projection->rebound_root).payload.size()));
+            target->encoder.encode(std::span<const std::byte>(projection->rebound_root)).payload.size()));
     if(projected>=control || projected>=source_extent || projected>build.next.limits.maximum_physical_bytes) {
       projection.reset();
       return;
@@ -1965,7 +1960,7 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     const auto* growth=mode==PagedRewriteMode::reconcile_foreground && !cold?
         dynamic_cast<const detail::StoreGrowthCheck*>(build.next.image.get()):nullptr;
     if(capacity_damage || folded_admission || growth) {
-      const auto rebound=target->encoder.encode(replacement).payload.size();
+      const auto rebound=target->encoder.encode(std::span<const std::byte>(replacement)).payload.size();
       const auto stored=add(original.root.stored-original_root_stored,rebound);
       const auto projected=packed_rebuild_size(build.next,original.root.count,stored);
       check_physical_capacity(projected,build.next.limits.maximum_physical_bytes);
@@ -2936,7 +2931,7 @@ State rebuild_checkpoint(const State& original,const std::shared_ptr<StoreByteIo
     build.next.image=std::make_shared<FoldedRebuildView>(target,build.next.unit,limits.maximum_physical_bytes);
   }else build.next.image=target;
   if(!reencode) {
-    const auto rebound=replacement_id?encoder.encode(Bytes(replacement.begin(),replacement.end())).payload.size():0;
+    const auto rebound=replacement_id?encoder.encode(replacement).payload.size():0;
     const auto projected_stored=add(original.root.stored-replaced_stored,rebound);
     const auto projected=packed_rebuild_size(build.next,original.root.count,projected_stored);
     check_physical_capacity(projected,limits.maximum_physical_bytes);
