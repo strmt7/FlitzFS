@@ -62,7 +62,15 @@ jobs:
           New-Item -ItemType Directory -Path $fixture -ErrorAction Stop | Out-Null
           $report = Join-Path $fixture 'report.json'
           $probe = (Resolve-Path 'build-portable/Release/flitzfs_ram_host_probe.exe').Path
-          & $probe --run $report (Resolve-Path 'README.md').Path (Resolve-Path 'CMakeLists.txt').Path (Resolve-Path 'docs/DEVELOPMENT_STATE.json').Path
+          $sources = 'README.md', 'CMakeLists.txt', 'docs/HOST_RAM_VALIDATION.json' |
+            ForEach-Object { Get-Item -LiteralPath $_ -ErrorAction Stop }
+          foreach ($source in $sources) {
+            Write-Output "RAM source $($source.Name) $($source.Length) bytes"
+            if ($source.Length -lt 1 -or $source.Length -gt 256KB) { throw 'RAM source outside the per-file byte limit' }
+          }
+          $sourcePaths = @($sources.FullName)
+          $sourceBytes = ($sources | Measure-Object Length -Sum).Sum
+          & $probe --run $report @sourcePaths
           if ($LASTEXITCODE) { throw 'Locked-RAM probe failed; no artifact promotion' }
           $beforeHash = (Get-FileHash -LiteralPath $report -Algorithm SHA256).Hash
           & $probe --run $report
@@ -74,7 +82,8 @@ jobs:
           if ($denial.complete -or $denial.locked_after -ne 0 -or -not $denial.cleanup_ok) { throw 'Uncontained child touched locked storage' }
           $data = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
           if ($data.commit -ne $env:GITHUB_SHA -or -not $data.complete -or -not $data.resident_verified -or $data.locked_after -ne 0 -or $data.mounted -or $data.gpu) { throw 'RAM evidence mismatch' }
-          if ($data.locked_peak -gt 40MB -or $data.handles_before -ne $data.handles_after -or $data.real_files -ne 3) { throw 'RAM resource evidence mismatch' }
+          if ($data.locked_peak -gt 40MB -or $data.handles_before -ne $data.handles_after -or $data.real_files -ne $sources.Count) { throw 'RAM resource evidence mismatch' }
+          if ($data.real_raw.input -ne $sourceBytes -or $data.real_auto.input -ne $sourceBytes) { throw 'RAM source byte count mismatch' }
           if ($data.real_post.input -ne $data.real_raw.input -or $data.real_post.payload -ne $data.real_raw.payload -or $data.real_post.target_payload -ne $data.real_auto.target_payload -or $data.real_post.target_payload -ge $data.real_raw.payload) { throw 'Real post-compression equivalence/reduction failed' }
           if ($data.synthetic_post.target_payload -ne $data.synthetic_auto.target_payload -or $data.synthetic_post.target_payload -ge $data.synthetic_raw.payload) { throw 'Synthetic post-compression equivalence/reduction failed' }
           $package = Join-Path $env:RUNNER_TEMP 'flitzfs-ram-package'
