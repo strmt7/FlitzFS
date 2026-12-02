@@ -967,7 +967,17 @@ if(FLITZFS_BUILD_WINFSP OR FLITZFS_BUILD_NATIVE_WRITE_CONTROL)
   if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Native WinFsp callback preview requires 64-bit Windows")
   endif()
+  # A build tree can be reconfigured against a different or incomplete SDK.
+  unset(FLITZFS_WINFSP_INCLUDE CACHE)
+  unset(FLITZFS_WINFSP_LIBRARY CACHE)
+  unset(FLITZFS_WINFSP_DLL CACHE)
+  if(FLITZFS_WINFSP_SDK STREQUAL "")
+    message(FATAL_ERROR "Set FLITZFS_WINFSP_SDK to the explicit WinFsp SDK root")
+  endif()
   find_path(FLITZFS_WINFSP_INCLUDE winfsp/winfsp.h PATHS "${FLITZFS_WINFSP_SDK}/include" NO_DEFAULT_PATH REQUIRED)
+  if(NOT EXISTS "${FLITZFS_WINFSP_INCLUDE}/winfsp/fsctl.h")
+    message(FATAL_ERROR "The selected WinFsp SDK is missing include/winfsp/fsctl.h")
+  endif()
   find_package(Threads REQUIRED)
   # Headers describe the ABI; this target has no WinFsp runtime dependency.
   add_library(flitzfs_native_write_control src/windows/native_file_info.cpp
