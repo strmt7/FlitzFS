@@ -205,12 +205,13 @@ bool packable_inode(const IndexedInodeInput& inode,std::size_t encoded_bytes) no
   return !inode.directory && inode.lifetime==IndexedLifetime::linked &&
       inode.size<=kIndexedInlineFileBytes && encoded_bytes<=maximum_packed_inode_bytes;
 }
-std::array<std::span<const std::byte>,inode_page_slots> inode_page_rows(
+using InodePageRows=std::array<std::span<const std::byte>,inode_page_slots>;
+InodePageRows inode_page_rows(
     const IndexedVolumeRoot& root,std::uint64_t object,std::span<const std::byte> bytes) {
   const auto first=first_page_inode(root,object);
   if(bytes.size()<inode_page_header || bytes.size()>maximum_inode_page_bytes || !magic(bytes,inode_page_magic))
     fail(Code::corrupt,"invalid indexed inode page frame");
-  std::array<std::span<const std::byte>,inode_page_slots> rows{};
+  InodePageRows rows{};
   auto offset=inode_page_header;
   for(std::size_t i=0;i<rows.size();++i) {
     const auto length=get(bytes,8+2*i,2);
@@ -268,7 +269,7 @@ IndexedInodeInput load_inode(const PagedObjectStoreSnapshot& store,const Indexed
     return inode_from_page(root,id,fetch(store,inode_page_object(id),maximum_inode_page_bytes));
   });
 }
-Bytes encode_inode_page(const std::array<Bytes,inode_page_slots>& rows) {
+Bytes encode_inode_page(const InodePageRows& rows) {
   std::size_t size=inode_page_header;
   for(const auto& row:rows)size+=row.size();
   if(size==inode_page_header)return {};
@@ -282,13 +283,15 @@ Bytes encode_inode_page(const std::array<Bytes,inode_page_slots>& rows) {
   }
   return frame;
 }
-// The transaction visits inode edits in ID order. Keep only the active page
-// in scratch and commit its replacement with the ordinary namespace edits.
+// Inode edits arrive in ID order. Unchanged rows view the checked source page
+// until its replacement is encoded with the ordinary namespace edits.
 class IndexedInodeUpdates {
  public:
   IndexedInodeUpdates(const PagedObjectStoreSnapshot& store,const IndexedVolumeRoot& before,
       const IndexedVolumeRoot& next,std::vector<StoreMutation>& records) noexcept:
       store_(store),before_(before),next_(next),records_(records) {}
+  IndexedInodeUpdates(const IndexedInodeUpdates&)=delete;
+  IndexedInodeUpdates& operator=(const IndexedInodeUpdates&)=delete;
 
   void stage(std::uint64_t id,const IndexedInodeInput* value,bool existed) {
     if(!value && !existed)return;
@@ -300,29 +303,24 @@ class IndexedInodeUpdates {
     }
 
     open_page(inode_page_object(id));
-    auto& row=rows_[id%inode_page_slots];
-    const bool was_packed=!row.empty();
+    const auto slot=id%inode_page_slots;
+    const bool was_packed=!rows_[slot].empty();
     if(was_packed && !existed)fail(Code::corrupt,"new indexed inode already occupies a page slot");
     if(pack) {
       if(existed && !was_packed)records_.push_back({inode_domain|id,true,{}});
-      row=std::move(frame);
-      dirty_=true;
-    } else {
-      if(was_packed) {
-        row.clear();
-        dirty_=true;
-      }
-      if(value || !was_packed)records_.push_back({inode_domain|id,!value,std::move(frame)});
+      set_row(slot,std::move(frame));
+      return;
     }
+    if(was_packed)set_row(slot,{});
+    if(value || !was_packed)records_.push_back({inode_domain|id,!value,std::move(frame)});
   }
 
   void pack_standalone(std::uint64_t id,Bytes frame) {
     open_page(inode_page_object(id));
-    auto& row=rows_[id%inode_page_slots];
-    if(!row.empty())fail(Code::corrupt,"indexed inode already occupies a page slot");
+    const auto slot=id%inode_page_slots;
+    if(!rows_[slot].empty())fail(Code::corrupt,"indexed inode already occupies a page slot");
     records_.push_back({inode_domain|id,true,{}});
-    row=std::move(frame);
-    dirty_=true;
+    set_row(slot,std::move(frame));
   }
 
   void flush_page() {
@@ -333,23 +331,30 @@ class IndexedInodeUpdates {
   }
 
  private:
+  void set_row(std::size_t slot,Bytes frame) noexcept {
+    changed_rows_[slot]=std::move(frame);
+    rows_[slot]=changed_rows_[slot];
+    dirty_=true;
+  }
+
   void open_page(std::uint64_t id) {
     if(page_==id)return;
     flush_page();
     page_=id;
     rows_={};
-    if(const auto bytes=fetch(store_,id,maximum_inode_page_bytes)) {
-      const auto rows=inode_page_rows(before_,id,*bytes);
-      for(std::size_t i=0;i<rows.size();++i)
-        rows_[i].assign(rows[i].begin(),rows[i].end());
-    }
+    changed_rows_={};
+    source_page_.reset();
+    source_page_=fetch(store_,id,maximum_inode_page_bytes);
+    if(source_page_)rows_=inode_page_rows(before_,id,*source_page_);
   }
 
   const PagedObjectStoreSnapshot& store_;
   const IndexedVolumeRoot& before_;
   const IndexedVolumeRoot& next_;
   std::vector<StoreMutation>& records_;
-  std::array<Bytes,inode_page_slots> rows_;
+  std::optional<Bytes> source_page_;
+  std::array<Bytes,inode_page_slots> changed_rows_;
+  InodePageRows rows_{};
   std::uint64_t page_=0;
   bool dirty_=false;
 };
@@ -1646,9 +1651,9 @@ class IndexedInodeProjection {
     cached_object_=inode_page_object(group.scanned_through);
     cached_={};
     if(group.rows.size()<2)return;
-    std::array<Bytes,inode_page_slots> rows;
-    for(auto& [id,frame]:group.rows) {
-      rows[id%inode_page_slots]=std::move(frame);
+    InodePageRows rows{};
+    for(const auto& [id,frame]:group.rows) {
+      rows[id%inode_page_slots]=frame;
       cached_.replaced.push_back(inode_domain|id);
     }
     cached_.object=cached_object_;
