@@ -1,0 +1,238 @@
+{
+  "schema": 1,
+  "scope": "Bounded per-copy workspace reuse and borrowed immutable input in checked CPU encoder trials.",
+  "source": {
+    "control": {
+      "commit": "5d1745bc331ecd9673620621a0598f8720953d05",
+      "tree": "2bac9f69d64298add5713d757495683a71454871"
+    },
+    "candidate": {
+      "commit": "0543b62be654341751fc3057aa717f2c5cdaba38",
+      "tree": "6bbf37d9df06983ef3b20ebcd6319daebc822466",
+      "tested_diff_sha256": "3e6fd45b507874e956fc56920c332b8272de4e352ea32419ef1ba2b7d19dfb79"
+    }
+  },
+  "method": {
+    "toolchain": "Linux x86_64 GCC 14.2.0 Release",
+    "codec_versions": {
+      "zstandard": "1.6.0",
+      "lz4": "1.11.1"
+    },
+    "fixture_source_sha256": "29fe8a1c70421d093ddb26b6a7c45271bf1b70e3ce6344f4ded87e4ab6efa1d0",
+    "failure_units": [
+      4096,
+      65536
+    ],
+    "initial_object_counts": [
+      24,
+      384
+    ],
+    "final_object_counts": [
+      25,
+      385
+    ],
+    "operations_per_ingest_commit": 24,
+    "layouts": [
+      "plain",
+      "mirrored"
+    ],
+    "compression_policies": [
+      "raw",
+      "automatic",
+      "fast"
+    ],
+    "copy_phases": [
+      "append",
+      "staged preserve",
+      "staged reencode",
+      "synchronous rebuild"
+    ],
+    "probe_samples": [
+      "related",
+      "noise",
+      "zero",
+      "uniform"
+    ],
+    "probe_proposal_settings": [
+      "no proposals",
+      "same-offset exact match for related motif",
+      "structurally invalid"
+    ],
+    "matched_fields": [
+      "complete durable image BLAKE3",
+      "provider read, write and fence counters",
+      "object generations and encoded sizes",
+      "independent readback and held source",
+      "probe state, volume binding, encoded lengths, codec memory and advice"
+    ],
+    "allocation_measurement": "Counted ordinary C++ allocation requests and requested bytes. Peak resident memory and probe nanoseconds were outside the comparison."
+  },
+  "profile_results": {
+    "raw": {
+      "copy_phase_rows": 96,
+      "probe_rows": 12,
+      "probe_available": false,
+      "identical_copy_allocation_rows": 48,
+      "other_staged_copy_rows": {
+        "matched_cases": 36,
+        "additional_bytes_per_case": 72,
+        "additional_requests": 0
+      },
+      "mirrored_preservation_at_both_units": [
+        {
+          "initial_objects": 24,
+          "codec_policy": "raw",
+          "avoided_requests": 7,
+          "avoided_bytes": 4383
+        },
+        {
+          "initial_objects": 24,
+          "codec_policy": "automatic",
+          "avoided_requests": 7,
+          "avoided_bytes": 1336
+        },
+        {
+          "initial_objects": 24,
+          "codec_policy": "fast",
+          "avoided_requests": 7,
+          "avoided_bytes": 1336
+        },
+        {
+          "initial_objects": 384,
+          "codec_policy": "raw",
+          "avoided_requests": 95,
+          "avoided_bytes": 208809
+        },
+        {
+          "initial_objects": 384,
+          "codec_policy": "automatic",
+          "avoided_requests": 95,
+          "avoided_bytes": 122398
+        },
+        {
+          "initial_objects": 384,
+          "codec_policy": "fast",
+          "avoided_requests": 95,
+          "avoided_bytes": 122398
+        }
+      ],
+      "probe_avoided_allocations_each_proposal_setting": {
+        "related": {
+          "requests": 0,
+          "bytes": 0
+        },
+        "noise": {
+          "requests": 0,
+          "bytes": 0
+        },
+        "zero": {
+          "requests": 0,
+          "bytes": 0
+        },
+        "uniform": {
+          "requests": 0,
+          "bytes": 0
+        }
+      },
+      "report_sha256": {
+        "control": "207f10cc3807b677c498ecf88580b1f8cbb3178f6a579bf76214ea0508ea6631",
+        "candidate": "218e7a5e1af42fa9dfe70ea16d075458493cf0b6f849b3a8e5bc0a733558f71b"
+      },
+      "core_archive_sha256": {
+        "control": "34acac75f1186aa235f93f01b1cb918542d8393131d5db1a9b3a3e4932d56349",
+        "candidate": "fdb92217e37ef71bf7530319debfa1394416de216eaa8da4afa1aa1c45410a00"
+      },
+      "focused_suite": {
+        "registered": 12,
+        "passed": 11,
+        "skipped": [
+          "bounded_native_indexed_cold_copy"
+        ],
+        "seconds": 27.7,
+        "log_sha256": "ed5dab3d5b65e8859c1d8766574532ea571809a22d1e3deffeb967dada631e3f"
+      }
+    },
+    "codecs": {
+      "copy_phase_rows": 96,
+      "probe_rows": 12,
+      "probe_available": true,
+      "identical_copy_allocation_rows": 48,
+      "other_staged_copy_rows": {
+        "matched_cases": 36,
+        "additional_bytes_per_case": 72,
+        "additional_requests": 0
+      },
+      "mirrored_preservation_at_both_units": [
+        {
+          "initial_objects": 24,
+          "codec_policy": "raw",
+          "avoided_requests": 7,
+          "avoided_bytes": 4383
+        },
+        {
+          "initial_objects": 24,
+          "codec_policy": "automatic",
+          "avoided_requests": 7,
+          "avoided_bytes": 1336
+        },
+        {
+          "initial_objects": 24,
+          "codec_policy": "fast",
+          "avoided_requests": 7,
+          "avoided_bytes": 1336
+        },
+        {
+          "initial_objects": 384,
+          "codec_policy": "raw",
+          "avoided_requests": 95,
+          "avoided_bytes": 208809
+        },
+        {
+          "initial_objects": 384,
+          "codec_policy": "automatic",
+          "avoided_requests": 94,
+          "avoided_bytes": 118492
+        },
+        {
+          "initial_objects": 384,
+          "codec_policy": "fast",
+          "avoided_requests": 94,
+          "avoided_bytes": 118492
+        }
+      ],
+      "probe_avoided_allocations_each_proposal_setting": {
+        "related": {
+          "requests": 3,
+          "bytes": 196608
+        },
+        "noise": {
+          "requests": 0,
+          "bytes": 0
+        },
+        "zero": {
+          "requests": 1,
+          "bytes": 65536
+        },
+        "uniform": {
+          "requests": 1,
+          "bytes": 65536
+        }
+      },
+      "report_sha256": {
+        "control": "4ff0b466f24e4e31f35ea5a43b210ae1e10b5f9e95e120906ecc316e917d7d55",
+        "candidate": "17046610ae615b18d14d71dbce782a32b1c4a6263f1a4249f4a56dece1994f82"
+      },
+      "core_archive_sha256": {
+        "control": "87694aae2f9e44fb829b3987d726ed6ff892d98e7a9876c13c1ca45d00d9efcd",
+        "candidate": "cf34a8834a8922ccb7d1fbc83ad51d59dd1bd6ac1f6ec3448e767c2d46cf4c2b"
+      },
+      "focused_suite": {
+        "registered": 12,
+        "passed": 12,
+        "skipped": [],
+        "seconds": 34.57,
+        "log_sha256": "a8a97a0ec7e5c955d8e512064702ff9ef9635084beaacca6fdc02d881a5965c2"
+      }
+    }
+  }
+}

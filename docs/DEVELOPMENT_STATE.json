@@ -22,6 +22,8 @@
   "cloud_indexed_validated_paths": "docs/evidence/cloud-indexed-validated-paths-2026-12-02.json",
   "cloud_packed_inode_row_storage": "docs/evidence/cloud-packed-inode-row-storage-2026-12-02.json",
   "cloud_paged_record_framing": "docs/evidence/cloud-paged-record-framing-2026-12-02.json",
+  "cloud_paged_copy_buffers": "docs/evidence/cloud-paged-copy-buffers-2026-12-02.json",
+  "cloud_sqlite_held_out_packing": "docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json",
   "cloud_blake3_app_notices": "docs/evidence/cloud-blake3-app-notices-2026-12-02.json",
   "cloud_prefix_fault_partitions": "docs/evidence/cloud-prefix-fault-partitions-2026-12-02.json",
   "cloud_winfsp_sdk_selection": "docs/evidence/cloud-winfsp-sdk-selection-2026-12-02.json",
@@ -37,8 +39,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "ca5a04f70ca8a1d69e551b428c6ed2c42a5d2d7d",
-    "published_tree": "4d910ea7c4fd4fd536a74fc5922c77dfea0885f9",
+    "published_through": "0543b62be654341751fc3057aa717f2c5cdaba38",
+    "published_tree": "6bbf37d9df06983ef3b20ebcd6319daebc822466",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -104,7 +106,9 @@
       "0bca4f95a1ac87020a19817d9b3c1c3e49ab6e18": "docs/evidence/cloud-winfsp-sdk-selection-2026-12-02.json",
       "561d3623f67d5fd21ce1f25883c0105e661d5ce5": "docs/evidence/cloud-prefix-fault-partitions-2026-12-02.json",
       "5eec8f2b51c8fcef44e5dc53d0bb07b1f3d97f96": "docs/evidence/cloud-blake3-app-notices-2026-12-02.json",
-      "ca5a04f70ca8a1d69e551b428c6ed2c42a5d2d7d": "docs/evidence/cloud-paged-record-framing-2026-12-02.json"
+      "ca5a04f70ca8a1d69e551b428c6ed2c42a5d2d7d": "docs/evidence/cloud-paged-record-framing-2026-12-02.json",
+      "5d1745bc331ecd9673620621a0598f8720953d05": "docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json",
+      "0543b62be654341751fc3057aa717f2c5cdaba38": "docs/evidence/cloud-paged-copy-buffers-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

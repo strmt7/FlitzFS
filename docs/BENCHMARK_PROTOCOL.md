@@ -257,6 +257,33 @@ separate run with the same iteration and output settings. Keep each member
 as an independent input. Alternate order and report A–H, I–P and A–P totals. Charge
 filesystem protection and container overhead in their own measurements.
 
+### SQLite 3.54 held-out source comparison
+
+Rebuild the pinned Release CPU profile. The receipt gives exact publisher
+commits, Git blobs, input hashes, generated controls, fixture ordering and
+the little-endian `FLSTREE1` field layout. Retrieve the named files at
+their recorded commits, reproduce the shifted and short slices and seeded
+noise, and verify all three fixture SHA-256 digests before running the
+profile. [Frozen inputs and executed comparison](evidence/cloud-sqlite-held-out-packing-2026-12-02.json)
+
+1. Run `--profile-named-seal-existing-bands` and `--profile-named-seal`
+   with both full-tree fixtures. Run `--profile-named-packed-seal` on
+   the ordered tree. Each arm uses 4 KiB failure units and compares the
+   same complete named tree after independent encoding, grouping and cold
+   recompression, and selected sealing.
+2. Run `--profile-indexed-named-pack-portfolios short-records-ordered.flstree`
+   with `4096 extents`, `65536 extents`, `4096 memory` and `65536 memory`.
+   The `memory` profile bundles inline small files with compact banks and
+   a compact selector. Compare each automatic outcome against the frozen
+   independent state and the bounded single and multi-pack alternatives
+   for that exact layout.
+3. Use image plus selector bytes in the selected footprint. Count base,
+   tail and selector for the sealed image. Keep the two image stage-write
+   totals, final compact, seal workspace writes, and seal publication costs
+   on their respective lines. Sample up to 128 bytes at each file midpoint
+   and then verify the entire file. Installed Windows, repeated writes after
+   selection and physical power loss remain separate qualification steps.
+
 ### Revision and wider workload coverage
 
 The 26 November named fragment comparison pins the Khronos sample

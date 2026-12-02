@@ -86,6 +86,38 @@ representations need independent complete-size and read-work measurements.
    backed media with recorded filesystem and device geometry.
    [Candidate gates](../RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
 
+## Held-out CPU comparison
+
+Two SQLite 3.54 releases provide identical pager and memory-journal files
+and a changed JSON implementation. The frozen tree also includes a shifted
+copy, unrelated CMake documentation and two seeded noise controls. The
+ordered and shuffled profiles independently verified every path and byte.
+[SQLite 3.54.0](https://github.com/sqlite/sqlite/tree/6932c59ee5c280599dfae9e7b431698a7cab9687) ·
+[SQLite 3.54.1](https://github.com/sqlite/sqlite/tree/57520227c95396ce39ba6ecaac8d475b78dd3964) ·
+[CMake 4.5.1](https://github.com/Kitware/CMake/tree/2803b0fd98c2b0e000d36ef834cf5c2d4992e653)
+
+At 4 KiB, grouping before cold recompression reduced settled occupancy
+from 761,856 to 720,896 bytes and modeled image stage writes from
+1,531,904 to 1,196,032 bytes. In ordered runs the same 12 sampled ranges
+read 296,127 backing bytes at independent level 3 and 424,279 bytes
+after grouping followed by cold recompression.
+Both discovery modes settled the same files at the same size, including
+the additional 52 fragment nominations. The packed descriptor seal
+occupied 565,248 bytes, including the selector. The matched compact seal
+occupied 606,208 bytes and served the same ranges with more backing reads.
+[Full-tree case costs](../evidence/cloud-sqlite-held-out-packing-2026-12-02.json)
+
+The short-file comparison prices 57 single packs per configuration. At
+4 KiB, automatic selection and the best funded single pack saved 16,384
+settled bytes in both layouts. The single pack had one base and used
+24,576 fewer stage-write bytes than automatic selection's two bases. Both
+layouts at 64 KiB settled at 524,288 bytes, and automatic grouping wrote
+zero bytes. Complete occupied cost and dependency lifetime should stay in
+admission. Replay the range costs through a later rewrite and retirement
+before changing tie-breaking or discovery. [Reproduction and scope](../BENCHMARK_PROTOCOL.md#sqlite-354-held-out-source-comparison)
+
+## Pinned baseline dependencies
+
 The current locked versions match the latest stable publisher metadata
 observed on December 2. Zstandard v1.6.0 and LZ4 v1.11.1 match the built
 source commits. WinFsp v2.2 matches both the locked source and the

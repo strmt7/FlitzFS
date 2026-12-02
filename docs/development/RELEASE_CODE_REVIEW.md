@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 129 files account for 44,607 reviewed lines on the baseline. The
-remaining 361 files and 109,368 baseline lines are queued. Add a
+These 140 files account for 45,962 reviewed lines on the baseline. The
+remaining 350 files and 108,013 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -157,6 +157,17 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [LZ4 anchor interface](../../src/native_group_lz4.hpp) | `82e3f6a40f38a918ca1f07c242f27088ff8c0057` | 1–20 | Expanded source grant and CPU-verified copy advice |
 | [LZ4 read exchange](../../src/native_lz4_decode_wire.cpp) | `eeea7e046cc3fe83a9e341f24059af03dc64d82b` | 1–280 | Exact request and reply identity, bounded dispatch and consumed CPU fallback |
 | [LZ4 read exchange interface](../../src/native_lz4_decode_wire.hpp) | `d8627ac92311d158b028800ecfa2054bb66db358` | 1–76 | Owned request and ready decode lifetime, selected metadata and callback binding |
+| [Uniform LZ4 wire](../../src/uniform_lz4_wire.cpp) | `c8933023dd73a56083c9ec471814550e72ab32be` | 1–268 | Immutable request ownership, exact channel extents, candidate comparison and readback verification |
+| [Uniform LZ4 wire interface](../../include/flitzfs/uniform_lz4_wire.hpp) | `e80b4f92629af46852b12b8e8092b96a97687aa3` | 1–72 | Prepared batch ownership, shared transport capacity and complete checked reply |
+| [Legacy LZ4 slab](../../src/gpu_lz4_slab.cpp) | `7d9b5eadfdcf781145f46a5f0c1f92cd268f4a25` | 1–89 | Canonical upload, protected byte comparison and independently decoded candidate copies |
+| [Legacy LZ4 slab interface](../../include/flitzfs/gpu_lz4_slab.hpp) | `707d0a4e371d98850fe79124d070c4f81a51fe24` | 1–19 | Exact admitted buffer and complete readback ownership |
+| [Uniform LZ4 batches](../../src/uniform_lz4_batch.cpp) | `1ecd8e141838c6ae7ffd8907f085469e532d517f` | 1–152 | Complete-request admission, per-member verification, combined digest and request binding |
+| [Uniform LZ4 batch interface](../../include/flitzfs/uniform_lz4_batch.hpp) | `7045ee6ad1fa2d1c59114956bd9e471c8cfc90fd` | 1–80 | Bounded submission order, owned input, and verified result views |
+| [Uniform LZ4 slab layout](../../include/flitzfs/gpu_lz4_uniform.hpp) | `fa3f1fe0f5ce75b316d33474693ab7e09e6ab209` | 1–90 | Canonical alignment, checked sizes, host and device layout symmetry |
+| [Uniform LZ4 sweep](../../include/flitzfs/uniform_lz4_sweep.hpp) | `ae81f3ce908a473c254157eeed5ebcc146e04e40` | 1–88 | Funded serial quantum selection and all-or-nothing verified delivery |
+| [Uniform LZ4 wire tests](../../tests/test_uniform_lz4_wire.cpp) | `95fd1e1de795b6d6475779fafde7432a099770e2` | 1–135 | Move lifetime, exact request and reply byte counts and modeled slab readback |
+| [Uniform LZ4 sweep tests](../../tests/test_uniform_lz4_sweep.cpp) | `1a61b38ffb34af3f0a70051f69061d3a2c87f1be` | 1–178 | Complete member boundaries, withheld partial results and measured geometry controls |
+| [Legacy LZ4 slab tests](../../tests/test_gpu_lz4_slab.cpp) | `f9ec78558f71617a86777379066fdbb5e3be8cff` | 1–184 | Exact initialization, pointer fixture, independent CPU candidate ownership and geometry limits |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -354,6 +365,17 @@ and 103,644 with the pinned codecs. The paged writer is blob
 implementation and interface are `9cdeee0736e0c33eaf2904aa7e5d3e7e41eb13b9`
 and `083aac49996f61b975c668dbaf4960d0db96bee5`, with 633 and 95 lines.
 [Matched framing and recovery checks](../evidence/cloud-paged-record-framing-2026-12-02.json)
+
+After the framing refactor, mirrored copy reuses descriptors and framed
+bytes across bounded quanta. Its decoded records are released after each
+comparison. The focused runs verified all read and write counts and
+durable images. Other staged paths used 72 more bytes per rewrite for
+the empty workspace descriptors. Borrowed probe and proposal-baseline
+input preserved the exact CPU selections and memory caps. The current
+store, probe and codec blobs are `3a543321ca13f2eb12f52be11bb37f6df8ef25ee`
+(1–3,524), `20060985c28fd898b9a2da655366d8726c728382` (1–89) and
+`41829b898f56673cba36a68e8a5e724a8b753293` (1–633).
+[Matched workspace and probe evidence](../evidence/cloud-paged-copy-buffers-2026-12-02.json)
 
 The semantic check refuses an incomplete native index even when its
 process returns success. The bounded diagnostic change prints the native

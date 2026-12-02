@@ -28,6 +28,18 @@
     "timeout_seconds": 45.07,
     "failed_log_sha256": "6f14fb237fd53b839a0c9e6f4d200cfea54d0b944ccdde3f930188449c585e76"
   },
+  "hosted_candidate": {
+    "commit": "561d3623f67d5fd21ce1f25883c0105e661d5ce5",
+    "run": 46890127130,
+    "attempt": 1,
+    "job": 143491651098,
+    "registered": 209,
+    "passed": 209,
+    "skipped": 0,
+    "seconds": 1280.48,
+    "prefix_seconds": {"success": 0.82, "before": 14.24, "partial": 14.38, "isolation": 14.37},
+    "selected_log_rows_sha256": "87bdcd2679b250691c541ca2479fb30fee8f6520a81311e13fff32d068b63b81"
+  },
   "local_sanitizer": {
     "toolchain": "Clang 23.1.7, CMake 4.5.1, x86_64 Linux Debug, ASan and UBSan",
     "codec_inputs": {

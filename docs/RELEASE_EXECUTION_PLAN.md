@@ -399,6 +399,11 @@ counts and complete read, write and image bytes for the mounted trace.
    group. Compare stronger encoders and applicable specialized controls on
    cohorts they target. For example, ZipLLM motivates a checkpoint-specific
    adapter study. Its results cover its model-storage workload.
+   The frozen SQLite RAM experiment now prices exact matching, changed
+   revisions, shifted bytes and unrelated data at two failure units. Use
+   its same-size 4 KiB alternatives to compare staged writes and dependency
+   lifetime through later rewrites. Keep the 64 KiB zero-write admission
+   control. [Held-out source comparison](BENCHMARK_PROTOCOL.md#sqlite-354-held-out-source-comparison) ·
    [ZipLLM, NSDI 2026](https://www.usenix.org/conference/nsdi26/presentation/wang-zirui)
 5. Compare a calibrated hand-tuned policy against a compact offline ranker
    and adaptive selection on chronological observations. Use predicted net

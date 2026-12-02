@@ -57,13 +57,16 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Windows preview | Both Windows application jobs passed at `0bca4f9`. The portable job completed 857 model checks and 50 GUI checks. The tray and file-list fixture selects two distinct entries and verifies their editor contents. The Explorer job observed the same empty WinFsp driver state before and after the private SDK checks. [Latest app evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json) · [Tray and list regressions](../evidence/cloud-windows-file-list-tray-2026-12-02.json) |
 | Windows SDK selection | Every configure resolves headers, library and DLL from the selected root. Eight checks switch roots in place, refuse missing components and retain the header-only write-control build. The same regression and the native callback build passed on hosted Windows. [SDK evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json) |
 | Application notices | The three BLAKE3 notices cite the exact upstream commit for the 1.8.9 build. The notice-copy check verified all eight files, and both Windows application jobs passed on the updated source. The compact verifier checks all 17 vendored files and 35 known-answer vectors. [Notice and publisher evidence](../evidence/cloud-blake3-app-notices-2026-12-02.json) |
-| Release review | The review covers 129 baseline files and 44,607 lines with canonical Git blob IDs. It includes the indexed volume, shared-base codecs, build and staging, mirrored records, staged rebuilds and CPU verification of the LZ4 worker exchange. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
+| Release review | The review covers 140 baseline files and 45,962 lines with canonical Git blob IDs. It includes the indexed volume, shared-base codecs, build and staging, mirrored records, staged rebuilds and the uniform LZ4 wire, sweep and batch CPU models. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
 | Native directory pages | The ordinary multi-entry page checks for any runtime delete intent once and still validates persisted intent for every linked result. Median process CPU time fell by 42% on the 241-entry flat fixture and 22–23% on the 1,001-entry indexed fixtures. Backing read calls and bytes matched. [Directory enumeration evidence](../evidence/cloud-directory-intent-scan-2026-12-02.json) |
 | Legacy directory allocation | Reserving at most the available namespace count avoided 128 KiB of allocation on an empty legacy session page requesting 1,024 entries. Across 48 cases, flat and older paged formats preserved exact results, continuation and backing reads. [Reservation evidence](../evidence/cloud-legacy-directory-reserve-2026-12-02.json) |
 | Legacy namespace validation | Exact bindings and the map size replace the extra validation set. Across six matched 240-name fixtures, each flat rename avoided 960 allocation requests and each older paged rename avoided 1,200. Image digests and independent readback matched. [Name validation evidence](../evidence/cloud-legacy-name-bindings-2026-12-02.json) |
 | Writable paged recovery | Six observations across 4 KiB separate and compact roots and 64 KiB separate roots now refuse when a peer first fails during confirmation. Each refusal made one fence and zero writes, and a fresh reopen independently recovered the subsequent commit. [Recovery confirmation evidence](../evidence/cloud-paged-resume-confirmation-2026-12-02.json) |
 | Paged object framing | Appends and rebuilds use the same record writer. Rebuild encoding can read existing decoded bytes directly. All 96 matched phases preserved exact durable digests, backing I/O and object generations. Automatic and fast rebuilds avoided nine allocation requests in the codec-free build and 13 with pinned codecs. [Matched framing evidence](../evidence/cloud-paged-record-framing-2026-12-02.json) |
-| Prefix interruption coverage | The combined sanitizer fixture exceeded 45 seconds. Each failure mode now has a CTest process with the same limit. The seven focused sanitizer tests passed, with all 189 cuts recovering 181 old states and eight new states. The three failure modes took 17.92–21.48 seconds each. [Matched recovery evidence](../evidence/cloud-prefix-fault-partitions-2026-12-02.json) |
+| Staged copy and probe memory | At 385 objects, mirrored preservation avoided 94–95 allocation requests and 118,492–208,809 requested bytes at both failure units. Borrowed probe inputs saved 196,608 requested bytes for a related sample. The matched results preserved all durable bytes, I/O and advice. [Matched allocation evidence](../evidence/cloud-paged-copy-buffers-2026-12-02.json) |
+| Held-out CPU compression | Five full-tree and four short-file profiles used pinned SQLite and CMake sources. Grouping before cold recompression saved 40,960 settled bytes over the reverse order. Both short-file layouts saved 16,384 bytes at 4 KiB and declined all 57 candidates at 64 KiB. [Corpus and cost evidence](../evidence/cloud-sqlite-held-out-packing-2026-12-02.json) |
+| Full Linux Release | Exact source `5d1745b` passed 203 raw-profile cases with one expected Zstandard-dependent skip and all 208 codec-enabled cases. [Suite logs and archive identities](../evidence/cloud-sqlite-held-out-packing-2026-12-02.json) |
+| Prefix interruption coverage | The combined sanitizer fixture exceeded 45 seconds. Separate processes retained all 189 cuts and the same 181 old states and eight new states. All 209 hosted sanitizer tests passed. Each split failure mode took 14.24–14.38 seconds on that runner. [Matched recovery evidence](../evidence/cloud-prefix-fault-partitions-2026-12-02.json) |
 | Windows locked RAM corpus | The rolling development ledger crossed the 256 KiB source cap after checkout line ending conversion. The corrected hosted workflow verified 120,521 bytes across its three bounded sources and zero locked bytes after child retirement. [Corpus qualification](../evidence/cloud-windows-locked-ram-inputs-2026-12-02.json) |
 | Linux build tools | The LLVM 23.1.7 pin matches the official archive size, SHA-256 and annotated tag. The extracted tools report that source commit, the exact published inventory passes, and all twelve selected Clang-built regressions passed locally. [LLVM qualification](../evidence/cloud-llvm-23-1-7-2026-12-02.json) |
 | Hosted semantic routing | A 31-file index reported one file error. The same source succeeded on the second attempt with 2,083 chunks and eight searches. The diagnostic change passed 27 tests locally and on the hosted workflow, and its own index produced 2,085 chunks and eight searches. [Routing diagnostics and publisher source](../evidence/cloud-semantic-failure-diagnostics-2026-12-02.json) |
@@ -295,6 +298,12 @@ confirmed absence.
    within the declared access and interference budget.
    [Compression frontier](../RELEASE_EXECUTION_PLAN.md#5-strong-collective-compression-and-autonomous-learning) ·
    [Current CPU filesystem comparisons and controls](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md#implementation-and-acceptance-order)
+4. Replay the frozen SQLite suite in [the benchmark protocol](../BENCHMARK_PROTOCOL.md#sqlite-354-held-out-source-comparison).
+   Keep both 4 KiB short-file choices when occupied bytes tie. Compare their
+   dependency count, staged writes and identical range offsets through a
+   pinned rewrite and another retirement cycle. Verify zero staging writes
+   when 64 KiB rounding removes the gain. Repeat with an independent revision
+   family before changing automatic policy.
 
 ### E06 · Protected representation and evolution
 
@@ -309,7 +318,11 @@ confirmed absence.
    preservation and reencoding, and synchronous rebuild at both failure
    units. Admit reencoding memory savings only after exact retained and
    fresh CPU readback and matching provider I/O.
-   [Record framing](../evidence/cloud-paged-record-framing-2026-12-02.json)
+   The mirrored copy keeps its bounded descriptor and frame workspace
+   across copy quanta, drops decoded records after comparison and releases
+   the workspace before indexing. Exercise both ordinary and folded copies.
+   [Record framing](../evidence/cloud-paged-record-framing-2026-12-02.json) ·
+   [Copy and probe allocations](../evidence/cloud-paged-copy-buffers-2026-12-02.json)
    Keep fresh and retained CPU decoding controls. Built-in and LZ4 frames
    use the decoded output allocation, and an empty raw frame allocates
    no heap storage. The pinned Zstandard sample retains its 96,016-byte
