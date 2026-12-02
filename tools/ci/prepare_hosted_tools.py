@@ -25,8 +25,8 @@ ARTIFACTS={
         67009694,"83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d"),
     ("cmake","win32"):("4.5.1","https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-windows-x86_64.zip",
         56581138,"bfe6eadb245dc8213e0d3feea316b520cb2aae92f5667ffd76059ba6b05c430c"),
-    ("llvm","linux"):("23.1.6","https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.6/LLVM-23.1.6-Linux-X64.tar.zst",
-        1198414275,"59e14234f145927f982b50627e8bafaf2fca50151b7d973d6a0b40796ddcfe9a"),
+    ("llvm","linux"):("23.1.7","https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-Linux-X64.tar.zst",
+        1201033408,"bfee2ae6c504a25959214f4af7bfaa7e29b4aaef54f98f59daa3385449c5baf0"),
 }
 MAX_ENTRIES=100000
 MAX_EXPANDED=50*GIB
