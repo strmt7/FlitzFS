@@ -174,6 +174,16 @@ lines 1–214. The corrected hosted run read 120,521 source bytes and
 confirmed zero locked bytes after child retirement.
 [Windows corpus evidence](../evidence/cloud-windows-locked-ram-inputs-2026-12-02.json)
 
+The official build-tool gate detected LLVM 23.1.7. The updated Linux
+provisioner matches the publisher's exact archive and the extracted
+compiler reports the source commit resolved from the official tag.
+The inventory diagnostic now names the affected repository, platform
+and versions. The current provisioner blob is
+`ef25087c8aaed4ffec00e20b0e4ea88a83c2e2b8`, lines 1–342,
+and the audit blob is `bb53e9f78e40af4fa0f5dd8e0da967aad2e47214`,
+lines 1–169.
+[LLVM qualification](../evidence/cloud-llvm-23-1-7-2026-12-02.json)
+
 ## Windows app and primary sources
 
 Microsoft documents that each successful notification icon addition needs

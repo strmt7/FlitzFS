@@ -51,6 +51,9 @@
   },
   "hosted": {
     "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46867490103",
-    "status_at_recording": "in_progress"
+    "core_jobs_passed": 13,
+    "push_workflows_passed": 11,
+    "push_workflows_total": 12,
+    "separate_fixture_correction": "docs/evidence/cloud-windows-locked-ram-inputs-2026-12-02.json"
   }
 }

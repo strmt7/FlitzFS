@@ -7,6 +7,18 @@ system packages/drivers and other applications; no blanket off-host rule applies
 The dated alert/dependency observations below are historical and require a fresh
 check before release acceptance.
 
+## 2 December 2026 LLVM pin
+
+The official inventory found LLVM 23.1.7. The Linux pin now matches the
+publisher's 1,201,033,408-byte archive and SHA-256. The downloaded archive
+passed the repository's bounded provisioner. The extracted compiler and
+linker report the commit selected by the publisher's annotated tag.
+Seven provisioning guard tests and twelve Clang-built CPU tests passed
+locally. An inventory run against the exact published FlitzFS commit
+confirmed the current pins, including CMake 4.5.1.
+[LLVM 23.1.7](https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.7) ·
+[Tool qualification](evidence/cloud-llvm-23-1-7-2026-12-02.json)
+
 ## 30 November 2026 pin refresh
 
 The dependency inventory passed after updating CocoIndex Code to 0.2.44 and

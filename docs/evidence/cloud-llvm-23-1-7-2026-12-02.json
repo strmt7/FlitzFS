@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T11:36:27Z",
+  "scope": "Official Linux LLVM CPU build-tool pin and exact dependency inventory.",
+  "source": {
+    "commit": "5ddedafcb5053181f4df9edae72aba0c0f4a181b",
+    "tree": "038433d3ee7f23a94d4308f7aba69b77cf05bfa2",
+    "tested_diff_sha256": "93a508abf5535083e3c77e66a37586d00668c8d9751f6b324e960cd77e106898"
+  },
+  "preceding_hosted_failure": {
+    "commit": "0f49abf0ee6161aa95ec730ff66e3cbc35b5a6f3",
+    "job": "https://github.com/strmt7/FlitzFS/actions/runs/46867971062/job/143414273335",
+    "staged_llvm": "23.1.6",
+    "observed_failure": "official tool artifact pin differs from latest release identity",
+    "failure_log_sha256": "a02c55da5d93169cd5bf3e817289d1e68f28d8651361a067442a8a6ca496175f"
+  },
+  "publisher": {
+    "release": "https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.7",
+    "published_utc": "2026-12-02T02:35:09Z",
+    "annotated_tag": "93e9f48a188da98f9a6d28aeed459da11f8a7c3f",
+    "source_commit": "6532c21545b74e8dbc62183785d397da73e2442e",
+    "asset_id": 819327278,
+    "asset_url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-Linux-X64.tar.zst",
+    "native_and_downloaded_bytes": 1201033408,
+    "native_and_downloaded_sha256": "bfee2ae6c504a25959214f4af7bfaa7e29b4aaef54f98f59daa3385449c5baf0",
+    "latest_release_receipt_sha256": "94f3b41421f3652f68e9fd7611f35d20870fd946c81ed6f1a1459ca47dc57b91",
+    "annotated_tag_receipt_sha256": "3629a31d48e56e9cd5c79d2303c43779c00ccb95c25989e469034d5a7e0b4902",
+    "cmake_latest_release": "v4.5.1",
+    "cmake_latest_receipt_sha256": "baa410cb6030900222a9818b82331fc0955ec1696e3e67db734104da59777c29"
+  },
+  "local": {
+    "python": "3.14.10",
+    "extractor": "Repository downloader and bounded tar extractor, invoked under the provisioner's resource limits.",
+    "archive_entries": 11465,
+    "expanded_bytes_scanned": 12407745589,
+    "selected_entries": 2163,
+    "selected_bytes": 1512305410,
+    "decoder_window_bytes": 1073741824,
+    "decoder_window_limit_bytes": 2147483648,
+    "executables_verified": ["clang", "clang++", "ld.lld"],
+    "provision_json_sha256": "0c75274d17b23d34cf77b2643df235df8992e9917816a93260d4d0120c0279f9",
+    "guard_tests_passed": 7,
+    "exact_published_inventory_current": true,
+    "exact_published_inventory_sha256": "0afea9a3db6a408090120d756ddda76f0b3c99937d1a9b5f5d535e40fa7dcc81",
+    "exact_native_receipts_sha256": "28a1b59f2499c653aa86613a58d8c9cd6ec10075205bfa6a8ff0662de205e9d6",
+    "compiled_cpp_source": "228a953def9eb28196ad9902c082ce6ebaefbeb8",
+    "cpp_source_matches_pin_commit": true,
+    "compile_configuration": "Linux Release, system Zstandard 1.5.7",
+    "clang_ctest_passed": 12,
+    "clang_ctest_seconds": 32.68,
+    "clang_ctest_log_sha256": "aea4f826d7543b16c6ac9a170b0e5a7d32b4d071a9d776d609338449846ae262",
+    "initial_selection_error": "The first test invocation included the mirrored payload test before its executable target was built. After building the target, all 12 tests passed.",
+    "initial_clang_ctest_log_sha256": "1a0a464aa1ba9b058f0f54a1b05eae3ad32e1bd8a8ade1a63cac473b27f75791"
+  },
+  "hosted": {
+    "inventory_run": "https://github.com/strmt7/FlitzFS/actions/runs/46872705223",
+    "status_at_recording": "queued"
+  }
+}

@@ -30,6 +30,13 @@
     "raw_expected_skip": "bounded_native_indexed_cold_copy",
     "pinned_codec_release_passed": 13
   },
+  "hosted": {
+    "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46865768728",
+    "core_jobs_passed": 13,
+    "push_workflows_passed": 11,
+    "push_workflows_total": 12,
+    "separate_fixture_correction": "docs/evidence/cloud-windows-locked-ram-inputs-2026-12-02.json"
+  },
   "local_sha256": {
     "probe.cpp": "2eecac9d60599353d5d7eda3f38e81fed2233d8b1254be200b1ea464115a2634",
     "allocation_fixture.hpp": "a323766abce4b4afc8ccf52aa4ce86e81b9b588fe89545aa31ce3e4f000c0741",
