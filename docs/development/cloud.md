@@ -68,6 +68,13 @@ RUNNER_TEMP=/dev/shm python3 tools/ci/check_portable_cpu.py \
 The check also covers linear and packed native volume recovery, sparse
 files and Unicode paths. [Static raw and native codec results](../evidence/cloud-ram-portable-cli-2026-12-01.json)
 
+For the full Linux CTest suite, set `TMPDIR` to an owned RAM-backed
+fixture directory with an ordinary absolute path. A private alias from
+task scratch to a fresh `/dev/shm` directory supplies that path. Verify
+the temporary filesystem type before running tests. The legacy archive
+fixtures use `TMPDIR` in their output names, and the manifest fixture
+checks the absolute sibling path.
+
 For compression work, stage clean pinned Zstandard and LZ4 checkouts
 at `.ci-deps/zstd` and `.ci-deps/lz4` during cloud setup. The
 [portable CPU workflow](../../.github/workflows/portable-cpu.yml) gives
@@ -164,6 +171,23 @@ Use the phase counters to distinguish lower population reads from writable
 attach and independent readback. The ordered and shuffled 100,000-name
 controls preserve the same feature settings and verify every filename and byte.
 [Matched transaction reads](../evidence/cloud-indexed-transaction-query-2026-12-01.json)
+
+Replace `paged` with `paged_batch` to use bounded selected inode range
+reads for each directory page. The profile reports leaf inventory and
+selected payload read counts separately. Run `paged` for the individual
+read path on the same fixtures. The 4 KiB and 64 KiB ordered million runs
+with `paged_batch` use the same buffer and deadline bounds.
+[Readback commands and matched measurements](../evidence/cloud-indexed-inode-readback-2026-12-02.json)
+
+For shuffled million-name profiles, use a single live buffer and the
+undo journal. The 4 KiB command is
+`flitzfs_native_indexed_volume_tests --profile-packed-reopen-scale 1000000 4096 paged_batch batched permuted journaled`.
+Use `65536` for the other modeled failure unit. The profile reserves one
+9 GiB buffer. Use the same 11 GiB address cap, 2 GiB cgroup memory reserve
+and 30 minute deadline with one profile at a time. At 100,000 names,
+repeat each arm with and without `journaled` to compare durable image
+and head digests, exact readback and phase counts.
+[Matched RAM model and shuffled million-file evidence](../evidence/cloud-journaled-ram-namespace-2026-12-02.json)
 
 ## Carry the evidence forward
 

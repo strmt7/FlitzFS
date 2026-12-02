@@ -1,0 +1,673 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T07:19:38+00:00",
+  "source": {
+    "commit": "6a3a8c6c089dbff3d232235e91942ecd0082f47b",
+    "tree": "a7f020cac0a5ef30c2bf3968132d7e2d731026f6",
+    "test_binary_sha256": "b56fcfba54e7442aec607441b8c6b21c455506239091033b2cd29425bf67e228"
+  },
+  "scope": "Linux Xeon Platinum 8573C, GCC 14.2.0 and CMake 4.5.1. Raw Release, one worker, RAM-backed model.",
+  "resources": {
+    "cgroup_limit_bytes": 17179869184,
+    "minimum_cgroup_reserve_bytes": 2147483648,
+    "process_address_cap_bytes": 11811160064,
+    "shuffled_million_buffer_reserve_bytes": 9663676416,
+    "deadline_seconds": 1800,
+    "rss_sample_seconds": 0.25
+  },
+  "model_contract": "A fence commits the single live buffer and drops saved preimages. Replay removes uncommitted append tails and restores preimages in reverse order. Partial-write injection materializes the modeled durable image in the small fault trials.",
+  "fault_matrix": "Two failure units, three fault outcomes each, with separate injected write and fence cases. The full-copy, written-range, and undo-journal models produced identical live and replayed durable bytes after every action.",
+  "focused_local_ctest": {
+    "passed": 7,
+    "failed": 0,
+    "raw_log_sha256": "f3ebf283b5dde768776842415711a1dc1d97063260f29055400def22ebd4c2a4"
+  },
+  "phase_columns": [
+    "elapsed_ns",
+    "image_read_bytes",
+    "image_read_calls",
+    "image_write_bytes",
+    "image_flushes",
+    "head_read_bytes",
+    "head_read_calls",
+    "head_write_bytes",
+    "head_flushes",
+    "model_image_extent_bytes",
+    "model_image_live_capacity_bytes",
+    "model_image_stable_capacity_bytes"
+  ],
+  "matched_pairs": {
+    "8192": {
+      "two_buffers": {
+        "arguments": [
+          "--profile-packed-reopen-order",
+          "8192",
+          "permuted",
+          "1",
+          "16",
+          "paged_batch"
+        ],
+        "elapsed_s": 5.775001594000059,
+        "rss_peak_kib": 165020,
+        "phase_sample_peak_kib": {
+          "startup": 24,
+          "population": 149004,
+          "independent_readback": 112664
+        },
+        "peak_cgroup_bytes": 882319360,
+        "phase_rows": {
+          "population": [5376211560, 269173540, 154374, 57065472, 780, 0, 0, 0, 0, 54935552, 66854912, 54935552],
+          "selector_setup": [59476580, 39921585, 18711, 0, 1, 131072, 2, 262144, 2, 54935552, 66854912, 54935552],
+          "writable_attach": [29134673, 16736409, 7768, 0, 1, 524288, 8, 0, 1, 54935552, 66854912, 54935552],
+          "independent_readback": [171870253, 165871805, 73931, 0, 0, 0, 0, 0, 0, 54935552, 66854912, 54935552]
+        },
+        "model": {
+          "files": 8192,
+          "directories": 16,
+          "failure_unit_bytes": 4096,
+          "multiplier": 257,
+          "batch_files": 32,
+          "readback": "paged_batch",
+          "name_order": "permuted",
+          "model_fence": "full_image",
+          "model_image_capacity_bytes": 201326592
+        },
+        "reopen": {
+          "files": 8192,
+          "image_pre_flush_bytes": 13348379,
+          "image_post_flush_bytes": 3388030,
+          "image_read_calls": 7768,
+          "head_pre_flush_bytes": 262144,
+          "head_post_flush_bytes": 262144,
+          "head_read_calls": 8,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 29129606,
+          "cpu_ticks": 29133,
+          "clock_hz": 1000000,
+          "logical_bytes": 139264,
+          "workload": "packed_permuted",
+          "objects": 1107,
+          "object_tree_height": 2,
+          "image_physical_bytes": 54935552,
+          "stored_payload_bytes": 2570814,
+          "pass": 0
+        },
+        "readback_parts": {
+          "inventory_read_bytes": 84111014,
+          "inventory_read_calls": 37570,
+          "selected_read_bytes": 81457408,
+          "selected_read_calls": 36251
+        },
+        "durable_blake3": {
+          "image": "51b88ee20b86aeaafaf961e45903b745dc778be712f2291ec2e4d29e61526714",
+          "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+        },
+        "log_sha256": "8aa5acf3444029ade687321f1f42ffa85dd7d16cb36450bc6ba385fa86c5dc66"
+      },
+      "single_buffer": {
+        "arguments": [
+          "--profile-packed-reopen-order",
+          "8192",
+          "permuted",
+          "1",
+          "16",
+          "paged_batch",
+          "journaled"
+        ],
+        "elapsed_s": 1.568817888999547,
+        "rss_peak_kib": 69456,
+        "phase_sample_peak_kib": {
+          "startup": 88,
+          "population": 46260,
+          "selector_setup": 58656,
+          "independent_readback": 58952
+        },
+        "peak_cgroup_bytes": 789585920,
+        "phase_rows": {
+          "population": [956820263, 269173540, 154374, 57065472, 780, 0, 0, 0, 0, 54935552, 66854912, 0],
+          "selector_setup": [83838107, 39921585, 18711, 0, 1, 131072, 2, 262144, 2, 54935552, 66854912, 0],
+          "writable_attach": [22824521, 16736409, 7768, 0, 1, 524288, 8, 0, 1, 54935552, 66854912, 0],
+          "independent_readback": [298651982, 165871805, 73931, 0, 0, 0, 0, 0, 0, 54935552, 66854912, 0]
+        },
+        "model": {
+          "files": 8192,
+          "directories": 16,
+          "failure_unit_bytes": 4096,
+          "multiplier": 257,
+          "batch_files": 32,
+          "readback": "paged_batch",
+          "name_order": "permuted",
+          "model_fence": "undo_journal",
+          "model_image_capacity_bytes": 201326592
+        },
+        "reopen": {
+          "files": 8192,
+          "image_pre_flush_bytes": 13348379,
+          "image_post_flush_bytes": 3388030,
+          "image_read_calls": 7768,
+          "head_pre_flush_bytes": 262144,
+          "head_post_flush_bytes": 262144,
+          "head_read_calls": 8,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 22819649,
+          "cpu_ticks": 22822,
+          "clock_hz": 1000000,
+          "logical_bytes": 139264,
+          "workload": "packed_permuted",
+          "objects": 1107,
+          "object_tree_height": 2,
+          "image_physical_bytes": 54935552,
+          "stored_payload_bytes": 2570814,
+          "pass": 0
+        },
+        "readback_parts": {
+          "inventory_read_bytes": 84111014,
+          "inventory_read_calls": 37570,
+          "selected_read_bytes": 81457408,
+          "selected_read_calls": 36251
+        },
+        "durable_blake3": {
+          "image": "51b88ee20b86aeaafaf961e45903b745dc778be712f2291ec2e4d29e61526714",
+          "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+        },
+        "log_sha256": "4c412279fa6ca7cbaff9cf6c045dae6dfe86fa216d647a345f8cf9127f1f1f8b"
+      }
+    },
+    "100k-4096": {
+      "two_buffers": {
+        "arguments": [
+          "--profile-packed-reopen-scale",
+          "100000",
+          "4096",
+          "paged_batch",
+          "batched",
+          "permuted"
+        ],
+        "elapsed_s": 25.090581847000067,
+        "rss_peak_kib": 1400436,
+        "phase_sample_peak_kib": {
+          "startup": 276,
+          "population": 1312552,
+          "selector_setup": 1318516,
+          "writable_attach": 1318812,
+          "independent_readback": 1318816
+        },
+        "peak_cgroup_bytes": 2081316864,
+        "phase_rows": {
+          "population": [19318061200, 9647902404, 3985529, 676823040, 2358, 0, 0, 0, 0, 670384128, 952508416, 923009024],
+          "selector_setup": [1076206242, 888057738, 315636, 0, 1, 131072, 2, 262144, 2, 670384128, 952508416, 923009024],
+          "writable_attach": [461078431, 334726872, 118349, 0, 1, 524288, 8, 0, 1, 670384128, 952508416, 923009024],
+          "independent_readback": [3693823019, 3597415738, 1289604, 0, 0, 0, 0, 0, 0, 670384128, 952508416, 923009024]
+        },
+        "model": {
+          "files": 100000,
+          "directories": 50,
+          "failure_unit_bytes": 4096,
+          "multiplier": 257,
+          "batch_files": 128,
+          "readback": "paged_batch",
+          "name_order": "permuted",
+          "model_fence": "written_ranges",
+          "model_image_capacity_bytes": 2048000000
+        },
+        "reopen": {
+          "files": 100000,
+          "image_pre_flush_bytes": 296060430,
+          "image_post_flush_bytes": 38666442,
+          "image_read_calls": 118349,
+          "head_pre_flush_bytes": 262144,
+          "head_post_flush_bytes": 262144,
+          "head_read_calls": 8,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 461073450,
+          "cpu_ticks": 460197,
+          "clock_hz": 1000000,
+          "logical_bytes": 1700000,
+          "workload": "packed_permuted",
+          "objects": 13511,
+          "object_tree_height": 2,
+          "image_physical_bytes": 670384128,
+          "stored_payload_bytes": 31356042,
+          "pass": 0
+        },
+        "readback_parts": {
+          "inventory_read_bytes": 1845346824,
+          "inventory_read_calls": 661900,
+          "selected_read_bytes": 1751646208,
+          "selected_read_calls": 627527
+        },
+        "durable_blake3": {
+          "image": "b23fda5be0926f05acbc205e62c739a790fdd155072933618e974b54dcf48403",
+          "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+        },
+        "log_sha256": "6cf3f435bc998e87d7dc34e8a2e53edd17241cd02fac2e7142563ef4682285c0"
+      },
+      "single_buffer": {
+        "arguments": [
+          "--profile-packed-reopen-scale",
+          "100000",
+          "4096",
+          "paged_batch",
+          "batched",
+          "permuted",
+          "journaled"
+        ],
+        "elapsed_s": 23.88128411099933,
+        "rss_peak_kib": 936100,
+        "phase_sample_peak_kib": {
+          "startup": 84,
+          "population": 793520,
+          "selector_setup": 663824,
+          "writable_attach": 664116,
+          "independent_readback": 664120
+        },
+        "peak_cgroup_bytes": 1539080192,
+        "phase_rows": {
+          "population": [18295960217, 9647902404, 3985529, 676823040, 2358, 0, 0, 0, 0, 670384128, 952508416, 0],
+          "selector_setup": [1029310589, 888057738, 315636, 0, 1, 131072, 2, 262144, 2, 670384128, 952508416, 0],
+          "writable_attach": [390447740, 334726872, 118349, 0, 1, 524288, 8, 0, 1, 670384128, 952508416, 0],
+          "independent_readback": [3790447857, 3597415738, 1289604, 0, 0, 0, 0, 0, 0, 670384128, 952508416, 0]
+        },
+        "model": {
+          "files": 100000,
+          "directories": 50,
+          "failure_unit_bytes": 4096,
+          "multiplier": 257,
+          "batch_files": 128,
+          "readback": "paged_batch",
+          "name_order": "permuted",
+          "model_fence": "undo_journal",
+          "model_image_capacity_bytes": 2048000000
+        },
+        "reopen": {
+          "files": 100000,
+          "image_pre_flush_bytes": 296060430,
+          "image_post_flush_bytes": 38666442,
+          "image_read_calls": 118349,
+          "head_pre_flush_bytes": 262144,
+          "head_post_flush_bytes": 262144,
+          "head_read_calls": 8,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 390441083,
+          "cpu_ticks": 384816,
+          "clock_hz": 1000000,
+          "logical_bytes": 1700000,
+          "workload": "packed_permuted",
+          "objects": 13511,
+          "object_tree_height": 2,
+          "image_physical_bytes": 670384128,
+          "stored_payload_bytes": 31356042,
+          "pass": 0
+        },
+        "readback_parts": {
+          "inventory_read_bytes": 1845346824,
+          "inventory_read_calls": 661900,
+          "selected_read_bytes": 1751646208,
+          "selected_read_calls": 627527
+        },
+        "durable_blake3": {
+          "image": "b23fda5be0926f05acbc205e62c739a790fdd155072933618e974b54dcf48403",
+          "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+        },
+        "log_sha256": "ee377edc9fee2eb5cf5f592287ac666badac37e93e6e13e2404e694f2e27b6f1"
+      }
+    },
+    "100k-65536": {
+      "two_buffers": {
+        "arguments": [
+          "--profile-packed-reopen-scale",
+          "100000",
+          "65536",
+          "paged_batch",
+          "batched",
+          "permuted"
+        ],
+        "elapsed_s": 25.46434272499937,
+        "rss_peak_kib": 1550892,
+        "phase_sample_peak_kib": {
+          "startup": 84,
+          "population": 1439296,
+          "selector_setup": 1412036,
+          "writable_attach": 1412340,
+          "independent_readback": 1412344
+        },
+        "peak_cgroup_bytes": 2196189184,
+        "phase_rows": {
+          "population": [19638392372, 9647902404, 3368203, 724713472, 2358, 0, 0, 0, 0, 718274560, 1054998528, 996671488],
+          "selector_setup": [1129025715, 888057738, 277791, 0, 1, 131072, 2, 262144, 2, 718274560, 1054998528, 996671488],
+          "writable_attach": [382424609, 334726872, 97774, 0, 1, 524288, 8, 0, 1, 718274560, 1054998528, 996671488],
+          "independent_readback": [3614549323, 3597415738, 1232462, 0, 0, 0, 0, 0, 0, 718274560, 1054998528, 996671488]
+        },
+        "model": {
+          "files": 100000,
+          "directories": 50,
+          "failure_unit_bytes": 65536,
+          "multiplier": 257,
+          "batch_files": 128,
+          "readback": "paged_batch",
+          "name_order": "permuted",
+          "model_fence": "written_ranges",
+          "model_image_capacity_bytes": 2048000000
+        },
+        "reopen": {
+          "files": 100000,
+          "image_pre_flush_bytes": 296060430,
+          "image_post_flush_bytes": 38666442,
+          "image_read_calls": 97774,
+          "head_pre_flush_bytes": 262144,
+          "head_post_flush_bytes": 262144,
+          "head_read_calls": 8,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 382418269,
+          "cpu_ticks": 382281,
+          "clock_hz": 1000000,
+          "logical_bytes": 1700000,
+          "workload": "packed_permuted",
+          "objects": 13511,
+          "object_tree_height": 2,
+          "image_physical_bytes": 718274560,
+          "stored_payload_bytes": 31356042,
+          "pass": 0
+        },
+        "readback_parts": {
+          "inventory_read_bytes": 1845346824,
+          "inventory_read_calls": 631627,
+          "selected_read_bytes": 1751646208,
+          "selected_read_calls": 600666
+        },
+        "durable_blake3": {
+          "image": "76161cf60e036a12d9f69412fd575acd2724cc1a5953775b04b67896fe4297c6",
+          "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+        },
+        "log_sha256": "ef68460d6e5999f70f49ef7b10f9e1820f56f4cf7018e65362e1e1db44eea0f4"
+      },
+      "single_buffer": {
+        "arguments": [
+          "--profile-packed-reopen-scale",
+          "100000",
+          "65536",
+          "paged_batch",
+          "batched",
+          "permuted",
+          "journaled"
+        ],
+        "elapsed_s": 24.856317711000884,
+        "rss_peak_kib": 1036400,
+        "phase_sample_peak_kib": {
+          "startup": 84,
+          "population": 875180,
+          "selector_setup": 710684,
+          "writable_attach": 710916,
+          "independent_readback": 710920
+        },
+        "peak_cgroup_bytes": 1615433728,
+        "phase_rows": {
+          "population": [19233138783, 9647902404, 3368203, 724713472, 2358, 0, 0, 0, 0, 718274560, 1054998528, 0],
+          "selector_setup": [1252403926, 888057738, 277791, 0, 1, 131072, 2, 262144, 2, 718274560, 1054998528, 0],
+          "writable_attach": [391664116, 334726872, 97774, 0, 1, 524288, 8, 0, 1, 718274560, 1054998528, 0],
+          "independent_readback": [3737722332, 3597415738, 1232462, 0, 0, 0, 0, 0, 0, 718274560, 1054998528, 0]
+        },
+        "model": {
+          "files": 100000,
+          "directories": 50,
+          "failure_unit_bytes": 65536,
+          "multiplier": 257,
+          "batch_files": 128,
+          "readback": "paged_batch",
+          "name_order": "permuted",
+          "model_fence": "undo_journal",
+          "model_image_capacity_bytes": 2048000000
+        },
+        "reopen": {
+          "files": 100000,
+          "image_pre_flush_bytes": 296060430,
+          "image_post_flush_bytes": 38666442,
+          "image_read_calls": 97774,
+          "head_pre_flush_bytes": 262144,
+          "head_post_flush_bytes": 262144,
+          "head_read_calls": 8,
+          "image_flushes": 1,
+          "head_flushes": 1,
+          "backing_write_bytes": 0,
+          "reopen_ns": 391658618,
+          "cpu_ticks": 391667,
+          "clock_hz": 1000000,
+          "logical_bytes": 1700000,
+          "workload": "packed_permuted",
+          "objects": 13511,
+          "object_tree_height": 2,
+          "image_physical_bytes": 718274560,
+          "stored_payload_bytes": 31356042,
+          "pass": 0
+        },
+        "readback_parts": {
+          "inventory_read_bytes": 1845346824,
+          "inventory_read_calls": 631627,
+          "selected_read_bytes": 1751646208,
+          "selected_read_calls": 600666
+        },
+        "durable_blake3": {
+          "image": "76161cf60e036a12d9f69412fd575acd2724cc1a5953775b04b67896fe4297c6",
+          "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+        },
+        "log_sha256": "468db1a29e2c9d4d3b3fb45aabf0d3866a524af36c5ec4f384fa2e60761422fc"
+      }
+    }
+  },
+  "shuffled_million": {
+    "4096": {
+      "arguments": [
+        "--profile-packed-reopen-scale",
+        "1000000",
+        "4096",
+        "paged_batch",
+        "batched",
+        "permuted",
+        "journaled"
+      ],
+      "elapsed_s": 408.77521338099905,
+      "rss_peak_kib": 8162772,
+      "phase_sample_peak_kib": {
+        "startup": 88,
+        "population": 8149908,
+        "selector_setup": 8161068,
+        "writable_attach": 8161392,
+        "independent_readback": 8162928
+      },
+      "peak_cgroup_bytes": 9070612480,
+      "phase_rows": {
+        "population": [307470554515, 154103322879, 54138549, 8409882624, 23451, 0, 0, 0, 0, 8345845760, 9663676416, 0],
+        "selector_setup": [14174131404, 12133835226, 3936951, 0, 1, 131072, 2, 262144, 2, 8345845760, 9663676416, 0],
+        "writable_attach": [5830204440, 4433418774, 1443796, 0, 1, 524288, 8, 0, 1, 8345845760, 9663676416, 0],
+        "independent_readback": [63716001208, 52765931704, 16995905, 0, 0, 0, 0, 0, 0, 8345845760, 9663676416, 0]
+      },
+      "model": {
+        "files": 1000000,
+        "directories": 50,
+        "failure_unit_bytes": 4096,
+        "multiplier": 257,
+        "batch_files": 128,
+        "readback": "paged_batch",
+        "name_order": "permuted",
+        "model_fence": "undo_journal",
+        "model_image_capacity_bytes": 9663676416
+      },
+      "reopen": {
+        "files": 1000000,
+        "image_pre_flush_bytes": 4044661118,
+        "image_post_flush_bytes": 388757656,
+        "image_read_calls": 1443796,
+        "head_pre_flush_bytes": 262144,
+        "head_post_flush_bytes": 262144,
+        "head_read_calls": 8,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "backing_write_bytes": 0,
+        "reopen_ns": 5830197476,
+        "cpu_ticks": 5830016,
+        "clock_hz": 1000000,
+        "logical_bytes": 17000000,
+        "workload": "packed_permuted",
+        "objects": 134553,
+        "object_tree_height": 3,
+        "image_physical_bytes": 8345845760,
+        "stored_payload_bytes": 317422168,
+        "pass": 0
+      },
+      "readback_parts": {
+        "inventory_read_bytes": 26941104465,
+        "inventory_read_calls": 8691732,
+        "selected_read_bytes": 25824303330,
+        "selected_read_calls": 8303972
+      },
+      "durable_blake3": {
+        "image": "f7c07624c0ebafa72fdfb57d5c93a8bc4d3a6fea7f86e5341583bbbee0739db0",
+        "head": "1e7813a8ac32c3d6387f3664d441464ac67e982b2028f763775e35064e6d99e6"
+      },
+      "log_sha256": "c10d23a9a36cf9641310e094590ca7b65814750e7ddc5a2d09853ae97f44decc"
+    },
+    "65536": {
+      "arguments": [
+        "--profile-packed-reopen-scale",
+        "1000000",
+        "65536",
+        "paged_batch",
+        "batched",
+        "permuted",
+        "journaled"
+      ],
+      "elapsed_s": 398.9322033069984,
+      "rss_peak_kib": 8632108,
+      "phase_sample_peak_kib": {
+        "startup": 84,
+        "population": 8618152,
+        "selector_setup": 8630448,
+        "writable_attach": 8630768,
+        "independent_readback": 8632328
+      },
+      "peak_cgroup_bytes": 9414922240,
+      "phase_rows": {
+        "population": [311194131948, 154103322879, 49161473, 8890556416, 23451, 0, 0, 0, 0, 8826519552, 9663676416, 0],
+        "selector_setup": [14433947272, 12133835226, 3554961, 0, 1, 131072, 2, 262144, 2, 8826519552, 9663676416, 0],
+        "writable_attach": [5005263696, 4433418774, 1235876, 0, 1, 524288, 8, 0, 1, 8826519552, 9663676416, 0],
+        "independent_readback": [51136255585, 52765931704, 16420793, 0, 0, 0, 0, 0, 0, 8826519552, 9663676416, 0]
+      },
+      "model": {
+        "files": 1000000,
+        "directories": 50,
+        "failure_unit_bytes": 65536,
+        "multiplier": 257,
+        "batch_files": 128,
+        "readback": "paged_batch",
+        "name_order": "permuted",
+        "model_fence": "undo_journal",
+        "model_image_capacity_bytes": 9663676416
+      },
+      "reopen": {
+        "files": 1000000,
+        "image_pre_flush_bytes": 4044661118,
+        "image_post_flush_bytes": 388757656,
+        "image_read_calls": 1235876,
+        "head_pre_flush_bytes": 262144,
+        "head_post_flush_bytes": 262144,
+        "head_read_calls": 8,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "backing_write_bytes": 0,
+        "reopen_ns": 5005259139,
+        "cpu_ticks": 5002879,
+        "clock_hz": 1000000,
+        "logical_bytes": 17000000,
+        "workload": "packed_permuted",
+        "objects": 134553,
+        "object_tree_height": 3,
+        "image_physical_bytes": 8826519552,
+        "stored_payload_bytes": 317422168,
+        "pass": 0
+      },
+      "readback_parts": {
+        "inventory_read_bytes": 26941104465,
+        "inventory_read_calls": 8387275,
+        "selected_read_bytes": 25824303330,
+        "selected_read_calls": 8033324
+      },
+      "durable_blake3": {
+        "image": "a502470e832d62cdc048d66a77c9644fdee2adcb42c9da4b1b50b82775207be2",
+        "head": "1e7813a8ac32c3d6387f3664d441464ac67e982b2028f763775e35064e6d99e6"
+      },
+      "log_sha256": "92b9e847cbd642b71f86fea76102dfe9d9b1ae9e5f500836033cafb236987c05"
+    }
+  },
+  "hosted": {
+    "observed_utc": "2026-12-02T07:33:14+00:00",
+    "push_workflows_passed": 9,
+    "core_jobs_passed": 13,
+    "core_workflow": "https://github.com/strmt7/FlitzFS/actions/runs/46829987788",
+    "runs": [
+      {
+        "name": "Commit-bound source evidence",
+        "id": 46829987759,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46829987759",
+        "run_attempt": 1
+      },
+      {
+        "name": "Native store process-interruption recovery",
+        "id": 46829987814,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46829987814",
+        "run_attempt": 1
+      },
+      {
+        "name": "Experimental Windows volume application qualification",
+        "id": 46829987843,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46829987843",
+        "run_attempt": 1
+      },
+      {
+        "name": "Native Windows metadata process-interruption recovery",
+        "id": 46829987863,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46829987863",
+        "run_attempt": 1
+      },
+      {
+        "name": "Bounded locked-RAM host-probe qualification",
+        "id": 46829988252,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46829988252",
+        "run_attempt": 1
+      },
+      {
+        "name": "Compact root-3 Windows process-interruption recovery",
+        "id": 46829987866,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46829987866",
+        "run_attempt": 1
+      },
+      {
+        "name": "Relocated self-contained CPU qualification",
+        "id": 46829987825,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46829987825",
+        "run_attempt": 1
+      },
+      {
+        "name": "Pinned compression-mechanism reference checks",
+        "id": 46829987870,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46829987870",
+        "run_attempt": 1
+      },
+      {
+        "name": "Safe CPU and native callback checks",
+        "id": 46829987788,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46829987788",
+        "run_attempt": 1
+      }
+    ]
+  }
+}

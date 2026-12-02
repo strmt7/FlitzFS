@@ -13,8 +13,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "2a829328abd71b5d1b335a8fd0a3ca184bfd94cc",
-    "published_tree": "5187b08488ada58309a7319676f93b295be7e330",
+    "published_through": "72fecbd53f7341f136b638a890a896dfda9705f7",
+    "published_tree": "5ebf13b1c0fe6cb9077237c6c2c63d8e3d14e2cf",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -53,10 +53,14 @@
       "ff72c65b19352c898d55d936d0203c770aa9b67e": "docs/evidence/cloud-native-partial-output-2026-12-01.json",
       "76e4d298534e21430bcf9275cfa90889fda8076e": "docs/evidence/cloud-scoped-paired-recovery-2026-12-01.json",
       "d317e26083ea291bc5c116deaa2f9eb0b8a7d111": "docs/evidence/cloud-indexed-transaction-query-2026-12-01.json",
-      "2a829328abd71b5d1b335a8fd0a3ca184bfd94cc": "docs/evidence/cloud-cpu-exact-checkpoint-2026-12-01.json"
+      "2a829328abd71b5d1b335a8fd0a3ca184bfd94cc": "docs/evidence/cloud-cpu-exact-checkpoint-2026-12-01.json",
+      "660b760972c810b76b113b75764425163f03a94c": "docs/evidence/cloud-indexed-inode-readback-2026-12-02.json",
+      "971a97d1a671da3b37e25a4e27ca3b03b4ca8121": "docs/evidence/cloud-dense-mixed-reclaim-2026-12-02.json",
+      "6a3a8c6c089dbff3d232235e91942ecd0082f47b": "docs/evidence/cloud-journaled-ram-namespace-2026-12-02.json",
+      "72fecbd53f7341f136b638a890a896dfda9705f7": "docs/evidence/cloud-name-plan-query-2026-12-02.json"
     },
     "hosted": {
-      "observed_utc": "2026-12-02T00:16:04Z",
+      "observed_utc": "2026-12-02T07:44:41Z",
       "all_push_workflow_runs_successful_at_latest_attempt": {
         "85faf8437668d8925e2b16e89f273880c0e228fa": 3,
         "0113772f627d0b664761e520d0c5b0fb387eae09": 12,
@@ -75,7 +79,11 @@
         "070adb22b3a27f7882f9e97fe32d633933b0c7c4": 13,
         "dff1afa314b8c6e38a5f43e8722019fa8e8f18ee": 5,
         "cf237add8008b10d3b49422cdc87267516a045d9": 6,
-        "2a829328abd71b5d1b335a8fd0a3ca184bfd94cc": 12
+        "2a829328abd71b5d1b335a8fd0a3ca184bfd94cc": 12,
+        "660b760972c810b76b113b75764425163f03a94c": 12,
+        "971a97d1a671da3b37e25a4e27ca3b03b4ca8121": 6,
+        "6a3a8c6c089dbff3d232235e91942ecd0082f47b": 9,
+        "72fecbd53f7341f136b638a890a896dfda9705f7": 12
       },
       "earlier_failures_and_same_source_retries": [
         {
@@ -242,6 +250,10 @@
   "cloud_native_partial_output": "docs/evidence/cloud-native-partial-output-2026-12-01.json",
   "cloud_scoped_paired_recovery": "docs/evidence/cloud-scoped-paired-recovery-2026-12-01.json",
   "cloud_indexed_transaction_query": "docs/evidence/cloud-indexed-transaction-query-2026-12-01.json",
+  "cloud_indexed_inode_readback": "docs/evidence/cloud-indexed-inode-readback-2026-12-02.json",
+  "cloud_dense_mixed_reclaim": "docs/evidence/cloud-dense-mixed-reclaim-2026-12-02.json",
+  "cloud_journaled_ram_namespace": "docs/evidence/cloud-journaled-ram-namespace-2026-12-02.json",
+  "cloud_name_plan_query": "docs/evidence/cloud-name-plan-query-2026-12-02.json",
   "cloud_cpu_exact_checkpoint": "docs/evidence/cloud-cpu-exact-checkpoint-2026-12-01.json",
   "prior_source_and_portability_review": "docs/architecture/RELEASE_REVIEW_2026-11-26.md",
   "release_blocker_research": "docs/research/release-blockers-2026-11-26.md",

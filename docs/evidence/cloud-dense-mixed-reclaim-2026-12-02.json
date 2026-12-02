@@ -1,0 +1,326 @@
+{
+  "schema": 1,
+  "recorded_utc": "2026-12-02T06:48:28+00:00",
+  "source": {
+    "commit": "971a97d1a671da3b37e25a4e27ca3b03b4ca8121",
+    "tree": "791d81b8588a6cf0d1052019bef6a8825ca20d76"
+  },
+  "scope": "RAM model of the packed ordinary-file allocator and native session APIs on Linux. Raw CPU, single process, no mounted client or physical media.",
+  "method": [
+    "Replay six sparse replacement cycles per failure unit. Exercise writes, overlapping overwrites, shrink and regrow through a zero hole, same-name replacement and delete disposition.",
+    "Alternate retaining the old snapshot through publication and releasing it first. While held, require a pinned result, no write and exact old data.",
+    "Retire the inactive selection and settle the modeled file tail. Require each settled owned footprint and EOF to hold or shrink relative to the preceding cycle.",
+    "Restart from durable RAM bytes after every cycle. Independently audit the packed outer map and selected filesystem and verify both file names, payload bytes and current replacement inode with zero writes or flushes."
+  ],
+  "capacity_fields": "Reserved address space is per image. Owned allocation and file EOF are separate packed allocator counters. The model reports allocated file bytes equal to EOF.",
+  "cycles": [
+    {
+      "unit": 4096,
+      "cycle": 1,
+      "pinned": 1,
+      "reserve_per_image": 8388608,
+      "before_owned": 720896,
+      "published_owned": 917504,
+      "settled_owned": 458752,
+      "settled_eof": 720896,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 524784,
+      "max_retire_write_bytes": 196832,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "cycle": 2,
+      "pinned": 0,
+      "reserve_per_image": 8388608,
+      "before_owned": 655360,
+      "published_owned": 851968,
+      "settled_owned": 458752,
+      "settled_eof": 720896,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 524784,
+      "max_retire_write_bytes": 196832,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "cycle": 3,
+      "pinned": 1,
+      "reserve_per_image": 8388608,
+      "before_owned": 655360,
+      "published_owned": 851968,
+      "settled_owned": 458752,
+      "settled_eof": 720896,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 524784,
+      "max_retire_write_bytes": 196832,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "cycle": 4,
+      "pinned": 0,
+      "reserve_per_image": 8388608,
+      "before_owned": 655360,
+      "published_owned": 851968,
+      "settled_owned": 458752,
+      "settled_eof": 720896,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 524784,
+      "max_retire_write_bytes": 196832,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "cycle": 5,
+      "pinned": 1,
+      "reserve_per_image": 8388608,
+      "before_owned": 655360,
+      "published_owned": 851968,
+      "settled_owned": 458752,
+      "settled_eof": 720896,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 524784,
+      "max_retire_write_bytes": 196832,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "cycle": 6,
+      "pinned": 0,
+      "reserve_per_image": 8388608,
+      "before_owned": 655360,
+      "published_owned": 851968,
+      "settled_owned": 458752,
+      "settled_eof": 720896,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 524784,
+      "max_retire_write_bytes": 196832,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "cycle": 1,
+      "pinned": 1,
+      "reserve_per_image": 8388608,
+      "before_owned": 2490368,
+      "published_owned": 2883584,
+      "settled_owned": 655360,
+      "settled_eof": 917504,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 918000,
+      "max_retire_write_bytes": 393440,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "cycle": 2,
+      "pinned": 0,
+      "reserve_per_image": 8388608,
+      "before_owned": 1966080,
+      "published_owned": 2359296,
+      "settled_owned": 655360,
+      "settled_eof": 917504,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 918000,
+      "max_retire_write_bytes": 393440,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "cycle": 3,
+      "pinned": 1,
+      "reserve_per_image": 8388608,
+      "before_owned": 1966080,
+      "published_owned": 2359296,
+      "settled_owned": 655360,
+      "settled_eof": 917504,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 918000,
+      "max_retire_write_bytes": 393440,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "cycle": 4,
+      "pinned": 0,
+      "reserve_per_image": 8388608,
+      "before_owned": 1966080,
+      "published_owned": 2359296,
+      "settled_owned": 655360,
+      "settled_eof": 917504,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 918000,
+      "max_retire_write_bytes": 393440,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "cycle": 5,
+      "pinned": 1,
+      "reserve_per_image": 8388608,
+      "before_owned": 1966080,
+      "published_owned": 2359296,
+      "settled_owned": 655360,
+      "settled_eof": 917504,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 918000,
+      "max_retire_write_bytes": 393440,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "cycle": 6,
+      "pinned": 0,
+      "reserve_per_image": 8388608,
+      "before_owned": 1966080,
+      "published_owned": 2359296,
+      "settled_owned": 655360,
+      "settled_eof": 917504,
+      "retire_steps": 3,
+      "max_retire_read_bytes": 918000,
+      "max_retire_write_bytes": 393440,
+      "exact": 1
+    }
+  ],
+  "local_ctest": {
+    "passed": 8,
+    "failed": 0,
+    "suite": "Packed/native volume lifecycle, repair, publication, allocation, tail and overwrite/rename cuts",
+    "log_sha256": "96c143c4372fd2078079bf78be16bfed21983fe03d3c5f7dde86a594dbd8d024"
+  },
+  "next_scope": "Run the mixed trace through the mounted Windows path, record occupied OS allocation at each phase, and pair the exact reference with interruption around publication and active pin handling.",
+  "local_pinned_codec_release": {
+    "passed": 205,
+    "source": "971a97d1a671da3b37e25a4e27ca3b03b4ca8121",
+    "compiler": "GCC 14.2.0",
+    "cmake_version": "4.5.1",
+    "zstandard_commit": "916e8e70b33317d469a41ee837e47317807815c8",
+    "lz4_commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+    "first_run_passed": 200,
+    "initial_fixture_refusal": "Five archive and catalog fixtures supplied absolute /dev/shm output paths. The ordinary output policy refused them.",
+    "retry": "All five passed on the same binaries through an owned absolute directory name resolving to the verified temporary RAM filesystem.",
+    "retry_tests": [
+      "bounded_core_test",
+      "bounded_catalog_test",
+      "bounded_projection_test",
+      "bounded_admission_test",
+      "bounded_manifest_test"
+    ],
+    "raw_log_sha256": {
+      "codec-test.log": "b0c8bdf2aa7a0afc9d55e10c31960bd73a248b4aa674442a36f1382113706246",
+      "codec-retry.log": "9fe41f227364ccaa97b31bf1d8ef4e429675b98ff2181b18e6877cc4f4c0d90c"
+    }
+  },
+  "hosted_core_workflow": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155",
+  "hosted": {
+    "observed_utc": "2026-12-02T07:08:50+00:00",
+    "push_workflows_passed": 6,
+    "core_jobs_passed": 13,
+    "runs": [
+      {
+        "name": "Pinned compression-mechanism reference checks",
+        "id": 46827500150,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500150",
+        "run_attempt": 1
+      },
+      {
+        "name": "Safe CPU and native callback checks",
+        "id": 46827500155,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155",
+        "run_attempt": 1
+      },
+      {
+        "name": "Commit-bound source evidence",
+        "id": 46827500099,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500099",
+        "run_attempt": 1
+      },
+      {
+        "name": "Bounded locked-RAM host-probe qualification",
+        "id": 46827500083,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500083",
+        "run_attempt": 1
+      },
+      {
+        "name": "Experimental Windows volume application qualification",
+        "id": 46827500103,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500103",
+        "run_attempt": 1
+      },
+      {
+        "name": "Relocated self-contained CPU qualification",
+        "id": 46827500084,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500084",
+        "run_attempt": 1
+      }
+    ],
+    "core_jobs": [
+      {
+        "name": "windows-native",
+        "id": 143276093405,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143276093405"
+      },
+      {
+        "name": "cpu (ubuntu-24.04, ON)",
+        "id": 143276093728,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143276093728"
+      },
+      {
+        "name": "sanitizers",
+        "id": 143276093889,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143276093889"
+      },
+      {
+        "name": "cpu (windows-2025-vs2026, OFF)",
+        "id": 143276093891,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143276093891"
+      },
+      {
+        "name": "cpu (ubuntu-24.04, OFF)",
+        "id": 143276094117,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143276094117"
+      },
+      {
+        "name": "windows-mount",
+        "id": 143282140265,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143282140265"
+      },
+      {
+        "name": "windows-write-mount (restart)",
+        "id": 143284054834,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143284054834"
+      },
+      {
+        "name": "windows-write-mount (delete)",
+        "id": 143284054855,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143284054855"
+      },
+      {
+        "name": "windows-write-mount (mutations)",
+        "id": 143284054857,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143284054857"
+      },
+      {
+        "name": "windows-write-mount (ram-handoff)",
+        "id": 143284054874,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143284054874"
+      },
+      {
+        "name": "windows-write-mount (crash-restart)",
+        "id": 143284054877,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143284054877"
+      },
+      {
+        "name": "windows-write-mount (crash)",
+        "id": 143284054890,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143284054890"
+      },
+      {
+        "name": "windows-write-mount (basic)",
+        "id": 143284054903,
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46827500155/job/143284054903"
+      }
+    ]
+  }
+}
