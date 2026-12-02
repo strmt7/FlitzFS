@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T12:59:14+00:00",
+  "scope": "Exact WinFsp input selection on configure and the preceding full Linux Release suites.",
+  "source": {
+    "control": {
+      "commit": "98032a87a7e541b5b20e49e9108bb1b90ff85df9",
+      "tree": "1397d480125c0fbb4dfbaf231572f16d4ef56206"
+    },
+    "candidate": {
+      "commit": "0bca4f95a1ac87020a19817d9b3c1c3e49ab6e18",
+      "tree": "bda397d96cf3f9f008e7dd816124bc6dc8c517bf",
+      "tested_diff_sha256": "8aa5b29cad96cf220afa5c4ac7a10add55554812079837a1ec3a7f75ca4b4f7c"
+    }
+  },
+  "publisher_sources": {
+    "cmake": {
+      "version": "4.5.1",
+      "commit": "2803b0fd98c2b0e000d36ef834cf5c2d4992e653",
+      "commit_date_utc": "2026-11-19T13:20:15Z",
+      "command_documentation": [
+        {
+          "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Help/command/include/FIND_XXX.rst",
+          "blob": "ce3ed641b743f3a5bcf3990ab2328be558708e97",
+          "bytes": 10616,
+          "sha256": "bdd33047d260efc66e818e1ec890a4b4fc7690e645c01d4bc49dd06b2f27eeae"
+        },
+        {
+          "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Help/command/find_path.rst",
+          "blob": "7ac9024c523e7472842ba5bafc316871cb77003b",
+          "bytes": 2269,
+          "sha256": "f6c6dbfd9ef6dbd720417f0eed4645b3c48f0c62abfa1ae157fedcc2ee6ba3a8"
+        },
+        {
+          "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Help/command/find_library.rst",
+          "blob": "54f7a8e4cd4fd8b296f6d95c365a86b7af8655f9",
+          "bytes": 4543,
+          "sha256": "99badd60abea51e1747ae2b27bce623aa3489f16e2f3f2a0b4b9e787ab0ce106"
+        },
+        {
+          "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Help/command/find_file.rst",
+          "blob": "13aae97924bba154a89dd1644143a7eb16415939",
+          "bytes": 1976,
+          "sha256": "2bc2f2cd9371b01f24ac336c3bbdac41fa22559c235069883ffd8756d7001d96"
+        }
+      ]
+    },
+    "winfsp": {
+      "version": "2.2",
+      "commit": "ada6de157df4fa99f5a866b6ac7af66918d6d838",
+      "published_utc": "2026-11-19T11:52:35Z",
+      "release": "https://github.com/winfsp/winfsp/releases/tag/v2.2",
+      "abi_include": {
+        "url": "https://github.com/winfsp/winfsp/blob/ada6de157df4fa99f5a866b6ac7af66918d6d838/inc/winfsp/winfsp.h#L44",
+        "blob": "0bfa8a25d8d33e893c52df49bdfc9bafafcbbb5b",
+        "bytes": 94418,
+        "sha256": "b8e5c3320bfb58d086ee622dd13370eb38a49e1142877c9d8af827515f916540"
+      }
+    }
+  },
+  "configuration_oracle": {
+    "environment": "GCC 14.2.0 on Linux x86_64, targeting Windows in the CMake configure graph with a static compiler check.",
+    "scope": "Exclusive text sentinels represent the ABI headers, import library and DLL. The check stops after configure and generate.",
+    "control": {
+      "exit_code": 1,
+      "regression_log_sha256": "9062f15154f7bbe3053b440cb0ec5e1e5d5d87d1ba861e323f305e2e94875d36",
+      "observed_configures": [
+        {
+          "requested_root": "one",
+          "selected_header_library_dll_root": "one",
+          "exit_code": 0,
+          "cache_selection_sha256": "32815d252db2be6316146e8c2d96d8249c9081a4e8068efe61176a81ae71923f"
+        },
+        {
+          "requested_root": "two",
+          "selected_header_library_dll_root": "one",
+          "exit_code": 0,
+          "cache_selection_sha256": "fa07f65676983eec2cad60f1a8d6666a580b01b226429aa8bb5191e4f70a9da0"
+        },
+        {
+          "requested_root": "incomplete",
+          "selected_header_library_dll_root": "one",
+          "exit_code": 0,
+          "cache_selection_sha256": "b3a03260208871cd6b0b7977a206520eec9f3e4094c43a321b2e11f2428c6774"
+        }
+      ]
+    },
+    "candidate": {
+      "exit_code": 0,
+      "regression_log_sha256": "a79b38a497ff6622dc4a8cbbd2327d43ff684805b43d1d0002f34a4698ff5558",
+      "cases": [
+        "Select every SDK component from the first complete root.",
+        "Select every SDK component from the second complete root in the same build tree.",
+        "Reject the second SDK after its DLL is moved away.",
+        "Reject a header-only root in the full callback build.",
+        "Accept the exact ABI headers in the runtime-free write-control build.",
+        "Reject the write-control configure after the selected fsctl.h is moved away.",
+        "Return to the first complete SDK in the same build tree.",
+        "Reject an empty explicit SDK root."
+      ]
+    },
+    "hosted_windows_step": ".github/workflows/ci.yml, windows-native, Check that WinFsp SDK selection follows reconfiguration"
+  },
+  "full_linux_release": {
+    "source_commit": "98032a87a7e541b5b20e49e9108bb1b90ff85df9",
+    "source_tree": "1397d480125c0fbb4dfbaf231572f16d4ef56206",
+    "toolchain": "GCC 14.2.0 with CMake and CTest 4.5.1",
+    "concurrency": 1,
+    "raw": {
+      "registered": 204,
+      "passed": 203,
+      "failed": 0,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "seconds": 380.05,
+      "log_sha256": "25820c331b6263c9095e85e1383e45ee15f2ff11979909d06f3a6acd01e67990"
+    },
+    "pinned_codecs": {
+      "zstandard": "1.6.0",
+      "lz4": "1.11.1",
+      "registered": 205,
+      "passed": 205,
+      "failed": 0,
+      "skipped": [],
+      "seconds": 445.86,
+      "log_sha256": "f567875a251b2873f9f0e502cc4987e8458804ee4f9943fbf0a8896a71fb71ca"
+    }
+  }
+}

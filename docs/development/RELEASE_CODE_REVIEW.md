@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 88 files account for 37,275 reviewed lines on the baseline. The
-remaining 402 files and 116,700 baseline lines are queued. Add a
+These 106 files account for 40,044 reviewed lines on the baseline. The
+remaining 384 files and 113,931 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -116,6 +116,24 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Semantic routing tests](../../tools/ci/test_hosted_semantic.py) | `ef5fb5bdc97af50c734eefcd9ff78147361268db` | 1–324 | Source groups, exact checkout and publisher provenance, and command timeout controls |
 | [Hosted routing workflow](../../.github/workflows/semantic-routing.yml) | `96d835c2e93ef01a693faec0c4bd131d865fd801` | 1–97 | Curated path triggers, resource containment and native log artifacts |
 | [Main build graph](../../CMakeLists.txt) | `a164510281fb12ade84d288bc4632a1160502b0b` | 1–1,483 | Portable recovery build, codec capability, test isolation and optional Windows app and SDK variants |
+| [Core verification workflow](../../.github/workflows/ci.yml) | `64f3ff7590e237fbc794d089fe51544db9b2b438` | 1–656 | CPU and native build profiles, sanitizer control, artifact transfer and disposable mount matrix |
+| [Native Windows build runner](../../tools/ci/build_windows_native.ps1) | `d8de453d592f19bdae556426605069c47bfd26f1` | 1–95 | Exact source and codec pins, explicit build profiles and compile-only mounts |
+| [SDK download regression](../../tools/ci/test_winfsp_sdk_download.ps1) | `1a7e4d01472448eacd8f63be07134a7382a625ce` | 1–94 | Pinned endpoint retries, shared cancellation and disposal of earlier replies |
+| [WinFsp SDK staging](../../tools/ci/prepare_winfsp_sdk.ps1) | `820dcd2bdcdb80724d98b517843e11f9199e303c` | 1–226 | Pinned MSI identity, read-only cabinet extraction, exclusive copies and component provenance |
+| [Actions diagnostics](../../tools/ci/workflow_diagnostics.py) | `f62a3c2172da5b112080216caf482b8b70ed05ad` | 1–144 | Bounded source-bound workflow, job and annotation observations |
+| [Disposable SDK driver fixture](../../tools/ci/provision_disposable_winfsp.ps1) | `4fb2efeeca049010ed675562adc20174ea28d10d` | 1–105 | Hosted-only admission, exact MSI and driver evidence, installer lifetime and result |
+| [Writable probe transfer](../../tools/ci/write_probe_artifact.py) | `d1c41a900a31644a58633728e5cbf6c212eb54a6` | 1–170 | Checked build profile, private artifact staging, exact run and payload binding |
+| [MSVC sanitizer build binding](../../cmake/WindowsAsanRuntime.cmake) | `9d44b0a1bcb21618245861127a5ae9647ac59012` | 1–82 | Selected compiler and architecture, one staging owner and per-configuration preflight |
+| [MSVC sanitizer runtime staging](../../cmake/StageWindowsAsanRuntime.cmake) | `ed312a539358fdbca2a2a1fdd1f4f8a5c4ba4d38` | 1–92 | Verified copy, exclusive preflight publication and readback after staging |
+| [Filesystem scope check](../../tools/ci/verify_filesystem_scope.py) | `9c5105792cc838fe7ea026dd795d76ccacd39f3e` | 1–31 | Source, build and executable guards for the removal of the earlier archive prototype |
+| [Native store comparison runner](../../tools/ci/compare_native_store.py) | `4279ee4814e4bc11195d8004dab88a845d99c495` | 1–140 | Alternating codec controls, finite stream and process budgets, cross-version data and image identity |
+| [AITDCC corpus staging](../../tools/dev/stage_aitdcc2026.py) | `8038908858eb89f376a4b3ac8534b2a84a4f07b6` | 1–62 | Pinned member bytes, ordered split framing and exact fixture digests |
+| [AITDCC corpus manifest](../../tools/dev/aitdcc2026-corpus.json) | `ad8b6a0e50c837770dc43bf9e9de1be37bdffe11` | 1–106 | Publisher URLs, member sizes and hashes, frozen training and test partitions |
+| [Read-only Windows space evidence](../../tools/ci/verify_windows_space_reports.py) | `409b6b98fada7ddae4db0cc7a71fe21aff8d6ab3` | 1–199 | Strict report schemas, exact selected volume and file observations, remount reconciliation |
+| [Windows app workflow](../../.github/workflows/volume-app.yml) | `642535ce1d8164f65be09f3d1d1c9ac1e86708f2` | 1–194 | Portable and Explorer profiles, provider and GUI checks, exact artifacts and driver state observation |
+| [Windows bundle stage](../../tools/ci/stage_volume_app.py) | `4283896f68c602167f1cc9c76e7950b6563b5e10` | 1–117 | Exact application and runtime imports, private output, manifests and optional AMD package data |
+| [Explorer helper qualification](../../tools/ci/check_explorer_app.py) | `83ae2b20185d1b0bc8c1fa79dd881c58e745c309` | 1–148 | Relocation, exact runtime binding, in-memory callback observations and process retirement |
+| [Volume app qualification](../../tools/ci/check_volume_app.py) | `69a25fe092260d445b7a5b0aece7765afd9a6bdd` | 1–108 | Executable imports and format, source notices, exclusive artifacts and source identity |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -271,6 +289,17 @@ listing and 141,402-byte extraction on both native layouts. The current
 CLI is blob `fae136a0cca101eae3095162f88c6defbe5238e7`, lines 1–311.
 The qualification script is blob `98b1737a045ba0b225aba272fbd72caa02f15e2b`,
 lines 1–480. [Portable output evidence](../evidence/cloud-native-list-output-2026-12-02.json)
+
+The WinFsp build refreshes the selected ABI headers, library and DLL
+when opening an existing CMake build tree. The old tree stayed on the
+first SDK when asked for a complete second SDK and an incomplete third
+one. The Linux configure model passed eight same-tree controls. The
+Windows native workflow runs the same regression before staging the
+real SDK. The updated build graph is blob
+`7c0cc2ffda4c30ed8b0ab1e97228fd2c3a03dce7`, lines 1–1,493. The workflow is
+blob `365d3bd0f8862024440ea6afcaebbe34ee785ef9`, lines 1–658, and the
+configure test is blob `947cde2498c33f56a47f210d08141dfabb61aaba`, lines
+1–81. [Publisher and configure evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json)
 
 The semantic check refuses an incomplete native index even when its
 process returns success. The bounded diagnostic change prints the native
