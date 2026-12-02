@@ -2148,6 +2148,116 @@ void dense_session_reuse() {
       "independent dense reopen lost acknowledged data");
 }
 
+void dense_mixed_reuse() {
+  using Mode=NativeVolumeReclaimMode;
+  constexpr std::size_t offset=2*kNativeExtentBytes+19;
+  constexpr unsigned cycles=6;
+  for(const auto unit:{4096U,65536U}) {
+    auto backing=std::make_shared<DenseTailRam>();
+    backing->bytes.failure_unit=unit;
+    auto expected=data(17,601);
+    std::uint64_t current_inode=0;
+    std::optional<NativeDenseFileSpace> previous_settled;
+    {
+      auto session=NativeVolumeFile::create_dense(backing,backing->bytes.capacity,id(81),id(82),limits,raw);
+      put(session,"payload",expected);
+      put(session,"witness",witness_bytes);
+      current_inode=session.snapshot().stat("payload").inode;
+    }
+    for(unsigned cycle=0;cycle<cycles;++cycle) {
+      std::uint64_t before_owned=0,staged_owned=0,settled_owned=0,settled_eof=0;
+      std::uint64_t maximum_retire_reads=0,maximum_retire_writes=0;
+      unsigned retire_steps=0;
+      const auto retained=cycle%2==0;
+      Bytes changed(offset+97);
+      {
+        auto session=NativeVolumeFile::resume(backing,id(81),raw);
+        std::optional<NativeFilesystemSnapshot> old(session.snapshot());
+        session.create_entry("next");
+        const auto next=session.open("next",{true,true,true});
+        const auto first=data(61,702+cycle);
+        const auto suffix=data(13,810+cycle);
+        session.write(next,offset,first);
+        session.truncate(next,offset+21);
+        session.write(next,offset+84,suffix);
+        std::copy_n(first.begin(),21,changed.begin()+offset);
+        std::ranges::copy(suffix,changed.begin()+offset+84);
+        session.rename(next,"payload",true);
+        session.cleanup(next,false);
+        session.close(next);
+
+        put(session,"discard",first);
+        const auto discarded=session.open("discard",{true,true,true});
+        session.set_delete(discarded,true);
+        session.cleanup(discarded,true);
+        session.close(discarded);
+        const auto live=session.open("payload",{true,true,false});
+        for(unsigned i=0;i<32 && !session.indexed_volume_space().reclamation_worthwhile();++i) {
+          const auto edit=data(9,909+cycle*32+i);
+          session.write(live,offset+5,edit);
+          std::ranges::copy(edit,changed.begin()+offset+5);
+        }
+        require(session.read(live,0,static_cast<std::uint32_t>(changed.size()+1))==changed,
+            "mixed reclaim changed the acknowledged sparse replacement");
+        session.cleanup(live,false);
+        session.close(live);
+
+        const auto selected_inode=session.snapshot().stat("payload").inode;
+        require(selected_inode!=current_inode && old->stat("payload").inode==current_inode &&
+            old->read("payload",0,static_cast<std::uint32_t>(expected.size()+1))==expected,
+            "mixed reclaim replacement changed a pinned inode or file");
+        if(!retained)old.reset();
+        before_owned=session.dense_file_space().value().owned_payload_bytes;
+        require(stage_compaction(session,83+cycle)==Reclaim::ready &&
+            session.advance_persistent_reclamation({})==Reclaim::published &&
+            session.volume_info().selection.epoch==2+cycle,"mixed reclaim selected a different replacement");
+        staged_owned=session.dense_file_space().value().owned_payload_bytes;
+        if(old) {
+          const auto writes=backing->bytes.write_bytes;
+          require(session.advance_persistent_reclamation({})==Reclaim::pinned &&
+              backing->bytes.write_bytes==writes &&
+              old->read("payload",0,static_cast<std::uint32_t>(expected.size()+1))==expected,
+              "mixed reclaim retired an image while its reader held a pin");
+          old.reset();
+        }
+        for(;retire_steps<32;++retire_steps) {
+          const auto reads=backing->bytes.read_bytes,writes=backing->bytes.write_bytes;
+          const auto step=session.advance_persistent_reclamation({},Mode::release_backing);
+          if(step==Reclaim::idle)break;
+          require(step==Reclaim::retiring,"mixed reclaim failed to retire or shorten the inactive range");
+          maximum_retire_reads=(std::max)(maximum_retire_reads,backing->bytes.read_bytes-reads);
+          maximum_retire_writes=(std::max)(maximum_retire_writes,backing->bytes.write_bytes-writes);
+        }
+        const auto settled=session.dense_file_space().value();
+        require(retire_steps && retire_steps<32 && staged_owned>before_owned &&
+            settled.owned_payload_bytes<before_owned && settled.allocated_file_bytes==settled.file_end,
+            "mixed reclaim retained obsolete allocation after settling");
+        require(!previous_settled || (settled.owned_payload_bytes<=previous_settled->owned_payload_bytes &&
+            settled.file_end<=previous_settled->file_end),"mixed reclaim grew the settled constant live set");
+        previous_settled=settled;
+        settled_owned=settled.owned_payload_bytes;
+        settled_eof=settled.file_end;
+        current_inode=selected_inode;
+      }
+      backing=DenseTailRam::replay(*backing);
+      const auto reopened=NativeVolumeFile::inspect(backing,id(81));
+      const auto& view=reopened.filesystem();
+      view.verify_all();
+      require(reopened.info().selection.epoch==2+cycle && view.list().size()==2 &&
+          view.stat("payload").inode==current_inode &&
+          view.read("payload",0,static_cast<std::uint32_t>(changed.size()+1))==changed &&
+          view.read("witness",0,1000)==witness_bytes && !backing->bytes.calls,
+          "mixed reclaim changed acknowledged files or wrote during independent reopen");
+      expected=std::move(changed);
+      std::cout<<"dense_mixed_reclaim unit="<<unit<<" cycle="<<cycle+1<<" pinned="<<retained
+          <<" reserve_per_image="<<limits.maximum_physical_bytes<<" before_owned="<<before_owned
+          <<" published_owned="<<staged_owned<<" settled_owned="<<settled_owned<<" settled_eof="<<settled_eof
+          <<" retire_steps="<<retire_steps<<" max_retire_read_bytes="<<maximum_retire_reads
+          <<" max_retire_write_bytes="<<maximum_retire_writes<<" exact=1\n";
+    }
+  }
+}
+
 void dense_seal_workspace_alignment() {
   if(!store_zstd_available())return;
   constexpr std::uint64_t capacity=96ULL*1024*1024;
@@ -3566,6 +3676,7 @@ int main(int argc,char** argv){
       inspect_packed_allocation_health();
       dense_retirement_fences();
       dense_session_reuse();
+      dense_mixed_reuse();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";
       return 0;
