@@ -83,9 +83,13 @@ jobs:
           assert {r["file"] for r in receipt["notices"]} == expected
           before = {p.name: p.read_bytes() for p in directory.iterdir()}
           assert set(before) == expected
+          blake3 = json.loads(Path("third_party/blake3/provenance.json").read_text(encoding="utf-8"))
           for row in receipt["notices"]:
               data = before[row["file"]]
               assert len(data) == row["bytes"] and hashlib.sha256(data).hexdigest() == row["sha256"]
+              if row["file"].startswith("BLAKE3-"):
+                  assert row["source_repository"] == blake3["repository"].removeprefix("https://github.com/")
+                  assert row["source_revision"] == blake3["commit"]
           source = before["SOURCE.txt"].decode("utf-8")
           assert ("https://github.com/strmt7/FlitzFS/tree/" + os.environ["GITHUB_SHA"]) in source
           assert len(source.splitlines()) == 6
