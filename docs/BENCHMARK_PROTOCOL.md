@@ -257,14 +257,30 @@ separate run with the same iteration and output settings. Keep each member
 as an independent input. Alternate order and report A–H, I–P and A–P totals. Charge
 filesystem protection and container overhead in their own measurements.
 
+### Rebuild the frozen source trees
+
+Run the builder from the repository root with a fixture directory you own.
+It fetches publisher bytes at the recorded Git commits, checks the Git
+blob and SHA-256, applies the recorded slices and generated controls, and
+verifies the final digest before exclusively creating each `.flstree` file.
+[Corpus builder](../tools/dev/build_frozen_corpus.py)
+
+```bash
+for corpus in postgresql sqlite; do
+  mkdir -p "$fixture_root/$corpus"
+  for layout in revisions-ordered revisions-shuffled short-records-ordered; do
+    python3 tools/dev/build_frozen_corpus.py "$corpus" "$layout" "$fixture_root/$corpus/$layout.flstree"
+  done
+done
+```
+
 ### SQLite 3.54 held-out source comparison
 
 Rebuild the pinned Release CPU profile. The receipt gives exact publisher
 commits, Git blobs, input hashes, generated controls, fixture ordering and
-the little-endian `FLSTREE1` field layout. Retrieve the named files at
-their recorded commits, reproduce the shifted and short slices and seeded
-noise, and verify all three fixture SHA-256 digests before running the
-profile. [Frozen inputs and executed comparison](evidence/cloud-sqlite-held-out-packing-2026-12-02.json)
+the little-endian `FLSTREE1` field layout. Run the builder above for the
+shifted and short slices, seeded noise and three verified fixtures.
+[Frozen inputs and executed comparison](evidence/cloud-sqlite-held-out-packing-2026-12-02.json)
 
 1. Run `--profile-named-seal-existing-bands` and `--profile-named-seal`
    with both full-tree fixtures. Run `--profile-named-packed-seal` on
@@ -287,7 +303,8 @@ profile. [Frozen inputs and executed comparison](evidence/cloud-sqlite-held-out-
 ### PostgreSQL 18 held-out source comparison
 
 Use the PostgreSQL 18.6 and 18.7 commits and source paths recorded in the
-receipt. Freeze both full-tree orderings and the six-file short fixture.
+receipt. Rebuild both full-tree orderings and the six-file short fixture
+using the builder above.
 Each source has an exact Git blob and SHA-256. The short heap pairs start
 at offset 23,347. The unchanged storage-manager pair starts at zero.
 Use the recorded prefix and SHAKE-256 seeds for the generated controls.
@@ -305,8 +322,8 @@ Use the recorded prefix and SHAKE-256 seeds for the generated controls.
 ### Dense rewrite after selection
 
 Build the opt-in target from the same pinned CPU Release configuration as
-the corpus comparisons. Reconstruct the ordered full named trees from the
-two manifests above and verify their `revisions-ordered.flstree` digests.
+the corpus comparisons. Use the `revisions-ordered.flstree` files from the
+builder above.
 Pass the PostgreSQL fixture with `postgres/v18.7/heapam.c` and the SQLite
 fixture with `sqlite/v3.54.1/src/json.c`. Run these commands once per pair.
 
