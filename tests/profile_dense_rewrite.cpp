@@ -1,0 +1,278 @@
+#include "flitzfs/native_maintenance.hpp"
+#include "flitzfs/native_session.hpp"
+#include "flitzfs/native_volume_file.hpp"
+#include "dense_file_fixture.hpp"
+#include "native_corpus_fixture.hpp"
+#include "store_codec.hpp"
+
+#include <algorithm>
+#include <iostream>
+#include <map>
+#include <optional>
+#include <stdexcept>
+#include <string_view>
+
+namespace {
+using namespace flitzfs;
+using namespace native_fixture;
+using Mode=NativeVolumeReclaimMode;
+using Reclaim=NativeVolumeReclaimProgress;
+constexpr auto capacity=96ULL*1024*1024;
+constexpr PagedStoreLimits limits{32ULL*1024*1024};
+constexpr StoreCompressionOptions codec{StoreCompressionMode::automatic,3,true,true};
+constexpr unsigned history_writes=32;
+constexpr unsigned later_writes=32;
+constexpr std::size_t change_bytes=3119;
+constexpr std::uint64_t change_offset=kNativeExtentBytes-19;
+constexpr unsigned maximum_reclaim_steps=4096;
+
+void require(bool condition,const char* diagnostic) {
+  if(!condition)throw std::runtime_error(diagnostic);
+}
+StoreIdentity id(unsigned value) {
+  auto key=identity();
+  key[0]=static_cast<std::byte>(value);
+  return key;
+}
+struct Io {
+  std::uint64_t read,written,barriers;
+  explicit Io(const DenseTailRam& file):read(file.bytes.read_bytes),written(file.bytes.write_bytes),barriers(file.bytes.flushes){}
+  void report(const DenseTailRam& file) const {
+    std::cout<<" read_bytes="<<file.bytes.read_bytes-read<<" written_bytes="<<file.bytes.write_bytes-written
+        <<" fences="<<file.bytes.flushes-barriers;
+  }
+};
+struct Settlement {
+  unsigned copy_steps=0,published=0,retiring=0,pinned=0,accounting_deferred=0;
+  std::uint64_t maximum_extent=0,maximum_owned=0,phase_end=0,epoch=0;
+  std::optional<std::uint64_t> phase_owned;
+  bool sealed=false;
+};
+Settlement settle(NativeFileSession& session,Mode mode,unsigned& identity,const DenseTailRam& file) {
+  Settlement result;
+  const auto observe=[&] {
+    result.phase_end=file.extent();
+    result.maximum_extent=(std::max)(result.maximum_extent,result.phase_end);
+    try {
+      const auto dense=session.dense_file_space();
+      require(dense && dense->allocated_file_bytes==dense->file_end && dense->file_end==result.phase_end,
+          "lost modeled dense allocation evidence");
+      result.maximum_owned=(std::max)(result.maximum_owned,dense->owned_payload_bytes);
+      result.phase_owned=dense->owned_payload_bytes;
+    } catch (const NativeFsError& error) {
+      // Private relocation can temporarily leave the ownership total unsettled.
+      if(error.code()!=NativeFsErrorCode::invalid_operation ||
+          std::string_view(error.what())!="dense allocation accounting requires settled ownership")throw;
+      ++result.accounting_deferred;
+      result.phase_owned.reset();
+    }
+    const auto selected=session.volume_info().selection;
+    result.epoch=selected.epoch;
+    result.sealed=selected.sealed_range.has_value();
+  };
+  observe();
+  for(unsigned step=0;step<maximum_reclaim_steps;++step) {
+    const bool shorten=mode!=Mode::logical_only && session.persistent_reclamation_pending(Mode::shorten_packed_tail);
+    if(!shorten && !session.persistent_reclamation_pending(mode))return result;
+    const auto writes=file.bytes.write_bytes;
+    const auto barriers=file.bytes.flushes;
+    const auto progress=session.advance_persistent_reclamation([&] {
+      require(identity<240,"excess identities in bounded settlement");
+      return id(identity++);
+    },shorten?Mode::shorten_packed_tail:mode);
+    require(progress!=Reclaim::failed,"native dense settlement failed");
+    observe();
+    if(progress==Reclaim::idle)return result;
+    if(progress==Reclaim::pinned) {
+      require(file.bytes.write_bytes==writes && file.bytes.flushes==barriers,"pinned retirement performed storage work");
+      ++result.pinned;
+      return result;
+    }
+    result.copy_steps+=progress==Reclaim::copying;
+    result.published+=progress==Reclaim::published;
+    result.retiring+=progress==Reclaim::retiring;
+  }
+  throw std::runtime_error("dense settlement exhausted its bound");
+}
+void print_settlement(const Settlement& result,std::string_view phase,const Io& before,const DenseTailRam& file) {
+  std::cout<<phase<<" copy_steps="<<result.copy_steps<<" published="<<result.published<<" retiring="<<result.retiring
+      <<" pinned="<<result.pinned<<" maximum_file_bytes="<<result.maximum_extent
+      <<" maximum_observed_owned="<<result.maximum_owned<<" accounting_deferred="<<result.accounting_deferred
+      <<" file_bytes="<<result.phase_end<<" owned=";
+  if(result.phase_owned)std::cout<<*result.phase_owned;
+  else std::cout<<"unsettled";
+  std::cout<<" epoch="<<result.epoch<<" sealed="<<result.sealed;
+  before.report(file);
+  std::cout<<'\n';
+}
+void check_exact(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot& snapshot,
+    std::size_t edited,std::span<const std::byte> replacement) {
+  snapshot.verify_all();
+  std::map<std::string,std::map<std::string,bool>> expected;
+  expected.try_emplace("");
+  const auto put=[&](const std::string& path,bool directory) {
+    const auto slash=path.rfind('/');
+    const auto parent=slash==path.npos?std::string{}:path.substr(0,slash);
+    expected[parent].emplace(path,directory);
+    if(directory)expected.try_emplace(path);
+  };
+  for(const auto& directory:corpus.directories())put(directory,true);
+  for(const auto& file:corpus.files())put(file.path,false);
+  for(const auto& [directory,children]:expected) {
+    const auto entries=snapshot.list(directory);
+    require(entries.size()==children.size(),"changed directory cardinality");
+    auto remaining=children;
+    for(const auto& entry:entries) {
+      const auto child=remaining.find(entry.path);
+      require(child!=remaining.end() && child->second==entry.directory,"changed listed path or kind");
+      remaining.erase(child);
+    }
+  }
+  for(std::size_t item=0;item<corpus.files().size();++item) {
+    const auto& file=corpus.files()[item];
+    const auto payload=item==edited?Bytes(replacement.begin(),replacement.end()):corpus.read(file);
+    const auto actual=snapshot.read(file.path,0,static_cast<std::uint32_t>(payload.size()));
+    require(actual==payload && snapshot.stat(file.path).logical_bytes==payload.size(),"changed selected bytes");
+  }
+}
+void check_ranges(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot& snapshot,
+    std::size_t edited,std::span<const std::byte> replacement) {
+  for(std::size_t item=0;item<corpus.files().size();++item) {
+    const auto& file=corpus.files()[item];
+    const auto payload=item==edited?Bytes(replacement.begin(),replacement.end()):corpus.read(file);
+    const auto length=(std::min)(std::size_t{128},payload.size());
+    const auto start=(payload.size()-length)/2;
+    require(std::ranges::equal(snapshot.read(file.path,start,static_cast<std::uint32_t>(length)),
+        std::span(payload).subspan(start,length)),"changed fixed range");
+  }
+}
+void write_history(NativeFileSession& session,std::string_view path,Bytes& bytes,bool restore,unsigned count) {
+  const auto handle=session.open(path,{true,true,false});
+  const Bytes original(bytes.begin()+change_offset,bytes.begin()+change_offset+change_bytes);
+  for(unsigned trial=0;trial<count;++trial) {
+    const auto changed=restore && trial+1==count?original:data(change_bytes,9907+trial+(restore?0:3000));
+    require(session.write(handle,change_offset,changed).bytes==changed.size(),"changed write length");
+    std::ranges::copy(changed,bytes.begin()+change_offset);
+  }
+  session.cleanup(handle,false);
+  session.close(handle);
+}
+NativeMaintenanceProgress discover_groups(NativeFileSession& session) {
+  NativeMaintenancePolicy policy;
+  policy.work_share_ppm=50000;
+  NativeGroupMaintenance groups(session,policy);
+  NativeMaintenanceObservation resources{};
+  resources.physical_total=16ULL<<30;
+  resources.physical_available=12ULL<<30;
+  resources.commit_limit=32ULL<<30;
+  resources.commit_available=24ULL<<30;
+  resources.cpu_total_ticks=1000;
+  resources.cpu_window_ms=1000;
+  resources.valid=true;
+  for(unsigned turn=0;turn<4000 && groups.pending();++turn) {
+    ++resources.sequence;
+    resources.captured_ms+=10000;
+    require(groups.advance(resources,resources.captured_ms).phase!=NativeMaintenancePhase::failed,"group maintenance failed");
+  }
+  require(!groups.pending(),"group maintenance did not settle");
+  return groups.progress();
+}
+
+void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,std::string_view arm) {
+  const auto files=corpus.files();
+  const auto selected=std::ranges::find(files,target,&NamedCorpusFixture::File::path);
+  require(selected!=files.end(),"requested corpus target missing");
+  const auto edited=static_cast<std::size_t>(selected-files.begin());
+  const auto original=corpus.read(*selected);
+  require(original.size()>=change_offset+change_bytes,"chosen edit crosses the native extent boundary and fits");
+  auto expected=original;
+  auto backing=std::make_shared<DenseTailRam>();
+  backing->bytes.failure_unit=unit;
+  backing->bytes.capacity=capacity;
+  unsigned identity=14;
+  std::cout<<"case arm="<<arm<<" failure_unit="<<unit<<" files="<<files.size()<<" target="<<target<<'\n';
+  {
+    auto session=NativeVolumeFile::create_dense(backing,capacity,id(10),id(11),limits,codec);
+    for(const auto& directory:corpus.directories())session.create_entry(directory,true);
+    for(const auto& file:files) {
+      const auto bytes=corpus.read(file);
+      session.create_entry(file.path);
+      const auto handle=session.open(file.path,{true,true,false});
+      require(session.write(handle,0,bytes).bytes==bytes.size(),"initial durable source write differs");
+      session.cleanup(handle,false);
+      session.close(handle);
+    }
+    write_history(session,target,expected,true,history_writes);
+    require(expected==original,"sizing history changed frozen contents");
+    const Io before_groups(*backing);
+    const auto groups=arm=="independent"?NativeMaintenanceProgress{}:discover_groups(session);
+    std::cout<<"initial_groups samples="<<groups.sampled_extents<<" selected="<<groups.published_groups
+        <<" minimum_compacted_bytes_saved="<<groups.minimum_compacted_bytes_saved
+        <<" file_bytes="<<backing->extent();
+    before_groups.report(*backing);
+    std::cout<<'\n';
+    const Io before(*backing);
+    const auto initial=settle(session,arm=="grouped-cold"?Mode::include_cold:Mode::release_backing,identity,*backing);
+    print_settlement(initial,"initial_settlement",before,*backing);
+    require(initial.phase_owned && !initial.pinned && initial.published,"no ordinary initial settlement from funded history");
+  }
+  {
+    const auto file=DenseTailRam::replay(*backing);
+    const auto first=NativeVolumeFile::inspect(file,id(10));
+    check_exact(corpus,first.filesystem(),edited,original);
+    require(!file->bytes.writes && !file->bytes.flushes,"independent initial inspection wrote");
+  }
+  {
+    auto session=NativeVolumeFile::resume(backing,id(10),codec);
+    std::optional<NativeFilesystemSnapshot> retained(session.snapshot());
+    const Io before_ranges(*backing);
+    check_ranges(corpus,*retained,edited,original);
+    std::cout<<"before_ranges";
+    before_ranges.report(*backing);
+    std::cout<<'\n';
+    const Io before_writes(*backing);
+    write_history(session,target,expected,false,later_writes);
+    const auto after_writes=session.dense_file_space().value();
+    std::cout<<"foreground bytes="<<later_writes*change_bytes<<" file_bytes="<<after_writes.file_end
+        <<" owned="<<after_writes.owned_payload_bytes;
+    before_writes.report(*backing);std::cout<<'\n';
+    const Io before_held(*backing);
+    const auto held=settle(session,Mode::release_backing,identity,*backing);
+    print_settlement(held,"held_settlement",before_held,*backing);
+    require(held.published && held.pinned,"post-selection write did not publish and defer pinned retirement");
+    check_exact(corpus,*retained,edited,original);
+    retained.reset();
+    const Io before_release(*backing);
+    const auto released=settle(session,Mode::release_backing,identity,*backing);
+    print_settlement(released,"released_settlement",before_release,*backing);
+    require(released.phase_owned && !released.pinned && released.retiring &&
+        !session.persistent_reclamation_pending(Mode::release_backing),"post-selection write did not settle");
+    const Io after_ranges(*backing);
+    check_ranges(corpus,session.snapshot(),edited,expected);
+    std::cout<<"after_ranges";
+    after_ranges.report(*backing);
+    std::cout<<'\n';
+  }
+  const auto final_file=DenseTailRam::replay(*backing);
+  const auto final=NativeVolumeFile::inspect(final_file,id(10));
+  check_exact(corpus,final.filesystem(),edited,expected);
+  require(!final_file->bytes.writes && !final_file->bytes.flushes,"independent selected inspection wrote");
+  std::cout<<"independent_reopen read_bytes="<<final_file->bytes.read_bytes<<'\n';
+  std::cout<<"PASS selected_cpu_exact=1 retained_cpu_exact=1 independent_reopen_writes=0\n";
+}
+}
+int main(int argc,char** argv) {
+  try {
+    require(argc==5,"expected fixture, target path, failure unit and comparison arm");
+    require(store_zstd_available(),"corpus profile requires pinned CPU codecs");
+    const auto unit=std::string_view(argv[3]);
+    const auto arm=std::string_view(argv[4]);
+    require(unit=="4096" || unit=="65536","invalid failure unit");
+    require(arm=="independent" || arm=="grouped" || arm=="grouped-cold","unknown comparison arm");
+    run(NamedCorpusFixture(argv[1]),argv[2],unit=="4096"?4096:65536,arm);
+    return 0;
+  } catch(const std::exception& error) {
+    std::cerr<<error.what()<<'\n';
+    return 1;
+  }
+}

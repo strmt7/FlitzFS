@@ -300,10 +300,39 @@ Use the recorded prefix and SHAKE-256 seeds for the generated controls.
    Keep the packed and compact selector and range costs. For short records,
    compare automatic packing with the single-pack winner at the same
    settled size. Verify the zero-write outcome at 64 KiB in both layouts.
-3. Use a matched sequence of retained reads, ordinary replacement, cold
-   publication and retirement for the next comparison. Record the
-   temporary allocation peak and write costs through the next settled
-   image. Repeat the same offsets on the independently encoded state.
+3. Use the dense rewrite profile below for the next matched sequence.
+
+### Dense rewrite after selection
+
+Build the opt-in target from the same pinned CPU Release configuration as
+the corpus comparisons. Reconstruct the ordered full named trees from the
+two manifests above and verify their `revisions-ordered.flstree` digests.
+Pass the PostgreSQL fixture with `postgres/v18.7/heapam.c` and the SQLite
+fixture with `sqlite/v3.54.1/src/json.c`. Run these commands once per pair.
+
+```bash
+cmake --build "$codec_build" --parallel 1 --target flitzfs_dense_rewrite_profile
+for unit in 4096 65536; do
+  for arm in independent grouped grouped-cold; do
+    "$codec_build/flitzfs_dense_rewrite_profile" "$fixture" "$edited_path" "$unit" "$arm"
+  done
+done
+```
+
+All three arms use a 96 MiB dense RAM backing, 32 MiB per-image admission,
+inline small files and automatic CPU compression at level 3 with byte
+planes enabled. The first 32 overwrites edit 3,119 bytes across the first
+extent boundary and restore the original payload on the last write.
+Grouping runs through ordinary CPU maintenance in the two grouped arms.
+`grouped-cold` also offers ordinary cold recompression and sealing. The
+profile checks initial contents through a fresh independently opened
+durable copy. It then samples the same file midpoints, writes 32 further
+changes, selects a replacement while holding the old snapshot, verifies
+every old file, and retires the old image after the pin drains. The final
+independent open checks every directory and byte with zero writes or
+fences. Each phase reports backing reads, writes and fences. Extent size
+is sampled at each maintenance boundary. The owner count is omitted
+when private relocation temporarily has unsettled ownership.
 
 ### Revision and wider workload coverage
 
