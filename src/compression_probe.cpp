@@ -56,7 +56,7 @@ CompressionProbeState StoreCompressionProbe::advance(std::span<const StoreMatchP
     detail::StoreCodecEncoder encoder({StoreCompressionMode::automatic,level,true},self.cap);
     // The encoder retains its existing CPU round-trip guard. Optional suggestions
     // cannot bypass byte checks or prevent the ordinary CPU result.
-    auto encoded=matches.empty()?encoder.encode(self.input):encoder.encode_with_matches(self.input,matches);
+    auto encoded=matches.empty()?encoder.encode(input()):encoder.encode_with_matches(self.input,matches);
     const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now()-start).count();
     if(encoded.payload.size()>self.input.size() || encoder.peak_bytes()>self.cap || elapsed<0)

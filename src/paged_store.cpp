@@ -1616,6 +1616,12 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
   std::optional<TreeFrontier> frontier;
   std::optional<LookupPages> comparison_source_pages;
   Bytes verification_frames;
+  // Reuse the bounded workspace between copy quanta and release it before indexing.
+  struct MirroredCopyBuffers {
+    std::vector<Entry> destinations;
+    std::vector<Bytes> decoded;
+    Bytes frames;
+  } copy_buffers;
   std::optional<RebuildColdEncoding> cold;
   std::function<void(std::uint64_t)> folded_admission;
   struct CompressionScreen {
@@ -1823,9 +1829,7 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     if(selected<2)return false;
 
     const auto sources=leaf.first(selected);
-    std::vector<Entry> destinations;
-    std::vector<Bytes> decoded;
-    Bytes frames;
+    auto& [destinations,decoded,frames]=copy_buffers;
     destinations.reserve(selected);
     decoded.reserve(selected);
     frames.reserve(frame_bytes);
@@ -1841,6 +1845,9 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
       frames.insert(frames.end(),prepared.payload.begin(),prepared.payload.end());
     });
     build.append_mirrored_records(destinations,frames,decoded,verification_frames);
+    destinations.clear();
+    decoded.clear();
+    frames.clear();
     for(const auto& entry:sources)count(entry);
     frontier->advance(selected);
     return true;
@@ -2139,6 +2146,7 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
         totals(original);
         if(retention && retained!=copied)fail("filtered copy selection changed");
         if(projection && priced_projection!=copied_projection)fail("projected inode copy selection changed");
+        copy_buffers={};
         build.finish_payloads();
         reset(PagedRewritePhase::building_index);
       }

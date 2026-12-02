@@ -590,7 +590,7 @@ EncodedStoreObject StoreCodecEncoder::encode_with_matches(Bytes input,std::span<
 #ifdef FLITZFS_STORE_HAS_SEQUENCE_API
   if(store_match_sequences_available() && impl_->options.mode==StoreCompressionMode::automatic &&
       input.size()<=kStoreMaxMatchInputBytes && !matches.empty() && matches.size()<=kStoreMaxMatchProposals) {
-    auto baseline=encode(Bytes(input));
+    auto baseline=encode(std::span<const std::byte>(input));
     // Zero and a one-byte motif cannot be beaten by a Zstandard frame.
     if(baseline.payload.size()<16)return baseline;
     try {
