@@ -15,6 +15,7 @@
   "cloud_windows_locked_ram_inputs": "docs/evidence/cloud-windows-locked-ram-inputs-2026-12-02.json",
   "cloud_directory_intent_scan": "docs/evidence/cloud-directory-intent-scan-2026-12-02.json",
   "cloud_llvm_23_1_7": "docs/evidence/cloud-llvm-23-1-7-2026-12-02.json",
+  "cloud_legacy_name_bindings": "docs/evidence/cloud-legacy-name-bindings-2026-12-02.json",
   "cloud_indexed_ownership": "docs/evidence/cloud-indexed-ownership-2026-11-30.json",
   "cloud_dense_reopen_fences": "docs/evidence/cloud-dense-reopen-fences-2026-12-01.json",
   "cloud_dense_retirement_fences": "docs/evidence/cloud-dense-retirement-fences-2026-12-01.json",
@@ -26,8 +27,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "5ddedafcb5053181f4df9edae72aba0c0f4a181b",
-    "published_tree": "038433d3ee7f23a94d4308f7aba69b77cf05bfa2",
+    "published_through": "0784c97b99cbda392abec7b9dab9d7ee6ec6d112",
+    "published_tree": "172b1b2af1b34eadb8769dba2239de2488df1f79",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -82,7 +83,8 @@
       "6d6cdf51933e29829afa68ba8254e7364589df59": "docs/evidence/cloud-paged-resume-confirmation-2026-12-02.json",
       "0f49abf0ee6161aa95ec730ff66e3cbc35b5a6f3": "docs/evidence/cloud-windows-locked-ram-inputs-2026-12-02.json",
       "228a953def9eb28196ad9902c082ce6ebaefbeb8": "docs/evidence/cloud-directory-intent-scan-2026-12-02.json",
-      "5ddedafcb5053181f4df9edae72aba0c0f4a181b": "docs/evidence/cloud-llvm-23-1-7-2026-12-02.json"
+      "5ddedafcb5053181f4df9edae72aba0c0f4a181b": "docs/evidence/cloud-llvm-23-1-7-2026-12-02.json",
+      "0784c97b99cbda392abec7b9dab9d7ee6ec6d112": "docs/evidence/cloud-legacy-name-bindings-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

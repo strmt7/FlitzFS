@@ -54,6 +54,13 @@
   },
   "hosted": {
     "inventory_run": "https://github.com/strmt7/FlitzFS/actions/runs/46872705223",
-    "status_at_recording": "queued"
+    "inventory_job": "https://github.com/strmt7/FlitzFS/actions/runs/46872705223/job/143430766672",
+    "inventory_conclusion": "success",
+    "pins_current": true,
+    "outdated_pins": 0,
+    "python": "3.15.2",
+    "log_sha256": "7da3c2c3d8ec6a13ebe2f68e8f831f7597fa1b5ee1b72690931d31f5ab7304a6",
+    "tool_provisioning_artifact_id": 15597773507,
+    "inventory_artifact_id": 15598846640
   }
 }

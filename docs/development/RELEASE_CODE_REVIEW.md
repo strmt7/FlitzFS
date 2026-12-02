@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 54 files account for 19,300 reviewed lines on the baseline. The
-remaining 436 files and 134,675 baseline lines are queued. Add a
+These 57 files account for 23,393 reviewed lines on the baseline. The
+remaining 433 files and 130,582 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -35,6 +35,9 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Dense allocator](../../src/dense_volume_backing.cpp) | `5edb62b317fdaba771e1942e50802311095be9e2` | 1–1,254 | Geometry, inverse ownership, peer repair, recovery intent, relocation and tail shortening |
 | [Native session interface](../../include/flitzfs/native_session.hpp) | `f6e1eb4bb78a8a16dea2cb3614128c72c10172da` | 1–569 | Context adoption, selected-volume ownership, publication and maintenance admission |
 | [Native session](../../src/native_session.cpp) | `508d1897b00f4f3e57bc44f2084c5c984d4206be` | 1–2,235 | Reopen and replacement authority, funded advice, retained contexts, Cleanup and Close |
+| [Native filesystem interface](../../include/flitzfs/native_filesystem.hpp) | `a7d4e05549e0e996866c8d15712b6c5b55f189f4` | 1–786 | Immutable cursors, checked extent results, file ownership and storage layout contracts |
+| [Native filesystem](../../src/native_filesystem.cpp) | `d23d0151472d6dbdd44a4ae7d6140617f188ac37` | 1–3,138 | Legacy graph and indexed root validation, verified reads, private mutations, staged copy and flush |
+| [Native store dispatch](../../src/native_object_storage.hpp) | `16b9493f82cfe244bb353d38729a16795dd5acc4` | 1–169 | Flat and paged storage dispatch, inventory bounds and durability evidence |
 | [Hybrid backing interface](../../include/flitzfs/native_hybrid_backing.hpp) | `0c29b31c9078fc254dbc83a61905c80a7099c35e` | 1–109 | Qualified backing, bounded migration, replacement admission and progress |
 | [Hybrid backing](../../src/native_hybrid_backing.cpp) | `05e0aa41b31571b89aff7e2813819a2242669ea5` | 1–706 | A selected private target, leased copy steps and exact handoff readback |
 | [File-provider interface](../../src/store_file.hpp) | `8cfa76644b91b584e7b9de615338f7355c8891a1` | 1–75 | Exact growth check, file extent qualifications, and observed fixture I/O |
@@ -162,6 +165,16 @@ and matching reads. The updated session blob is
 initial-delete test blob is `8ea6607a641ba7ab32f81d68a3438fbe51613a14`,
 lines 1–332.
 [Directory enumeration evidence](../evidence/cloud-directory-intent-scan-2026-12-02.json)
+
+The legacy namespace walk now verifies the one-to-one name mapping
+through the existing map and a count. Each linked nonroot inode must
+match its exact parent, canonical key and ID. Matching the count to map
+size also detects extra rows. Across six matched fixtures, one flat
+rename avoided 960 allocation requests and one paged legacy rename
+avoided 1,200. The durable image digests, backing I/O and independently
+reopened bindings matched. The revised file is blob
+`79750b26c60e069c4f45eec2ba0f38bb90fb68c8`, lines 1–3,140.
+[Legacy name validation evidence](../evidence/cloud-legacy-name-bindings-2026-12-02.json)
 
 The Windows RAM probe's bounded child refused the growing development
 ledger before creating locked backing. With checkout line endings, that

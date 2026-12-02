@@ -42,6 +42,21 @@
     "raw-tests.log": "7cfa6eaba502a2fccadd87c69816dc7d8d7a1ea61cedca6af333c7b5e8a40fff",
     "codecs-tests.log": "2ae974d244042d987d106b7470c2c540d7c8c08875779564ace0e8c24c42436c"
   },
+  "full_local_release_suites": {
+    "source_commit": "228a953def9eb28196ad9902c082ce6ebaefbeb8",
+    "worker_count": 1,
+    "raw": {
+      "passed": 203,
+      "expected_skip": "bounded_native_indexed_cold_copy",
+      "seconds": 389.88,
+      "ctest_log_sha256": "b286854b3b019c4d2defef89f4ad4c03f2289aa850d389819204710018e29606"
+    },
+    "pinned_codecs": {
+      "passed": 205,
+      "seconds": 503.34,
+      "ctest_log_sha256": "83e28fc43afd25b478a5d4486a1e500174473167a6a5512c37e10bf33f6ef7db"
+    }
+  },
   "profile_logs": [
     {
       "file": "candidate.8wEY88.tsv",

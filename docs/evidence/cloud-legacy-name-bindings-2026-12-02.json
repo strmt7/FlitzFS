@@ -1,0 +1,200 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T11:48:59+00:00",
+  "scope": "Legacy namespace structural validation through the standard native writer.",
+  "source": {
+    "control": {
+      "commit": "718af7ffdc447840b7f7aca637870f241f759997",
+      "tree": "66247d5917adf64f0be677ca33ead5d171fd37a5"
+    },
+    "candidate": {
+      "commit": "0784c97b99cbda392abec7b9dab9d7ee6ec6d112",
+      "tree": "172b1b2af1b34eadb8769dba2239de2488df1f79"
+    },
+    "tested_diff_sha256": "6c50ace5854ded09f324bf5ee1a8cfa82f7f0fe02f3da93e6eee1051600debd8"
+  },
+  "method": {
+    "platform": "Linux x86_64 on Intel Xeon Platinum 8573C",
+    "configuration": "GCC 14.2.0 Release raw-only",
+    "worker_count": 1,
+    "measure": "Count normal C++ heap requests during sixteen alternating renames in each 240-name fixture.",
+    "oracle": "Check all name, inode, logical length and type bindings in the original snapshot, final writer snapshot and independent reopen. Match selected sequences, durable image BLAKE3 and backing accounting between the two builds.",
+    "layouts": [
+      "flat",
+      "individual inode records",
+      "legacy directory index"
+    ],
+    "validation": "A map key binds to one inode. Verify each linked nonroot inode's exact key and ID, then match the count to the map size."
+  },
+  "local_release_checks": {
+    "raw": 19,
+    "pinned_codecs": 19,
+    "pinned_zstd": "v1.6.0",
+    "pinned_lz4": "v1.11.1"
+  },
+  "local_sha256": {
+    "probe.cpp": "3a4bd40d450aa02fb1310ef3b5fb5f875e8da84268e76d96f7bc817da4210524",
+    "allocation_fixture.hpp": "a323766abce4b4afc8ccf52aa4ce86e81b9b588fe89545aa31ce3e4f000c0741",
+    "control.a": "b9c44e09f56b8b618e699f87473f7d1373610f34ee75d51132e40d9ce08cbfea",
+    "control.tsv": "67cefc3a9d6bdd716f8396b2f29e1e22364c9dbe066c7b23fe1259b9df7a3180",
+    "candidate.tsv": "33f57f15616fc5075387fc62abbb4304b34ae55ebc9fd3ccd2b5e5d677f0312f",
+    "raw-tests.log": "4eb7fd2ba52108c30a97785d0d8846adb94f998cc5e5638fd67d7c52c9004d99",
+    "codecs-tests.log": "96c3d1cba7970751ad17799d0bb85f36a3f9883f77b7e7f0fc1adfd26a149879"
+  },
+  "comparisons": [
+    {
+      "layout": "flat",
+      "failure_unit_bytes": 4096,
+      "bound_names": 240,
+      "rename_transactions": 16,
+      "requests": {
+        "control": 23474,
+        "candidate": 8114,
+        "avoided_per_rename": 960
+      },
+      "requested_bytes": {
+        "control": 6755584,
+        "candidate": 5649664,
+        "avoided_per_rename": 69120
+      },
+      "both_backings": {
+        "read_calls": 96,
+        "read_bytes": 419552,
+        "write_calls": 144,
+        "write_bytes": 589824,
+        "fences": 48,
+        "final_extent": 966656,
+        "final_blake3": "03b938805b2c4c1b676bb4eb953dd817599ade92949e3b39b094f5490d1626b5"
+      }
+    },
+    {
+      "layout": "flat",
+      "failure_unit_bytes": 65536,
+      "bound_names": 240,
+      "rename_transactions": 16,
+      "requests": {
+        "control": 23474,
+        "candidate": 8114,
+        "avoided_per_rename": 960
+      },
+      "requested_bytes": {
+        "control": 25236480,
+        "candidate": 24130560,
+        "avoided_per_rename": 69120
+      },
+      "both_backings": {
+        "read_calls": 96,
+        "read_bytes": 419552,
+        "write_calls": 800,
+        "write_bytes": 3276800,
+        "fences": 48,
+        "final_extent": 6488064,
+        "final_blake3": "fee4d6f036de39539ca1fb5a49eef916833d751c2ce4bb0c5ea69086875b15de"
+      }
+    },
+    {
+      "layout": "inode-records",
+      "failure_unit_bytes": 4096,
+      "bound_names": 240,
+      "rename_transactions": 16,
+      "requests": {
+        "control": 43154,
+        "candidate": 23954,
+        "avoided_per_rename": 1200
+      },
+      "requested_bytes": {
+        "control": 21867648,
+        "candidate": 20485248,
+        "avoided_per_rename": 86400
+      },
+      "both_backings": {
+        "read_calls": 20016,
+        "read_bytes": 65965120,
+        "write_calls": 160,
+        "write_bytes": 524288,
+        "fences": 48,
+        "final_extent": 1155072,
+        "final_blake3": "10f2a65b3878ad8e5a8e2a94619209944c1f02548815185d47fb993ebba880af"
+      }
+    },
+    {
+      "layout": "inode-records",
+      "failure_unit_bytes": 65536,
+      "bound_names": 240,
+      "rename_transactions": 16,
+      "requests": {
+        "control": 43154,
+        "candidate": 23954,
+        "avoided_per_rename": 1200
+      },
+      "requested_bytes": {
+        "control": 51162240,
+        "candidate": 49779840,
+        "avoided_per_rename": 86400
+      },
+      "both_backings": {
+        "read_calls": 19776,
+        "read_bytes": 65965120,
+        "write_calls": 1088,
+        "write_bytes": 4325376,
+        "fences": 48,
+        "final_extent": 8650752,
+        "final_blake3": "f2e7f9ad43da5afab6eed4f210caf7ba45ac62311a577f5a9d77fb3557c0135f"
+      }
+    },
+    {
+      "layout": "directory-index",
+      "failure_unit_bytes": 4096,
+      "bound_names": 240,
+      "rename_transactions": 16,
+      "requests": {
+        "control": 43506,
+        "candidate": 24306,
+        "avoided_per_rename": 1200
+      },
+      "requested_bytes": {
+        "control": 22687552,
+        "candidate": 21305152,
+        "avoided_per_rename": 86400
+      },
+      "both_backings": {
+        "read_calls": 20144,
+        "read_bytes": 66476384,
+        "write_calls": 192,
+        "write_bytes": 655360,
+        "fences": 48,
+        "final_extent": 1318912,
+        "final_blake3": "df1aa23bed46a7f7d07a966bb9ee682b6fcdeb745d0a54022320726d15773a8e"
+      }
+    },
+    {
+      "layout": "directory-index",
+      "failure_unit_bytes": 65536,
+      "bound_names": 240,
+      "rename_transactions": 16,
+      "requests": {
+        "control": 43506,
+        "candidate": 24306,
+        "avoided_per_rename": 1200
+      },
+      "requested_bytes": {
+        "control": 52031296,
+        "candidate": 50648896,
+        "avoided_per_rename": 86400
+      },
+      "both_backings": {
+        "read_calls": 19872,
+        "read_bytes": 66476384,
+        "write_calls": 1056,
+        "write_bytes": 4325376,
+        "fences": 48,
+        "final_extent": 8650752,
+        "final_blake3": "84738577771510fa82a269f7a75ef31ccca276057860412f0b9afc2c294ef599"
+      }
+    }
+  ],
+  "hosted": {
+    "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46874731725",
+    "status_at_recording": "in_progress"
+  }
+}
