@@ -1124,7 +1124,7 @@ struct Plan {
   State next;
   std::size_t changed_keys=kStoreMaxObjects;
   std::uint64_t page_start=0,obsolete_bytes=0;
-  std::vector<PreparedPage> pages;
+  std::vector<PreparedPage> pages{};
   std::uint64_t index_end_in_stream() const {
     return add(page_start%next.unit,multiply(pages.size(),next.metadata_bytes));
   }
@@ -1968,8 +1968,8 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
         dynamic_cast<const detail::StoreGrowthCheck*>(build.next.image.get()):nullptr;
     if(capacity_damage || folded_admission || growth) {
       const auto rebound=target->encoder.encode(std::span<const std::byte>(replacement)).payload.size();
-      const auto stored=add(original.root.stored-original_root_stored,rebound);
-      const auto projected=packed_rebuild_size(build.next,original.root.count,stored);
+      const auto combined_stored=add(original.root.stored-original_root_stored,rebound);
+      const auto projected=packed_rebuild_size(build.next,original.root.count,combined_stored);
       check_physical_capacity(projected,build.next.limits.maximum_physical_bytes);
       if(capacity_damage && !repair_confirmed && projected>=source_extent)
         capacity("staged repair found neither the reported fault nor a smaller image");
@@ -2389,7 +2389,8 @@ PagedObjectStoreSnapshot PagedObjectStoreSnapshot::open_impl(std::shared_ptr<Sto
 }
 StoreIdentity PagedObjectStoreSnapshot::identity() const noexcept {return impl_?impl_->state.id:StoreIdentity{};}
 std::shared_ptr<StoreByteIo> PagedObjectStoreSnapshot::backing_for_volume_head() const {
-  if(!impl_)fail("moved-from paged snapshot");return impl_->state.image;
+  if(!impl_)fail("moved-from paged snapshot");
+  return impl_->state.image;
 }
 bool PagedObjectStoreSnapshot::same_checkpoint(const PagedObjectStoreSnapshot& other) const noexcept {
   return impl_ && other.impl_ && same(impl_->state,other.impl_->state);
@@ -2429,7 +2430,8 @@ PagedStoreInfo PagedObjectStoreSnapshot::info() const noexcept {return impl_?fli
 std::optional<StoreObjectInfo> PagedObjectStoreSnapshot::stat(std::uint64_t id) const {
   if(!impl_)fail("moved-from snapshot");
   auto e=lookup(impl_->state,id,impl_->lookup_pages?&*impl_->lookup_pages:nullptr);
-  if(!e)return {};return StoreObjectInfo{e->id,e->generation,e->logical,e->stored};
+  if(!e)return {};
+  return StoreObjectInfo{e->id,e->generation,e->logical,e->stored};
 }
 Bytes PagedObjectStoreSnapshot::read(std::uint64_t id) const {
   return read(id,kStoreMaxObjectBytes);
@@ -2561,7 +2563,8 @@ std::optional<std::pair<std::uint64_t,Bytes>> PagedObjectStoreSnapshot::read_fir
   return {};
 }
 std::vector<StoreObjectInfo> PagedObjectStoreSnapshot::list_page(std::uint64_t after,std::size_t limit) const {
-  if(!impl_)fail("moved-from snapshot");if(!limit || limit>4096)fail("pagination budget");
+  if(!impl_)fail("moved-from snapshot");
+  if(!limit || limit>4096)fail("pagination budget");
   std::vector<StoreObjectInfo> result;result.reserve(limit);bool done=false;
   auto visitor=[&](const Entry& e){result.push_back({e.id,e.generation,e.logical,e.stored});return result.size()<limit;};
   // Staging can retain checked metadata for the immutable source. Full
@@ -3206,7 +3209,8 @@ PagedObjectStoreSnapshot PagedObjectStoreWriter::snapshot() const {
   return snapshot_impl(false);
 }
 PagedObjectStoreSnapshot PagedObjectStoreWriter::snapshot_impl(bool retain_lookup_pages) const {
-  if(!impl_)fail("moved-from writer");auto p=std::make_unique<PagedObjectStoreSnapshot::Impl>();
+  if(!impl_)fail("moved-from writer");
+  auto p=std::make_unique<PagedObjectStoreSnapshot::Impl>();
   p->state=impl_->state;if(impl_->poisoned)p->state.degraded_roots=true;
   auto root=read_node(p->state,p->state.root);
   if(retain_lookup_pages) {

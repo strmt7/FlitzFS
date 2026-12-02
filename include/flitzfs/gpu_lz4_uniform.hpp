@@ -21,10 +21,14 @@ struct Layout {
 static_assert(sizeof(Layout)==80 && std::is_standard_layout_v<Layout> &&
     std::is_trivially_copyable_v<Layout>);
 FLITZFS_UNIFORM_LZ4_HD inline bool add(u64 a,u64 b,u64& out) noexcept {
-  if(b>~u64{0}-a)return false;out=a+b;return true;
+  if(b>~u64{0}-a)return false;
+  out=a+b;
+  return true;
 }
 FLITZFS_UNIFORM_LZ4_HD inline bool multiply(u64 a,u64 b,u64& out) noexcept {
-  if(b && a>~u64{0}/b)return false;out=a*b;return true;
+  if(b && a>~u64{0}/b)return false;
+  out=a*b;
+  return true;
 }
 FLITZFS_UNIFORM_LZ4_HD inline bool region(u64& cursor,u64 bytes,u64& offset) noexcept {
   u64 aligned=0;if(!bytes || !add(cursor,7,aligned))return false;
