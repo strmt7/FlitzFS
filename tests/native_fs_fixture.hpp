@@ -74,8 +74,8 @@ inline NativeFileMutation file_remove(std::string path) {
 inline NativeFsCommit file_apply(NativeFilesystemWriter& writer,NativeFileMutation op){return writer.apply({&op,1});}
 class Ram final:public StoreByteIo {
  public:
-  enum class FlushMode { full_image, written_ranges };
-  // Range-mode fixtures change live bytes through write_exact.
+  enum class FlushMode { full_image, written_ranges, undo_journal };
+  // Incremental models change live bytes through write_exact.
   explicit Ram(FlushMode mode=FlushMode::full_image):flush_mode_(mode){}
   Bytes live,stable;std::size_t calls=0,writes=0,fail_at=(std::numeric_limits<std::size_t>::max)();
   mutable std::uint64_t read_bytes=0,read_calls=0;
@@ -112,9 +112,27 @@ class Ram final:public StoreByteIo {
     if(at+in.size()>to.size())to.resize(static_cast<std::size_t>(at+in.size()));
     std::copy(in.begin(),in.end(),to.begin()+static_cast<std::ptrdiff_t>(at));
   }
+  Bytes durable_bytes() const {
+    if(flush_mode_!=FlushMode::undo_journal)return stable;
+    Bytes recovered(live.begin(),live.begin()+static_cast<std::ptrdiff_t>(durable_extent_));
+    for(auto entry=undo_.rbegin();entry!=undo_.rend();++entry)
+      copy(recovered,entry->first,entry->second,capacity);
+    return recovered;
+  }
+  bool durable_matches_live() const {
+    if(flush_mode_!=FlushMode::undo_journal)return live==stable;
+    return durable_extent_==live.size() && undo_.empty();
+  }
   void write_exact(std::uint64_t at,std::span<const std::byte> in) override {
     const bool fail=calls++==fail_at;++writes;write_bytes+=in.size();
     if(fail) {
+      // Partial write failures modify the durable image immediately. Use
+      // the full-copy oracle for the remainder of an injected trial.
+      if(failure && flush_mode_==FlushMode::undo_journal) {
+        stable=durable_bytes();
+        undo_.clear();
+        flush_mode_=FlushMode::full_image;
+      }
       if(failure==1){copy(live,at,in.first(in.size()/2),capacity);copy(stable,at,in.first(in.size()/2),capacity);}
       if(failure==2) {
         const auto unit=at/failure_unit*failure_unit;
@@ -125,6 +143,7 @@ class Ram final:public StoreByteIo {
       throw std::runtime_error("injected native write failure");
     }
     if(flush_mode_==FlushMode::full_image)copy(live,at,in,capacity);
+    else if(flush_mode_==FlushMode::undo_journal)write_journaled(at,in);
     else {
       written_.emplace_back(at,in.size());
       try {copy(live,at,in,capacity);}
@@ -135,6 +154,10 @@ class Ram final:public StoreByteIo {
     read_bytes_at_flush=read_bytes;
     ++flushes;const bool fail=calls++==fail_at;if(fail && failure==0)throw std::runtime_error("injected native flush failure");
     if(flush_mode_==FlushMode::full_image)stable=live;
+    else if(flush_mode_==FlushMode::undo_journal) {
+      durable_extent_=live.size();
+      undo_.clear();
+    }
     else {
       stable.resize(live.size());
       for(const auto& [offset,bytes]:written_) {
@@ -146,7 +169,18 @@ class Ram final:public StoreByteIo {
     if(fail)throw std::runtime_error("injected native post-flush failure");
   }
  private:
+  void write_journaled(std::uint64_t at,std::span<const std::byte> in) {
+    const auto overlap=at<durable_extent_?(std::min)(durable_extent_-at,std::uint64_t{in.size()}):0;
+    if(overlap) {
+      const auto begin=live.begin()+static_cast<std::ptrdiff_t>(at);
+      undo_.emplace_back(at,Bytes(begin,begin+static_cast<std::ptrdiff_t>(overlap)));
+    }
+    try {copy(live,at,in,capacity);}
+    catch(...) {if(overlap)undo_.pop_back();throw;}
+  }
   FlushMode flush_mode_;
+  std::uint64_t durable_extent_=0;
+  std::vector<std::pair<std::uint64_t,Bytes>> undo_;
   std::vector<std::pair<std::uint64_t,std::size_t>> written_;
 };
 // All access to the modeled bytes goes through this provider during a test

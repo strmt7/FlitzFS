@@ -4,6 +4,7 @@
 #include "native_fs_fixture.hpp"
 #include "native_lz4_fixture.hpp"
 #include "native_lz4_read.hpp"
+#include "record_digest.hpp"
 #include <utility>
 #include "native_security_fixture.hpp"
 #include "flitzfs/native_session.hpp"
@@ -157,6 +158,22 @@ std::uint64_t profile_indexed_reopen(const std::shared_ptr<Ram>& image,const Nat
   readback.report();
   require(image->write_bytes==bytes_written && head->write_bytes==head_written,
       "independent CPU readback rewrote the image or selector");
+  if(measure_phases) {
+    const auto digest=[](const Ram& ram) {
+      require(ram.durable_matches_live(),"readback did not settle the modeled backing");
+      const auto bytes=record_digest(ram.live);
+      std::string hex;
+      hex.reserve(bytes.size()*2);
+      for(const auto byte:bytes) {
+        constexpr std::string_view digits="0123456789abcdef";
+        const auto value=std::to_integer<unsigned>(byte);
+        hex.push_back(digits[value>>4]);
+        hex.push_back(digits[value&15]);
+      }
+      return hex;
+    };
+    std::cout<<"indexed_profile_durable_digest image="<<digest(*image)<<" head="<<digest(*head)<<std::endl;
+  }
   std::cout<<"indexed_reopen_readback files="<<files<<" workload="<<workload<<" exact=1\n";
   return reopened_bytes;
 }
@@ -260,28 +277,30 @@ void indexed_reopen_checks_batched_replicas() {
 
 void ram_range_fences_match_full_copy() {
   const auto bytes=data(91,1604);
-  for(unsigned cut=0;cut<3;++cut) {
-    Ram full,ranges(Ram::FlushMode::written_ranges);
-    full.failure_unit=ranges.failure_unit=4096;
-    full.failure=ranges.failure=cut;
+  for(const auto unit:{4096U,65536U})for(unsigned cut=0;cut<3;++cut)for(const auto cut_write:{false,true}) {
+    Ram full,ranges(Ram::FlushMode::written_ranges),journaled(Ram::FlushMode::undo_journal);
     const auto check=[&](const auto& action,bool fault=false) {
-      for(auto* backing:std::array{&full,&ranges}) {
+      for(auto* backing:std::array{&full,&ranges,&journaled}) {
         bool threw=false;
         try{action(*backing);}catch(const std::runtime_error&){threw=true;}
         require(threw==fault,"range fence changed the modeled fault outcome");
       }
-      require(full.live==ranges.live && full.stable==ranges.stable && full.calls==ranges.calls &&
-          full.writes==ranges.writes && full.flushes==ranges.flushes,"range fence changed the modeled bytes");
+      for(const auto* backing:std::array{&ranges,&journaled})
+        require(full.live==backing->live && full.stable==backing->durable_bytes() && full.calls==backing->calls &&
+            full.writes==backing->writes && full.flushes==backing->flushes,"range fence changed the modeled bytes");
     };
+    check([&](Ram& backing){backing.failure_unit=unit;backing.failure=cut;});
     check([&](Ram& backing){backing.write_exact(120,bytes);});
-    check([&](Ram& backing){backing.write_exact(4096+10,bytes);});
+    check([&](Ram& backing){backing.write_exact(unit+10,bytes);});
     check([&](Ram& backing){backing.write_exact(150,bytes);});
     check([](Ram& backing){backing.flush();});
     check([&](Ram& backing){backing.write_exact(100,bytes);});
-    check([&](Ram& backing){backing.fail_at=backing.calls;backing.write_exact(8192,bytes);},true);
-    check([](Ram& backing){backing.flush();});
-    check([&](Ram& backing){backing.write_exact(16384,bytes);});
-    check([](Ram& backing){backing.fail_at=backing.calls;backing.flush();},true);
+    check([&](Ram& backing){backing.write_exact(130,bytes);});
+    check([&](Ram& backing){backing.write_exact(2*unit,bytes);});
+    if(cut_write)
+      check([&](Ram& backing){backing.fail_at=backing.calls;backing.write_exact(unit-6,bytes);},true);
+    else
+      check([](Ram& backing){backing.fail_at=backing.calls;backing.flush();},true);
     check([](Ram& backing){backing.flush();});
   }
 }
@@ -2463,6 +2482,7 @@ struct PackedReopenOptions {
   bool measure_phases=false;
   PackedReadback readback=PackedReadback::point;
   bool batched_ingest=false;
+  bool journaled=false;
   std::uint64_t reserved_extent=0;
 };
 constexpr unsigned packed_reopen_pressure_files=32768;
@@ -2479,8 +2499,9 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
   const unsigned batch=options.batched_ingest?128:32;
   constexpr unsigned multiplier=257;
   require(!permuted || std::gcd(multiplier,files)==1,"packed reopen order would repeat a name");
-  const auto backing=std::make_shared<Ram>(options.batched_ingest?
-      Ram::FlushMode::written_ranges:Ram::FlushMode::full_image);
+  const auto fences=options.journaled?Ram::FlushMode::undo_journal:
+      options.batched_ingest?Ram::FlushMode::written_ranges:Ram::FlushMode::full_image;
+  const auto backing=std::make_shared<Ram>(fences);
   backing->failure_unit=options.failure_unit;
   const auto nested=directories>1;
   const bool paged=options.readback!=PackedReadback::point;
@@ -2491,13 +2512,13 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
     backing->capacity=options.reserved_extent;
     const auto capacity=static_cast<std::size_t>(backing->capacity);
     backing->live.reserve(capacity);
-    backing->stable.reserve(capacity);
+    if(!options.journaled)backing->stable.reserve(capacity);
   }
   if(options.measure_phases)std::cout<<"indexed_profile_scale files="<<files<<" directories="<<directories
       <<" failure_unit_bytes="<<options.failure_unit<<" multiplier="<<multiplier<<" batch_files="<<batch
       <<" readback="<<(batched_reads?"paged_batch":paged?"paged":"point")
       <<" name_order="<<(permuted?"permuted":"ordered")
-      <<" model_fence="<<(options.batched_ingest?"written_ranges":"full_image")
+      <<" model_fence="<<(options.journaled?"undo_journal":options.batched_ingest?"written_ranges":"full_image")
       <<" model_image_capacity_bytes="<<backing->capacity<<std::endl;
   const auto directory=[](unsigned i){return "Data/d"+std::to_string(1000+i);};
   const auto name_index=[&](unsigned i){return permuted?(i*multiplier)%files:i;};
@@ -2812,7 +2833,7 @@ int main(int argc,char** argv) {
       populated_native_snapshot(files,true);
       return 0;
     }
-    if(argc>=4 && argc<=7 && std::string_view(argv[1])=="--profile-packed-reopen-order") {
+    if(argc>=4 && argc<=8 && std::string_view(argv[1])=="--profile-packed-reopen-order") {
       const auto parse_count=[](std::string_view input,unsigned limit,const char* detail) {
         unsigned value=0;
         const auto parsed=std::from_chars(input.data(),input.data()+input.size(),value);
@@ -2827,14 +2848,18 @@ int main(int argc,char** argv) {
       const auto directories=argc>=6?parse_count(argv[5],64,"invalid packed reopen directory count"):1;
       require(files%directories==0,"packed reopen directory count must divide its file count");
       PackedReopenOptions options;
-      if(argc==7) {
+      if(argc>=7) {
         options.measure_phases=true;
         options.readback=packed_readback(argv[6]);
+      }
+      if(argc==8) {
+        require(std::string_view(argv[7])=="journaled","invalid packed reopen fence model");
+        options.journaled=true;
       }
       profile_packed_reopen_order(files,order=="permuted",passes,directories,options);
       return 0;
     }
-    if(argc>=4 && argc<=7 && std::string_view(argv[1])=="--profile-packed-reopen-scale") {
+    if(argc>=4 && argc<=8 && std::string_view(argv[1])=="--profile-packed-reopen-scale") {
       const std::string_view files(argv[2]),unit(argv[3]);
       const bool million=files=="1000000";
       require((files=="100000" || million) && (unit=="4096" || unit=="65536"),
@@ -2845,12 +2870,18 @@ int main(int argc,char** argv) {
         require(std::string_view(argv[5])=="batched","packed reopen ingest mode must be batched");
         options.batched_ingest=true;
       }
-      const bool ordered=argc==7;
-      if(ordered)require(std::string_view(argv[6])=="ordered","packed reopen name order must be ordered");
+      const auto order=argc>=7?std::string_view(argv[6]):std::string_view{"permuted"};
+      require(order=="ordered" || order=="permuted","invalid packed reopen name order");
+      const bool ordered=order=="ordered";
+      if(argc==8) {
+        require(std::string_view(argv[7])=="journaled","invalid packed reopen fence model");
+        options.journaled=true;
+      }
       if(million) {
-        require(ordered && options.batched_ingest && options.readback!=PackedReadback::point,
-            "million-name profile requires paged or paged_batch readback with batched ordered ingest");
-        options.reserved_extent=4ULL*1024*1024*1024;
+        require(options.batched_ingest && options.readback!=PackedReadback::point,
+            "million-name profile requires paged or paged_batch readback with batched ingest");
+        require(ordered || options.journaled,"million-name permuted profile requires the journaled model");
+        options.reserved_extent=(ordered?4ULL:9ULL)*1024*1024*1024;
       }
       profile_packed_reopen_order(million?packed_reopen_million_files:packed_reopen_scale_files,!ordered,1,50,options);
       return 0;
