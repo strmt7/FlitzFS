@@ -954,9 +954,9 @@ void profile_protected_layout(const std::shared_ptr<Ram>& backing,
       <<" zero_payload_layout_bytes="<<snapshot.rebuilt_size(records)+selector_bytes<<'\n';
 }
 
-bool reconcile_profile_image(Fixture& volume,const std::shared_ptr<Ram>& target) {
+bool reconcile_profile_image(Fixture& volume,const std::shared_ptr<Ram>& target,unsigned identity=5) {
   using Recompression=NativeFileSession::RecompressionProgress;
-  require(volume.session->begin_idle_compaction(target,id(5),PagedRewriteMode::reconcile_foreground),
+  require(volume.session->begin_idle_compaction(target,id(identity),PagedRewriteMode::reconcile_foreground),
       "Could not start the ordinary cold copy");
   auto state=Recompression::copying;
   for(unsigned steps=0;steps<15000 && state==Recompression::copying;++steps)
@@ -1404,7 +1404,7 @@ struct PackProfileOpportunities {
 
 void profile_indexed_pair_oracle(const std::filesystem::path& filename,
     PairOracleProfile profile=PairOracleProfile::first_extents,
-    std::uint32_t unit=4096,bool memory_layout=false) {
+    std::uint32_t unit=4096,bool memory_layout=false,std::string_view rewrite_path={}) {
   require(store_zstd_available(),"pair oracle requires Zstandard");
   const bool seal=profile==PairOracleProfile::named_seal;
   const bool opportunities=profile==PairOracleProfile::named_pack_opportunities;
@@ -1870,6 +1870,92 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
       replay("automatic",true,{},false);
       replay("oracle",false,best_cold_sequence,false);
       if(unit==4096 && cold_selected)replay("selector_cut",false,{},true);
+      return;
+    }
+    if(!rewrite_path.empty()) {
+      const auto edited=std::ranges::find(cohort,rewrite_path,&SampledFile::path);
+      constexpr unsigned writes=32;
+      constexpr std::size_t offset=2041,edit_bytes=509;
+      require(edited!=cohort.end() && edited->bytes.size()>=offset+edit_bytes,"invalid short packing rewrite target");
+      const auto replay=[&](const std::shared_ptr<Ram>& seed,std::string_view arm) {
+        Fixture lane(image(volume.head->stable,unit),image(seed->stable,unit),policy);
+        (void)cold_copy(lane);
+        const auto initial=lane.image->extent()+lane.head->extent();
+        const auto initial_copy_writes=lane.image->write_bytes;
+        const auto initial_selector_writes=lane.head->write_bytes;
+        std::optional<NativeFilesystemSnapshot> held(lane.session->snapshot());
+        const auto initial_groups=held->shared_base_info();
+        const auto read_start=lane.image->read_bytes;
+        verify_ranges(*held);
+        const auto initial_ranges=lane.image->read_bytes-read_start;
+        const auto write_reads=lane.image->read_bytes;
+        const auto write_fences=lane.image->flushes;
+        const auto handle=lane.session->open(edited->path,{true,true,false});
+        auto final_bytes=edited->bytes;
+        for(unsigned write=0;write<writes;++write) {
+          const auto edit=data(edit_bytes,43001+write);
+          require(lane.session->write(handle,offset,edit).bytes==edit.size(),"short packing write was not acknowledged");
+          std::ranges::copy(edit,final_bytes.begin()+offset);
+        }
+        lane.session->cleanup(handle,false);
+        lane.session->close(handle);
+        const auto foreground_writes=lane.image->write_bytes-initial_copy_writes;
+        const auto foreground_reads=lane.image->read_bytes-write_reads;
+        const auto foreground_fences=lane.image->flushes-write_fences;
+        const auto before_copy_reads=lane.image->read_bytes;
+        const auto previous_epoch=lane.session->volume_info().selection.epoch;
+        const auto target=ram(unit);
+        require(reconcile_profile_image(lane,target,6),"short packing rewrite did not select a replacement");
+        const auto copy_reads=target->read_bytes+lane.image->read_bytes-before_copy_reads;
+        const auto retired_image_bytes=lane.image->extent();
+        const std::weak_ptr<Ram> retired=lane.image;
+        lane.image=target;
+        require(!retired.expired(),"short packing rewrite retired a held image");
+        verify(*held);
+        held.reset();
+        require(retired.expired(),"short packing rewrite retained an unpinned image");
+        const auto selected=lane.session->volume_info().selection;
+        require(selected.epoch==previous_epoch+1,"short packing rewrite selected an unexpected epoch");
+        const auto settled=lane.image->extent()+lane.head->extent();
+        const auto durable_head=image(lane.head->stable,unit),durable=image(lane.image->stable,unit);
+        const auto reopened=NativeVolumeHeadView::open(durable_head,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo>{
+          return key==selected.image_identity?durable:nullptr;
+        });
+        const auto& view=reopened.filesystem();
+        const auto final_groups=view.shared_base_info();
+        const auto final_range_start=durable->read_bytes;
+        for(const auto& file:cohort) {
+          const auto& expected=&file==&*edited?final_bytes:file.bytes;
+          const auto length=(std::min)(std::size_t{128},expected.size());
+          const auto at=(expected.size()-length)/2;
+          require(std::ranges::equal(view.read(file.path,at,static_cast<std::uint32_t>(length)),
+              std::span(expected).subspan(at,length)),"short packing rewrite range changed");
+        }
+        const auto final_ranges=durable->read_bytes-final_range_start;
+        view.verify_all();
+        for(const auto& file:cohort) {
+          const auto& expected=&file==&*edited?final_bytes:file.bytes;
+          require(view.stat(file.path).logical_bytes==expected.size() &&
+              view.read(file.path,0,static_cast<std::uint32_t>(expected.size()))==expected,
+              "short packing rewrite CPU reopen differs");
+        }
+        require(!durable->write_bytes && !durable->flushes && !durable_head->write_bytes && !durable_head->flushes,
+            "short packing rewrite independent open wrote");
+        std::cout<<"packing_rewrite arm="<<arm<<" initial="<<initial<<" initial_copy_writes="<<initial_copy_writes
+            <<" initial_selector_writes="<<initial_selector_writes<<" initial_ranges="<<initial_ranges
+            <<" initial_members="<<initial_groups.members<<" initial_bases="<<initial_groups.bases
+            <<" foreground_logical="<<writes*edit_bytes<<" foreground_writes="<<foreground_writes
+            <<" foreground_reads="<<foreground_reads<<" foreground_fences="<<foreground_fences
+            <<" with_pin_bytes="<<settled+retired_image_bytes<<" retired_image_bytes="<<retired_image_bytes
+            <<" copy_reads="<<copy_reads<<" copy_writes="<<target->write_bytes
+            <<" selector_writes="<<lane.head->write_bytes-initial_selector_writes<<" settled="<<settled
+            <<" final_ranges="<<final_ranges<<" final_members="<<final_groups.members<<" final_bases="<<final_groups.bases
+            <<" cpu_exact=1\n";
+      };
+      replay(trial_source,"independent");
+      replay(volume.image,"automatic");
+      if(winning_single)replay(winning_single,"best_single_pack");
+      else std::cout<<"packing_rewrite arm=best_single_pack admitted=0\n";
       return;
     }
     const auto settle=[&](const std::shared_ptr<Ram>& backing,std::string_view arm) {
@@ -5215,6 +5301,13 @@ int main(int argc,char** argv){try{
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named);
   } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-named-pack-oracle") {
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_packs);
+  } else if(argc==6 && std::string_view(argv[1])=="--profile-indexed-named-pack-rewrite") {
+    const std::string_view unit=argv[3],layout=argv[4],path=argv[5];
+    require(unit=="4096" || unit=="65536","packing rewrite failure unit must be 4096 or 65536");
+    require(layout=="extents" || layout=="memory","packing rewrite layout must be extents or memory");
+    require(!path.empty(),"packing rewrite requires a selected path");
+    profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_pack_portfolios,
+        unit=="4096"?4096U:65536U,layout=="memory",path);
   } else if(argc>=3 && argc<=5 && (std::string_view(argv[1])=="--profile-indexed-named-pack-portfolios" ||
       std::string_view(argv[1])=="--profile-indexed-named-pack-opportunities")) {
     const auto unit=argc>=4?std::string_view(argv[3]):"4096";
