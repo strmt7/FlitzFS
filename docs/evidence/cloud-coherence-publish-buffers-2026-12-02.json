@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T10:36:25+00:00",
+  "scope": "Source-bound matched CPU coherence catalog publication with replay, alternate promotion, funded primary-only fallback, projected schema fallback and clean refusal.",
+  "source": {
+    "control": {
+      "commit": "0e15ccff6280d61efaacef67055ce719b14341d5",
+      "tree": "519083745aa714f837b5558c763f6c8f8739eb0b"
+    },
+    "candidate": {
+      "commit": "2e0d9eb4f9f5d81b456ea9d633be401449fdbf26",
+      "tree": "28b8e8b76748036e615e86c08b6a55b7fd7366ed"
+    },
+    "tested_diff_sha256": "b687d4875276847aa8096d99f7ae76766e58c0d4ef901213b951bc45fc81e3b8"
+  },
+  "method": {
+    "host": "Linux x86_64 on Intel Xeon Platinum 8573C",
+    "compiler": "GCC 14.2.0",
+    "worker_count": 1,
+    "seed_rows": 1536,
+    "replacement_rows": 127,
+    "sampling_stride": 12,
+    "allocation_measure": "Count normal C++ allocation requests and requested bytes within each catalog publish call on its RAM fixture.",
+    "primary_credit": "Calibrate the exact funded primary publication with the same keys and record sizes. Reuse the starting image for each arm. The schema arm adds a masked projection with its own typed root promotion.",
+    "oracle": "Each binary checked all 1536 original and expected selected bindings in each arm, every eligible alternate and the new masked projection. Refusals and identical replays wrote zero bytes and kept the seed image. Both binaries completed 46106 checks."
+  },
+  "tests": {
+    "raw_release_passed": 8,
+    "pinned_zstd_lz4_release_passed": 8
+  },
+  "local_sha256": {
+    "probe.cpp": "bfa6cc2c1cb31a63a04f16defde26f130f7c17818f9a9782c814c1162da9259f",
+    "ram_fixture.hpp": "3a6c50b67e7c34066a6a48f4c45f56f9f2835617064b4c116b2ae73a9df7824f",
+    "baseline-core.a": "d38d67c09b8b94aa5abd753bc77abae51ae21dbc3c2c06becbce437b01421db5",
+    "control": "84de60cb8cba724063835b3e59cbcb2205500470874eac546f9179486a58a5da",
+    "candidate": "007b598de0d9d356271aeb9336153c609f83630c12991a042ecf341f1957c147",
+    "control.tsv": "64fe4eb96ce1bb4cd726a268b964c242a2c10f450d0c1b5771ff1ae07a64afee",
+    "candidate.tsv": "3f9775b338ee7647aee73073361f8af2140e0ebbe264beb15e8f724097178476",
+    "initial-probe-limit.log": "5f027610f6a9fd8e158fdd9e5abf91938b4936aa640c90d3ad81237a13d04ee4",
+    "raw-tests.log": "7a1fef4b4f5fab5b2f4c13dab1512604e353f6d1b918eeda5d64c395fdfcd293",
+    "raw-range-tests.log": "e5c1c631c0dcc8551510dd0f77da1885a69b21a8dc03ba2ac6a18f968aee6a24",
+    "codec-tests.log": "0a54368df1f237cd38fe9ba90bba372bd46a367e2f44c9e08a5a5120f0eda193",
+    "codecs-range-tests.log": "f4a96910c98575fa28c3d46006e53b1f7fdc2be9078aec84000124a30b9d6bb1"
+  },
+  "initial_fixture_observation": "The initial 768-row offer exceeded the 256-row transaction ceiling. The measured fixture offers 127 replacements and can include all their alternates in the extended publication.",
+  "observations": [
+    {
+      "failure_unit": 4096,
+      "arm": "replay",
+      "generation": 34,
+      "reads": 242536,
+      "writes": 0,
+      "fences": 0,
+      "charged": 0,
+      "source_blake3": "f84129bb8c46ad66a4f083a44eb7cfa7a0878337609229936ec11df07ce548a3",
+      "final_blake3": "f84129bb8c46ad66a4f083a44eb7cfa7a0878337609229936ec11df07ce548a3",
+      "allocations": {
+        "control": 233,
+        "candidate": 233,
+        "avoided": 0
+      },
+      "allocated_bytes": {
+        "control": 110409,
+        "candidate": 110409,
+        "avoided": 0
+      }
+    },
+    {
+      "failure_unit": 4096,
+      "arm": "expanded",
+      "generation": 36,
+      "reads": 455528,
+      "writes": 311296,
+      "fences": 3,
+      "charged": 311296,
+      "source_blake3": "f84129bb8c46ad66a4f083a44eb7cfa7a0878337609229936ec11df07ce548a3",
+      "final_blake3": "a783edc6a163fc35e35d698b57d266180f596010f4d340904265a5f5bafaf334",
+      "allocations": {
+        "control": 1638,
+        "candidate": 1382,
+        "avoided": 256
+      },
+      "allocated_bytes": {
+        "control": 12559196,
+        "candidate": 12485028,
+        "avoided": 74168
+      }
+    },
+    {
+      "failure_unit": 4096,
+      "arm": "primary_only",
+      "generation": 36,
+      "reads": 668520,
+      "writes": 253952,
+      "fences": 3,
+      "charged": 253952,
+      "source_blake3": "f84129bb8c46ad66a4f083a44eb7cfa7a0878337609229936ec11df07ce548a3",
+      "final_blake3": "c7d435e3143c3780ebbc4461607dd0f3a0111b41f2b3887f8dd63cb2a8930ce3",
+      "allocations": {
+        "control": 2233,
+        "candidate": 1977,
+        "avoided": 256
+      },
+      "allocated_bytes": {
+        "control": 14042120,
+        "candidate": 13967952,
+        "avoided": 74168
+      }
+    },
+    {
+      "failure_unit": 4096,
+      "arm": "projected_primary_only",
+      "generation": 36,
+      "reads": 668520,
+      "writes": 253952,
+      "fences": 3,
+      "charged": 253952,
+      "source_blake3": "f84129bb8c46ad66a4f083a44eb7cfa7a0878337609229936ec11df07ce548a3",
+      "final_blake3": "db6e8eec4f3caa440b739ecfb011ddfba89820b3bdec2cfd3c63fd80bbc0ad41",
+      "allocations": {
+        "control": 2241,
+        "candidate": 1984,
+        "avoided": 257
+      },
+      "allocated_bytes": {
+        "control": 14048128,
+        "candidate": 13973648,
+        "avoided": 74480
+      }
+    },
+    {
+      "failure_unit": 4096,
+      "arm": "refused",
+      "generation": 34,
+      "reads": 668520,
+      "writes": 0,
+      "fences": 0,
+      "charged": 0,
+      "source_blake3": "f84129bb8c46ad66a4f083a44eb7cfa7a0878337609229936ec11df07ce548a3",
+      "final_blake3": "f84129bb8c46ad66a4f083a44eb7cfa7a0878337609229936ec11df07ce548a3",
+      "allocations": {
+        "control": 2222,
+        "candidate": 1966,
+        "avoided": 256
+      },
+      "allocated_bytes": {
+        "control": 3458121,
+        "candidate": 3383953,
+        "avoided": 74168
+      }
+    },
+    {
+      "failure_unit": 65536,
+      "arm": "replay",
+      "generation": 34,
+      "reads": 242536,
+      "writes": 0,
+      "fences": 0,
+      "charged": 0,
+      "source_blake3": "56f598ef999a15bdd23c5124c704cec79e97b19b206960754b634ea1f6d224cc",
+      "final_blake3": "56f598ef999a15bdd23c5124c704cec79e97b19b206960754b634ea1f6d224cc",
+      "allocations": {
+        "control": 233,
+        "candidate": 233,
+        "avoided": 0
+      },
+      "allocated_bytes": {
+        "control": 110409,
+        "candidate": 110409,
+        "avoided": 0
+      }
+    },
+    {
+      "failure_unit": 65536,
+      "arm": "expanded",
+      "generation": 36,
+      "reads": 455528,
+      "writes": 401408,
+      "fences": 3,
+      "charged": 401408,
+      "source_blake3": "56f598ef999a15bdd23c5124c704cec79e97b19b206960754b634ea1f6d224cc",
+      "final_blake3": "9c805c7f58f59596c5c623b5bec40b363b6d5abc9447092226cd1b0f873255a9",
+      "allocations": {
+        "control": 1638,
+        "candidate": 1382,
+        "avoided": 256
+      },
+      "allocated_bytes": {
+        "control": 20079452,
+        "candidate": 20005284,
+        "avoided": 74168
+      }
+    },
+    {
+      "failure_unit": 65536,
+      "arm": "primary_only",
+      "generation": 36,
+      "reads": 668520,
+      "writes": 335872,
+      "fences": 3,
+      "charged": 335872,
+      "source_blake3": "56f598ef999a15bdd23c5124c704cec79e97b19b206960754b634ea1f6d224cc",
+      "final_blake3": "96d5b8c7ce18e677f3397046cbb948ae38fe19525b2ab70f4b5871433b0679ed",
+      "allocations": {
+        "control": 2233,
+        "candidate": 1977,
+        "avoided": 256
+      },
+      "allocated_bytes": {
+        "control": 21562376,
+        "candidate": 21488208,
+        "avoided": 74168
+      }
+    },
+    {
+      "failure_unit": 65536,
+      "arm": "projected_primary_only",
+      "generation": 36,
+      "reads": 668520,
+      "writes": 335872,
+      "fences": 3,
+      "charged": 335872,
+      "source_blake3": "56f598ef999a15bdd23c5124c704cec79e97b19b206960754b634ea1f6d224cc",
+      "final_blake3": "3ff8758accaa12fe67c4648b36ef3c715670927ff44210ff1485b28a211b3f28",
+      "allocations": {
+        "control": 2241,
+        "candidate": 1984,
+        "avoided": 257
+      },
+      "allocated_bytes": {
+        "control": 21568384,
+        "candidate": 21493904,
+        "avoided": 74480
+      }
+    },
+    {
+      "failure_unit": 65536,
+      "arm": "refused",
+      "generation": 34,
+      "reads": 668520,
+      "writes": 0,
+      "fences": 0,
+      "charged": 0,
+      "source_blake3": "56f598ef999a15bdd23c5124c704cec79e97b19b206960754b634ea1f6d224cc",
+      "final_blake3": "56f598ef999a15bdd23c5124c704cec79e97b19b206960754b634ea1f6d224cc",
+      "allocations": {
+        "control": 2222,
+        "candidate": 1966,
+        "avoided": 256
+      },
+      "allocated_bytes": {
+        "control": 3458121,
+        "candidate": 3383953,
+        "avoided": 74168
+      }
+    }
+  ],
+  "hosted_core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46862563655"
+}

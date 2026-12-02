@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 23 files account for 5,282 reviewed lines on the baseline. The
-remaining 467 files and 148,693 baseline lines are queued. Add a
+These 27 files account for 6,845 reviewed lines on the baseline. The
+remaining 463 files and 147,130 baseline lines are queued. Add a
 range after reading its canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -32,6 +32,10 @@ and recheck the affected calls before carrying coverage to the new blob.
 | [Maintenance I/O accounting](../../src/windows/maintenance_backing.hpp) | `e4444deced2899cb6eb6e896c0d8a2eec3bbb028` | 1–108 | Scoped backing counters and latency observations |
 | [Coherence catalog interface](../../include/flitzfs/indexed_coherence.hpp) | `6f37f91509c64ad21189f0d5a248609d87f2605e` | 1–123 | Advisory bindings, paged alternate cursor and selected catalog owner |
 | [Coherence catalog](../../src/indexed_coherence.cpp) | `74e73bf2a63e6949160596e906bdc356f646aec3` | 1–372 | Versioned postings, selection, funded publication and filtered compaction |
+| [Codec interface](../../src/store_codec.hpp) | `cc23a0861a7a8a9bd9326953c9c1b32bf7d61b68` | 1–92 | Encoding identities, bounded contexts, supported capabilities and cold trial results |
+| [Codec implementation](../../src/store_codec.cpp) | `dd6866bacc624850aef223bd8632ba11bbe0c709` | 1–636 | Framing, exact repeat validation, codec allocation and independent encoding verification |
+| [Repeat expansion](../../src/repeat_bytes.hpp) | `8f879c38e0933cced06154569b8689ac5d5f59f4` | 1–20 | Disjoint motif expansion using initialized bytes |
+| [Paged store and catalog tests](../../tests/test_paged_store.cpp) | `7a668c81516b9a0374cc10d175e876b74fa0928b` | 1–815 | Bounded lookup and enumeration, typed catalog promotion, verified codec paths and recovery after write cuts |
 | [Windows app](../../src/windows/volume_app.cpp) | `20b755e0a40c579d0b6d41f02efd486e2ed976bc` | 1–421 | Startup and file chooser, independent window and tray lifecycle, status, editor routing and shutdown |
 | [App manifest](../../src/windows/volume_app.manifest) | `6ff695446d7b0338eca8fde5813c9be4a4f18bda` | 1–14 | Application identity, compatibility declaration, DPI and long-path settings |
 | [Controller interface](../../src/windows/volume_controller.hpp) | `baece8c8906adad4781c95e92cf6227b35cf3e89` | 1–75 | One queued command, ownership checks and scalar completion |
@@ -69,6 +73,16 @@ process interruptions and physical-media interruption as separate release
 evidence. The coherence catalog selects nominations by immutable
 checkpoint, while current extent bindings are rechecked before a selected
 representation can change. [Storage contracts and CPU filesystem research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md)
+
+The reviewed coherence update blob is
+`01e98afe30f63979608c3c243439c3978cbb2952` at `2e0d9eb`.
+The catalog already keeps a bounded lookup cache for its immutable
+snapshot. The publication plan now owns the encoded rows through a
+possible primary-only retry. A clean capacity refusal discards the
+private alternate mutations and builds the proper primary root before
+retrying. The matched runs preserved publication I/O and exact selected
+bindings, including fallback with a required schema change.
+[Publication allocation evidence](../evidence/cloud-coherence-publish-buffers-2026-12-02.json)
 
 ## Windows app and primary sources
 

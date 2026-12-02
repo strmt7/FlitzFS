@@ -9,6 +9,7 @@
   "cpu_filesystem_research": "docs/architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md",
   "cloud_release_primary_sources": "docs/evidence/cloud-release-primary-sources-2026-12-02.json",
   "cloud_windows_file_list_tray": "docs/evidence/cloud-windows-file-list-tray-2026-12-02.json",
+  "cloud_coherence_publish_buffers": "docs/evidence/cloud-coherence-publish-buffers-2026-12-02.json",
   "cloud_indexed_ownership": "docs/evidence/cloud-indexed-ownership-2026-11-30.json",
   "cloud_dense_reopen_fences": "docs/evidence/cloud-dense-reopen-fences-2026-12-01.json",
   "cloud_dense_retirement_fences": "docs/evidence/cloud-dense-retirement-fences-2026-12-01.json",
@@ -20,8 +21,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "994b84f74ac8634153ab4ecc2b60d40d8123326c",
-    "published_tree": "465cac0f8c7430a65be51a6fd5fbd042b33814a5",
+    "published_through": "2e0d9eb4f9f5d81b456ea9d633be401449fdbf26",
+    "published_tree": "28b8e8b76748036e615e86c08b6a55b7fd7366ed",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -70,7 +71,8 @@
       "defff036c992a01c840292df7a0f4313a77fcf72": "docs/evidence/cloud-dense-rebuild-capacity-2026-12-02.json",
       "01a7197a1b2338c764d210b493a86a0cfbfc4100": "docs/evidence/cloud-windows-file-list-tray-2026-12-02.json",
       "449e68dedb480e30f20f418ffba070a01ff6b7fa": "docs/evidence/cloud-windows-file-list-tray-2026-12-02.json",
-      "994b84f74ac8634153ab4ecc2b60d40d8123326c": "docs/evidence/cloud-release-primary-sources-2026-12-02.json"
+      "994b84f74ac8634153ab4ecc2b60d40d8123326c": "docs/evidence/cloud-release-primary-sources-2026-12-02.json",
+      "2e0d9eb4f9f5d81b456ea9d633be401449fdbf26": "docs/evidence/cloud-coherence-publish-buffers-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",
