@@ -1404,7 +1404,7 @@ struct PackProfileOpportunities {
 
 void profile_indexed_pair_oracle(const std::filesystem::path& filename,
     PairOracleProfile profile=PairOracleProfile::first_extents,
-    std::uint32_t unit=4096,bool memory_layout=false,std::string_view rewrite_path={}) {
+    std::uint32_t unit=4096,bool memory_layout=false,std::string_view rewrite_path={},bool repeat_rewrites=false) {
   require(store_zstd_available(),"pair oracle requires Zstandard");
   const bool seal=profile==PairOracleProfile::named_seal;
   const bool opportunities=profile==PairOracleProfile::named_pack_opportunities;
@@ -1873,89 +1873,164 @@ void profile_indexed_pair_oracle(const std::filesystem::path& filename,
       return;
     }
     if(!rewrite_path.empty()) {
+      struct Edit { unsigned writes;std::size_t offset,bytes;bool hold_through_selection=true,reopen=false; };
+      constexpr std::array once{Edit{32,2041,509}};
+      constexpr std::array repeated{Edit{1,7,33,false},Edit{8,2041,509,true,true},Edit{32,3072,137}};
+      const std::span<const Edit> schedule=repeat_rewrites?std::span<const Edit>(repeated):
+          std::span<const Edit>(once);
       const auto edited=std::ranges::find(cohort,rewrite_path,&SampledFile::path);
-      constexpr unsigned writes=32;
-      constexpr std::size_t offset=2041,edit_bytes=509;
-      require(edited!=cohort.end() && edited->bytes.size()>=offset+edit_bytes,"invalid short packing rewrite target");
+      require(edited!=cohort.end() && std::ranges::all_of(schedule,[&](const Edit& edit) {
+        return edit.offset<=edited->bytes.size() && edit.bytes<=edited->bytes.size()-edit.offset;
+      }),"invalid short packing rewrite target");
+      const auto expected_bytes=[&](const SampledFile& file,const Bytes& current)->const Bytes& {
+        return &file==&*edited?current:file.bytes;
+      };
+      const auto verify_rewrite=[&](const NativeFilesystemSnapshot& snapshot,const Bytes& current) {
+        snapshot.verify_all();
+        for(const auto& file:cohort) {
+          const auto& expected=expected_bytes(file,current);
+          require(snapshot.stat(file.path).logical_bytes==expected.size() &&
+              snapshot.read(file.path,0,static_cast<std::uint32_t>(expected.size()))==expected,
+              "short packing rewrite CPU reopen differs");
+        }
+      };
+      const auto verify_rewrite_ranges=[&](const auto& read,const Bytes& current) {
+        for(std::size_t i=0;i<cohort.size();++i) {
+          const auto& expected=expected_bytes(cohort[i],current);
+          const auto length=(std::min)(std::size_t{128},expected.size());
+          const auto offset=(expected.size()-length)/2;
+          require(std::ranges::equal(read(i,offset,static_cast<std::uint32_t>(length)),
+              std::span(expected).subspan(offset,length)),"short packing rewrite range changed");
+        }
+      };
       const auto replay=[&](const std::shared_ptr<Ram>& seed,std::string_view arm) {
         Fixture lane(image(volume.head->stable,unit),image(seed->stable,unit),policy);
         (void)cold_copy(lane);
-        const auto initial=lane.image->extent()+lane.head->extent();
-        const auto initial_copy_writes=lane.image->write_bytes;
-        const auto initial_selector_writes=lane.head->write_bytes;
-        std::optional<NativeFilesystemSnapshot> held(lane.session->snapshot());
-        const auto initial_groups=held->shared_base_info();
-        const auto read_start=lane.image->read_bytes;
-        verify_ranges(*held);
-        const auto initial_ranges=lane.image->read_bytes-read_start;
-        const auto write_reads=lane.image->read_bytes;
-        const auto write_fences=lane.image->flushes;
-        const auto handle=lane.session->open(edited->path,{true,true,false});
-        auto final_bytes=edited->bytes;
-        for(unsigned write=0;write<writes;++write) {
-          const auto edit=data(edit_bytes,43001+write);
-          require(lane.session->write(handle,offset,edit).bytes==edit.size(),"short packing write was not acknowledged");
-          std::ranges::copy(edit,final_bytes.begin()+offset);
+        auto current=edited->bytes;
+        for(unsigned cycle=0;cycle<schedule.size();++cycle) {
+          const auto edit=schedule[cycle];
+          const auto previous=current;
+          const auto initial=lane.image->extent()+lane.head->extent();
+          const auto initial_copy_writes=lane.image->write_bytes;
+          const auto initial_selector_writes=lane.head->write_bytes;
+          std::optional<NativeFilesystemSnapshot> held(lane.session->snapshot());
+          const auto initial_groups=held->shared_base_info();
+          const auto read_start=lane.image->read_bytes;
+          verify_rewrite_ranges([&](std::size_t i,std::size_t at,std::uint32_t length) {
+            return held->read(cohort[i].path,at,length);
+          },previous);
+          const auto initial_ranges=lane.image->read_bytes-read_start;
+          if(repeat_rewrites) {
+            // Observe the checked representation on a private copy so diagnostic
+            // reads cannot change the measured access trace of this arm.
+            const auto prior=image(lane.image->stable,unit);
+            const auto store=PagedObjectStoreSnapshot::open(prior,limits);
+            const detail::IndexedVolumeView indexed(store,store.read(1));
+            const auto member=indexed.sample_content({indexed.resolve(edited->path).inode,0},
+                detail::IndexedContentLookup::exact,{});
+            std::cout<<"packing_evolution_binding arm="<<arm<<" cycle="<<cycle+1
+                <<" grouped="<<(member&&member->token.grouped)
+                <<" packed="<<(member&&member->token.packed_slice)
+                <<" base_witness="<<(member&&member->token.exact_base)<<'\n';
+          }
+          const auto write_reads=lane.image->read_bytes;
+          const auto write_fences=lane.image->flushes;
+          const auto handle=lane.session->open(edited->path,{true,true,false});
+          for(unsigned write=0;write<edit.writes;++write) {
+            const auto bytes=data(edit.bytes,43001+cycle*64+write);
+            require(lane.session->write(handle,edit.offset,bytes).bytes==bytes.size(),
+                "short packing write was not acknowledged");
+            std::ranges::copy(bytes,current.begin()+static_cast<std::ptrdiff_t>(edit.offset));
+          }
+          lane.session->cleanup(handle,false);
+          lane.session->close(handle);
+          const auto foreground_writes=lane.image->write_bytes-initial_copy_writes;
+          const auto foreground_reads=lane.image->read_bytes-write_reads;
+          const auto foreground_fences=lane.image->flushes-write_fences;
+          if(!edit.hold_through_selection) {
+            verify_rewrite(*held,previous);
+            held.reset();
+          }
+          const auto before_copy_reads=lane.image->read_bytes;
+          const auto previous_epoch=lane.session->volume_info().selection.epoch;
+          const auto target=ram(unit);
+          require(reconcile_profile_image(lane,target,6+cycle),"short packing rewrite did not select a replacement");
+          const auto copy_reads=target->read_bytes+lane.image->read_bytes-before_copy_reads;
+          const auto retired_image_bytes=lane.image->extent();
+          const std::weak_ptr<Ram> retired=lane.image;
+          lane.image=target;
+          if(held) {
+            require(!retired.expired(),"short packing rewrite retired a held image");
+            verify_rewrite(*held,previous);
+            held.reset();
+          }
+          require(retired.expired(),"short packing rewrite retained an unpinned image");
+          const auto selected=lane.session->volume_info().selection;
+          require(selected.epoch==previous_epoch+1,"short packing rewrite selected an unexpected epoch");
+          const auto settled=lane.image->extent()+lane.head->extent();
+          const auto durable_head=image(lane.head->stable,unit),durable=image(lane.image->stable,unit);
+          const auto reopened=NativeVolumeHeadView::open(durable_head,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo>{
+            return key==selected.image_identity?durable:nullptr;
+          });
+          const auto& view=reopened.filesystem();
+          const auto final_groups=view.shared_base_info();
+          const auto final_range_start=durable->read_bytes;
+          verify_rewrite_ranges([&](std::size_t i,std::size_t at,std::uint32_t length) {
+            return view.read(cohort[i].path,at,length);
+          },current);
+          const auto final_ranges=durable->read_bytes-final_range_start;
+          verify_rewrite(view,current);
+          require(!durable->write_bytes && !durable->flushes && !durable_head->write_bytes && !durable_head->flushes,
+              "short packing rewrite independent open wrote");
+          std::cout<<(repeat_rewrites?"packing_evolution":"packing_rewrite")<<" arm="<<arm;
+          if(repeat_rewrites)std::cout<<" cycle="<<cycle+1<<" offset="<<edit.offset<<" write_bytes="<<edit.bytes
+              <<" write_count="<<edit.writes<<" retained="<<edit.hold_through_selection<<" epoch="<<selected.epoch;
+          std::cout<<" initial="<<initial<<" initial_copy_writes="<<initial_copy_writes
+              <<" initial_selector_writes="<<initial_selector_writes<<" initial_ranges="<<initial_ranges
+              <<" initial_members="<<initial_groups.members<<" initial_bases="<<initial_groups.bases
+              <<" foreground_logical="<<edit.writes*edit.bytes<<" foreground_writes="<<foreground_writes
+              <<" foreground_reads="<<foreground_reads<<" foreground_fences="<<foreground_fences
+              <<" with_pin_bytes="<<settled+(edit.hold_through_selection?retired_image_bytes:0)
+              <<" retired_image_bytes="<<retired_image_bytes<<" copy_reads="<<copy_reads
+              <<" copy_writes="<<target->write_bytes<<" selector_writes="<<lane.head->write_bytes-initial_selector_writes
+              <<" settled="<<settled<<" final_ranges="<<final_ranges
+              <<" final_members="<<final_groups.members<<" final_bases="<<final_groups.bases<<" cpu_exact=1\n";
+          if(!repeat_rewrites)continue;
+
+          const auto written=lane.image->write_bytes+lane.head->write_bytes;
+          const auto restart_reads=lane.image->read_bytes+lane.head->read_bytes;
+          const auto restart_fences=lane.image->flushes+lane.head->flushes;
+          if(edit.reopen) {
+            lane.session.reset();
+            lane.session.emplace(NativeFileSession::resume_closed_indexed_volume(lane.head,id(90),selected.epoch,
+                [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==selected.image_identity?lane.image:nullptr;},
+                policy));
+            require(lane.session->volume_info().selection==selected,"short packing restart changed selected image");
+          }
+          std::cout<<"packing_evolution_reopen arm="<<arm<<" cycle="<<cycle+1<<" reopened="<<edit.reopen
+              <<" read_bytes="<<lane.image->read_bytes+lane.head->read_bytes-restart_reads
+              <<" fences="<<lane.image->flushes+lane.head->flushes-restart_fences<<'\n';
+          std::vector<NativeFileHandle> handles;
+          handles.reserve(cohort.size());
+          for(const auto& file:cohort)handles.push_back(lane.session->open(file.path,{true,false,false}));
+          for(bool warm:{false,true}) {
+            const auto reads=lane.image->read_bytes+lane.head->read_bytes;
+            const auto calls=lane.image->read_calls+lane.head->read_calls;
+            verify_rewrite_ranges([&](std::size_t i,std::size_t at,std::uint32_t length) {
+              return lane.session->read(handles[i],at,length);
+            },current);
+            std::cout<<"packing_evolution_handle arm="<<arm<<" cycle="<<cycle+1<<" warm="<<warm
+                <<" read_bytes="<<lane.image->read_bytes+lane.head->read_bytes-reads
+                <<" read_calls="<<lane.image->read_calls+lane.head->read_calls-calls<<" cpu_exact=1\n";
+          }
+          for(auto file:handles){lane.session->cleanup(file,false);lane.session->close(file);}
+          require(lane.image->write_bytes+lane.head->write_bytes==written,"short packing restart or handle read wrote data");
         }
-        lane.session->cleanup(handle,false);
-        lane.session->close(handle);
-        const auto foreground_writes=lane.image->write_bytes-initial_copy_writes;
-        const auto foreground_reads=lane.image->read_bytes-write_reads;
-        const auto foreground_fences=lane.image->flushes-write_fences;
-        const auto before_copy_reads=lane.image->read_bytes;
-        const auto previous_epoch=lane.session->volume_info().selection.epoch;
-        const auto target=ram(unit);
-        require(reconcile_profile_image(lane,target,6),"short packing rewrite did not select a replacement");
-        const auto copy_reads=target->read_bytes+lane.image->read_bytes-before_copy_reads;
-        const auto retired_image_bytes=lane.image->extent();
-        const std::weak_ptr<Ram> retired=lane.image;
-        lane.image=target;
-        require(!retired.expired(),"short packing rewrite retired a held image");
-        verify(*held);
-        held.reset();
-        require(retired.expired(),"short packing rewrite retained an unpinned image");
-        const auto selected=lane.session->volume_info().selection;
-        require(selected.epoch==previous_epoch+1,"short packing rewrite selected an unexpected epoch");
-        const auto settled=lane.image->extent()+lane.head->extent();
-        const auto durable_head=image(lane.head->stable,unit),durable=image(lane.image->stable,unit);
-        const auto reopened=NativeVolumeHeadView::open(durable_head,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo>{
-          return key==selected.image_identity?durable:nullptr;
-        });
-        const auto& view=reopened.filesystem();
-        const auto final_groups=view.shared_base_info();
-        const auto final_range_start=durable->read_bytes;
-        for(const auto& file:cohort) {
-          const auto& expected=&file==&*edited?final_bytes:file.bytes;
-          const auto length=(std::min)(std::size_t{128},expected.size());
-          const auto at=(expected.size()-length)/2;
-          require(std::ranges::equal(view.read(file.path,at,static_cast<std::uint32_t>(length)),
-              std::span(expected).subspan(at,length)),"short packing rewrite range changed");
-        }
-        const auto final_ranges=durable->read_bytes-final_range_start;
-        view.verify_all();
-        for(const auto& file:cohort) {
-          const auto& expected=&file==&*edited?final_bytes:file.bytes;
-          require(view.stat(file.path).logical_bytes==expected.size() &&
-              view.read(file.path,0,static_cast<std::uint32_t>(expected.size()))==expected,
-              "short packing rewrite CPU reopen differs");
-        }
-        require(!durable->write_bytes && !durable->flushes && !durable_head->write_bytes && !durable_head->flushes,
-            "short packing rewrite independent open wrote");
-        std::cout<<"packing_rewrite arm="<<arm<<" initial="<<initial<<" initial_copy_writes="<<initial_copy_writes
-            <<" initial_selector_writes="<<initial_selector_writes<<" initial_ranges="<<initial_ranges
-            <<" initial_members="<<initial_groups.members<<" initial_bases="<<initial_groups.bases
-            <<" foreground_logical="<<writes*edit_bytes<<" foreground_writes="<<foreground_writes
-            <<" foreground_reads="<<foreground_reads<<" foreground_fences="<<foreground_fences
-            <<" with_pin_bytes="<<settled+retired_image_bytes<<" retired_image_bytes="<<retired_image_bytes
-            <<" copy_reads="<<copy_reads<<" copy_writes="<<target->write_bytes
-            <<" selector_writes="<<lane.head->write_bytes-initial_selector_writes<<" settled="<<settled
-            <<" final_ranges="<<final_ranges<<" final_members="<<final_groups.members<<" final_bases="<<final_groups.bases
-            <<" cpu_exact=1\n";
       };
       replay(trial_source,"independent");
       replay(volume.image,"automatic");
       if(winning_single)replay(winning_single,"best_single_pack");
-      else std::cout<<"packing_rewrite arm=best_single_pack admitted=0\n";
+      else std::cout<<(repeat_rewrites?"packing_evolution":"packing_rewrite")<<" arm=best_single_pack admitted=0\n";
       return;
     }
     const auto settle=[&](const std::shared_ptr<Ram>& backing,std::string_view arm) {
@@ -5301,13 +5376,15 @@ int main(int argc,char** argv){try{
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named);
   } else if(argc==3 && std::string_view(argv[1])=="--profile-indexed-named-pack-oracle") {
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_packs);
-  } else if(argc==6 && std::string_view(argv[1])=="--profile-indexed-named-pack-rewrite") {
+  } else if(argc==6 && (std::string_view(argv[1])=="--profile-indexed-named-pack-rewrite" ||
+      std::string_view(argv[1])=="--profile-indexed-named-pack-evolution")) {
     const std::string_view unit=argv[3],layout=argv[4],path=argv[5];
     require(unit=="4096" || unit=="65536","packing rewrite failure unit must be 4096 or 65536");
     require(layout=="extents" || layout=="memory","packing rewrite layout must be extents or memory");
     require(!path.empty(),"packing rewrite requires a selected path");
     profile_indexed_pair_oracle(argv[2],PairOracleProfile::named_pack_portfolios,
-        unit=="4096"?4096U:65536U,layout=="memory",path);
+        unit=="4096"?4096U:65536U,layout=="memory",path,
+        std::string_view(argv[1])=="--profile-indexed-named-pack-evolution");
   } else if(argc>=3 && argc<=5 && (std::string_view(argv[1])=="--profile-indexed-named-pack-portfolios" ||
       std::string_view(argv[1])=="--profile-indexed-named-pack-opportunities")) {
     const auto unit=argc>=4?std::string_view(argv[3]):"4096";
