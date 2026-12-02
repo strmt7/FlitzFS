@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Find the current FlitzFS plan and evidence without printing the ledgers."""
+"""Find FlitzFS plans, evidence and source without printing full ledgers."""
 
 import argparse
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 
@@ -11,10 +11,23 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 STATE = "docs/DEVELOPMENT_STATE.json"
 PLAN = "docs/DEVELOPMENT_PLAN.json"
+REVIEW_DIRS = {".github", "cmake", "include", "src", "tests", "third_party", "tools"}
+REVIEW_SUFFIXES = {".asm", ".c", ".cmake", ".cpp", ".h", ".hip", ".hpp",
+                   ".inc", ".json", ".manifest", ".ps1", ".py", ".yml"}
+REVIEW_ROW = re.compile(
+    r"^\| \[[^]]+\]\(\.\./\.\./([^)]+)\) \| `([a-f0-9]{40})` \| 1–[\d,]+ \|",
+    re.MULTILINE,
+)
+REVIEW_LINES = 120
+REVIEW_BYTES = 12 * 1024
 
 
 def load(path):
     return json.loads((ROOT / path).read_text(encoding="utf-8"))
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, timeout=5)
 
 
 def package_location(contract, package_id):
@@ -50,12 +63,81 @@ def find_evidence(state, query):
     return matches[0]
 
 
+def review_sources(tree):
+    for entry in git("ls-tree", "-r", "-z", tree).split(b"\0"):
+        if not entry:
+            continue
+        metadata, raw_path = entry.split(b"\t", 1)
+        _, kind, blob = metadata.decode("ascii").split()
+        if kind != "blob":
+            continue
+        path = PurePosixPath(raw_path.decode("utf-8"))
+        relative = path.as_posix()
+        if relative != "CMakeLists.txt" and path.parts[0] not in REVIEW_DIRS:
+            continue
+        if path.name == "CMakeLists.txt" or path.suffix in REVIEW_SUFFIXES:
+            yield relative, blob
+
+
+def print_source_window(path, blob, baseline, first):
+    lines = git("cat-file", "blob", blob).splitlines()
+    if first > len(lines):
+        raise ValueError(f"{path} has {len(lines)} lines in the review baseline")
+    remaining = REVIEW_BYTES
+    window = []
+    for number, line in enumerate(lines[first - 1:first - 1 + REVIEW_LINES], first):
+        prefix = f"{number:6d}  "
+        remaining -= len(prefix) + len(line) + 1
+        if remaining < 0:
+            break
+        window.append(prefix + line.decode("utf-8"))
+    if not window:
+        raise ValueError(f"{path}:{first} exceeds the source window byte limit")
+    last = first + len(window) - 1
+    print(f"{path}:{first}-{last} of {len(lines)} | blob {blob} | baseline {baseline}")
+    print("\n".join(window))
+    if last < len(lines):
+        print(f"Next source position  {path}:{last + 1}")
+
+
+def print_review_source(state, selector):
+    scope, separator, position = selector.partition(":")
+    first = int(position) if separator else 1
+    scope = PurePosixPath(scope).as_posix()
+    if first < 1:
+        raise ValueError("Source line must be positive")
+    receipt = load(state["cloud_initial_release_code_review"])
+    baseline = receipt["source_commit"]
+    tree = git("rev-parse", f"{baseline}^{{tree}}").decode("ascii").strip()
+    if tree != receipt["source_tree"]:
+        raise ValueError("Review baseline tree differs from the inventory receipt")
+    reviewed = set()
+    if not separator:
+        ledger = (ROOT / state["release_code_review"]).read_text(encoding="utf-8")
+        reviewed = set(REVIEW_ROW.findall(ledger))
+    matched = False
+    for path, blob in review_sources(tree):
+        in_directory = not separator and (scope == "." or path.startswith(scope + "/"))
+        if path != scope and not in_directory:
+            continue
+        matched = True
+        if (path, blob) not in reviewed:
+            print_source_window(path, blob, baseline, first)
+            return
+    if matched:
+        print(f"No pending baseline source for {scope}")
+    else:
+        raise ValueError(f"No baseline source matches {selector}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--package", metavar="E01", help="Locate one work package and its dependencies")
     mode.add_argument("--packages", action="store_true", help="List work package IDs and titles")
     mode.add_argument("--evidence", metavar="KEY", help="Locate one receipt by state key or commit prefix")
+    mode.add_argument("--review-next", metavar="PATH[:LINE]", nargs="?", const=".",
+                      help="Read one pending baseline source window or revisit an exact file and line")
     args = parser.parse_args()
     try:
         if args.package or args.packages:
@@ -71,6 +153,9 @@ def main():
             return
 
         state = load(STATE)
+        if args.review_next is not None:
+            print_review_source(state, args.review_next)
+            return
         if args.evidence:
             path = find_evidence(state, args.evidence)
             if not (ROOT / path).is_file():
@@ -78,18 +163,19 @@ def main():
             print(path)
             return
 
-        head = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"],
-                                       cwd=ROOT, text=True, timeout=5).strip()
+        head = git("rev-parse", "--short", "HEAD").decode("ascii").strip()
         print(f"FlitzFS {head} | {state['goal_status']} | ledger updated {state['updated']}")
         print("Working rules  AGENTS.md")
         print(f"Cloud handoff  {state['cloud_handoff']}")
         print(f"Product overview  {state['assessment']}")
         print(f"Source review  {state['source_and_portability_review']}")
+        if review := state.get("release_code_review"):
+            print(f"Release code review  {review}")
         if handoff := state.get("cpu_continuation_plan"):
             print(f"CPU implementation plan  {handoff}")
         print(f"Release gates  {state['release_execution_plan']}#current-gate-ledger")
         print("Component contracts  docs/reference/README.md")
-        print("Targeted lookup  --packages, --package E01, --evidence KEY")
+        print("Targeted lookup  --packages, --package E01, --evidence KEY, --review-next PATH")
     except (KeyError, OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"FlitzFS context lookup failed: {error}\n")
 

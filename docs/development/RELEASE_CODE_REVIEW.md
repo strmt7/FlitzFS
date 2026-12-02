@@ -13,9 +13,18 @@ review and implementation in one development thread on `main`.
 
 These 47 files account for 15,504 reviewed lines on the baseline. The
 remaining 443 files and 138,471 baseline lines are queued. Add a
-range after reading its canonical source and examining relevant callers,
+row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
+
+Use `python3 tools/dev/repo_context.py --review-next src` for one pending
+baseline source window. Pass the reported position, such as
+`--review-next src/native_session.cpp:121`, to continue an exact file.
+Omit the path to start at the first pending file in the baseline inventory.
+To revisit a completed file, pass its exact path followed by `:1`.
+Each window prints at most 120 numbered lines and 12 KiB of numbered
+source. It includes the source digest, next position and baseline commit.
+Verification compared 1,537 windows with all 153,975 canonical lines.
 
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
