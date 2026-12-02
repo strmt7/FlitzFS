@@ -1,0 +1,654 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T09:47:06+00:00",
+  "scope": "Exact base-copy capacity admission in ordinary preserved-encoding compaction over modeled dense layouts.",
+  "source": {
+    "control": {
+      "commit": "bc28657aed5d81940fb4125cd5b34d6dd9ddc641",
+      "tree": "c3091c78f8a1257f98ebcdd13e8a97acc04a1ada"
+    },
+    "candidate": {
+      "commit": "defff036c992a01c840292df7a0f4313a77fcf72",
+      "tree": "491a6f607d12cca15bd84f1a0572008ce03f2418"
+    },
+    "tested_diff_sha256": "13d0d5c61743a04325523e8a81bf3bdadba64caa17b50c44c0a97024fb2f92f8",
+    "control_core_archive_sha256": "90f24c172f470eaa602d2d6baba10d1a6441f211b43d6966e09f9200a4d46cd5",
+    "control_regression_binary_sha256": "eefde642ff14153522f7bccc2ee0f6a99ce684a7bae68bce5740f5ec9fb1124b",
+    "candidate_reclaim_probe_sha256": "0c5e59d74ce0605880b81ac8abe8793cd49d42bc0d3bef17af56b8e9a445ffd9",
+    "probe_source_sha256": "71c2d692b303add1eb67018b8a6cd5972b60e395f6e60cab3e0bc3aebbbb421d",
+    "raw_reports_sha256": {
+      "control_4k": "ed0fdd55c3cad764d1ec0b341d74816aa860ff6760d87c82557f2f28295c2e20",
+      "candidate_4k": "0f7a842814f2a3dd36b9e7c5e81b4a7186091fe7c5a237b496cf906bb92d9b9d",
+      "control_64k": "804679ba0661dee6d1b6b8bf982fa778ef04406ba2ca10ec1bc4df26d4c800e4",
+      "candidate_64k": "73c6ecee22f34868765074e8b605d6b32f196a38f71b1235cf1bb31569169857"
+    }
+  },
+  "environment": {
+    "host": "Linux x86_64 on Intel Xeon Platinum 8573C",
+    "compiler": "GCC 14.2.0",
+    "cmake": "4.5.1",
+    "configuration": "Release; raw and pinned codec checks",
+    "worker_count": 1,
+    "owned_ram_images": true
+  },
+  "method": {
+    "copy_extent": "After source verification, the stored payload sum and newly encoded rebound root determine the exact compacted extent when record encodings are preserved. The reserved region checks that extent and mapped dense slots before copying, and ordinary writes retain their individual admissions.",
+    "controls": "At each geometry and capacity, a matched historical-image fixture produced identical starting bytes. Both branches independently reopened and extracted the same sparse payload. Fitting copies matched durable selected bytes and phase counters. The result holds for the measured configured limits.",
+    "scope_boundary": "Variable-size cold encoding and later foreground reconciliation receive their regular bounded growth checks."
+  },
+  "comparisons": {
+    "4096": {
+      "continuous-31": {
+        "physical_limit_bytes": 2031616,
+        "admission": "refuse",
+        "source_sha256": "745bf17e4b215d11032eeb75e723d6f1b57e91e362ab08fc20e9186dd2644e08",
+        "payload_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4",
+        "control": {
+          "phases": {
+            "initial": {
+              "file_end": 1769472,
+              "owned": 1507328,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1550984,
+              "writes": 0,
+              "fences": 4
+            },
+            "copy_refused": {
+              "file_end": 1966080,
+              "epoch": 1,
+              "reads": 2663377,
+              "writes": 319856,
+              "fences": 4,
+              "accounting_refused": 1
+            },
+            "refused_settled": {
+              "file_end": 1769472,
+              "owned": 1507328,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 4599831,
+              "writes": 320112,
+              "fences": 8
+            }
+          },
+          "final_sha256": "416a5cae5950d7440f8bedda7aa45dea5977fa814d21f79758a6846dbd1b3526"
+        },
+        "candidate": {
+          "phases": {
+            "initial": {
+              "file_end": 1769472,
+              "owned": 1507328,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1550984,
+              "writes": 0,
+              "fences": 4
+            },
+            "copy_refused": {
+              "file_end": 1769472,
+              "epoch": 1,
+              "reads": 2588753,
+              "writes": 0,
+              "fences": 4,
+              "accounting_refused": 0
+            },
+            "refused_settled": {
+              "file_end": 1769472,
+              "owned": 1507328,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 4393719,
+              "writes": 0,
+              "fences": 4
+            }
+          },
+          "final_sha256": "745bf17e4b215d11032eeb75e723d6f1b57e91e362ab08fc20e9186dd2644e08"
+        },
+        "backing_bytes_avoided": 320112
+      },
+      "continuous-32": {
+        "physical_limit_bytes": 2097152,
+        "admission": "admit",
+        "source_sha256": "2a5111c85eeb52111b5483c5f7eca7b479b7a9b9e2674a97b0bed3ec3f6885e3",
+        "payload_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4",
+        "control": {
+          "phases": {
+            "initial": {
+              "file_end": 1769472,
+              "owned": 1507328,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1550984,
+              "writes": 0,
+              "fences": 4
+            },
+            "published": {
+              "file_end": 2097152,
+              "owned": 1835008,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 3737276,
+              "writes": 741136,
+              "fences": 11
+            },
+            "settled": {
+              "file_end": 851968,
+              "owned": 589824,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 5869695,
+              "writes": 1069552,
+              "fences": 21
+            },
+            "summary": {
+              "copy_steps": 20,
+              "retire_steps": 5
+            }
+          },
+          "final_sha256": "c757863583eba2aec8b483ed867883b3e27f2b5280624c4e3bf8e8ef96c329a8"
+        },
+        "candidate": {
+          "phases": {
+            "initial": {
+              "file_end": 1769472,
+              "owned": 1507328,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1550984,
+              "writes": 0,
+              "fences": 4
+            },
+            "published": {
+              "file_end": 2097152,
+              "owned": 1835008,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 3737276,
+              "writes": 741136,
+              "fences": 11
+            },
+            "settled": {
+              "file_end": 851968,
+              "owned": 589824,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 5869695,
+              "writes": 1069552,
+              "fences": 21
+            },
+            "summary": {
+              "copy_steps": 20,
+              "retire_steps": 5
+            }
+          },
+          "final_sha256": "c757863583eba2aec8b483ed867883b3e27f2b5280624c4e3bf8e8ef96c329a8"
+        },
+        "backing_bytes_avoided": 0
+      },
+      "carry-34": {
+        "physical_limit_bytes": 2228224,
+        "admission": "refuse",
+        "source_sha256": "8debb84f3aaf8b0947e70032805399430f4dfa787b9e215dfdd996da899f64b5",
+        "payload_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4",
+        "control": {
+          "phases": {
+            "initial": {
+              "file_end": 1966080,
+              "owned": 1703936,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1550984,
+              "writes": 0,
+              "fences": 4
+            },
+            "copy_refused": {
+              "file_end": 2162688,
+              "epoch": 1,
+              "reads": 2663377,
+              "writes": 319856,
+              "fences": 4,
+              "accounting_refused": 1
+            },
+            "refused_settled": {
+              "file_end": 1966080,
+              "owned": 1703936,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 4599831,
+              "writes": 320112,
+              "fences": 8
+            }
+          },
+          "final_sha256": "6f7ca4d7502b766c1b396396ae8511f5b5ee0056befd7c44a85ca62d828106fd"
+        },
+        "candidate": {
+          "phases": {
+            "initial": {
+              "file_end": 1966080,
+              "owned": 1703936,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1550984,
+              "writes": 0,
+              "fences": 4
+            },
+            "copy_refused": {
+              "file_end": 1966080,
+              "epoch": 1,
+              "reads": 2588753,
+              "writes": 0,
+              "fences": 4,
+              "accounting_refused": 0
+            },
+            "refused_settled": {
+              "file_end": 1966080,
+              "owned": 1703936,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 4393719,
+              "writes": 0,
+              "fences": 4
+            }
+          },
+          "final_sha256": "8debb84f3aaf8b0947e70032805399430f4dfa787b9e215dfdd996da899f64b5"
+        },
+        "backing_bytes_avoided": 320112
+      },
+      "carry-35": {
+        "physical_limit_bytes": 2293760,
+        "admission": "admit",
+        "source_sha256": "a952c6eabf5995dbd333bf83b7364878b49773af6089078d515ee86ad87f39c2",
+        "payload_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4",
+        "control": {
+          "phases": {
+            "initial": {
+              "file_end": 1966080,
+              "owned": 1703936,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1550984,
+              "writes": 0,
+              "fences": 4
+            },
+            "published": {
+              "file_end": 2293760,
+              "owned": 2031616,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 3737276,
+              "writes": 741136,
+              "fences": 11
+            },
+            "settled": {
+              "file_end": 851968,
+              "owned": 589824,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 5869695,
+              "writes": 1069552,
+              "fences": 21
+            },
+            "summary": {
+              "copy_steps": 20,
+              "retire_steps": 5
+            }
+          },
+          "final_sha256": "f9c7a39e0fb4e556e408e191598cc3b778b92fa889aa1b5528591c48c1d821ea"
+        },
+        "candidate": {
+          "phases": {
+            "initial": {
+              "file_end": 1966080,
+              "owned": 1703936,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1550984,
+              "writes": 0,
+              "fences": 4
+            },
+            "published": {
+              "file_end": 2293760,
+              "owned": 2031616,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 3737276,
+              "writes": 741136,
+              "fences": 11
+            },
+            "settled": {
+              "file_end": 851968,
+              "owned": 589824,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 5869695,
+              "writes": 1069552,
+              "fences": 21
+            },
+            "summary": {
+              "copy_steps": 20,
+              "retire_steps": 5
+            }
+          },
+          "final_sha256": "f9c7a39e0fb4e556e408e191598cc3b778b92fa889aa1b5528591c48c1d821ea"
+        },
+        "backing_bytes_avoided": 0
+      }
+    },
+    "65536": {
+      "continuous-133": {
+        "physical_limit_bytes": 8716288,
+        "admission": "refuse",
+        "source_sha256": "e20eb2d64ac1c46bb16f3f08feadeade75acb7e607b5e3549bcdf29c7f59175e",
+        "payload_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4",
+        "control": {
+          "phases": {
+            "initial": {
+              "file_end": 8257536,
+              "owned": 7995392,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1551464,
+              "writes": 0,
+              "fences": 4
+            },
+            "copy_refused": {
+              "file_end": 8650752,
+              "epoch": 1,
+              "reads": 2813674,
+              "writes": 777184,
+              "fences": 4,
+              "accounting_refused": 1
+            },
+            "refused_settled": {
+              "file_end": 8257536,
+              "owned": 7995392,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 4750224,
+              "writes": 777536,
+              "fences": 8
+            }
+          },
+          "final_sha256": "62dbb9ddbaed0330b666817afdc69aa932ad4138d9e02f0f2a02d49046d9dd56"
+        },
+        "candidate": {
+          "phases": {
+            "initial": {
+              "file_end": 8257536,
+              "owned": 7995392,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1551464,
+              "writes": 0,
+              "fences": 4
+            },
+            "copy_refused": {
+              "file_end": 8257536,
+              "epoch": 1,
+              "reads": 2589233,
+              "writes": 0,
+              "fences": 4,
+              "accounting_refused": 0
+            },
+            "refused_settled": {
+              "file_end": 8257536,
+              "owned": 7995392,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 4394199,
+              "writes": 0,
+              "fences": 4
+            }
+          },
+          "final_sha256": "e20eb2d64ac1c46bb16f3f08feadeade75acb7e607b5e3549bcdf29c7f59175e"
+        },
+        "backing_bytes_avoided": 777536
+      },
+      "continuous-134": {
+        "physical_limit_bytes": 8781824,
+        "admission": "admit",
+        "source_sha256": "e0ed50e401b0e7a21fb8ad7bf13023263a7d322c18543fc6ca24a9eec2c56749",
+        "payload_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4",
+        "control": {
+          "phases": {
+            "initial": {
+              "file_end": 8257536,
+              "owned": 7995392,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1551464,
+              "writes": 0,
+              "fences": 4
+            },
+            "published": {
+              "file_end": 8781824,
+              "owned": 8519680,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 3737852,
+              "writes": 1170784,
+              "fences": 11
+            },
+            "settled": {
+              "file_end": 1048576,
+              "owned": 786432,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 6526079,
+              "writes": 1696096,
+              "fences": 24
+            },
+            "summary": {
+              "copy_steps": 20,
+              "retire_steps": 7
+            }
+          },
+          "final_sha256": "6302fce7075e18640d0ba331d39d987e9ff795d8dae2f5af6a3e9198f98e6835"
+        },
+        "candidate": {
+          "phases": {
+            "initial": {
+              "file_end": 8257536,
+              "owned": 7995392,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1551464,
+              "writes": 0,
+              "fences": 4
+            },
+            "published": {
+              "file_end": 8781824,
+              "owned": 8519680,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 3737852,
+              "writes": 1170784,
+              "fences": 11
+            },
+            "settled": {
+              "file_end": 1048576,
+              "owned": 786432,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 6526079,
+              "writes": 1696096,
+              "fences": 24
+            },
+            "summary": {
+              "copy_steps": 20,
+              "retire_steps": 7
+            }
+          },
+          "final_sha256": "6302fce7075e18640d0ba331d39d987e9ff795d8dae2f5af6a3e9198f98e6835"
+        },
+        "backing_bytes_avoided": 0
+      }
+    }
+  },
+  "tests": {
+    "raw": {
+      "passed": 23,
+      "registered": 24,
+      "skipped": 1,
+      "log_sha256": "2e21c52e9d24507e36dcc7b3e6c08f6a08d41f819285755e1e4abd43a570c8e0",
+      "native_volume_test_sha256": "2d4be2bf80acef7a5aa83a48fa4feb29fd841e408f55a529852fb2835881593e"
+    },
+    "codec": {
+      "passed": 24,
+      "registered": 24,
+      "skipped": 0,
+      "log_sha256": "b480b3577159fc18289c4e25b815d214079ed50218a365cb7cd136827aedf1c2",
+      "native_volume_test_sha256": "379ca8a2e796988e5199155de47b856f8ee277c075bdf41cbbeca3dbeca12565"
+    },
+    "full": {
+      "passed": 203,
+      "registered": 204,
+      "skipped": 1,
+      "log_sha256": "d2272793fc7a745914c690d3ca63891ea61dd395038274f9f4c68d3861cac08d",
+      "native_volume_test_sha256": "2d4be2bf80acef7a5aa83a48fa4feb29fd841e408f55a529852fb2835881593e"
+    }
+  },
+  "negative_regression": {
+    "result": "Expected failure with the previous writer linked to the new test fixture",
+    "diagnostic": "dense target capacity refusal wrote or changed the selected image",
+    "log_sha256": "b40be1dc6767d839a73c731ab2b66bbd07e02af2337142ac139e5176b5e27eff"
+  },
+  "hosted_observation": {
+    "observed_utc": "2026-12-02T09:45:30Z",
+    "triggered": 12,
+    "passed": 10,
+    "runs": [
+      {
+        "id": 46852622349,
+        "name": "Commit-bound source evidence",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852622349",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46852622232,
+        "name": "Compact root-3 Windows process-interruption recovery",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852622232",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46852622288,
+        "name": "Experimental Windows volume application qualification",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852622288",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46852621946,
+        "name": "Relocated self-contained CPU qualification",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852621946",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_attempt": 1
+      },
+      {
+        "id": 46852622081,
+        "name": "Pinned compression-mechanism reference checks",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852622081",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46852621533,
+        "name": "Native store process-interruption recovery",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852621533",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46852622000,
+        "name": "Safe CPU and native callback checks",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852622000",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_attempt": 1
+      },
+      {
+        "id": 46852622147,
+        "name": "Native compressed-store RAM comparison",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852622147",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46852621997,
+        "name": "Isolated semantic source routing",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852621997",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46852621634,
+        "name": "Native Windows metadata process-interruption recovery",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852621634",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46852622198,
+        "name": "Bounded locked-RAM host-probe qualification",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852622198",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46852621620,
+        "name": "Windows runtime digest and same-source RAM comparison",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852621620",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      }
+    ],
+    "core_run_id": 46852622000,
+    "core_jobs_total": 5,
+    "core_jobs_passed": 2
+  },
+  "release_candidate_qualified": false
+}

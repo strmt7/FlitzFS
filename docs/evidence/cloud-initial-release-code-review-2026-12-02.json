@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T09:47:44+00:00",
+  "scope": "Initial release review of Windows app lifecycle, control accessibility and DPI behavior.",
+  "source_commit": "defff036c992a01c840292df7a0f4313a77fcf72",
+  "source_tree": "491a6f607d12cca15bd84f1a0572008ce03f2418",
+  "inventory": {
+    "tracked_code": {
+      "files": 490,
+      "lines": 153975
+    },
+    "by_directory": {
+      ".github": {
+        "files": 19,
+        "lines": 2643
+      },
+      "repository root": {
+        "files": 1,
+        "lines": 1483
+      },
+      "cmake": {
+        "files": 2,
+        "lines": 174
+      },
+      "include": {
+        "files": 42,
+        "lines": 4579
+      },
+      "src": {
+        "files": 184,
+        "lines": 51152
+      },
+      "tests": {
+        "files": 151,
+        "lines": 67043
+      },
+      "third_party": {
+        "files": 15,
+        "lines": 13614
+      },
+      "tools": {
+        "files": 76,
+        "lines": 13287
+      }
+    },
+    "sha256": "958724c3128b9e7dedebe05a7319d38d1cc36ddb1c2ea73e37b93e0a9c53edca"
+  },
+  "research": {
+    "run_id": 46852816758,
+    "run_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852816758",
+    "provider_commit": "4e6a1bb0d144611a09dcbc65276faa676e923882",
+    "provider_version": "0.9.5+flitzzip.portable2",
+    "artifact_id": 15587999299,
+    "hosted_log_sha256": "d419ba50d761b77a6ff392199f843cc97a85659bf1fd62a893f74756f39e06fa",
+    "groups": [
+      {
+        "receipt_sha256": "dfad11370aef294e32f0fd5db0e1061e7b575f08492817235adceaa478db64bd",
+        "accepted": 4,
+        "total": 4
+      },
+      {
+        "receipt_sha256": "aab73eecc73347eaa2edb35408b459cc01a31f68b7041cfe3ea80906c4bd2c31",
+        "accepted": 3,
+        "total": 3
+      }
+    ],
+    "sources": {
+      "windows-create-window": {
+        "url": "https://learn.microsoft.com/en-us/windows/win32/learnwin32/creating-a-window",
+        "http_status": 200,
+        "markdown_bytes": 24322,
+        "markdown_sha256": "49725dc8e62827189d9ff837069cfcddd004412332101c4ce73a17af8289c7f8",
+        "capture_sha256": "6b17648788d5062dafdd337c64947778917939a5218c9ee76d913abc93cb3a11",
+        "publisher_dates": [
+          "2023-02-06T00:00:00Z",
+          "2025-03-13T17:42:00Z"
+        ],
+        "review_body_sha256": "a6db34f0948bf25902a70f2b056b72f2a1480d7d99dd0ccd7e8ea9856ca16cd2"
+      },
+      "windows-window-procedure": {
+        "url": "https://learn.microsoft.com/en-us/windows/win32/learnwin32/writing-the-window-procedure",
+        "http_status": 200,
+        "markdown_bytes": 22291,
+        "markdown_sha256": "9f353214bfe93257b6cfc952b6318e889cbd68bc6152d35ba8e1cb43acfa2b0a",
+        "capture_sha256": "7e96b0fafece0c9ad422bd7a41eb3ef277a4c860daff64e36ba0db3f6fec83e0",
+        "publisher_dates": [
+          "2018-05-31T00:00:00Z",
+          "2025-03-13T17:42:00Z"
+        ],
+        "review_body_sha256": "a02788fb677a664bda72c9540cb2815f54d776e1a3d1defd4b2d6e535f2ba9f7"
+      },
+      "windows-notification-area": {
+        "url": "https://learn.microsoft.com/en-us/windows/win32/shell/notification-area",
+        "http_status": 200,
+        "markdown_bytes": 39956,
+        "markdown_sha256": "68e62e3c590632ba50809d6a8e703dc427159141f88cc1d0dba3f1f4a4aeb907",
+        "capture_sha256": "899f2a9b110dff3ccae34c549d9be8e7984106851666d11dc42adc0ef2d119b1",
+        "publisher_dates": [
+          "2018-05-31T00:00:00Z",
+          "2025-04-15T10:05:00Z"
+        ],
+        "review_body_sha256": "a3c4f7b503c9a2b14dbbbf7c899d66daacefeac99096b4f153de934aca7203f0"
+      },
+      "windows-notify-icon": {
+        "url": "https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shell_notifyiconw",
+        "http_status": 200,
+        "markdown_bytes": 39755,
+        "markdown_sha256": "6befdd256212a6fabd0ad21f01fdc18626efcf1248e1f9d84924e5f184a76146",
+        "capture_sha256": "3bfe0c3774d1f385e88df3431fb8f1823f02fe6e45c53e707bf9e978a1220e68",
+        "publisher_dates": [
+          "2018-12-05T00:00:00Z",
+          "2025-07-01T18:41:00Z"
+        ],
+        "review_body_sha256": "8b50f2abba8d18d4eecf37209a5f714318587582f92bd2ca93cd6fe6d6856e56"
+      },
+      "windows-ui-automation": {
+        "url": "https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-clientsoverview",
+        "http_status": 200,
+        "markdown_bytes": 24899,
+        "markdown_sha256": "9ebd9c4a3a50fd71983cc0cee1df12b642c097d3271a2860abfe4e0454b92647",
+        "capture_sha256": "efc3cd71423b3bd7949efc1e973eac4c8928b8fb5684c4a595f46b67704318eb",
+        "publisher_dates": [
+          "2025-07-14T00:00:00Z",
+          "2025-07-16T05:03:00Z"
+        ],
+        "review_body_sha256": "bb845886429ecca21e6fd6720df00d45463338f939a01339bfff5cba8b93052a"
+      },
+      "windows-ui-controls": {
+        "url": "https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-uiautomationoverview",
+        "http_status": 200,
+        "markdown_bytes": 29886,
+        "markdown_sha256": "b215a3bbf845f1b3d0714a893fb187cb4cd93bfda318e28cf181c171a255f65c",
+        "capture_sha256": "064a14f988a6a77865bf6286e8549a57c0208376d3155435fbea6c7e041aca44",
+        "publisher_dates": [
+          "2025-07-14T00:00:00Z",
+          "2025-07-16T05:03:00Z"
+        ],
+        "review_body_sha256": "5d7981791fcb49482132649fb25ab686467a5452e67086dfc81a499805639de0"
+      },
+      "windows-app-dpi": {
+        "url": "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setprocessdpiawarenesscontext",
+        "http_status": 200,
+        "markdown_bytes": 25524,
+        "markdown_sha256": "66cd855e4fca14dc979abea27227af45315606778d87f7775b7a6cc62336b43a",
+        "capture_sha256": "f9cc632ed937075ac2917152e1d802a6f53c673c9c7b397bdb8da5c94f7fc37e",
+        "publisher_dates": [
+          "2018-12-05T00:00:00Z",
+          "2025-07-01T18:41:00Z"
+        ],
+        "review_body_sha256": "5ffc5efb0ada8098b7072ffd2903c380e2234b57426fbe66bcf2cfc697481c27"
+      }
+    },
+    "receipt_transport": "The reviewed Crawl4AI runner logged accepted native text, publisher metadata and content digests. The action artifact is also available through GitHub. The execution host's direct artifact download returned HTTP 403."
+  },
+  "source_routing": {
+    "run_id": 46852621997,
+    "run_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852621997",
+    "provider": "CocoIndex Code 0.2.44",
+    "source_sha256": "179177df228fd1decf50a13de237fcd2b83823e13d5bf374db03c1de4979caa7",
+    "hosted_log_sha256": "99315bc34a7076a65a730583e0327d0458cf42b5b28509ee8101b06e326eef8c",
+    "selected_queries": [
+      {
+        "question": "native filesystem inode namespace sparse extent mutation commit and metadata encoding",
+        "paths": [
+          "include/flitzfs/native_filesystem.hpp",
+          "src/native_filesystem.cpp"
+        ]
+      },
+      {
+        "question": "transactional object store record integrity replicated checkpoints and durable publication",
+        "paths": [
+          "include/flitzfs/object_store.hpp",
+          "src/object_store.cpp"
+        ]
+      },
+      {
+        "question": "compression codec selection allocation budget stored decoded digest and decompression",
+        "paths": [
+          "src/store_codec.cpp",
+          "src/paged_store.cpp",
+          "include/flitzfs/optimization_state.hpp"
+        ]
+      },
+      {
+        "question": "compacted copy source preservation destination identity and safe reclamation",
+        "paths": [
+          "include/flitzfs/native_filesystem.hpp",
+          "include/flitzfs/object_store.hpp",
+          "src/paged_store.cpp",
+          "tools/ci/hosted_research.py",
+          "tools/ci/hosted_semantic.py"
+        ]
+      },
+      {
+        "question": "Windows WinFsp native image read-only projection callback mount session persistent inode and source lifetime",
+        "paths": [
+          "src/windows/winfsp_native.hpp",
+          "src/windows/winfsp_session.hpp",
+          "tools/ci/hosted_research.py",
+          "include/flitzfs/native_filesystem.hpp",
+          "tools/ci/hosted_semantic.py"
+        ]
+      },
+      {
+        "question": "supervised writable mount crash child timeout cancellation and confirmed exact process exit",
+        "paths": [
+          "tools/ci/hosted_semantic.py",
+          "tools/ci/hosted_research.py",
+          "tools/ci/test_windows_write_probe.py",
+          "tools/ci/retirement_reference.py",
+          "src/windows/winfsp_session.hpp"
+        ]
+      }
+    ]
+  }
+}

@@ -9,6 +9,8 @@ pages, and staged edits carry their first checked binding into the
 editor. Multi-operation batches reuse decoded name pages during staging.
 Historical packed-inode compatibility now has a repeatable CPU
 matrix that includes publication cuts and ordinary-file extraction.
+Ordinary dense reclaim uses the exact preserved-encoding copy size to
+refuse a target that cannot hold it before writing.
 The evidence links bind each result to its source commit, tree
 and test scope.
 Use a single development worker on `main`. Complete and verify
@@ -16,6 +18,7 @@ one change before starting the next. Publish verified checkpoints through
 the official connector and synchronize the checkout from the confirmed
 remote head. [Working rules](../../AGENTS.md) ·
 [Source review](../architecture/REVIEW_2026-12-01.md) ·
+[Line-by-line release review](RELEASE_CODE_REVIEW.md) ·
 [Exact state ledger](../DEVELOPMENT_STATE.json)
 
 The stable release still depends on all twelve candidate gates. The cloud
@@ -30,7 +33,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Area | Latest evidence |
 | --- | --- |
 | Source and tooling | The December 1 archive matched 1,267 canonical Git blobs. All 63 first-party Python files compiled and 594 JSON documents parsed without duplicate keys. The navigation tool starts with a 463-byte summary. The hosted push index used 2,071 chunks and completed the same eight questions as the full-scope baseline, whose successful run used 5,124 chunks. [Exact archive receipt](../evidence/cloud-cpu-exact-checkpoint-2026-12-01.json) · [Focused routing](../evidence/cloud-semantic-focused-push-2026-12-01.json) |
-| Local CPU tests | The decoded name-page change passed 14 focused raw tests and the same 14 with pinned codecs. The earlier name-index planning source passed 203 raw Release tests with one expected codec skip. The readback and reclamation source passed all 205 pinned-codec Release tests. [Decoded name-page qualification](../evidence/cloud-indexed-checked-name-pages-2026-12-02.json) · [Full raw run](../evidence/cloud-name-plan-query-2026-12-02.json) · [Full codec run](../evidence/cloud-dense-mixed-reclaim-2026-12-02.json) |
+| Local CPU tests | The dense capacity change passed 203 raw Release tests with one expected codec skip. Its focused pinned-codec run passed all 24. The preceding decoded name-page change passed 14 raw and 14 pinned-codec tests. [Dense capacity qualification](../evidence/cloud-dense-rebuild-capacity-2026-12-02.json) · [Decoded name-page qualification](../evidence/cloud-indexed-checked-name-pages-2026-12-02.json) |
 | Native recovery | The relocated executable verifies, lists and extracts a selected native volume with the independent CPU reader. Hosted Windows passed 217 registered checks and 41 relocated child invocations on the packed health checkpoint. Both linear and packed test files recovered the exact 141,402-byte payload. The packed allocator health report identifies an unsettled ownership map independently of selected-image protection. [CLI qualification](../evidence/cloud-native-volume-recovery-cli-2026-12-01.json) · [Allocation health](../evidence/cloud-native-packed-allocation-health-2026-12-01.json) · [Latest checked executable](https://github.com/strmt7/FlitzFS/actions/runs/46737605149/job/142965633590) |
 | Namespace scale | Both 4 KiB and 64 KiB RAM models reopened 100,000 shuffled named files in 50 directories. Attach took 424 and 444 ms. Each read 336,192,979 image bytes, made one image fence and one selector fence, and wrote zero bytes. Both independently verified every name, inode binding and 17-byte payload. Population and readback times have their own counters. [100,000-name evidence](../evidence/cloud-indexed-100k-reopen-2026-12-01.json) |
 | Readback cost | Directory pages and bounded selected range reads now reuse checked packed inode pages within each call. The ordered million-file verifier read 2.15 GB at both modeled failure units and checked all 17,000,000 payload bytes. The matched 4 KiB control read 72.65 GB. At 100,000 shuffled files, reads fell from 5.45 GB to 3.60 GB and wall time stayed near 5.2 seconds. [Readback evidence](../evidence/cloud-indexed-inode-readback-2026-12-02.json) |
@@ -42,6 +45,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Staged name bindings | Transactions retain the first checked binding and latest replacement for each staged name. The editor still checks the committed leaf. At one million shuffled files, modeled population reads fell from 140.16 GB to 117.38 GB. At 100,000 shuffled files, reads fell from 8.21 GB to 7.13 GB at both failure units. Ordered population counts and durable digests matched. [Staging attribution](../evidence/cloud-indexed-staged-name-bindings-2026-12-02.json) |
 | Decoded name pages | At 4 KiB and 64 KiB, matched shuffled million-file profiles read 67.03 GB during population, down from 117.38 GB. The 100,000-file profiles read 4.55 GB, down from 7.13 GB at both failure units. Ordered population reads, write and fence counts, attach and readback, and the durable image and selector digests matched their controls. [Matched decoded page scope](../evidence/cloud-indexed-checked-name-pages-2026-12-02.json) |
 | Packed reclamation | Six mixed replacement and deletion cycles at each failure unit preserved held snapshots and independently reopened every acknowledged file. Settled owned allocation held at 448 KiB and 640 KiB. Modeled EOF held at 704 KiB and 896 KiB after three retirement steps in each cycle. [Mixed reclaim evidence](../evidence/cloud-dense-mixed-reclaim-2026-12-02.json) |
+| Dense copy admission | Three matched capacity refusals now make zero copy writes or fences and preserve the original container bytes. The two 4 KiB cases each avoided 320,112 bytes including cleanup, and the 64 KiB case avoided 777,536. The three fitting copies matched the previous durable selected bytes. [Capacity and recovery evidence](../evidence/cloud-dense-rebuild-capacity-2026-12-02.json) |
 | Rebuild and reclamation | The 64 KiB C++ header fixture reduced verified workspace writes from 949 to 133. Paired private stripe copying reduced its base write count from 23 to 15. The prior verified image survived interrupted publication. Concentrate the next work on actual allocation settlement under churn and retained pins. [Workspace writes](../evidence/cloud-folded-workspace-batches-2026-12-01.json) · [Paired stripe writes](../evidence/cloud-paired-stripe-copies-2026-12-01.json) |
 | Compression and scheduling | The same 4 KiB C++ header checkpoint settled at 344,064 bytes with automatic or oracle-selected packing. The oracle wrote 385,024 bytes and automatic wrote 401,408. At 64 KiB all branches tied on settled size and writes, while automatic used 86 modeled opportunities and cold-only used 28. Checkpoint geometry placed all 134 priced calls for that source at the 393,216-byte image floor. A separate 64 KiB group case showed useful savings above that floor. [Opportunity trace](../evidence/cloud-pack-opportunity-profile-2026-12-01.json) · [Floor controls](../evidence/cloud-packing-geometry-floor-2026-12-01.json) |
 | Hosted checks | The decoded name-page source passed all twelve triggered workflows and all thirteen core jobs. The compatibility checkpoint also passed its four workflows and thirteen core jobs. [Decoded pages workflow](https://github.com/strmt7/FlitzFS/actions/runs/46844452388) · [Compatibility workflow](https://github.com/strmt7/FlitzFS/actions/runs/46842520316) · [Exact workflow ledger](../DEVELOPMENT_STATE.json) |
@@ -178,6 +182,14 @@ confirmed absence.
    the claimed persistent providers.
    [Reclamation plan](../RELEASE_EXECUTION_PLAN.md#3-allocation-reclamation-and-acknowledged-data) ·
    [Persistent reclaimer](../../src/native_volume_file.cpp)
+4. Keep the exact-capacity controls for ordinary copies that preserve
+   record encodings. Source verification binds the compacted base size.
+   At each tested threshold, the fitting branch preserves publication
+   and retirement behavior, and the refused branch keeps the original
+   container bytes. Extend the proof to observed allocation on a
+   qualified ordinary Windows file. Price variable-size cold work and
+   later foreground reconciliation with their own measured growth.
+   [Dense rebuild capacity](../evidence/cloud-dense-rebuild-capacity-2026-12-02.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 
@@ -308,12 +320,11 @@ confirmed absence.
    cold migration. One unit below each threshold, the refused copy
    wrote 319,856 backing bytes before release restored the original
    footprint and independently reopened the same selected epoch.
-   Compare any early admission estimate with observed allocation at
-   those boundaries. Price the next append and private copy separately
-   from the selected image and retained history. Recheck after a
-   foreground mutation or a change in reusable allocation. Preserve
-   existing successful admissions and exact recovery when the estimate
-   declines an offer.
+   The exact base-copy check now refuses those limits before writing.
+   Carry the same comparison into Windows provider allocation and
+   price the next append and private copy separately from the selected
+   image and retained history. Recheck after a foreground mutation or
+   a change in reusable allocation.
 5. Freeze the supported historical Windows executables and media with
    source and build identities. Record archive, selector, allocator,
    namespace, codec and dependency capabilities for each artifact.

@@ -4,6 +4,8 @@
   "goal_status": "active",
   "cloud_handoff": "docs/development/cloud.md",
   "cpu_continuation_plan": "docs/development/CPU_CONTINUATION_2026-12-01.md",
+  "release_code_review": "docs/development/RELEASE_CODE_REVIEW.md",
+  "cloud_initial_release_code_review": "docs/evidence/cloud-initial-release-code-review-2026-12-02.json",
   "cloud_indexed_ownership": "docs/evidence/cloud-indexed-ownership-2026-11-30.json",
   "cloud_dense_reopen_fences": "docs/evidence/cloud-dense-reopen-fences-2026-12-01.json",
   "cloud_dense_retirement_fences": "docs/evidence/cloud-dense-retirement-fences-2026-12-01.json",
@@ -15,8 +17,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "078ff6ebea97ee26ccafd36deca02fdf41f14692",
-    "published_tree": "c0582e48e93c0ea64276cec10a0f12a148270fbb",
+    "published_through": "defff036c992a01c840292df7a0f4313a77fcf72",
+    "published_tree": "491a6f607d12cca15bd84f1a0572008ce03f2418",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -61,7 +63,8 @@
       "6a3a8c6c089dbff3d232235e91942ecd0082f47b": "docs/evidence/cloud-journaled-ram-namespace-2026-12-02.json",
       "72fecbd53f7341f136b638a890a896dfda9705f7": "docs/evidence/cloud-name-plan-query-2026-12-02.json",
       "afea4fd5dcddc1d20089ec62ffca0b9cf1b0a7f0": "docs/evidence/cloud-indexed-staged-name-bindings-2026-12-02.json",
-      "078ff6ebea97ee26ccafd36deca02fdf41f14692": "docs/evidence/cloud-indexed-checked-name-pages-2026-12-02.json"
+      "078ff6ebea97ee26ccafd36deca02fdf41f14692": "docs/evidence/cloud-indexed-checked-name-pages-2026-12-02.json",
+      "defff036c992a01c840292df7a0f4313a77fcf72": "docs/evidence/cloud-dense-rebuild-capacity-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",
