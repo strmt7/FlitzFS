@@ -609,7 +609,7 @@ void indexed_relocation_reuses_samples() {
   }
 }
 
-void indexed_prefixed_reference() {
+void indexed_prefixed_reference(std::span<const unsigned> failure_modes) {
   using Method=detail::NativeGroupMethod;
   constexpr auto count=prefix_family_count;
   const auto originals=prefix_family();
@@ -667,7 +667,7 @@ void indexed_prefixed_reference() {
       "normal grouped preparation did not select the smaller prefixed candidate");
 
   unsigned previous=0,complete=0;
-  for(unsigned mode=0;mode<3;++mode)for(std::size_t cut=0;cut<operations;++cut) {
+  for(auto mode:failure_modes)for(std::size_t cut=0;cut<operations;++cut) {
     auto head=image(head_bytes,4096),backing=image(image_bytes,4096);
     Fixture attempt(head,backing,policy);
     NativeGroupMaintenance pending(*attempt.session);
@@ -683,7 +683,9 @@ void indexed_prefixed_reference() {
     else if(members==count)++complete;
     else throw std::runtime_error("interrupted prefix transaction exposed an incomplete group");
   }
-  require(previous && complete,"prefixed publication did not exercise both atomic outcomes");
+  if(!failure_modes.empty())
+    require(previous && complete && previous+complete==operations*failure_modes.size(),
+        "prefixed publication did not exercise every cut and both atomic outcomes");
   faults+=previous+complete;
 
   f.session.emplace(NativeFileSession::resume_closed_indexed_volume(f.head,id(90),1,resolve,policy));
@@ -5140,10 +5142,20 @@ int main(int argc,char** argv){try{
     indexed_candidate_yield_order();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-section-reuse") {
     indexed_section_reference_reuse();
-  } else if(argc==2 && std::string_view(argv[1])=="--indexed-prefix") {
-    indexed_prefixed_reference();
-    indexed_prefix_extension(true);
-    indexed_prefix_bank_boundary();
+  } else if((argc==2 || argc==3) && std::string_view(argv[1])=="--indexed-prefix") {
+    const std::string_view selection=argc==3?argv[2]:"all";
+    constexpr std::array<std::string_view,3> failures{"before","partial","isolation"};
+    if(selection=="all" || selection=="success") {
+      constexpr std::array all_modes{0U,1U,2U};
+      indexed_prefixed_reference(selection=="all"?std::span<const unsigned>{all_modes}:std::span<const unsigned>{});
+      indexed_prefix_extension(true);
+      indexed_prefix_bank_boundary();
+    }else {
+      const auto failure=std::ranges::find(failures,selection);
+      require(failure!=failures.end(),"unknown prefixed group failure mode");
+      const auto mode=static_cast<unsigned>(failure-failures.begin());
+      indexed_prefixed_reference(std::span(&mode,1));
+    }
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-assembled-prefix") {
     indexed_assembled_prefix();
     indexed_assembled_prefix(true);
