@@ -20,7 +20,13 @@
       "checkout_bytes": 262001
     },
     "failing_checkout_bytes": 262220,
-    "probe_source_changes_between_runs": false
+    "probe_source_changes_between_runs": false,
+    "same_refusal_on_paged_recovery": {
+      "commit": "6d6cdf51933e29829afa68ba8254e7364589df59",
+      "job": "https://github.com/strmt7/FlitzFS/actions/runs/46867490265/job/143412605892",
+      "checkout_bytes": 262418,
+      "failure_log_sha256": "1c95b9e0c669f778a5bc92c203c57be39ba9eaaf045f534e2fa3383ec399da0f"
+    }
   },
   "correction": {
     "commit": "0f49abf0ee6161aa95ec730ff66e3cbc35b5a6f3",
@@ -36,6 +42,17 @@
   },
   "hosted": {
     "run": "https://github.com/strmt7/FlitzFS/actions/runs/46867971200",
-    "status_at_recording": "queued"
+    "job": "https://github.com/strmt7/FlitzFS/actions/runs/46867971200/job/143414274083",
+    "conclusion": "success",
+    "hosted_log_sha256": "cc65d75c52656c408497a396219343bd8fb21e881de33323ca73d80c7635499d",
+    "real_files": 3,
+    "real_input_bytes": 120521,
+    "post_compressed_payload_bytes": 22365,
+    "peak_locked_bytes": 33816576,
+    "locked_bytes_after": 0,
+    "handles_before": 44,
+    "handles_after": 44,
+    "child_exit_confirmed": true,
+    "confirmed_cpu_composition_cases": 4
   }
 }

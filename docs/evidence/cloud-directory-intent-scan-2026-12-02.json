@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T11:27:31+00:00",
+  "scope": "Directory enumeration through the ordinary native session and verified backing reader.",
+  "source": {
+    "control": {
+      "commit": "e5fd46eb6437c6ec051f23917df57adc9d323bc1",
+      "tree": "ee84cc26349dcb216a073ce4e8415e3f4f793776"
+    },
+    "candidate": {
+      "commit": "228a953def9eb28196ad9902c082ce6ebaefbeb8",
+      "tree": "9c28a7047ba2c09cd86804a2a23c915bc936d08f"
+    },
+    "tested_diff_sha256": "a0d2d4148ea7d80690363025fea7ce8e9de449a651e9af5b9b729a4759894364"
+  },
+  "method": {
+    "platform": "Linux x86_64 on Intel Xeon Platinum 8573C",
+    "configuration": "GCC 14.2.0 Release raw-only",
+    "worker_count": 1,
+    "affinity_cpu": 2,
+    "scope": "CPU process time for 120 calls per sample. Each call consumes a complete verified page. Two process runs per build each take five samples per layout.",
+    "oracle": "All names, sequential inode bindings, zero logical lengths, type and delete flags were checked before timing. Each timed sample checks the result witness, backing read counters, zero writes and fences, and unchanged durable image bytes.",
+    "lifetime_controls": [
+      "explicit requested pending file",
+      "canceled request",
+      "retained latch after its requesting context closes",
+      "nonempty directory pending only in runtime after initial Cleanup"
+    ],
+    "physical_media_qualified": false
+  },
+  "local_release_checks": {
+    "raw": 14,
+    "pinned_codecs": 14,
+    "pinned_zstd": "v1.6.0",
+    "pinned_lz4": "v1.11.1"
+  },
+  "local_sha256": {
+    "probe.cpp": "d8783118cf05af4ee5f1a2d201b5ae311360856da5b1533072bd9510812e779b",
+    "control.a": "796993e6893479b3e6240b19779846995803f2cefe22e5340c7006663902e077",
+    "control": "1c004088e481949e4b24fdf169003008985ee24c975c7c0dbef71bd4b0167372",
+    "candidate": "876248faecab0780d4167a401cd29c66e2767869e830116b8f438b8dc3ee2cd7",
+    "raw-tests.log": "7cfa6eaba502a2fccadd87c69816dc7d8d7a1ea61cedca6af333c7b5e8a40fff",
+    "codecs-tests.log": "2ae974d244042d987d106b7470c2c540d7c8c08875779564ace0e8c24c42436c"
+  },
+  "profile_logs": [
+    {
+      "file": "candidate.8wEY88.tsv",
+      "role": "candidate",
+      "sha256": "6227814f127bf65dc89f56685a2415fa905faab9bb43b61a7daf30cfc8979fe9"
+    },
+    {
+      "file": "candidate.Mie6s8.tsv",
+      "role": "candidate",
+      "sha256": "6f4e25d660deca84ca3ffdf934cbd13784b4d8782c954c8bc8342bce6b1d5a5c"
+    },
+    {
+      "file": "control.tsv",
+      "role": "control",
+      "sha256": "506bc8de37dbd70d9cf80b6593ff1405a903309c996d96367b8903e09e52a1fb"
+    },
+    {
+      "file": "control.yEVvn4.tsv",
+      "role": "control",
+      "sha256": "4ba09dc701828fb89262187e0d19c5c928032a801092c916910593e1423c6651"
+    }
+  ],
+  "comparisons": [
+    {
+      "layout": "flat",
+      "failure_unit_bytes": 65536,
+      "entries_per_page": 241,
+      "pages_per_sample": 120,
+      "backing_counters_per_sample": {
+        "read_calls": 240,
+        "read_bytes": 2150040,
+        "write_calls": 0,
+        "flush_calls": 0
+      },
+      "result_witness": 58200,
+      "control": {
+        "samples": 10,
+        "median_process_cpu_us": 25685.5,
+        "min_process_cpu_us": 24315.0,
+        "max_process_cpu_us": 32046.0
+      },
+      "candidate": {
+        "samples": 10,
+        "median_process_cpu_us": 14939.5,
+        "min_process_cpu_us": 13991.0,
+        "max_process_cpu_us": 20131.0
+      },
+      "median_cpu_reduction_percent": 41.84
+    },
+    {
+      "layout": "indexed",
+      "failure_unit_bytes": 4096,
+      "entries_per_page": 1001,
+      "pages_per_sample": 120,
+      "backing_counters_per_sample": {
+        "read_calls": 138120,
+        "read_bytes": 64107360,
+        "write_calls": 0,
+        "flush_calls": 0
+      },
+      "result_witness": 240600,
+      "control": {
+        "samples": 10,
+        "median_process_cpu_us": 191776.5,
+        "min_process_cpu_us": 188697.0,
+        "max_process_cpu_us": 330850.0
+      },
+      "candidate": {
+        "samples": 10,
+        "median_process_cpu_us": 149152.0,
+        "min_process_cpu_us": 143845.0,
+        "max_process_cpu_us": 160879.0
+      },
+      "median_cpu_reduction_percent": 22.23
+    },
+    {
+      "layout": "indexed",
+      "failure_unit_bytes": 65536,
+      "entries_per_page": 1001,
+      "pages_per_sample": 120,
+      "backing_counters_per_sample": {
+        "read_calls": 131520,
+        "read_bytes": 64107360,
+        "write_calls": 0,
+        "flush_calls": 0
+      },
+      "result_witness": 240600,
+      "control": {
+        "samples": 10,
+        "median_process_cpu_us": 195717.0,
+        "min_process_cpu_us": 188038.0,
+        "max_process_cpu_us": 201391.0
+      },
+      "candidate": {
+        "samples": 10,
+        "median_process_cpu_us": 149791.0,
+        "min_process_cpu_us": 144834.0,
+        "max_process_cpu_us": 161695.0
+      },
+      "median_cpu_reduction_percent": 23.47
+    }
+  ],
+  "hosted": {
+    "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46871006202",
+    "status_at_recording": "in_progress"
+  }
+}

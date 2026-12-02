@@ -255,5 +255,7 @@
       }
     }
   ],
-  "hosted_core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46862563655"
+  "hosted_core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46862563655",
+  "hosted_core_jobs_passed": 13,
+  "hosted_push_workflows_passed": 12
 }

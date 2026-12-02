@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 47 files account for 15,504 reviewed lines on the baseline. The
-remaining 443 files and 138,471 baseline lines are queued. Add a
+These 54 files account for 19,300 reviewed lines on the baseline. The
+remaining 436 files and 134,675 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -34,6 +34,7 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Dense allocator interface](../../src/dense_volume_backing.hpp) | `1b5fd9dda41d03619f08193a8c20a9d5cef1fc2d` | 1–55 | Read-only allocation health, extent admission, mapped ownership and tail release |
 | [Dense allocator](../../src/dense_volume_backing.cpp) | `5edb62b317fdaba771e1942e50802311095be9e2` | 1–1,254 | Geometry, inverse ownership, peer repair, recovery intent, relocation and tail shortening |
 | [Native session interface](../../include/flitzfs/native_session.hpp) | `f6e1eb4bb78a8a16dea2cb3614128c72c10172da` | 1–569 | Context adoption, selected-volume ownership, publication and maintenance admission |
+| [Native session](../../src/native_session.cpp) | `508d1897b00f4f3e57bc44f2084c5c984d4206be` | 1–2,235 | Reopen and replacement authority, funded advice, retained contexts, Cleanup and Close |
 | [Hybrid backing interface](../../include/flitzfs/native_hybrid_backing.hpp) | `0c29b31c9078fc254dbc83a61905c80a7099c35e` | 1–109 | Qualified backing, bounded migration, replacement admission and progress |
 | [Hybrid backing](../../src/native_hybrid_backing.cpp) | `05e0aa41b31571b89aff7e2813819a2242669ea5` | 1–706 | A selected private target, leased copy steps and exact handoff readback |
 | [File-provider interface](../../src/store_file.hpp) | `8cfa76644b91b584e7b9de615338f7355c8891a1` | 1–75 | Exact growth check, file extent qualifications, and observed fixture I/O |
@@ -64,6 +65,12 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Paged store and catalog tests](../../tests/test_paged_store.cpp) | `7a668c81516b9a0374cc10d175e876b74fa0928b` | 1–815 | Bounded lookup and enumeration, typed catalog promotion, verified codec paths and recovery after write cuts |
 | [Windows locked RAM workflow](../../.github/workflows/ram-host.yml) | `17f8ba831938ea1ecad35bd029069c8fcd0b7b96` | 1–205 | Pinned build, source corpus, bounded process results and retained qualification receipts |
 | [Windows locked RAM probe](../../tests/windows_ram_probe.cpp) | `195d2546fe20bde471a0e80f2b43915ec68b4259` | 1–219 | Ordinary source admission, capped CPU tests, independent selected bytes, report and handle retirement |
+| [Native session tests](../../tests/test_native_session.cpp) | `8ecfa23e268aca70cc4424f4bf28a0320479a2b8` | 1–419 | Context capacity, identity, lifetime transitions and durable continuation |
+| [Initial delete tests](../../tests/test_native_initial_delete.cpp) | `1a9e8f4bfabdca41a98fca05d9778c2cc992b9ca` | 1–322 | Prepared context cancellation, nonempty directory intent, restart and interruption controls |
+| [Native RAM fixtures](../../tests/native_fs_fixture.hpp) | `5d3c85d5ac69c76c1a0a33b27d3362df2e2af082` | 1–255 | Exact byte oracle, bounded writes, durable range and undo journal models |
+| [Official dependency audit](../../tools/ci/dependency_audit.py) | `add0403aab7031405e05051d321f545354c9db45` | 1–166 | Stable release and tag checks, pinned artifact reconciliation, bounded receipts |
+| [Build-tool provisioning](../../tools/ci/prepare_hosted_tools.py) | `035b39dde9eb75f652e16d10098b6d0b6f3a3022` | 1–342 | Publisher checksums, two-pass extraction, selected tools and version execution |
+| [Dependency workflow](../../.github/workflows/dependency-audit.yml) | `99ba1b7c77b94e26ead53d6b46715338121e8de8` | 1–57 | Hosted tool guards, exact current release check and retention of evidence |
 | [Windows app](../../src/windows/volume_app.cpp) | `20b755e0a40c579d0b6d41f02efd486e2ed976bc` | 1–421 | Startup and file chooser, independent window and tray lifecycle, status, editor routing and shutdown |
 | [App manifest](../../src/windows/volume_app.manifest) | `6ff695446d7b0338eca8fde5813c9be4a4f18bda` | 1–14 | Application identity, compatibility declaration, DPI and long-path settings |
 | [Controller interface](../../src/windows/volume_controller.hpp) | `baece8c8906adad4781c95e92cf6227b35cf3e89` | 1–75 | One queued command, ownership checks and scalar completion |
@@ -83,6 +90,11 @@ The new [tray helper](../../src/windows/volume_app_tray.hpp), blob
 [file-list helper](../../src/windows/volume_app_file_list.hpp), blob
 `f292e2bc8177833caaafaaa11e151d35e8b13a5f`, lines 1–40, have also
 been read in full. The baseline count remains tied to its original tree.
+
+The source window implementation at `e5fd46e` is blob
+`b4ade2ed5953e4cc83f92c4d3fe83ddf231e444f`, lines 1–184.
+It checks the baseline tree receipt, skips completed path and blob pairs,
+and supports exact line continuation within the same blob.
 
 The storage walkthrough follows the provider lease into the selected
 region, the checked selector and the independent CPU reader. A reader pin
@@ -135,6 +147,22 @@ The test blob is `ba4319062f413919edbc275b9d517a6d25169ac9`, lines 1–849.
 [Paged reopen evidence](../evidence/cloud-paged-resume-confirmation-2026-12-02.json) ·
 [Durability package](CPU_CONTINUATION_2026-12-01.md#e11--durability-repair-and-independent-recovery)
 
+The native session retains a healthy closed-indexed writer through the
+checked image and selector reopen. The repair path verifies the selected
+checkpoint before updating ownership. A prepared context holds its inode
+binding through adoption or cancellation. Cleanup applies the operation's
+intent, and Close retires a detached inode after the last owned context.
+The directory page change checks whether any runtime delete intent exists
+once per multi-entry page. It still fences a linked entry with unexpected
+persisted intent and retains the per-inode checks when a request or latch
+exists. Ten CPU samples per arm found 42% lower median CPU time for the
+flat fixture and 22–23% lower for the indexed fixtures, with exact results
+and matching reads. The updated session blob is
+`5c72ff8aa22af3e51c494dae073e3086ac0190c1`, lines 1–2,244, and the
+initial-delete test blob is `8ea6607a641ba7ab32f81d68a3438fbe51613a14`,
+lines 1–332.
+[Directory enumeration evidence](../evidence/cloud-directory-intent-scan-2026-12-02.json)
+
 The Windows RAM probe's bounded child refused the growing development
 ledger before creating locked backing. With checkout line endings, that
 file grew from 262,001 bytes in the preceding pass to 262,220 bytes against
@@ -142,7 +170,8 @@ the 262,144-byte input limit. The `0f49abf` workflow uses a small
 RAM qualification JSON with the original README and CMake sources.
 It checks the observed sizes and reconciles the report with the input
 total. The workflow blob is `edbc1269c730c2854f288f39eea87e2c3ee3e67c`,
-lines 1–214.
+lines 1–214. The corrected hosted run read 120,521 source bytes and
+confirmed zero locked bytes after child retirement.
 [Windows corpus evidence](../evidence/cloud-windows-locked-ram-inputs-2026-12-02.json)
 
 ## Windows app and primary sources
