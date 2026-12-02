@@ -145,6 +145,8 @@ int main(){try {
   auto output=cpu(plan);
   output[2].distance=0;
   rejects([&]{plan.verified_proposals(output);});
+  rejects([&]{plan.verify_matches(output);});
+  rejects([&]{encode_match_worker_reply(plan,71,output,WorkerExecution::cpu_semantics);});
   auto api=make_kernel_api(fake);
   require(compatible_kernel_api(api),"typed match entry rejected");
   api.version++;require(!compatible_kernel_api(api),"foreign match entry accepted");

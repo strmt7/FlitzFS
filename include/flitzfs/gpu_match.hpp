@@ -16,10 +16,13 @@ class PreparedGpuMatchSearch final {
   std::span<const match_detail::u16> predecessors() const;
   std::uint32_t lanes() const noexcept;
   std::uint64_t device_buffer_bytes() const noexcept;
+  // Check every lane against the owned input without collecting proposals.
+  void verify_matches(std::span<const match_detail::Match>) const;
   // Validate ALL output lanes before retaining nonoverlapping proposals.
   // Exact input-byte comparisons independently check the suggested matches.
   std::vector<StoreMatchProposal> verified_proposals(std::span<const match_detail::Match>) const;
  private:
+  void check_matches(std::span<const match_detail::Match>,std::vector<StoreMatchProposal>* proposals) const;
   std::vector<std::byte> input_;
   std::vector<match_detail::u16> previous_;
   bool indexed_=false;

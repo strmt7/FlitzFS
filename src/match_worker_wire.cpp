@@ -68,7 +68,7 @@ MatchWorkerRequest decode_match_worker_request(std::span<const std::byte> frame)
 std::vector<std::byte> encode_match_worker_reply(const PreparedGpuMatchSearch& search,std::uint64_t id,
     std::span<const match_detail::Match> matches,WorkerExecution execution) {
   validate_execution(execution);
-  (void)search.verified_proposals(matches);
+  search.verify_matches(matches);
   auto frame=make_header(search,id,execution,true);
   for(const auto& match:matches) {
     put(frame,match.distance,2);put(frame,match.length,2);

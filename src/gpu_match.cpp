@@ -45,11 +45,19 @@ std::uint32_t PreparedGpuMatchSearch::lanes() const noexcept {
 std::uint64_t PreparedGpuMatchSearch::device_buffer_bytes() const noexcept {
   return gpu_match_device_layout(static_cast<std::uint32_t>(input_.size())).total_bytes;
 }
+void PreparedGpuMatchSearch::verify_matches(std::span<const match_detail::Match> matches) const {
+  check_matches(matches,nullptr);
+}
 std::vector<StoreMatchProposal> PreparedGpuMatchSearch::verified_proposals(
     std::span<const match_detail::Match> matches) const {
-  if(matches.size()!=lanes())fail("GPU match lane count mismatch");
   std::vector<StoreMatchProposal> proposals;
-  proposals.reserve(matches.size());
+  check_matches(matches,&proposals);
+  return proposals;
+}
+void PreparedGpuMatchSearch::check_matches(std::span<const match_detail::Match> matches,
+    std::vector<StoreMatchProposal>* proposals) const {
+  if(matches.size()!=lanes())fail("GPU match lane count mismatch");
+  if(proposals)proposals->reserve(matches.size());
   std::uint32_t end=0;
   for(std::uint32_t lane=0;lane<matches.size();++lane) {
     const auto& match=matches[lane];
@@ -66,11 +74,10 @@ std::vector<StoreMatchProposal> PreparedGpuMatchSearch::verified_proposals(
         !std::equal(input_.begin()+position,input_.begin()+position+match.length,
                     input_.begin()+position-match.distance))
       fail("GPU match differs from its owned input");
-    if(position>=end) {
-      proposals.push_back({position,match.distance,match.length});
+    if(proposals && position>=end) {
+      proposals->push_back({position,match.distance,match.length});
       end=position+match.length;
     }
   }
-  return proposals;
 }
 }

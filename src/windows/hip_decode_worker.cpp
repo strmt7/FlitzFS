@@ -203,7 +203,7 @@ std::vector<match_detail::Match> run_hip_match_in_worker(HMODULE runtime,
   if(profile)profile->end(HipPhase::device_to_host);
   if(profile)profile->begin(HipPhase::cpu_verification);
   try {
-    (void)request.search.verified_proposals(matches);
+    request.search.verify_matches(matches);
     // Qualification compares every field with CPU semantics, in addition to
     // independent byte validation. This qualification path duplicates CPU work.
     for(unsigned lane=0;lane<count;++lane) {
