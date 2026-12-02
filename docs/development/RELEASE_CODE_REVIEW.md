@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 81 files account for 34,633 reviewed lines on the baseline. The
-remaining 409 files and 119,342 baseline lines are queued. Add a
+These 87 files account for 36,806 reviewed lines on the baseline. The
+remaining 403 files and 117,169 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -59,6 +59,9 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [File provider](../../src/store_file.cpp) | `ccccb0204f5a25c97446fe041dd173865454cd92` | 1–740 | Exclusive file lifetime, capacity and allocation limits, positioned I/O and backing fences |
 | [Read-only file interface](../../include/flitzfs/read_only_file.hpp) | `4c2df6e3643569ca3000d881604cf4987355f7a4` | 1–40 | Ownership, exact range reads and a shared store pin |
 | [Read-only file](../../src/read_only_file.cpp) | `3a366b94f911e454c5c35f405b053a58baca0bb0` | 1–141 | Windows shared handle and POSIX pinned file extent with exact reads |
+| [Recovery CLI](../../src/cli.cpp) | `0d9e9c3f2fcadb307bae9a78e24cfc994d019498` | 1–310 | Portable argument decoding, independent recovery, bounded listing and extraction |
+| [New-file writer interface](../../src/new_file_writer.hpp) | `0ce5be424ef7af7c7da87ddac9e726930a38637a` | 1–31 | Exclusive destination ownership, complete writes and byte accounting |
+| [New-file writer](../../src/new_file_writer.cpp) | `afdd1573a437cea8dc506838a8d81e1eeace8758` | 1–118 | Ordinary destination admission, capacity check and exact write and flush reporting |
 | [Windows path interface](../../include/flitzfs/windows_path.hpp) | `194ee4249d15a8c84174970da0fc6b61568b3aed` | 1–9 | Lexical host path admission and handle qualification boundary |
 | [Windows path validation](../../src/windows_path.cpp) | `5ed71596126937c1f1012296916f21f8d30055d9` | 1–57 | Drive paths, disallowed device components and component limits |
 | [Capture scope](../../src/store_read_scope.hpp) | `eb860f6a70e8732d4d7ca67b1d019bff8c9fbcf9` | 1–38 | Thread-local interruption and bounded private reads |
@@ -104,11 +107,14 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Attachment interface](../../src/windows/volume_attachment.hpp) | `8f9cfe857809b578295ff0d5287d4ea18f0aa995` | 1–44 | Mount and retained-volume state transitions |
 | [WinFsp attachment interface](../../src/windows/winfsp_volume_attachment.hpp) | `b40c16d6bd160c4191929f903c2a6213323410eb` | 1–37 | File selection and creation authority |
 | [WinFsp attachment](../../src/windows/winfsp_volume_attachment.cpp) | `839e890432fbd8f69a39c2ab3bbb8fbaa49ab082` | 1–206 | Preflight, checked file adoption, dispatcher retirement and path observation |
+| [App SDK interface](../../src/windows/volume_app_winfsp.hpp) | `26f13c5a64511e8555a1d40bd867ffd910bf9e62` | 1–14 | Separate bundled and registered runtime entry points |
+| [App SDK binding](../../src/windows/volume_app_winfsp.cpp) | `afc33fda4597e07ff5796e59f9650cfea55fa74c` | 1–217 | Exact DLL binding, side-by-side driver observation and checked file placement |
 | [Directory pins](../../src/windows/volume_directory_pin.hpp) | `f910e160b378bcf197add6bd65b64a1b5a7d66ff` | 1–45 | Resolved parent handles through creation and mount retirement |
 | [Context lookup tool](../../tools/dev/repo_context.py) | `21bc100a086e130081d6a18e3186a9043f6791a5` | 1–98 | Bounded navigation from package, evidence key and commit prefix |
 | [Hosted semantic routing](../../tools/ci/hosted_semantic.py) | `93c8d3d19d25cf203026d393e982edfcd7ec5cbb` | 1–540 | Pinned CPU provider, bounded process and source mirror, validated search results and diagnostic retention |
 | [Semantic routing tests](../../tools/ci/test_hosted_semantic.py) | `ef5fb5bdc97af50c734eefcd9ff78147361268db` | 1–324 | Source groups, exact checkout and publisher provenance, and command timeout controls |
 | [Hosted routing workflow](../../.github/workflows/semantic-routing.yml) | `96d835c2e93ef01a693faec0c4bd131d865fd801` | 1–97 | Curated path triggers, resource containment and native log artifacts |
+| [Main build graph](../../CMakeLists.txt) | `a164510281fb12ade84d288bc4632a1160502b0b` | 1–1,483 | Portable recovery build, codec capability, test isolation and optional Windows app and SDK variants |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -245,6 +251,15 @@ only its final component. All 12 matched cases preserved names, inode
 identity, payloads, durable images and backing I/O. The updated indexed
 volume is blob `6d8cc240dfc5afc104b9edd8b66ea82fafe9921f`, lines 1–3,567.
 [Matched path work](../evidence/cloud-indexed-validated-paths-2026-12-02.json)
+
+Packed inode staging keeps one checked immutable source page and owns only
+replacement rows. The edited page takes its canonical bytes from both
+sources before the enclosing transaction commits. Two geometries and two
+layouts matched all six edit phases. Packed cases avoided 83,079–143,205
+requested bytes per phase. Inline controls matched their allocation
+counts. The updated indexed volume is blob
+`d26965d68a0352f5c823388afa0a617184226076`, lines 1–3,572.
+[Matched packed row and recovery evidence](../evidence/cloud-packed-inode-row-storage-2026-12-02.json)
 
 The semantic check refuses an incomplete native index even when its
 process returns success. The bounded diagnostic change prints the native

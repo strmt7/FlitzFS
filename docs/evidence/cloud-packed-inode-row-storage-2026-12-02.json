@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T12:37:08+00:00",
+  "scope": "Packed indexed inode page ownership during foreground updates and retirement.",
+  "source": {
+    "control": {
+      "commit": "e3c027eb1372068b736bfb223f78140e68076277",
+      "tree": "5b9fcae2e6c2d50dad7c07f57b393b9f1e0c90de"
+    },
+    "candidate": {
+      "commit": "676fbad0dacaefca0d2754562c2d6a87b7155254",
+      "tree": "36a9395a78a334694d7d61a37a3126df116d2bcd"
+    },
+    "tested_diff_sha256": "7091541326029bf000b15f4338612442e3824c352050ca0b7f443d6060bb44b2"
+  },
+  "method": {
+    "configuration": "Linux x86_64 GCC 14.2.0 Release raw-only",
+    "worker_count": 1,
+    "files": 256,
+    "initial_bytes_per_file": 320,
+    "files_per_batch": 32,
+    "modeled_failure_unit_bytes": [
+      4096,
+      65536
+    ],
+    "oracle": "Independently reopen after every phase. Verify the complete inventory, file names, inode identity, active standalone or packed representation and exact allocated and sparse data. Final retirement leaves no packed page. The retained initial snapshot keeps every file and byte.",
+    "allocation_measure": "Count ordinary C++ allocations within NativeFilesystemWriter::apply. Exclude input construction and independent readback."
+  },
+  "local_release_checks": {
+    "raw": 24,
+    "pinned_codecs": 24,
+    "pinned_zstd": "v1.6.0",
+    "pinned_lz4": "v1.11.1"
+  },
+  "local_sha256": {
+    "probe.cpp": "827fc18f66e88f33376e8b6e03ccac6948013b53eceece57d10ff792557b47d5",
+    "allocation_fixture.hpp": "a323766abce4b4afc8ccf52aa4ce86e81b9b588fe89545aa31ce3e4f000c0741",
+    "control.a": "505cfafa725605471324b2a54699b0789deee9904675a4e71025c6d2db26dfc1",
+    "control.tsv": "7faa17129d69b9520557974eb4f1f238c11e6b386a655434679f8e110355896d",
+    "candidate.tsv": "d0045a7eb93d0fa3d882898de27544caaeec9d70b73102362ca09727571208f1",
+    "match.log": "23a5284b0eb64aa2ffb3918efdbf870bab78a2b3e4da166937594eff10b14838",
+    "raw-tests.log": "38dfa38fa735a25c8a935700e91d0faa275aac6af08a773a03b9ac647f2d9f1e",
+    "codecs-tests.log": "f0c5d9f2a18b79868dd096cca875e31e88c6bc38f712694e93fc4ca0ea7aa547"
+  },
+  "comparison_columns": [
+    "failure_unit_bytes",
+    "layout",
+    "phase",
+    "control_heap_requests",
+    "candidate_heap_requests",
+    "control_requested_bytes",
+    "candidate_requested_bytes",
+    "read_calls",
+    "read_bytes",
+    "write_calls",
+    "write_bytes",
+    "fences",
+    "durable_bytes",
+    "durable_blake3"
+  ],
+  "hosted": {
+    "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46882780019",
+    "status_at_recording": "queued"
+  },
+  "comparisons": [
+    [4096, "inline", "full_overwrite", 8727, 8727, 5616660, 5616660, 1107, 1251678, 162, 598016, 24, 1220608, "15094e1f68271ac96afc0996dfc31912166e980a2d7e6a430f2f74be57f838ce"],
+    [4096, "inline", "sparse_overwrite", 1935, 1935, 682252, 682252, 286, 631952, 94, 319488, 24, 1474560, "260a429a557545efff024d6b12c005934146c238e0559f0b9f09c8c9dcf31031"],
+    [4096, "inline", "extent_promotion", 3525, 3525, 4467434, 4467434, 406, 978302, 124, 442368, 24, 1851392, "65cd7c349b71d7fbf1ae915a9f45eee8265e5f5e012e8960013d58ebd81fc677"],
+    [4096, "inline", "inline_demotion", 9080, 9080, 5979344, 5979344, 935, 2290332, 128, 458752, 24, 2244608, "f9d29f2a5c75182fa97f9310952d25abeed4d0894e8da41be5b3598903f47392"],
+    [4096, "inline", "partial_retirement", 15763, 15763, 2899572, 2899572, 1149, 2963606, 124, 442368, 24, 2621440, "59e098d063af7c85d34aac4f8439395f800273d12b0372c61627814d000407f2"],
+    [4096, "inline", "final_retirement", 15888, 15888, 3156179, 3156179, 1592, 4148883, 102, 352256, 24, 2908160, "475ae4911029354fc00afa2a434c5c777fc6a234baab9818d581f19449d5cfeb"],
+    [4096, "packed", "full_overwrite", 8707, 8395, 4717038, 4573833, 2082, 2755749, 128, 458752, 24, 876544, "621446f4ac7e36ed5c5aa0295d6f844069eccdb9373ede435353ed07dfec8da4"],
+    [4096, "packed", "sparse_overwrite", 2091, 1837, 5056300, 4939714, 474, 918306, 112, 393216, 24, 1204224, "e0c3904798fb088669c9efd6aca86f12caf748224161194d33b4d72f4b142eb1"],
+    [4096, "packed", "extent_promotion", 3801, 3547, 2147402, 2030816, 652, 1469456, 182, 679936, 24, 1818624, "67cfe2fe622cac6ca2316f8fcf507f577a2706b3fadadee23a6be2bf3939f59d"],
+    [4096, "packed", "inline_demotion", 9466, 9244, 10769600, 10667702, 1418, 3454926, 190, 712704, 24, 2465792, "fb8b155c28e5d92ef5e833937b844591ac4a79ef01dc7586c4991c2db120c641"],
+    [4096, "packed", "partial_retirement", 15853, 15599, 3671324, 3554738, 1254, 2299344, 162, 598016, 24, 2998272, "73ae5afd769a8943f671611721b3d08daa37a86351c6bcf4c52daefe174945e5"],
+    [4096, "packed", "final_retirement", 15838, 15657, 3526009, 3442930, 1631, 2707924, 120, 425984, 24, 3358720, "b9271b16337adadc8e8c5bb28095a18660e36b3c73faa089a977546ba4bbddcf"],
+    [65536, "inline", "full_overwrite", 8727, 8727, 10466324, 10466324, 966, 1251678, 224, 1114112, 24, 2490368, "4ec9f436da9aaa119492928c2872c346575fb35e9b8ab3dae50e472b7164ec9b"],
+    [65536, "inline", "sparse_overwrite", 1935, 1935, 682252, 682252, 284, 631952, 288, 1114112, 24, 3538944, "50b5e29e7985c3785b3dc3dd4f3538201bbc0c1457d1347e1015425da253e1cb"],
+    [65536, "inline", "extent_promotion", 3526, 3526, 18000618, 18000618, 374, 978302, 266, 1114112, 24, 4587520, "43a690d9563474fbbd44e2e5e2ff4dd2713838a6e7060fd208104d1919381dbb"],
+    [65536, "inline", "inline_demotion", 9079, 9079, 2211024, 2211024, 864, 2290332, 272, 1114112, 24, 5636096, "c382f382665ae27f81ba18819545cf1a65730e7dafcbd71c63bf8f69361b1057"],
+    [65536, "inline", "partial_retirement", 15763, 15763, 2899572, 2899572, 1100, 2963606, 276, 1114112, 24, 6684672, "7f46377d6056a0d971c3a44955581ca7f62b1baddd7d1d54296522b19519dc9c"],
+    [65536, "inline", "final_retirement", 15888, 15888, 3156179, 3156179, 1458, 4148883, 286, 1114112, 24, 7733248, "bec33e3ddd8bb875a3d59cf516304d95a256bab0226a59e973f65db684e44a86"],
+    [65536, "packed", "full_overwrite", 8708, 8396, 12138990, 11995785, 1490, 2755749, 224, 1114112, 24, 2490368, "c6ebe9c93ed5fa719b8c319aec0bdd5ed61a8730003c35bd4a37ae27a5463a73"],
+    [65536, "packed", "sparse_overwrite", 2089, 1835, 1296172, 1179586, 352, 918306, 240, 1114112, 24, 3538944, "0234cf36c761ba74dfd18504da3fed1957a229a660e0279164f81b79549ef89c"],
+    [65536, "packed", "extent_promotion", 3802, 3548, 18924106, 18807520, 490, 1469456, 208, 1114112, 24, 4587520, "a455331b9574fdebc491d363a3f005f7228ef25baead5561bdf3d4b507ab6214"],
+    [65536, "packed", "inline_demotion", 9464, 9242, 3306688, 3204790, 1212, 3454926, 224, 1114112, 24, 5636096, "d739d6742cc4b32ef59052335f7d997b764ea13757cdd92111e993585fb9c9b5"],
+    [65536, "packed", "partial_retirement", 15853, 15599, 3671324, 3554738, 976, 2299344, 240, 1114112, 24, 6684672, "7ab5a2163882bcd28120bf856b26c2a3ecd885a89b5bcffd0babdcb525b23186"],
+    [65536, "packed", "final_retirement", 15838, 15657, 3526009, 3442930, 1346, 2707924, 278, 1114112, 24, 7733248, "314a692e037e0883ff36fa773a698115abf4ac09c8b47fb561766f20d67cc340"]
+  ]
+}
