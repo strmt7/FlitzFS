@@ -23,6 +23,7 @@ constexpr std::array<std::uint8_t, 8> kFooterMagic = {'F','L','F','S','I','D','X
 constexpr std::uint32_t kVersion = 1;
 constexpr std::size_t kHeaderBytes = 40;
 constexpr std::size_t kIndexEntryBytes = 32;
+constexpr std::size_t kIndexReadBytes = 8192 * kIndexEntryBytes;
 constexpr std::size_t kFooterBytes = 32;
 constexpr std::uint32_t kMaxEncodedBytes = 2u * 1024u * 1024u;
 constexpr std::uint64_t kMaxIndexBytes = kMaxChunks * kIndexEntryBytes;
@@ -67,8 +68,8 @@ constexpr auto kCrcTable = [] {
   }
   return table;
 }();
-std::uint32_t crc32(const std::uint8_t* data, std::size_t length) noexcept {
-  std::uint32_t crc = 0xffffffffU;
+std::uint32_t crc32(const std::uint8_t* data, std::size_t length, std::uint32_t previous = 0) noexcept {
+  std::uint32_t crc = ~previous;
   for (std::size_t i = 0; i < length; ++i)
     crc = kCrcTable[(crc ^ data[i]) & 0xffU] ^ (crc >> 8);
   return ~crc;
@@ -257,33 +258,44 @@ Reader Reader::open(const std::filesystem::path& container, std::uint64_t max_in
     fail("index boundary or reserved field invalid");
 
   Bytes index;
-  read_exact(f, index, index_offset, static_cast<std::size_t>(index_size));
-  if (crc32(index.data(), index.size()) != index_crc) fail("index checksum mismatch");
   std::vector<Entry> entries;
   entries.reserve(static_cast<std::size_t>(count));
   std::uint64_t expected_offset = kHeaderBytes;
   std::uint64_t decoded_total = 0;
   std::uint64_t zstd_count = 0;
-  for (std::uint64_t i = 0; i < count; ++i) {
-    const auto p = static_cast<std::size_t>(i * kIndexEntryBytes);
-    const auto offset = get_u64(index, p);
-    const auto stored = get_u32(index, p + 8);
-    const auto decoded = get_u32(index, p + 12);
-    const auto check = get_u32(index, p + 16);
-    const auto codec = index[p + 20];
-    const auto expected_decoded = static_cast<std::uint32_t>((std::min)(logical - decoded_total, std::uint64_t(chunk_size)));
-    if (offset != expected_offset || stored == 0 || stored > kMaxEncodedBytes ||
-        decoded != expected_decoded || (codec != 0 && codec != 1) ||
-        (codec == 0 && stored != decoded) ||
-        index[p + 21] != 0 || index[p + 22] != 0 || index[p + 23] != 0 ||
-        get_u64(index, p + 24) != 0 ||
-        expected_offset > index_offset || stored > index_offset - expected_offset)
-      fail("invalid block descriptor");
-    entries.push_back({offset, stored, decoded, check, codec});
-    expected_offset += stored;
-    decoded_total += decoded;
-    if (codec == 1) ++zstd_count;
+  std::uint32_t checksum = 0;
+  bool invalid_descriptor = false;
+  for (std::uint64_t checked = 0; checked < index_size;) {
+    const auto length = static_cast<std::size_t>((std::min)(index_size - checked, std::uint64_t(kIndexReadBytes)));
+    read_exact(f, index, index_offset + checked, length);
+    checked += length;
+    checksum = crc32(index.data(), index.size(), checksum);
+    if (invalid_descriptor) continue;
+    for (std::size_t p = 0; p < index.size(); p += kIndexEntryBytes) {
+      const auto offset = get_u64(index, p);
+      const auto stored = get_u32(index, p + 8);
+      const auto decoded = get_u32(index, p + 12);
+      const auto check = get_u32(index, p + 16);
+      const auto codec = index[p + 20];
+      const auto expected_decoded = static_cast<std::uint32_t>((std::min)(logical - decoded_total, std::uint64_t(chunk_size)));
+      if (offset != expected_offset || stored == 0 || stored > kMaxEncodedBytes ||
+          decoded != expected_decoded || (codec != 0 && codec != 1) ||
+          (codec == 0 && stored != decoded) ||
+          index[p + 21] != 0 || index[p + 22] != 0 || index[p + 23] != 0 ||
+          get_u64(index, p + 24) != 0 ||
+          expected_offset > index_offset || stored > index_offset - expected_offset) {
+        invalid_descriptor = true;
+        break;
+      }
+      entries.push_back({offset, stored, decoded, check, codec});
+      expected_offset += stored;
+      decoded_total += decoded;
+      if (codec == 1) ++zstd_count;
+    }
   }
+  // Keep the checksum diagnosis when corrupted bytes also break a descriptor.
+  if (checksum != index_crc) fail("index checksum mismatch");
+  if (invalid_descriptor) fail("invalid block descriptor");
   if (expected_offset != index_offset || decoded_total != logical) fail("index spans do not match container");
   ContainerInfo info{chunk_size, logical, file_size, count, zstd_count};
   return Reader(std::move(f), info, std::move(entries));

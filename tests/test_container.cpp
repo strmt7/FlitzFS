@@ -1,6 +1,7 @@
 #include "flitzfs/container.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -10,6 +11,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <utility>
 
@@ -131,6 +133,44 @@ void compare_range(flitzfs::Reader& r, const std::vector<unsigned char>& source,
     require(std::to_integer<unsigned char>(result[i]) == source[static_cast<std::size_t>(offset) + i], "range contents");
 }
 
+void check_index_windows(TempScope& tmp) {
+  constexpr std::size_t chunk_bytes = 4096;
+  constexpr std::size_t full_chunks = 8192;
+  constexpr std::size_t tail_bytes = 37;
+  const auto plain = tmp.name("window-input");
+  const auto archive = tmp.name("window-index.flfs");
+  {
+    std::ofstream output(plain, std::ios::binary);
+    require(bool(output), "open index-window source");
+    std::array<char, chunk_bytes> block{};
+    for (std::size_t chunk = 0; chunk < full_chunks; ++chunk) {
+      block.fill(chunk + 1 == full_chunks ? 'B' : 'A');
+      output.write(block.data(), static_cast<std::streamsize>(block.size()));
+    }
+    block.fill('C');
+    output.write(block.data(), tail_bytes);
+    output.close();
+    require(bool(output), "write index-window source");
+  }
+  const auto info = flitzfs::pack_new(plain, archive, {chunk_bytes, 1});
+  require(info.chunk_count == full_chunks + 1, "index-window fixture crosses a full index window");
+  {
+    auto reader = flitzfs::Reader::open(archive);
+    const auto boundary = reader.read(chunk_bytes * full_chunks - 3, 3 + tail_bytes);
+    require(boundary.size() == 3 + tail_bytes, "read across index windows");
+    for (std::size_t i = 0; i < boundary.size(); ++i)
+      require(boundary[i] == (i < 3 ? std::byte{'B'} : std::byte{'C'}), "index-window boundary bytes");
+  }
+  const auto last_descriptor = fs::file_size(archive) - 64;
+  alter_byte(archive, last_descriptor + 21);
+  try { (void)flitzfs::Reader::open(archive); }
+  catch (const std::runtime_error& error) {
+    require(std::string_view(error.what()) == "FlitzFS: index checksum mismatch", "late index-window CRC diagnosis");
+    return;
+  }
+  throw std::runtime_error("late index-window corruption was accepted");
+}
+
 void check_reused_workspaces(TempScope& tmp) {
   // Alternate entropy classes so reused state must handle compressed, raw and
   // short chunks without a dictionary or history dependency between frames.
@@ -213,6 +253,7 @@ int main() {
   try {
     TempScope tmp;
     check_reused_workspaces(tmp);
+    check_index_windows(tmp);
     const auto empty = tmp.name("empty-input");
     const auto empty_container = tmp.name("empty.flfs");
     const auto empty_result = tmp.name("empty-extracted");
