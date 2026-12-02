@@ -468,9 +468,9 @@ class Provider:
         completed=False
         try:
             indexed=self.run([self.ccc,"index"],360,self.root/"mirror").decode("utf-8","replace")
+            print(indexed[-2200:],flush=True)
             require(re.search(r"error:\s*0(?:\D|$)",indexed) is not None and
                 re.search(r"Chunks:\s*[1-9][0-9]*",indexed) is not None,"index did not report successful chunks")
-            print(indexed[-2200:],flush=True)
             for index,query in enumerate(queries):
                 raw=self.run([self.ccc,"search","--limit","5","--json",query],120,self.root/"mirror",json_output=True)
                 require(len(raw)<=2*MIB,"semantic response budget")
@@ -512,6 +512,18 @@ class Provider:
             except Exception as error:
                 if completed:raise
                 print(f"semantic daemon cleanup failed: {error}",file=sys.stderr,flush=True)
+            if not completed:
+                try:
+                    with (self.root/"runtime/daemon.log").open("rb") as diagnostic:
+                        limit=64*1024
+                        end=diagnostic.seek(0,os.SEEK_END)
+                        diagnostic.seek(max(0,end-limit))
+                        with (self.root/"daemon-failure-tail.log").open("xb") as retained:
+                            retained.write(diagnostic.read(limit))
+                except FileNotFoundError:
+                    pass
+                except OSError as error:
+                    print(f"semantic daemon diagnostic unavailable: {error}",file=sys.stderr,flush=True)
         save(self.root/"routing-receipt.json",dict(experimental=True,commit=self.commit,
             repository=self.repository,workflow_commit=self.workflow_commit,source_sha256=binding,source_files=len(entries),config_sha256=config_digest,
             provider_version=VERSION,model_revision=revision,query_group=query_group,actual_searches=len(receipts),cpu_only=True,

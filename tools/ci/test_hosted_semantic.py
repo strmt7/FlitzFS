@@ -46,6 +46,16 @@ class QueryGroups(unittest.TestCase):
 
 
 class CommandLifecycle(unittest.TestCase):
+    def route_fixture(self,root):
+        provider=object.__new__(subject.Provider)
+        provider.root=root;provider.repo=root/"source";provider.repo.mkdir()
+        provider.repository="strmt7/FlitzFS";provider.ccc=root/"ccc"
+        for leaf in ("config","mirror","runtime"):(root/leaf).mkdir()
+        source=b"int source=1;\n"
+        (provider.repo/"source.cpp").write_bytes(source)
+        provider.inventory=lambda paths=None:[dict(path="source.cpp",bytes=len(source),sha256=subject.digest(source))]
+        return provider
+
     def test_timeout_records_partial_outputs_and_allows_next_command(self):
         with tempfile.TemporaryDirectory(prefix="flitzfs-semantic-command-",dir=os.environ["RUNNER_TEMP"]) as raw:
             provider=object.__new__(subject.Provider)
@@ -72,13 +82,7 @@ class CommandLifecycle(unittest.TestCase):
     def test_index_timeout_attempts_daemon_stop_and_preserves_original_failure(self):
         with tempfile.TemporaryDirectory(prefix="flitzfs-semantic-index-",dir=os.environ["RUNNER_TEMP"]) as raw:
             root=Path(raw)
-            provider=object.__new__(subject.Provider)
-            provider.root=root;provider.repo=root/"source";provider.repo.mkdir()
-            provider.repository="strmt7/FlitzFS";provider.ccc=root/"ccc"
-            for leaf in ("config","mirror"):(root/leaf).mkdir()
-            source=b"int source=1;\n"
-            (provider.repo/"source.cpp").write_bytes(source)
-            provider.inventory=lambda paths=None:[dict(path="source.cpp",bytes=len(source),sha256=subject.digest(source))]
+            provider=self.route_fixture(root)
             calls=[]
             def run(args,seconds,cwd):
                 calls.append((args,seconds,cwd))
@@ -90,6 +94,27 @@ class CommandLifecycle(unittest.TestCase):
             self.assertEqual(calls,[([provider.ccc,"index"],360,root/"mirror"),
                 ([provider.ccc,"daemon","stop"],30,root/"mirror")])
             self.assertIn("semantic daemon retirement unconfirmed",stderr.getvalue())
+            self.assertFalse((root/"routing-receipt.json").exists())
+            self.assertFalse((root/"daemon-failure-tail.log").exists())
+
+    def test_partial_index_reports_native_summary_and_retains_bounded_diagnostic(self):
+        with tempfile.TemporaryDirectory(prefix="flitzfs-semantic-index-",dir=os.environ["RUNNER_TEMP"]) as raw:
+            root=Path(raw)
+            provider=self.route_fixture(root)
+            output=b"Indexing: 31 files listed | 30 added, error: 1\n\nIndex stats:\n  Chunks: 2049\n"
+            diagnostic=b"past\n"*20000+b"source.cpp did not index\n"
+            (root/"runtime/daemon.log").write_bytes(diagnostic)
+            calls=[]
+            def run(args,seconds,cwd):
+                calls.append((args,seconds,cwd))
+                return output if args[1]=="index" else b"Daemon stopped.\n"
+            provider.run=run
+            with redirect_stdout(io.StringIO()) as stdout,self.assertRaisesRegex(RuntimeError,"successful chunks"):
+                provider.route("fixture-model")
+            self.assertEqual(stdout.getvalue().strip(),output.decode().strip())
+            self.assertEqual(calls,[([provider.ccc,"index"],360,root/"mirror"),
+                ([provider.ccc,"daemon","stop"],30,root/"mirror")])
+            self.assertEqual((root/"daemon-failure-tail.log").read_bytes(),diagnostic[-64*1024:])
             self.assertFalse((root/"routing-receipt.json").exists())
 
 
