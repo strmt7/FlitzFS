@@ -14,8 +14,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "afea4fd5dcddc1d20089ec62ffca0b9cf1b0a7f0",
-    "published_tree": "1890032d85eb700a172804f428f74b39a22c564d",
+    "published_through": "078ff6ebea97ee26ccafd36deca02fdf41f14692",
+    "published_tree": "c0582e48e93c0ea64276cec10a0f12a148270fbb",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -59,10 +59,11 @@
       "971a97d1a671da3b37e25a4e27ca3b03b4ca8121": "docs/evidence/cloud-dense-mixed-reclaim-2026-12-02.json",
       "6a3a8c6c089dbff3d232235e91942ecd0082f47b": "docs/evidence/cloud-journaled-ram-namespace-2026-12-02.json",
       "72fecbd53f7341f136b638a890a896dfda9705f7": "docs/evidence/cloud-name-plan-query-2026-12-02.json",
-      "afea4fd5dcddc1d20089ec62ffca0b9cf1b0a7f0": "docs/evidence/cloud-indexed-staged-name-bindings-2026-12-02.json"
+      "afea4fd5dcddc1d20089ec62ffca0b9cf1b0a7f0": "docs/evidence/cloud-indexed-staged-name-bindings-2026-12-02.json",
+      "078ff6ebea97ee26ccafd36deca02fdf41f14692": "docs/evidence/cloud-indexed-checked-name-pages-2026-12-02.json"
     },
     "hosted": {
-      "observed_utc": "2026-12-02T08:23:01Z",
+      "observed_utc": "2026-12-02T09:00:18Z",
       "all_push_workflow_runs_successful_at_latest_attempt": {
         "85faf8437668d8925e2b16e89f273880c0e228fa": 3,
         "0113772f627d0b664761e520d0c5b0fb387eae09": 12,
@@ -86,7 +87,8 @@
         "971a97d1a671da3b37e25a4e27ca3b03b4ca8121": 6,
         "6a3a8c6c089dbff3d232235e91942ecd0082f47b": 9,
         "72fecbd53f7341f136b638a890a896dfda9705f7": 12,
-        "afea4fd5dcddc1d20089ec62ffca0b9cf1b0a7f0": 12
+        "afea4fd5dcddc1d20089ec62ffca0b9cf1b0a7f0": 12,
+        "06ddb2dbf7880bbcf6113f9b58e2c233c2e283aa": 4
       },
       "earlier_failures_and_same_source_retries": [
         {

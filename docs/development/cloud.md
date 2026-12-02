@@ -189,6 +189,13 @@ repeat each arm with and without `journaled` to compare durable image
 and head digests, exact readback and phase counts.
 [Matched RAM model and shuffled million-file evidence](../evidence/cloud-journaled-ram-namespace-2026-12-02.json)
 
+Compare path staging across revisions with the same shuffled commands
+and an ordered 100,000-file control. Keep the durable image and selector
+digests alongside population, writable attach and independent readback.
+The decoded name-page receipt also separates ancestor and target binding
+reads from the rest of staging and publication.
+[Matched path staging](../evidence/cloud-indexed-checked-name-pages-2026-12-02.json)
+
 ## Compare historical packed-inode readers
 
 Run the compatibility matrix from the repository root on Linux. It uses

@@ -1,0 +1,779 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T09:06:52+00:00",
+  "scope": "Source-bound path staging on the raw CPU indexed filesystem, with exact namespace, backing bytes and independent reopen checks.",
+  "source": {
+    "control": {
+      "commit": "06ddb2dbf7880bbcf6113f9b58e2c233c2e283aa",
+      "tree": "9d37efcafa3957c5419f1ad456bc4d0617ba3a82",
+      "instrumented_test_binary_sha256": "ef8af439d41907377f27f997bb6f72787375e09466d1d96561fb8051cc2a9f5b"
+    },
+    "candidate": {
+      "commit": "078ff6ebea97ee26ccafd36deca02fdf41f14692",
+      "tree": "c0582e48e93c0ea64276cec10a0f12a148270fbb",
+      "instrumented_test_binary_sha256": "0a387f7c194cbb9baea5a48a3f5d7c72ecc2ba68f74feaf2e01541d674ae6627"
+    },
+    "instrumentation_sha256": {
+      "profile-insert.py": "0247f5b4508cd440e2cef8da87242c7b4549c3e954c3b44a10ecae4ebaff3705",
+      "source/src/flitz_tx_probe.hpp": "0a66108c9d34f045b5235b7ccfd695233aa702d5bcf636cbc9afba163dbaaa39",
+      "compare.py": "0576b624eee9b50eb29ccb81900b14148e908431a10794ba64819682881e509d"
+    }
+  },
+  "environment": {
+    "platform": "Linux x86_64 on Intel Xeon Platinum 8573C",
+    "compiler": "GCC 14.2.0",
+    "cmake": "4.5.1",
+    "configuration": "Release",
+    "model_codec": "raw",
+    "worker_count": 1,
+    "memory_cgroup_limit_bytes": 17179869184,
+    "process_address_limit_bytes": 11811160064,
+    "minimum_cgroup_reserve_bytes": 2147483648,
+    "rss_sample_interval_seconds": 0.25,
+    "per_process_deadline_seconds": 1800
+  },
+  "method": {
+    "name_staging": "Multi-operation path staging reuses the already checked name tree, with one decoded branch per tree level and four decoded leaves. Each use checks its incoming reference and the staged binding map takes precedence.",
+    "scope": "The staged view and its decoded cache contain one transaction source. The cache ends before commit preparation. Expected bindings, appended replicas and published checkpoints still have independent checks.",
+    "attribution": "A scratch-only thread-local scope counts every Ram::read_exact call during population. Destination parents and ancestor components are separated from other binding calls. Scoped counts and bytes sum to the full population phase for each arm.",
+    "comparison": "The ordered and shuffled mirrors have matched commands, controls and independent payload oracles. Each pair matched image and selector BLAKE3, writes and fences, attach I/O, and independent readback I/O.",
+    "timing_scope": "One observation per arm. The recorded elapsed times describe these runs."
+  },
+  "matched_profiles": {
+    "8192": {
+      "command_arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "permuted",
+        "1",
+        "16",
+        "paged_batch",
+        "journaled"
+      ],
+      "phase_reads": {
+        "control": {
+          "staging_other": {
+            "read_bytes": 20183416,
+            "read_calls": 45904
+          },
+          "ancestor_bindings": {
+            "read_bytes": 10269659,
+            "read_calls": 9511
+          },
+          "target_bindings": {
+            "read_bytes": 19570713,
+            "read_calls": 17114
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 28118754,
+            "read_calls": 20036
+          },
+          "object_publication": {
+            "read_bytes": 57740506,
+            "read_calls": 14354
+          }
+        },
+        "candidate": {
+          "staging_other": {
+            "read_bytes": 20183416,
+            "read_calls": 45904
+          },
+          "ancestor_bindings": {
+            "read_bytes": 5592609,
+            "read_calls": 4143
+          },
+          "target_bindings": {
+            "read_bytes": 19570713,
+            "read_calls": 17114
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 28118754,
+            "read_calls": 20036
+          },
+          "object_publication": {
+            "read_bytes": 57740506,
+            "read_calls": 14354
+          }
+        }
+      },
+      "population": {
+        "control": {
+          "elapsed_ns": 619797241,
+          "image_read_bytes": 135883048,
+          "image_read_calls": 106919,
+          "image_write_bytes": 57065472,
+          "image_flushes": 780,
+          "model_image_extent_bytes": 54935552
+        },
+        "candidate": {
+          "elapsed_ns": 3858484470,
+          "image_read_bytes": 131205998,
+          "image_read_calls": 101551,
+          "image_write_bytes": 57065472,
+          "image_flushes": 780,
+          "model_image_extent_bytes": 54935552
+        }
+      },
+      "sampled_memory_peak_kib": [
+        59060,
+        65828
+      ],
+      "writable_attach_reads": 16736409,
+      "readback_reads": 165871805,
+      "durable_blake3": {
+        "image": "51b88ee20b86aeaafaf961e45903b745dc778be712f2291ec2e4d29e61526714",
+        "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+      },
+      "log_sha256": {
+        "control": "ed755de0df610c6ce56e01d1919298f143e53c03599d092c093cb670b3ccd0d6",
+        "candidate": "a80fcd73242a156e060f2d114e7f00baa0495233774916275c63f30c15a3b7ab"
+      },
+      "sampled_peak_cgroup_bytes": [
+        496435200,
+        565145600
+      ],
+      "reduction_bytes": 4677050
+    },
+    "100k-4096": {
+      "command_arguments": [
+        "--profile-packed-reopen-scale",
+        "100000",
+        "4096",
+        "paged_batch",
+        "batched",
+        "permuted",
+        "journaled"
+      ],
+      "phase_reads": {
+        "control": {
+          "staging_other": {
+            "read_bytes": 1978051564,
+            "read_calls": 1087982
+          },
+          "ancestor_bindings": {
+            "read_bytes": 1916516273,
+            "read_calls": 794999
+          },
+          "target_bindings": {
+            "read_bytes": 1778507355,
+            "read_calls": 741324
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 779643769,
+            "read_calls": 348830
+          },
+          "object_publication": {
+            "read_bytes": 676265856,
+            "read_calls": 169268
+          }
+        },
+        "candidate": {
+          "staging_other": {
+            "read_bytes": 1258843116,
+            "read_calls": 912394
+          },
+          "ancestor_bindings": {
+            "read_bytes": 519895535,
+            "read_calls": 199747
+          },
+          "target_bindings": {
+            "read_bytes": 1312030173,
+            "read_calls": 520169
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 779643769,
+            "read_calls": 348830
+          },
+          "object_publication": {
+            "read_bytes": 676265856,
+            "read_calls": 169268
+          }
+        }
+      },
+      "population": {
+        "control": {
+          "elapsed_ns": 15734600914,
+          "image_read_bytes": 7128984817,
+          "image_read_calls": 3142403,
+          "image_write_bytes": 676823040,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 670384128
+        },
+        "candidate": {
+          "elapsed_ns": 14575263510,
+          "image_read_bytes": 4546678449,
+          "image_read_calls": 2150408,
+          "image_write_bytes": 676823040,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 670384128
+        }
+      },
+      "sampled_memory_peak_kib": [
+        891040,
+        907240
+      ],
+      "writable_attach_reads": 334726872,
+      "readback_reads": 3597415738,
+      "durable_blake3": {
+        "image": "b23fda5be0926f05acbc205e62c739a790fdd155072933618e974b54dcf48403",
+        "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+      },
+      "log_sha256": {
+        "control": "6467e5b00aefa5bfe59c1d751a7f83fe5d152485377a526b14f28442e1abc970",
+        "candidate": "1b68ce50a5a1a36f61b76149d4eeda2aa0d147834c2d007222de471208265c36"
+      },
+      "sampled_peak_cgroup_bytes": [
+        1350389760,
+        1428541440
+      ],
+      "reduction_bytes": 2582306368
+    },
+    "100k-65536": {
+      "command_arguments": [
+        "--profile-packed-reopen-scale",
+        "100000",
+        "65536",
+        "paged_batch",
+        "batched",
+        "permuted",
+        "journaled"
+      ],
+      "phase_reads": {
+        "control": {
+          "staging_other": {
+            "read_bytes": 1978051564,
+            "read_calls": 887006
+          },
+          "ancestor_bindings": {
+            "read_bytes": 1916516273,
+            "read_calls": 736941
+          },
+          "target_bindings": {
+            "read_bytes": 1778507355,
+            "read_calls": 635627
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 779643769,
+            "read_calls": 292295
+          },
+          "object_publication": {
+            "read_bytes": 676265856,
+            "read_calls": 46262
+          }
+        },
+        "candidate": {
+          "staging_other": {
+            "read_bytes": 1258843116,
+            "read_calls": 711418
+          },
+          "ancestor_bindings": {
+            "read_bytes": 519895535,
+            "read_calls": 183769
+          },
+          "target_bindings": {
+            "read_bytes": 1312030173,
+            "read_calls": 449797
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 779643769,
+            "read_calls": 292295
+          },
+          "object_publication": {
+            "read_bytes": 676265856,
+            "read_calls": 46262
+          }
+        }
+      },
+      "population": {
+        "control": {
+          "elapsed_ns": 22816052805,
+          "image_read_bytes": 7128984817,
+          "image_read_calls": 2598131,
+          "image_write_bytes": 724713472,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 718274560
+        },
+        "candidate": {
+          "elapsed_ns": 13312043698,
+          "image_read_bytes": 4546678449,
+          "image_read_calls": 1683541,
+          "image_write_bytes": 724713472,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 718274560
+        }
+      },
+      "sampled_memory_peak_kib": [
+        981044,
+        973680
+      ],
+      "writable_attach_reads": 334726872,
+      "readback_reads": 3597415738,
+      "durable_blake3": {
+        "image": "76161cf60e036a12d9f69412fd575acd2724cc1a5953775b04b67896fe4297c6",
+        "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+      },
+      "log_sha256": {
+        "control": "fca9ed02dc608aefefcb28f025e23f7fd002f17dfec2942383addde5c8886267",
+        "candidate": "12c2a7b27dc9b2432eb6243b423ebc14e6777b4aa9f421c3097aa08e1379bb76"
+      },
+      "sampled_peak_cgroup_bytes": [
+        1442615296,
+        1495605248
+      ],
+      "reduction_bytes": 2582306368
+    },
+    "ordered": {
+      "command_arguments": [
+        "--profile-packed-reopen-scale",
+        "100000",
+        "4096",
+        "paged_batch",
+        "batched",
+        "ordered",
+        "journaled"
+      ],
+      "phase_reads": {
+        "control": {
+          "staging_other": {
+            "read_bytes": 160600594,
+            "read_calls": 417868
+          },
+          "ancestor_bindings": {
+            "read_bytes": 12771907,
+            "read_calls": 6019
+          },
+          "target_bindings": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 47864977,
+            "read_calls": 15879
+          },
+          "object_publication": {
+            "read_bytes": 115185014,
+            "read_calls": 28902
+          }
+        },
+        "candidate": {
+          "staging_other": {
+            "read_bytes": 160600594,
+            "read_calls": 417868
+          },
+          "ancestor_bindings": {
+            "read_bytes": 12771907,
+            "read_calls": 6019
+          },
+          "target_bindings": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 47864977,
+            "read_calls": 15879
+          },
+          "object_publication": {
+            "read_bytes": 115185014,
+            "read_calls": 28902
+          }
+        }
+      },
+      "population": {
+        "control": {
+          "elapsed_ns": 3414905014,
+          "image_read_bytes": 336422492,
+          "image_read_calls": 468668,
+          "image_write_bytes": 115769344,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 109330432
+        },
+        "candidate": {
+          "elapsed_ns": 6438709983,
+          "image_read_bytes": 336422492,
+          "image_read_calls": 468668,
+          "image_write_bytes": 115769344,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 109330432
+        }
+      },
+      "sampled_memory_peak_kib": [
+        117280,
+        115956
+      ],
+      "writable_attach_reads": 124041732,
+      "readback_reads": 154406119,
+      "durable_blake3": {
+        "image": "34efb7cf9e7472bbd8072c90b431b4b5cdaa307cf2f93ad917d2ef64e09eebee",
+        "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+      },
+      "log_sha256": {
+        "control": "1c2f721d7560ded0e6f4db129d3bf6a121526dd75940541612a3343893edcc47",
+        "candidate": "7ae9f6db5dcfeb5550b110cc111117bec49db291153096c9c694c27fb44ddbd4"
+      },
+      "sampled_peak_cgroup_bytes": [
+        555855872,
+        613998592
+      ],
+      "reduction_bytes": 0
+    },
+    "million": {
+      "command_arguments": [
+        "--profile-packed-reopen-scale",
+        "1000000",
+        "4096",
+        "paged_batch",
+        "batched",
+        "permuted",
+        "journaled"
+      ],
+      "phase_reads": {
+        "control": {
+          "staging_other": {
+            "read_bytes": 31322687317,
+            "read_calls": 11458220
+          },
+          "ancestor_bindings": {
+            "read_bytes": 30823861622,
+            "read_calls": 12212725
+          },
+          "target_bindings": {
+            "read_bytes": 31824760926,
+            "read_calls": 11598337
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 15006783064,
+            "read_calls": 5275918
+          },
+          "object_publication": {
+            "read_bytes": 8404571278,
+            "read_calls": 2093680
+          }
+        },
+        "candidate": {
+          "staging_other": {
+            "read_bytes": 17346897749,
+            "read_calls": 8046162
+          },
+          "ancestor_bindings": {
+            "read_bytes": 7355802390,
+            "read_calls": 2628773
+          },
+          "target_bindings": {
+            "read_bytes": 18914471340,
+            "read_calls": 6747820
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 15006783064,
+            "read_calls": 5275918
+          },
+          "object_publication": {
+            "read_bytes": 8404571278,
+            "read_calls": 2093680
+          }
+        }
+      },
+      "population": {
+        "control": {
+          "elapsed_ns": 279959765898,
+          "image_read_bytes": 117382664207,
+          "image_read_calls": 42638880,
+          "image_write_bytes": 8409882624,
+          "image_flushes": 23451,
+          "model_image_extent_bytes": 8345845760
+        },
+        "candidate": {
+          "elapsed_ns": 126217933224,
+          "image_read_bytes": 67028525821,
+          "image_read_calls": 24792353,
+          "image_write_bytes": 8409882624,
+          "image_flushes": 23451,
+          "model_image_extent_bytes": 8345845760
+        }
+      },
+      "sampled_memory_peak_kib": [
+        8162924,
+        8162840
+      ],
+      "writable_attach_reads": 4433418774,
+      "readback_reads": 52765931704,
+      "durable_blake3": {
+        "image": "f7c07624c0ebafa72fdfb57d5c93a8bc4d3a6fea7f86e5341583bbbee0739db0",
+        "head": "1e7813a8ac32c3d6387f3664d441464ac67e982b2028f763775e35064e6d99e6"
+      },
+      "log_sha256": {
+        "control": "3dc530dab9676e057cc9cc804f719a6d0478c5b8c1ecff4016fd168d9e538f7a",
+        "candidate": "5134ac7b943d9022e9c2a45685fa6ae719389317cee3a5f10e5dc0d83fc29fda"
+      },
+      "sampled_peak_cgroup_bytes": [
+        8845361152,
+        8838434816
+      ],
+      "reduction_bytes": 50354138386
+    },
+    "million-65536": {
+      "command_arguments": [
+        "--profile-packed-reopen-scale",
+        "1000000",
+        "65536",
+        "paged_batch",
+        "batched",
+        "permuted",
+        "journaled"
+      ],
+      "phase_reads": {
+        "control": {
+          "staging_other": {
+            "read_bytes": 31322687317,
+            "read_calls": 11454289
+          },
+          "ancestor_bindings": {
+            "read_bytes": 30823861622,
+            "read_calls": 11193568
+          },
+          "target_bindings": {
+            "read_bytes": 31824760926,
+            "read_calls": 10319981
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 15006783064,
+            "read_calls": 4697997
+          },
+          "object_publication": {
+            "read_bytes": 8404571278,
+            "read_calls": 850334
+          }
+        },
+        "candidate": {
+          "staging_other": {
+            "read_bytes": 17346897749,
+            "read_calls": 8042231
+          },
+          "ancestor_bindings": {
+            "read_bytes": 7355802390,
+            "read_calls": 2444766
+          },
+          "target_bindings": {
+            "read_bytes": 18914471340,
+            "read_calls": 6010681
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 15006783064,
+            "read_calls": 4697997
+          },
+          "object_publication": {
+            "read_bytes": 8404571278,
+            "read_calls": 850334
+          }
+        }
+      },
+      "population": {
+        "control": {
+          "elapsed_ns": 247497685410,
+          "image_read_bytes": 117382664207,
+          "image_read_calls": 38516169,
+          "image_write_bytes": 8890556416,
+          "image_flushes": 23451,
+          "model_image_extent_bytes": 8826519552
+        },
+        "candidate": {
+          "elapsed_ns": 128732298805,
+          "image_read_bytes": 67028525821,
+          "image_read_calls": 22046009,
+          "image_write_bytes": 8890556416,
+          "image_flushes": 23451,
+          "model_image_extent_bytes": 8826519552
+        }
+      },
+      "sampled_memory_peak_kib": [
+        8632204,
+        8632452
+      ],
+      "writable_attach_reads": 4433418774,
+      "readback_reads": 52765931704,
+      "durable_blake3": {
+        "image": "a502470e832d62cdc048d66a77c9644fdee2adcb42c9da4b1b50b82775207be2",
+        "head": "1e7813a8ac32c3d6387f3664d441464ac67e982b2028f763775e35064e6d99e6"
+      },
+      "log_sha256": {
+        "control": "500b35bedd8788e2c8b5b507b85d597f6530a3d3451332d7d7c6674697ccc180",
+        "candidate": "a4853304338be7eaeb64ab2967b7234d7e21bf3b74c1275b41c907bdf8fc2a39"
+      },
+      "sampled_peak_cgroup_bytes": [
+        9235468288,
+        9144983552
+      ],
+      "reduction_bytes": 50354138386
+    }
+  },
+  "production_tests": {
+    "raw": {
+      "passed": 14,
+      "log_sha256": "048d98e0fd792dce76b18b43df5292636563643955114daef5e9b261ebea4509",
+      "binary_sha256": "28816f4e4725c43fd1844dcf216956ebc83d0fb6cdb0d6956d7479b947142f6b"
+    },
+    "pinned_codecs": {
+      "passed": 14,
+      "log_sha256": "4d24c4f6ae009052df18147d26988df4c83f4f70515d5ae31d97690724148c6d",
+      "binary_sha256": "8c04945c661d1d853acd4c49715582d6dff2f51c0f0d5c18751e0cfd30f3b56a"
+    },
+    "codec_pins": {
+      "zstandard": "916e8e70b33317d469a41ee837e47317807815c8",
+      "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    },
+    "staged_directory_regression": "A lookup through a moved ancestor fails with zero writes or fences. The successful batch moves and renames a directory, recreates its old path, removes and reuses an empty directory name, then proves exact routing and preserved identities after reopen. The held reader verifies the earlier names and payload."
+  },
+  "hosted_observation": {
+    "triggered": 12,
+    "passed": 11,
+    "observed_utc": "2026-12-02T09:06:37Z",
+    "runs": [
+      {
+        "id": 46844452191,
+        "name": "Bounded locked-RAM host-probe qualification",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452191",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46844452212,
+        "name": "Isolated semantic source routing",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452212",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46844452042,
+        "name": "Native Windows metadata process-interruption recovery",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452042",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46844452491,
+        "name": "Experimental Windows volume application qualification",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452491",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46844452260,
+        "name": "Native compressed-store RAM comparison",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452260",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46844452266,
+        "name": "Compact root-3 Windows process-interruption recovery",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452266",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46844452421,
+        "name": "Native store process-interruption recovery",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452421",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46844452245,
+        "name": "Windows runtime digest and same-source RAM comparison",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452245",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46844452140,
+        "name": "Commit-bound source evidence",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452140",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46844452278,
+        "name": "Pinned compression-mechanism reference checks",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452278",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46844452119,
+        "name": "Relocated self-contained CPU qualification",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452119",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46844452388,
+        "name": "Safe CPU and native callback checks",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452388",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_attempt": 1
+      }
+    ],
+    "core_run_id": 46844452388,
+    "core_jobs_total": 6,
+    "core_jobs_passed": 4
+  }
+}

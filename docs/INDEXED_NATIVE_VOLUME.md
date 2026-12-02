@@ -904,7 +904,8 @@ Publication reads a fresh checkpoint and independently verifies the
 appended replicas. The four-record scope reduced population reads in
 both orders of the 100,000-name RAM comparison and preserved exact attach
 and readback.
-[Transaction read evidence](evidence/cloud-indexed-transaction-query-2026-12-01.json)
+[Transaction read evidence](evidence/cloud-indexed-transaction-query-2026-12-01.json) ·
+[Decoded name-page evidence](evidence/cloud-indexed-checked-name-pages-2026-12-02.json)
 
 A staged name edit retains the first checked binding and the latest
 replacement for that key. Later operations in the batch see the staged

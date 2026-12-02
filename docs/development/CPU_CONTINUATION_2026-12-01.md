@@ -6,7 +6,8 @@ checkpoints add scoped packed inode reuse and a six-cycle packed
 reclamation regression. A one-buffer RAM model qualified the shuffled
 million-file profile. Name-index planning shares checked object-tree
 pages, and staged edits carry their first checked binding into the
-editor. Historical packed-inode compatibility now has a repeatable CPU
+editor. Multi-operation batches reuse decoded name pages during staging.
+Historical packed-inode compatibility now has a repeatable CPU
 matrix that includes publication cuts and ordinary-file extraction.
 The evidence links bind each result to its source commit, tree
 and test scope.
@@ -28,8 +29,8 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 
 | Area | Latest evidence |
 | --- | --- |
-| Source and tooling | The final implementation archive matched 1,267 canonical Git blobs. All 63 first-party Python files compiled and 594 JSON documents parsed without duplicate keys. The navigation tool starts with a 463-byte summary. The hosted push index used 2,071 chunks and completed the same eight questions as the full-scope baseline, whose successful run used 5,124 chunks. [Exact archive receipt](../evidence/cloud-cpu-exact-checkpoint-2026-12-01.json) · [Focused routing](../evidence/cloud-semantic-focused-push-2026-12-01.json) |
-| Local CPU tests | The staged binding change passed 14 focused raw tests and the same 14 with pinned codecs. The earlier name-index planning source passed 203 raw Release tests with one expected codec skip. The readback and reclamation source passed all 205 pinned-codec Release tests. [Binding qualification](../evidence/cloud-indexed-staged-name-bindings-2026-12-02.json) · [Full raw run](../evidence/cloud-name-plan-query-2026-12-02.json) · [Full codec run](../evidence/cloud-dense-mixed-reclaim-2026-12-02.json) |
+| Source and tooling | The December 1 archive matched 1,267 canonical Git blobs. All 63 first-party Python files compiled and 594 JSON documents parsed without duplicate keys. The navigation tool starts with a 463-byte summary. The hosted push index used 2,071 chunks and completed the same eight questions as the full-scope baseline, whose successful run used 5,124 chunks. [Exact archive receipt](../evidence/cloud-cpu-exact-checkpoint-2026-12-01.json) · [Focused routing](../evidence/cloud-semantic-focused-push-2026-12-01.json) |
+| Local CPU tests | The decoded name-page change passed 14 focused raw tests and the same 14 with pinned codecs. The earlier name-index planning source passed 203 raw Release tests with one expected codec skip. The readback and reclamation source passed all 205 pinned-codec Release tests. [Decoded name-page qualification](../evidence/cloud-indexed-checked-name-pages-2026-12-02.json) · [Full raw run](../evidence/cloud-name-plan-query-2026-12-02.json) · [Full codec run](../evidence/cloud-dense-mixed-reclaim-2026-12-02.json) |
 | Native recovery | The relocated executable verifies, lists and extracts a selected native volume with the independent CPU reader. Hosted Windows passed 217 registered checks and 41 relocated child invocations on the packed health checkpoint. Both linear and packed test files recovered the exact 141,402-byte payload. The packed allocator health report identifies an unsettled ownership map independently of selected-image protection. [CLI qualification](../evidence/cloud-native-volume-recovery-cli-2026-12-01.json) · [Allocation health](../evidence/cloud-native-packed-allocation-health-2026-12-01.json) · [Latest checked executable](https://github.com/strmt7/FlitzFS/actions/runs/46737605149/job/142965633590) |
 | Namespace scale | Both 4 KiB and 64 KiB RAM models reopened 100,000 shuffled named files in 50 directories. Attach took 424 and 444 ms. Each read 336,192,979 image bytes, made one image fence and one selector fence, and wrote zero bytes. Both independently verified every name, inode binding and 17-byte payload. Population and readback times have their own counters. [100,000-name evidence](../evidence/cloud-indexed-100k-reopen-2026-12-01.json) |
 | Readback cost | Directory pages and bounded selected range reads now reuse checked packed inode pages within each call. The ordered million-file verifier read 2.15 GB at both modeled failure units and checked all 17,000,000 payload bytes. The matched 4 KiB control read 72.65 GB. At 100,000 shuffled files, reads fell from 5.45 GB to 3.60 GB and wall time stayed near 5.2 seconds. [Readback evidence](../evidence/cloud-indexed-inode-readback-2026-12-02.json) |
@@ -39,10 +40,11 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Transaction reads | Reusing four verified name records for each transaction reduced one-million-name population reads from 160.1 GB to 4.70 GB at both failure units. Population took 43.4 and 44.5 seconds. The matched runs preserved write bytes, fences and exact readback. The shuffled 100,000-name control also read fewer bytes. [Matched transaction reads](../evidence/cloud-indexed-transaction-query-2026-12-01.json) |
 | Name-index planning | Reusing checked object-tree pages during planning reduced shuffled million-file population reads from 154.10 GB to 140.16 GB. At 100,000 shuffled files, reads fell from 9.65 GB to 8.21 GB at both failure units. [Matched planning runs](../evidence/cloud-name-plan-query-2026-12-02.json) |
 | Staged name bindings | Transactions retain the first checked binding and latest replacement for each staged name. The editor still checks the committed leaf. At one million shuffled files, modeled population reads fell from 140.16 GB to 117.38 GB. At 100,000 shuffled files, reads fell from 8.21 GB to 7.13 GB at both failure units. Ordered population counts and durable digests matched. [Staging attribution](../evidence/cloud-indexed-staged-name-bindings-2026-12-02.json) |
+| Decoded name pages | At 4 KiB and 64 KiB, matched shuffled million-file profiles read 67.03 GB during population, down from 117.38 GB. The 100,000-file profiles read 4.55 GB, down from 7.13 GB at both failure units. Ordered population reads, write and fence counts, attach and readback, and the durable image and selector digests matched their controls. [Matched decoded page scope](../evidence/cloud-indexed-checked-name-pages-2026-12-02.json) |
 | Packed reclamation | Six mixed replacement and deletion cycles at each failure unit preserved held snapshots and independently reopened every acknowledged file. Settled owned allocation held at 448 KiB and 640 KiB. Modeled EOF held at 704 KiB and 896 KiB after three retirement steps in each cycle. [Mixed reclaim evidence](../evidence/cloud-dense-mixed-reclaim-2026-12-02.json) |
 | Rebuild and reclamation | The 64 KiB C++ header fixture reduced verified workspace writes from 949 to 133. Paired private stripe copying reduced its base write count from 23 to 15. The prior verified image survived interrupted publication. Concentrate the next work on actual allocation settlement under churn and retained pins. [Workspace writes](../evidence/cloud-folded-workspace-batches-2026-12-01.json) · [Paired stripe writes](../evidence/cloud-paired-stripe-copies-2026-12-01.json) |
 | Compression and scheduling | The same 4 KiB C++ header checkpoint settled at 344,064 bytes with automatic or oracle-selected packing. The oracle wrote 385,024 bytes and automatic wrote 401,408. At 64 KiB all branches tied on settled size and writes, while automatic used 86 modeled opportunities and cold-only used 28. Checkpoint geometry placed all 134 priced calls for that source at the 393,216-byte image floor. A separate 64 KiB group case showed useful savings above that floor. [Opportunity trace](../evidence/cloud-pack-opportunity-profile-2026-12-01.json) · [Floor controls](../evidence/cloud-packing-geometry-floor-2026-12-01.json) |
-| Hosted checks | All twelve triggered workflows and all thirteen core jobs passed on the December 2 staged binding source, including sanitizers and seven isolated Windows writable mount cases. The previous name-index planning source also passed all twelve workflows. [Staged binding workflow](https://github.com/strmt7/FlitzFS/actions/runs/46836939976) · [Planning workflow](https://github.com/strmt7/FlitzFS/actions/runs/46831986166) · [Exact workflow ledger](../DEVELOPMENT_STATE.json) |
+| Hosted checks | The compatibility checkpoint passed all four triggered workflows and all thirteen core jobs. The December 2 staged binding and name-index planning sources each passed all twelve workflows. Decoded name-page checks are recorded against their own source. [Compatibility workflow](https://github.com/strmt7/FlitzFS/actions/runs/46842520316) · [Staged binding workflow](https://github.com/strmt7/FlitzFS/actions/runs/46836939976) · [Decoded pages workflow](https://github.com/strmt7/FlitzFS/actions/runs/46844452388) · [Exact workflow ledger](../DEVELOPMENT_STATE.json) |
 | Attachment retirement | Ordinary NTFS and ReFS directories reported access denied while the extra share-delete handle remained open. The hosted ReFS controller test kept the volume retained for the held and occupied cases, then reattached at a fresh path and read acknowledged bytes after the exact absence check. [Windows retirement evidence](../evidence/cloud-windows-mount-retirement-2026-12-01.json) |
 | Build provenance | The compiled Zstandard capability checks re-evaluate the selected header and library bytes after replacement. The Linux portable check binds generated CMake link and include selections, compiler inputs and final ELF bytes to the pinned codec materials. Its current hosted Linux and Windows jobs passed. [CMake cache controls](../evidence/cloud-zstd-link-probe-binding-2026-12-01.json) · [Linux provenance](../evidence/cloud-linux-codec-build-provenance-2026-12-01.json) |
 | Format compatibility | The historical and current packed allocator comparison exercised 96 opens across 24 modeled images, with exact compatible reads, defined unsupported-format refusals and zero backing writes. The supported historical install, reader and rollback matrix remains to be qualified. [Allocator transition](../evidence/cloud-dense-format-transition-2026-12-01.json) |
@@ -120,16 +122,25 @@ confirmed absence.
    population reads to 117.38 GB. The mixed batch covers replacement,
    case-only rename, movement of a staged name, recreation and a dropped
    name.
-   The existing pending-inode cases still pass. Carry exact inode IDs,
-   ordering, durable digests and scoped I/O counts into the next change.
-   Split the remaining 62.65 GB of path-binding reads between ancestors
-   and mutation targets before testing bounded reuse of checked ancestors.
-   Exercise rename, delete and recreation of a directory inside the same
-   batch. The current staged map should take precedence over a previously
-   observed source binding.
+   The existing pending-inode cases still pass. The subsequent path scope
+   reused one decoded branch per name-index level and four decoded leaves.
+   The staged binding map takes precedence during resolution. A failed
+   lookup through a moved ancestor made zero writes or fences. The
+   successful batch exercised cross-directory and case-only rename,
+   deletion and recreation, exact inode IDs and preserved earlier readers.
+   At one million shuffled files in both geometries, ancestor binding reads fell
+   from 30.82 GB to 7.36 GB, target binding reads fell from 31.82 GB to
+   18.91 GB, and other staging reads fell from 31.32 GB to 17.35 GB.
+   Name planning and object publication matched their control counts.
+   For the next population trace, split the remaining staging reads among
+   root and inode loads, extent staging and inode publication. Vary path
+   depth and the directory count with fixed payload size and batch size.
+   Keep independent names, inode IDs, payloads, durable digests and scoped
+   I/O counts in that comparison.
    [Fault and digest controls](../evidence/cloud-journaled-ram-namespace-2026-12-02.json) ·
    [Matched planning runs](../evidence/cloud-name-plan-query-2026-12-02.json) ·
-   [Staging attribution](../evidence/cloud-indexed-staged-name-bindings-2026-12-02.json)
+   [Staging attribution](../evidence/cloud-indexed-staged-name-bindings-2026-12-02.json) ·
+   [Decoded name-page scope](../evidence/cloud-indexed-checked-name-pages-2026-12-02.json) ·
    [Million-name evidence](../evidence/cloud-indexed-million-reopen-2026-12-01.json) ·
    [Transaction reuse](../evidence/cloud-indexed-transaction-query-2026-12-01.json)
 4. Put any faster attach decision into shadow comparison against the
