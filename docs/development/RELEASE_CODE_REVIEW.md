@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 27 files account for 6,845 reviewed lines on the baseline. The
-remaining 463 files and 147,130 baseline lines are queued. Add a
+These 42 files account for 13,696 reviewed lines on the baseline. The
+remaining 448 files and 140,279 baseline lines are queued. Add a
 range after reading its canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -27,6 +27,17 @@ and recheck the affected calls before carrying coverage to the new blob.
 | [File-provider interface](../../src/store_file.hpp) | `8cfa76644b91b584e7b9de615338f7355c8891a1` | 1–75 | Exact growth check, file extent qualifications, and observed fixture I/O |
 | [File provider](../../src/store_file.cpp) | `ccccb0204f5a25c97446fe041dd173865454cd92` | 1–740 | Exclusive file lifetime, capacity and allocation limits, positioned I/O and backing fences |
 | [Capture scope](../../src/store_read_scope.hpp) | `eb860f6a70e8732d4d7ca67b1d019bff8c9fbcf9` | 1–38 | Thread-local interruption and bounded private reads |
+| [Flat store interface](../../include/flitzfs/object_store.hpp) | `34575491e9721434f407d639ec35388d53b9ff47` | 1–282 | Backing admission, exclusive lease, bounded transactions and rewrite ownership |
+| [Flat store](../../src/object_store.cpp) | `06940a4eff4fbe9b6b8ede4f8025e638e6f21b8f` | 1–872 | Root selection, replica-aware fence, verified manifests, recovery and private recompression |
+| [Paged store interface](../../include/flitzfs/paged_store.hpp) | `6b7e1afcdd0ecf127cb92ec57f6ce2c80eb967d3` | 1–433 | Range reads, write budgets, on-backing protection, scrub and staged publication |
+| [Paged store](../../src/paged_store.cpp) | `77f5e0da420416b649dacf70105bef13ddfc95ae` | 1–3,520 | Root framing and peer health, extent and index planning, comparison and repair, recovery fences |
+| [Volume selector interface](../../include/flitzfs/volume_head.hpp) | `577e95034265ba91e7830b0d52ae4055d4e351e7` | 1–104 | Checked image identity, epoch lease, layout and protected handoff |
+| [Volume selector](../../src/volume_head.cpp) | `9166f97008d0322c90f1fab68c2f7ed80edbf4e3` | 1–486 | Replica selection, exact binding, retained audit and rechecks through head publication |
+| [Protected stripe format](../../src/protected_stripe_image.hpp) | `d3509eaf7cbf318bf524f4c56f4bb7aa6bd3fc98` | 1–91 | Immutable mapped stream, bounded caches and private sealing states |
+| [Protected stripe implementation](../../src/protected_stripe_image.cpp) | `21588bfaaee931be332be91ac4da24fe67463e3f` | 1–520 | Exact physical layout, packed descriptors, parity recovery and one-stripe publication work |
+| [Folded workspace format](../../src/folded_checkpoint.hpp) | `83d7a723828881b2e5243038fdff0998f9d04f25` | 1–27 | Paired-unit mapping and checkpoint root digest |
+| [Record digest](../../src/record_digest.cpp) | `a526d4b1444c6f44e9e64c71ca7dedb81e9aa1f6` | 1–14 | BLAKE3 binding across header and payload spans |
+| [Record digest interface](../../src/record_digest.hpp) | `7533d2d546569143ca851e616a65b658b1c06ac8` | 1–11 | Fixed digest size and ordered span input |
 | [Positioned I/O](../../src/windows/positioned_file_io.hpp) | `8d5e626c8e55ce0cea5f843f312a671ce11c07a7` | 1–89 | Overlapped buffer and event ownership through completion and cancellation |
 | [Backing lifetime](../../src/windows/volume_file_lifetime.hpp) | `3b3ab9bf3e19745e17bdaa99bc3f91a0e5afe533` | 1–38 | Shared device-loss observation and persistent failure for that handle |
 | [Maintenance I/O accounting](../../src/windows/maintenance_backing.hpp) | `e4444deced2899cb6eb6e896c0d8a2eec3bbb028` | 1–108 | Scoped backing counters and latency observations |
@@ -35,6 +46,9 @@ and recheck the affected calls before carrying coverage to the new blob.
 | [Codec interface](../../src/store_codec.hpp) | `cc23a0861a7a8a9bd9326953c9c1b32bf7d61b68` | 1–92 | Encoding identities, bounded contexts, supported capabilities and cold trial results |
 | [Codec implementation](../../src/store_codec.cpp) | `dd6866bacc624850aef223bd8632ba11bbe0c709` | 1–636 | Framing, exact repeat validation, codec allocation and independent encoding verification |
 | [Repeat expansion](../../src/repeat_bytes.hpp) | `8f879c38e0933cced06154569b8689ac5d5f59f4` | 1–20 | Disjoint motif expansion using initialized bytes |
+| [Byte-plane transforms](../../src/byte_planes.hpp) | `c5c8ba0a1e7bc50ad1e4b5c2bef0142bd2c6b950` | 1–51 | Disjoint transpose and reversible per-plane deltas with partial words |
+| [Zstandard frame identity](../../src/zstd_frame.hpp) | `1aead9f403bcb70b6e8e444eb00ee14af5708bdf` | 1–11 | Canonical frame magic before optional library parsing |
+| [Codec tests](../../tests/test_store_codec.cpp) | `c667977d46c12ee752326af7990d95312fdc3707` | 1–331 | External library frame oracle, strict bounds, CPU fallback and allocator caps |
 | [Paged store and catalog tests](../../tests/test_paged_store.cpp) | `7a668c81516b9a0374cc10d175e876b74fa0928b` | 1–815 | Bounded lookup and enumeration, typed catalog promotion, verified codec paths and recovery after write cuts |
 | [Windows app](../../src/windows/volume_app.cpp) | `20b755e0a40c579d0b6d41f02efd486e2ed976bc` | 1–421 | Startup and file chooser, independent window and tray lifecycle, status, editor routing and shutdown |
 | [App manifest](../../src/windows/volume_app.manifest) | `6ff695446d7b0338eca8fde5813c9be4a4f18bda` | 1–14 | Application identity, compatibility declaration, DPI and long-path settings |
@@ -46,6 +60,7 @@ and recheck the affected calls before carrying coverage to the new blob.
 | [WinFsp attachment interface](../../src/windows/winfsp_volume_attachment.hpp) | `b40c16d6bd160c4191929f903c2a6213323410eb` | 1–37 | File selection and creation authority |
 | [WinFsp attachment](../../src/windows/winfsp_volume_attachment.cpp) | `839e890432fbd8f69a39c2ab3bbb8fbaa49ab082` | 1–206 | Preflight, checked file adoption, dispatcher retirement and path observation |
 | [Directory pins](../../src/windows/volume_directory_pin.hpp) | `f910e160b378bcf197add6bd65b64a1b5a7d66ff` | 1–45 | Resolved parent handles through creation and mount retirement |
+| [Context lookup tool](../../tools/dev/repo_context.py) | `21bc100a086e130081d6a18e3186a9043f6791a5` | 1–98 | Bounded navigation from package, evidence key and commit prefix |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -83,6 +98,25 @@ private alternate mutations and builds the proper primary root before
 retrying. The matched runs preserved publication I/O and exact selected
 bindings, including fallback with a required schema change.
 [Publication allocation evidence](../evidence/cloud-coherence-publish-buffers-2026-12-02.json)
+
+The codec walkthrough follows the stored framing, decoded digest and
+allocator budget through the independent reader. The `85418cb` update
+creates Zstandard state on its first admitted frame. Fresh built-in and
+LZ4 decoding now saves one C++ allocation and preserves exact bytes.
+A valid Zstandard frame still refuses a zero budget, and the same reader
+then recovers raw bytes. The changed implementation blob is
+`63d3dbb96e63507e7a24aa93761d779a981ec95e`, lines 1–630, and
+its header is `f6739b4d5b2b809350751866bd4a68e37383f0e9`, lines 1–93.
+[Decoder allocation evidence](../evidence/cloud-decoder-allocation-2026-12-02.json)
+
+The flat store confirms replica health through its writable recovery
+fence. The paged writer separately checks authority before each commit.
+The next recovery fixture should make the peer root and metadata page
+unreadable during paged reopen confirmation, then check admission and a
+fresh retry after both copies are readable. The release plan retains
+separate modeled, hosted-process and backed-media evidence.
+[Paged recovery entry point](../../src/paged_store.cpp) ·
+[Durability package](CPU_CONTINUATION_2026-12-01.md#e11--durability-repair-and-independent-recovery)
 
 ## Windows app and primary sources
 

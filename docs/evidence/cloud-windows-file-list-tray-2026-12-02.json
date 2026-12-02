@@ -49,6 +49,9 @@
       "log_sha256": "954d01fb9d79a0fb9f5cb8f1b4c1e94db329ac43615711ed259902307e5b4475",
       "model_checks": 857,
       "gui_checks": 52,
+      "push_workflows_passed": 12,
+      "core_checks_passed": 13,
+      "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46858891439",
       "jobs": [
         {
           "name": "application",

@@ -1,0 +1,291 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T10:54:29+00:00",
+  "scope": "Fresh and retained CPU decoding with raw-only and pinned codec builds.",
+  "source": {
+    "control": {
+      "commit": "b4d3b8cfa975eb12c9c2f44b652b8bd66f6fada2",
+      "tree": "56a02a78c3d31aade7a21f37b011f1cbc82a5aa3"
+    },
+    "candidate": {
+      "commit": "85418cbb8229e9f7a4ae9988deb4f6b0613b60e8",
+      "tree": "ccdec19d50d051109f1996dff9518ba667407f62"
+    },
+    "tested_diff_sha256": "c0daa0f76c96d4677e4e5e218a1eed57ee7c06759837d3ecca71f0778e6d98e0"
+  },
+  "method": {
+    "host": "Linux x86_64 on Intel Xeon Platinum 8573C",
+    "compiler": "GCC 14.2.0",
+    "worker_count": 1,
+    "oracle": "Each build recovered the exact generated input twice through a fresh and retained decoder. Built-in records and LZ4 used a zero Zstandard allocation cap.",
+    "allocation_measure": "Count normal C++ allocation requests during decoder construction and first decode, then during the second decode on the same instance. Record peak Zstandard library bytes from the codec budget.",
+    "refusal": "The pinned build refused a valid Zstandard frame at a zero budget, then recovered the raw record on the same decoder.",
+    "pinned_codecs": {
+      "zstd": "v1.6.0",
+      "lz4": "v1.11.1"
+    }
+  },
+  "local_tests": {
+    "raw_release_passed": 203,
+    "raw_expected_skip": "bounded_native_indexed_cold_copy",
+    "pinned_codec_release_passed": 13
+  },
+  "local_sha256": {
+    "probe.cpp": "2eecac9d60599353d5d7eda3f38e81fed2233d8b1254be200b1ea464115a2634",
+    "allocation_fixture.hpp": "a323766abce4b4afc8ccf52aa4ce86e81b9b588fe89545aa31ce3e4f000c0741",
+    "raw-control.a": "74dbba315102a025669f443e58f87934e6c1773b463687e11c0a87ce38db08af",
+    "codecs-control.a": "e0aa4bb66513b8c10fc6612172fd9b0a68322f1a4281937b085cb88d6c09cf8c",
+    "raw-control.tsv": "927c37d3415cc50fcd9da2545f270690ee86b1d4c3dbb6d6749972ad366323ce",
+    "codecs-control.tsv": "ddc8665b8c282a6490d89e1ff9b53b98ce1d93280c67d1a1773bab2d9f1e5dfd",
+    "raw-candidate.tsv": "ad8fef295f12349be9c4dd1605f1354f173dbdf69dd60dcdabf88de76b250b3a",
+    "codecs-candidate.tsv": "fa4d55065dab13cdf0457bbca4569df01b53c753419b06ed51f322d342c70a27",
+    "raw-tests.log": "da14a0aef637b3b90afa1a33515e1bc48f250ff38d12d4c78620366c487eea4b",
+    "codecs-tests.log": "4c1681110391c7534462e343c1b1ed2267c337a431844c3fd491145440c692a1"
+  },
+  "comparisons": {
+    "raw": {
+      "empty_raw_fresh": {
+        "decoded_bytes": 0,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 1,
+          "candidate": 0
+        },
+        "allocated_bytes": {
+          "control": 1,
+          "candidate": 0
+        }
+      },
+      "empty_raw_retained": {
+        "decoded_bytes": 0,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 0,
+          "candidate": 0
+        },
+        "allocated_bytes": {
+          "control": 0,
+          "candidate": 0
+        }
+      },
+      "raw_fresh": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 2,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65537,
+          "candidate": 65536
+        }
+      },
+      "raw_retained": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 1,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65536,
+          "candidate": 65536
+        }
+      },
+      "zero_fresh": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 2,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65537,
+          "candidate": 65536
+        }
+      },
+      "zero_retained": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 1,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65536,
+          "candidate": 65536
+        }
+      },
+      "pattern_fresh": {
+        "decoded_bytes": 65535,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 2,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65536,
+          "candidate": 65535
+        }
+      },
+      "pattern_retained": {
+        "decoded_bytes": 65535,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 1,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65535,
+          "candidate": 65535
+        }
+      }
+    },
+    "codecs": {
+      "empty_raw_fresh": {
+        "decoded_bytes": 0,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 1,
+          "candidate": 0
+        },
+        "allocated_bytes": {
+          "control": 40,
+          "candidate": 0
+        }
+      },
+      "empty_raw_retained": {
+        "decoded_bytes": 0,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 0,
+          "candidate": 0
+        },
+        "allocated_bytes": {
+          "control": 0,
+          "candidate": 0
+        }
+      },
+      "raw_fresh": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 2,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65576,
+          "candidate": 65536
+        }
+      },
+      "raw_retained": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 1,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65536,
+          "candidate": 65536
+        }
+      },
+      "zero_fresh": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 2,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65576,
+          "candidate": 65536
+        }
+      },
+      "zero_retained": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 1,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65536,
+          "candidate": 65536
+        }
+      },
+      "pattern_fresh": {
+        "decoded_bytes": 65535,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 2,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65575,
+          "candidate": 65535
+        }
+      },
+      "pattern_retained": {
+        "decoded_bytes": 65535,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 1,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65535,
+          "candidate": 65535
+        }
+      },
+      "lz4_fresh": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 2,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65576,
+          "candidate": 65536
+        }
+      },
+      "lz4_retained": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 0,
+        "allocation_calls": {
+          "control": 1,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65536,
+          "candidate": 65536
+        }
+      },
+      "zstd_fresh": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 96016,
+        "allocation_calls": {
+          "control": 2,
+          "candidate": 2
+        },
+        "allocated_bytes": {
+          "control": 65576,
+          "candidate": 65576
+        }
+      },
+      "zstd_retained": {
+        "decoded_bytes": 65536,
+        "codec_peak_bytes": 96016,
+        "allocation_calls": {
+          "control": 1,
+          "candidate": 1
+        },
+        "allocated_bytes": {
+          "control": 65536,
+          "candidate": 65536
+        }
+      }
+    }
+  }
+}
