@@ -13,8 +13,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "72fecbd53f7341f136b638a890a896dfda9705f7",
-    "published_tree": "5ebf13b1c0fe6cb9077237c6c2c63d8e3d14e2cf",
+    "published_through": "afea4fd5dcddc1d20089ec62ffca0b9cf1b0a7f0",
+    "published_tree": "1890032d85eb700a172804f428f74b39a22c564d",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -57,7 +57,8 @@
       "660b760972c810b76b113b75764425163f03a94c": "docs/evidence/cloud-indexed-inode-readback-2026-12-02.json",
       "971a97d1a671da3b37e25a4e27ca3b03b4ca8121": "docs/evidence/cloud-dense-mixed-reclaim-2026-12-02.json",
       "6a3a8c6c089dbff3d232235e91942ecd0082f47b": "docs/evidence/cloud-journaled-ram-namespace-2026-12-02.json",
-      "72fecbd53f7341f136b638a890a896dfda9705f7": "docs/evidence/cloud-name-plan-query-2026-12-02.json"
+      "72fecbd53f7341f136b638a890a896dfda9705f7": "docs/evidence/cloud-name-plan-query-2026-12-02.json",
+      "afea4fd5dcddc1d20089ec62ffca0b9cf1b0a7f0": "docs/evidence/cloud-indexed-staged-name-bindings-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T07:44:41Z",
@@ -254,6 +255,7 @@
   "cloud_dense_mixed_reclaim": "docs/evidence/cloud-dense-mixed-reclaim-2026-12-02.json",
   "cloud_journaled_ram_namespace": "docs/evidence/cloud-journaled-ram-namespace-2026-12-02.json",
   "cloud_name_plan_query": "docs/evidence/cloud-name-plan-query-2026-12-02.json",
+  "cloud_indexed_staged_name_bindings": "docs/evidence/cloud-indexed-staged-name-bindings-2026-12-02.json",
   "cloud_cpu_exact_checkpoint": "docs/evidence/cloud-cpu-exact-checkpoint-2026-12-01.json",
   "prior_source_and_portability_review": "docs/architecture/RELEASE_REVIEW_2026-11-26.md",
   "release_blocker_research": "docs/research/release-blockers-2026-11-26.md",

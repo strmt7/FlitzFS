@@ -1,0 +1,606 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T08:10:30+00:00",
+  "source": {
+    "control_commit": "ccd03cdfb324bd945f4c4b377d51a05411cc89bc",
+    "control_tree": "159feb984fdc59b8b31f6d485c9b490f97d526fa",
+    "candidate_commit": "afea4fd5dcddc1d20089ec62ffca0b9cf1b0a7f0",
+    "candidate_tree": "1890032d85eb700a172804f428f74b39a22c564d",
+    "instrumented_control_sha256": "ba0be5399016aab37018e38010044cf88d88d1e0a997fa279cd9774cf7c2b725",
+    "instrumented_candidate_sha256": "c82edf4e2a893967cb24fbb4c69294f93338c357d86c90eae3b24da5ee664faa",
+    "unaltered_control_sha256": "00a1bfc52d6b665e29da51f0c0bdcba46cf8cf46dccb9cf2eb5753fe60f8479c",
+    "production_raw_test_sha256": "3ec513c6ad01febd36285c1cae33db119f3bb1086212efbecf1161bfc1bff79a",
+    "production_codec_test_sha256": "996ff1703e05a26488a5a86d34c48c360184ab67bdd2235913c23a9b8fa0988d"
+  },
+  "environment": {
+    "host": "Linux x86-64 Xeon Platinum 8573C",
+    "compiler": "GCC 14.2.0",
+    "cmake": "4.5.1",
+    "worker_count": 1,
+    "memory_cgroup_limit_bytes": 17179869184,
+    "process_address_cap_bytes": 11811160064,
+    "minimum_cgroup_reserve_bytes": 2147483648,
+    "profile_timeout_seconds": 1800,
+    "rss_interval_seconds": 0.25
+  },
+  "method": {
+    "profile": "The same mirrored RAM image fixture with packed inodes, fixed order and readback oracle in each pair. The scale uses the 128-file batch and single-buffer undo journal.",
+    "attribution": "A scratch-only thread-local read scope counted the actual Ram::read_exact bytes and calls during population. It partitioned the transaction staging, name planning and object publication without changing the product build.",
+    "staging_path_bindings": "IndexedVolumeTransaction::binding",
+    "staging_name_expectations": "Conversion of staged name changes to NativeNameEdit in IndexedVolumeTransaction::finish",
+    "name_planning": "NativeNameIndex::commit through prepare_commit with its fresh snapshot",
+    "object_publication": "PagedObjectStoreWriter::commit, excluding name planning",
+    "staging_other": "Other staging plus image initialization and final population snapshot",
+    "trace_check": "Each arm's sum of scoped read counts and bytes matched the full population phase. Head and image BLAKE3, writes, fences, attach and independent readback I/O matched for each pair.",
+    "probe_source_sha256": {
+      "profile-insert.py": "cc023662b4dc3bfc5f05e059eed97d09f861f1732232d2b394cae544e329e1a0",
+      "source/src/flitz_tx_probe.hpp": "563b9ee0b047ea9e0e5a00f939d75abd985163e85d98ddd62dd38661bfe573a9"
+    },
+    "timing_scope": "Single observations per arm with elapsed time retained for reproduction. File bytes and I/O counts are the comparison."
+  },
+  "matched_profiles": {
+    "8192": {
+      "command_arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "permuted",
+        "1",
+        "16",
+        "paged_batch",
+        "journaled"
+      ],
+      "phase_reads": {
+        "control": {
+          "staging_other": {
+            "read_bytes": 20183416,
+            "read_calls": 45904
+          },
+          "staging_path_bindings": {
+            "read_bytes": 29840372,
+            "read_calls": 26625
+          },
+          "staging_name_expectations": {
+            "read_bytes": 21240316,
+            "read_calls": 20099
+          },
+          "name_planning": {
+            "read_bytes": 28118754,
+            "read_calls": 20036
+          },
+          "object_publication": {
+            "read_bytes": 57740506,
+            "read_calls": 14354
+          }
+        },
+        "candidate": {
+          "staging_other": {
+            "read_bytes": 20183416,
+            "read_calls": 45904
+          },
+          "staging_path_bindings": {
+            "read_bytes": 29840372,
+            "read_calls": 26625
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 28118754,
+            "read_calls": 20036
+          },
+          "object_publication": {
+            "read_bytes": 57740506,
+            "read_calls": 14354
+          }
+        }
+      },
+      "population": {
+        "control": {
+          "elapsed_ns": 811995834,
+          "image_read_bytes": 157123364,
+          "image_read_calls": 127018,
+          "image_write_bytes": 57065472,
+          "image_flushes": 780,
+          "model_image_extent_bytes": 54935552
+        },
+        "candidate": {
+          "elapsed_ns": 2580899932,
+          "image_read_bytes": 135883048,
+          "image_read_calls": 106919,
+          "image_write_bytes": 57065472,
+          "image_flushes": 780,
+          "model_image_extent_bytes": 54935552
+        }
+      },
+      "memory_peak_kib": [
+        69564,
+        69580
+      ],
+      "writable_attach_reads": 16736409,
+      "readback_reads": 165871805,
+      "durable_blake3": {
+        "image": "51b88ee20b86aeaafaf961e45903b745dc778be712f2291ec2e4d29e61526714",
+        "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+      },
+      "log_sha256": {
+        "control": "3c939776a47f1d5fc1106b73a5e5608f9661d244d3a24a5aef928a4d9560c3dc",
+        "candidate": "7614d526a74369f0582f36c9087c082614a7af103cdcd6f69720acf684ba16ba"
+      }
+    },
+    "100k-4096": {
+      "command_arguments": [
+        "--profile-packed-reopen-scale",
+        "100000",
+        "4096",
+        "paged_batch",
+        "batched",
+        "permuted",
+        "journaled"
+      ],
+      "phase_reads": {
+        "control": {
+          "staging_other": {
+            "read_bytes": 1986055148,
+            "read_calls": 1089936
+          },
+          "staging_path_bindings": {
+            "read_bytes": 3695023628,
+            "read_calls": 1536323
+          },
+          "staging_name_expectations": {
+            "read_bytes": 1075003859,
+            "read_calls": 490608
+          },
+          "name_planning": {
+            "read_bytes": 779643769,
+            "read_calls": 348830
+          },
+          "object_publication": {
+            "read_bytes": 676265856,
+            "read_calls": 169268
+          }
+        },
+        "candidate": {
+          "staging_other": {
+            "read_bytes": 1978051564,
+            "read_calls": 1087982
+          },
+          "staging_path_bindings": {
+            "read_bytes": 3695023628,
+            "read_calls": 1536323
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 779643769,
+            "read_calls": 348830
+          },
+          "object_publication": {
+            "read_bytes": 676265856,
+            "read_calls": 169268
+          }
+        }
+      },
+      "population": {
+        "control": {
+          "elapsed_ns": 17266850275,
+          "image_read_bytes": 8211992260,
+          "image_read_calls": 3634965,
+          "image_write_bytes": 676823040,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 670384128
+        },
+        "candidate": {
+          "elapsed_ns": 17854670323,
+          "image_read_bytes": 7128984817,
+          "image_read_calls": 3142403,
+          "image_write_bytes": 676823040,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 670384128
+        }
+      },
+      "memory_peak_kib": [
+        936204,
+        936024
+      ],
+      "writable_attach_reads": 334726872,
+      "readback_reads": 3597415738,
+      "durable_blake3": {
+        "image": "b23fda5be0926f05acbc205e62c739a790fdd155072933618e974b54dcf48403",
+        "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+      },
+      "log_sha256": {
+        "control": "00e454eb4fc17737c8fbb7ed29c9bd04988cb6e205d08507fd436e5017fdac5a",
+        "candidate": "c96a96c77c12c5030558fdf1535bf11beb9f6188be46eb6e790b9aa706e6c52f"
+      }
+    },
+    "100k-65536": {
+      "command_arguments": [
+        "--profile-packed-reopen-scale",
+        "100000",
+        "65536",
+        "paged_batch",
+        "batched",
+        "permuted",
+        "journaled"
+      ],
+      "phase_reads": {
+        "control": {
+          "staging_other": {
+            "read_bytes": 1986055148,
+            "read_calls": 888960
+          },
+          "staging_path_bindings": {
+            "read_bytes": 3695023628,
+            "read_calls": 1372568
+          },
+          "staging_name_expectations": {
+            "read_bytes": 1075003859,
+            "read_calls": 417554
+          },
+          "name_planning": {
+            "read_bytes": 779643769,
+            "read_calls": 292295
+          },
+          "object_publication": {
+            "read_bytes": 676265856,
+            "read_calls": 46262
+          }
+        },
+        "candidate": {
+          "staging_other": {
+            "read_bytes": 1978051564,
+            "read_calls": 887006
+          },
+          "staging_path_bindings": {
+            "read_bytes": 3695023628,
+            "read_calls": 1372568
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 779643769,
+            "read_calls": 292295
+          },
+          "object_publication": {
+            "read_bytes": 676265856,
+            "read_calls": 46262
+          }
+        }
+      },
+      "population": {
+        "control": {
+          "elapsed_ns": 17515285133,
+          "image_read_bytes": 8211992260,
+          "image_read_calls": 3017639,
+          "image_write_bytes": 724713472,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 718274560
+        },
+        "candidate": {
+          "elapsed_ns": 15187681939,
+          "image_read_bytes": 7128984817,
+          "image_read_calls": 2598131,
+          "image_write_bytes": 724713472,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 718274560
+        }
+      },
+      "memory_peak_kib": [
+        1036508,
+        1036172
+      ],
+      "writable_attach_reads": 334726872,
+      "readback_reads": 3597415738,
+      "durable_blake3": {
+        "image": "76161cf60e036a12d9f69412fd575acd2724cc1a5953775b04b67896fe4297c6",
+        "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+      },
+      "log_sha256": {
+        "control": "6fe24c27e371a0ddae01f1cc28702d8e9559ec4252e7e13ee93ac1b304a0201c",
+        "candidate": "367e6c3886f94f394259031db3f0eff3092b50cf7d56c573fb3dcc40521981d1"
+      }
+    },
+    "ordered": {
+      "command_arguments": [
+        "--profile-packed-reopen-scale",
+        "100000",
+        "4096",
+        "paged_batch",
+        "batched",
+        "ordered",
+        "journaled"
+      ],
+      "phase_reads": {
+        "control": {
+          "staging_other": {
+            "read_bytes": 160600594,
+            "read_calls": 417868
+          },
+          "staging_path_bindings": {
+            "read_bytes": 12771907,
+            "read_calls": 6019
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 47864977,
+            "read_calls": 15879
+          },
+          "object_publication": {
+            "read_bytes": 115185014,
+            "read_calls": 28902
+          }
+        },
+        "candidate": {
+          "staging_other": {
+            "read_bytes": 160600594,
+            "read_calls": 417868
+          },
+          "staging_path_bindings": {
+            "read_bytes": 12771907,
+            "read_calls": 6019
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 47864977,
+            "read_calls": 15879
+          },
+          "object_publication": {
+            "read_bytes": 115185014,
+            "read_calls": 28902
+          }
+        }
+      },
+      "population": {
+        "control": {
+          "elapsed_ns": 3648833978,
+          "image_read_bytes": 336422492,
+          "image_read_calls": 468668,
+          "image_write_bytes": 115769344,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 109330432
+        },
+        "candidate": {
+          "elapsed_ns": 3399594628,
+          "image_read_bytes": 336422492,
+          "image_read_calls": 468668,
+          "image_write_bytes": 115769344,
+          "image_flushes": 2358,
+          "model_image_extent_bytes": 109330432
+        }
+      },
+      "memory_peak_kib": [
+        121336,
+        121444
+      ],
+      "writable_attach_reads": 124041732,
+      "readback_reads": 154406119,
+      "durable_blake3": {
+        "image": "34efb7cf9e7472bbd8072c90b431b4b5cdaa307cf2f93ad917d2ef64e09eebee",
+        "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+      },
+      "log_sha256": {
+        "control": "a1456ed815b7da691b32b1556787dbeb84d354baad92da50351b119063b6874a",
+        "candidate": "c360784289282a8f206caff5658ad9a35fef33fbfd42c987cd2ac2df593bb1da"
+      }
+    },
+    "million": {
+      "command_arguments": [
+        "--profile-packed-reopen-scale",
+        "1000000",
+        "4096",
+        "paged_batch",
+        "batched",
+        "permuted",
+        "journaled"
+      ],
+      "phase_reads": {
+        "control": {
+          "staging_other": {
+            "read_bytes": 31438047061,
+            "read_calls": 11486384
+          },
+          "staging_path_bindings": {
+            "read_bytes": 62648622548,
+            "read_calls": 23811062
+          },
+          "staging_name_expectations": {
+            "read_bytes": 22661204208,
+            "read_calls": 8067185
+          },
+          "name_planning": {
+            "read_bytes": 15006783064,
+            "read_calls": 5275918
+          },
+          "object_publication": {
+            "read_bytes": 8404571278,
+            "read_calls": 2093680
+          }
+        },
+        "candidate": {
+          "staging_other": {
+            "read_bytes": 31322687317,
+            "read_calls": 11458220
+          },
+          "staging_path_bindings": {
+            "read_bytes": 62648622548,
+            "read_calls": 23811062
+          },
+          "staging_name_expectations": {
+            "read_bytes": 0,
+            "read_calls": 0
+          },
+          "name_planning": {
+            "read_bytes": 15006783064,
+            "read_calls": 5275918
+          },
+          "object_publication": {
+            "read_bytes": 8404571278,
+            "read_calls": 2093680
+          }
+        }
+      },
+      "population": {
+        "control": {
+          "elapsed_ns": 281253941162,
+          "image_read_bytes": 140159228159,
+          "image_read_calls": 50734229,
+          "image_write_bytes": 8409882624,
+          "image_flushes": 23451,
+          "model_image_extent_bytes": 8345845760
+        },
+        "candidate": {
+          "elapsed_ns": 231104160700,
+          "image_read_bytes": 117382664207,
+          "image_read_calls": 42638880,
+          "image_write_bytes": 8409882624,
+          "image_flushes": 23451,
+          "model_image_extent_bytes": 8345845760
+        }
+      },
+      "memory_peak_kib": [
+        8162872,
+        8162964
+      ],
+      "writable_attach_reads": 4433418774,
+      "readback_reads": 52765931704,
+      "durable_blake3": {
+        "image": "f7c07624c0ebafa72fdfb57d5c93a8bc4d3a6fea7f86e5341583bbbee0739db0",
+        "head": "1e7813a8ac32c3d6387f3664d441464ac67e982b2028f763775e35064e6d99e6"
+      },
+      "log_sha256": {
+        "control": "77ea824d0152ad2d3f7924f8149e9833aa4f7c8e344edfc08ad222cc0773d680",
+        "candidate": "bf5ceb6763d78f04006d6a37bcb8c085ac112f17c8fa385bfa63cabdddde0a47"
+      }
+    }
+  },
+  "production_tests": {
+    "raw": {
+      "passed": 14,
+      "log_sha256": "8ebe84ef7ad081c88b335d55cff2e7c8b0380972e203a0e97ab9152b3341b4f4"
+    },
+    "pinned_codecs": {
+      "passed": 14,
+      "log_sha256": "267c8812bfd0d47011757e2b3123c258e2d3252593b1a8cd1832f7bd68bd7586"
+    },
+    "codec_pins": {
+      "zstandard": "916e8e70b33317d469a41ee837e47317807815c8",
+      "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    },
+    "added_case": "Replace a live destination, change spelling with a case-only rename, move the staged source, reuse its earlier name, create-delete-recreate a fresh key, and drop a net-new key in one batch. A durable reopen keeps the exact paths, payloads and inode IDs. The pinned earlier snapshot retains both original files.",
+    "related_cases": "Delete-pending detach and close, packed and inline layouts, name index, directory and ownership checks, missed replicas, ordinary reclaim and cuts, and CPU group maintenance."
+  },
+  "hosted_observation": {
+    "triggered": 12,
+    "passed": 10,
+    "runs": [
+      {
+        "id": 46836939854,
+        "name": "Relocated self-contained CPU qualification",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939854",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_attempt": 1
+      },
+      {
+        "id": 46836939976,
+        "name": "Safe CPU and native callback checks",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_attempt": 1
+      },
+      {
+        "id": 46836939986,
+        "name": "Commit-bound source evidence",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939986",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46836939902,
+        "name": "Native compressed-store RAM comparison",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939902",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46836939865,
+        "name": "Native store process-interruption recovery",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939865",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46836939798,
+        "name": "Isolated semantic source routing",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939798",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46836939792,
+        "name": "Native Windows metadata process-interruption recovery",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939792",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46836940132,
+        "name": "Compact root-3 Windows process-interruption recovery",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836940132",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46836940197,
+        "name": "Experimental Windows volume application qualification",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836940197",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46836939720,
+        "name": "Bounded locked-RAM host-probe qualification",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939720",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46836939719,
+        "name": "Pinned compression-mechanism reference checks",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939719",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46836939738,
+        "name": "Windows runtime digest and same-source RAM comparison",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939738",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      }
+    ]
+  }
+}
