@@ -5,6 +5,7 @@
 #include "native_group_read.hpp"
 #include "native_lz4_decode_wire.hpp"
 #include "store_codec.hpp"
+#include "store_file.hpp"
 #include "store_read_scope.hpp"
 #include <algorithm>
 #include <bit>
@@ -1959,7 +1960,11 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
   }
   void begin_copy(const State& current) {
     source_check(current);
-    if(capacity_damage || folded_admission) {
+    // Preserved records and the rebound root give an exact base-copy
+    // extent. Resource grants and foreground reconciliation remain separate.
+    const auto* growth=mode==PagedRewriteMode::reconcile_foreground && !cold?
+        dynamic_cast<const detail::StoreGrowthCheck*>(build.next.image.get()):nullptr;
+    if(capacity_damage || folded_admission || growth) {
       const auto rebound=target->encoder.encode(replacement).payload.size();
       const auto stored=add(original.root.stored-original_root_stored,rebound);
       const auto projected=packed_rebuild_size(build.next,original.root.count,stored);
@@ -1967,6 +1972,7 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
       if(capacity_damage && !repair_confirmed && projected>=source_extent)
         capacity("staged repair found neither the reported fault nor a smaller image");
       if(folded_admission)folded_admission(projected);
+      if(growth)growth->check_growth(projected);
     }
     const auto initial_end=build.next.data_start()+2*build.next.unit;
     if(mode==PagedRewriteMode::cold_compression && original.end<initial_end) {

@@ -101,7 +101,7 @@ struct NativeVolumeFile::Owner {
   ~Owner(){if(leased)physical->release_writer();}
 };
 
-struct NativeVolumeFile::Region final:StoreByteIo {
+struct NativeVolumeFile::Region final:StoreByteIo,detail::StoreGrowthCheck {
   const std::shared_ptr<Owner> owner;
   const std::uint64_t offset,capacity;
   const bool tail;
@@ -158,6 +158,14 @@ struct NativeVolumeFile::Region final:StoreByteIo {
     const auto end=(std::max)(owner->backing->extent(),offset+projected);
     if(owner->ranges)owner->ranges->admit_contiguous_growth(end,offset+current,offset+projected);
     else owner->backing->admit_write(end);
+  }
+  void check_growth(std::uint64_t projected) const override {
+    const auto current=extent();
+    if(projected<current || projected>capacity)fail(Error::limit,"volume-file admission exceeds its region");
+    if(owner->dense_file) {
+      const auto end=(std::max)(owner->backing->extent(),offset+projected);
+      owner->dense_file->check_contiguous_growth(end,offset+current,offset+projected);
+    }
   }
   void flush() override {
     if(!owner->writable)fail(Error::invalid_operation,"read-only volume file");

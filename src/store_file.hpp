@@ -4,6 +4,13 @@
 #include <string>
 #include <string_view>
 namespace flitzfs::detail {
+// A reserved target can reject an exact final extent without reserving or
+// committing resources. Every later write still needs ordinary admission.
+class StoreGrowthCheck {
+ public:
+  virtual ~StoreGrowthCheck()=default;
+  virtual void check_growth(std::uint64_t projected_extent) const=0;
+};
 // Only the dense owner decides that a suffix has no durable mappings or
 // in-flight readers. The provider independently checks its lease and EOF.
 class DenseFileTailIo {

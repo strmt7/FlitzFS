@@ -765,11 +765,15 @@ struct DenseVolumeBacking::Impl {
       fail(Code::limit, "dense directory generation exhausted");
   }
 
-  void preflight(std::uint64_t projected, std::uint64_t slots) {
+  void check_capacity(std::uint64_t projected, std::uint64_t slots) const {
     if (projected < logical_end() || projected > geometry.logical_limit)
       fail(Code::limit, "dense backing logical capacity");
     if (slots > count_slots(geometry.physical_limit) - used_slots)
       fail(Code::limit, "dense backing physical capacity");
+  }
+
+  void preflight(std::uint64_t projected, std::uint64_t slots) {
+    check_capacity(projected, slots);
     admit(slot_end(used_slots + slots));
   }
 
@@ -1163,6 +1167,14 @@ void DenseVolumeBacking::admit_contiguous_growth(std::uint64_t projected, std::u
   state_->check_writer();
   if (begin > end || end > projected) fail(Code::limit, "invalid dense growth range");
   state_->preflight(projected, state_->missing_slots(begin, end));
+}
+
+void DenseVolumeBacking::check_contiguous_growth(std::uint64_t projected, std::uint64_t begin,
+    std::uint64_t end) const {
+  const std::shared_lock lock(state_->mutex);
+  state_->check_writer();
+  if (begin > end || end > projected) fail(Code::limit, "invalid dense growth range");
+  state_->check_capacity(projected, state_->missing_slots(begin, end));
 }
 
 std::uint64_t DenseVolumeBacking::allocated_extent(std::uint64_t offset, std::uint64_t bytes) const {

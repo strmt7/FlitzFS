@@ -2148,6 +2148,58 @@ void dense_session_reuse() {
       "independent dense reopen lost acknowledged data");
 }
 
+void dense_compaction_admits_exact_target() {
+  const auto run=[](std::uint64_t capacity,bool admitted) {
+    auto file=std::make_shared<DenseTailRam>();
+    file->bytes.failure_unit=4096;
+    Bytes expected;
+    {
+      auto session=NativeVolumeFile::create_dense(file,capacity,id(81),id(82),limits,raw);
+      expected=data(2*kNativeExtentBytes+19,701);
+      put(session,"payload",expected);
+      put(session,"witness",witness_bytes);
+      for(unsigned i=0;i<8 && !session.persistent_reclamation_pending();++i) {
+        expected=data(expected.size(),703+i);
+        update(session,expected);
+      }
+      require(session.persistent_reclamation_pending(),"dense growth check fixture lacks obsolete records");
+    }
+
+    std::uint64_t before=0,published=0;
+    {
+      auto session=NativeVolumeFile::resume(file,id(81),raw);
+      before=session.dense_file_space().value().file_end;
+      std::optional<NativeFilesystemSnapshot> held(session.snapshot());
+      const auto calls=file->bytes.calls;
+      const auto prepared=stage_compaction(session,83);
+      if(admitted) {
+        require(prepared==Reclaim::ready && session.advance_persistent_reclamation({})==Reclaim::published &&
+            session.volume_info().selection.epoch==2,"exact dense target capacity declined a fitting copy");
+        published=session.dense_file_space().value().file_end;
+        require(session.advance_persistent_reclamation({})==Reclaim::pinned,"dense copy released a retained reader");
+      }else {
+        require(prepared==Reclaim::failed && file->bytes.calls==calls &&
+            session.dense_file_space().value().file_end==before && session.volume_info().selection.epoch==1,
+            "dense target capacity refusal wrote or changed the selected image");
+      }
+      require(held->read("payload",0,static_cast<std::uint32_t>(expected.size()))==expected,
+          "dense target admission changed the retained payload");
+      held.reset();
+      release_inactive(session);
+    }
+    const auto reopened=NativeVolumeFile::inspect(DenseTailRam::replay(*file),id(81));
+    reopened.filesystem().verify_all();
+    require(reopened.info().selection.epoch==(admitted?2:1) &&
+        reopened.filesystem().read("payload",0,static_cast<std::uint32_t>(expected.size()))==expected &&
+        reopened.filesystem().read("witness",0,1000)==witness_bytes,"dense target admission changed acknowledged files");
+    return std::pair{before,published};
+  };
+  const auto [source,peak]=run(limits.maximum_physical_bytes,true);
+  require(peak>source+kStoreCommitUnit,"dense capacity control needs more than one target unit");
+  require(run(peak-kStoreCommitUnit,false).first==source &&
+      run(peak,true)==std::pair{source,peak},"dense capacity controls changed the copied image geometry");
+}
+
 void dense_mixed_reuse() {
   using Mode=NativeVolumeReclaimMode;
   constexpr std::size_t offset=2*kNativeExtentBytes+19;
@@ -3676,6 +3728,7 @@ int main(int argc,char** argv){
       inspect_packed_allocation_health();
       dense_retirement_fences();
       dense_session_reuse();
+      dense_compaction_admits_exact_target();
       dense_mixed_reuse();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";

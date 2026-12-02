@@ -244,6 +244,12 @@ checkpoint. After a stale attempt, later copies for that selected image
 in the session use foreground reconciliation. The next selected image
 can receive a new packing offer. The caller opts in.
 
+Ordinary reclaim that preserves record encodings can compute the exact
+base-copy extent after verifying the source and encoding the rebound
+root. The reserved target checks its limit and the dense provider's free
+slots before copying. Each write obtains its own bounded admission,
+including any later foreground reconciliation.
+
 At 64 KiB modeled failure geometry, normal and packed CPython copies
 settled at 1,024 KiB and 896 KiB including their selectors. The same
 wide geometry in the owned-range fixture recovered both complete

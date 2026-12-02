@@ -38,6 +38,7 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo {
   std::uint64_t trailing_run_start(std::uint64_t begin, std::uint64_t end) const;
   void admit_range_write(std::uint64_t projected, std::uint64_t additional) override;
   void admit_contiguous_growth(std::uint64_t projected, std::uint64_t begin, std::uint64_t end) override;
+  void check_contiguous_growth(std::uint64_t projected, std::uint64_t begin, std::uint64_t end) const;
   void reclaim_range(std::uint64_t offset, std::uint64_t bytes) override;
   NativeDenseFileSpace file_space() const;
   bool tail_work_pending(std::uint64_t budget) const;
