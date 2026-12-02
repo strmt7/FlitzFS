@@ -1,4 +1,5 @@
 #include "volume_controller.hpp"
+#include "volume_app_tray.hpp"
 #ifdef FLITZFS_BUILD_EXPLORER_APP
 #include "volume_app_winfsp.hpp"
 #endif
@@ -101,7 +102,9 @@ struct App {
   HWND window=nullptr,heading=nullptr,summary=nullptr,status=nullptr,files=nullptr,name=nullptr,text=nullptr;
   std::array<HWND,11> buttons{};
   std::unique_ptr<VolumeController> controller;
-  NOTIFYICONDATAW tray{};bool tray_added=false,quitting=false;
+  NOTIFYICONDATAW tray{};
+  detail::TrayRegistration tray_registration;
+  bool quitting=false;
   UINT taskbar_created=0;
   std::uint64_t rendered=UINT64_MAX;
   std::vector<std::string> paths;
@@ -117,20 +120,14 @@ struct App {
     tray.uFlags=NIF_MESSAGE|NIF_ICON|NIF_TIP;tray.uCallbackMessage=tray_message;
     tray.hIcon=LoadIconW(nullptr,IDI_APPLICATION);
     wcscpy_s(tray.szTip,L"FlitzFS experimental volume manager");
-    tray_added=Shell_NotifyIconW(NIM_ADD,&tray)!=FALSE;
-    if(tray_added) {
-      tray.uVersion=NOTIFYICON_VERSION_4;
-      if(!Shell_NotifyIconW(NIM_SETVERSION,&tray)) {
-        if(Shell_NotifyIconW(NIM_DELETE,&tray))tray_added=false;
-        ShowWindow(window,SW_SHOW);
-        throw std::runtime_error("Tray callback version could not be established");
-      }
-    }
-    if(!tray_added)ShowWindow(window,SW_SHOW);
-    // Without a tray, Close keeps a live volume visible rather than stranding it.
+    const auto ready=tray_registration.establish(
+        [&]{return Shell_NotifyIconW(NIM_ADD,&tray)!=FALSE;},
+        [&]{tray.uVersion=NOTIFYICON_VERSION_4;return Shell_NotifyIconW(NIM_SETVERSION,&tray)!=FALSE;},
+        [&]{return Shell_NotifyIconW(NIM_DELETE,&tray)!=FALSE;});
+    if(!ready)ShowWindow(window,SW_SHOW);
   }
   void remove_tray() noexcept {
-    if(tray_added && Shell_NotifyIconW(NIM_DELETE,&tray))tray_added=false;
+    tray_registration.remove([&]{return Shell_NotifyIconW(NIM_DELETE,&tray)!=FALSE;});
   }
   ~App(){remove_tray();}
   void initialize(HWND h) {
@@ -314,7 +311,9 @@ struct App {
       AppendMenuW(menu,MF_STRING|((v.can_exit_without_discard()&&(v.idle()||v.stopped))?0:MF_GRAYED),exit_id,L"Exit");
       POINT p{};GetCursorPos(&p);SetForegroundWindow(window);
       const auto selected=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,window,nullptr);
-      DestroyMenu(menu);if(selected)command(static_cast<int>(selected));
+      PostMessageW(window,WM_NULL,0,0);
+      DestroyMenu(menu);
+      if(selected)command(static_cast<int>(selected));
     }
   }
 };
@@ -327,7 +326,9 @@ LRESULT CALLBACK procedure(HWND window,UINT message,WPARAM w,LPARAM l) {
   if(!app)return DefWindowProcW(window,message,w,l);
   try {
     if(app->taskbar_created && message==app->taskbar_created) {
-      app->tray_added=false;app->add_tray();return 0;
+      app->tray_registration.shell_restarted();
+      if(!app->quitting)app->add_tray();
+      return 0;
     }
     switch(message) {
       case WM_CREATE:app->initialize(window);return 0;
@@ -346,10 +347,12 @@ LRESULT CALLBACK procedure(HWND window,UINT message,WPARAM w,LPARAM l) {
       case WM_COMMAND:app->command(LOWORD(w));return 0;
       case VolumeController::completion_message:
         if(app->controller)app->controller->acknowledge_notification();app->refresh();return 0;
-      case tray_message:app->tray_event(l);return 0;
+      case tray_message:
+        if(app->controller && app->tray_registration.usable())app->tray_event(l);
+        return 0;
       case WM_CLOSE:
         if(app->controller && !app->controller->view().can_exit_without_discard()) {
-          if(app->tray_added)ShowWindow(window,SW_HIDE);
+          if(app->tray_registration.usable())ShowWindow(window,SW_HIDE);
           else SetWindowTextW(app->status,app->controller->view().attachment.persistent?
               L"Detach the volume file before exit.":L"A temporary volume is active. Discard it explicitly before exit.");
         } else app->command(exit_id);
@@ -417,5 +420,5 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command_line,int) {
   }
   // Controller destructor joins its already-retired worker; all tray/UI objects
   // are process-local and no service, scheduled task or registry state is used.
-  return result<0?5:(app.tray_added?6:(MemoryVolumeDomain::cleanup_healthy()?0:7));
+  return result<0?5:(app.tray_registration.registered()?6:(MemoryVolumeDomain::cleanup_healthy()?0:7));
 }

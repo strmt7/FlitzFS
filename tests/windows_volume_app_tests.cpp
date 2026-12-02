@@ -1,4 +1,5 @@
 #include "volume_controller.hpp"
+#include "volume_app_tray.hpp"
 #include "bounded_process.hpp"
 #include "memory_volume_factory.hpp"
 #include "windows_app_budget.hpp"
@@ -148,6 +149,36 @@ using namespace flitzfs;
 namespace {
 unsigned checks=0;
 void require(bool value,const char* why){++checks;if(!value)throw std::runtime_error(why);}
+void tray_registration_tests() {
+  detail::TrayRegistration tray;
+  unsigned adds=0,versions=0,deletes=0;
+  bool add_ok=false,version_ok=false,delete_ok=false;
+  bool usable_during_delete=false;
+  const auto add=[&]{++adds;return add_ok;};
+  const auto version=[&]{++versions;return version_ok;};
+  const auto erase=[&]{++deletes;usable_during_delete|=tray.usable();return delete_ok;};
+  require(!tray.establish(add,version,erase) && !tray.registered() && adds==1 && !versions && !deletes,
+      "failed tray addition tried to configure or remove an icon");
+
+  add_ok=true;
+  require(!tray.establish(add,version,erase) && tray.registered() && !tray.usable() &&
+      adds==2 && versions==1 && deletes==1,"failed tray version setup left an icon usable");
+  delete_ok=true;
+  tray.remove(erase);
+  require(!tray.registered() && deletes==2,"failed tray setup lost the pending icon removal");
+
+  version_ok=true;
+  require(tray.establish(add,version,erase) && tray.registered() && tray.usable() &&
+      adds==3 && versions==2 && deletes==2,"ready tray did not accept the configured callback version");
+  tray.shell_restarted();
+  require(!tray.registered() && !tray.usable() && deletes==2,"shell restart retained old callbacks");
+  require(tray.establish(add,version,erase) && versions==3,"replacement icon did not set its own callback version");
+
+  delete_ok=false;
+  tray.remove(erase);
+  require(tray.registered() && !tray.usable() && deletes==3 && !usable_during_delete,
+      "failed retirement left a callback usable");
+}
 template<class F>void rejects(F&& f,const char* why) {
   ++checks;try{f();}catch(const std::exception&){return;}throw std::runtime_error(why);
 }
@@ -2477,6 +2508,7 @@ int wmain(int argc,wchar_t** argv) {
         mode==L"--gui-mounted-file-sandbox" || populated || packed || packed_churn || sparse_churn || named_inline);
     app_fixture::Budget budget(!mounted);
     if(argc==2 && std::wstring_view(argv[1])==L"--model") {
+      tray_registration_tests();
       native_initialization();
       for(unsigned cycle=0;cycle<3;++cycle)model_tests();
     }
