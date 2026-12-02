@@ -815,10 +815,8 @@ class IndexedVolumeTransaction final {
       for(auto& [id,changed]:nodes_)
         if(changed.value && !changed.value->directory)prepare_inline_data(id,*changed.value);
     }
-    for(const auto& [key,replacement]:names_) {
-      const auto expected=index_.find(key);
-      if(expected!=replacement)edits.push_back({key,expected,replacement});
-    }
+    for(const auto& [key,change]:names_)
+      if(change.expected!=change.replacement)edits.push_back({key,change.expected,change.replacement});
     for(auto& [key,extent]:extents_) {
       if(!extent.dirty)continue;
       const auto [id,block]=key;
@@ -944,12 +942,15 @@ class IndexedVolumeTransaction final {
     std::uint64_t base=0;
     bool dirty=false;
   };
+  struct NameChange {
+    std::optional<std::uint64_t> expected,replacement;
+  };
   const PagedObjectStoreSnapshot& source_;
   IndexedVolumeRoot before_,next_;
   NativeNameIndex index_;
   IndexedContentWatch watched_;
   std::map<std::uint64_t,InodeEdit> nodes_;
-  std::map<NativeNameKey,std::optional<std::uint64_t>> names_;
+  std::map<NativeNameKey,NameChange> names_;
   std::map<std::pair<std::uint64_t,std::uint64_t>,ExtentEdit> extents_;
   std::vector<std::uint64_t> created_;
   std::size_t payload_bytes_=0;
@@ -1053,7 +1054,17 @@ class IndexedVolumeTransaction final {
 
   std::optional<std::uint64_t> binding(const NativeNameKey& key) const {
     const auto staged=names_.find(key);
-    return staged==names_.end()?index_.find(key):staged->second;
+    return staged==names_.end()?index_.find(key):staged->second.replacement;
+  }
+
+  void stage_name(NativeNameKey key,std::optional<std::uint64_t> previous,
+      std::optional<std::uint64_t> replacement) {
+    // Keep the first checked binding for the editor's committed-leaf check.
+    const auto [it,inserted]=names_.try_emplace(std::move(key),NameChange{previous,replacement});
+    if(!inserted) {
+      if(it->second.replacement!=previous)fail(Code::corrupt,"indexed staged name differs from its binding");
+      it->second.replacement=replacement;
+    }
   }
 
   NativeNameKey destination(std::string_view path,std::string& spelling) {
@@ -1114,14 +1125,14 @@ class IndexedVolumeTransaction final {
     }
     change_child(key.parent,nullptr,&n);
     nodes_.emplace(id,InodeEdit{std::move(n),{},{},0});
-    names_[std::move(key)]=id;
+    stage_name(std::move(key),{},id);
     created_.push_back(id);
   }
 
   template<class Visitor>
   bool visit_children(std::uint64_t id,Visitor&& visitor) const {
     for(auto it=names_.lower_bound({id,{}});it!=names_.end() && it->first.parent==id;++it)
-      if(it->second && !visitor(linked_inode(it->first,*it->second)))return false;
+      if(it->second.replacement && !visitor(linked_inode(it->first,*it->second.replacement)))return false;
     std::string after;
     for(;;) {
       const auto page=index_.list(id,after,64);
@@ -1213,7 +1224,7 @@ class IndexedVolumeTransaction final {
       else if(target_units>indexed_utf16_length(op.path) || target_depth>source_depth)
         verify_descendant_paths(n.inode,target_units,target_components);
     }
-    names_[{n.parent,name_key(n.name)}]={};
+    stage_name({n.parent,name_key(n.name)},n.inode,{});
     auto& entry=edit(n.inode);
     entry.parent=key.parent;entry.name=std::move(spelling);
     if(n.parent==key.parent)change_child(key.parent,&n,&entry);
@@ -1221,7 +1232,7 @@ class IndexedVolumeTransaction final {
       change_child(n.parent,&n,nullptr);
       change_child(key.parent,nullptr,&entry);
     }
-    names_[std::move(key)]=n.inode;
+    stage_name(std::move(key),{},n.inode);
   }
 
   bool has_children(std::uint64_t id) const {
@@ -1234,7 +1245,9 @@ class IndexedVolumeTransaction final {
 
   void remove_visible_name(const IndexedInodeInput& n) {
     if(n.parent) {
-      names_[{n.parent,name_key(n.name)}]={};
+      NativeNameKey key{n.parent,name_key(n.name)};
+      if(binding(key)!=n.inode)fail(Code::corrupt,"indexed inode lost its visible name");
+      stage_name(std::move(key),n.inode,{});
       change_child(n.parent,&n,nullptr);
     }
   }

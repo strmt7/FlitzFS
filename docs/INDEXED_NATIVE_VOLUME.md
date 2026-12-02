@@ -902,6 +902,12 @@ replicas. The 100,000-name RAM controls preserved exact attach and readback
 while population read fewer bytes in both name orders.
 [Transaction read evidence](evidence/cloud-indexed-transaction-query-2026-12-01.json)
 
+A staged name edit retains the first checked binding and the latest
+replacement for that key. Later operations in the batch see the staged
+replacement. The name-index editor checks the original binding against
+the committed leaf before applying each emitted edit. A chain that
+restores the original binding requires no name-index edit.
+
 The indexed layout uses 61-bit inode and extent IDs and admits path batches
 against the paged transaction's working budget for owned input and affected
 records. Shrinking a live file can still exceed one transaction. Large file

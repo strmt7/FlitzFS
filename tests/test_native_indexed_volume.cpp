@@ -2204,6 +2204,37 @@ void indexed_transaction_recovery() {
   std::cout<<"indexed_writer_faults="<<old+complete<<" previous="<<old<<" committed="<<complete<<'\n';
 }
 
+void indexed_staged_name_bindings() {
+  using Error=NativeFsErrorCode;
+  auto backing=empty();
+  auto writer=new_writer(backing);
+  const auto original=payload(329),victim=payload(331),replacement=payload(337),transient=payload(347);
+  writer.apply(std::array{file_create("Original"),file_write("Original",0,original),file_create("Destination"),
+      file_write("Destination",0,victim)});
+  const auto before=writer.snapshot();
+  const auto source_id=before.stat("Original").inode,victim_id=before.stat("Destination").inode;
+
+  const auto change=writer.apply(std::array{file_rename("Original","Destination",true),
+      file_rename("destination","DESTINATION"),file_rename("DESTINATION","Fresh"),file_create("destination"),
+      file_write("destination",0,replacement),file_create("Transient"),file_remove("Transient"),
+      file_create("transient"),file_write("Transient",0,transient),file_create("Dropped"),file_remove("Dropped")});
+  const auto reopened=NativeFilesystemSnapshot::open_image(image(backing->stable,4096),indexed);
+  reopened.verify_all();
+  const auto entries=reopened.list_inode_page(1);
+  require(change.created_inodes.size()==4 && entries.entries.size()==3 && !entries.next,
+      "indexed name edits retained transient bindings");
+  require(entries.entries[0].path=="destination" && entries.entries[0].inode==change.created_inodes[0] &&
+      entries.entries[1].path=="Fresh" && entries.entries[1].inode==source_id &&
+      entries.entries[2].path=="transient" && entries.entries[2].inode==change.created_inodes[2],
+      "indexed name edits changed ordering, spelling, or inode bindings");
+  require(reopened.read("destination",0,100)==replacement && reopened.read("fresh",0,100)==original &&
+      reopened.read("transient",0,100)==transient,"indexed name edits changed payloads");
+  refuses(Error::not_found,[&]{(void)reopened.stat_inode(victim_id);});
+  refuses(Error::not_found,[&]{(void)reopened.stat_inode(change.created_inodes[1]);});
+  require(before.read("Original",0,100)==original && before.read("Destination",0,100)==victim,
+      "indexed name edits changed the pinned namespace");
+}
+
 IndexedVolumeView ownership_view(const PagedObjectStoreSnapshot& store) {
   return IndexedVolumeView(store,store.read(1,kIndexedVolumeRootMaximumBytes));
 }
@@ -2906,7 +2937,8 @@ int main(int argc,char** argv) {
     populated_native_snapshot();indexed_unreachable_name_page();migration(false);migration(true);growing_native_writer();indexed_capacity_and_metadata();indexed_stable_inode_io();indexed_session_lifetimes();indexed_detach_recovery();
     indexed_large_retirement();indexed_head_independent_sequence();indexed_staged_rebuild();indexed_reconciled_rebuild();
     indexed_managed_handoff();indexed_managed_staged_compaction();indexed_managed_staged_faults();
-    indexed_transaction_recovery();indexed_query_page_lifetime();indexed_extent_advice();indexed_extent_read_route();
+    indexed_transaction_recovery();indexed_staged_name_bindings();indexed_query_page_lifetime();
+    indexed_extent_advice();indexed_extent_read_route();
     indexed_directory_moves();indexed_directory_backfill();indexed_windows_names(); }
   catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }
