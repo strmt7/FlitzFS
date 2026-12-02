@@ -37,7 +37,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Area | Latest evidence |
 | --- | --- |
 | Source and tooling | The December 1 archive matched 1,267 canonical Git blobs. All 63 first-party Python files compiled and 594 JSON documents parsed without duplicate keys. The navigation tool starts with a 463-byte summary. The hosted push index used 2,071 chunks and completed the same eight questions as the full-scope baseline, whose successful run used 5,124 chunks. [Exact archive receipt](../evidence/cloud-cpu-exact-checkpoint-2026-12-01.json) · [Focused routing](../evidence/cloud-semantic-focused-push-2026-12-01.json) |
-| Local CPU tests | The full Linux Release suites at `7d9664a` passed 203 raw tests with one expected Zstandard skip and all 208 tests with pinned codecs. The raw indexed group case passed in 114.27 seconds against a 120-second limit. In two alternating reruns, the candidate took 3.05–4.22 seconds and the reconstructed control took 3.28–3.68 seconds. The cause of the one long run is unresolved. [Suite and timing evidence](../evidence/cloud-paged-copy-buffers-2026-12-02.json) |
+| Local CPU tests | The full Linux Release suites at `c39e0c6` passed 203 raw tests with one expected Zstandard skip and all 208 tests with pinned codecs. The runs took 406.40 and 490.22 seconds. Indexed maintenance passed in 3.51 and 3.67 seconds. The earlier 114.27-second pass did not recur in alternating reruns. Its cause is unresolved. [Latest full suites](../evidence/cloud-postgresql-held-out-packing-2026-12-02.json) · [Earlier timing evidence](../evidence/cloud-paged-copy-buffers-2026-12-02.json) |
 | Native recovery | The relocated executable verifies, lists and extracts a selected native volume with the independent CPU reader. Hosted Windows passed 217 registered checks and 41 relocated child invocations on the packed health checkpoint. Both linear and packed test files recovered the exact 141,402-byte payload. The packed allocator health report identifies an unsettled ownership map independently of selected-image protection. [CLI qualification](../evidence/cloud-native-volume-recovery-cli-2026-12-01.json) · [Allocation health](../evidence/cloud-native-packed-allocation-health-2026-12-01.json) · [Latest checked executable](https://github.com/strmt7/FlitzFS/actions/runs/46737605149/job/142965633590) |
 | Redirected directory output | The portable CLI now reports a listing write failure through its exit status and diagnostic. On linear and packed fixtures, it retained the exact eight-byte prefix and preserved the volume. The relocated raw and pinned-codec executables passed 55 invocations each. [CLI output qualification](../evidence/cloud-native-list-output-2026-12-02.json) |
 | Namespace scale | Both 4 KiB and 64 KiB RAM models reopened 100,000 shuffled named files in 50 directories. Attach took 424 and 444 ms. Each read 336,192,979 image bytes, made one image fence and one selector fence, and wrote zero bytes. Both independently verified every name, inode binding and 17-byte payload. Population and readback times have their own counters. [100,000-name evidence](../evidence/cloud-indexed-100k-reopen-2026-12-01.json) |
@@ -57,7 +57,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Windows preview | Both Windows application jobs passed at `0bca4f9`. The portable job completed 857 model checks and 50 GUI checks. The tray and file-list fixture selects two distinct entries and verifies their editor contents. The Explorer job observed the same empty WinFsp driver state before and after the private SDK checks. [Latest app evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json) · [Tray and list regressions](../evidence/cloud-windows-file-list-tray-2026-12-02.json) |
 | Windows SDK selection | Every configure resolves headers, library and DLL from the selected root. Eight checks switch roots in place, refuse missing components and retain the header-only write-control build. The same regression and the native callback build passed on hosted Windows. [SDK evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json) |
 | Application notices | The three BLAKE3 notices cite the exact upstream commit for the 1.8.9 build. The notice-copy check verified all eight files, and both Windows application jobs passed on the updated source. The compact verifier checks all 17 vendored files and 35 known-answer vectors. [Notice and publisher evidence](../evidence/cloud-blake3-app-notices-2026-12-02.json) |
-| Release review | The review covers 209 baseline files and 56,400 lines with canonical Git blob IDs. It includes storage and recovery, standalone catalogs and archives, WinFsp controller and RAM ownership, and CPU worker framing and validation. The ledger queues another 281 files and 97,575 baseline lines. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
+| Release review | The review covers 221 baseline files and 61,820 lines with canonical Git blob IDs. It includes the WinFsp callback adapter, session lifetimes and read and write workers. Another 269 files and 92,155 baseline lines remain. `--review-current` finds the next changed, added or still pending file at the committed source. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
 | Native directory pages | The ordinary multi-entry page checks for any runtime delete intent once and still validates persisted intent for every linked result. Median process CPU time fell by 42% on the 241-entry flat fixture and 22–23% on the 1,001-entry indexed fixtures. Backing read calls and bytes matched. [Directory enumeration evidence](../evidence/cloud-directory-intent-scan-2026-12-02.json) |
 | Legacy directory allocation | Reserving at most the available namespace count avoided 128 KiB of allocation on an empty legacy session page requesting 1,024 entries. Across 48 cases, flat and older paged formats preserved exact results, continuation and backing reads. [Reservation evidence](../evidence/cloud-legacy-directory-reserve-2026-12-02.json) |
 | Legacy namespace validation | Exact bindings and the map size replace the extra validation set. Across six matched 240-name fixtures, each flat rename avoided 960 allocation requests and each older paged rename avoided 1,200. Image digests and independent readback matched. [Name validation evidence](../evidence/cloud-legacy-name-bindings-2026-12-02.json) |
@@ -65,6 +65,10 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Paged object framing | Appends and rebuilds use the same record writer. Rebuild encoding can read existing decoded bytes directly. All 96 matched phases preserved exact durable digests, backing I/O and object generations. Automatic and fast rebuilds avoided nine allocation requests in the codec-free build and 13 with pinned codecs. [Matched framing evidence](../evidence/cloud-paged-record-framing-2026-12-02.json) |
 | Staged copy and probe memory | At 385 objects, mirrored preservation avoided 94–95 allocation requests and 118,492–208,809 requested bytes at both failure units. Borrowed probe inputs saved 196,608 requested bytes for a related sample. The matched results preserved all durable bytes, I/O and advice. [Matched allocation evidence](../evidence/cloud-paged-copy-buffers-2026-12-02.json) |
 | Standalone catalog paths | Opening the 16-file manifests avoided 862 allocations for shared directories and 1,200 for independent paths in both builds. All 42 matched cases preserved canonical paths, exact serialized manifests, listing order and byte readback. Eight focused tests passed per build. [Catalog evidence](../evidence/cloud-catalog-path-allocations-2026-12-02.json) |
+| Maintenance scan storage | The 129-file independent scan avoided 129 allocations and 319,920 requested bytes in both builds and at both failure units. The related indexed and flat cases also used fewer allocations. All 16 matched runs retained the same durable images, scheduled work, backing traffic and CPU readback. [Maintenance evidence](../evidence/cloud-maintenance-representatives-2026-12-02.json) |
+| Archive index memory | Opening the maximum-size legacy index used a 256 KiB serialized workspace and requested 31.75 MiB less memory. Eighteen matched cases covered both builds, exact range reads, empty and maximum indexes, and the same checksum, malformed-record and budget diagnoses. [Archive evidence](../evidence/cloud-archive-index-window-2026-12-02.json) |
+| Windows startup | The read worker uses the adapter after successful startup. New RAM volumes check their provider before preparing backing. At `0ce24d3`, all 258 user-mode tests passed, including the retained remount test. Both application jobs passed, and Explorer observed an empty WinFsp driver state before and after the checks. [Hosted Windows evidence](../evidence/cloud-winfsp-startup-admission-2026-12-02.json) |
+| PostgreSQL compression | Grouping before cold recompression used 32,768 fewer settled bytes and 376,832 fewer image stage-write bytes than the reverse order at 4 KiB. Both short-file layouts saved 16,384 bytes at 4 KiB. The matched 64 KiB profiles retained their original footprint with zero automatic packing writes. [Held-out PostgreSQL evidence](../evidence/cloud-postgresql-held-out-packing-2026-12-02.json) |
 | Held-out CPU compression | Five full-tree and four short-file profiles used pinned SQLite and CMake sources. Grouping before cold recompression saved 40,960 settled bytes over the reverse order. Both short-file layouts saved 16,384 bytes at 4 KiB and declined all 57 candidates at 64 KiB. [Corpus and cost evidence](../evidence/cloud-sqlite-held-out-packing-2026-12-02.json) |
 | Full Linux Release | Exact source `5d1745b` passed 203 raw-profile cases with one expected Zstandard-dependent skip and all 208 codec-enabled cases. [Suite logs and archive identities](../evidence/cloud-sqlite-held-out-packing-2026-12-02.json) |
 | Prefix interruption coverage | The combined sanitizer fixture exceeded 45 seconds. Separate processes retained all 189 cuts and the same 181 old states and eight new states. All 209 hosted sanitizer tests passed. Each split failure mode took 14.24–14.38 seconds on that runner. [Matched recovery evidence](../evidence/cloud-prefix-fault-partitions-2026-12-02.json) |
@@ -303,8 +307,11 @@ confirmed absence.
    Keep both 4 KiB short-file choices when occupied bytes tie. Compare their
    dependency count, staged writes and identical range offsets through a
    pinned rewrite and another retirement cycle. Verify zero staging writes
-   when 64 KiB rounding removes the gain. Repeat with an independent revision
-   family before changing automatic policy.
+   when 64 KiB rounding removes the gain. The independent PostgreSQL
+   family confirms the size result and changes the sampled range costs.
+   Replay both families with the same retained read and rewrite sequence
+   before changing automatic policy.
+   [PostgreSQL replay](../BENCHMARK_PROTOCOL.md#postgresql-18-held-out-source-comparison)
 
 ### E06 · Protected representation and evolution
 
@@ -342,7 +349,11 @@ confirmed absence.
 2. Keep persistent advice rebuildable and tied to its provider, generation
    and checked source. Interrupt optimizer records separately from live
    directories and file checkpoints. Reject stale advice and exercise
-   deliberate reset, low headroom and resumed operation.
+   deliberate reset, low headroom and resumed operation. At window rollover,
+   check durable bytes, allocation requests and work counts for fresh and
+   replaced representatives on independent and related workloads. Keep the
+   pass that measures an updated extent after a complete scan.
+   [Matched rollover behavior](../evidence/cloud-maintenance-representatives-2026-12-02.json)
 3. Compare scheduler order and interference through ordinary callbacks.
    S6 requires prompt yielding, bounded and useful resumed work, and
    correct file behavior across advice loss and sampling drift.
@@ -363,6 +374,11 @@ confirmed absence.
    require generation to refuse incomplete builds. Record the native build
    result with the exact source and SDK payload digests.
    [Configure regression](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json)
+   Keep startup status and adapter lifetime aligned through cancellation and
+   worker retirement. The retained-volume fixture verifies that an incomplete
+   provider is refused before new RAM admission. Keep the ordinary controller,
+   rollback and remount traces on the exact candidate source.
+   [Startup and remount evidence](../evidence/cloud-winfsp-startup-admission-2026-12-02.json)
 2. Use the exact ordinary Windows delete-on-close witness. The path
    returned access denied while a second handle to that directory remained
    open, and file not found after it closed. **Check detach** requests one

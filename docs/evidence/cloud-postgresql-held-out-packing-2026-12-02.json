@@ -1,0 +1,1051 @@
+{
+  "schema": 1,
+  "scope": "Complete protected CPU images of frozen PostgreSQL publisher revisions and controls.",
+  "source": {
+    "commit": "c39e0c6348badf7ac197671802e2bd2e7a5aae6a",
+    "tree": "8464c0d3827f1eea2e620afe79af7c194aef6708",
+    "executable_sha256": "0654eb7b6884c6f8a2062fc69aee2fc07a9d308b0fe66a5c8594cff76d0495a1"
+  },
+  "cpu_release_suites": {
+    "raw": {
+      "registered": 204,
+      "passed": 203,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "seconds": 406.4,
+      "indexed_group_seconds": 3.51,
+      "stdout_sha256": "833f37af688835dc5805b897cde2644b5d59ba999e760052e6709d1210785688",
+      "build_stdout_sha256": "7cc6f93855f4019edfd1b83fbe56db953bda97e777828ffff8ba2b05b6a550b6",
+      "artifacts_sha256": {
+        "libflitzfs_core.a": "ef7df9edfa295fa9aa150025d18c75305c2937bc059a7f0d09c9a8166540285b",
+        "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+        "flitzfs": "48fe5b06d255f599ead39a1cee4bc75f0d25d503fe40da9aec266814fccfa083"
+      }
+    },
+    "codecs": {
+      "registered": 208,
+      "passed": 208,
+      "skipped": [],
+      "seconds": 490.22,
+      "indexed_group_seconds": 3.67,
+      "stdout_sha256": "8c81a1766834053dbdedef5397bac8bd5df22c9f5ccf724970cc16baea73238a",
+      "build_stdout_sha256": "7cc6f93855f4019edfd1b83fbe56db953bda97e777828ffff8ba2b05b6a550b6",
+      "artifacts_sha256": {
+        "libflitzfs_core.a": "5e5767ec441043685c1c8e94de283fbf307659d7bbb625dc9ae7926797bf2ec6",
+        "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+        "flitzfs": "fdf4daab5ef8a040db1b7e1baf239d75251508970158bdb3914b52b16b5f8105"
+      }
+    }
+  },
+  "method": {
+    "toolchain": "Linux x86_64 GCC 14.2.0 Release, CMake 4.5.1",
+    "codecs": {
+      "zstandard": "1.6.0",
+      "lz4": "1.11.1"
+    },
+    "backing": "Private RAM provider with one process at a time.",
+    "full_scope": "4 KiB failure units, one named tree, standard matched layout and an ordered packed seal.",
+    "short_scope": "Six named inputs, 57 subsets and bounded multi-pack comparisons at 4 KiB and 64 KiB.",
+    "wire": "FLSTREE1, then little-endian uint32 path count. Each record has little-endian uint32 path-byte count and data-byte count, UTF-8 path and raw data.",
+    "shuffle_seed_prefix": "flitzfs-postgresql-order-2026 ",
+    "whole_size": "Selected protected image plus selector. Sealed price includes base, tail and selector.",
+    "stage_writes": "Sum of image stage writes in the two ordered maintenance stages. Selector and final comparison compact are outside that total.",
+    "sampled_ranges": "Up to 128 bytes at fixed file midpoint offsets, followed by full payload verification.",
+    "fixture_manifest_sha256": "dde94ad23781a69e473d65a9ce426c3c4b8c93bcf0f48464c439faf141b9b7d4",
+    "fixture_generator_sha256": "5aab85f41a0f6f386565c2182f69bac2369a552286edbeb91d483f485a0d0f0b",
+    "runner_sha256": "09655bede44dece96e77e66a164e2feb87a422ad79d9ff293ea9f7c57f10ce86"
+  },
+  "fixture_manifest": {
+    "schema": 1,
+    "frozen_before_measurement": true,
+    "source_plan_sha256": "7188a3d55d32d3859d2ff7124345f5a168910694cce9937d65c23273ab35f5e6",
+    "postgresql_official_releases": {
+      "18.6": {
+        "tag": "refs/tags/REL_18_6",
+        "commit": "724edf9bde9d356724ad384a2e196edc3c9f80f7",
+        "release_date": "2026-08-13",
+        "commit_date_utc": "2026-08-11T18:38:31Z",
+        "license_url": "https://github.com/postgres/postgres/blob/724edf9bde9d356724ad384a2e196edc3c9f80f7/COPYRIGHT",
+        "license_git_blob": "0a397648dcd3c2177acc58bd7daecd11ad64be62",
+        "license_sha256": "3d6af92ff8a4c2cdf69afb1cf44edea727922f5cd0cf8b5f72b11cdecac8fdfd"
+      },
+      "18.7": {
+        "tag": "refs/tags/REL_18_7",
+        "commit": "f5c41f6681c910b3f69951bf6fb97c6d74605d25",
+        "release_date": "2026-11-12",
+        "commit_date_utc": "2026-11-09T20:09:29Z",
+        "license_url": "https://github.com/postgres/postgres/blob/f5c41f6681c910b3f69951bf6fb97c6d74605d25/COPYRIGHT",
+        "license_git_blob": "0a397648dcd3c2177acc58bd7daecd11ad64be62",
+        "license_sha256": "3d6af92ff8a4c2cdf69afb1cf44edea727922f5cd0cf8b5f72b11cdecac8fdfd"
+      }
+    },
+    "release_notes": {
+      "url": "https://www.postgresql.org/docs/18/release-18-7.html",
+      "source_git_blob": "f2a71ff008a57829639f04b675027bc9caa75823",
+      "source_sha256": "86893ce405503a64254226e594d3815d402bf01687f32df8036e92644079bd58"
+    },
+    "records": {
+      "postgres/v18.6/heapam.c": {
+        "url": "https://github.com/postgres/postgres/blob/724edf9bde9d356724ad384a2e196edc3c9f80f7/src/backend/access/heap/heapam.c",
+        "git_blob": "d72b41ef92fe5ccbdda8bbe71b8e3a25dbcdde6e",
+        "bytes": 308661,
+        "sha256": "57e3396476fc5d269bd2944b549a671f2699bf8ed43668e661090548ca206a16"
+      },
+      "postgres/v18.6/md.c": {
+        "url": "https://github.com/postgres/postgres/blob/724edf9bde9d356724ad384a2e196edc3c9f80f7/src/backend/storage/smgr/md.c",
+        "git_blob": "db4595d4d9d66c728b801da9a935a3555188c3f4",
+        "bytes": 62543,
+        "sha256": "c7e885c50b381337b8b8624bfc8effbd3abba7aa95a290083996354926ec9f69"
+      },
+      "postgres/v18.6/freespace.c": {
+        "url": "https://github.com/postgres/postgres/blob/724edf9bde9d356724ad384a2e196edc3c9f80f7/src/backend/storage/freespace/freespace.c",
+        "git_blob": "e5ec3829b18a5511abd4ca54dd03e47172cb6260",
+        "bytes": 28092,
+        "sha256": "e5108f7cdc99883f4e0716711a8886a3d383210652fd93d40cac43064e0d202f"
+      },
+      "postgres/v18.7/heapam.c": {
+        "url": "https://github.com/postgres/postgres/blob/f5c41f6681c910b3f69951bf6fb97c6d74605d25/src/backend/access/heap/heapam.c",
+        "git_blob": "336c844e6fa80533b644cc301910f75eeeeea6dc",
+        "bytes": 309664,
+        "sha256": "462982e8ba226caad9738dfa2ec4ee91bac618e86fcfd61c50ab32ac458a9890"
+      },
+      "postgres/v18.7/md.c": {
+        "url": "https://github.com/postgres/postgres/blob/f5c41f6681c910b3f69951bf6fb97c6d74605d25/src/backend/storage/smgr/md.c",
+        "git_blob": "db4595d4d9d66c728b801da9a935a3555188c3f4",
+        "bytes": 62543,
+        "sha256": "c7e885c50b381337b8b8624bfc8effbd3abba7aa95a290083996354926ec9f69"
+      },
+      "postgres/v18.7/freespace.c": {
+        "url": "https://github.com/postgres/postgres/blob/f5c41f6681c910b3f69951bf6fb97c6d74605d25/src/backend/storage/freespace/freespace.c",
+        "git_blob": "4773a9cc65e6c567b22e1bb773a043bb30eb825c",
+        "bytes": 27507,
+        "sha256": "22476fcf28d0d7a49a62710c613e88a924b15f6f35b81d1fb2e02acf7512124c"
+      },
+      "postgres/v18.7/tuplesort.c": {
+        "url": "https://github.com/postgres/postgres/blob/f5c41f6681c910b3f69951bf6fb97c6d74605d25/src/backend/utils/sort/tuplesort.c",
+        "git_blob": "65ab83fff8b2647dff0d5bb6547fbf57e545bae0",
+        "bytes": 97246,
+        "sha256": "509d4cef598613bbf0725f697e1e1e33f3dfc8debed20169a6c4bf1ac9e5c2e3"
+      },
+      "postgres/v18.7/storage.sgml": {
+        "url": "https://github.com/postgres/postgres/blob/f5c41f6681c910b3f69951bf6fb97c6d74605d25/doc/src/sgml/storage.sgml",
+        "git_blob": "245f18c65c9a8b8c4ee221fb74b585c3f2ee06d6",
+        "bytes": 46099,
+        "sha256": "db30fe94098d0d341c03d3a846c71536003b8f04302018f41e47311b04d22c78"
+      },
+      "controls/shifted-heapam.c": {
+        "recipe": "prepend literal bytes",
+        "source": "postgres/v18.7/heapam.c",
+        "prefix_hex": "2f2a20466c69747a46532066697865642068656c642d6f757420506f737467726553514c2073686966742e202a2f0a",
+        "bytes": 309711,
+        "sha256": "1a022090fbe317e527a79e2a5840f86b026d65634d077ca8d5efd77978595e7b"
+      },
+      "controls/long-noise.bin": {
+        "recipe": "SHAKE-256 over UTF-8 seed",
+        "seed": "FlitzFS PostgreSQL held-out December 2026 controls/long-noise.bin",
+        "bytes": 65539,
+        "sha256": "7cd8fb258d762a3fbc174fa583ea463002a641ec1150fa28d1799ffe22aae082"
+      },
+      "controls/short-noise.bin": {
+        "recipe": "SHAKE-256 over UTF-8 seed",
+        "seed": "FlitzFS PostgreSQL held-out December 2026 controls/short-noise.bin",
+        "bytes": 4193,
+        "sha256": "4beacb3f0c6eacc644ae17c1284e8e0586196b0fc00f40641f43ea2994bbe9e8"
+      },
+      "postgres/v18.6/heapam-window.c": {
+        "recipe": "slice at first difference with as much as 4096 bytes of prefix",
+        "source": "postgres/v18.6/heapam.c",
+        "first_difference": 27443,
+        "offset": 23347,
+        "bytes": 12288,
+        "sha256": "31b8798979afa58ee04ffd1e7d8c288c56a6704aedd174a6470e1e8fbdecc51e"
+      },
+      "postgres/v18.7/heapam-window.c": {
+        "recipe": "slice at first difference with as much as 4096 bytes of prefix",
+        "source": "postgres/v18.7/heapam.c",
+        "first_difference": 27443,
+        "offset": 23347,
+        "bytes": 12288,
+        "sha256": "4e5490d82f59056fd244a79a5a2a5ab837e7639a60391135812fe124daaf1643"
+      },
+      "postgres/v18.6/md-window.c": {
+        "recipe": "slice at first difference with as much as 4096 bytes of prefix",
+        "source": "postgres/v18.6/md.c",
+        "first_difference": null,
+        "offset": 0,
+        "bytes": 12288,
+        "sha256": "3e556766646ebd1c8195dfd2c8703cf0b4d273a921d0432083333e20401891b7"
+      },
+      "postgres/v18.7/md-window.c": {
+        "recipe": "slice at first difference with as much as 4096 bytes of prefix",
+        "source": "postgres/v18.7/md.c",
+        "first_difference": null,
+        "offset": 0,
+        "bytes": 12288,
+        "sha256": "3e556766646ebd1c8195dfd2c8703cf0b4d273a921d0432083333e20401891b7"
+      },
+      "postgres/v18.7/storage-window.sgml": {
+        "recipe": "initial source slice",
+        "source": "postgres/v18.7/storage.sgml",
+        "offset": 0,
+        "bytes": 6144,
+        "sha256": "f118684b6ebd570b91d0b202ee126f0712de20def2b5b916c664dc6e5869e888"
+      }
+    },
+    "fixtures": {
+      "revisions-ordered": {
+        "files": [
+          "controls/long-noise.bin",
+          "controls/shifted-heapam.c",
+          "controls/short-noise.bin",
+          "postgres/v18.6/freespace.c",
+          "postgres/v18.6/heapam.c",
+          "postgres/v18.6/md.c",
+          "postgres/v18.7/freespace.c",
+          "postgres/v18.7/heapam.c",
+          "postgres/v18.7/md.c",
+          "postgres/v18.7/storage.sgml",
+          "postgres/v18.7/tuplesort.c"
+        ],
+        "input_bytes": 1321798,
+        "logical_extents": 25,
+        "fixture_bytes": 1322159,
+        "fixture_sha256": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3"
+      },
+      "revisions-shuffled": {
+        "files": [
+          "postgres/v18.6/freespace.c",
+          "postgres/v18.7/storage.sgml",
+          "postgres/v18.6/heapam.c",
+          "controls/shifted-heapam.c",
+          "postgres/v18.7/tuplesort.c",
+          "postgres/v18.7/heapam.c",
+          "postgres/v18.6/md.c",
+          "controls/long-noise.bin",
+          "postgres/v18.7/md.c",
+          "controls/short-noise.bin",
+          "postgres/v18.7/freespace.c"
+        ],
+        "input_bytes": 1321798,
+        "logical_extents": 25,
+        "fixture_bytes": 1322159,
+        "fixture_sha256": "cff2904ee030f865ad0f3a83b13fa31b6b47ece50be19fd55afa17e2db6006d3"
+      },
+      "short-records-ordered": {
+        "files": [
+          "controls/short-noise.bin",
+          "postgres/v18.6/heapam-window.c",
+          "postgres/v18.6/md-window.c",
+          "postgres/v18.7/heapam-window.c",
+          "postgres/v18.7/md-window.c",
+          "postgres/v18.7/storage-window.sgml"
+        ],
+        "input_bytes": 59489,
+        "logical_extents": 6,
+        "fixture_bytes": 59719,
+        "fixture_sha256": "2a0b4667c0f287c201bcded6c32e13fe23898e8f317b562fda632c4ad9c1046f"
+      }
+    }
+  },
+  "full_tree_shared": {
+    "occupied_bytes": {
+      "independent_level_3": 1204224,
+      "independent_level_9": 1146880,
+      "groups_only": 778240,
+      "cold_only": 1114112,
+      "cold_then_group": 770048,
+      "group_then_cold": 737280
+    },
+    "image_stage_write_bytes": {
+      "cold_then_group": 1409024,
+      "group_then_cold": 1032192
+    },
+    "orders": {
+      "ordered": {
+        "independent_reencode": [
+          {
+            "level": 3,
+            "image_bytes": 1073152,
+            "selector_bytes": 131072,
+            "range_read_bytes": 326124,
+            "cpu_exact": 1
+          },
+          {
+            "level": 9,
+            "image_bytes": 1015808,
+            "selector_bytes": 131072,
+            "range_read_bytes": 313865,
+            "cpu_exact": 1
+          }
+        ],
+        "cold_order": [
+          {
+            "arm": "cold_only",
+            "settled": 983040,
+            "selector": 131072,
+            "source_read_bytes": 2503179,
+            "target_write_bytes": 991232,
+            "range_read_bytes": 308814,
+            "selected": 1,
+            "cpu_exact": 1
+          },
+          {
+            "arm": "cold_then_group",
+            "settled": 638976,
+            "selector": 131072,
+            "source_read_bytes": 1886144,
+            "target_write_bytes": 417792,
+            "range_read_bytes": 325971,
+            "groups": 7,
+            "cpu_exact": 1
+          },
+          {
+            "arm": "group_then_cold",
+            "settled": 606208,
+            "selector": 131072,
+            "source_read_bytes": 1428533,
+            "target_write_bytes": 614400,
+            "range_read_bytes": 312310,
+            "selected": 1,
+            "cpu_exact": 1
+          }
+        ]
+      },
+      "shuffled": {
+        "independent_reencode": [
+          {
+            "level": 3,
+            "image_bytes": 1073152,
+            "selector_bytes": 131072,
+            "range_read_bytes": 326059,
+            "cpu_exact": 1
+          },
+          {
+            "level": 9,
+            "image_bytes": 1015808,
+            "selector_bytes": 131072,
+            "range_read_bytes": 313805,
+            "cpu_exact": 1
+          }
+        ],
+        "cold_order": [
+          {
+            "arm": "cold_only",
+            "settled": 983040,
+            "selector": 131072,
+            "source_read_bytes": 2503169,
+            "target_write_bytes": 991232,
+            "range_read_bytes": 308751,
+            "selected": 1,
+            "cpu_exact": 1
+          },
+          {
+            "arm": "cold_then_group",
+            "settled": 638976,
+            "selector": 131072,
+            "source_read_bytes": 1886979,
+            "target_write_bytes": 417792,
+            "range_read_bytes": 325871,
+            "groups": 7,
+            "cpu_exact": 1
+          },
+          {
+            "arm": "group_then_cold",
+            "settled": 606208,
+            "selector": 131072,
+            "source_read_bytes": 1434718,
+            "target_write_bytes": 614400,
+            "range_read_bytes": 312164,
+            "selected": 1,
+            "cpu_exact": 1
+          }
+        ]
+      }
+    },
+    "seals": {
+      "ordered-bands": [
+        {
+          "mirror_bytes": 737280,
+          "settled_bytes": 622592,
+          "base_bytes": 475136,
+          "tail_bytes": 16384,
+          "selector_bytes": 131072,
+          "workspace_write_bytes": 376832,
+          "backing_write_bytes": 623104,
+          "sampled_range_read_bytes": 446464,
+          "members": 19,
+          "bases": 7,
+          "selected": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "shuffled-bands": [
+        {
+          "mirror_bytes": 737280,
+          "settled_bytes": 622592,
+          "base_bytes": 475136,
+          "tail_bytes": 16384,
+          "selector_bytes": 131072,
+          "workspace_write_bytes": 376832,
+          "backing_write_bytes": 623104,
+          "sampled_range_read_bytes": 409600,
+          "members": 19,
+          "bases": 7,
+          "selected": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "ordered-packed-controls": [
+        {
+          "mirror_bytes": 737280,
+          "settled_bytes": 581632,
+          "base_bytes": 434176,
+          "tail_bytes": 16384,
+          "selector_bytes": 131072,
+          "workspace_write_bytes": 376832,
+          "backing_write_bytes": 582144,
+          "sampled_range_read_bytes": 386560,
+          "members": 19,
+          "bases": 7,
+          "selected": 1,
+          "cpu_exact": 1
+        }
+      ]
+    }
+  },
+  "full_tree": {
+    "ordered-bands": {
+      "stdout_sha256": "f332585632772f8db3a6589c45696fb876eb303cc81aa4a465307185ecae0f9a",
+      "checks": 572,
+      "modeled_publication_cuts": 0,
+      "seconds": 2.706,
+      "similarity_packing": [
+        {
+          "files": 11,
+          "before_compacted": 1073152,
+          "after_compacted": 647168,
+          "input_bytes": 1321798,
+          "selector_bytes": 131072,
+          "ingested_image_bytes": 1466368,
+          "maintained_image_bytes": 1826816,
+          "before_range_read_bytes": 326124,
+          "after_range_read_bytes": 329622,
+          "maintenance_read_bytes": 1971940,
+          "maintenance_read_calls": 877,
+          "sampled_extents": 32,
+          "reused_features": 0,
+          "maintenance_write_bytes": 417792,
+          "work_ns": 110719714,
+          "packed_groups": 0,
+          "attempts": 8,
+          "affinity_postings": 0,
+          "yield_observations": 7,
+          "fragment_nominations": 0,
+          "members": 19,
+          "cpu_exact": 1,
+          "retained_snapshot_exact": 1,
+          "idle_io": 0
+        }
+      ],
+      "profile_arguments": [
+        "--profile-named-seal-existing-bands",
+        "revisions-ordered.flstree"
+      ],
+      "seal_profile": "ordered-bands",
+      "source_order": "ordered"
+    },
+    "ordered-fragments": {
+      "stdout_sha256": "c2926577cbe14ebfc4468f808386aa1f2e070d18016b84764482ce0709f14f39",
+      "checks": 577,
+      "modeled_publication_cuts": 0,
+      "seconds": 2.706,
+      "similarity_packing": [
+        {
+          "files": 11,
+          "before_compacted": 1073152,
+          "after_compacted": 647168,
+          "input_bytes": 1321798,
+          "selector_bytes": 131072,
+          "ingested_image_bytes": 1466368,
+          "maintained_image_bytes": 1826816,
+          "before_range_read_bytes": 326124,
+          "after_range_read_bytes": 329622,
+          "maintenance_read_bytes": 1971940,
+          "maintenance_read_calls": 877,
+          "sampled_extents": 32,
+          "reused_features": 0,
+          "maintenance_write_bytes": 417792,
+          "work_ns": 151201637,
+          "packed_groups": 0,
+          "attempts": 8,
+          "affinity_postings": 0,
+          "yield_observations": 7,
+          "fragment_nominations": 18,
+          "members": 19,
+          "cpu_exact": 1,
+          "retained_snapshot_exact": 1,
+          "idle_io": 0
+        }
+      ],
+      "profile_arguments": [
+        "--profile-named-seal",
+        "revisions-ordered.flstree"
+      ],
+      "seal_profile": "ordered-bands",
+      "source_order": "ordered"
+    },
+    "shuffled-bands": {
+      "stdout_sha256": "01fa4713274e1fec35bfb5aee168b2f47d81eaaa614b643cfc7ae71446b924ca",
+      "checks": 566,
+      "modeled_publication_cuts": 0,
+      "seconds": 2.554,
+      "similarity_packing": [
+        {
+          "files": 11,
+          "before_compacted": 1073152,
+          "after_compacted": 647168,
+          "input_bytes": 1321798,
+          "selector_bytes": 131072,
+          "ingested_image_bytes": 1466368,
+          "maintained_image_bytes": 1826816,
+          "before_range_read_bytes": 326059,
+          "after_range_read_bytes": 329522,
+          "maintenance_read_bytes": 1972767,
+          "maintenance_read_calls": 870,
+          "sampled_extents": 32,
+          "reused_features": 0,
+          "maintenance_write_bytes": 417792,
+          "work_ns": 117848790,
+          "packed_groups": 0,
+          "attempts": 8,
+          "affinity_postings": 0,
+          "yield_observations": 7,
+          "fragment_nominations": 0,
+          "members": 19,
+          "cpu_exact": 1,
+          "retained_snapshot_exact": 1,
+          "idle_io": 0
+        }
+      ],
+      "profile_arguments": [
+        "--profile-named-seal-existing-bands",
+        "revisions-shuffled.flstree"
+      ],
+      "seal_profile": "shuffled-bands",
+      "source_order": "shuffled"
+    },
+    "shuffled-fragments": {
+      "stdout_sha256": "49f0b18b2902d244a32ea361bf62d4ca88f8ad3a29cdd4a4f4647be3d8d16cbd",
+      "checks": 602,
+      "modeled_publication_cuts": 0,
+      "seconds": 2.932,
+      "similarity_packing": [
+        {
+          "files": 11,
+          "before_compacted": 1073152,
+          "after_compacted": 647168,
+          "input_bytes": 1321798,
+          "selector_bytes": 131072,
+          "ingested_image_bytes": 1466368,
+          "maintained_image_bytes": 1826816,
+          "before_range_read_bytes": 326059,
+          "after_range_read_bytes": 329522,
+          "maintenance_read_bytes": 1972767,
+          "maintenance_read_calls": 870,
+          "sampled_extents": 32,
+          "reused_features": 0,
+          "maintenance_write_bytes": 417792,
+          "work_ns": 134197807,
+          "packed_groups": 0,
+          "attempts": 8,
+          "affinity_postings": 0,
+          "yield_observations": 7,
+          "fragment_nominations": 18,
+          "members": 19,
+          "cpu_exact": 1,
+          "retained_snapshot_exact": 1,
+          "idle_io": 0
+        }
+      ],
+      "profile_arguments": [
+        "--profile-named-seal",
+        "revisions-shuffled.flstree"
+      ],
+      "seal_profile": "shuffled-bands",
+      "source_order": "shuffled"
+    },
+    "ordered-packed-controls": {
+      "stdout_sha256": "229b0918b7d312f98bf3b281cd4076b8d04565f6201dd5ae86fadeed8c2df2e3",
+      "checks": 587,
+      "modeled_publication_cuts": 0,
+      "seconds": 2.835,
+      "similarity_packing": [
+        {
+          "files": 11,
+          "before_compacted": 1073152,
+          "after_compacted": 647168,
+          "input_bytes": 1321798,
+          "selector_bytes": 131072,
+          "ingested_image_bytes": 1466368,
+          "maintained_image_bytes": 1826816,
+          "before_range_read_bytes": 326124,
+          "after_range_read_bytes": 329622,
+          "maintenance_read_bytes": 1971940,
+          "maintenance_read_calls": 877,
+          "sampled_extents": 32,
+          "reused_features": 0,
+          "maintenance_write_bytes": 417792,
+          "work_ns": 237926011,
+          "packed_groups": 0,
+          "attempts": 8,
+          "affinity_postings": 0,
+          "yield_observations": 7,
+          "fragment_nominations": 18,
+          "members": 19,
+          "cpu_exact": 1,
+          "retained_snapshot_exact": 1,
+          "idle_io": 0
+        }
+      ],
+      "profile_arguments": [
+        "--profile-named-packed-seal",
+        "revisions-ordered.flstree"
+      ],
+      "seal_profile": "ordered-packed-controls",
+      "source_order": "ordered"
+    }
+  },
+  "short_input_extent_order": [
+    {
+      "index": 0,
+      "path": "controls/short-noise.bin",
+      "block": 0,
+      "bytes": 4193
+    },
+    {
+      "index": 1,
+      "path": "postgres/v18.6/heapam-window.c",
+      "block": 0,
+      "bytes": 12288
+    },
+    {
+      "index": 2,
+      "path": "postgres/v18.6/md-window.c",
+      "block": 0,
+      "bytes": 12288
+    },
+    {
+      "index": 3,
+      "path": "postgres/v18.7/heapam-window.c",
+      "block": 0,
+      "bytes": 12288
+    },
+    {
+      "index": 4,
+      "path": "postgres/v18.7/md-window.c",
+      "block": 0,
+      "bytes": 12288
+    },
+    {
+      "index": 5,
+      "path": "postgres/v18.7/storage-window.sgml",
+      "block": 0,
+      "bytes": 6144
+    }
+  ],
+  "short_portfolios": {
+    "short-portfolios-4096": {
+      "stdout_sha256": "62a8e360c7c3cfece4a739a634fdda012283179ea459b11c0d6df6852caf5dcb",
+      "checks": 1311,
+      "modeled_publication_cuts": 0,
+      "seconds": 1.299,
+      "packing_oracle_summary": [
+        {
+          "files": 6,
+          "short_extents": 6,
+          "tested": 57,
+          "improving": 22,
+          "best_subset": 30,
+          "independent_bytes": 327680,
+          "automatic_bytes": 311296,
+          "best_single_pack_bytes": 311296,
+          "automatic_attempts": 3,
+          "automatic_groups": 2,
+          "affinity_postings": 0,
+          "cpu_verified": 1
+        }
+      ],
+      "packing_portfolio_depth": [
+        {
+          "packs": 1,
+          "tested": 57,
+          "improving": 22
+        },
+        {
+          "packs": 2,
+          "tested": 58,
+          "improving": 13
+        },
+        {
+          "packs": 3,
+          "tested": 2,
+          "improving": 0
+        },
+        {
+          "packs": 4,
+          "tested": 0,
+          "improving": 0
+        }
+      ],
+      "packing_portfolio_summary": [
+        {
+          "best_packs": 30,
+          "protected_bytes": 311296,
+          "written_bytes": 40960,
+          "automatic_written_bytes": 65536,
+          "cpu_verified": 1
+        }
+      ],
+      "packing_cold_portfolio_summary": [
+        {
+          "best_packs": 30,
+          "protected_bytes": 311296,
+          "written_bytes": 360448,
+          "independent_bytes": 327680,
+          "independent_written_bytes": 335872,
+          "automatic_bytes": 311296,
+          "automatic_written_bytes": 385024,
+          "cpu_verified": 1
+        }
+      ],
+      "named_merge_seal": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 327680,
+          "settled_bytes": 327680,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 311296,
+          "settled_bytes": 311296,
+          "members": 4,
+          "bases": 2,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_single_pack",
+          "mirror_bytes": 311296,
+          "settled_bytes": 311296,
+          "members": 4,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "profile_arguments": [
+        "--profile-indexed-named-pack-portfolios",
+        "short-records-ordered.flstree",
+        "4096",
+        "extents"
+      ]
+    },
+    "short-portfolios-65536": {
+      "stdout_sha256": "5732b5f738114a3a803d86a56bd9e48a28d26a98b4a68b2548fe81608790e265",
+      "checks": 259,
+      "modeled_publication_cuts": 0,
+      "seconds": 0.468,
+      "packing_oracle_summary": [
+        {
+          "files": 6,
+          "short_extents": 6,
+          "tested": 57,
+          "improving": 0,
+          "best_subset": 0,
+          "independent_bytes": 524288,
+          "automatic_bytes": 524288,
+          "best_single_pack_bytes": 524288,
+          "automatic_attempts": 5,
+          "automatic_groups": 0,
+          "affinity_postings": 32,
+          "cpu_verified": 1
+        }
+      ],
+      "packing_portfolio_depth": [
+        {
+          "packs": 1,
+          "tested": 57,
+          "improving": 0
+        },
+        {
+          "packs": 2,
+          "tested": 0,
+          "improving": 0
+        },
+        {
+          "packs": 3,
+          "tested": 0,
+          "improving": 0
+        },
+        {
+          "packs": 4,
+          "tested": 0,
+          "improving": 0
+        }
+      ],
+      "packing_portfolio_summary": [
+        {
+          "best_packs": "-",
+          "protected_bytes": 524288,
+          "written_bytes": 0,
+          "automatic_written_bytes": 0,
+          "cpu_verified": 1
+        }
+      ],
+      "packing_cold_portfolio_summary": [
+        {
+          "best_packs": "-",
+          "protected_bytes": 524288,
+          "written_bytes": 532480,
+          "independent_bytes": 524288,
+          "independent_written_bytes": 532480,
+          "automatic_bytes": 524288,
+          "automatic_written_bytes": 532480,
+          "cpu_verified": 1
+        }
+      ],
+      "named_merge_seal": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "profile_arguments": [
+        "--profile-indexed-named-pack-portfolios",
+        "short-records-ordered.flstree",
+        "65536",
+        "extents"
+      ]
+    },
+    "short-memory-portfolios-4096": {
+      "stdout_sha256": "81fd12e00a5c2cb83150b4e7c39931b33c60997bdaa50076ec43eaa16e1fd166",
+      "checks": 1311,
+      "modeled_publication_cuts": 0,
+      "seconds": 1.689,
+      "packing_oracle_summary": [
+        {
+          "files": 6,
+          "short_extents": 6,
+          "tested": 57,
+          "improving": 22,
+          "best_subset": 30,
+          "independent_bytes": 81920,
+          "automatic_bytes": 65536,
+          "best_single_pack_bytes": 65536,
+          "automatic_attempts": 3,
+          "automatic_groups": 2,
+          "affinity_postings": 0,
+          "cpu_verified": 1
+        }
+      ],
+      "packing_portfolio_depth": [
+        {
+          "packs": 1,
+          "tested": 57,
+          "improving": 22
+        },
+        {
+          "packs": 2,
+          "tested": 58,
+          "improving": 13
+        },
+        {
+          "packs": 3,
+          "tested": 2,
+          "improving": 0
+        },
+        {
+          "packs": 4,
+          "tested": 0,
+          "improving": 0
+        }
+      ],
+      "packing_portfolio_summary": [
+        {
+          "best_packs": 30,
+          "protected_bytes": 65536,
+          "written_bytes": 40960,
+          "automatic_written_bytes": 65536,
+          "cpu_verified": 1
+        }
+      ],
+      "packing_cold_portfolio_summary": [
+        {
+          "best_packs": 30,
+          "protected_bytes": 65536,
+          "written_bytes": 114688,
+          "independent_bytes": 81920,
+          "independent_written_bytes": 90112,
+          "automatic_bytes": 65536,
+          "automatic_written_bytes": 139264,
+          "cpu_verified": 1
+        }
+      ],
+      "named_merge_seal": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 81920,
+          "settled_bytes": 81920,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 65536,
+          "settled_bytes": 65536,
+          "members": 4,
+          "bases": 2,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "best_single_pack",
+          "mirror_bytes": 65536,
+          "settled_bytes": 65536,
+          "members": 4,
+          "bases": 1,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "profile_arguments": [
+        "--profile-indexed-named-pack-portfolios",
+        "short-records-ordered.flstree",
+        "4096",
+        "memory"
+      ]
+    },
+    "short-memory-portfolios-65536": {
+      "stdout_sha256": "f3a9abe8e177663147b456740175402e872fee851693d81071082e8008f94427",
+      "checks": 259,
+      "modeled_publication_cuts": 0,
+      "seconds": 0.529,
+      "packing_oracle_summary": [
+        {
+          "files": 6,
+          "short_extents": 6,
+          "tested": 57,
+          "improving": 0,
+          "best_subset": 0,
+          "independent_bytes": 524288,
+          "automatic_bytes": 524288,
+          "best_single_pack_bytes": 524288,
+          "automatic_attempts": 5,
+          "automatic_groups": 0,
+          "affinity_postings": 32,
+          "cpu_verified": 1
+        }
+      ],
+      "packing_portfolio_depth": [
+        {
+          "packs": 1,
+          "tested": 57,
+          "improving": 0
+        },
+        {
+          "packs": 2,
+          "tested": 0,
+          "improving": 0
+        },
+        {
+          "packs": 3,
+          "tested": 0,
+          "improving": 0
+        },
+        {
+          "packs": 4,
+          "tested": 0,
+          "improving": 0
+        }
+      ],
+      "packing_portfolio_summary": [
+        {
+          "best_packs": "-",
+          "protected_bytes": 524288,
+          "written_bytes": 0,
+          "automatic_written_bytes": 0,
+          "cpu_verified": 1
+        }
+      ],
+      "packing_cold_portfolio_summary": [
+        {
+          "best_packs": "-",
+          "protected_bytes": 524288,
+          "written_bytes": 532480,
+          "independent_bytes": 524288,
+          "independent_written_bytes": 532480,
+          "automatic_bytes": 524288,
+          "automatic_written_bytes": 532480,
+          "cpu_verified": 1
+        }
+      ],
+      "named_merge_seal": [
+        {
+          "arm": "independent",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        },
+        {
+          "arm": "automatic",
+          "mirror_bytes": 524288,
+          "settled_bytes": 524288,
+          "members": 0,
+          "bases": 0,
+          "selected": 0,
+          "declined_before_staging": 1,
+          "cpu_exact": 1
+        }
+      ],
+      "profile_arguments": [
+        "--profile-indexed-named-pack-portfolios",
+        "short-records-ordered.flstree",
+        "65536",
+        "memory"
+      ]
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "source": {
+    "control": {
+      "commit": "1cf58ba3e9d9dd0349b5da6fffd3536d07f68d2d",
+      "tree": "439a54ec8ca2104bdd2b9f502735ce0810e1942b"
+    },
+    "candidate": {
+      "commit": "0ce24d368eb1cc69095e6066fdeea4b5318e5dc7",
+      "tree": "05e93864028dcd17c712883fe25a7bc53c3182b1"
+    },
+    "tested_diff_sha256": "61e627bbdf2d6d7246c6ab944030d5811c2db6ba97e34438fabf2a51aee30fd8"
+  },
+  "scope": "WinFsp controller startup and missing-provider admission before RAM volume creation.",
+  "source_review": "A failed session start can retire the adapter. Read-worker observation uses it after successful startup. Child retirement still occurs through the worker owner.",
+  "native_callbacks": {
+    "url": "https://github.com/strmt7/FlitzFS/actions/runs/46904255223/job/143541970353",
+    "run_id": 46904255223,
+    "attempt": 1,
+    "job_id": 143541970353,
+    "result": "success",
+    "registered": 258,
+    "passed": 258,
+    "seconds": 269.97,
+    "test_seconds": {
+      "bounded_winfsp_controller": 5.58,
+      "bounded_winfsp_memory_volume": 2.38,
+      "bounded_winfsp_indexed_memory": 2.99,
+      "bounded_winfsp_memory_remount": 0.69
+    },
+    "fixture": "The remount test also checks typed refusal of an incomplete constructor provider while an existing volume owns the RAM domain."
+  },
+  "application": {
+    "run_id": 46904255505,
+    "application_job": 143541972638,
+    "explorer_cpu_job": 143541973693,
+    "result": "success",
+    "observed_driver_state_before": [],
+    "observed_driver_state_after": [],
+    "url": "https://github.com/strmt7/FlitzFS/actions/runs/46904255505/job/143541973693"
+  },
+  "verification_scope": "Hosted user-mode callbacks with the pinned SDK and a separate driver-free Explorer helper job."
+}

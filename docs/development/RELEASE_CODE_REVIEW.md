@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 209 files account for 56,400 reviewed lines on the baseline. The
-remaining 281 files and 97,575 baseline lines are queued. Add a
+These 221 files account for 61,820 reviewed lines on the baseline. The
+remaining 269 files and 92,155 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -237,6 +237,41 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [GPU LZ4 device geometry](../../include/flitzfs/gpu_lz4_layout.hpp) | `ac4402b3f434a4574c7b3a47e8186b6fbc231301` | 1–81 | Checked aligned segments, worst-case output and explicit per-batch scratch cap |
 | [LZ4 wire tests](../../tests/test_lz4_worker_wire.cpp) | `71855c1ae1e3816936c62a387c7e83b3caae4f47` | 1–198 | Independent frame builder, exact owned data, codec availability and record limits |
 | [General worker wire tests](../../tests/test_worker_wire.cpp) | `23a52f9ac68d8370639cf02a9c1e3ba6c6193668` | 1–122 | Independent CPU execution, canonical transport and bounded completion rejection |
+| [Windows native read worker](../../src/windows/native_lz4_read_worker.cpp) | `f2a4d25808985c1581835fd93d98c65948bbe7f5` | 1–572 | Bounded observations, private worker flight, retirement and range-checked delivery |
+| [Windows native read worker interface](../../src/windows/native_lz4_read_worker.hpp) | `2fada43e8aadda27fe10bc3951b6bac1720421df` | 1–130 | Fixed profile, readiness timing, advisory status and controller ownership |
+| [WinFsp writable adapter](../../src/windows/winfsp_native.cpp) | `9c8709974baebed20f7773f09dfed278672438b4` | 1–2,137 | Callback buffers and contexts, recovery admission, storage accounting and verified prefetch |
+| [WinFsp writable adapter interface](../../src/windows/winfsp_native.hpp) | `9f9a796c53be026f5efa3f1f17d86d47948da2d2` | 1–278 | Explicit provider composition, mounted callback contracts and checked readiness |
+| [WinFsp read-only lifecycle tests](../../tests/test_winfsp_session.cpp) | `302c6a8fc39152a8248e3e8597dcf3d4c2e64b74` | 1–267 | Provider refusal, callback lifetime, independent readback and ordered rollback |
+| [WinFsp writable lifecycle tests](../../tests/test_winfsp_native_session.cpp) | `077a47bea270abd87694b13edf659948c88f05a8` | 1–268 | Context retirement, missing confirmation, failed cleanup and foreground contention |
+| [Windows deferred write service](../../src/windows/native_deferred_write.cpp) | `1515f3a0ab23cbafe48db995377b81d56e3996f5` | 1–516 | Owned request and response, bounded preparation, CPU fallback, and retirement |
+| [Windows deferred write interface](../../src/windows/native_deferred_write.hpp) | `2136bb5e47a3caf74bb29c641ac4de39a59da656` | 1–146 | Transport ownership, measured grants, result reporting and pending state |
+| [Windows verified uniform writes](../../src/windows/native_uniform_write.cpp) | `8cd6d96c297e0c027964179b2fe8391e7a5af323` | 1–246 | Immutable ownership, exact route admission, whole-write CPU fallback and publication result |
+| [Windows uniform write interface](../../src/windows/native_uniform_write.hpp) | `6a56712297b982a85b7c2ead45a31759ef7a9933` | 1–122 | Prepared dispatch binding, retained operation and checked completion receipt |
+| [AMD write qualification](../../src/windows/native_amd_write_policy.cpp) | `ecaedff69f341fb6b623b9581b448e07e7c7b0f2` | 1–613 | Fixed-shape CPU and device comparisons, backed CPU replay and bounded exchange |
+| [AMD write qualification interface](../../src/windows/native_amd_write_policy.hpp) | `1870ae24d8b6f61b3a71db9cb50f693e954a436d` | 1–125 | Measured route and work grants, group replay and ordered burst boundaries |
+
+### Reviewed work after the baseline
+
+The current source lookup accepts these exact path and blob pairs alongside
+unchanged files from the baseline table. Run
+`python3 tools/dev/repo_context.py --review-current src` to find the next
+unreviewed committed source in that tree. A path followed by `:LINE`
+reopens that file at the requested line. Use `--review-next` to stay on the
+original baseline.
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Catalog path processing](../../src/catalog.cpp) | `330ca12323b1f05d72dda90dd718346b8c251d06` | 1–155 | One canonical key, ownership of parent keys and borrowed listing comparisons |
+| [Catalog manifests](../../src/catalog_manifest.cpp) | `4e51c1130b5812c68301cc1492b7ea74c0fe3d5f` | 1–101 | Checked leaf and complete namespace admission with matched wire bytes |
+| [Archive reader](../../src/container.cpp) | `2f5f71de4444eeb790f07f84d808649ab69e3fae` | 1–384 | Finite index workspace and complete checksum before reader publication |
+| [Archive test](../../tests/test_container.cpp) | `a9bacc9cc408b07cfe9116d3fab9e17d84b1b951` | 1–445 | Retained compatibility coverage and exact boundary read in a later index window |
+| [Native maintenance](../../src/native_maintenance.cpp) | `98af0c0ce6d0060a1a3f5f918083628de1d95778` | 1–1,759 | Same-allocator sample transfer and bounded candidate reservation |
+| [WinFsp controller](../../src/windows/winfsp_controller.cpp) | `728b72ee6429c60d3ed12f9c81ad4b0259135bbb` | 1–1,289 | Start result governs adapter use during retirement |
+| [WinFsp RAM volume](../../src/windows/winfsp_memory_volume.cpp) | `12b566ded1641cbc8c6c97118e983fb5aa2a503f` | 1–77 | Provider validation before backing admission |
+| [Windows volume application](../../src/windows/volume_app.cpp) | `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d` | 1–430 | App ownership and checked tray and file-list transitions |
+| [Windows tray helper](../../src/windows/volume_app_tray.hpp) | `89e8d9ad419c1b7632ab6d06c737efd708e36b7e` | 1–32 | Notification icon addition, callback version and cleanup |
+| [Windows file-list helper](../../src/windows/volume_app_file_list.hpp) | `f292e2bc8177833caaafaaa11e151d35e8b13a5f` | 1–40 | Displayed row and bound file identity |
+| [Source navigation tool](../../tools/dev/repo_context.py) | `c73d3ab769d03e28486893bb906d660e0cdbe6c6` | 1–189 | Exact Git HEAD or baseline blob with bounded continuation |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

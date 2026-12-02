@@ -284,6 +284,27 @@ profile. [Frozen inputs and executed comparison](evidence/cloud-sqlite-held-out-
    and then verify the entire file. Installed Windows, repeated writes after
    selection and physical power loss remain separate qualification steps.
 
+### PostgreSQL 18 held-out source comparison
+
+Use the PostgreSQL 18.6 and 18.7 commits and source paths recorded in the
+receipt. Freeze both full-tree orderings and the six-file short fixture.
+Each source has an exact Git blob and SHA-256. The short heap pairs start
+at offset 23,347. The unchanged storage-manager pair starts at zero.
+Use the recorded prefix and SHAKE-256 seeds for the generated controls.
+[Frozen PostgreSQL inputs and results](evidence/cloud-postgresql-held-out-packing-2026-12-02.json)
+
+1. Repeat the same five full-tree and four short-file commands used for
+   SQLite, with PostgreSQL's corresponding fixture digests. The benefit
+   and range costs belong to the named corpus and exact profile.
+2. Compare 4 KiB complete size and stage writes in both maintenance orders.
+   Keep the packed and compact selector and range costs. For short records,
+   compare automatic packing with the single-pack winner at the same
+   settled size. Verify the zero-write outcome at 64 KiB in both layouts.
+3. Use a matched sequence of retained reads, ordinary replacement, cold
+   publication and retirement for the next comparison. Record the
+   temporary allocation peak and write costs through the next settled
+   image. Repeat the same offsets on the independently encoded state.
+
 ### Revision and wider workload coverage
 
 The 26 November named fragment comparison pins the Khronos sample

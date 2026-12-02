@@ -1,0 +1,322 @@
+{
+  "schema": 1,
+  "source": {
+    "control": {
+      "commit": "4f6e0320fa8c1e675a41697be73107411d9e9b4f",
+      "tree": "56c7ce5cc63004142b2b2e8dfc2b415dfcd19b49"
+    },
+    "candidate": {
+      "commit": "0eddaa47946ce55a890a493b7a954c82c69d625f",
+      "tree": "7a2c8d82353392922effc2191c1a62370728ed9a"
+    },
+    "tested_diff_sha256": "31fc972e01decfe05b5a101e7022a554b04b8e1b5279b5e81a4c9c992270f665"
+  },
+  "scope": "Ordinary CPU maintenance across indexed windows and legacy paged grouping.",
+  "method": {
+    "toolchain": "Linux x86_64 GCC 14.2.0 Release, CMake 4.5.1",
+    "harness_sha256": "9babef0b2c4b347b73c33de25d1d5b6bffddaad89905915c885f752f299299d8",
+    "allocator_instrumentation_sha256": "b9cc0dde6d72032d224c00b7d4c676141fb9aae5a654ae5a6f97d613f008152b",
+    "failure_units": [4096, 65536],
+    "workloads": [
+      "16 related extents in a legacy paged image",
+      "129 indexed related files",
+      "129 indexed independent files with a subsequent replacement"
+    ],
+    "readback": "All files independently verified in the final selection and retained snapshot.",
+    "counts": "Ordinary C++ allocations during controller advance calls. Time-dependent duty refusals are reported separately."
+  },
+  "cpp_associative_container_source": {
+    "commit": "b43bf1d20967edad7773e2cb6b5f0a47a4624f09",
+    "date_utc": "2026-11-30T02:19:58Z",
+    "sha256": "232e6f3145593af4dc369b250bdf717d62af807f590c26c751af1e0050d176b7",
+    "url": "https://github.com/cplusplus/draft/blob/b43bf1d20967edad7773e2cb6b5f0a47a4624f09/source/containers.tex#L3495-L3534",
+    "applied_contract": "Equal allocator instances allow transfer ownership of the extracted node into another ordered map."
+  },
+  "profiles": {
+    "raw": {
+      "focused_suite": {
+        "registered": 23,
+        "passed": 22,
+        "skipped": [
+          "bounded_native_indexed_cold_copy"
+        ],
+        "seconds": 38.73,
+        "log_sha256": "3207030233fe7145acf98985efdc69c07e70c4d5b290de6f7d70d79734763409"
+      },
+      "report_sha256": {
+        "control": "82b270a06a5bfe53752fa43a1fa193c887e7794a67dd8d417e6327afd15d15bc",
+        "candidate": "59c4e6c1194432f5459ebf29051d967c06308fe419d90173f2ca08278bf8a379"
+      },
+      "core_archive_sha256": {
+        "control": "a6312e38a7122b9f100911b59eab2f190533581625f833a454a63e27b4eb296b",
+        "candidate": "0fe39713ce2d14c92efbd81a4e42e687e8e1de1b500e04469f26e454f6a32afa"
+      },
+      "outcomes": [
+        {
+          "workload": "paged-related",
+          "step": "initial",
+          "failure_unit": 4096,
+          "work": [100, 16, 16, 4, 1, 1957888],
+          "backing": [7854708, 163840, 2406, 42, 3],
+          "durable_blake3": {
+            "image": "a6fdaabf9c4baa906372c0acb932f478a566dce67b0a40512caaa21960805158",
+            "selector": "a2a53529ba6c242c9f14c79070289998964b5668f2745bd5c4027e977e006c4e"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [2272, 2236],
+          "requested_bytes": [9761121, 9760986]
+        },
+        {
+          "workload": "indexed-related",
+          "step": "initial",
+          "failure_unit": 4096,
+          "work": [344, 133, 0, 4, 4, 16736256],
+          "backing": [26074280, 450560, 9020, 118, 12],
+          "durable_blake3": {
+            "image": "cd237e67048a958c28f141545b192f12f9fd90cdb53f158e73e07c8f267292e6",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [7256, 7252],
+          "requested_bytes": [34362656, 34355712]
+        },
+        {
+          "workload": "indexed-independent",
+          "step": "initial",
+          "failure_unit": 4096,
+          "work": [134, 129, 0, 0, 0, 0],
+          "backing": [14635227, 0, 4732, 0, 0],
+          "durable_blake3": {
+            "image": "cd42348eef56a796b13cb500f992f658b4aaacafc687e8a400b08a70a330666f",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [8175, 8046],
+          "requested_bytes": [12561803, 12241883]
+        },
+        {
+          "workload": "indexed-independent",
+          "step": "updated",
+          "failure_unit": 4096,
+          "work": [137, 1, 129, 0, 0, 0],
+          "backing": [6264568, 0, 2444, 0, 0],
+          "durable_blake3": {
+            "image": "54af9d2b4c0bfc2e384cdecc08796b03fbbcdce5db72985c2754b3fe7c64b08a",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [7979, 7979],
+          "requested_bytes": [4001456, 4001456]
+        },
+        {
+          "workload": "paged-related",
+          "step": "initial",
+          "failure_unit": 65536,
+          "work": [100, 16, 16, 4, 1, 1966080],
+          "backing": [7854708, 401408, 1548, 68, 3],
+          "durable_blake3": {
+            "image": "45dfcad88e78b5a8ef6f533b807ad88b1210551f447bfab63928c05a7b309369",
+            "selector": "a2a53529ba6c242c9f14c79070289998964b5668f2745bd5c4027e977e006c4e"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [2272, 2236],
+          "requested_bytes": [9761121, 9760986]
+        },
+        {
+          "workload": "indexed-related",
+          "step": "initial",
+          "failure_unit": 65536,
+          "work": [344, 133, 0, 4, 4, 16646144],
+          "backing": [26074280, 688128, 4504, 122, 12],
+          "durable_blake3": {
+            "image": "36694f87fa657a3f2ab787b55b5f47d5fa1597c170101fcf26e27fb724bb98e3",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [7256, 7252],
+          "requested_bytes": [34362656, 34355712]
+        },
+        {
+          "workload": "indexed-independent",
+          "step": "initial",
+          "failure_unit": 65536,
+          "work": [134, 129, 0, 0, 0, 0],
+          "backing": [14635227, 0, 2652, 0, 0],
+          "durable_blake3": {
+            "image": "8b196d8c9ac31726e2304a1d8f7f29f69a46f9f8c4b03cb026e6ef5c1171f09d",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [8175, 8046],
+          "requested_bytes": [12561803, 12241883]
+        },
+        {
+          "workload": "indexed-independent",
+          "step": "updated",
+          "failure_unit": 65536,
+          "work": [137, 1, 129, 0, 0, 0],
+          "backing": [6264568, 0, 2283, 0, 0],
+          "durable_blake3": {
+            "image": "d4bc14ed512e8b1ae0338ac5a0cdc20729cab6d14c917370bb6126065a3d8a5f",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [7979, 7979],
+          "requested_bytes": [4001456, 4001456]
+        }
+      ]
+    },
+    "codecs": {
+      "focused_suite": {
+        "registered": 27,
+        "passed": 27,
+        "skipped": [],
+        "seconds": 73.7,
+        "log_sha256": "361bd857313c9a6e16d063558c018642792f24ec7ec125de7a53f55669b4f0a9"
+      },
+      "report_sha256": {
+        "control": "832f27a7b66c11ab5e0dfea39c319fc6a4a8a159edc5f576b4d7c8a35a0fd86c",
+        "candidate": "b3cdb7285e16e7fea9565b82e491904a22db332f801cb86923e545ada2edc4c1"
+      },
+      "core_archive_sha256": {
+        "control": "242f5ca5b603c3c104c7018bcb157e2dc263d8341602eb52f141ef30be40febd",
+        "candidate": "036fb56e33bc02c3eb6c307e0803fd6c7a28e4536be89e66395227cd7a7b7402"
+      },
+      "outcomes": [
+        {
+          "workload": "paged-related",
+          "step": "initial",
+          "failure_unit": 4096,
+          "work": [100, 16, 16, 4, 1, 1957888],
+          "backing": [7854708, 163840, 2406, 42, 3],
+          "durable_blake3": {
+            "image": "a6fdaabf9c4baa906372c0acb932f478a566dce67b0a40512caaa21960805158",
+            "selector": "a2a53529ba6c242c9f14c79070289998964b5668f2745bd5c4027e977e006c4e"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [2272, 2236],
+          "requested_bytes": [9761121, 9760986]
+        },
+        {
+          "workload": "indexed-related",
+          "step": "initial",
+          "failure_unit": 4096,
+          "work": [482, 133, 0, 4, 4, 16736256],
+          "backing": [26074280, 450560, 9020, 118, 12],
+          "durable_blake3": {
+            "image": "cd237e67048a958c28f141545b192f12f9fd90cdb53f158e73e07c8f267292e6",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [2, 0],
+          "allocation_requests": [7409, 7405],
+          "requested_bytes": [34566596, 34559652]
+        },
+        {
+          "workload": "indexed-independent",
+          "step": "initial",
+          "failure_unit": 4096,
+          "work": [134, 129, 0, 0, 0, 0],
+          "backing": [14635227, 0, 4732, 0, 0],
+          "durable_blake3": {
+            "image": "cd42348eef56a796b13cb500f992f658b4aaacafc687e8a400b08a70a330666f",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [8175, 8046],
+          "requested_bytes": [12561803, 12241883]
+        },
+        {
+          "workload": "indexed-independent",
+          "step": "updated",
+          "failure_unit": 4096,
+          "work": [137, 1, 129, 0, 0, 0],
+          "backing": [6264568, 0, 2444, 0, 0],
+          "durable_blake3": {
+            "image": "54af9d2b4c0bfc2e384cdecc08796b03fbbcdce5db72985c2754b3fe7c64b08a",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [7979, 7979],
+          "requested_bytes": [4001456, 4001456]
+        },
+        {
+          "workload": "paged-related",
+          "step": "initial",
+          "failure_unit": 65536,
+          "work": [100, 16, 16, 4, 1, 1966080],
+          "backing": [7854708, 401408, 1548, 68, 3],
+          "durable_blake3": {
+            "image": "45dfcad88e78b5a8ef6f533b807ad88b1210551f447bfab63928c05a7b309369",
+            "selector": "a2a53529ba6c242c9f14c79070289998964b5668f2745bd5c4027e977e006c4e"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [2272, 2236],
+          "requested_bytes": [9761121, 9760986]
+        },
+        {
+          "workload": "indexed-related",
+          "step": "initial",
+          "failure_unit": 65536,
+          "work": [482, 133, 0, 4, 4, 16646144],
+          "backing": [26074280, 688128, 4504, 122, 12],
+          "durable_blake3": {
+            "image": "36694f87fa657a3f2ab787b55b5f47d5fa1597c170101fcf26e27fb724bb98e3",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [7409, 7405],
+          "requested_bytes": [34566596, 34559652]
+        },
+        {
+          "workload": "indexed-independent",
+          "step": "initial",
+          "failure_unit": 65536,
+          "work": [134, 129, 0, 0, 0, 0],
+          "backing": [14635227, 0, 2652, 0, 0],
+          "durable_blake3": {
+            "image": "8b196d8c9ac31726e2304a1d8f7f29f69a46f9f8c4b03cb026e6ef5c1171f09d",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [8175, 8046],
+          "requested_bytes": [12561803, 12241883]
+        },
+        {
+          "workload": "indexed-independent",
+          "step": "updated",
+          "failure_unit": 65536,
+          "work": [137, 1, 129, 0, 0, 0],
+          "backing": [6264568, 0, 2283, 0, 0],
+          "durable_blake3": {
+            "image": "d4bc14ed512e8b1ae0338ac5a0cdc20729cab6d14c917370bb6126065a3d8a5f",
+            "selector": "1b136516102443cd7e51dbdf12fe9bdcfc782a479945afc039b09a97c6153af8"
+          },
+          "duty_refusals": [0, 0],
+          "allocation_requests": [7979, 7979],
+          "requested_bytes": [4001456, 4001456]
+        }
+      ]
+    }
+  },
+  "comparison_columns": {
+    "order": [
+      "control",
+      "candidate"
+    ],
+    "work_columns": [
+      "quanta",
+      "sampled",
+      "reused",
+      "attempted",
+      "published",
+      "minimum_compacted_bytes_saved"
+    ],
+    "backing_columns": [
+      "read_bytes",
+      "written_bytes",
+      "reads",
+      "writes",
+      "flushes"
+    ]
+  }
+}

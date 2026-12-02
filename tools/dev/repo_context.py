@@ -79,10 +79,10 @@ def review_sources(tree):
             yield relative, blob
 
 
-def print_source_window(path, blob, baseline, first):
+def print_source_window(path, blob, commit, first, basis):
     lines = git("cat-file", "blob", blob).splitlines()
     if first > len(lines):
-        raise ValueError(f"{path} has {len(lines)} lines in the review baseline")
+        raise ValueError(f"{path} has {len(lines)} lines in the {basis} source")
     remaining = REVIEW_BYTES
     window = []
     for number, line in enumerate(lines[first - 1:first - 1 + REVIEW_LINES], first):
@@ -94,22 +94,23 @@ def print_source_window(path, blob, baseline, first):
     if not window:
         raise ValueError(f"{path}:{first} exceeds the source window byte limit")
     last = first + len(window) - 1
-    print(f"{path}:{first}-{last} of {len(lines)} | blob {blob} | baseline {baseline}")
+    print(f"{path}:{first}-{last} of {len(lines)} | blob {blob} | {basis} {commit}")
     print("\n".join(window))
     if last < len(lines):
         print(f"Next source position  {path}:{last + 1}")
 
 
-def print_review_source(state, selector):
+def print_review_source(state, selector, *, current=False):
     scope, separator, position = selector.partition(":")
     first = int(position) if separator else 1
     scope = PurePosixPath(scope).as_posix()
     if first < 1:
         raise ValueError("Source line must be positive")
     receipt = load(state["cloud_initial_release_code_review"])
-    baseline = receipt["source_commit"]
-    tree = git("rev-parse", f"{baseline}^{{tree}}").decode("ascii").strip()
-    if tree != receipt["source_tree"]:
+    revision = "HEAD" if current else receipt["source_commit"]
+    basis = "current" if current else "baseline"
+    commit, tree = git("rev-parse", revision, f"{revision}^{{tree}}").decode("ascii").splitlines()
+    if not current and tree != receipt["source_tree"]:
         raise ValueError("Review baseline tree differs from the inventory receipt")
     reviewed = set()
     if not separator:
@@ -122,12 +123,12 @@ def print_review_source(state, selector):
             continue
         matched = True
         if (path, blob) not in reviewed:
-            print_source_window(path, blob, baseline, first)
+            print_source_window(path, blob, commit, first, basis)
             return
     if matched:
-        print(f"No pending baseline source for {scope}")
+        print(f"No pending {basis} source for {scope}")
     else:
-        raise ValueError(f"No baseline source matches {selector}")
+        raise ValueError(f"No {basis} source matches {selector}")
 
 
 def main():
@@ -138,6 +139,8 @@ def main():
     mode.add_argument("--evidence", metavar="KEY", help="Locate one receipt by state key or commit prefix")
     mode.add_argument("--review-next", metavar="PATH[:LINE]", nargs="?", const=".",
                       help="Read one pending baseline source window or revisit an exact file and line")
+    mode.add_argument("--review-current", metavar="PATH[:LINE]", nargs="?", const=".",
+                      help="Read one unreviewed Git HEAD source window or revisit an exact file and line")
     args = parser.parse_args()
     try:
         if args.package or args.packages:
@@ -153,8 +156,10 @@ def main():
             return
 
         state = load(STATE)
-        if args.review_next is not None:
-            print_review_source(state, args.review_next)
+        current = args.review_current is not None
+        if current or args.review_next is not None:
+            selector = args.review_current if current else args.review_next
+            print_review_source(state, selector, current=current)
             return
         if args.evidence:
             path = find_evidence(state, args.evidence)
@@ -175,7 +180,7 @@ def main():
             print(f"CPU implementation plan  {handoff}")
         print(f"Release gates  {state['release_execution_plan']}#current-gate-ledger")
         print("Component contracts  docs/reference/README.md")
-        print("Targeted lookup  --packages, --package E01, --evidence KEY, --review-next PATH")
+        print("Targeted lookup  --packages, --package E01, --evidence KEY, --review-next PATH, --review-current PATH")
     except (KeyError, OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"FlitzFS context lookup failed: {error}\n")
 

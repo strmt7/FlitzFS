@@ -1,0 +1,204 @@
+{
+  "schema": 1,
+  "source": {
+    "control": {
+      "commit": "0eddaa47946ce55a890a493b7a954c82c69d625f",
+      "tree": "7a2c8d82353392922effc2191c1a62370728ed9a"
+    },
+    "candidate": {
+      "commit": "c39e0c6348badf7ac197671802e2bd2e7a5aae6a",
+      "tree": "8464c0d3827f1eea2e620afe79af7c194aef6708"
+    },
+    "tested_diff_sha256": "656785ab1b476ccce18c091074904e0ffa5759969c7e45745cbcf57cf78439be"
+  },
+  "scope": "Legacy read-only container v1 index buffering.",
+  "method": {
+    "toolchain": "Linux x86_64 GCC 14.2.0 Release, CMake 4.5.1",
+    "maximum_index_workspace_bytes": 262144,
+    "harness_sha256": "52f5dfe6ccab3bea637e1f6f149a89c1e46c881dec8610ca16b7f80ae8772649",
+    "fixture_builder_sha256": "608f7153792ba9b01e2d4ebfe80c7591c539e104c0b4e226c2f368598a64ee31",
+    "fixtures_sha256": "9515f4710ac16ae4c8d5fcaf2ef436b7c23b6120c8e0c1ba1a86e5a6f511643d",
+    "counts": "Requests and requested bytes within Reader::open. Parsed descriptors remain owned by the reader.",
+    "tradeoff": "The maximum serialized index uses 128 sequential reads. The control made one request for the complete index."
+  },
+  "fixtures": {
+    "empty": {
+      "chunk_count": 0,
+      "logical_bytes": 0,
+      "file_extent_bytes": 72,
+      "allocated_fixture_bytes": 4096,
+      "metadata_sha256": {
+        "header": "66c651fd4402658a13122e91064f3245989f9ce366a37a1a02b0e4287bd14215",
+        "index": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "footer": "c0effbf8ed544d813d8a4acaf8ff9cc608d8abb59b81b717e3dcf6d8daa44615"
+      }
+    },
+    "single": {
+      "chunk_count": 1,
+      "logical_bytes": 37,
+      "file_extent_bytes": 141,
+      "allocated_fixture_bytes": 4096,
+      "metadata_sha256": {
+        "header": "4102394c174d5f6c8990ed4712c51ba40443e2f34c4b176d7ff6c9898272f764",
+        "index": "7c5f28860a2feaface8289cbc27bc4998e8bf65f4f538fceb9d697f30cd46d92",
+        "footer": "82e92a4083f39727102eb7748667dad18fc3205ab6718507e608b3b0f11049c4"
+      }
+    },
+    "aligned": {
+      "chunk_count": 8192,
+      "logical_bytes": 33554432,
+      "file_extent_bytes": 33816648,
+      "allocated_fixture_bytes": 274432,
+      "metadata_sha256": {
+        "header": "6c00b0e5aa8d4ac0792edab5fdf914884ccb4523aef6a4a649411bf8d1463dc9",
+        "index": "03e57ab8086270d808cba1bdc54a77a67e8b62d61177203cce4fe96ac06dacbb",
+        "footer": "c3ee749ef9dc58d5a7e551d7fc28c65c105a934751c448bac9263f211e227eeb"
+      }
+    },
+    "split": {
+      "chunk_count": 8193,
+      "logical_bytes": 33554469,
+      "file_extent_bytes": 33816717,
+      "allocated_fixture_bytes": 274432,
+      "metadata_sha256": {
+        "header": "09e501f84c1c7f67139889e54185461350e22b670a462c31436fdd46e389b41e",
+        "index": "eae0e2f54dec08c6f25eb548dd074fc7b96e3cd7adf3cb346635aa022655a291",
+        "footer": "b2fca88dc4d28977fbfc9fef65943e1749d62e761c143753283b5b7fd019492f"
+      }
+    },
+    "maximum": {
+      "chunk_count": 1048576,
+      "logical_bytes": 4294963237,
+      "file_extent_bytes": 4328517741,
+      "allocated_fixture_bytes": 33574912,
+      "metadata_sha256": {
+        "header": "73edec27cd6dabf075255fbf6e1a2b77b9d2d4d780e3f9d637d30027709d7e1b",
+        "index": "bf4976a439c25d4fb9bbb9f3603afbee3aa06356150ca23293c940cd85fb64ff",
+        "footer": "dc9c578b9c3f9ee46b88bb8015fba8516f65338597cd9ce15014d15d5e8b1e47"
+      }
+    },
+    "late-crc": {
+      "chunk_count": 8193,
+      "logical_bytes": 33554469,
+      "file_extent_bytes": 33816717,
+      "allocated_fixture_bytes": 274432,
+      "metadata_sha256": {
+        "header": "09e501f84c1c7f67139889e54185461350e22b670a462c31436fdd46e389b41e",
+        "index": "14d62af6cf99145533fe9ba50ecb8275f74ad21f192a6ff00584b5005391f4e7",
+        "footer": "b2fca88dc4d28977fbfc9fef65943e1749d62e761c143753283b5b7fd019492f"
+      }
+    },
+    "late-field": {
+      "chunk_count": 8193,
+      "logical_bytes": 33554469,
+      "file_extent_bytes": 33816717,
+      "allocated_fixture_bytes": 274432,
+      "metadata_sha256": {
+        "header": "09e501f84c1c7f67139889e54185461350e22b670a462c31436fdd46e389b41e",
+        "index": "14d62af6cf99145533fe9ba50ecb8275f74ad21f192a6ff00584b5005391f4e7",
+        "footer": "e864b890378eda9e9b3b5dbcd4051b82930d05955104c89d1079f1dfb7bc43c0"
+      }
+    },
+    "first-field-late-crc": {
+      "chunk_count": 8193,
+      "logical_bytes": 33554469,
+      "file_extent_bytes": 33816717,
+      "allocated_fixture_bytes": 274432,
+      "metadata_sha256": {
+        "header": "09e501f84c1c7f67139889e54185461350e22b670a462c31436fdd46e389b41e",
+        "index": "5660dfff0b7541953c195ec8810c79b864c103c4ae552f6a51a36e822fccf2a7",
+        "footer": "b2fca88dc4d28977fbfc9fef65943e1749d62e761c143753283b5b7fd019492f"
+      }
+    }
+  },
+  "profiles": {
+    "raw": {
+      "focused_suite": {
+        "registered": 8,
+        "passed": 8,
+        "skipped": [],
+        "seconds": 0.4,
+        "log_sha256": "bb7d2f89caeb6e570324ddf6e62a0ea33a8cb17345c65c85131f7ca6c657923f"
+      },
+      "report_sha256": {
+        "control": "c8fc8043bd698304bc2e90075530a585444f2aed1304f024c1a1e8fc2e38df6c",
+        "candidate": "a85c61e4e3d2cf982b965f253b5c1d1ed0b7603e4dbc81f90819d492b75a8111"
+      },
+      "core_archive_sha256": {
+        "control": "0fe39713ce2d14c92efbd81a4e42e687e8e1de1b500e04469f26e454f6a32afa",
+        "candidate": "ef7df9edfa295fa9aa150025d18c75305c2937bc059a7f0d09c9a8166540285b"
+      }
+    },
+    "codecs": {
+      "focused_suite": {
+        "registered": 8,
+        "passed": 8,
+        "skipped": [],
+        "seconds": 0.36,
+        "log_sha256": "a5f3def595c1e3aa78fa733a99147fbd2f4331f7a96058532fd4ac99a9c6e266"
+      },
+      "report_sha256": {
+        "control": "c8fc8043bd698304bc2e90075530a585444f2aed1304f024c1a1e8fc2e38df6c",
+        "candidate": "a85c61e4e3d2cf982b965f253b5c1d1ed0b7603e4dbc81f90819d492b75a8111"
+      },
+      "core_archive_sha256": {
+        "control": "036fb56e33bc02c3eb6c307e0803fd6c7a28e4536be89e66395227cd7a7b7402",
+        "candidate": "5e5767ec441043685c1c8e94de283fbf307659d7bbb625dc9ae7926797bf2ec6"
+      }
+    }
+  },
+  "matched_results_per_profile": {
+    "order": [
+      "control",
+      "candidate"
+    ],
+    "opens": {
+      "empty": {
+        "matched_range_blake3": [
+          "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+          "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+        ],
+        "requests": [2, 2],
+        "requested_bytes": [72, 72]
+      },
+      "single": {
+        "matched_range_blake3": [
+          "cecf533d8c4e104714f06ad78859f2d49413c7fe7fabf4f8e1afb5ae246b9b9f",
+          "af8a63ee25cc857b0e8715d40811e0188cb7f8441c4dbdf0c8e0f2fe3d9921d4"
+        ],
+        "requests": [4, 4],
+        "requested_bytes": [128, 128]
+      },
+      "aligned": {
+        "matched_range_blake3": [
+          "c8f7f2d9266faba6427279337a631fae1fa75d3005bf97bc9b75f35ae2e9e370",
+          "99b7722cd434ef1859514b7bc3f428b77ad16588221ceb8d571f16f900609acb"
+        ],
+        "requests": [4, 4],
+        "requested_bytes": [458824, 458824]
+      },
+      "split": {
+        "matched_range_blake3": [
+          "aac7d1cde508e7e313d35d5a1018ad8865cec7ab74a2b1a5b64ff93b08d39bdf",
+          "3be7a2e092e02da05e245078c0d11bdde30b8d7e3355c8190d9a13613d390f25"
+        ],
+        "requests": [4, 4],
+        "requested_bytes": [458880, 458848]
+      },
+      "maximum": {
+        "matched_range_blake3": [
+          "aac7d1cde508e7e313d35d5a1018ad8865cec7ab74a2b1a5b64ff93b08d39bdf",
+          "af8a63ee25cc857b0e8715d40811e0188cb7f8441c4dbdf0c8e0f2fe3d9921d4"
+        ],
+        "requests": [4, 4],
+        "requested_bytes": [58720328, 25428040]
+      }
+    },
+    "refusals": {
+      "small-budget": "FlitzFS: container exceeds index admission budget",
+      "late-crc": "FlitzFS: index checksum mismatch",
+      "late-field": "FlitzFS: invalid block descriptor",
+      "first-field-late-crc": "FlitzFS: index checksum mismatch"
+    }
+  }
+}

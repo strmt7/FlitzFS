@@ -116,6 +116,34 @@ zero bytes. Complete occupied cost and dependency lifetime should stay in
 admission. Replay the range costs through a later rewrite and retirement
 before changing tie-breaking or discovery. [Reproduction and scope](../BENCHMARK_PROTOCOL.md#sqlite-354-held-out-source-comparison)
 
+## Independent PostgreSQL comparison
+
+The 18.6 and 18.7 PostgreSQL publisher trees provide a second revision
+family. The frozen full fixture has 11 files and 1,321,798 bytes, with
+changed heap and free-space code, an unchanged storage-manager pair, a
+shifted heap copy, other publisher inputs and deterministic noise.
+[PostgreSQL 18.6](https://www.postgresql.org/docs/18/release-18-6.html) ·
+[PostgreSQL 18.7](https://www.postgresql.org/docs/18/release-18-7.html) ·
+[Frozen corpus](../evidence/cloud-postgresql-held-out-packing-2026-12-02.json)
+
+At 4 KiB, grouping before cold recompression settled at 737,280 bytes
+with the selector, compared with 770,048 bytes in the reverse order.
+The corresponding image stage writes were 1,032,192 and 1,409,024
+bytes. The ordered level-3 control read 326,124 backing bytes for the
+fixed ranges, and the grouping-first arm read 312,310. SQLite's grouping-first
+arm required more range reads than its level-3 control. Use a measured
+access budget for each candidate workload. The PostgreSQL packed seal
+occupied 581,632 bytes and read 386,560 bytes across those ranges. The
+ordered compact seal occupied 622,592 bytes and read 446,464.
+[Complete image and range comparisons](../evidence/cloud-postgresql-held-out-packing-2026-12-02.json)
+
+The best single pack on six short files admits the two heap slices and
+the two storage-manager slices. At 4 KiB it matched automatic selection's
+16,384-byte settled gain in both layouts and used 24,576 fewer stage-write
+bytes. Both 64 KiB layouts settled at 524,288 bytes with zero automatic
+packing writes. Compare the tied 4 KiB choices through a later replacement
+and retirement before changing policy. [Benchmark protocol](../BENCHMARK_PROTOCOL.md#postgresql-18-held-out-source-comparison)
+
 ## Pinned baseline dependencies
 
 The current locked versions match the latest stable publisher metadata
