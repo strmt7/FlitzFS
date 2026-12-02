@@ -2849,8 +2849,9 @@ PagedObjectStoreWriter PagedObjectStoreWriter::resume_impl(std::shared_ptr<Store
   if(s.degraded_metadata || (s.degraded_payloads && !repair_payloads))
     fail("replica rebuild required before writable resume");
   const auto extent=image->extent();image->flush();auto observed=load(image,limits);
-  if(!same(s,observed) || image->extent()!=extent ||
-      (verified_indexed_source && (observed.degraded_roots || observed.degraded_metadata)))
+  // The selected checkpoint can still match after a peer fails confirmation.
+  if(!same(s,observed) || image->extent()!=extent || observed.degraded_metadata ||
+      (observed.degraded_roots && !s.degraded_roots))
     fail("recovery baseline changed");
   p->append_floor=align(extent,s.unit);
   if(s.degraded_roots) {

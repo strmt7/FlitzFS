@@ -8,6 +8,7 @@
 #include <map>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 
 namespace {
 using namespace flitzfs;
@@ -44,6 +45,7 @@ class Ram final:public StoreByteIo {
   unsigned mode=0;
   mutable std::uint64_t read_calls=0,read_bytes=0;
   mutable std::uint64_t damaged_read_at=UINT64_MAX;
+  std::uint64_t damage_after_flush_at=UINT64_MAX;
   std::uint64_t write_bytes=0;
   bool refuse=false;
   std::array<bool,2> unreadable_roots{};
@@ -83,6 +85,8 @@ class Ram final:public StoreByteIo {
     if(stable.size()<live.size())stable.resize(live.size());
     for(const auto& [at,n]:dirty)std::copy_n(live.begin()+static_cast<std::ptrdiff_t>(at),n,
         stable.begin()+static_cast<std::ptrdiff_t>(at));
+    if(damage_after_flush_at!=UINT64_MAX)
+      damaged_read_at=std::exchange(damage_after_flush_at,UINT64_MAX);
     dirty.clear();if(failed)throw std::runtime_error("injected post-barrier failure");
   }
 };
@@ -549,6 +553,35 @@ void damage_and_malformed() {
   auto s=PagedObjectStoreSnapshot::open(image(damaged),limits);
   rejects([&]{s.read(77);},"corrupt object exposed");rejects([&]{s.verify_all();},"scrub ignored corrupt object");
 }
+void recovery_fence_checks_replicas() {
+  for(const auto& [unit,layout]:std::array{std::pair{4096U,PagedStoreBankLayout::separate},
+      std::pair{4096U,PagedStoreBankLayout::compact},std::pair{65536U,PagedStoreBankLayout::separate}}) {
+    auto seed=std::make_shared<Ram>();seed->unit=unit;
+    {
+      auto writer=PagedObjectStoreWriter::create_mirrored(seed,identity(),limits,{},layout);
+      populate(writer,130);
+    }
+    const auto selected=PagedObjectStoreSnapshot::open(seed,limits).info();
+    const auto slot_bytes=layout==PagedStoreBankLayout::compact?unit:kStoreCommitUnit;
+    const auto slot=selected.generation%2;
+    const auto metadata_peer=get64(seed->stable,slot*slot_bytes+112);
+    for(const auto at:{(1-slot)*slot_bytes,metadata_peer}) {
+      auto backing=image(seed->stable,unit);
+      backing->damage_after_flush_at=at;
+      rejects([&]{(void)PagedObjectStoreWriter::resume(backing,identity(),selected.generation,limits);},
+          "writable recovery accepted a replica that failed confirmation");
+      require(backing->damaged_read_at==UINT64_MAX && backing->flushes==1 && !backing->writes &&
+          backing->live==seed->stable && backing->stable==seed->stable,
+          "recovery replica refusal changed the confirmed checkpoint");
+      auto writer=PagedObjectStoreWriter::resume(backing,identity(),selected.generation,limits);
+      apply(writer,put(200));
+      const auto reopened=PagedObjectStoreSnapshot::open(image(backing->stable,unit),limits);
+      require(!reopened.info().degraded_roots && !reopened.info().degraded_metadata &&
+          reopened.read(1)==payload(1) && reopened.read(200)==payload(200),
+          "fresh recovery could not continue after both replicas verified");
+    }
+  }
+}
 StoreIdentity copy_identity(){auto id=identity();id[1]=std::byte{71};return id;}
 void compacted_descriptor_bounds() {
   auto ram=std::make_shared<Ram>();
@@ -807,7 +840,8 @@ int main(int argc,char** argv) {
       coherence_projection_transition(false);coherence_projection_transition(true);
       basic_and_oracle();remove_all_keys();
       failure_matrix(4096);failure_matrix(65536);failure_matrix(4096,true);failure_matrix(65536,true);
-      damage_and_malformed();semantic_pages_and_units();codec_modes();verified_lz4_allocation();compacted_descriptor_bounds();
+      damage_and_malformed();recovery_fence_checks_replicas();semantic_pages_and_units();
+      codec_modes();verified_lz4_allocation();compacted_descriptor_bounds();
       rebuild_and_recovery();rebuild_failures();scale(16384);}
     else throw std::runtime_error("unsupported test arguments");
     std::cout<<"paged store checks="<<checks<<"\n";return 0;
