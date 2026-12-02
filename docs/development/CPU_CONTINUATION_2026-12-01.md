@@ -56,6 +56,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Dense copy admission | Three matched capacity refusals now make zero copy writes or fences and preserve the original container bytes. The two 4 KiB cases each avoided 320,112 bytes including cleanup, and the 64 KiB case avoided 777,536. The three fitting copies matched the previous durable selected bytes. [Capacity and recovery evidence](../evidence/cloud-dense-rebuild-capacity-2026-12-02.json) |
 | Windows preview | Both Windows application jobs passed at `0bca4f9`. The portable job completed 857 model checks and 50 GUI checks. The tray and file-list fixture selects two distinct entries and verifies their editor contents. The Explorer job observed the same empty WinFsp driver state before and after the private SDK checks. [Latest app evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json) · [Tray and list regressions](../evidence/cloud-windows-file-list-tray-2026-12-02.json) |
 | Windows SDK selection | Every configure resolves headers, library and DLL from the selected root. Eight checks switch roots in place, refuse missing components and retain the header-only write-control build. The same regression and the native callback build passed on hosted Windows. [SDK evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json) |
+| Application notices | The three BLAKE3 notices cite the exact upstream commit for validation of the 1.8.9 build. The notice-copy check verified all eight staged files and reused the dependency manifest. The compact verifier still checks all 17 vendored files and 35 known-answer vectors. [Notice and publisher evidence](../evidence/cloud-blake3-app-notices-2026-12-02.json) |
 | Release review | The review covers 119 baseline files and 43,626 lines with canonical Git blob IDs. It includes the indexed volume, shared-base codecs, build and staging, and the mirrored record and staged rebuild fixtures. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
 | Native directory pages | The ordinary multi-entry page checks for any runtime delete intent once and still validates persisted intent for every linked result. Median process CPU time fell by 42% on the 241-entry flat fixture and 22–23% on the 1,001-entry indexed fixtures. Backing read calls and bytes matched. [Directory enumeration evidence](../evidence/cloud-directory-intent-scan-2026-12-02.json) |
 | Legacy directory allocation | Reserving at most the available namespace count avoided 128 KiB of allocation on an empty legacy session page requesting 1,024 entries. Across 48 cases, flat and older paged formats preserved exact results, continuation and backing reads. [Reservation evidence](../evidence/cloud-legacy-directory-reserve-2026-12-02.json) |
@@ -416,6 +417,11 @@ confirmed absence.
    verified archive, and extracted compiler identity. Carry the same
    pinned tools through the relocated CPU build.
    [Build-tool qualification](../evidence/cloud-llvm-23-1-7-2026-12-02.json)
+   Reconcile each staged notice with the corresponding dependency identity
+   and publisher bytes. For BLAKE3, verify the canonical schema, repository,
+   tag, commit and file list before checking the captured blob bytes and
+   emitted notice revisions. Repeat both checks when updating the pin.
+   [Notice provenance](../evidence/cloud-blake3-app-notices-2026-12-02.json)
 2. Stage a private offline bundle in a fresh directory. Recheck every row
    after relocation, including runtime absence, changed bytes, wrong
    architecture and package provenance failures. Retain the separate CPU

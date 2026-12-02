@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "scope": "Application notice provenance and the independently checked BLAKE3 source manifest.",
+  "source": {
+    "control": {
+      "commit": "6bcd832f94f73f511400b1896a680cba85940f0b",
+      "tree": "d34809e82910688792f7a06cbba5c592d02490ba"
+    },
+    "candidate": {
+      "commit": "5eec8f2b51c8fcef44e5dc53d0bb07b1f3d97f96",
+      "tree": "6bda2e7744f503114cb1cec551801ba6aae58ec0",
+      "tested_diff_sha256": "cca37ad74526576e79eb175df258d8823e409c32c99efd4b72e7ae97d2883da7"
+    }
+  },
+  "publisher": {
+    "release": "https://github.com/BLAKE3-team/BLAKE3/releases/tag/1.8.9",
+    "tag": "1.8.9",
+    "published_utc": "2026-12-01T00:23:30Z",
+    "source_commit": "3d2992d47ca48a023da9f20dd458d1dadc3ab895",
+    "license_files": [
+      {
+        "publisher_url": "https://github.com/BLAKE3-team/BLAKE3/blob/3d2992d47ca48a023da9f20dd458d1dadc3ab895/LICENSE_A2",
+        "git_blob": "d512ca94d0ca6bf6a7272b16c83f51b7045902ca",
+        "file": "BLAKE3-LICENSE-Apache2.txt",
+        "bytes": 11361,
+        "sha256": "00fcc7a934ddbc9ece2a7cc063ac788e284b703b1d705ccbba72d462aa97921e",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "publisher_url": "https://github.com/BLAKE3-team/BLAKE3/blob/3d2992d47ca48a023da9f20dd458d1dadc3ab895/LICENSE_A2LLVM",
+        "git_blob": "8d11bec0e86f88276b155cd3214a3de45cdafeb7",
+        "file": "BLAKE3-LICENSE-LLVM.txt",
+        "bytes": 12267,
+        "sha256": "a5695f57ea0c221e0e8b7d784ff774c35e88c3d3270353646a925880bb3492cc",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "publisher_url": "https://github.com/BLAKE3-team/BLAKE3/blob/3d2992d47ca48a023da9f20dd458d1dadc3ab895/LICENSE_CC0",
+        "git_blob": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+        "file": "BLAKE3-LICENSE-CC0.txt",
+        "bytes": 7048,
+        "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      }
+    ]
+  },
+  "verification": {
+    "canonical_manifest_sha256": "fbd37f5c21908411b9aa9c27d120e7644f61b011fefb4905b112d01aad6885a2",
+    "verifier_source_bytes_before": 4121,
+    "verifier_source_bytes_after": 2065,
+    "verified_source_files": 17,
+    "verified_known_answer_vectors": 35,
+    "verifier_output_sha256": "7071618a4ff23c98e1c4f326dcf27b4a300537d12a319a8ab512d8c43e243020",
+    "identity_controls": {
+      "old_tag": 1,
+      "new_commit": 1,
+      "moved_publisher": 1,
+      "missing_file": 1,
+      "reformatted": 0,
+      "changed_notice_bytes": 1
+    },
+    "identity_controls_sha256": "39e43e1cb5fb7170b3947332a27e1f9bc2bd0d9ab5dd6fe406b309ace416652c"
+  },
+  "notice_fixture": {
+    "environment": "Linux Python 3.12.14, actual notice producer and Python body of Windows application workflow step",
+    "baseline_revision": "1.8.7",
+    "baseline_workflow_status": 1,
+    "candidate_workflow_status": 0,
+    "matched_copy_records": 8,
+    "corrected_source_metadata": 3,
+    "same_copied_bytes": true,
+    "matched_oracle_sha256": "617d14a270314fcc35dfaa854230ce79797279b74549b3d4ac84293179a4bca3",
+    "exact_commit_receipt_sha256": "85b7a72c4ac47566a588f81d3674a74864f32384c0083c2b0b7e57906dfe3933",
+    "output_reuse_refused": true
+  }
+}

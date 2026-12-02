@@ -324,6 +324,16 @@ is blob `2d2c75d705582bc238119c8f78dfed0af78e1ac3`. Its prefixed reference
 fixture and command dispatch were reviewed for this change.
 [Matched prefix recovery evidence](../evidence/cloud-prefix-fault-partitions-2026-12-02.json)
 
+The portable Windows notice check now reconciles the three BLAKE3 source
+revisions with the checked vendored manifest. The previous receipt named
+1.8.7 while its license files matched the pinned 1.8.9 publication. The
+same eight files were copied from both source trees. The compact manifest
+pin preserved all 17 file and 35 known-answer checks and refused altered
+identity records. The verifier is blob `109d872943dc2182667dd98426945ec8f80bf2e4`,
+lines 1–31. The app notice tool is blob `80a51aa1c329280b7a0b377565055a8aab38fb42`,
+lines 1–111, and the app workflow is blob `ce2fdce642097d7f9267037d02e18d916b093b38`,
+lines 1–198. [Publisher and notice check](../evidence/cloud-blake3-app-notices-2026-12-02.json)
+
 The semantic check refuses an incomplete native index even when its
 process returns success. The bounded diagnostic change prints the native
 summary, attempts daemon retirement and retains the last 64 KiB of the
