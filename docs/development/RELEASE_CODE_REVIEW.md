@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 267 files account for 69,579 reviewed lines on the baseline. The
-remaining 223 files and 84,396 baseline lines are queued. Add a
+These 276 files account for 73,238 reviewed lines on the baseline. The
+remaining 214 files and 80,737 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -295,6 +295,15 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Volume selector tests](../../tests/test_volume_head.cpp) | `c15a84b67fc27fb446e028c486a1aa6de4b549d3` | 1–432 | Authority, pinned history, five compact geometries, interrupted publication and independent continued writes |
 | [Sparse volume RAM fixture](../../tests/volume_range_fixture.hpp) | `55d71d28a5159ee6f61de26f8a1c65e1b4b21a0f` | 1–87 | Independent modeled allocation, replay and owned range retirement |
 | [Ordinary object-store file tests](../../tests/test_object_store_file.cpp) | `668e97108dfcbefe1dd6d6a0de892b0600b1eb8c` | 1–196 | OS lease exclusion, independent compact readback, typed geometry and exclusive output |
+| [Local semantic routing](../../tools/dev/semantic_search.py) | `9f0f53adef2914ccc35ec9eee5f3d7cc58c322c1` | 1–200 | Private cache, exact source replay, bounded output and daemon retirement |
+| [Paused capture fixture](../../tests/paused_capture_backing.hpp) | `16e9db338e0e3e68f69eb3e864056dad3ea858da` | 1–71 | Separate provider lock and five-second captured-read rendezvous |
+| [Protected image tests](../../tests/test_protected_indexed_image.cpp) | `dfab5c263eb4833ea96fdc236ed5ba7dc15b495d` | 1–1,341 | Compact and packed stripe placement, fault cuts, cooperative seal guards and exact CPU readback |
+| [LZ4 worker selection](../../src/windows/gpu_lz4_worker_controller.cpp) | `4d9c30c635bf0ae04bef514490f3a29f3d88bfce` | 1–148 | Terminal CPU choice, late verification, immutable owned batch and confirmed retirement |
+| [LZ4 worker controller interface](../../src/windows/gpu_lz4_worker_controller.hpp) | `e0d5362ccceefb9b38c60b1be878724f8ff58fdc` | 1–52 | Bound spans, explicit fallback, cancellation and ownership accounting |
+| [Advisory state interface](../../include/flitzfs/optimization_state.hpp) | `6afa1b59f27655b98e2c85e7386fc19ce92e65a1` | 1–137 | Rebuildable profile, group samples, durable scrub cursor and independently funded publication |
+| [Advisory publication](../../src/optimization_state.cpp) | `8596df7d9b80ca7076106751955ac59fdaada1a6` | 1–609 | Capability decoding, two-peer selection, funded write settlement and verified readback |
+| [Advisory publication tests](../../tests/test_optimization_state.cpp) | `436b3808c0921ac2275aa34306e5a5b1e2cce6ae` | 1–724 | Exact slot decoding, all creation, update and repair cuts, ownership retirement and storage isolation |
+| [Funded advisory tests](../../tests/test_optimization_budget.cpp) | `b51c03f4ba2e2a436a206c592b99160b44c07ebc` | 1–377 | Workload credit, independent authority, resumed funding, provider interruption and write settlement |
 
 ### Reviewed work after the baseline
 

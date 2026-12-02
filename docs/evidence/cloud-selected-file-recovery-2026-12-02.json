@@ -256,5 +256,75 @@
     "corruption_generator_sha256": "cc9a8dc6e422d362aac26217c8c76ff680535cee9d6777704def7a6fefa4ce18",
     "corruption_driver_sha256": "0e0b5f769103815eb8ee767dd8d352ecdee4082c136d60dff538678eb447be9f"
   },
-  "resource_scope": "RAM-backed model and static relocated CPU binaries. Byte counts include final checks and describe these fixtures."
+  "resource_scope": "RAM-backed model and static relocated CPU binaries. Byte counts include final checks and describe these fixtures.",
+  "raw_full_release": {
+    "registered": 205,
+    "passed": 204,
+    "skipped": 1,
+    "seconds": 578.07,
+    "artifacts_sha256": {
+      "libflitzfs_core.a": "f6c6732ecdc1d28de338d727aa8865b4c245553cf6caf87b99d8a1a1bd2be4a8",
+      "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+      "flitzfs": "5bc5ce5cb83eaaaa82fce89bae5d27d78557312253386e27d87f893b3ee71f34"
+    },
+    "log_sha256": "f13689e19b6d10e4c1e25522f9e19ba959bd6d0ded31957751ead0209b768ed0"
+  },
+  "hosted": {
+    "portable": [
+      {
+        "platform": "win32",
+        "commit": "89e36c517bce1c9020760d9f7d68f711cfbfa4c8",
+        "commands": 45,
+        "binary_sha256": "0092662ebabf164fc05b97c4d316e3716dfa7b7d761b05ae06f4e6e8b6afbece",
+        "generator_sha256": "955d94552adfa2a0de8199077720535140963cec338ac749e53bf6bd5b4964d3",
+        "layouts": [
+          {
+            "layout": "linear",
+            "bytes": 141402,
+            "source_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+            "strict_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "salvage_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+          },
+          {
+            "layout": "dense",
+            "bytes": 141402,
+            "source_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+            "strict_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "salvage_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+          }
+        ],
+        "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46933302734/job/143647951723"
+      },
+      {
+        "platform": "linux",
+        "commit": "89e36c517bce1c9020760d9f7d68f711cfbfa4c8",
+        "commands": 66,
+        "binary_sha256": "a31f15702c98ad6a4697d6406e9df9d4fd8ed5ecd9e2a491af35152d93118e93",
+        "generator_sha256": "34caf2c6af0ef55429b976105ea7c1f54bde7c103bfb7256471f7a3d04b57d4d",
+        "layouts": [
+          {
+            "layout": "linear",
+            "bytes": 141402,
+            "source_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+            "strict_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "salvage_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+          },
+          {
+            "layout": "dense",
+            "bytes": 141402,
+            "source_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+            "strict_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "salvage_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+          }
+        ],
+        "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46933302734/job/143647951482"
+      }
+    ],
+    "semantic": {
+      "commit": "89e36c517bce1c9020760d9f7d68f711cfbfa4c8",
+      "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46933302702/job/143647951167",
+      "queries": 8,
+      "source_sha256": "2e7dfff3297fa0aceeffba45d67129af9a5be418a3189ba4ef737bf5f66fdb47"
+    }
+  }
 }
