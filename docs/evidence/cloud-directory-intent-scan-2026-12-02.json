@@ -161,6 +161,8 @@
   ],
   "hosted": {
     "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46871006202",
-    "status_at_recording": "in_progress"
+    "status_at_recording": "success",
+    "core_jobs_passed": 13,
+    "push_workflows_passed": 12
   }
 }

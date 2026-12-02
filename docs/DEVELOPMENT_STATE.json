@@ -16,6 +16,8 @@
   "cloud_directory_intent_scan": "docs/evidence/cloud-directory-intent-scan-2026-12-02.json",
   "cloud_llvm_23_1_7": "docs/evidence/cloud-llvm-23-1-7-2026-12-02.json",
   "cloud_legacy_name_bindings": "docs/evidence/cloud-legacy-name-bindings-2026-12-02.json",
+  "cloud_legacy_directory_reserve": "docs/evidence/cloud-legacy-directory-reserve-2026-12-02.json",
+  "cloud_staged_name_editor": "docs/evidence/cloud-staged-name-editor-2026-12-02.json",
   "cloud_indexed_ownership": "docs/evidence/cloud-indexed-ownership-2026-11-30.json",
   "cloud_dense_reopen_fences": "docs/evidence/cloud-dense-reopen-fences-2026-12-01.json",
   "cloud_dense_retirement_fences": "docs/evidence/cloud-dense-retirement-fences-2026-12-01.json",
@@ -27,8 +29,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "0784c97b99cbda392abec7b9dab9d7ee6ec6d112",
-    "published_tree": "172b1b2af1b34eadb8769dba2239de2488df1f79",
+    "published_through": "41065d2a30f7f1daf62631602802317802d084b6",
+    "published_tree": "77606585ad78b77ae7c4039da0552612892d4501",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -84,7 +86,9 @@
       "0f49abf0ee6161aa95ec730ff66e3cbc35b5a6f3": "docs/evidence/cloud-windows-locked-ram-inputs-2026-12-02.json",
       "228a953def9eb28196ad9902c082ce6ebaefbeb8": "docs/evidence/cloud-directory-intent-scan-2026-12-02.json",
       "5ddedafcb5053181f4df9edae72aba0c0f4a181b": "docs/evidence/cloud-llvm-23-1-7-2026-12-02.json",
-      "0784c97b99cbda392abec7b9dab9d7ee6ec6d112": "docs/evidence/cloud-legacy-name-bindings-2026-12-02.json"
+      "0784c97b99cbda392abec7b9dab9d7ee6ec6d112": "docs/evidence/cloud-legacy-name-bindings-2026-12-02.json",
+      "cb7280253238782983544071df9cab82c4a718d0": "docs/evidence/cloud-legacy-directory-reserve-2026-12-02.json",
+      "41065d2a30f7f1daf62631602802317802d084b6": "docs/evidence/cloud-staged-name-editor-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

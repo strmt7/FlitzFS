@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T12:06:29+00:00",
+  "scope": "Legacy flat and paged native directory pages exposed by immutable snapshots and live sessions.",
+  "source": {
+    "control": {
+      "commit": "28ec5865756625283e30527cd605035d55358d8e",
+      "tree": "8dd05a335f0dfa91905fe2f3518ee8aab4df3c52"
+    },
+    "candidate": {
+      "commit": "cb7280253238782983544071df9cab82c4a718d0",
+      "tree": "6c375f26679e1356cdfa8b829df544edcee24ae7"
+    },
+    "tested_diff_sha256": "bc85089bb22978a956c1e891043c4868ca20b03ecf20295502ef4150abebd888"
+  },
+  "method": {
+    "configuration": "Linux x86_64 GCC 14.2.0 Release raw-only",
+    "worker_count": 1,
+    "layouts": [
+      "flat",
+      "legacy directory index"
+    ],
+    "failure_unit_bytes": [
+      4096,
+      65536
+    ],
+    "entries": [
+      0,
+      7,
+      240
+    ],
+    "requested_entries": [
+      1,
+      1024
+    ],
+    "apis": [
+      "immutable list_inode_page",
+      "live session list_page"
+    ],
+    "measure": "Account for ordinary C++ allocation calls and requested bytes within each page call.",
+    "oracle": "Match returned name and inode or session binding. Check the continuation state and next entry, no unexpected pending flag, unchanged reads, no writes or fences, and unchanged durable image for each fixture."
+  },
+  "matched_cases": 48,
+  "requested_bytes_avoided_at_1024": {
+    "snapshot": {
+      "0": 81920,
+      "7": 81360,
+      "240": 62720
+    },
+    "session": {
+      "0": 131072,
+      "7": 130176,
+      "240": 100352
+    }
+  },
+  "requested_bytes_avoided_at_1_for_empty": {
+    "snapshot": 80,
+    "session": 128
+  },
+  "local_release_checks": {
+    "raw": 8,
+    "pinned_codecs": 8,
+    "pinned_zstd": "v1.6.0",
+    "pinned_lz4": "v1.11.1"
+  },
+  "local_sha256": {
+    "probe.cpp": "b269476ff0ccdafe742cec3ce2e52fe4b92dc07f676177ef67b8718023fa3d52",
+    "allocation_fixture.hpp": "a323766abce4b4afc8ccf52aa4ce86e81b9b588fe89545aa31ce3e4f000c0741",
+    "control.a": "22b1c1751d3979cb681804d95af052d7ce896a2313d5a1d4df7e91ed1598d38c",
+    "control.tsv": "e73be6c1f701de9a7b8b79ead108b269c94c73c638b04b1d37a791a63250a855",
+    "candidate.tsv": "44676f8af6b186239381d69b574fcec886ea008f0251ac66e8b79347805d2b09",
+    "match.log": "5c00f4b4606cb30c86feef9560bfc2a448a8dff637833f4be4a167ce9bf854e6",
+    "raw-tests.log": "16b9f5133c1e7ab3d304171d254114f8523104f184a8d7ec81f1d333c149e022",
+    "codecs-tests.log": "7c3869b5394b8ccbe2b36333e343fa2b2eb444b6f60cec6b6e6947a1dbdbbbdb"
+  },
+  "hosted": {
+    "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46876604605",
+    "status_at_recording": "in_progress",
+    "semantic_routing": {
+      "run": "https://github.com/strmt7/FlitzFS/actions/runs/46876604664",
+      "first_attempt_artifact": "https://github.com/strmt7/FlitzFS/actions/runs/46876604664/artifacts/15600879624",
+      "artifact_sha256": "0b3cc8eda1f7c6e748374b70761ec0524777d65670887d415dff424fddd3afad",
+      "first_attempt_command_sha256": "780cac65e589ec3ad16958fc4d6debcd385e5f16e45df5d3bab5cc2dda4da274",
+      "first_attempt": "The provider exited successfully with 2,049 chunks and one file error among 31 listed files. The semantic wrapper refused partial coverage before running searches.",
+      "same_source_retry_requested": true
+    }
+  }
+}

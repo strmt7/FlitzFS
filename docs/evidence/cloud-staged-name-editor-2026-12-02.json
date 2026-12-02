@@ -1,0 +1,364 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T12:06:29+00:00",
+  "scope": "CPU allocation and durable-image comparison for persistent indexed native name edits.",
+  "source": {
+    "control": {
+      "commit": "cb7280253238782983544071df9cab82c4a718d0",
+      "tree": "6c375f26679e1356cdfa8b829df544edcee24ae7"
+    },
+    "candidate": {
+      "commit": "41065d2a30f7f1daf62631602802317802d084b6",
+      "tree": "77606585ad78b77ae7c4039da0552612892d4501"
+    },
+    "tested_diff_sha256": "ce47786f5b7ef1c450f83277f34824774ba48a6bb7fcf27380a6a9e5aec5a27b"
+  },
+  "method": {
+    "configuration": "Linux x86_64 GCC 14.2.0 Release raw-only",
+    "worker_count": 1,
+    "name_count": 2048,
+    "edits_per_batch": 64,
+    "shuffled_seed": 17381,
+    "measure": "Count ordinary C++ allocation calls and requested bytes within NativeNameIndex::prepare_commit. Count backing I/O through each committed phase.",
+    "oracle": "Independently reopen at the end of insert, rebind and removal. Verify the complete name tree and all 2,048 point results, and check the retained insert snapshot after removal."
+  },
+  "comparisons": [
+    {
+      "failure_unit_bytes": 4096,
+      "order": "ordered",
+      "phase": "insert",
+      "allocation_requests": {
+        "control": 155551,
+        "candidate": 49238,
+        "avoided": 106313
+      },
+      "requested_bytes": {
+        "control": 28427428,
+        "candidate": 8856427,
+        "avoided": 19571001
+      },
+      "both_backings": {
+        "read_calls": 1060,
+        "read_bytes": 3351524,
+        "write_calls": 572,
+        "write_bytes": 2080768,
+        "fences": 96,
+        "final_extent": 1974272,
+        "final_blake3": "11c2c3074071dba18a6db1962fc837e1d1b4b0986f0f53e40e5da05e1824253f"
+      }
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "order": "ordered",
+      "phase": "rebind",
+      "allocation_requests": {
+        "control": 158623,
+        "candidate": 34763,
+        "avoided": 123860
+      },
+      "requested_bytes": {
+        "control": 16569812,
+        "candidate": 3468969,
+        "avoided": 13100843
+      },
+      "both_backings": {
+        "read_calls": 1689,
+        "read_bytes": 4670124,
+        "write_calls": 704,
+        "write_bytes": 2621440,
+        "fences": 96,
+        "final_extent": 4333568,
+        "final_blake3": "801d5e877064f40fbf072755b5f9ca43e6988768d26746199c2e4a5ad2763ca6"
+      }
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "order": "ordered",
+      "phase": "remove",
+      "allocation_requests": {
+        "control": 402524,
+        "candidate": 252753,
+        "avoided": 149771
+      },
+      "requested_bytes": {
+        "control": 47505781,
+        "candidate": 31324300,
+        "avoided": 16181481
+      },
+      "both_backings": {
+        "read_calls": 7269,
+        "read_bytes": 10418460,
+        "write_calls": 542,
+        "write_bytes": 1949696,
+        "fences": 96,
+        "final_extent": 6021120,
+        "final_blake3": "701360c8f387f04568eca500617cbc286eb64add80a347436be337153fe5a6b9"
+      }
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "order": "shuffled",
+      "phase": "insert",
+      "allocation_requests": {
+        "control": 134878,
+        "candidate": 64947,
+        "avoided": 69931
+      },
+      "requested_bytes": {
+        "control": 34886055,
+        "candidate": 18383848,
+        "avoided": 16502207
+      },
+      "both_backings": {
+        "read_calls": 4709,
+        "read_bytes": 10886404,
+        "write_calls": 1830,
+        "write_bytes": 7159808,
+        "fences": 96,
+        "final_extent": 7053312,
+        "final_blake3": "474761bd3c4ea0481dfb0ce6e8abbf789866c7301de6b7075176b512f4d874fd"
+      }
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "order": "shuffled",
+      "phase": "rebind",
+      "allocation_requests": {
+        "control": 149686,
+        "candidate": 89657,
+        "avoided": 60029
+      },
+      "requested_bytes": {
+        "control": 42139509,
+        "candidate": 27242943,
+        "avoided": 14896566
+      },
+      "both_backings": {
+        "read_calls": 7784,
+        "read_bytes": 17690826,
+        "write_calls": 2908,
+        "write_bytes": 11386880,
+        "fences": 96,
+        "final_extent": 18178048,
+        "final_blake3": "efde68a91bca15b684f4cb8a8251824bfd1e064bda87ba5108734fb3be35ef53"
+      }
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "order": "shuffled",
+      "phase": "remove",
+      "allocation_requests": {
+        "control": 314164,
+        "candidate": 236961,
+        "avoided": 77203
+      },
+      "requested_bytes": {
+        "control": 54732973,
+        "candidate": 42933101,
+        "avoided": 11799872
+      },
+      "both_backings": {
+        "read_calls": 7863,
+        "read_bytes": 15182836,
+        "write_calls": 1702,
+        "write_bytes": 6660096,
+        "fences": 96,
+        "final_extent": 24576000,
+        "final_blake3": "3c83caba2dc5072f84d47c66e6ac2011e3ab4dcf516733eccaadc69fe327cb60"
+      }
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "order": "ordered",
+      "phase": "insert",
+      "allocation_requests": {
+        "control": 155551,
+        "candidate": 49238,
+        "avoided": 106313
+      },
+      "requested_bytes": {
+        "control": 28427428,
+        "candidate": 8856427,
+        "avoided": 19571001
+      },
+      "both_backings": {
+        "read_calls": 784,
+        "read_bytes": 3351524,
+        "write_calls": 1954,
+        "write_bytes": 8650752,
+        "fences": 96,
+        "final_extent": 8912896,
+        "final_blake3": "803a470f8a9fb86bdf0352a8823276a642147733041be5e101d2c8e10bbbc824"
+      }
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "order": "ordered",
+      "phase": "rebind",
+      "allocation_requests": {
+        "control": 158623,
+        "candidate": 34763,
+        "avoided": 123860
+      },
+      "requested_bytes": {
+        "control": 16569812,
+        "candidate": 3468969,
+        "avoided": 13100843
+      },
+      "both_backings": {
+        "read_calls": 1338,
+        "read_bytes": 4670124,
+        "write_calls": 1940,
+        "write_bytes": 8650752,
+        "fences": 96,
+        "final_extent": 17301504,
+        "final_blake3": "cb36319c5bb442b5efa7ff91b79b6b62355ce927e7372ad92b25a04d6787f0f2"
+      }
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "order": "ordered",
+      "phase": "remove",
+      "allocation_requests": {
+        "control": 402524,
+        "candidate": 252753,
+        "avoided": 149771
+      },
+      "requested_bytes": {
+        "control": 47505781,
+        "candidate": 31324300,
+        "avoided": 16181481
+      },
+      "both_backings": {
+        "read_calls": 6048,
+        "read_bytes": 10418460,
+        "write_calls": 2056,
+        "write_bytes": 8650752,
+        "fences": 96,
+        "final_extent": 25690112,
+        "final_blake3": "097a4086f49fc36392e456759bccdc27cf5ba2aa67fda3130436aa768cd1c011"
+      }
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "order": "shuffled",
+      "phase": "insert",
+      "allocation_requests": {
+        "control": 134878,
+        "candidate": 64947,
+        "avoided": 69931
+      },
+      "requested_bytes": {
+        "control": 34886055,
+        "candidate": 18383848,
+        "avoided": 16502207
+      },
+      "both_backings": {
+        "read_calls": 2605,
+        "read_bytes": 10886404,
+        "write_calls": 1808,
+        "write_bytes": 12976128,
+        "fences": 96,
+        "final_extent": 13238272,
+        "final_blake3": "ba9afed920451ee32fe2ce868117b52da975ea511aa542b24e7f4dc8b3b2bb3c"
+      }
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "order": "shuffled",
+      "phase": "rebind",
+      "allocation_requests": {
+        "control": 149686,
+        "candidate": 89657,
+        "avoided": 60029
+      },
+      "requested_bytes": {
+        "control": 42139509,
+        "candidate": 27242943,
+        "avoided": 14896566
+      },
+      "both_backings": {
+        "read_calls": 4290,
+        "read_bytes": 17690826,
+        "write_calls": 1956,
+        "write_bytes": 17039360,
+        "fences": 96,
+        "final_extent": 30015488,
+        "final_blake3": "40ddf9011eee0717c2d42008f79f71faa3e246ea2195ec19f15d6dc8c83af74f"
+      }
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "order": "shuffled",
+      "phase": "remove",
+      "allocation_requests": {
+        "control": 314164,
+        "candidate": 236961,
+        "avoided": 77203
+      },
+      "requested_bytes": {
+        "control": 54732973,
+        "candidate": 42933101,
+        "avoided": 11799872
+      },
+      "both_backings": {
+        "read_calls": 5209,
+        "read_bytes": 15182836,
+        "write_calls": 1762,
+        "write_bytes": 12058624,
+        "fences": 96,
+        "final_extent": 41811968,
+        "final_blake3": "2105acb56fe212d10098cf1ded76e40f2699132b29a1618d7f6f262630aec244"
+      }
+    }
+  ],
+  "local_release_checks": {
+    "raw": 8,
+    "pinned_codecs": 8,
+    "pinned_zstd": "v1.6.0",
+    "pinned_lz4": "v1.11.1"
+  },
+  "local_sha256": {
+    "probe.cpp": "f68607151644786d9ddd5cafc3e658dc2ffec2d6116e9d2f30e518948d62b1c2",
+    "allocation_fixture.hpp": "a323766abce4b4afc8ccf52aa4ce86e81b9b588fe89545aa31ce3e4f000c0741",
+    "control.a": "d1d0217af2e2c57b30fad39904814a332c03a1e1f1717257766c963331df4d46",
+    "control.tsv": "36262eaed8391a1214117b53727c0cd943db4864390e90aae5de2c6106b9cae8",
+    "candidate.tsv": "bd570256fdaa4d767ed4a74847541189a9f45b0b2136f381b4ced796c2598039",
+    "match.log": "14d2d4333b6ca0a63f52d20e6829c7e084f2d423f08224119591a58ec94963c6",
+    "raw-tests.log": "0a738b2b52fe061b3dcd327dc9221d44f1cc017066619c5bed7c1c2710965618",
+    "codecs-tests.log": "d12eea3b01080b041e41a258488ec0f81743473676682f3aa54b7a9fcfb3039e"
+  },
+  "name_profile_review": {
+    "baseline_ordinal_range_blob": "fda46209ed43705e0732fcefb3bcc9483a97587e",
+    "ordered_nonoverlapping_ranges": 133,
+    "nonidentity_mappings_with_ascii": 973,
+    "bmp_keys_checked_for_idempotence": 65536,
+    "invariant_result_sha256": "736ba113b74b506884f5c96242fd74d2fe7726fe59b56f7951ebbf73284e0fe4",
+    "installed_windows_evidence": "docs/evidence/windows-indexed-name-profile-2026-11-20.json",
+    "publisher_sources": [
+      {
+        "repository": "MicrosoftDocs/sdk-api",
+        "path": "sdk-api-src/content/stringapiset/nf-stringapiset-comparestringordinal.md",
+        "url": "https://learn.microsoft.com/en-us/windows/win32/api/stringapiset/nf-stringapiset-comparestringordinal",
+        "publisher_updated": "2018-12-05",
+        "git_blob": "1b3275ff225597a214ec8e3cc3ed8b5f68f070d2",
+        "size_bytes": 5498,
+        "sha256": "a8a459e2fe90a67c80c7851049fdfd66e4c800a78242f0a1bd18a8f47a8bc6e8"
+      },
+      {
+        "repository": "MicrosoftDocs/win32",
+        "path": "desktop-src/FileIO/naming-a-file.md",
+        "url": "https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file",
+        "publisher_updated": "2024-08-28",
+        "git_blob": "e3c020a526a4a38445c793ed4d2d4f5850d2848b",
+        "size_bytes": 19606,
+        "sha256": "bf2485c9f36d278b7d96f947869e36247ff8c56eacda6b65124ad0418d7bdcec"
+      }
+    ],
+    "decision": "Keep the persisted key table stable. Future Windows profile changes require an explicit compatibility and index migration decision."
+  },
+  "hosted": {
+    "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46877421576",
+    "status_at_recording": "queued"
+  }
+}

@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 57 files account for 23,393 reviewed lines on the baseline. The
-remaining 433 files and 130,582 baseline lines are queued. Add a
+These 63 files account for 24,882 reviewed lines on the baseline. The
+remaining 427 files and 129,093 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -38,6 +38,12 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Native filesystem interface](../../include/flitzfs/native_filesystem.hpp) | `a7d4e05549e0e996866c8d15712b6c5b55f189f4` | 1–786 | Immutable cursors, checked extent results, file ownership and storage layout contracts |
 | [Native filesystem](../../src/native_filesystem.cpp) | `d23d0151472d6dbdd44a4ae7d6140617f188ac37` | 1–3,138 | Legacy graph and indexed root validation, verified reads, private mutations, staged copy and flush |
 | [Native store dispatch](../../src/native_object_storage.hpp) | `16b9493f82cfe244bb353d38729a16795dd5acc4` | 1–169 | Flat and paged storage dispatch, inventory bounds and durability evidence |
+| [Native name index interface](../../src/native_name_index.hpp) | `dca02c1001adda2c395237d83b6e71ffb70b8862` | 1–113 | Scoped keys, child references, fixed query cache and checked editing |
+| [Native name index](../../src/native_name_index.cpp) | `658bdebde7d7df1faae44ce2c4b0902a424f9c73` | 1–782 | Checked tree routing, cursor bounds, private edits, and independent verification |
+| [Indexed name interface](../../src/indexed_names.hpp) | `8d0b4e2f2aaef3f6cb3b9e0aced1fbb0593b4484` | 1–27 | Persisted key profile and component validation |
+| [Indexed names](../../src/indexed_names.cpp) | `013ad25861f96213ea55d48bfce0e7fb5945fb42` | 1–117 | Canonical UTF-8, UTF-16 length, reserved names and ordinal mapping |
+| [Ordinal ranges](../../src/indexed_ordinal_ranges.inc) | `fda46209ed43705e0732fcefb3bcc9483a97587e` | 1–138 | Stable, nonoverlapping canonical mappings |
+| [Name index tests](../../tests/test_native_name_index.cpp) | `c88f081f82c617ade1d9330b8ceb2733b8fd4a69` | 1–312 | Deep splits, ordered pagination, held snapshots and write interruption controls |
 | [Hybrid backing interface](../../include/flitzfs/native_hybrid_backing.hpp) | `0c29b31c9078fc254dbc83a61905c80a7099c35e` | 1–109 | Qualified backing, bounded migration, replacement admission and progress |
 | [Hybrid backing](../../src/native_hybrid_backing.cpp) | `05e0aa41b31571b89aff7e2813819a2242669ea5` | 1–706 | A selected private target, leased copy steps and exact handoff readback |
 | [File-provider interface](../../src/store_file.hpp) | `8cfa76644b91b584e7b9de615338f7355c8891a1` | 1–75 | Exact growth check, file extent qualifications, and observed fixture I/O |
@@ -175,6 +181,34 @@ avoided 1,200. The durable image digests, backing I/O and independently
 reopened bindings matched. The revised file is blob
 `79750b26c60e069c4f45eec2ba0f38bb90fb68c8`, lines 1–3,140.
 [Legacy name validation evidence](../evidence/cloud-legacy-name-bindings-2026-12-02.json)
+
+Legacy snapshot and session pages now reserve no more entries than the
+available namespace. The 48 matched cases kept exact continuation and
+backing behavior. The revised implementation is blob
+`37089fe24816797ee8658d822c1d3df19717472d`, lines 1–3,141. The
+public header's current layout limits are in blob
+`ea90c56df2de4c49b0523a8a78afa1c714f7eb06`, lines 1–786.
+[Legacy reservation evidence](../evidence/cloud-legacy-directory-reserve-2026-12-02.json)
+
+Both name tree point readers and page cursors verify expected child
+shape and bounds. Private edits carry the checked staged page directly
+into mutation while sibling inspection retains its own view. Across 12
+matched cases, every independent reopen and durable image matched, with
+49,238 allocation requests in the ordered insertion plan compared with
+155,551 in the control. The current name index blob is
+`fc45d2d58479543cb05075f0ca182e8869016c6a`, lines 1–785.
+[Allocation and recovery evidence](../evidence/cloud-staged-name-editor-2026-12-02.json)
+
+Microsoft defines case-insensitive ordinal comparison through uppercase
+tables in the running operating system. FlitzFS stores a specific
+canonical key profile. Its 133 ranges and ASCII handling give 973
+nonidentity mappings, and all 65,536 BMP inputs map idempotently.
+Preserve the profile across OS updates and qualify any replacement as
+an explicit index migration with reopen and collision checks.
+[Persisted name profiles](../INDEXED_NATIVE_VOLUME.md#name-profiles) ·
+[Ordinal comparison](https://learn.microsoft.com/en-us/windows/win32/api/stringapiset/nf-stringapiset-comparestringordinal) ·
+[Windows naming](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file) ·
+[Publisher provenance](../evidence/cloud-staged-name-editor-2026-12-02.json)
 
 The Windows RAM probe's bounded child refused the growing development
 ledger before creating locked backing. With checkout line endings, that
