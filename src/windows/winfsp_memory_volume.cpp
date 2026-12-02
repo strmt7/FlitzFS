@@ -11,6 +11,7 @@ WinFspMemoryVolume::WinFspMemoryVolume(WinFspSessionApi api,NativeWriteMountPlan
   if(!valid_native_write_plan(plan))throw std::invalid_argument("Invalid memory-volume mount plan");
   if(kind_!=NativeImageKind::paged && kind_!=NativeImageKind::indexed_paged)
     throw std::invalid_argument("Memory volume needs a supported paged layout");
+  if(!api.complete())throw std::invalid_argument("incomplete filesystem lifecycle provider");
   backing_=MemoryVolumeBacking::create(kind_==NativeImageKind::indexed_paged);
   const PagedStoreLimits limits{backing_.layout.image_capacity};
   auto adapter=kind_==NativeImageKind::indexed_paged?

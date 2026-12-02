@@ -546,7 +546,8 @@ struct WinFspVolumeController::Impl {
     // Normal priority, no view lock, and no independent maintenance thread while
     // the deferred service/dispatcher are joined. Never publish retirement early.
     if(anchor)anchor->cancel();
-    if(read_worker)read_worker->observe(*adapter,true);
+    // Failed startup may already have retired the session's adapter.
+    if(read_worker && NT_SUCCESS(started))read_worker->observe(*adapter,true);
 #ifdef FLITZFS_ACQUIRE_INSTALLED_AMD
     settle_acquisition(false);
 #endif

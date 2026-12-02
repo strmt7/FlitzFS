@@ -5335,6 +5335,11 @@ void retained_memory_remount(NativeImageKind kind) {
     rejected([&]{volume.remount(collision.api(),plan());},"pinned inspection allowed a concurrent writer");
   }
   auto incomplete=collision.api();incomplete.preflight=nullptr;
+  // The retained volume still holds the RAM domain.
+  bool invalid_provider=false;
+  try {(void)WinFspMemoryVolume(incomplete,plan(),kind);}
+  catch(const std::invalid_argument&) {invalid_provider=true;}
+  require(invalid_provider && collision.calls==0,"incomplete provider reached memory-volume creation");
   rejected([&]{volume.remount(incomplete,plan());},"remount accepted incomplete provider");
   rejected([&]{volume.remount(collision.api(),{});},"remount accepted invalid plan");
   require(collision.calls==0,"remount refusal called the provider");
