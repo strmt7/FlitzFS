@@ -576,6 +576,16 @@ class IndexedVolumeTransaction final {
     ++next_.sequence;
   }
 
+  void apply_paths(std::span<const NativeFileMutation> operations) {
+    if(operations.size()<2) {
+      if(!operations.empty())apply(operations.front());
+      return;
+    }
+    // Path staging borrows checked pages from this immutable source only.
+    const auto checked_names=index_.scoped_audit();
+    for(const auto& op:operations)apply(op);
+  }
+
   void apply(const NativeFileMutation& op) {
     const auto key=name_key(op.path);
     const auto write=op.operation==NativeFileOperation::write;
@@ -1519,7 +1529,7 @@ NativeFsCommit commit_indexed_volume(PagedObjectStoreWriter& writer,const PagedO
   auto id=request.inode;
   switch(request.action) {
     case NativeInodeAction::path_mutations:
-      for(const auto& op:request.paths)transaction.apply(op);
+      transaction.apply_paths(request.paths);
       break;
     case NativeInodeAction::create:
       if(id || request.paths.size()!=1 ||

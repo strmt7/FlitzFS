@@ -2235,6 +2235,48 @@ void indexed_staged_name_bindings() {
       "indexed name edits changed the pinned namespace");
 }
 
+void indexed_staged_directory_bindings() {
+  using Error=NativeFsErrorCode;
+  auto backing=empty();
+  auto writer=new_writer(backing);
+  const auto original=payload(353),moved=payload(359),fresh=payload(367);
+  writer.apply(std::array{file_create("Tree",true),file_create("Tree/Original",true),
+      file_create("Tree/Original/Nested",true),file_create("Tree/Target",true),
+      file_create("Tree/Empty",true),file_create("Tree/Original/Nested/Item"),
+      file_write("Tree/Original/Nested/Item",0,original)});
+  const auto before=writer.snapshot();
+  const auto previous_dir=before.stat("Tree/Original").inode,empty_dir=before.stat("Tree/Empty").inode;
+  const auto previous_item=before.stat("Tree/Original/Nested/Item").inode;
+  const auto writes=backing->writes,fences=backing->flushes;
+  refuses(Error::not_found,[&] {
+    writer.apply(std::array{file_write("Tree/Original/Nested/Item",0,moved),
+        file_rename("Tree/Original","Tree/Target/Moved"),file_create("Tree/Original/Nested/Absent")});
+  });
+  require(backing->writes==writes && backing->flushes==fences &&
+      writer.snapshot().sequence()==before.sequence(),"a moved ancestor was visible under its old name");
+
+  writer.apply(std::array{file_write("Tree/Original/Nested/Item",0,moved),
+      file_create("Tree/Empty/Temporary"),file_remove("Tree/Empty/Temporary"),file_remove("Tree/Empty"),
+      file_create("Tree/empty",true),file_create("Tree/empty/New"),file_write("Tree/empty/New",0,fresh),
+      file_rename("Tree/Original","Tree/Target/Moved"),file_create("Tree/original",true),
+      file_create("Tree/original/Nested",true),file_create("Tree/original/Nested/Item"),
+      file_write("Tree/original/Nested/Item",0,fresh),file_rename("Tree/Target/Moved","Tree/Target/MOVED"),
+      file_write("Tree/Target/MOVED/Nested/Item",0,moved)});
+  const auto reopened=NativeFilesystemSnapshot::open_image(image(backing->stable,4096),indexed);
+  reopened.verify_all();
+  const auto target=reopened.list("Tree/Target");
+  require(target.size()==1 && target.front().path=="Tree/Target/MOVED" && target.front().inode==previous_dir &&
+      reopened.stat("Tree/Target/MOVED/Nested/Item").inode==previous_item &&
+      reopened.stat("Tree/original").inode!=previous_dir && reopened.stat("Tree/empty").inode!=empty_dir,
+      "staged directory reuse changed a directory name or inode identity");
+  require(reopened.read("Tree/Target/MOVED/Nested/Item",0,128)==moved &&
+      reopened.read("Tree/original/Nested/Item",0,128)==fresh && reopened.read("Tree/empty/New",0,128)==fresh,
+      "staged directory reuse routed to another file");
+  refuses(Error::not_found,[&]{(void)reopened.stat_inode(empty_dir);});
+  require(before.read("Tree/Original/Nested/Item",0,128)==original && before.stat("Tree/Empty").inode==empty_dir,
+      "directory reuse changed the pinned namespace");
+}
+
 IndexedVolumeView ownership_view(const PagedObjectStoreSnapshot& store) {
   return IndexedVolumeView(store,store.read(1,kIndexedVolumeRootMaximumBytes));
 }
@@ -2937,7 +2979,8 @@ int main(int argc,char** argv) {
     populated_native_snapshot();indexed_unreachable_name_page();migration(false);migration(true);growing_native_writer();indexed_capacity_and_metadata();indexed_stable_inode_io();indexed_session_lifetimes();indexed_detach_recovery();
     indexed_large_retirement();indexed_head_independent_sequence();indexed_staged_rebuild();indexed_reconciled_rebuild();
     indexed_managed_handoff();indexed_managed_staged_compaction();indexed_managed_staged_faults();
-    indexed_transaction_recovery();indexed_staged_name_bindings();indexed_query_page_lifetime();
+    indexed_transaction_recovery();indexed_staged_name_bindings();indexed_staged_directory_bindings();
+    indexed_query_page_lifetime();
     indexed_extent_advice();indexed_extent_read_route();
     indexed_directory_moves();indexed_directory_backfill();indexed_windows_names(); }
   catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

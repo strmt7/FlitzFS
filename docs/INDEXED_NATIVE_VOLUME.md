@@ -896,10 +896,14 @@ checkpoint and writer usable. An ambiguous publication fences the writer until
 independent recovery.
 
 Each indexed path transaction can reuse four verified name-index records
-from its source snapshot. The cache lasts for that transaction. Publication
-still reads the current checkpoint and independently verifies the appended
-replicas. The 100,000-name RAM controls preserved exact attach and readback
-while population read fewer bytes in both name orders.
+from its source snapshot. A multi-operation path batch also reuses one
+decoded branch per index level and four decoded leaves. Each cached page
+is checked against its incoming reference. The decoded scope ends when
+path staging finishes. Staged bindings take precedence during resolution.
+Publication reads a fresh checkpoint and independently verifies the
+appended replicas. The four-record scope reduced population reads in
+both orders of the 100,000-name RAM comparison and preserved exact attach
+and readback.
 [Transaction read evidence](evidence/cloud-indexed-transaction-query-2026-12-01.json)
 
 A staged name edit retains the first checked binding and the latest
