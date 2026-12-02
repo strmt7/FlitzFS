@@ -33,6 +33,7 @@
   "cloud_portable_output_completion": "docs/evidence/cloud-portable-output-completion-2026-12-02.json",
   "cloud_cpu_runtime_diagnostics": "docs/evidence/cloud-cpu-runtime-diagnostics-2026-12-02.json",
   "cloud_short_packing_rewrite": "docs/evidence/cloud-short-packing-rewrite-2026-12-02.json",
+  "cloud_short_rewrite_role_matrix": "docs/evidence/cloud-short-rewrite-role-matrix-2026-12-02.json",
   "cloud_match_validation": "docs/evidence/cloud-match-validation-2026-12-02.json",
   "cloud_hosted_tool_retry": "docs/evidence/cloud-hosted-tool-retry-2026-12-02.json",
   "cloud_recovery_input_pin": "docs/evidence/cloud-recovery-input-pin-2026-12-02.json",

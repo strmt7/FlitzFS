@@ -1,0 +1,392 @@
+{
+  "schema": 1,
+  "scope": "Same checked short-file replay across two observed release variants and an unrelated file in each frozen family.",
+  "source": {
+    "commit": "388135abbc3c2b3ee90f94ab3d84cfe0031c0890",
+    "tree": "76311d4dd9e3a18d994afdcf8263952c372832c4",
+    "test_path": "tests/test_native_group_maintenance.cpp",
+    "test_sha256": "78a9fe89dec510f57aedaec60d9e01af02defaa8c558d7565a6f8e2c1120a928"
+  },
+  "toolchain": "Linux x86-64 GCC 14.2.0 Release with the pinned codecs",
+  "archive_sha256": {
+    "flitzfs_native_group_maintenance_tests": "db0202916772cd723c2601be738b3381986858dcc16b887ebbef8bde8ecce0a8",
+    "libflitzfs_core.a": "82f44fc5550b31b44d8e9f1f349dff56859dc93473f4f03bdc0fce0e8f8cbbac"
+  },
+  "corpora_sha256": {
+    "postgres": "2a0b4667c0f287c201bcded6c32e13fe23898e8f317b562fda632c4ad9c1046f",
+    "sqlite": "1719f46b94d00a86e55896d80ffb97fe0e91ea3bf49474cec03b2bf41e5b8d97"
+  },
+  "method": "Thirty-two acknowledged writes of 509 bytes at offset 2,041. Verify every previous byte while holding the predecessor through one replacement and every final byte after independent reopen. Read equal offsets for each arm. The modeled backings measure allocation and traffic.",
+  "legacy_controls_matched": 8,
+  "qualified_cases": 60,
+  "best_pack_not_admitted_at_64k": 12,
+  "automatic_saved_read_bytes_against_single_pack_4k": [10770, 15292],
+  "automatic_extra_read_bytes_against_independent_4k": [757, 1277],
+  "columns": [
+    "initial",
+    "settled",
+    "initial_ranges",
+    "final_ranges",
+    "foreground_logical",
+    "foreground_writes",
+    "foreground_reads",
+    "foreground_fences",
+    "with_pin_bytes",
+    "copy_reads",
+    "copy_writes",
+    "selector_writes",
+    "final_members",
+    "final_bases"
+  ],
+  "cases": [
+    {
+      "family": "postgres",
+      "edit": "older",
+      "path": "postgres/v18.6/heapam-window.c",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [327680, 327680, 79433, 80004, 16288, 1048576, 1588819, 96, 1310720, 583325, 204800, 131072, 0, 0],
+        "automatic": [311296, 319488, 80710, 81058, 16288, 1048576, 1611210, 96, 1286144, 539310, 196608, 131072, 3, 2],
+        "best_single_pack": [311296, 319488, 96002, 91828, 16288, 1048576, 1615213, 96, 1286144, 530673, 196608, 131072, 3, 1]
+      },
+      "run_log_sha256": "6147a98abc8060891c354212f00f4158705553531f2eb86ef35f4a0436ea4aa1"
+    },
+    {
+      "family": "postgres",
+      "edit": "older",
+      "path": "postgres/v18.6/heapam-window.c",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [81920, 81920, 79433, 80004, 16288, 1048576, 1588589, 96, 942080, 583295, 81920, 8192, 0, 0],
+        "automatic": [65536, 73728, 80710, 81058, 16288, 1048576, 1611210, 96, 917504, 539310, 73728, 8192, 3, 2],
+        "best_single_pack": [65536, 73728, 96002, 91828, 16288, 1048576, 1615664, 96, 917504, 530778, 73728, 8192, 3, 1]
+      },
+      "run_log_sha256": "5f382ecb4380c169e6d78acfc9773742a1b90df378f759de8223b381c41abed9"
+    },
+    {
+      "family": "postgres",
+      "edit": "older",
+      "path": "postgres/v18.6/heapam-window.c",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79433, 80004, 16288, 4456448, 1588819, 96, 5111808, 583325, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79433, 80004, 16288, 4456448, 1588819, 96, 5111808, 583325, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "73dda65baf101bab0edcc60f2804edb42d99f748361a420240e1a62e78c1edb5"
+    },
+    {
+      "family": "postgres",
+      "edit": "older",
+      "path": "postgres/v18.6/heapam-window.c",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79433, 80004, 16288, 4456448, 1588589, 96, 5111808, 583295, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79433, 80004, 16288, 4456448, 1588589, 96, 5111808, 583295, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "2023107937476ef904f346cc89a4e8d3b57a9a8bc211e7c2c82126bfd418c944"
+    },
+    {
+      "family": "postgres",
+      "edit": "newer",
+      "path": "postgres/v18.7/heapam-window.c",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [327680, 327680, 79433, 80004, 16288, 1048576, 1593337, 96, 1310720, 583340, 204800, 131072, 0, 0],
+        "automatic": [311296, 319488, 80710, 80817, 16288, 1048576, 1615969, 96, 1286144, 536674, 196608, 131072, 3, 2],
+        "best_single_pack": [311296, 319488, 96002, 91868, 16288, 1048576, 1619691, 96, 1286144, 531128, 196608, 131072, 3, 1]
+      },
+      "run_log_sha256": "ea3d38eb7f90c5a21e20c002be70c1b79797f33db7881842709d73c3be523cf2"
+    },
+    {
+      "family": "postgres",
+      "edit": "newer",
+      "path": "postgres/v18.7/heapam-window.c",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [81920, 81920, 79433, 80004, 16288, 1048576, 1593107, 96, 942080, 583310, 81920, 8192, 0, 0],
+        "automatic": [65536, 73728, 80710, 80817, 16288, 1048576, 1615969, 96, 917504, 536674, 73728, 8192, 3, 2],
+        "best_single_pack": [65536, 73728, 96002, 91868, 16288, 1048576, 1620142, 96, 917504, 531233, 73728, 8192, 3, 1]
+      },
+      "run_log_sha256": "9a4f97879073d060cd2ab6ceb3a03d4196c8b203ebb1fe7ebde3bab1cd6b476f"
+    },
+    {
+      "family": "postgres",
+      "edit": "newer",
+      "path": "postgres/v18.7/heapam-window.c",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79433, 80004, 16288, 4456448, 1593337, 96, 5111808, 583340, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79433, 80004, 16288, 4456448, 1593337, 96, 5111808, 583340, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "19ab647e4e024c6b94a1028acd2a9a9f6d06e6b36df1b9288e9d5125a13a0d3c"
+    },
+    {
+      "family": "postgres",
+      "edit": "newer",
+      "path": "postgres/v18.7/heapam-window.c",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79433, 80004, 16288, 4456448, 1593107, 96, 5111808, 583310, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79433, 80004, 16288, 4456448, 1593107, 96, 5111808, 583310, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "9fff8f9c400032a48ad4c821ccaf325aa4aa3c65842f86a2cf244df5a90d2cd2"
+    },
+    {
+      "family": "postgres",
+      "edit": "unrelated",
+      "path": "controls/short-noise.bin",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [327680, 327680, 79433, 79433, 16288, 1048576, 1566466, 96, 1310720, 575564, 204800, 131072, 0, 0],
+        "automatic": [311296, 311296, 80710, 80710, 16288, 1048576, 1569460, 96, 1277952, 492961, 188416, 131072, 4, 2],
+        "best_single_pack": [311296, 311296, 96002, 96002, 16288, 1048576, 1569524, 96, 1277952, 484275, 188416, 131072, 4, 1]
+      },
+      "run_log_sha256": "53114c3d1d26002637d835ef0417c9907614fc7a9452bf429a29b880a4dd932e"
+    },
+    {
+      "family": "postgres",
+      "edit": "unrelated",
+      "path": "controls/short-noise.bin",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [81920, 81920, 79433, 79433, 16288, 1048576, 1566236, 96, 942080, 575534, 81920, 8192, 0, 0],
+        "automatic": [65536, 65536, 80710, 80710, 16288, 1048576, 1569460, 96, 909312, 492961, 65536, 8192, 4, 2],
+        "best_single_pack": [65536, 65536, 96002, 96002, 16288, 1048576, 1569524, 96, 909312, 484275, 65536, 8192, 4, 1]
+      },
+      "run_log_sha256": "e6c2529f79759f4a846b0a5bbf42727f035eee735c152400484bf2a929483c7f"
+    },
+    {
+      "family": "postgres",
+      "edit": "unrelated",
+      "path": "controls/short-noise.bin",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79433, 79433, 16288, 4456448, 1566466, 96, 5111808, 575564, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79433, 79433, 16288, 4456448, 1566466, 96, 5111808, 575564, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "b977a4c1b3eb53dcccc7a642469e8594f6f7d16c2d61dd7ef153abc34dd5eacf"
+    },
+    {
+      "family": "postgres",
+      "edit": "unrelated",
+      "path": "controls/short-noise.bin",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79433, 79433, 16288, 4456448, 1566236, 96, 5111808, 575534, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79433, 79433, 16288, 4456448, 1566236, 96, 5111808, 575534, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "95a0badbc9d6c4c2377408f147eb5661a6c21639041c9e32012cf178163fc831"
+    },
+    {
+      "family": "sqlite",
+      "edit": "older",
+      "path": "sqlite/v3.54.0/src/json-window.c",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [327680, 327680, 79095, 79636, 16288, 1048576, 1630134, 96, 1310720, 577497, 204800, 131072, 0, 0],
+        "automatic": [311296, 319488, 80241, 80513, 16288, 1048576, 1652219, 96, 1286144, 536991, 196608, 131072, 3, 2],
+        "best_single_pack": [311296, 319488, 95289, 91577, 16288, 1048576, 1655703, 96, 1286144, 529619, 196608, 131072, 3, 1]
+      },
+      "run_log_sha256": "56ba9b4e1ceafc5c21d80ce572bc5041aff87d4477ce1c96ddf87d86d3bd4524"
+    },
+    {
+      "family": "sqlite",
+      "edit": "older",
+      "path": "sqlite/v3.54.0/src/json-window.c",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [81920, 81920, 79095, 79636, 16288, 1048576, 1629898, 96, 942080, 577467, 81920, 8192, 0, 0],
+        "automatic": [65536, 73728, 80241, 80513, 16288, 1048576, 1652219, 96, 917504, 536991, 73728, 8192, 3, 2],
+        "best_single_pack": [65536, 73728, 95289, 91577, 16288, 1048576, 1656130, 96, 917504, 529724, 73728, 8192, 3, 1]
+      },
+      "run_log_sha256": "fbabbf6b8d1874522d7e8f47e2fb6832a52669e859bb3d6638518980046202a6"
+    },
+    {
+      "family": "sqlite",
+      "edit": "older",
+      "path": "sqlite/v3.54.0/src/json-window.c",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79095, 79636, 16288, 4456448, 1630134, 96, 5111808, 577497, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79095, 79636, 16288, 4456448, 1630134, 96, 5111808, 577497, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "c7db01800a77ed72be725cc0f2e2eb23c8db135b9a2fde01745235a29d26f8a2"
+    },
+    {
+      "family": "sqlite",
+      "edit": "older",
+      "path": "sqlite/v3.54.0/src/json-window.c",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79095, 79636, 16288, 4456448, 1629898, 96, 5111808, 577467, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79095, 79636, 16288, 4456448, 1629898, 96, 5111808, 577467, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "854316b511bf3f7feca89a840e7897212c74ca0ecd8b151e6f2ccc1c2add5522"
+    },
+    {
+      "family": "sqlite",
+      "edit": "newer",
+      "path": "sqlite/v3.54.1/src/json-window.c",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [327680, 327680, 79095, 79634, 16288, 1048576, 1629750, 96, 1310720, 577515, 204800, 131072, 0, 0],
+        "automatic": [311296, 319488, 80241, 80391, 16288, 1048576, 1651955, 96, 1286144, 535689, 196608, 131072, 3, 2],
+        "best_single_pack": [311296, 319488, 95289, 91559, 16288, 1048576, 1655335, 96, 1286144, 529461, 196608, 131072, 3, 1]
+      },
+      "run_log_sha256": "a88e32a097a40b94d8e6434f39b53c23c52c4bc04562f487e82c1f1af5384acf"
+    },
+    {
+      "family": "sqlite",
+      "edit": "newer",
+      "path": "sqlite/v3.54.1/src/json-window.c",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [81920, 81920, 79095, 79634, 16288, 1048576, 1629514, 96, 942080, 577485, 81920, 8192, 0, 0],
+        "automatic": [65536, 73728, 80241, 80391, 16288, 1048576, 1651955, 96, 917504, 535689, 73728, 8192, 3, 2],
+        "best_single_pack": [65536, 73728, 95289, 91559, 16288, 1048576, 1655762, 96, 917504, 529566, 73728, 8192, 3, 1]
+      },
+      "run_log_sha256": "55aebf17c14a10ef9fe1d4e777b9aa80bb2e0abb91f40aa7a12752f5626f39cc"
+    },
+    {
+      "family": "sqlite",
+      "edit": "newer",
+      "path": "sqlite/v3.54.1/src/json-window.c",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79095, 79634, 16288, 4456448, 1629750, 96, 5111808, 577515, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79095, 79634, 16288, 4456448, 1629750, 96, 5111808, 577515, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "bb05764bcd9721b44151954e65a307729dd2cd968322600203b183bbbbf6a12a"
+    },
+    {
+      "family": "sqlite",
+      "edit": "newer",
+      "path": "sqlite/v3.54.1/src/json-window.c",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79095, 79634, 16288, 4456448, 1629514, 96, 5111808, 577485, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79095, 79634, 16288, 4456448, 1629514, 96, 5111808, 577485, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "f1ecbafba554f8f2ef3a080289291383dc8c4d1484bde3fd8df8e02e2610697b"
+    },
+    {
+      "family": "sqlite",
+      "edit": "unrelated",
+      "path": "controls/short-noise.bin",
+      "unit_bytes": 4096,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [327680, 327680, 79095, 79095, 16288, 1048576, 1569767, 96, 1310720, 569896, 204800, 131072, 0, 0],
+        "automatic": [311296, 311296, 80241, 80241, 16288, 1048576, 1572697, 96, 1277952, 486567, 188416, 131072, 4, 2],
+        "best_single_pack": [311296, 311296, 95289, 95289, 16288, 1048576, 1572624, 96, 1277952, 479135, 188416, 131072, 4, 1]
+      },
+      "run_log_sha256": "c278473e1e9389c0b45d972640fa6d1b37b5ec1cbf12fe15fa1cb484db2019c7"
+    },
+    {
+      "family": "sqlite",
+      "edit": "unrelated",
+      "path": "controls/short-noise.bin",
+      "unit_bytes": 4096,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 65536,
+      "best_portfolio_written_bytes": 40960,
+      "result": {
+        "independent": [81920, 81920, 79095, 79095, 16288, 1048576, 1569531, 96, 942080, 569866, 81920, 8192, 0, 0],
+        "automatic": [65536, 65536, 80241, 80241, 16288, 1048576, 1572697, 96, 909312, 486567, 65536, 8192, 4, 2],
+        "best_single_pack": [65536, 65536, 95289, 95289, 16288, 1048576, 1572624, 96, 909312, 479135, 65536, 8192, 4, 1]
+      },
+      "run_log_sha256": "669b98a9bc07797928ed6affb5a9d1380be0f7102e3abfe388023a846eb87d46"
+    },
+    {
+      "family": "sqlite",
+      "edit": "unrelated",
+      "path": "controls/short-noise.bin",
+      "unit_bytes": 65536,
+      "layout": "extents",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79095, 79095, 16288, 4456448, 1569767, 96, 5111808, 569896, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79095, 79095, 16288, 4456448, 1569767, 96, 5111808, 569896, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "3593f38d8e9eca69e2c0913989eb928995d3adf0800b60f1c5304e3bc3bd4f3a"
+    },
+    {
+      "family": "sqlite",
+      "edit": "unrelated",
+      "path": "controls/short-noise.bin",
+      "unit_bytes": 65536,
+      "layout": "memory",
+      "automatic_grouping_write_bytes": 0,
+      "best_portfolio_written_bytes": 0,
+      "result": {
+        "independent": [524288, 524288, 79095, 79095, 16288, 4456448, 1569531, 96, 5111808, 569866, 401408, 131072, 0, 0],
+        "automatic": [524288, 524288, 79095, 79095, 16288, 4456448, 1569531, 96, 5111808, 569866, 401408, 131072, 0, 0]
+      },
+      "run_log_sha256": "7d419d5097e9d61834b3a5782bc3434e7b3142160872a690dbf5960206843697"
+    }
+  ],
+  "earlier_fixture_and_phase_reference": "docs/evidence/cloud-short-packing-rewrite-2026-12-02.json"
+}

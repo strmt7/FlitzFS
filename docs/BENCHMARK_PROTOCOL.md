@@ -408,6 +408,24 @@ no pack, automatic grouping made zero grouping writes, and both replayed
 arms matched on the 524,288-byte settled footprint and all backing counters.
 [Replay phase data and exact fixtures](evidence/cloud-short-packing-rewrite-2026-12-02.json)
 
+### Short-file edits across related members
+
+Reuse the same command with the older release file and with
+`controls/short-noise.bin`. The matrix records the edited path in each
+family, layout and failure unit. It repeated all eight
+newer-release controls with identical reported counters.
+
+At 4 KiB, automatic grouping and the best single pack each settled
+8 KiB below independently encoded files after editing either related
+release. An edit to the unrelated control preserved the initial 16 KiB
+gain. The two grouped arms retained three and four members, respectively.
+Automatic grouping read 10,770–15,292 fewer bytes than the best
+single pack at the final fixed offsets and 757–1,277 more than
+independent encoding. All 64 KiB arms agreed at 524,288 bytes and
+automatic grouping wrote zero bytes. The independent reader checked
+all 60 admitted replay arms.
+[Complete matrix and input digests](evidence/cloud-short-rewrite-role-matrix-2026-12-02.json)
+
 ### Revision and wider workload coverage
 
 The 26 November named fragment comparison pins the Khronos sample

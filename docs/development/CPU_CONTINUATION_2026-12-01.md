@@ -328,6 +328,12 @@ confirmed absence.
    staging writes before adjusting automatic admission.
    [Short-file replay](../BENCHMARK_PROTOCOL.md#short-file-rewrite-after-selection) ·
    [Dense rewrite replay](../BENCHMARK_PROTOCOL.md#dense-rewrite-after-selection)
+   The same one-replacement profile now covers older and newer related
+   members and an unrelated control. The matched 4 KiB settled savings
+   are 8 KiB for either related edit and 16 KiB for the unrelated edit.
+   Use the multi-replacement trace to check whether those differences
+   persist across varied edit lengths and restart.
+   [Edit matrix](../evidence/cloud-short-rewrite-role-matrix-2026-12-02.json)
 5. Add an exact-sharing control on existing ReFS fixtures when the host
    confirms eligible same-volume copies. Record cluster size and actual
    sharing before the first short write. Repeat the related-file trace
