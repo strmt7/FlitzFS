@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "control": {
+    "commit": "7b33d8a23b9c3428fe30980ac53dcc42ce15295c",
+    "tree": "7b0ecc87c9d612204475a71c7b3e23bbab599e18"
+  },
+  "source": {
+    "commit": "4bfdf13407b3fe279a344e83ade7af96b58d398a",
+    "tree": "2e762a07c67b5deb08e64d16d4f45098e7f6bfa6"
+  },
+  "tested_diff_sha256": "a8867c1f1414addef6fd7491044597856efe46b0c01700c224b7016658ef2ed1",
+  "source_sha256": {
+    "src/optimization_state.cpp": "b89f5cd7384b5a0c44e0ea760b9557e815bc50d8705468e59627bee6223f4dfc"
+  },
+  "toolchain": "Linux x86-64 GCC 14.2.0 Release",
+  "scope": "One encoded 64 KiB advisory record supplies both checked slots. Prepare both digests before slot admission, then retain the exact two writes, flushes and final independently decoded readback.",
+  "matched_cases": "Five ordinary cases and 60 cuts. Inject three interruption modes at six creation operations, four update operations and five resume operations for each damaged slot. Compare live and durable digests, recovered sequence and health, returned failures, terminal retry and I/O counts.",
+  "case_builder_sha256": "8ca0ffd402dac2fe5fc061cfb13e7fcb809f4f6894cf1d773d84a1cefbd6ab82",
+  "allocation_counter_sha256": "b9cc0dde6d72032d224c00b7d4c676141fb9aae5a654ae5a6f97d613f008152b",
+  "scope_limits": "The modeled byte stream verifies framing and interruption behavior. Hosted and physical backing timing require their own evidence.",
+  "allocation_requests_saved_per_pair": 1,
+  "allocated_bytes_saved_per_pair": 65536,
+  "ordinary_samples": [
+    {
+      "operation": "create",
+      "backing_calls": 6,
+      "reads": 2,
+      "writes": 4,
+      "allocation_requests": [
+        8,
+        7
+      ],
+      "allocated_bytes": [
+        590248,
+        524712
+      ],
+      "durable_blake3": "845a5a307dc44e0d7cfa542cb037e844732492409238a0dfa20e9591877874d5",
+      "sequence": 1
+    },
+    {
+      "operation": "publish",
+      "backing_calls": 4,
+      "reads": 4,
+      "writes": 2,
+      "allocation_requests": [
+        14,
+        13
+      ],
+      "allocated_bytes": [
+        273664,
+        208128
+      ],
+      "durable_blake3": "1016ab425b3a78ead2d493eac5fe4365d95afc473cb36ae12ced2a2564f92dac",
+      "sequence": 3
+    },
+    {
+      "operation": "unchanged",
+      "backing_calls": 0,
+      "reads": 2,
+      "writes": 0,
+      "allocation_requests": [
+        5,
+        5
+      ],
+      "allocated_bytes": [
+        70144,
+        70144
+      ],
+      "durable_blake3": "4e5d2675baf2270f31550775912e09efbe3e1acece2e8c8927cd209d656efa80",
+      "sequence": 2
+    },
+    {
+      "operation": "repair-0",
+      "backing_calls": 5,
+      "reads": 6,
+      "writes": 2,
+      "allocation_requests": [
+        16,
+        15
+      ],
+      "allocated_bytes": [
+        339624,
+        274088
+      ],
+      "durable_blake3": "4e5d2675baf2270f31550775912e09efbe3e1acece2e8c8927cd209d656efa80",
+      "sequence": 2
+    },
+    {
+      "operation": "repair-1",
+      "backing_calls": 5,
+      "reads": 6,
+      "writes": 2,
+      "allocation_requests": [
+        16,
+        15
+      ],
+      "allocated_bytes": [
+        339624,
+        274088
+      ],
+      "durable_blake3": "4e5d2675baf2270f31550775912e09efbe3e1acece2e8c8927cd209d656efa80",
+      "sequence": 2
+    }
+  ],
+  "profiles": {
+    "raw": {
+      "matched_cases": 65,
+      "paired_publications": 52,
+      "sampled_control_sha256": "f1f9c8c7cd3f0445919b70d5b7699fdf5faeb2d25723b58754500a71f6cfda5c",
+      "sampled_candidate_sha256": "a921cc2af1a267f954b3b69ed10c6a1524b937499d8fa176f2b43b8bfb8c08a8",
+      "cmake_checks": {
+        "registered": 9,
+        "passed": 8,
+        "skipped": 1,
+        "seconds": 32.55,
+        "log_sha256": "848702afa1131d1e26da1bd8de5bfe4d9abc1f4edd6891d9099b9645adf2826d",
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "a7990d185fc6c71e6089ed0287802b784beabe11810e743143f80baf94a11d1c",
+          "flitzfs_optimization_budget_tests": "c0af8888998f3a6ca0c98e5923d921fce507c6ce3572f9adb2f94c277cbe88ec",
+          "flitzfs_optimization_state_tests": "47d4e013631b9da18e21143498fcc87177f306be8ff4161e8fc64fdf7e729e38",
+          "flitzfs_native_group_maintenance_tests": "37e713af53f2bf8abfd8f6d932aa212e5695438cbc15ca9c2092961f5083ff1c",
+          "flitzfs_native_volume_file_tests": "a81021a5e8e673680dd25b02a8e7dd64af7322a94fb0a8f50ef4a4d177e36843"
+        }
+      }
+    },
+    "codecs": {
+      "matched_cases": 65,
+      "paired_publications": 52,
+      "sampled_control_sha256": "f1f9c8c7cd3f0445919b70d5b7699fdf5faeb2d25723b58754500a71f6cfda5c",
+      "sampled_candidate_sha256": "a921cc2af1a267f954b3b69ed10c6a1524b937499d8fa176f2b43b8bfb8c08a8",
+      "cmake_checks": {
+        "registered": 9,
+        "passed": 9,
+        "skipped": 0,
+        "seconds": 38.63,
+        "log_sha256": "f1070f1239054910510452396bd48f1f9e65ad97b0e5b7b11463fbbee68b1a18",
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "441c9b9efccd5388131b41f15943ba9883ac3bcd5fd76f91d3120edd305d4ce6",
+          "flitzfs_optimization_budget_tests": "419ebf8e5b1e681119c959b8d937772e629018876ed623f54197efa8b2eb6f43",
+          "flitzfs_optimization_state_tests": "ef6eaee7f6a735c1d497f5a81e4204598209c52be370891f8cc6d9e19c644d90",
+          "flitzfs_native_group_maintenance_tests": "db0202916772cd723c2601be738b3381986858dcc16b887ebbef8bde8ecce0a8",
+          "flitzfs_native_volume_file_tests": "c3ef0c4e1d3568badd6e867d33793e07bd114ef5e9a6c924d8c067720c9c789e"
+        }
+      }
+    }
+  }
+}

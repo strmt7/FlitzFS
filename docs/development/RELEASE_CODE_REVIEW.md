@@ -371,6 +371,7 @@ original baseline.
 | [Dense allocator](../../src/dense_volume_backing.cpp) | `91af9c77745f349a290b94fd81e43ced6e0ad192` | 1–1,259 | Read-only checked anchor and directory comparison on the original provider |
 | [Paged store](../../src/paged_store.cpp) | `49b3b9ab1e168269225f1a60a3ef6f155d605687` | 1–3,528 | Explicit empty plan pages, rewrite capacity naming and checked snapshot guards |
 | [Uniform LZ4 slab layout](../../include/flitzfs/gpu_lz4_uniform.hpp) | `2976a8631e0ad0107ad8cda3dc586e8203a45845` | 1–94 | Explicit checked arithmetic branches with matched host layout results |
+| [Advisory publication](../../src/optimization_state.cpp) | `fdca5ca8fb4ec75ac335be07a3001ac62dedfbff` | 1–618 | Prepared peer digests and one owned frame with exact publication cuts |
 
 The [short-file replay](../../tests/test_native_group_maintenance.cpp)
 reviewed the new compact replacement identity, checked corpus selection,

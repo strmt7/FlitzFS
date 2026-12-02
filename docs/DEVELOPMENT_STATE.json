@@ -38,6 +38,7 @@
   "cloud_recovery_input_pin": "docs/evidence/cloud-recovery-input-pin-2026-12-02.json",
   "cloud_selected_file_recovery": "docs/evidence/cloud-selected-file-recovery-2026-12-02.json",
   "cloud_paged_uniform_diagnostics": "docs/evidence/cloud-paged-uniform-diagnostics-2026-12-02.json",
+  "cloud_advisory_paired_publication": "docs/evidence/cloud-advisory-paired-publication-2026-12-02.json",
   "cloud_block_cloning_and_maintenance": "docs/evidence/cloud-block-cloning-and-maintenance-2026-12-02.json",
   "cloud_postgresql_held_out_packing": "docs/evidence/cloud-postgresql-held-out-packing-2026-12-02.json",
   "cloud_sqlite_held_out_packing": "docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json",
@@ -56,8 +57,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "824a7ef663a1afbdf505957a559f5b9b320c586c",
-    "published_tree": "4efb68b2ff63e62bb1ef1a4cbde668e60746d034",
+    "published_through": "4bfdf13407b3fe279a344e83ade7af96b58d398a",
+    "published_tree": "2e762a07c67b5deb08e64d16d4f45098e7f6bfa6",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -142,7 +143,8 @@
       "0b239c3c2d8d2c8bcaeebb619c19e1d6917bc69d": "docs/evidence/cloud-hosted-tool-retry-2026-12-02.json",
       "0549c883a60e7096ba136286109aea9fc9fb26fb": "docs/evidence/cloud-recovery-input-pin-2026-12-02.json",
       "89e36c517bce1c9020760d9f7d68f711cfbfa4c8": "docs/evidence/cloud-selected-file-recovery-2026-12-02.json",
-      "824a7ef663a1afbdf505957a559f5b9b320c586c": "docs/evidence/cloud-paged-uniform-diagnostics-2026-12-02.json"
+      "824a7ef663a1afbdf505957a559f5b9b320c586c": "docs/evidence/cloud-paged-uniform-diagnostics-2026-12-02.json",
+      "4bfdf13407b3fe279a344e83ade7af96b58d398a": "docs/evidence/cloud-advisory-paired-publication-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

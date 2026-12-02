@@ -380,6 +380,21 @@
       "msi_sha256": "36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19",
       "driver_sha256": "1b4a44a8f84578fee2a0968b0489d470707d758dd44580661f6c3466854bb1d1",
       "scope": "Selected native reads, sparse tails, enumeration, confirmed process termination and remount, sealed read-only behavior, and indexed write/flush/rename/delete with independent CPU reopen."
+    },
+    "core_summary": {
+      "commit": "89e36c517bce1c9020760d9f7d68f711cfbfa4c8",
+      "run_url": "https://github.com/strmt7/FlitzFS/actions/runs/46933302737",
+      "succeeded": 13,
+      "windows_write_mount_modes": [
+        "basic",
+        "crash",
+        "crash-restart",
+        "delete",
+        "mutations",
+        "ram-handoff",
+        "restart"
+      ],
+      "scope": "Seven additional write-mount modes completed on disposable hosted Windows with the pinned development pair."
     }
   },
   "codecs_full_release": {
