@@ -123,7 +123,7 @@ void print_native_entry(const flitzfs::NativeFileInfo& entry) {
     return;
   }
 #endif
-  std::cout << line;
+  if (!(std::cout << line)) throw std::runtime_error("cannot write native directory listing");
 }
 void list_native_volume(const std::filesystem::path& path, std::string_view directory) {
   const auto view = flitzfs::NativeVolumeFile::inspect(path);
@@ -137,6 +137,7 @@ void list_native_volume(const std::filesystem::path& path, std::string_view dire
     if (!page.next) break;
     cursor = std::move(*page.next);
   }
+  if (!std::cout.flush()) throw std::runtime_error("cannot write native directory listing");
 }
 void extract_native_file(const std::filesystem::path& volume, std::string_view file,
     const std::filesystem::path& output, std::uint64_t maximum_output_bytes) {

@@ -5,6 +5,7 @@ The caller must qualify fixture backing and process-tree containment; a hosting
 environment variable is neither ownership nor resource evidence.
 """
 import argparse
+from contextlib import nullcontext
 import ctypes
 import hashlib
 import json
@@ -231,6 +232,7 @@ def digest(path):
 
 def check_native_volume_recovery(work, call):
     virtual_path = "docs/payload \u03a9 \u6f22 \U0001f680.bin"
+    root_listing = b"directory\t0\tdocs"
     offset = 2 * 65536 - 7
     expected = bytearray(offset + 10337)
     expected[:4133] = bytes((37 * index + 11) & 255 for index in range(4133))
@@ -249,7 +251,7 @@ def check_native_volume_recovery(work, call):
         packed_status = [line for line in verified if line.startswith(b"Packed allocation ")]
         require(packed_status == ([b"Packed allocation settled"] if layout == "dense" else []),
                 "portable CPU verification reported the wrong packed allocation status")
-        require(call(["volume-list", volume.name]).splitlines() == [b"directory\t0\tdocs"],
+        require(call(["volume-list", volume.name]).splitlines() == [root_listing],
                 "portable CPU root directory differs")
         require(call(["volume-list", volume.name, "docs"]).splitlines() ==
                 [b"file\t0\tdocs/empty", f"file\t{len(expected)}\t{virtual_path}".encode("utf-8")],
@@ -269,6 +271,13 @@ def check_native_volume_recovery(work, call):
         arms.append(dict(layout=layout, volume_bytes=volume.stat().st_size, volume_sha256=prior,
                          extracted_bytes=len(expected), extracted_sha256=digest(output)))
         if sys.platform == "linux":
+            listing_limit = 8
+            truncated = call(["volume-list", volume.name], 1, file_size_limit=listing_limit,
+                stdout_path=work / (layout + "-partial-listing.txt"),
+                stderr_marker=b"cannot write native directory listing")
+            require(truncated == root_listing[:listing_limit] and digest(volume) == prior,
+                    "Failed directory listing lost its exact output prefix or changed its source")
+            arms[-1]["failed_listing"] = dict(retained_bytes=len(truncated))
             limit = 65536
             partial = work / (layout + "-partial.bin")
             call(["volume-extract", volume.name, virtual_path, partial.name], 1, file_size_limit=limit,
@@ -365,13 +374,14 @@ def main():
         env["SystemRoot"]=os.environ["SystemRoot"]
         env["WINDIR"]=os.environ["SystemRoot"]
     checks=[];job_observations=[]
-    def call(arguments,expected=0,*,executable=None,file_size_limit=None,stderr_marker=None):
+    def call(arguments,expected=0,*,executable=None,file_size_limit=None,stderr_marker=None,stdout_path=None):
         options={"preexec_fn":lambda: child_limits(file_size_limit)} if sys.platform=="linux" else {}
         before=wait_for_job_slot()
         require(len(job_observations)<64,"job observation report budget")
         try:
-            result=subprocess.run([str(executable or binary),*[str(a) for a in arguments]],cwd=work,env=env,
-                capture_output=True,timeout=10,**options)
+            with stdout_path.open("xb") if stdout_path is not None else nullcontext(subprocess.PIPE) as output:
+                result=subprocess.run([str(executable or binary),*[str(a) for a in arguments]],cwd=work,env=env,
+                    stdout=output,stderr=subprocess.PIPE,timeout=10,**options)
         except OSError as error:
             try:
                 state=_JOB_QUERY() if _JOB_QUERY is not None else None
@@ -384,13 +394,14 @@ def main():
         after=wait_for_job_slot()
         if before is not None:
             job_observations.append(dict(command=str(arguments[0]),before=before,after=after))
-        require(len(result.stdout)+len(result.stderr)<=16384,"diagnostic output exceeded budget")
+        stdout=stdout_path.read_bytes() if stdout_path is not None else result.stdout
+        require(len(stdout)+len(result.stderr)<=16384,"diagnostic output exceeded budget")
         require(result.returncode==expected,
                 "relocated command failed: "+repr(arguments)+": "+result.stderr.decode("utf-8","replace"))
         require(stderr_marker is None or stderr_marker in result.stderr,
                 "relocated command missed its output failure detail: "+result.stderr.decode("utf-8","replace"))
         checks.append({"command":str(arguments[0]),"returncode":result.returncode})
-        return result.stdout
+        return stdout
     require(b"filesystem" in call(["--help"]),"help output not recognized")
     payload=(b"FlitzFS portable CPU byte-exact fixture\n"*1024+bytes(range(256))*64)*4
     require(len(payload)<MIB,"payload fixture budget exceeded")
