@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager
 import hashlib
+import http.client
 import json
 import os
 import platform
@@ -15,6 +16,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -32,6 +34,9 @@ MAX_ENTRIES=100000
 MAX_EXPANDED=50*GIB
 MAX_SELECTED=2*GIB
 MAX_MEMBER=768*MIB
+DOWNLOAD_SECONDS=300
+DOWNLOAD_ATTEMPTS=3
+TRANSIENT_TRANSPORT_ERRORS=(ConnectionError,TimeoutError,http.client.IncompleteRead)
 
 def hosted():
     if sys.version_info<(3,14):
@@ -67,26 +72,60 @@ def link_target(name,target,hard=False):
         raise RuntimeError("empty tool link target")
     return "/".join(parts)
 
-def download(url,path,expected_bytes,expected_sha):
-    end=time.monotonic()+300;digest=hashlib.sha256();total=0
+class TransferInterrupted(RuntimeError):
+    """A publisher transfer failed before the complete artifact arrived."""
+
+def transport(operation,*args,**kwargs):
+    try:
+        return operation(*args,**kwargs)
+    except (*TRANSIENT_TRANSPORT_ERRORS,urllib.error.URLError) as error:
+        reason=error.reason if isinstance(error,urllib.error.URLError) else error
+        if not isinstance(reason,TRANSIENT_TRANSPORT_ERRORS):
+            raise
+        raise TransferInterrupted(type(reason).__name__) from error
+
+def download(url,path,expected_bytes,expected_sha,*,deadline=None):
+    if deadline is None:
+        deadline=time.monotonic()+DOWNLOAD_SECONDS
+    available=deadline-time.monotonic()
+    if available<=0:
+        raise TimeoutError("tool download deadline")
+    digest=hashlib.sha256()
+    total=0
     request=urllib.request.Request(url,headers={"User-Agent":"FlitzFS-hosted-build-tools"})
-    with urllib.request.urlopen(request,timeout=30) as response,path.open("xb") as output:
+    with path.open("xb") as output,transport(urllib.request.urlopen,request,timeout=min(30,available)) as response:
         declared=response.headers.get("Content-Length")
         if declared is not None and int(declared)!=expected_bytes:
             raise RuntimeError("unexpected official artifact length")
         while True:
-            if time.monotonic()>end:
+            if time.monotonic()>=deadline:
                 raise TimeoutError("tool download deadline")
-            block=response.read(MIB)
+            block=transport(response.read,MIB)
             if not block:
                 break
             total+=len(block)
             if total>expected_bytes:
                 raise RuntimeError("tool download budget")
             digest.update(block);output.write(block)
+    if time.monotonic()>=deadline:
+        raise TimeoutError("tool download deadline")
     if total!=expected_bytes or digest.hexdigest()!=expected_sha:
         raise RuntimeError("official tool artifact digest/length mismatch")
     return dict(url=url,bytes=total,sha256=digest.hexdigest())
+
+def download_with_retry(url,path,expected_bytes,expected_sha):
+    deadline=time.monotonic()+DOWNLOAD_SECONDS
+    for attempt in range(1,DOWNLOAD_ATTEMPTS+1):
+        candidate=path if attempt==1 else path.with_stem(f"{path.stem}.attempt-{attempt}")
+        try:
+            receipt=download(url,candidate,expected_bytes,expected_sha,deadline=deadline)
+            return candidate,dict(receipt,download_attempts=attempt)
+        except TransferInterrupted as error:
+            if attempt==DOWNLOAD_ATTEMPTS or time.monotonic()+attempt>=deadline:
+                raise
+            print(f"Official artifact transfer interrupted on attempt {attempt} ({error}). Retrying.",
+                file=sys.stderr)
+            time.sleep(attempt)
 
 def prefix_of(entries):
     names=[PurePosixPath(n).parts for n in entries]
@@ -302,7 +341,7 @@ def main():
     if not root.is_relative_to(temporary) or any(c in str(root) for c in ("\n","\r")):
         raise RuntimeError("fresh private fixture scope invalid")
     archive=root/("package.zip" if sys.platform=="win32" else "package.tar")
-    receipt=download(url,archive,size,digest)
+    archive,receipt=download_with_retry(url,archive,size,digest)
     if sys.platform=="win32":
         tools,details=extract_zip(archive,root/"unpacked")
     else:

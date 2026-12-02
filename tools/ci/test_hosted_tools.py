@@ -8,6 +8,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError,URLError
 import zipfile
 import prepare_hosted_tools as tools
 
@@ -16,6 +17,13 @@ class Response:
     def __enter__(self):return self
     def __exit__(self,*args):pass
     def read(self,n):return self.data.read(n)
+
+class InterruptedResponse(Response):
+    def read(self,n):
+        block=super().read(n)
+        if not block:
+            raise ConnectionResetError("modeled publisher transfer reset")
+        return block
 
 class ProvisioningTests(unittest.TestCase):
     @classmethod
@@ -67,6 +75,67 @@ class ProvisioningTests(unittest.TestCase):
             with patch.object(tools.urllib.request,"urlopen",return_value=Response(payload)):
                 with self.assertRaises(RuntimeError):
                     tools.download("https://github.com/vendor/example",root/("bad-"+str(count)+expected[:2]),count,expected)
+    def test_interrupted_download_retries_into_a_new_file(self):
+        target=self.fresh()/"package.tar"
+        url="https://github.com/vendor/example"
+        payload=b"complete pinned data"
+        digest=hashlib.sha256(payload).hexdigest()
+        with (
+            patch.object(tools.urllib.request,"urlopen",side_effect=[
+                InterruptedResponse(payload[:8]),Response(payload)]) as request,
+            patch.object(tools.time,"sleep") as pause,
+        ):
+            actual,receipt=tools.download_with_retry(url,target,len(payload),digest)
+        self.assertEqual([call.args[0].full_url for call in request.call_args_list],[url,url])
+        pause.assert_called_once_with(1)
+        self.assertEqual(target.read_bytes(),payload[:8])
+        self.assertEqual(actual.name,"package.attempt-2.tar")
+        self.assertEqual(actual.read_bytes(),payload)
+        self.assertEqual(receipt,dict(url=url,bytes=len(payload),sha256=digest,download_attempts=2))
+    def test_interrupted_download_stops_at_attempt_limit(self):
+        target=self.fresh()/"package.tar"
+        with (
+            patch.object(tools.urllib.request,"urlopen",side_effect=[
+                URLError(ConnectionResetError()),InterruptedResponse(b"a"),InterruptedResponse(b"ab")]) as request,
+            patch.object(tools.time,"sleep") as pause,
+        ):
+            with self.assertRaises(tools.TransferInterrupted):
+                tools.download_with_retry("https://github.com/vendor/example",target,3,"0"*64)
+        self.assertEqual(request.call_count,3)
+        self.assertEqual([call.args for call in pause.call_args_list],[(1,),(2,)])
+        self.assertEqual(target.read_bytes(),b"")
+        self.assertEqual(target.with_stem("package.attempt-2").read_bytes(),b"a")
+        self.assertEqual(target.with_stem("package.attempt-3").read_bytes(),b"ab")
+    def test_retry_uses_the_same_transfer_deadline(self):
+        target=self.fresh()/"package.tar"
+        with (
+            patch.object(tools.urllib.request,"urlopen",side_effect=ConnectionResetError()) as request,
+            patch.object(tools.time,"monotonic",side_effect=[0,0,tools.DOWNLOAD_SECONDS-1]),
+            patch.object(tools.time,"sleep") as pause,
+        ):
+            with self.assertRaises(tools.TransferInterrupted):
+                tools.download_with_retry("https://github.com/vendor/example",target,3,"0"*64)
+        request.assert_called_once()
+        pause.assert_not_called()
+        self.assertEqual(list(target.parent.iterdir()),[target])
+    def test_download_retries_only_transport_interruptions(self):
+        url="https://github.com/vendor/example"
+        wrong_size=Response(b"xyz")
+        wrong_size.headers["Content-Length"]="9"
+        for behavior,exception in ((wrong_size,RuntimeError),(Response(b"xyz"),RuntimeError),
+                (HTTPError(url,404,"missing",{},None),HTTPError)):
+            target=self.fresh()/"package.tar"
+            with patch.object(tools.urllib.request,"urlopen",side_effect=[behavior]) as request:
+                with self.assertRaises(exception):
+                    tools.download_with_retry(url,target,3,"0"*64)
+            request.assert_called_once()
+            self.assertFalse(target.with_stem("package.attempt-2").exists())
+        with patch.object(tools.urllib.request,"urlopen",side_effect=ConnectionResetError()) as request:
+            target.write_bytes(b"existing")
+            with self.assertRaises(FileExistsError):
+                tools.download_with_retry(url,target,3,"0"*64)
+        request.assert_not_called()
+        self.assertEqual(target.read_bytes(),b"existing")
     def test_tar_content_and_traversal(self):
         root=self.fresh();archive=root/"package.tar.gz"
         with tarfile.open(archive,"w:gz") as package:
