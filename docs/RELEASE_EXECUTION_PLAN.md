@@ -257,6 +257,16 @@ the 4 KiB runs. The 64 KiB image occupied 337,248,256 bytes and required 30,209
 image read calls, compared with 276,029,440 bytes and 37,185 calls at 4 KiB.
 [64 KiB nested scale replay](evidence/cloud-packed-reopen-64k-2026-12-01.json)
 
+The packed indexed RAM profile reached 100,000 shuffled and one million
+ordered named files at both failure units. The million-name runs independently
+verified every path, inode and payload after a writable attach that wrote zero
+backing bytes. Transaction-local reuse of checked name records reduced modeled
+population reads from 160.1 GB to 4.70 GB while preserving writes and fences.
+Recreate the verified shapes and use their phase counters to calibrate the
+mounted Windows growth curves required for S2.
+[Million-name reopen](evidence/cloud-indexed-million-reopen-2026-12-01.json) ·
+[Matched population costs](evidence/cloud-indexed-transaction-query-2026-12-01.json)
+
 ## 3. Allocation, reclamation and acknowledged data
 
 1. Extend the repeated packed/sparse fixture to a sustained attached client

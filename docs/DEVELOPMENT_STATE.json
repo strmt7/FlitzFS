@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "goal_status": "active",
   "cloud_handoff": "docs/development/cloud.md",
   "cpu_continuation_plan": "docs/development/CPU_CONTINUATION_2026-12-01.md",
@@ -13,8 +13,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "d317e26083ea291bc5c116deaa2f9eb0b8a7d111",
-    "published_tree": "d73f30f751beee9b3486f6040d5871e55517baaa",
+    "published_through": "2a829328abd71b5d1b335a8fd0a3ca184bfd94cc",
+    "published_tree": "5187b08488ada58309a7319676f93b295be7e330",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -52,10 +52,11 @@
       "5edc38b2e1f092fbc764f1c541a932421c215e28": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
       "ff72c65b19352c898d55d936d0203c770aa9b67e": "docs/evidence/cloud-native-partial-output-2026-12-01.json",
       "76e4d298534e21430bcf9275cfa90889fda8076e": "docs/evidence/cloud-scoped-paired-recovery-2026-12-01.json",
-      "d317e26083ea291bc5c116deaa2f9eb0b8a7d111": "docs/evidence/cloud-indexed-transaction-query-2026-12-01.json"
+      "d317e26083ea291bc5c116deaa2f9eb0b8a7d111": "docs/evidence/cloud-indexed-transaction-query-2026-12-01.json",
+      "2a829328abd71b5d1b335a8fd0a3ca184bfd94cc": "docs/evidence/cloud-cpu-exact-checkpoint-2026-12-01.json"
     },
     "hosted": {
-      "observed_utc": "2026-12-01T23:32:35Z",
+      "observed_utc": "2026-12-02T00:16:04Z",
       "all_push_workflow_runs_successful_at_latest_attempt": {
         "85faf8437668d8925e2b16e89f273880c0e228fa": 3,
         "0113772f627d0b664761e520d0c5b0fb387eae09": 12,
@@ -73,7 +74,8 @@
         "9f10291ec393c48f396db8fe0995d3bdbb19de8e": 15,
         "070adb22b3a27f7882f9e97fe32d633933b0c7c4": 13,
         "dff1afa314b8c6e38a5f43e8722019fa8e8f18ee": 5,
-        "cf237add8008b10d3b49422cdc87267516a045d9": 6
+        "cf237add8008b10d3b49422cdc87267516a045d9": 6,
+        "2a829328abd71b5d1b335a8fd0a3ca184bfd94cc": 12
       },
       "earlier_failures_and_same_source_retries": [
         {
@@ -198,9 +200,27 @@
       },
       "native_partial_output_checkpoint": {
         "commit": "ff72c65b19352c898d55d936d0203c770aa9b67e",
+        "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46765955285",
+        "core_jobs_passed": 13,
         "linux_job": "https://github.com/strmt7/FlitzFS/actions/runs/46765955260/job/143066572893",
         "windows_job": "https://github.com/strmt7/FlitzFS/actions/runs/46765955260/job/143066572223",
         "both_portable_jobs_passed": true
+      },
+      "indexed_transaction_query": {
+        "commit": "d317e26083ea291bc5c116deaa2f9eb0b8a7d111",
+        "windows_native_job": "https://github.com/strmt7/FlitzFS/actions/runs/46770298724/job/143081753574",
+        "windows_native_tests_passed": 255,
+        "explorer_application_run": "https://github.com/strmt7/FlitzFS/actions/runs/46770298857",
+        "explorer_application_jobs_passed": 2
+      },
+      "exact_cpu_checkpoint": {
+        "commit": "2a829328abd71b5d1b335a8fd0a3ca184bfd94cc",
+        "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46770923664",
+        "core_jobs_passed": 13,
+        "native_windows_tests_passed": 255,
+        "isolated_writable_jobs_passed": 7,
+        "hosted_sanitizer_tests_passed": 206,
+        "evidence": "docs/evidence/cloud-cpu-exact-checkpoint-2026-12-01.json"
       }
     }
   },
@@ -222,6 +242,7 @@
   "cloud_native_partial_output": "docs/evidence/cloud-native-partial-output-2026-12-01.json",
   "cloud_scoped_paired_recovery": "docs/evidence/cloud-scoped-paired-recovery-2026-12-01.json",
   "cloud_indexed_transaction_query": "docs/evidence/cloud-indexed-transaction-query-2026-12-01.json",
+  "cloud_cpu_exact_checkpoint": "docs/evidence/cloud-cpu-exact-checkpoint-2026-12-01.json",
   "prior_source_and_portability_review": "docs/architecture/RELEASE_REVIEW_2026-11-26.md",
   "release_blocker_research": "docs/research/release-blockers-2026-11-26.md",
   "short_family_packing": {

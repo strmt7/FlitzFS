@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T00:16:04Z",
+  "scope": "Complete codec Release and GCC AddressSanitizer and UndefinedBehaviorSanitizer CPU suites with one worker, plus exact-source archive and hosted workflow verification.",
+  "source": {
+    "commit": "2a829328abd71b5d1b335a8fd0a3ca184bfd94cc",
+    "tree": "5187b08488ada58309a7319676f93b295be7e330",
+    "tracked_archive_blobs": 1267,
+    "archive_path_blob_inventory_sha256": "499b78b81bc628ba9af8841414209a9dc09620e3063a90bbc480111220301fae",
+    "counts": {
+      "workflow_files": 19,
+      "json": 594,
+      "first_party_python": 63
+    },
+    "change_count_since_base": 43
+  },
+  "runtime": {
+    "kernel": "Linux 6.18.64 x86_64",
+    "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+    "cmake": "cmake version 4.5.1",
+    "zstandard": "1.6.0",
+    "lz4": "1.11.1",
+    "build_workers": 1,
+    "test_workers": 1
+  },
+  "native_codec_release": {
+    "tests_passed": 205,
+    "elapsed_seconds": 288.28,
+    "tests_log_sha256": "cc690e1750363732f21cd3fd7b31a500b184af9ee4f89768fc29c3f3029fde56",
+    "build_log_sha256": "c425a15895ca82dc255f8c923c4269301e7b2c193b3ca8c5817f1402bd57bd62",
+    "core_library_sha256": "47aa0d4b8350ff48cf62b9e8ca7888ae94cfb60fb9957c22ad83445b60bcf2e7"
+  },
+  "native_codec_asan_ubsan": {
+    "tests_passed": 205,
+    "summed_reported_case_seconds": 1638.5,
+    "first_invocation_passes": 154,
+    "resumed_invocation_passes": 51,
+    "first_invocation_deadline_seconds": 1500,
+    "resumed_result": "resume_exit=0\nselector=155,205,1",
+    "tests_log_sha256": "8adc57674f5cfda7044e2f042517786ed18e15f7fb514e75d24bd3779e5bcbe0",
+    "resumed_tests_log_sha256": "633c4834c0bba4d91358fccb46a884cf5eeacfd1e972b2e7b131f0a61df928f0",
+    "build_log_sha256": "a4c5c74140dab0366ad3da1961b28638708bcc33ea6def163fe4f2616d55d152",
+    "core_library_sha256": "c12ce7ef101e28ab43f5eca8281fe7c97d29422706360ba80b6154091a5f4a21",
+    "flags": "-fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -O1 -g1",
+    "asan_options": "detect_leaks=1:halt_on_error=1",
+    "ubsan_options": "halt_on_error=1"
+  },
+  "raw_release_and_identical_object": "docs/evidence/cloud-indexed-transaction-query-2026-12-01.json",
+  "hosted": {
+    "workflow_families_successful": 12,
+    "core_jobs_passed": 13,
+    "workflows": {
+      "Bounded locked-RAM host-probe qualification": "https://github.com/strmt7/FlitzFS/actions/runs/46770923594",
+      "Experimental Windows volume application qualification": "https://github.com/strmt7/FlitzFS/actions/runs/46770923537",
+      "Native store process-interruption recovery": "https://github.com/strmt7/FlitzFS/actions/runs/46770923881",
+      "Safe CPU and native callback checks": "https://github.com/strmt7/FlitzFS/actions/runs/46770923664",
+      "Commit-bound source evidence": "https://github.com/strmt7/FlitzFS/actions/runs/46770923440",
+      "Native compressed-store RAM comparison": "https://github.com/strmt7/FlitzFS/actions/runs/46770923356",
+      "Compact root-3 Windows process-interruption recovery": "https://github.com/strmt7/FlitzFS/actions/runs/46770923312",
+      "Isolated semantic source routing": "https://github.com/strmt7/FlitzFS/actions/runs/46770923409",
+      "Native Windows metadata process-interruption recovery": "https://github.com/strmt7/FlitzFS/actions/runs/46770923291",
+      "Relocated self-contained CPU qualification": "https://github.com/strmt7/FlitzFS/actions/runs/46770923390",
+      "Pinned compression-mechanism reference checks": "https://github.com/strmt7/FlitzFS/actions/runs/46770923279",
+      "Windows runtime digest and same-source RAM comparison": "https://github.com/strmt7/FlitzFS/actions/runs/46770923354"
+    },
+    "native_windows_job": "https://github.com/strmt7/FlitzFS/actions/runs/46770923664/job/143083891275",
+    "native_windows_tests_passed": 255,
+    "sanitizer_job": "https://github.com/strmt7/FlitzFS/actions/runs/46770923664/job/143083890951",
+    "hosted_sanitizer_tests_passed": 206,
+    "isolated_writable_jobs": [
+      "https://github.com/strmt7/FlitzFS/actions/runs/46770923664/job/143093418257",
+      "https://github.com/strmt7/FlitzFS/actions/runs/46770923664/job/143093418310",
+      "https://github.com/strmt7/FlitzFS/actions/runs/46770923664/job/143093418311",
+      "https://github.com/strmt7/FlitzFS/actions/runs/46770923664/job/143093418314",
+      "https://github.com/strmt7/FlitzFS/actions/runs/46770923664/job/143093418371",
+      "https://github.com/strmt7/FlitzFS/actions/runs/46770923664/job/143093418383",
+      "https://github.com/strmt7/FlitzFS/actions/runs/46770923664/job/143093418614"
+    ]
+  },
+  "qualification_boundary": "These checks cover CPU behavior and the hosted Windows and Linux lanes associated with the source. The installed Windows 11 client, AMD devices, physical durability, signed package and candidate soak are release qualification work."
+}
