@@ -49,22 +49,24 @@ ReadOnlyFile ReadOnlyFile::open(const std::filesystem::path& path) {
   return ReadOnlyFile(h, static_cast<std::uint64_t>(sz.QuadPart));
 }
 ReadOnlyFile::ReadOnlyFile(ReadOnlyFile&& other) noexcept
-    : handle_(std::exchange(other.handle_, nullptr)), size_(std::exchange(other.size_, 0)) {}
+    : handle_(std::exchange(other.handle_, nullptr)), size_(std::exchange(other.size_, 0)),
+      shared_pin_(std::exchange(other.shared_pin_, std::nullopt)) {}
 ReadOnlyFile& ReadOnlyFile::operator=(ReadOnlyFile&& other) noexcept {
   if (this != &other) {
     if (handle_ != nullptr) CloseHandle(static_cast<HANDLE>(handle_));
     handle_ = std::exchange(other.handle_, nullptr);
     size_ = std::exchange(other.size_, 0);
+    shared_pin_ = std::exchange(other.shared_pin_, std::nullopt);
   }
   return *this;
 }
 ReadOnlyFile::~ReadOnlyFile() { if (handle_ != nullptr) CloseHandle(static_cast<HANDLE>(handle_)); }
 
-void ReadOnlyFile::lock_shared_nonblocking() {
+ReadOnlyFile::SharedState ReadOnlyFile::observe_shared_state() const {
   LARGE_INTEGER size{};
   if(!GetFileSizeEx(static_cast<HANDLE>(handle_),&size) || size.QuadPart<0)
     fail("cannot qualify shared store reader extent");
-  size_=static_cast<std::uint64_t>(size.QuadPart);
+  return {static_cast<std::uint64_t>(size.QuadPart),{}};
 }
 void ReadOnlyFile::read_exact_at(std::uint64_t offset, void* dst, std::size_t length) const {
   if (offset > size_ || length > size_ - offset) fail("read is outside the pinned file length");
@@ -102,23 +104,30 @@ ReadOnlyFile ReadOnlyFile::open(const std::filesystem::path& path) {
   return ReadOnlyFile(fd, static_cast<std::uint64_t>(st.st_size));
 }
 ReadOnlyFile::ReadOnlyFile(ReadOnlyFile&& other) noexcept
-    : fd_(std::exchange(other.fd_, -1)), size_(std::exchange(other.size_, 0)) {}
+    : fd_(std::exchange(other.fd_, -1)), size_(std::exchange(other.size_, 0)),
+      shared_pin_(std::exchange(other.shared_pin_, std::nullopt)) {}
 ReadOnlyFile& ReadOnlyFile::operator=(ReadOnlyFile&& other) noexcept {
   if (this != &other) {
     if (fd_ >= 0) ::close(fd_);
     fd_ = std::exchange(other.fd_, -1);
     size_ = std::exchange(other.size_, 0);
+    shared_pin_ = std::exchange(other.shared_pin_, std::nullopt);
   }
   return *this;
 }
 ReadOnlyFile::~ReadOnlyFile() { if (fd_ >= 0) ::close(fd_); }
 
-void ReadOnlyFile::lock_shared_nonblocking() {
-  if(::flock(fd_,LOCK_SH|LOCK_NB)!=0)fail("store reader cannot acquire a shared lock");
+ReadOnlyFile::SharedState ReadOnlyFile::observe_shared_state() const {
   struct stat st{};
   if(::fstat(fd_,&st)!=0 || !S_ISREG(st.st_mode) || st.st_size<0)
     fail("cannot qualify shared store reader extent");
-  size_=static_cast<std::uint64_t>(st.st_size);
+#ifdef __APPLE__
+  const auto modified=st.st_mtimespec,changed=st.st_ctimespec;
+#else
+  const auto modified=st.st_mtim,changed=st.st_ctim;
+#endif
+  return {static_cast<std::uint64_t>(st.st_size),
+      {modified.tv_sec,modified.tv_nsec,changed.tv_sec,changed.tv_nsec}};
 }
 void ReadOnlyFile::read_exact_at(std::uint64_t offset, void* dst, std::size_t length) const {
   if (offset > size_ || length > size_ - offset) fail("read is outside the pinned file length");
@@ -138,4 +147,16 @@ void ReadOnlyFile::read_exact_at(std::uint64_t offset, void* dst, std::size_t le
   }
 }
 #endif
+
+void ReadOnlyFile::lock_shared_nonblocking() {
+#ifndef _WIN32
+  if(::flock(fd_,LOCK_SH|LOCK_NB)!=0)fail("store reader cannot acquire a shared lock");
+#endif
+  shared_pin_=observe_shared_state();
+  size_=shared_pin_->size;
+}
+void ReadOnlyFile::verify_shared_pin() const {
+  if(!shared_pin_)fail("shared store reader has no pin");
+  if(observe_shared_state()!=*shared_pin_)fail("shared store reader changed");
+}
 }  // namespace flitzfs

@@ -837,7 +837,10 @@ NativeVolumeFileInspection NativeVolumeFile::inspect_recovery(std::shared_ptr<St
 }
 NativeVolumeFileInspection NativeVolumeFile::inspect_recovery(const std::filesystem::path& path,
     std::optional<StoreIdentity> expected) {
-  return inspect_recovery(detail::read_store_file(path,maximum_file_bytes),expected);
+  const auto source=detail::read_store_file(path,maximum_file_bytes);
+  auto inspected=inspect_recovery(source,expected);
+  source->verify_backing();
+  return inspected;
 }
 #ifdef _WIN32
 std::shared_ptr<StoreByteIo> NativeVolumeFile::create_backing(const std::filesystem::path& path,StoreIoContract contract,

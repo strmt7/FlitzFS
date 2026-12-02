@@ -1,8 +1,10 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 
 namespace flitzfs {
 
@@ -25,8 +27,17 @@ class ReadOnlyFile final {
   // POSIX advisory flock; Windows already denies write/delete sharing.
   // Refresh size from the same opened handle after successful admission.
   void lock_shared_nonblocking();
+  // Recheck size through the retained handle. POSIX also checks write and
+  // metadata change times.
+  void verify_shared_pin() const;
 
  private:
+  struct SharedState {
+    std::uint64_t size;
+    std::array<std::int64_t,4> modification_times{};
+    bool operator==(const SharedState&) const = default;
+  };
+  SharedState observe_shared_state() const;
 #ifdef _WIN32
   explicit ReadOnlyFile(void* handle, std::uint64_t bytes) noexcept;
   void* handle_ = nullptr;
@@ -35,6 +46,7 @@ class ReadOnlyFile final {
   int fd_ = -1;
 #endif
   std::uint64_t size_ = 0;
+  std::optional<SharedState> shared_pin_;
 };
 
 }  // namespace flitzfs

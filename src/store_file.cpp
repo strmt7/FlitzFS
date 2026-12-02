@@ -189,6 +189,9 @@ class Input final:public StoreByteIo {
   void read_exact(std::uint64_t at,std::span<std::byte> out) const override {
     std::lock_guard lock(mutex_);file_.read_exact_at(at,out.data(),out.size());
   }
+  void verify_backing() const override {
+    std::lock_guard lock(mutex_);file_.verify_shared_pin();
+  }
   void write_exact(std::uint64_t,std::span<const std::byte>) override { fail("read-only backing"); }
   void flush() override { fail("read-only backing"); }
   void admit_write(std::uint64_t) override { fail("read-only backing"); }

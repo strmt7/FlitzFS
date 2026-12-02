@@ -10,6 +10,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -91,6 +92,22 @@ int main() {
     typed([&] { (void)projection.list(L"\\Docs\\a.bin"); }, Code::not_directory);
     typed([&] { (void)projection.read(L"\\Docs", 0, 1); }, Code::is_directory);
     typed([&] { (void)projection.read(L"\\Docs\\a.bin", 0, flitzfs::kMaxSingleReadBytes + 1); }, Code::limit);
+    {
+      auto input = flitzfs::ReadOnlyFile::open(source);
+      rejects([&] { input.verify_shared_pin(); }, "has no pin");
+      input.lock_shared_nonblocking();
+      auto lease = std::move(input);
+      input = std::move(lease);
+      input.verify_shared_pin();
+#ifdef _WIN32
+      std::fstream writer(source, std::ios::binary | std::ios::in | std::ios::out);
+      require(!writer, "pinned source admitted a write handle");
+      input.verify_shared_pin();
+#else
+      fs::last_write_time(source, fs::last_write_time(source) - std::chrono::seconds(2));
+      rejects([&] { input.verify_shared_pin(); }, "shared store reader changed");
+#endif
+    }
     std::cout << "PASS: pre-allocation index admission and typed callback errors\n";
     return 0;
   } catch (const std::exception& error) {
