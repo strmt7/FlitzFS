@@ -82,9 +82,24 @@ int main(){
       switch(field){case 0:bad.binding.request_id=0;break;case 1:bad.binding.ordinal=64;break;
         case 2:bad.binding.node_mask=0;break;case 3:bad.binding.node_mask=3;break;
         case 4:bad.binding.luid={};break;case 5:bad.binding.device_bytes=0;break;
-        case 6:bad.binding.device_bytes=262145;break;case 7:bad.binding.decoded_bytes=262145;break;}
+        case 6:bad.binding.device_bytes=hip_memory_detail::maximum_device_buffer_bytes+1;break;
+        case 7:bad.binding.decoded_bytes=262145;break;}
       rejected([&]{(void)encode_hip_memory_observation(bad);});
     }
+    const std::array<std::byte,gpu_detail::max_block_bytes> full_raw{};
+    std::array<GpuBlockView,4> full_blocks{};
+    full_blocks.fill({0,0,gpu_detail::max_block_bytes,full_raw});
+    const auto full_batch=PreparedGpuBatch::prepare(full_blocks);
+    auto full=value;
+    full.binding.device_bytes=full_batch.device_buffer_bytes();
+    full.binding.decoded_bytes=full_batch.cpu_reference().size();
+    full.cpu_verified_bytes=full.binding.decoded_bytes;
+    require(full.binding.device_bytes==526592 && full.binding.decoded_bytes==262144,
+        "full decode batch did not include both buffers and all task status bytes");
+    const auto full_metadata=decode_hip_memory_observation(encode_hip_memory_observation(full),full.binding);
+    require(full_metadata.binding.device_bytes==full.binding.device_bytes &&
+        full_metadata.cpu_verified_bytes==full.binding.decoded_bytes && full_metadata.failure_stage==full.failure_stage,
+        "full batch memory observation lost its exact request binding");
     auto wrong=binding;wrong.decoded_bytes=12287;rejected([&]{(void)decode_hip_memory_observation(golden,wrong);});
     rejected([&]{(void)decode_worker_request(golden);});
     const std::array<std::byte,1> raw{std::byte{3}};

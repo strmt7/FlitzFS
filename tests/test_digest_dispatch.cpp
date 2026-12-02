@@ -63,12 +63,14 @@ std::string hex(const Digest& digest) {
 void concurrent_first_use() {
   const auto bytes=input(65537);const auto expected=scalar(bytes);
   std::barrier start(2);std::atomic<bool> same{true};
+  const auto compare=[&] {
+    start.arrive_and_wait();
+    for(unsigned i=0;i<8;++i)if(record_digest(bytes)!=expected)same=false;
+  };
+  // The caller supplies the other arrival. A refused creation leaves no waiter.
   {
-    std::array<std::jthread,2> threads;
-    for(auto& thread:threads)thread=std::jthread([&] {
-      start.arrive_and_wait();
-      for(unsigned i=0;i<8;++i)if(record_digest(bytes)!=expected)same=false;
-    });
+    std::jthread worker(compare);
+    compare();
   }
   require(same.load(),"concurrent production dispatcher first-use parity");
 }

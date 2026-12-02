@@ -39,10 +39,13 @@ inline std::uint64_t get(std::span<const std::byte> frame,std::size_t at,unsigne
   for(unsigned i=0;i<bytes;++i)value|=std::uint64_t(std::to_integer<unsigned>(frame[at+i]))<<(8*i);
   return value;
 }
+// A decode batch owns separate input, output, task and status buffers.
+inline constexpr std::uint64_t maximum_device_buffer_bytes=2ULL*gpu_detail::max_batch_bytes+
+    gpu_detail::max_tasks*(sizeof(gpu_detail::Task)+sizeof(std::uint32_t));
 inline void binding_valid(const HipMemoryBinding& b){
   require(b.request_id && b.ordinal<64 && b.node_mask && !(b.node_mask&(b.node_mask-1)) &&
       std::any_of(b.luid.begin(),b.luid.end(),[](auto v){return v!=std::byte{0};}) &&
-      b.device_bytes && b.device_bytes<=gpu_detail::max_batch_bytes &&
+      b.device_bytes && b.device_bytes<=maximum_device_buffer_bytes &&
       b.decoded_bytes && b.decoded_bytes<=gpu_detail::max_batch_bytes);
 }
 inline void valid(const HipMemoryObservation& v){

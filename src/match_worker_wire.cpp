@@ -31,7 +31,9 @@ void validate_execution(WorkerExecution execution) {
 }
 Bytes make_header(const PreparedGpuMatchSearch& search,std::uint64_t id,WorkerExecution execution,bool reply) {
   validate_input(search,id);
-  Bytes frame;frame.reserve(reply?kMatchWorkerReplyLimit:kMatchWorkerRequestLimit);
+  const auto payload_bytes=reply?search.lanes()*sizeof(match_detail::Match):search.input().size();
+  Bytes frame;
+  frame.reserve(kMatchWorkerHeaderBytes+payload_bytes);
   const auto& magic=reply?reply_magic:request_magic;
   frame.insert(frame.end(),magic.begin(),magic.end());
   put(frame,id,8);put(frame,search.input().size(),4);put(frame,search.lanes(),4);
