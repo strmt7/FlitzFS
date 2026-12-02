@@ -38,6 +38,14 @@ representations need independent complete-size and read-work measurements.
   Qualify sudden device loss and power loss on the actual backed-media
   matrix. [FlushFileBuffers](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers) ·
   [Windows caching](https://learn.microsoft.com/en-us/windows/win32/fileio/file-caching)
+- The ordinary recovery input remains open through inspection. Windows
+  read sharing excludes competing write and delete opens, and Linux
+  `flock` coordinates with writers using the same advisory contract.
+  Inspection rechecks the extent on the original handle and also
+  reobserves Linux modification and metadata change times. The next
+  export check must retain the same owner through output flush and
+  reread the selected checkpoint and packed allocation authority.
+  [Exact publisher sources and matched recovery](../evidence/cloud-recovery-input-pin-2026-12-02.json)
 - SQLite WAL readers retain their view of a commit boundary while later
   writes proceed. Its crash tests use a VFS that changes the fate and order
   of unsynchronized writes. Keep the old image pin through selection, run

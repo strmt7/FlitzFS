@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "scope": "Same-handle native recovery inspection on ordinary read-only files.",
+  "control": {
+    "commit": "0b239c3c2d8d2c8bcaeebb619c19e1d6917bc69d",
+    "tree": "e5d33477f6a64cecf151b8950d4ca551064d6fff"
+  },
+  "source": {
+    "commit": "0549c883a60e7096ba136286109aea9fc9fb26fb",
+    "tree": "69969aeb40e02743854772ebee6fc6e48b0da2e5"
+  },
+  "tested_diff_sha256": "a9c84f5fcb1d693dafb622c69a758c6506294bdd49dd05829cd3c4c561ac264a",
+  "source_sha256": {
+    "include/flitzfs/read_only_file.hpp": "0806a36898c3edc30f6e15067a9d8e7bf12a989804c563d80325b45a05952908",
+    "src/read_only_file.cpp": "01f16f1b23c89eaa8400a631f8e89a87d3ffc87e397fa7861d946ecc2e5663cb",
+    "src/store_file.cpp": "cf5c398d01d9cdabf03a2d942e4503460ffa34e3716fa76100afd21116d34df4",
+    "src/native_volume_file.cpp": "73726500d8f7010f0a73dfe552889ca80e30be3fc59465c9ed5826dc604dbad9",
+    "tests/test_admission.cpp": "56b1e79ef820475bec6e1fd4d00c264114a6ca2c8c92ccf2696e8aafdb100d66"
+  },
+  "matched_probe_sha256": "59af531ea7dc11fabcec2ba040406393d81a18f02c7c28eb974847d7b311c4d8",
+  "toolchain": "Linux x86-64 GCC 14.2.0 Release, CMake 4.5.1",
+  "host_sources": {
+    "flock.2": {
+      "url": "https://git.kernel.org/pub/scm/docs/man-pages/man-pages.git/tree/man/man2/flock.2?id=7df866003504b674424eebad71a6b291fb42bc07",
+      "blob": "1b1bbeb385cb404cabf35126dd617b1cd5ee1100",
+      "bytes": 7103,
+      "sha256": "4eb1102575f4a6655d4045c9aa8ef39500bed5564db2b37ce4fb1d614e8d3f6a"
+    },
+    "stat.2": {
+      "url": "https://git.kernel.org/pub/scm/docs/man-pages/man-pages.git/tree/man/man2/stat.2?id=7df866003504b674424eebad71a6b291fb42bc07",
+      "blob": "da2de17d3c0e483fa8e4ed1dd134b5721ba0442f",
+      "bytes": 12877,
+      "sha256": "b3ed8f7cabe965ddf529631600d3d54678e5ed2f43981f0b380ff61852549a4f"
+    },
+    "CreateFileW": {
+      "url": "https://github.com/MicrosoftDocs/sdk-api/blob/c12073e417d5780fe796278ada21b90cef1b0568/sdk-api-src/content/fileapi/nf-fileapi-createfilew.md",
+      "blob": "7bc943d438edc966f7bd735509bafb26b3a383a3",
+      "bytes": 64528,
+      "sha256": "f3e2604b109bc721d4bb6674ce0e10dd883c3d820c48156ca527690b5d19e437"
+    }
+  },
+  "observations": {
+    "linux": "Shared flock is advisory and tied to the open file description. Reobserve size and modification and status-change times through fstat on that descriptor.",
+    "windows": "FILE_SHARE_READ excludes ordinary write/delete opens while the original handle is live. Reobserve size on the retained handle.",
+    "scope_limit": "Ordinary changed-source detection complements exact selected metadata and payload checks. Runtime Windows client qualification and selected-only export remain separate."
+  },
+  "profiles": {
+    "raw": {
+      "focused_passed": 9,
+      "seconds": 34.59,
+      "log_sha256": "2a1a01846ce8ba1ce29e7a988a17f894ae73dadb643e7544fccf42b26a9990ac",
+      "control_artifacts_sha256": {
+        "flitzfs": "e613c01e3d90805111798d1de9548bba34e1868a26c8a70959088cd218eb42bf",
+        "libflitzfs_core.a": "4bce6d20fe2802fdceb0f267e487bd1e612fb8ed0b41f6c96acc4924102dc102"
+      },
+      "built_artifacts_sha256": {
+        "flitzfs": "df95c8a89e545cb66320193ec7feab01aa56cc4598f29901912ee686ce1c2b12",
+        "flitzfs_admission_tests": "916ca4a2b85e6c843afcec0bb9aa5dfb8d81e596370d90289a2b7ac4656570de",
+        "libflitzfs_core.a": "1bc26c66d81068a0c34c84a24e6a065446d1735e1b617b488bfbe877dbe52b0c"
+      },
+      "matched_recovery": {
+        "profile": "raw",
+        "probes": [
+          "healthy=1 cooperating_writer_refused=1 same_bytes=1 metadata_changed=0 extent_changed=0",
+          "healthy=1 cooperating_writer_refused=1 same_bytes=1 metadata_changed=1 extent_changed=1"
+        ],
+        "native_byte_parity": [
+          [
+            "volume-verify",
+            "ce056474fe0d14fd1105a35c9b8696ecc9d416abc99d19d97b6fdb3fd84bd02e"
+          ],
+          [
+            "volume-list",
+            "17b765180e718c58169cabc322c66db01b7d2e0da04bb3f45c6592d5cde63b44"
+          ],
+          [
+            "volume-extract",
+            "50836363705032c57d856b0f1750fb30a4112633a033c890fcdfa05a440a97a5"
+          ],
+          [
+            "linear",
+            "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec",
+            "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+          ],
+          [
+            "volume-verify",
+            "537054f40f9825a808ef15ef8baf59fdfcfce3b42afbc9d5c66eb1622ab4b5ed"
+          ],
+          [
+            "volume-list",
+            "17b765180e718c58169cabc322c66db01b7d2e0da04bb3f45c6592d5cde63b44"
+          ],
+          [
+            "volume-extract",
+            "50836363705032c57d856b0f1750fb30a4112633a033c890fcdfa05a440a97a5"
+          ],
+          [
+            "dense",
+            "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574",
+            "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+          ]
+        ]
+      }
+    },
+    "codecs": {
+      "focused_passed": 9,
+      "seconds": 25.63,
+      "log_sha256": "2eb9975cb2f0038bc98e065ff80fbfde40a77cc3bd2253aaa1d630f5afca6f40",
+      "control_artifacts_sha256": {
+        "flitzfs": "2b20de3d3b76e8721d8d8558f4b63eaa4c05cdbf4bed3fa2c9466227d10ed78f",
+        "libflitzfs_core.a": "e1aa130d960ef1349161ac21d42c4481f24dd64378615bbbae618c6dd5c4bddd"
+      },
+      "built_artifacts_sha256": {
+        "flitzfs": "2bac79651cdffd011ae7b8a8e4904325a7f9f25ec38c838354efdea3020be9d1",
+        "flitzfs_admission_tests": "9ca276b1f20d246212f1e31513dc8c72a4f3c0ee927a405ecc2948dfc3d46e9d",
+        "libflitzfs_core.a": "93457767b21c2fa055e47a9c03b0c5be1297f8d4e5850726ef339bc255a6f561"
+      },
+      "matched_recovery": {
+        "profile": "codecs",
+        "probes": [
+          "healthy=1 cooperating_writer_refused=1 same_bytes=1 metadata_changed=0 extent_changed=0",
+          "healthy=1 cooperating_writer_refused=1 same_bytes=1 metadata_changed=1 extent_changed=1"
+        ],
+        "native_byte_parity": [
+          [
+            "volume-verify",
+            "ce056474fe0d14fd1105a35c9b8696ecc9d416abc99d19d97b6fdb3fd84bd02e"
+          ],
+          [
+            "volume-list",
+            "17b765180e718c58169cabc322c66db01b7d2e0da04bb3f45c6592d5cde63b44"
+          ],
+          [
+            "volume-extract",
+            "50836363705032c57d856b0f1750fb30a4112633a033c890fcdfa05a440a97a5"
+          ],
+          [
+            "linear",
+            "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec",
+            "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+          ],
+          [
+            "volume-verify",
+            "537054f40f9825a808ef15ef8baf59fdfcfce3b42afbc9d5c66eb1622ab4b5ed"
+          ],
+          [
+            "volume-list",
+            "17b765180e718c58169cabc322c66db01b7d2e0da04bb3f45c6592d5cde63b44"
+          ],
+          [
+            "volume-extract",
+            "50836363705032c57d856b0f1750fb30a4112633a033c890fcdfa05a440a97a5"
+          ],
+          [
+            "dense",
+            "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574",
+            "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04"
+          ]
+        ]
+      }
+    }
+  },
+  "harness_corrections": [
+    "The first admission test selected an archive fixture under /dev/shm. Policy rejected its output as a device or virtual-system path. The corrected archive fixture used the task-private ordinary build directory.",
+    "A matched CLI attempt also chose a recovery destination under /dev/shm. The ordinary output guard correctly refused it. The corrected comparison retained the native input images in RAM and created only ordinary extracted files under the task directory."
+  ]
+}

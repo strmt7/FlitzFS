@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "scope": "Bounded retry after a transient publisher transport failure while provisioning exact hosted CPU build tools.",
+  "control": {
+    "commit": "20f911c973983f37e06ac07a4091ebb767874353",
+    "tree": "436b5cf799572c8197f47a34fe479ddbc70edbc1"
+  },
+  "candidate": {
+    "commit": "0b239c3c2d8d2c8bcaeebb619c19e1d6917bc69d",
+    "tree": "e5d33477f6a64cecf151b8950d4ca551064d6fff"
+  },
+  "tested_diff_sha256": "71466daeaa2c9242760c6a514eb26c4e1dae339d26330f31a7e7d8ba54ba2333",
+  "source_sha256": {
+    "tools/ci/prepare_hosted_tools.py": "e1abe5e464e32ae92067f0edca173f4071bf76e41d2e9577e702f9f29e9a8198",
+    "tools/ci/test_hosted_tools.py": "ecb79fa3f0e2cdbc885f7e651964d8ecbe3a0b3d2a545c34fcb503a4a2290ba2"
+  },
+  "observed_interruption": {
+    "commit": "7040ed69493ddef97d44af8c0d4964614eec5789",
+    "url": "https://github.com/strmt7/FlitzFS/actions/runs/46924709343/job/143616036801",
+    "step": "Stage current official LLVM CPU tools on Linux",
+    "time_utc": "2026-12-02T16:22:21.5975475Z",
+    "classification": "ConnectionResetError [Errno 104] during response.read(MIB), before extraction or test execution",
+    "later_unchanged_downloader_success": "https://github.com/strmt7/FlitzFS/actions/runs/46924922274/job/143616845077"
+  },
+  "policy": {
+    "requests_max": 3,
+    "shared_transfer_deadline_seconds": 300,
+    "socket_inactivity_cap_seconds": 30,
+    "backoff_seconds": [
+      1,
+      2
+    ],
+    "eligible": "Connection errors, timeouts and incomplete-read exceptions raised by opening or reading a response, including typed reasons wrapped by URLError.",
+    "unchanged_refusals": "Publisher length/digest, HTTP status, local storage and exclusive destination failures remain terminal.",
+    "ownership": "Every attempt receives its own exclusively created file. Retain all partial bytes and return only a complete checked artifact."
+  },
+  "python_reference": {
+    "commit": "5e58eaad7c58df58dfa8ea549c87996e01dd1077",
+    "release": "3.15.2",
+    "observation": "URLError may wrap another exception. HTTPError inherits URLError and usually supplies a string reason. HTTPResponse documents incomplete reads and remote disconnections.",
+    "native_documentation": {
+      "http.client.rst": {
+        "url": "https://github.com/python/cpython/blob/5e58eaad7c58df58dfa8ea549c87996e01dd1077/Doc/library/http.client.rst",
+        "blob": "ab557f1805e1049b655a91e3c25b016458a71f41",
+        "bytes": 23952,
+        "sha256": "9180ffd44851134fcc1770e5cae9d4d2b9fbf1d141c3112fe959d60f6c6a78a5"
+      },
+      "urllib.error.rst": {
+        "url": "https://github.com/python/cpython/blob/5e58eaad7c58df58dfa8ea549c87996e01dd1077/Doc/library/urllib.error.rst",
+        "blob": "b8864e36981ab9befe94ad4ce13ee024509940f5",
+        "bytes": 2382,
+        "sha256": "de5447d2c58a9f865d0926fb3524434c0a38d90558941e57d3c08b39e0c141f2"
+      }
+    }
+  },
+  "tests": {
+    "python": "3.14.10",
+    "original_transport_attempts": 1,
+    "original_retained_prefix_bytes": 22,
+    "baseline_passed": 7,
+    "tested_candidate_passed": 11,
+    "control_log_sha256": "7dd5205c7ef8a5a0293443ff03b3279e3caae38919169ea794e7635b3c933aea",
+    "original_transport_log_sha256": "14bc4ff732c99dbdf9db6c29ed648344a668cd95f9686f8e5e490c03b1d437e2",
+    "candidate_log_sha256": "0654e5a4f0ec731ab35e839d75efe881355deda0462c81acd4f56c00e92d1e17",
+    "publisher_retry": {
+      "url": "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-linux-x86_64.tar.gz",
+      "bytes": 67009694,
+      "sha256": "83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d",
+      "download_attempts": 2,
+      "version": "4.5.1",
+      "retained_prefix_bytes": 22
+    }
+  },
+  "hosted_reference_check": {
+    "run_url": "https://github.com/strmt7/FlitzFS/actions/runs/46929801134",
+    "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46929801134/job/143634887823",
+    "status": "completed",
+    "conclusion": "success"
+  }
+}

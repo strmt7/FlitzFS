@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 262 files account for 68,651 reviewed lines on the baseline. The
-remaining 228 files and 85,324 baseline lines are queued. Add a
+These 265 files account for 69,296 reviewed lines on the baseline. The
+remaining 225 files and 84,679 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -290,6 +290,9 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Match worker controller interface](../../src/windows/gpu_match_worker_controller.hpp) | `ccce9c58a720ca748fd50892dea0c758d7be9254` | 1–49 | One active span owner, bounded deadline and explicit cancellation |
 | [Match layout tests](../../tests/test_gpu_match_layout.cpp) | `82e6a9ae091c104cf5359f853a579d61853c31e8` | 1–75 | Every input size, independent upload pages and exact CPU reads and writes |
 | [Match recovery tests](../../tests/test_gpu_match_recovery.cpp) | `6a859cf6977b4b55982851eff567459b7b1f660b` | 1–57 | Shared ticket, qualified telemetry and confirmed retirement |
+| [Build-tool provisioning tests](../../tools/ci/test_hosted_tools.py) | `cd10d08f6ccc43e85f2431eff5666d32fb7803b2` | 1–113 | Publisher identity, archive scopes, decoder windows and exclusive output controls |
+| [CPU input admission tests](../../tests/test_admission.cpp) | `ff614dbaa76b8dc7b83610bacd876edc33855afd` | 1–100 | Exact archive budgets, ordinary paths and typed projection controls |
+| [Volume selector tests](../../tests/test_volume_head.cpp) | `c15a84b67fc27fb446e028c486a1aa6de4b549d3` | 1–432 | Authority, pinned history, five compact geometries, interrupted publication and independent continued writes |
 
 ### Reviewed work after the baseline
 
@@ -317,7 +320,7 @@ original baseline.
 | [Native session](../../src/native_session.cpp) | `61e615f12c35d72170158a826ae749007cf79035` | 1–2,250 | One delete-intent scan per page and private checked Open metadata reuse |
 | [Native session interface](../../include/flitzfs/native_session.hpp) | `3f2dc6671a9e445e0de562a5e86835791b0f2268` | 1–569 | Checked lookup is optional at the private context admission boundary |
 | [Hybrid backing](../../src/native_hybrid_backing.cpp) | `ed02751c4363e5c7f2c5399b91f9834f0736d697` | 1–706 | Clear root-preparation state and explicit unchanged constructor inputs |
-| [Native volume file](../../src/native_volume_file.cpp) | `d55d7513cec7b10e67c812e6e4b6eef0266b4c21` | 1–878 | Explicit selected image parameter for the shared pin |
+| [Native volume file](../../src/native_volume_file.cpp) | `0cc0b2321efba888b91ba19becb8e834dcb93bbc` | 1–881 | Explicit selected image parameter for the shared pin and final ordinary source recheck |
 | [Anchor matching interface](../../include/flitzfs/gpu_anchor_match.hpp) | `4cc13c5426a68240393187b4ec3afab67cd616bf` | 1–264 | The arena word ceiling uses its fixed-width device operand |
 | [Dense rewrite profile](../../tests/profile_dense_rewrite.cpp) | `1db7f677b626cdebc0e1d165d06d53a0ec8e3855` | 1–278 | Independent selected and pinned readback, publication and phase-separated modeled allocation |
 | [Main build graph](../../CMakeLists.txt) | `dcba43e2665f9e03b6111c6cea0e589cce1f3ebe` | 1–1,506 | Private explicit SDK selection, split prefix checks and an opt-in dense replay target |
@@ -329,8 +332,18 @@ original baseline.
 | [Digest dispatch parity](../../tests/test_digest_dispatch.cpp) | `12fd6090d47315cd4a85e9622749406147219573` | 1–220 | Caller and one admitted worker start together without a second creation dependency |
 | [Memory observation frame](../../src/windows/hip_memory_wire.hpp) | `5f750f663d5fcfc5a83610fe71a5664d9102ee0b` | 1–108 | Total decode buffer accounting with the same exact request binding |
 | [Memory observation tests](../../tests/test_hip_memory_wire.cpp) | `6b676778dd164293765fb4f232efab1c357993a7` | 1–113 | Full legal decode footprint, retained golden bytes and over-limit refusal |
-| [Match request and result transport](../../src/match_worker_wire.cpp) | `cadb174afac06124e711c3859dfdc1b1af908bbe` | 1–100 | Exact frame reservation for the checked request and result length |
+| [Match request and result transport](../../src/match_worker_wire.cpp) | `51b749a0ee1a2ace07789eaa54a84f89a7cfe805` | 1–100 | Exact frame reservation and proposal-free reply verification |
 | [Frozen corpus builder](../../tools/dev/build_frozen_corpus.py) | `5818eac8d422d300c051ff584dee25da2c92e7b7` | 1–109 | Pinned publisher bytes, deterministic controls and exclusive hash-verified fixture creation |
+| [Match search interface](../../include/flitzfs/gpu_match.hpp) | `7b3e41a0e111490547bb4bb9d1cbbfbb57065329` | 1–30 | Shared lane checks for verification and optional proposal collection |
+| [Prepared match search](../../src/gpu_match.cpp) | `79c38bcc0e4edb7e79b2d250e3805efe2e045acc` | 1–83 | Independent byte validation and optional greedy selection |
+| [HIP decode and anchor worker](../../src/windows/hip_decode_worker.cpp) | `48cac7c651aa0445fb80fb03553a058712f0db3d` | 1–589 | Qualification verifies all lane bytes and CPU results with no temporary proposals |
+| [CPU match transport tests](../../tests/test_gpu_match.cpp) | `5cb95bf24a952d07903467c6190fcc4206ef647b` | 1–157 | Reject an invalid overlapping lane through both verification and reply encoding |
+| [Build-tool provisioning](../../tools/ci/prepare_hosted_tools.py) | `f58859f8be866a263c7cfd8479d70cc2f668f5bc` | 1–381 | Pinned publisher identity with exclusive restart files and one transport budget |
+| [Build-tool provisioning tests](../../tools/ci/test_hosted_tools.py) | `a1d4f4401e029f0177344fa8df2eb973cd704225` | 1–182 | Bounded retries, retained partial bytes, digest refusal and preserved existing destination |
+| [Read-only file interface](../../include/flitzfs/read_only_file.hpp) | `699258e652e9f236ab797841725a360e926c824a` | 1–52 | Retained shared state follows move ownership |
+| [Read-only file](../../src/read_only_file.cpp) | `789a1d6ff5a9e615b52611f1cb99a76c5597ed11` | 1–162 | Same-handle extent and POSIX modification time checks |
+| [File provider](../../src/store_file.cpp) | `2a802c4c98523600c9d23b81e70f3f722f16009f` | 1–743 | Ordinary read-only backing reports its pinned file-state observation |
+| [CPU input admission tests](../../tests/test_admission.cpp) | `f830f2fe61c489b77a872ee7bca45de94b113050` | 1–117 | Moved pin, Windows write sharing refusal and POSIX modification observation |
 
 The [short-file replay](../../tests/test_native_group_maintenance.cpp)
 reviewed the new compact replacement identity, checked corpus selection,

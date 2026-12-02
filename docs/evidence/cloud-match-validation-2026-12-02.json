@@ -1,0 +1,248 @@
+{
+  "schema": 1,
+  "scope": "CPU match verifier and worker reply generation without collecting unused proposals.",
+  "control": {
+    "commit": "2da15c897e963b78d0d47064d21dd9095a31ed7f",
+    "tree": "586348d09b80926caea85c3b644e386def16e249"
+  },
+  "source": {
+    "commit": "20f911c973983f37e06ac07a4091ebb767874353",
+    "tree": "436b5cf799572c8197f47a34fe479ddbc70edbc1"
+  },
+  "tested_diff_sha256": "99dbcb22af9db62398e343836e4ef547db9b1d1cf5b0515e7f40ed0e61b4e835",
+  "source_sha256": {
+    "include/flitzfs/gpu_match.hpp": "783a4d49f67049972ca528b1567ccdb7d059d42b0c30918860926dda3b6a8441",
+    "src/gpu_match.cpp": "4f29e57917f7e4af2ed68710b20f4f38c35ea2bc90878b1756244a495ee54cb6",
+    "src/match_worker_wire.cpp": "86a3b633372ad7bf97ff08edbd1707b657fc30494de6f07da0326126d31da27f",
+    "src/windows/hip_decode_worker.cpp": "5b576d4991b1a2ce42d91b5f1655128a3f3a1925ae7ce3626cfdb07b659d37c7",
+    "tests/test_gpu_match.cpp": "36b7284554d22f988a563b32c7f11e162bdc44c07b2d58052dea34aa9f978135"
+  },
+  "allocation_harness_sha256": "a0728d841b92363eee1c9329735c0272593e9bb61eee4b038dcef2a69d38c40b",
+  "toolchain": "Linux x86-64 GCC 14.2.0 Release, CMake 4.5.1",
+  "method": {
+    "scope": "Count normal operator new calls and requested bytes separately while checking lanes, encoding the reply and accepting the reply.",
+    "parity": "Both profiles matched exact BLAKE3 of request, CPU-labelled reply, HIP-labelled reply and each accepted position/distance/length. Parent acceptance allocation counts and typed refusals matched.",
+    "strict_compile_units": [
+      "src/gpu_match.cpp",
+      "src/match_worker_wire.cpp"
+    ],
+    "patterns": {
+      "0": "seeded unrelated",
+      "1": "constant byte",
+      "2": "same four bytes at every stride with generated suffixes"
+    }
+  },
+  "profiles": {
+    "raw": {
+      "focused": {
+        "passed": 10,
+        "seconds": 8.34,
+        "log_sha256": "1f7a6d9b9bc3d70b48bbd6ba020a4da28bbe2bf620a819e902ce97f104ca7a01",
+        "built_artifacts_sha256": {
+          "libflitzfs_core.a": "4bce6d20fe2802fdceb0f267e487bd1e612fb8ed0b41f6c96acc4924102dc102",
+          "flitzfs_gpu_match_tests": "209b726a059e27cdee3b2b6733767fe6d2a8a7bc317bf2dd9048739352c2c344",
+          "flitzfs_match_worker_wire_tests": "25c3a26c0d7fc8d2077bb9ec4aa56352fee84bf73944d1cf684657c1dbdaf7f0"
+        },
+        "cpu_test_assertions": [
+          "GPU match CPU semantics: checks=941 device_bytes=229376 gpu_executed=false",
+          "Match worker wire: checks=275 maximum_request=65600 maximum_reply=32832 gpu_executed=false"
+        ]
+      },
+      "full": {
+        "registered": 204,
+        "passed": 203,
+        "skipped": 1,
+        "seconds": 434.09,
+        "indexed_group_maintenance_seconds": 3.18,
+        "log_sha256": "779e991dcdde8a7f87b64d910b76343a71bc4ac759eb7b947ee46e99170afe6d",
+        "built_artifacts_sha256": {
+          "libflitzfs_core.a": "4bce6d20fe2802fdceb0f267e487bd1e612fb8ed0b41f6c96acc4924102dc102",
+          "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+          "flitzfs": "e613c01e3d90805111798d1de9548bba34e1868a26c8a70959088cd218eb42bf"
+        }
+      },
+      "compared_report_sha256": {
+        "control": "d27c5daaaafd31686ad938b4656272091854ddc3a5d5e6c4af05fd4ea12d3df9",
+        "candidate": "484d7fda16a5c691e04c37d2dfacc4f6fa416c3d19c8144a972c3857d1b19805",
+        "built": "484d7fda16a5c691e04c37d2dfacc4f6fa416c3d19c8144a972c3857d1b19805"
+      },
+      "identical_refusals_per_arm": 48,
+      "refusal_log_sha256": "27a6d6b3b8c9f636a5aef1497d5c3665f8683d500b03d3cf8b79ad1e0d4e1b5e"
+    },
+    "codecs": {
+      "focused": {
+        "passed": 10,
+        "seconds": 8.68,
+        "log_sha256": "1d8ef10794e494fdb8bd695f14967cd991e712094f084c5c0a769fc7d6c5fdf9",
+        "built_artifacts_sha256": {
+          "libflitzfs_core.a": "e1aa130d960ef1349161ac21d42c4481f24dd64378615bbbae618c6dd5c4bddd",
+          "flitzfs_gpu_match_tests": "209b726a059e27cdee3b2b6733767fe6d2a8a7bc317bf2dd9048739352c2c344",
+          "flitzfs_match_worker_wire_tests": "71f12cfbda6d7c4943137c53350a9cea1a80d4c414fd241a4a8d4211c2f40e30"
+        },
+        "cpu_test_assertions": [
+          "GPU match CPU semantics: checks=941 device_bytes=229376 gpu_executed=false",
+          "Match worker wire: checks=275 maximum_request=65600 maximum_reply=32832 gpu_executed=false"
+        ]
+      },
+      "full": {
+        "registered": 208,
+        "passed": 208,
+        "skipped": 0,
+        "seconds": 655.8,
+        "indexed_group_maintenance_seconds": 5.35,
+        "log_sha256": "0dfd310137e9646e4a8c8efd73d9097930ff0cee1199448332de5fa8aad2de49",
+        "built_artifacts_sha256": {
+          "libflitzfs_core.a": "e1aa130d960ef1349161ac21d42c4481f24dd64378615bbbae618c6dd5c4bddd",
+          "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+          "flitzfs": "2b20de3d3b76e8721d8d8558f4b63eaa4c05cdbf4bed3fa2c9466227d10ed78f"
+        }
+      },
+      "compared_report_sha256": {
+        "control": "d27c5daaaafd31686ad938b4656272091854ddc3a5d5e6c4af05fd4ea12d3df9",
+        "candidate": "484d7fda16a5c691e04c37d2dfacc4f6fa416c3d19c8144a972c3857d1b19805",
+        "built": "484d7fda16a5c691e04c37d2dfacc4f6fa416c3d19c8144a972c3857d1b19805"
+      },
+      "identical_refusals_per_arm": 48,
+      "refusal_log_sha256": "27a6d6b3b8c9f636a5aef1497d5c3665f8683d500b03d3cf8b79ad1e0d4e1b5e"
+    }
+  },
+  "columns": [
+    "input_bytes",
+    "pattern",
+    "accepted_proposals",
+    "old_verification_only_bytes",
+    "old_reply_encode_requested_bytes",
+    "new_reply_encode_requested_bytes"
+  ],
+  "matched_rows": [
+    [
+      4,
+      0,
+      0,
+      12,
+      84,
+      72
+    ],
+    [
+      4,
+      1,
+      0,
+      12,
+      84,
+      72
+    ],
+    [
+      4,
+      2,
+      0,
+      12,
+      84,
+      72
+    ],
+    [
+      37,
+      0,
+      0,
+      36,
+      124,
+      88
+    ],
+    [
+      37,
+      1,
+      1,
+      36,
+      124,
+      88
+    ],
+    [
+      37,
+      2,
+      2,
+      36,
+      124,
+      88
+    ],
+    [
+      513,
+      0,
+      0,
+      396,
+      724,
+      328
+    ],
+    [
+      513,
+      1,
+      1,
+      396,
+      724,
+      328
+    ],
+    [
+      513,
+      2,
+      31,
+      396,
+      724,
+      328
+    ],
+    [
+      4097,
+      0,
+      0,
+      3084,
+      5204,
+      2120
+    ],
+    [
+      4097,
+      1,
+      4,
+      3084,
+      5204,
+      2120
+    ],
+    [
+      4097,
+      2,
+      255,
+      3084,
+      5204,
+      2120
+    ],
+    [
+      65536,
+      0,
+      0,
+      49152,
+      81984,
+      32832
+    ],
+    [
+      65536,
+      1,
+      64,
+      49152,
+      81984,
+      32832
+    ],
+    [
+      65536,
+      2,
+      4095,
+      49152,
+      81984,
+      32832
+    ]
+  ],
+  "hosted_rocm_compile_link": {
+    "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46927955510/job/143628112080",
+    "run_name": "Pinned ROCm SDK compile qualification (no GPU)",
+    "sdk_compiler": "AMD clang 24.0.0git, target x86_64-pc-windows-msvc",
+    "llvm_commit": "bdc35841c97ff51400273b91d7bc05c96e19c2d9",
+    "changed_worker_translation_unit": "src/windows/hip_decode_worker.cpp",
+    "compiler_link_exit": 0,
+    "device_work_executed": false
+  }
+}
