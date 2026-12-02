@@ -677,14 +677,18 @@ struct NativeGroupMaintenance::Impl {
     }
   }
   void retain_indexed_window(std::size_t maximum) {
-    for(auto& [id,feature]:features) {
+    while(!features.empty()) {
+      auto node=features.extract(features.begin());
+      auto position=representatives.lower_bound(node.key());
+      if(position!=representatives.end() && position->first==node.key())
+        position=representatives.erase(position);
+      auto& feature=node.mapped();
       feature.packing_assigned=false;
       if(indexed_member_candidate(feature.token) || feature.token.exact_base)
-        representatives.insert_or_assign(id,feature);
-      else representatives.erase(id);
+        representatives.insert(position,std::move(node));
     }
     trim_representatives(maximum);
-    features.clear();buckets.clear();candidate_order.clear();
+    buckets.clear();candidate_order.clear();
     coherence_after=0;coherence_query=0;coherence_alternate.reset();
     packing_after=affinity_pack_after=0;packing_window.reset();affinity_index.reset();
   }
@@ -868,8 +872,9 @@ struct NativeGroupMaintenance::Impl {
         return;
       }
     }
-    std::vector<NativeContentToken> expected{indexed_feature(representative).token};
-    expected.reserve(maximum_members);
+    std::vector<NativeContentToken> expected;
+    expected.reserve((std::min)(maximum_members,ids.size()));
+    expected.push_back(indexed_feature(representative).token);
     for(const auto id:ids) {
       if(expected.size()==maximum_members)break;
       const auto found=features.find(id);
@@ -1509,8 +1514,8 @@ struct NativeGroupMaintenance::Impl {
     }
     const auto count=(std::min)(maximum_members,ids.size()-band_offset);
     if(count<2){band_offset=ids.size();return;}
-    std::vector<NativeExtentSelection> selections;std::vector<std::byte> key;append(key,1);work_ids.clear();
-    selections.reserve(count);key.reserve(8+count*48);
+    std::vector<NativeExtentSelection> selections;std::vector<std::byte> key;work_ids.clear();
+    selections.reserve(count);key.reserve(8+count*48);append(key,1);
     for(std::size_t i=0;i<count;++i) {
       const auto found=features.find(ids[band_offset+i]);
       if(found==features.end() || !writer.maintenance_matches(found->second.token)) {
