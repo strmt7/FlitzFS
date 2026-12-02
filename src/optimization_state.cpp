@@ -13,6 +13,7 @@
 namespace flitzfs {
 namespace {
 using Bytes=std::vector<std::byte>;
+constexpr std::size_t slot_at=12;
 constexpr std::size_t digest_at=kStoreCommitUnit-32,profile_at=64,benchmark_at=64+32*64;
 constexpr std::size_t scan_at=benchmark_at+kOptimizationMaxBenchmarks*32,feature_at=scan_at+64;
 constexpr auto feature_size=detail::kOptimizationGroupFeatureBytes;
@@ -161,7 +162,7 @@ Bytes encode(const OptimizationSnapshot& snapshot,unsigned slot) {
   if(catalog)version=catalog_capability;
   const auto profile_size=version>=scrub_capability?scrub_profile_size:64;
   std::memcpy(b.data(),slot_magic[version-1],8);
-  put(b,8,version,4);put(b,12,slot,4);put(b,16,snapshot.sequence);
+  put(b,8,version,4);put(b,slot_at,slot,4);put(b,16,snapshot.sequence);
   if(budgeted){put(b,52,1,4);put(b,56,*snapshot.state.settled_input_bytes);}
   std::copy(snapshot.volume.begin(),snapshot.volume.end(),b.begin()+24);
   put(b,40,1,4);put(b,44,snapshot.state.profiles.size(),4);put(b,48,snapshot.state.benchmarks.size(),4);
@@ -210,7 +211,7 @@ Slot decode(std::span<const std::byte> b,unsigned slot,StoreIdentity volume) {
   std::copy_n(b.begin()+24,16,out.volume.begin());
   if(out.volume!=volume)return {SlotCode::foreign,{}};
   const auto profiles=get(b,44,4),benchmarks=get(b,48,4);
-  if(get(b,12,4)!=slot||!out.sequence||profiles>kOptimizationMaxProfiles||
+  if(get(b,slot_at,4)!=slot||!out.sequence||profiles>kOptimizationMaxProfiles||
       benchmarks>kOptimizationMaxBenchmarks||
       (version==1?!zeros(b.subspan(52,12)):get(b,52,4)!=1))return {SlotCode::invalid,{}};
   if(version>=2)out.state.settled_input_bytes=get(b,56);
@@ -390,12 +391,20 @@ struct OptimizationStateWriter::Impl {
   }
   void pair(const OptimizationSnapshot& next,unsigned first=0,bool work_funded=false) {
     require(work_funded||remaining,"optimization publication allowance exhausted");
-    // Prepare both bounded records and complete admission BEFORE mutation.
-    const auto a=encode(next,first),b=encode(next,1-first);
+    // Prepare both slot digests before touching the backing. Their payload is shared.
+    auto record=encode(next,first);
+    const auto peer=1-first;
+    put(record,slot_at,peer,4);
+    const auto peer_digest=detail::record_digest(std::span<const std::byte>(record).first(digest_at));
+    put(record,slot_at,first,4);
     io->admit_write(kOptimizationAreaBytes);
     if(!work_funded)--remaining;
-    io->write_exact(first*kStoreCommitUnit,a);io->flush();
-    io->write_exact((1-first)*kStoreCommitUnit,b);io->flush();
+    io->write_exact(first*kStoreCommitUnit,record);
+    io->flush();
+    put(record,slot_at,peer,4);
+    std::ranges::copy(peer_digest,record.begin()+digest_at);
+    io->write_exact(peer*kStoreCommitUnit,record);
+    io->flush();
     auto observed=load(*io,next.volume).snapshot;
     require(observed.code==OptimizationReadCode::available&&!observed.degraded&&
         observed.sequence==next.sequence&&observed.state==next.state,"optimization publication readback");
