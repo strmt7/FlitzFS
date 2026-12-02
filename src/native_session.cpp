@@ -543,6 +543,10 @@ struct NativeFileSession::Impl {
       if(slot.token && slot.token!=excluded && slot.inode==inode && slot.requested)return true;
     return false;
   }
+  bool has_delete_intents() const noexcept {
+    return std::ranges::any_of(latched,[](std::uint64_t inode){return inode!=0;}) ||
+        std::ranges::any_of(slots,[](const Slot& slot){return slot.token && slot.requested;});
+  }
   bool explicit_intent(std::uint64_t inode,std::uint64_t excluded) const noexcept {
     for(std::size_t i=0;i<latched.size();++i)
       if(latched[i]==inode && (latch_flags[i]&kExplicit))return true;
@@ -1852,9 +1856,14 @@ NativeDirectoryRecordPage NativeFileSession::list_page(const NativeFileHandle& h
     });
   });
   if(!page)self.lost_delete_intent();
+  // The session owns this whole call. An empty intent table applies to
+  // every row, while an unexpected persisted intent still fences it.
+  const bool check_contexts=page->entries.size()<2 || self.has_delete_intents();
   for(auto& entry:page->entries) {
     auto& info=entry.state.info;
-    info.delete_pending=self.visible_delete_pending(info.inode,info.unlinked,info.delete_pending);
+    if(check_contexts)
+      info.delete_pending=self.visible_delete_pending(info.inode,info.unlinked,info.delete_pending);
+    else if(info.delete_pending && !info.unlinked)self.lost_delete_intent();
   }
   return std::move(*page);
 }

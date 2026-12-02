@@ -117,10 +117,20 @@ void directories(StoreCompressionMode mode,bool compact,bool becomes_empty) {
   auto ram=std::make_shared<Ram>();auto writer=fresh(ram,mode,compact);seed(writer,true);
   auto s=NativeFileSession::create(std::move(writer));auto h=prepare(s,true),peer=s.open("target",all);
   auto child=s.open("target/child",all);s.adopt_prepared(h);
+  const auto root=s.open("",{},NativeOpenKind::directory);
+  const auto before=s.list_page(root,{},2);
+  require(before.entries.size()==2 && before.entries[1].name=="target" &&
+      !before.entries[0].state.info.delete_pending && !before.entries[1].state.info.delete_pending,
+      "ordinary directory page exposed an unarmed initial option");
   s.cleanup(h,false,effects());auto disk=s.snapshot();
   require(s.info(peer).delete_pending && !disk.inode_state(2).delete_pending &&
       !disk.needs_session_recovery() && disk.read("target/child",0,100)==data(19,52) &&
       s.stats().latched_inodes==1,"nonempty initial directory acquired unsafe durable deletion");
+  const auto pending=s.list_page(root,{},2);
+  require(pending.entries.size()==2 && pending.entries[1].name=="target" &&
+      !pending.entries[0].state.info.delete_pending && pending.entries[1].state.info.delete_pending,
+      "directory page lost the runtime-only initial intent");
+  s.cleanup(root,false);s.close(root);
   denies([&]{s.open("target",all);},NativeSessionErrorCode::delete_pending);
   denies([&]{s.create_entry("target/new");},NativeSessionErrorCode::delete_pending);
   denies([&]{s.create_prepared("target/new",false,tuple(),sec::descriptor());},NativeSessionErrorCode::delete_pending);
