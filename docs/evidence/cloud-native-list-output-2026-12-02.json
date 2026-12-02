@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T12:42:18+00:00",
+  "scope": "Redirected output failure in the portable native-volume directory CLI.",
+  "source": {
+    "control": {
+      "commit": "6b6ad2858edbb36bd6675117a0647cc02cac3849",
+      "tree": "2d0b52e1c8c6422c0aa71d3a2f990e750733b906"
+    },
+    "candidate": {
+      "commit": "b01c766861b88f27e505cfe01bbbf07670628ad1",
+      "tree": "e3713a948bdcc1f3171bfd411f650cca716c02ee"
+    },
+    "tested_diff_sha256": "8ddc20b06e13d509c143ffae680aaa9abb2c7a88ed83601ff08d394b713506fd"
+  },
+  "method": {
+    "configuration": "Linux x86_64 GCC 14.2.0 Release static executables",
+    "failure": "Limit each child directory listing to an eight-byte output file in a uniquely owned fixture.",
+    "oracle": "Confirm the same exact retained prefix and unchanged native image with exit status one and the directory listing diagnostic. Verify ordinary directory output and exact 141,402-byte extraction on both layouts.",
+    "pinned_zstd": "v1.6.0",
+    "pinned_lz4": "v1.11.1"
+  },
+  "control_observations": [
+    {
+      "layout": "linear",
+      "rc": 0,
+      "normal_output_bytes": 17,
+      "retained_output_bytes": 8,
+      "source_sha256": "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec"
+    },
+    {
+      "layout": "dense",
+      "rc": 0,
+      "normal_output_bytes": 17,
+      "retained_output_bytes": 8,
+      "source_sha256": "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574"
+    }
+  ],
+  "control_static_sha256": "28747f9b90e8434540b38ed885bb5e369cad141f238b18d971dac776d37a4ac2",
+  "control_native_observation_sha256": "dc18338420b6710ca47adeb40df22c8f22c602377c94bf6b4ee15f5ef7978175",
+  "control_regression_log_sha256": "efacc43c04f867628dc886677430c1aa4f929cab3d0451ed5d6d981590c64204",
+  "candidate_failure_status": 1,
+  "candidate_diagnostic": "cannot write native directory listing",
+  "candidate_cases": {
+    "raw": {
+      "static_executable_sha256": "db57780f6418510c34a5aa7f933575b1bb4c6be448a448eeb66d220c6d0eff34",
+      "relocated_commands": 55,
+      "loader": {
+        "format": "ELF64",
+        "architecture": "x86_64",
+        "dynamic_loader": false,
+        "program_headers": 11
+      },
+      "fixture_bytes_excluding_binary": 6454899,
+      "report_sha256": "72f816bdfcfea28a984e20f649ad12e3a45876a4ee6ee2de2a1e95db2afc15ee",
+      "fixtures": [
+        {
+          "layout": "linear",
+          "volume_bytes": 655360,
+          "volume_sha256": "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_listing": {
+            "retained_bytes": 8
+          },
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "degraded_selector_reported": true
+        },
+        {
+          "layout": "dense",
+          "volume_bytes": 917504,
+          "volume_sha256": "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_listing": {
+            "retained_bytes": 8
+          },
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "packed_allocation_recovery_reported": true
+        }
+      ]
+    },
+    "codecs": {
+      "static_executable_sha256": "389a483ac50a7ce501321632ca3314656f18aeb1780bc555db4f9e861417a63f",
+      "relocated_commands": 55,
+      "loader": {
+        "format": "ELF64",
+        "architecture": "x86_64",
+        "dynamic_loader": false,
+        "program_headers": 11
+      },
+      "fixture_bytes_excluding_binary": 4513033,
+      "report_sha256": "d09ca669df119d517fd1cdf3629e0b621d32e748755e5a9698d88d390adbc60b",
+      "fixtures": [
+        {
+          "layout": "linear",
+          "volume_bytes": 499712,
+          "volume_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_listing": {
+            "retained_bytes": 8
+          },
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "degraded_selector_reported": true
+        },
+        {
+          "layout": "dense",
+          "volume_bytes": 786432,
+          "volume_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_listing": {
+            "retained_bytes": 8
+          },
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "packed_allocation_recovery_reported": true
+        }
+      ]
+    }
+  },
+  "hosted": {
+    "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46883640232",
+    "status_at_recording": "queued"
+  }
+}

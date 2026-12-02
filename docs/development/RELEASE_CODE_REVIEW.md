@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 87 files account for 36,806 reviewed lines on the baseline. The
-remaining 403 files and 117,169 baseline lines are queued. Add a
+These 88 files account for 37,275 reviewed lines on the baseline. The
+remaining 402 files and 116,700 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -62,6 +62,7 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Recovery CLI](../../src/cli.cpp) | `0d9e9c3f2fcadb307bae9a78e24cfc994d019498` | 1–310 | Portable argument decoding, independent recovery, bounded listing and extraction |
 | [New-file writer interface](../../src/new_file_writer.hpp) | `0ce5be424ef7af7c7da87ddac9e726930a38637a` | 1–31 | Exclusive destination ownership, complete writes and byte accounting |
 | [New-file writer](../../src/new_file_writer.cpp) | `afdd1573a437cea8dc506838a8d81e1eeace8758` | 1–118 | Ordinary destination admission, capacity check and exact write and flush reporting |
+| [Portable CLI qualification](../../tools/ci/check_portable_cpu.py) | `5deae4b7f612c1a5cd60cd3a0fed026f4c888d67` | 1–469 | Loader metadata, relocated child limits, source preservation and exact recovery |
 | [Windows path interface](../../include/flitzfs/windows_path.hpp) | `194ee4249d15a8c84174970da0fc6b61568b3aed` | 1–9 | Lexical host path admission and handle qualification boundary |
 | [Windows path validation](../../src/windows_path.cpp) | `5ed71596126937c1f1012296916f21f8d30055d9` | 1–57 | Drive paths, disallowed device components and component limits |
 | [Capture scope](../../src/store_read_scope.hpp) | `eb860f6a70e8732d4d7ca67b1d019bff8c9fbcf9` | 1–38 | Thread-local interruption and bounded private reads |
@@ -260,6 +261,16 @@ requested bytes per phase. Inline controls matched their allocation
 counts. The updated indexed volume is blob
 `d26965d68a0352f5c823388afa0a617184226076`, lines 1–3,572.
 [Matched packed row and recovery evidence](../evidence/cloud-packed-inode-row-storage-2026-12-02.json)
+
+Native directory listings now check each redirected write and confirm
+the final buffered output before returning success. Both old fixtures
+returned success after only eight of 17 bytes reached the output. The
+updated CLI reports the failure and preserves the same prefix. Exact
+working executables passed 55 relocated checks each, including ordinary
+listing and 141,402-byte extraction on both native layouts. The current
+CLI is blob `fae136a0cca101eae3095162f88c6defbe5238e7`, lines 1–311.
+The qualification script is blob `98b1737a045ba0b225aba272fbd72caa02f15e2b`,
+lines 1–480. [Portable output evidence](../evidence/cloud-native-list-output-2026-12-02.json)
 
 The semantic check refuses an incomplete native index even when its
 process returns success. The bounded diagnostic change prints the native

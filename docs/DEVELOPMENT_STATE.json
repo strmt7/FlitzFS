@@ -21,6 +21,7 @@
   "cloud_semantic_failure_diagnostics": "docs/evidence/cloud-semantic-failure-diagnostics-2026-12-02.json",
   "cloud_indexed_validated_paths": "docs/evidence/cloud-indexed-validated-paths-2026-12-02.json",
   "cloud_packed_inode_row_storage": "docs/evidence/cloud-packed-inode-row-storage-2026-12-02.json",
+  "cloud_native_list_output": "docs/evidence/cloud-native-list-output-2026-12-02.json",
   "cloud_indexed_ownership": "docs/evidence/cloud-indexed-ownership-2026-11-30.json",
   "cloud_dense_reopen_fences": "docs/evidence/cloud-dense-reopen-fences-2026-12-01.json",
   "cloud_dense_retirement_fences": "docs/evidence/cloud-dense-retirement-fences-2026-12-01.json",
@@ -32,8 +33,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "676fbad0dacaefca0d2754562c2d6a87b7155254",
-    "published_tree": "36a9395a78a334694d7d61a37a3126df116d2bcd",
+    "published_through": "b01c766861b88f27e505cfe01bbbf07670628ad1",
+    "published_tree": "e3713a948bdcc1f3171bfd411f650cca716c02ee",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -94,7 +95,8 @@
       "41065d2a30f7f1daf62631602802317802d084b6": "docs/evidence/cloud-staged-name-editor-2026-12-02.json",
       "1d89fc4fa9cd78d9852cb07ba04fb8a3bd8f1bd3": "docs/evidence/cloud-semantic-failure-diagnostics-2026-12-02.json",
       "ea21ce01386fb32bf1f825a9df6fee9640042518": "docs/evidence/cloud-indexed-validated-paths-2026-12-02.json",
-      "676fbad0dacaefca0d2754562c2d6a87b7155254": "docs/evidence/cloud-packed-inode-row-storage-2026-12-02.json"
+      "676fbad0dacaefca0d2754562c2d6a87b7155254": "docs/evidence/cloud-packed-inode-row-storage-2026-12-02.json",
+      "b01c766861b88f27e505cfe01bbbf07670628ad1": "docs/evidence/cloud-native-list-output-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",
