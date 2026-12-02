@@ -2,7 +2,7 @@
 """Regression: an HTTP-200 retired AMD page must not qualify as current research."""
 import unittest
 from hosted_research import qualify_source_scope, ROCM_WARP_SOURCES, COMPRESSION_LEARNED_SOURCES, COMPRESSION_SYSTEMS_SOURCES, ROCM_AMORTIZATION_SOURCES
-from hosted_research import WINDOWS_HELPER_DEPENDENCY_SOURCES
+from hosted_research import RELEASE_SOURCE_GROUPS, WINDOWS_HELPER_DEPENDENCY_SOURCES
 
 class SourceScopeTests(unittest.TestCase):
     def setUp(self):
@@ -169,6 +169,26 @@ class HelperDependencyScope(unittest.TestCase):
         row=dict(success=False,url=WINDOWS_HELPER_DEPENDENCY_SOURCES[0][1],
             native_success=False,error="robots denied",failure_category="robots_denied")
         self.assertIs(qualify_source_scope("windows-helper-dependencies",row,"x"*3000),row)
+
+class ReleaseSourceScope(unittest.TestCase):
+    def test_selected_publishers_require_both_substantive_markers(self):
+        for group, sources in RELEASE_SOURCE_GROUPS.items():
+            self.assertEqual(len({name for name, *_ in sources}),len(sources))
+            self.assertEqual(len({url for _,url,_,_ in sources}),len(sources))
+            for name,url,marker,term in sources:
+                with self.subTest(group=group,name=name):
+                    row=dict(success=True,url=url,native_success=True,http_status=200,
+                        capture="retained.native.json",capture_sha256="9"*64)
+                    body=marker+"\n"+term+"\n"+("publisher source body "*100)
+                    self.assertIs(qualify_source_scope(group,row,body),row)
+                    for location,content in (("https://example.invalid/",body),
+                            (url,marker+" "+term),(url,body.replace(term,"unrelated text"))):
+                        result=qualify_source_scope(group,dict(row,url=location),content)
+                        self.assertFalse(result["success"])
+                        self.assertEqual(result["failure_category"],"unexpected_release_source_scope")
+                        self.assertEqual(result["capture_sha256"],row["capture_sha256"])
+                    denied=dict(row,success=False,failure_category="robots_denied")
+                    self.assertIs(qualify_source_scope(group,denied,body),denied)
 
 if __name__=="__main__":
     unittest.main()

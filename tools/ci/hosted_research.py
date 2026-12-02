@@ -214,6 +214,26 @@ RELEASE_SOURCE_GROUPS = {
         ("windows-close-window", "https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-close",
          "WM_CLOSE", "DestroyWindow"),
     ),
+    "cpu-filesystem-architecture": (
+        ("fast26-rubikfs", "https://www.usenix.org/conference/fast26/presentation/huang",
+         "RubikFS", "data mixture"),
+        ("fast25-medfs", "https://www.usenix.org/conference/fast25/presentation/wu",
+         "MedFS", "delta compression"),
+        ("fast25-gogetafs", "https://www.usenix.org/conference/fast25/presentation/pan",
+         "GOGETAFS", "merged metadata"),
+        ("osdi25-f2fs-journal", "https://www.usenix.org/conference/osdi25/presentation/cui",
+         "F2FS", "checkpointing"),
+        ("osdi25-write-once", "https://www.usenix.org/conference/osdi25/presentation/pan",
+         "write-once", "persistent memory"),
+        ("btrfs-compression", "https://btrfs.readthedocs.io/en/latest/Compression.html",
+         "ZSTD", "128KiB"),
+        ("openzfs-compression", "https://openzfs.github.io/openzfs-docs/Basic%20Concepts/Data%20Storage/Compression.html",
+         "recordsize", "sectors"),
+        ("linux-erofs", "https://docs.kernel.org/filesystems/erofs.html",
+         "pcluster", "random"),
+        ("linux-f2fs", "https://docs.kernel.org/filesystems/f2fs.html",
+         "F2FS_IOC_COMPRESS_FILE", "cluster"),
+    ),
 }
 
 class SourceMetadata(HTMLParser):
@@ -441,7 +461,9 @@ async def capture(args):
                                 "text": markdown[max(0, offset-160):offset+950]})
                     print(json.dumps({"runtime_source_review": name,
                         "excerpts": excerpts[:40]}), flush=True)
-                if args.source_group in ("rocm-windows-hardware", "rocm-current", "rocm-runtime", "rocm-stream", "rocm-warp", "rocm-amortization") or args.source_group.startswith("windows-"):
+                if (args.source_group in RELEASE_SOURCE_GROUPS or args.source_group.startswith("windows-") or
+                        args.source_group in ("rocm-windows-hardware", "rocm-current", "rocm-runtime",
+                                              "rocm-stream", "rocm-warp", "rocm-amortization")):
                     print(json.dumps({"current_source_review": name,
                         "opening": markdown[:10000],
                         "body": markdown[(re.search(r"(?m)^# ", markdown).start()
