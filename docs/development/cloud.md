@@ -189,6 +189,44 @@ repeat each arm with and without `journaled` to compare durable image
 and head digests, exact readback and phase counts.
 [Matched RAM model and shuffled million-file evidence](../evidence/cloud-journaled-ram-namespace-2026-12-02.json)
 
+## Compare historical packed-inode readers
+
+Run the compatibility matrix from the repository root on Linux. It uses
+the last pre-packed-inode source, the checked-out raw CPU build and its
+`volume-extract` command. Record the current revision and tree with the
+report. The historical GCC build uses the two compiler fixes already
+present in the cloud-portability commit.
+
+```bash
+compat_dir=$(mktemp -d)
+compat_old=566026560a3bb804d758539866a9972a2695da70
+compat_gcc=6ea1b1c63b1b1e31571bb645b53e41732df7f8f6
+mkdir "$compat_dir/old-source"
+git archive "$compat_old" | tar -xf - -C "$compat_dir/old-source"
+git show --format= "$compat_gcc" -- src/paged_store.cpp |
+  patch --batch -d "$compat_dir/old-source" -p1
+compat_cmake=(-DCMAKE_BUILD_TYPE=Release -DFLITZFS_WITH_ZSTD=OFF -DFLITZFS_WITH_LZ4=OFF)
+cmake -S "$compat_dir/old-source" -B "$compat_dir/old-build" "${compat_cmake[@]}"
+cmake --build "$compat_dir/old-build" --parallel 1 --target flitzfs_core
+cmake -S . -B "$compat_dir/current-build" "${compat_cmake[@]}"
+cmake --build "$compat_dir/current-build" --parallel 1 --target flitzfs
+c++ -std=c++20 -O2 -Wall -Wextra -pthread -I"$compat_dir/old-source/include" -I"$compat_dir/old-source/tests" \
+  tools/dev/packed_inode_compatibility.cpp "$compat_dir/old-build/libflitzfs_core.a" \
+  "$compat_dir/old-build/libflitzfs_blake3.a" -o "$compat_dir/prepacked"
+c++ -std=c++20 -O2 -Wall -Wextra -pthread -DFLITZFS_COMPAT_MIGRATE -Iinclude -Itests \
+  tools/dev/packed_inode_compatibility.cpp "$compat_dir/current-build/libflitzfs_core.a" \
+  "$compat_dir/current-build/libflitzfs_blake3.a" -o "$compat_dir/current"
+python3 tools/dev/run_packed_inode_compatibility.py "$compat_dir/prepacked" \
+  "$compat_dir/current" "$compat_dir/current-build/flitzfs" "$compat_dir/report.json"
+```
+
+The runner uses private RAM volume images at both failure units. It checks
+the selected payload checkpoint across activation cuts, then extracts the
+sparse fixture through the ordinary-file CPU command. The report retains
+each source digest, reader outcome and export digest. Repeat the trace on
+the installed Windows client when qualifying supported upgrade and rollback.
+[Compatibility evidence](../evidence/cloud-packed-inode-reader-compatibility-2026-12-02.json)
+
 ## Carry the evidence forward
 
 Record the revision, build options, dependencies and actual results.

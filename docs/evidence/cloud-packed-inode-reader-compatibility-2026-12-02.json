@@ -1,0 +1,495 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T08:32:35+00:00",
+  "scope": "Packed-inode format activation, old and current driver-free readers, interrupted and resumed migration, and ordinary-file CPU extraction.",
+  "source": {
+    "historical": {
+      "commit": "566026560a3bb804d758539866a9972a2695da70",
+      "tree": "0625d4795a1f43ce33718beae87adce62feb3cac",
+      "linux_compile_patch_commit": "6ea1b1c63b1b1e31571bb645b53e41732df7f8f6",
+      "linux_compile_patch_path": "src/paged_store.cpp",
+      "linux_compile_patch_sha256": "c9e96045ab8b2730ae9d049f5ab2097e45890af48eb0aae183f6658711d37e50",
+      "unpatched_build_log_sha256": "00a3cbca5ddd569c0d6a5177d28bb77930b024a9c6e4e4717d1414cbc3b4f580",
+      "patched_build_log_sha256": "0e2a04814ec2e98bd77ac525227cdb114afaa862e71cd42100f00fd8cdaa210a",
+      "patch_scope": "Add the cstring include and spell the dependent span type. Namespace and layout sources in the archive were unchanged."
+    },
+    "current": {
+      "commit": "afea4fd5dcddc1d20089ec62ffca0b9cf1b0a7f0",
+      "tree": "1890032d85eb700a172804f428f74b39a22c564d"
+    },
+    "fixture_tools": {
+      "tools/dev/packed_inode_compatibility.cpp": {
+        "git_blob": "023c4c6109b96070c673cd8cdee1b76fb98fdbc6",
+        "sha256": "81e8ae70c846fc624eb259afe429df90ee487151defdc8ac29a3f77a7952158e"
+      },
+      "tools/dev/run_packed_inode_compatibility.py": {
+        "git_blob": "8fd7576654c47ad67f4b3f047f2cf3119b493cc1",
+        "sha256": "337f319fa8a6ee0e82ee9c10230eb00534669ba61df4e2709fcce27ee4341c38"
+      }
+    },
+    "executables_sha256": {
+      "prepacked": "1c15c4c179094fa747b0a52186c7a66766e80ba03aeef6c964d2eed9a3a6bae5",
+      "current": "d22bb16477a3dc4e066434dc4956282aa1346d5f535c687d6bf890c24aa6f45b",
+      "cli": "a3e503e1d4746ae9667710f5901055a06d17d37bcf8f632326bc0dd4bda8416a"
+    },
+    "runner_report_sha256": "f66044c21f8bcc84fc3da184bbc9f6964d2f8f2910faed69535a398bfda9e4fd"
+  },
+  "environment": {
+    "platform": "Linux x86_64 on Intel Xeon Platinum 8573C",
+    "compiler": "GCC 14.2.0",
+    "cmake": "4.5.1",
+    "configuration": "Release",
+    "zstandard_enabled": false,
+    "lz4_enabled": false,
+    "worker_count": 1,
+    "image_transport": "Owned RAM model and temporary ordinary files on tmpfs",
+    "fixture_maximum_image_bytes": 67108864
+  },
+  "results": {
+    "geometries": 4,
+    "image_cases": 32,
+    "independent_modeled_reader_opens": 64,
+    "current_exact_reads": 32,
+    "prepacked_exact_reads": 12,
+    "prepacked_expected_format_refusals": 20,
+    "prepacked_refusal": "NativeFsErrorCode::corrupt with unsupported indexed native volume root",
+    "ordinary_file_cpu_extractions": 32,
+    "modeled_activation_cuts": 12,
+    "modeled_read_writes": 0,
+    "modeled_read_fences": 0,
+    "input_image_hashes_preserved": true,
+    "checked_files_per_open": 25,
+    "namespace_sequence": 52,
+    "sparse_export_bytes": 131156,
+    "sparse_export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4",
+    "verified_metadata": "Exact display names, inode IDs, type, logical size, times and attributes for fixture files. All 24 short payloads and the sparse cross-extent payload matched.",
+    "pinned_reader_verified": "The snapshot from before each migration invocation retained exact names, metadata and data after progress or interruption.",
+    "matching_inline_producers": 4,
+    "matching_completed_resumed_and_continuous_images": 3
+  },
+  "dense_4096_restart_footprint": {
+    "observations": {
+      "partial": {
+        "outer_file_bytes": 1769472,
+        "outer_owned_bytes": 1507328,
+        "outer_reusable_bytes": 0,
+        "outer_recoverable_tail_bytes": 0,
+        "selected_image_extent_bytes": 1245184,
+        "inner_committed_end_bytes": 1196032,
+        "generation": 108,
+        "checkpoint": 107
+      },
+      "resumed": {
+        "outer_file_bytes": 1835008,
+        "outer_owned_bytes": 1572864,
+        "outer_reusable_bytes": 0,
+        "outer_recoverable_tail_bytes": 0,
+        "selected_image_extent_bytes": 1310720,
+        "inner_committed_end_bytes": 1294336,
+        "generation": 114,
+        "checkpoint": 113
+      },
+      "continuous": {
+        "outer_file_bytes": 1769472,
+        "outer_owned_bytes": 1507328,
+        "outer_reusable_bytes": 0,
+        "outer_recoverable_tail_bytes": 0,
+        "selected_image_extent_bytes": 1245184,
+        "inner_committed_end_bytes": 1245184,
+        "generation": 114,
+        "checkpoint": 113
+      }
+    },
+    "log_sha256": "67ac268cd995518b192945320401a68beb851d6021b2f6a396dae35d701e03d0",
+    "extra_outer_bytes": 65536,
+    "initial_extent_minus_committed_end_bytes": 49152,
+    "explanation": "Writable paired resume uses the full allocated selected-image extent as the append floor after alignment. In this case the initial extent ran 49152 bytes past the inner checkpoint and the final packed container needed another 65536-byte unit.",
+    "source_paths": [
+      "src/native_volume_file.cpp",
+      "src/paged_store.cpp"
+    ]
+  },
+  "layouts": [
+    {
+      "write_failure_unit_bytes": 4096,
+      "outer_backing": "linear",
+      "resumed_and_continuous_image_bytes_identical": true,
+      "cases": {
+        "prepacked_producer": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 1384448,
+          "image_sha256": "6f40f804943a3a5d9fa920366be0c8a16bbfee1b57940b28f1e0a9cb98d30742"
+        },
+        "current_inline_producer": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 1384448,
+          "image_sha256": "6f40f804943a3a5d9fa920366be0c8a16bbfee1b57940b28f1e0a9cb98d30742"
+        },
+        "partial": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 108,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 1400832,
+          "image_sha256": "d2ae79da0c674177ba01f582e8717a9854664f336cf7adbd2d62b6da7d278a2d",
+          "migration": "first",
+          "writes_and_fences": 11,
+          "steps": 1,
+          "packed_rows": 5
+        },
+        "resumed": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 114,
+          "current_reader_checkpoint": 113,
+          "image_bytes": 1449984,
+          "image_sha256": "3a54a3514c9812e905298a39e61a02a6314ae9f7a7ef96649352c286ab3eaa61",
+          "migration": "all",
+          "writes_and_fences": 33,
+          "steps": 4,
+          "packed_rows": 19
+        },
+        "continuous": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 114,
+          "current_reader_checkpoint": 113,
+          "image_bytes": 1449984,
+          "image_sha256": "3a54a3514c9812e905298a39e61a02a6314ae9f7a7ef96649352c286ab3eaa61",
+          "migration": "all",
+          "writes_and_fences": 44,
+          "steps": 4,
+          "packed_rows": 24
+        },
+        "cut_at_first_write": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 1384448,
+          "image_sha256": "6f40f804943a3a5d9fa920366be0c8a16bbfee1b57940b28f1e0a9cb98d30742",
+          "migration": "0:0",
+          "writes_and_fences": 1,
+          "steps": 1,
+          "packed_rows": 0
+        },
+        "cut_before_final_fence": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 107,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 1400832,
+          "image_sha256": "1dcde5d69154e316143d871c5b4e96a873251780bd9d9cbd50c3042268fe2148",
+          "migration": "0:10",
+          "writes_and_fences": 11,
+          "steps": 1,
+          "packed_rows": 0
+        },
+        "cut_after_final_fence": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 108,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 1400832,
+          "image_sha256": "d2ae79da0c674177ba01f582e8717a9854664f336cf7adbd2d62b6da7d278a2d",
+          "migration": "1:10",
+          "writes_and_fences": 11,
+          "steps": 1,
+          "packed_rows": 0
+        }
+      }
+    },
+    {
+      "write_failure_unit_bytes": 4096,
+      "outer_backing": "packed",
+      "resumed_and_continuous_image_bytes_identical": false,
+      "cases": {
+        "prepacked_producer": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 1703936,
+          "image_sha256": "6c4cff06fb2cd94e076d1353b327f9ebeeaa1c64c304b90ccf4ac322604a0885"
+        },
+        "current_inline_producer": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 1703936,
+          "image_sha256": "6c4cff06fb2cd94e076d1353b327f9ebeeaa1c64c304b90ccf4ac322604a0885"
+        },
+        "partial": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 108,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 1769472,
+          "image_sha256": "17eff034f753851c965b8c7de1d39acc679aaec1bdc59045c2ad263d877f1464",
+          "migration": "first",
+          "writes_and_fences": 15,
+          "steps": 1,
+          "packed_rows": 5
+        },
+        "resumed": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 114,
+          "current_reader_checkpoint": 113,
+          "image_bytes": 1835008,
+          "image_sha256": "9d5de8caa872bd77d5be7eb69066682ac80bbe4c8adcc2e24e8a72a6b81d368a",
+          "migration": "all",
+          "writes_and_fences": 37,
+          "steps": 4,
+          "packed_rows": 19
+        },
+        "continuous": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 114,
+          "current_reader_checkpoint": 113,
+          "image_bytes": 1769472,
+          "image_sha256": "b2c6fa8734787871694c49823ee5e67aa438b18cf17c78b0c83a674dc2c6840a",
+          "migration": "all",
+          "writes_and_fences": 48,
+          "steps": 4,
+          "packed_rows": 24
+        },
+        "cut_at_first_write": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 1703936,
+          "image_sha256": "6c4cff06fb2cd94e076d1353b327f9ebeeaa1c64c304b90ccf4ac322604a0885",
+          "migration": "0:0",
+          "writes_and_fences": 1,
+          "steps": 1,
+          "packed_rows": 0
+        },
+        "cut_before_final_fence": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 107,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 1769472,
+          "image_sha256": "6d81f0718ba9e073c242aaa97a179a9bc1500b34e6fd77878b1a298d47e3ad05",
+          "migration": "0:14",
+          "writes_and_fences": 15,
+          "steps": 1,
+          "packed_rows": 0
+        },
+        "cut_after_final_fence": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 108,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 1769472,
+          "image_sha256": "17eff034f753851c965b8c7de1d39acc679aaec1bdc59045c2ad263d877f1464",
+          "migration": "1:14",
+          "writes_and_fences": 15,
+          "steps": 1,
+          "packed_rows": 0
+        }
+      }
+    },
+    {
+      "write_failure_unit_bytes": 65536,
+      "outer_backing": "linear",
+      "resumed_and_continuous_image_bytes_identical": true,
+      "cases": {
+        "prepacked_producer": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 7471104,
+          "image_sha256": "58524d9cc2ad36658d58d1b26323ecd863de67addc582f4add74b166b6c6374b"
+        },
+        "current_inline_producer": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 7471104,
+          "image_sha256": "58524d9cc2ad36658d58d1b26323ecd863de67addc582f4add74b166b6c6374b"
+        },
+        "partial": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 108,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 7602176,
+          "image_sha256": "e26018b1a9a2af6c80a373255b289d8ee2594a1629cba9cf0585a7c9bab31ce8",
+          "migration": "first",
+          "writes_and_fences": 39,
+          "steps": 1,
+          "packed_rows": 5
+        },
+        "resumed": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 114,
+          "current_reader_checkpoint": 113,
+          "image_bytes": 7995392,
+          "image_sha256": "eaa6c6a872e913733b41ed75b66cc1a0be50efbd6bd1a7c3a3e984691699f8ba",
+          "migration": "all",
+          "writes_and_fences": 117,
+          "steps": 4,
+          "packed_rows": 19
+        },
+        "continuous": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 114,
+          "current_reader_checkpoint": 113,
+          "image_bytes": 7995392,
+          "image_sha256": "eaa6c6a872e913733b41ed75b66cc1a0be50efbd6bd1a7c3a3e984691699f8ba",
+          "migration": "all",
+          "writes_and_fences": 156,
+          "steps": 4,
+          "packed_rows": 24
+        },
+        "cut_at_first_write": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 7471104,
+          "image_sha256": "58524d9cc2ad36658d58d1b26323ecd863de67addc582f4add74b166b6c6374b",
+          "migration": "0:0",
+          "writes_and_fences": 1,
+          "steps": 1,
+          "packed_rows": 0
+        },
+        "cut_before_final_fence": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 107,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 7602176,
+          "image_sha256": "7f1d2a2cdb499b479ae9da0e33ae2345c21e1ef6903984e5ef858763cccfdf2b",
+          "migration": "0:38",
+          "writes_and_fences": 39,
+          "steps": 1,
+          "packed_rows": 0
+        },
+        "cut_after_final_fence": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 108,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 7602176,
+          "image_sha256": "e26018b1a9a2af6c80a373255b289d8ee2594a1629cba9cf0585a7c9bab31ce8",
+          "migration": "1:38",
+          "writes_and_fences": 39,
+          "steps": 1,
+          "packed_rows": 0
+        }
+      }
+    },
+    {
+      "write_failure_unit_bytes": 65536,
+      "outer_backing": "packed",
+      "resumed_and_continuous_image_bytes_identical": true,
+      "cases": {
+        "prepacked_producer": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 7733248,
+          "image_sha256": "c3d8e8a8f361e73b0ca442e88a90d76755862736128b0b70839c563ae9ca10b1"
+        },
+        "current_inline_producer": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 7733248,
+          "image_sha256": "c3d8e8a8f361e73b0ca442e88a90d76755862736128b0b70839c563ae9ca10b1"
+        },
+        "partial": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 108,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 7864320,
+          "image_sha256": "d157710949d0f9cff4aadb097b6b2cf43f1fed839d93e8ffba38ee37d1c37280",
+          "migration": "first",
+          "writes_and_fences": 43,
+          "steps": 1,
+          "packed_rows": 5
+        },
+        "resumed": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 114,
+          "current_reader_checkpoint": 113,
+          "image_bytes": 8257536,
+          "image_sha256": "288e5b0a7b88f202ddb776383801ae7850ed123617a271c60c8bff4d550042db",
+          "migration": "all",
+          "writes_and_fences": 129,
+          "steps": 4,
+          "packed_rows": 19
+        },
+        "continuous": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 114,
+          "current_reader_checkpoint": 113,
+          "image_bytes": 8257536,
+          "image_sha256": "288e5b0a7b88f202ddb776383801ae7850ed123617a271c60c8bff4d550042db",
+          "migration": "all",
+          "writes_and_fences": 172,
+          "steps": 4,
+          "packed_rows": 24
+        },
+        "cut_at_first_write": {
+          "activation": "inline",
+          "prepacked_reader": "exact",
+          "current_reader_generation": 106,
+          "current_reader_checkpoint": 105,
+          "image_bytes": 7733248,
+          "image_sha256": "c3d8e8a8f361e73b0ca442e88a90d76755862736128b0b70839c563ae9ca10b1",
+          "migration": "0:0",
+          "writes_and_fences": 1,
+          "steps": 1,
+          "packed_rows": 0
+        },
+        "cut_before_final_fence": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 107,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 7864320,
+          "image_sha256": "0fc586ecd1731823f66fdd0c159ac4015bcbca328c97894f6c5e3c49bc10b684",
+          "migration": "0:42",
+          "writes_and_fences": 43,
+          "steps": 1,
+          "packed_rows": 0
+        },
+        "cut_after_final_fence": {
+          "activation": "packed",
+          "prepacked_reader": "unsupported_indexed_root",
+          "current_reader_generation": 108,
+          "current_reader_checkpoint": 107,
+          "image_bytes": 7864320,
+          "image_sha256": "d157710949d0f9cff4aadb097b6b2cf43f1fed839d93e8ffba38ee37d1c37280",
+          "migration": "1:42",
+          "writes_and_fences": 43,
+          "steps": 1,
+          "packed_rows": 0
+        }
+      }
+    }
+  ],
+  "qualification_boundary": "The historical artifact is a Linux rebuild with a compiler-only patch. Installed Windows upgrade and rollback, supported historical Windows binaries, codec-bearing legacy media, and physical interruption qualification remain open."
+}

@@ -502,25 +502,10 @@
     "related_cases": "Delete-pending detach and close, packed and inline layouts, name index, directory and ownership checks, missed replicas, ordinary reclaim and cuts, and CPU group maintenance."
   },
   "hosted_observation": {
+    "observed_utc": "2026-12-02T08:23:01Z",
     "triggered": 12,
-    "passed": 10,
+    "passed": 12,
     "runs": [
-      {
-        "id": 46836939854,
-        "name": "Relocated self-contained CPU qualification",
-        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939854",
-        "status": "in_progress",
-        "conclusion": null,
-        "run_attempt": 1
-      },
-      {
-        "id": 46836939976,
-        "name": "Safe CPU and native callback checks",
-        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976",
-        "status": "in_progress",
-        "conclusion": null,
-        "run_attempt": 1
-      },
       {
         "id": 46836939986,
         "name": "Commit-bound source evidence",
@@ -578,6 +563,22 @@
         "run_attempt": 1
       },
       {
+        "id": 46836939854,
+        "name": "Relocated self-contained CPU qualification",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939854",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46836939976,
+        "name": "Safe CPU and native callback checks",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
         "id": 46836939720,
         "name": "Bounded locked-RAM host-probe qualification",
         "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939720",
@@ -600,6 +601,88 @@
         "status": "completed",
         "conclusion": "success",
         "run_attempt": 1
+      }
+    ],
+    "core_run_id": 46836939976,
+    "core_jobs_passed": 13,
+    "core_jobs": [
+      {
+        "id": 143307604567,
+        "name": "cpu (ubuntu-24.04, ON)",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143307604567",
+        "conclusion": "success"
+      },
+      {
+        "id": 143307604994,
+        "name": "windows-native",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143307604994",
+        "conclusion": "success"
+      },
+      {
+        "id": 143307605060,
+        "name": "cpu (ubuntu-24.04, OFF)",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143307605060",
+        "conclusion": "success"
+      },
+      {
+        "id": 143307605071,
+        "name": "sanitizers",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143307605071",
+        "conclusion": "success"
+      },
+      {
+        "id": 143307605384,
+        "name": "cpu (windows-2025-vs2026, OFF)",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143307605384",
+        "conclusion": "success"
+      },
+      {
+        "id": 143315864161,
+        "name": "windows-mount",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143315864161",
+        "conclusion": "success"
+      },
+      {
+        "id": 143317914488,
+        "name": "windows-write-mount (basic)",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143317914488",
+        "conclusion": "success"
+      },
+      {
+        "id": 143317914572,
+        "name": "windows-write-mount (crash)",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143317914572",
+        "conclusion": "success"
+      },
+      {
+        "id": 143317914580,
+        "name": "windows-write-mount (crash-restart)",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143317914580",
+        "conclusion": "success"
+      },
+      {
+        "id": 143317914604,
+        "name": "windows-write-mount (mutations)",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143317914604",
+        "conclusion": "success"
+      },
+      {
+        "id": 143317914650,
+        "name": "windows-write-mount (ram-handoff)",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143317914650",
+        "conclusion": "success"
+      },
+      {
+        "id": 143317914670,
+        "name": "windows-write-mount (restart)",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143317914670",
+        "conclusion": "success"
+      },
+      {
+        "id": 143317914706,
+        "name": "windows-write-mount (delete)",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46836939976/job/143317914706",
+        "conclusion": "success"
       }
     ]
   }

@@ -6,7 +6,9 @@ checkpoints add scoped packed inode reuse and a six-cycle packed
 reclamation regression. A one-buffer RAM model qualified the shuffled
 million-file profile. Name-index planning shares checked object-tree
 pages, and staged edits carry their first checked binding into the
-editor. The evidence links bind each result to its source commit, tree
+editor. Historical packed-inode compatibility now has a repeatable CPU
+matrix that includes publication cuts and ordinary-file extraction.
+The evidence links bind each result to its source commit, tree
 and test scope.
 Use a single development worker on `main`. Complete and verify
 one change before starting the next. Publish verified checkpoints through
@@ -40,10 +42,11 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Packed reclamation | Six mixed replacement and deletion cycles at each failure unit preserved held snapshots and independently reopened every acknowledged file. Settled owned allocation held at 448 KiB and 640 KiB. Modeled EOF held at 704 KiB and 896 KiB after three retirement steps in each cycle. [Mixed reclaim evidence](../evidence/cloud-dense-mixed-reclaim-2026-12-02.json) |
 | Rebuild and reclamation | The 64 KiB C++ header fixture reduced verified workspace writes from 949 to 133. Paired private stripe copying reduced its base write count from 23 to 15. The prior verified image survived interrupted publication. Concentrate the next work on actual allocation settlement under churn and retained pins. [Workspace writes](../evidence/cloud-folded-workspace-batches-2026-12-01.json) · [Paired stripe writes](../evidence/cloud-paired-stripe-copies-2026-12-01.json) |
 | Compression and scheduling | The same 4 KiB C++ header checkpoint settled at 344,064 bytes with automatic or oracle-selected packing. The oracle wrote 385,024 bytes and automatic wrote 401,408. At 64 KiB all branches tied on settled size and writes, while automatic used 86 modeled opportunities and cold-only used 28. Checkpoint geometry placed all 134 priced calls for that source at the 393,216-byte image floor. A separate 64 KiB group case showed useful savings above that floor. [Opportunity trace](../evidence/cloud-pack-opportunity-profile-2026-12-01.json) · [Floor controls](../evidence/cloud-packing-geometry-floor-2026-12-01.json) |
-| Hosted checks | All triggered workflows passed through the December 2 name-index planning source. Its twelve workflows included thirteen core jobs, with sanitizers and seven isolated Windows writable mount cases. The staged binding source has a separate workflow and source-bound observation. [Planning workflow](https://github.com/strmt7/FlitzFS/actions/runs/46831986166) · [Staged binding workflow](https://github.com/strmt7/FlitzFS/actions/runs/46836939976) · [Exact workflow ledger](../DEVELOPMENT_STATE.json) |
+| Hosted checks | All twelve triggered workflows and all thirteen core jobs passed on the December 2 staged binding source, including sanitizers and seven isolated Windows writable mount cases. The previous name-index planning source also passed all twelve workflows. [Staged binding workflow](https://github.com/strmt7/FlitzFS/actions/runs/46836939976) · [Planning workflow](https://github.com/strmt7/FlitzFS/actions/runs/46831986166) · [Exact workflow ledger](../DEVELOPMENT_STATE.json) |
 | Attachment retirement | Ordinary NTFS and ReFS directories reported access denied while the extra share-delete handle remained open. The hosted ReFS controller test kept the volume retained for the held and occupied cases, then reattached at a fresh path and read acknowledged bytes after the exact absence check. [Windows retirement evidence](../evidence/cloud-windows-mount-retirement-2026-12-01.json) |
 | Build provenance | The compiled Zstandard capability checks re-evaluate the selected header and library bytes after replacement. The Linux portable check binds generated CMake link and include selections, compiler inputs and final ELF bytes to the pinned codec materials. Its current hosted Linux and Windows jobs passed. [CMake cache controls](../evidence/cloud-zstd-link-probe-binding-2026-12-01.json) · [Linux provenance](../evidence/cloud-linux-codec-build-provenance-2026-12-01.json) |
 | Format compatibility | The historical and current packed allocator comparison exercised 96 opens across 24 modeled images, with exact compatible reads, defined unsupported-format refusals and zero backing writes. The supported historical install, reader and rollback matrix remains to be qualified. [Allocator transition](../evidence/cloud-dense-format-transition-2026-12-01.json) |
+| Packed inode activation | Across 32 modeled images, the current reader recovered all 25 files in each case and the historical Linux reader opened twelve inline images and refused twenty packed images. The current ordinary-file CPU command recovered the exact 131,156-byte sparse file from every image. Independent opens made zero writes and fences. [Reader and migration evidence](../evidence/cloud-packed-inode-reader-compatibility-2026-12-02.json) |
 | CPU salvage | A scoped diagnostic recovered a 135,170-byte sparse file after both copies of an unrelated payload were lost. Its checked path and touched records read 520,776 bytes where the full linear audit read 1,340,954. The current CLI uses the full audit. After a forced write failure, its linear and packed paths now report the exact retained prefix and return failure. [Scoped salvage evidence](../evidence/cloud-selected-file-recovery-review-2026-12-01.json) · [Incomplete output](../evidence/cloud-native-partial-output-2026-12-01.json) |
 | Paired recovery feasibility | The scoped diagnostic recovered the exact 135,170-byte fixture from paired, packed and sealed volumes after damage outside its read dependencies. It refused irrecoverable damage to a shared sealed unit, even when the changed bytes belonged to another file. Both geometries passed all authority and payload controls in 56 comparisons. [Paired recovery matrix](../evidence/cloud-scoped-paired-recovery-2026-12-01.json) |
 
@@ -265,17 +268,39 @@ confirmed absence.
 
 ### E09 · Historical readers and migration
 
-1. Freeze supported old executables and artifacts with source and build
-   identities. Record capabilities separately for archive, selector,
-   allocator, namespace and each codec and dependency format.
-2. Test exact old-image export in supported directions, intact unsupported
-   refusal, paired selection during interruption, and bounded migration with
-   retained readers. Count source writes and keep the old image available
-   until a checked successor has published.
-3. Verify upgrade, interrupted migration, resumed migration and documented
-   rollback on the real install path. S9 requires reproducible historical
-   fixtures and named support boundaries, including independent recovery
-   for every selected format.
+1. Keep the four-geometry CPU compatibility matrix. The last source
+   before packed inodes required two existing compiler fixes for the
+   historical Linux rebuild. At 4 KiB and 64 KiB failure units, both
+   producers wrote identical inline images for linear and dense backing.
+   The matrix verifies names, IDs, metadata and data, and exercises the
+   current CPU extractor against the same source images.
+2. Keep the first write and both sides of the final fence as activation
+   cuts. The first cut recovered the inline checkpoint and both final
+   fence cuts recovered the packed checkpoint. The checkpoint sequence
+   remained 52, and the snapshot held by the migration process retained
+   all 25 files. The historical reader returned the expected refusal once
+   packing was selected. A first step converted five inodes. Cold resume
+   converted the other nineteen and reached the same checkpoint and
+   namespace as continuous migration.
+3. Measure repeated cold resume against one uninterrupted run on dense
+   backing. At 4 KiB, the first migration step left 48 KiB between the
+   inner committed end and the allocated image extent. Resume used that
+   extent as its append floor and finished with one extra 64 KiB outer
+   unit. Keep the allocation and checkpoint boundaries visible while
+   comparing multiple restarts, retained readers and interrupted appends.
+   Require exact bytes and stable allocation ownership before changing
+   how resume accounts for the gap.
+4. Freeze the supported historical Windows executables and media with
+   source and build identities. Record archive, selector, allocator,
+   namespace, codec and dependency capabilities for each artifact.
+   Run exact export and defined refusal, then exercise install, upgrade,
+   interrupted migration, resume and the documented rollback on the
+   real client. Count source writes and verify that the old image
+   remains available until the checked successor is published. S9 requires
+   reproducible historical fixtures, named support boundaries and
+   independent recovery for every selected format.
+   [Reproduce the CPU matrix](cloud.md#compare-historical-packed-inode-readers) ·
+   [Packed inode reader evidence](../evidence/cloud-packed-inode-reader-compatibility-2026-12-02.json) ·
    [Packed allocator compatibility](../evidence/cloud-dense-format-transition-2026-12-01.json) ·
    [Format plan](../RELEASE_EXECUTION_PLAN.md#6-windows-experience-compatibility-and-installation)
 
