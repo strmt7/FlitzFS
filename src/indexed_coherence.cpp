@@ -2,6 +2,7 @@
 #include "optimization_feature_wire.hpp"
 #include "record_digest.hpp"
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <string_view>
 #include <utility>
@@ -221,22 +222,26 @@ auto publish_plan(PostingPlan plan,StoreIdentity volume,StoreIdentity image,Cata
     reservation_attempted=true;
     return !reserve || reserve(bytes);
   };
+  auto mutations=std::move(plan.primary);
   const auto attempt=[&](CatalogFormat format,bool alternates) {
-    auto mutations=alternates?plan.primary:std::move(plan.primary);
     if(needs_root(format))mutations.push_back({root_object,false,root_record(volume,image,format,identified)});
     if(alternates) {
       const auto count=(std::min)(plan.alternates.size(),kStoreMaxObjects-mutations.size());
-      mutations.insert(mutations.end(),plan.alternates.begin(),plan.alternates.begin()+count);
+      mutations.insert(mutations.end(),std::make_move_iterator(plan.alternates.begin()),
+          std::make_move_iterator(plan.alternates.begin()+count));
     }
     if(creating)std::ranges::sort(mutations,{},&StoreMutation::id);
     return publish(mutations,charge);
   };
-  if(!plan.alternates.empty() && plan.primary.size()+needs_root(extended)<kStoreMaxObjects) {
+  if(!plan.alternates.empty() && mutations.size()+needs_root(extended)<kStoreMaxObjects) {
     try{return attempt(extended,true);}
     catch(const PagedStoreCapacityError&) {
       // The append planner checks geometry and byte credit before asking
       // for reservation. Only that clean refusal can drop the optional rows.
       if(reservation_attempted)throw;
+      std::erase_if(mutations,[](const StoreMutation& row) {
+        return row.id==root_object || (row.id&domain_mask)==alternate_domain;
+      });
     }
   }
   return attempt(primary,false);
