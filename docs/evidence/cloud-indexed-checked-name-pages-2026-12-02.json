@@ -672,8 +672,8 @@
   },
   "hosted_observation": {
     "triggered": 12,
-    "passed": 11,
-    "observed_utc": "2026-12-02T09:06:37Z",
+    "passed": 12,
+    "observed_utc": "2026-12-02T09:16:17Z",
     "runs": [
       {
         "id": 46844452191,
@@ -767,13 +767,13 @@
         "id": 46844452388,
         "name": "Safe CPU and native callback checks",
         "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46844452388",
-        "status": "in_progress",
-        "conclusion": null,
+        "status": "completed",
+        "conclusion": "success",
         "run_attempt": 1
       }
     ],
     "core_run_id": 46844452388,
-    "core_jobs_total": 6,
-    "core_jobs_passed": 4
+    "core_jobs_total": 13,
+    "core_jobs_passed": 13
   }
 }

@@ -187,7 +187,15 @@ This entry point is explicit. The write sweep appends data. Occupied
 bytes drop when the existing reclamation path settles the superseded
 records. Bind future automatic offers to measured release, write
 credit and verified compatibility.
-[Windows migration and fault evidence](evidence/windows-packed-inode-migration-2026-11-25.json)
+
+In the repeated-restart CPU case, the 4 KiB dense backing grew by one
+64 KiB outer unit at each of three reopens. Carrying the cursor across
+the same namespace reduced scanning. Verified reclaim later brought
+both the continuous and cold-reopened cases to 832 KiB of outer backing
+and 576 KiB of owned payload. A 29-unit control refused the final cold
+migration step before writing or fencing and kept the prior checkpoint.
+[Windows migration and fault evidence](evidence/windows-packed-inode-migration-2026-11-25.json) ·
+[CPU restart and settlement evidence](evidence/cloud-packed-inode-restart-settlement-2026-12-02.json)
 
 ### Packing during staged reclaim
 

@@ -11,6 +11,7 @@
   "cloud_name_page_links": "docs/evidence/cloud-name-page-links-2026-11-30.json",
   "cloud_packed_inode_pressure": "docs/evidence/cloud-packed-inode-pressure-2026-11-30.json",
   "cloud_packed_inode_reader_compatibility": "docs/evidence/cloud-packed-inode-reader-compatibility-2026-12-02.json",
+  "cloud_packed_inode_restart_settlement": "docs/evidence/cloud-packed-inode-restart-settlement-2026-12-02.json",
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
@@ -63,7 +64,7 @@
       "078ff6ebea97ee26ccafd36deca02fdf41f14692": "docs/evidence/cloud-indexed-checked-name-pages-2026-12-02.json"
     },
     "hosted": {
-      "observed_utc": "2026-12-02T09:00:18Z",
+      "observed_utc": "2026-12-02T09:16:17Z",
       "all_push_workflow_runs_successful_at_latest_attempt": {
         "85faf8437668d8925e2b16e89f273880c0e228fa": 3,
         "0113772f627d0b664761e520d0c5b0fb387eae09": 12,
@@ -88,7 +89,8 @@
         "6a3a8c6c089dbff3d232235e91942ecd0082f47b": 9,
         "72fecbd53f7341f136b638a890a896dfda9705f7": 12,
         "afea4fd5dcddc1d20089ec62ffca0b9cf1b0a7f0": 12,
-        "06ddb2dbf7880bbcf6113f9b58e2c233c2e283aa": 4
+        "06ddb2dbf7880bbcf6113f9b58e2c233c2e283aa": 4,
+        "078ff6ebea97ee26ccafd36deca02fdf41f14692": 12
       },
       "earlier_failures_and_same_source_retries": [
         {

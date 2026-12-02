@@ -1,0 +1,1143 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T09:22:19+00:00",
+  "scope": "CPU-only migration with repeated selected-image reopen, retained readers, ordinary packed reclamation, and a tight backing capacity.",
+  "source": {
+    "current_commit": "078ff6ebea97ee26ccafd36deca02fdf41f14692",
+    "current_tree": "c0582e48e93c0ea64276cec10a0f12a148270fbb",
+    "historical_commit": "566026560a3bb804d758539866a9972a2695da70",
+    "historical_tree": "0625d4795a1f43ce33718beae87adce62feb3cac",
+    "historical_compile_patch_commit": "6ea1b1c63b1b1e31571bb645b53e41732df7f8f6",
+    "historical_compile_patch_sha256": "c9e96045ab8b2730ae9d049f5ab2097e45890af48eb0aae183f6658711d37e50",
+    "fixture_driver_git_blob": "023c4c6109b96070c673cd8cdee1b76fb98fdbc6",
+    "scratch_probes_sha256": {
+      "profile-restarts.cpp": "f141f8e1f3b6cc0427beefb1368a15d8b66ca9524833dee9832a990c733ab491",
+      "run.py": "049dead0c7aa445c67e1c0b8a25dfced7ecdad534afcf7ef6b41db350c7e5d92",
+      "fixture.hpp": "444ad76cc2d0ff3a8c47ccc0f91d40aee17d120e0160836178a740e0e1103954",
+      "settle-restarts.cpp": "69f7b484868628719c7adcbeaabcee57805cbb46296f859060ce5f8a75cd0d1d",
+      "run-settlement.py": "2905b1c40dba7e8cd3582d9b116bfe294b6587d31da3d2bac0ed80c07aed2612",
+      "limited-producer.cpp": "626b808e486a6263d5453e802cdab3d801774776cac482f1e7e0d8f6a02a4f6d",
+      "profile-limited.cpp": "9d8b978fc08ad04e0db506000f4ae1c5842c88064853ce088baa19256f2cce90",
+      "capacity-range-producer.cpp": "3b36ec48e61a39be55be74f05ad545a6668b7c33efe2e5d3c6f667e09686a69f",
+      "settle-limited.cpp": "71c2d692b303add1eb67018b8a6cd5972b60e395f6e60cab3e0bc3aebbbb421d",
+      "run-reclaim-capacity.py": "a421828f1d383aa3cc004802dd05ba350d6c762c4d104a7b304fffef21a0d713"
+    },
+    "raw_reports_sha256": {
+      "results.json": "b99551cc4712757a800119eca427f139dd04387684ad97a69125b9f1670018df",
+      "settlement.json": "66ab20d37e2ee3da740f4e984d79ee2a097b1e4b2a0e0888b85b6b6ad454fb72",
+      "capacity.json": "9631a0c6eb6fc439229a3149fc87efc4a620dfefa7a4d23106c00f3a104914ee",
+      "capacity-range.json": "dcb8c3446ae85ec28ab3170c57e53ab20dfe3e9db41cd8d131dd22c35f2a0ba5",
+      "settlement-capacity.json": "ed0fdd55c3cad764d1ec0b341d74816aa860ff6760d87c82557f2f28295c2e20"
+    }
+  },
+  "environment": {
+    "platform": "Linux x86_64 on Intel Xeon Platinum 8573C",
+    "compiler": "GCC 14.2.0",
+    "cmake": "4.5.1",
+    "configuration": "Release with raw codec",
+    "owned_ram_images": true,
+    "worker_count": 1
+  },
+  "restart_comparison": {
+    "executables_sha256": {
+      "historical": "1c15c4c179094fa747b0a52186c7a66766e80ba03aeef6c964d2eed9a3a6bae5",
+      "profile": "6f4eb31335a19c0d7ca60f2fba2cb6cbcae3c2e4515596cc957bdd4c9148a056",
+      "cpu_cli": "639add8343692f9d0e1d043039b6536d94ad8d6ceb05bab7edeb66e1d72ee216"
+    },
+    "modeled_layouts": 4,
+    "cases": 12,
+    "independent_published_checkpoint_verifications": 48,
+    "historical_final_refusals": 12,
+    "ordinary_file_cli_extractions": 12,
+    "verified_files_per_checkpoint": 25,
+    "sparse_export_bytes": 131156,
+    "sparse_export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4",
+    "rows_per_publishing_step": [
+      5,
+      8,
+      8,
+      3
+    ],
+    "namespace_sequence": 52,
+    "source_and_held_reader_bytes_preserved": true,
+    "method": "Run four publishing steps on one session, or reopen a fresh durable copy after every step. The carry mode retains the reported cursor. The rescan mode starts each open at zero and advances to the next publishing step.",
+    "layouts": {
+      "linear-4096": {
+        "source_sha256": "6f40f804943a3a5d9fa920366be0c8a16bbfee1b57940b28f1e0a9cb98d30742",
+        "cold_reopen_extra_file_bytes": 0,
+        "carry_cursor_read_saving_bytes": 26634,
+        "profiles": {
+          "continuous": {
+            "opens": 1,
+            "attempts": 4,
+            "rows": 24,
+            "image_sha256": "3a54a3514c9812e905298a39e61a02a6314ae9f7a7ef96649352c286ab3eaa61",
+            "reopen_reads": 1559915,
+            "reopen_fences": 3,
+            "migration_reads": 345319,
+            "migration_writes": 98304,
+            "migration_fences": 12,
+            "step_footprints": [
+              {
+                "file_end": 1400832,
+                "inner_end": 1138688
+              },
+              {
+                "file_end": 1417216,
+                "inner_end": 1155072
+              },
+              {
+                "file_end": 1433600,
+                "inner_end": 1171456
+              },
+              {
+                "file_end": 1449984,
+                "inner_end": 1187840
+              }
+            ]
+          },
+          "carry": {
+            "opens": 4,
+            "attempts": 4,
+            "rows": 24,
+            "image_sha256": "3a54a3514c9812e905298a39e61a02a6314ae9f7a7ef96649352c286ab3eaa61",
+            "reopen_reads": 6221621,
+            "reopen_fences": 12,
+            "migration_reads": 345319,
+            "migration_writes": 98304,
+            "migration_fences": 12,
+            "step_footprints": [
+              {
+                "file_end": 1400832,
+                "inner_end": 1138688
+              },
+              {
+                "file_end": 1417216,
+                "inner_end": 1155072
+              },
+              {
+                "file_end": 1433600,
+                "inner_end": 1171456
+              },
+              {
+                "file_end": 1449984,
+                "inner_end": 1187840
+              }
+            ]
+          },
+          "rescan": {
+            "opens": 4,
+            "attempts": 7,
+            "rows": 24,
+            "image_sha256": "3a54a3514c9812e905298a39e61a02a6314ae9f7a7ef96649352c286ab3eaa61",
+            "reopen_reads": 6221621,
+            "reopen_fences": 12,
+            "migration_reads": 371953,
+            "migration_writes": 98304,
+            "migration_fences": 12,
+            "step_footprints": [
+              {
+                "file_end": 1400832,
+                "inner_end": 1138688
+              },
+              {
+                "file_end": 1417216,
+                "inner_end": 1155072
+              },
+              {
+                "file_end": 1433600,
+                "inner_end": 1171456
+              },
+              {
+                "file_end": 1449984,
+                "inner_end": 1187840
+              }
+            ]
+          }
+        }
+      },
+      "packed-4096": {
+        "source_sha256": "6c4cff06fb2cd94e076d1353b327f9ebeeaa1c64c304b90ccf4ac322604a0885",
+        "cold_reopen_extra_file_bytes": 196608,
+        "carry_cursor_read_saving_bytes": 26634,
+        "profiles": {
+          "continuous": {
+            "opens": 1,
+            "attempts": 4,
+            "rows": 24,
+            "image_sha256": "b2c6fa8734787871694c49823ee5e67aa438b18cf17c78b0c83a674dc2c6840a",
+            "reopen_reads": 1561987,
+            "reopen_fences": 4,
+            "migration_reads": 345735,
+            "migration_writes": 163061,
+            "migration_fences": 14,
+            "step_footprints": [
+              {
+                "file_end": 1769472,
+                "inner_end": 1196032,
+                "extent": 1245184,
+                "owned": 1507328
+              },
+              {
+                "file_end": 1769472,
+                "inner_end": 1212416,
+                "extent": 1245184,
+                "owned": 1507328
+              },
+              {
+                "file_end": 1769472,
+                "inner_end": 1228800,
+                "extent": 1245184,
+                "owned": 1507328
+              },
+              {
+                "file_end": 1769472,
+                "inner_end": 1245184,
+                "extent": 1245184,
+                "owned": 1507328
+              }
+            ]
+          },
+          "carry": {
+            "opens": 4,
+            "attempts": 4,
+            "rows": 24,
+            "image_sha256": "e5079e5cb68284278270d9ef52e74dca8c677554951bd5678a998cf3c660b3fb",
+            "reopen_reads": 6229909,
+            "reopen_fences": 16,
+            "migration_reads": 346983,
+            "migration_writes": 356807,
+            "migration_fences": 20,
+            "step_footprints": [
+              {
+                "file_end": 1769472,
+                "inner_end": 1196032,
+                "extent": 1245184,
+                "owned": 1507328
+              },
+              {
+                "file_end": 1835008,
+                "inner_end": 1261568,
+                "extent": 1310720,
+                "owned": 1572864
+              },
+              {
+                "file_end": 1900544,
+                "inner_end": 1327104,
+                "extent": 1376256,
+                "owned": 1638400
+              },
+              {
+                "file_end": 1966080,
+                "inner_end": 1392640,
+                "extent": 1441792,
+                "owned": 1703936
+              }
+            ]
+          },
+          "rescan": {
+            "opens": 4,
+            "attempts": 7,
+            "rows": 24,
+            "image_sha256": "e5079e5cb68284278270d9ef52e74dca8c677554951bd5678a998cf3c660b3fb",
+            "reopen_reads": 6229909,
+            "reopen_fences": 16,
+            "migration_reads": 373617,
+            "migration_writes": 356807,
+            "migration_fences": 20,
+            "step_footprints": [
+              {
+                "file_end": 1769472,
+                "inner_end": 1196032,
+                "extent": 1245184,
+                "owned": 1507328
+              },
+              {
+                "file_end": 1835008,
+                "inner_end": 1261568,
+                "extent": 1310720,
+                "owned": 1572864
+              },
+              {
+                "file_end": 1900544,
+                "inner_end": 1327104,
+                "extent": 1376256,
+                "owned": 1638400
+              },
+              {
+                "file_end": 1966080,
+                "inner_end": 1392640,
+                "extent": 1441792,
+                "owned": 1703936
+              }
+            ]
+          }
+        }
+      },
+      "linear-65536": {
+        "source_sha256": "58524d9cc2ad36658d58d1b26323ecd863de67addc582f4add74b166b6c6374b",
+        "cold_reopen_extra_file_bytes": 0,
+        "carry_cursor_read_saving_bytes": 26634,
+        "profiles": {
+          "continuous": {
+            "opens": 1,
+            "attempts": 4,
+            "rows": 24,
+            "image_sha256": "eaa6c6a872e913733b41ed75b66cc1a0be50efbd6bd1a7c3a3e984691699f8ba",
+            "reopen_reads": 1559915,
+            "reopen_fences": 3,
+            "migration_reads": 345319,
+            "migration_writes": 557056,
+            "migration_fences": 12,
+            "step_footprints": [
+              {
+                "file_end": 7602176,
+                "inner_end": 7340032
+              },
+              {
+                "file_end": 7733248,
+                "inner_end": 7471104
+              },
+              {
+                "file_end": 7864320,
+                "inner_end": 7602176
+              },
+              {
+                "file_end": 7995392,
+                "inner_end": 7733248
+              }
+            ]
+          },
+          "carry": {
+            "opens": 4,
+            "attempts": 4,
+            "rows": 24,
+            "image_sha256": "eaa6c6a872e913733b41ed75b66cc1a0be50efbd6bd1a7c3a3e984691699f8ba",
+            "reopen_reads": 6221621,
+            "reopen_fences": 12,
+            "migration_reads": 345319,
+            "migration_writes": 557056,
+            "migration_fences": 12,
+            "step_footprints": [
+              {
+                "file_end": 7602176,
+                "inner_end": 7340032
+              },
+              {
+                "file_end": 7733248,
+                "inner_end": 7471104
+              },
+              {
+                "file_end": 7864320,
+                "inner_end": 7602176
+              },
+              {
+                "file_end": 7995392,
+                "inner_end": 7733248
+              }
+            ]
+          },
+          "rescan": {
+            "opens": 4,
+            "attempts": 7,
+            "rows": 24,
+            "image_sha256": "eaa6c6a872e913733b41ed75b66cc1a0be50efbd6bd1a7c3a3e984691699f8ba",
+            "reopen_reads": 6221621,
+            "reopen_fences": 12,
+            "migration_reads": 371953,
+            "migration_writes": 557056,
+            "migration_fences": 12,
+            "step_footprints": [
+              {
+                "file_end": 7602176,
+                "inner_end": 7340032
+              },
+              {
+                "file_end": 7733248,
+                "inner_end": 7471104
+              },
+              {
+                "file_end": 7864320,
+                "inner_end": 7602176
+              },
+              {
+                "file_end": 7995392,
+                "inner_end": 7733248
+              }
+            ]
+          }
+        }
+      },
+      "packed-65536": {
+        "source_sha256": "c3d8e8a8f361e73b0ca442e88a90d76755862736128b0b70839c563ae9ca10b1",
+        "cold_reopen_extra_file_bytes": 0,
+        "carry_cursor_read_saving_bytes": 26634,
+        "profiles": {
+          "continuous": {
+            "opens": 1,
+            "attempts": 4,
+            "rows": 24,
+            "image_sha256": "288e5b0a7b88f202ddb776383801ae7850ed123617a271c60c8bff4d550042db",
+            "reopen_reads": 1562467,
+            "reopen_fences": 4,
+            "migration_reads": 347367,
+            "migration_writes": 1073422,
+            "migration_fences": 20,
+            "step_footprints": [
+              {
+                "file_end": 7864320,
+                "inner_end": 7340032,
+                "extent": 7340032,
+                "owned": 7602176
+              },
+              {
+                "file_end": 7995392,
+                "inner_end": 7471104,
+                "extent": 7471104,
+                "owned": 7733248
+              },
+              {
+                "file_end": 8126464,
+                "inner_end": 7602176,
+                "extent": 7602176,
+                "owned": 7864320
+              },
+              {
+                "file_end": 8257536,
+                "inner_end": 7733248,
+                "extent": 7733248,
+                "owned": 7995392
+              }
+            ]
+          },
+          "carry": {
+            "opens": 4,
+            "attempts": 4,
+            "rows": 24,
+            "image_sha256": "288e5b0a7b88f202ddb776383801ae7850ed123617a271c60c8bff4d550042db",
+            "reopen_reads": 6231829,
+            "reopen_fences": 16,
+            "migration_reads": 347367,
+            "migration_writes": 1073422,
+            "migration_fences": 20,
+            "step_footprints": [
+              {
+                "file_end": 7864320,
+                "inner_end": 7340032,
+                "extent": 7340032,
+                "owned": 7602176
+              },
+              {
+                "file_end": 7995392,
+                "inner_end": 7471104,
+                "extent": 7471104,
+                "owned": 7733248
+              },
+              {
+                "file_end": 8126464,
+                "inner_end": 7602176,
+                "extent": 7602176,
+                "owned": 7864320
+              },
+              {
+                "file_end": 8257536,
+                "inner_end": 7733248,
+                "extent": 7733248,
+                "owned": 7995392
+              }
+            ]
+          },
+          "rescan": {
+            "opens": 4,
+            "attempts": 7,
+            "rows": 24,
+            "image_sha256": "288e5b0a7b88f202ddb776383801ae7850ed123617a271c60c8bff4d550042db",
+            "reopen_reads": 6231829,
+            "reopen_fences": 16,
+            "migration_reads": 374001,
+            "migration_writes": 1073422,
+            "migration_fences": 20,
+            "step_footprints": [
+              {
+                "file_end": 7864320,
+                "inner_end": 7340032,
+                "extent": 7340032,
+                "owned": 7602176
+              },
+              {
+                "file_end": 7995392,
+                "inner_end": 7471104,
+                "extent": 7471104,
+                "owned": 7733248
+              },
+              {
+                "file_end": 8126464,
+                "inner_end": 7602176,
+                "extent": 7602176,
+                "owned": 7864320
+              },
+              {
+                "file_end": 8257536,
+                "inner_end": 7733248,
+                "extent": 7733248,
+                "owned": 7995392
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "verified_reclamation": {
+    "settlement_executable_sha256": "3a1c360cd92394a740e309026d29dffdc2a05e728b0840371da4c22707ee04b1",
+    "layouts": {
+      "4096": {
+        "continuous": {
+          "source_sha256": "b2c6fa8734787871694c49823ee5e67aa438b18cf17c78b0c83a674dc2c6840a",
+          "settled_sha256": "a25acf374e93ca18a1ecf0254bb932b48972a611c6042df94462f436de8f8acc",
+          "stages": {
+            "initial": {
+              "file_end": 1769472,
+              "owned": 1507328,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1550984,
+              "writes": 0,
+              "fences": 4
+            },
+            "published": {
+              "file_end": 2097152,
+              "owned": 1835008,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 3737276,
+              "writes": 741136,
+              "fences": 11
+            },
+            "settled": {
+              "file_end": 851968,
+              "owned": 589824,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 5869695,
+              "writes": 1069552,
+              "fences": 21
+            },
+            "summary": {
+              "copy_steps": 20,
+              "retire_steps": 5
+            }
+          }
+        },
+        "carry": {
+          "source_sha256": "e5079e5cb68284278270d9ef52e74dca8c677554951bd5678a998cf3c660b3fb",
+          "settled_sha256": "673e4938214dba745719fe9e34f9ea1ce46951ca99293c4e9963a5ac55c4b2b1",
+          "stages": {
+            "initial": {
+              "file_end": 1966080,
+              "owned": 1703936,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1550984,
+              "writes": 0,
+              "fences": 4
+            },
+            "published": {
+              "file_end": 2293760,
+              "owned": 2031616,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 3737276,
+              "writes": 741136,
+              "fences": 11
+            },
+            "settled": {
+              "file_end": 851968,
+              "owned": 589824,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 5869695,
+              "writes": 1069552,
+              "fences": 21
+            },
+            "summary": {
+              "copy_steps": 20,
+              "retire_steps": 5
+            }
+          }
+        }
+      },
+      "65536": {
+        "continuous": {
+          "source_sha256": "288e5b0a7b88f202ddb776383801ae7850ed123617a271c60c8bff4d550042db",
+          "settled_sha256": "df6316c9b18581197ff8a0c8412bddcbe5e24df3e02abd2ceede65824eecf1d0",
+          "stages": {
+            "initial": {
+              "file_end": 8257536,
+              "owned": 7995392,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1551464,
+              "writes": 0,
+              "fences": 4
+            },
+            "published": {
+              "file_end": 8781824,
+              "owned": 8519680,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 3737852,
+              "writes": 1170784,
+              "fences": 11
+            },
+            "settled": {
+              "file_end": 1048576,
+              "owned": 786432,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 6526079,
+              "writes": 1696096,
+              "fences": 24
+            },
+            "summary": {
+              "copy_steps": 20,
+              "retire_steps": 7
+            }
+          }
+        },
+        "carry": {
+          "source_sha256": "288e5b0a7b88f202ddb776383801ae7850ed123617a271c60c8bff4d550042db",
+          "settled_sha256": "df6316c9b18581197ff8a0c8412bddcbe5e24df3e02abd2ceede65824eecf1d0",
+          "stages": {
+            "initial": {
+              "file_end": 8257536,
+              "owned": 7995392,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 1,
+              "reads": 1551464,
+              "writes": 0,
+              "fences": 4
+            },
+            "published": {
+              "file_end": 8781824,
+              "owned": 8519680,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 3737852,
+              "writes": 1170784,
+              "fences": 11
+            },
+            "settled": {
+              "file_end": 1048576,
+              "owned": 786432,
+              "interior": 0,
+              "tail": 0,
+              "epoch": 2,
+              "reads": 6526079,
+              "writes": 1696096,
+              "fences": 24
+            },
+            "summary": {
+              "copy_steps": 20,
+              "retire_steps": 7
+            }
+          }
+        }
+      }
+    },
+    "method": "Use the ordinary logical-only compaction and release-backing continuation on each dense result. Keep the prior reader pinned through verified publication and require zero writes at its pinned retirement check. Verify after releasing the old pin and again on an independent durable reopen. Recover the exact sparse file through the ordinary CPU command.",
+    "settled_backing_bytes": {
+      "4096": 851968,
+      "65536": 1048576
+    },
+    "settled_owned_bytes": {
+      "4096": 589824,
+      "65536": 786432
+    },
+    "settled_container_bytes_match_by_geometry": {
+      "4096": false,
+      "65536": true
+    },
+    "capacity_bracket": {
+      "settlement_executable_sha256": "2c58719b4efdef304e6569a2b57d3d717b74015005fc9535cf011e742abe1ee2",
+      "failure_unit_bytes": 4096,
+      "method": "Run ordinary reclamation just below and at the observed peak. Refusal preserves the previously selected epoch. The allocation report waits for settled ownership. After retiring the private copy, reopen and recover the same source payload.",
+      "cases": {
+        "continuous-31": {
+          "physical_limit_bytes": 2031616,
+          "admission": "refuse",
+          "source_sha256": "745bf17e4b215d11032eeb75e723d6f1b57e91e362ab08fc20e9186dd2644e08",
+          "selected_image_sha256": "416a5cae5950d7440f8bedda7aa45dea5977fa814d21f79758a6846dbd1b3526",
+          "initial_file_bytes": 1769472,
+          "partially_staged_file_bytes": 1966080,
+          "writes_before_refusal": 319856,
+          "ownership_report_refused_during_retirement": true,
+          "settled_file_bytes": 1769472,
+          "settled_epoch": 1,
+          "writes_through_settlement": 320112
+        },
+        "continuous-32": {
+          "physical_limit_bytes": 2097152,
+          "admission": "admit",
+          "source_sha256": "2a5111c85eeb52111b5483c5f7eca7b479b7a9b9e2674a97b0bed3ec3f6885e3",
+          "selected_image_sha256": "c757863583eba2aec8b483ed867883b3e27f2b5280624c4e3bf8e8ef96c329a8",
+          "initial_file_bytes": 1769472,
+          "published_file_bytes": 2097152,
+          "settled_file_bytes": 851968,
+          "settled_epoch": 2,
+          "writes_through_settlement": 1069552
+        },
+        "carry-34": {
+          "physical_limit_bytes": 2228224,
+          "admission": "refuse",
+          "source_sha256": "8debb84f3aaf8b0947e70032805399430f4dfa787b9e215dfdd996da899f64b5",
+          "selected_image_sha256": "6f7ca4d7502b766c1b396396ae8511f5b5ee0056befd7c44a85ca62d828106fd",
+          "initial_file_bytes": 1966080,
+          "partially_staged_file_bytes": 2162688,
+          "writes_before_refusal": 319856,
+          "ownership_report_refused_during_retirement": true,
+          "settled_file_bytes": 1966080,
+          "settled_epoch": 1,
+          "writes_through_settlement": 320112
+        },
+        "carry-35": {
+          "physical_limit_bytes": 2293760,
+          "admission": "admit",
+          "source_sha256": "a952c6eabf5995dbd333bf83b7364878b49773af6089078d515ee86ad87f39c2",
+          "selected_image_sha256": "f9c7a39e0fb4e556e408e191598cc3b778b92fa889aa1b5528591c48c1d821ea",
+          "initial_file_bytes": 1966080,
+          "published_file_bytes": 2293760,
+          "settled_file_bytes": 851968,
+          "settled_epoch": 2,
+          "writes_through_settlement": 1069552
+        }
+      }
+    }
+  },
+  "capacity_control": {
+    "physical_limit_bytes": 1900544,
+    "source_sha256": "7c838a3b0c7898da470074ec52b956870601bbb6a248e2050d726d55d028a4b1",
+    "executables_sha256": {
+      "limited-producer": "be1f6237e8c49376e8655ff46962a61ec44f8386f5b803acbdf3fcce11dcebde",
+      "profile-limited": "2756584eb04d9ed5d4969a71c5fb0b31081a5da74e111ce466419c756f4384c8",
+      "flitzfs": "639add8343692f9d0e1d043039b6536d94ad8d6ceb05bab7edeb66e1d72ee216"
+    },
+    "cases": {
+      "continuous": {
+        "log": {
+          "step_0": {
+            "opens": 1,
+            "cursor": 7,
+            "complete": 0,
+            "rows": 5,
+            "total": 5,
+            "scans_since_open": 1,
+            "reopen_reads": 1561987,
+            "reopen_fences": 4,
+            "migration_reads": 78175,
+            "migration_writes": 89333,
+            "migration_fences": 5,
+            "file_end": 1769472,
+            "inner_end": 1196032,
+            "generation": 108,
+            "checkpoint": 107,
+            "sequence": 52,
+            "extent": 1245184,
+            "owned": 1507328,
+            "reusable": 0,
+            "tail": 0
+          },
+          "step_1": {
+            "opens": 1,
+            "cursor": 15,
+            "complete": 0,
+            "rows": 8,
+            "total": 13,
+            "scans_since_open": 2,
+            "reopen_reads": 1561987,
+            "reopen_fences": 4,
+            "migration_reads": 181797,
+            "migration_writes": 113909,
+            "migration_fences": 8,
+            "file_end": 1769472,
+            "inner_end": 1212416,
+            "generation": 110,
+            "checkpoint": 109,
+            "sequence": 52,
+            "extent": 1245184,
+            "owned": 1507328,
+            "reusable": 0,
+            "tail": 0
+          },
+          "step_2": {
+            "opens": 1,
+            "cursor": 23,
+            "complete": 0,
+            "rows": 8,
+            "total": 21,
+            "scans_since_open": 3,
+            "reopen_reads": 1561987,
+            "reopen_fences": 4,
+            "migration_reads": 285419,
+            "migration_writes": 138485,
+            "migration_fences": 11,
+            "file_end": 1769472,
+            "inner_end": 1228800,
+            "generation": 112,
+            "checkpoint": 111,
+            "sequence": 52,
+            "extent": 1245184,
+            "owned": 1507328,
+            "reusable": 0,
+            "tail": 0
+          },
+          "step_3": {
+            "opens": 1,
+            "cursor": 27,
+            "complete": 1,
+            "rows": 3,
+            "total": 24,
+            "scans_since_open": 4,
+            "reopen_reads": 1561987,
+            "reopen_fences": 4,
+            "migration_reads": 345735,
+            "migration_writes": 163061,
+            "migration_fences": 14,
+            "file_end": 1769472,
+            "inner_end": 1245184,
+            "generation": 114,
+            "checkpoint": 113,
+            "sequence": 52,
+            "extent": 1245184,
+            "owned": 1507328,
+            "reusable": 0,
+            "tail": 0
+          },
+          "summary_4": {
+            "opens": 1,
+            "attempts": 4,
+            "rows": 24,
+            "capacity_refused": 0
+          }
+        },
+        "image_sha256": "ca594d817df25c3e4283c69e8b2dcc6ec02237b62ad9f4335380632d06778011",
+        "export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4"
+      },
+      "carry": {
+        "log": {
+          "step_0": {
+            "opens": 1,
+            "cursor": 7,
+            "complete": 0,
+            "rows": 5,
+            "total": 5,
+            "scans_since_open": 1,
+            "reopen_reads": 1561987,
+            "reopen_fences": 4,
+            "migration_reads": 78175,
+            "migration_writes": 89333,
+            "migration_fences": 5,
+            "file_end": 1769472,
+            "inner_end": 1196032,
+            "generation": 108,
+            "checkpoint": 107,
+            "sequence": 52,
+            "extent": 1245184,
+            "owned": 1507328,
+            "reusable": 0,
+            "tail": 0
+          },
+          "step_1": {
+            "opens": 2,
+            "cursor": 15,
+            "complete": 0,
+            "rows": 8,
+            "total": 13,
+            "scans_since_open": 1,
+            "reopen_reads": 1560334,
+            "reopen_fences": 4,
+            "migration_reads": 104038,
+            "migration_writes": 88942,
+            "migration_fences": 5,
+            "file_end": 1835008,
+            "inner_end": 1261568,
+            "generation": 110,
+            "checkpoint": 109,
+            "sequence": 52,
+            "extent": 1310720,
+            "owned": 1572864,
+            "reusable": 0,
+            "tail": 0
+          },
+          "step_2": {
+            "opens": 3,
+            "cursor": 23,
+            "complete": 0,
+            "rows": 8,
+            "total": 21,
+            "scans_since_open": 1,
+            "reopen_reads": 1555974,
+            "reopen_fences": 4,
+            "migration_reads": 104038,
+            "migration_writes": 88942,
+            "migration_fences": 5,
+            "file_end": 1900544,
+            "inner_end": 1327104,
+            "generation": 112,
+            "checkpoint": 111,
+            "sequence": 52,
+            "extent": 1376256,
+            "owned": 1638400,
+            "reusable": 0,
+            "tail": 0
+          },
+          "refused_3": {
+            "cursor": 23,
+            "shortfall": 0,
+            "file_end": 1900544,
+            "inner_end": 1327104,
+            "generation": 112,
+            "checkpoint": 111,
+            "sequence": 52,
+            "extent": 1376256,
+            "owned": 1638400,
+            "reusable": 0,
+            "tail": 0
+          },
+          "summary_4": {
+            "opens": 4,
+            "attempts": 4,
+            "rows": 21,
+            "capacity_refused": 1
+          }
+        },
+        "image_sha256": "483a966f0d2f90cceef7ddca1ab0fac6b9617c18923d5c9f54c31ee2b8006c36",
+        "export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4"
+      }
+    },
+    "refusal": "NativeFsErrorCode::limit with dense backing physical capacity",
+    "refused_call_writes": 0,
+    "refused_call_fences": 0,
+    "writer_poisoned": false,
+    "refused_call_preserved_prior_durable_bytes": true,
+    "method": "Regenerate the historical inline image with a 29-unit outer capacity. Keep the same inner capacity, corpus and 4 KiB failure unit. Compare one session with four fresh sessions carrying the migration cursor.",
+    "neighboring_limits": {
+      "producer_sha256": "84b11aa05de9637bcf6b21c5fd5327a532066393eabab8fa690cf771df800048",
+      "cases": {
+        "29": {
+          "physical_limit_bytes": 1900544,
+          "source_sha256": "7c838a3b0c7898da470074ec52b956870601bbb6a248e2050d726d55d028a4b1",
+          "arms": {
+            "continuous": {
+              "summary": {
+                "opens": 1,
+                "attempts": 4,
+                "rows": 24,
+                "capacity_refused": 0
+              },
+              "last_checkpoint": {
+                "opens": 1,
+                "cursor": 27,
+                "complete": 1,
+                "rows": 3,
+                "total": 24,
+                "scans_since_open": 4,
+                "reopen_reads": 1561987,
+                "reopen_fences": 4,
+                "migration_reads": 345735,
+                "migration_writes": 163061,
+                "migration_fences": 14,
+                "file_end": 1769472,
+                "inner_end": 1245184,
+                "generation": 114,
+                "checkpoint": 113,
+                "sequence": 52,
+                "extent": 1245184,
+                "owned": 1507328,
+                "reusable": 0,
+                "tail": 0
+              },
+              "image_sha256": "ca594d817df25c3e4283c69e8b2dcc6ec02237b62ad9f4335380632d06778011",
+              "export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4"
+            },
+            "carry": {
+              "summary": {
+                "opens": 4,
+                "attempts": 4,
+                "rows": 21,
+                "capacity_refused": 1
+              },
+              "last_checkpoint": {
+                "cursor": 23,
+                "shortfall": 0,
+                "file_end": 1900544,
+                "inner_end": 1327104,
+                "generation": 112,
+                "checkpoint": 111,
+                "sequence": 52,
+                "extent": 1376256,
+                "owned": 1638400,
+                "reusable": 0,
+                "tail": 0
+              },
+              "image_sha256": "483a966f0d2f90cceef7ddca1ab0fac6b9617c18923d5c9f54c31ee2b8006c36",
+              "export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4"
+            }
+          }
+        },
+        "30": {
+          "physical_limit_bytes": 1966080,
+          "source_sha256": "6e93a68483a1a2e75972c2ad730f3beaf277cfb3df091c49b1c9f7a17a92d552",
+          "arms": {
+            "continuous": {
+              "summary": {
+                "opens": 1,
+                "attempts": 4,
+                "rows": 24,
+                "capacity_refused": 0
+              },
+              "last_checkpoint": {
+                "opens": 1,
+                "cursor": 27,
+                "complete": 1,
+                "rows": 3,
+                "total": 24,
+                "scans_since_open": 4,
+                "reopen_reads": 1561987,
+                "reopen_fences": 4,
+                "migration_reads": 345735,
+                "migration_writes": 163061,
+                "migration_fences": 14,
+                "file_end": 1769472,
+                "inner_end": 1245184,
+                "generation": 114,
+                "checkpoint": 113,
+                "sequence": 52,
+                "extent": 1245184,
+                "owned": 1507328,
+                "reusable": 0,
+                "tail": 0
+              },
+              "image_sha256": "e395030b4ff289a047a508c420b877aed1a8f13dd05609d71be7aae571401144",
+              "export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4"
+            },
+            "carry": {
+              "summary": {
+                "opens": 4,
+                "attempts": 4,
+                "rows": 24,
+                "capacity_refused": 0
+              },
+              "last_checkpoint": {
+                "opens": 4,
+                "cursor": 27,
+                "complete": 1,
+                "rows": 3,
+                "total": 24,
+                "scans_since_open": 1,
+                "reopen_reads": 1551614,
+                "reopen_fences": 4,
+                "migration_reads": 60732,
+                "migration_writes": 89590,
+                "migration_fences": 5,
+                "file_end": 1966080,
+                "inner_end": 1392640,
+                "generation": 114,
+                "checkpoint": 113,
+                "sequence": 52,
+                "extent": 1441792,
+                "owned": 1703936,
+                "reusable": 0,
+                "tail": 0
+              },
+              "image_sha256": "c7ab88fc87b17b69396b2edc51e83a0f394bd480a3508e560433f7368b4e5f2c",
+              "export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4"
+            }
+          }
+        },
+        "31": {
+          "physical_limit_bytes": 2031616,
+          "source_sha256": "1356d5de233c9727b2f8b6eecf336f62356b82ee332bb3f46a4b5f4c37550a87",
+          "arms": {
+            "continuous": {
+              "summary": {
+                "opens": 1,
+                "attempts": 4,
+                "rows": 24,
+                "capacity_refused": 0
+              },
+              "last_checkpoint": {
+                "opens": 1,
+                "cursor": 27,
+                "complete": 1,
+                "rows": 3,
+                "total": 24,
+                "scans_since_open": 4,
+                "reopen_reads": 1561987,
+                "reopen_fences": 4,
+                "migration_reads": 345735,
+                "migration_writes": 163061,
+                "migration_fences": 14,
+                "file_end": 1769472,
+                "inner_end": 1245184,
+                "generation": 114,
+                "checkpoint": 113,
+                "sequence": 52,
+                "extent": 1245184,
+                "owned": 1507328,
+                "reusable": 0,
+                "tail": 0
+              },
+              "image_sha256": "745bf17e4b215d11032eeb75e723d6f1b57e91e362ab08fc20e9186dd2644e08",
+              "export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4"
+            },
+            "carry": {
+              "summary": {
+                "opens": 4,
+                "attempts": 4,
+                "rows": 24,
+                "capacity_refused": 0
+              },
+              "last_checkpoint": {
+                "opens": 4,
+                "cursor": 27,
+                "complete": 1,
+                "rows": 3,
+                "total": 24,
+                "scans_since_open": 1,
+                "reopen_reads": 1551614,
+                "reopen_fences": 4,
+                "migration_reads": 60732,
+                "migration_writes": 89590,
+                "migration_fences": 5,
+                "file_end": 1966080,
+                "inner_end": 1392640,
+                "generation": 114,
+                "checkpoint": 113,
+                "sequence": 52,
+                "extent": 1441792,
+                "owned": 1703936,
+                "reusable": 0,
+                "tail": 0
+              },
+              "image_sha256": "82c1e1b0b7c9df2997a3a8170ca8b6c982db26ebf988e1d134f2415874c0c710",
+              "export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4"
+            }
+          }
+        }
+      }
+    }
+  },
+  "qualification_boundary": "The raw CPU reader, model allocation and current ordinary-file extractor were checked. Installed Windows migration and rollback and physical interruption qualification remain open."
+}

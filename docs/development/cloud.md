@@ -234,6 +234,30 @@ each source digest, reader outcome and export digest. Repeat the trace on
 the installed Windows client when qualifying supported upgrade and rollback.
 [Compatibility evidence](../evidence/cloud-packed-inode-reader-compatibility-2026-12-02.json)
 
+For the restart comparison, create one inline image with the historical
+producer. Give the current `advance_packed_inode_migration` calls a 2 MiB
+write budget. Compare one open through all four publications with a
+fresh durable copy reopened after each publication. For fresh opens,
+compare a carried cursor with a scan from zero through the next
+publication. The fixture sequence stays 52 and publishes 5, 8, 8 and
+3 packed rows. Record the inner committed end, the outer image extent
+and the container size at each step. Audit the selected checkpoint and
+the held prior snapshot.
+
+On the dense arms, use the existing logical reclaim and release-backing
+steps with the `DenseTailRam` provider. Hold the source snapshot until a
+verified successor has published and the first retirement attempt
+reports the pin. Release it and run the bounded retirement steps, then
+reopen an independent copy and extract the sparse payload. For tight
+capacity controls, pass 29, 30 or 31 times `kStoreCommitUnit` as the
+historical producer's outer limit and keep its 8 MiB inner limit. Check
+bytes and fences around the refused migration call itself. Compare
+reclaim at 31 and 32 units after continuous migration and at 34 and 35
+after the cold run. After an incomplete private copy, record physical
+extent and selected epoch, release the private allocation and then
+read ownership counters. Verify exact payload and selection again.
+[Restart and allocation evidence](../evidence/cloud-packed-inode-restart-settlement-2026-12-02.json)
+
 ## Carry the evidence forward
 
 Record the revision, build options, dependencies and actual results.
