@@ -559,7 +559,7 @@ class NativeFileSession final {
   std::size_t slot_for(const NativeFileHandle&,bool allow_provisional=false) const;
   NativeFileHandle open_impl(std::string_view,NativeFileAccess,NativeOpenKind,
       NativeBasicAccess,NativeSecurityAccess,NativeOverwriteAccess,bool provisional,
-      bool awaiting_overwrite,NativeInitialDeleteAccess);
+      bool awaiting_overwrite,NativeInitialDeleteAccess,const NativeInodeCommitInfo* looked_up=nullptr);
   NativeSessionStorageCreateCommit create_impl(std::string_view,bool,const NativeBasicMetadata&,
       std::span<const std::byte>,NativeSessionCreateOptions,bool,NativeInitialDeleteAccess,
       std::optional<std::uint64_t> reservation={});

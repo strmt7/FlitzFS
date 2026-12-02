@@ -1016,11 +1016,10 @@ struct WinFspNativeWritable::Impl {
       const auto disposition=options>>24;
       const bool overwrite=!found.state.info.directory&&(disposition==0||disposition==4||disposition==5);
       const NativeInitialDeleteAccess initial{(options&FILE_DELETE_ON_CLOSE)!=0};
-      NativeFileHandle handle;
-      if(overwrite)handle=s.session.prepare_overwrite(relative,grants(access),basic_grant(access),security_grant(access),
-          {disposition!=0,disposition==0},initial);
-      else handle=s.session.prepare_open(relative,grants(access),found.state.info.directory?NativeOpenKind::directory:NativeOpenKind::file,
-          basic_grant(access),security_grant(access),initial);
+      const auto kind=found.state.info.directory?NativeOpenKind::directory:NativeOpenKind::file;
+      const NativeOverwriteAccess overwrite_access{overwrite && disposition!=0,overwrite && disposition==0};
+      const auto handle=s.session.open_impl(relative,grants(access),kind,basic_grant(access),security_grant(access),
+          overwrite_access,true,overwrite,initial,&found.state.info);
       s.install(slot,handle,overwrite,access);*info=prepared;*context=reinterpret_cast<PVOID>(slot.token);return success();
     });
   }

@@ -1727,7 +1727,7 @@ NativeFileHandle NativeFileSession::prepare_open(std::string_view path,NativeFil
 NativeFileHandle NativeFileSession::open_impl(std::string_view path,NativeFileAccess access,
     NativeOpenKind kind,NativeBasicAccess basic_access,NativeSecurityAccess security_access,
     NativeOverwriteAccess overwrite_access,bool provisional,bool awaiting_overwrite,
-    NativeInitialDeleteAccess initial_delete) {
+    NativeInitialDeleteAccess initial_delete,const NativeInodeCommitInfo* looked_up) {
   auto& self=ready();
   if(provisional && awaiting_overwrite && overwrite_access.overwrite==overwrite_access.supersede)
     fail(E::invalid_options,"prepared overwrite requires exactly one checked operation grant");
@@ -1737,18 +1737,24 @@ NativeFileHandle NativeFileSession::open_impl(std::string_view path,NativeFileAc
   for(std::size_t i=0;i<self.slots.size();++i)if(!self.slots[i].token){available=i;break;}
   if(available==self.slots.size() || self.next_token==(std::numeric_limits<std::uint64_t>::max)())
     fail(E::limit,"native file context budget exhausted");
-  admit_path(self.writer,path,true);
-  const auto state=self.writer.inspect_path(path);
-  if(state.delete_pending || state.unlinked || self.volatile_initial(state.info.inode))
-    fail(E::delete_pending,"native name is delete-pending");
-  if(initial_delete.on_cleanup && state.info.inode==1)
+  const auto [inode,directory,delete_pending]=[&] {
+    struct Target {std::uint64_t inode;bool directory,delete_pending;};
+    // The Windows adapter passes its own lookup from this same locked callback.
+    if(looked_up)return Target{looked_up->inode,looked_up->directory,looked_up->unlinked || looked_up->delete_pending};
+    admit_path(self.writer,path,true);
+    const auto state=self.writer.inspect_path(path);
+    return Target{state.info.inode,state.info.directory,
+        state.delete_pending || state.unlinked || self.volatile_initial(state.info.inode)};
+  }();
+  if(delete_pending)fail(E::delete_pending,"native name is delete-pending");
+  if(initial_delete.on_cleanup && inode==1)
     fail(E::invalid_options,"initial delete-on-close is forbidden on root");
-  if(kind==NativeOpenKind::file && state.info.directory)
+  if(kind==NativeOpenKind::file && directory)
     throw NativeFsError(NativeFsErrorCode::is_directory,"native open requires regular file");
-  if(kind==NativeOpenKind::directory && !state.info.directory)
+  if(kind==NativeOpenKind::directory && !directory)
     throw NativeFsError(NativeFsErrorCode::not_directory,"native open requires directory");
   NativeFileHandle result;result.owner_=self.owner;result.token_=self.next_token;
-  self.slots[available]={self.next_token,state.info.inode,access,false,false,false,basic_access.write,{},security_access.read,security_access.replace,
+  self.slots[available]={self.next_token,inode,access,false,false,false,basic_access.write,{},security_access.read,security_access.replace,
       overwrite_access.overwrite,overwrite_access.supersede,
       provisional?(awaiting_overwrite?Impl::Phase::prepared:Impl::Phase::opened):Impl::Phase::active,
       initial_delete.on_cleanup};
