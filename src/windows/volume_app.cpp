@@ -1,4 +1,5 @@
 #include "volume_controller.hpp"
+#include "volume_app_file_list.hpp"
 #include "volume_app_tray.hpp"
 #ifdef FLITZFS_BUILD_EXPLORER_APP
 #include "volume_app_winfsp.hpp"
@@ -14,7 +15,6 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
-#include <vector>
 #include <stdexcept>
 
 namespace {
@@ -106,8 +106,7 @@ struct App {
   detail::TrayRegistration tray_registration;
   bool quitting=false;
   UINT taskbar_created=0;
-  std::uint64_t rendered=UINT64_MAX;
-  std::vector<std::string> paths;
+  detail::VolumeAppFileList file_list;
   HWND control(const wchar_t* kind,const wchar_t* label,DWORD style,int id) {
     auto h=CreateWindowExW(0,kind,label,WS_CHILD|WS_VISIBLE|style,0,0,1,1,window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),GetModuleHandleW(nullptr),nullptr);
@@ -187,11 +186,13 @@ struct App {
   }
   void refresh() {
     if(!controller)return;
-    const auto v=controller->view();
+    auto v=controller->view();
     const auto state=v.attachment.state;
     const bool idle=v.idle();
+    const bool can_edit=idle&&v.volume.ready&&!v.volume.fenced;
     EnableWindow(buttons[0],idle&&!v.has_volume());
-    for(std::size_t i=1;i<4;++i)EnableWindow(buttons[i],idle&&v.volume.ready&&!v.volume.fenced);
+    EnableWindow(buttons[1],can_edit);
+    EnableWindow(buttons[3],can_edit);
     EnableWindow(buttons[4],idle&&(v.volume.ready || state==VolumeAttachmentState::detached));
     SetWindowTextW(buttons[4],v.attachment.persistent?L"Close volume file":L"Discard temporary volume");
     EnableWindow(buttons[5],v.can_exit_without_discard()&&(idle||v.stopped));
@@ -210,14 +211,17 @@ struct App {
       }
       for(const auto editor:{files,name,text})ShowWindow(editor,v.attachment.retained()?SW_HIDE:SW_SHOW);
     }
-    if(v.content_generation!=rendered) {
-      rendered=v.content_generation;paths.clear();SendMessageW(files,LB_RESETCONTENT,0,0);
-      for(const auto& f:v.volume.files) {
-        paths.push_back(f.path);const auto label=wide(f.path)+L"  ["+std::to_wstring(f.logical_bytes)+L" B]";
-        SendMessageW(files,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(label.c_str()));
-      }
-      if(v.text)SetWindowTextW(text,wide(*v.text).c_str());
+    if(!file_list.current(v.content_generation)) {
+      EnableWindow(buttons[2],FALSE);
+      const auto inserted=file_list.replace(v.content_generation,std::move(v.volume.files),
+          [&]{SendMessageW(files,LB_RESETCONTENT,0,0);},[&](const NativeFileInfo& file){
+            const auto label=wide(file.path)+L"  ["+std::to_wstring(file.logical_bytes)+L" B]";
+            return SendMessageW(files,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(label.c_str()));
+          });
+      if(inserted && v.text)SetWindowTextW(text,wide(*v.text).c_str());
     }
+    const bool files_ready=file_list.current(v.content_generation);
+    EnableWindow(buttons[2],can_edit&&files_ready);
     std::wstring summary_text=L"Experimental memory workspace";
     if(state==VolumeAttachmentState::attached) {
       summary_text=v.attachment.persistent?L"Attached volume file\r\n":L"Attached temporary volume\r\n";
@@ -236,6 +240,7 @@ struct App {
         L" | Locked RAM: "+std::to_wstring(v.volume.resident)+L"/"+std::to_wstring(v.volume.capacity);
     SetWindowTextW(summary,summary_text.c_str());
     auto message=wide(v.message)+(v.busy?L"\r\nWorking...":L"");
+    if(!files_ready)message+=L"\r\nThe file list could not be displayed.";
     if(v.attachment.integrity_warning)message=L"Integrity warning. Some volume data could not be verified.\r\n"+message;
     SetWindowTextW(status,message.c_str());
     if(v.stopped && quitting) {remove_tray();DestroyWindow(window);}
@@ -268,8 +273,9 @@ struct App {
       case save_id:cmd={VolumeCommandKind::create_text,utf8(name,127),utf8(text,VolumeModel::text_limit)};break;
       case read_id:{
         const auto selected=SendMessageW(files,LB_GETCURSEL,0,0);
-        if(selected==LB_ERR || static_cast<std::size_t>(selected)>=paths.size())return;
-        cmd={VolumeCommandKind::read_text,paths[static_cast<std::size_t>(selected)],{}};
+        const auto* path=file_list.path_at(static_cast<std::size_t>(selected));
+        if(!path)return;
+        cmd={VolumeCommandKind::read_text,*path,{}};
         SetWindowTextW(name,wide(cmd.name).c_str());break;
       }
       case optimize_id:cmd.kind=VolumeCommandKind::optimize;break;

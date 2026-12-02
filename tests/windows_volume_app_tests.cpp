@@ -1,4 +1,5 @@
 #include "volume_controller.hpp"
+#include "volume_app_file_list.hpp"
 #include "volume_app_tray.hpp"
 #include "bounded_process.hpp"
 #include "memory_volume_factory.hpp"
@@ -181,6 +182,47 @@ void tray_registration_tests() {
 }
 template<class F>void rejects(F&& f,const char* why) {
   ++checks;try{f();}catch(const std::exception&){return;}throw std::runtime_error(why);
+}
+void file_list_binding_tests() {
+  detail::VolumeAppFileList list;
+  const auto entries=[] {
+    std::vector<NativeFileInfo> files(3);
+    files[0].path="first.txt";
+    files[1].path="second.txt";
+    files[2].path="third.txt";
+    return files;
+  };
+  std::vector<std::string> visible;
+  const auto reset=[&]{visible.clear();};
+  const auto append=[&](const NativeFileInfo& file) {
+    const auto index=static_cast<std::ptrdiff_t>(visible.size());
+    visible.push_back(file.path);
+    return index;
+  };
+  require(list.replace(1,entries(),reset,append) && list.current(1) && list.path_at(2) &&
+      *list.path_at(2)==visible[2] && !list.path_at(3),"file rows did not bind to their displayed paths");
+
+  const auto fail_second=[&](const NativeFileInfo& file) {
+    require(!list.path_at(0),"partial file list exposed a selectable path");
+    return file.path=="second.txt"?std::ptrdiff_t{-2}:append(file);
+  };
+  require(!list.replace(2,entries(),reset,fail_second) && visible.empty() &&
+      !list.current(1) && !list.current(2) && !list.path_at(0),"failed addition left a stale file binding");
+  require(list.replace(2,entries(),reset,append) && list.current(2) && list.path_at(0) &&
+      *list.path_at(0)==visible[0],"failed rendering prevented retrying the same generation");
+
+  const auto wrong_index=[&](const NativeFileInfo& file){return append(file)+1;};
+  require(!list.replace(3,entries(),reset,wrong_index) && visible.empty() && !list.current(3) &&
+      !list.path_at(0),"unexpected row index left a selectable file");
+
+  const auto fail_label=[&](const NativeFileInfo& file) {
+    if(!visible.empty())throw std::runtime_error("Failed to prepare a display label");
+    return append(file);
+  };
+  rejects([&]{list.replace(3,entries(),reset,fail_label);},"file label error was lost");
+  require(visible.empty() && !list.current(3) && !list.path_at(0),"label error left a partial file list");
+  require(list.replace(3,{},reset,append) && list.current(3) && !list.path_at(0),
+      "empty list did not replace the failed generation");
 }
 template<class F>void until(F&& predicate,std::uint64_t deadline,
     const char* timeout_message="Application qualification deadline exceeded") {
@@ -1867,6 +1909,15 @@ void gui_tests(const std::filesystem::path& app,const app_fixture::Budget& budge
       send(GetDlgItem(window,112),WM_SETTEXT,0,reinterpret_cast<LPARAM>(L""));
       button(103);wait_status(L"File read and integrity-checked.");
       require(text(GetDlgItem(window,112))==payload,"GUI content readback");
+      const auto list=GetDlgItem(window,110),file_name=GetDlgItem(window,111),editor=GetDlgItem(window,112);
+      const auto second_name=L"second.txt",second_payload=L"The second file has different bytes.";
+      send(file_name,WM_SETTEXT,0,reinterpret_cast<LPARAM>(second_name));
+      send(editor,WM_SETTEXT,0,reinterpret_cast<LPARAM>(second_payload));
+      button(102);wait_status(L"New file saved and byte-verified.");
+      require(send(list,LB_GETCOUNT)==2 && send(list,LB_SETCURSEL,1)==1,"GUI second row unavailable");
+      send(editor,WM_SETTEXT,0,reinterpret_cast<LPARAM>(L""));
+      button(103);wait_status(L"File read and integrity-checked.");
+      require(text(file_name)==second_name && text(editor)==second_payload,"GUI second row selected the wrong file");
       const std::wstring draft=L"Unsaved editor changes must survive background notifications.";
       send(GetDlgItem(window,112),WM_SETTEXT,0,reinterpret_cast<LPARAM>(draft.c_str()));
       const auto edit_deadline=GetTickCount64()+3000;
@@ -2509,6 +2560,7 @@ int wmain(int argc,wchar_t** argv) {
     app_fixture::Budget budget(!mounted);
     if(argc==2 && std::wstring_view(argv[1])==L"--model") {
       tray_registration_tests();
+      file_list_binding_tests();
       native_initialization();
       for(unsigned cycle=0;cycle<3;++cycle)model_tests();
     }
