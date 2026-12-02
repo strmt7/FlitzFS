@@ -1579,7 +1579,8 @@ NativeDirectoryPage NativeFilesystemSnapshot::list_inode_page(std::uint64_t dire
     return result;
   }
   verify_directory(impl_->objects,impl_->model,selected_inode(impl_->model,directory));
-  NativeDirectoryPage result;result.entries.reserve(maximum);
+  NativeDirectoryPage result;
+  result.entries.reserve((std::min)(maximum,impl_->model.names.size()));
   auto it=after.initialized_?impl_->model.names.upper_bound({directory,after.after_}):
       impl_->model.names.lower_bound({directory,{}});
   auto last=it;
@@ -2915,7 +2916,7 @@ std::optional<NativeDirectoryRecordPage> NativeFilesystemWriter::inspect_directo
     std::ranges::transform(key,key.begin(),directory_ascii_lower);
     verify_directory(snapshot,state.model,directory);
     NativeDirectoryRecordPage result;
-    result.entries.reserve(maximum);
+    result.entries.reserve((std::min)(maximum,state.model.names.size()));
     auto it=state.model.names.upper_bound({inode,key});
     for(;it!=state.model.names.end() && it->first.first==inode && result.entries.size()<maximum;++it) {
       const auto& entry=node(state.model,it->second);

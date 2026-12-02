@@ -35,12 +35,12 @@ struct NativeImageStorage {
   bool operator==(const NativeImageStorage&) const=default;
 };
 namespace detail {class NativeObjectSnapshot;class NativeObjectWriter;class IndexedSharedBasePreparation;class NativeLz4CaptureLease;class NativeWriteCaptureLease;class NativeVolumeFileReclaimer;struct NativeGroupReadRoute;enum class NativeInodeAction;}
-// Native file/extent layer, experimental and CPU-only. Explicit Windows
-// read-only projection is available; mounted writes and live GPU remain absent.
+// Native file and extent primitives shared by the CPU recovery reader and the
+// Windows session adapter. The adapter owns mount and write admission.
 inline constexpr std::uint32_t kNativeExtentBytes=65536;
 inline constexpr std::uint64_t kNativeMaxFileBytes=1ULL<<40; // Sparse logical size.
 inline constexpr std::uint32_t kNativeMaxReadBytes=4U*1024*1024;
-inline constexpr std::size_t kNativeMaxNodes=256; // Including persistent root inode 1.
+inline constexpr std::size_t kNativeMaxNodes=256; // Legacy namespace cap, including root inode 1.
 inline constexpr std::size_t kNativeMaxExtents=kStoreMaxObjects-1;
 // Reserve one full metadata object inside the 4 MiB object-transaction budget.
 inline constexpr std::size_t kNativeMaxDirtyExtents=(kStoreMaxTransactionBytes-kNativeExtentBytes)/kNativeExtentBytes;
@@ -398,7 +398,7 @@ class NativeFilesystemSnapshot final {
   // It does not pin a mutable writer or make a live directory scan atomic.
   NativeDirectoryPage list_inode_page(std::uint64_t directory,
       const NativeDirectoryCursor& after={},std::size_t maximum=128) const;
-  // Root-relative '/' paths, conservative ASCII/case-insensitive components.
+  // Root-relative '/' paths under the image's name rules.
   // Short reads at EOF; holes are zeros; full extent integrity precedes exposure.
   std::vector<std::byte> read(std::string_view path,std::uint64_t offset,std::uint32_t bytes) const;
   std::vector<std::byte> read_inode(std::uint64_t inode,
@@ -447,8 +447,7 @@ class NativeFilesystemWriter final {
   // Existing layouts are never converted in place. Current frontend limits remain.
   static NativeFilesystemWriter initialize_indexed_names(PagedObjectStoreWriter objects);
   // New mirrored volume with on-demand indexed metadata and path transactions.
-  // Existing images keep their original layout. Handle lifetime and volume-head
-  // adoption require the indexed Windows session implementation.
+  // NativeFileSession owns file contexts and selector handoff.
   static NativeFilesystemWriter initialize_indexed(PagedObjectStoreWriter objects,
       NativeIndexedDataLayout=NativeIndexedDataLayout::extents);
   NativeImageKind image_kind() const;
@@ -493,10 +492,9 @@ class NativeFilesystemWriter final {
   // must never be silently treated as closed.
   static NativeFilesystemWriter resume(ObjectStoreWriter objects);
   static NativeFilesystemWriter resume(PagedObjectStoreWriter objects);
-  // ONLY after the caller has independently established retirement of ALL old
-  // file contexts and exclusive backend ownership. Finish persisted deletions
-  // and detached inode retirement atomically before returning. This declaration
-  // is not itself driver/context attestation; the future helper must prove it.
+  // Requires independently confirmed retirement of old file contexts and
+  // exclusive backend ownership. Resolve persisted deletions and detached
+  // inode retirement through verified transactions before returning.
   static NativeFilesystemWriter resume_closed_session(ObjectStoreWriter objects);
   static NativeFilesystemWriter resume_closed_session(PagedObjectStoreWriter objects);
   // Copy a quiescent latest snapshot into an empty NEW volume identity.
@@ -528,22 +526,23 @@ class NativeFilesystemWriter final {
   NativeFilesystemWriter(const NativeFilesystemWriter&)=delete;
   NativeFilesystemWriter& operator=(const NativeFilesystemWriter&)=delete;
   ~NativeFilesystemWriter();
-  // 1..16 ordered operations, <=4 MiB input, <=1 MiB per write.
-  // Commit metadata + changed extents atomically. Admission errors precede backing writes.
-  // At most 63 dirty 64 KiB extents; input size/alignment may hit that cap first.
+  // Legacy batches admit up to 16 operations and 1 MiB per write. Indexed
+  // batches admit up to kStoreMaxObjects operations. Both cap file data at
+  // kStoreMaxTransactionBytes. Dirty extent and backing limits still apply.
+  // Each publication commits metadata and changed extents atomically.
   // All-zero extents are omitted; exact unchanged bytes reuse immutable records.
   // Nonempty identical writes still publish metadata and the normal barriers.
   // Old snapshots keep their original records.
   NativeFsCommit apply(std::span<const NativeFileMutation> mutations);
-  // <=16 combined ordered file operations + final full metadata replacements.
+  // File operations and metadata replacements share the layout's batch limit.
   // File operations run first; metadata selectors address stable IDs or this
   // batch's creations. One atomic publication, no unbounded clock/query.
   // Generic file operations preserve basic fields; the Windows adapter must
   // supply correctly authorized/stamped values in this SAME transaction.
   NativeFsCommit apply_with_basic(std::span<const NativeFileMutation>,
       std::span<const NativeBasicMutation>);
-  // <=16 TOTAL file/basic/security operations in one publication. Descriptors
-  // are full replacements, not SECURITY_INFORMATION patches or ACL decisions.
+  // File, basic metadata and descriptor operations share the batch limit.
+  // A descriptor operation supplies the full replacement.
   NativeFsCommit apply_with_metadata(std::span<const NativeFileMutation>,
       std::span<const NativeBasicMutation>,std::span<const NativeSecurityMutation>);
   // Trusted Windows-engine creation: NEW name, canonical basic tuple and full
@@ -564,8 +563,9 @@ class NativeFilesystemWriter final {
   // Resolve a stable LIVE inode against the last acknowledged namespace, then
   // use the same atomic staging/replicated publication as apply(). One control
   // thread; no path lookup by the caller and no intermediate callback.
-  // Full supplied input <=1 MiB even if constrained; accepted bytes may be
-  // shorter. Append selects current EOF, ignoring the supplied offset.
+  // The full input cap is 1 MiB for legacy layouts and
+  // kStoreMaxTransactionBytes for indexed layouts. Constrained writes may
+  // accept fewer bytes. Append selects the current EOF.
   // Zero accepted bytes publish nothing. A removed inode is never redirected.
   // Detached inodes stay writable until explicitly retired. These APIs do not
   // track Windows open contexts or enable a mounted writable session.
