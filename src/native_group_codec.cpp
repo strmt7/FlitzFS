@@ -37,8 +37,10 @@ static_assert(header+8==kNativeGroupCopyMinimumBytes);
 
 [[noreturn]]void fail(){throw std::runtime_error("invalid shared-base member");}
 std::uint64_t get(std::span<const std::byte> bytes,std::size_t at,unsigned count) {
-  if(at>bytes.size() || count>bytes.size()-at)fail();std::uint64_t value=0;
-  for(unsigned i=0;i<count;++i)value|=std::uint64_t(std::to_integer<unsigned char>(bytes[at+i]))<<(i*8);return value;
+  if(at>bytes.size() || count>bytes.size()-at)fail();
+  std::uint64_t value=0;
+  for(unsigned i=0;i<count;++i)value|=std::uint64_t(std::to_integer<unsigned char>(bytes[at+i]))<<(i*8);
+  return value;
 }
 void put(std::span<std::byte> bytes,std::size_t at,std::uint64_t value,unsigned count) {
   for(unsigned i=0;i<count;++i)bytes[at+i]=static_cast<std::byte>(value>>(i*8));
@@ -631,7 +633,8 @@ std::vector<std::byte> decode_group_member(std::span<const std::byte> bytes,
     else if(ref.method==NativeGroupMethod::sparse_xor)apply_sparse_xor(bytes.subspan(header),result);
     else apply_modular_delta(bytes.subspan(header),delta_parameters(bytes),result);
   }
-  if(record_digest(result)!=ref.decoded_digest)fail();return result;
+  if(record_digest(result)!=ref.decoded_digest)fail();
+  return result;
 }
 }
 

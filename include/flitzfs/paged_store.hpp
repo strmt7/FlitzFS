@@ -178,9 +178,9 @@ class PagedObjectStoreSnapshot final {
       std::vector<std::byte> frames;
     };
     const PagedObjectStoreSnapshot& owner;
-    Window primary,paired;
+    Window primary{},paired{};
     std::size_t next_paired=0;
-    std::vector<std::uint64_t> verified_ids;
+    std::vector<std::uint64_t> verified_ids{};
   };
   // Stream decoded objects after checking all payload copies. Metadata
   // already consumed in this decoded audit does not visit the caller twice.

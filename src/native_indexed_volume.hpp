@@ -50,8 +50,8 @@ struct IndexedDirectoryShape {
 struct IndexedDirectoryBackfill {
   struct Frame {
     std::uint64_t inode,revision=0;
-    std::string after;
-    IndexedDirectoryShape shape;
+    std::string after{};
+    IndexedDirectoryShape shape{};
     bool ready=false;
   };
   std::vector<Frame> stack;
@@ -65,8 +65,8 @@ struct IndexedInodeInput {
   std::optional<NativeSecurityDescriptor> security;
   std::optional<std::uint64_t> allocation;
   IndexedLifetime lifetime=IndexedLifetime::linked;
-  std::optional<IndexedDirectoryShape> shape;
-  std::vector<std::byte> inline_data;
+  std::optional<IndexedDirectoryShape> shape{};
+  std::vector<std::byte> inline_data{};
 };
 // Indexed inodes use the canonical inode frame without legacy extent
 // entries. A capable root permits a short data suffix on regular inodes.
@@ -116,7 +116,7 @@ class IndexedSharedBasePreparation final {
   struct Member {
     NativeExtentSelection selected;
     std::uint64_t object=0,generation=0,previous_base=0;
-    std::vector<std::byte> frame;
+    std::vector<std::byte> frame{};
     std::size_t payload_bytes=0;
     bool skipped=false,reuse_bound_base=false,advised=false;
   };
