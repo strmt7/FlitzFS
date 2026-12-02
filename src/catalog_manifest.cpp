@@ -1,5 +1,6 @@
 #include "flitzfs/catalog_manifest.hpp"
 #include "flitzfs/catalog_error.hpp"
+#include "flitzfs/directory_order.hpp"
 #include "flitzfs/read_only_file.hpp"
 #include <charconv>
 #include <utility>
@@ -21,12 +22,11 @@ void validate_entries(const std::vector<ManifestEntry>& entries) {
         leaf.find_first_of("/\\") != std::string::npos) reject();
     constexpr std::string_view extension = ".flfs";
     for (std::size_t i = 0; i < extension.size(); ++i) {
-      auto c = leaf[leaf.size() - extension.size() + i];
-      if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
-      if (c != extension[i]) reject();
+      const auto c = leaf[leaf.size() - extension.size() + i];
+      if (directory_ascii_lower(c) != extension[i]) reject();
     }
     // Reuse the canonical path rules, including reserved Windows device names.
-    ReadOnlyCatalog::validate_layout({{leaf, {}}});
+    (void)canonical_catalog_path(leaf);
     names.push_back({entry.virtual_path, {}});
   }
   ReadOnlyCatalog::validate_layout(names);

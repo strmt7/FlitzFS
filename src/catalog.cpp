@@ -1,5 +1,6 @@
 #include "flitzfs/catalog.hpp"
 #include "flitzfs/catalog_error.hpp"
+#include "flitzfs/directory_order.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -14,10 +15,6 @@ namespace flitzfs {
 namespace {
 [[noreturn]] void reject() { throw CatalogError(CatalogErrorCode::invalid_path, "FlitzFS: invalid or conflicting virtual catalog path"); }
 
-char ascii_lower(char c) {
-  if (c >= 'A' && c <= 'Z') return static_cast<char>(c - 'A' + 'a');
-  return c;
-}
 std::string key_for(std::string_view path, bool allow_root) {
   if (allow_root && path.empty()) return {};
   if (path.empty() || path.size() > 240 || path[0] == '/' || path.back() == '/') reject();
@@ -31,33 +28,25 @@ std::string key_for(std::string_view path, bool allow_root) {
     if (len == 0 || len > 100 || ++parts > 16) reject();
     auto component = path.substr(pos, len);
     if (component == "." || component == ".." || component.back() == '.' || component.back() == ' ') reject();
-    std::string stem;
-    bool in_stem = true;
-    for (char c : component) {
+    for (const char c : component) {
       const bool allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
           (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_' ||
           c == ' ' || c == '(' || c == ')';
       if (!allowed) reject();
-      if (c == '.') in_stem = false;
-      if (in_stem) stem.push_back(ascii_lower(c));
+      key.push_back(directory_ascii_lower(c));
     }
-    while (!stem.empty() && stem.back() == ' ') stem.pop_back();
+    auto stem = std::string_view(key).substr(key.size() - len);
+    stem = stem.substr(0, stem.find('.'));
+    while (!stem.empty() && stem.back() == ' ') stem.remove_suffix(1);
     if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul" ||
         stem == "conin$" || stem == "conout$" || stem == "clock$" ||
         (stem.size() == 4 && ((stem.substr(0, 3) == "com") || (stem.substr(0, 3) == "lpt")) &&
          stem[3] >= '0' && stem[3] <= '9')) reject();
-    for (const char c : component) key.push_back(ascii_lower(c));
     if (stop == std::string_view::npos) break;
     key.push_back('/');
     pos = stop + 1;
   }
   return key;
-}
-std::vector<std::string> ancestor_keys(const std::string& key) {
-  std::vector<std::string> result;
-  for (std::size_t i = 0; i < key.size(); ++i)
-    if (key[i] == '/') result.push_back(key.substr(0, i));
-  return result;
 }
 }  // namespace
 
@@ -73,9 +62,9 @@ ReadOnlyCatalog ReadOnlyCatalog::namespace_for(const std::vector<CatalogSource>&
   // Validate all paths and file/directory collisions BEFORE opening backing files.
   for (const auto& file : files) {
     const auto key = key_for(file.virtual_path, false);
-    for (const auto& parent : ancestor_keys(key)) {
-      const auto display_prefix = file.virtual_path.substr(0, parent.size());
-      auto [it, inserted] = out.nodes_.try_emplace(parent, Node{{display_prefix, true, 0}, nullptr, nullptr});
+    for (auto slash = key.find('/'); slash != key.npos; slash = key.find('/', slash + 1)) {
+      auto [it, inserted] = out.nodes_.try_emplace(key.substr(0, slash),
+          Node{{file.virtual_path.substr(0, slash), true, 0}, nullptr, nullptr});
       if (!inserted && !it->second.entry.directory) reject();
     }
     if (!out.nodes_.emplace(key, Node{{file.virtual_path, false, 0}, nullptr, nullptr}).second) reject();
@@ -122,8 +111,9 @@ std::vector<CatalogEntry> ReadOnlyCatalog::list(std::string_view directory) cons
   std::vector<CatalogEntry> result;
   for (const auto& [entry_key, node] : nodes_) {
     if (entry_key.empty()) continue;
-    const auto slash = entry_key.rfind('/');
-    const auto parent = slash == std::string::npos ? std::string{} : entry_key.substr(0, slash);
+    const std::string_view path = entry_key;
+    const auto slash = path.rfind('/');
+    const auto parent = slash == path.npos ? std::string_view{} : path.substr(0, slash);
     if (parent == key) result.push_back(node.entry);
   }
   return result;
