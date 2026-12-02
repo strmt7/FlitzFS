@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 265 files account for 69,296 reviewed lines on the baseline. The
-remaining 225 files and 84,679 baseline lines are queued. Add a
+These 267 files account for 69,579 reviewed lines on the baseline. The
+remaining 223 files and 84,396 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -293,6 +293,8 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Build-tool provisioning tests](../../tools/ci/test_hosted_tools.py) | `cd10d08f6ccc43e85f2431eff5666d32fb7803b2` | 1–113 | Publisher identity, archive scopes, decoder windows and exclusive output controls |
 | [CPU input admission tests](../../tests/test_admission.cpp) | `ff614dbaa76b8dc7b83610bacd876edc33855afd` | 1–100 | Exact archive budgets, ordinary paths and typed projection controls |
 | [Volume selector tests](../../tests/test_volume_head.cpp) | `c15a84b67fc27fb446e028c486a1aa6de4b549d3` | 1–432 | Authority, pinned history, five compact geometries, interrupted publication and independent continued writes |
+| [Sparse volume RAM fixture](../../tests/volume_range_fixture.hpp) | `55d71d28a5159ee6f61de26f8a1c65e1b4b21a0f` | 1–87 | Independent modeled allocation, replay and owned range retirement |
+| [Ordinary object-store file tests](../../tests/test_object_store_file.cpp) | `668e97108dfcbefe1dd6d6a0de892b0600b1eb8c` | 1–196 | OS lease exclusion, independent compact readback, typed geometry and exclusive output |
 
 ### Reviewed work after the baseline
 
@@ -320,12 +322,12 @@ original baseline.
 | [Native session](../../src/native_session.cpp) | `61e615f12c35d72170158a826ae749007cf79035` | 1–2,250 | One delete-intent scan per page and private checked Open metadata reuse |
 | [Native session interface](../../include/flitzfs/native_session.hpp) | `3f2dc6671a9e445e0de562a5e86835791b0f2268` | 1–569 | Checked lookup is optional at the private context admission boundary |
 | [Hybrid backing](../../src/native_hybrid_backing.cpp) | `ed02751c4363e5c7f2c5399b91f9834f0736d697` | 1–706 | Clear root-preparation state and explicit unchanged constructor inputs |
-| [Native volume file](../../src/native_volume_file.cpp) | `0cc0b2321efba888b91ba19becb8e834dcb93bbc` | 1–881 | Explicit selected image parameter for the shared pin and final ordinary source recheck |
+| [Native volume file](../../src/native_volume_file.cpp) | `879ed38546413e2dd14552b0f3185391c3a3fb5e` | 1–937 | Retain the provider through recovery and recheck allocation, selector and image authority |
 | [Anchor matching interface](../../include/flitzfs/gpu_anchor_match.hpp) | `4cc13c5426a68240393187b4ec3afab67cd616bf` | 1–264 | The arena word ceiling uses its fixed-width device operand |
 | [Dense rewrite profile](../../tests/profile_dense_rewrite.cpp) | `1db7f677b626cdebc0e1d165d06d53a0ec8e3855` | 1–278 | Independent selected and pinned readback, publication and phase-separated modeled allocation |
-| [Main build graph](../../CMakeLists.txt) | `dcba43e2665f9e03b6111c6cea0e589cce1f3ebe` | 1–1,506 | Private explicit SDK selection, split prefix checks and an opt-in dense replay target |
-| [Recovery CLI](../../src/cli.cpp) | `c59fb71bd14b161c9fe6bbb71c320fa185fce735` | 1–314 | Checked reporting on each successful command and retained completion detail |
-| [Portable CLI qualification](../../tools/ci/check_portable_cpu.py) | `4c9bfa1e59c72a3a39f6743e2de47e3b49865941` | 1–505 | Exact report prefixes, completed artifacts and relocated raw and native recovery |
+| [Main build graph](../../CMakeLists.txt) | `a520824f4458c5e8f037ef73edcc95ff62076d69` | 1–1,508 | Native selected-file recovery registration alongside existing volume checks |
+| [Recovery CLI](../../src/cli.cpp) | `ffc3a0f5428fc0aa5360184c5b15821329407be1` | 1–318 | Explicit selected-file recovery through bounded exclusive export and final source checks |
+| [Portable CLI qualification](../../tools/ci/check_portable_cpu.py) | `7afe0b19901d016e556c917d6a20f6bf707f7ee7` | 1–513 | Exact selected bytes, existing destination refusal and retained prefix on output failure |
 | [Shared-base codec](../../src/native_group_codec.cpp) | `42cb525f7999da9a96a83f43f1438d91526ef107` | 1–1,102 | Explicit integer decode and final result validation control flow |
 | [Indexed volume interface](../../src/native_indexed_volume.hpp) | `7d5c57d592095571c55011538bf98cf1a536cfa1` | 1–339 | Explicit empty backfill, inode and prepared member state |
 | [Paged store interface](../../include/flitzfs/paged_store.hpp) | `29653ae38169d176b21a2cbc769061198c81ba3c` | 1–433 | Empty private metadata audit windows and verified ID list |
@@ -344,6 +346,12 @@ original baseline.
 | [Read-only file](../../src/read_only_file.cpp) | `789a1d6ff5a9e615b52611f1cb99a76c5597ed11` | 1–162 | Same-handle extent and POSIX modification time checks |
 | [File provider](../../src/store_file.cpp) | `2a802c4c98523600c9d23b81e70f3f722f16009f` | 1–743 | Ordinary read-only backing reports its pinned file-state observation |
 | [CPU input admission tests](../../tests/test_admission.cpp) | `f830f2fe61c489b77a872ee7bca45de94b113050` | 1–117 | Moved pin, Windows write sharing refusal and POSIX modification observation |
+| [Native filesystem interface](../../include/flitzfs/native_filesystem.hpp) | `3e071970f998984966c2df4077a7691df6df9da2` | 1–787 | Matched native root checkpoint comparison at the recovery boundary |
+| [Volume-file interface](../../include/flitzfs/native_volume_file.hpp) | `3e4b0b16618b92ac4bf1d185d6c4f4f9fc785a39` | 1–140 | Move-owned recovery file, requested extent access and final authority check |
+| [Volume selector interface](../../include/flitzfs/volume_head.hpp) | `05ec79eb7b520322e2e289a02fa1c31172d447f8` | 1–107 | Shared checked image binding for full and scoped recovery |
+| [Volume selector](../../src/volume_head.cpp) | `00bfda915abd41c9bcf6146459a6417b4b9d7a63` | 1–493 | Sealed descriptor, image identity, exact minimum checkpoint and namespace sequence |
+| [Dense allocator interface](../../src/dense_volume_backing.hpp) | `a8bbe2b1f079a60b6df042c3bede22690932a657` | 1–57 | Reuse retained allocation observation for read-only qualification |
+| [Dense allocator](../../src/dense_volume_backing.cpp) | `91af9c77745f349a290b94fd81e43ced6e0ad192` | 1–1,259 | Read-only checked anchor and directory comparison on the original provider |
 
 The [short-file replay](../../tests/test_native_group_maintenance.cpp)
 reviewed the new compact replacement identity, checked corpus selection,
@@ -351,6 +359,12 @@ held snapshot ownership, durable reopen and command dispatch in blob
 `a5cd505db84012c375c1beb4e4dbed15617d9875`. The implementation is at
 lines 1875–1960 and its dispatch is at lines 5304–5310. The rest of the
 test file remains in the baseline queue.
+
+The [volume recovery tests](../../tests/test_native_volume_file.cpp)
+review includes the new selected recovery, sealed readback and dispatch
+ranges in blob `c46fcd2a1aaaa7aa864f700757a2331bbef36ddc`. They cover
+lines 2313–2423, 2897–2904, 2927–2930 and 3828–3832. The rest of the
+file remains in the baseline queue.
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

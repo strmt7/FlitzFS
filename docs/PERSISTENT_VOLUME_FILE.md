@@ -44,15 +44,28 @@ peer or an unfinished relocation produces the pending status. Writable
 reopen verifies and repairs the allocation metadata before admitting writes.
 [Packed allocation inspection evidence](evidence/cloud-native-packed-allocation-health-2026-12-01.json)
 
-Extraction checks space before creating the destination exclusively and copies
-at most 4 MiB at a time. The default per-file limit is 256 MiB. Use
-`--max-mib` with a value from 1 to 4096 to set another limit.
-[CPU recovery qualification](evidence/cloud-native-volume-recovery-cli-2026-12-01.json)
+Ordinary extraction audits the selected image before copying. If a
+full-image check encounters damage outside the file you need, an
+explicit selected-file recovery checks the selector, requested path and
+every dependency needed to produce that file.
 
-If a read, write or final flush fails after opening the new destination,
-the command returns failure, identifies the retained output as incomplete
-and reports the bytes written before the error. Use a new path when retrying.
-The source volume stays unchanged.
+```sh
+flitzfs volume-salvage "work.flitzfs" "docs/report.pdf" "salvaged-report.pdf"
+```
+
+Both export commands check space before creating the destination
+exclusively and copy at most 4 MiB at a time. They keep the original
+input handle through the destination flush and recheck the selected
+checkpoint and any packed allocation map before reporting success.
+The default per-file limit is 256 MiB. Use `--max-mib` with a value
+from 1 to 4096 to set another limit.
+[CPU recovery qualification](evidence/cloud-native-volume-recovery-cli-2026-12-01.json) ·
+[Selected-file recovery evidence](evidence/cloud-selected-file-recovery-2026-12-02.json)
+
+If a read, write, final flush or source recheck fails after opening the
+new destination, the command returns failure, identifies the retained
+output as incomplete and reports the bytes written before the error.
+Use a new path when retrying.
 [Output failure evidence](evidence/cloud-native-partial-output-2026-12-01.json)
 
 ### Mounted publication and process recovery

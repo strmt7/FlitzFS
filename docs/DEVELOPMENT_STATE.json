@@ -36,6 +36,7 @@
   "cloud_match_validation": "docs/evidence/cloud-match-validation-2026-12-02.json",
   "cloud_hosted_tool_retry": "docs/evidence/cloud-hosted-tool-retry-2026-12-02.json",
   "cloud_recovery_input_pin": "docs/evidence/cloud-recovery-input-pin-2026-12-02.json",
+  "cloud_selected_file_recovery": "docs/evidence/cloud-selected-file-recovery-2026-12-02.json",
   "cloud_postgresql_held_out_packing": "docs/evidence/cloud-postgresql-held-out-packing-2026-12-02.json",
   "cloud_sqlite_held_out_packing": "docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json",
   "cloud_blake3_app_notices": "docs/evidence/cloud-blake3-app-notices-2026-12-02.json",
@@ -53,8 +54,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "0549c883a60e7096ba136286109aea9fc9fb26fb",
-    "published_tree": "69969aeb40e02743854772ebee6fc6e48b0da2e5",
+    "published_through": "89e36c517bce1c9020760d9f7d68f711cfbfa4c8",
+    "published_tree": "2720088011407f91625ce43a99e94523d21070c7",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -137,7 +138,8 @@
       "03287569d3a30656420dbbf90ee55b2d314795cf": "docs/evidence/cloud-short-packing-rewrite-2026-12-02.json",
       "20f911c973983f37e06ac07a4091ebb767874353": "docs/evidence/cloud-match-validation-2026-12-02.json",
       "0b239c3c2d8d2c8bcaeebb619c19e1d6917bc69d": "docs/evidence/cloud-hosted-tool-retry-2026-12-02.json",
-      "0549c883a60e7096ba136286109aea9fc9fb26fb": "docs/evidence/cloud-recovery-input-pin-2026-12-02.json"
+      "0549c883a60e7096ba136286109aea9fc9fb26fb": "docs/evidence/cloud-recovery-input-pin-2026-12-02.json",
+      "89e36c517bce1c9020760d9f7d68f711cfbfa4c8": "docs/evidence/cloud-selected-file-recovery-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

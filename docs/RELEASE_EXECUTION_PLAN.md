@@ -530,12 +530,13 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    use the independently verified recovery/export workflow. Same-device
    redundancy covers the specified localized failures. Complete device loss
    requires an independent copy. Test loss of the advisory area separately.
-   The ordinary CPU reader now checks the same file handle again after
-   inspection. Extend this through export completion by matching the
-   selected checkpoint and packed allocation after the output flush.
-   Compare strict extraction with explicit selected-file recovery where
-   the modeled loss is outside the chosen path and payload dependencies.
+   The CPU export modes now match the selected image, selector and
+   packed allocation through output flush on the same input handle.
+   Explicit selected-file recovery succeeded on the RAM fixtures after
+   unrelated dual loss. Continue the matrix with shared dependency
+   loss, longer reads and the exact Windows client and backed media.
    [Input lease evidence](evidence/cloud-recovery-input-pin-2026-12-02.json) ·
+   [Selected export evidence](evidence/cloud-selected-file-recovery-2026-12-02.json) ·
    [Selected-file feasibility](evidence/cloud-scoped-paired-recovery-2026-12-01.json)
 5. Preserve Windows process containment, noninteractive launches, matching ASan
    runtime preflight and confirmed worker/mount retirement. Keep raw-only and

@@ -45,6 +45,16 @@ flitzfs volume-extract "saved volume.flitzfs" "docs/report.pdf" "recovered-repor
 
 The destination must be a new file. Verification can report degraded
 protection when the volume is readable through a surviving copy.
+When the full-image check reports damage elsewhere and you know the
+file's path, select file-scoped recovery explicitly.
+
+```sh
+flitzfs volume-salvage "saved volume.flitzfs" "docs/report.pdf" "salvaged-report.pdf"
+```
+
+The command checks the requested path and all data needed for that file.
+If it reports failure and retained output, keep the original volume and
+treat the output as incomplete.
 [Volume recovery commands](../PERSISTENT_VOLUME_FILE.md#recover-files-with-the-cpu-diagnostics)
 
 ## Report a problem

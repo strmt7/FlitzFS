@@ -42,10 +42,13 @@ representations need independent complete-size and read-work measurements.
   read sharing excludes competing write and delete opens, and Linux
   `flock` coordinates with writers using the same advisory contract.
   Inspection rechecks the extent on the original handle and also
-  reobserves Linux modification and metadata change times. The next
-  export check must retain the same owner through output flush and
-  reread the selected checkpoint and packed allocation authority.
-  [Exact publisher sources and matched recovery](../evidence/cloud-recovery-input-pin-2026-12-02.json)
+  reobserves Linux modification and metadata change times. Both export
+  modes now retain that owner through output flush and recheck the
+  selector, indexed checkpoint and packed allocation authority.
+  Selected-file recovery used 56,786 fewer backing read bytes in each
+  of six healthy RAM comparisons across both failure units.
+  [Exact publisher sources](../evidence/cloud-recovery-input-pin-2026-12-02.json) ·
+  [Export comparisons](../evidence/cloud-selected-file-recovery-2026-12-02.json)
 - SQLite WAL readers retain their view of a commit boundary while later
   writes proceed. Its crash tests use a VFS that changes the fate and order
   of unsynchronized writes. Keep the old image pin through selection, run

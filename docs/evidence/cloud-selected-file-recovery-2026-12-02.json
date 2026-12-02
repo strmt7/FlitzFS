@@ -1,0 +1,260 @@
+{
+  "schema": 1,
+  "scope": "Explicit selected-file CPU recovery and final exact source recheck for both native export modes.",
+  "control": {
+    "commit": "383811952c66fbe6e813e586240414b63fc12e81",
+    "tree": "36133a74306f3a0a768c92aee88e7127f6fbcce6"
+  },
+  "source": {
+    "commit": "89e36c517bce1c9020760d9f7d68f711cfbfa4c8",
+    "tree": "2720088011407f91625ce43a99e94523d21070c7"
+  },
+  "tested_diff_sha256": "0f84721f0abb2e1a666640eca58bc7ce58bbfedc17c8f08b84ec4169e86cc68a",
+  "source_sha256": {
+    "CMakeLists.txt": "a3b878815c3f3f05dc22ff5a2422f85081c85f74ee5be28de35151e37add6c22",
+    "include/flitzfs/native_volume_file.hpp": "9db07b693aea6c326b160f918c697b3a9c6d03577b36c46eb82047a4c5037676",
+    "include/flitzfs/native_filesystem.hpp": "ada0371b20e8fdf57b2d30e671fb52cb50260d69fbc9708dcd2df788019816b4",
+    "include/flitzfs/volume_head.hpp": "3414a90e9c2dbb612aa239407ec698060ddc1a59b621b64adebfce66fff390f4",
+    "src/cli.cpp": "4a8ce5746663073c485b4db9bf42107a475283d3d0bfc6d69b8228db175542d9",
+    "src/native_volume_file.cpp": "00594357c3cdb8ba45e0d599d5c9458bd7b3a95e0442dbb8c7c8cf2f0d5e96eb",
+    "src/volume_head.cpp": "bce42f54c283cac8a510f48af52f7f6b5217cbf070ed235787e6816c9a5834bf",
+    "src/dense_volume_backing.cpp": "b5161f26f1f412ff9172a1ef819902f64c000133d9819600bfae9fdf24239523",
+    "src/dense_volume_backing.hpp": "1c0c9674e7c9697e30f51341689e4185c78bbbdb1154790b4f10d0abb936deda",
+    "tests/test_native_volume_file.cpp": "ecee1da83da243e55689e15ef438c08db8644bd4fd89a7c572c4df31ed0161ce",
+    "tools/ci/check_portable_cpu.py": "eaced999b649cbc04dc24d6d0347b9121ec4b55008b9b0d78be5d05a4eeab0a1"
+  },
+  "toolchain": "Linux x86-64 GCC 14.2.0 Release, CMake 4.5.1",
+  "authority": {
+    "initial": "Pin the same read-only file and map, check selected volume identity and image binding, and resolve the exact requested inode.",
+    "copy": "Read the checked file through bounded requests and stream it to a new exclusive destination.",
+    "final": "After output flush, reobserve the original file pin, packed anchors and directory peers, the checked selector, the native indexed checkpoint and any sealed binding.",
+    "strict": "Whole-image mode verifies all selected image contents before opening the destination. Selected-file mode reads only the needed file dependencies after authority admission."
+  },
+  "profiles": {
+    "raw": {
+      "focused_passed": 10,
+      "seconds": 22.89,
+      "focused_log_sha256": "53162a913115a8afa1362b573d90833c51549c95b7a6c30bff509b7673a2ccc5",
+      "assertions_in_selected_file_cases": 108,
+      "built_artifacts_sha256": {
+        "flitzfs": "5bc5ce5cb83eaaaa82fce89bae5d27d78557312253386e27d87f893b3ee71f34",
+        "flitzfs_native_volume_file_tests": "613f63c9a9821d6824c0f02907eb4a9ad6ad10758a58aea1f6c00ba5c3ee8e8f",
+        "libflitzfs_core.a": "f6c6732ecdc1d28de338d727aa8865b4c245553cf6caf87b99d8a1a1bd2be4a8",
+        "raw-portable": "12d908ed7862e770dce59a1c6e3dff5b4aafbd25b1a5dce29111ec6709dd2012"
+      },
+      "portable_commands": 66,
+      "portable_log_sha256": "c90ca98c68f2e8a7674d81cb219a161810fb4091c4fc359eeb0e507cdf330a60",
+      "portable_audit": {
+        "format": "ELF64",
+        "architecture": "x86_64",
+        "dynamic_loader": false,
+        "program_headers": 11
+      },
+      "portable_native_outputs": {
+        "generator_sha256": "613f63c9a9821d6824c0f02907eb4a9ad6ad10758a58aea1f6c00ba5c3ee8e8f",
+        "fixtures": [
+          {
+            "layout": "linear",
+            "volume_bytes": 655360,
+            "volume_sha256": "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec",
+            "extracted_bytes": 141402,
+            "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "failed_listing": {
+              "retained_bytes": 8
+            },
+            "failed_extraction": {
+              "retained_bytes": 65536,
+              "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+            },
+            "failed_salvage": {
+              "retained_bytes": 65536,
+              "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+            },
+            "degraded_selector_reported": true
+          },
+          {
+            "layout": "dense",
+            "volume_bytes": 917504,
+            "volume_sha256": "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574",
+            "extracted_bytes": 141402,
+            "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "failed_listing": {
+              "retained_bytes": 8
+            },
+            "failed_extraction": {
+              "retained_bytes": 65536,
+              "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+            },
+            "failed_salvage": {
+              "retained_bytes": 65536,
+              "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+            },
+            "packed_allocation_recovery_reported": true
+          }
+        ]
+      },
+      "ordinary_corruption_cases": [
+        {
+          "layout": "linear",
+          "salvaged": 131773,
+          "extracted_sha256": "e6f1b018f4b4e81fb4a62fc386f9c27a07c3eb98c950fad2260fa749c4a9017f",
+          "source_sha256": {
+            "linear-healthy.flitzfs": "1508d0779acbf92f3019f84fbfd8e9a8c04e77a8ff86329b3c277b5a39beb256",
+            "linear-unrelated-loss.flitzfs": "d9104f54597e38da6d2f2ce0359fbe30554f307b98e7bca642f6bd001a7a4508",
+            "linear-selected-loss.flitzfs": "b5a919d8fbab4f949298ccca0601e2c37c971458ada4ab547a2d72abf87745a5"
+          }
+        },
+        {
+          "layout": "packed",
+          "salvaged": 131773,
+          "extracted_sha256": "e6f1b018f4b4e81fb4a62fc386f9c27a07c3eb98c950fad2260fa749c4a9017f",
+          "source_sha256": {
+            "packed-healthy.flitzfs": "53128d48c45629dd091627b2a8bf98af735e37d8266b525bd2f665bcf8bf04ce",
+            "packed-unrelated-loss.flitzfs": "f4523f5fe3bc67f99acde10d442b4f14ea91a93ad059749f5361323a1378b18d",
+            "packed-selected-loss.flitzfs": "aee2118404fd798cebcc21d0c368568242e4e3219a77a3974c6781aa5e714ea5"
+          }
+        }
+      ]
+    },
+    "codecs": {
+      "focused_passed": 10,
+      "seconds": 27.46,
+      "focused_log_sha256": "f593cb1a2028f42df3895b778436e52141e71308093b43817c5f0d5a99bac542",
+      "assertions_in_selected_file_cases": 108,
+      "built_artifacts_sha256": {
+        "flitzfs": "ea6c5ad168bdae390ce9402ce9312402cfa392548552685753a291e604dc5170",
+        "flitzfs_native_volume_file_tests": "cb431f10e9325c87c23efd37a01826b32a74ac5d330801803ab13c67ab3553a5",
+        "libflitzfs_core.a": "b44201059a224f43f4cd2206a9b412698b0d8cce40c73bab96864382171dea34",
+        "codecs-portable": "61c8a7dc67a56a2d280612cde7412c19fe03c94f920f2d16275e01aa7b77928a"
+      },
+      "portable_commands": 66,
+      "portable_log_sha256": "19143bc460b0d6fcd0a37a4c9671eaae89ab7d448f32d0f345a5f5e04729ae25",
+      "portable_audit": {
+        "format": "ELF64",
+        "architecture": "x86_64",
+        "dynamic_loader": false,
+        "program_headers": 11
+      },
+      "portable_native_outputs": {
+        "generator_sha256": "cb431f10e9325c87c23efd37a01826b32a74ac5d330801803ab13c67ab3553a5",
+        "fixtures": [
+          {
+            "layout": "linear",
+            "volume_bytes": 499712,
+            "volume_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+            "extracted_bytes": 141402,
+            "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "failed_listing": {
+              "retained_bytes": 8
+            },
+            "failed_extraction": {
+              "retained_bytes": 65536,
+              "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+            },
+            "failed_salvage": {
+              "retained_bytes": 65536,
+              "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+            },
+            "degraded_selector_reported": true
+          },
+          {
+            "layout": "dense",
+            "volume_bytes": 786432,
+            "volume_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+            "extracted_bytes": 141402,
+            "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+            "failed_listing": {
+              "retained_bytes": 8
+            },
+            "failed_extraction": {
+              "retained_bytes": 65536,
+              "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+            },
+            "failed_salvage": {
+              "retained_bytes": 65536,
+              "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+            },
+            "packed_allocation_recovery_reported": true
+          }
+        ]
+      },
+      "ordinary_corruption_cases": [
+        {
+          "layout": "linear",
+          "salvaged": 131773,
+          "extracted_sha256": "e6f1b018f4b4e81fb4a62fc386f9c27a07c3eb98c950fad2260fa749c4a9017f",
+          "source_sha256": {
+            "linear-healthy.flitzfs": "1508d0779acbf92f3019f84fbfd8e9a8c04e77a8ff86329b3c277b5a39beb256",
+            "linear-unrelated-loss.flitzfs": "d9104f54597e38da6d2f2ce0359fbe30554f307b98e7bca642f6bd001a7a4508",
+            "linear-selected-loss.flitzfs": "b5a919d8fbab4f949298ccca0601e2c37c971458ada4ab547a2d72abf87745a5"
+          }
+        },
+        {
+          "layout": "packed",
+          "salvaged": 131773,
+          "extracted_sha256": "e6f1b018f4b4e81fb4a62fc386f9c27a07c3eb98c950fad2260fa749c4a9017f",
+          "source_sha256": {
+            "packed-healthy.flitzfs": "53128d48c45629dd091627b2a8bf98af735e37d8266b525bd2f665bcf8bf04ce",
+            "packed-unrelated-loss.flitzfs": "f4523f5fe3bc67f99acde10d442b4f14ea91a93ad059749f5361323a1378b18d",
+            "packed-selected-loss.flitzfs": "aee2118404fd798cebcc21d0c368568242e4e3219a77a3974c6781aa5e714ea5"
+          }
+        }
+      ]
+    }
+  },
+  "modeled_success_read_bytes": [
+    {
+      "layout": "linear",
+      "unit": 4096,
+      "whole_image_read_bytes": 469506,
+      "selected_read_bytes": 412720,
+      "exact": 1
+    },
+    {
+      "layout": "paired",
+      "unit": 4096,
+      "whole_image_read_bytes": 469506,
+      "selected_read_bytes": 412720,
+      "exact": 1
+    },
+    {
+      "layout": "packed",
+      "unit": 4096,
+      "whole_image_read_bytes": 470330,
+      "selected_read_bytes": 413544,
+      "exact": 1
+    },
+    {
+      "layout": "linear",
+      "unit": 65536,
+      "whole_image_read_bytes": 469506,
+      "selected_read_bytes": 412720,
+      "exact": 1
+    },
+    {
+      "layout": "paired",
+      "unit": 65536,
+      "whole_image_read_bytes": 469506,
+      "selected_read_bytes": 412720,
+      "exact": 1
+    },
+    {
+      "layout": "packed",
+      "unit": 65536,
+      "whole_image_read_bytes": 470330,
+      "selected_read_bytes": 413544,
+      "exact": 1
+    }
+  ],
+  "fault_cases": {
+    "library": "Two failure units and three mirror placements. Includes exact recovery with unrelated dual loss, required-copy refusal, loss of a selector peer then both peers, changed packed directory, and changed native checkpoint. Four additional sealed layouts cover exact ordinary reads and surviving parity.",
+    "ordinary_files": "Twelve invocations per profile across linear and packed public CLI fixtures. Whole-image verification and extraction refused unrelated dual loss, selected-file export recovered all 131,773 bytes, and loss of both required copies retained an empty output. Original digests matched after every trial.",
+    "corruption_generator_sha256": "cc9a8dc6e422d362aac26217c8c76ff680535cee9d6777704def7a6fefa4ce18",
+    "corruption_driver_sha256": "0e0b5f769103815eb8ee767dd8d352ecdee4082c136d60dff538678eb447be9f"
+  },
+  "resource_scope": "RAM-backed model and static relocated CPU binaries. Byte counts include final checks and describe these fixtures."
+}

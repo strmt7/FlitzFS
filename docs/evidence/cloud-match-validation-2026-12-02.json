@@ -244,5 +244,15 @@
     "changed_worker_translation_unit": "src/windows/hip_decode_worker.cpp",
     "compiler_link_exit": 0,
     "device_work_executed": false
+  },
+  "hosted_core": {
+    "run_url": "https://github.com/strmt7/FlitzFS/actions/runs/46927955684",
+    "jobs_passed": 13,
+    "sanitizer_job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46927955684/job/143628113321",
+    "sanitizer_tests_passed": 209,
+    "sanitizer_seconds": 842.89,
+    "portable_run_url": "https://github.com/strmt7/FlitzFS/actions/runs/46927955780",
+    "portable_jobs_passed": 2,
+    "all_observed_check_runs_passed": 28
   }
 }
