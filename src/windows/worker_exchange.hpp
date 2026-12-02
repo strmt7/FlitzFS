@@ -162,8 +162,8 @@ class WorkerExchangeSession final {
       const std::function<PreparedRequestDecision(std::uint32_t)>&,std::shared_ptr<const void>,bool finishable);
   struct Impl;
   explicit WorkerExchangeSession(std::unique_ptr<Impl>) noexcept;
-  WorkerExchangeResult wait_result(); // Synchronous adapters only.
-  WorkerExchangeResult wait_sized_result();
+  WorkerExchangeResult take_result(); // Synchronous adapters consume their published result.
+  WorkerExchangeResult take_sized_result();
   bool permit_window(bool admitted) noexcept;
   bool finish_prepared() noexcept;
   friend WorkerExchangeResult run_worker_exchange(const std::filesystem::path&,

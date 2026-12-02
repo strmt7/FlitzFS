@@ -667,7 +667,7 @@ bool WorkerExchangeSession::available() noexcept {
     return !control->disabled.load(std::memory_order_acquire) && !control->busy;
   } catch(...) {return false;}
 }
-WorkerExchangeResult WorkerExchangeSession::wait_result() {
+WorkerExchangeResult WorkerExchangeSession::take_result() {
   require(static_cast<bool>(impl_),"moved-from worker session");
   auto& state=*impl_->state;
   std::unique_lock lock(state.mutex);
@@ -679,8 +679,8 @@ WorkerExchangeResult WorkerExchangeSession::wait_result() {
     const auto wait=WaitForSingleObject(impl_->supervisor.value,2000);
     if(wait==WAIT_FAILED)failed("retired worker supervisor wait");
     if(wait!=WAIT_OBJECT_0) {
-      auto result=state.result;
       if(state.error)std::rethrow_exception(state.error);
+      auto result=std::move(state.result);
       result.code=WorkerExchangeCode::supervisor_exit_unconfirmed;
       result.response.clear();
       return result; // Retain admission until exact supervisor-thread exit.
@@ -691,7 +691,7 @@ WorkerExchangeResult WorkerExchangeSession::wait_result() {
     state.control->reap();
   }
   if(state.error)std::rethrow_exception(state.error);
-  return state.result;
+  return std::move(state.result);
 }
 WorkerExchangeResult run_worker_exchange(const std::filesystem::path& helper,
     const std::vector<std::wstring>& arguments,std::span<const std::byte> request,ProcessBudget budget,
@@ -705,7 +705,7 @@ WorkerExchangeResult run_worker_exchange(const std::filesystem::path& helper,
   auto session=WorkerExchangeSession::start_impl(helper,arguments,request,
       {kWorkerRequestLimit,kWorkerReplyLimit},budget,false,{},std::move(pinned_route));
   std::stop_callback cancel(stop,[&]() noexcept {(void)session.request_cancel();});
-  return session.wait_result();
+  return session.take_result();
 }
 
 WorkerExchangeResult WorkerExchangeSession::run_sized(const std::filesystem::path& helper,
@@ -720,7 +720,7 @@ WorkerExchangeResult WorkerExchangeSession::run_sized(const std::filesystem::pat
   }
   auto session=start_sized(helper,arguments,std::move(request),capacity,budget,std::move(pinned_route));
   std::stop_callback cancel(stop,[&]() noexcept {(void)session.request_cancel();});
-  return session.wait_sized_result();
+  return session.take_sized_result();
 }
 
 WorkerExchangeResult WorkerExchangeSession::run_prepared_sized(const std::filesystem::path& helper,
@@ -778,10 +778,10 @@ WorkerExchangeResult WorkerExchangeSession::run_prepared_exchange(const std::fil
     }
   }catch(...) {
     (void)session.request_cancel();
-    (void)session.wait_sized_result();
+    (void)session.take_sized_result();
     throw;
   }
-  return session.wait_sized_result();
+  return session.take_sized_result();
 }
 
 WorkerExchangeResult WorkerExchangeSession::run_prepared_requests(const std::filesystem::path& helper,
@@ -834,10 +834,10 @@ WorkerExchangeResult WorkerExchangeSession::run_prepared_sequence(const std::fil
     }
   }catch(...) {
     (void)session.request_cancel();
-    (void)session.wait_sized_result();
+    (void)session.take_sized_result();
     throw;
   }
-  auto result=session.wait_sized_result();
+  auto result=session.take_sized_result();
   if(finishable && stop.stop_requested() && result.code==WorkerExchangeCode::completed) {
     result.code=WorkerExchangeCode::cancelled;
     result.process.cancelled=true;
@@ -847,8 +847,8 @@ WorkerExchangeResult WorkerExchangeSession::run_prepared_sequence(const std::fil
   return result;
 }
 
-WorkerExchangeResult WorkerExchangeSession::wait_sized_result() {
-  auto result=wait_result();
+WorkerExchangeResult WorkerExchangeSession::take_sized_result() {
+  auto result=take_result();
   if(!retirement_confirmed() && result.code!=WorkerExchangeCode::exit_unconfirmed) {
     result.code=WorkerExchangeCode::supervisor_exit_unconfirmed;
     result.response.clear();
