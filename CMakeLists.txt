@@ -716,12 +716,14 @@ if(FLITZFS_BUILD_TESTS)
   target_include_directories(flitzfs_native_volume_file_tests PRIVATE src)
   target_link_libraries(flitzfs_native_volume_file_tests PRIVATE flitzfs_core)
   add_test(NAME bounded_native_volume_file COMMAND flitzfs_native_volume_file_tests --lifecycle)
+  add_test(NAME bounded_native_volume_file_selected_recovery
+    COMMAND flitzfs_native_volume_file_tests --selected-file-recovery)
   add_test(NAME bounded_native_volume_file_repair_recovery
     COMMAND flitzfs_native_volume_file_tests --repair-recovery)
   add_test(NAME bounded_native_volume_file_range_publication_cuts
     COMMAND flitzfs_native_volume_file_tests --range-publication-cuts)
   set_tests_properties(bounded_native_volume_file bounded_native_volume_file_repair_recovery
-    bounded_native_volume_file_range_publication_cuts PROPERTIES TIMEOUT 60)
+    bounded_native_volume_file_range_publication_cuts bounded_native_volume_file_selected_recovery PROPERTIES TIMEOUT 60)
   add_test(NAME bounded_native_volume_file_packed_range
     COMMAND flitzfs_native_volume_file_tests --packed-range-reclaim)
   set_tests_properties(bounded_native_volume_file_packed_range PROPERTIES TIMEOUT 60)

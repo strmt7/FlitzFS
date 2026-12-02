@@ -1,6 +1,7 @@
 #pragma once
 #include "flitzfs/native_session.hpp"
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string_view>
 
@@ -25,6 +26,7 @@ class NativeVolumeRangeIo : public StoreByteIo {
 };
 
 enum class NativePackedAllocationHealth { settled, recovery_pending };
+enum class NativeRecoveryScope { whole_image, selected_file };
 struct NativeVolumeFileInspection {
   NativeVolumeHeadView view;
   std::optional<NativePackedAllocationHealth> packed_allocation_health;
@@ -35,6 +37,22 @@ struct NativeVolumeFileInspection {
 // Inspection requires stable backing and performs no recovery writes.
 class NativeVolumeFile final {
  public:
+  class RecoveryFile final {
+   public:
+    RecoveryFile(RecoveryFile&&) noexcept;
+    RecoveryFile& operator=(RecoveryFile&&) noexcept;
+    ~RecoveryFile();
+    const NativeFileInfo& entry() const;
+    std::vector<std::byte> read(std::uint64_t offset,std::uint32_t bytes) const;
+    // Recheck the retained source after reading and before reporting success.
+    void verify_source() const;
+   private:
+    friend class NativeVolumeFile;
+    struct Impl;
+    explicit RecoveryFile(std::unique_ptr<Impl>) noexcept;
+    std::unique_ptr<Impl> impl_;
+  };
+
   // Fit both image ranges and the reserved catalog within the backing extent.
   // Packed files also reserve their outer anchors and allocation directories.
   static std::optional<PagedStoreLimits> paired_image_limits(std::uint64_t backing_bytes,bool packed);
@@ -64,6 +82,12 @@ class NativeVolumeFile final {
       std::optional<StoreIdentity> expected_volume=std::nullopt);
   static NativeVolumeFileInspection inspect_recovery(const std::filesystem::path&,
       std::optional<StoreIdentity> expected_volume=std::nullopt);
+  // The selected-file scope verifies the selected checkpoint, path and
+  // every dependency read for this entry. The provider must remain stable.
+  static RecoveryFile open_recovery_file(std::shared_ptr<StoreByteIo> existing,
+      std::string_view path,NativeRecoveryScope,std::optional<StoreIdentity> expected_volume=std::nullopt);
+  static RecoveryFile open_recovery_file(const std::filesystem::path&,
+      std::string_view path,NativeRecoveryScope,std::optional<StoreIdentity> expected_volume=std::nullopt);
 #ifdef _WIN32
   // Exclusive OS creation and reopen of an explicit local file. The contract
   // comes from independent provider qualification and must fit live geometry.
@@ -99,7 +123,9 @@ class NativeVolumeFile final {
       std::optional<std::uint64_t> dense_physical_limit={});
   static NativeFileSession create_regions(Regions,StoreIdentity,StoreIdentity,PagedStoreLimits,
       StoreCompressionOptions,NativeDispositionPolicy,std::optional<NativeVolumeRootMetadata>);
-  static Regions open_regions(std::shared_ptr<StoreByteIo>,bool writable,std::optional<StoreIdentity> expected);
+  static Regions open_regions(std::shared_ptr<StoreByteIo>,bool writable,std::optional<StoreIdentity> expected,
+      bool retain_read_authority=false);
+  static Regions open_ranges(const std::shared_ptr<Owner>&,std::optional<StoreIdentity> expected);
   static NativeFileSession resume_regions(Regions,StoreCompressionOptions,NativeDispositionPolicy,
       const std::function<StoreIdentity()>& startup_repair_identity,const detail::IndexedReopenAdmission& admission={},
       const std::function<void(StoreIdentity)>& retain_verified={});

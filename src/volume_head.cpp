@@ -199,6 +199,18 @@ NativeVolumeHeadView NativeVolumeHeadView::open_indexed_recovery(std::shared_ptr
     StoreIdentity volume,const NativeVolumeImageResolver& resolve) {
   return open_impl(std::move(head),volume,resolve,true);
 }
+NativeFilesystemSnapshot NativeVolumeHeadView::open_bound_image(const NativeVolumeSelection& selected,
+    std::shared_ptr<StoreByteIo> image,bool indexed_recovery,std::uint64_t* revision) {
+  if(selected.sealed_range) {
+    const auto* hybrid=dynamic_cast<const NativeHybridBacking*>(image.get());
+    if(!hybrid || hybrid->sealed_range()!=*selected.sealed_range)
+      fail(Code::corrupt,"selected sealed image differs from the volume head");
+  }
+  if(revision)*revision=image->content_revision();
+  auto view=NativeFilesystemSnapshot::open_image(std::move(image),selected.storage);
+  admit_binding(selected,view,false,indexed_recovery);
+  return view;
+}
 NativeVolumeHeadView NativeVolumeHeadView::open_impl(std::shared_ptr<StoreByteIo> head,StoreIdentity volume,
     const NativeVolumeImageResolver& resolve,bool indexed_recovery,const detail::IndexedReopenAdmission& admission) {
   if(!head||!resolve)fail(Code::invalid_operation,"missing volume head/image resolver");
@@ -209,14 +221,8 @@ NativeVolumeHeadView NativeVolumeHeadView::open_impl(std::shared_ptr<StoreByteIo
       fail(Code::invalid_operation,"indexed recovery requires the indexed volume head kind");
     auto image=resolve(selected.selection.image_identity);
     if(!image||image==head)fail(Code::corrupt,"missing or aliased selected image");
-    if(selected.selection.sealed_range) {
-      const auto* hybrid=dynamic_cast<const NativeHybridBacking*>(image.get());
-      if(!hybrid || hybrid->sealed_range()!=*selected.selection.sealed_range)
-        fail(Code::corrupt,"selected sealed image differs from the volume head");
-    }
-    const auto revision=image->content_revision();
-    auto view=NativeFilesystemSnapshot::open_image(std::move(image),selected.selection.storage);
-    admit_binding(selected.selection,view,false,indexed_recovery);
+    std::uint64_t revision=0;
+    auto view=open_bound_image(selected.selection,std::move(image),indexed_recovery,&revision);
     view.verify_all(admission);
     return NativeVolumeHeadView(std::make_unique<Impl>(loaded,std::move(view),revision));
   }catch(const std::bad_alloc&){fail(Code::limit,"volume head reader allocation");}
@@ -229,7 +235,8 @@ void NativeVolumeHeadView::admit_writable_provider(const StoreByteIo& head) cons
   contract(head,impl_->slot_bytes);
 }
 const NativeFilesystemSnapshot& NativeVolumeHeadView::filesystem() const {
-  if(!impl_)fail(Code::invalid_operation,"moved-from volume view");return impl_->filesystem;
+  if(!impl_)fail(Code::invalid_operation,"moved-from volume view");
+  return impl_->filesystem;
 }
 struct NativeVolumeHeadWriter::Impl {
   struct Lease {

@@ -268,8 +268,15 @@ def check_native_volume_recovery(work, call):
         empty = work / (layout + "-empty.bin")
         call(["volume-extract", volume.name, "docs/empty", empty.name])
         require(empty.is_file() and empty.stat().st_size == 0, "portable CPU recovery lost an empty file")
+        salvaged = work / (layout + "-salvaged.bin")
+        report = call(["volume-salvage", volume.name, virtual_path, salvaged.name, "--max-mib", "1"])
+        call(["volume-salvage", volume.name, virtual_path, salvaged.name], 1)
+        require(report.splitlines()[-1:] == [b"Checked the selected file and its dependencies"] and
+                salvaged.read_bytes() == expected and digest(volume) == prior,
+                "portable selected-file recovery changed the source, destination or scope report")
         arms.append(dict(layout=layout, volume_bytes=volume.stat().st_size, volume_sha256=prior,
-                         extracted_bytes=len(expected), extracted_sha256=digest(output)))
+                         extracted_bytes=len(expected), extracted_sha256=digest(output),
+                         selected_file_sha256=digest(salvaged)))
         if sys.platform == "linux":
             listing_limit = 8
             truncated = call(["volume-list", volume.name], 1, file_size_limit=listing_limit,
@@ -284,12 +291,13 @@ def check_native_volume_recovery(work, call):
             require(truncated == verified[0][:listing_limit] and digest(volume) == prior,
                     "Failed verification report lost its exact output prefix or changed its source")
             limit = 65536
-            partial = work / (layout + "-partial.bin")
-            call(["volume-extract", volume.name, virtual_path, partial.name], 1, file_size_limit=limit,
-                 stderr_marker=b"New output retained after 65536 bytes written. FlitzFS: output write failed")
-            require(partial.read_bytes() == expected[:limit] and digest(volume) == prior,
-                    "Failed extraction lost its exact partial output or changed its source")
-            arms[-1]["failed_extraction"] = dict(retained_bytes=limit, retained_sha256=digest(partial))
+            for operation, receipt in (("volume-extract", "failed_extraction"), ("volume-salvage", "failed_salvage")):
+                partial = work / (layout + "-" + operation + "-partial.bin")
+                call([operation, volume.name, virtual_path, partial.name], 1, file_size_limit=limit,
+                     stderr_marker=b"New output retained after 65536 bytes written. FlitzFS: output write failed")
+                require(partial.read_bytes() == expected[:limit] and digest(volume) == prior,
+                        "Failed extraction lost its exact partial output or changed its source")
+                arms[-1][receipt] = dict(retained_bytes=limit, retained_sha256=digest(partial))
         if layout == "linear":
             degraded = work / "one selector peer.flitzfs"
             original = volume.read_bytes()

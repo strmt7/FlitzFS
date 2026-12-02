@@ -707,16 +707,23 @@ NativeVolumeFile::Regions NativeVolumeFile::new_regions(std::shared_ptr<StoreByt
   return regions;
 }
 NativeVolumeFile::Regions NativeVolumeFile::open_regions(std::shared_ptr<StoreByteIo> file,bool writable,
-    std::optional<StoreIdentity> expected) {
+    std::optional<StoreIdentity> expected,bool retain_read_authority) {
   auto owner=std::make_shared<Owner>(std::move(file),writable);
-  std::shared_ptr<detail::DenseVolumeBacking> dense;
+  if(retain_read_authority)owner->pin_reader();
   if(detail::DenseVolumeBacking::recognizes(*owner->physical)) {
     owner->pin_reader();
-    dense=detail::DenseVolumeBacking::open(owner->physical,writable,true);
+    owner->install_dense(detail::DenseVolumeBacking::open(owner->physical,writable,writable || retain_read_authority));
+  }
+  return open_ranges(owner,expected);
+}
+NativeVolumeFile::Regions NativeVolumeFile::open_ranges(const std::shared_ptr<Owner>& owner,
+    std::optional<StoreIdentity> expected) {
+  const bool writable=owner->writable;
+  const auto* dense=owner->dense_file;
+  if(dense) {
     if(expected && *expected!=dense->volume_identity())
       fail(Error::corrupt,"dense volume-file identity mismatch");
     expected=dense->volume_identity();
-    owner->install_dense(dense);
   }
   const auto end=owner->backing->extent();
   if(end<image_offset+kVolumeHeadBytes || end>maximum_file_bytes)
@@ -841,6 +848,55 @@ NativeVolumeFileInspection NativeVolumeFile::inspect_recovery(const std::filesys
   auto inspected=inspect_recovery(source,expected);
   source->verify_backing();
   return inspected;
+}
+struct NativeVolumeFile::RecoveryFile::Impl {
+  std::shared_ptr<Owner> owner;
+  NativeVolumeSelection selection;
+  NativeFilesystemSnapshot snapshot;
+  NativeFileInfo file;
+};
+NativeVolumeFile::RecoveryFile::RecoveryFile(std::unique_ptr<Impl> impl) noexcept:impl_(std::move(impl)) {}
+NativeVolumeFile::RecoveryFile::RecoveryFile(RecoveryFile&&) noexcept=default;
+NativeVolumeFile::RecoveryFile& NativeVolumeFile::RecoveryFile::operator=(RecoveryFile&&) noexcept=default;
+NativeVolumeFile::RecoveryFile::~RecoveryFile()=default;
+const NativeFileInfo& NativeVolumeFile::RecoveryFile::entry() const {
+  if(!impl_)fail(Error::invalid_operation,"moved-from native recovery file");
+  return impl_->file;
+}
+std::vector<std::byte> NativeVolumeFile::RecoveryFile::read(std::uint64_t offset,std::uint32_t bytes) const {
+  const auto inode=entry().inode;
+  return impl_->snapshot.read_inode(inode,offset,bytes);
+}
+void NativeVolumeFile::RecoveryFile::verify_source() const {
+  if(!impl_)fail(Error::invalid_operation,"moved-from native recovery file");
+  const auto& owner=impl_->owner;
+  owner->physical->verify_backing();
+  if(owner->dense_file)owner->dense_file->verify_read_allocation();
+  auto current=open_ranges(owner,impl_->selection.volume_identity);
+  if(current.selection!=impl_->selection)
+    fail(Error::storage_failure,"native recovery selector changed");
+  auto observed=NativeVolumeHeadView::open_bound_image(current.selection,std::move(current.image),true);
+  if(!impl_->snapshot.matches_indexed_checkpoint(observed))
+    fail(Error::storage_failure,"native recovery image checkpoint changed");
+  owner->physical->verify_backing();
+}
+NativeVolumeFile::RecoveryFile NativeVolumeFile::open_recovery_file(std::shared_ptr<StoreByteIo> existing,
+    std::string_view path,NativeRecoveryScope scope,std::optional<StoreIdentity> expected) {
+  if(scope!=NativeRecoveryScope::whole_image && scope!=NativeRecoveryScope::selected_file)
+    fail(Error::invalid_operation,"invalid native recovery scope");
+  auto region=open_regions(std::move(existing),false,expected,true);
+  auto owner=static_cast<const Region&>(*region.head).owner;
+  auto snapshot=NativeVolumeHeadView::open_bound_image(region.selection,std::move(region.image),true);
+  if(scope==NativeRecoveryScope::whole_image)snapshot.verify_all();
+  auto entry=snapshot.stat(path);
+  if(entry.directory)fail(Error::is_directory,"cannot extract a native directory");
+  owner->physical->verify_backing();
+  return RecoveryFile(std::make_unique<RecoveryFile::Impl>(std::move(owner),region.selection,std::move(snapshot),
+      std::move(entry)));
+}
+NativeVolumeFile::RecoveryFile NativeVolumeFile::open_recovery_file(const std::filesystem::path& volume,
+    std::string_view path,NativeRecoveryScope scope,std::optional<StoreIdentity> expected) {
+  return open_recovery_file(detail::read_store_file(volume,maximum_file_bytes),path,scope,expected);
 }
 #ifdef _WIN32
 std::shared_ptr<StoreByteIo> NativeVolumeFile::create_backing(const std::filesystem::path& path,StoreIoContract contract,

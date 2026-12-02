@@ -13,10 +13,12 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo {
   static bool recognizes(const StoreByteIo&);
   static std::shared_ptr<DenseVolumeBacking> create(std::shared_ptr<StoreByteIo>,
       StoreIdentity volume, std::uint64_t logical_limit, std::uint64_t physical_limit);
-  // Managed volumes check physical allocation peers through their reopen fences.
+  // Managed writers check physical allocation peers through reopen fences.
+  // Readers can retain the same observation for a final source check.
   static std::shared_ptr<DenseVolumeBacking> open(std::shared_ptr<StoreByteIo>, bool writable,
-      bool verify_reopen_fences=false);
+      bool retain_authority=false);
   void finish_reopen();
+  void verify_read_allocation() const;
   ~DenseVolumeBacking() override;
 
   // Present for read-only inspection. The status describes the checked

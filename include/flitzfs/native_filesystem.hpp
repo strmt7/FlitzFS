@@ -412,6 +412,7 @@ class NativeFilesystemSnapshot final {
   friend class NativeFilesystemWriter;
   friend class NativeVolumeHeadView;
   friend class NativeVolumeHeadWriter;
+  friend class NativeVolumeFile;
   friend class NativeFileSession;
   friend class NativeHybridBacking;
   detail::FoldedCheckpoint build_folded_workspace(std::shared_ptr<StoreByteIo>,StoreIdentity,

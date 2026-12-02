@@ -634,12 +634,12 @@ struct DenseVolumeBacking::Impl {
     if (physical->extent() != physical_end ||
         read_anchor(*physical, physical_end, 0) != observed.first ||
         read_anchor(*physical, physical_end, 1) != observed.second)
-      fail(Code::storage_failure, "dense allocation anchors changed at the first reopen fence");
+      fail(Code::storage_failure, "dense allocation anchors changed since open");
     Digest directories{};
     for (std::size_t index = 0; index < groups.size(); ++index)
       directories = fold_directory_peers(directories, read_directory_peers(*physical, physical_end, index));
     if (directories != observed.directories)
-      fail(Code::storage_failure, "dense allocation directories changed at the first reopen fence");
+      fail(Code::storage_failure, "dense allocation directories changed since open");
   }
 
   void verify_allocation_anchors() const {
@@ -1006,7 +1006,7 @@ std::shared_ptr<DenseVolumeBacking> DenseVolumeBacking::create(std::shared_ptr<S
 }
 
 std::shared_ptr<DenseVolumeBacking> DenseVolumeBacking::open(std::shared_ptr<StoreByteIo> io, bool writable,
-    bool verify_reopen_fences) {
+    bool retain_authority) {
   if (writable && (!valid_store_io_contract(io->contract()) || io->contract().isolated_range_reclamation))
     fail(Code::invalid_operation, "dense reopen requires a qualified ordinary stream");
   const auto end = io->extent();
@@ -1021,13 +1021,13 @@ std::shared_ptr<DenseVolumeBacking> DenseVolumeBacking::open(std::shared_ptr<Sto
   auto state = std::make_unique<Impl>(std::move(io), selected.geometry, writable, end);
   state->anchor = selected.anchor;
   if (!other || selected.anchor != other->anchor) state->anchor_repair = first ? 1 : 0;
-  if (writable) {
+  if (writable || retain_authority)
     state->open_allocation = AllocationObservation{a, b};
-  } else {
+  if (!writable) {
     state->inspection_health = state->anchor_repair || state->anchor.move
         ? NativePackedAllocationHealth::recovery_pending : NativePackedAllocationHealth::settled;
   }
-  state->verify_reopen_fences = writable && verify_reopen_fences;
+  state->verify_reopen_fences = writable && retain_authority;
   state->load_groups();
   return std::shared_ptr<DenseVolumeBacking>(new DenseVolumeBacking(std::move(state)));
 }
@@ -1042,6 +1042,11 @@ void DenseVolumeBacking::finish_reopen() {
 
 std::optional<NativePackedAllocationHealth> DenseVolumeBacking::read_only_allocation_health() const noexcept {
   return state_->inspection_health;
+}
+void DenseVolumeBacking::verify_read_allocation() const {
+  if (state_->writable || !state_->open_allocation)
+    fail(Code::invalid_operation, "dense read allocation was not retained");
+  state_->verify_open_allocation(*state_->open_allocation);
 }
 
 StoreIdentity DenseVolumeBacking::volume_identity() const noexcept { return state_->geometry.volume; }

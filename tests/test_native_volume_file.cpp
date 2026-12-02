@@ -2310,6 +2310,117 @@ void dense_mixed_reuse() {
   }
 }
 
+void selected_file_recovery() {
+  using Scope=NativeRecoveryScope;
+  const auto prefix=data(3119,718);
+  const auto suffix=data(701,580);
+  const auto unrelated=data(13517,921);
+  Bytes expected(2*kNativeExtentBytes+suffix.size());
+  std::ranges::copy(prefix,expected.begin());
+  std::ranges::copy(suffix,std::span(expected).last(suffix.size()).begin());
+  const auto volume=id(90);
+  constexpr std::string_view selected="docs/payload";
+  const auto check=[&](const NativeVolumeFile::RecoveryFile& file) {
+    require(file.entry().logical_bytes==expected.size() &&
+        file.read(0,static_cast<std::uint32_t>(expected.size()))==expected &&
+        file.read(kNativeExtentBytes-3,13)==Bytes(13),"selected native recovery changed acknowledged bytes");
+    file.verify_source();
+  };
+  const auto damage=[&](const Bytes& bytes,std::uint32_t unit,std::span<const std::byte> fingerprint) {
+    auto damaged=image(bytes,unit);
+    const auto marker=fingerprint.first(32);
+    auto at=damaged->live.begin();
+    unsigned replicas=0;
+    for(;;) {
+      at=std::search(at,damaged->live.end(),marker.begin(),marker.end());
+      if(at==damaged->live.end())break;
+      *at^=std::byte{1};
+      at+=static_cast<std::ptrdiff_t>(marker.size());
+      ++replicas;
+    }
+    require(replicas==2,"recovery fixture did not identify two raw payload copies");
+    damaged->stable=damaged->live;
+    return damaged;
+  };
+  for(const auto unit:{4096U,65536U}) {
+    for(unsigned layout=0;layout<3;++layout) {
+      const auto plain=layout==1?nullptr:empty(unit);
+      const auto paired=layout==1?std::make_shared<SparseVolumeRam>(unit):nullptr;
+      const std::shared_ptr<StoreByteIo> backing=layout==1?std::static_pointer_cast<StoreByteIo>(paired):plain;
+      const auto& model=layout==1?paired->io:*plain;
+      {
+        auto session=layout==2?NativeVolumeFile::create_dense(backing,limits.maximum_physical_bytes,volume,id(91),limits,raw):
+            NativeVolumeFile::create(backing,volume,id(91),limits,raw);
+        session.create_entry("docs",true);
+        session.create_entry(selected);
+        const auto file=session.open(selected,{true,true,false});
+        require(session.write(file,2*kNativeExtentBytes,suffix).bytes==suffix.size() &&
+            session.write(file,0,prefix).bytes==prefix.size(),"selected recovery fixture was not acknowledged");
+        session.cleanup(file,false);
+        session.close(file);
+        put(session,"other",unrelated);
+      }
+      const auto durable=image(model.stable,unit);
+      std::uint64_t strict_reads=0,selected_reads=0;
+      for(const auto scope:{Scope::whole_image,Scope::selected_file}) {
+        const auto initial_reads=durable->read_bytes;
+        auto file=NativeVolumeFile::open_recovery_file(durable,selected,scope,volume);
+        check(file);
+        const auto read_bytes=durable->read_bytes-initial_reads;
+        if(scope==Scope::whole_image)strict_reads=read_bytes;else selected_reads=read_bytes;
+        rejects([&]{(void)NativeVolumeFile::open_recovery_file(durable,selected,scope,volume);},
+            "selected recovery allowed a second owner");
+      }
+      std::cout<<"selected_file_recovery layout="<<std::array{"linear","paired","packed"}[layout]
+          <<" unit="<<unit<<" whole_image_read_bytes="<<strict_reads
+          <<" selected_read_bytes="<<selected_reads<<" exact=1\n";
+      require(!durable->writes && !durable->flushes && durable->stable==model.stable,
+          "healthy selected recovery modified its backing");
+      rejects([&]{(void)NativeVolumeFile::open_recovery_file(durable,"docs",Scope::selected_file,volume);},
+          "selected recovery returned a directory as a regular file");
+      rejects([&]{(void)NativeVolumeFile::open_recovery_file(durable,"missing",Scope::selected_file,volume);},
+          "selected recovery returned an absent path");
+      rejects([&]{(void)NativeVolumeFile::open_recovery_file(durable,selected,Scope::selected_file,id(4));},
+          "selected recovery accepted a foreign volume");
+      const auto other_lost=damage(model.stable,unit,unrelated);
+      rejects([&]{(void)NativeVolumeFile::open_recovery_file(other_lost,selected,Scope::whole_image,volume);},
+          "whole-image recovery ignored unrelated payload loss");
+      check(NativeVolumeFile::open_recovery_file(other_lost,selected,Scope::selected_file,volume));
+      const auto selected_lost=damage(model.stable,unit,prefix);
+      rejects([&]{
+        const auto file=NativeVolumeFile::open_recovery_file(selected_lost,selected,Scope::selected_file,volume);
+        (void)file.read(0,static_cast<std::uint32_t>(prefix.size()));
+      },"selected recovery accepted loss of both required copies");
+      require(!other_lost->writes && !other_lost->flushes && !selected_lost->writes && !selected_lost->flushes,
+          "recovery wrote to a damaged backing");
+
+      auto changed=NativeVolumeFile::open_recovery_file(durable,selected,Scope::selected_file,volume);
+      if(layout==2) {
+        durable->live.at(dense_first_group_replica_digests.back())^=std::byte{1};
+        rejects([&]{changed.verify_source();},"selected recovery accepted a changed packed allocator");
+        check(NativeVolumeFile::open_recovery_file(image(durable->live,unit),selected,Scope::selected_file,volume));
+      } else {
+        durable->live.at(kStoreCommitUnit-1)^=std::byte{1};
+        changed.verify_source();
+        durable->live.at(kVolumeHeadBytes-1)^=std::byte{1};
+        rejects([&]{changed.verify_source();},"selected recovery accepted lost selectors");
+      }
+      require(!durable->writes && !durable->flushes,"read-only continuation performed backing writes");
+      if(layout==0) {
+        const auto initial=image(model.stable,unit),advanced=image(model.stable,unit);
+        {
+          auto writer=NativeVolumeFile::resume(advanced,volume,raw);
+          put(writer,"later",data(123,714));
+        }
+        const auto opened=NativeVolumeFile::open_recovery_file(initial,selected,Scope::selected_file,volume);
+        initial->live=advanced->stable;
+        rejects([&]{opened.verify_source();},"selected recovery accepted a different image checkpoint");
+        require(!initial->writes && !initial->flushes,"checkpoint disagreement changed backing");
+      }
+    }
+  }
+}
+
 void dense_seal_workspace_alignment() {
   if(!store_zstd_available())return;
   constexpr std::uint64_t capacity=96ULL*1024*1024;
@@ -2783,6 +2894,14 @@ void sealed_ranges(bool volatile_workspace) {
     const auto read_only=NativeVolumeFile::inspect(portable,volume);
     require(read_only.info().selection.sealed_range &&
         read_only.filesystem().read("payload",0,size)==payload,"independent reader did not resolve the sealed pair");
+    {
+      const auto backing=image(io->io.stable,unit);
+      const auto selected_file=NativeVolumeFile::open_recovery_file(backing,"payload",
+          NativeRecoveryScope::selected_file,volume);
+      require(selected_file.read(0,size)==payload,"selected recovery changed the sealed payload");
+      selected_file.verify_source();
+      require(!backing->writes && !backing->flushes,"selected recovery wrote to the sealed image");
+    }
     auto mismatched=io->replay();
     const auto roundtrip_base=read_only.info().selection.sealed_range->indexed_end;
     for(unsigned index=0;index<2;++index) {
@@ -2805,6 +2924,10 @@ void sealed_ranges(bool volatile_workspace) {
       const auto recovered=NativeVolumeFile::inspect(damaged->replay(),volume);
       require(recovered.info().selection.sealed_range &&
           recovered.filesystem().read("payload",0,size)==payload,"sealed parity did not recover the read-only view");
+      const auto selected_file=NativeVolumeFile::open_recovery_file(damaged->replay(),"payload",
+          NativeRecoveryScope::selected_file,volume);
+      require(selected_file.read(0,size)==payload,"selected recovery did not use surviving sealed parity");
+      selected_file.verify_source();
       auto refused=damaged->replay();
       rejects([&]{(void)NativeVolumeFile::resume(refused,volume,raw);},
           "degraded sealed layout acquired a writer without a repair range");
@@ -3700,6 +3823,11 @@ int main(int argc,char** argv){
   try {
     if(argc==2 && std::string_view(argv[1])=="--emit-cpu-recovery-fixtures") {
       emit_cpu_recovery_fixtures();
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--selected-file-recovery") {
+      selected_file_recovery();
+      std::cout<<"PASS: "<<checks<<" selected native recovery checks\n";
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--packed-range-reclaim") {

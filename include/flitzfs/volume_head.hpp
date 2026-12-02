@@ -50,7 +50,10 @@ class NativeVolumeHeadView final {
  private:
   friend class NativeFileSession;
   friend class NativeVolumeHeadWriter;
+  friend class NativeVolumeFile;
   void admit_writable_provider(const StoreByteIo&) const;
+  static NativeFilesystemSnapshot open_bound_image(const NativeVolumeSelection&,std::shared_ptr<StoreByteIo>,
+      bool indexed_recovery,std::uint64_t* revision=nullptr);
   static NativeVolumeHeadView open_impl(std::shared_ptr<StoreByteIo>,StoreIdentity,
       const NativeVolumeImageResolver&,bool indexed_recovery,const detail::IndexedReopenAdmission& admission={});
   struct Impl;explicit NativeVolumeHeadView(std::unique_ptr<Impl>) noexcept;
