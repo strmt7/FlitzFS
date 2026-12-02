@@ -358,11 +358,13 @@ class Editor {
     if ((id&last_ordinal) >= first_new_) staged_.erase(id);
     else stage(id,{});
   }
-  Page load(const Reference& reference) const {
-    const auto found=staged_.find(reference.id);
+  enum class StagedPageMode { inspect, transfer };
+  Page load(const Reference& reference, StagedPageMode mode=StagedPageMode::inspect) {
+    auto found=staged_.find(reference.id);
     if (found==staged_.end()) return read_page(store_,root_,reference);
     if (!found->second) fail(Error::corrupt, "name index references a retired staged page");
     check_reference(*found->second,reference,entries(*found->second));
+    if (mode==StagedPageMode::transfer) return std::move(*found->second);
     return *found->second;
   }
   std::vector<Row> save_split(Page page) {
@@ -410,7 +412,8 @@ class Editor {
     drop(second.id);
   }
   std::vector<Row> modify(const Reference& reference, const NativeNameEdit& edit) {
-    auto page=load(reference);
+    // This private edit saves or drops the page before returning.
+    auto page=load(reference,StagedPageMode::transfer);
     const auto index=lower_slot(page,edit.key);
     if (page.height) {
       const auto child=(std::min)(index,page.rows.size()-1);
