@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T11:07:43Z",
+  "scope": "Restore Windows locked-RAM CI admission with a bounded real-source corpus.",
+  "failure": {
+    "commit": "85418cbb8229e9f7a4ae9988deb4f6b0613b60e8",
+    "job": "https://github.com/strmt7/FlitzFS/actions/runs/46865768624/job/143406609308",
+    "child_report": "source must be a bounded ordinary single-link file",
+    "locked_bytes_after": 0,
+    "cleanup_ok": true,
+    "failure_log_sha256": "de26d36872d2f8108347edad478f4d1849d72b35f42c3bfbd95e218f31dcf3b0"
+  },
+  "reproduction": {
+    "method": "Read exact checkout bytes with Git core.autocrlf=true and cat-file --filters. Compare the real source from the preceding qualified run and the failing run against the probe's per-file bound.",
+    "path": "docs/DEVELOPMENT_STATE.json",
+    "per_file_limit_bytes": 262144,
+    "preceding_success": {
+      "commit": "2e0d9eb4f9f5d81b456ea9d633be401449fdbf26",
+      "run": "https://github.com/strmt7/FlitzFS/actions/runs/46862563447",
+      "checkout_bytes": 262001
+    },
+    "failing_checkout_bytes": 262220,
+    "probe_source_changes_between_runs": false
+  },
+  "correction": {
+    "commit": "0f49abf0ee6161aa95ec730ff66e3cbc35b5a6f3",
+    "tree": "b8e4f8f1fdde222a9173141e516ad0c86ba78ea3",
+    "resolved_local_sources": [
+      {"path": "README.md", "lf_bytes": 4522, "crlf_bytes": 4618},
+      {"path": "CMakeLists.txt", "lf_bytes": 102940, "crlf_bytes": 104423},
+      {"path": "docs/HOST_RAM_VALIDATION.json", "lf_bytes": 11120, "crlf_bytes": 11480}
+    ],
+    "crlf_total_bytes": 120521,
+    "input_table_sha256": "f41a24fe2f9a2425e4d86462435de0c0388b5a3434de49cd9dac877b074fd777",
+    "check": "Log and cap each observed file size before launch. Match the exact aggregate against the raw and automatic report, retaining the staged recompression and synthetic comparisons."
+  },
+  "hosted": {
+    "run": "https://github.com/strmt7/FlitzFS/actions/runs/46867971200",
+    "status_at_recording": "queued"
+  }
+}

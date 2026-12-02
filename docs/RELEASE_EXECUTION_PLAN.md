@@ -498,7 +498,10 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    Test flush errors, loss of a peer copy, corrupted metadata and dependencies,
    failed resize, device removal, lost completion and interrupted repair.
    Verify each survivor by independent CPU reader and continued writable
-   operation when repair is justified.
+   operation when repair is justified. The paged reopen fixture now
+   observes a newly failed peer across the recovery fence. It checks zero
+   writes on refusal and exact subsequent readback after a fresh reopen.
+   [Modeled reopen evidence](evidence/cloud-paged-resume-confirmation-2026-12-02.json)
 3. Capture real persistence evidence by provider, controller, cache/removal
    policy and OS. Validate volatile and persistent providers against their
    intended lifetimes. Cover sudden interruption on eligible NVMe/SSD, HDD and

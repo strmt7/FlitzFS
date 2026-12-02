@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 42 files account for 13,696 reviewed lines on the baseline. The
-remaining 448 files and 140,279 baseline lines are queued. Add a
+These 47 files account for 15,504 reviewed lines on the baseline. The
+remaining 443 files and 138,471 baseline lines are queued. Add a
 range after reading its canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -24,6 +24,9 @@ and recheck the affected calls before carrying coverage to the new blob.
 | [Reclaimer interface](../../src/native_volume_file_reclaimer.hpp) | `7fba13d6a8c81f60a124403f43cdf3cb42990be8` | 1–84 | Reader wake, private workspace, selector adoption and inactive-image retirement |
 | [Dense allocator interface](../../src/dense_volume_backing.hpp) | `1b5fd9dda41d03619f08193a8c20a9d5cef1fc2d` | 1–55 | Read-only allocation health, extent admission, mapped ownership and tail release |
 | [Dense allocator](../../src/dense_volume_backing.cpp) | `5edb62b317fdaba771e1942e50802311095be9e2` | 1–1,254 | Geometry, inverse ownership, peer repair, recovery intent, relocation and tail shortening |
+| [Native session interface](../../include/flitzfs/native_session.hpp) | `f6e1eb4bb78a8a16dea2cb3614128c72c10172da` | 1–569 | Context adoption, selected-volume ownership, publication and maintenance admission |
+| [Hybrid backing interface](../../include/flitzfs/native_hybrid_backing.hpp) | `0c29b31c9078fc254dbc83a61905c80a7099c35e` | 1–109 | Qualified backing, bounded migration, replacement admission and progress |
+| [Hybrid backing](../../src/native_hybrid_backing.cpp) | `05e0aa41b31571b89aff7e2813819a2242669ea5` | 1–706 | A selected private target, leased copy steps and exact handoff readback |
 | [File-provider interface](../../src/store_file.hpp) | `8cfa76644b91b584e7b9de615338f7355c8891a1` | 1–75 | Exact growth check, file extent qualifications, and observed fixture I/O |
 | [File provider](../../src/store_file.cpp) | `ccccb0204f5a25c97446fe041dd173865454cd92` | 1–740 | Exclusive file lifetime, capacity and allocation limits, positioned I/O and backing fences |
 | [Capture scope](../../src/store_read_scope.hpp) | `eb860f6a70e8732d4d7ca67b1d019bff8c9fbcf9` | 1–38 | Thread-local interruption and bounded private reads |
@@ -50,6 +53,8 @@ and recheck the affected calls before carrying coverage to the new blob.
 | [Zstandard frame identity](../../src/zstd_frame.hpp) | `1aead9f403bcb70b6e8e444eb00ee14af5708bdf` | 1–11 | Canonical frame magic before optional library parsing |
 | [Codec tests](../../tests/test_store_codec.cpp) | `c667977d46c12ee752326af7990d95312fdc3707` | 1–331 | External library frame oracle, strict bounds, CPU fallback and allocator caps |
 | [Paged store and catalog tests](../../tests/test_paged_store.cpp) | `7a668c81516b9a0374cc10d175e876b74fa0928b` | 1–815 | Bounded lookup and enumeration, typed catalog promotion, verified codec paths and recovery after write cuts |
+| [Windows locked RAM workflow](../../.github/workflows/ram-host.yml) | `17f8ba831938ea1ecad35bd029069c8fcd0b7b96` | 1–205 | Pinned build, source corpus, bounded process results and retained qualification receipts |
+| [Windows locked RAM probe](../../tests/windows_ram_probe.cpp) | `195d2546fe20bde471a0e80f2b43915ec68b4259` | 1–219 | Ordinary source admission, capped CPU tests, independent selected bytes, report and handle retirement |
 | [Windows app](../../src/windows/volume_app.cpp) | `20b755e0a40c579d0b6d41f02efd486e2ed976bc` | 1–421 | Startup and file chooser, independent window and tray lifecycle, status, editor routing and shutdown |
 | [App manifest](../../src/windows/volume_app.manifest) | `6ff695446d7b0338eca8fde5813c9be4a4f18bda` | 1–14 | Application identity, compatibility declaration, DPI and long-path settings |
 | [Controller interface](../../src/windows/volume_controller.hpp) | `baece8c8906adad4781c95e92cf6227b35cf3e89` | 1–75 | One queued command, ownership checks and scalar completion |
@@ -110,13 +115,26 @@ its header is `f6739b4d5b2b809350751866bd4a68e37383f0e9`, lines 1–93.
 [Decoder allocation evidence](../evidence/cloud-decoder-allocation-2026-12-02.json)
 
 The flat store confirms replica health through its writable recovery
-fence. The paged writer separately checks authority before each commit.
-The next recovery fixture should make the peer root and metadata page
-unreadable during paged reopen confirmation, then check admission and a
-fresh retry after both copies are readable. The release plan retains
-separate modeled, hosted-process and backed-media evidence.
-[Paged recovery entry point](../../src/paged_store.cpp) ·
+fence. The paged writer now also checks newly degraded roots and metadata
+after the fence, before returning a writer. Its commit path already
+revalidates authority before writes. The old reopen accepted a newly
+failed peer when the selected checkpoint still matched. Six modeled
+observations now refuse after one fence and zero writes. A fresh reopen
+publishes and independently verifies a subsequent change. The changed
+store blob is `f1c7a25f2026e97b7ba9d5521698232ee7c3ab6b`, lines 1–3,521.
+The test blob is `ba4319062f413919edbc275b9d517a6d25169ac9`, lines 1–849.
+[Paged reopen evidence](../evidence/cloud-paged-resume-confirmation-2026-12-02.json) ·
 [Durability package](CPU_CONTINUATION_2026-12-01.md#e11--durability-repair-and-independent-recovery)
+
+The Windows RAM probe's bounded child refused the growing development
+ledger before creating locked backing. With checkout line endings, that
+file grew from 262,001 bytes in the preceding pass to 262,220 bytes against
+the 262,144-byte input limit. The `0f49abf` workflow uses a small
+RAM qualification JSON with the original README and CMake sources.
+It checks the observed sizes and reconciles the report with the input
+total. The workflow blob is `edbc1269c730c2854f288f39eea87e2c3ee3e67c`,
+lines 1–214.
+[Windows corpus evidence](../evidence/cloud-windows-locked-ram-inputs-2026-12-02.json)
 
 ## Windows app and primary sources
 

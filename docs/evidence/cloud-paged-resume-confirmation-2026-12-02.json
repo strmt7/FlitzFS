@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T11:07:43Z",
+  "scope": "Paged-store writable admission after a modeled transient peer read failure during the recovery fence.",
+  "source": {
+    "control_commit": "93cb9a45f8e494915a2305e3b3fa1585f50f44c2",
+    "control_tree": "7b08df4832fce008ac100e37f65129f470874ed8",
+    "candidate_commit": "6d6cdf51933e29829afa68ba8254e7364589df59",
+    "candidate_tree": "735144e44a09f69ef31334fee5b3900db6ee25e5",
+    "tested_diff_sha256": "b383d8920c1147155ed9ae5a477bd9eea7b72d7ba02e80707eba8d34caef987d"
+  },
+  "fixture": {
+    "worker_count": 1,
+    "host": "Linux x86_64 on Intel Xeon Platinum 8573C",
+    "compiler": "GCC 14.2.0",
+    "cases": 6,
+    "layouts": [
+      {"failure_unit_bytes": 4096, "root_banks": "separate"},
+      {"failure_unit_bytes": 4096, "root_banks": "compact"},
+      {"failure_unit_bytes": 65536, "root_banks": "separate"}
+    ],
+    "observations": ["nonselected root", "root metadata peer"],
+    "setup": "Create a healthy mirrored paged image with 130 objects. A recovery flush arms a single modified read observation of one peer without modifying backing bytes.",
+    "oracle": "Refuse writable admission after one flush and zero writes. Compare the full live and durable images with the seed. Retry when observations are healthy and publish a new object. Independently reopen and check both retained and new object bytes and both replica flags.",
+    "physical_media_qualified": false
+  },
+  "control": {
+    "test_change": "Used the new fixture with the old production source.",
+    "checks_before_failure": 17669,
+    "failure": "writable recovery accepted a replica that failed confirmation",
+    "binary_sha256": "5dde482966cc30dba65ac9622b4503c3575e94a01ee131d5ed0eb5283fec0052",
+    "log_sha256": "89a451ac3f2df54fa97032d0bf0d26ebea6193f9cc39b9c952ecaa071bfaa7e2"
+  },
+  "candidate": {
+    "raw": {
+      "related_tests_passed": 11,
+      "paged_store_checks": 43523,
+      "ctest_seconds": 59.92,
+      "ctest_log_sha256": "b631bd35d5df4f1b5f346e0a6c649775d5259a663c29f3ff41d5e6e6aaa68258",
+      "paged_test_log_sha256": "670fde4ba40f43234fa449fe9af52066b5c57e4c8cc784b5313e6e90820aafe0"
+    },
+    "pinned_codecs": {
+      "zstd": "v1.6.0",
+      "lz4": "v1.11.1",
+      "related_tests_passed": 11,
+      "paged_store_checks": 43539,
+      "ctest_seconds": 60.44,
+      "ctest_log_sha256": "57f148354fb4da31793bdacacb5fce78575858231d5c20a82221fa214f4d298f",
+      "paged_test_log_sha256": "aec33ce071883f2940a67febe9c46f6c750e7752c584798a738a17296afeb700"
+    }
+  },
+  "hosted": {
+    "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46867490103",
+    "status_at_recording": "in_progress"
+  }
+}
