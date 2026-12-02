@@ -75,5 +75,22 @@
     "matched_oracle_sha256": "617d14a270314fcc35dfaa854230ce79797279b74549b3d4ac84293179a4bca3",
     "exact_commit_receipt_sha256": "85b7a72c4ac47566a588f81d3674a74864f32384c0083c2b0b7e57906dfe3933",
     "output_reuse_refused": true
+  },
+  "hosted_windows": {
+    "run": 46891310690,
+    "commit": "5eec8f2b51c8fcef44e5dc53d0bb07b1f3d97f96",
+    "successful_jobs": [
+      {
+        "name": "explorer-cpu",
+        "id": 143495858266
+      },
+      {
+        "name": "application",
+        "id": 143495858538
+      }
+    ],
+    "notice_step": "Verify notice copies and reject reuse without changing evidence",
+    "notice_step_result": "success",
+    "metadata_sha256": "448af18f00ec969590c038f9dd33aba07fe1d4e3665081155916ef886c3a59da"
   }
 }

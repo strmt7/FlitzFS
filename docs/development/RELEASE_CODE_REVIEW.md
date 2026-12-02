@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 119 files account for 43,626 reviewed lines on the baseline. The
-remaining 371 files and 110,349 baseline lines are queued. Add a
+These 129 files account for 44,607 reviewed lines on the baseline. The
+remaining 361 files and 109,368 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -147,6 +147,16 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Source archive tests](../../tools/ci/test_source_inventory.py) | `e94ca39c9d17f830b58854ae5fc9062eeaea9ae2` | 1–111 | Tracked closure, byte-exact archive, duplicate and corruption controls |
 | [Staged paged rebuild tests](../../tests/test_staged_paged_rebuild.cpp) | `e207a9fd2cd20a5443ea145d0e11862839c0044e` | 1–511 | Scoped copy I/O, source lease, old history, both failure units and checked roots |
 | [Mirrored payload tests](../../tests/test_mirrored_payloads.cpp) | `f7da1283048af3c973e3f04be2cebcfd86537199` | 1–1,095 | Packed record boundaries, repair admission, replica fallback and exact scrub evidence |
+| [Compression probe](../../src/compression_probe.cpp) | `c5fa538c0d35ff13ca9cd9f7d781cd69be49add7` | 1–89 | Bounded profile work, exact sample binding and the existing CPU fallback |
+| [Compression probe interface](../../include/flitzfs/compression_probe.hpp) | `2a361bb88d3b590b1d06bfe251424bb683401151` | 1–55 | Owned sample, finite observed profiles and CPU policy advice |
+| [Compression probe tests](../../tests/test_compression_probe.cpp) | `abade72f12ba8f3dd6a1835aaa8df564acdc0176` | 1–160 | Measured choices, stale input and budget refusal, checked integration |
+| [Native LZ4 decode layout and readback](../../src/native_lz4_decode.cpp) | `87d13bf4b229791612cba08b5de6d5a121f3600e` | 1–78 | Fixed bounded frames, guards and verified results |
+| [Native LZ4 decode batch interface](../../src/native_lz4_decode.hpp) | `5d39bf68703d1c9dab8633b3d5967703e2a28098` | 1–38 | Checked source and grant ownership, slab size and exact outputs |
+| [Shared LZ4 slab layout](../../src/gpu/native_lz4_decode_layout.hpp) | `864afb607b2805c7acfffc9486c7fe69a0d388cb` | 1–80 | Fixed descriptor extents and bounded standalone blocks |
+| [LZ4 anchor preparation](../../src/native_group_lz4.cpp) | `b76c17bcf928eb4b7d29b9608e04dec6685ccefd` | 1–105 | Four checked half-extent pairings, bounded range advice and ordering |
+| [LZ4 anchor interface](../../src/native_group_lz4.hpp) | `82e3f6a40f38a918ca1f07c242f27088ff8c0057` | 1–20 | Expanded source grant and CPU-verified copy advice |
+| [LZ4 read exchange](../../src/native_lz4_decode_wire.cpp) | `eeea7e046cc3fe83a9e341f24059af03dc64d82b` | 1–280 | Exact request and reply identity, bounded dispatch and consumed CPU fallback |
+| [LZ4 read exchange interface](../../src/native_lz4_decode_wire.hpp) | `d8627ac92311d158b028800ecfa2054bb66db358` | 1–76 | Owned request and ready decode lifetime, selected metadata and callback binding |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -333,6 +343,17 @@ identity records. The verifier is blob `109d872943dc2182667dd98426945ec8f80bf2e4
 lines 1–31. The app notice tool is blob `80a51aa1c329280b7a0b377565055a8aab38fb42`,
 lines 1–111, and the app workflow is blob `ce2fdce642097d7f9267037d02e18d916b093b38`,
 lines 1–198. [Publisher and notice check](../evidence/cloud-blake3-app-notices-2026-12-02.json)
+
+The paged writer shares one on-disk framing function across append and
+rebuild. Rebuilds can encode the checked decoded span before taking
+ownership of the output. The 96 matched phases preserved hashes,
+generations, lengths, backing operations and decoded bytes. Compacted
+reencoded cases avoided 38,108 requested bytes with built-in compression
+and 103,644 with the pinned codecs. The paged writer is blob
+`e218472a94e89a55f19dbc36fcaee80178475ab4`, lines 1–3,516. The codec
+implementation and interface are `9cdeee0736e0c33eaf2904aa7e5d3e7e41eb13b9`
+and `083aac49996f61b975c668dbaf4960d0db96bee5`, with 633 and 95 lines.
+[Matched framing and recovery checks](../evidence/cloud-paged-record-framing-2026-12-02.json)
 
 The semantic check refuses an incomplete native index even when its
 process returns success. The bounded diagnostic change prints the native

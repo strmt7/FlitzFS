@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "scope": "Shared paged object framing and borrowed inputs for checked CPU rebuild encoding.",
+  "source": {
+    "control": {
+      "commit": "cdd89d4b165b084e767a78200301a4a8becf9703",
+      "tree": "1931b06d39010961b8c7ce1eaf651c541066733b"
+    },
+    "candidate": {
+      "commit": "ca5a04f70ca8a1d69e551b428c6ed2c42a5d2d7d",
+      "tree": "4d910ea7c4fd4fd536a74fc5922c77dfea0885f9",
+      "tested_diff_sha256": "f2fbc86744b5311cb9a35081cfd6c7fc5a816021c97f4b9a1e3a7fd95070401a"
+    }
+  },
+  "method": {
+    "toolchain": "Linux x86_64 GCC 14.2.0 Release",
+    "native_codec_pins": {
+      "zstandard": "1.6.0",
+      "lz4": "1.11.1"
+    },
+    "failure_units": [
+      4096,
+      65536
+    ],
+    "layouts": [
+      "plain",
+      "mirrored"
+    ],
+    "store_policies": [
+      "raw",
+      "automatic",
+      "fast"
+    ],
+    "phases": [
+      "append",
+      "staged preserve",
+      "staged reencode",
+      "synchronous rebuild"
+    ],
+    "initial_objects": 24,
+    "objects_after_append": 25,
+    "record_shapes": [
+      "empty",
+      "zero",
+      "uniform",
+      "small noise",
+      "related kilobyte blocks",
+      "more than one failure bank"
+    ],
+    "observations": [
+      "complete durable image BLAKE3",
+      "selected root and checkpoint generation",
+      "source and target reads, writes and fences",
+      "exact decoded bytes and object generations",
+      "independent cold open and retained reader",
+      "ordinary C++ heap requests and requested bytes"
+    ],
+    "fixture_source_sha256": "87d94b3141dc308c7017d8633d0160bcc28d8ff6033193ba6f6ffd45177bf098"
+  },
+  "matched_results": {
+    "raw": {
+      "matched_phase_rows": 48,
+      "control_report_sha256": "16635fe389426e16e13b45834f644fc57ca5a25d0436eb5d6d97d885fd1a31fb",
+      "candidate_report_sha256": "7039bfc698df6efe78e537d410ce8b122a366344bcd9151c988d77257081de85",
+      "positive_allocation_deltas": [
+        {
+          "policy": "automatic",
+          "phase": "staged-encode",
+          "requests_avoided": 9,
+          "requested_bytes_avoided": 38108
+        },
+        {
+          "policy": "automatic",
+          "phase": "sync",
+          "requests_avoided": 9,
+          "requested_bytes_avoided": 38108
+        },
+        {
+          "policy": "fast",
+          "phase": "staged-encode",
+          "requests_avoided": 9,
+          "requested_bytes_avoided": 38108
+        },
+        {
+          "policy": "fast",
+          "phase": "sync",
+          "requests_avoided": 9,
+          "requested_bytes_avoided": 38108
+        }
+      ],
+      "checks": {
+        "registered": 7,
+        "passed": 6,
+        "failed": 0,
+        "seconds": 17.45,
+        "skipped": [
+          "bounded_native_indexed_cold_copy"
+        ],
+        "log_sha256": "f05f68427cfa411627f4c63ad02ca2825b1f9fc28183845f0e26b7a08b26f97c"
+      }
+    },
+    "codecs": {
+      "matched_phase_rows": 48,
+      "control_report_sha256": "28007d8d64efdc8b81907c4adc69b99d6526e219afc0f153c17d099edfd2a50f",
+      "candidate_report_sha256": "ee0f8b039b3a3c3f0a173f706d5a8c3c63764decc74d50f513cee005f6803431",
+      "positive_allocation_deltas": [
+        {
+          "policy": "automatic",
+          "phase": "staged-encode",
+          "requests_avoided": 13,
+          "requested_bytes_avoided": 103644
+        },
+        {
+          "policy": "automatic",
+          "phase": "sync",
+          "requests_avoided": 13,
+          "requested_bytes_avoided": 103644
+        },
+        {
+          "policy": "fast",
+          "phase": "staged-encode",
+          "requests_avoided": 13,
+          "requested_bytes_avoided": 103644
+        },
+        {
+          "policy": "fast",
+          "phase": "sync",
+          "requests_avoided": 13,
+          "requested_bytes_avoided": 103644
+        }
+      ],
+      "checks": {
+        "registered": 7,
+        "passed": 7,
+        "failed": 0,
+        "seconds": 21.51,
+        "skipped": [],
+        "log_sha256": "eb462663c349a1f604b7084d59feffa0a3d8dcf747cddcca205f5258a87eef34"
+      }
+    }
+  },
+  "controls": "Appends, preserved copies and raw-policy rebuilds matched allocation requests and requested bytes. Every successful image and backing I/O trace matched."
+}
