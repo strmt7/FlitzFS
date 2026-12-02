@@ -226,7 +226,7 @@ void validate_structure(const Model& model,bool pending=false) {
   if(root.parent || !root.directory || !root.name.empty() || root.size || !root.extents.empty() ||
       root.born!=1 || root.delete_pending || root.unlinked)
     fail(Code::corrupt,"native root invariant");
-  std::set<std::pair<std::uint64_t,std::string>> names;
+  std::size_t verified_names=0;
   std::set<std::uint64_t> objects;
   std::uint64_t largest=0;
   for(const auto& [id,n]:model.nodes) {
@@ -252,11 +252,13 @@ void validate_structure(const Model& model,bool pending=false) {
       } else {
         if(!n.parent || n.parent==id || !node(model,n.parent).directory ||
             node(model,n.parent).unlinked || node(model,n.parent).delete_pending ||
-            component(n.name)!=n.key || !names.emplace(n.parent,n.key).second)
+              component(n.name)!=n.key)
           fail(Code::corrupt,"native parent/name collision");
         (void)canonical(display_path(model,n));
         const auto indexed=model.names.find({n.parent,n.key});
         if(indexed==model.names.end() || indexed->second!=id)fail(Code::corrupt,"native name index differs from inode");
+          // Each key can match only one inode. The count also rules out extra rows.
+          ++verified_names;
       }
     }
     for(const auto& [block,object]:n.extents) {
@@ -267,7 +269,7 @@ void validate_structure(const Model& model,bool pending=false) {
     }
   }
   if(model.next_inode<=largest || model.next_inode<2)fail(Code::corrupt,"native inode allocator");
-  if(names.size()!=model.names.size())fail(Code::corrupt,"foreign native name index entry");
+  if(verified_names!=model.names.size())fail(Code::corrupt,"foreign native name index entry");
   if(!pending && extent_count(model)>kNativeMaxExtents)fail(Code::limit,"native live extent budget");
   if(allocation_usage(model).charged_extents>kNativeMaxExtents)
     fail(Code::limit,"native reserved/live extent budget");
