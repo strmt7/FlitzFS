@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 276 files account for 73,238 reviewed lines on the baseline. The
-remaining 214 files and 80,737 baseline lines are queued. Add a
+These 284 files account for 74,680 reviewed lines on the baseline. The
+remaining 206 files and 79,295 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -304,6 +304,14 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Advisory publication](../../src/optimization_state.cpp) | `8596df7d9b80ca7076106751955ac59fdaada1a6` | 1–609 | Capability decoding, two-peer selection, funded write settlement and verified readback |
 | [Advisory publication tests](../../tests/test_optimization_state.cpp) | `436b3808c0921ac2275aa34306e5a5b1e2cce6ae` | 1–724 | Exact slot decoding, all creation, update and repair cuts, ownership retirement and storage isolation |
 | [Funded advisory tests](../../tests/test_optimization_budget.cpp) | `b51c03f4ba2e2a436a206c592b99160b44c07ebc` | 1–377 | Workload credit, independent authority, resumed funding, provider interruption and write settlement |
+| [Advisory feature framing](../../src/optimization_feature_wire.hpp) | `1930e744fe5e9ee801b26ceceb583f56857bf308` | 1–13 | Fixed 168-byte feature bounds shared by on-disk optimization state and catalog maintenance |
+| [Base worker controller](../../src/windows/gpu_worker_controller.cpp) | `04e56509305bfce08c166f2abec2fb0ff0b8a898` | 1–141 | CPU result ownership, late integrity evidence, deadline and confirmed supervisor retirement |
+| [Base worker controller interface](../../src/windows/gpu_worker_controller.hpp) | `d0a5a2d0abb4f45f2a699f798dd6030b57d8ba1c` | 1–54 | Single-threaded gate ownership, expiring selected views and separate cancellation |
+| [Managed paged volume tests](../../tests/test_paged_volume.cpp) | `e0deaf00f057572b80663adc6b5a139fdf965cb4` | 1–210 | Both failure units, held contexts, budget continuity, damaged peers and handoff cuts |
+| [Uniform compression device ABI](../../tests/rocm_compile/hipcomp_uniform_lz4_api.hpp) | `9b0cbc018990c6daca33807bfef4378c90cbe53e` | 1–20 | Versioned host module layout and two checked wave entry points |
+| [Uniform compression profiling tests](../../tests/test_uniform_lz4_profile.cpp) | `e80cb54be259a728d0ea158bdc7c3f8846cbb772` | 1–58 | Separate profiled frame identity, complete source bytes, bounded phases and absent CPU-decoder branch |
+| [Uniform sweep profiling tests](../../tests/test_uniform_lz4_sweep_profile.cpp) | `3a27b33ca8a15dedcb9432cb93682bb74c099bf9` | 1–176 | Serial window accounting, interval ownership, exact payload and malformed timeline rejection |
+| [Legacy paged native backend tests](../../tests/test_native_paged_backend.cpp) | `6b466f8262948482c789e5404459432965ac7b75` | 1–770 | Historical layout equivalence, scoped live reads, atomic full inventory recovery and copied-image ownership |
 
 ### Reviewed work after the baseline
 
@@ -361,6 +369,8 @@ original baseline.
 | [Volume selector](../../src/volume_head.cpp) | `00bfda915abd41c9bcf6146459a6417b4b9d7a63` | 1–493 | Sealed descriptor, image identity, exact minimum checkpoint and namespace sequence |
 | [Dense allocator interface](../../src/dense_volume_backing.hpp) | `a8bbe2b1f079a60b6df042c3bede22690932a657` | 1–57 | Reuse retained allocation observation for read-only qualification |
 | [Dense allocator](../../src/dense_volume_backing.cpp) | `91af9c77745f349a290b94fd81e43ced6e0ad192` | 1–1,259 | Read-only checked anchor and directory comparison on the original provider |
+| [Paged store](../../src/paged_store.cpp) | `49b3b9ab1e168269225f1a60a3ef6f155d605687` | 1–3,528 | Explicit empty plan pages, rewrite capacity naming and checked snapshot guards |
+| [Uniform LZ4 slab layout](../../include/flitzfs/gpu_lz4_uniform.hpp) | `2976a8631e0ad0107ad8cda3dc586e8203a45845` | 1–94 | Explicit checked arithmetic branches with matched host layout results |
 
 The [short-file replay](../../tests/test_native_group_maintenance.cpp)
 reviewed the new compact replacement identity, checked corpus selection,

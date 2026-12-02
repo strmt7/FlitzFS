@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T17:57:44+00:00",
+  "scope": "Same-volume exact sharing, independent file edits, retirement ownership and foreground/background persistence.",
+  "microsoft": [
+    {
+      "commit": "b988a0446a46106544e5c7be441c36886b85b8db",
+      "git_blob": "648d18c5b069aa73cfecd3e0b8e2f7aa3339ffeb",
+      "bytes": 8614,
+      "sha256": "aa7447b18a82f2e33bcf031ab8ca0d9af6cdfdc21649323155af9b318d46560e",
+      "path": "desktop-src/FileIO/block-cloning.md",
+      "publisher_source_url": "https://github.com/MicrosoftDocs/win32/blob/b988a0446a46106544e5c7be441c36886b85b8db/desktop-src/FileIO/block-cloning.md",
+      "captured": {
+        "url": "https://api.github.com/repos/MicrosoftDocs/win32/contents/desktop-src/FileIO/block-cloning.md?ref=b988a0446a46106544e5c7be441c36886b85b8db",
+        "http_status": 200,
+        "bytes_received": 12990,
+        "response_sha256": "4433bb5ec564fdc5d1c625e185c16e16208f251a0e70bf6d70a4edfb500a89ff"
+      },
+      "reviewed": "Isolation after copy, cluster-aligned extents, same-volume and integrity-stream restrictions, and write behavior for 4 KiB and 64 KiB clusters."
+    },
+    {
+      "commit": "a67a8c2abcdc729692a24f904778f0b5e8f67773",
+      "git_blob": "158875dd6bd2ee1459db637e77fc7962a4805df2",
+      "bytes": 5548,
+      "sha256": "8707eed33271c54b276948951843ff35975058a03096538207893e6d826ced28",
+      "path": "WindowsServerDocs/storage/refs/block-cloning.md",
+      "publisher_source_url": "https://github.com/MicrosoftDocs/windowsserverdocs/blob/a67a8c2abcdc729692a24f904778f0b5e8f67773/WindowsServerDocs/storage/refs/block-cloning.md",
+      "captured": {
+        "url": "https://api.github.com/repos/MicrosoftDocs/windowsserverdocs/contents/WindowsServerDocs/storage/refs/block-cloning.md?ref=a67a8c2abcdc729692a24f904778f0b5e8f67773",
+        "http_status": 200,
+        "bytes_received": 8922,
+        "response_sha256": "0f5ab3ffb96b2480077c34c989ed4763662067103a7256453cfbc6bbe9f9676f"
+      },
+      "reviewed": "Reference-counted sharing, release support for eligible copies, and allocation-on-write of only the affected cluster."
+    }
+  ],
+  "openzfs": {
+    "published_release": {
+      "url": "https://api.github.com/repos/openzfs/zfs/releases/latest",
+      "http_status": 200,
+      "bytes_received": 13306,
+      "response_sha256": "5cbdb518079f87ea91e3e9f36aa4b208b4dbaa0ea2f4b7bc776726ed39967078",
+      "tag": "zfs-2.4.4",
+      "published_at": "2026-08-21T23:34:10Z",
+      "release_url": "https://github.com/openzfs/zfs/releases/tag/zfs-2.4.4",
+      "prerelease": false
+    },
+    "annotated_tag_object": {
+      "url": "https://api.github.com/repos/openzfs/zfs/git/tags/f75f3256a0916c5ba090b088e6ea5a9528f6f956",
+      "http_status": 200,
+      "bytes_received": 2508,
+      "response_sha256": "c57a99387de128b93135f2abea49e524b2a73a96e09a6b1e43ec032e0fccebcd",
+      "git_object": "f75f3256a0916c5ba090b088e6ea5a9528f6f956"
+    },
+    "reference_table": {
+      "commit": "71a9f9578616a90c3c14bb59629fb4d31bfd68d1",
+      "git_blob": "63292be10edf34212b96abeed41ea5bc16d9a443",
+      "bytes": 48558,
+      "sha256": "be30ea77ce29f9c7d3f10bd5eb1e639575f717f3179cd5563b573060dca1a100",
+      "path": "module/zfs/brt.c",
+      "publisher_source_url": "https://github.com/openzfs/zfs/blob/71a9f9578616a90c3c14bb59629fb4d31bfd68d1/module/zfs/brt.c",
+      "captured": {
+        "url": "https://api.github.com/repos/openzfs/zfs/contents/module/zfs/brt.c?ref=71a9f9578616a90c3c14bb59629fb4d31bfd68d1",
+        "http_status": 200,
+        "bytes_received": 67842,
+        "response_sha256": "a7321cdbdd47e881a69bb3c9c67fa1ebb8006e6915bbc39a57b3f66aaa21a60b"
+      },
+      "reviewed": "Block Cloning design, Minimizing free penalty, flow through transaction groups, and ZIL claim before clone replay. The API returned identical source bytes for the tag and commit."
+    }
+  },
+  "osdi": {
+    "title": "Oxbow: A Coordinated Architecture for Multi-component File Systems",
+    "conference": "20th USENIX Symposium on Operating Systems Design and Implementation, July 13–15, 2026",
+    "publisher_page": "https://www.usenix.org/conference/osdi26/presentation/kim-jongyul",
+    "publisher_pdf": {
+      "url": "https://www.usenix.org/system/files/osdi26-kim-jongyul.pdf",
+      "http_status": 200,
+      "bytes_received": 1838137,
+      "response_sha256": "95111dceef56315706906a714fd54648b99395edb40a2537ca879fd3936e1392"
+    },
+    "publisher_pdf_robots_sha256": "5c58976a23d656923dff36dd9c8a7d01e5fea16f57d5abf506a1292d9c354e18",
+    "reviewed": "Sections 4.3–4.5 and 5–6.1. Foreground staging is durable and binds a committed journal prefix. Checkpointing respects that order. The experiments emulate a computational SSD with a SmartNIC and shared NVMe device."
+  },
+  "applicability": {
+    "clone_comparison": "Use clone-supported ordinary files for an exact-sharing control and distinct-but-related files for the selective-compression comparison. Record the observed cluster size, sharing once established, affected copy units, and bytes read and written through mutation and retirement.",
+    "ownership": "Keep dependencies pinned by durable identity and selected checkpoint through source rename, unlink, restart and delayed retirement. Derive reclamation from authoritative reachability; measure catalog and release work separately.",
+    "pacing": "Measure foreground acknowledgment with optional work admitted and verify that independently selected durable bytes survive before and after each background fence. The published system latencies have a separate device and OS scope."
+  },
+  "implementation_review": "docs/architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md"
+}

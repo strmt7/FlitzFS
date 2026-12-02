@@ -325,6 +325,73 @@
       "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46933302702/job/143647951167",
       "queries": 8,
       "source_sha256": "2e7dfff3297fa0aceeffba45d67129af9a5be418a3189ba4ef737bf5f66fdb47"
+    },
+    "core_cpu": {
+      "commit": "89e36c517bce1c9020760d9f7d68f711cfbfa4c8",
+      "jobs": [
+        {
+          "configuration": "Linux raw",
+          "registered": 206,
+          "passed": 205,
+          "skipped": 1,
+          "seconds": 207.68,
+          "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46933302737/job/143647951893"
+        },
+        {
+          "configuration": "Linux with pinned codecs",
+          "registered": 210,
+          "passed": 210,
+          "skipped": 0,
+          "seconds": 248.89,
+          "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46933302737/job/143647951900"
+        },
+        {
+          "configuration": "Windows raw",
+          "registered": 216,
+          "passed": 215,
+          "skipped": 1,
+          "seconds": 296.45,
+          "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46933302737/job/143647951986"
+        },
+        {
+          "configuration": "Windows native SDK",
+          "registered": 259,
+          "passed": 259,
+          "skipped": 0,
+          "seconds": 407.4,
+          "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46933302737/job/143647951732"
+        },
+        {
+          "configuration": "Linux AddressSanitizer and UndefinedBehaviorSanitizer",
+          "registered": 210,
+          "passed": 210,
+          "skipped": 0,
+          "seconds": 948.87,
+          "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46933302737/job/143647951943"
+        }
+      ],
+      "raw_skip": "bounded_native_indexed_cold_copy requires Zstandard."
+    },
+    "mounted_probe": {
+      "commit": "89e36c517bce1c9020760d9f7d68f711cfbfa4c8",
+      "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46933302737/job/143652837832",
+      "conclusion": "success",
+      "host": "Disposable hosted Windows with the pinned WinFsp v2.2 development pair.",
+      "msi_sha256": "36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19",
+      "driver_sha256": "1b4a44a8f84578fee2a0968b0489d470707d758dd44580661f6c3466854bb1d1",
+      "scope": "Selected native reads, sparse tails, enumeration, confirmed process termination and remount, sealed read-only behavior, and indexed write/flush/rename/delete with independent CPU reopen."
+    }
+  },
+  "codecs_full_release": {
+    "registered": 209,
+    "passed": 209,
+    "skipped": 0,
+    "seconds": 531.16,
+    "log_sha256": "597fc82d3a78dec9950848f6cf4d3342ce959cc5b6dd354877b26511bc89362c",
+    "artifacts_sha256": {
+      "libflitzfs_core.a": "b44201059a224f43f4cd2206a9b412698b0d8cce40c73bab96864382171dea34",
+      "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+      "flitzfs": "ea6c5ad168bdae390ce9402ce9312402cfa392548552685753a291e604dc5170"
     }
   }
 }

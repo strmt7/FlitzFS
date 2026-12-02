@@ -73,6 +73,35 @@ representations need independent complete-size and read-work measurements.
   [Windows release information](https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information) ·
   [WinFsp compatibility](https://winfsp.dev/doc/NTFS-Compatibility/)
 
+## Shared extents and foreground durability
+
+- ReFS clone admission uses same-volume, cluster-aligned ranges and matching
+  integrity-stream settings. A write to a shared cluster copies the whole
+  affected cluster, including for a one-byte edit. Use supported copies as
+  an exact-sharing control on existing 4 KiB and 64 KiB ReFS fixtures.
+  Record actual shared allocation and the first write to each affected
+  cluster. Run the separate related-file trace with byte-distinct members
+  and account for complete allocation and recovery work.
+  [Microsoft Win32 block-cloning contract](https://learn.microsoft.com/en-us/windows/win32/fileio/block-cloning) ·
+  [ReFS operating constraints](https://learn.microsoft.com/en-us/windows-server/storage/refs/block-cloning)
+- OpenZFS 2.4.4 keeps explicit clone counts for shared blocks and applies
+  pending references before freeing blocks. Its log records block
+  pointers so replay can preserve the dependency even if a source dataset
+  has already been deleted. In FlitzFS, add base rename, unlink, restart
+  and delayed retirement to the same trace. Verify the independently
+  selected bytes and make sure old readers keep the checked base alive.
+  [Versioned OpenZFS reference-table source](https://github.com/openzfs/zfs/blob/71a9f9578616a90c3c14bb59629fb4d31bfd68d1/module/zfs/brt.c)
+- Oxbow separates foreground durable staging from background commits.
+  Recovery reconstructs each acknowledged file from staged data and a
+  recorded journal prefix. Run a matched foreground flush with ordinary
+  maintenance paused at preparation, publication and retirement. Record
+  the exact acknowledgment, selected checkpoint and recovery result at
+  each cut. The paper's results use a computational-SSD model exercised
+  with a SmartNIC and shared NVMe device.
+  [Oxbow, OSDI 2026](https://www.usenix.org/conference/osdi26/presentation/kim-jongyul)
+
+[Exact source bytes and version receipt](../evidence/cloud-block-cloning-and-maintenance-2026-12-02.json)
+
 ## Implementation and acceptance order
 
 1. Freeze a named held-out corpus and both ordered and shuffled operation

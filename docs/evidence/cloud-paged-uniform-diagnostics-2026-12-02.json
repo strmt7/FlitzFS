@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "scope": "Checked paged storage branches and host arithmetic for uniform LZ4 geometry.",
+  "control": {
+    "commit": "86917e70c29c288b0ebcb94c544eddb873695bf1",
+    "tree": "9eec06ada4d1f9356193ad8aeecf1808ecee9b0e"
+  },
+  "source": {
+    "commit": "824a7ef663a1afbdf505957a559f5b9b320c586c",
+    "tree": "4efb68b2ff63e62bb1ef1a4cbde668e60746d034"
+  },
+  "tested_diff_sha256": "36756dc4d9adee3496c8038a7316ca335ad22f50f73989ba258118695ca82ec8",
+  "source_sha256": {
+    "include/flitzfs/gpu_lz4_uniform.hpp": "8416e86fe62480f844f2ced80cc400c7b9acc2036c961acfd0a416a82bdf77f8",
+    "src/paged_store.cpp": "fa786dfadc83f8d371a7145c62a7a48957e818988e11ce56bcaf46aba28c217c"
+  },
+  "compiler": "Linux x86-64 GCC 14.2.0 Release",
+  "strict_options": [
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wconversion",
+    "-Wshadow",
+    "-Werror"
+  ],
+  "comparison": "All 48 rows in each profile matched durable frame digests, generations, exact state, backing write and read counters, fences, and allocation requests and bytes. Plain and mirrored layouts, two failure units, three runtime encoding policies, four phases.",
+  "profiles": {
+    "raw": {
+      "matched_phases": 48,
+      "matched_counters_sha256": "25782d14065a7900cc741c167f173f15c75cd2e4f19869376356bda108dbcbf8",
+      "qualified_control_archives_sha256": {
+        "libflitzfs_core.a": "f6c6732ecdc1d28de338d727aa8865b4c245553cf6caf87b99d8a1a1bd2be4a8",
+        "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b"
+      },
+      "cmake_checks": {
+        "registered": 15,
+        "passed": 15,
+        "skipped": 0,
+        "seconds": 91.85,
+        "log_sha256": "6a794235b52e06fb39460a87b5811f5ac49ab0b4535064add27c3f49caef99cb",
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "72dc507a6c86965c9c6f326d3cff831efd6079ae936a3aac8f2aabcfe7d5e2fd",
+          "flitzfs_uniform_lz4_wire_tests": "7d6bd34c65855818dd5af9419defc9c3adbe0db124f77bc062dbc44018aa0a3c",
+          "flitzfs_uniform_lz4_sweep_tests": "2f8df8e5b84db9883d32e5e61d13ce9050049b8b8aaa8ace5fdcde48979ef5a4",
+          "flitzfs_uniform_lz4_profile_tests": "b18146b2271f714c1a3da7007ec128577ec840c71ff2dfd985fbeddbdc84f566",
+          "flitzfs_uniform_lz4_sweep_profile_tests": "fc5805bbca4cbe6e71f0e1947f769d01f23a3560bebe46f087a006fb86701c8c",
+          "flitzfs_paged_store_tests": "58a1e3eacb8314adbabf1d2eaa08a57cc960c20df8c0ae20a167af19f707cc5c",
+          "flitzfs_mirrored_payload_tests": "c7bb4f82d382ffc678d2bb77407b2c77705368f80f178284f139b8de2ae8ee4b",
+          "flitzfs_native_paged_backend_tests": "aa11155582bdd1e84fa0d0088d2bec4e47786a4df2f65bb0aefc92d3296d4ab8",
+          "flitzfs_native_inode_record_tests": "67fe41b9b63657a3e1cf823434e65552c8e650a70bf6ccba5e74b071f6a62952",
+          "flitzfs_native_directory_index_tests": "45cda8be578ab75f676f75a3e0e763504e7c505d0b4649fd0e03b849a4025e4b",
+          "flitzfs_staged_paged_rebuild_tests": "6b74fa0ccc697ca3646ea8957eebf07ffe396ed37e35761f557d8fe15a9edfeb",
+          "flitzfs_paged_volume_tests": "d3a6bb0cc54ffd389745727a7f25c0ff0bc4bcd0da980e1e33dc31885cc65ce1",
+          "flitzfs_protected_indexed_image_tests": "77836840a95d622786a989add5fd7cc647bbe5a50bc9ce100189b499e7e44881"
+        }
+      }
+    },
+    "codecs": {
+      "matched_phases": 48,
+      "matched_counters_sha256": "17ece0fe2421fff8d899257bd9e2709437ef9d5615a23903b4e3350b5218b242",
+      "qualified_control_archives_sha256": {
+        "libflitzfs_core.a": "b44201059a224f43f4cd2206a9b412698b0d8cce40c73bab96864382171dea34",
+        "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+        "libzstd.a": "f93e0a6631f4eb9f9989e49c0808fd9a6f5f20f90e38f511ce21e12cba704d93",
+        "liblz4.a": "fb842ab8652a22b4eeb7172be7eb8c97ecd59567340875c61a317c0fb9c39dbb"
+      },
+      "cmake_checks": {
+        "registered": 15,
+        "passed": 15,
+        "skipped": 0,
+        "seconds": 76.39,
+        "log_sha256": "1a4e6dc2273bb19b4e4893f891a697de189af945e054c005c5a288839fccef48",
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "fc8a6bd006e317edd70ca639fd06f672a0a7bbe71519b6dc0a939cfca98d2027",
+          "flitzfs_uniform_lz4_wire_tests": "b3bc204519b03c94c0af66151f274db0b2466e0733c662f4e5f819e063ccf8e3",
+          "flitzfs_uniform_lz4_sweep_tests": "121e67a63c9b5104c5123bfa42812b4bd1a329751d20e18686cd36e72c1fb2ea",
+          "flitzfs_uniform_lz4_profile_tests": "7d816fc9254803caea59868652642352ac70be8df6c2714297a19a4e4e146a45",
+          "flitzfs_uniform_lz4_sweep_profile_tests": "d097808032be5684d776856249cd8717595d24d52e8bd28d5516259c1a246fd3",
+          "flitzfs_paged_store_tests": "2f69ba97f1f9942028f57d84b53060cfd306fdd2bdd676ce845c4948b55d8422",
+          "flitzfs_mirrored_payload_tests": "c80dc806359823e7eb8daa7fb2af6a43163043e423c5da47f3e50cc2cde18397",
+          "flitzfs_native_paged_backend_tests": "ab1cc16aa63965ac19629ccda37b755fd3c0101deb6780bd1d19f3d886ef1def",
+          "flitzfs_native_inode_record_tests": "36d0c6631c8e6e369345cea24cc7a5ca501035b4199025845bf97d97fea2924b",
+          "flitzfs_native_directory_index_tests": "4af38a4af3e5d07a3cb01141b81ecca8051f2d635a85e883899a8c9a45a6c031",
+          "flitzfs_staged_paged_rebuild_tests": "edfad5a869806916c3817e702bc1d1875231e868c07142c70fc99b4dc6eda719",
+          "flitzfs_paged_volume_tests": "0a2b4aecf01270c8ea4fb0aeecd888748962002e2fac34491e5279eefb6cba39",
+          "flitzfs_protected_indexed_image_tests": "db69cb03f7c6c51857fec1a8a5dfa0b73e0bb79add77411b07b1a305d59c2cc0"
+        }
+      }
+    }
+  },
+  "uniform_geometry": {
+    "matched_host_cases": 80,
+    "matched_output_sha256": "126200ceb40a91c4a3f2ccdaa0fd9470a346b1afbc45e863abf7150b67079b26",
+    "scope": "Checked layout, refusal and overflow results on host. Device execution remains a separate qualification."
+  }
+}
