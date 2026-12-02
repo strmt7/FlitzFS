@@ -157,13 +157,25 @@ The SQLite group also increased final sampled reads from 318,015 to
 to 9,328,563 bytes. At 64 KiB SQLite declined grouping after a read-only
 scan, while PostgreSQL retained a 128 KiB allocation lead. [Replay results](../evidence/cloud-dense-rewrite-profile-2026-12-02.json)
 
+The short-file replay compared the two tied 4 KiB packing choices on
+both source families and layouts. Their 16 KiB initial lead fell to
+8 KiB after rewriting one file and retiring the pinned image.
+The best single pack saved 24,576 bytes in initial grouping writes.
+Automatic grouping used 11,051 and 11,168 fewer backing bytes for the
+final PostgreSQL and SQLite sample reads. Both retained three members
+after the rewrite, with two bases in the automatic arm and one in the
+single pack. With 64 KiB failure units, both layouts spent zero grouping
+writes and the replayed arms matched. [Short-file phase data](../evidence/cloud-short-packing-rewrite-2026-12-02.json)
+
 Keep selection anchored to the protected settled footprint. Include the
 observed time a candidate remains useful, the retirement delay of a retained
 reader and the backing cost of rewriting one member before spending cold
 work. This follows the fixed read-unit comparison in RubikFS and accounts
-for the base and rewrite costs measured in MedFS. Use the same offset
-sequence on the tied short-file arms, then measure how changes to group
-bases and stable siblings affect the access envelope. [Benchmark protocol](../BENCHMARK_PROTOCOL.md#dense-rewrite-after-selection) ·
+for the base and rewrite costs measured in MedFS. Compare repeated edits
+to a base, a dependent and an unrelated control before changing
+admission. The observed read costs are backing-byte counts for fixed RAM
+requests. A device access envelope still needs cold and warm handle
+latency and restart measurements. [Benchmark protocol](../BENCHMARK_PROTOCOL.md#short-file-rewrite-after-selection) ·
 [RubikFS](https://www.usenix.org/conference/fast26/presentation/huang) ·
 [MedFS](https://www.usenix.org/conference/fast25/presentation/wu)
 

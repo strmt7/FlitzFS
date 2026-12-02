@@ -317,7 +317,8 @@ Use the recorded prefix and SHAKE-256 seeds for the generated controls.
    Keep the packed and compact selector and range costs. For short records,
    compare automatic packing with the single-pack winner at the same
    settled size. Verify the zero-write outcome at 64 KiB in both layouts.
-3. Use the dense rewrite profile below for the next matched sequence.
+3. Use the dense and short-file rewrite profiles below to measure
+   retained reads, ordinary writes and retirement.
 
 ### Dense rewrite after selection
 
@@ -364,6 +365,48 @@ allocation. At 64 KiB both cold arms stayed on the mirrored image. SQLite
 selected zero groups at that unit and spent zero grouping writes and
 fences. All twelve cases verified pinned and final selected bytes.
 [Phase data, fixture hashes and exact source](evidence/cloud-dense-rewrite-profile-2026-12-02.json)
+
+### Short-file rewrite after selection
+
+Use the `short-records-ordered.flstree` inputs from the builder above.
+Pair PostgreSQL with `postgres/v18.7/heapam-window.c` and SQLite with
+`sqlite/v3.54.1/src/json-window.c`. Run each pair with pinned Zstandard.
+
+```bash
+cmake --build "$codec_build" --parallel 1 --target flitzfs_native_group_maintenance_tests
+for unit in 4096 65536; do
+  for layout in extents memory; do
+    "$codec_build/flitzfs_native_group_maintenance_tests" --profile-indexed-named-pack-rewrite \
+      "$fixture" "$unit" "$layout" "$edited_path"
+  done
+done
+```
+
+The profile replays independent encoding, automatic grouping and the
+verified best single pack on external RAM images. Each accepted arm holds
+the initial view through 32 acknowledged overwrites of 509 bytes at
+offset 2,041 and an ordinary compact replacement. It checks every old byte
+while the predecessor is pinned and verifies retirement when its last
+owner drains. An independent CPU reader opens copied durable bytes and
+verifies the entire selected view with zero writes or fences.
+
+At 4 KiB the two grouped arms saved 16 KiB initially and 8 KiB after
+retirement. With the selector included, the final extent layout used
+327,680 bytes for the independent arm and 319,488 for either grouped arm.
+The compact memory layout used 81,920 and 73,728 bytes. Every arm wrote
+1,048,576 backing bytes during the acknowledged writes. Grouping and the
+best single pack had the same final footprint and different range costs.
+
+| Source family | Independent reads | Automatic reads | Best single-pack reads |
+| --- | ---: | ---: | ---: |
+| PostgreSQL | 80,004 | 80,817 | 91,868 |
+| SQLite | 79,634 | 80,391 | 91,559 |
+
+Each column reports backing bytes read for the same final file midpoints.
+Both modeled layouts agreed on these counts. At 64 KiB the oracle selected
+no pack, automatic grouping made zero grouping writes, and both replayed
+arms matched on the 524,288-byte settled footprint and all backing counters.
+[Replay phase data and exact fixtures](evidence/cloud-short-packing-rewrite-2026-12-02.json)
 
 ### Revision and wider workload coverage
 

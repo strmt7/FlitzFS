@@ -1,0 +1,344 @@
+{
+  "schema": 1,
+  "scope": "Checked stdout completion in the portable recovery CLI.",
+  "control": {
+    "commit": "79939af688a2f9ef90e4a4234c1eb943e1e0adcb",
+    "tree": "ad900c5f205021d668bea76184ba30db42041908"
+  },
+  "candidate": {
+    "commit": "1892871438e2a9617c1f6b94973d7009a138e0cd",
+    "tree": "fc4360d5db4cf2568e663f3df5b77b5ddacfac55"
+  },
+  "tested_diff_sha256": "c4506d303609b0de9899576b8f54d192f3798a1b8fc616f4299e41a96b145edc",
+  "matched_harness_sha256": "15e9dd94909b335c876480bed5a6e210e0d8b4ec17c77d802b064610eba9c163",
+  "cpp_reference": {
+    "commit": "b43bf1d20967edad7773e2cb6b5f0a47a4624f09",
+    "publisher": "ISO C++ working draft source on GitHub",
+    "url": "https://github.com/cplusplus/draft/blob/b43bf1d20967edad7773e2cb6b5f0a47a4624f09/source/iostreams.tex#L6974-L6998",
+    "git_blob": "4af8929897fcaa5dcbd062f3aacea655086440e4",
+    "bytes": 529820,
+    "sha256": "1bebff55c72ae23c667143bf4c140800ee2ffccc62c8371729eadf52077eba14",
+    "review": "basic_ostream::flush calls pubsync when the stream admits synchronization and sets badbit when pubsync reports failure."
+  },
+  "method": {
+    "toolchain": "Linux x86-64 GCC 14.2.0 Release",
+    "matched_control": "Capture normal report bytes. Limit each private read-only report stream to eight bytes, or bind stdout to a read-only descriptor while pack or extract produces a new file.",
+    "byte_oracle": "Normal output digest, retained eight-byte prefixes and completed output membership and bytes all matched. Every original input retained its SHA-256.",
+    "relocated_static_link": "Relink the regular exact Release command object and selected archives with the CMake portable -static option. Both evaluated ELF executables had no dynamic loader.",
+    "unsuitable_first_binary": "The relocation script refused the normal dynamically linked raw ELF before launching children. The static relink supplied the required build variant."
+  },
+  "profiles": {
+    "raw": {
+      "control_dynamic_sha256": "4d3541a02e657473248c3de2a64adaad73cab470a732c91cab208be155fb0309",
+      "candidate_dynamic_sha256": "f256be57e116310ba298eb3084801c25f944ceae8f2c98996b17a7948678251b",
+      "control_case_file_sha256": "9109f091ae5179d3f0c722b9d1c18711edb404787bf3462d680ac447bf5f10cf",
+      "candidate_case_file_sha256": "8560e519a3c73ecf5e59bfaf1b2f55d31ed41346f10ac35ea3af09a5dd327b57",
+      "relocated_binary_sha256": "01efdb818cfdcd1b1eedb04a68db772f3c46fb51c20802e488c850aeece45a62",
+      "relocated_log_sha256": "26ce8cb73b8bafa96a728868df346a1bad494c86f698e3ce570e490d55f5b5a9",
+      "relocated_command_count": 60,
+      "fixture_bytes_excluding_binary": 6684307,
+      "native_recovery": [
+        {
+          "layout": "linear",
+          "volume_bytes": 655360,
+          "volume_sha256": "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_listing": {
+            "retained_bytes": 8
+          },
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "degraded_selector_reported": true
+        },
+        {
+          "layout": "dense",
+          "volume_bytes": 917504,
+          "volume_sha256": "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_listing": {
+            "retained_bytes": 8
+          },
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "packed_allocation_recovery_reported": true
+        }
+      ],
+      "matched_output_cases": [
+        {
+          "command": "--help",
+          "input": null,
+          "retained_prefix_hex": "466c69747a465320",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "info",
+          "input": "image.flfs",
+          "retained_prefix_hex": "4c6f676963616c20",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "verify",
+          "input": "image.flfs",
+          "retained_prefix_hex": "4576657279206368",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "probe",
+          "input": "image.flfs",
+          "retained_prefix_hex": "5265616420616e64",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "catalog-list",
+          "input": "catalog.flcatalog",
+          "retained_prefix_hex": "66696c6509373335",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "catalog-verify",
+          "input": "catalog.flcatalog",
+          "retained_prefix_hex": "436174616c6f6720",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "catalog-probe",
+          "input": "catalog.flcatalog",
+          "retained_prefix_hex": "5265616420616e64",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "volume-verify",
+          "input": "linear-recovery.flitzfs",
+          "retained_prefix_hex": "5665726966696564",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "volume-list",
+          "input": "linear-recovery.flitzfs",
+          "retained_prefix_hex": "6469726563746f72",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "command": "volume-verify",
+          "input": "dense-recovery.flitzfs",
+          "retained_prefix_hex": "5665726966696564",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "volume-list",
+          "input": "dense-recovery.flitzfs",
+          "retained_prefix_hex": "6469726563746f72",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "command": "pack",
+          "artifact_bytes": 73606,
+          "verified_artifact_sha256": "d83136051c34ea3c0fe7ce9e5150164fb6f71e65090cc652cfec7fff5012998d",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "extract",
+          "artifact_bytes": 73502,
+          "verified_artifact_sha256": "ba4e2def5385709197734b3c401b2f2bfc886a8608711b4282f329cb51bedf3e",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "volume-extract",
+          "artifact_bytes": 0,
+          "verified_artifact_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before": 0,
+          "after": 1
+        }
+      ]
+    },
+    "codecs": {
+      "control_dynamic_sha256": "ea39a73b79e8213fc8a567299ee8a05e3f22d4edb8506f87c5dbf5628e34eb1e",
+      "candidate_dynamic_sha256": "b8b8ad00eb1083132e99cf60c907183892640476c6f50b75230fb50f94b5b1ed",
+      "control_case_file_sha256": "2643ee6693144f4bdfc0733024d2c0020e07c901854e87762cfb4816ed0a1d6d",
+      "candidate_case_file_sha256": "b8656b0990c752eadad82fc8daea22a9faca137b9787741fa32d006d7bc73b5c",
+      "relocated_binary_sha256": "a11be5d7b9c5c9c5a06993fd0a4c014f51a386bee9151b565535e00ccf21d4b5",
+      "relocated_log_sha256": "8df74bc549a1392df8984fda4717517610bb28cdf9dbe97b522f274e4c0ae5d8",
+      "relocated_command_count": 60,
+      "fixture_bytes_excluding_binary": 4742441,
+      "native_recovery": [
+        {
+          "layout": "linear",
+          "volume_bytes": 499712,
+          "volume_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_listing": {
+            "retained_bytes": 8
+          },
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "degraded_selector_reported": true
+        },
+        {
+          "layout": "dense",
+          "volume_bytes": 786432,
+          "volume_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "failed_listing": {
+            "retained_bytes": 8
+          },
+          "failed_extraction": {
+            "retained_bytes": 65536,
+            "retained_sha256": "1c6d24a7ecdfd79b3ec8b05b3fdff2cf67cfa392eadf14ca2432239918358055"
+          },
+          "packed_allocation_recovery_reported": true
+        }
+      ],
+      "matched_output_cases": [
+        {
+          "command": "--help",
+          "input": null,
+          "retained_prefix_hex": "466c69747a465320",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "info",
+          "input": "image.flfs",
+          "retained_prefix_hex": "4c6f676963616c20",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "verify",
+          "input": "image.flfs",
+          "retained_prefix_hex": "4576657279206368",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "probe",
+          "input": "image.flfs",
+          "retained_prefix_hex": "5265616420616e64",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "catalog-list",
+          "input": "catalog.flcatalog",
+          "retained_prefix_hex": "66696c6509373335",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "catalog-verify",
+          "input": "catalog.flcatalog",
+          "retained_prefix_hex": "436174616c6f6720",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "catalog-probe",
+          "input": "catalog.flcatalog",
+          "retained_prefix_hex": "5265616420616e64",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "volume-verify",
+          "input": "linear-recovery.flitzfs",
+          "retained_prefix_hex": "5665726966696564",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "volume-list",
+          "input": "linear-recovery.flitzfs",
+          "retained_prefix_hex": "6469726563746f72",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "command": "volume-verify",
+          "input": "dense-recovery.flitzfs",
+          "retained_prefix_hex": "5665726966696564",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "volume-list",
+          "input": "dense-recovery.flitzfs",
+          "retained_prefix_hex": "6469726563746f72",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "command": "pack",
+          "artifact_bytes": 413,
+          "verified_artifact_sha256": "87a1baea51878213c9e180da64e3b4f4e7df017f04ae9488f4ee59ab5cd47b4a",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "extract",
+          "artifact_bytes": 73502,
+          "verified_artifact_sha256": "ba4e2def5385709197734b3c401b2f2bfc886a8608711b4282f329cb51bedf3e",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "command": "volume-extract",
+          "artifact_bytes": 0,
+          "verified_artifact_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before": 0,
+          "after": 1
+        }
+      ]
+    }
+  },
+  "hosted_portable_url": "https://github.com/strmt7/FlitzFS/actions/runs/46919008111",
+  "hosted_portable": {
+    "linux": {
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46919008111/job/143594897273",
+      "commands": 60,
+      "codec_profile": "native",
+      "binary_sha256": "8cd380a9ec964621ecc3f46f5648b6ef853c3c5c2f58967225d3358934187eb4"
+    },
+    "windows": {
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46919008111/job/143594896642",
+      "commands": 41,
+      "codec_profile": "native",
+      "binary_sha256": "2d7c297c87239f8b78313f61db0f05b2df83e16aa6ef1dc6cefbf3d787d5c"
+    },
+    "native_fixture_bytes_per_layout": 141402
+  },
+  "hosted_core": {
+    "workflow_url": "https://github.com/strmt7/FlitzFS/actions/runs/46919008285",
+    "passed_jobs": 13,
+    "sanitizer_job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46919008285/job/143594895645",
+    "sanitizer_test_count": 209,
+    "sanitizer_seconds": 1249.55
+  },
+  "hosted_compile_only": {
+    "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46919008304/job/143594895408",
+    "compiler": "AMD clang 24.0.0git, ROCm/llvm-project bdc35841c97ff51400273b91d7bc05c96e19c2d9",
+    "scope": "Pinned SDK host ABI and kernel-module compile and link, and bounded admission without HIP runtime use."
+  }
+}

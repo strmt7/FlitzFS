@@ -342,7 +342,35 @@
       "driver_state_before": [],
       "driver_state_after": [],
       "url": "https://github.com/strmt7/FlitzFS/actions/runs/46913126678/job/143573702830"
+    },
+    "sanitizers": {
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46913130582/job/143573724139",
+      "registered": 209,
+      "passed": 209,
+      "skipped": 0,
+      "seconds": 1172.57
+    },
+    "disposable_windows": {
+      "run_id": 46913130582,
+      "workflow_status": "success",
+      "core_jobs_passed": 13,
+      "mounted_job": 143583870873,
+      "writable_jobs": {
+        "delete": 143589915463,
+        "restart": 143589915536,
+        "ram-handoff": 143589915543,
+        "crash": 143589915565,
+        "crash-restart": 143589915570,
+        "basic": 143589915771,
+        "mutations": 143589915820
+      },
+      "mounted_test_observations": [
+        "transactional reads, mapped I/O and backing parity",
+        "mount removal, source preservation and same-path remount",
+        "sealed RAM exact reads and mutation refusal",
+        "indexed sparse writes, flush, rename and delete, CPU reopen and joined retirement"
+      ]
     }
   },
-  "verification_scope": "Linux model attribution and hosted pinned-SDK callbacks. The measured provider counts belong to the Linux model."
+  "verification_scope": "Linux model attribution, hosted pinned-SDK callbacks and the existing disposable Windows mount jobs. The measured provider counts belong to the Linux model."
 }

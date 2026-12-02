@@ -30,6 +30,9 @@
   "cloud_winfsp_open_lookup": "docs/evidence/cloud-winfsp-open-lookup-2026-12-02.json",
   "cloud_focused_storage_build": "docs/evidence/cloud-focused-storage-build-2026-12-02.json",
   "cloud_dense_rewrite_profile": "docs/evidence/cloud-dense-rewrite-profile-2026-12-02.json",
+  "cloud_portable_output_completion": "docs/evidence/cloud-portable-output-completion-2026-12-02.json",
+  "cloud_cpu_runtime_diagnostics": "docs/evidence/cloud-cpu-runtime-diagnostics-2026-12-02.json",
+  "cloud_short_packing_rewrite": "docs/evidence/cloud-short-packing-rewrite-2026-12-02.json",
   "cloud_postgresql_held_out_packing": "docs/evidence/cloud-postgresql-held-out-packing-2026-12-02.json",
   "cloud_sqlite_held_out_packing": "docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json",
   "cloud_blake3_app_notices": "docs/evidence/cloud-blake3-app-notices-2026-12-02.json",
@@ -47,8 +50,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "0877b7a8607b1fb43e34be031f2c1fbe6e7ff4f6",
-    "published_tree": "46738aced88bbd5016c7472ca65662efef3bba3a",
+    "published_through": "03287569d3a30656420dbbf90ee55b2d314795cf",
+    "published_tree": "c22dbe931f8662fcd799b98017ad16b105159b20",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -123,7 +126,12 @@
       "c39e0c6348badf7ac197671802e2bd2e7a5aae6a": "docs/evidence/cloud-archive-index-window-2026-12-02.json",
       "f0bbf001ec2a938872dcc88105af3745045b46c1": "docs/evidence/cloud-winfsp-open-lookup-2026-12-02.json",
       "958f71439b85cbe5e7811b53c7f4064c1c6ba406": "docs/evidence/cloud-focused-storage-build-2026-12-02.json",
-      "0877b7a8607b1fb43e34be031f2c1fbe6e7ff4f6": "docs/evidence/cloud-dense-rewrite-profile-2026-12-02.json"
+      "0877b7a8607b1fb43e34be031f2c1fbe6e7ff4f6": "docs/evidence/cloud-dense-rewrite-profile-2026-12-02.json",
+      "1892871438e2a9617c1f6b94973d7009a138e0cd": "docs/evidence/cloud-portable-output-completion-2026-12-02.json",
+      "7040ed69493ddef97d44af8c0d4964614eec5789": "docs/evidence/cloud-cpu-runtime-diagnostics-2026-12-02.json",
+      "b7f3b79ef86ac8e20db07ad6954407db54a456f7": "docs/evidence/cloud-cpu-runtime-diagnostics-2026-12-02.json",
+      "1118a2130366b9e65180ac7a8b8b47fc071c6c3b": "docs/evidence/cloud-cpu-runtime-diagnostics-2026-12-02.json",
+      "03287569d3a30656420dbbf90ee55b2d314795cf": "docs/evidence/cloud-short-packing-rewrite-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

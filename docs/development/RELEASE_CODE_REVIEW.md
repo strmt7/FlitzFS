@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 225 files account for 63,040 reviewed lines on the baseline. The
-remaining 265 files and 90,935 baseline lines are queued. Add a
+These 262 files account for 68,651 reviewed lines on the baseline. The
+remaining 228 files and 85,324 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -253,6 +253,43 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Anchor matching CPU tests](../../tests/test_gpu_anchor_match.cpp) | `c48018877f269ff972706b556cf67a62c659349d` | 1–861 | Canonical sweep and arena bytes, independent reconstruction and verified size refusals |
 | [Dense RAM file model](../../tests/dense_file_fixture.hpp) | `fb5557f4d4f3fdd22138098db5806e8cf8248acf` | 1–76 | Checked write admission, durable clones and owned tail shortening |
 | [Digest dispatch test wrapper](../../tests/blake3_masked_dispatch.c) | `c82b7c87febbf9bb08e14b8cc3d32298c7b25f3f` | 1–20 | Exact publisher dispatcher compiled in the fixture, with host feature masking |
+| [Digest dispatch parity](../../tests/test_digest_dispatch.cpp) | `ea5008f68b0decd250ec9224176dd98308a02876` | 1–218 | Publisher vectors, guarded addresses and concurrent first use |
+| [HIP kernel entry points](../../src/gpu/decode_kernel.hip) | `167f132f8f165083333c873a2b814c1d806afb4c` | 1–631 | Ordered shared scratch, lane bounds, arena reservations and typed bindings |
+| [Independent decode task](../../src/gpu/decode_kernel.hpp) | `7abf94912c27e582762040a855d8920bcddff2cb` | 1–116 | Subtraction-first ranges, segment tables and exact output spans |
+| [Decode kernel API](../../include/flitzfs/gpu_kernel_api.hpp) | `8697e665270a3fcda97a0393d32fd23967f37e69` | 1–37 | Typed in-process entry, task size and explicit batch limits |
+| [Match kernel API](../../include/flitzfs/gpu_match_kernel_api.hpp) | `d8e13ab08f9e3b6ced4770bcafe5a76a1d3d7a67` | 1–23 | Input and lane geometry, typed search and strict ABI compatibility |
+| [Anchor kernel APIs](../../include/flitzfs/gpu_anchor_kernel_api.hpp) | `d0a89968e6e12380f91874195eef8045cc9b69c1` | 1–76 | Distinct fixed, window, arena and reference pricing contracts |
+| [Compile-only ROCm module](../../tests/rocm_compile/kernel_module.cpp) | `66a175dc0443962f957a395f333d71b2bf505d06` | 1–180 | Immutable source-bound tables and typed SDK host stubs |
+| [Native decode kernels](../../src/gpu/native_lz4_decode.hip) | `b6d8bc320ff68287355591bd5e338b6546167054` | 1–74 | Wave shape, checked slab layout, group tiles and completion markers |
+| [Shared group decode](../../src/gpu/native_group_decode.hpp) | `1e3c62b6ccea00918bb8bab226b29db953568d20` | 1–167 | Independent tiled XOR and modular reconstruction with bounded descriptors |
+| [Native LZ4 kernel interface](../../src/gpu/native_lz4_decode_api.hpp) | `c03266c30ea2edf5052880f54dc73242b04959e0` | 1–18 | Versioned layout and record sizes with typed wave entries |
+| [CPU GPU-batch contracts](../../tests/test_gpu_batch.cpp) | `4a42c022b4f0db7caa7d3c61da48fd2dd44f3c01` | 1–255 | Independent CPU output, admission transitions and finite buffer accounting |
+| [HIP decode and anchor worker](../../src/windows/hip_decode_worker.cpp) | `7ebbbd132d12335323058d86072e2e07296b4ec7` | 1–589 | Owned stream work, exact adapter and buffers, CPU validation and retirement |
+| [HIP worker compute interface](../../src/windows/hip_decode_worker.hpp) | `a15dd2a7fcba34db622aa5189298a1e2497bb06a` | 1–34 | Borrowed qualified modules, explicit resource inputs and reply ownership |
+| [HIP resource retirement](../../src/windows/hip_device_resources.hpp) | `dd9a11b523f14e56271cc858f1ac2aba3a231a88` | 1–41 | Stream and four device buffers, sticky termination evidence |
+| [Typed HIP runtime calls](../../src/windows/hip_api.hpp) | `af558c3708b02f0bb051427b62da9f83269b01cc` | 1–162 | Versioned properties, exact adapter/node proof and optional stream priorities |
+| [Worker memory policy](../../src/windows/hip_worker_budget.hpp) | `2cb297ed0c1a3d143d5c400114f0367939091449` | 1–85 | Immediate bounds, original-baseline transitions and one age-only renewal |
+| [Anchor phase receipt](../../src/windows/anchor_batch_profile.hpp) | `e558ce6efffda3b79ddb34792a01777d9d593c2c` | 1–128 | Exact transfer binding, setup timing and readback accounting |
+| [Memory observation frame](../../src/windows/hip_memory_wire.hpp) | `6550037c349037a4468d8bc17f8d9722490a7fd5` | 1–105 | Exact request and adapter binding, phase flags and finite observation records |
+| [Worker phase recording](../../src/windows/hip_phase_profile.hpp) | `95289d5a89f7ee0b2a4edbe85bf083f5130d47e9` | 1–216 | Ordered and cumulative serial timing, poisoned partial state and bound frames |
+| [Memory observation tests](../../tests/test_hip_memory_wire.cpp) | `ab0aee3c1865f31ebe6ea1a97d09023e2430b828` | 1–98 | Golden frame, outcome flags, exact bindings and separate protocol oracles |
+| [Worker phase tests](../../tests/test_hip_phase_profile.cpp) | `5e40a33f26c8cfb0f1c240451a3d567e2ae663ec` | 1–284 | Serial clocks, cumulative windows, packed readback and phase binding |
+| [Worker memory policy tests](../../tests/test_hip_worker_budget.cpp) | `afe1a68e7371efa9391b568fdc38a914dcc244f5` | 1–139 | Freshness, prior observation ownership and typed bounded refusal |
+| [Worker exit contract](../../src/windows/hip_worker_exit.hpp) | `70a387f9b7fbf961b668edd08a2c9af056191eae` | 1–105 | Typed stages and stable category encoding across process ownership |
+| [Prepared match search](../../src/gpu_match.cpp) | `84a5f9ab4022b93f02b7758dbb9649a189d8ab45` | 1–76 | Owned input, position-sorted predecessor lookup and exact checked proposals |
+| [Prepared match interface](../../include/flitzfs/gpu_match.hpp) | `0e842fd2919701cdf7ad2b99dc7cdcec57295a7a` | 1–27 | Input-only transport and explicit CPU index ownership |
+| [Match slab layout](../../include/flitzfs/gpu_match_layout.hpp) | `0a73628dbf11943653b3837e3a74208c01edf05d` | 1–39 | Exact aligned offsets, initialized result markers and bounded upload |
+| [Match search protocol](../../include/flitzfs/gpu_match_protocol.hpp) | `558b0178bb6f3238439f29f0ac8c763cfd1d1dc8` | 1–67 | Backward predecessor traversal and fixed candidate and comparison effort |
+| [Shared-base advice transport](../../src/native_group_anchor.cpp) | `a892fae360e7710104f40db1dbe8c6330df19526` | 1–806 | Checked ownership and launch accounting, exact source comparison and validated arena bodies |
+| [Shared-base advice interface](../../src/native_group_anchor.hpp) | `c69ca5b9185eb860a90e41ff5d495277715e258c` | 1–162 | Owned immutable snapshots, scoped result views and explicit transfer plans |
+| [Anchor sweep phase record](../../src/windows/anchor_sweep_profile.hpp) | `38c7896c4920c076cfa808af88d439d5cb3f7720` | 1–62 | Bound scope, validated fixed metadata and exact launch budget |
+| [Match request and result transport](../../src/match_worker_wire.cpp) | `1c5e77c6e881b2ab63c2a0ede8852d91805afde3` | 1–98 | Exact headers, verification against owned input and independent worker indexing |
+| [Match transport interface](../../include/flitzfs/match_worker_wire.hpp) | `3cfc4f377f8d2d7bf6ae2406b8c8e3ece4cd65e1` | 1–20 | Distinct request and reply fields with shared bounded channel limits |
+| [CPU match transport tests](../../tests/test_gpu_match.cpp) | `5933e05888d831f96daa3cbf8b773c6a1a8669fa` | 1–155 | Independent index oracle, exact frame bytes and checked lane proposals |
+| [Match worker ownership](../../src/windows/gpu_match_worker_controller.cpp) | `af0e3dc1ad8b3a91f8755b8f6f98958cf7db4686` | 1–137 | CPU choice, late result verification and confirmed retirement before reusing a ticket |
+| [Match worker controller interface](../../src/windows/gpu_match_worker_controller.hpp) | `ccce9c58a720ca748fd50892dea0c758d7be9254` | 1–49 | One active span owner, bounded deadline and explicit cancellation |
+| [Match layout tests](../../tests/test_gpu_match_layout.cpp) | `82e6a9ae091c104cf5359f853a579d61853c31e8` | 1–75 | Every input size, independent upload pages and exact CPU reads and writes |
+| [Match recovery tests](../../tests/test_gpu_match_recovery.cpp) | `6a859cf6977b4b55982851eff567459b7b1f660b` | 1–57 | Shared ticket, qualified telemetry and confirmed retirement |
 
 ### Reviewed work after the baseline
 
@@ -284,7 +321,23 @@ original baseline.
 | [Anchor matching interface](../../include/flitzfs/gpu_anchor_match.hpp) | `4cc13c5426a68240393187b4ec3afab67cd616bf` | 1–264 | The arena word ceiling uses its fixed-width device operand |
 | [Dense rewrite profile](../../tests/profile_dense_rewrite.cpp) | `1db7f677b626cdebc0e1d165d06d53a0ec8e3855` | 1–278 | Independent selected and pinned readback, publication and phase-separated modeled allocation |
 | [Main build graph](../../CMakeLists.txt) | `dcba43e2665f9e03b6111c6cea0e589cce1f3ebe` | 1–1,506 | Private explicit SDK selection, split prefix checks and an opt-in dense replay target |
-| [Recovery CLI](../../src/cli.cpp) | `fae136a0cca101eae3095162f88c6defbe5238e7` | 1–311 | Checked native listing output and independent recovery authority |
+| [Recovery CLI](../../src/cli.cpp) | `c59fb71bd14b161c9fe6bbb71c320fa185fce735` | 1–314 | Checked reporting on each successful command and retained completion detail |
+| [Portable CLI qualification](../../tools/ci/check_portable_cpu.py) | `4c9bfa1e59c72a3a39f6743e2de47e3b49865941` | 1–505 | Exact report prefixes, completed artifacts and relocated raw and native recovery |
+| [Shared-base codec](../../src/native_group_codec.cpp) | `42cb525f7999da9a96a83f43f1438d91526ef107` | 1–1,102 | Explicit integer decode and final result validation control flow |
+| [Indexed volume interface](../../src/native_indexed_volume.hpp) | `7d5c57d592095571c55011538bf98cf1a536cfa1` | 1–339 | Explicit empty backfill, inode and prepared member state |
+| [Paged store interface](../../include/flitzfs/paged_store.hpp) | `29653ae38169d176b21a2cbc769061198c81ba3c` | 1–433 | Empty private metadata audit windows and verified ID list |
+| [Digest dispatch parity](../../tests/test_digest_dispatch.cpp) | `12fd6090d47315cd4a85e9622749406147219573` | 1–220 | Caller and one admitted worker start together without a second creation dependency |
+| [Memory observation frame](../../src/windows/hip_memory_wire.hpp) | `5f750f663d5fcfc5a83610fe71a5664d9102ee0b` | 1–108 | Total decode buffer accounting with the same exact request binding |
+| [Memory observation tests](../../tests/test_hip_memory_wire.cpp) | `6b676778dd164293765fb4f232efab1c357993a7` | 1–113 | Full legal decode footprint, retained golden bytes and over-limit refusal |
+| [Match request and result transport](../../src/match_worker_wire.cpp) | `cadb174afac06124e711c3859dfdc1b1af908bbe` | 1–100 | Exact frame reservation for the checked request and result length |
+| [Frozen corpus builder](../../tools/dev/build_frozen_corpus.py) | `5818eac8d422d300c051ff584dee25da2c92e7b7` | 1–109 | Pinned publisher bytes, deterministic controls and exclusive hash-verified fixture creation |
+
+The [short-file replay](../../tests/test_native_group_maintenance.cpp)
+reviewed the new compact replacement identity, checked corpus selection,
+held snapshot ownership, durable reopen and command dispatch in blob
+`a5cd505db84012c375c1beb4e4dbed15617d9875`. The implementation is at
+lines 1875–1960 and its dispatch is at lines 5304–5310. The rest of the
+test file remains in the baseline queue.
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

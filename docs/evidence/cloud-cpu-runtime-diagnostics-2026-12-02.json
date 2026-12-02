@@ -1,0 +1,200 @@
+{
+  "schema": 1,
+  "scope": "Checked storage defaults, bounded CPU test startup, complete GPU diagnostic buffers and frozen corpus reproduction.",
+  "sources": {
+    "storage_control": {
+      "commit": "1892871438e2a9617c1f6b94973d7009a138e0cd",
+      "tree": "fc4360d5db4cf2568e663f3df5b77b5ddacfac55"
+    },
+    "storage_change": {
+      "commit": "7040ed69493ddef97d44af8c0d4964614eec5789",
+      "tree": "1bb6df1b1585bba84fdb25ed7e151fbbe3710fea"
+    },
+    "diagnostic_change": {
+      "commit": "b7f3b79ef86ac8e20db07ad6954407db54a456f7",
+      "tree": "eaa162ad7ee167a73e19bb580b61074a25d6d8e8"
+    },
+    "corpus_builder": {
+      "commit": "1118a2130366b9e65180ac7a8b8b47fc071c6c3b",
+      "tree": "eccdc02e9874a293d5c4c63ff76ef3be06642144"
+    }
+  },
+  "tested_diffs_sha256": {
+    "storage": "14f6350fe9de816876d5a3bdcee6a8136701591be044c288f50832f7441197a0",
+    "diagnostics": "44f65eeada407e966571ead3a4686d259e0423fc678c8be38c67a00e0e2e3124"
+  },
+  "toolchain": "Linux x86-64 GCC 14.2.0 Release, CMake 4.5.1",
+  "profiles": {
+    "raw": {
+      "storage_full_release": {
+        "registered": 204,
+        "passed": 203,
+        "skipped": 1,
+        "seconds": 573.27,
+        "indexed_group_maintenance_seconds": 3.45,
+        "log_sha256": "ec3ff4c3293d5406e0b954eb4a95be091d32de6df4a6b668feab6c77fbb64a2d",
+        "strict_logs_sha256": {
+          "native_group_codec": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "native_indexed_volume": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "6ed8c1fc220f7f87ec50e5952c86bb0a19853789882f25940d8c447498299203",
+          "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+          "flitzfs": "e613c01e3d90805111798d1de9548bba34e1868a26c8a70959088cd218eb42bf"
+        }
+      },
+      "diagnostic_regressions": {
+        "passed": 11,
+        "seconds": 0.87,
+        "log_sha256": "5f1fcc0cff1d13f3bf385055da44364606bc885f9014b14f3c5403f6a0606f96",
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "430777a561557284ff2c3f922ac02c83bd0f1be89b6014afe1dc0053031d88a3",
+          "flitzfs_digest_tests": "112e4db25cacdf3a916f0d628cb1aa4c46aa4e66a694c3fd4fe0e0f332cc53c9",
+          "flitzfs_hip_memory_tests": "d28fdf4d3df31aab9c6a9b37bfa2fbce23841c872eb5a5a377279ebcfc5e1d07"
+        },
+        "hip_observation_assertions": 347
+      },
+      "match_wire": {
+        "cases": 10,
+        "control_report_sha256": "39b7e9c2b1ff80278f7420e17abf0a566edb8898deb119eecc8b737b7a5aa525",
+        "candidate_report_sha256": "b8bf7fb97b48a57a65987f645a4f5508008d4461baa049d04b6f0f48ab88968d",
+        "capacity_rows": [
+          [4, 65600, 68, 32832, 72],
+          [37, 65600, 101, 32832, 88],
+          [513, 65600, 577, 32832, 328],
+          [4097, 65600, 4161, 32832, 2120],
+          [65536, 65600, 65600, 32832, 32832]
+        ]
+      }
+    },
+    "codecs": {
+      "storage_full_release": {
+        "registered": 208,
+        "passed": 208,
+        "skipped": 0,
+        "seconds": 440.55,
+        "indexed_group_maintenance_seconds": 3.4,
+        "log_sha256": "483e0c736354f00d46f3b04830b7c8b9e92aba8eb03f7222de1b4a23ac227299",
+        "strict_logs_sha256": {
+          "native_group_codec": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "native_indexed_volume": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "8cf30cbe1f40226ada911a60b1cee5b516998658306b5b6ae5d343fdcedb47d2",
+          "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+          "flitzfs": "2b20de3d3b76e8721d8d8558f4b63eaa4c05cdbf4bed3fa2c9466227d10ed78f"
+        }
+      },
+      "diagnostic_regressions": {
+        "passed": 11,
+        "seconds": 0.81,
+        "log_sha256": "93beb461401c7d0b7c5a8d896eb2ff85d57eb0dcbfa27add90a476101ac62277",
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "5ea5762bff11677fc669ac693e4cd0a99298e37756c465c347a595c8fd32773b",
+          "flitzfs_digest_tests": "112e4db25cacdf3a916f0d628cb1aa4c46aa4e66a694c3fd4fe0e0f332cc53c9",
+          "flitzfs_hip_memory_tests": "e9165855e7dd71a915fc80748a99e0e758b05cabd7333ccc1c1851e131b312a2"
+        },
+        "hip_observation_assertions": 347
+      },
+      "match_wire": {
+        "cases": 10,
+        "control_report_sha256": "39b7e9c2b1ff80278f7420e17abf0a566edb8898deb119eecc8b737b7a5aa525",
+        "candidate_report_sha256": "b8bf7fb97b48a57a65987f645a4f5508008d4461baa049d04b6f0f48ab88968d",
+        "capacity_rows": [
+          [4, 65600, 68, 32832, 72],
+          [37, 65600, 101, 32832, 88],
+          [513, 65600, 577, 32832, 328],
+          [4097, 65600, 4161, 32832, 2120],
+          [65536, 65600, 65600, 32832, 32832]
+        ]
+      }
+    }
+  },
+  "scope_of_strict_flags": "The two named storage units use the configured warning flags plus -Werror. There are remaining warnings in the paged store, volume head and uniform LZ4 sources.",
+  "digest_thread_budget": {
+    "control_outcomes": [
+      "0 1",
+      "1 124",
+      "2 0"
+    ],
+    "candidate_outcomes": [
+      "0 1",
+      "1 0",
+      "2 0"
+    ],
+    "columns": [
+      "admitted background threads",
+      "process status"
+    ],
+    "ordinary_assertions": 3081,
+    "bounded_control_timeout_s": 5,
+    "matched_success_output_sha256": "a0b22e80d655a85103825660a67903f5b5d9726e29300d132c56d090f5ce9719",
+    "control_binary_sha256": "01ae2a5fa9f5ce39e44c29aa37ec1d6db27c3586563b800c2d952c8225a19bda",
+    "candidate_binary_sha256": "76840d906e101314a3d72cad23a48e630095ea0d4bde0704e17e8587c4cfca11",
+    "thread_wrapper_sha256": "abdaa780fdccb97a139fa53037e637ede29ce6e52fc34e61c974c89c71f107ae",
+    "method": "The test executable statically links a small pthread_create wrapper that returns EAGAIN above the chosen number. The one-thread control leaves its first participant waiting on the barrier. A single worker and the caller complete the updated fixture.",
+    "source_reference": {
+      "blob": "a4d6774bd55041b389531f05ae86f27d0ff2c0ed",
+      "bytes": 461035,
+      "url": "https://github.com/cplusplus/draft/blob/b43bf1d20967edad7773e2cb6b5f0a47a4624f09/source/threads.tex",
+      "jthread_destructor_lines": [2291, 2300],
+      "barrier_arrival_lines": [11318, 11360],
+      "sha256": "423f6459b70fad576dc650d8febd3dcb7edbb0a22bfa213b700441d181020d9d"
+    }
+  },
+  "hip_observation": {
+    "decoded_bytes": 262144,
+    "actual_total_device_buffer_bytes": 526592,
+    "encoded_observation_bytes": 256,
+    "control": "valid prepared batch refused by the diagnostic field bound",
+    "candidate": "the same batch round trips with exact binding",
+    "same_validated_fields": [
+      "request ID",
+      "adapter",
+      "decoded bytes",
+      "total device bytes",
+      "execution flags",
+      "typed refusal"
+    ],
+    "control_log_sha256": "01b2f377b66a7fcd6d46710097f0f49b3d54a1b5bdd0520fa479e52a744bc39f",
+    "candidate_log_sha256": "0be7fded00d2e20b42b8f13407869d28c116c7df2427a5ac7a1bc32589d95bf9",
+    "scope": "CPU-only metadata validation. The fixture never launches a device."
+  },
+  "match_wire": {
+    "capacity_columns": [
+      "input_bytes",
+      "request_control",
+      "request_candidate",
+      "reply_control",
+      "reply_candidate"
+    ],
+    "matched_fields": [
+      "exact request length and BLAKE3",
+      "exact reply length and BLAKE3",
+      "accepted proposal count"
+    ],
+    "harness_sha256": "fccab718c6e6c93a92c2bbf1f8bc020869131a1733094be528924991c538e9ab",
+    "candidate_source_sha256": "4e059205b70856f0f7f1b8b8bdb0cb43f916645e13b8dbacf4bbd911f208e649"
+  },
+  "corpus_builder": {
+    "size_checked_fixtures": 6,
+    "same_bytes_as_preserved_inputs": true,
+    "refusal_controls": [
+      "existing output preserved",
+      "wrong source digest",
+      "wrong fixture digest",
+      "out-of-budget source extent"
+    ],
+    "source_sha256": "e1c9cef11c031d1211319264782469e0899d4cb6aeb40ac91b1fdccd1840312f",
+    "fixture_log_sha256": "e7f02e7221832d999cf7bec8baeed4e842eb4307af14ea4d197b2b0074f27a7c",
+    "fixture_sha256": {
+      "postgresql/revisions-ordered.flstree": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+      "postgresql/revisions-shuffled.flstree": "cff2904ee030f865ad0f3a83b13fa31b6b47ece50be19fd55afa17e2db6006d3",
+      "postgresql/short-records-ordered.flstree": "2a0b4667c0f287c201bcded6c32e13fe23898e8f317b562fda632c4ad9c1046f",
+      "sqlite/revisions-ordered.flstree": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9",
+      "sqlite/revisions-shuffled.flstree": "d6123cbe60108497dea7cc70eec65865cf90abdde796334edb81bfb04a117ddd",
+      "sqlite/short-records-ordered.flstree": "1719f46b94d00a86e55896d80ffb97fe0e91ea3bf49474cec03b2bf41e5b8d97"
+    }
+  },
+  "release_scope": "CPU builds, explicitly modeled cases and benchmark input reproducibility. Hardware execution and installed client qualification remain open."
+}

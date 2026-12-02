@@ -402,16 +402,19 @@ counts and complete read, write and image bytes for the mounted trace.
    Frozen SQLite and PostgreSQL RAM profiles price exact matching, changed
    revisions, shifted bytes and unrelated data. Both whole-tree 4 KiB
    comparisons favor grouping before cold recompression on settled size
-   and image stage writes. Their sampled range costs differ. Compare
-   dependency lifetime, backed reads and stage writes through a later
-   rewrite for each tied short-file alternative. The full trees now have
-   an ordinary retained-rewrite comparison. At 4 KiB their grouped size
-   gains survived, while the initial cold seal's incremental size gains
-   ended at the next ordinary replacement. SQLite's grouping also raised
-   late foreground traffic. Price the useful lifetime of a seal and
-   repeated writes at a selected member before changing its automatic
+   and image stage writes. Their sampled range costs differ. At 4 KiB
+   the full-tree grouped size gains survived the first retained rewrite.
+   The initial cold seal's incremental size gains ended at the next
+   ordinary replacement, and SQLite grouping raised late foreground
+   traffic. Both tied short-file alternatives retained 8 KiB after
+   retirement. Their final range and earlier staging costs favor
+   different arms. Replay edits to a base, a dependent and an unrelated
+   member at identical offsets and several rates. Include delayed
+   retirement and a fresh attach from durable bytes. Measure how long
+   a group or seal repays its staging cost before adjusting automatic
    admission. Keep the 64 KiB zero-write admission controls.
    [Dense rewrite comparison](BENCHMARK_PROTOCOL.md#dense-rewrite-after-selection) ·
+   [Short-file rewrite comparison](BENCHMARK_PROTOCOL.md#short-file-rewrite-after-selection) ·
    [SQLite comparison](BENCHMARK_PROTOCOL.md#sqlite-354-held-out-source-comparison) ·
    [PostgreSQL comparison](BENCHMARK_PROTOCOL.md#postgresql-18-held-out-source-comparison) ·
    [ZipLLM, NSDI 2026](https://www.usenix.org/conference/nsdi26/presentation/wang-zirui)
