@@ -278,6 +278,11 @@ def check_native_volume_recovery(work, call):
             require(truncated == root_listing[:listing_limit] and digest(volume) == prior,
                     "Failed directory listing lost its exact output prefix or changed its source")
             arms[-1]["failed_listing"] = dict(retained_bytes=len(truncated))
+            truncated = call(["volume-verify", volume.name], 1, file_size_limit=listing_limit,
+                stdout_path=work / (layout + "-partial-verification.txt"),
+                stderr_marker=b"cannot write command output")
+            require(truncated == verified[0][:listing_limit] and digest(volume) == prior,
+                    "Failed verification report lost its exact output prefix or changed its source")
             limit = 65536
             partial = work / (layout + "-partial.bin")
             call(["volume-extract", volume.name, virtual_path, partial.name], 1, file_size_limit=limit,
@@ -374,12 +379,14 @@ def main():
         env["SystemRoot"]=os.environ["SystemRoot"]
         env["WINDIR"]=os.environ["SystemRoot"]
     checks=[];job_observations=[]
-    def call(arguments,expected=0,*,executable=None,file_size_limit=None,stderr_marker=None,stdout_path=None):
+    def call(arguments,expected=0,*,executable=None,file_size_limit=None,stderr_marker=None,
+             stdout_path=None,read_only_stdout=False):
         options={"preexec_fn":lambda: child_limits(file_size_limit)} if sys.platform=="linux" else {}
         before=wait_for_job_slot()
         require(len(job_observations)<64,"job observation report budget")
         try:
-            with stdout_path.open("xb") if stdout_path is not None else nullcontext(subprocess.PIPE) as output:
+            mode = "rb" if read_only_stdout else "xb"
+            with stdout_path.open(mode) if stdout_path is not None else nullcontext(subprocess.PIPE) as output:
                 result=subprocess.run([str(executable or binary),*[str(a) for a in arguments]],cwd=work,env=env,
                     stdout=output,stderr=subprocess.PIPE,timeout=10,**options)
         except OSError as error:
@@ -402,7 +409,12 @@ def main():
                 "relocated command missed its output failure detail: "+result.stderr.decode("utf-8","replace"))
         checks.append({"command":str(arguments[0]),"returncode":result.returncode})
         return stdout
-    require(b"filesystem" in call(["--help"]),"help output not recognized")
+    help_output = call(["--help"])
+    require(b"filesystem" in help_output,"help output not recognized")
+    if sys.platform == "linux":
+        partial_help = call(["--help"], 1, file_size_limit=8, stdout_path=work / "partial-help.txt",
+                            stderr_marker=b"cannot write command output")
+        require(partial_help == help_output[:8], "Failed help report changed its written prefix")
     payload=(b"FlitzFS portable CPU byte-exact fixture\n"*1024+bytes(range(256))*64)*4
     require(len(payload)<MIB,"payload fixture budget exceeded")
     names=["ordinary input.bin","input \u03a9 \u4e2d \U0001f680.bin"]
@@ -430,6 +442,15 @@ def main():
         call(["probe",image,"65530","32"])
         call(["extract",image,output_argument(output)])
         require(output.read_bytes()==payload,"relocated decoded bytes differ")
+        if sys.platform == "linux" and index == 0:
+            report = work / "read-only-stdout.txt"
+            with report.open("xb"):
+                pass
+            finished = work / "completed-extraction.bin"
+            call(["extract", image, output_argument(finished)], 1, stdout_path=report, read_only_stdout=True,
+                 stderr_marker=b"Extracted the archive to a new file. Cannot write command output.")
+            require(finished.read_bytes() == payload and report.stat().st_size == 0,
+                    "Failed extraction report changed the completed file")
         call(["pack",source_file,output_argument(image)],1)
         call(["extract",image,output_argument(source_file)],1)
         require(digest(source_file)==before and digest(image)==image_before,"refusal changed an existing file")
@@ -441,7 +462,11 @@ def main():
             with ascii_image.open("xb") as backing:
                 backing.write(image.read_bytes())
             file.write("FLITZFS-CATALOG-1\t1\nvirtual.bin\t"+ascii_image.name+"\n")
-        call(["catalog-list",manifest])
+        catalog_listing = call(["catalog-list",manifest])
+        if sys.platform == "linux" and index == 0:
+            truncated = call(["catalog-list", manifest], 1, file_size_limit=8,
+                stdout_path=work / "partial-catalog.txt", stderr_marker=b"cannot write command output")
+            require(truncated == catalog_listing[:8], "Failed catalog report changed its written prefix")
         call(["catalog-verify",manifest])
         call(["catalog-probe",manifest,"virtual.bin","65530","32"])
     native_recovery = None

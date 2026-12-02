@@ -58,6 +58,10 @@ void usage() {
     "Requires at least 1 GiB of free disk space after projected output size.\n"
     "A failed pack may leave a PARTIAL NEW file; it will never replace an old one.\n";
 }
+int complete_command(const char* output_error = "cannot write command output") {
+  if (!std::cout.flush()) throw std::runtime_error(output_error);
+  return 0;
+}
 std::uint64_t parse_u64(std::string_view text) {
   std::uint64_t value = 0;
   const auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), value, 10);
@@ -137,7 +141,6 @@ void list_native_volume(const std::filesystem::path& path, std::string_view dire
     if (!page.next) break;
     cursor = std::move(*page.next);
   }
-  if (!std::cout.flush()) throw std::runtime_error("cannot write native directory listing");
 }
 void extract_native_file(const std::filesystem::path& volume, std::string_view file,
     const std::filesystem::path& output, std::uint64_t maximum_output_bytes) {
@@ -171,21 +174,21 @@ int run_cli(int argc, const char* const* argv) {
   try {
     if (argc <= 1 || std::string_view(argv[1]) == "--help" || std::string_view(argv[1]) == "help") {
       usage();
-      return 0;
+      return complete_command();
     }
     const auto command = std::string_view(argv[1]);
     if (command == "volume-verify" && argc == 3) {
       verify_native_volume(os_path(argv[2]));
-      return 0;
+      return complete_command();
     }
     if (command == "volume-list" && (argc == 3 || argc == 4)) {
       list_native_volume(os_path(argv[2]), argc == 4 ? argv[3] : "");
-      return 0;
+      return complete_command("cannot write native directory listing");
     }
     if (command == "volume-extract" && (argc == 5 || argc == 7)) {
       const auto limit = argc == 7 ? extraction_limit(argv[5], argv[6]) : flitzfs::kDefaultMaxInputBytes;
       extract_native_file(os_path(argv[2]), argv[3], os_path(argv[4]), limit);
-      return 0;
+      return complete_command("Recovered the native entry to a new file. Cannot write command output.");
     }
     if (command == "catalog-list" && (argc == 3 || argc == 4)) {
       auto catalog = flitzfs::load_catalog_manifest(os_path(argv[2]));
@@ -193,13 +196,13 @@ int run_cli(int argc, const char* const* argv) {
         std::cout << (entry.directory ? "directory" : "file") << '\t'
                   << entry.logical_bytes << '\t' << entry.path << '\n';
       std::cout << "Metadata only; use catalog-verify for bounded payload verification.\n";
-      return 0;
+      return complete_command();
     }
     if (command == "catalog-verify" && argc == 3) {
       auto catalog = flitzfs::load_catalog_manifest(os_path(argv[2]));
       catalog.verify_all();
       std::cout << "Catalog payloads verified under the 32 MiB total budget; NOT authenticated.\n";
-      return 0;
+      return complete_command();
     }
     if (command == "catalog-probe" && argc == 6) {
       const auto offset = parse_u64(argv[4]);
@@ -208,7 +211,7 @@ int run_cli(int argc, const char* const* argv) {
       auto catalog = flitzfs::load_catalog_manifest(os_path(argv[2]));
       const auto bytes = catalog.read(argv[3], offset, static_cast<std::uint32_t>(size));
       std::cout << "Read and CRC-checked " << bytes.size() << " catalog bytes.\n";
-      return 0;
+      return complete_command();
     }
     if (command == "pack") {
       if (argc < 4) { usage(); return 2; }
@@ -231,12 +234,12 @@ int run_cli(int argc, const char* const* argv) {
       }
       print_info(flitzfs::pack_new(os_path(argv[2]), os_path(argv[3]), options));
       std::cout << "Created NEW container successfully.\n";
-      return 0;
+      return complete_command("Created the new archive. Cannot write command output.");
     }
     if (command == "info" && argc == 3) {
       print_info(flitzfs::Reader::open(os_path(argv[2])).info());
       std::cout << "Note: info validates metadata, not all compressed payloads. Use verify.\n";
-      return 0;
+      return complete_command();
     }
     if (command == "verify" && (argc == 3 || argc == 5)) {
       auto reader = flitzfs::Reader::open(os_path(argv[2]));
@@ -251,7 +254,7 @@ int run_cli(int argc, const char* const* argv) {
         throw std::runtime_error("verification exceeds explicitly configured size budget");
       reader.verify_all();
       std::cout << "Every chunk decoded and checked (CRC32 detects accidental corruption, NOT tampering).\n";
-      return 0;
+      return complete_command();
     }
     if (command == "probe" && argc == 5) {
       auto reader = flitzfs::Reader::open(os_path(argv[2]));
@@ -260,14 +263,14 @@ int run_cli(int argc, const char* const* argv) {
       if (size > flitzfs::kMaxSingleReadBytes) throw std::runtime_error("probe length exceeds 4 MiB");
       const auto bytes = reader.read(offset, static_cast<std::uint32_t>(size));
       std::cout << "Read and integrity-checked " << bytes.size() << " logical bytes.\n";
-      return 0;
+      return complete_command();
     }
     if (command == "extract" && (argc == 4 || argc == 6)) {
       auto reader = flitzfs::Reader::open(os_path(argv[2]));
       const auto max_bytes = argc == 6 ? extraction_limit(argv[4], argv[5]) : flitzfs::kDefaultMaxInputBytes;
       reader.extract_new(os_path(argv[3]), max_bytes);
       std::cout << "Extracted to a NEW file; no existing file was replaced.\n";
-      return 0;
+      return complete_command("Extracted the archive to a new file. Cannot write command output.");
     }
     usage();
     return 2;
