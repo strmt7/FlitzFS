@@ -61,7 +61,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Windows preview | Both Windows application jobs passed at `0bca4f9`. The portable job completed 857 model checks and 50 GUI checks. The tray and file-list fixture selects two distinct entries and verifies their editor contents. The Explorer job observed the same empty WinFsp driver state before and after the private SDK checks. [Latest app evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json) · [Tray and list regressions](../evidence/cloud-windows-file-list-tray-2026-12-02.json) |
 | Windows SDK selection | Every configure resolves headers, library and DLL from the selected root. Eight checks switch roots in place, refuse missing components and retain the header-only write-control build. The same regression and the native callback build passed on hosted Windows. [SDK evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json) |
 | Application notices | The three BLAKE3 notices cite the exact upstream commit for the 1.8.9 build. The notice-copy check verified all eight files, and both Windows application jobs passed on the updated source. The compact verifier checks all 17 vendored files and 35 known-answer vectors. [Notice and publisher evidence](../evidence/cloud-blake3-app-notices-2026-12-02.json) |
-| Release review | The review covers 294 baseline files and 75,968 lines with canonical Git blob IDs. It includes the WinFsp callback adapter, session lifetimes, read and write workers, the anchor geometry and the dense model. Another 196 files and 78,007 baseline lines remain. `--review-current` finds the next changed, added or still pending file at the committed source. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
+| Release review | The review covers 295 baseline files and 76,987 lines with canonical Git blob IDs. It includes the WinFsp callback adapter, session lifetimes, read and write workers, the anchor geometry and the dense model. Another 195 files and 76,988 baseline lines remain. `--review-current` finds the next changed, added or still pending file at the committed source. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
 | Native directory pages | The ordinary multi-entry page checks for any runtime delete intent once and still validates persisted intent for every linked result. Median process CPU time fell by 42% on the 241-entry flat fixture and 22–23% on the 1,001-entry indexed fixtures. Backing read calls and bytes matched. [Directory enumeration evidence](../evidence/cloud-directory-intent-scan-2026-12-02.json) |
 | Legacy directory allocation | Reserving at most the available namespace count avoided 128 KiB of allocation on an empty legacy session page requesting 1,024 entries. Across 48 cases, flat and older paged formats preserved exact results, continuation and backing reads. [Reservation evidence](../evidence/cloud-legacy-directory-reserve-2026-12-02.json) |
 | Legacy namespace validation | Exact bindings and the map size replace the extra validation set. Across six matched 240-name fixtures, each flat rename avoided 960 allocation requests and each older paged rename avoided 1,200. Image digests and independent readback matched. [Name validation evidence](../evidence/cloud-legacy-name-bindings-2026-12-02.json) |
@@ -331,8 +331,11 @@ confirmed absence.
    The same one-replacement profile now covers older and newer related
    members and an unrelated control. The matched 4 KiB settled savings
    are 8 KiB for either related edit and 16 KiB for the unrelated edit.
-   Use the multi-replacement trace to check whether those differences
-   persist across varied edit lengths and restart.
+   The three-replacement trace preserved those savings through varied
+   edit lengths, both pin lifetimes and resumed operation. At fixed
+   offsets, snapshots and live handles give different read costs. Keep
+   both arms until an installed-client trace prices the actual mix.
+   [Repeated selection and read costs](../evidence/cloud-short-rewrite-evolution-2026-12-02.json)
    [Edit matrix](../evidence/cloud-short-rewrite-role-matrix-2026-12-02.json)
 5. Add an exact-sharing control on existing ReFS fixtures when the host
    confirms eligible same-volume copies. Record cluster size and actual

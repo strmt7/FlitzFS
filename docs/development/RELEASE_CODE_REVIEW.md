@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 294 files account for 75,968 reviewed lines on the baseline. The
-remaining 196 files and 78,007 baseline lines are queued. Add a
+These 295 files account for 76,987 reviewed lines on the baseline. The
+remaining 195 files and 76,988 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -323,6 +323,8 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [RAM client channel model](../../tests/ram_client_channel.hpp) | `fb64af5de3ffac04eb8ae353a94965c3250d0baf` | 1–79 | Strict request and acknowledgement rights, exact peer result priority and terminal failures |
 | [RAM client sequence](../../tests/ram_client_protocol.hpp) | `0367e040c4c824b74d8958fb980dc45925cfb8ab` | 1–50 | Finite step transitions, byte-free command binding and bounded copy acknowledgments |
 
+| [Worker transport](../../src/windows/worker_exchange.cpp) | `84cbfc27dcb1480afbe0c84703cab033db69b64a` | 1–1,019 | Mapped frame bounds, prepared sequence ownership, immutable completion and confirmed retirement |
+
 ### Reviewed work after the baseline
 
 The current source lookup accepts these exact path and blob pairs alongside
@@ -400,6 +402,13 @@ held snapshot ownership, durable reopen and command dispatch in blob
 `a5cd505db84012c375c1beb4e4dbed15617d9875`. The implementation is at
 lines 1875–1960 and its dispatch is at lines 5304–5310. The rest of the
 test file remains in the baseline queue.
+
+The [repeated short-file replay](../../tests/test_native_group_maintenance.cpp)
+was checked in blob `4aae4819aaaa0ee3d45de31d53e4bc4a695bb882` at lines
+1405–1407, 1875–2035 and 5379–5387. The change shares the original replay
+checks, adds three edits and scope-bound retirement, and independently
+verifies the selected snapshots and warmed handles across a resume.
+[Matched evolution](../evidence/cloud-short-rewrite-evolution-2026-12-02.json)
 
 The [volume recovery tests](../../tests/test_native_volume_file.cpp)
 review includes the new selected recovery, sealed readback and dispatch

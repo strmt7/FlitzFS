@@ -426,6 +426,33 @@ automatic grouping wrote zero bytes. The independent reader checked
 all 60 admitted replay arms.
 [Complete matrix and input digests](evidence/cloud-short-rewrite-role-matrix-2026-12-02.json)
 
+### Short-file selection across repeated edits
+
+Use the same fixture, geometry, layout and path with
+`--profile-indexed-named-pack-evolution`. The test writes 33 bytes once,
+509 bytes eight times and 137 bytes 32 times at fixed offsets. It releases
+the first snapshot before replacement, holds the next two through
+selection, and resumes the writable session after the second replacement.
+It verifies every retained and selected file and uses the same fixed
+offsets for the independent snapshot and live handle comparisons.
+
+Both 4 KiB grouped arms kept their 8 KiB settled gain after either related
+file edit and their 16 KiB gain after the unrelated edit through all three
+replacements. The first related edit dropped one group member. The older
+related sample was the automatic arm's verified base witness before its
+first rewrite. All 64 KiB arms stayed at the same occupied sizes.
+
+| Access at 4 KiB | Automatic compared with independent encoding | Automatic compared with the best single pack |
+| --- | ---: | ---: |
+| Independent snapshot | 757–1,277 more bytes | 10,770–15,292 fewer bytes |
+| First handle pass | 3,632–7,543 fewer bytes | 483–806 more bytes |
+| Warmed handle pass | 12,280–16,200 fewer bytes | 29–366 more bytes |
+
+Across 180 publications, all 360 handle passes and 60 owner resumes
+matched the expected bytes and selection. Use the actual installed
+client's access mix when pricing these representations.
+[Schedule, data and exact checked source](evidence/cloud-short-rewrite-evolution-2026-12-02.json)
+
 ### Revision and wider workload coverage
 
 The 26 November named fragment comparison pins the Khronos sample

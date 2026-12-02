@@ -41,6 +41,7 @@
   "cloud_paged_uniform_diagnostics": "docs/evidence/cloud-paged-uniform-diagnostics-2026-12-02.json",
   "cloud_advisory_paired_publication": "docs/evidence/cloud-advisory-paired-publication-2026-12-02.json",
   "cloud_late_worker_verification": "docs/evidence/cloud-late-worker-verification-2026-12-02.json",
+  "cloud_short_rewrite_evolution": "docs/evidence/cloud-short-rewrite-evolution-2026-12-02.json",
   "cloud_block_cloning_and_maintenance": "docs/evidence/cloud-block-cloning-and-maintenance-2026-12-02.json",
   "cloud_postgresql_held_out_packing": "docs/evidence/cloud-postgresql-held-out-packing-2026-12-02.json",
   "cloud_sqlite_held_out_packing": "docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json",
@@ -59,8 +60,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "19e37c15a26ae7fd1b08341358db5896e67cde54",
-    "published_tree": "2407defc04cabc024b2f346a4c80dcd46be38f0a",
+    "published_through": "d8acf3b0515fed0f916772c25b5b76653af0a55d",
+    "published_tree": "a63b163c26b66c7f043a3faef21371df8e7dad8a",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -147,7 +148,8 @@
       "89e36c517bce1c9020760d9f7d68f711cfbfa4c8": "docs/evidence/cloud-selected-file-recovery-2026-12-02.json",
       "824a7ef663a1afbdf505957a559f5b9b320c586c": "docs/evidence/cloud-paged-uniform-diagnostics-2026-12-02.json",
       "4bfdf13407b3fe279a344e83ade7af96b58d398a": "docs/evidence/cloud-advisory-paired-publication-2026-12-02.json",
-      "19e37c15a26ae7fd1b08341358db5896e67cde54": "docs/evidence/cloud-late-worker-verification-2026-12-02.json"
+      "19e37c15a26ae7fd1b08341358db5896e67cde54": "docs/evidence/cloud-late-worker-verification-2026-12-02.json",
+      "d8acf3b0515fed0f916772c25b5b76653af0a55d": "docs/evidence/cloud-short-rewrite-evolution-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",
