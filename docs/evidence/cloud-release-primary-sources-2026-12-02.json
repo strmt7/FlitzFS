@@ -1,0 +1,544 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T10:23:45+00:00",
+  "scope": "Windows shell and storage contracts, current CPU compression comparisons, and crash recovery methods.",
+  "provider": {
+    "repository": "strmt7/FlitzZip",
+    "commit": "4e6a1bb0d144611a09dcbc65276faa676e923882",
+    "version": "0.9.5+flitzzip.portable2",
+    "robots_checked": true
+  },
+  "web_captures": {
+    "windows_shell": {
+      "commit": "dbf527e050d81dac9c44904ea74e733ed9443796",
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46855771332",
+      "conclusion": "success",
+      "log_sha256": "e8ac70edf6bed228e63a012d3da46393deff24d3d1c85ebed7c0c605284214b8",
+      "receipt_sha256": "a20518f48963300b3e547eaeebbbbf952c3ff3c15f3fead142b72d716b032a17",
+      "accepted": 4,
+      "total": 4,
+      "sources": [
+        {
+          "name": "windows-taskbar",
+          "url": "https://learn.microsoft.com/en-us/windows/win32/shell/taskbar",
+          "final_http_status": 200,
+          "markdown_bytes": 44535,
+          "markdown_sha256": "235f5823b9be961f88fb2f16d381cb7c48e70c9fa783ca34629ac7ade393cae8",
+          "capture_sha256": "c0714bf56df01a0ee413c179b7f6101978546dee74bfb04570e71bd1bad58834",
+          "publisher_dates": [
+            {
+              "kind": "ms.date",
+              "value": "2018-05-31T00:00:00Z"
+            },
+            {
+              "kind": "updated_at",
+              "value": "2025-03-11T21:00:00Z"
+            }
+          ]
+        },
+        {
+          "name": "windows-track-menu",
+          "url": "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-trackpopupmenu",
+          "final_http_status": 200,
+          "markdown_bytes": 44977,
+          "markdown_sha256": "03760a28be306721a443dd900685762698db9c37061cf1ad545e440ec8bdb4c1",
+          "capture_sha256": "65d01c7eea23a3c0a0e645a45df6fbeca989fb51905ae1ef89854a0c1c650d62",
+          "publisher_dates": [
+            {
+              "kind": "ms.date",
+              "value": "2018-12-05T00:00:00Z"
+            },
+            {
+              "kind": "updated_at",
+              "value": "2024-02-22T19:54:00Z"
+            }
+          ]
+        },
+        {
+          "name": "windows-list-add",
+          "url": "https://learn.microsoft.com/en-us/windows/win32/controls/lb-addstring",
+          "final_http_status": 200,
+          "markdown_bytes": 26332,
+          "markdown_sha256": "479673d606359dda25ed5f1745760c8639f60ceca70c94e35926687d3ae5e3c0",
+          "capture_sha256": "13f246540ab037b5777546396345a14f1e6e066ce78ee79753d3af9084346344",
+          "publisher_dates": [
+            {
+              "kind": "ms.date",
+              "value": "2018-05-31T00:00:00Z"
+            },
+            {
+              "kind": "updated_at",
+              "value": "2020-12-11T23:32:00Z"
+            }
+          ]
+        },
+        {
+          "name": "windows-close-window",
+          "url": "https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-close",
+          "final_http_status": 200,
+          "markdown_bytes": 22960,
+          "markdown_sha256": "7f5242870a36e261058cb1e736ceb5fb11ecac092ac324692a616ea951b1eddf",
+          "capture_sha256": "b9068280fd896d647ef807c29212ddbc0b65f8af19ef6c3d9b6c32c0a6152d2f",
+          "publisher_dates": [
+            {
+              "kind": "ms.date",
+              "value": "2025-07-14T00:00:00Z"
+            },
+            {
+              "kind": "updated_at",
+              "value": "2025-07-16T05:03:00Z"
+            }
+          ]
+        }
+      ]
+    },
+    "windows_storage_first": {
+      "commit": "dbf527e050d81dac9c44904ea74e733ed9443796",
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46856185439",
+      "conclusion": "failure",
+      "log_sha256": "49344f42fec39dadcc1709216d975c8705148924f9fbede3bc81426a913a7a5b",
+      "receipt_sha256": "08c2c0531d2548e46b1ef02dd47e5d5193f8527760df7858427fee022b1d4ee1",
+      "accepted": 7,
+      "total": 9,
+      "rejected_sources": [
+        {
+          "name": "windows-cache",
+          "url": "https://learn.microsoft.com/en-us/windows/win32/fileio/file-caching",
+          "final_http_status": 200,
+          "markdown_bytes": 19092,
+          "markdown_sha256": "0c7a628a3b28a2e3d3785e3e30c752977aeabeef97fc587f7d28382f701c1403",
+          "capture_sha256": "f5051c9c16e565865aafa81f3ec21fdf572afeac2afd0d0f88e7e5551b7534bf",
+          "failure_category": "unexpected_release_source_scope",
+          "native_success": true,
+          "publisher_dates": [
+            {
+              "kind": "ms.date",
+              "value": "2018-05-31T00:00:00Z"
+            },
+            {
+              "kind": "updated_at",
+              "value": "2025-03-12T15:47:00Z"
+            }
+          ]
+        },
+        {
+          "name": "winfsp-current-compatibility",
+          "url": "https://winfsp.dev/doc/NTFS-Compatibility/",
+          "final_http_status": 200,
+          "markdown_bytes": 5381,
+          "markdown_sha256": "bea370fd2cd2df806e27dcf9362fcb9bd6e37e5f1fe3a029429d54c968dd33db",
+          "capture_sha256": "858ee1728f591ab6b11fb526deecc102d24b8a2a5c1f1f9f071ab5f8df999bdb",
+          "failure_category": "unexpected_release_source_scope",
+          "native_success": true
+        }
+      ]
+    },
+    "windows_storage_corrected_markers": {
+      "commit": "0cc336d3a848f855444db623d8ac560cd5463cdf",
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46857313663",
+      "conclusion": "success",
+      "log_sha256": "cad37b2b38b3a4364f1ac56b23b9ced13806bf3466578b0b7a8e86ec7864431e",
+      "receipt_sha256": "087a9949d9a725ea3ee66c01b1cd90e0cc90a07d7b6b3c3d66c186acf6ed1403",
+      "accepted": 9,
+      "total": 9,
+      "sources": [
+        {
+          "name": "windows11-current-release",
+          "url": "https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information",
+          "final_http_status": 200,
+          "markdown_bytes": 78047,
+          "markdown_sha256": "dd2b78b761bda9241d9842b12b5643590b542fe8223394598c5a6bdaff3585f7",
+          "capture_sha256": "b15b79fe8854f0da2f72555e89c3faf5b6aae5b7413f5cba0395834cadac1b67",
+          "publisher_dates": [
+            {
+              "kind": "ms.date",
+              "value": "2026-11-19T00:00:00Z"
+            },
+            {
+              "kind": "updated_at",
+              "value": "2026-11-19T20:23:00Z"
+            }
+          ]
+        },
+        {
+          "name": "windows-current-fsa",
+          "url": "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-fsa/",
+          "final_http_status": 200,
+          "markdown_bytes": 36683,
+          "markdown_sha256": "f0ad7d7674318e97eb9d27b68e4d1f9becef4f21da9a94637d48772cfcd0ed01",
+          "capture_sha256": "c9e6085da363721e6d0e57eb0821c6b6e5d4544111d795f53eaeb16f253e735e",
+          "effective_url": "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-fsa/860b1516-c452-47b4-bdbc-625d344e2041",
+          "publisher_dates": [
+            {
+              "kind": "updated_at",
+              "value": "2025-09-09T17:59:00Z"
+            }
+          ]
+        },
+        {
+          "name": "windows-current-fscc",
+          "url": "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-fscc/",
+          "final_http_status": 200,
+          "markdown_bytes": 37094,
+          "markdown_sha256": "4f6099009e153f075e316847fe326f00cf4c293237391fd118706379a66f98c7",
+          "capture_sha256": "ee745a8d47bbbccda6b134c44081cd2fd3ed8c6a9afb951f6ddebef999154bdc",
+          "effective_url": "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-fscc/efbfe127-73ad-4140-9967-ec6500e66d5e",
+          "publisher_dates": [
+            {
+              "kind": "updated_at",
+              "value": "2025-11-21T15:55:00Z"
+            }
+          ]
+        },
+        {
+          "name": "windows-flush-file",
+          "url": "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers",
+          "final_http_status": 200,
+          "markdown_bytes": 35671,
+          "markdown_sha256": "91d784e2fcac6a0db979cc4684afc273244db5a54660805934282822e0085f1d",
+          "capture_sha256": "a58600ef6e6b10791d755eaab5ce808fc885fe3e49237b00f82023d4740a4440",
+          "publisher_dates": [
+            {
+              "kind": "ms.date",
+              "value": "2018-12-05T00:00:00Z"
+            },
+            {
+              "kind": "updated_at",
+              "value": "2025-07-01T18:41:00Z"
+            }
+          ]
+        },
+        {
+          "name": "windows-cache",
+          "url": "https://learn.microsoft.com/en-us/windows/win32/fileio/file-caching",
+          "final_http_status": 200,
+          "markdown_bytes": 22691,
+          "markdown_sha256": "0da8fac54d530ad8377786ec3763cac00afe49d9380c8046ef703edc56fd3adc",
+          "capture_sha256": "bf53d8e34b5dd0736a4a5b35e79ba7a1ff07eaf486493412504d884b0e716702",
+          "publisher_dates": [
+            {
+              "kind": "ms.date",
+              "value": "2018-05-31T00:00:00Z"
+            },
+            {
+              "kind": "updated_at",
+              "value": "2025-03-12T15:47:00Z"
+            }
+          ]
+        },
+        {
+          "name": "winfsp-current-design",
+          "url": "https://winfsp.dev/doc/WinFsp-Design/",
+          "final_http_status": 200,
+          "markdown_bytes": 15982,
+          "markdown_sha256": "155b76c1f41a65d63558341f8ccf135549ef8d5de8eb786e043c6e7726590dc8",
+          "capture_sha256": "15b08cef66d347381254b1c906304e3ec84ebfd1b1f6d9ea7de2c93dd4683356"
+        },
+        {
+          "name": "winfsp-current-compatibility",
+          "url": "https://winfsp.dev/doc/NTFS-Compatibility/",
+          "final_http_status": 200,
+          "markdown_bytes": 5381,
+          "markdown_sha256": "bea370fd2cd2df806e27dcf9362fcb9bd6e37e5f1fe3a029429d54c968dd33db",
+          "capture_sha256": "74aa9a80a6c6b7e94c1cfab0d6f345cabd1febe8509022dee0fe53e8124e737d"
+        },
+        {
+          "name": "sqlite-wal",
+          "url": "https://www.sqlite.org/wal.html",
+          "final_http_status": 200,
+          "markdown_bytes": 37556,
+          "markdown_sha256": "3d17c99402c7f30599458b856f6ece67d47e11ecc246deb6c27cc1370c8badd6",
+          "capture_sha256": "27f19346f61be07d7cfd4d3cec6bea6cd61ad04a019f5e2a5ecbc0c04dc4db7e"
+        },
+        {
+          "name": "sqlite-testing",
+          "url": "https://www.sqlite.org/testing.html",
+          "final_http_status": 200,
+          "markdown_bytes": 52519,
+          "markdown_sha256": "3b623da9701b14a5884370a002c92534109c55dcd2d36d3ece49a1ac5e5c525b",
+          "capture_sha256": "c81cc9d736f9e9022c53121c382cdf6abb85a0e9faa393901e06c8cfbf21cafc"
+        }
+      ]
+    },
+    "cpu_filesystem_architecture": {
+      "commit": "994b84f74ac8634153ab4ecc2b60d40d8123326c",
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46859238618",
+      "conclusion": "success",
+      "log_sha256": "570914e63b4b0d6b9203429beb2b1faf847c399af17ae10756fd740837daeb4b",
+      "receipt_sha256": "030d237d18a066ca65cd9f6cb9a59c541f0e68f3b6d36aa3302df40cc06ebf2a",
+      "accepted": 9,
+      "total": 9,
+      "sources": [
+        {
+          "name": "fast26-rubikfs",
+          "url": "https://www.usenix.org/conference/fast26/presentation/huang",
+          "final_http_status": 200,
+          "markdown_bytes": 10416,
+          "markdown_sha256": "dbc538fff3a57a4c36ef94c8a47e1737270a83880e2fb6957160b9b46f285256",
+          "capture_sha256": "2c12ab635dc903c05c4ad3ed7a2b0919cbc8021b1d0e96a089219917485a1aaf"
+        },
+        {
+          "name": "fast25-medfs",
+          "url": "https://www.usenix.org/conference/fast25/presentation/wu",
+          "final_http_status": 200,
+          "markdown_bytes": 11110,
+          "markdown_sha256": "ba2279fd15878a4380b12189cfdc0a93222d51e55f87cfeaed84722e2c6a7c5a",
+          "capture_sha256": "1d83389bf5e7dd23c4fee55177531c6252016d7247ee41e0e0d3f67d5cc71168"
+        },
+        {
+          "name": "fast25-gogetafs",
+          "url": "https://www.usenix.org/conference/fast25/presentation/pan",
+          "final_http_status": 200,
+          "markdown_bytes": 10851,
+          "markdown_sha256": "ab9a4b2bfeaa13b816701afab14ed402b0638b4c3e9ca8c06b9e47d75a58966e",
+          "capture_sha256": "d5d3806f7a0907bac591b385f5b2ce7396e9c7526ba837433ff03c75a2a64111"
+        },
+        {
+          "name": "osdi25-f2fs-journal",
+          "url": "https://www.usenix.org/conference/osdi25/presentation/cui",
+          "final_http_status": 200,
+          "markdown_bytes": 10588,
+          "markdown_sha256": "b6a101b0d9a226c97f22bb3f46c2ec7f72c9082720ca4c900d122597651800f3",
+          "capture_sha256": "da489f5840a51c1088a513a984dfd2a6c2cb3310dd59568c7a3509be60bc53ae"
+        },
+        {
+          "name": "osdi25-write-once",
+          "url": "https://www.usenix.org/conference/osdi25/presentation/pan",
+          "final_http_status": 200,
+          "markdown_bytes": 9874,
+          "markdown_sha256": "ae3bc7601b45b6b7098894493c22588920ddb511ab6b7e6c83e636ac07e0e6d9",
+          "capture_sha256": "338dd707dc7dfe0d1c82b3492345149d534b5799be1c05b56b9132661d053d17"
+        },
+        {
+          "name": "btrfs-compression",
+          "url": "https://btrfs.readthedocs.io/en/latest/Compression.html",
+          "final_http_status": 200,
+          "markdown_bytes": 14548,
+          "markdown_sha256": "12af7d9a81e8b12968f4c14a783966dda370ebd04a56dac74abb91e674a5712f",
+          "capture_sha256": "9f40f31d1fd1f5a1a6a417e724b91a4db90ba1d4d750a50b08ea85fcf3c3110d"
+        },
+        {
+          "name": "openzfs-compression",
+          "url": "https://openzfs.github.io/openzfs-docs/Basic%20Concepts/Data%20Storage/Compression.html",
+          "final_http_status": 200,
+          "markdown_bytes": 8369,
+          "markdown_sha256": "146f3b6d537806a061f007e9728e482ce456256021b8acd3b3b25365c2b7ea80",
+          "capture_sha256": "2fdd304f85789e28e19886160479cbc07868f8ab3002c1a3c0c60dcfef19fcea"
+        },
+        {
+          "name": "linux-erofs",
+          "url": "https://docs.kernel.org/filesystems/erofs.html",
+          "final_http_status": 200,
+          "markdown_bytes": 26687,
+          "markdown_sha256": "3b14743b00d6e5f9226e2eac107fc3d7ddfc336914d77fe9123114f9e4ecc2dc",
+          "capture_sha256": "db165811f05558b84b310a461038bd328f1bc2f25e9a3bf2a724ae858a23f1a0"
+        },
+        {
+          "name": "linux-f2fs",
+          "url": "https://docs.kernel.org/filesystems/f2fs.html",
+          "final_http_status": 200,
+          "markdown_bytes": 56622,
+          "markdown_sha256": "9f68289624e0319ea9b2f26b6c2ce3b4a9c1f59502d6fdc7c41854b2e0215f05",
+          "capture_sha256": "9aee1758a939fa0d2d6767d739310cc80b14c6723a1b7825dc162d86d4c0b451"
+        }
+      ]
+    }
+  },
+  "publisher_git_sources": [
+    {
+      "repository": "MicrosoftDocs/win32",
+      "path": "desktop-src/FileIO/file-caching.md",
+      "git_blob": "5c9278f378f7347db49c62ff65ba647b0cdf808d",
+      "sha256": "2923f432564aebd77a9f79856026a05ec73f67d92b5627c5feed48ab80e9dba8",
+      "bytes": 5265,
+      "matched_source_marker": "system file cache"
+    },
+    {
+      "repository": "winfsp/winfsp",
+      "path": "doc/NTFS-Compatibility.asciidoc",
+      "git_blob": "eae96dd5b37cf70031889b90ff6be92102f87425",
+      "sha256": "aebb9ea5ea0adb7ecc357c70ab093ae1723d7172cdcca315c6b68ab655073726",
+      "bytes": 3362,
+      "matched_source_marker": "case sensitive"
+    },
+    {
+      "repository": "torvalds/linux",
+      "path": "Documentation/filesystems/erofs.rst",
+      "git_blob": "7f4d550778480f7b63261667e9b9c1c6f2df5ccb",
+      "sha256": "e9cb4423454ddb7acde10a1d8fe1d1ca851ce76f66db38a06af22f7befb1a6fd",
+      "bytes": 23531,
+      "git_commit": "693c2e04e3f1d4c59af236e1211b7b8cb165a790",
+      "url": "https://github.com/torvalds/linux/blob/693c2e04e3f1d4c59af236e1211b7b8cb165a790/Documentation/filesystems/erofs.rst"
+    },
+    {
+      "repository": "torvalds/linux",
+      "path": "Documentation/filesystems/f2fs.rst",
+      "git_blob": "55798421f2c450837063c03d42763ae79cbe5e00",
+      "sha256": "686a92337d7a49af0b9acaf48885f77f0d150734fc8cbb7ed0b82052ae211376",
+      "bytes": 51375,
+      "git_commit": "693c2e04e3f1d4c59af236e1211b7b8cb165a790",
+      "url": "https://github.com/torvalds/linux/blob/693c2e04e3f1d4c59af236e1211b7b8cb165a790/Documentation/filesystems/f2fs.rst"
+    }
+  ],
+  "publisher_pdfs": [
+    {
+      "name": "RubikFS",
+      "publisher_year": 2026,
+      "url": "https://www.usenix.org/system/files/fast26-huang.pdf",
+      "bytes": 1049760,
+      "sha256": "223941d786238df1888b79f925ea94a98c524f234d9077397e1d0f5a70a0c187",
+      "reviewed_topics": [
+        "4.3 Data Chunker",
+        "6.1 Evaluation Setup",
+        "6.2 Compression Ratio Improvement"
+      ]
+    },
+    {
+      "name": "MedFS",
+      "publisher_year": 2025,
+      "url": "https://www.usenix.org/system/files/fast25-wu.pdf",
+      "bytes": 1180495,
+      "sha256": "f68e11e1bfcd8a977ea9847de201049c4529eb9d137b171c7c6c7b4730a15a5a",
+      "reviewed_topics": [
+        "Delta Chunk Inlining",
+        "Base Page",
+        "Delta Chunk Maintenance"
+      ]
+    },
+    {
+      "name": "GogetaFS",
+      "publisher_year": 2025,
+      "url": "https://www.usenix.org/system/files/fast25-pan.pdf",
+      "bytes": 6087344,
+      "sha256": "f53749d0424cc5cafeb5f71c484116553dba66c4f2dce2d33f29e8f7467d353c",
+      "reviewed_topics": [
+        "4.1 Design Goals",
+        "4.2 Logical-Fingerprint-Physical Mapping",
+        "6.6 Recovery Overhead"
+      ]
+    },
+    {
+      "name": "F2FSJ",
+      "publisher_year": 2025,
+      "url": "https://www.usenix.org/system/files/osdi25-cui.pdf",
+      "bytes": 2147079,
+      "sha256": "e82c7db33b50e2c67f3f362047950aff977b037c0806bfcec61d9c1e05199b38",
+      "reviewed_topics": [
+        "Ordered data and metadata journaling",
+        "5.4 Crash Recovery"
+      ]
+    },
+    {
+      "name": "WOLVES",
+      "publisher_year": 2025,
+      "url": "https://www.usenix.org/system/files/osdi25-pan.pdf",
+      "bytes": 2297126,
+      "sha256": "e634c69a2dea6c8fb541e00807cf871201985f2e73b98080d485cc22af8cceab",
+      "reviewed_topics": [
+        "Metadata write-once design",
+        "6.2 Crash Consistency"
+      ]
+    }
+  ],
+  "publisher_pdf_robots_sha256": "5c58976a23d656923dff36dd9c8a7d01e5fea16f57d5abf506a1292d9c354e18",
+  "latest_stable_upstream_releases": [
+    {
+      "tag_name": "v1.6.0",
+      "published_at": "2026-11-23T22:55:19Z",
+      "html_url": "https://github.com/meta/zstd/releases/tag/v1.6.0",
+      "id": 456092370,
+      "name": "zstd",
+      "publisher_response_sha256": "d7f06a509b0f69d886f896e7b5b020cb314ab685a1653775da7e312b168b25f3",
+      "tag_reference": "f51e6be603b4a801bff221f18929e93bd8d0eff5",
+      "source_commit": "916e8e70b33317d469a41ee837e47317807815c8"
+    },
+    {
+      "tag_name": "v1.11.1",
+      "published_at": "2026-11-10T05:49:08Z",
+      "html_url": "https://github.com/lz4/lz4/releases/tag/v1.11.1",
+      "id": 439992857,
+      "name": "lz4",
+      "publisher_response_sha256": "14191016f8dd2df80f36a4ecfa585813f79a135ec9155a0d18f26154dab062a7",
+      "tag_reference": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+      "source_commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    },
+    {
+      "tag_name": "v2.2",
+      "published_at": "2026-11-19T11:52:35Z",
+      "html_url": "https://github.com/winfsp/winfsp/releases/tag/v2.2",
+      "id": 451275894,
+      "name": "winfsp",
+      "publisher_response_sha256": "67d91513f63b8306c489ed41f451c4b899ead0a090e60c0ac290b552bcd4e727",
+      "tag_reference": "f273cc48c3ca03476a5d60134639854108e11313",
+      "source_commit": "ada6de157df4fa99f5a866b6ac7af66918d6d838",
+      "sdk_asset": {
+        "name": "winfsp-2.2.26323.msi",
+        "id": 767496021,
+        "size": 2220032,
+        "digest": "sha256:36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19"
+      }
+    }
+  ],
+  "source_navigation": {
+    "commit": "449e68dedb480e30f20f418ffba070a01ff6b7fa",
+    "url": "https://github.com/strmt7/FlitzFS/actions/runs/46858891301",
+    "log_sha256": "5e5e188dc24cba674bbfd2a09f9a0d188fe30f711857ef7fe2df05dea34dbd38",
+    "routes_read": [
+      {
+        "query": "native filesystem inode namespace sparse extent mutation commit and metadata encoding",
+        "source_sha256": "9a44cbc065ea968b375f28e9ec8bb5be324540927445821dd6afaefe01d02ef7",
+        "first_hit": {
+          "path": "include/flitzfs/native_filesystem.hpp",
+          "start_line": 585,
+          "end_line": 596
+        }
+      },
+      {
+        "query": "transactional object store record integrity replicated checkpoints and durable publication",
+        "source_sha256": "9a44cbc065ea968b375f28e9ec8bb5be324540927445821dd6afaefe01d02ef7",
+        "first_hit": {
+          "path": "include/flitzfs/object_store.hpp",
+          "start_line": 220,
+          "end_line": 233
+        }
+      },
+      {
+        "query": "compression codec selection allocation budget stored decoded digest and decompression",
+        "source_sha256": "9a44cbc065ea968b375f28e9ec8bb5be324540927445821dd6afaefe01d02ef7",
+        "first_hit": {
+          "path": "src/store_codec.cpp",
+          "start_line": 254,
+          "end_line": 268
+        }
+      },
+      {
+        "query": "compacted copy source preservation destination identity and safe reclamation",
+        "source_sha256": "9a44cbc065ea968b375f28e9ec8bb5be324540927445821dd6afaefe01d02ef7",
+        "first_hit": {
+          "path": "include/flitzfs/native_filesystem.hpp",
+          "start_line": 502,
+          "end_line": 514
+        }
+      },
+      {
+        "query": "Windows WinFsp native image read-only projection callback mount session persistent inode and source lifetime",
+        "source_sha256": "9a44cbc065ea968b375f28e9ec8bb5be324540927445821dd6afaefe01d02ef7",
+        "first_hit": {
+          "path": "src/windows/winfsp_native.hpp",
+          "start_line": 262,
+          "end_line": 278
+        }
+      },
+      {
+        "query": "supervised writable mount crash child timeout cancellation and confirmed exact process exit",
+        "source_sha256": "9a44cbc065ea968b375f28e9ec8bb5be324540927445821dd6afaefe01d02ef7",
+        "first_hit": {
+          "path": "tools/ci/hosted_semantic.py",
+          "start_line": 33,
+          "end_line": 45
+        }
+      }
+    ]
+  },
+  "implementation_review": "docs/architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md"
+}

@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T10:23:45+00:00",
+  "scope": "Temporary volume manager shell recovery and exact filename selection across model and native Windows GUI checks.",
+  "local_method": "Compile the exact portable state checks from tests/windows_volume_app_tests.cpp against the production helpers with GCC 14.2.0 and warnings as errors. Repeat the combined checks with AddressSanitizer and UndefinedBehaviorSanitizer.",
+  "hosted_method": "Isolated native Windows app model and GUI jobs with in-memory volume operations, pinned user-mode WinFsp SDK callback qualification, and unchanged observed driver state.",
+  "tray_registration": {
+    "commit": "01a7197a1b2338c764d210b493a86a0cfbfc4100",
+    "tree": "b3322678a9700d91146c85ccde6e5825ef743147",
+    "local_sha256": {
+      "tray.cpp": "b6ee5e55a33313f95befeef3203f8d5074a4c296acf113fdcf8484e18fd1f64b",
+      "tray": "447fb3104ccc8cfc2d3f4fccb819fa89c997ff180e3f4f5fcb61ef247a2d2b97",
+      "test.log": "ffd67c60b02c4698092a4e36785a45c354a4042268e3c0d8032ddabb502ec970",
+      "tested.diff": "b24370261dd3128ead2a96627a9fe83d78906a405ae8b96cb86ddb8fed19d866"
+    },
+    "hosted": {
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46856516590",
+      "log_sha256": "baccc3ba00a92822a9ef92ad9746e9b8bd5e190cf807173ee739681a346b6f66",
+      "model_checks": 848,
+      "gui_checks": 40,
+      "jobs": [
+        {
+          "name": "explorer-cpu",
+          "url": "https://github.com/strmt7/FlitzFS/actions/runs/46856516590/job/143374391794",
+          "conclusion": "success"
+        },
+        {
+          "name": "application",
+          "url": "https://github.com/strmt7/FlitzFS/actions/runs/46856516590/job/143374392159",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "local_checks": 7
+  },
+  "file_list_binding": {
+    "commit": "449e68dedb480e30f20f418ffba070a01ff6b7fa",
+    "tree": "ece10c54b3db6a37bfe638892d28d5868d0dd585",
+    "local_sha256": {
+      "model.cpp": "cb6362483dcb3a3303bc4f425f73b065bba162193671327c0ef767a4cdc63d57",
+      "model": "142286fc7004dc19f158fca35642c37b7513e72cd7fb52e2bc7286574dec8d4a",
+      "model-sanitized": "ad4e96b168287a60da82ad3caaaebfe8cceda3ab5002a04b9d6d87dc78c434c5",
+      "result.log": "1eef61bb2c6cf6e548f1bce290798c02726cd951d3510f3884b2a00fe2c2ff48",
+      "result-sanitized.log": "1eef61bb2c6cf6e548f1bce290798c02726cd951d3510f3884b2a00fe2c2ff48",
+      "tested.diff": "f2e5e96a503abbb43cb75e94b5fa6850e4082eb55958e4668c2df0dcca84d712"
+    },
+    "hosted": {
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/46858891431",
+      "log_sha256": "954d01fb9d79a0fb9f5cb8f1b4c1e94db329ac43615711ed259902307e5b4475",
+      "model_checks": 857,
+      "gui_checks": 52,
+      "jobs": [
+        {
+          "name": "application",
+          "url": "https://github.com/strmt7/FlitzFS/actions/runs/46858891431/job/143382586142",
+          "conclusion": "success"
+        },
+        {
+          "name": "explorer-cpu",
+          "url": "https://github.com/strmt7/FlitzFS/actions/runs/46858891431/job/143382586468",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "local_checks": 16,
+    "local_sanitized_checks": 16
+  },
+  "research_evidence": "docs/evidence/cloud-release-primary-sources-2026-12-02.json"
+}

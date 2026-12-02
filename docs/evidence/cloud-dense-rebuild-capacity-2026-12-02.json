@@ -545,9 +545,9 @@
     "log_sha256": "b40be1dc6767d839a73c731ab2b66bbd07e02af2337142ac139e5176b5e27eff"
   },
   "hosted_observation": {
-    "observed_utc": "2026-12-02T09:45:30Z",
+    "observed_utc": "2026-12-02T10:23:45+00:00",
     "triggered": 12,
-    "passed": 10,
+    "passed": 12,
     "runs": [
       {
         "id": 46852622349,
@@ -574,14 +574,6 @@
         "run_attempt": 1
       },
       {
-        "id": 46852621946,
-        "name": "Relocated self-contained CPU qualification",
-        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852621946",
-        "status": "in_progress",
-        "conclusion": null,
-        "run_attempt": 1
-      },
-      {
         "id": 46852622081,
         "name": "Pinned compression-mechanism reference checks",
         "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852622081",
@@ -595,14 +587,6 @@
         "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852621533",
         "status": "completed",
         "conclusion": "success",
-        "run_attempt": 1
-      },
-      {
-        "id": 46852622000,
-        "name": "Safe CPU and native callback checks",
-        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852622000",
-        "status": "in_progress",
-        "conclusion": null,
         "run_attempt": 1
       },
       {
@@ -644,11 +628,27 @@
         "status": "completed",
         "conclusion": "success",
         "run_attempt": 1
+      },
+      {
+        "id": 46852621946,
+        "name": "Relocated self-contained CPU qualification",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852621946",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
+      },
+      {
+        "id": 46852622000,
+        "name": "Safe CPU and native callback checks",
+        "html_url": "https://github.com/strmt7/FlitzFS/actions/runs/46852622000",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1
       }
     ],
     "core_run_id": 46852622000,
-    "core_jobs_total": 5,
-    "core_jobs_passed": 2
+    "core_jobs_total": 13,
+    "core_jobs_passed": 13
   },
   "release_candidate_qualified": false
 }

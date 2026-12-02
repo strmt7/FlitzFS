@@ -11,6 +11,10 @@ Historical packed-inode compatibility now has a repeatable CPU
 matrix that includes publication cuts and ordinary-file extraction.
 Ordinary dense reclaim uses the exact preserved-encoding copy size to
 refuse a target that cannot hold it before writing.
+The native Windows preview keeps its volume window available through tray
+setup failures and binds selected filenames to rows only after rendering
+succeeds. The release review now traces the dense allocator, file provider,
+coherence catalog and app ownership through their current CPU paths.
 The evidence links bind each result to its source commit, tree
 and test scope.
 Use a single development worker on `main`. Complete and verify
@@ -46,6 +50,8 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Decoded name pages | At 4 KiB and 64 KiB, matched shuffled million-file profiles read 67.03 GB during population, down from 117.38 GB. The 100,000-file profiles read 4.55 GB, down from 7.13 GB at both failure units. Ordered population reads, write and fence counts, attach and readback, and the durable image and selector digests matched their controls. [Matched decoded page scope](../evidence/cloud-indexed-checked-name-pages-2026-12-02.json) |
 | Packed reclamation | Six mixed replacement and deletion cycles at each failure unit preserved held snapshots and independently reopened every acknowledged file. Settled owned allocation held at 448 KiB and 640 KiB. Modeled EOF held at 704 KiB and 896 KiB after three retirement steps in each cycle. [Mixed reclaim evidence](../evidence/cloud-dense-mixed-reclaim-2026-12-02.json) |
 | Dense copy admission | Three matched capacity refusals now make zero copy writes or fences and preserve the original container bytes. The two 4 KiB cases each avoided 320,112 bytes including cleanup, and the 64 KiB case avoided 777,536. The three fitting copies matched the previous durable selected bytes. [Capacity and recovery evidence](../evidence/cloud-dense-rebuild-capacity-2026-12-02.json) |
+| Windows preview | The tray and file-list fixes passed 857 model checks and 52 GUI checks on the latest tested source. The GUI selects two distinct entries and independently verifies their editor contents. The same workflow qualifies the private user-mode SDK. [App evidence](../evidence/cloud-windows-file-list-tray-2026-12-02.json) |
+| Release review | The current review covers 23 baseline files and 5,282 lines with canonical Git blob IDs. It includes a comparison against current publisher documentation and five FAST and OSDI papers from 2025 and 2026. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
 | Rebuild and reclamation | The 64 KiB C++ header fixture reduced verified workspace writes from 949 to 133. Paired private stripe copying reduced its base write count from 23 to 15. The prior verified image survived interrupted publication. Concentrate the next work on actual allocation settlement under churn and retained pins. [Workspace writes](../evidence/cloud-folded-workspace-batches-2026-12-01.json) · [Paired stripe writes](../evidence/cloud-paired-stripe-copies-2026-12-01.json) |
 | Compression and scheduling | The same 4 KiB C++ header checkpoint settled at 344,064 bytes with automatic or oracle-selected packing. The oracle wrote 385,024 bytes and automatic wrote 401,408. At 64 KiB all branches tied on settled size and writes, while automatic used 86 modeled opportunities and cold-only used 28. Checkpoint geometry placed all 134 priced calls for that source at the 393,216-byte image floor. A separate 64 KiB group case showed useful savings above that floor. [Opportunity trace](../evidence/cloud-pack-opportunity-profile-2026-12-01.json) · [Floor controls](../evidence/cloud-packing-geometry-floor-2026-12-01.json) |
 | Hosted checks | The decoded name-page source passed all twelve triggered workflows and all thirteen core jobs. The compatibility checkpoint also passed its four workflows and thirteen core jobs. [Decoded pages workflow](https://github.com/strmt7/FlitzFS/actions/runs/46844452388) · [Compatibility workflow](https://github.com/strmt7/FlitzFS/actions/runs/46842520316) · [Exact workflow ledger](../DEVELOPMENT_STATE.json) |
@@ -239,7 +245,8 @@ confirmed absence.
    request offsets. Record CPU time, acknowledgement cost and rejected
    candidate work. S5 requires a held-out complete settled-size gain
    within the declared access and interference budget.
-   [Compression frontier](../RELEASE_EXECUTION_PLAN.md#5-strong-collective-compression-and-autonomous-learning)
+   [Compression frontier](../RELEASE_EXECUTION_PLAN.md#5-strong-collective-compression-and-autonomous-learning) ·
+   [Current CPU filesystem comparisons and controls](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md#implementation-and-acceptance-order)
 
 ### E06 · Protected representation and evolution
 
@@ -273,7 +280,11 @@ confirmed absence.
 ### E08 · Explorer, Win32 semantics and lifecycle
 
 1. Keep the driver-free private-DLL job and exact relocated CPU recovery
-   receipt alongside the isolated mounted probes.
+   receipt alongside the isolated mounted probes. Keep the app model's
+   denied tray and rejected row tests, and exercise two distinct displayed
+   filenames in the native GUI. The installed client runs should include
+   Explorer restart during active ownership and a subsequent clean exit.
+   [Tray and file-list qualification](../evidence/cloud-windows-file-list-tray-2026-12-02.json)
 2. Use the exact ordinary Windows delete-on-close witness. The path
    returned access denied while a second handle to that directory remained
    open, and file not found after it closed. **Check detach** requests one

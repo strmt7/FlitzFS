@@ -11,7 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These seven files account for 1,641 reviewed lines on the baseline. Add a
+These 23 files account for 5,282 reviewed lines on the baseline. The
+remaining 467 files and 148,693 baseline lines are queued. Add a
 range after reading its canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -22,9 +23,33 @@ and recheck the affected calls before carrying coverage to the new blob.
 | [Volume-file implementation](../../src/native_volume_file.cpp) | `3dc7cfdb15671e3ff6d9c87be9bcbc9d2d1e6b89` | 1–878 | Provider leases, bounded regions, selected and spare images, catalog ownership, recovery and reclaimer transitions |
 | [Reclaimer interface](../../src/native_volume_file_reclaimer.hpp) | `7fba13d6a8c81f60a124403f43cdf3cb42990be8` | 1–84 | Reader wake, private workspace, selector adoption and inactive-image retirement |
 | [Dense allocator interface](../../src/dense_volume_backing.hpp) | `1b5fd9dda41d03619f08193a8c20a9d5cef1fc2d` | 1–55 | Read-only allocation health, extent admission, mapped ownership and tail release |
+| [Dense allocator](../../src/dense_volume_backing.cpp) | `5edb62b317fdaba771e1942e50802311095be9e2` | 1–1,254 | Geometry, inverse ownership, peer repair, recovery intent, relocation and tail shortening |
 | [File-provider interface](../../src/store_file.hpp) | `8cfa76644b91b584e7b9de615338f7355c8891a1` | 1–75 | Exact growth check, file extent qualifications, and observed fixture I/O |
+| [File provider](../../src/store_file.cpp) | `ccccb0204f5a25c97446fe041dd173865454cd92` | 1–740 | Exclusive file lifetime, capacity and allocation limits, positioned I/O and backing fences |
+| [Capture scope](../../src/store_read_scope.hpp) | `eb860f6a70e8732d4d7ca67b1d019bff8c9fbcf9` | 1–38 | Thread-local interruption and bounded private reads |
+| [Positioned I/O](../../src/windows/positioned_file_io.hpp) | `8d5e626c8e55ce0cea5f843f312a671ce11c07a7` | 1–89 | Overlapped buffer and event ownership through completion and cancellation |
+| [Backing lifetime](../../src/windows/volume_file_lifetime.hpp) | `3b3ab9bf3e19745e17bdaa99bc3f91a0e5afe533` | 1–38 | Shared device-loss observation and persistent failure for that handle |
+| [Maintenance I/O accounting](../../src/windows/maintenance_backing.hpp) | `e4444deced2899cb6eb6e896c0d8a2eec3bbb028` | 1–108 | Scoped backing counters and latency observations |
+| [Coherence catalog interface](../../include/flitzfs/indexed_coherence.hpp) | `6f37f91509c64ad21189f0d5a248609d87f2605e` | 1–123 | Advisory bindings, paged alternate cursor and selected catalog owner |
+| [Coherence catalog](../../src/indexed_coherence.cpp) | `74e73bf2a63e6949160596e906bdc356f646aec3` | 1–372 | Versioned postings, selection, funded publication and filtered compaction |
 | [Windows app](../../src/windows/volume_app.cpp) | `20b755e0a40c579d0b6d41f02efd486e2ed976bc` | 1–421 | Startup and file chooser, independent window and tray lifecycle, status, editor routing and shutdown |
 | [App manifest](../../src/windows/volume_app.manifest) | `6ff695446d7b0338eca8fde5813c9be4a4f18bda` | 1–14 | Application identity, compatibility declaration, DPI and long-path settings |
+| [Controller interface](../../src/windows/volume_controller.hpp) | `baece8c8906adad4781c95e92cf6227b35cf3e89` | 1–75 | One queued command, ownership checks and scalar completion |
+| [Controller](../../src/windows/volume_controller.cpp) | `374b719125345dea0750a3193656c25e4f7f85ad` | 1–255 | Command admission, window notifications, maintenance and retirement |
+| [Volume model interface](../../src/windows/volume_model.hpp) | `f64fb8f8b139ab01116274e822a16a850a7c05ca` | 1–56 | Serialized temporary-volume owner and bounded editor |
+| [Volume model](../../src/windows/volume_model.cpp) | `ef9548d3d0caf4f3db3590237f365747ae7a31b8` | 1–161 | Session lifetime, file verification and optimization-area adoption |
+| [Attachment interface](../../src/windows/volume_attachment.hpp) | `8f9cfe857809b578295ff0d5287d4ea18f0aa995` | 1–44 | Mount and retained-volume state transitions |
+| [WinFsp attachment interface](../../src/windows/winfsp_volume_attachment.hpp) | `b40c16d6bd160c4191929f903c2a6213323410eb` | 1–37 | File selection and creation authority |
+| [WinFsp attachment](../../src/windows/winfsp_volume_attachment.cpp) | `839e890432fbd8f69a39c2ab3bbb8fbaa49ab082` | 1–206 | Preflight, checked file adoption, dispatcher retirement and path observation |
+| [Directory pins](../../src/windows/volume_directory_pin.hpp) | `f910e160b378bcf197add6bd65b64a1b5a7d66ff` | 1–45 | Resolved parent handles through creation and mount retirement |
+
+Coverage of the app changes extends through `449e68d`. The reviewed app
+blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
+The new [tray helper](../../src/windows/volume_app_tray.hpp), blob
+`89e8d9ad419c1b7632ab6d06c737efd708e36b7e`, lines 1–32, and
+[file-list helper](../../src/windows/volume_app_file_list.hpp), blob
+`f292e2bc8177833caaafaaa11e151d35e8b13a5f`, lines 1–40, have also
+been read in full. The baseline count remains tied to its original tree.
 
 The storage walkthrough follows the provider lease into the selected
 region, the checked selector and the independent CPU reader. A reader pin
@@ -36,19 +61,38 @@ inactive region before discovering the capacity refusal. Three matched
 limits now refuse without copy writes, and the fitting cases match the
 previous durable bytes. [Capacity and recovery evidence](../evidence/cloud-dense-rebuild-capacity-2026-12-02.json)
 
+The dense allocator verifies relocated data and the directory peers before
+adopting a new physical position. The shared read lock keeps the old
+position live until active reads drain. Tail shortening follows confirmed
+directory ownership and verifies the resulting extent. Track provider
+process interruptions and physical-media interruption as separate release
+evidence. The coherence catalog selects nominations by immutable
+checkpoint, while current extent bindings are rechecked before a selected
+representation can change. [Storage contracts and CPU filesystem research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md)
+
 ## Windows app and primary sources
 
 Microsoft documents that each successful notification icon addition needs
-its own callback version setting. The app combines icon registration and
-readiness in one flag. After Explorer restarts, a failed version setting
-followed by a failed icon deletion can leave that flag set. Closing the
-window can then hide an active volume behind a callback the app cannot
-rely on. Separate successful registration from usable callbacks, keep the
-window visible when version setup fails, and make closing with an active
-volume depend on usability. Exercise the failure and recovery transitions
-alongside the normal hosted Windows app test.
+its own callback version setting. A failed version setting followed by a
+failed deletion used to leave the app's single readiness flag set. The
+`01a7197` change separates shell registration from usable callbacks, keeps
+the window available through that failure, and reestablishes the version
+after a shell restart. It also posts the documented benign message after
+the popup menu is dismissed. Hosted Windows passed 848 model checks and
+40 GUI checks on that exact source.
 [Shell notification reference](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shell_notifyiconw) ·
-[Notification area design](https://learn.microsoft.com/en-us/windows/win32/shell/notification-area)
+[TrackPopupMenu](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-trackpopupmenu) ·
+[App qualification](../evidence/cloud-windows-file-list-tray-2026-12-02.json)
+
+The list-box insertion result identifies the actual row and can report
+failure. Publishing a parallel path array before checking the result
+could select the wrong file. The `449e68d` change keeps the controller's
+ordered file records and makes them selectable after every row is
+confirmed. It clears partial rows and allows the same generation to
+retry. Hosted Windows passed 857 model checks and 52 GUI checks, including
+selecting two distinct filenames and verifying both payloads.
+[List-box insertion contract](https://learn.microsoft.com/en-us/windows/win32/controls/lb-addstring) ·
+[App qualification](../evidence/cloud-windows-file-list-tray-2026-12-02.json)
 
 The Win32 message procedure should keep shell and controller lifetimes
 independent. Review the worker notifications through create, close,
@@ -61,14 +105,14 @@ the app test before moving to installed client qualification.
 [UI Automation clients](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-clientsoverview) ·
 [UI Automation controls](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-uiautomationoverview)
 
-The source capture retrieved seven substantive Microsoft pages. Their
-publisher dates and crawl digests are recorded. The CocoIndex run on the
-same commit routed six relevant questions to live namespace, storage,
-codec and Windows lifecycle code. Verify routed symbols directly before
-recording a finding or editing that path.
+The initial capture retrieved seven Microsoft pages. The follow-up
+captures verified four shell references, nine storage references and
+nine CPU filesystem sources. The recent CocoIndex run routed six
+relevant questions to live namespace, storage, codec and Windows
+lifecycle code. Verify routed symbols directly before editing that path.
 [Crawl4AI capture](https://github.com/strmt7/FlitzFS/actions/runs/46852816758) ·
-[Source-bound CocoIndex run](https://github.com/strmt7/FlitzFS/actions/runs/46852621997) ·
-[Exact receipt](../evidence/cloud-initial-release-code-review-2026-12-02.json)
+[Source-bound CocoIndex run](https://github.com/strmt7/FlitzFS/actions/runs/46858891301) ·
+[Follow-up research receipt](../evidence/cloud-release-primary-sources-2026-12-02.json)
 
 ## Review sequence and acceptance
 
