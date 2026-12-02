@@ -39,7 +39,8 @@ inline constexpr u32 sparse_xor_min_body_bytes=xor_tiles+2;
 inline constexpr u32 sparse_xor_max_body_bytes=extent_bytes-128-1;
 inline constexpr u32 sparse_xor_arena_header_words=1,sparse_xor_arena_entry_words=2;
 FLITZFS_ANCHOR_INLINE constexpr u32 sparse_xor_arena_words(u32 bytes) noexcept {
-  return bytes/sizeof(u32)+(bytes%sizeof(u32)!=0);
+  constexpr auto word_bytes=static_cast<u32>(sizeof(u32));
+  return bytes/word_bytes+(bytes%word_bytes!=0);
 }
 constexpr u32 sparse_xor_arena_directory_words(u32 members) noexcept {
   return sparse_xor_arena_header_words+members*sparse_xor_arena_entry_words;

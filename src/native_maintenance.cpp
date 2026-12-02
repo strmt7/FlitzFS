@@ -149,7 +149,9 @@ bool usable_indexed_band(unsigned band,std::uint64_t fingerprint) {
   return fingerprint!=zero_band;
 }
 void append(std::vector<std::byte>& bytes,std::uint64_t value) {
-  for(unsigned i=0;i<8;++i)bytes.push_back(static_cast<std::byte>(value>>(8*i)));
+  std::array<std::byte,sizeof(value)> encoded;
+  for(std::size_t i=0;i<encoded.size();++i)encoded[i]=static_cast<std::byte>(value>>(8*i));
+  bytes.insert(bytes.end(),encoded.begin(),encoded.end());
 }
 }
 std::optional<std::uint64_t> detail::maintenance_memory_allowance(
@@ -198,7 +200,7 @@ struct NativeGroupMaintenance::Impl {
     detail::NativeGroupDeltaSignatures deltas{};
     detail::NativePackingSketch packing{};
     bool projected=false,deltas_sampled=false,measured=false,packing_assigned=false;
-    std::optional<XorReferenceSample> reference_sample;
+    std::optional<XorReferenceSample> reference_sample{};
   };
   struct GroupTrial {
     std::uint64_t incumbent_bytes=0;
@@ -813,12 +815,12 @@ struct NativeGroupMaintenance::Impl {
       // A matching tile plane requires zero payload bytes in packed XOR.
       // Members with one equal plane save the same bytes, including
       // a constant self-match. No pairwise extent matrix is needed.
-      for(auto first=ordered.begin();first!=ordered.end();) {
-        auto end=first+1;
-        while(end!=ordered.end() && end->first==first->first)++end;
-        const auto count=static_cast<std::size_t>(end-first);
-        for(auto item=first;item!=end;++item)matches[item->second]+=count;
-        first=end;
+      for(auto first_match=ordered.begin();first_match!=ordered.end();) {
+        auto end=first_match+1;
+        while(end!=ordered.end() && end->first==first_match->first)++end;
+        const auto count=static_cast<std::size_t>(end-first_match);
+        for(auto item=first_match;item!=end;++item)matches[item->second]+=count;
+        first_match=end;
       }
     }
     const auto dense=static_cast<std::size_t>(std::ranges::max_element(matches)-matches.begin());
@@ -1599,7 +1601,8 @@ bool NativeGroupMaintenance::has_retained_search() const noexcept {
 }
 NativeMaintenanceProgress NativeGroupMaintenance::advance(const NativeMaintenanceObservation& observed,std::uint64_t now_ms,
     NativeGroupSearchOpportunity search) {
-  if(!impl_)return {Phase::failed};auto& p=*impl_;
+  if(!impl_)return {Phase::failed};
+  auto& p=*impl_;
   p.state.search_window_ready=false;
   p.state.search_batch_ready=false;
   // A retry recommendation describes this observation only. An early

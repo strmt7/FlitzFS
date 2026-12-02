@@ -184,7 +184,7 @@ class TailBootstrap {
     if(!valid_store_io_contract(contract) || contract.write_failure_unit_bytes>binding.unit)
       fail("hybrid tail contract changed before binding");
     switch(phase_) {
-      case Phase::roots: {
+      case Phase::prepare_roots: {
         if(tail.extent())fail("hybrid tail is no longer empty");
         const auto slot=binding.slot_bytes;
         tail.admit_write(binding.tail_prefix());
@@ -219,8 +219,8 @@ class TailBootstrap {
   }
 
  private:
-  enum class Phase { roots, first, second, ready };
-  Phase phase_=Phase::roots;
+  enum class Phase { prepare_roots, first, second, ready };
+  Phase phase_=Phase::prepare_roots;
   Bytes roots_;
 };
 
@@ -369,13 +369,13 @@ std::shared_ptr<NativeHybridBacking> NativeHybridBacking::create(const NativeFil
 }
 
 struct NativeHybridBacking::Build::Impl {
-  Impl(PagedObjectStoreWriter::Rewrite rewrite,std::shared_ptr<StoreByteIo> workspace,
-      StoreIoContract base_contract,NativeImageStorage storage,StoreIdentity identity,std::uint64_t unit,
-      std::uint64_t candidate_limit,std::uint64_t staging_limit,bool owned_file_target,std::uint64_t control_slot,
-      ProtectedStripeFormat format)
-      :rewrite(std::move(rewrite)),workspace(std::move(workspace)),base_contract(base_contract),
-       storage(storage),identity(identity),unit(unit),candidate_limit(candidate_limit),staging_limit(staging_limit),
-       control_slot(control_slot),format(format),owned_file_target(owned_file_target) {}
+  Impl(PagedObjectStoreWriter::Rewrite rewrite_plan,std::shared_ptr<StoreByteIo> staging_workspace,
+      StoreIoContract provider_contract,NativeImageStorage source_storage,StoreIdentity candidate_identity,
+      std::uint64_t failure_unit,std::uint64_t candidate_cap,std::uint64_t staging_cap,
+      bool file_target_owned,std::uint64_t control_slot_bytes,ProtectedStripeFormat selected_format)
+      :rewrite(std::move(rewrite_plan)),workspace(std::move(staging_workspace)),base_contract(provider_contract),
+       storage(source_storage),identity(candidate_identity),unit(failure_unit),candidate_limit(candidate_cap),
+       staging_limit(staging_cap),control_slot(control_slot_bytes),format(selected_format),owned_file_target(file_target_owned) {}
 
   void begin_seal() {
     seal.emplace(ProtectedStripeImage::begin_seal(workspace,base,identity,candidate_limit-binding.tail_prefix(),

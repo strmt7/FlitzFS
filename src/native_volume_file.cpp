@@ -122,7 +122,7 @@ struct NativeVolumeFile::Region final:StoreByteIo,detail::StoreGrowthCheck {
   // retains the underlying Region separately after a selector switch.
   static std::shared_ptr<StoreByteIo> pin_image(const std::shared_ptr<Region>& region) {
     struct Pin {
-      explicit Pin(const std::shared_ptr<Region>& image):image(image){}
+      explicit Pin(const std::shared_ptr<Region>& selected):image(selected){}
       ~Pin() {
         const auto file=image->owner;
         image.reset();
