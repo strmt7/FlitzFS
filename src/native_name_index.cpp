@@ -757,6 +757,8 @@ std::vector<StoreMutation> NativeNameIndex::prepare_commit(const PagedObjectStor
   if (edits.size()>kStoreMaxObjects)
     fail(Error::limit,"name index transaction operation budget");
   validate_accompanying(accompanying);
+  // Edits can read many native pages through the same committed object tree.
+  const auto query=snapshot.scoped_query();
   auto root=read_root(snapshot);
   if(promote_references) {
     if(root.kind!=NativeIndexKind::names_and_extents)
