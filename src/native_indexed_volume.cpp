@@ -587,7 +587,7 @@ class IndexedVolumeTransaction final {
   }
 
   void apply(const NativeFileMutation& op) {
-    const auto key=name_key(op.path);
+    auto path=indexed_path_name(op.path);
     const auto write=op.operation==NativeFileOperation::write;
     const auto truncate=op.operation==NativeFileOperation::truncate;
     const auto rename=op.operation==NativeFileOperation::rename;
@@ -597,13 +597,13 @@ class IndexedVolumeTransaction final {
     switch(op.operation) {
       case NativeFileOperation::create_file:
       case NativeFileOperation::create_directory:
-        create(op.path,op.operation==NativeFileOperation::create_directory);
+        create(op.path,std::move(path),op.operation==NativeFileOperation::create_directory);
         return;
-      case NativeFileOperation::write: write_file(resolve(key),op.offset,op.data);return;
-      case NativeFileOperation::truncate: truncate_file(resolve(key),op.size);return;
-      case NativeFileOperation::rename: move(resolve(key),op);return;
+      case NativeFileOperation::write: write_file(resolve(path.key),op.offset,op.data);return;
+      case NativeFileOperation::truncate: truncate_file(resolve(path.key),op.size);return;
+      case NativeFileOperation::rename: move(resolve(path.key),op,path.utf16_units);return;
       case NativeFileOperation::remove: {
-        const auto n=resolve(key);
+        const auto n=resolve(path.key);
         if(n.lifetime==IndexedLifetime::pending)
           fail(Code::invalid_operation,"indexed removal needs the pending inode's lifetime transaction");
         discard(n);
@@ -1077,9 +1077,8 @@ class IndexedVolumeTransaction final {
     }
   }
 
-  NativeNameKey destination(std::string_view path,std::string& spelling) {
-    const auto parsed=indexed_path_name(path);
-    const auto& key=parsed.key;
+  NativeNameKey destination(std::string_view path,IndexedPathName&& parsed,std::string& spelling) {
+    auto& key=parsed.key;
     const auto slash=key.rfind('/');
     const auto start=slash==std::string::npos?0:slash+1;
     auto parent=resolve(start?std::string_view(key).substr(0,slash):std::string_view{},
@@ -1090,7 +1089,7 @@ class IndexedVolumeTransaction final {
     const auto display_slash=path.rfind('/');
     spelling=path.substr(display_slash==std::string_view::npos?0:display_slash+1);
     if(parsed.extended)next_.name_profile=kIndexedOrdinalNames;
-    return {parent.inode,key.substr(start)};
+    return {parent.inode,start?key.substr(start):std::move(key)};
   }
 
   IndexedInodeInput& edit(std::uint64_t id) {
@@ -1118,9 +1117,9 @@ class IndexedVolumeTransaction final {
     return node(id);
   }
 
-  void create(std::string_view path,bool directory) {
+  void create(std::string_view path,IndexedPathName&& parsed,bool directory) {
     std::string spelling;
-    auto key=destination(path,spelling);
+    auto key=destination(path,std::move(parsed),spelling);
     if(const auto id=binding(key)) {
       (void)linked_inode(key,*id);
       fail(Code::already_exists,"indexed destination exists");
@@ -1204,11 +1203,13 @@ class IndexedVolumeTransaction final {
     }
   }
 
-  void move(const IndexedInodeInput& n,const NativeFileMutation& op) {
+  void move(const IndexedInodeInput& n,const NativeFileMutation& op,std::size_t source_units) {
     if(n.lifetime==IndexedLifetime::pending)
       fail(Code::invalid_operation,"indexed rename source is delete-pending");
+    auto target_path=indexed_path_name(op.target);
+    const auto target_units=target_path.utf16_units;
     std::string spelling;
-    auto key=destination(op.target,spelling);
+    auto key=destination(op.target,std::move(target_path),spelling);
     for(auto id=key.parent;id;) {
       if(id==n.inode)fail(Code::invalid_operation,"indexed rename would create a cycle");
       id=node(id).parent;
@@ -1228,10 +1229,9 @@ class IndexedVolumeTransaction final {
     if(n.directory) {
       const auto source_depth=std::count(op.path.begin(),op.path.end(),'/');
       const auto target_depth=std::count(op.target.begin(),op.target.end(),'/');
-      const auto target_units=indexed_utf16_length(op.target);
       const auto target_components=static_cast<unsigned>(target_depth+1);
       if(n.shape)check_directory_move(*n.shape,target_units,target_components);
-      else if(target_units>indexed_utf16_length(op.path) || target_depth>source_depth)
+      else if(target_units>source_units || target_depth>source_depth)
         verify_descendant_paths(n.inode,target_units,target_components);
     }
     stage_name({n.parent,name_key(n.name)},n.inode,{});
