@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 284 files account for 74,680 reviewed lines on the baseline. The
-remaining 206 files and 79,295 baseline lines are queued. Add a
+These 294 files account for 75,968 reviewed lines on the baseline. The
+remaining 196 files and 78,007 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -312,6 +312,16 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Uniform compression profiling tests](../../tests/test_uniform_lz4_profile.cpp) | `e80cb54be259a728d0ea158bdc7c3f8846cbb772` | 1–58 | Separate profiled frame identity, complete source bytes, bounded phases and absent CPU-decoder branch |
 | [Uniform sweep profiling tests](../../tests/test_uniform_lz4_sweep_profile.cpp) | `3a27b33ca8a15dedcb9432cb93682bb74c099bf9` | 1–176 | Serial window accounting, interval ownership, exact payload and malformed timeline rejection |
 | [Legacy paged native backend tests](../../tests/test_native_paged_backend.cpp) | `6b466f8262948482c789e5404459432965ac7b75` | 1–770 | Historical layout equivalence, scoped live reads, atomic full inventory recovery and copied-image ownership |
+| [Bounded Windows process launcher](../../src/windows/bounded_process.cpp) | `4da569b38248e32aaa9f99be9060747c2222366e` | 1–174 | Creation-time job ownership, child budgets, cancellation, exit confirmation and accounting |
+| [Bounded Windows process interface](../../src/windows/bounded_process.hpp) | `491950e77d45977be39b9d13085a05178f9575f7` | 1–58 | Exact handle lifetime, single-use observer and isolated publication entry point |
+| [Windows worker exchange interface](../../src/windows/worker_exchange.hpp) | `66316acfcc27e83d534a0b941804a6e030e0942d` | 1–217 | Prepared channel capacities, immutable results, child and supervisor retirement and request ownership |
+| [Worker result classification](../../src/windows/gpu_worker_common.cpp) | `36276729e80b17c120f6b48fca8e8c1f619355f7` | 1–63 | Explicit process, resource, integrity and adapter outcomes for the existing recovery policy |
+| [Worker controller common interface](../../src/windows/gpu_worker_common.hpp) | `d52981a1aeb376cb8a1ca79b8cefb5598c14eacb` | 1–15 | Shared admission result, terminal state and typed failure inputs |
+| [Bounded process and handoff tests](../../tests/test_bounded_process.cpp) | `49e75c28293e2c204ef7079bcd04710f02a1b183` | 1–348 | Exact launch bounds, source actor protocol, cancellation and repeated handle retirement |
+| [Match wire fixtures](../../tests/test_match_worker_wire.cpp) | `3fda2b0c7647c1a9a1859047bd2db820121f3721` | 1–63 | Independent predecessor search, canonical frame lengths, source binding and full-size controls |
+| [Controlled source helper](../../tests/supervised_source_fixture.hpp) | `6d7ae40bb327c0ab1315308dd534a20520f44637` | 1–221 | Role-specific events, one process identity, supervisor ownership and terminal quarantine |
+| [RAM client channel model](../../tests/ram_client_channel.hpp) | `fb64af5de3ffac04eb8ae353a94965c3250d0baf` | 1–79 | Strict request and acknowledgement rights, exact peer result priority and terminal failures |
+| [RAM client sequence](../../tests/ram_client_protocol.hpp) | `0367e040c4c824b74d8958fb980dc45925cfb8ab` | 1–50 | Finite step transitions, byte-free command binding and bounded copy acknowledgments |
 
 ### Reviewed work after the baseline
 
@@ -351,7 +361,7 @@ original baseline.
 | [Digest dispatch parity](../../tests/test_digest_dispatch.cpp) | `12fd6090d47315cd4a85e9622749406147219573` | 1–220 | Caller and one admitted worker start together without a second creation dependency |
 | [Memory observation frame](../../src/windows/hip_memory_wire.hpp) | `5f750f663d5fcfc5a83610fe71a5664d9102ee0b` | 1–108 | Total decode buffer accounting with the same exact request binding |
 | [Memory observation tests](../../tests/test_hip_memory_wire.cpp) | `6b676778dd164293765fb4f232efab1c357993a7` | 1–113 | Full legal decode footprint, retained golden bytes and over-limit refusal |
-| [Match request and result transport](../../src/match_worker_wire.cpp) | `51b749a0ee1a2ace07789eaa54a84f89a7cfe805` | 1–100 | Exact frame reservation and proposal-free reply verification |
+| [Match request and result transport](../../src/match_worker_wire.cpp) | `eab6ea15ef007052547e64b19ac4ac762208b685` | 1–112 | One checked parser and separate proposal retention |
 | [Frozen corpus builder](../../tools/dev/build_frozen_corpus.py) | `5818eac8d422d300c051ff584dee25da2c92e7b7` | 1–109 | Pinned publisher bytes, deterministic controls and exclusive hash-verified fixture creation |
 | [Match search interface](../../include/flitzfs/gpu_match.hpp) | `7b3e41a0e111490547bb4bb9d1cbbfbb57065329` | 1–30 | Shared lane checks for verification and optional proposal collection |
 | [Prepared match search](../../src/gpu_match.cpp) | `79c38bcc0e4edb7e79b2d250e3805efe2e045acc` | 1–83 | Independent byte validation and optional greedy selection |
@@ -372,6 +382,17 @@ original baseline.
 | [Paged store](../../src/paged_store.cpp) | `49b3b9ab1e168269225f1a60a3ef6f155d605687` | 1–3,528 | Explicit empty plan pages, rewrite capacity naming and checked snapshot guards |
 | [Uniform LZ4 slab layout](../../include/flitzfs/gpu_lz4_uniform.hpp) | `2976a8631e0ad0107ad8cda3dc586e8203a45845` | 1–94 | Explicit checked arithmetic branches with matched host layout results |
 | [Advisory publication](../../src/optimization_state.cpp) | `fdca5ca8fb4ec75ac335be07a3001ac62dedfbff` | 1–618 | Prepared peer digests and one owned frame with exact publication cuts |
+| [LZ4 worker wire interface](../../include/flitzfs/lz4_worker_wire.hpp) | `3e3959e101a5a68a823801039cf69c81659cd34d` | 1–56 | Independent verification entry for late frames |
+| [Match transport interface](../../include/flitzfs/match_worker_wire.hpp) | `9e8c1d0044f3bef5370e57a28473d6ede5d0a641` | 1–23 | Proposal-free complete match checks |
+| [Base worker wire interface](../../include/flitzfs/worker_wire.hpp) | `176a8fea2fb240d3a58590a2f15f7f637480ecdf` | 1–54 | Exact verification without allocating a received reply |
+| [LZ4 worker wire implementation](../../src/lz4_worker_wire.cpp) | `18d2ba5618b9cd2b1d4712f7cb9de60558be806e` | 1–210 | Shared framed spans and bounded CPU decode before owning output |
+| [LZ4 worker controller](../../src/windows/gpu_lz4_worker_controller.cpp) | `a7e8cd6cbc816b5d3e67eec0b61ab6089a8f027a` | 1–148 | Late validation and unchanged CPU selection through retirement |
+| [Match worker controller](../../src/windows/gpu_match_worker_controller.cpp) | `3e93ae96eadb6654833d7d27f4d29b8966d22cf4` | 1–137 | Late validation avoids a temporary proposal vector |
+| [Base worker controller](../../src/windows/gpu_worker_controller.cpp) | `ac6e2d8f9fb34d7dee8223c0e2b49cdbc8eba4b2` | 1–141 | Late validation shares the owned CPU reference without copying results |
+| [Base worker wire](../../src/worker_wire.cpp) | `5f28bd81f75322630459bd2072de6142387e283f` | 1–132 | Shared result checks and borrowed validated payload |
+| [LZ4 wire tests](../../tests/test_lz4_worker_wire.cpp) | `9c1eaeb45829fff415b0ce252ef7e49f1d5e08cd` | 1–200 | Independent valid verifier and unavailable decoder coverage |
+| [Match wire fixtures](../../tests/test_match_worker_wire.cpp) | `6e80fb177fb1dfa792a0672db5a796ec64f86663` | 1–65 | Valid and corrupt checks without proposed output ownership |
+| [General worker wire tests](../../tests/test_worker_wire.cpp) | `4f665e877de2879eaaabbaf18e887c50ebf14af9` | 1–124 | Valid and corrupt reply checks on both verification paths |
 
 The [short-file replay](../../tests/test_native_group_maintenance.cpp)
 reviewed the new compact replacement identity, checked corpus selection,

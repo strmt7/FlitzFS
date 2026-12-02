@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "control": {
+    "commit": "2a05960773742fef2cee41d81de3857a4ab9b0fc",
+    "tree": "b9cb6d984802f7e095403e3dd32bb81e23792715"
+  },
+  "source": {
+    "commit": "19e37c15a26ae7fd1b08341358db5896e67cde54",
+    "tree": "2407defc04cabc024b2f346a4c80dcd46be38f0a"
+  },
+  "tested_diff_sha256": "53e9b281b0b00bdef0b1d9ee0383f990bc8e5e57933d1a52c555c9909b3a9d88",
+  "source_sha256": {
+    "include/flitzfs/worker_wire.hpp": "cfbda5e82387a8f03c73ba3ffd25d2beba0b4af74c81b2fca59e2cbada8f1c71",
+    "src/worker_wire.cpp": "ecca198b2eb318a67089b173d5b6f0865bd3eb197db3c85250f5d4f45fc22dfe",
+    "include/flitzfs/match_worker_wire.hpp": "4d42417c5ace54a896c1248727e6080e1ae9dae814a88574affab470e2091a7d",
+    "src/match_worker_wire.cpp": "b13d8e5362f1c8aa0e3f9995eaafa6c0d5fd4e45b6a31376172a6a85eb032b5b",
+    "include/flitzfs/lz4_worker_wire.hpp": "66638d887e5aa54cb7a8cbd0b1d7e069fce5409fb385a20969eecf13114e15cb",
+    "src/lz4_worker_wire.cpp": "820813b416afe19c2d3afeceb2945ebe4f308de0aeaec933f6fe9d8d662e45b8",
+    "src/windows/gpu_worker_controller.cpp": "3a09fac0c20bc4a338679bd131f22a59de22a371ef1f7ec8bbfdb3f980881446",
+    "src/windows/gpu_match_worker_controller.cpp": "bec56165558549b2d55f2887f756527b5f8514f9cadccb0cefd2fb93b303756a",
+    "src/windows/gpu_lz4_worker_controller.cpp": "9c576994c21421be26049f17a26da62170270817b7520bfb4da72947e8d4c834",
+    "tests/test_worker_wire.cpp": "330e428ed89bea59286406797a8828c1c959c779fcef86c2fe0fdbcdc2b28fa4",
+    "tests/test_match_worker_wire.cpp": "3b6954de4bb110e895ee5245a726944c3a7e8bce86260de1f052d9dcb19d9b33",
+    "tests/test_lz4_worker_wire.cpp": "9241778ac69e916032fd8b35f90894091d800916a5421a90dbd8ba3e3d9bf491"
+  },
+  "compiler": "Linux x86-64 GCC 14.2.0 Release",
+  "strict_source_units": 6,
+  "strict_options": [
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wconversion",
+    "-Wshadow",
+    "-Werror"
+  ],
+  "frame_comparison": "Exact input frames, accepted data and ownership allocation, stale IDs, backend tags, bounded shapes, truncation, trailing bytes, invalid results and optional decoder refusal.",
+  "controller_comparison": "Real C++ controllers linked to a finite test transport. Before publication the late result stays pending. A newer CPU-selected batch remains byte-exact. The late result is checked once and the old owner remains leased until retirement is confirmed. Corrupt results block the same configuration. Valid late results allow a later fresh attempt.",
+  "allocations_in_valid_late_samples": [
+    {
+      "lane": "ordinary decode, four 64 KiB blocks",
+      "requests": [
+        2,
+        0
+      ],
+      "allocated_bytes": [
+        262400,
+        0
+      ]
+    },
+    {
+      "lane": "match proposals, 64 KiB source",
+      "requests": [
+        2,
+        1
+      ],
+      "allocated_bytes": [
+        81920,
+        32768
+      ]
+    },
+    {
+      "lane": "LZ4, one 64 KiB literal block",
+      "requests": [
+        3,
+        1
+      ],
+      "allocated_bytes": [
+        131354,
+        65536
+      ]
+    },
+    {
+      "lane": "LZ4, eight 4 KiB literal blocks",
+      "requests": [
+        10,
+        1
+      ],
+      "allocated_bytes": [
+        37200,
+        4096
+      ]
+    }
+  ],
+  "probe_source_sha256": {
+    "matched.cpp": "35dbff0e04fca4dba0b96377b751d654bce778fb25897cd27c5a73c794e12aca",
+    "controllers.cpp": "cb2160c2a934ba0bf0b61e278c11954ca3021f38238c0f5e0d9569870f142d0f",
+    "allocation-prefix.inc": "b9cc0dde6d72032d224c00b7d4c676141fb9aae5a654ae5a6f97d613f008152b"
+  },
+  "profiles": {
+    "raw": {
+      "matched_frame_results": 184,
+      "matched_binary_sha256": {
+        "control": "f2b964c55d3b32017411574998093e898d9e636e3ce3e92a285ac2ad41f2411a",
+        "candidate": "6f3f72740e4b6a220461fdd7fae2f2cb14cea9c8237be89c3e9303240b569c5e"
+      },
+      "frame_log_sha256": [
+        "1d6547dda85e593a4a95b4de70b27f337b9c14c2473b5212ffeca5222299a787",
+        "5065fab646e92928cbb89b0492a155b3d472461fef013bb39964413cad274b59"
+      ],
+      "matched_controller_cases": 4,
+      "controller_log_sha256": [
+        "c19fa96e8d6dbe5d5d0661c0612c63743c57073d41297d7bcf2d96436fbdb4eb",
+        "71832bcf5b5840b5c948e446d1a63029696c365997bb93c935890158ce8128e3"
+      ],
+      "cmake_checks": {
+        "passed": 14,
+        "seconds": 0.25,
+        "log_sha256": "39575fb5a39c3259cf45bf9953f894376c7338805105011c188bd05788a4f9ee"
+      }
+    },
+    "codecs": {
+      "matched_frame_results": 184,
+      "matched_binary_sha256": {
+        "control": "341a6aa4cbc11785bd08da00a3fe10b17f7e7c878ec6e1da47a9e799c3ac01d7",
+        "candidate": "80134bffef8e2fb72785f08b88a9f45b2d84f14e3318a2d82dde8c2da92c84f7"
+      },
+      "frame_log_sha256": [
+        "10cd1ec9be88e2bb420924e27d45d3aa858505379c77a2dca22feb8226a8befa",
+        "3195f4833cc0a86d43e6aec4ad9768baa9b82c93b67f55ffbcdf6c54045add72"
+      ],
+      "matched_controller_cases": 6,
+      "controller_log_sha256": [
+        "03da80307bc1d0f685d3084f32cf4fd7fac03d59c08422ce880e1daba626358b",
+        "28d9d9c7891232035b141d9af0fd5f157e5efe12549ef3995d0e28386fb21f35"
+      ],
+      "cmake_checks": {
+        "passed": 14,
+        "seconds": 0.35,
+        "log_sha256": "e11cdbfab4ab7ee1c9c6b4cad8c46878f39280341a64b339045e5e5c0e01dbfd"
+      }
+    }
+  },
+  "build_retry": {
+    "reason": "The first codec build reached the set deadline while compiling the final profile target. The incremental second invocation finished all targets and ran the complete focused list on the same verified source.",
+    "interrupted_build_log_sha256": "5aa8f0560372538e7e3f95afcd0c0af5301f56ee13f16de73e9f158895c5da67"
+  },
+  "scope_limits": "The controllers use modeled process results for this exact source. Separate native Windows process and AMD device qualification remain open."
+}
