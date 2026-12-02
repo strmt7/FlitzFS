@@ -23,6 +23,7 @@
   "cloud_packed_inode_row_storage": "docs/evidence/cloud-packed-inode-row-storage-2026-12-02.json",
   "cloud_paged_record_framing": "docs/evidence/cloud-paged-record-framing-2026-12-02.json",
   "cloud_paged_copy_buffers": "docs/evidence/cloud-paged-copy-buffers-2026-12-02.json",
+  "cloud_catalog_path_allocations": "docs/evidence/cloud-catalog-path-allocations-2026-12-02.json",
   "cloud_sqlite_held_out_packing": "docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json",
   "cloud_blake3_app_notices": "docs/evidence/cloud-blake3-app-notices-2026-12-02.json",
   "cloud_prefix_fault_partitions": "docs/evidence/cloud-prefix-fault-partitions-2026-12-02.json",
@@ -108,7 +109,8 @@
       "5eec8f2b51c8fcef44e5dc53d0bb07b1f3d97f96": "docs/evidence/cloud-blake3-app-notices-2026-12-02.json",
       "ca5a04f70ca8a1d69e551b428c6ed2c42a5d2d7d": "docs/evidence/cloud-paged-record-framing-2026-12-02.json",
       "5d1745bc331ecd9673620621a0598f8720953d05": "docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json",
-      "0543b62be654341751fc3057aa717f2c5cdaba38": "docs/evidence/cloud-paged-copy-buffers-2026-12-02.json"
+      "0543b62be654341751fc3057aa717f2c5cdaba38": "docs/evidence/cloud-paged-copy-buffers-2026-12-02.json",
+      "1cf58ba3e9d9dd0349b5da6fffd3536d07f68d2d": "docs/evidence/cloud-catalog-path-allocations-2026-12-02.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

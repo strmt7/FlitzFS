@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "scope": "Temporary path storage in standalone read-only catalogs and portable manifests.",
+  "source": {
+    "control": {
+      "commit": "7d9664a74107a5b20b415b62c41cbcd33b1ac187",
+      "tree": "1032b20693b6ff5486d9926903b9a1f4cd5a05a0"
+    },
+    "candidate": {
+      "commit": "1cf58ba3e9d9dd0349b5da6fffd3536d07f68d2d",
+      "tree": "439a54ec8ca2104bdd2b9f502735ce0810e1942b"
+    },
+    "tested_diff_sha256": "31edc6e2d10e044670f57407e023e57a863639147268f3b7a63086ad4ea4bcc5"
+  },
+  "method": {
+    "toolchain": "Linux x86_64 GCC 14.2.0 Release, CMake 4.5.1",
+    "codec_versions": {
+      "zstandard": "1.6.0",
+      "lz4": "1.11.1"
+    },
+    "harness_sha256": "f37fbe8d25162847a3648bcb3eb2b969613216b838324791bff5bdf1fd636956",
+    "allocator_instrumentation_sha256": "b9cc0dde6d72032d224c00b7d4c676141fb9aae5a654ae5a6f97d613f008152b",
+    "archive": {
+      "logical_bytes": 32769,
+      "block_bytes": 4096,
+      "chunks": 9,
+      "extension": ".FLFS"
+    },
+    "layout": {
+      "small": "2 short file paths under one shared root, including one nested file",
+      "shared": "16 files sharing 15 directory components",
+      "independent": "16 files with separate 15-component directory paths"
+    },
+    "matched_fields": [
+      "canonical keys",
+      "serialized manifest bytes",
+      "parsed names and alias spelling",
+      "file metadata, independent full verification and 164 readback bytes per file",
+      "root and deep listing order and display case"
+    ],
+    "allocation_measurement": "Ordinary C++ allocation requests and requested bytes within each operation."
+  },
+  "profiles": {
+    "raw": {
+      "matched_rows": 21,
+      "fixture_sha256": {
+        "Independent-Read-Only-Catalog-Archive.FLFS": "f53cc31471ecc34a731a096121988acb9148dadde588bd583364dc0e5aa0ae20",
+        "independent.flcatalog": "a19b96ceef8b141d4f3f504378fec7cf1408dd48d1ecd9ba55fec06616188397",
+        "shared.flcatalog": "f2fd719799517fc00d4bb7002318086d9c718e1f3fddf19eb6b441dab05fa96e",
+        "small.flcatalog": "038a7bff0f4d8d56164984c8d404a031a13813c8d1246afc1383d464b303971d",
+        "source.bin": "e33baad5746d83e45966d9f3b4b50c46c9704981b1bb9ee72859a6d3143860e8"
+      },
+      "report_sha256": {
+        "control": "2fe92f803fafb68d86aa49f49405e4aa2b67defd8c4605e8da579d8520dae1e2",
+        "candidate": "8bdb4246169d26a2ee4b24c941c8e199e67790c3a8baf6c9d528b3de4e93b656"
+      },
+      "core_archive_sha256": {
+        "control": "fdb92217e37ef71bf7530319debfa1394416de216eaa8da4afa1aa1c45410a00",
+        "candidate": "a6312e38a7122b9f100911b59eab2f190533581625f833a454a63e27b4eb296b"
+      },
+      "focused_suite": {
+        "registered": 8,
+        "passed": 8,
+        "seconds": 0.22,
+        "sha256": "8f9761f418ab937b94053a3901a07fc2413bd31063c8476c53cec9686a72acb1"
+      }
+    },
+    "codecs": {
+      "matched_rows": 21,
+      "fixture_sha256": {
+        "Independent-Read-Only-Catalog-Archive.FLFS": "2c83431d6bbfa8211cf114f2e72f09a71b4db92838f4c4261aa27954f0ff1d12",
+        "independent.flcatalog": "a19b96ceef8b141d4f3f504378fec7cf1408dd48d1ecd9ba55fec06616188397",
+        "shared.flcatalog": "f2fd719799517fc00d4bb7002318086d9c718e1f3fddf19eb6b441dab05fa96e",
+        "small.flcatalog": "038a7bff0f4d8d56164984c8d404a031a13813c8d1246afc1383d464b303971d",
+        "source.bin": "e33baad5746d83e45966d9f3b4b50c46c9704981b1bb9ee72859a6d3143860e8"
+      },
+      "report_sha256": {
+        "control": "145f7788cd4b3869a243bf908d93405173ab08b03bdb57035a3fd342bd1ac2be",
+        "candidate": "9f55bd8e9df006098437bed1a4f3e7b5180e5b49336f12663be50be972852382"
+      },
+      "core_archive_sha256": {
+        "control": "cf34a8834a8922ccb7d1fbc83ad51d59dd1bd6ac1f6ec3448e767c2d46cf4c2b",
+        "candidate": "242f5ca5b603c3c104c7018bcb157e2dc263d8341602eb52f141ef30be40febd"
+      },
+      "focused_suite": {
+        "registered": 8,
+        "passed": 8,
+        "seconds": 0.19,
+        "sha256": "25d75cd2e9cc6c121bb1f7b6178463cd57cc0a59f25eb92937546af581c327d3"
+      }
+    }
+  },
+  "avoided_allocations_each_profile": {
+    "columns": [
+      "requests",
+      "requested_bytes"
+    ],
+    "by_workload": {
+      "small": {
+        "normalized": [
+          0,
+          0
+        ],
+        "validated": [
+          3,
+          128
+        ],
+        "serialized": [
+          21,
+          1344
+        ],
+        "parsed": [
+          21,
+          1344
+        ],
+        "opened": [
+          24,
+          1444
+        ],
+        "root": [
+          0,
+          0
+        ],
+        "directory": [
+          0,
+          0
+        ]
+      },
+      "shared": {
+        "normalized": [
+          16,
+          496
+        ],
+        "validated": [
+          351,
+          40593
+        ],
+        "serialized": [
+          495,
+          50321
+        ],
+        "parsed": [
+          495,
+          50321
+        ],
+        "opened": [
+          862,
+          91214
+        ],
+        "root": [
+          30,
+          4005
+        ],
+        "directory": [
+          31,
+          4036
+        ]
+      },
+      "independent": {
+        "normalized": [
+          0,
+          0
+        ],
+        "validated": [
+          528,
+          59104
+        ],
+        "serialized": [
+          672,
+          68832
+        ],
+        "parsed": [
+          672,
+          68832
+        ],
+        "opened": [
+          1200,
+          127740
+        ],
+        "root": [
+          224,
+          21616
+        ],
+        "directory": [
+          224,
+          21616
+        ]
+      }
+    }
+  }
+}

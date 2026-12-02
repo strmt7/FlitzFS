@@ -234,5 +234,81 @@
         "log_sha256": "a8a97a0ec7e5c955d8e512064702ff9ef9635084beaacca6fdc02d881a5965c2"
       }
     }
+  },
+  "full_release_suites": {
+    "source": {
+      "commit": "7d9664a74107a5b20b415b62c41cbcd33b1ac187",
+      "tree": "1032b20693b6ff5486d9926903b9a1f4cd5a05a0"
+    },
+    "cmake": "4.5.1",
+    "profiles": {
+      "raw": {
+        "registered": 204,
+        "passed": 203,
+        "skipped": [
+          "bounded_native_indexed_cold_copy"
+        ],
+        "elapsed_seconds": 629.58,
+        "indexed_group_maintenance_seconds": 114.27,
+        "test_log_sha256": "95c17738e9691483afdd29f7bf8981bd917d95b8bfeeaf411591330f0cd8ea90",
+        "build_log_sha256": "0798dcc25502021cdac29b78e36fc49233e3e44c361c4d40de09548e000e20ad",
+        "archives_sha256": {
+          "libflitzfs_core.a": "fdb92217e37ef71bf7530319debfa1394416de216eaa8da4afa1aa1c45410a00",
+          "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b"
+        }
+      },
+      "codecs": {
+        "registered": 208,
+        "passed": 208,
+        "skipped": [],
+        "elapsed_seconds": 490.27,
+        "indexed_group_maintenance_seconds": 4.37,
+        "test_log_sha256": "42a093401a50a04bb41e760e8ef23c236f0af8e941e8fd6641a7eb37f3ad4092",
+        "build_log_sha256": "0798dcc25502021cdac29b78e36fc49233e3e44c361c4d40de09548e000e20ad",
+        "archives_sha256": {
+          "libflitzfs_core.a": "cf34a8834a8922ccb7d1fbc83ad51d59dd1bd6ac1f6ec3448e767c2d46cf4c2b",
+          "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b"
+        }
+      }
+    }
+  },
+  "raw_indexed_runtime_replay": {
+    "long_full_suite_case_log_sha256": "d7c44d92bf40fa4d2edaf92bfa51da9fe4441f0e05093e4b8fde0cfd0a9c9df5",
+    "control_core_archive_byte_identical_to_full_run": true,
+    "test_command": "flitzfs_native_group_maintenance_tests --indexed",
+    "process_limit_kib": 2097152,
+    "file_limit_blocks": 8192,
+    "timeout_seconds": 120,
+    "executable_sha256": {
+      "control": "7242fe4032e654fa1adbb65547b22463ffea108412acf271efd43201b9b313d2",
+      "candidate": "5b2881650a50150065724282423101ab2a46b5923a3bbcf66f651ebade45b94b"
+    },
+    "ordered_runs": [
+      {
+        "lane": "control-1",
+        "exit": 0,
+        "elapsed_seconds": 3.28,
+        "log_sha256": "dafa69be35331357d852a7edca7c6e94d71168135bd73326f223084e7ea667f2"
+      },
+      {
+        "lane": "candidate-1",
+        "exit": 0,
+        "elapsed_seconds": 3.048,
+        "log_sha256": "ad1ddb7a5ba44bd9eaa3180095c7865c77673bdd7829803666d38ce2c7dbf2a4"
+      },
+      {
+        "lane": "candidate-2",
+        "exit": 0,
+        "elapsed_seconds": 4.216,
+        "log_sha256": "5af5d7f1fe965590fdfae253f91beb47c5281527127233cd48fb940f4edd91a8"
+      },
+      {
+        "lane": "control-2",
+        "exit": 0,
+        "elapsed_seconds": 3.682,
+        "log_sha256": "093dffb864a3372a392ed887d2ead11ae21c96d07430c91337860333c2f5b212"
+      }
+    ],
+    "observations": "The 114.27-second full-suite case passed. The four matched reruns produced 2 groups at each failure unit and 4 groups in the 129-member scan. They reported 18 foreground rewrites each, and the long run reported 41. The long duration did not recur. Its cause is unresolved."
   }
 }

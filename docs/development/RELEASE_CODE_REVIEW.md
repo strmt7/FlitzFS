@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 140 files account for 45,962 reviewed lines on the baseline. The
-remaining 350 files and 108,013 baseline lines are queued. Add a
+These 209 files account for 56,400 reviewed lines on the baseline. The
+remaining 281 files and 97,575 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -168,6 +168,75 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Uniform LZ4 wire tests](../../tests/test_uniform_lz4_wire.cpp) | `95fd1e1de795b6d6475779fafde7432a099770e2` | 1–135 | Move lifetime, exact request and reply byte counts and modeled slab readback |
 | [Uniform LZ4 sweep tests](../../tests/test_uniform_lz4_sweep.cpp) | `1a61b38ffb34af3f0a70051f69061d3a2c87f1be` | 1–178 | Complete member boundaries, withheld partial results and measured geometry controls |
 | [Legacy LZ4 slab tests](../../tests/test_gpu_lz4_slab.cpp) | `f9ec78558f71617a86777379066fdbb5e3be8cff` | 1–184 | Exact initialization, pointer fixture, independent CPU candidate ownership and geometry limits |
+| [Uniform LZ4 window planner](../../src/gpu_lz4_window.cpp) | `7fffc83f15a627cf12e862172bea268090789e87` | 1–133 | Live headroom, bounded search, complete measured launch geometry and resource grants |
+| [Uniform LZ4 window interface](../../include/flitzfs/gpu_lz4_window.hpp) | `bb38eb5351ce75bd8f60b052a266c3db799a57a7` | 1–58 | Configuration-qualified measured costs and separate device and host envelopes |
+| [Uniform LZ4 window tests](../../tests/test_gpu_lz4_window.cpp) | `d7eb76ff509d632015860d82ac139e02f0565a57` | 1–262 | Exact field layout, partial chunks, launch geometry, memory pressure and elapsed cost |
+| [Independent LZ4 verification](../../src/gpu_lz4_verify.cpp) | `b3c4fb7c9c486cab503b7e7665a2bb3684ffb8ed` | 1–47 | Bounded disjoint output, decoded length and immutable byte comparison |
+| [LZ4 verification interface](../../include/flitzfs/gpu_lz4_verify.hpp) | `ed67ce5c5703371d73f4b28f23c648f162685344` | 1–13 | Private scratch ownership and optional decoder result states |
+| [Independent LZ4 verification tests](../../tests/test_gpu_lz4_verify.cpp) | `da89b9b3391da50bc33e5e4c32c3499c9fd90fab` | 1–119 | Boundary blocks, exact scratch ownership and built-in fallback expectations |
+| [Read-only catalog](../../src/catalog.cpp) | `e1d4185f4d10d104236ae4d87b4501e65f7986f7` | 1–165 | Canonical names, directory ownership, typed errors, and per-reader locking |
+| [Read-only catalog interface](../../include/flitzfs/catalog.hpp) | `ac3b619e4a4662fed5374ac446de921d7d768ec4` | 1–71 | Immutable in-memory namespace and bounded file-handle and index ownership |
+| [Catalog diagnostic types](../../include/flitzfs/catalog_error.hpp) | `85ed844cc3519eb4cda757e3e66634831493686e` | 1–14 | Typed path, lookup, node-kind and resource errors |
+| [Catalog manifest](../../src/catalog_manifest.cpp) | `5b0b7565beff34832ab8f1bc9766fb4ec782429a` | 1–101 | Bounded framing, filename admission and exact sibling resolution |
+| [Catalog manifest interface](../../include/flitzfs/catalog_manifest.hpp) | `aa7cf4d563aabe20c5cfb5d79eb7a7d9784bd7c1` | 1–20 | Strict bounded text codec and ordinary sibling-file ownership |
+| [Read-only mount plan](../../src/mount_plan.cpp) | `4f9c7e5840828a2eeb46f98cdd27d290b66bcacc` | 1–25 | Lexical absolute directory, lifetime and consent validation |
+| [Mount plan interface](../../include/flitzfs/mount_plan.hpp) | `3bf401c84bba1c24d24dd0b58d83395e18f9fbf6` | 1–21 | Portable plan data and dispatcher budget |
+| [Directory ordering](../../include/flitzfs/directory_order.hpp) | `f852e36e36663cdae549e76da0c452482b22039b` | 1–21 | Special dot-entry position and stable ASCII comparisons |
+| [Standalone container](../../src/container.cpp) | `e7f963b22b4d9f59c9a0dfc68584c9b9d2b0d7a5` | 1–372 | Independent frame writing, checked footer and index, private decoded cache and recovery |
+| [Standalone container interface](../../include/flitzfs/container.hpp) | `f18867afd22ca7c8e34787c5d65eb93bd499e598` | 1–92 | Version-one chunk framing limits and explicit reader ownership |
+| [Read-only catalog tests](../../tests/test_catalog.cpp) | `cd60da4518f107308e212816aec0bd83a5d6a8c8` | 1–201 | Case and directory behavior, concurrent reads, budget admission and payload verification |
+| [Catalog manifest tests](../../tests/test_catalog_manifest.cpp) | `95ee39d68825357d1edd1e81da5cd71c4ad7e108` | 1–122 | Terminal framing, canonical round trips, complete namespace and sibling ownership |
+| [Read-only mount plan tests](../../tests/test_mount_plan.cpp) | `fd26531721d42c8c277184cfc80107d523d04041` | 1–42 | Ordinary lexical admission, explicit configuration and path boundary cases |
+| [Standalone container tests](../../tests/test_container.cpp) | `02aa17b4114ddeb9813cd37606ffe9c42e084b72` | 1–404 | Byte-identical historical encoding, cold reopen, bounded ranges and recovery checks |
+| [Read-only projection](../../src/projection.cpp) | `10a01a764ab0353f61b2d981e61ffee49ea3cf06` | 1–156 | Backend dispatch, range clipping and serialized native snapshot ownership |
+| [Read-only projection interface](../../include/flitzfs/projection.hpp) | `3dab748bdcfd2c1ed353c173cc4380d68501565d` | 1–61 | CPU-verifiable catalog, pinned image and selected volume access |
+| [Read-only projection tests](../../tests/test_projection.cpp) | `ce4d430c05b8452138dfb63ff90a7a9c05bb0726` | 1–102 | Case-insensitive path and short read behavior through virtual Windows names |
+| [GPU recovery state machine](../../src/gpu_recovery.cpp) | `f2314d2b2d215713d8c67f3fefc908419aacf040` | 1–178 | Qualified binding, evidence hysteresis, worker retirement and independent CPU fallback |
+| [GPU recovery interface](../../include/flitzfs/gpu_recovery.hpp) | `4a248ab94578465b6a8c9cb257b7c0a19212bb9e` | 1–109 | Ticket ownership, resource evidence and bounded configuration quarantine |
+| [GPU recovery state tests](../../tests/test_gpu_recovery.cpp) | `215b04b834afe29a111a9e7361f6319c4dc55505` | 1–299 | Independent observations, rollback, outstanding tickets and exact CPU fallback |
+| [Experimental extent decoder](../../src/extent_codec.cpp) | `1e35a07831ad08a5ec0e10de804b2805a439fb6c` | 1–230 | Segment tables, bounded transforms and independent optional LZ4 stages |
+| [Extent decoder interface](../../src/extent_codec.hpp) | `88b9d21697091251fa63c95df8bb4c54891dc615` | 1–25 | Borrowed disjoint blocks and bounded private intermediate storage |
+| [Native group maintenance](../../src/native_maintenance.cpp) | `4290fc8239c854ca47ae73c6af511111205c75fd` | 1–1,754 | Candidate and copy lifetimes, bounded ranking, live binding, publication and duty accounting |
+| [Native maintenance interface](../../include/flitzfs/native_maintenance.hpp) | `6cd228bc2a70daea1633da9318a1f9a2f248a94f` | 1–83 | Observation bounds, progress and advisory ownership contract |
+| [Maintenance session binding](../../src/native_maintenance_source.hpp) | `869f81451842665a1481a0c00cdd1125cac3fafd` | 1–76 | Weak writer ownership, verified relocation and advisory reclaimer state |
+| [Process budget and command encoding](../../src/process_budget.cpp) | `6aad50d29389d0abcb8dffcdc0634c80e40e36bb` | 1–56 | Adaptive memory arithmetic and CRT command string bounds |
+| [Process budget interface](../../include/flitzfs/process_budget.hpp) | `4fa3c1b96d5c177941f6d6fb571dae4c6c78d2b8` | 1–33 | Fixed fixture and measured headroom-based budgets |
+| [Process budget tests](../../tests/test_process_budget.cpp) | `8e06908b5f2a0c9463397139a6219380f5c837eb` | 1–86 | Exact resource arithmetic and ordinary CRT quoting |
+| [Base worker wire](../../src/worker_wire.cpp) | `33f29baac68e6ec62d5c2cf005936d8e48f0f8e9` | 1–120 | Bounded request assembly, typed task framing and independent CPU result comparison |
+| [Base worker wire interface](../../include/flitzfs/worker_wire.hpp) | `44968ad3d6b68116b4803b95ce42f8eeb296fecb` | 1–50 | Immutable request ownership and typed bounded exchange |
+| [Read-only WinFsp callbacks](../../src/windows/winfsp_readonly.cpp) | `fb5c5f368b9e9c542c805591dff346419c6e1289` | 1–416 | Bounded preview tree, file-context ownership, path status and verified read delivery |
+| [Read-only WinFsp adapter interface](../../src/windows/winfsp_readonly.hpp) | `8b279fff735a0c5b2663f834460c414a1c0cb2b6` | 1–36 | Explicit SDK binding, callback retirement and preview handle budget |
+| [WinFsp sessions](../../src/windows/winfsp_session.cpp) | `20495d64e99ab362dcac15ce4782dab987123a0b` | 1–215 | Explicit provider calls, dispatcher start and stop order, and retired state |
+| [WinFsp lifecycle interface](../../src/windows/winfsp_session.hpp) | `c10e86749a406d8e4b8eefb6e8231711d25ce5f4` | 1–123 | Ordinary and writable session authority, supplied provider and ownership flags |
+| [Native Cleanup bridge](../../src/windows/native_cleanup.cpp) | `a77e2f850754182b6b529cb7ebb33cc2238715d2` | 1–51 | Declared filesystem effects, clock admission and separate context lifetime |
+| [Native Cleanup interface](../../src/windows/native_cleanup.hpp) | `e48d06ffc23e94ef7078b49648a99a5bda2d0fe0` | 1–20 | Nonthrowing result and offlining contract for the void SDK callback |
+| [Native Close bridge](../../src/windows/native_close.cpp) | `b18675dc1dd25ed3d4ba5bf332d389f15666b5e4` | 1–7 | Retires the checked session handle or reports a fenced engine |
+| [Native Close interface](../../src/windows/native_close.hpp) | `7ac0191d68284880642428ea281f5acf6d2e2e40` | 1–9 | Serialized checked context retirement and supervisor notification |
+| [WinFsp callback origin](../../src/windows/winfsp_origin.hpp) | `b95cf29f781341d7c4a8f061fe39f141bdfffcae` | 1–30 | Supplied SDK query and owned-process callback handling |
+| [WinFsp read delivery counters](../../src/windows/winfsp_read_delivery.hpp) | `ce9e79287ff3a4552c795285aada5883efa6c946` | 1–13 | Published, used and still available data by CPU or AMD path |
+| [Native Windows file information](../../src/windows/native_file_info.cpp) | `ee104629f975e8db899ecb2e830d1bc38e6e0a41` | 1–163 | Exact SDK ABI fields, allocation profile, committed write receipt and flush ordering |
+| [Windows file information interface](../../src/windows/native_file_info.hpp) | `a2a217366f8220163979ab018ac59cb0c02b5822` | 1–39 | Mode-specific limits and nonthrowing callback storage translation |
+| [Native callback status translation](../../src/windows/native_windows_boundary.hpp) | `f2d4549e6dc315dc65c77602ba421c87492564a2` | 1–39 | Typed session/storage errors, fencing and NTSTATUS response |
+| [WinFsp memory volume](../../src/windows/winfsp_memory_volume.cpp) | `e9e8823dcfba10db737cb3c8a88c07cb69a70495` | 1–76 | Controller and backing ownership, checked remount, and retired read-only sealing |
+| [WinFsp memory volume interface](../../src/windows/winfsp_memory_volume.hpp) | `c4d94eb8a4815f680b4268fd27a683668a54aba2` | 1–41 | Retained RAM backing and explicit retirement or restart |
+| [Windows maintenance observations](../../src/windows/maintenance_host.cpp) | `84f1fbbd712f11784897e5462a3ac49ef1cd9254` | 1–177 | Topology-aware CPU counters, capture freshness, memory headroom and background priority |
+| [Windows maintenance host interface](../../src/windows/maintenance_host.hpp) | `c85318b92d171640726f10403c0547561dbcc519` | 1–88 | Measured follow-up budget, sampling cadence and owner-scoped priority |
+| [Windows locked memory backing](../../src/windows/memory_volume.cpp) | `a0b9f9ead8d4e71860eb02023455a2e8b8c9ecef` | 1–309 | Exclusive domain lease, actual residency and bounded private-store retirement |
+| [Memory backing interface](../../src/windows/memory_volume.hpp) | `aa45b443aa288242db74c8013508933d8fefd766` | 1–54 | Shared provider accounting, read lease and sealed writer admission |
+| [Memory volume construction and reclamation](../../src/windows/memory_volume_factory.cpp) | `a1dcad7c6337cb53f372f6b6b5090c1e645f76e4` | 1–316 | Checked RAM layout, funded side catalogs, staged selection and retirement |
+| [Memory volume factory interface](../../src/windows/memory_volume_factory.hpp) | `4b379bf3e97b59bc3e986d2fa124b679359431af` | 1–73 | Provider ownership, checked lookup, alternate selection and seal workflow |
+| [WinFsp volume controller](../../src/windows/winfsp_controller.cpp) | `6a8d59718c54adfbbedbbea7163c52541cde5298` | 1–1,288 | Owned lifecycle thread, checked wakeups, finite maintenance grants and retired worker evidence |
+| [WinFsp volume controller interface](../../src/windows/winfsp_controller.hpp) | `f7492174973c9197351556495f92284ac6636685` | 1–94 | Session state, qualified offers and observed provider work |
+| [Verified GPU batch implementation](../../src/gpu_batch.cpp) | `1d93d84c9b3b267607ce71e06665bb2ca208469d` | 1–180 | Immutable input preparation, disjoint ranges, CPU reference and exact completion binding |
+| [Verified GPU batch interface](../../include/flitzfs/gpu_batch.hpp) | `5740606af6378f903f9e69422929d39f610d9cf9` | 1–115 | Checked views, execution replies and bounded caller ownership |
+| [Native advisory capture](../../src/native_capture.hpp) | `046482c6c8a2acc0a5a6be72a001e4d436d33209` | 1–63 | Read lifetime and bounded selected snapshot work |
+| [GPU task protocol](../../include/flitzfs/gpu_protocol.hpp) | `eb05a21c86623b19bacf4008c6c7b78b6e3bcb66` | 1–20 | Fixed limits, operation tags and bounded completion statuses |
+| [GPU request identity](../../src/gpu_request_id.hpp) | `da5b6176eee93cfcf07ccaca39974090ab2f34c7` | 1–7 | Atomic monotonic request identity across advisory operations |
+| [LZ4 worker wire implementation](../../src/lz4_worker_wire.cpp) | `c19617492a91f0a229fbdbd5a690d1fc999faf9f` | 1–199 | Canonical bytes, bounded preparation, source-bound replies and independent CPU verification |
+| [LZ4 worker wire interface](../../include/flitzfs/lz4_worker_wire.hpp) | `56960b7f45aa043e6528f4ab3d2b843a902e982c` | 1–55 | Immutable and move-aware prepared batches and execution bindings |
+| [GPU LZ4 device geometry](../../include/flitzfs/gpu_lz4_layout.hpp) | `ac4402b3f434a4574c7b3a47e8186b6fbc231301` | 1–81 | Checked aligned segments, worst-case output and explicit per-batch scratch cap |
+| [LZ4 wire tests](../../tests/test_lz4_worker_wire.cpp) | `71855c1ae1e3816936c62a387c7e83b3caae4f47` | 1–198 | Independent frame builder, exact owned data, codec availability and record limits |
+| [General worker wire tests](../../tests/test_worker_wire.cpp) | `23a52f9ac68d8370639cf02a9c1e3ba6c6193668` | 1–122 | Independent CPU execution, canonical transport and bounded completion rejection |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -181,6 +250,25 @@ The source window implementation at `e5fd46e` is blob
 `b4ade2ed5953e4cc83f92c4d3fe83ddf231e444f`, lines 1–184.
 It checks the baseline tree receipt, skips completed path and blob pairs,
 and supports exact line continuation within the same blob.
+
+The standalone catalog now validates into the canonical key and compares
+directory parents as views. Manifest leaves use that same validator before
+the namespace is checked. At `1cf58ba`, the updated catalog blob is
+`330ca12323b1f05d72dda90dd718346b8c251d06`, lines 1–155, and the
+manifest blob is `4e51c1130b5812c68301cc1492b7ea74c0fe3d5f`, lines 1–101.
+Matching manifest bytes, listing order, file metadata and independent reads
+were checked against both Linux controls.
+[Matched catalog checks](../evidence/cloud-catalog-path-allocations-2026-12-02.json)
+
+WinFsp controller teardown uses the adapter for read-worker cancellation
+after a successful start. The session owns adapter retirement after a
+failed start. RAM volume construction validates the provider before
+observing headroom or creating backing. At `0ce24d3`, the current controller
+blob is `728b72ee6429c60d3ed12f9c81ad4b0259135bbb`, lines 1–1,289,
+and the memory-volume blob is `12b566ded1641cbc8c6c97118e983fb5aa2a503f`,
+lines 1–77. The user-mode lifecycle fixture checks incomplete provider
+admission while a retained volume owns the RAM domain.
+[Startup ownership change](https://github.com/strmt7/FlitzFS/commit/0ce24d368eb1cc69095e6066fdeea4b5318e5dc7)
 
 The storage walkthrough follows the provider lease into the selected
 region, the checked selector and the independent CPU reader. A reader pin
