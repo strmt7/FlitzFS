@@ -123,6 +123,16 @@ canonical inode frame with its own decoded identity. No row may address
 a reserved inode or an ID beyond the selected allocator. The maximum
 decoded page size is 8,216 bytes. An empty page is removed.
 
+Each directory page and bounded inode range batch can reuse the last
+checked packed inode page while reading its selected checkpoint. The
+cache belongs to the call and its existing snapshot and backing pin.
+Directory enumeration still checks each child's parent and name. An inode
+range batch accepts up to 1,024 requests and 4 MiB of requested data.
+`NativeFilesystemSnapshot::read_inode_ranges` returns results in request
+order with the same per-range integrity, sparse-hole and EOF behavior as
+`read_inode`. A failed range throws before results are returned. The
+single-control-thread rule covers both paths.
+
 The paged object store independently checks both mirrored records. Changes
 to a page and any standalone representation share the existing transaction
 with names, extents and lifetime markers. A split or merge therefore

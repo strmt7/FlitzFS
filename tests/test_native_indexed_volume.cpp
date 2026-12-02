@@ -381,6 +381,10 @@ void populated_native_snapshot(unsigned files=1024,bool reopen_only=false) {
   auto cross=Bytes(2);
   cross.insert(cross.end(),b.begin(),b.begin()+3);
   require(view.read_inode(sparse,128ULL*kNativeExtentBytes-2,5)==cross,"indexed range across sparse blocks");
+  const std::array ranges{NativeInodeReadRange{sparse,128ULL*kNativeExtentBytes-2,5},
+      NativeInodeReadRange{4,0,17},NativeInodeReadRange{sparse,sparse_size-3,8}};
+  require(view.read_inode_ranges(ranges)==std::vector{cross,payload(1),Bytes(3)},
+      "indexed range batch changed sparse reads or ordering");
   std::cout<<"indexed_volume files="<<files<<" image_bytes="<<view.storage_info().physical_end
       <<" open_read_bytes="<<open_bytes<<" lookup_read_bytes="<<lookup_bytes
       <<" scrub_read_bytes="<<scrub_bytes<<" sparse_size="<<sparse_size
@@ -402,6 +406,8 @@ void populated_native_snapshot(unsigned files=1024,bool reopen_only=false) {
   }
   const auto malformed=NativeFilesystemSnapshot::open_image(ram,storage);
   refuses(NativeFsErrorCode::corrupt,[&]{(void)malformed.read_inode(3,0,17);});
+  const std::array mixed{NativeInodeReadRange{4,0,17},NativeInodeReadRange{3,0,17}};
+  refuses(NativeFsErrorCode::corrupt,[&]{(void)malformed.read_inode_ranges(mixed);});
   require(malformed.read_inode(4,0,17)==payload(1) && view.read_inode(3,0,17)==payload(0),
       "bad extent crossed ownership or changed an older root");
   refuses(NativeFsErrorCode::corrupt,[&]{malformed.verify_all();});
@@ -1500,6 +1506,36 @@ void indexed_packed_inode_migration() {
         step.write_bytes_upper_bound>=backing->write_bytes-writes && step.write_bytes_upper_bound>0,
         "packed migration accounted for a different set of rows or writes");
     verify(backing,true);
+    const auto migrated=writer.snapshot();
+    const std::array ranges{NativeInodeReadRange{second_id,0,100},NativeInodeReadRange{large_id,0,1024},
+        NativeInodeReadRange{first_id,2,100},NativeInodeReadRange{second_id,17,100}};
+    const std::vector expected{second,large,Bytes(first.begin()+2,first.end()),Bytes{}};
+    const auto before=migrated.read_inode_ranges(ranges);
+    require(pinned.read_inode_ranges(ranges)==expected && before==expected &&
+        migrated.read_inode_ranges({}).empty(),"packed range batch changed bytes, ordering or earlier generations");
+    const auto reads=backing->read_calls;
+    const std::array oversized{NativeInodeReadRange{first_id,0,kNativeMaxReadBytes},
+        NativeInodeReadRange{second_id,0,1}};
+    const std::vector<NativeInodeReadRange> too_many(1025,{first_id,0,0});
+    refuses(Error::limit,[&]{(void)migrated.read_inode_ranges(oversized);});
+    refuses(Error::limit,[&]{(void)migrated.read_inode_ranges(too_many);});
+    require(backing->read_calls==reads,"range batch read backing before admitting its budget");
+    const NativeInodeReadRange absent{large_id+1,0,0},directory{1,0,0};
+    refuses(Error::not_found,[&]{(void)migrated.read_inode_ranges({&absent,1});});
+    refuses(Error::is_directory,[&]{(void)migrated.read_inode_ranges({&directory,1});});
+    auto damaged=image(backing->stable,unit);
+    const auto checked=NativeFilesystemSnapshot::open_image(damaged,indexed);
+    require(checked.read_inode_ranges(ranges)==expected,"reopened packed range batch differs");
+    const auto frame=PagedObjectStoreSnapshot::open(damaged,limits).read(packed);
+    const auto match=std::ranges::search(damaged->live,frame);
+    require(!match.empty(),"packed range fault fixture did not store its raw page");
+    const auto at=static_cast<std::size_t>(match.begin()-damaged->live.begin());
+    require(at+unit+frame.size()<=damaged->live.size() &&
+        std::ranges::equal(frame,std::span(damaged->live).subspan(at+unit,frame.size())),
+        "packed range fault fixture did not store a second page copy");
+    damaged->live[at]^=std::byte{1};
+    damaged->live[at+unit]^=std::byte{1};
+    refuses(Error::storage_failure,[&]{(void)checked.read_inode_ranges(ranges);});
     require(pinned.read_inode(first_id,0,100)==first && earlier.read(standalone|second_id).size()>second.size() &&
         !earlier.stat(packed),"packed migration invalidated the prior checkpoint");
     const auto done=writer.advance_packed_inode_migration(step.scanned_through,0);
@@ -2421,7 +2457,7 @@ void profile_cpython_reopen(const char* path,bool compressed=false) {
 }
 
 enum class NamedInlineProfile { inline_control, fresh_packed, migrated, packed_reclaim };
-enum class PackedReadback { point, paged };
+enum class PackedReadback { point, paged, paged_batch };
 struct PackedReopenOptions {
   unsigned failure_unit=4096;
   bool measure_phases=false;
@@ -2433,8 +2469,10 @@ constexpr unsigned packed_reopen_pressure_files=32768;
 constexpr unsigned packed_reopen_scale_files=100000;
 constexpr unsigned packed_reopen_million_files=1000000;
 PackedReadback packed_readback(std::string_view mode) {
-  require(mode=="point" || mode=="paged","packed reopen readback must be point or paged");
-  return mode=="paged"?PackedReadback::paged:PackedReadback::point;
+  if(mode=="paged")return PackedReadback::paged;
+  if(mode=="paged_batch")return PackedReadback::paged_batch;
+  require(mode=="point","packed reopen readback must be point, paged or paged_batch");
+  return PackedReadback::point;
 }
 void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,unsigned directories,
     PackedReopenOptions options={}) {
@@ -2445,7 +2483,8 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
       Ram::FlushMode::written_ranges:Ram::FlushMode::full_image);
   backing->failure_unit=options.failure_unit;
   const auto nested=directories>1;
-  const bool paged=options.readback==PackedReadback::paged;
+  const bool paged=options.readback!=PackedReadback::point;
+  const bool batched_reads=options.readback==PackedReadback::paged_batch;
   backing->capacity=(std::max)(192ULL*1024*1024,files*(nested?20ULL:10ULL)*1024);
   if(options.reserved_extent) {
     require(options.reserved_extent<=backing->live.max_size(),"packed reopen model extent exceeds addressable size");
@@ -2456,7 +2495,7 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
   }
   if(options.measure_phases)std::cout<<"indexed_profile_scale files="<<files<<" directories="<<directories
       <<" failure_unit_bytes="<<options.failure_unit<<" multiplier="<<multiplier<<" batch_files="<<batch
-      <<" readback="<<(paged?"paged":"point")
+      <<" readback="<<(batched_reads?"paged_batch":paged?"paged":"point")
       <<" name_order="<<(permuted?"permuted":"ordered")
       <<" model_fence="<<(options.batched_ingest?"written_ranges":"full_image")
       <<" model_image_capacity_bytes="<<backing->capacity<<std::endl;
@@ -2518,6 +2557,7 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
           }
           std::vector<unsigned> ordinal(files);
           for(unsigned i=0;i<files;++i)ordinal[name_index(i)]=i;
+          std::uint64_t inventory_bytes=0,inventory_calls=0,selected_bytes=0,selected_calls=0;
           const auto per_directory=files/directories;
           for(unsigned i=0;i<directories;++i) {
             const auto parent=nested?3ULL+i:top.inode;
@@ -2525,21 +2565,41 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
             auto index=i*per_directory;
             NativeDirectoryCursor cursor;
             for(;;) {
+              const auto before_inventory=backing->read_bytes,before_inventory_calls=backing->read_calls;
               auto page=snapshot.list_inode_page(parent,cursor);
+              inventory_bytes+=backing->read_bytes-before_inventory;
+              inventory_calls+=backing->read_calls-before_inventory_calls;
               require(!page.next || !page.entries.empty(),"Packed reopen cursor did not advance");
-              for(const auto& entry:page.entries) {
+              const auto before_selected=backing->read_bytes,before_selected_calls=backing->read_calls;
+              std::vector<Bytes> contents;
+              if(batched_reads) {
+                std::vector<NativeInodeReadRange> ranges;
+                ranges.reserve(page.entries.size());
+                for(const auto& entry:page.entries)ranges.push_back({entry.inode,0,17});
+                contents=snapshot.read_inode_ranges(ranges);
+                require(contents.size()==ranges.size(),"Packed reopen returned a different number of reads");
+              }
+              for(std::size_t row=0;row<page.entries.size();++row) {
+                const auto& entry=page.entries[row];
                 require(index<end,"Packed reopen returned an unexpected file");
                 const auto file_ordinal=ordinal[index++];
                 require(!entry.directory && entry.parent==parent && entry.path==path_for(file_ordinal) &&
-                    entry.inode==first_inode+file_ordinal && entry.logical_bytes==17 &&
-                    snapshot.read_inode(entry.inode,0,17)==payload(file_ordinal),
-                    "Packed reopen changed the paged file binding or bytes");
+                    entry.inode==first_inode+file_ordinal && entry.logical_bytes==17,
+                    "Packed reopen changed the paged file binding");
+                const auto expected=payload(file_ordinal);
+                require(batched_reads?contents[row]==expected:snapshot.read_inode(entry.inode,0,17)==expected,
+                    "Packed reopen changed the paged file bytes");
               }
+              selected_bytes+=backing->read_bytes-before_selected;
+              selected_calls+=backing->read_calls-before_selected_calls;
               if(!page.next)break;
               cursor=std::move(*page.next);
             }
             require(index==end,"Packed reopen omitted a file");
           }
+          if(options.measure_phases)std::cout<<"indexed_profile_readback_parts inventory_read_bytes="<<inventory_bytes
+              <<" inventory_read_calls="<<inventory_calls<<" selected_read_bytes="<<selected_bytes
+              <<" selected_read_calls="<<selected_calls<<std::endl;
           return;
         }
         for(unsigned i=0;nested && i<directories;++i) {
@@ -2788,8 +2848,8 @@ int main(int argc,char** argv) {
       const bool ordered=argc==7;
       if(ordered)require(std::string_view(argv[6])=="ordered","packed reopen name order must be ordered");
       if(million) {
-        require(ordered && options.batched_ingest && options.readback==PackedReadback::paged,
-            "million-name profile requires paged batched ordered mode");
+        require(ordered && options.batched_ingest && options.readback!=PackedReadback::point,
+            "million-name profile requires paged or paged_batch readback with batched ordered ingest");
         options.reserved_extent=4ULL*1024*1024*1024;
       }
       profile_packed_reopen_order(million?packed_reopen_million_files:packed_reopen_scale_files,!ordered,1,50,options);

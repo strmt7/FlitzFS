@@ -336,6 +336,10 @@ struct NativeDirectoryPage {
   std::vector<NativeFileInfo> entries;
   std::optional<NativeDirectoryCursor> next;
 };
+struct NativeInodeReadRange {
+  std::uint64_t inode,offset;
+  std::uint32_t bytes;
+};
 struct NativeDirectoryRecord {
   std::string name;
   NativeInodeAllocationInfo state;
@@ -399,6 +403,10 @@ class NativeFilesystemSnapshot final {
   std::vector<std::byte> read(std::string_view path,std::uint64_t offset,std::uint32_t bytes) const;
   std::vector<std::byte> read_inode(std::uint64_t inode,
       std::uint64_t offset,std::uint32_t bytes) const;
+  // Up to 1024 ranges and kNativeMaxReadBytes of total requested data.
+  // Results follow request order. Each range has read_inode's EOF, hole and
+  // integrity semantics. A failed range throws before any results are returned.
+  std::vector<std::vector<std::byte>> read_inode_ranges(std::span<const NativeInodeReadRange>) const;
   void verify_all() const;
  private:
   friend class NativeFilesystemWriter;

@@ -1609,6 +1609,20 @@ Bytes NativeFilesystemSnapshot::read_inode(std::uint64_t inode,std::uint64_t off
   }
   return read_node(impl_->objects,impl_->model,selected_inode(impl_->model,inode),offset,bytes);
 }
+std::vector<Bytes> NativeFilesystemSnapshot::read_inode_ranges(std::span<const NativeInodeReadRange> ranges) const {
+  if(!impl_)fail(Code::invalid_operation,"moved-from native snapshot");
+  if(ranges.size()>1024)fail(Code::limit,"native read range count budget");
+  auto remaining=kNativeMaxReadBytes;
+  for(const auto& range:ranges) {
+    if(range.bytes>remaining)fail(Code::limit,"native read range byte budget");
+    remaining-=range.bytes;
+  }
+  if(impl_->indexed)return impl_->indexed->read_inode_ranges(ranges);
+  std::vector<Bytes> result;
+  result.reserve(ranges.size());
+  for(const auto& range:ranges)result.push_back(read_inode(range.inode,range.offset,range.bytes));
+  return result;
+}
 void NativeFilesystemSnapshot::verify_all() const {verify_all({});}
 void NativeFilesystemSnapshot::verify_all(const detail::IndexedReopenAdmission& admission) const {
   if(!impl_)fail(Code::invalid_operation,"moved-from native snapshot");

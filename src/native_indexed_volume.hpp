@@ -268,6 +268,7 @@ class IndexedVolumeView final {
       std::size_t maximum,const std::function<bool(const NativeInodeState&)>& admit) const;
   IndexedDirectoryPage list(std::uint64_t directory,std::string_view after,std::size_t maximum) const;
   std::vector<NativeFileInfo> list_all(std::uint64_t directory) const;
+  std::vector<std::vector<std::byte>> read_inode_ranges(std::span<const NativeInodeReadRange>) const;
   std::vector<std::byte> read(const IndexedInodeInput&,std::uint64_t offset,std::uint32_t bytes,
       IndexedSharedBaseCache* retained=nullptr,NativeLz4ReadRoute* route=nullptr,
       NativeGroupReadRoute* groups=nullptr) const;
@@ -295,8 +296,9 @@ class IndexedVolumeView final {
   friend class IndexedVolumeBuilder;
   IndexedVolumeView(const PagedObjectStoreSnapshot&,IndexedVolumeRoot root);
   enum class InodeReference {live,directory,allow_retiring};
-  IndexedInodeInput referenced_inode(std::uint64_t id,InodeReference=InodeReference::live) const;
   struct InodePageCache;
+  IndexedInodeInput referenced_inode(std::uint64_t id,InodeReference=InodeReference::live,
+      InodePageCache* pages=nullptr) const;
   std::uint64_t verify_namespace(const IndexedInodeInput&,std::size_t path_units,unsigned components,
       PagedObjectStoreSnapshot::AuditMetadataReads&,InodePageCache&,
       const std::function<void(const IndexedInodeInput&,bool)>& visit) const;

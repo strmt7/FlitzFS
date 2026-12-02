@@ -237,8 +237,9 @@ std::optional<IndexedInodeInput> inode_from_page(const IndexedVolumeRoot& root,s
   if(row.empty())return {};
   return decode_packed_inode(root,id,row);
 }
+template<class ReadPacked>
 IndexedInodeInput load_inode(const PagedObjectStoreSnapshot& store,const IndexedVolumeRoot& root,std::uint64_t id,
-    bool directory_expected=false) {
+    bool directory_expected,const ReadPacked& read_packed) {
   if(!id || id>=root.next_inode)fail(Code::not_found,"indexed inode is outside the namespace");
   const auto standalone=[&]() ->std::optional<IndexedInodeInput> {
     const auto bytes=fetch(store,inode_domain|id,maximum_inode_bytes);
@@ -256,10 +257,16 @@ IndexedInodeInput load_inode(const PagedObjectStoreSnapshot& store,const Indexed
     auto inode=standalone();
     if(inode)return std::move(*inode);
   }
-  auto inode=inode_from_page(root,id,fetch(store,inode_page_object(id),maximum_inode_page_bytes));
+  auto inode=read_packed();
   if(!inode && !directory_expected)inode=standalone();
   if(!inode)fail(Code::not_found,"indexed inode does not exist");
   return std::move(*inode);
+}
+IndexedInodeInput load_inode(const PagedObjectStoreSnapshot& store,const IndexedVolumeRoot& root,std::uint64_t id,
+    bool directory_expected=false) {
+  return load_inode(store,root,id,directory_expected,[&]{
+    return inode_from_page(root,id,fetch(store,inode_page_object(id),maximum_inode_page_bytes));
+  });
 }
 Bytes encode_inode_page(const std::array<Bytes,inode_page_slots>& rows) {
   std::size_t size=inode_page_header;
@@ -2541,6 +2548,87 @@ Bytes rebind_indexed_volume_root(IndexedVolumeRoot root,StoreIdentity identity) 
   validate_header_fields(root);
   return encode_root(root);
 }
+struct IndexedVolumeView::InodePageCache {
+  struct Slot {
+    std::uint64_t object=0;
+    std::optional<Bytes> bytes;
+    Slot* older=nullptr;
+    Slot* newer=nullptr;
+    std::size_t charge() const noexcept {return bytes?bytes->capacity():0;}
+  };
+  Slot single;
+  std::unique_ptr<Slot[]> slots;
+  Slot* oldest=nullptr;
+  Slot* newest=nullptr;
+  std::size_t slot_count=0;
+  std::size_t page_budget=0,retained_bytes=0;
+
+  InodePageCache()=default;
+  InodePageCache(const IndexedVolumeRoot& root,std::size_t scratch_bytes) {
+    if(!root.packed_inodes)return;
+    const auto possible_pages=1+(root.next_inode-1)/inode_page_slots;
+    if(scratch_bytes<=maximum_inode_page_bytes)return;
+    scratch_bytes-=maximum_inode_page_bytes;
+    // Reserve room for the slot table and at least one inode row per slot.
+    // Admission below charges each retained frame's actual allocation.
+    const auto capacity=scratch_bytes/(inode_page_header+indexed_inode_header_bytes+sizeof(Slot));
+    const auto count=static_cast<std::size_t>((std::min)({root.inodes,possible_pages,std::uint64_t{capacity}}));
+    if(count<2)return;
+    try {
+      slots=std::make_unique<Slot[]>(count);
+      slot_count=count;
+      page_budget=scratch_bytes-count*sizeof(Slot);
+    }catch(const std::bad_alloc&) {
+      // Cache allocation is optional. The checked single page still serves reads.
+    }
+  }
+
+  void unlink(Slot& slot) noexcept {
+    if(slot.older)slot.older->newer=slot.newer;
+    else oldest=slot.newer;
+    if(slot.newer)slot.newer->older=slot.older;
+    else newest=slot.older;
+  }
+  void touch(Slot& slot) noexcept {
+    slot.older=newest;
+    slot.newer=nullptr;
+    if(newest)newest->newer=&slot;
+    else oldest=&slot;
+    newest=&slot;
+  }
+  void evict(Slot& slot) noexcept {
+    unlink(slot);
+    retained_bytes-=slot.charge();
+    slot=Slot{};
+  }
+
+  std::optional<IndexedInodeInput> read(const PagedObjectStoreSnapshot& store,const IndexedVolumeRoot& root,
+      std::uint64_t inode) {
+    if(!root.packed_inodes || inode<=1)return {};
+    const auto key=inode_page_object(inode);
+    auto* slot=slot_count?&slots[(key&ordinal_mask)%slot_count]:nullptr;
+    if(slot && slot->object==key) {
+      if(slot!=newest) {
+        unlink(*slot);
+        touch(*slot);
+      }
+      return inode_from_page(root,inode,slot->bytes);
+    }
+    if(single.object==key)return inode_from_page(root,inode,single.bytes);
+    Slot loaded{key,fetch(store,key,maximum_inode_page_bytes)};
+    const auto charge=loaded.charge();
+    if(slot && charge<=page_budget) {
+      if(slot->object)evict(*slot);
+      while(charge>page_budget-retained_bytes)evict(*oldest);
+      retained_bytes+=charge;
+      *slot=std::move(loaded);
+      touch(*slot);
+      return inode_from_page(root,inode,slot->bytes);
+    }
+    single=std::move(loaded);
+    return inode_from_page(root,inode,single.bytes);
+  }
+};
 IndexedVolumeView::IndexedVolumeView(const PagedObjectStoreSnapshot& store,std::span<const std::byte> root)
     :IndexedVolumeView(store,decode_root(root)) {}
 IndexedVolumeView::IndexedVolumeView(const PagedObjectStoreSnapshot& store,IndexedVolumeRoot root)
@@ -2562,9 +2650,11 @@ IndexedInodeInput IndexedVolumeView::inode(std::uint64_t id) const {
   if(input.lifetime==IndexedLifetime::retiring)fail(Code::not_found,"indexed inode is retired");
   return input;
 }
-IndexedInodeInput IndexedVolumeView::referenced_inode(std::uint64_t id,InodeReference use) const {
+IndexedInodeInput IndexedVolumeView::referenced_inode(std::uint64_t id,InodeReference use,InodePageCache* pages) const {
   try {
-    auto entry=load_inode(store_,root_,id,use==InodeReference::directory);
+    const auto directory=use==InodeReference::directory;
+    auto entry=pages?load_inode(store_,root_,id,directory,[&]{return pages->read(store_,root_,id);}):
+        load_inode(store_,root_,id,directory);
     if(use!=InodeReference::allow_retiring && entry.lifetime==IndexedLifetime::retiring)
       fail(Code::corrupt,"indexed reference selects a retired inode");
     return entry;
@@ -2649,8 +2739,9 @@ std::optional<NativeDirectoryRecordPage> IndexedVolumeView::directory_records(st
   if(!rows.empty() && parent.lifetime!=IndexedLifetime::linked)
     fail(Code::corrupt,"indexed deleted directory retains visible entries");
   result.entries.reserve(rows.size());
+  InodePageCache pages;
   for(const auto& row:rows) {
-    auto n=referenced_inode(row.value);
+    auto n=referenced_inode(row.value,InodeReference::live,&pages);
     if(indexed_detached(n.lifetime) || n.parent!=directory || name_key(n.name)!=row.key.name)
       fail(Code::corrupt,"indexed directory entry differs from inode");
     result.entries.push_back({std::move(n.name),indexed_inode_allocation(n)});
@@ -2658,6 +2749,7 @@ std::optional<NativeDirectoryRecordPage> IndexedVolumeView::directory_records(st
   return result;
 }
 IndexedDirectoryPage IndexedVolumeView::list(std::uint64_t directory,std::string_view after,std::size_t maximum) const {
+  const auto query=store_.scoped_query();
   const auto parent=inode(directory);
   if(!parent.directory)fail(Code::not_directory,"indexed enumeration of a file");
   auto prefix=path(parent);
@@ -2672,8 +2764,9 @@ IndexedDirectoryPage IndexedVolumeView::list(std::uint64_t directory,std::string
   result.entries.reserve(records.size());
   const auto prefix_units=indexed_utf16_length(prefix);
   const auto limit=root_.name_profile?kIndexedPathUnits:240;
+  InodePageCache pages;
   for(const auto& record:records) {
-    const auto child=referenced_inode(record.value);
+    const auto child=referenced_inode(record.value,InodeReference::live,&pages);
     if(child.parent!=directory || name_key(child.name)!=record.key.name ||
         prefix_units+indexed_utf16_length(child.name)>limit)
       fail(Code::corrupt,"indexed directory entry differs from inode");
@@ -2692,6 +2785,17 @@ std::vector<NativeFileInfo> IndexedVolumeView::list_all(std::uint64_t directory)
     after=std::move(page.after);
   }while(after);
   return entries;
+}
+std::vector<Bytes> IndexedVolumeView::read_inode_ranges(std::span<const NativeInodeReadRange> ranges) const {
+  const auto query=store_.scoped_query();
+  InodePageCache pages;
+  std::vector<Bytes> result;
+  result.reserve(ranges.size());
+  for(const auto& range:ranges) {
+    const auto selected=load_inode(store_,root_,range.inode,false,[&]{return pages.read(store_,root_,range.inode);});
+    result.push_back(read(selected,range.offset,range.bytes));
+  }
+  return result;
 }
 bool IndexedSharedBaseCache::bind(const PagedObjectStoreSnapshot& source) noexcept {
   const auto info=source.info();
@@ -3015,87 +3119,6 @@ Bytes IndexedVolumeView::materialize_content(NativeContentToken& token,const Ind
   // encoding. The assembled base can place shared sections at other offsets.
   return full_extent(std::move(extent));
 }
-struct IndexedVolumeView::InodePageCache {
-  struct Slot {
-    std::uint64_t object=0;
-    std::optional<Bytes> bytes;
-    Slot* older=nullptr;
-    Slot* newer=nullptr;
-    std::size_t charge() const noexcept {return bytes?bytes->capacity():0;}
-  };
-  Slot single;
-  std::unique_ptr<Slot[]> slots;
-  Slot* oldest=nullptr;
-  Slot* newest=nullptr;
-  std::size_t slot_count=0;
-  std::size_t page_budget=0,retained_bytes=0;
-
-  InodePageCache()=default;
-  InodePageCache(const IndexedVolumeRoot& root,std::size_t scratch_bytes) {
-    if(!root.packed_inodes)return;
-    const auto possible_pages=1+(root.next_inode-1)/inode_page_slots;
-    if(scratch_bytes<=maximum_inode_page_bytes)return;
-    scratch_bytes-=maximum_inode_page_bytes;
-    // Reserve room for the slot table and at least one inode row per slot.
-    // Admission below charges each retained frame's actual allocation.
-    const auto capacity=scratch_bytes/(inode_page_header+indexed_inode_header_bytes+sizeof(Slot));
-    const auto count=static_cast<std::size_t>((std::min)({root.inodes,possible_pages,std::uint64_t{capacity}}));
-    if(count<2)return;
-    try {
-      slots=std::make_unique<Slot[]>(count);
-      slot_count=count;
-      page_budget=scratch_bytes-count*sizeof(Slot);
-    }catch(const std::bad_alloc&) {
-      // Cache allocation is optional. The checked single page still serves reads.
-    }
-  }
-
-  void unlink(Slot& slot) noexcept {
-    if(slot.older)slot.older->newer=slot.newer;
-    else oldest=slot.newer;
-    if(slot.newer)slot.newer->older=slot.older;
-    else newest=slot.older;
-  }
-  void touch(Slot& slot) noexcept {
-    slot.older=newest;
-    slot.newer=nullptr;
-    if(newest)newest->newer=&slot;
-    else oldest=&slot;
-    newest=&slot;
-  }
-  void evict(Slot& slot) noexcept {
-    unlink(slot);
-    retained_bytes-=slot.charge();
-    slot=Slot{};
-  }
-
-  std::optional<IndexedInodeInput> read(const PagedObjectStoreSnapshot& store,const IndexedVolumeRoot& root,
-      std::uint64_t inode) {
-    if(!root.packed_inodes || inode<=1)return {};
-    const auto key=inode_page_object(inode);
-    auto* slot=slot_count?&slots[(key&ordinal_mask)%slot_count]:nullptr;
-    if(slot && slot->object==key) {
-      if(slot!=newest) {
-        unlink(*slot);
-        touch(*slot);
-      }
-      return inode_from_page(root,inode,slot->bytes);
-    }
-    if(single.object==key)return inode_from_page(root,inode,single.bytes);
-    Slot loaded{key,fetch(store,key,maximum_inode_page_bytes)};
-    const auto charge=loaded.charge();
-    if(slot && charge<=page_budget) {
-      if(slot->object)evict(*slot);
-      while(charge>page_budget-retained_bytes)evict(*oldest);
-      retained_bytes+=charge;
-      *slot=std::move(loaded);
-      touch(*slot);
-      return inode_from_page(root,inode,slot->bytes);
-    }
-    single=std::move(loaded);
-    return inode_from_page(root,inode,single.bytes);
-  }
-};
 std::uint64_t IndexedVolumeView::verify_namespace(const IndexedInodeInput& directory,std::size_t path_units,
     unsigned components,PagedObjectStoreSnapshot::AuditMetadataReads& reads,InodePageCache& pages,
     const std::function<void(const IndexedInodeInput&,bool)>& visit) const {

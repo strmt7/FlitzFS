@@ -23,6 +23,10 @@ void normal_operations() {
   const auto inode=fs.snapshot().stat("docs/REPORT.bin").inode;
   auto content=Bytes(65530+512);const auto payload=data(512,7);std::copy(payload.begin(),payload.end(),content.begin()+65530);
   file_apply(fs,file_write("Docs/report.bin",65530,payload));auto old=fs.snapshot();
+  const std::array ranges{NativeInodeReadRange{inode,65530,static_cast<std::uint32_t>(payload.size())},
+      NativeInodeReadRange{inode,0,8}};
+  require(old.read_inode_ranges(ranges)==std::vector{payload,old.read("Docs/report.bin",0,8)},
+      "legacy inode range batch changed bytes or order");
   require(old.read("DOCS/REPORT.BIN",65500,1000)==Bytes(content.begin()+65500,content.end()),"cross-extent short read");
   const auto prefix=data(70,8);file_apply(fs,file_write("Docs/report.bin",0,prefix));std::copy(prefix.begin(),prefix.end(),content.begin());
   require(fs.snapshot().read("Docs/report.bin",0,100000)==content,"partial overwrite preserved other bytes");
