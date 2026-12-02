@@ -395,6 +395,8 @@ original baseline.
 | [LZ4 wire tests](../../tests/test_lz4_worker_wire.cpp) | `9c1eaeb45829fff415b0ce252ef7e49f1d5e08cd` | 1–200 | Independent valid verifier and unavailable decoder coverage |
 | [Match wire fixtures](../../tests/test_match_worker_wire.cpp) | `6e80fb177fb1dfa792a0672db5a796ec64f86663` | 1–65 | Valid and corrupt checks without proposed output ownership |
 | [General worker wire tests](../../tests/test_worker_wire.cpp) | `4f665e877de2879eaaabbaf18e887c50ebf14af9` | 1–124 | Valid and corrupt reply checks on both verification paths |
+| [Worker transport](../../src/windows/worker_exchange.cpp) | `b1be459e568e6db46f43d10c0ed9154419e9dd1a` | 1–1,019 | Exact publication and ownership transfer in the private synchronous adapters |
+| [Worker transport interface](../../src/windows/worker_exchange.hpp) | `477d999454fb765e3a9b755518353858c4e98e83` | 1–217 | One-shot synchronous result ownership and retained asynchronous views |
 
 The [short-file replay](../../tests/test_native_group_maintenance.cpp)
 reviewed the new compact replacement identity, checked corpus selection,

@@ -119,6 +119,10 @@
       "queries": 8,
       "source_inventory_sha256": "4a62c9daae3e4a34f7aa110b7f01b75ea91ae14ede04740d98a6ecd6ab49173b",
       "job_url": "https://github.com/strmt7/FlitzFS/actions/runs/46935384110/job/143655508951"
+    },
+    "core_summary": {
+      "jobs_succeeded": 13,
+      "run_url": "https://github.com/strmt7/FlitzFS/actions/runs/46935384071"
     }
   }
 }

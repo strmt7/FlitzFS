@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "control": {
+    "commit": "2a063132be4c784a276b3420e268d9db91326eae",
+    "tree": "9404bafb91d2c8d72229c3621bfe54057821f943"
+  },
+  "source": {
+    "commit": "2effdcdf59bac823e074c34a2cc60959dae173df",
+    "tree": "56d4224fa8ef4d03957c890154b949f7c270d028"
+  },
+  "tested_diff_sha256": "01e9f3cc9c1cf664494dd73aa66a2673bff325edf6169210dab2a908e2dead87",
+  "source_sha256": {
+    "src/windows/worker_exchange.cpp": "7a8da742835f454b078339411a3893146c70bbfbf5edf88159897a08d15f65a1",
+    "src/windows/worker_exchange.hpp": "048ff918b2fd916f1e7385120659a1c41c2ebf79fa0f01550e3afa81f1c73057"
+  },
+  "scope": "Transfer the published worker reply to synchronous callers while preserving exact child and supervisor checks.",
+  "model": {
+    "rows": 45,
+    "response_bytes": [
+      0,
+      32,
+      4096,
+      65536,
+      262144
+    ],
+    "cases": "Fixed and sized success, job timeout, supervisor timeout, child and supervisor exit unconfirmed, wait failure, worker error, and worker error with unconfirmed supervisor exit.",
+    "comparison": "Compare exact returned code, exception, reply identity, bytes, lengths, and supervisor wait and reap counts. Compile the exact changed declarations and wait routines against a finite process observation model.",
+    "maximum_valid_allocations": [
+      2,
+      0
+    ],
+    "maximum_valid_allocated_bytes": [
+      262276,
+      0
+    ],
+    "successful_response_bytes_avoided": 262144,
+    "source_sha256": "42925a16f45d1b8a23f0deb4cc68374a65321e40d30d8e2ce4d14504c4c45969",
+    "control_output_sha256": "f30d9cfd05f702484f0f33ae6ce775ad5c54b34ece69d006c54a04fdd840ce9e",
+    "candidate_output_sha256": "a6f1c28522bca67dd905f7f0202e871dcb4691ddebf168cc8caa6419f2a3aa9b"
+  },
+  "cross_compilation": {
+    "publisher_release": "https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202",
+    "publisher_release_date": "2026-12-02T16:26:22Z",
+    "publisher_source_commit": "10242c0ae0aa9b25d29b26065d04165da17d1f90",
+    "publisher_release_json_sha256": "8bbd928e1e9b65954656e28979d34bfddfc8ae4be30f1e943d94363a31a85eb7",
+    "artifact_url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64.tar.xz",
+    "artifact_bytes": 84052328,
+    "artifact_sha256": "a6e2251b0e80035795726afe6b8f5be7c095826ff28434188ce18c4b82f0802b",
+    "toolchain": "LLVM 23.1.7, llvm-mingw 20261202, x86_64-w64-windows-gnu with UCRT",
+    "staged_files": {
+      "entries": 7854,
+      "payload_bytes": 633200728,
+      "counts": {
+        "file": 7437,
+        "directory": 161,
+        "link": 256
+      },
+      "prefix": "llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64"
+    },
+    "baseline_coff_units": [
+      "src/windows/worker_exchange.cpp",
+      "src/windows/bounded_process.cpp",
+      "src/windows/gpu_worker_common.cpp",
+      "src/windows/gpu_worker_controller.cpp",
+      "src/windows/gpu_match_worker_controller.cpp",
+      "src/windows/gpu_lz4_worker_controller.cpp",
+      "src/windows/uniform_lz4_worker_controller.cpp",
+      "src/worker_wire.cpp",
+      "src/match_worker_wire.cpp",
+      "src/lz4_worker_wire.cpp",
+      "tests/test_worker_exchange.cpp",
+      "tests/test_bounded_process.cpp"
+    ],
+    "tested_coff_artifact_sha256": {
+      "worker_exchange.obj": "1e09f706d2d1e7c275ac796f443d96e90b37275f34aab3d152ffda410b960f4a",
+      "gpu_worker_common.obj": "2592b45eeb221e4d1d76154bb814c4f6764b253685cf4bee38e4fe1dc8da3c49",
+      "gpu_worker_controller.obj": "ed3d1e6aecb2ff3ac8ee0f1c676afe578d1ce57df2913941c2ea9ffa7296f13c",
+      "gpu_match_worker_controller.obj": "71d07d97d7ebcc1248560ec10bfeb5893b077384366f5b06a2d8e5add3f2a371",
+      "gpu_lz4_worker_controller.obj": "5ac535dbd6379651171927bf41b5006ac09f5bc5a5c09cfea2b6ca4073a906d8",
+      "uniform_lz4_worker_controller.obj": "b5c4ffb776d3e120cd92f8eb770bee282e464a855a8532a1efa8154def2755b5",
+      "test_worker_exchange.obj": "d68a7534a145903be55695d3a6134642370a7f3e5f515b30e2976400f043bf88",
+      "process_budget.obj": "9f18c160f600199af530f571a727726c005ce9cda490945b179c5edf43b7ab17",
+      "windows_path.obj": "e4a5c9445e389168ef6cee1f17e78562f32242a62274f884a42c7cb834c9aa3c",
+      "worker-transport-link-check.exe": "ebee0b73a0b7323c08fd0622a3f6fb32be5c3c76498bbf3b8015667a80c49633"
+    },
+    "link_imports_checked": [
+      "CreateProcessW",
+      "WaitForSingleObject"
+    ],
+    "scope_limit": "The full cross-build reached the ordinary file provider and stopped at unavailable FILE_STORAGE_INFO declarations in the MinGW headers. The scoped worker build compiled and linked the exact transport, process owner, budget and Windows path implementation.",
+    "full_cross_build_log_sha256": "5283c078e37cdde93c4859b44a11f3a0f092d00afe0bdfe14ee3918ad5da8e61"
+  },
+  "remaining_runtime_scope": "Native Windows process execution on this source and live AMD qualification remain open."
+}
