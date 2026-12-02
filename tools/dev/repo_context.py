@@ -14,8 +14,10 @@ PLAN = "docs/DEVELOPMENT_PLAN.json"
 REVIEW_DIRS = {".github", "cmake", "include", "src", "tests", "third_party", "tools"}
 REVIEW_SUFFIXES = {".asm", ".c", ".cmake", ".cpp", ".h", ".hip", ".hpp",
                    ".inc", ".json", ".manifest", ".ps1", ".py", ".yml"}
-REVIEW_ROW = re.compile(
-    r"^\| \[[^]]+\]\(\.\./\.\./([^)]+)\) \| `([a-f0-9]{40})` \| 1–[\d,]+ \|",
+REVIEW_LINK = r"^\| \[[^]]+\]\(\.\./\.\./([^)]+)\) \| `([a-f0-9]{40})` \| "
+REVIEW_ROW = re.compile(REVIEW_LINK + r"1–[\d,]+ \|", re.MULTILINE)
+REVIEW_RANGE_ROW = re.compile(
+    REVIEW_LINK + r"Ranges ([\d,]+–[\d,]+(?: · [\d,]+–[\d,]+)*) \|",
     re.MULTILINE,
 )
 REVIEW_LINES = 120
@@ -79,13 +81,41 @@ def review_sources(tree):
             yield relative, blob
 
 
-def print_source_window(path, blob, commit, first, basis):
+def reviewed_ranges(ledger):
+    covered = {}
+    for path, blob, text in REVIEW_RANGE_ROW.findall(ledger):
+        ranges = covered.setdefault((path, blob), [])
+        for span in text.split(" · "):
+            first, last = (int(n.replace(",", "")) for n in span.split("–"))
+            if first < 1 or last < first:
+                raise ValueError(f"Invalid reviewed range for {path}")
+            ranges.append((first, last))
+    for ranges in covered.values():
+        ranges.sort()
+    return covered
+
+
+def pending_position(first, after, ranges):
+    for start, last in ranges:
+        if first < start:
+            return first, min(after, start)
+        first = max(first, last + 1)
+    return first, after
+
+
+def print_source_window(path, blob, commit, first, basis, covered=()):
     lines = git("cat-file", "blob", blob).splitlines()
+    if any(last > len(lines) for _, last in covered):
+        raise ValueError(f"Reviewed range extends past the end of {path}")
+    first, after = pending_position(first, len(lines) + 1, covered)
+    if covered and first > len(lines):
+        return False
     if first > len(lines):
         raise ValueError(f"{path} has {len(lines)} lines in the {basis} source")
     remaining = REVIEW_BYTES
     window = []
-    for number, line in enumerate(lines[first - 1:first - 1 + REVIEW_LINES], first):
+    end = min(after - 1, first - 1 + REVIEW_LINES)
+    for number, line in enumerate(lines[first - 1:end], first):
         prefix = f"{number:6d}  "
         remaining -= len(prefix) + len(line) + 1
         if remaining < 0:
@@ -96,8 +126,10 @@ def print_source_window(path, blob, commit, first, basis):
     last = first + len(window) - 1
     print(f"{path}:{first}-{last} of {len(lines)} | blob {blob} | {basis} {commit}")
     print("\n".join(window))
-    if last < len(lines):
-        print(f"Next source position  {path}:{last + 1}")
+    next_line, _ = pending_position(last + 1, len(lines) + 1, covered)
+    if next_line <= len(lines):
+        print(f"Next source position  {path}:{next_line}")
+    return True
 
 
 def print_review_source(state, selector, *, current=False):
@@ -113,17 +145,20 @@ def print_review_source(state, selector, *, current=False):
     if not current and tree != receipt["source_tree"]:
         raise ValueError("Review baseline tree differs from the inventory receipt")
     reviewed = set()
+    partial = {}
     if not separator:
         ledger = (ROOT / state["release_code_review"]).read_text(encoding="utf-8")
         reviewed = set(REVIEW_ROW.findall(ledger))
+        partial = reviewed_ranges(ledger)
     matched = False
     for path, blob in review_sources(tree):
         in_directory = not separator and (scope == "." or path.startswith(scope + "/"))
         if path != scope and not in_directory:
             continue
         matched = True
-        if (path, blob) not in reviewed:
-            print_source_window(path, blob, commit, first, basis)
+        if (path, blob) in reviewed:
+            continue
+        if print_source_window(path, blob, commit, first, basis, partial.get((path, blob), ())):
             return
     if matched:
         print(f"No pending {basis} source for {scope}")

@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T19:16:52+00:00",
+  "source": {
+    "commit": "2effdcdf59bac823e074c34a2cc60959dae173df",
+    "tree": "56d4224fa8ef4d03957c890154b949f7c270d028",
+    "build_input_tree_list_sha256": "caec0da195a7385375d5d08d5532fc2d2a86b23ec8211d0fddb506d2466909c1",
+    "input_paths": [
+      "CMakeLists.txt",
+      "cmake",
+      "include",
+      "src",
+      "tests",
+      "third_party",
+      "tools"
+    ]
+  },
+  "host": {
+    "platform": "Debian 13 x86_64",
+    "compiler": "GCC 14.2.0",
+    "cmake_and_ctest": "4.5.1",
+    "configuration": "Release",
+    "build_and_test_parallelism": 1,
+    "per_test_timeout_seconds": 120
+  },
+  "codecs": {
+    "zstd": {
+      "version": "1.6.0",
+      "commit": "916e8e70b33317d469a41ee837e47317807815c8",
+      "archive_sha256": "f93e0a6631f4eb9f9989e49c0808fd9a6f5f20f90e38f511ce21e12cba704d93"
+    },
+    "lz4": {
+      "version": "1.11.1",
+      "commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+      "archive_sha256": "fb842ab8652a22b4eeb7172be7eb8c97ecd59567340875c61a317c0fb9c39dbb"
+    }
+  },
+  "profiles": {
+    "raw": {
+      "registered": 205,
+      "passed": 204,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "ctest_elapsed_seconds": 450.61,
+      "test_log_sha256": "f0c0f8ad53d4a30eed76404df12bc45d4209389cf05b997ac72f940b164c0750",
+      "build_log_sha256": "cd8a83f92d21173acb695d06b2552a9239569e6dcbe8a5b6a24d794d6e2483af",
+      "artifact_sha256": {
+        "libflitzfs_core.a": "9cf485bbe6ca7edf856bbd7f084d9fc9240067b77e8307f3c47da084c1ea4465",
+        "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+        "flitzfs": "e0027b7adc6f37f5508f5f7cdb269e4338d6ea55e12fcefebcaac1c0e3e374cc",
+        "flitzfs_native_group_maintenance_tests": "1c0536171dd7a278be372ed6855b2ade8820f9c82ec2ddf2e6dff0cf57b80879"
+      }
+    },
+    "pinned_codecs": {
+      "registered": 209,
+      "passed": 209,
+      "skipped": [],
+      "ctest_elapsed_seconds": 445.34,
+      "test_log_sha256": "f881c8d95feb63ad59fbd70c507253d344146fa816cc6b5673f9e75c67c88ce3",
+      "build_log_sha256": "cd8a83f92d21173acb695d06b2552a9239569e6dcbe8a5b6a24d794d6e2483af",
+      "artifact_sha256": {
+        "libflitzfs_core.a": "82f44fc5550b31b44d8e9f1f349dff56859dc93473f4f03bdc0fce0e8f8cbbac",
+        "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+        "flitzfs": "24b441520ac833abe1b6a32d309e29115664e0e9d030cb4a600b1784a375c4ee",
+        "flitzfs_native_group_maintenance_tests": "520f7902e916c95e84f6125542ec76107971ec495dad8f010cf519e0c541aa58"
+      }
+    }
+  },
+  "continuation": "The raw test log was complete after the first shell session became unavailable. The codec suite resumed with the same enumerated build inputs while the local head differed only in documentation.",
+  "scope": "Linux CPU and model checks. See the separate Windows cross-compile receipt and earlier exact-source hosted results. GPU execution, signed packages and mounted Windows qualification of this source were outside these runs.",
+  "related_receipts": [
+    "docs/evidence/cloud-synchronous-worker-result-2026-12-02.json",
+    "docs/evidence/cloud-selected-file-recovery-2026-12-02.json"
+  ]
+}

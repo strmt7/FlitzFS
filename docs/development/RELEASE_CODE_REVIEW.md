@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 295 files account for 76,987 reviewed lines on the baseline. The
-remaining 195 files and 76,988 baseline lines are queued. Add a
+These 300 files account for 79,390 reviewed lines on the baseline. The
+remaining 190 files and 74,585 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -20,7 +20,9 @@ and recheck the affected calls before carrying coverage to the new blob.
 Use `python3 tools/dev/repo_context.py --review-next src` for one pending
 baseline source window. Pass the reported position, such as
 `--review-next src/native_session.cpp:121`, to continue an exact file.
-Omit the path to start at the first pending file in the baseline inventory.
+Record partial review ranges to resume at the first unchecked line of an
+exact blob on the next call without a position. Omit the path to start at
+the first pending file in the baseline inventory.
 To revisit a completed file, pass its exact path followed by `:1`.
 Each window prints at most 120 numbered lines and 12 KiB of numbered
 source. It includes the source digest, next position and baseline commit.
@@ -324,6 +326,11 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [RAM client sequence](../../tests/ram_client_protocol.hpp) | `0367e040c4c824b74d8958fb980dc45925cfb8ab` | 1–50 | Finite step transitions, byte-free command binding and bounded copy acknowledgments |
 
 | [Worker transport](../../src/windows/worker_exchange.cpp) | `84cbfc27dcb1480afbe0c84703cab033db69b64a` | 1–1,019 | Mapped frame bounds, prepared sequence ownership, immutable completion and confirmed retirement |
+| [Windows worker exchange tests](../../tests/test_worker_exchange.cpp) | `4cd2c5da2b59f6d5c0ed44497505e3c1d8088804` | 1–2,019 | Real child and mapping retirement, bounded and staged request ownership, late CPU fallback and exact reply checks. The HIP declarations model policy through CPU fixtures. |
+| [BLAKE3 known-answer fixture](../../tests/blake3_vectors.hpp) | `d28efb341b600fd10362efe8e5757153e51c303b` | 1–43 | All 35 unkeyed 32-byte outputs match the pinned publisher data, SHA-256 `dcb91ea8accc77e6d6e632af7cdc1a99a9f3ae78cf648da595c7d064db32f624`. Both digest callers generate the required repeating 251-byte input. [BLAKE3 1.8.9 vectors](https://raw.githubusercontent.com/BLAKE3-team/BLAKE3/3d2992d47ca48a023da9f20dd458d1dadc3ab895/test_vectors/test_vectors.json) |
+| [Extent codec fixtures](../../tests/extent_codec_fixture.hpp) | `8142d12ac16c1816853a9f76b5a489f37a424077` | 1–193 | Independently assembled segmented prefix, Huffman, sparse and compound streams, byte-plane tails and the optional pinned LZ4 encoder |
+| [Extent codec oracle adapter](../../tests/extent_codec_oracle_tail.inc) | `0199e17d435cd97bb5091be264361511a69d43cc` | 1–55 | Exact test-only primitive dispatch, bounded composition and staged output check |
+| [Extent codec oracle extractor](../../tools/ci/extract_extent_codec_oracle.py) | `fef53a481a55b3bd330e458e51c75f7e7b230f78` | 1–93 | Exact pinned blob identity, complete unique function bodies and a bounded test-only adapter |
 
 ### Reviewed work after the baseline
 
@@ -397,26 +404,8 @@ original baseline.
 | [General worker wire tests](../../tests/test_worker_wire.cpp) | `4f665e877de2879eaaabbaf18e887c50ebf14af9` | 1–124 | Valid and corrupt reply checks on both verification paths |
 | [Worker transport](../../src/windows/worker_exchange.cpp) | `b1be459e568e6db46f43d10c0ed9154419e9dd1a` | 1–1,019 | Exact publication and ownership transfer in the private synchronous adapters |
 | [Worker transport interface](../../src/windows/worker_exchange.hpp) | `477d999454fb765e3a9b755518353858c4e98e83` | 1–217 | One-shot synchronous result ownership and retained asynchronous views |
-
-The [short-file replay](../../tests/test_native_group_maintenance.cpp)
-reviewed the new compact replacement identity, checked corpus selection,
-held snapshot ownership, durable reopen and command dispatch in blob
-`a5cd505db84012c375c1beb4e4dbed15617d9875`. The implementation is at
-lines 1875–1960 and its dispatch is at lines 5304–5310. The rest of the
-test file remains in the baseline queue.
-
-The [repeated short-file replay](../../tests/test_native_group_maintenance.cpp)
-was checked in blob `4aae4819aaaa0ee3d45de31d53e4bc4a695bb882` at lines
-1405–1407, 1875–2035 and 5379–5387. The change shares the original replay
-checks, adds three edits and scope-bound retirement, and independently
-verifies the selected snapshots and warmed handles across a resume.
-[Matched evolution](../evidence/cloud-short-rewrite-evolution-2026-12-02.json)
-
-The [volume recovery tests](../../tests/test_native_volume_file.cpp)
-review includes the new selected recovery, sealed readback and dispatch
-ranges in blob `c46fcd2a1aaaa7aa864f700757a2331bbef36ddc`. They cover
-lines 2313–2423, 2897–2904, 2927–2930 and 3828–3832. The rest of the
-file remains in the baseline queue.
+| [Context lookup tool](../../tools/dev/repo_context.py) | `1cf8ab5c312969b2ac4bbddb33ec993b2e5653bd` | 1–224 | Full and partial ledger coverage by exact path and blob, gaps and explicit revisits with unchanged window caps |
+| [Source review range tests](../../tools/dev/test_repo_context.py) | `d37fa2941a4a2b9940aec73a4542d2a4241143d6` | 1–50 | Review range identity, coverage gaps, overlaps, explicit revisits and refusal of invalid bounds |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -428,8 +417,10 @@ been read in full. The baseline count remains tied to its original tree.
 
 The source window implementation at `e5fd46e` is blob
 `b4ade2ed5953e4cc83f92c4d3fe83ddf231e444f`, lines 1–184.
-It checks the baseline tree receipt, skips completed path and blob pairs,
-and supports exact line continuation within the same blob.
+The partial-range update preserves the output of every explicit baseline
+window and stops before the next checked interval during a pending review.
+Run `python3 -B -m unittest discover -s tools/dev -p test_repo_context.py`
+for the range checks.
 
 The standalone catalog now validates into the canonical key and compares
 directory parents as views. Manifest leaves use that same validator before
@@ -680,6 +671,18 @@ and versions. The current provisioner blob is
 and the audit blob is `bb53e9f78e40af4fa0f5dd8e0da967aad2e47214`,
 lines 1–169.
 [LLVM qualification](../evidence/cloud-llvm-23-1-7-2026-12-02.json)
+
+### Partial source ranges
+
+Record checked ranges against the exact path and blob. The baseline totals
+count full files. Use `Ranges` followed by inclusive line pairs joined by
+` · ` in this table. A position such as `:1875` explicitly revisits a range.
+
+| File | Git blob | Lines | Review |
+| --- | --- | --- | --- |
+| [Short-file replay](../../tests/test_native_group_maintenance.cpp) | `a5cd505db84012c375c1beb4e4dbed15617d9875` | Ranges 1875–1960 · 5304–5310 | Compact replacement identity, checked corpus selection, held snapshot ownership, durable reopen and dispatch |
+| [Repeated short-file replay](../../tests/test_native_group_maintenance.cpp) | `4aae4819aaaa0ee3d45de31d53e4bc4a695bb882` | Ranges 1405–1407 · 1875–2035 · 5379–5387 | Shared replay checks, three edits, retirement and independent snapshot and warmed-handle checks across a resume. [Matched evolution](../evidence/cloud-short-rewrite-evolution-2026-12-02.json) |
+| [Volume recovery tests](../../tests/test_native_volume_file.cpp) | `c46fcd2a1aaaa7aa864f700757a2331bbef36ddc` | Ranges 2313–2423 · 2897–2904 · 2927–2930 · 3828–3832 | Selected recovery, sealed readback, refusal behavior and dispatch |
 
 ## Windows app and primary sources
 

@@ -43,6 +43,7 @@
   "cloud_late_worker_verification": "docs/evidence/cloud-late-worker-verification-2026-12-02.json",
   "cloud_short_rewrite_evolution": "docs/evidence/cloud-short-rewrite-evolution-2026-12-02.json",
   "cloud_synchronous_worker_result": "docs/evidence/cloud-synchronous-worker-result-2026-12-02.json",
+  "cloud_post_refactor_linux": "docs/evidence/cloud-post-refactor-linux-2026-12-02.json",
   "cloud_block_cloning_and_maintenance": "docs/evidence/cloud-block-cloning-and-maintenance-2026-12-02.json",
   "cloud_postgresql_held_out_packing": "docs/evidence/cloud-postgresql-held-out-packing-2026-12-02.json",
   "cloud_sqlite_held_out_packing": "docs/evidence/cloud-sqlite-held-out-packing-2026-12-02.json",
