@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "scope": "Prefix publication interruption and recovery fixtures, with a 45-second bound per CTest process.",
+  "source": {
+    "control": {
+      "commit": "3bb970772b437091b52671e037d078724de980c0",
+      "tree": "6a9c555cea8b1237d6748a9a8b68758b44ab19ea"
+    },
+    "candidate": {
+      "commit": "561d3623f67d5fd21ce1f25883c0105e661d5ce5",
+      "tree": "898120e6311bc1ab13762139486b708c03bd65d8",
+      "tested_diff_sha256": "5ff8f7fc06ad32f80e0f9e7c8ba54a6e1b9112bbb7a41a3136f0d0ebbda7e9cd"
+    }
+  },
+  "primary_source": {
+    "url": "https://github.com/Kitware/CMake/blob/v4.5.1/Help/prop_test/TIMEOUT.rst",
+    "blob": "175c0fb460e9e5777b0e3791df1983da97d466b2",
+    "bytes": 513,
+    "sha256": "89e31e9fad2ce7bed2b78dbfa1a3983674d92c7a3c333635fffaef4d50a18ea8"
+  },
+  "hosted_timeout": {
+    "commit": "cb7280253238782983544071df9cab82c4a718d0",
+    "run": 46876604605,
+    "job": 143444354253,
+    "test": "bounded_native_indexed_prefixed_group",
+    "registered": 206,
+    "passed": 205,
+    "timeout_seconds": 45.07,
+    "failed_log_sha256": "6f14fb237fd53b839a0c9e6f4d200cfea54d0b944ccdde3f930188449c585e76"
+  },
+  "local_sanitizer": {
+    "toolchain": "Clang 23.1.7, CMake 4.5.1, x86_64 Linux Debug, ASan and UBSan",
+    "codec_inputs": {
+      "zstandard": "1.6.0",
+      "lz4": "1.11.1",
+      "sanitized_archives": [
+        {
+          "name": "libzstd.a",
+          "sha256": "cae06870082118f63032700fca13032bfb5d5e0f12f2957ce73b9f3a2f49bff1"
+        },
+        {
+          "name": "liblz4.a",
+          "sha256": "5ecef38a1197468d392b969781e714637cc8b74a95075fe614b5b291ce1c90c2"
+        }
+      ]
+    },
+    "test_executables": {
+      "control_sha256": "45cfc506b5cea6e6bec4b9a7c3c7337aa279026f4268b49b81d8e97701cbacea",
+      "candidate_sha256": "7a092d72c925b853f00c5c531b944c353ba8b67b766e62c9752a65c7ead362c7"
+    },
+    "control_ctest": {
+      "exit_code": 8,
+      "seconds": 45.13,
+      "status": "timeout",
+      "log_sha256": "3bb95f2cd51dd74809f3d4915aca3360043849dac675f79272cb333d924ba504"
+    },
+    "aggregate_manual_profile": {
+      "elapsed_seconds": [
+        65.813,
+        70.574
+      ],
+      "control_log_sha256": "4e5f735082bff7b157cba2a46ffda8d57634ab933728fb635f4acbba832dbe8b",
+      "candidate_log_sha256": "15e40d2f066ccba14a4a1fe86bd8b5d10d21079bca1eb6ca12695fb3fe36eef9",
+      "matched_observations": [
+        "indexed_prefixed_members=5 before_compacted_bytes=933888 after_compacted_bytes=360448 cpu_readback=true cuts=189 previous=181 complete=8",
+        "indexed_prefix_extension public_input=0 bases=1 files=7 seeded_prefixes=5 reused_prefixes=1 before_compacted_bytes=491520 after_compacted_bytes=376832 same_base_identity=true cpu_reopen_exact=true",
+        "prefix_bank settled=524288 selector=131072 prefixes=2 cpu_exact=1 retained_snapshot_exact=1"
+      ],
+      "assertions_reported": [
+        1556,
+        1534
+      ],
+      "assertion_count_scope": "Maintenance advance checks also count resource deferrals driven by measured work time."
+    },
+    "partitions": [
+      {
+        "test": "bounded_native_indexed_prefixed_group",
+        "seconds": 1.06,
+        "cuts": 0,
+        "old_state": 0,
+        "new_state": 0
+      },
+      {
+        "test": "bounded_native_indexed_prefixed_group_before_faults",
+        "seconds": 21.48,
+        "cuts": 63,
+        "old_state": 61,
+        "new_state": 2
+      },
+      {
+        "test": "bounded_native_indexed_prefixed_group_partial_faults",
+        "seconds": 19.53,
+        "cuts": 63,
+        "old_state": 60,
+        "new_state": 3
+      },
+      {
+        "test": "bounded_native_indexed_prefixed_group_isolation_faults",
+        "seconds": 17.92,
+        "cuts": 63,
+        "old_state": 60,
+        "new_state": 3
+      }
+    ],
+    "focused_suite": {
+      "passed": 7,
+      "seconds": 63.42,
+      "log_sha256": "4e947d0d2b2956c70f3b3e958472a2cf5bd9b48f41835d4851793f2ecbb390af"
+    }
+  },
+  "local_release": {
+    "raw": {
+      "passed": 4,
+      "seconds": 0.24,
+      "log_sha256": "78fcbc2e40e7409350c4f10d78119753513c51dd53077f17d4160071e687771b"
+    },
+    "pinned_codecs": {
+      "passed": 7,
+      "seconds": 24.1,
+      "log_sha256": "8d82571afb28a71dca89cec89d26cb4e49283d9aa61ec5e9611a15c3d392f261"
+    }
+  }
+}

@@ -126,5 +126,41 @@
       "seconds": 445.86,
       "log_sha256": "f567875a251b2873f9f0e502cc4987e8458804ee4f9943fbf0a8896a71fb71ca"
     }
+  },
+  "hosted_windows": {
+    "observed_utc": "2026-12-02T13:19:08+00:00",
+    "source_commit": "0bca4f95a1ac87020a19817d9b3c1c3e49ab6e18",
+    "sdk_selection_and_native_build": {
+      "run": 46886635319,
+      "job": 143479442461,
+      "successful_steps": [
+        "Check that WinFsp SDK selection follows reconfiguration",
+        "Build pinned CPU codec and native callbacks"
+      ],
+      "job_state_at_observation": "in_progress",
+      "metadata_sha256": "9bbd5fa74e5ddaa2323616c5fdef76405e01e7ef37722bf99ebf8b1f1f582f66"
+    },
+    "volume_application": {
+      "run": 46886635154,
+      "conclusion": "success",
+      "metadata_sha256": "07733cd8ccf932bae9fbb189a31a4e89b74275108207a0598a6c489647f1781c",
+      "jobs": [
+        {
+          "id": 143479444462,
+          "name": "explorer-cpu",
+          "conclusion": "success",
+          "log_sha256": "c7afa04057d21900928fc7d18f542d6ef7ef2ed62afbf88b8ed3149b3fe28a06"
+        },
+        {
+          "id": 143479444958,
+          "name": "application",
+          "conclusion": "success",
+          "log_sha256": "13669bd7da617600ce43362b4cdc11fd39f681d6e48330c3cbce5c7d2815eb2f"
+        }
+      ],
+      "model_checks": 857,
+      "gui_checks": 50,
+      "observed_explorer_driver_state_before_and_after": []
+    }
   }
 }

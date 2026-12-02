@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 106 files account for 40,044 reviewed lines on the baseline. The
-remaining 384 files and 113,931 baseline lines are queued. Add a
+These 119 files account for 43,626 reviewed lines on the baseline. The
+remaining 371 files and 110,349 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -134,6 +134,19 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Windows bundle stage](../../tools/ci/stage_volume_app.py) | `4283896f68c602167f1cc9c76e7950b6563b5e10` | 1–117 | Exact application and runtime imports, private output, manifests and optional AMD package data |
 | [Explorer helper qualification](../../tools/ci/check_explorer_app.py) | `83ae2b20185d1b0bc8c1fa79dd881c58e745c309` | 1–148 | Relocation, exact runtime binding, in-memory callback observations and process retirement |
 | [Volume app qualification](../../tools/ci/check_volume_app.py) | `69a25fe092260d445b7a5b0aece7765afd9a6bdd` | 1–108 | Executable imports and format, source notices, exclusive artifacts and source identity |
+| [Linux codec build and evidence](../../tools/ci/build_linux_codecs.py) | `f6bb6b87e6d8e302884efee437e9be5a057320ff` | 1–228 | Pinned clean inputs, static build options, toolchain and digest-bound portability |
+| [Anchor search fixtures](../../tests/anchor_search_fixture.hpp) | `f8b3b9b955662e7b0a7e55d0bf272b9510b966ff` | 1–245 | Distinguishes alignment, sparse XOR, modular delta and retained prefix behavior |
+| [Digest source verification](../../tools/ci/verify_blake3_sources.py) | `5dc9db4e4de457483e2ccc5beea53737e508f493` | 1–28 | Exact publisher tree inventory and reconstruction of the checked answer vectors |
+| [Native extent sharing tests](../../tests/test_native_shared_extents.cpp) | `f18c31d64a5b8be3c8289824affe9bc0dc4b19a1` | 1–250 | Coalescing, held readers, private mutation and complete old or new recovery |
+| [Inode I/O tests](../../tests/test_native_inode_io.cpp) | `17784ae51b310047cb31c6cfe3cd18e088a91717` | 1–195 | Stable identity, clipped writes, sparse size and independently resumed append |
+| [Native lifetime tests](../../tests/test_native_lifetime.cpp) | `7d259d2cdfa39461a7db86aae344154f6395d90f` | 1–381 | Delete intent, detached writes, closed-session completion and fault cohorts |
+| [Vendored BLAKE3 manifest](../../third_party/blake3/provenance.json) | `deb3dae87b61a1a7584a2abe1da9f078f4506371` | 1–94 | Publisher tag and commit, compiled source, notices and test vectors |
+| [Windows space report tests](../../tools/ci/test_windows_space_reports.py) | `31bc07217ee3ca77597539ba8bfbe4f3eecfaa0b` | 1–110 | Exact typed reports, stable states and retained secondary API observations |
+| [Interruption report tests](../../tools/ci/test_store_interruption_reports.py) | `4d7b8b467d80c94ebf6a160fda4e3707bdc0d8fc` | 1–208 | Complete campaign partitions, named barriers, native state and failure geometry |
+| [Source archive inventory](../../tools/ci/source_inventory.py) | `4894ce54a501e3aaf909dbffb14685430f91cd6a` | 1–126 | Canonical Git blob reconciliation, ZIP size bound and streamed readback |
+| [Source archive tests](../../tools/ci/test_source_inventory.py) | `e94ca39c9d17f830b58854ae5fc9062eeaea9ae2` | 1–111 | Tracked closure, byte-exact archive, duplicate and corruption controls |
+| [Staged paged rebuild tests](../../tests/test_staged_paged_rebuild.cpp) | `e207a9fd2cd20a5443ea145d0e11862839c0044e` | 1–511 | Scoped copy I/O, source lease, old history, both failure units and checked roots |
+| [Mirrored payload tests](../../tests/test_mirrored_payloads.cpp) | `f7da1283048af3c973e3f04be2cebcfd86537199` | 1–1,095 | Packed record boundaries, repair admission, replica fallback and exact scrub evidence |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -300,6 +313,16 @@ real SDK. The updated build graph is blob
 blob `365d3bd0f8862024440ea6afcaebbe34ee785ef9`, lines 1–658, and the
 configure test is blob `947cde2498c33f56a47f210d08141dfabb61aaba`, lines
 1–81. [Publisher and configure evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json)
+
+The prefixed shared-base tests retain the combined diagnostic command and
+give each modeled failure its own 45-second CTest process. The previous
+single test reached that limit on hosted CI and again locally. The three
+local sanitizer runs replayed the same 189 cuts and recovered the same
+two atomic states in the same counts. The current build graph is blob
+`7aff3b8e9690b25ecf71edb339e474b740f62aa5`, lines 1–1,503. The test file
+is blob `2d2c75d705582bc238119c8f78dfed0af78e1ac3`. Its prefixed reference
+fixture and command dispatch were reviewed for this change.
+[Matched prefix recovery evidence](../evidence/cloud-prefix-fault-partitions-2026-12-02.json)
 
 The semantic check refuses an incomplete native index even when its
 process returns success. The bounded diagnostic change prints the native
