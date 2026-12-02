@@ -64,6 +64,7 @@ class StoreCodecDecoder final {
   std::size_t peak_bytes() const noexcept;
  private:
   struct Impl;
+  const std::size_t allocation_cap_;
   std::unique_ptr<Impl> impl_;
 };
 class StoreCodecEncoder final {

@@ -218,15 +218,9 @@ bool store_codec_framing(std::uint32_t codec,std::uint32_t logical,std::uint32_t
   }
 }
 struct StoreCodecDecoder::Impl {
-  explicit Impl(std::size_t cap) {
 #ifdef FLITZFS_STORE_HAS_ZSTD
-    budget.limit=cap;
-#else
-    (void)cap;
-#endif
-  }
-#ifdef FLITZFS_STORE_HAS_ZSTD
-  Budget budget{kStoreDecoderMemoryCap};
+  explicit Impl(std::size_t cap):budget{cap} {}
+  Budget budget;
   std::unique_ptr<ZSTD_DCtx,decltype(&ZSTD_freeDCtx)> context{nullptr,&ZSTD_freeDCtx};
 #endif
 };
@@ -266,9 +260,8 @@ struct StoreCodecEncoder::Impl {
   }
 #endif
 };
-StoreCodecDecoder::StoreCodecDecoder(std::size_t cap) {
+StoreCodecDecoder::StoreCodecDecoder(std::size_t cap):allocation_cap_(cap) {
   if(cap>kStoreDecoderMemoryCap) fail("decoder allocation cap exceeds hard ceiling");
-  impl_=std::make_unique<Impl>(cap);
 }
 StoreCodecDecoder::~StoreCodecDecoder()=default;
 StoreCodecEncoder::StoreCodecEncoder(StoreCompressionOptions options,std::size_t cap) {
@@ -279,7 +272,7 @@ StoreCodecEncoder::StoreCodecEncoder(StoreCompressionOptions options,std::size_t
 StoreCodecEncoder::~StoreCodecEncoder()=default;
 std::size_t StoreCodecDecoder::peak_bytes() const noexcept {
 #ifdef FLITZFS_STORE_HAS_ZSTD
-  return impl_->budget.peak;
+  return impl_?impl_->budget.peak:0;
 #else
   return 0;
 #endif
@@ -296,6 +289,8 @@ std::vector<std::byte> StoreCodecDecoder::decode(std::uint32_t codec,
   if(payload.size()>(std::numeric_limits<std::uint32_t>::max)() ||
       !store_codec_framing(codec,logical,static_cast<std::uint32_t>(payload.size()),features))
     fail("unknown codec or invalid stored/logical extent");
+  if(codec==kStoreRaw)return Bytes(payload.begin(),payload.end());
+  if(codec==kStoreZero)return Bytes(logical);
   const bool planar=store_codec_features(codec)!=0;
   if(planar) {
     const auto& header=codec==kStoreZstdDeltaPlanes?delta_plane_header:plane_header;
@@ -308,9 +303,7 @@ std::vector<std::byte> StoreCodecDecoder::decode(std::uint32_t codec,
   }
   if(codec==kStoreLz4 && !store_lz4_available()) fail("LZ4 recovery unavailable");
   Bytes output(logical);
-  if(codec==kStoreRaw) std::copy(payload.begin(),payload.end(),output.begin());
-  else if(codec==kStoreZero) {} // Value-initialized bytes are zero.
-  else if(codec==kStorePattern) repeat_bytes(payload,output);
+  if(codec==kStorePattern) repeat_bytes(payload,output);
   else if(codec==kStoreLz4) {
 #ifdef FLITZFS_HAS_LZ4
     const auto n=LZ4_decompress_safe(reinterpret_cast<const char*>(payload.data()),
@@ -326,6 +319,7 @@ std::vector<std::byte> StoreCodecDecoder::decode(std::uint32_t codec,
     const auto content=ZSTD_getFrameContentSize(payload.data(),payload.size());
     if(ZSTD_isError(frame) || frame!=payload.size() || content!=logical ||
         ZSTD_getDictID_fromFrame(payload.data(),payload.size())!=0) fail("noncanonical Zstandard frame");
+    if(!impl_)impl_=std::make_unique<Impl>(allocation_cap_);
     if(!impl_->context) {
       impl_->context.reset(ZSTD_createDCtx_advanced(impl_->budget.callbacks()));
       if(!impl_->context) fail("decoder memory admission");
