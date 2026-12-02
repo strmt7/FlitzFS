@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 63 files account for 24,882 reviewed lines on the baseline. The
-remaining 427 files and 129,093 baseline lines are queued. Add a
+These 81 files account for 34,633 reviewed lines on the baseline. The
+remaining 409 files and 119,342 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -38,6 +38,15 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Native filesystem interface](../../include/flitzfs/native_filesystem.hpp) | `a7d4e05549e0e996866c8d15712b6c5b55f189f4` | 1–786 | Immutable cursors, checked extent results, file ownership and storage layout contracts |
 | [Native filesystem](../../src/native_filesystem.cpp) | `d23d0151472d6dbdd44a4ae7d6140617f188ac37` | 1–3,138 | Legacy graph and indexed root validation, verified reads, private mutations, staged copy and flush |
 | [Native store dispatch](../../src/native_object_storage.hpp) | `16b9493f82cfe244bb353d38729a16795dd5acc4` | 1–169 | Flat and paged storage dispatch, inventory bounds and durability evidence |
+| [Indexed volume interface](../../src/native_indexed_volume.hpp) | `21b8520da37cd70a942ad504e352975fc016af64` | 1–339 | Namespace, inode page, lifetime, group preparation and checked read authority |
+| [Indexed volume](../../src/native_indexed_volume.cpp) | `11daff0223aee7806bacea176001659541d0fe30` | 1–3,567 | Transaction and encoded root changes, packed inode authority, shared-base preparation, range reads and independent ownership audit |
+| [Indexed volume tests](../../tests/test_native_indexed_volume.cpp) | `cf95448c089ccb729f8fd52d6f122016c0e8a31a` | 1–2,987 | Historical writable formats, path bounds, packed transitions, retained readers, exact scale and publication cuts |
+| [Shared-base codec interface](../../src/native_group_codec.hpp) | `16fed215c24ff17a5fbe993c113720e3606b07ca` | 1–142 | Versioned methods, body verification, immutable base identity and bounded candidate contracts |
+| [Shared-base codec](../../src/native_group_codec.cpp) | `75e91eb1e3e068896829ab2b68e6b1660d07d3b0` | 1–1,099 | Canonical patch, shifted copy, XOR, modular delta and prefixed frames with CPU reconstruction and digest verification |
+| [Prepared group read interface](../../src/native_group_read.hpp) | `df9ee3d13b7c30d8a0ea181090857e530ed64b5e` | 1–101 | Verified member and base identities and bounded ready-read ownership |
+| [Prepared group reads](../../src/native_group_read.cpp) | `683e0be8ec99c8c61cfc2d42110552743bccef98` | 1–87 | Digest-checked CPU replies, sequential reuse, discard accounting and independent fallback |
+| [Native LZ4 capture interface](../../src/native_lz4_read.hpp) | `edaf681cf04782ea4e2c052f4df045ff9118f7a8` | 1–47 | Image, object generation, verified encoded bytes and advisory result lifetime |
+| [Sparse extent length](../../src/extent_size.hpp) | `5b4e0f0fa61a23510ca886f380cac012e3c31700` | 1–19 | Preserves interior zeros while removing the zero suffix |
 | [Native name index interface](../../src/native_name_index.hpp) | `dca02c1001adda2c395237d83b6e71ffb70b8862` | 1–113 | Scoped keys, child references, fixed query cache and checked editing |
 | [Native name index](../../src/native_name_index.cpp) | `658bdebde7d7df1faae44ce2c4b0902a424f9c73` | 1–782 | Checked tree routing, cursor bounds, private edits, and independent verification |
 | [Indexed name interface](../../src/indexed_names.hpp) | `8d0b4e2f2aaef3f6cb3b9e0aced1fbb0593b4484` | 1–27 | Persisted key profile and component validation |
@@ -48,6 +57,10 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Hybrid backing](../../src/native_hybrid_backing.cpp) | `05e0aa41b31571b89aff7e2813819a2242669ea5` | 1–706 | A selected private target, leased copy steps and exact handoff readback |
 | [File-provider interface](../../src/store_file.hpp) | `8cfa76644b91b584e7b9de615338f7355c8891a1` | 1–75 | Exact growth check, file extent qualifications, and observed fixture I/O |
 | [File provider](../../src/store_file.cpp) | `ccccb0204f5a25c97446fe041dd173865454cd92` | 1–740 | Exclusive file lifetime, capacity and allocation limits, positioned I/O and backing fences |
+| [Read-only file interface](../../include/flitzfs/read_only_file.hpp) | `4c2df6e3643569ca3000d881604cf4987355f7a4` | 1–40 | Ownership, exact range reads and a shared store pin |
+| [Read-only file](../../src/read_only_file.cpp) | `3a366b94f911e454c5c35f405b053a58baca0bb0` | 1–141 | Windows shared handle and POSIX pinned file extent with exact reads |
+| [Windows path interface](../../include/flitzfs/windows_path.hpp) | `194ee4249d15a8c84174970da0fc6b61568b3aed` | 1–9 | Lexical host path admission and handle qualification boundary |
+| [Windows path validation](../../src/windows_path.cpp) | `5ed71596126937c1f1012296916f21f8d30055d9` | 1–57 | Drive paths, disallowed device components and component limits |
 | [Capture scope](../../src/store_read_scope.hpp) | `eb860f6a70e8732d4d7ca67b1d019bff8c9fbcf9` | 1–38 | Thread-local interruption and bounded private reads |
 | [Flat store interface](../../include/flitzfs/object_store.hpp) | `34575491e9721434f407d639ec35388d53b9ff47` | 1–282 | Backing admission, exclusive lease, bounded transactions and rewrite ownership |
 | [Flat store](../../src/object_store.cpp) | `06940a4eff4fbe9b6b8ede4f8025e638e6f21b8f` | 1–872 | Root selection, replica-aware fence, verified manifests, recovery and private recompression |
@@ -77,6 +90,8 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Native session tests](../../tests/test_native_session.cpp) | `8ecfa23e268aca70cc4424f4bf28a0320479a2b8` | 1–419 | Context capacity, identity, lifetime transitions and durable continuation |
 | [Initial delete tests](../../tests/test_native_initial_delete.cpp) | `1a9e8f4bfabdca41a98fca05d9778c2cc992b9ca` | 1–322 | Prepared context cancellation, nonempty directory intent, restart and interruption controls |
 | [Native RAM fixtures](../../tests/native_fs_fixture.hpp) | `5d3c85d5ac69c76c1a0a33b27d3362df2e2af082` | 1–255 | Exact byte oracle, bounded writes, durable range and undo journal models |
+| [Named corpus fixture](../../tests/native_corpus_fixture.hpp) | `6247632d6409c0dd4075cf3515eace4c16ff00e2` | 1–118 | Read-only source, checked record lengths and reproducible path and data spans |
+| [Independent LZ4 fixture](../../tests/native_lz4_fixture.hpp) | `2ea576cdecf1a2308964b3ca0e0da2c4c15d4d7b` | 1–37 | Seeded repeated payload and alternate literal and match encoding |
 | [Official dependency audit](../../tools/ci/dependency_audit.py) | `add0403aab7031405e05051d321f545354c9db45` | 1–166 | Stable release and tag checks, pinned artifact reconciliation, bounded receipts |
 | [Build-tool provisioning](../../tools/ci/prepare_hosted_tools.py) | `035b39dde9eb75f652e16d10098b6d0b6f3a3022` | 1–342 | Publisher checksums, two-pass extraction, selected tools and version execution |
 | [Dependency workflow](../../.github/workflows/dependency-audit.yml) | `99ba1b7c77b94e26ead53d6b46715338121e8de8` | 1–57 | Hosted tool guards, exact current release check and retention of evidence |
@@ -91,6 +106,9 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [WinFsp attachment](../../src/windows/winfsp_volume_attachment.cpp) | `839e890432fbd8f69a39c2ab3bbb8fbaa49ab082` | 1–206 | Preflight, checked file adoption, dispatcher retirement and path observation |
 | [Directory pins](../../src/windows/volume_directory_pin.hpp) | `f910e160b378bcf197add6bd65b64a1b5a7d66ff` | 1–45 | Resolved parent handles through creation and mount retirement |
 | [Context lookup tool](../../tools/dev/repo_context.py) | `21bc100a086e130081d6a18e3186a9043f6791a5` | 1–98 | Bounded navigation from package, evidence key and commit prefix |
+| [Hosted semantic routing](../../tools/ci/hosted_semantic.py) | `93c8d3d19d25cf203026d393e982edfcd7ec5cbb` | 1–540 | Pinned CPU provider, bounded process and source mirror, validated search results and diagnostic retention |
+| [Semantic routing tests](../../tools/ci/test_hosted_semantic.py) | `ef5fb5bdc97af50c734eefcd9ff78147361268db` | 1–324 | Source groups, exact checkout and publisher provenance, and command timeout controls |
+| [Hosted routing workflow](../../.github/workflows/semantic-routing.yml) | `96d835c2e93ef01a693faec0c4bd131d865fd801` | 1–97 | Curated path triggers, resource containment and native log artifacts |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -209,6 +227,33 @@ an explicit index migration with reopen and collision checks.
 [Ordinal comparison](https://learn.microsoft.com/en-us/windows/win32/api/stringapiset/nf-stringapiset-comparestringordinal) ·
 [Windows naming](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file) ·
 [Publisher provenance](../evidence/cloud-staged-name-editor-2026-12-02.json)
+
+The indexed volume joins namespace edits, inode and extent ownership,
+shared-base references and root counts in one transaction. Prepared group
+reads carry the exact object versions and backing coordinates. The CPU
+reader checks the complete decoded member and independently confirms the
+record and base before using a prepared reply. The ordered and shuffled
+fixtures keep attachment, allocation, readback and interruption evidence
+separate through final selection and retirement.
+[Indexed volume regressions](../../tests/test_native_indexed_volume.cpp) ·
+[Storage and recovery research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md)
+
+Indexed creates and renames reuse the canonical key and UTF-16 length
+produced by path validation. At the root, the private editor can take
+ownership of the validated key directly. The nested destination retains
+only its final component. All 12 matched cases preserved names, inode
+identity, payloads, durable images and backing I/O. The updated indexed
+volume is blob `6d8cc240dfc5afc104b9edd8b66ea82fafe9921f`, lines 1–3,567.
+[Matched path work](../evidence/cloud-indexed-validated-paths-2026-12-02.json)
+
+The semantic check refuses an incomplete native index even when its
+process returns success. The bounded diagnostic change prints the native
+summary, attempts daemon retirement and retains the last 64 KiB of the
+private daemon log when routing fails. The runner is now blob
+`47b9d61e33e1f0decf2a1b2b0c0e58fc4cefdc5f`, lines 1–552. The test file
+is blob `a801ac1c9aab0b94b27adeb6a35c72880876234e`, lines 1–349.
+The named retry indexed all 31 files. The original file error did not
+recur during the retry. [Hosted routing evidence](../evidence/cloud-semantic-failure-diagnostics-2026-12-02.json)
 
 The Windows RAM probe's bounded child refused the growing development
 ledger before creating locked backing. With checkout line endings, that

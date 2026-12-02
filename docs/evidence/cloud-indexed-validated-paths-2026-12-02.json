@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T12:26:14+00:00",
+  "scope": "Indexed-volume path validation, namespace edits and independent CPU recovery.",
+  "source": {
+    "control": {
+      "commit": "1d89fc4fa9cd78d9852cb07ba04fb8a3bd8f1bd3",
+      "tree": "917efa3dda2fa24688d39d658df5ed7b5f04b040"
+    },
+    "candidate": {
+      "commit": "ea21ce01386fb32bf1f825a9df6fee9640042518",
+      "tree": "dbd4d970ba27703a7115c3bf78f39e01d7676987"
+    },
+    "tested_diff_sha256": "e9a6405b0af73ce4f0df4e68311fc3539103be52c90e93a8a063f7d0dff82c13"
+  },
+  "method": {
+    "configuration": "Linux x86_64 GCC 14.2.0 Release raw-only",
+    "worker_count": 1,
+    "files": 1024,
+    "directories": 8,
+    "payload_bytes_per_file": 17,
+    "files_per_batch": 32,
+    "oracle": "After each phase, independently reopen the durable image. Verify the complete inventory and exact display names, inode bindings and payloads. Retain the first checkpoint through the directory rename. Check invalid path and unused-field refusal order with unchanged backing.",
+    "allocation_measure": "Count ordinary C++ allocations within NativeFilesystemWriter::apply, including publication. Exclude input construction and independent readback."
+  },
+  "local_release_checks": {
+    "raw": 12,
+    "pinned_codecs": 12,
+    "pinned_zstd": "v1.6.0",
+    "pinned_lz4": "v1.11.1"
+  },
+  "local_sha256": {
+    "probe.cpp": "1bb3d852d761cb4a65966eb07078a313f20f2a10e498761f00fa526293092438",
+    "allocation_fixture.hpp": "a323766abce4b4afc8ccf52aa4ce86e81b9b588fe89545aa31ce3e4f000c0741",
+    "control.a": "3f2f7b8ab17b8949a7f78bbc8dc9bf328c5f1243409c6263b5228370d4ab1e95",
+    "control.tsv": "9b78616cff6e80e706c543b94bfda3eacaace3954a471ffd4554b500271748b6",
+    "candidate.tsv": "4226841da6dd2a16774f5c9fb74bb05b34bba8cb1d39cea299f7660c55549253",
+    "match.log": "33d54cd2630e6c698f932b4bcbe15c9e5b195e0fdceac1a98839cbc6b9aba083",
+    "raw-tests.log": "8bc561b285cb96a6b6ada4ac06cdea89b1befe3aef7a3b690a6f5d6458d4c43c",
+    "codecs-tests.log": "85fa9c919dae5dc0bd1b991b8d02eab6fd8c1b10ad16289f4861e6e80d7ca401"
+  },
+  "comparison_columns": [
+    "failure_unit_bytes",
+    "name_profile",
+    "phase",
+    "control_heap_requests",
+    "candidate_heap_requests",
+    "control_requested_bytes",
+    "candidate_requested_bytes",
+    "read_calls",
+    "read_bytes",
+    "write_calls",
+    "write_bytes",
+    "fences",
+    "durable_bytes",
+    "durable_blake3"
+  ],
+  "hosted": {
+    "core_run": "https://github.com/strmt7/FlitzFS/actions/runs/46880942061",
+    "status_at_recording": "queued"
+  },
+  "comparisons": [
+    [4096, "ascii", "create_and_write", 111758, 110478, 33208087, 33139735, 4610, 7609529, 782, 2940928, 96, 2850816, "5d107472ca5b8c9f1ae0e81e9f7df0ea6cf7b2485d9fcee1869e81dc58e5ff00"],
+    [4096, "ascii", "rename_files", 285852, 285596, 58488403, 58475091, 14561, 15796019, 898, 3416064, 96, 6004736, "ed80356977036c6409bf4ed08723df6865961db35d13fc0d7712e23db10327ea"],
+    [4096, "ascii", "rename_directories", 1678, 1670, 253464, 253152, 89, 131296, 12, 40960, 3, 6037504, "a1e4ac000f163b3289682eb026f21d3d23b668e171553966082e8e0ff45969e2"],
+    [4096, "unicode", "create_and_write", 107412, 106132, 33271169, 33188993, 4726, 7869344, 808, 3047424, 96, 2957312, "eab2eaebda04958c471107271162155bb564795460ee53104762ec2fa6c1fc66"],
+    [4096, "unicode", "rename_files", 263017, 262761, 56309264, 56293648, 15056, 15277626, 866, 3284992, 96, 5980160, "9852808d2bfe84d7b8702bcc809ac6b06adfdff5847117aaca07b9ad5524c5ac"],
+    [4096, "unicode", "rename_directories", 1654, 1646, 268340, 268084, 96, 134178, 14, 49152, 3, 6021120, "5e31623e0a18ba66ba1b3159bd5aac3a9abab190b2ed51bf62aead066e5a6e13"],
+    [65536, "ascii", "create_and_write", 111758, 110478, 81336087, 81267735, 3567, 7609529, 1752, 8650752, 96, 9175040, "2f34902a86a42582747bcfb560893ba34fae8850b87598b604811a3171ac1a98"],
+    [65536, "ascii", "rename_files", 285852, 285596, 109999699, 109986387, 11801, 15796019, 1664, 8650752, 96, 17563648, "583670f5f27123dc03a152be2b36e0e91bac7d2b9f67a4d0669385306ef1f544"],
+    [65536, "ascii", "rename_directories", 1678, 1670, 253464, 253152, 77, 131296, 66, 270336, 3, 17825792, "495696d16da1fbbc4506d1db35e647f7d54bf86a35a1e71d957efedb7359602b"],
+    [65536, "unicode", "create_and_write", 107412, 106132, 82079105, 81996929, 3651, 7869344, 1726, 8650752, 96, 9175040, "f97ca816e114ba67e5085a904b26c8aeeac5c65b6833fd1dd38ab9f1ec2ff2ff"],
+    [65536, "unicode", "rename_files", 263017, 262761, 108697104, 108681488, 11899, 15277626, 1696, 8650752, 96, 17563648, "6ec13fc578a1930aaf5d4c4b320087455ddf9998083d884f08bc32d133028a5f"],
+    [65536, "unicode", "rename_directories", 1654, 1646, 268340, 268084, 77, 134178, 64, 270336, 3, 17825792, "944d719088115c4c81e3f53aec405f7e6ee46e1255804a54e8f42e582d932751"]
+  ]
+}

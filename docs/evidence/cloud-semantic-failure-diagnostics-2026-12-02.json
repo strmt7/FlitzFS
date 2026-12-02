@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-02T12:21:15+00:00",
+  "scope": "Hosted CPU semantic routing diagnostics and confirmation of complete source-bound searches.",
+  "source": {
+    "commit": "1d89fc4fa9cd78d9852cb07ba04fb8a3bd8f1bd3",
+    "tree": "917efa3dda2fa24688d39d658df5ed7b5f04b040",
+    "tested_diff_sha256": "82d483829c20244514b5a1649275cbc23fb540c3aba11d72112d7f2d6e2c8901"
+  },
+  "same_source_retry": {
+    "commit": "cb7280253238782983544071df9cab82c4a718d0",
+    "run": "https://github.com/strmt7/FlitzFS/actions/runs/46876604664",
+    "second_attempt_job": "https://github.com/strmt7/FlitzFS/actions/runs/46876604664/job/143449831535",
+    "source_files": 31,
+    "indexed_chunks": 2083,
+    "verified_queries": 8,
+    "source_inventory_sha256": "f94b42b62d93b756ac997d74f27457c4ef32762e0df2716607f1364b624eefa7",
+    "job_log_sha256": "2dfddb96ba9bf8230f302b0e4e141005f99b64424bd7fbfa7398676f0203afd4"
+  },
+  "hosted_candidate": {
+    "run": "https://github.com/strmt7/FlitzFS/actions/runs/46878750448",
+    "unit_tests_passed": 27,
+    "source_files": 31,
+    "indexed_chunks": 2085,
+    "verified_queries": 8,
+    "source_inventory_sha256": "7954b1981f668e40e8a097ee6d50fef41f152089ef782d27900e9ce239962f16",
+    "job_log_sha256": "7b9b1396b18821dee44ce0846315d14750c37a29ba5d1da68534155dd3732fc8"
+  },
+  "local_regression": {
+    "tests_passed": 27,
+    "unit_log_sha256": "1efe3212e2281ce5e85a3e346dbe7fa5f56e000253010a6771191d4d4f8ef873",
+    "control": "A native index summary with one file failure and 2,049 chunks refuses searches, prints the summary and retains exactly the last 65,536 diagnostic bytes after confirmed daemon stop."
+  },
+  "publisher": {
+    "version": "0.2.44",
+    "source_commit": "e1c6636a046cb7cd1ff697ea72eb336043a4a4a6",
+    "sources": [
+      {
+        "url": "https://github.com/cocoindex-io/cocoindex-code/blob/e1c6636a046cb7cd1ff697ea72eb336043a4a4a6/src/cocoindex_code/cli.py",
+        "git_blob": "0ec5999a258d129cecb1b23cc65ce82c66d12107",
+        "sha256": "59979ddbca8e8ac3f0aff9229daf89b1384c2d6f9ccf955129f36aa7f3200a6e"
+      },
+      {
+        "url": "https://github.com/cocoindex-io/cocoindex-code/blob/e1c6636a046cb7cd1ff697ea72eb336043a4a4a6/src/cocoindex_code/_daemon_paths.py",
+        "git_blob": "a2799038e3d6d01ff204e762ecc2fd8e6d1b10ab",
+        "sha256": "9468064e5fbf8ce6fb1f4e38635f904f7daa9d38815c53b16b0f361a1a62b26e"
+      }
+    ]
+  }
+}

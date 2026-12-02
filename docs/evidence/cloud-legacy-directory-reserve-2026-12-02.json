@@ -82,7 +82,7 @@
       "artifact_sha256": "0b3cc8eda1f7c6e748374b70761ec0524777d65670887d415dff424fddd3afad",
       "first_attempt_command_sha256": "780cac65e589ec3ad16958fc4d6debcd385e5f16e45df5d3bab5cc2dda4da274",
       "first_attempt": "The provider exited successfully with 2,049 chunks and one file error among 31 listed files. The semantic wrapper refused partial coverage before running searches.",
-      "same_source_retry_requested": true
+      "same_source_retry": "docs/evidence/cloud-semantic-failure-diagnostics-2026-12-02.json"
     }
   }
 }
