@@ -193,6 +193,28 @@ WINDOWS_APP_TEST_SOURCES = (
     ("windows-ui-controls", "https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-uiautomationoverview", "UI Automation", "control"),
     ("windows-app-dpi", "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setprocessdpiawarenesscontext", "SetProcessDpiAwarenessContext", "DPI_AWARENESS_CONTEXT"),
 )
+RELEASE_SOURCE_GROUPS = {
+    "windows-release-storage": (
+        WINDOWS_TARGET_SOURCES[0],
+        *WINDOWS_PROTOCOL_SOURCES[:2],
+        ("windows-flush-file", "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers",
+         "FlushFileBuffers", "buffered"),
+        SOURCES[3],
+        WINDOWS_FRAMEWORK_SOURCES[0],
+        WINDOWS_FRAMEWORK_SOURCES[2],
+        *SOURCES[:2],
+    ),
+    "windows-release-shell": (
+        ("windows-taskbar", "https://learn.microsoft.com/en-us/windows/win32/shell/taskbar",
+         "TaskbarCreated", "notification"),
+        ("windows-track-menu", "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-trackpopupmenu",
+         "TrackPopupMenu", "SetForegroundWindow"),
+        ("windows-list-add", "https://learn.microsoft.com/en-us/windows/win32/controls/lb-addstring",
+         "LB_ADDSTRING", "LB_ERRSPACE"),
+        ("windows-close-window", "https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-close",
+         "WM_CLOSE", "DestroyWindow"),
+    ),
+}
 
 class SourceMetadata(HTMLParser):
     """Record advisory publisher metadata from the native captured HTML only."""
@@ -273,6 +295,37 @@ COMPRESSION_SYSTEMS_SOURCES = (
      "Reducing the GPU Memory Bottleneck", "lossless"),
 )
 
+SOURCE_GROUPS = {
+    "windows-helper-dependencies": WINDOWS_HELPER_DEPENDENCY_SOURCES,
+    "compression-learned": COMPRESSION_LEARNED_SOURCES,
+    "compression-systems": COMPRESSION_SYSTEMS_SOURCES,
+    "durability": SOURCES,
+    "process": PROCESS_SOURCES,
+    "amd": AMD_SOURCES,
+    "rocm-windows-hardware": ROCM_WINDOWS_HARDWARE_SOURCES,
+    "rocm-current": ROCM_CURRENT_SOURCES,
+    "rocm-runtime": ROCM_RUNTIME_SOURCES,
+    "rocm-stream": ROCM_STREAM_SOURCES,
+    "rocm-warp": ROCM_WARP_SOURCES,
+    "rocm-amortization": ROCM_AMORTIZATION_SOURCES,
+    "windows-target": WINDOWS_TARGET_SOURCES,
+    "windows-framework": WINDOWS_FRAMEWORK_SOURCES,
+    "windows-alternatives": WINDOWS_ALTERNATIVE_SOURCES,
+    "windows-basic": WINDOWS_BASIC_SOURCES,
+    "windows-security": WINDOWS_SECURITY_SOURCES,
+    "windows-protocol": WINDOWS_PROTOCOL_SOURCES,
+    "windows-ownership": WINDOWS_OWNERSHIP_SOURCES,
+    "windows-locked-ram": WINDOWS_LOCKED_RAM_SOURCES,
+    "windows-runtime-trust": WINDOWS_RUNTIME_TRUST_SOURCES,
+    "windows-process-retirement": WINDOWS_PROCESS_RETIREMENT_SOURCES,
+    "windows-adapter-identity": WINDOWS_ADAPTER_IDENTITY_SOURCES,
+    "windows-adapter-topology": WINDOWS_ADAPTER_TOPOLOGY_SOURCES,
+    "windows-gpu-memory": WINDOWS_GPU_MEMORY_SOURCES,
+    "windows-app": WINDOWS_APP_SOURCES,
+    "windows-app-test": WINDOWS_APP_TEST_SOURCES,
+    **RELEASE_SOURCE_GROUPS,
+}
+
 def qualify_source_scope(source_group, row, markdown):
     """Preserve native receipts while rejecting explicitly retired AMD documentation."""
     if source_group.startswith("rocm") or source_group == "amd":
@@ -316,6 +369,14 @@ def qualify_source_scope(source_group, row, markdown):
             return dict(row,success=False,expected_content=False,
                 failure_category="unexpected_helper_dependency_scope",
                 error="Expected the closed Microsoft handle/volume dependency API source and substantive body")
+    if source_group in RELEASE_SOURCE_GROUPS and row["success"]:
+        admitted={url:(marker,term) for _,url,marker,term in RELEASE_SOURCE_GROUPS[source_group]}
+        markers=admitted.get(row.get("url"))
+        if (markers is None or len(markdown)<2000 or
+                not all(marker.casefold() in markdown.casefold() for marker in markers)):
+            return dict(row,success=False,expected_content=False,
+                failure_category="unexpected_release_source_scope",
+                error="Expected the selected primary source and substantive release review content")
     return row
 
 async def capture(args):
@@ -328,21 +389,7 @@ async def capture(args):
     args.output.mkdir(parents=False, exist_ok=False)
     rows = []
     async with AsyncWebCrawler(config=BrowserConfig(headless=True, verbose=False, use_persistent_context=False)) as owner:
-        selected = {"process": PROCESS_SOURCES, "amd": AMD_SOURCES, "durability": SOURCES, "rocm-windows-hardware": ROCM_WINDOWS_HARDWARE_SOURCES, "rocm-current": ROCM_CURRENT_SOURCES, "rocm-runtime": ROCM_RUNTIME_SOURCES, "windows-target": WINDOWS_TARGET_SOURCES,
-                    "windows-framework": WINDOWS_FRAMEWORK_SOURCES, "windows-alternatives": WINDOWS_ALTERNATIVE_SOURCES,
-                    "rocm-stream": ROCM_STREAM_SOURCES, "rocm-warp": ROCM_WARP_SOURCES,
-                    "rocm-amortization": ROCM_AMORTIZATION_SOURCES,
-                    "windows-basic": WINDOWS_BASIC_SOURCES, "windows-security": WINDOWS_SECURITY_SOURCES,
-                    "windows-protocol": WINDOWS_PROTOCOL_SOURCES, "windows-ownership": WINDOWS_OWNERSHIP_SOURCES, "windows-locked-ram": WINDOWS_LOCKED_RAM_SOURCES, "windows-runtime-trust": WINDOWS_RUNTIME_TRUST_SOURCES,
-                    "windows-process-retirement": WINDOWS_PROCESS_RETIREMENT_SOURCES,
-                    "windows-adapter-identity": WINDOWS_ADAPTER_IDENTITY_SOURCES,
-                    "windows-adapter-topology": WINDOWS_ADAPTER_TOPOLOGY_SOURCES,
-                    "windows-gpu-memory": WINDOWS_GPU_MEMORY_SOURCES,
-                    "windows-app": WINDOWS_APP_SOURCES, "windows-app-test": WINDOWS_APP_TEST_SOURCES,
-                    "windows-helper-dependencies": WINDOWS_HELPER_DEPENDENCY_SOURCES,
-                    "compression-learned": COMPRESSION_LEARNED_SOURCES,
-                    "compression-systems": COMPRESSION_SYSTEMS_SOURCES}[args.source_group]
-        for name, url, marker, term in selected:
+        for name, url, marker, term in SOURCE_GROUPS[args.source_group]:
             row = await fetch(owner, url, marker, args.output / (name + ".native.json"))
             row["name"] = name
             native = json.loads((args.output / row["capture"]).read_text(encoding="utf-8"))
@@ -417,7 +464,7 @@ async def capture(args):
                       "accepted": sum(r["success"] for r in rows), "total": len(rows)}), flush=True)
     if not any(r["success"] for r in rows):
         raise RuntimeError("No substantive source extracted")
-    if args.source_group in ("windows-helper-dependencies","compression-learned","compression-systems","process", "amd", "rocm-windows-hardware", "rocm-current", "rocm-runtime", "rocm-stream", "rocm-warp", "rocm-amortization", "windows-target", "windows-framework", "windows-alternatives", "windows-basic", "windows-security", "windows-protocol", "windows-ownership", "windows-locked-ram", "windows-runtime-trust", "windows-process-retirement", "windows-adapter-identity", "windows-adapter-topology", "windows-gpu-memory", "windows-app", "windows-app-test") and not all(r["success"] for r in rows):
+    if args.source_group != "durability" and not all(row["success"] for row in rows):
         raise RuntimeError("Requested source group requires every native capture")
 
 
@@ -427,7 +474,7 @@ def main():
     parser.add_argument("--home", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--runtime", action="store_true")
-    parser.add_argument("--source-group", choices=("windows-helper-dependencies","compression-learned","compression-systems","durability", "process", "amd", "rocm-windows-hardware", "rocm-current", "rocm-runtime", "rocm-stream", "rocm-warp", "rocm-amortization", "windows-target", "windows-framework", "windows-alternatives", "windows-basic", "windows-security", "windows-protocol", "windows-ownership", "windows-locked-ram", "windows-runtime-trust", "windows-process-retirement", "windows-adapter-identity", "windows-adapter-topology", "windows-gpu-memory", "windows-app", "windows-app-test"), default="rocm-current")
+    parser.add_argument("--source-group", choices=SOURCE_GROUPS, default="rocm-current")
     args = parser.parse_args()
     guard()
     args.provider = args.provider.resolve(strict=True)
