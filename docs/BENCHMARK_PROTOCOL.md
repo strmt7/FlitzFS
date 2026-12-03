@@ -627,6 +627,50 @@ replays in `grouped-deferred-cold` mode at both failure units.
 [Deferred advice evidence](evidence/cloud-deferred-packed-advice-2026-12-03.json) ·
 [Exact scratch patch](evidence/cloud-deferred-packed-advice-shadow.patch)
 
+### Price selector and advice together
+
+The four combinations of selector size and advice timing were measured on
+the same raw volumes. Each independent open verified the payload. Compact
+selection retains the ordinary width on the 64 KiB provider.
+
+| Complete 4 KiB packed file | Current | Compact only | Deferred only | Both |
+| --- | ---: | ---: | ---: | ---: |
+| Empty payload | 720,896 | 655,360 | 589,824 | 524,288 |
+| 109-byte payload | 786,432 | 720,896 | 655,360 | 589,824 |
+
+The early and later advice offers both preserve the observed group counts,
+sealed state, final byte accounting and quiescent settlement traffic.
+The later offer keeps the advice range empty through the first compaction
+and creates the journal before the edit and retirement stages.
+Suppressing the offer tests what the workload actually gained from it.
+
+| Revision cohort | With compact selector and advice | With compact selector, advice absent | Groups in either arm |
+| --- | ---: | ---: | ---: |
+| PostgreSQL, 4 KiB | 1,048,576 | 1,048,576 | 7 |
+| SQLite, 4 KiB | 983,040 | 983,040 | 9 |
+| PostgreSQL, 64 KiB | 1,441,792 | 1,310,720 | 2 |
+| SQLite, 64 KiB | 1,310,720 | 1,179,648 | 0 |
+
+At 4 KiB the sealed image saved two allocation slots, and the advice
+journal used two slots. Leaving advice unmapped kept the selected image
+mirrored, removed the quiescent seal writes and reduced independent
+CPU reopen reads by 756,000 bytes for PostgreSQL and 349,549 bytes for
+SQLite in the compact-selector arms. At 64 KiB neither arm sealed.
+All 32 revision results verified selected and retained bytes after
+retirement. The comparison covers one workload lifetime per variant.
+Durable catalog reuse, scheduled scrub progress and later remounts may
+change the value of advice.
+
+Apply the exact patches in the receipt's order. Compile the compact build
+with and without `FLITZFS_DEFERRED_ADVICE_SHADOW=1`. For the legacy timing
+controls, pair the follow-up replay harness with the core after the first
+patch. For a deferred arm,
+set `FLITZFS_SHADOW_ADVICE_AFTER_INITIAL_SETTLEMENT=1` for the late offer or
+`FLITZFS_SHADOW_SUPPRESS_ADVICE=1` for the absent-advice control. The default
+offer is before grouping.
+[Combined comparison evidence](evidence/cloud-packed-control-interactions-2026-12-03.json) ·
+[Follow-up scratch patch](evidence/cloud-packed-control-interactions-shadow.patch)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.

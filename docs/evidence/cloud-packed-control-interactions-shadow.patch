@@ -1,0 +1,149 @@
+--- a/src/dense_volume_backing.cpp
++++ b/src/dense_volume_backing.cpp
+@@ -23 +23,2 @@
+-constexpr auto anchor_v2_bytes = header_bytes + anchor_extension_bytes;
++constexpr auto extended_anchor_bytes = header_bytes + anchor_extension_bytes;
++constexpr std::uint32_t compact_selector_slot_bytes = 4096;
+@@ -160,0 +162 @@
++  std::uint32_t selector_slot_bytes = unit;
+@@ -166 +168,2 @@
+-        !count_slots(physical_limit))
++        !count_slots(physical_limit) ||
++        (selector_slot_bytes != unit && selector_slot_bytes != compact_selector_slot_bytes))
+@@ -216,0 +220,4 @@
++std::size_t anchor_size(const Geometry& geometry, const Anchor& anchor) noexcept {
++  return geometry.selector_slot_bytes != unit || anchor.sequence ? extended_anchor_bytes : header_bytes;
++}
++
+@@ -218 +225 @@
+-  Bytes bytes(anchor.sequence ? anchor_v2_bytes : header_bytes);
++  Bytes bytes(anchor_size(geometry, anchor));
+@@ -220,2 +227,7 @@
+-  put(bytes, 8, anchor.sequence ? 2 : 1, 4);
+-  if (anchor.sequence) put(bytes, 12, anchor_extension_bytes, 4);
++  if (geometry.selector_slot_bytes != unit) {
++    put(bytes, 8, 3, 4);
++    put(bytes, 12, geometry.selector_slot_bytes, 4);
++  } else {
++    put(bytes, 8, anchor.sequence ? 2 : 1, 4);
++    if (anchor.sequence) put(bytes, 12, anchor_extension_bytes, 4);
++  }
+@@ -229 +241 @@
+-  if (!anchor.sequence) return bytes;
++  if (bytes.size() == header_bytes) return bytes;
+@@ -264 +276 @@
+-  const auto version = get(bytes, 8, 4), extension_bytes = get(bytes, 12, 4);
++  const auto version = get(bytes, 8, 4), option = get(bytes, 12, 4);
+@@ -266 +278,2 @@
+-      !((version == 1 && !extension_bytes) || (version == 2 && extension_bytes == anchor_extension_bytes)))
++      !((version == 1 && !option) || (version == 2 && option == anchor_extension_bytes) ||
++        (version == 3 && option == compact_selector_slot_bytes)))
+@@ -268 +281,2 @@
+-  const Geometry geometry{identity_at(bytes), get(bytes, 16), get(bytes, 24)};
++  const auto slot_bytes = version == 3 ? compact_selector_slot_bytes : static_cast<std::uint32_t>(unit);
++  const Geometry geometry{identity_at(bytes), get(bytes, 16), get(bytes, 24), slot_bytes};
+@@ -278 +292,2 @@
+-  if (!sequence || sequence == maximum_sequence) fail(Code::corrupt, "invalid dense anchor generation");
++  if ((!sequence && version == 2) || sequence == maximum_sequence)
++    fail(Code::corrupt, "invalid dense anchor generation");
+@@ -453 +468 @@
+-    if (!occupied_groups) return unit + (anchor.sequence ? anchor_v2_bytes : header_bytes);
++    if (!occupied_groups) return unit + anchor_size(geometry, anchor);
+@@ -993,2 +1008,3 @@
+-    StoreIdentity volume, std::uint64_t logical_limit, std::uint64_t physical_limit) {
+-  const Geometry geometry{volume, logical_limit, physical_limit};
++    StoreIdentity volume, std::uint64_t logical_limit, std::uint64_t physical_limit,
++    std::uint32_t selector_slot_bytes) {
++  const Geometry geometry{volume, logical_limit, physical_limit, selector_slot_bytes};
+@@ -997,0 +1014,2 @@
++  if (io->contract().write_failure_unit_bytes > geometry.selector_slot_bytes)
++    fail(Code::invalid_operation, "dense selector requires smaller write failure units");
+@@ -1020,0 +1039,2 @@
++  if (writable && io->contract().write_failure_unit_bytes > selected.geometry.selector_slot_bytes)
++    fail(Code::invalid_operation, "dense selector requires smaller write failure units");
+@@ -1053,0 +1074 @@
++std::uint32_t DenseVolumeBacking::selector_slot_bytes() const noexcept { return state_->geometry.selector_slot_bytes; }
+--- a/src/dense_volume_backing.hpp
++++ b/src/dense_volume_backing.hpp
+@@ -15 +15,2 @@
+-      StoreIdentity volume, std::uint64_t logical_limit, std::uint64_t physical_limit);
++      StoreIdentity volume, std::uint64_t logical_limit, std::uint64_t physical_limit,
++      std::uint32_t selector_slot_bytes=kStoreCommitUnit);
+@@ -29,0 +31 @@
++  std::uint32_t selector_slot_bytes() const noexcept;
+--- a/src/native_session.cpp
++++ b/src/native_session.cpp
+@@ -659 +659 @@
+-      (head_layout!=NativeVolumeHeadLayout::compact || placement!=NativeVolumePlacement::external))
++      head_layout!=NativeVolumeHeadLayout::compact)
+--- a/src/native_volume_file.cpp
++++ b/src/native_volume_file.cpp
+@@ -704,3 +704,4 @@
+-        *dense_physical_limit));
+-  }
+-  auto head=std::make_shared<Region>(owner,0,kVolumeHeadBytes,0);
++        *dense_physical_limit,owner->physical->contract().write_failure_unit_bytes==4096?4096:kStoreCommitUnit));
++  }
++  const auto head_bytes=owner->dense_file?2ULL*owner->dense_file->selector_slot_bytes():kVolumeHeadBytes;
++  auto head=std::make_shared<Region>(owner,0,head_bytes,0);
+@@ -744 +745,2 @@
+-  auto head=std::make_shared<Region>(owner,0,kVolumeHeadBytes,kVolumeHeadBytes);
++  const auto head_bytes=dense?2ULL*dense->selector_slot_bytes():kVolumeHeadBytes;
++  auto head=std::make_shared<Region>(owner,0,head_bytes,head_bytes);
+@@ -814 +816,4 @@
+-      NativeIndexedDataLayout::inline_small_files);
++      NativeIndexedDataLayout::inline_small_files,static_cast<const Region&>(*region.advice).owner->dense_file &&
++          static_cast<const Region&>(*region.advice).owner->dense_file->selector_slot_bytes()!=kStoreCommitUnit?
++          NativeVolumeHeadLayout::compact:NativeVolumeHeadLayout::legacy);
++#ifdef FLITZFS_DEFERRED_ADVICE_SHADOW
+@@ -817 +822,3 @@
+-  else session.create_budgeted_optimization_area(std::move(region.advice));
++  else
++#endif
++    session.create_budgeted_optimization_area(std::move(region.advice));
+@@ -837,0 +845 @@
++#ifdef FLITZFS_DEFERRED_ADVICE_SHADOW
+@@ -842 +850,3 @@
+-  }else if(const auto sequence=region.advice_sequence())
++  }else
++#endif
++  if(const auto sequence=region.advice_sequence())
+--- a/src/volume_head.cpp
++++ b/src/volume_head.cpp
+@@ -102 +102 @@
+-      (paired && b.size()!=kStoreCommitUnit)||get(b,12,4)!=slot||
++      get(b,12,4)!=slot||
+@@ -346 +346 @@
+-      (layout!=NativeVolumeHeadLayout::compact || placement!=NativeVolumePlacement::external))
++      layout!=NativeVolumeHeadLayout::compact)
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -13,0 +14 @@
++#include <cstdlib>
+@@ -295 +296,4 @@
+-    const Io before_advice(*backing);
++    const bool late=std::getenv("FLITZFS_SHADOW_ADVICE_AFTER_INITIAL_SETTLEMENT")!=nullptr;
++    const bool suppress=std::getenv("FLITZFS_SHADOW_SUPPRESS_ADVICE")!=nullptr;
++    const auto offer_advice=[&](std::string_view point) {
++      const Io before_advice(*backing);
+@@ -297 +301 @@
+-    auto advice_created=session.advance_deferred_advice();
++      const auto advice_created=session.advance_deferred_advice();
+@@ -299 +303 @@
+-    auto advice_created=false;
++      const auto advice_created=false;
+@@ -301,5 +305,7 @@
+-    std::cout<<"funded_advice committed_input="<<session.workload_info().committed_input_bytes
+-        <<" settled="<<session.optimization_info().settled_input_bytes.value_or(0)
+-        <<" created="<<advice_created;
+-    before_advice.report(*backing);
+-    std::cout<<'\n';
++      std::cout<<"funded_advice point="<<point<<" committed_input="<<session.workload_info().committed_input_bytes
++          <<" settled="<<session.optimization_info().settled_input_bytes.value_or(0)
++          <<" created="<<advice_created;
++      before_advice.report(*backing);
++      std::cout<<'\n';
++    };
++    if(!suppress && !late)offer_advice("before_groups");
+@@ -316,0 +323 @@
++    if(!suppress && late)offer_advice("after_initial_settlement");

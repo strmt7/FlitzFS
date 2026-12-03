@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T18:25:19+00:00",
+  "base_commit": "ce03f1de4ea5ef5c42bd4347a7915bb076af2941",
+  "base_tree": "ef59b84e8b874e680b18f2baae2fe470f8eebb9b",
+  "scope": "GNU 14.2 -O2 Linux x64 dense RAM. Both control switches in shadow. Small volumes use raw storage. Named revision tests use pinned CPU codecs.",
+  "source_patch_order": [
+    {
+      "name": "cloud-deferred-packed-advice-shadow.patch",
+      "sha256": "b4b1f13afd6c87cdc993ca2f288d548caea1a1f49b30e22817da4a697e3ee50c"
+    },
+    {
+      "name": "cloud-packed-control-interactions-shadow.patch",
+      "sha256": "f59bd1c45e1e44a6c2eb467be73bdae784b4bff5634c1b7bd442af0bfb0f5a42"
+    }
+  ],
+  "previous_matched_runs": "cloud-deferred-packed-advice-2026-12-03.json",
+  "binaries_sha256": {
+    "probe-compact": "ddd24bd13dc545c4b748f1eff12c352b67e77d38aff972cefaa75b9f0f3a2678",
+    "probe-combined": "47560296e0faaa251a7cc9417d7f7e3f5e80bde82ad0097140b75c925ae079c4",
+    "profile-compact": "eb76284b5b99184de8552c7b0953a53c9cf9cc750bde26c8e47c83a708e5e500",
+    "profile-deferred": "4865b5079195fcd629e955d8e2fa1e58a67f7cf4f2521256e40efc1d730414df",
+    "profile-combined": "e104405e02b7ba5a8a4702d31428d92bb9aae47dde91d76ab131b8391fb7d25d"
+  },
+  "raw_probe_results": {
+    "compact_eager_checks": 36,
+    "compact_deferred_checks": 414,
+    "compact_deferred_offer_cuts": 60,
+    "successful_writable_reopens": 60
+  },
+  "small_row_fields": [
+    "provider_failure_unit",
+    "arm",
+    "complete_bytes",
+    "log_sha256"
+  ],
+  "small_complete_bytes_order": [
+    "empty_payload",
+    "109_byte_payload",
+    "funded_before_offer",
+    "after_offer"
+  ],
+  "revision_row_fields": [
+    "corpus",
+    "provider_failure_unit",
+    "arm",
+    "measurements",
+    "log_sha256"
+  ],
+  "revision_measurement_order": [
+    "file_bytes",
+    "mapped_advice_bytes",
+    "published_groups",
+    "sealed",
+    "initial_compaction_read_bytes",
+    "initial_compaction_written_bytes",
+    "quiescent_read_bytes",
+    "quiescent_written_bytes",
+    "quiescent_fences",
+    "independent_reopen_read_bytes"
+  ],
+  "compatibility_limit": "The compact arm uses the experimental v3 dense anchors. Full environments must qualify physical containment and an explicit format rollout before use.",
+  "scheduler_limit": "No-offer disables the durable advice owner for the observed lifetime. Check workloads with persisted learning, catalog and scrub requirements, and compare storage and work over repeated quiet periods.",
+  "small_volumes": [
+    [4096,"legacy-eager",[720896,786432,1572864,1572864],"4c42df966845bbc7e41fa33b341c87bc068c74ab4d6171640b74b37360e1114b"],
+    [4096,"legacy-deferred",[589824,655360,1441792,1572864],"5d78d23e982996c9017a51e337513a4d7d8273edf53a4347ac84d3d189bf3951"],
+    [4096,"compact-eager",[655360,720896,1507328,1507328],"57ae9f5fa7cbede54396ef3d7e2dd40b05c5949bdf344cd7342f173b2456965b"],
+    [4096,"compact-deferred",[524288,589824,1376256,1507328],"90a2874b8d6665442ca6aec182a33eaebbc5bcb08049932c93ac1e61b799e48e"],
+    [65536,"legacy-eager",[1048576,1179648,2097152,2097152],"4c42df966845bbc7e41fa33b341c87bc068c74ab4d6171640b74b37360e1114b"],
+    [65536,"legacy-deferred",[917504,1048576,1966080,2097152],"5d78d23e982996c9017a51e337513a4d7d8273edf53a4347ac84d3d189bf3951"],
+    [65536,"compact-eager",[1048576,1179648,2097152,2097152],"57ae9f5fa7cbede54396ef3d7e2dd40b05c5949bdf344cd7342f173b2456965b"],
+    [65536,"compact-deferred",[917504,1048576,1966080,2097152],"90a2874b8d6665442ca6aec182a33eaebbc5bcb08049932c93ac1e61b799e48e"]
+  ],
+  "revision_replays": [
+    ["postgres",4096,"legacy-eager",[1114112,131072,7,1,5426855,2026666,6777384,2750899,36,3389384],"f57dbaaf376aaf13919c7781aeb744e647cae1cb27632bcdb17cb50de726892a"],
+    ["postgres",4096,"legacy-before-groups",[1114112,131072,7,1,5820919,2158250,7171720,2817171,40,3389448],"3f0764c63581ad1fc15b70e38b2bb051c68246efa4cf636b83f2d4930571076f"],
+    ["postgres",4096,"compact-eager",[1048576,131072,7,1,4323607,1903946,5429976,2628275,36,3144152],"32d66af63a8dc913161ac3a2449257bda605b5f9c0af6e9da9a960ba3960ab8e"],
+    ["postgres",4096,"legacy-after-initial-settlement",[1114112,131072,7,1,5426855,2026666,7171720,2817171,40,3389448],"c4da3cf8714b572a0923324bd7196a08e513ee20404824c6f7685d3876c6bf08"],
+    ["postgres",4096,"compact-before-groups",[1048576,131072,7,1,4595095,2035370,5578744,2694291,40,3144184],"842f82c2fada0e0fd0d6d8e28355c59c45ac1c9950fc6009af7e8bf9cbc7b678"],
+    ["postgres",4096,"compact-after-initial-settlement",[1048576,131072,7,1,4323415,1903786,5578744,2694291,40,3144184],"59bdf651ef0a212d3895dfe33e7ef2d1a4100783cd78ffaa23bf44e9ac6b1dca"],
+    ["postgres",4096,"legacy-no-offer",[1114112,0,7,0,5426855,2026666,0,0,0,2633448],"281bbbb03579fa35f15a896a0f4bc99e6ef4269cbcd1734d828443fd6fb7deb4"],
+    ["postgres",4096,"compact-no-offer",[1048576,0,7,0,4323415,1903786,0,0,0,2388184],"04d2ca86a89d9e14d4f484029dd1f6b24a9ba25b5fad89aa7e68b753c680fd0a"],
+    ["postgres",65536,"legacy-eager",[1441792,131072,2,0,7604166,3207404,0,0,0,2600792],"1092d0e15631f6c51348f36903c1fa3c9b7bb9e4d16ef50f944497d8a04d6e96"],
+    ["postgres",65536,"legacy-before-groups",[1441792,131072,2,0,8261206,3339660,0,0,0,2600856],"5126eef97568dd2705c5162ce19f250f18d62a9ac0c1da755aa6304ccfa3e1ad"],
+    ["postgres",65536,"compact-eager",[1441792,131072,2,0,7604166,3207404,0,0,0,2600792],"0d24f1bd7da12128fa64774d6d11f475442e31be206307b4610609f4a0c80967"],
+    ["postgres",65536,"legacy-after-initial-settlement",[1441792,131072,2,0,7604166,3207404,0,0,0,2600856],"29f21cd942457ea6aa73f478d68f37fdd7232c341ddda696a4749c5780487507"],
+    ["postgres",65536,"compact-before-groups",[1441792,131072,2,0,8261206,3339660,0,0,0,2600856],"a19762b4ae09d03ebbc7a7438b9eac20b28438dd03c6c90bd046c6cfaeeb9b68"],
+    ["postgres",65536,"compact-after-initial-settlement",[1441792,131072,2,0,7604166,3207404,0,0,0,2600856],"29f21cd942457ea6aa73f478d68f37fdd7232c341ddda696a4749c5780487507"],
+    ["postgres",65536,"legacy-no-offer",[1310720,0,2,0,7604166,3207404,0,0,0,2600824],"d38e74dd59f2aedda2d331e2478e7a9378a709b09fe4f8c2e844b1191940ee14"],
+    ["postgres",65536,"compact-no-offer",[1310720,0,2,0,7604166,3207404,0,0,0,2600824],"d38e74dd59f2aedda2d331e2478e7a9378a709b09fe4f8c2e844b1191940ee14"],
+    ["sqlite",4096,"legacy-eager",[1048576,131072,9,1,5332417,1877806,6187720,2512493,30,3254184],"9647b0d5b124ea8e6ea6b865ef966cceb4bb909d1e4e98709d1875f9f6516caf"],
+    ["sqlite",4096,"legacy-before-groups",[1048576,131072,9,1,5726481,2009390,6581896,2578637,34,3254248],"7a7cfa89309fb5a672646ff7d8d61b87f6ae268e50e9b062c59ece2505683294"],
+    ["sqlite",4096,"compact-eager",[983040,131072,9,1,4229169,1755086,5085000,2389805,30,3008952],"ca631da9500f51942a020a94c9b6baf1b9654a486def4d5081e0c0768070472f"],
+    ["sqlite",4096,"legacy-after-initial-settlement",[1048576,131072,9,1,5332417,1877806,6581896,2578637,34,3254248],"9c885569bccd1b2d5460913ad377872af10c09a77749070a253b8ac91a67210b"],
+    ["sqlite",4096,"compact-before-groups",[983040,131072,9,1,4500657,1886510,5233688,2455757,34,3008984],"a47ed3dbc314157b1f087caf3d08e4d58989ff045d3054aa8aadf4003ecb7e1d"],
+    ["sqlite",4096,"compact-after-initial-settlement",[983040,131072,9,1,4228977,1754926,5233688,2455757,34,3008984],"c9de14a0a9bcfb7f439d4648370ea09564e252b8207c06b8f27196a59316d7aa"],
+    ["sqlite",4096,"legacy-no-offer",[1048576,0,9,0,5332417,1877806,0,0,0,2904699],"79e880a6c253a89a0258d4966c2521930e4781a48f41b0154ecabbe0009aaa5d"],
+    ["sqlite",4096,"compact-no-offer",[983040,0,9,0,4228977,1754926,0,0,0,2659435],"b75c2d17e90af17c7c5262979b6b713952727d9f023c8ae0ff057c1ef37898a4"],
+    ["sqlite",65536,"legacy-eager",[1310720,131072,0,0,8357475,3211626,0,0,0,2673974],"70e0de64af7273c6043279f5da3e4137f0d44371bbf2bb384bf3423d2ce68b4f"],
+    ["sqlite",65536,"legacy-before-groups",[1310720,131072,0,0,8751507,3343178,0,0,0,2674038],"90dca1a0abf80296bfaf4ae78b06e67436623e2a8ab4d15a4599ffb0a55b7da0"],
+    ["sqlite",65536,"compact-eager",[1310720,131072,0,0,8357475,3211626,0,0,0,2673974],"18bbc9df2bd5e5f43488334d2f23d66ebaa8ef3c19431e4ef7264a431355c90a"],
+    ["sqlite",65536,"legacy-after-initial-settlement",[1310720,131072,0,0,8357475,3211626,0,0,0,2674038],"9e78b2d04b0c1ae12f9cdb7d4b883d5c5c7930e35d4947d07b06607a20a4a301"],
+    ["sqlite",65536,"compact-before-groups",[1310720,131072,0,0,8751507,3343178,0,0,0,2674038],"ea8bcda5b169e479c6970ba6ecee25fcfe9f2baa193ce84a3b451ee71e2b83d0"],
+    ["sqlite",65536,"compact-after-initial-settlement",[1310720,131072,0,0,8357475,3211626,0,0,0,2674038],"9e78b2d04b0c1ae12f9cdb7d4b883d5c5c7930e35d4947d07b06607a20a4a301"],
+    ["sqlite",65536,"legacy-no-offer",[1179648,0,0,0,8357475,3211626,0,0,0,2674006],"897bb5a061d2d1dfb944ca0e7cf3ca7f7b7812e1d689d4c2cba4d477157013d6"],
+    ["sqlite",65536,"compact-no-offer",[1179648,0,0,0,8357475,3211626,0,0,0,2674006],"897bb5a061d2d1dfb944ca0e7cf3ca7f7b7812e1d689d4c2cba4d477157013d6"]
+  ]
+}

@@ -557,12 +557,22 @@ execution and mounted client behavior in the Windows hardware run.
     It verifies the first charge, ownership across reopen, a full backing
     and 60 interrupted initialization attempts. Late placement raised the
     4 KiB quiescent settlement cost in both mature corpora.
-    Compare eager, first funded offer and first reusable placement under
-    the same idle scheduler. Measure startup, peak size, write traffic,
-    catalog availability and the time to the first useful group. Repeat
-    the matched comparison with compact selector placement to measure
-    interaction between the two allocation changes.
+    Moving the explicit offer past the first compaction kept the same
+    settled grouping and quiescent costs. Combining compact placement and
+    deferred advice saved 192 KiB before the first offer at 4 KiB. Without
+    advice, the 4 KiB revision files matched the sealed size and reopened
+    with fewer reads. The 64 KiB revision files retained the full 128 KiB
+    advice saving.
     [Deferred advice evidence](../evidence/cloud-deferred-packed-advice-2026-12-03.json)
+    · [Combined comparison](../evidence/cloud-packed-control-interactions-2026-12-03.json)
+13. Add a read-only estimate of the additional allocated slots needed
+    for an absent advice journal to the existing complete-image quote.
+    Give no size credit for sealing if the journal consumes the entire
+    reduction. Retain the current funded path for already mapped advice.
+    Compare eager, first paid and first useful offers on traces with
+    repeated quiet periods, sustained catalog reuse and scheduled scrub.
+    Measure startup, peak size, traffic, catalog availability and time to
+    the first useful group before changing default scheduling.
 
 ### E06 · Protected representation and evolution
 

@@ -179,12 +179,15 @@ encoding investment.
 [Compact paired selector](../BENCHMARK_PROTOCOL.md#measure-compact-paired-selector-placement) ·
 [Persisted selector geometry](../BENCHMARK_PROTOCOL.md#replay-persisted-compact-selector-geometry)
 
-Deferring the advice journal saves another 128 KiB while the range remains
-unused. In the matched revision replays, materializing it before grouping
-recovered the same settled sizes and grouping results. The later placement
-increased the 4 KiB sealing settlement work. Keep this policy experimental
-until the maintenance scheduler can price both allocation reuse and advice
-delay. [Deferred advice comparison](../BENCHMARK_PROTOCOL.md#defer-packed-advice-until-a-funded-maintenance-offer)
+Together, the compact selector and unmapped advice range cut 192 KiB
+from the small 4 KiB trials. In the revision replays, journal creation
+cost the same two dense slots that sealing saved at 4 KiB. Leaving advice
+unmapped tied the sealed files on total size, preserved the observed groups
+and reduced reopen reads. The 64 KiB runs kept the 128 KiB saving because
+sealing offered no gain. Price journal creation as part of the complete
+layout before extending automatic sealing. Track future catalog and
+scrub work alongside the one-lifetime size and traffic results.
+[Combined control comparison](../BENCHMARK_PROTOCOL.md#price-selector-and-advice-together)
 
 ### 4. Price cold sealing across an entire lifetime
 
