@@ -1,0 +1,487 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T21:06:56+00:00",
+  "base_commit": "7cb54501d05eeb25a9b615911d4af45b5377fd99",
+  "base_tree": "d2469afb72a1ffb9ef1199c3c2821b60c97ae02c",
+  "source_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "08096033b4da1023f0f81e6eb69a0dc5b4ba6c64",
+    "src/native_filesystem.cpp": "ec40f97da2cba42190b899c000ed8fa651b5591f",
+    "src/volume_head.cpp": "dfc30e1a44a1db5f931b6c48f3c7f6adf7d52ea1",
+    "src/native_session.cpp": "103d657aff5e2aa25edfdb88eb2438e2a04cc71f",
+    "tests/native_fs_fixture.hpp": "35ba814ad2c733189e21789c39dd434b799ea14a",
+    "tests/test_volume_head.cpp": "3789415b27ce519bbef58c92d78a4ae35fa85814"
+  },
+  "scope": "GNU Linux x64 -O2 exact prepared indexed compaction publication with a retained source reader in RAM, two regression builds, and Windows x64 syntax.",
+  "method": "Hold population, compaction input, two image replicas, selector geometry and file readback fixed. Instrument the previous exact handoff to attribute the two full audits performed again inside equivalence. Compare actual candidate selection reads against the parent with the same published profiler. Require matching source, compacted target and selector digests, extents, post-retirement readback, target writes and both selector barriers.",
+  "fault_fixture": "Reject an otherwise valid compacted image with different contents. For equivalent copies, inject a target mirror read fault only after its fence. Check for a terminal handoff, no target or selector write during the refused publication and the earlier selector still authoritative. Exercise both failure units and both exact and packed projection handoff.",
+  "probe_source_sha256": {
+    "volume-head-profile.cpp": "31028d088d5a77baf4dfb2cc4590bcc0ff7708bce513dce34388fbaf57e617e7",
+    "native-filesystem-profile.cpp": "5d97c04b531e36247b8293e525f862241bf38fd7803222cf55e87173e67fdcc7"
+  },
+  "binary_sha256": {
+    "profile": "b0510b181e6c0e8b299ef8bc94185ef9b4616640986c7d1b57d37305307f51b7",
+    "candidate-profile": "c33ff8210b570d28e3aac1486164524616fe68ed9bcc690c5eccbe30ef26805f",
+    "raw-head": "4a8f2d525f24fea7c5e5403705d42412ec0dc5e0e89a1499c479b3a486390fca",
+    "codecs-head": "9884f2177204caf68eb636b1fcfbc21a3da62bf1b70b42c5868c40d2e6a321d3",
+    "raw-volume": "a21e55b9b98ac296635afad2006252ed30fefc1c21c205c9e0f679e2e4e5c4a3",
+    "codecs-volume": "950b25832ed3fa467f295347526e1def18533b8153798c16c1cbfec544cc9919"
+  },
+  "baseline_attribution_4096": {
+    "standalone-32768": {
+      "log_sha256": "6938128b5d4ede062325397d36543c5af568fdff8b064b7b6810672d7daabe43",
+      "stages": {
+        "source_before": {
+          "source_read_bytes": 68816377,
+          "source_read_calls": 53526,
+          "target_read_bytes": 0,
+          "target_read_calls": 0
+        },
+        "target_before": {
+          "source_read_bytes": 0,
+          "source_read_calls": 0,
+          "target_read_bytes": 40734159,
+          "target_read_calls": 45158
+        },
+        "equivalence": {
+          "source_read_bytes": 87934469,
+          "source_read_calls": 91611,
+          "target_read_bytes": 55305691,
+          "target_read_calls": 82160
+        },
+        "target_after": {
+          "source_read_bytes": 0,
+          "source_read_calls": 0,
+          "target_read_bytes": 40734159,
+          "target_read_calls": 45158
+        },
+        "source_after": {
+          "source_read_bytes": 68816377,
+          "source_read_calls": 53526,
+          "target_read_bytes": 0,
+          "target_read_calls": 0
+        }
+      },
+      "full_audits_inside_equivalence": {
+        "source_read_bytes": 68701017,
+        "target_read_bytes": 40643375
+      }
+    },
+    "standalone-131072": {
+      "log_sha256": "6a3ca24f4e23966daca1e2a8e95c9898fa3e382a25df0f4d2478d203f349b7b2",
+      "stages": {
+        "source_before": {
+          "source_read_bytes": 1082286118,
+          "source_read_calls": 410690,
+          "target_read_bytes": 0,
+          "target_read_calls": 0
+        },
+        "target_before": {
+          "source_read_bytes": 0,
+          "source_read_calls": 0,
+          "target_read_bytes": 809241277,
+          "target_read_calls": 338300
+        },
+        "equivalence": {
+          "source_read_bytes": 1159075561,
+          "source_read_calls": 562937,
+          "target_read_bytes": 867639680,
+          "target_read_calls": 486096
+        },
+        "target_after": {
+          "source_read_bytes": 0,
+          "source_read_calls": 0,
+          "target_read_bytes": 809241277,
+          "target_read_calls": 338300
+        },
+        "source_after": {
+          "source_read_bytes": 1082286118,
+          "source_read_calls": 410690,
+          "target_read_bytes": 0,
+          "target_read_calls": 0
+        }
+      },
+      "full_audits_inside_equivalence": {
+        "source_read_bytes": 1082170758,
+        "target_read_bytes": 809125917
+      }
+    },
+    "packed-32768": {
+      "log_sha256": "c58a956b688ff48c008378afa4ffd440e275e29ae73aa1ec72431ff827e58744",
+      "stages": {
+        "source_before": {
+          "source_read_bytes": 124960289,
+          "source_read_calls": 47356,
+          "target_read_bytes": 0,
+          "target_read_calls": 0
+        },
+        "target_before": {
+          "source_read_bytes": 0,
+          "source_read_calls": 0,
+          "target_read_bytes": 107444648,
+          "target_read_calls": 40222
+        },
+        "equivalence": {
+          "source_read_bytes": 132077253,
+          "source_read_calls": 57947,
+          "target_read_bytes": 113807948,
+          "target_read_calls": 50644
+        },
+        "target_after": {
+          "source_read_bytes": 0,
+          "source_read_calls": 0,
+          "target_read_bytes": 107444648,
+          "target_read_calls": 40222
+        },
+        "source_after": {
+          "source_read_bytes": 124960289,
+          "source_read_calls": 47356,
+          "target_read_bytes": 0,
+          "target_read_calls": 0
+        }
+      },
+      "full_audits_inside_equivalence": {
+        "source_read_bytes": 124869505,
+        "target_read_bytes": 107353864
+      }
+    },
+    "packed-131072": {
+      "log_sha256": "035aa8a4a73d1628542cedc511dd64f3951c276c37f662a444d6325d2a2442a1",
+      "stages": {
+        "source_before": {
+          "source_read_bytes": 1979946742,
+          "source_read_calls": 718637,
+          "target_read_bytes": 0,
+          "target_read_calls": 0
+        },
+        "target_before": {
+          "source_read_bytes": 0,
+          "source_read_calls": 0,
+          "target_read_bytes": 1888862605,
+          "target_read_calls": 685089
+        },
+        "equivalence": {
+          "source_read_bytes": 2008641105,
+          "source_read_calls": 760873,
+          "target_read_bytes": 1914444008,
+          "target_read_calls": 726569
+        },
+        "target_after": {
+          "source_read_bytes": 0,
+          "source_read_calls": 0,
+          "target_read_bytes": 1888862605,
+          "target_read_calls": 685089
+        },
+        "source_after": {
+          "source_read_bytes": 1979946742,
+          "source_read_calls": 718637,
+          "target_read_bytes": 0,
+          "target_read_calls": 0
+        }
+      },
+      "full_audits_inside_equivalence": {
+        "source_read_bytes": 1979855958,
+        "target_read_bytes": 1888771821
+      }
+    }
+  },
+  "matrix": {
+    "standalone-32768-4096-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "32768",
+        "4096",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "6938128b5d4ede062325397d36543c5af568fdff8b064b7b6810672d7daabe43",
+        "70437772156e1e31d3ee5cf6be7ac90f39c882acbcd0d8375dacdd72f6c13195"
+      ],
+      "baseline": {
+        "image_read_bytes": 136774009,
+        "image_read_calls": 172476,
+        "cpu_ticks": 686425
+      },
+      "candidate": {
+        "image_read_bytes": 96130634,
+        "image_read_calls": 127343,
+        "cpu_ticks": 466771
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 16384,
+        "head_read_calls": 4,
+        "head_write_bytes": 8192,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 23683072,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "fd53e259cddba745f5d71cb9172765d11910ce8297af167dc48b13085a8bbe9d",
+        "target": "aafeb3e86ce8a1d25b2c38b0a69750174f46ce5b1c6cdb7b02597ca59595a908",
+        "head": "b9744f3cb11ceb675e2a6b823ee8db69f756d0d278fcbfee68185c30b7cd5a8b",
+        "exact": "1"
+      }
+    },
+    "packed-32768-4096-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "packed",
+        "32768",
+        "4096",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "c58a956b688ff48c008378afa4ffd440e275e29ae73aa1ec72431ff827e58744",
+        "aacca900e1466c1f90ec486dadc926d8ba2fe3bfe657dabaa30d980e60cc40fc"
+      ],
+      "baseline": {
+        "image_read_bytes": 328697244,
+        "image_read_calls": 131088,
+        "cpu_ticks": 844716
+      },
+      "candidate": {
+        "image_read_bytes": 221343380,
+        "image_read_calls": 90891,
+        "cpu_ticks": 692511
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 16384,
+        "head_read_calls": 4,
+        "head_write_bytes": 8192,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 12148736,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "808dadd52564be125d29d56a159a10dc4b20c0d359df0252ef92399692650801",
+        "target": "52bcaf4ef13ebbe4c2d0cb76d1ccad79d2e7a30790998436149cd66a7d5e9feb",
+        "head": "b9744f3cb11ceb675e2a6b823ee8db69f756d0d278fcbfee68185c30b7cd5a8b",
+        "exact": "1"
+      }
+    },
+    "standalone-131072-4096-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "131072",
+        "4096",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "c7b4e2a66dbeb68c7488d602e9fcfc26352c1786faa023923263396e0b0612eb",
+        "0034386cbe0f93058b16620448d5bb18b08d539eecc1bdd228404499434f9dfd"
+      ],
+      "baseline": {
+        "image_read_bytes": 2486122234,
+        "image_read_calls": 1162696,
+        "cpu_ticks": 7118675
+      },
+      "candidate": {
+        "image_read_bytes": 1676996317,
+        "image_read_calls": 824427,
+        "cpu_ticks": 5254027
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 16384,
+        "head_read_calls": 4,
+        "head_write_bytes": 8192,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 94502912,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "5f58eeb6c11e2fc62f91b1bbdbf00981c761c5c5d7a3c24482e3c4cc40bcc71f",
+        "target": "bf4c312912a668697f54a8a25d4aeb6ccc1ad3b674c885dc086c53569f0ddd67",
+        "head": "ea978220136b27208587042c8b2ac71f685f030ecab1e8c353ad6ad075476063",
+        "exact": "1"
+      }
+    },
+    "packed-131072-4096-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "packed",
+        "131072",
+        "4096",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "26acee2cfd1e4ed6b633dafca4f7c7f295df85976e3c6749b44675c44f29c37f",
+        "fa322fd0b3cb5e2838ef1e089853e5996e2d5a4dd82f3c1b33fda30fffc001fa"
+      ],
+      "baseline": {
+        "image_read_bytes": 5692169218,
+        "image_read_calls": 2096747,
+        "cpu_ticks": 12517997
+      },
+      "candidate": {
+        "image_read_bytes": 3803397397,
+        "image_read_calls": 1411683,
+        "cpu_ticks": 8862023
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 16384,
+        "head_read_calls": 4,
+        "head_write_bytes": 8192,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 48340992,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "077705252dce16357836b9817fb6e0cc7f40f6b6d80ba8b3326a5d6f18e15954",
+        "target": "3174ece89c6c9258eddc14866c7e106a70cbe258de0bc83918aa7975ff28622b",
+        "head": "ea978220136b27208587042c8b2ac71f685f030ecab1e8c353ad6ad075476063",
+        "exact": "1"
+      }
+    },
+    "standalone-131072-65536-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "131072",
+        "65536",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "52f7c51c16c20dd1c8da87b5f22f79ca82f4d0a6b4c46500f13948f969f1f913",
+        "12fbf53cca5d459f70af0dadf9aae58843d0070dc95cbc28f36ae15a61cea114"
+      ],
+      "baseline": {
+        "image_read_bytes": 2486122234,
+        "image_read_calls": 1075390,
+        "cpu_ticks": 8383432
+      },
+      "candidate": {
+        "image_read_bytes": 1676996317,
+        "image_read_calls": 763393,
+        "cpu_ticks": 5893188
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 262144,
+        "head_read_calls": 4,
+        "head_write_bytes": 131072,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 94633984,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "ee722bcaee635c4ff279e7401315ab993ac667a5de0f39749d4f61b52b704133",
+        "target": "0801d60809d77eb4281f5480a547f0087ff05ada73b246ad93ff108ae93521e4",
+        "head": "f1a9300ad03a82c7cff274cd6ea6d8aa6b364d581f56bb1b590bc7655661cb57",
+        "exact": "1"
+      }
+    },
+    "packed-131072-65536-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "packed",
+        "131072",
+        "65536",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "52fa2db2f466cb8ad5df93009f664f3474f97482cf0e3ef62ff5bb546ea1e6cd",
+        "10d8d188dd1323bc9fd2dd6381895d895408d77aa249e53a3f271e3cf57b0d92"
+      ],
+      "baseline": {
+        "image_read_bytes": 5692169218,
+        "image_read_calls": 1967171,
+        "cpu_ticks": 12002699
+      },
+      "candidate": {
+        "image_read_bytes": 3803397397,
+        "image_read_calls": 1323559,
+        "cpu_ticks": 9084121
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 262144,
+        "head_read_calls": 4,
+        "head_write_bytes": 131072,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 48496640,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "b460d6f66cc23ba30ef4f35c6d927d8cca0c88c2ba63988ff8b97d071b6184ea",
+        "target": "546b5cc3dcdc7d9d8a49c42ba10feec1bb9ba787f47c0e881ed9bc9a2c0b3997",
+        "head": "f1a9300ad03a82c7cff274cd6ea6d8aa6b364d581f56bb1b590bc7655661cb57",
+        "exact": "1"
+      }
+    },
+    "standalone-131072-4096": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "131072",
+        "4096",
+        "64"
+      ],
+      "log_sha256": [
+        "772be23747a16a0a832629defb56f782e576d79e5bdef4c2c1ea8a7925b7e9f2",
+        "86ba482d958b06daebd6f4410d6e445119a29ccdffa56f1050be80bb063c7a4b"
+      ],
+      "baseline": {
+        "image_read_bytes": 522325367,
+        "image_read_calls": 307985,
+        "cpu_ticks": 1681722
+      },
+      "candidate": {
+        "image_read_bytes": 367849932,
+        "image_read_calls": 254928,
+        "cpu_ticks": 1267902
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 16384,
+        "head_read_calls": 4,
+        "head_write_bytes": 8192,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 94748672,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "a2a88313940627948029d8ef9268f16cfc8a0c4b6366ee9a651915e573c3993f",
+        "target": "376e56248a474e354a7ab6779a1dbfb9cdda2e988534a3ce14171d54f987580e",
+        "head": "ea978220136b27208587042c8b2ac71f685f030ecab1e8c353ad6ad075476063",
+        "exact": "1"
+      }
+    }
+  },
+  "regression_log_sha256": {
+    "raw-head-indexed-handoff": "99a8ff80e74540670d4c2716881eb9caef6d9226849db037a244a068dda38757",
+    "raw-head-compact-head": "625d03b06439e2ecc04e844b7b65a26a31f933b77830a88f1864f428c2ab7248",
+    "raw-head-publish": "d5bdb9c5491df67a08e6bdb28f53dfd8ac4c80cf458c5ef921f0a55532ae9402",
+    "raw-head-recompress-invariants": "220d9f6f89f746d5e318f163fff6d901914fa3fda9f4a0368283213322d7f02c",
+    "codecs-head-indexed-handoff": "99a8ff80e74540670d4c2716881eb9caef6d9226849db037a244a068dda38757",
+    "codecs-head-compact-head": "625d03b06439e2ecc04e844b7b65a26a31f933b77830a88f1864f428c2ab7248",
+    "codecs-head-publish": "d5bdb9c5491df67a08e6bdb28f53dfd8ac4c80cf458c5ef921f0a55532ae9402",
+    "codecs-head-recompress-invariants": "57df31334b9cb657248b42333d0ba30493ab3e957a938e53af82d6bdabe37e33",
+    "raw-volume-dense-session": "516b423d1c9cf211d78f44a58876cfa7375f2e531473a48ffa5f8f0246e3ed7b",
+    "raw-volume-selected-file-recovery": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+    "raw-volume-sealed-ranges": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf",
+    "codecs-volume-dense-session": "8d1e6a73367f393a4dd7c3e7c95a5ab2d204f4282c12a319edc3233913cb8d1e",
+    "codecs-volume-selected-file-recovery": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+    "codecs-volume-sealed-ranges": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+  },
+  "baseline_fault_test_sha256": "e2c7e570d0f2a4690d6cdc3221b590c6e6d48baba4dc1d99042ce955c72691fe",
+  "windows_syntax_log_sha256": "8303e9197fae1db879681bc658b7521d7efff94b239c9ecea7a7196f6d96d606",
+  "qualification": "RAM-modeled handoff and post-fence fault behavior. Installed Windows and physical backing interruption remain open."
+}

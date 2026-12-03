@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 159,324 lines with no pending
+coverage. The current inventory has 501 files and 159,368 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -730,6 +730,11 @@ original baseline.
 | [Cached metadata replica fixture](../../tests/test_native_indexed_volume.cpp) | `9f4ca88b38d32ce8411676e41efaff9deac8dd86` | 1–3,181 | Inject a transient read fault on the independent observation of each leaf replica and verify degradation and exact surviving bytes. |
 | [Seeded indexed reopen profile](../../tests/test_native_indexed_volume.cpp) | `127f0b530bd1788bd4d65a965ac19eadd96e10ab` | 1–3,214 | Run the three index layouts under ordered or reproducibly shuffled names, preserving prior packed profiles and independent byte readback. |
 | [Indexed compaction settlement profile](../../tests/test_native_indexed_volume.cpp) | `c6bc46300408a30b53e2fef1732bb4f5dd7d69fb` | 1–3,294 | Count live replicated frames, publish the exact compacted image, verify the reader on the old checkpoint and reopen again after modeled retirement. |
+| [Audited indexed handoff contract](../../include/flitzfs/native_filesystem.hpp) | `08096033b4da1023f0f81e6eb69a0dc5b4ba6c64` | 1–903 | Keep independent audit and already-audited byte comparison available at their existing ownership boundaries. |
+| [Indexed compaction comparison](../../src/native_filesystem.cpp) | `ec40f97da2cba42190b899c000ed8fa651b5591f` | 1–3,159 | Apply the same layout, file-context and logical byte requirements to audited snapshots. |
+| [Direct indexed handoff](../../src/volume_head.cpp) | `dfc30e1a44a1db5f931b6c48f3c7f6adf7d52ea1` | 1–514 | Compare the verified pair under both leases, recheck observations and reread source and target after the target fence. |
+| [Fence-scoped replica fault](../../tests/native_fs_fixture.hpp) | `35ba814ad2c733189e21789c39dd434b799ea14a` | 1–260 | Allow an in-memory read fault only after its selected flush count. |
+| [Post-fence handoff witness](../../tests/test_volume_head.cpp) | `3789415b27ce519bbef58c92d78a4ae35fa85814` | 1–580 | Reject a target peer fault after its fence and preserve the earlier selector for both modeled failure units and both handoff layouts. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

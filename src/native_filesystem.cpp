@@ -2113,18 +2113,15 @@ bool NativeFilesystemSnapshot::has_degraded_indexed_payloads() const noexcept {
   return info.mirrored_payloads && info.degraded_payloads && !info.degraded_metadata;
 }
 void NativeFilesystemSnapshot::verify_compacted_equivalent_for_volume_head(
-    const NativeFilesystemSnapshot& target,bool closed_indexed) const {
+    const NativeFilesystemSnapshot& target) const {
   if(!impl_||!target.impl_)fail(Code::invalid_operation,"moved-from handoff image");
   verify_all();target.verify_all();
-  if(!(closed_indexed && impl_->indexed && target.impl_->indexed) &&
-      (needs_session_recovery() || target.needs_session_recovery()))
-    fail(Code::invalid_operation,"handoff requires retired resolved file contexts");
   if(impl_->indexed || target.impl_->indexed) {
-    if(!impl_->indexed || !target.impl_->indexed || image_storage()!=target.image_storage())
-      fail(Code::invalid_operation,"indexed handoff requires the same layout and capacity");
-    impl_->indexed->verify_equivalent(*target.impl_->indexed);
+    compare_audited_indexed_compaction(target,false);
     return;
   }
+  if(needs_session_recovery() || target.needs_session_recovery())
+    fail(Code::invalid_operation,"handoff requires retired resolved file contexts");
   auto expected=decode(impl_->objects);expected.identity=target.identity();const auto actual=decode(target.impl_->objects);
   if(image_storage()!=target.image_storage() || impl_->objects.mirrored()!=target.impl_->objects.mirrored() ||
       expected.inode_records!=actual.inode_records || expected.indexed_names!=actual.indexed_names || expected.shared_bases!=actual.shared_bases ||
@@ -2139,6 +2136,16 @@ void NativeFilesystemSnapshot::verify_compacted_equivalent_for_volume_head(
     if(left[i].generation!=right[i].generation || impl_->objects.read(left[i].id)!=target.impl_->objects.read(right[i].id))
       fail(Code::invalid_operation,"compacted payload differs");
   }
+}
+void NativeFilesystemSnapshot::compare_audited_indexed_compaction(
+    const NativeFilesystemSnapshot& target,bool closed_indexed) const {
+  if(!impl_||!target.impl_)fail(Code::invalid_operation,"moved-from handoff image");
+  if(!(closed_indexed && impl_->indexed && target.impl_->indexed) &&
+      (needs_session_recovery() || target.needs_session_recovery()))
+    fail(Code::invalid_operation,"handoff requires retired resolved file contexts");
+  if(!impl_->indexed || !target.impl_->indexed || image_storage()!=target.image_storage())
+    fail(Code::invalid_operation,"indexed handoff requires the same layout and capacity");
+  impl_->indexed->verify_equivalent(*target.impl_->indexed);
 }
 NativeFilesystemWriter NativeFilesystemWriter::compact(const NativeFilesystemSnapshot& source,
     std::shared_ptr<StoreByteIo> target,StoreIdentity id,StoreCompressionOptions compression) {

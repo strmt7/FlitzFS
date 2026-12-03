@@ -454,7 +454,11 @@ NativeVolumeHeadInfo NativeVolumeHeadWriter::publish_compacted_impl(
     Impl::exact(source,old);Impl::exact(target,candidate);
     if(candidate.storage_info().degraded_checkpoint || candidate.storage_info().degraded_root)
       fail(Code::invalid_operation,"handoff target replicas are degraded");
-    source.verify_compacted_equivalent_for_volume_head(target,closed_indexed);
+    if(next.storage.kind==NativeImageKind::indexed_paged) {
+      // Compare the freshly audited images while both backing leases keep their roots fixed.
+      old.compare_audited_indexed_compaction(candidate,closed_indexed);
+      Impl::exact(source,old);Impl::exact(target,candidate);
+    }else source.verify_compacted_equivalent_for_volume_head(target);
     mutation=true;target_io->flush();auto checked=Impl::fresh(target_io,next.storage);Impl::exact(target,checked);
     if(checked.storage_info().degraded_checkpoint || checked.storage_info().degraded_root)
       fail(Code::corrupt,"handoff target lost protection after flush");

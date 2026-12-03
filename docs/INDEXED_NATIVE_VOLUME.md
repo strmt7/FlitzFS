@@ -1082,6 +1082,13 @@ source and destination checkpoints independently
 of the preserved namespace sequence. It also needs independently verified
 layout equivalence and enough retained source state for immediate rollback.
 
+Direct indexed compaction handoff fully audits the freshly opened source
+and target under their backing leases. The equivalence comparison checks
+logical object bytes in those audited snapshots. The handoff checks both
+snapshots again for newly observed degradation, then fences and fully
+audits the target. It freshly audits the source again before writing
+either selector slot.
+
 The raw 1,024-file fixture measured 3,588,096 occupied bytes including history
 and redundancy. Open read 90,736 backing bytes and a path lookup read 179,292.
 Full scrub now streams the verified payloads through the native checks and

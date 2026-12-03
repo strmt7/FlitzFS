@@ -295,9 +295,16 @@ shuffled workload to 48.34 MB at 4 KiB and 48.50 MB at 64 KiB using raw
 encoding. The old images remained byte-exact until their readers retired,
 and the independently reopened targets preserved every file. At 4 KiB the
 shuffled standalone target read 2.49 GB during publication and the packed
-target read 5.69 GB. Attribute those reads before comparing maintenance
-scheduling or changing the audit.
+target read 5.69 GB in the initial measurement.
 [Compaction and retirement evidence](evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
+
+Direct indexed handoff now compares the two snapshots already given full
+pre-fence audits under their leases. The 131,072-file shuffled standalone
+and packed controls read 1.68 GB and 3.80 GB from the target during
+publication. The target fence, both selector fences, durable hashes and
+independent file readback matched. Injecting a target peer read fault after
+its fence still kept the earlier selector authoritative at both failure
+units. [Handoff audit evidence](evidence/cloud-indexed-handoff-audit-reuse-2026-12-03.json)
 
 Both digest builds passed the same nested fixture with 64 KiB failure units
 for the image and selector. Read bytes, fences and exact CPU readback matched
