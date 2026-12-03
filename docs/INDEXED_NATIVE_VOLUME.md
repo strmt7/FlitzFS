@@ -78,6 +78,11 @@ file with an inline prefix still charges one logical extent. Explicit
 allocation retains its existing charge. The inventory verifier rejects
 an external extent owned by an inline inode.
 
+The namespace and inventory audits validate the inline suffix directly in
+its checked inode frame and use its presence to account for allocation.
+Standalone records still pass the lifetime-marker checks. Reads and edits
+that need file contents retain an owned copy.
+
 A data change stages the first extent under the existing transaction
 budget. If the file remains short, the transaction can move that
 payload into the inode and remove the external record and key. Growth

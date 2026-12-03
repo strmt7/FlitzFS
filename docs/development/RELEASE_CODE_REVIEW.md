@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 159,103 lines with no pending
+coverage. The current inventory has 501 files and 159,115 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -720,6 +720,10 @@ original baseline.
 | [Packed inode audit input](../../src/native_indexed_volume.hpp) | `a5c9be00bb892ed6013a486f06c5668ac01c21fc` | 1–356 | Bind borrowed inline data to the caller's frame and carry explicit inline membership into audit accounting. |
 | [Packed inode audit accounting](../../src/native_indexed_volume.cpp) | `3c9b8870d10a7b56ec6ba3083f3b459878900661` | 1–3,686 | Validate packed rows during namespace and replica walks, and account for each inline file without an owning copy. |
 | [Packed inline validation fixture](../../tests/test_native_indexed_volume.cpp) | `0ae66b41c91436fd605f133ea86fad98828d3757` | 1–3,129 | Refuse an untrimmed inline suffix even when the enclosing object and inode page framing are valid. |
+| [Shared indexed inode frame decoder](../../src/native_filesystem.cpp) | `e3bfb52af11ce55646f23c6fc21b51487d4d10ce` | 1–3,152 | Keep one checked decoder and one explicit operation for owning the inline suffix. |
+| [Indexed inode frame contract](../../src/native_indexed_volume.hpp) | `df36848204faa5bfd0cad1bc13a2830dde4c438b` | 1–354 | Keep the borrow tied to the input frame and route owning readers through the same validation. |
+| [Standalone inode audit](../../src/native_indexed_volume.cpp) | `45e4b2cc2cb63e9924e0a9925b0dcfc68c5b5a0c` | 1–3,691 | Check the lifetime markers before passing owned metadata and inline membership into the namespace and inventory audits. |
+| [Standalone inline validation fixture](../../tests/test_native_indexed_volume.cpp) | `df1f88f4c1fd1099dc632f5224db691859a8481c` | 1–3,142 | Refuse an untrimmed inline suffix inside an otherwise valid mirrored object. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

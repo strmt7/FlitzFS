@@ -1152,10 +1152,6 @@ IndexedInodeInput IndexedInodeFrame::materialize() && {
   if(!inline_bytes.empty())inode.inline_data.assign(inline_bytes.begin(),inline_bytes.end());
   return std::move(inode);
 }
-IndexedInodeInput decode_indexed_inode(std::span<const std::byte> bytes,std::uint64_t inode,
-    const IndexedVolumeRoot& root) {
-  return decode_indexed_inode_frame(bytes,inode,root).materialize();
-}
 }
 
 struct NativeFilesystemSnapshot::Impl {

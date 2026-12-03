@@ -1231,15 +1231,15 @@ void indexed_windows_names() {
   root.name_profile=kIndexedOrdinalNames;
   IndexedInodeInput inode{2,1,0,2,2,false,"Readme"};
   auto inode_frame=encode_indexed_inode(inode,root);
-  require(decode_indexed_inode(inode_frame,2,root).name==inode.name,"valid stored inode name changed");
+  require(decode_indexed_inode_frame(inode_frame,2,root).inode.name==inode.name,"valid stored inode name changed");
   inode_frame.back()=std::byte{'/'};
-  refuses(Error::corrupt,[&]{(void)decode_indexed_inode(inode_frame,2,root);});
+  refuses(Error::corrupt,[&]{(void)decode_indexed_inode_frame(inode_frame,2,root);});
 
   inode.security=native_security_fixture::descriptor();
   inode_frame=encode_indexed_inode(inode,root);
-  require(decode_indexed_inode(inode_frame,2,root).security==inode.security,"valid stored descriptor changed");
+  require(decode_indexed_inode_frame(inode_frame,2,root).inode.security==inode.security,"valid stored descriptor changed");
   inode_frame[inode_frame.size()-inode.security->size()]=std::byte{};
-  refuses(Error::corrupt,[&]{(void)decode_indexed_inode(inode_frame,2,root);});
+  refuses(Error::corrupt,[&]{(void)decode_indexed_inode_frame(inode_frame,2,root);});
 
   const auto utf8=[](std::u8string_view value){return std::string(reinterpret_cast<const char*>(value.data()),value.size());};
   const auto read_root=[](const auto& medium){return PagedObjectStoreSnapshot::open(medium,limits).read(1);};
@@ -1544,7 +1544,20 @@ void indexed_inline_transitions(NativeIndexedDataLayout layout=NativeIndexedData
   auto source=empty();
   auto writer=NativeFilesystemWriter::initialize_indexed(
       PagedObjectStoreWriter::create_mirrored(source,identity(),limits,raw),layout);
-  writer.apply(std::array{file_create("short"),file_write("short",0,original)});
+  const auto initial=writer.apply(std::array{file_create("short"),file_write("short",0,original)});
+  if(layout==NativeIndexedDataLayout::inline_small_files) {
+    const auto replica=image(source->stable,source->failure_unit);
+    const auto object=(1ULL<<63)|initial.created_inodes.front();
+    auto frame=PagedObjectStoreSnapshot::open(replica,limits).read(object);
+    require(std::ranges::equal(std::span(frame).last(original.size()),original),"standalone inline suffix differs");
+    frame.back()=std::byte{};
+    {
+      auto editor=PagedObjectStoreWriter::resume(replica,identity(),initial.storage.generation,limits,raw);
+      const StoreMutation malformed{object,false,std::move(frame)};
+      editor.commit({&malformed,1});
+    }
+    refuses(Error::corrupt,[&]{NativeFilesystemSnapshot::open_image(replica,indexed).verify_all();});
+  }
   file_apply(writer,file_truncate("short",kIndexedInlineFileBytes+1));
   auto expected=original;
   expected.resize(kIndexedInlineFileBytes+1);

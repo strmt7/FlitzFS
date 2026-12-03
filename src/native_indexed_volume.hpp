@@ -78,8 +78,6 @@ struct IndexedInodeFrame {
 // entries. A capable root permits a short data suffix on regular inodes.
 std::vector<std::byte> encode_indexed_inode(const IndexedInodeInput&,const IndexedVolumeRoot&);
 IndexedInodeFrame decode_indexed_inode_frame(std::span<const std::byte>,std::uint64_t,const IndexedVolumeRoot&);
-IndexedInodeInput decode_indexed_inode(std::span<const std::byte>,std::uint64_t,
-    const IndexedVolumeRoot&);
 bool indexed_volume_root(std::span<const std::byte>) noexcept;
 std::vector<std::byte> rebind_indexed_volume_root(IndexedVolumeRoot,StoreIdentity);
 NativeInodeAllocationInfo indexed_inode_allocation(const IndexedInodeInput&) noexcept;

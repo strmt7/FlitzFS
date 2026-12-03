@@ -263,6 +263,14 @@ fixtures eliminated 65,536 allocation requests and 1,114,112 requested
 bytes per attach. The exact readback, backing traffic, fences and durable
 image and selector hashes matched. [Packed inline audit evidence](evidence/cloud-packed-inline-audit-2026-12-03.json)
 
+The standalone inline layout now uses the same checked inode frame during
+attach. Its matched 32,768-file shuffled fixtures avoided 65,536 requests
+and 1,114,112 requested bytes at both failure units. Ordered walks can
+verify both replicas earlier and save fewer copies. The packed and
+extent-only controls kept the same counts, and all layouts retained exact
+readback, I/O and durable hashes.
+[Standalone inline audit evidence](evidence/cloud-standalone-inline-audit-2026-12-03.json)
+
 Both digest builds passed the same nested fixture with 64 KiB failure units
 for the image and selector. Read bytes, fences and exact CPU readback matched
 the 4 KiB runs. The 64 KiB image occupied 337,248,256 bytes and required 30,209

@@ -173,23 +173,28 @@ Bytes encode_root(const IndexedVolumeRoot& root) {
   put(bytes,88,kNativeExtentBytes,4);put(bytes,92,features,4);
   return bytes;
 }
-IndexedInodeInput decode_inode_with_lifetime(const PagedObjectStoreSnapshot& store,const IndexedVolumeRoot& root,
+IndexedInodeFrame decode_inode_frame_with_lifetime(const PagedObjectStoreSnapshot& store,const IndexedVolumeRoot& root,
     std::uint64_t id,std::span<const std::byte> bytes) {
   if(bytes.size()>maximum_inode_bytes)fail(Code::corrupt,"indexed inode frame exceeds its bound");
-  auto inode=decode_indexed_inode(bytes,id,root);
+  auto frame=decode_indexed_inode_frame(bytes,id,root);
+  auto& inode=frame.inode;
   if(inode.lifetime!=IndexedLifetime::linked) {
     const auto active=fetch(store,lifetime_domain|id,1);
     const auto retirement=fetch(store,retirement_domain|id,1);
     if(active && retirement)fail(Code::corrupt,"indexed inode has two lifetime markers");
-    if(active && *active==Bytes{static_cast<std::byte>(inode.lifetime)})return inode;
+    if(active && *active==Bytes{static_cast<std::byte>(inode.lifetime)})return frame;
     if(!active && inode.lifetime==IndexedLifetime::detached &&
         retirement && *retirement==Bytes{static_cast<std::byte>(IndexedLifetime::retiring)}) {
       inode.lifetime=IndexedLifetime::retiring;
-      return inode;
+      return frame;
     }
     fail(Code::corrupt,"indexed inode and lifetime marker disagree");
   }
-  return inode;
+  return frame;
+}
+IndexedInodeInput decode_inode_with_lifetime(const PagedObjectStoreSnapshot& store,const IndexedVolumeRoot& root,
+    std::uint64_t id,std::span<const std::byte> bytes) {
+  return decode_inode_frame_with_lifetime(store,root,id,bytes).materialize();
 }
 std::uint64_t inode_page_object(std::uint64_t inode) noexcept {
   return kIndexedInodePageObject|(inode/inode_page_slots+1);
@@ -3261,13 +3266,12 @@ std::uint64_t IndexedVolumeView::verify_namespace(const IndexedInodeInput& direc
     if(directory.lifetime!=IndexedLifetime::linked || components==kIndexedPathDepth)
       fail(Code::corrupt,"indexed directory contains unreachable children");
     if(!inode || inode>=root_.next_inode)fail(Code::corrupt,"indexed reference has no inode");
-    bool verified=false,has_inline_data=false;
-    const auto child=[&] {
+    bool verified=false;
+    const auto [child,has_inline_data]=[&] {
       // Account each packed row during the complete verified inventory pass.
       if(const auto row=pages.row(store_,root_,inode);!row.empty()) {
         auto frame=decode_packed_inode_frame(root_,inode,row);
-        has_inline_data=!frame.inline_bytes.empty();
-        return std::move(frame.inode);
+        return std::pair{std::move(frame.inode),!frame.inline_bytes.empty()};
       }
       const auto bytes=[&] {
         try {
@@ -3277,7 +3281,8 @@ std::uint64_t IndexedVolumeView::verify_namespace(const IndexedInodeInput& direc
         catch(const std::exception&){fail(Code::storage_failure,"indexed object integrity or read failure");}
       }();
       if(!bytes)fail(Code::corrupt,"indexed reference has no inode");
-      return decode_inode_with_lifetime(store_,root_,inode,*bytes);
+      auto frame=decode_inode_frame_with_lifetime(store_,root_,inode,*bytes);
+      return std::pair{std::move(frame.inode),!frame.inline_bytes.empty()};
     }();
     if(indexed_detached(child.lifetime) || child.parent!=directory.inode)
       fail(Code::corrupt,"indexed namespace child differs from its name binding");
@@ -3290,7 +3295,7 @@ std::uint64_t IndexedVolumeView::verify_namespace(const IndexedInodeInput& direc
       const auto suffix=child.shape?child.shape->bound():IndexedPathBound{};
       expected.replace({},child_path_bound(name.utf16_units,suffix));
     }
-    visit(child,verified,has_inline_data || !child.inline_data.empty());
+    visit(child,verified,has_inline_data);
     reachable=add(reachable,child.directory?verify_namespace(child,units,components+1,reads,pages,visit):1);
   });
   if(directory.shape && expected!=*directory.shape)
@@ -3354,8 +3359,8 @@ void IndexedVolumeView::verify_inventory(bool published,const IndexedReopenAdmis
     } else if(domain(id)==inode_domain) {
       const auto inode=id&ordinal_mask;
       if(pages.read(store_,root_,inode))fail(Code::corrupt,"indexed inode has two representations");
-      const auto entry=decode_inode_with_lifetime(store_,root_,inode,bytes);
-      account_inode(entry,!entry.inline_data.empty());
+      const auto frame=decode_inode_frame_with_lifetime(store_,root_,inode,bytes);
+      account_inode(frame.inode,!frame.inline_bytes.empty());
     } else if(domain(id)==kIndexedInodePageObject) {
       const auto first=first_page_inode(root_,id);
       const auto rows=inode_page_rows(root_,id,bytes);

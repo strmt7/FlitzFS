@@ -252,6 +252,14 @@ execution and mounted client behavior in the Windows hardware run.
    backing traffic and durable hashes. Bring the same allocation and I/O
    counters to the installed-client runs.
    [Packed inline audit evidence](../evidence/cloud-packed-inline-audit-2026-12-03.json)
+   Apply the same checked frame to standalone inline inodes. Ordered
+   8,192-file runs avoided 10,975 requests per attach because the namespace
+   walk already proves both replicas for some records. Shuffled runs
+   avoided 16,384 requests at 8,192 files and 65,536 at 32,768 files. The
+   latter saved 1,114,112 requested bytes at both failure units. Packed and
+   extent-only controls matched their allocation counts. Preserve both the
+   lifetime-marker check and the independent replica proof in future changes.
+   [Standalone inline audit evidence](../evidence/cloud-standalone-inline-audit-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The
