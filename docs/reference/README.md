@@ -2,9 +2,13 @@
 
 [Documentation](../README.md) · [Developer guide](../development/README.md)
 
-These are engineering contracts. Implementation status is tracked in
-[release readiness](../RELEASE_READINESS.md) and the
-[current state ledger](../DEVELOPMENT_STATE.json), not inferred from a document title.
+Use the component guides for formats, operational prerequisites and workflows.
+The public C++ headers contain the callable interfaces. Check release readiness
+and the state ledger for implementation and qualification status.
+[Public C++ headers](../../include/flitzfs) ·
+[API contract conventions](../development/documentation.md#describe-function-contracts-at-the-declaration) ·
+[Release readiness](../RELEASE_READINESS.md) ·
+[Current state](../DEVELOPMENT_STATE.json)
 
 ## Storage and recovery
 

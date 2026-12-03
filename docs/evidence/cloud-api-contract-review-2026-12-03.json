@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T15:57:04+00:00",
+  "reviewed_base": "5cb80b2502a3c9beb92febfe59aa952ef04ab8e3",
+  "reviewed_base_tree": "05e48e36e7a5669f0e3ac79e657481882cdd27c6",
+  "source_blobs": {
+    "include/flitzfs/object_store.hpp": "52d45f78f27fcd39140e98b26b35c13e6566fa58",
+    "include/flitzfs/read_only_file.hpp": "40b6696c3da51ef969db96c19ac5d9113eab4062",
+    "include/flitzfs/volume_head.hpp": "0fe93d71a42616cd8573a9814e766102b6b644f7",
+    "src/object_store.cpp": "6fe43ff29d69f66b651697db7121ad088d6f55fd"
+  },
+  "contract_scope": [
+    "ReadOnlyFile",
+    "StoreByteIo",
+    "ObjectStoreSnapshot",
+    "ObjectStoreWriter",
+    "NativeVolumeHeadView",
+    "NativeVolumeHeadWriter"
+  ],
+  "guide_scope": [
+    "Application getting started checked against control labels and actions.",
+    "Selector authority and operation matrix checked against the public implementation."
+  ],
+  "link_audit": {
+    "markdown_files": 182,
+    "local_links_sampled": 3790,
+    "missing_paths": [],
+    "unmatched_anchors": [],
+    "method": "Checked ordinary inline and reference-style local Markdown destinations and heading targets, including explicit anchors.",
+    "repair": "Persistent volume guide now links to the legacy and paired-file encoding heading. The selector guide also restores the previous fixed-encoding anchor."
+  },
+  "qualification": {
+    "linux_compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "windows_x64_cross_compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "checks": [
+      "src/read_only_file.cpp passed Linux and Windows syntax and Clang documentation checks",
+      "src/object_store.cpp passed Linux and Windows syntax and Clang documentation checks",
+      "src/volume_head.cpp passed Linux and Windows syntax and Clang documentation checks"
+    ],
+    "compiler_log_sha256": "b8742712d81a306dea3f48b9ea108927c352c355bc9d7b17a31b50771ae2b4f4",
+    "identical_optimized_linux_objects": {
+      "read_only_file.after.o": "fa2203c610326103731be894483c163a20c0b421c8a40133e26124db9c404956",
+      "object_store.after.o": "e130aa0f6ef9b53f292188938c1dff503e78fad825198bd211e2b849970c8122",
+      "volume_head.after.o": "d1134110fb02dd795aa2cdd35e8ffcfdb1765deb63005f80c3a81c146d0400e0"
+    }
+  },
+  "continuation": "Next check paged object APIs, native operations and file sessions, then persistent providers and application guidance."
+}

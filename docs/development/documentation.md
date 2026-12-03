@@ -47,11 +47,39 @@ The reference catalog makes existing component pages discoverable; it does not
 reclassify their historical observations as present authority. Do not delete
 regression evidence, notices or safety rules while reorganizing navigation.
 
+## Describe function contracts at the declaration
+
+Start each public operation with a `///` summary that describes what the caller
+can rely on. A straightforward query can use just `@return`. Use named parameters
+and document them in declaration order. Use
+`@param[in]` for input, `@param[out]` for caller-owned output, and
+`@param[in,out]` when the function reads and modifies the same argument or the
+object behind it. State byte units, range limits and meaningful empty or null
+values where they affect the call.
+
+Describe a returned value with `@return`, including ownership, borrowed
+lifetimes and sentinel results. Describe a `void` operation through its
+side effects. Use `@throws` for declared failure conditions and state whether
+buffers can change before failure or whether the caller can retry. Keep storage
+publication, foreground synchronization and handle ownership visible in the
+contract when they affect the caller. Use the same form for internal functions
+that transfer ownership or define a recovery boundary.
+
+Keep the header as the callable contract and the component guide as the place
+for workflows, format details and longer explanations. Review source behavior,
+normal callers and failure tests before updating either one.
+[Public headers](../../include/flitzfs) ·
+[Doxygen parameter and return commands](https://www.doxygen.nl/manual/commands.html#cmdparam) ·
+[Clang documentation diagnostics](https://clang.llvm.org/docs/DiagnosticsReference.html#wdocumentation)
+
 ## Changes and validation
 
 Check local file links, image paths and section anchors in new or changed
 navigation. Keep tables and headings readable on GitHub. Separate audience
 changes from runtime changes and run checks appropriate to their actual scope.
+For declarations changed in a C++ documentation review, compile a translation
+unit that includes them with Clang's `-Wdocumentation`. Read the called
+implementation and tests to validate ownership, failure and retry descriptions.
 
 The structure was informed by the
 [FlitzZip documentation index](https://github.com/strmt7/FlitzZip/blob/dc1a5f0582b95bb389d658d9caef6f973e8b94fe/docs/README.md)

@@ -102,14 +102,16 @@
   "cloud_dec03_cpu_source_closeout": "docs/evidence/cloud-dec03-cpu-source-closeout-2026-12-03.json",
   "cloud_indexed_overwrite_frame_reuse": "docs/evidence/cloud-indexed-overwrite-frame-reuse-2026-12-03.json",
   "cloud_indexed_owned_record_commit": "docs/evidence/cloud-indexed-owned-record-commit-2026-12-03.json",
+  "cloud_api_contract_review": "docs/evidence/cloud-api-contract-review-2026-12-03.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "3cf3d696236d31d44bea1a02afc10fbd3dfd0da0",
-    "published_tree": "90914804de3fff52610b4a44c3ccf8f46ed6000d",
+    "published_through": "5cb80b2502a3c9beb92febfe59aa952ef04ab8e3",
+    "published_tree": "05e48e36e7a5669f0e3ac79e657481882cdd27c6",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
       "e1f39d68b6a7d024e03ad620f0b824b2f93a8bbd": "docs/evidence/cloud-indexed-overwrite-frame-reuse-2026-12-03.json",
+      "5cb80b2502a3c9beb92febfe59aa952ef04ab8e3": "docs/evidence/cloud-indexed-owned-record-commit-2026-12-03.json",
       "0113772f627d0b664761e520d0c5b0fb387eae09": "docs/evidence/cloud-staged-copy-source-reads-2026-12-01.json",
       "0f6446a0a064feb723ef5bd375f70ae880cbcaa0": "docs/evidence/cloud-staged-verification-source-reads-2026-12-01.json",
       "fe72dad5e6cff4098c45096206a9b8cb6bf2b39c": "docs/evidence/cloud-staged-reclaim-readback-2026-12-01.json",

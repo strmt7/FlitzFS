@@ -1,32 +1,40 @@
 # Native volume selector
 
-The [managed paged layouts](MANAGED_PAGED_VOLUMES.md) bind paged image kind
-and capacity. The [paired file layouts](PERSISTENT_VOLUME_FILE.md#paired-sparse-image-ranges)
-also bind the selected range and the geometry of a sealed image.
+The volume selector identifies the active native image during startup,
+compaction and recovery. The CPU reader checks the selector copies, opens
+the bound image and verifies it before returning a view.
 
-The selector identifies the active native image during startup, compaction
-and recovery. The CPU reader checks both selector copies and verifies
-the selected image. Provider durability and allocation behavior have
-their own qualification.
+A managed paged selector binds image kind and capacity. A paired file selector
+also records the selected range and any sealed image geometry. Use the layout
+guide for provider allocation and durability requirements.
+[Managed paged layouts](MANAGED_PAGED_VOLUMES.md) ·
+[Paired file layouts](PERSISTENT_VOLUME_FILE.md#paired-sparse-image-ranges) ·
+[Selector API](../include/flitzfs/volume_head.hpp)
 
 ## Authority and ownership
 
-The volume has a stable external identity, separate from its active image's
-identity. A qualified provider must retain an immutable, durable, globally
-unambiguous image-ID mapping, never reuse an image ID, exclude aliased backends
-and all competing volume controllers, serialize calls and retain every source.
-Per-instance StoreByteIo writer leases are enforced, including while poisoned;
-they do NOT authenticate a global provider or exclude different storage facades.
-No PID, boolean, filename, pointer declaration or elapsed delay proves retirement.
+The volume identity stays stable across handoffs. Give each image a unique
+identity and bind it permanently to its backing. The provider serializes all
+calls, excludes aliasing backends and competing controllers, and retains each
+source through recovery. A `StoreByteIo` writer lease protects that instance,
+including while its writer is poisoned. Provider ownership must cover every
+facade for the same storage and future active-image writers. Confirm owner
+retirement through the provider and file-context lifecycle before resuming.
 
-create requires a NEW empty head and a quiescent, fully verified native image.
-resume requires the exact observed volume identity/epoch and selected image,
-actual prior-owner retirement, resolved file-context state and restored image
-metadata redundancy. It cannot select an older image to bypass damage.
-The head lease must govern future active-image writers as well; the generic
-underlying image APIs alone are not a volume-controller security boundary.
-No ordinary-file head factory is exposed. Namespace/name persistence and
-provider-wide file identity/ownership still require separate qualification.
+| Operation | Required inputs | Result |
+| --- | --- | --- |
+| `inspect_selector` | Selector backing and an optional expected volume identity | Checked selection and selector health. Intact peers must agree when bootstrapping the identity. |
+| `open` | Selector backing, expected volume identity and immutable image resolver | Read-only view retaining an independently verified image. |
+| `create` | New empty head, volume identity and durable, quiescent, verified image | Initial fenced selector and its writer lease. |
+| `resume` | Exact volume identity, observed epoch and selected image, with the prior owner retired, file contexts resolved and image metadata redundancy restored | Writer for that selection. A repair preserves the selected surviving head. |
+| `publish_compacted` | Current quiescent source and a distinct verified target | Next durable selection after target and head fences. Keep both images for recovery and retirement. |
+
+Standalone selectors use a caller-supplied `StoreByteIo`. Ordinary-file
+operation uses the qualified persistent volume provider, which also owns
+file identity, namespace publication and retirement.
+[Persistent volume provider](PERSISTENT_VOLUME_FILE.md)
+
+<a name="fixed-encoding"></a>
 
 ## Legacy and paired-file encoding
 

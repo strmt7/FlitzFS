@@ -35,8 +35,10 @@ struct StoreIoContract {
   bool isolated_tail_truncation=false;
 };
 
-// Pure shared admission rule; this does not qualify a device or its flushes.
-bool valid_store_io_contract(StoreIoContract) noexcept;
+/// Check the declared geometry and persistence prerequisites for writes.
+/// @param[in] contract Provider's independently qualified I/O contract.
+/// @return Whether the contract declares durable flush and a supported power-of-two failure unit.
+bool valid_store_io_contract(StoreIoContract contract) noexcept;
 
 // Positional exact I/O; implementations throw on any short/failed operation.
 // One control thread owns writes and reclamation. Independent captures can
@@ -44,24 +46,34 @@ bool valid_store_io_contract(StoreIoContract) noexcept;
 namespace detail {class ProtectedStripeImage;}
 class StoreByteIo {
  public:
+  /// Release the backing provider.
   virtual ~StoreByteIo()=default;
+  /// @return Current logical backing length in bytes.
   virtual std::uint64_t extent() const=0;
+  /// Read an exact range. A failed operation may leave a prefix in the destination.
+  /// @param[in] offset Zero-based backing byte offset.
+  /// @param[out] output Caller-owned storage to fill.
   virtual void read_exact(std::uint64_t offset,std::span<std::byte> output) const=0;
+  /// Write an exact range. Treat a failed write as a possible mutation within its failure units.
+  /// @param[in] offset Zero-based backing byte offset.
+  /// @param[in] input Bytes to write. The caller retains ownership during the call.
   virtual void write_exact(std::uint64_t offset,std::span<const std::byte> input)=0;
+  /// Persist preceding writes according to the provider's declared contract.
   virtual void flush()=0;
-  // Preflight resources without changing stream bytes or extent.
+  /// Preflight growth while preserving the stream bytes and extent.
+  /// @param[in] projected_extent Required logical length in backing bytes.
   virtual void admit_write(std::uint64_t projected_extent)=0;
+  /// @return The backing provider's declared failure and persistence contract.
   virtual StoreIoContract contract() const noexcept=0;
-  // Exact reads, extent and damage observations may run beside one writer.
-  // A strong provider reference must prevent retirement during those reads.
+  /// @return Whether exact reads, extent and damage observations can run beside one writer.
+  /// Hold a strong provider reference to prevent retirement during concurrent reads.
   virtual bool concurrent_reads_supported() const noexcept {return false;}
-  // A nonzero revision binds all readable bytes and extent of this backing
-  // instance. Change it for every possible mutation, including one during
-  // a failed operation. Return zero when continuity cannot be established.
+  /// A provider changes its revision after every possible mutation, including a failed operation.
+  /// @return Revision binding all readable bytes and extent, or zero when continuity is unknown.
   virtual std::uint64_t content_revision() const {return 0;}
-  // Providers with independent protection report observed damage and support
-  // a full audit at explicit verification and writable recovery boundaries.
+  /// @return Whether the backing reports degraded protection.
   virtual bool backing_degraded() const noexcept {return false;}
+  /// Audit independently protected backing at explicit verification and writable recovery boundaries.
   virtual void verify_backing() const {}
  protected:
   // A provider may permanently close writer admission after its last writer
@@ -151,21 +163,40 @@ struct StoreCommitInfo {
 
 class ObjectStoreSnapshot final {
  public:
+  /// Open and verify all objects reachable from the selected checkpoint.
+  /// @param[in] image Readable backing to retain in the snapshot.
+  /// @return An owned read-only reference to the checked checkpoint.
   static ObjectStoreSnapshot open(std::shared_ptr<StoreByteIo> image);
+  /// Open an ordinary file and verify its selected checkpoint and objects.
+  /// @param[in] path Path to the existing image file.
+  /// @return The verified snapshot retaining the read-only file.
   static ObjectStoreSnapshot open_file(const std::filesystem::path& path);
-  ObjectStoreSnapshot(ObjectStoreSnapshot&&) noexcept;
-  ObjectStoreSnapshot& operator=(ObjectStoreSnapshot&&) noexcept;
+  /// Take ownership of an existing snapshot.
+  /// @param[in,out] other Source snapshot.
+  ObjectStoreSnapshot(ObjectStoreSnapshot&& other) noexcept;
+  /// Replace the current snapshot with an existing snapshot.
+  /// @param[in,out] other Source snapshot whose ownership is transferred.
+  /// @return This snapshot after the transfer.
+  ObjectStoreSnapshot& operator=(ObjectStoreSnapshot&& other) noexcept;
   ObjectStoreSnapshot(const ObjectStoreSnapshot&)=delete;
   ObjectStoreSnapshot& operator=(const ObjectStoreSnapshot&)=delete;
+  /// Release the retained image reference.
   ~ObjectStoreSnapshot();
+  /// @return Selected image identity, or a zero identity after a move.
   StoreIdentity identity() const noexcept;
+  /// @return Selected checkpoint information, or default information after a move.
   StoreCommitInfo info() const noexcept;
-  // Admitted backing logical length, including retained/orphan tails. This is
-  // not an allocated-cluster count or the selected root's committed end.
+  /// @return Logical backing length in bytes, including retained and orphaned tails.
+  /// @throws std::runtime_error If the backing extent is outside the admitted range or the snapshot was moved from.
   std::uint64_t source_bytes() const;
+  /// @return An owned list of live object metadata ordered by object ID.
   std::vector<StoreObjectInfo> list() const;
-  // Complete object, at most 1 MiB. Header/identity/content verified every time.
+  /// Verify the selected object's header, identity and content for this read.
+  /// @param[in] id ID of a live object at the selected checkpoint.
+  /// @return The complete decoded object, up to 1 MiB, in an owned buffer.
+  /// @throws std::runtime_error If the object is absent or fails verification.
   std::vector<std::byte> read(std::uint64_t id) const;
+  /// Reverify the selected checkpoint's complete live object inventory.
   void verify_all() const;
  private:
   friend class ObjectStoreWriter;
@@ -179,65 +210,109 @@ class ObjectStoreSnapshot final {
 
 class ObjectStoreWriter final {
  public:
-  // Only an empty, exclusively owned backend. This path never replaces an image.
+  /// Create an object store on exclusively owned empty backing with the default checkpoint layout.
+  /// @param[in,out] empty_image New backing that receives the initial checkpoint.
+  /// @param[in] id Unique nonzero image identity.
+  /// @param[in] compression CPU encoding policy for new objects.
+  /// @return Writer owning the new store's lease.
   static ObjectStoreWriter create(std::shared_ptr<StoreByteIo> empty_image,StoreIdentity id,
       StoreCompressionOptions compression={});
+  /// Create an object store with explicit checkpoint layout options.
+  /// @param[in,out] empty_image New, exclusively owned backing for the initial checkpoint.
+  /// @param[in] id Unique nonzero image identity.
+  /// @param[in] compression CPU encoding policy for new objects.
+  /// @param[in] checkpoints Metadata layout preference, subject to the provider contract.
+  /// @return Writer owning the new store's lease.
   static ObjectStoreWriter create(std::shared_ptr<StoreByteIo> empty_image,StoreIdentity id,
       StoreCompressionOptions compression,StoreCheckpointOptions checkpoints);
-  // Resume a qualified EXCLUSIVE custom backend after full CPU verification.
-  // Identity and recovered generation are explicit leases, checked before I/O.
-  // Persist recovery baseline, repair a missing root, and append beyond orphans.
-  // Destroy the previous writer first; a poisoned writer retains its lease.
-  // No ordinary-file resume factory or CLI/mount route is enabled.
+  /// Verify and resume an exclusively owned custom backing after the previous writer is destroyed.
+  /// Resume persists the recovery baseline, repairs a missing root and prepares to append beyond orphan bytes.
+  /// @param[in,out] image Backing to verify, fence and repair if required.
+  /// @param[in] expected_identity Identity recovered by the caller.
+  /// @param[in] expected_generation Exact publication generation recovered by the caller.
+  /// @param[in] compression CPU encoding policy for subsequent writes.
+  /// @return Resumed writer holding the recovered image lease.
   static ObjectStoreWriter resume(std::shared_ptr<StoreByteIo> image,StoreIdentity expected_identity,
       std::uint64_t expected_generation,StoreCompressionOptions compression={});
-  // Copy only latest live objects to a NEW empty backend, preserving source.
-  // Source must be quiescent (destroy its writer first). New identity must
-  // differ; generic object bytes/codecs remain unchanged. Native filesystem
-  // clients must use their own compact() to rebind namespace identity.
-  // Failure retains source and partial target; never retries/overwrites either.
+  /// Copy live records to a new backing with the default checkpoint layout.
+  /// Native filesystem clients use their own compaction API to rebind namespace identity.
+  /// @param[in] source Quiescent source snapshot whose writer has been destroyed.
+  /// @param[in,out] empty_target New backing that receives the copy. A failure retains partial output.
+  /// @param[in] new_identity Distinct identity for the copied image.
+  /// @param[in] compression CPU encoding policy for subsequent writes.
+  /// @return Writer for the verified copy with the original object bytes and codecs.
   static ObjectStoreWriter compact(const ObjectStoreSnapshot& source,
       std::shared_ptr<StoreByteIo> empty_target,StoreIdentity new_identity,
       StoreCompressionOptions compression={});
+  /// Copy live records to a new backing with explicit checkpoint layout options.
+  /// @param[in] source Quiescent source snapshot whose writer has been destroyed.
+  /// @param[in,out] empty_target New backing that receives the copy. A failure retains partial output.
+  /// @param[in] new_identity Distinct identity for the copied image.
+  /// @param[in] compression CPU encoding policy for subsequent writes.
+  /// @param[in] checkpoints Metadata layout preference for the copied image.
+  /// @return Writer for the verified copy with the original object bytes and codecs.
   static ObjectStoreWriter compact(const ObjectStoreSnapshot& source,
       std::shared_ptr<StoreByteIo> empty_target,StoreIdentity new_identity,
       StoreCompressionOptions compression,StoreCheckpointOptions checkpoints);
-  // Decode/re-encode live objects into a NEW empty image under an explicit CPU
-  // policy. Preserve object IDs/generations and independently compare decoded
-  // source/target bytes before replicated publication. Source is never changed.
-  // Conservative raw-size admission; no worker, scheduler or automatic retry.
+  /// Re-encode live objects under a CPU policy and independently check decoded bytes before publication.
+  /// Capacity admission accounts for a raw-size copy.
+  /// @param[in] source Quiescent source snapshot. The operation reads its backing.
+  /// @param[in,out] empty_target New backing for the re-encoded image.
+  /// @param[in] new_identity Distinct identity for the re-encoded image.
+  /// @param[in] compression CPU encoding policy for the copy and subsequent writes.
+  /// @param[in] checkpoints Metadata layout preference for the re-encoded image.
+  /// @return Writer for the replicated target with the original object IDs and generations.
   static ObjectStoreWriter recompress(const ObjectStoreSnapshot& source,
       std::shared_ptr<StoreByteIo> empty_target,StoreIdentity new_identity,
       StoreCompressionOptions compression={},StoreCheckpointOptions checkpoints={});
-  // New ordinary file only; never replaces a path or deletes a partial new file.
-  // Contract is explicit: this API does NOT qualify a physical device.
+  /// Exclusively create a new ordinary file using the default checkpoint layout.
+  /// @param[in] path Unused path for the image. A failed initialization can leave partial output.
+  /// @param[in] id Unique nonzero image identity.
+  /// @param[in] contract Provider's independently qualified failure and flush contract.
+  /// @param[in] compression CPU encoding policy for new objects.
+  /// @return Writer retaining the new file and its lease.
   static ObjectStoreWriter create_file(const std::filesystem::path& path,
       StoreIdentity id,StoreIoContract contract,StoreCompressionOptions compression={});
+  /// Exclusively create a new ordinary file with explicit checkpoint layout options.
+  /// @param[in] path Unused path for the image. A failed initialization can leave partial output.
+  /// @param[in] id Unique nonzero image identity.
+  /// @param[in] contract Provider's independently qualified failure and flush contract.
+  /// @param[in] compression CPU encoding policy for new objects.
+  /// @param[in] checkpoints Metadata layout preference for the image.
+  /// @return Writer retaining the new file and its lease.
   static ObjectStoreWriter create_file(const std::filesystem::path& path,
       StoreIdentity id,StoreIoContract contract,StoreCompressionOptions compression,
       StoreCheckpointOptions checkpoints);
-  ObjectStoreWriter(ObjectStoreWriter&&) noexcept;
-  ObjectStoreWriter& operator=(ObjectStoreWriter&&) noexcept;
+  /// Take ownership of an existing writer's lease.
+  /// @param[in,out] other Source writer whose ownership is transferred.
+  ObjectStoreWriter(ObjectStoreWriter&& other) noexcept;
+  /// Release the current writer and take ownership from another writer.
+  /// @param[in,out] other Source of the writer lease.
+  /// @return This writer after the transfer.
+  ObjectStoreWriter& operator=(ObjectStoreWriter&& other) noexcept;
   ObjectStoreWriter(const ObjectStoreWriter&)=delete;
   ObjectStoreWriter& operator=(const ObjectStoreWriter&)=delete;
+  /// Release the writer lease, including a lease held by a poisoned writer.
   ~ObjectStoreWriter();
-  // Atomic mutation batch: unique nonzero IDs, <=256 ops / 4 MiB new bytes.
-  // Final inventory: <=256 objects and <=16 MiB decoded bytes.
-  // Argument/budget errors occur before writes. Any I/O failure terminally
-  // poisons the writer. A successful result means backend flush completed;
-  // physical durability remains conditional on the declared backend contract.
+  /// Publish an atomic mutation batch and preserve replicated publication if already enabled.
+  /// Input and inventory checks precede writes. An I/O failure can make the writer terminal.
+  /// @param[in] mutations Up to 256 unique nonzero IDs and 4 MiB of new data.
+  ///                     The live inventory is bounded to 256 objects and 16 MiB decoded.
+  /// @return The published checkpoint after the declared backing flush completes.
   StoreCommitInfo commit(std::span<const StoreMutation> mutations);
-  // Two current roots + two separately sealed manifests; three durable barriers.
-  // Once upgraded, ordinary commit() preserves replicated publication.
-  // Publication generation advances twice; checkpoint_generation identifies
-  // the shared logical checkpoint even if either root is lost later.
+  /// Publish with two roots, separately sealed manifests and three flush barriers.
+  /// @param[in] mutations Atomic batch with the same input and inventory bounds as commit().
+  /// @return The published checkpoint after two publication generations. Both roots bind its checkpoint generation.
   StoreCommitInfo commit_replicated(std::span<const StoreMutation> mutations);
-  // Real backend barrier with exact current metadata/extent checks before and
-  // after. No writes, generation advance, repair, trim or payload scrub.
-  // Preflight allocation pressure leaves a healthy writer; metadata/I/O failure
-  // and ANY failure after barrier entry terminally fence it.
+  /// Flush the current checkpoint, checking metadata and extent before and after the barrier.
+  /// Preflight allocation failure leaves a healthy writer. Metadata or I/O failure and any failure
+  /// after barrier entry fence it.
+  /// @return The checked checkpoint at its existing generation.
   StoreCommitInfo flush_checkpoint();
+  /// Verify the live objects at the writer's last published checkpoint.
+  /// @return An owned snapshot retaining that checkpoint's backing.
   ObjectStoreSnapshot snapshot() const;
+  /// @return Whether this writer is unable to continue publication.
   bool poisoned() const noexcept;
  private:
   friend class NativeFilesystemWriter;

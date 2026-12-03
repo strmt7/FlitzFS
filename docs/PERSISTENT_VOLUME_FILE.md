@@ -613,7 +613,7 @@ snapshot needs either one. A closed owner can rebuild a CPU-readable
 degraded base into a verified mirror in the inactive range, then resume
 writes. The old image survives until the new head is durable and the range
 has no readers.
-[Head format](VOLUME_HEAD.md#fixed-encoding) ·
+[Head format](VOLUME_HEAD.md#legacy-and-paired-file-encoding) ·
 [Windows file flush](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers)
 
 The in-memory sparse provider modeled 64 KiB allocation and exercised two

@@ -2,40 +2,31 @@
 
 [Documentation](../README.md) · [Features](features.md) · [Troubleshooting](troubleshooting.md)
 
-FlitzFS has no public release or supported installer yet. It targets Windows 11
-x64 and is not ready for everyday files or valuable data.
-
-The current Windows application is an experimental editor and volume controller.
-The Explorer variant attaches through a temporary folder. Developers can obtain
-experimental builds using the
-[build guide](../development/building.md).
+The experimental Windows 11 x64 application edits text in temporary volumes
+and manages their attachment. Build it from source and use disposable files
+for these exercises. The Explorer variant attaches a temporary folder.
+[Build guide](../development/building.md) · [Release readiness](../RELEASE_READINESS.md)
 
 ## Experimental application workflow
 
-The application currently supports this sequence:
+1. Select **Create memory volume**.
+2. Enter a new root-level filename and short text, then select **Save new file**.
+3. Choose that file in the list and select **Read selected** to check its contents.
+4. Select **Optimize** to run recompression on demand.
+5. Select **Discard temporary volume**, then **Exit**.
 
-1. Create a temporary test volume.
-2. Save a new root-level text file under a new name.
-3. Select, list and read the saved file.
-4. Use **Optimize** for an explicit recompression operation.
-5. Discard the test volume, then exit.
-
-These are temporary memory contents: they do not survive process termination or
-power loss. Keep original files outside the experiment. Closing the window can
-hide it to the tray while the volume remains live; use the explicit discard and
-exit controls to retire it.
-
-The editor currently handles bounded text input. General file import, complete
-Explorer integration, automatic GPU routing and unattended optimization are
-still under development.
+Temporary content lives in application memory until you discard the volume or
+the process ends. Keep original files elsewhere. The window close button can
+hide a live volume in the tray. Use the discard and exit controls to finish
+the exercise. [Current feature limits](features.md)
 
 ## Volume files in a qualified build
 
-An Explorer build with qualified persistent backing offers **New volume file**
-and **Open volume file**. Choose an unused filename to create a volume, or
-select an existing FlitzFS volume to reopen it. **Open in Explorer** opens
-the attached volume. Use **Detach and retain** before **Close volume file**.
-Closing releases the volume file for a later open.
+In an Explorer build with qualified persistent backing, use **New volume file...**
+with an unused path or **Open volume file...** with an existing FlitzFS volume.
+Select **Open in Explorer** once the volume is attached. To close, select
+**Detach and retain** and then **Close volume file**. The backing is available
+for a later open after the close completes.
 
 For a shortcut or command-line launch, give the qualified helper
 `--create-volume-file` or `--open-volume-file` followed by one absolute
