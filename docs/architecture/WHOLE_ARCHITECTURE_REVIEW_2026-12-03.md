@@ -154,6 +154,15 @@ files into every candidate profile.
 [Context retirement evidence](../evidence/cloud-context-retirement-review-2026-12-03.json) ·
 [Primary comparison research](CPU_FILESYSTEM_RESEARCH_2026-12-02.md#compression-and-layout)
 
+The first solid control takes 198,388 bytes for PostgreSQL and 183,876 bytes
+for SQLite after the same edit and earlier-file retirement. It decodes the
+entire archive and checks each member. This measures the density available
+to a sequential stream. Next split the writable footprint into fixed control
+regions, index and allocator records, protection, live encoded data and
+alignment. Compare bounded readable packs against that accounting before
+investing in a new storage format.
+[Matched solid archive reference](../BENCHMARK_PROTOCOL.md#solid-archive-density-reference)
+
 ### 4. Price cold sealing across an entire lifetime
 
 Test warm files and stable cohorts with the same protected encoding candidates.

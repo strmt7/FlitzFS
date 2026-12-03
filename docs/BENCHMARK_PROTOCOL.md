@@ -453,6 +453,31 @@ counts from the dense RAM model. The useful lifetime on a mounted workload
 depends on its actual reopen and write pattern.
 [Resumed-write comparison](evidence/cloud-cold-seal-reopen-writes-2026-12-03.json)
 
+### Solid archive density reference
+
+Rebuild the frozen revision fixtures. Apply the last regular profile edit at
+byte 65,517 using 3,119 bytes from the fixture generator with seed 12,938.
+Keep each directory from the original namespace. For the retirement arm,
+remove the earlier revision's files. Serialize a deterministic USTAR and
+compare lexical file order with order by the path suffix after the first two
+components. Encode the entire stream with single-threaded XZ presets 6 and 9
+and Zstandard level 19. Decode the whole stream and compare each member name
+and payload with the prepared view. The receipt specifies the exact metadata,
+tool versions and flags.
+
+| Source family, earlier revision removed | Best solid archive bytes | Deferred sealed volume bytes at 4 KiB |
+| --- | ---: | ---: |
+| PostgreSQL | 198,388 | 1,114,112 |
+| SQLite | 183,876 | 1,048,576 |
+
+Keeping the earlier revision added 480 bytes to the best PostgreSQL solid
+archive and 172 bytes to SQLite. Use these as offline full-read density
+references. The writable volume comparison includes independent range
+access, its index, selector, protection and allocator. Attribute those bytes
+before drawing conclusions about the savings from another payload encoding.
+[Solid archive evidence](evidence/cloud-solid-archive-reference-2026-12-03.json) ·
+[Matched writable volume results](evidence/cloud-quiescent-cold-seal-2026-12-03.json)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.

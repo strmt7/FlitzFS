@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T17:40:00+00:00",
+  "comparison_source_commit": "fc77e6ebbddc7b9229288fc30125cf70df1cadc4",
+  "native_comparison": "cloud-quiescent-cold-seal-2026-12-03.json",
+  "fixture_sha256": {
+    "postgres": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+    "sqlite": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9"
+  },
+  "edited_targets": {
+    "postgres": "postgres/v18.7/heapam.c",
+    "sqlite": "sqlite/v3.54.1/src/json.c"
+  },
+  "retired_prefixes": {
+    "postgres": "postgres/v18.6/",
+    "sqlite": "sqlite/v3.54.0/"
+  },
+  "edit": {
+    "offset": 65517,
+    "bytes": 3119,
+    "fixture_data_seed": 12938
+  },
+  "method": "Construct deterministic USTAR in memory using Python tarfile, directories first in lexical order, default uid, gid and mtime of zero, directories mode 0755 and files mode 0644. Use original complete fixture namespace directories even when files are removed. Compare file order by lexical path or by the suffix after the first two path components and then full path.",
+  "verification": "24 solid compression results round-trip to their exact USTAR bytes. Every USTAR member path and regular-file payload matches the prepared source view.",
+  "scope": "Offline full-read archive footprint. The mounted filesystem comparison includes its own protection, selector, write, random-access and recovery costs.",
+  "tools": {
+    "xz": "xz (XZ Utils) 5.8.1",
+    "zstd": "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+    "encode_flags": {
+      "xz-6": "--threads=1 -6 --stdout",
+      "xz-9": "--threads=1 -9 --stdout",
+      "zstd-19": "--single-thread -19 --quiet --stdout"
+    }
+  },
+  "size_columns": [
+    "files",
+    "logical_file_bytes",
+    "directories",
+    "uncompressed_ustar_bytes",
+    "xz_6_bytes",
+    "xz_9_bytes",
+    "zstd_19_bytes"
+  ],
+  "results": {
+    "postgres-kept-lexical": {
+      "sizes": [11, 1321798, 4, 1341440, 198868, 198868, 201105],
+      "tar_sha256": "9f1b4fdb9e1c12f83553a48f538747c0340846da9b82ff292536e15ddce0144f",
+      "compressed_sha256": {
+        "xz-6": "47f0372922e6345dfca5dcbd633143f8e6d96b9e5a499635739b3ac24e6357cd",
+        "xz-9": "eb7a74f3e2f7413bd59a058db3502dd770d6ea9c2d9c109d6a5ce35812544b54",
+        "zstd-19": "7afb41760bbccc2e6f7800d64fff8071195378cd1151be01c28150b96506bbfd"
+      }
+    },
+    "postgres-kept-suffix-adjacent": {
+      "sizes": [11, 1321798, 4, 1341440, 199244, 199244, 201086],
+      "tar_sha256": "874cde7c322338b437591c1ed5c8d730e8b881b9329474066ac569e2ff6b90c6",
+      "compressed_sha256": {
+        "xz-6": "4f04fa6b0455d07eb034ba0a0cfa5c190a53e4a810db56ebaa14cd9c1d3fb5f7",
+        "xz-9": "2b723c81f89735bd0acb7aea79381c3676a4b05152a202a7e458d766c792238c",
+        "zstd-19": "5e27a24174fe66bc9d8fa8a925f4511e1b61fbd488a59781052e8d6501613e26"
+      }
+    },
+    "postgres-retired-lexical": {
+      "sizes": [8, 922502, 4, 931840, 198388, 198388, 200275],
+      "tar_sha256": "e6b8e5fae6ffe555871ee44aa79f69e779f89de8aa058c3ac9d263641cb71fb1",
+      "compressed_sha256": {
+        "xz-6": "2e4e9493e4ea484e28095da12e0083791e8b8f1f01b4c0a3e872c1c681575cb2",
+        "xz-9": "b6bf16274e82bf1148528dadb7950b04f9f25fb33c354d3a2d5b58b48b84a587",
+        "zstd-19": "fb2152375169b0b2797eec0505ed6980d4709aeed7d03d189faf73b17f205809"
+      }
+    },
+    "postgres-retired-suffix-adjacent": {
+      "sizes": [8, 922502, 4, 931840, 198888, 198888, 200252],
+      "tar_sha256": "2f7d22e95419a189b60c8a7e73918c229efbde019900d81831028feb2480542d",
+      "compressed_sha256": {
+        "xz-6": "a862c32f1e87798e3c5b6fa4fd35355cb736bd34839660faf15d44b5998aa4ea",
+        "xz-9": "42534e43dbe979d12857aa8d05e9ec1255e583ff629fc2773802d2c9246f289b",
+        "zstd-19": "08497176a0afe2e8d7d0f0e449f74b4390e464addfd8f19b45f2365cdfae2840"
+      }
+    },
+    "sqlite-kept-lexical": {
+      "sizes": [12, 1270179, 8, 1290240, 184048, 184048, 185440],
+      "tar_sha256": "a70587d16e2eaefd76f7147d11985bc4c34839833982ea791bf985200dbbf66b",
+      "compressed_sha256": {
+        "xz-6": "d83fae63ef6d0d1712b3d74a69f34c81e2360b89786d00f34986177277fdeb2c",
+        "xz-9": "9cb945ab06083de24cc57f8c1aaae6e98566dca05644f65081f6274e67e9f7aa",
+        "zstd-19": "977534dc44b14fc54c00fba61817fa3ee1877f163a73fceff55e7f8e6166e34c"
+      }
+    },
+    "sqlite-kept-suffix-adjacent": {
+      "sizes": [12, 1270179, 8, 1290240, 184088, 184088, 185845],
+      "tar_sha256": "5cb684b548d242d287b15612b5469fcf38435331be549d2e36436a2e3f304157",
+      "compressed_sha256": {
+        "xz-6": "1df8e101a39581226bf37f5f040ddc4c88b8abb780b92307aaf42daa2af22ff8",
+        "xz-9": "dbed76a47cb44871db2ca0ca0e138dfa244aaf71a4123d36f7830a12e829c65b",
+        "zstd-19": "df67bfb127186f987f2fa391d01275af2b331527760d348046e22ef0f68016d3"
+      }
+    },
+    "sqlite-retired-lexical": {
+      "sizes": [9, 766727, 8, 788480, 183876, 183876, 185325],
+      "tar_sha256": "33a09f842f3604aeb0c64855179c6ec1e21875c0dae0e9b2c4efdc4bcc8f6c82",
+      "compressed_sha256": {
+        "xz-6": "5cb31d0db618f4240b7e8df04ac29b6a80f77ccf589650e36080ad6618aab42a",
+        "xz-9": "8b6d8d97bc64c6f4527bab60efc588cb743323332be28bbf98e8d790e24dc949",
+        "zstd-19": "d1ceb902d7f2fbd14aa627d13c900b539ab7ca97bdcd41f73f9157419154d6e2"
+      }
+    },
+    "sqlite-retired-suffix-adjacent": {
+      "sizes": [9, 766727, 8, 788480, 183876, 183876, 185325],
+      "tar_sha256": "33a09f842f3604aeb0c64855179c6ec1e21875c0dae0e9b2c4efdc4bcc8f6c82",
+      "compressed_sha256": {
+        "xz-6": "5cb31d0db618f4240b7e8df04ac29b6a80f77ccf589650e36080ad6618aab42a",
+        "xz-9": "8b6d8d97bc64c6f4527bab60efc588cb743323332be28bbf98e8d790e24dc949",
+        "zstd-19": "d1ceb902d7f2fbd14aa627d13c900b539ab7ca97bdcd41f73f9157419154d6e2"
+      }
+    }
+  }
+}
