@@ -537,16 +537,23 @@ execution and mounted client behavior in the Windows hardware run.
    interruptions.
    [Packed footprint evidence](../evidence/cloud-selected-footprint-2026-12-03.json)
    · [Compact selector evidence](../evidence/cloud-compact-paired-shadow-2026-12-03.json)
-10. Prototype durable selector width. Keep the existing dense anchor versions
-    bound to 64 KiB slots and store the exact slot width in the new protected
-    immutable geometry. Require valid peers to agree on geometry, including
-    after anchor relocation. Size the selector region from that field on
-    reopen. Check its writable provider contract before the first write.
-    Test interrupted creation, absent selector and anchor peers, old readers
-    opening new anchors, and qualified read-only reopen after a provider change.
-    Exercise successful writable reopen, refusal on a larger failure unit,
-    and ordinary dense relocation. Repeat the settled size accounting after
-    revisions retire. Measure advice placement as its own control.
+10. The durable-width shadow binds the existing dense anchor versions to
+    64 KiB slots and stores the 4 KiB width in checked immutable geometry.
+    It verifies peer agreement, including after relocation, and tests
+    interrupted creation, zeroed peers, current-reader refusal and read-only
+    reopen on a larger failure unit. Writable reopen checks the provider
+    before the first write. The settled size reductions repeat after revision
+    retirement. [Persisted geometry evidence](../evidence/cloud-compact-paired-geometry-2026-12-03.json)
+11. Exercise permanent and transient read failures at each selector copy
+    before enabling compact paired creation. Use the same selection and
+    revalidation rules across slot widths. With only one readable selector,
+    validate its complete selected image and ensure its required allocation
+    and parent data are still owned. Require successful repair and readback
+    of both copies before granting writable retirement. Test failed repairs
+    and unavailable selected images separately from zeroed or torn bytes.
+    Qualify physical failure containment for both copies within a dense
+    allocation or keep the existing placement. Measure advice placement as
+    its own control.
 
 ### E06 · Protected representation and evolution
 

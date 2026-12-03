@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T18:05:46+00:00",
+  "base_commit": "4d400cd1c3c90ee475b4d1f5aa4a2611b3194488",
+  "base_tree": "6b34a2c8058467a23a2aa5a40c2b345888f65316",
+  "scope": "Shadow candidate on x86-64 Linux dense RAM using GNU 14.2 -O2. Raw recovery and byte-exact old/new interchange. Pinned codec footprint replay. Windows x64 Clang 23.1.7 source syntax passes.",
+  "patch": {
+    "name": "cloud-compact-paired-geometry-shadow.patch",
+    "sha256": "291618201bd26496b6ef101d8926aae16ddae5cb3474833eb9daf274e104267f"
+  },
+  "shadow_source_sha256": {
+    "dense_volume_backing.cpp": "14c6f6bc4fdc749ee9db5307ef226abfd692f5b5683f52510a4d71a01c201d5b",
+    "dense_volume_backing.hpp": "d6a551c8564f423e6aa7bc998f5262cc5c4f4cd75aa43a20705ef56e03f21700",
+    "native_session.cpp": "21e8a81522f210f5345480334ba50b6d3a23bde0b234a774a029144d3ceaf40f",
+    "native_volume_file.cpp": "aa53d5dcde92064cf3dd3577edb5e4643c1b69e7a2ec97d0f4142b5c08a6b842",
+    "volume_head.cpp": "46ee04a7b204e5cb354b2c483dfa2f7f67816746ed4ef03a38cb7096a1085c38",
+    "test_native_volume_file.cpp": "511da10b920dcaf45dbcb07c90d80e4a853b8a500c3c9d43d3d6213d3859d092",
+    "peer_transfer.cpp": "981e142dd6d3b745def6dc3e76c0b730486cf1069d7e69ad327a717faf6f7e1b",
+    "run-transfer.py": "d28f259d9205c1fd51f965de48a4df2602689d37cab23f378b60464cf825f7df"
+  },
+  "binary_sha256": {
+    "volume-raw": "159d2e9b6d410bcb0a9befdd1cd4d1e7cea52a2f8588f55bcf8f9d4e61385609",
+    "transfer-control": "06ce0361ee91081c91f2f8a2edc9edcebad5f761d1503e9f88b8b6aea9b1468c",
+    "transfer-shadow": "658293a0b3611a09111038d86fca01a075eedb5f283d2bb62321c1cee22ab426",
+    "profile": "5106e964b18a323d3ba0bc83e2501ad4486ea4e47fcae294853ccb7cb399b314"
+  },
+  "logs_sha256": {
+    "compact-geometry.log": "a4a81a7e30616bda8cc757bfa9575a3063ea48cb395a164344c5b75500bdfbc4",
+    "dense-session-cuts.log": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+    "legacy-dense-tail.log": "e988c7a33474a4b938b0c82832064d2a9e9b569d0348d1e6f52db0a26946daf0",
+    "transfer.log": "57f2680f66144c879352f42db629c68924e0c26667706bde403f6d585c0567a8",
+    "windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "initial_creation": {
+    "4096": {
+      "boundaries": 82,
+      "readable": 47,
+      "refused": 199,
+      "acknowledged": 30
+    },
+    "65536": {
+      "boundaries": 144,
+      "readable": 47,
+      "refused": 385,
+      "acknowledged": 30
+    }
+  },
+  "initial_creation_model": "Pre-operation failure, partial write or post-flush failure, and whole write failure unit loss or post-flush failure. Every readable branch resumes writes exactly; refusals perform zero writes.",
+  "established_publication": {
+    "boundary_counts": {
+      "4096": 65,
+      "65536": 113
+    },
+    "cuts": 534,
+    "checks": 1664
+  },
+  "allocation_relocation": {
+    "compact_cuts": 27,
+    "legacy_cuts": 27
+  },
+  "peer_restore": {
+    "single_anchor_and_selector_zeroed_pairs": 4,
+    "both_anchor_or_both_selector_refusals": 2,
+    "valid_mixed_geometry_refusals": 1
+  },
+  "interchange": {
+    "checks": 36,
+    "legacy_64_kib_fixture_equal": true,
+    "legacy_4_kib_on_64_kib_writer": "Both readers refuse through the existing paged image contract.",
+    "compact_4_kib_on_64_kib_writer": "The current reader refuses the unknown intact anchor. The shadow refuses at dense geometry before initial writes or fences.",
+    "compact_4_kib_on_64_kib_reader": "The shadow reads exact bytes using the persisted width.",
+    "compact_4_kib_on_512_byte_writer": "The shadow writes and independently reopens using the persisted width.",
+    "unreadable_anchor_peer": {
+      "legacy": "read-only succeeds",
+      "compact": "read-only succeeds"
+    },
+    "unreadable_selector_peer": {
+      "legacy": "read-only storage failure",
+      "compact": "read-only storage failure"
+    }
+  },
+  "footprint_control": "cloud-selected-footprint-2026-12-03.json",
+  "settled_replay_bytes": {
+    "postgres-4096-grouped-deferred-cold": {
+      "current": 1114112,
+      "shadow": 1048576,
+      "log_sha256": "e760c33e3c245fd0ec069f829e0927013f3ecd69d28934d865e9504618d912d8"
+    },
+    "postgres-4096-grouped": {
+      "current": 1245184,
+      "shadow": 1179648,
+      "log_sha256": "dd4cbb2557728703d63e76fff301859587a774e55084b5515ecac9d206e1adb8"
+    },
+    "postgres-65536-grouped-deferred-cold": {
+      "current": 1441792,
+      "shadow": 1441792,
+      "log_sha256": "2dc44cb1bc32f957c79d67532f23f1be5253cb10074fd62e8953506f6e47a7c2"
+    },
+    "postgres-65536-grouped": {
+      "current": 1441792,
+      "shadow": 1441792,
+      "log_sha256": "80a7dda8fe3d3adc7532b44ed298f0db93dd161828d786fadeffbef2deac0600"
+    },
+    "sqlite-4096-grouped-deferred-cold": {
+      "current": 1048576,
+      "shadow": 983040,
+      "log_sha256": "b94e996c7db07b1159b52e7bc8cb75b6c20d624ccccc6c4df667c1ca4f3c44da"
+    },
+    "sqlite-4096-grouped": {
+      "current": 1179648,
+      "shadow": 1114112,
+      "log_sha256": "47ca381e4987b260af2f8ef1ff3be20df254d724ce8eeab5c47684929b184063"
+    },
+    "sqlite-65536-grouped-deferred-cold": {
+      "current": 1310720,
+      "shadow": 1310720,
+      "log_sha256": "ec1de5ac5ee8c6713b4f91ba0a51e08f91c83358f3d2b10129212b197a363dd4"
+    },
+    "sqlite-65536-grouped": {
+      "current": 1310720,
+      "shadow": 1310720,
+      "log_sha256": "fe827b8de5023f1d60baa9f78a2d214d81081a34b69ee1eddf46580ccd670dfc"
+    }
+  },
+  "physical_validation": "Pending provider failure containment, installed Windows behavior and explicit format rollout decision."
+}

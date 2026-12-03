@@ -163,15 +163,19 @@ objects occupy 258,963 and 240,380 bytes. That puts control placement ahead
 of a new payload encoding for these small-image cases. A compact paired
 selector saved one 64 KiB allocation slot in each modeled 4 KiB mirrored
 and sealed replay. Both builds passed the same 534 established-volume
-interruption cases. The modeled 64 KiB results tied. Before planning a
-writable candidate, persist the exact selector width in immutable dense
-geometry and verify first publication, missing peers and provider changes.
-The two selector copies require independently qualified failure units.
+interruption cases. The modeled 64 KiB results tied. A follow-up shadow
+persisted the exact selector width in the dense anchors and repeated the
+replay. It also checked initial creation, relocation, provider changes and
+interchange with the current reader. Single-copy recovery succeeds for
+damaged selector bytes. Both layouts refuse an actual read error from that
+copy. Before enabling a writable candidate, resolve selector read failures
+through verified peer recovery and qualify physical failure containment.
 Broader corpus sizes still need the same attribution before selecting an
 encoding investment.
 [Matched solid archive reference](../BENCHMARK_PROTOCOL.md#solid-archive-density-reference) ·
 [Selected footprint](../BENCHMARK_PROTOCOL.md#attribute-the-settled-packed-file-footprint) ·
-[Compact paired selector](../BENCHMARK_PROTOCOL.md#measure-compact-paired-selector-placement)
+[Compact paired selector](../BENCHMARK_PROTOCOL.md#measure-compact-paired-selector-placement) ·
+[Persisted selector geometry](../BENCHMARK_PROTOCOL.md#replay-persisted-compact-selector-geometry)
 
 ### 4. Price cold sealing across an entire lifetime
 

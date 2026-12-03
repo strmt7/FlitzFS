@@ -541,6 +541,48 @@ test harness supplies the shadow read width. The evidence records the exact
 scratch edits, build and result identities.
 [Compact paired selector evidence](evidence/cloud-compact-paired-shadow-2026-12-03.json)
 
+### Replay persisted compact selector geometry
+
+The second shadow stores the 4 KiB slot width in each dense anchor's checked
+header. The test reopens the exact selector extent from that field while
+keeping the advice and image offsets fixed. Versions 1 and 2 continue to
+describe 64 KiB selector slots. Version 3 always carries the existing
+checked relocation extension, including at the initial generation.
+
+| Initial creation failure unit | Boundaries | Readable after a cut | Refused after a cut |
+| --- | ---: | ---: | ---: |
+| 4 KiB compact | 82 | 47 | 199 |
+| 64 KiB current | 144 | 47 | 385 |
+
+Run three modeled failures per boundary. Every readable result retains an
+exact initial image and accepts a subsequent write. Each refusal leaves the
+backing untouched. The established-volume replay adds 534 interruption
+cases, and the relocation control covers 27 cuts per format. The same
+eight settled footprint comparisons retain the original one-slot saving
+and exact CPU readback.
+
+The 36 interchange checks include an identical 64 KiB fixture from both
+writers, refusal of intact version 3 anchors by the current reader, a
+read-only reopen of a compact volume on a modeled 64 KiB provider, and
+writable refusal on that provider before any writes or fences. The shadow
+also writes and reopens the persisted 4 KiB layout on a modeled 512-byte
+provider. Zeroing one anchor and one selector at a time leaves the remaining
+copies readable and repairable. A read exception from one anchor can use
+its peer. A read exception from one selector returns a storage failure in
+both layouts.
+
+For reproduction, use an isolated copy of the receipt's base tree and apply
+the recorded patch with `git apply --unidiff-zero`. Build
+`flitzfs_native_volume_file_tests` and run `--compact-geometry`,
+`--dense-session-cuts`, and `--dense-tail`. Link
+`tests/peer_transfer.cpp` once against the base raw core and once against the
+shadow raw core as `transfer-control` and `transfer-shadow`. Run
+`tests/run-transfer.py` with the directory holding those two executables.
+Use the same pinned revision inputs and codec build for the footprint
+replay. Test-volume bytes stay in RAM throughout.
+[Persisted geometry evidence](evidence/cloud-compact-paired-geometry-2026-12-03.json) ·
+[Exact scratch patch](evidence/cloud-compact-paired-geometry-shadow.patch)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.
