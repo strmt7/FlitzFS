@@ -1,5 +1,10 @@
 # FlitzFS CPU continuation and release implementation
 
+Use the whole-system review to choose the next experiment across packages.
+It prioritizes one replay from acknowledgement to recovery, then attributes
+verified reopen, space reuse and compression lifetime on that same trace.
+[Whole architecture and release distance](../architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md)
+
 The December 1 baseline spans `85faf8437668d8925e2b16e89f273880c0e228fa`
 through `2a829328abd71b5d1b335a8fd0a3ca184bfd94cc`. The December 2
 checkpoints add scoped packed inode reuse and a six-cycle packed

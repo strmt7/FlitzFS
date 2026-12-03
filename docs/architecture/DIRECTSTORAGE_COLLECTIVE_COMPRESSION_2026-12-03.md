@@ -82,6 +82,18 @@ trained dictionaries at 4 and 8 KiB failed to improve the independent
 portfolio after paying for their records. Paid 8, 16 and 32 KiB projections of
 earlier extents earned zero selections in this screening.
 
+A November upstream report describes a difference between the documented and
+retained content when `ZDICT_finalizeDictionary` runs out of output space. The
+pinned 1.6.0 implementation shortens the content length and copies from the
+original start. Future custom training comparisons should identify the actual
+retained dictionary bytes after finalization and charge the complete header
+and body. The experimental block-level sequence producer receives an empty
+history buffer in that version. It can compare standalone parsing work while
+the regular compressor supplies the context-aware reference.
+[Dictionary issue](https://github.com/meta/zstd/issues/4909) ·
+[Pinned dictionary source](https://github.com/meta/zstd/blob/v1.6.0/lib/dictBuilder/zdict.c) ·
+[Pinned sequence producer contract](https://github.com/meta/zstd/blob/v1.6.0/lib/zstd.h)
+
 ### Earlier-file retirement
 
 A follow-up prices the selected object image after removing the earlier files

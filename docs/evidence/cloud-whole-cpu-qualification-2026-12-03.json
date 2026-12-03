@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T17:35:23+00:00",
+  "qualified_source_commit": "d3a9d470042fc46b1afd123f57c5a23b78e835b0",
+  "qualified_source_tree": "53d8d313b9e7d029f45ebc7f385d7045776928c9",
+  "build": "Linux x86_64 Release, GNU 14.2.0, CMake 4.5.1. One compiler worker. Optional GPU and WinFsp probes disabled.",
+  "selection": "CTest registered cases outside GPU, HIP, AMD, ROCm, offload, security, ACL and worker test name components, with the two uniform LZ4 worker profile envelopes excluded.",
+  "raw": {
+    "tests_passed": 176,
+    "skipped": [
+      "bounded_native_indexed_cold_copy"
+    ],
+    "elapsed_seconds_reported": 332.0,
+    "junit_sha256": "f385d907cf1b1597d14b34ced20a6b3ddf2109d8ac81309ac0feb10fa206dd98",
+    "text_report_sha256": "ace62d2d41b697a0f8e69d1efc16a8743c9dea6a7fba99cfa0136e3ffd15771a",
+    "build_log_sha256": "e865de38eef2895187d949c712edaff545507e8bb2e02c1cf6157b7d09c7ffbc",
+    "artifacts_sha256": {
+      "libflitzfs_core.a": "4a1433bbab5c49c2da0d3270727b88711a499dfa93f59f1f05bd28a044014d58",
+      "flitzfs_dense_rewrite_profile": "cd56c86d26f98546f221e054a9b3bc41f25e75d0fcecafe5dc4fb2279dc1ec96"
+    }
+  },
+  "codecs": {
+    "tests_passed": 181,
+    "skipped": [],
+    "elapsed_seconds_reported": 374.0,
+    "junit_sha256": "ab31be8f5bd4a9089df566037b90e8cab18c43fa1b437aa102133e8a34dd46ea",
+    "text_report_sha256": "1d856a7030b9db2cc506eb67687e22bd15e9c008f7e8aabd2672f4b76da7e383",
+    "build_log_sha256": "e865de38eef2895187d949c712edaff545507e8bb2e02c1cf6157b7d09c7ffbc",
+    "artifacts_sha256": {
+      "libflitzfs_core.a": "38b13a0cd5130d7e5ff52c6565ba470114f12a93e9577541c8a6ad5d925e7b0c",
+      "flitzfs_dense_rewrite_profile": "bbefc2c15c6dee99f1f0b4a7e968b517a2769afd1f5c485dc367f6cf387ef62b"
+    }
+  },
+  "scope": "Independent CPU and memory-backed qualification. Installed Windows, signed artifacts, physical provider behavior and hardware comparison use their own release gates."
+}

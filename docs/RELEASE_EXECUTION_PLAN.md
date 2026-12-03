@@ -16,7 +16,8 @@ the [current architecture](architecture/CURRENT.md) and [target architecture](ar
 for system flows, and the [detailed implementation plan](IMPLEMENTATION_PLAN.md)
 for the E01–E13 work packages. The December review records the latest
 source-level decisions and tests alongside these gates.
-[December architecture review](architecture/REVIEW_2026-12-01.md)
+[December architecture review](architecture/REVIEW_2026-12-01.md) ·
+[Whole architecture and release distance](architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md)
 
 The [previous plan](https://github.com/strmt7/FlitzFS/blob/1afc654b9ee44952dce82a99a74e474cb5b03fb9/docs/RELEASE_EXECUTION_PLAN.md)
 preserves the earlier order and assessment.

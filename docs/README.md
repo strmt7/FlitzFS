@@ -13,6 +13,7 @@ AMD GPU acceleration and independent CPU operation. Choose the guide for your ta
 
 - [Readiness and validation](validation/README.md): release status, performance claims and qualification boundaries.
 - [Release readiness](RELEASE_READINESS.md): current product gaps.
+- [Whole architecture and release distance](architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md)
 - [Dependency guide](DEPENDENCY_AUDIT.md): dependencies, provenance and licensing.
 
 ## Development

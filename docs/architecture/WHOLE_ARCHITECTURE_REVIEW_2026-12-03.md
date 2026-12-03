@@ -1,0 +1,210 @@
+# FlitzFS architecture and release distance
+
+Reviewed against `d3a9d470042fc46b1afd123f57c5a23b78e835b0` on 3 December 2026.
+
+The useful product boundary is a writable Windows volume backed by an
+ordinary file, with space savings that survive normal edits and an independent
+CPU recovery path. Judge the indexing, allocator, codecs, scheduler and Windows
+adapter on one end-to-end file trace. The common outcome is a verified
+acknowledged write and a volume whose selected bytes, space and read cost can
+be measured again after restart.
+[Current architecture](CURRENT.md) · [Target architecture](TARGET.md) ·
+[Product scope](../REPOSITORY_OVERVIEW.md)
+
+## Release distance
+
+FlitzFS is in development qualification. A writable native indexed engine,
+protected file images, bounded WinFsp guest runs and a portable CPU recovery
+reader exist. The reviewed source passed 176 raw and 181 codec-enabled Linux
+CPU tests, with one expected Zstandard-dependent skip on raw. All twelve stable
+release gates still require their exit evidence on
+one exact candidate and its declared support matrix. Results from older
+artifacts, hosted guests and dense RAM models cover individual cases.
+[Gate ledger](../RELEASE_EXECUTION_PLAN.md#current-gate-ledger) ·
+[Exact CPU qualification](../evidence/cloud-whole-cpu-qualification-2026-12-03.json) ·
+[Reviewed source and receipts](../development/RELEASE_CODE_REVIEW.md)
+
+| Decision boundary | What exists | Evidence that advances the release |
+| --- | --- | --- |
+| Candidate identity and delivery, S1 and S10 | Reproducible CPU checks and portable recovery tooling | Bind the source, dependencies, signed Windows helper, installer, CPU recovery package and supported backing tuples. Verify clean and offline installation, update and removal. |
+| Mounted behavior and scale, S2 and S7 | Writable WinFsp paths and bounded guest traces | Run the exact package on interactive Windows 11 against a frozen Win32 and Explorer trace. Attribute attach, foreground I/O, sharing, caching and lifecycle costs at realistic sizes. |
+| Reuse, durability and compatibility, S3, S8 and S9 | Model and process interruption cases, older format readers and exact independent recovery | Verify acknowledged data and selected ownership on each supported physical backing, including failure boundaries, saturated churn and interrupted upgrade or rollback. |
+| Compression, scheduling and optional acceleration, S4 through S6 and S11 | Verified CPU layouts and workload-dependent grouping and sealing gains | Establish the complete protected-size, random-read and write-cost frontier. Qualify interrupted maintenance and publish matched comparisons on the declared host and backing. Each advertised accelerator route also needs installed evidence. |
+| Stabilization, S12 | Source-bound test receipts | Repeat the affected checks after material changes, complete the exact-candidate soak, and provide the owner with the release decision packet. |
+
+The broad execution plan carries a low-confidence estimate of **59–127
+person-weeks**. Treat it as a scope estimate for the existing plan. Its largest
+unknowns are bounded writable attach, useful fully integrated compression,
+physical-provider recovery and exact installed qualification. A candidate
+based on a smaller advertised support matrix would have a different critical
+path and needs a separate owner decision. For the current target the next
+meaningful milestone is one source-bound, signed-package trace through install,
+mount, churn, independent recovery and fresh writable reopen on a declared
+Windows and backing tuple.
+[Engineering effort](../RELEASE_EXECUTION_PLAN.md#remaining-engineering-effort) ·
+[Critical path](../RELEASE_EXECUTION_PLAN.md#critical-path)
+
+## Keep the authorities explicit
+
+| Layer | Authority | Failure or lifetime boundary |
+| --- | --- | --- |
+| App, helper and WinFsp callbacks | Mount lifetime, OS grants and delivery of client completion | Dispatcher shutdown and retired callbacks precede release of the file holder. Keep exact Win32 outcomes in the external trace. |
+| `NativeFileSession` and indexed namespace | One control thread owns live handles, file lifetime and operation ordering | Index and extent edits are validated against the checked committed view. A retained snapshot still has the old view after a rename, delete or rewrite. |
+| Paged storage and outer selector | Checked records and roots give the image checkpoint. The selector binds image identity, epoch and placement. | A READY private target and a published selector are distinct events. Observe their barriers separately. |
+| Packed backing, sealed base and writable tail | Allocation ownership, region placement and pin-qualified reuse | Reclaim a range after the selected and recoverable roots and outstanding reader pins have released it. Report logical reuse and outer physical release separately. |
+| Codec selection, candidate discovery and maintenance | Proposals and bounded work; checked input and ordinary publication govern adoption | Advice and optional acceleration can be regenerated. Preserve CPU decode and independent recovery for every selected representation. |
+| Recovery executable | Independent verification of the selected state and exact export | Hold and recheck the selected source through destination flush. Track whole-image audit and selected-file recovery as distinct claims. |
+
+These boundaries put complexity where it earns a result. The indexed engine
+and CPU recovery are the reference implementation. The adapter owns filesystem
+semantics and the placement provider owns durability qualifications. Codecs and
+scheduler choices can evolve around those contracts. Every performance change
+gets a named layer, a failure boundary and an end-to-end metric.
+[WinFsp controller](../WINFSP_OWNED_CONTROLLER.md) ·
+[File-session API](../NATIVE_FILE_SESSION.md) ·
+[Native paged maintenance](../NATIVE_PAGED_MAINTENANCE.md) ·
+[Persistent volume layout](../PERSISTENT_VOLUME_FILE.md)
+
+## Experiments that change design decisions
+
+### 1. One release trace with three execution adapters
+
+Extend the existing native fault and Windows client witnesses around a shared
+operation manifest. Start with create, small and cross-extent writes, resize,
+rename, a cached flush, retained-reader verification, unlink, restart and
+fresh writes. The CPU model executes the logical reference. The installed
+Win32 client supplies ordinary results and acknowledgement timing. The
+independent recovery process reopens the durable image and verifies the
+acknowledged state. Use stable operation IDs, expected byte hashes, names,
+inode identity where available, acknowledged commit and selector generation.
+Capture allocator and selector barriers through existing observers. This can
+start with a small deterministic fixture and grow to mixed named corpora and
+restart cuts without changing the product interface.
+
+Join records by source commit, binary digest, fixture digest, scenario and
+operation ID. Bind a checkpoint to its image identity and selector epoch,
+since the checkpoint number has meaning within its image. Keep the fixture
+oracle's expected acknowledgement separate from the observed result. The
+existing interruption runner already checks acknowledged generations and
+state digests. Reuse those event records as the first adapter and add the
+Windows client and independent recovery measurements to the same report.
+
+Include protected backing bytes, actual provider allocation, peak and pinned
+space, boundary-specific reads and writes, flushes, wall time and client
+latency. Keep externally visible success, selection, and reclamation as
+separate observations. A model result can explain a failure and qualify its
+test. Mounted behavior and physical durability each require observations at
+that boundary.
+[Benchmark protocol](../BENCHMARK_PROTOCOL.md) ·
+[Portable CPU qualification](../../tools/ci/check_portable_cpu.py) ·
+[Interruption evidence runner](../../tools/ci/probe_store_interruptions.py) ·
+[External Win32 client probe](../../tests/winfsp_write_probe.cpp)
+
+### 2. Scope the reopen proof before designing a faster attach
+
+The installed path checks the selector, namespace and backing across startup
+fences. A known provider content revision already allows selected reuse.
+Compare the full reference against a shadow receipt keyed by backing lease,
+provider revision, selector, checkpoint, allocation map and verified scope.
+Publish the receipt in the test report while full verification still decides
+admission. Attribute packed map validation, namespace admission, protected
+stripe verification, stored mirror recheck and fences separately. Confirm
+which stage does redundant work before changing a verification boundary.
+
+Start with bounded improvements inside existing checks, such as combining
+adjacent checked stripe reads. A healthy candidate should reduce backing calls
+with individually checked units, equivalent fault outcomes and the same
+acknowledgement ordering. A later receipt can replace work only if it binds the
+same bytes through the required fences. Unknown provider continuity keeps the
+full check. For scalable attach, model a later change-closure proof over the
+append and allocator logs and compare its decisions with full CPU verification.
+Require exact agreement under peer loss, stale state, interrupted writes and
+old readers. This is the highest-leverage release risk to measure at scale.
+[Reopen implementation](../../src/volume_head.cpp) ·
+[Protected stripe reader](../../src/protected_stripe_image.cpp) ·
+[Incremental design](TARGET.md#3-make-reopen-and-reclamation-scale-incrementally)
+
+### 3. Group by similarity and expected time together
+
+Test whether extents that are likely to remain live together make better
+compression groups than equally similar extents with different retirement
+histories. Candidate discovery can learn from observed writes, deletes and age
+at checked checkpoints. Compare byte affinity alone with affinity plus
+co-retirement prediction. Keep filename or version alignment as a laboratory
+control. Price a directly decodable anchor or a materialized base, the member
+entry costs and whether the anchor would still be reachable after its original
+owner disappears. Start with the existing format and a shadow choice among
+existing encoders.
+
+The earlier extent context arm gained while older owners held the same bytes
+and tied independent packing once retirement priced the remaining dependency.
+Existing materialized grouping saved 64 KiB after deletion in each tested 4 KiB
+revision corpus. These results define the control. Hold out entire source
+families and operation traces from tuning. Judge each choice at the initial
+checkpoint, after edits and deletes, after pins drain and on a fresh CPU open.
+Keep standalone records, current materialized groups and paid dependency
+models in the comparison. Mix deliberately unrelated and already compressed
+files into every candidate profile.
+[Context retirement evidence](../evidence/cloud-context-retirement-review-2026-12-03.json) ·
+[Primary comparison research](CPU_FILESYSTEM_RESEARCH_2026-12-02.md#compression-and-layout)
+
+### 4. Price cold sealing across an entire lifetime
+
+Test warm files and stable cohorts with the same protected encoding candidates.
+Replay early and deferred sealing through reopen, one edit, eight edits,
+retirement and a subsequent restart. The two tested 4 KiB revision corpora
+saved 128 KiB from deferring the seal, at an additional 2.5–2.8 MB of sealing
+writes. One resumed write retained the space advantage in both. Eight edits
+and ordinary compaction brought the settled sizes back to a tie. Sealed reopen
+also read roughly 1.1 MB more. This makes lifetime and reopen frequency useful
+inputs to the decision.
+
+A shadow policy can compare the cumulative saved occupied bytes over a
+sequence of opportunities with writes, peak temporary capacity, cold and warm
+range reads, recovery time and p95 client delay as separate dimensions. Include
+zero-write outcomes when allocation rounding erases the saving. Choose an
+admission rule only after comparing it with current scheduling, a fixed quiet
+interval and a cold-only control. A longer-term layout option is independently
+retirable cold regions in the same selected image. Test whether local
+retirement measurably reduces copy work before introducing a format capability.
+[Quiescent sealing](../evidence/cloud-quiescent-cold-seal-2026-12-03.json) ·
+[Resumed writes](../evidence/cloud-cold-seal-reopen-writes-2026-12-03.json) ·
+[Provider space accounting](TARGET.md#measure-physical-release-independently-of-cold-convergence)
+
+## Use the same comparison rules across the experiments
+
+1. Freeze input hashes, operation order, edit seeds, access offsets and the
+   placement geometry before comparing variants. Separate tuning from
+   held-out families. Include related revisions, database-style changes,
+   small files, already compressed payloads and incompressible controls.
+2. Compare existing independent and grouped CPU paths at 4 KiB and 64 KiB
+   protection geometry. Report the fully settled image plus selector, catalog,
+   parity or mirrors, retained dependencies and residual provider allocation.
+   Keep plain and Windows-compressed NTFS as mounted controls, and a solid
+   archive as a separately reported full-read space reference.
+3. Run paired arms on the same initial durable bytes. Alternate execution
+   order for timing, distinguish fresh and warm handles and keep failed or
+   refused trials. Bind every result to exact code, inputs, tools, placement
+   and the test's acknowledgement and interruption model.
+4. Check every authoritative byte through the independent reader. Disqualify
+   any byte mismatch, missing acknowledgement, unaccounted pin, incorrect
+   failure outcome or unsafe reuse. Compare size, resource use and tail
+   latency on the remaining valid results against the advertised envelopes.
+5. Keep research prototypes in shadow mode until their workload improvement,
+   resource bound and required recovery contract are established.
+   The same trace supplies qualification for an eventual production change.
+
+Start with the exact existing CPU and hosted witnesses and add one mixed
+fixture through their shared trace. Then attribute startup and repeated reuse
+at the same geometry. If physical retention dominates the final footprint,
+work on allocation and placement. If the read cost comes from repeated
+verification, pursue a checked proof or read batching at that boundary. If
+the footprint is mainly live encoded data, compare grouping and alternate
+encoders. This order gives each change a measured reason and a control.
+
+The CPU work can implement the shared trace, scale and coverage attribution,
+compatibility checks, benchmark controls and shadow decisions now. Installed
+Windows behavior, physical backing interruption and hardware comparisons need
+the declared environment. The owner makes the release decision.
+[Detailed implementation steps](../development/CPU_CONTINUATION_2026-12-01.md) ·
+[DirectStorage, Zstandard and collective design](DIRECTSTORAGE_COLLECTIVE_COMPRESSION_2026-12-03.md)
