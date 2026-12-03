@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 159,823 lines with no pending
+coverage. The current inventory has 501 files and 159,940 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -753,6 +753,8 @@ original baseline.
 | [Dense release-only scheduling](../../src/native_volume_file.cpp) | `7fd9c18043ee00ef4ade6f3a33fbebd8d56231ce` | 1–963 | Advance settled dense tail work in explicit release mode when the call cannot start an image. Preserve phase, selector and provider checks. |
 | [Persistent reclamation API](../../include/flitzfs/native_session.hpp) | `b851c374f97212ebb01e34b84822c027abc32cc0` | 1–690 | Describe identity acquisition, supported work, failure outcomes and the return value for one serialized reclamation opportunity. |
 | [Matched dense reclamation timing](../../tests/test_native_volume_file.cpp) | `c5130e0dae3f93d3792b5b4efb51a5fdb71395fd` | 1–4,647 | Replay the same writes before or after replacement. Verify held and recovered data, compare active free space and dense EOF, and check that release-only mode drains the eligible tail. |
+| [Dense backing admission peak](../../tests/dense_file_fixture.hpp) | `1e31d75bff695cc55f21fa9397e0dd15d4927bc4` | 1–83 | Measure admitted growth under the same fixture lock as the live file extent and reset the observation at durable replay. |
+| [Matched dense capacity pressure](../../tests/test_native_volume_file.cpp) | `8d0ffd3bd24bf2e01121ebb304bd12ff247ebaab` | 1–4,757 | Calibrate both limits from the same bytes. Verify refusal at the intended layer, unchanged durable state, reader retention and successful retry under the original limit. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |

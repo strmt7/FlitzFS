@@ -423,6 +423,16 @@ without an image identity. Vary foreground growth and admitted backing
 headroom before choosing an automatic timing policy.
 [Matched timing and release evidence](evidence/cloud-dense-reclaim-timing-2026-12-03.json)
 
+The next RAM trace showed that the active image limit and backing-file
+admission can favor opposite schedules. At both modeled failure units,
+early compaction admitted four of four writes under the tight image limit,
+and deferred compaction admitted three. With a tight backing limit and an
+open reader, deferral admitted all four, while early compaction admitted
+zero at 4 KiB and one at 64 KiB. Every refusal preserved the acknowledged
+checkpoint without a backing write or fence. The remaining writes completed
+after reader release and reclamation under the original limits.
+[Matched pressure evidence](evidence/cloud-dense-reclaim-capacity-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

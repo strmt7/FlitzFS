@@ -22,6 +22,11 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
     bytes.admit_write(end);
     if(end<bytes.extent())throw std::runtime_error("modeled admission precedes current extent");
     admitted_end_=end;
+    peak_admitted_end_=(std::max)(peak_admitted_end_,end);
+  }
+  std::uint64_t peak_admitted_end() const {
+    const std::lock_guard lock(mutex_);
+    return peak_admitted_end_;
   }
   void read_exact(std::uint64_t offset,std::span<std::byte> out) const override {
     const std::lock_guard lock(mutex_);
@@ -65,11 +70,13 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
     io->bytes.failure_unit=from.bytes.failure_unit;
     io->bytes.capacity=from.bytes.capacity;
     io->admitted_end_=io->bytes.extent();
+    io->peak_admitted_end_=io->admitted_end_;
     io->truncate_qualified=from.truncate_qualified;
     return io;
   }
  private:
   std::uint64_t admitted_end_=0;
+  std::uint64_t peak_admitted_end_=0;
   mutable std::mutex mutex_;
 };
 

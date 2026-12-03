@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T22:06:50+00:00",
+  "base_commit": "e951f23d4f9d36de13e9eba811cb5918f721704e",
+  "base_tree": "778f94ccb88ec229052ef4e99dcfb3c354c42084",
+  "source_blobs": {
+    "tests/test_native_volume_file.cpp": "8d0ffd3bd24bf2e01121ebb304bd12ff247ebaab",
+    "tests/dense_file_fixture.hpp": "1e31d75bff695cc55f21fa9397e0dd15d4927bc4",
+    "src/native_volume_file.cpp": "7fd9c18043ee00ef4ade6f3a33fbebd8d56231ce",
+    "src/dense_volume_backing.cpp": "93ca16e59dc1dd797de26dc26dde0bf16089627a",
+    "src/paged_store.cpp": "0718d97071a9092d55520faf5fa10dcb6fda184a",
+    "src/native_indexed_volume.cpp": "ed78f68058eb5d67936f9dc78fd3f4d759c8ca2b"
+  },
+  "scope": "Raw and codec-enabled Linux x64 CPU tests on the dense ordinary-file RAM model, plus Windows x64 syntax.",
+  "method": "Run four rewrites on fixed obsolete history at both failure units with a retained reader. Calibrate from the unconstrained deferred arm. Put the image limit at the aligned boundary below its late append. Set the independent provider ceiling to the greatest admitted file end in its foreground burst. Verify a typed image append shortfall or a provider preflight refusal, unchanged sequence, zero additional write or fence calls, and the original snapshot and independently reopened acknowledged bytes. Close the reader, publish or retire as necessary and retry the remaining writes at the original cap.",
+  "cases": [
+    {
+      "unit": 4096,
+      "pressure": "baseline",
+      "early": 0,
+      "image_limit": 8388608,
+      "backing_limit": 67108864,
+      "held_writes": 4,
+      "final_writes": 4,
+      "held_image_end": 753664,
+      "held_admitted_end": 1310720,
+      "image_shortfall": 0,
+      "final_epoch": 1
+    },
+    {
+      "unit": 4096,
+      "pressure": "baseline",
+      "early": 1,
+      "image_limit": 8388608,
+      "backing_limit": 67108864,
+      "held_writes": 4,
+      "final_writes": 4,
+      "held_image_end": 335872,
+      "held_admitted_end": 1507328,
+      "image_shortfall": 0,
+      "final_epoch": 2
+    },
+    {
+      "unit": 4096,
+      "pressure": "image",
+      "early": 0,
+      "image_limit": 720896,
+      "backing_limit": 67108864,
+      "held_writes": 3,
+      "final_writes": 4,
+      "held_image_end": 712704,
+      "held_admitted_end": 1245184,
+      "image_shortfall": 24576,
+      "final_epoch": 2
+    },
+    {
+      "unit": 4096,
+      "pressure": "image",
+      "early": 1,
+      "image_limit": 720896,
+      "backing_limit": 67108864,
+      "held_writes": 4,
+      "final_writes": 4,
+      "held_image_end": 335872,
+      "held_admitted_end": 1507328,
+      "image_shortfall": 0,
+      "final_epoch": 2
+    },
+    {
+      "unit": 4096,
+      "pressure": "backing",
+      "early": 0,
+      "image_limit": 8388608,
+      "backing_limit": 1310720,
+      "held_writes": 4,
+      "final_writes": 4,
+      "held_image_end": 753664,
+      "held_admitted_end": 1310720,
+      "image_shortfall": 0,
+      "final_epoch": 1
+    },
+    {
+      "unit": 4096,
+      "pressure": "backing",
+      "early": 1,
+      "image_limit": 8388608,
+      "backing_limit": 1310720,
+      "held_writes": 0,
+      "final_writes": 4,
+      "held_image_end": 172032,
+      "held_admitted_end": 1310720,
+      "image_shortfall": 0,
+      "final_epoch": 2
+    },
+    {
+      "unit": 65536,
+      "pressure": "baseline",
+      "early": 0,
+      "image_limit": 8388608,
+      "backing_limit": 67108864,
+      "held_writes": 4,
+      "final_writes": 4,
+      "held_image_end": 2490368,
+      "held_admitted_end": 3014656,
+      "image_shortfall": 0,
+      "final_epoch": 1
+    },
+    {
+      "unit": 65536,
+      "pressure": "baseline",
+      "early": 1,
+      "image_limit": 8388608,
+      "backing_limit": 67108864,
+      "held_writes": 4,
+      "final_writes": 4,
+      "held_image_end": 917504,
+      "held_admitted_end": 3407872,
+      "image_shortfall": 0,
+      "final_epoch": 2
+    },
+    {
+      "unit": 65536,
+      "pressure": "image",
+      "early": 0,
+      "image_limit": 2424832,
+      "backing_limit": 67108864,
+      "held_writes": 3,
+      "final_writes": 4,
+      "held_image_end": 2359296,
+      "held_admitted_end": 2883584,
+      "image_shortfall": 65536,
+      "final_epoch": 2
+    },
+    {
+      "unit": 65536,
+      "pressure": "image",
+      "early": 1,
+      "image_limit": 2424832,
+      "backing_limit": 67108864,
+      "held_writes": 4,
+      "final_writes": 4,
+      "held_image_end": 917504,
+      "held_admitted_end": 3407872,
+      "image_shortfall": 0,
+      "final_epoch": 2
+    },
+    {
+      "unit": 65536,
+      "pressure": "backing",
+      "early": 0,
+      "image_limit": 8388608,
+      "backing_limit": 3014656,
+      "held_writes": 4,
+      "final_writes": 4,
+      "held_image_end": 2490368,
+      "held_admitted_end": 3014656,
+      "image_shortfall": 0,
+      "final_epoch": 1
+    },
+    {
+      "unit": 65536,
+      "pressure": "backing",
+      "early": 1,
+      "image_limit": 8388608,
+      "backing_limit": 3014656,
+      "held_writes": 1,
+      "final_writes": 4,
+      "held_image_end": 524288,
+      "held_admitted_end": 3014656,
+      "image_shortfall": 0,
+      "final_epoch": 2
+    }
+  ],
+  "binary_sha256": {
+    "raw": "748d45084ac0fd97ac8388bef23f5f11b59ba62437921bfc1e8ee8ef3823eadc",
+    "codecs": "e79a1be6fd69c07809d0935d397b119d6b5a314494357678716e9e6248f84a85"
+  },
+  "linux_raw": {
+    "dense-session": {
+      "sha256": "f056fcb4e060c68823446ac2cb74ef6734f4c19cdb1ce07ab4147e5fbd65d29e",
+      "result": "PASS: 625 dense volume session checks"
+    }
+  },
+  "linux_codecs": {
+    "dense-session": {
+      "sha256": "5fb7906ac991075b1fd96110ca95b60a7881e780d577322bff125b660cc4849c",
+      "result": "PASS: 1116 dense volume session checks"
+    },
+    "dense-session-cuts": {
+      "sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+      "result": "PASS: 1664 dense publication recovery checks"
+    },
+    "dense-tail": {
+      "sha256": "db8b6fcb44377df8e9d68c48bcec0883a84228d4dd4177f2c63426816a618292",
+      "result": "PASS: 344 dense tail checks"
+    },
+    "packed-range-reclaim": {
+      "sha256": "21349a7a052dff7be205f36adcd2a604587864bdfc6de0f5b1a076a0c821313d",
+      "result": "PASS: 6095 packed owned-range checks"
+    },
+    "range-publication-cuts": {
+      "sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+      "result": "PASS: 1503 memory-backed volume-file checks"
+    },
+    "selected-file-recovery": {
+      "sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+      "result": "PASS: 1038 selected native recovery checks"
+    }
+  },
+  "windows_syntax": {
+    "sha256": "3f824d82e3633cf166e3aa6419c73db3e79e9faa110a4bdbb1f384d8e3447697",
+    "result": "PASS: Windows x64 syntax and documentation checks"
+  },
+  "limits": "The provider ceiling belongs to the RAM fixture and the image cap is real image geometry. These calibrated cases do not establish physical-device guarantees or an automatic scheduling policy."
+}

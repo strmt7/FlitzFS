@@ -163,6 +163,15 @@ pressure. Compare peak backing use and time to reusable bytes while preserving
 the same acknowledged operations and durable selector proof.
 [Shared-base footprint and I/O](../evidence/cloud-shared-base-reader-reclaim-2026-12-03.json)
 
+The modeled capacity controls show why compaction needs two budgets. An
+early copy can give the active image room for the next append while
+retaining the old image consumes the backing space that append needs.
+Replay each schedule from the same acknowledged checkpoint and record the
+first refused operation and its exact recovery. The scheduler can use these
+outcomes to test a forecast of required headroom. The provider's admission
+and checked publication still determine whether an operation can proceed.
+[Timing under image and backing pressure](../evidence/cloud-dense-reclaim-capacity-2026-12-03.json)
+
 The first solid control takes 198,388 bytes for PostgreSQL and 183,876 bytes
 for SQLite after the same edit and earlier-file retirement. It decodes the
 entire archive and checks each member. In the corresponding sealed writable
