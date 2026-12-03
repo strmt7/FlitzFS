@@ -805,13 +805,18 @@ execution and mounted client behavior in the Windows hardware run.
    snapshot verification and installed-client qualification apply.
    [File session guide](../NATIVE_FILE_SESSION.md) ·
    [Session API receipt](../evidence/cloud-file-session-api-review-2026-12-03.json)
-4. Continue through the remaining native writer and file session operations,
-   persistent backing, CPU maintenance and the application.
+4. The persistent volume API now records range admission, regular and packed
+   creation, provider leases and selected-file recovery. The reader release
+   callback uses a guarded weak reference for standard-library portability.
+   [Persistent volume file guide](../PERSISTENT_VOLUME_FILE.md#create-inspect-and-resume) ·
+   [API and portability evidence](../evidence/cloud-persistent-volume-api-and-wake-2026-12-03.json)
+5. Continue through the remaining native writer and file session operations,
+   persistent backing internals, CPU maintenance and the application.
    Read the declaration, implementation, ordinary callers and failure tests
    together. Record who owns a returned view, when the caller can retry, and
    whether recovery keeps the last acknowledged state. Use the same contract
    form for internal boundaries that transfer ownership or change persistent state.
-5. Check each current guide against its source and registered tests. Rewrite
+6. Check each current guide against its source and registered tests. Rewrite
    user pages as workflows using the application's control names. Keep callable
    behavior in headers, provider and wire requirements in their component guides,
    and qualification results in the evidence ledger. Preserve existing inbound

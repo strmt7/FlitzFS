@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 500 files and 157,681 lines with no pending
+coverage. The current inventory has 500 files and 157,805 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -664,6 +664,8 @@ original baseline.
 | [Indexed directory enumeration](../../src/native_indexed_volume.cpp) | `986aec1a009c8cf3f243308088b1214ca91fd9b0` | 1–3,651 | Reuse a checked directory binding and bounded metadata scope during a full listing. Verify every returned child's inode and name binding. |
 | [Indexed directory binding](../../src/native_indexed_volume.hpp) | `166a8bc69e9772165f07710171a8bab7a7c8b6d0` | 1–347 | Keep the checked directory identity, path spelling and length local to the listing operation. |
 | [Indexed directory regression](../../tests/test_native_indexed_volume.cpp) | `4e4486fb8e9168c431e894137a481d6444b7d88e` | 1–3,085 | Compare every row with independent public pages, retain both sides of an ancestor rename and bound the full listing's backing reads. [CPU evidence](../evidence/cloud-full-directory-listing-2026-12-03.json) |
+| [Persistent volume file API](../../include/flitzfs/native_volume_file.hpp) | `79ba4cd6bd36400ea50fba8285b08a4c4c0e27b5` | 1–251 | Range admission, creation leases, backed and packed layouts, writable recovery, and selected-file ownership. |
+| [Persistent volume reader wake](../../src/native_volume_file.cpp) | `85814243c552f5a9cdfa85e3adfa865b1d5508dd` | 1–950 | Guard the weak callback reference with a local lock. Drop the image pin and release the lock before signalling the controller. [Portability and CPU evidence](../evidence/cloud-persistent-volume-api-and-wake-2026-12-03.json) |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

@@ -8,6 +8,7 @@
 #include <array>
 #include <atomic>
 #include <limits>
+#include <mutex>
 #include <utility>
 
 namespace flitzfs {
@@ -69,7 +70,6 @@ struct NativeVolumeFile::Owner {
   const bool writable;
   NativeVolumeRangeIo* ranges=nullptr;
   detail::DenseVolumeBacking* dense_file=nullptr;
-  std::atomic<std::weak_ptr<detail::NativeVolumeRangeWake>> reclamation_wake;
   bool leased=false;
 
   explicit Owner(std::shared_ptr<StoreByteIo> file,bool write):physical(std::move(file)),
@@ -92,6 +92,14 @@ struct NativeVolumeFile::Owner {
     backing=std::move(dense);
     install_ranges();
   }
+  std::weak_ptr<detail::NativeVolumeRangeWake> load_reclamation_wake() const noexcept {
+    const std::lock_guard lock(wake_mutex_);
+    return reclamation_wake_;
+  }
+  void bind_reclamation_wake(const std::shared_ptr<detail::NativeVolumeRangeWake>& wake) noexcept {
+    const std::lock_guard lock(wake_mutex_);
+    reclamation_wake_=wake;
+  }
   void pin_reader() {
     if(!leased) {
       leased=physical->acquire_exclusive_use();
@@ -99,6 +107,12 @@ struct NativeVolumeFile::Owner {
     }
   }
   ~Owner(){if(leased)physical->release_writer();}
+
+ private:
+  // The pin drops on any reader thread. Signal through a copied weak pointer
+  // after releasing this lock, since the callback can wake the owner thread.
+  mutable std::mutex wake_mutex_;
+  std::weak_ptr<detail::NativeVolumeRangeWake> reclamation_wake_;
 };
 
 struct NativeVolumeFile::Region final:StoreByteIo,detail::StoreGrowthCheck {
@@ -126,7 +140,7 @@ struct NativeVolumeFile::Region final:StoreByteIo,detail::StoreGrowthCheck {
       ~Pin() {
         const auto file=image->owner;
         image.reset();
-        if(const auto wake=file->reclamation_wake.load(std::memory_order_acquire).lock())wake->signal();
+        if(const auto wake=file->load_reclamation_wake().lock())wake->signal();
       }
       std::shared_ptr<Region> image;
     };
@@ -307,8 +321,7 @@ bool NativeVolumeFileReclaimer::dense_work_pending(const NativeFileSession& sess
 bool NativeVolumeFileReclaimer::image_work_pending(const NativeFileSession& session,bool allow_cold,
     std::uint64_t private_workspace_bytes) const {
   if(phase_==Phase::retiring)
-    return scratch_ || spare_.use_count()==1 ||
-        active_->owner->reclamation_wake.load(std::memory_order_acquire).expired();
+    return scratch_ || spare_.use_count()==1 || active_->owner->load_reclamation_wake().expired();
   if(phase_==Phase::uncertain || phase_==Phase::failed)return false;
   if(seal_)return true;
   if(!session.idle_compaction_context_ready())return false;
@@ -370,7 +383,7 @@ NativeVolumeFileReclaimer::SealPlans NativeVolumeFileReclaimer::funded_seal_plan
   return plans;
 }
 void NativeVolumeFileReclaimer::bind_wake(const std::shared_ptr<NativeVolumeRangeWake>& wake) noexcept {
-  active_->owner->reclamation_wake.store(wake,std::memory_order_release);
+  active_->owner->bind_reclamation_wake(wake);
 }
 
 void NativeVolumeFileReclaimer::check_inactive(const NativeVolumeHeadInfo& current) const {

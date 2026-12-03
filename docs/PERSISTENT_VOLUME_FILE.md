@@ -709,6 +709,21 @@ filesystem, sparse support or allocation-unit check that prevented admission.
 
 ## Create, inspect and resume
 
+| Goal | API | Ownership and checks |
+| --- | --- | --- |
+| Start a linear or range-backed volume | `NativeVolumeFile::create` | Takes an exclusive writer lease on empty qualified backing and publishes the initial image, selector and optimization area. A qualified range provider enables paired placement. |
+| Start a packed volume | `NativeVolumeFile::create_dense` | Takes the same writer lease and uses paired virtual image ranges in a packed ordinary file. `paired_image_limits` derives per-image limits from the physical capacity. |
+| Return a closed volume to writable service | `NativeVolumeFile::resume` | Verifies the selected image, performs required startup repair and retires closed file-session state before returning an owning session. |
+| Audit a stable backing or a closed file | `NativeVolumeFile::inspect` or `inspect_recovery` | Returns a verified read-only view. `inspect_recovery` also reports the checked outer packed allocation state when present. |
+| Recover one file | `NativeVolumeFile::open_recovery_file` | Pins the selected checkpoint. Use the whole-image scope before routine extraction and the selected-file scope when auditing unrelated payloads may fail. Keep the handle through the output flush, then call `verify_source`. |
+
+A writable session retains its exclusive lease until the owning objects release
+it. A creation failure can leave initialized bytes or an incomplete file.
+Inspect the retained backing before deciding how to recover it. The optional
+expected volume identity binds read-only and writable reopen to one volume.
+[Volume file API](../include/flitzfs/native_volume_file.hpp) ·
+[CPU diagnostics](#recover-files-with-the-cpu-diagnostics)
+
 The Windows provider opens an explicit local path. It pins the parent,
 checks the normalized paths of the opened objects, and verifies a
 single-link regular file. Creation uses exclusive creation. Reopen requires

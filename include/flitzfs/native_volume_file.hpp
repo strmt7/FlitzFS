@@ -16,12 +16,29 @@ inline constexpr std::uint64_t kNativeVolumeFileImageOffset=kVolumeHeadBytes+kOp
 // affect only that range. A successful flush persists the resulting allocation.
 class NativeVolumeRangeIo : public StoreByteIo {
  public:
+  /// @return Whether this backing can reclaim isolated ranges under its I/O contract.
   virtual bool supports_reclaimable_ranges() const noexcept=0;
+  /// Query the allocated suffix boundary within a commit-unit-aligned range.
+  /// @param[in] offset Absolute range start in bytes.
+  /// @param[in] bytes Range length in bytes.
+  /// @return Range-relative upper bound on the last allocated byte, aligned to kStoreCommitUnit. Zero means no allocation.
   virtual std::uint64_t allocated_extent(std::uint64_t offset,std::uint64_t bytes) const=0;
+  /// Admit a proposed range write against the backing's current capacity.
+  /// @param[in] projected_file_extent Absolute file end after the write, in bytes.
+  /// @param[in] additional_bytes Upper bound on new allocation, in bytes.
+  /// @throws std::runtime_error If the backing cannot admit the projected write.
   virtual void admit_range_write(std::uint64_t projected_file_extent,std::uint64_t additional_bytes)=0;
+  /// Admit growth of an existing contiguous range.
+  /// @param[in] projected_file_extent Absolute file end after growth, in bytes.
+  /// @param[in] begin Absolute start of the added span, at or before end.
+  /// @param[in] end Exclusive end of the added span, at or before projected_file_extent.
   virtual void admit_contiguous_growth(std::uint64_t projected_file_extent,std::uint64_t begin,std::uint64_t end) {
     admit_range_write(projected_file_extent,end-begin);
   }
+  /// Retire the given aligned range. A subsequent successful flush persists reclamation.
+  /// @param[in] offset Absolute range start in bytes.
+  /// @param[in] bytes Range length in bytes. The caller must retire all readers of the range first.
+  /// @throws std::runtime_error If reclamation fails. Its effects are confined to the requested range.
   virtual void reclaim_range(std::uint64_t offset,std::uint64_t bytes)=0;
 };
 
@@ -39,12 +56,26 @@ class NativeVolumeFile final {
  public:
   class RecoveryFile final {
    public:
-    RecoveryFile(RecoveryFile&&) noexcept;
-    RecoveryFile& operator=(RecoveryFile&&) noexcept;
+    /// Transfer the retained backing and selected checkpoint.
+    /// @param[in,out] other Source handle, left empty after the move.
+    RecoveryFile(RecoveryFile&& other) noexcept;
+    /// Release the current pin and transfer the other recovery handle.
+    /// @param[in,out] other Source handle, left empty after the move.
+    /// @return This handle.
+    RecoveryFile& operator=(RecoveryFile&& other) noexcept;
     ~RecoveryFile();
+    /// @return Borrowed file identity and metadata, valid while this handle owns the selected entry.
+    /// @throws NativeFsError When the handle is empty after a move.
     const NativeFileInfo& entry() const;
+    /// Read and verify the requested bytes through the retained CPU snapshot.
+    /// @param[in] offset Logical file byte offset.
+    /// @param[in] bytes Requested byte count, at most kNativeMaxReadBytes.
+    /// @return Owned bytes through the end of the file, possibly empty.
+    /// @throws NativeFsError For invalid or unsupported reads or failed dependency verification.
     std::vector<std::byte> read(std::uint64_t offset,std::uint32_t bytes) const;
-    // Recheck the retained source after reading and before reporting success.
+    /// Recheck the retained backing, packed allocation, selector and image checkpoint.
+    /// Call after reading and before reporting a recovered output as complete.
+    /// @throws NativeFsError If the handle is empty or the checked selection has changed.
     void verify_source() const;
    private:
     friend class NativeVolumeFile;
@@ -53,55 +84,135 @@ class NativeVolumeFile final {
     std::unique_ptr<Impl> impl_;
   };
 
-  // Fit both image ranges and the reserved catalog within the backing extent.
-  // Packed files also reserve their outer anchors and allocation directories.
+  /// Compute an image limit that fits both ranges and the reserved catalog.
+  /// @param[in] backing_bytes Physical backing limit in bytes.
+  /// @param[in] packed Reserve the outer packed anchors and allocation directories when true.
+  /// @return Maximum aligned bytes per image, or no value if the layout cannot fit.
   static std::optional<PagedStoreLimits> paired_image_limits(std::uint64_t backing_bytes,bool packed);
 
+  /// Create and publish an indexed volume on an exclusively leased empty backing.
+  /// An interruption or I/O failure can leave a partially initialized backing.
+  /// @param[in,out] empty Empty qualified byte stream retained by the session.
+  /// @param[in] volume Identity of the persistent selector.
+  /// @param[in] image Identity of the initial indexed image.
+  /// @param[in] limits Maximum physical bytes per image.
+  /// @param[in] foreground CPU codec policy for ordinary writes.
+  /// @param[in] disposition Policy for delete requests on live handles.
+  /// @param[in] root Optional initial root metadata.
+  /// @return Owning writable session. A qualified range provider enables paired placement.
   static NativeFileSession create(std::shared_ptr<StoreByteIo> empty,StoreIdentity volume,
-      StoreIdentity image,PagedStoreLimits,StoreCompressionOptions foreground={},
-      NativeDispositionPolicy=NativeDispositionPolicy::aggregate,
+      StoreIdentity image,PagedStoreLimits limits,StoreCompressionOptions foreground={},
+      NativeDispositionPolicy disposition=NativeDispositionPolicy::aggregate,
       std::optional<NativeVolumeRootMetadata> root={});
-  // Packed allocation for a new, exclusively owned ordinary byte stream.
-  // The physical limit comes from the caller's qualified backing geometry.
+  /// Create a paired indexed volume using packed allocation on ordinary backing.
+  /// An interruption or I/O failure can leave a partially initialized backing.
+  /// @param[in,out] empty Empty qualified byte stream retained by the session.
+  /// @param[in] physical_limit Maximum size of the outer file in bytes.
+  /// @param[in] volume Identity of the persistent selector.
+  /// @param[in] image Identity of the initial indexed image.
+  /// @param[in] limits Maximum bytes per virtual image range.
+  /// @param[in] foreground CPU codec policy for ordinary writes.
+  /// @param[in] disposition Policy for delete requests on live handles.
+  /// @param[in] root Optional initial root metadata.
+  /// @return Owning writable session bound to the packed allocation map.
   static NativeFileSession create_dense(std::shared_ptr<StoreByteIo> empty,
-      std::uint64_t physical_limit,StoreIdentity volume,StoreIdentity image,PagedStoreLimits,
-      StoreCompressionOptions foreground={},NativeDispositionPolicy=NativeDispositionPolicy::aggregate,
+      std::uint64_t physical_limit,StoreIdentity volume,StoreIdentity image,PagedStoreLimits limits,
+      StoreCompressionOptions foreground={},NativeDispositionPolicy disposition=NativeDispositionPolicy::aggregate,
       std::optional<NativeVolumeRootMetadata> root={});
+  /// Reopen the selected indexed image for writes after retirement of the previous owner.
+  /// @param[in,out] existing Qualified backing retained by the new session.
+  /// @param[in] expected_volume Required identity when supplied.
+  /// @param[in] foreground CPU codec policy for ordinary writes.
+  /// @param[in] disposition Policy for delete requests on live handles.
+  /// @param[in] startup_repair_identity Optional source of a fresh image identity for paired rebuild repair.
+  /// @return Owning writable session after any required startup recovery and verification.
   static NativeFileSession resume(std::shared_ptr<StoreByteIo> existing,
       std::optional<StoreIdentity> expected_volume=std::nullopt,StoreCompressionOptions foreground={},
-      NativeDispositionPolicy=NativeDispositionPolicy::aggregate,
+      NativeDispositionPolicy disposition=NativeDispositionPolicy::aggregate,
       const std::function<StoreIdentity()>& startup_repair_identity={});
+  /// Audit the selected volume through the independent read-only path.
+  /// @param[in] existing Stable backing retained by the returned view.
+  /// @param[in] expected_volume Required identity when supplied.
+  /// @return Verified head and selected filesystem with any degraded protection indicated.
   static NativeVolumeHeadView inspect(std::shared_ptr<StoreByteIo> existing,
       std::optional<StoreIdentity> expected_volume=std::nullopt);
-  // Read an existing closed volume using the ordinary file adapter and CPU recovery.
-  static NativeVolumeHeadView inspect(const std::filesystem::path&,
+  /// Audit a closed volume file through the ordinary read-only file adapter.
+  /// @param[in] path Native path to the stable source volume file.
+  /// @param[in] expected_volume Required identity when supplied.
+  /// @return Verified head and selected filesystem retaining the opened source.
+  static NativeVolumeHeadView inspect(const std::filesystem::path& path,
       std::optional<StoreIdentity> expected_volume=std::nullopt);
-  // Return the checked read-only volume and its outer allocation status
-  // when the backing uses packed allocation.
+  /// Audit the selected volume and report the packed allocation status when present.
+  /// @param[in] existing Stable backing retained by the returned view.
+  /// @param[in] expected_volume Required identity when supplied.
+  /// @return Verified view and optional outer allocation health observed at open.
   static NativeVolumeFileInspection inspect_recovery(std::shared_ptr<StoreByteIo> existing,
       std::optional<StoreIdentity> expected_volume=std::nullopt);
-  static NativeVolumeFileInspection inspect_recovery(const std::filesystem::path&,
+  /// Audit a closed volume file and report its packed allocation status when present.
+  /// @param[in] path Native path to the stable source volume file.
+  /// @param[in] expected_volume Required identity when supplied.
+  /// @return Verified view owning the opened source and any observed outer allocation health.
+  static NativeVolumeFileInspection inspect_recovery(const std::filesystem::path& path,
       std::optional<StoreIdentity> expected_volume=std::nullopt);
-  // The selected-file scope verifies the selected checkpoint, path and
-  // every dependency read for this entry. The provider must remain stable.
+  /// Open one regular file for independent CPU recovery.
+  /// @param[in] existing Stable source backing, pinned by the returned handle.
+  /// @param[in] path Root-relative path inside the volume.
+  /// @param[in] scope Audit the whole image first or verify the selected path and each dependency when read.
+  /// @param[in] expected_volume Required identity when supplied.
+  /// @return Read-only handle retaining the selected checkpoint for reads and a final source recheck.
+  /// @throws NativeFsError If the starting selection or requested entry cannot be verified.
   static RecoveryFile open_recovery_file(std::shared_ptr<StoreByteIo> existing,
-      std::string_view path,NativeRecoveryScope,std::optional<StoreIdentity> expected_volume=std::nullopt);
-  static RecoveryFile open_recovery_file(const std::filesystem::path&,
-      std::string_view path,NativeRecoveryScope,std::optional<StoreIdentity> expected_volume=std::nullopt);
+      std::string_view path,NativeRecoveryScope scope,std::optional<StoreIdentity> expected_volume=std::nullopt);
+  /// Open one regular file from a closed volume for independent CPU recovery.
+  /// @param[in] volume Native path to the stable source volume file.
+  /// @param[in] path Root-relative path inside the volume.
+  /// @param[in] scope Whole-image audit or selected-file verification.
+  /// @param[in] expected_volume Required identity when supplied.
+  /// @return Read-only handle retaining the opened source and selected checkpoint.
+  static RecoveryFile open_recovery_file(const std::filesystem::path& volume,
+      std::string_view path,NativeRecoveryScope scope,std::optional<StoreIdentity> expected_volume=std::nullopt);
 #ifdef _WIN32
-  // Exclusive OS creation and reopen of an explicit local file. The contract
-  // comes from independent provider qualification and must fit live geometry.
-  static NativeFileSession create(const std::filesystem::path&,StoreIoContract,StoreIdentity volume,
-      StoreIdentity image,PagedStoreLimits,StoreCompressionOptions foreground={},
-      NativeDispositionPolicy=NativeDispositionPolicy::aggregate,
+  /// Exclusively create a new local Windows volume file and publish its initial image.
+  /// A failure after exclusive creation can leave the destination file present.
+  /// @param[in] path Native destination path, which must be absent.
+  /// @param[in] contract Independently qualified I/O promises that fit live file geometry.
+  /// @param[in] volume Identity of the persistent selector.
+  /// @param[in] image Identity of the initial indexed image.
+  /// @param[in] limits Maximum physical bytes per image.
+  /// @param[in] foreground CPU codec policy for ordinary writes.
+  /// @param[in] disposition Policy for delete requests on live handles.
+  /// @param[in] root Optional initial root metadata.
+  /// @return Owning session retaining the exclusive file handle.
+  static NativeFileSession create(const std::filesystem::path& path,StoreIoContract contract,StoreIdentity volume,
+      StoreIdentity image,PagedStoreLimits limits,StoreCompressionOptions foreground={},
+      NativeDispositionPolicy disposition=NativeDispositionPolicy::aggregate,
       std::optional<NativeVolumeRootMetadata> root={});
-  static NativeFileSession create_dense(const std::filesystem::path&,StoreIoContract,
-      std::uint64_t physical_limit,StoreIdentity volume,StoreIdentity image,PagedStoreLimits,
-      StoreCompressionOptions foreground={},NativeDispositionPolicy=NativeDispositionPolicy::aggregate,
+  /// Exclusively create a new local Windows volume file with packed allocation.
+  /// A failure after exclusive creation can leave the destination file present.
+  /// @param[in] path Native destination path, which must be absent.
+  /// @param[in] contract Independently qualified ordinary-file I/O promises matching live file geometry.
+  /// @param[in] physical_limit Maximum size of the outer file in bytes.
+  /// @param[in] volume Identity of the persistent selector.
+  /// @param[in] image Identity of the initial indexed image.
+  /// @param[in] limits Maximum bytes per virtual image range.
+  /// @param[in] foreground CPU codec policy for ordinary writes.
+  /// @param[in] disposition Policy for delete requests on live handles.
+  /// @param[in] root Optional initial root metadata.
+  /// @return Owning session retaining the exclusive ordinary-file handle and packed allocation map.
+  static NativeFileSession create_dense(const std::filesystem::path& path,StoreIoContract contract,
+      std::uint64_t physical_limit,StoreIdentity volume,StoreIdentity image,PagedStoreLimits limits,
+      StoreCompressionOptions foreground={},NativeDispositionPolicy disposition=NativeDispositionPolicy::aggregate,
       std::optional<NativeVolumeRootMetadata> root={});
-  static NativeFileSession resume(const std::filesystem::path&,StoreIoContract,
+  /// Reopen a closed local Windows volume through an exclusive file handle.
+  /// @param[in] path Native path to the existing volume file.
+  /// @param[in] contract Independently qualified I/O promises that fit live file geometry.
+  /// @param[in] expected_volume Required identity when supplied.
+  /// @param[in] foreground CPU codec policy for ordinary writes.
+  /// @param[in] disposition Policy for delete requests on live handles.
+  /// @return Owning session after verification and admitted startup recovery.
+  static NativeFileSession resume(const std::filesystem::path& path,StoreIoContract contract,
       std::optional<StoreIdentity> expected_volume=std::nullopt,StoreCompressionOptions foreground={},
-      NativeDispositionPolicy=NativeDispositionPolicy::aggregate);
+      NativeDispositionPolicy disposition=NativeDispositionPolicy::aggregate);
 #endif
 
  private:

@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T16:53:28+00:00",
+  "base_commit": "f3232f3a6467e3cac8920a599e5c6d493971f37e",
+  "base_tree": "767550bee860b3ab36088de9d9d254120edf0501",
+  "candidate_blobs": {
+    "include/flitzfs/native_volume_file.hpp": "79ba4cd6bd36400ea50fba8285b08a4c4c0e27b5",
+    "src/native_volume_file.cpp": "85814243c552f5a9cdfa85e3adfa865b1d5508dd"
+  },
+  "scope": "Volume file and range provider contracts. The image pin is dropped before taking a weak wake reference. Binding and copying that reference are serialized. Signal executes outside its lock.",
+  "header_only_optimized_objects_sha256": "59d83f0b5fba5d7ba9c1fb8c48f0c60df35a3744cbc8f8897a1ac6537530fb17",
+  "windows_x64_compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+  "windows_control_error": "The pinned Windows libc++ lacks std::atomic<std::weak_ptr<T>> support and rejects the previous source.",
+  "windows_control_log_sha256": "aa188225f40b0fc14203fcd8b6642a30e837a3d9a7a2427acc61a132105c6a66",
+  "windows_header_and_candidate": "The header-only probe and full candidate translation unit pass -Wdocumentation -Werror=documentation.",
+  "memory_backed_cpu": {
+    "raw": {
+      "lifecycle": {
+        "result": "PASS: 1321 memory-backed volume-file checks",
+        "log_sha256": "5027039f804d295154356d9a59f8faaca0ead71c19f2b29404a903265af771c9"
+      },
+      "selected-file-recovery": {
+        "result": "PASS: 108 selected native recovery checks",
+        "log_sha256": "2d190ee2190e7f2fc6f77f699f1e98f3f37f898108e7ecd414142c64410309a1"
+      },
+      "repair-recovery": {
+        "result": "PASS: 2613 memory-backed volume-file checks",
+        "log_sha256": "7d641241c3dfcd2f011f25d2b4d54aa8a07cb33ff2477c79b9e6621c10fa01cc"
+      },
+      "dense-session": {
+        "result": "PASS: 297 dense volume session checks",
+        "log_sha256": "516b423d1c9cf211d78f44a58876cfa7375f2e531473a48ffa5f8f0246e3ed7b"
+      },
+      "dense-session-cuts": {
+        "result": "PASS: 1664 dense publication recovery checks",
+        "log_sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd"
+      },
+      "range-publication-cuts": {
+        "result": "PASS: 1503 memory-backed volume-file checks",
+        "log_sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc"
+      },
+      "sealed-ranges": {
+        "result": "PASS: 20620 paired sealed range checks",
+        "log_sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+      }
+    },
+    "codecs": {
+      "lifecycle": {
+        "result": "PASS: 1321 memory-backed volume-file checks",
+        "log_sha256": "5027039f804d295154356d9a59f8faaca0ead71c19f2b29404a903265af771c9"
+      },
+      "selected-file-recovery": {
+        "result": "PASS: 108 selected native recovery checks",
+        "log_sha256": "2d190ee2190e7f2fc6f77f699f1e98f3f37f898108e7ecd414142c64410309a1"
+      },
+      "repair-recovery": {
+        "result": "PASS: 2613 memory-backed volume-file checks",
+        "log_sha256": "7d641241c3dfcd2f011f25d2b4d54aa8a07cb33ff2477c79b9e6621c10fa01cc"
+      },
+      "dense-session": {
+        "result": "PASS: 788 dense volume session checks",
+        "log_sha256": "8d1e6a73367f393a4dd7c3e7c95a5ab2d204f4282c12a319edc3233913cb8d1e"
+      },
+      "dense-session-cuts": {
+        "result": "PASS: 1664 dense publication recovery checks",
+        "log_sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd"
+      },
+      "range-publication-cuts": {
+        "result": "PASS: 1503 memory-backed volume-file checks",
+        "log_sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc"
+      },
+      "sealed-ranges": {
+        "result": "PASS: 20620 paired sealed range checks",
+        "log_sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+      }
+    }
+  },
+  "continuation": "Use the current Windows client and hosted mounted callbacks to qualify the wake notification and storage provider. Continue with the remaining native writer and file session entry points."
+}
