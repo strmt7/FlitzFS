@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 300 files account for 79,390 reviewed lines on the baseline. The
-remaining 190 files and 74,585 baseline lines are queued. Add a
+These 307 files account for 80,054 reviewed lines on the baseline. The
+remaining 183 files and 73,921 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -331,6 +331,13 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Extent codec fixtures](../../tests/extent_codec_fixture.hpp) | `8142d12ac16c1816853a9f76b5a489f37a424077` | 1–193 | Independently assembled segmented prefix, Huffman, sparse and compound streams, byte-plane tails and the optional pinned LZ4 encoder |
 | [Extent codec oracle adapter](../../tests/extent_codec_oracle_tail.inc) | `0199e17d435cd97bb5091be264361511a69d43cc` | 1–55 | Exact test-only primitive dispatch, bounded composition and staged output check |
 | [Extent codec oracle extractor](../../tools/ci/extract_extent_codec_oracle.py) | `fef53a481a55b3bd330e458e51c75f7e7b230f78` | 1–93 | Exact pinned blob identity, complete unique function bodies and a bounded test-only adapter |
+| [Windows hardware probe budget fixture](../../tests/gpu_probe_budget.hpp) | `f9977680a38b5c6a707dac77d9442e0459cad19c` | 1–59 | Checked parent and child commitment, physical reserve, CPU cap and exact job accounting |
+| [Windows digest benchmark limits](../../tests/hosted_digest_limits.hpp) | `cacfe5d9c4dcc10daf61510afffb184527db9e5b` | 1–35 | Job admission, one process, fixed commitment and an intentionally process-lifetime job handle |
+| [Windows locked RAM fixture](../../tests/locked_ram_fixture.hpp) | `3bee4476cedab99c13c5a78ab2e71e9c4ca9f9f4` | 1–122 | Headroom and working-set lease, aggregate locked allocations, residency, volatile checkpoint replay and cleanup |
+| [Native security descriptor fixture](../../tests/native_security_fixture.hpp) | `a18003c3d425e8091e7643524a5928cd4998f374` | 1–33 | Independent self-relative descriptor offsets and distinct absent, null and empty DACL fixtures |
+| [Native group read wire](../../src/native_group_read_wire.cpp) | `d235e0ac64afd2ca07c5f6202e14e4e149e55dcb` | 1–227 | Bounded slab, exact method and tile coverage, request binding, and resumable CPU verification |
+| [Native group read wire interface](../../src/native_group_read_wire.hpp) | `08ae3ce0bbfb4cee2398327d7e72b2cf6dd544f1` | 1–63 | Prepared grant, retained request identity and borrowed immutable reply lifetime |
+| [Windows native image fixture](../../tests/native_windows_fixture.hpp) | `fa6ad31afd481befb92c7abb6d3e99b2861eaa25` | 1–125 | Owned hosted backing, bounded sparse and metadata workloads, and explicit fixture cleanup |
 
 ### Reviewed work after the baseline
 
@@ -406,6 +413,24 @@ original baseline.
 | [Worker transport interface](../../src/windows/worker_exchange.hpp) | `477d999454fb765e3a9b755518353858c4e98e83` | 1–217 | One-shot synchronous result ownership and retained asynchronous views |
 | [Context lookup tool](../../tools/dev/repo_context.py) | `1cf8ab5c312969b2ac4bbddb33ec993b2e5653bd` | 1–224 | Full and partial ledger coverage by exact path and blob, gaps and explicit revisits with unchanged window caps |
 | [Source review range tests](../../tools/dev/test_repo_context.py) | `d37fa2941a4a2b9940aec73a4542d2a4241143d6` | 1–50 | Review range identity, coverage gaps, overlaps, explicit revisits and refusal of invalid bounds |
+| [Compression probe](../../src/compression_probe.cpp) | `20060985c28fd898b9a2da655366d8726c728382` | 1–89 | Bounded timed encode, validated match input and exact source binding for recommendations |
+| [Coherence catalog](../../src/indexed_coherence.cpp) | `01e98afe30f63979608c3c243439c3978cbb2952` | 1–377 | Owned encoded rows through a clean admission refusal, with a primary-only retry and one reservation authority |
+| [Indexed volume transactions](../../src/native_indexed_volume.cpp) | `4e3f43b812b420ca16e03a1edb45e182ac56a783` | 1–3,590 | Bounded source ancestor retention during path staging with staged names and inode states taking precedence |
+| [Indexed volume transaction control](../../src/native_indexed_volume.cpp) | `d26965d68a0352f5c823388afa0a617184226076` | 1–3,572 | Prior source with validated path spelling, name query reuse and page-scoped inode publication |
+| [Native filesystem](../../src/native_filesystem.cpp) | `37089fe24816797ee8658d822c1d3df19717472d` | 1–3,141 | Legacy namespace reservation and exact continuation |
+| [Name index](../../src/native_name_index.cpp) | `fc45d2d58479543cb05075f0ca182e8869016c6a` | 1–785 | Staged page ownership with separate sibling checks |
+| [Store codec](../../src/store_codec.cpp) | `41829b898f56673cba36a68e8a5e724a8b753293` | 1–633 | Borrowed proposal baseline input and checked CPU selection |
+| [Initial delete tests](../../tests/test_native_initial_delete.cpp) | `8ea6607a641ba7ab32f81d68a3438fbe51613a14` | 1–332 | Linked directory pages, pending runtime intent and persistence controls |
+| [Paged store tests](../../tests/test_paged_store.cpp) | `ba4319062f413919edbc275b9d517a6d25169ac9` | 1–849 | Recovery fence observations, refusal and later readback |
+| [Core CI workflow](../../.github/workflows/ci.yml) | `365d3bd0f8862024440ea6afcaebbe34ee785ef9` | 1–658 | Native SDK refresh checks and separate real SDK staging |
+| [RAM qualification workflow](../../.github/workflows/ram-host.yml) | `edbc1269c730c2854f288f39eea87e2c3ee3e67c` | 1–214 | Bounded qualification inputs and report reconciliation |
+| [Volume application workflow](../../.github/workflows/volume-app.yml) | `ce2fdce642097d7f9267037d02e18d916b093b38` | 1–198 | Application staging, portable notices and qualification |
+| [Volume application notice check](../../tools/ci/check_volume_app.py) | `80a51aa1c329280b7a0b377565055a8aab38fb42` | 1–111 | Exact publisher versions and staged notice validation |
+| [BLAKE3 source verifier](../../tools/ci/verify_blake3_sources.py) | `109d872943dc2182667dd98426945ec8f80bf2e4` | 1–31 | Compact manifest identity and complete vendored verification |
+| [WinFsp SDK selection tests](../../tools/ci/test_winfsp_sdk_selection.py) | `947cde2498c33f56a47f210d08141dfabb61aaba` | 1–81 | Same-tree cache replacement and missing SDK fixture |
+| [Semantic routing runner](../../tools/ci/hosted_semantic.py) | `47b9d61e33e1f0decf2a1b2b0c0e58fc4cefdc5f` | 1–552 | Bounded native error evidence and daemon retirement |
+| [Semantic routing tests](../../tools/ci/test_hosted_semantic.py) | `a801ac1c9aab0b94b27adeb6a35c72880876234e` | 1–349 | Partial and failed indexing, bounded logs and isolated cleanup |
+| [Dependency audit](../../tools/ci/dependency_audit.py) | `bb53e9f78e40af4fa0f5dd8e0da967aad2e47214` | 1–169 | Exact official versions and affected publisher on drift |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -494,7 +519,6 @@ failed peer when the selected checkpoint still matched. Six modeled
 observations now refuse after one fence and zero writes. A fresh reopen
 publishes and independently verifies a subsequent change. The changed
 store blob is `f1c7a25f2026e97b7ba9d5521698232ee7c3ab6b`, lines 1–3,521.
-The test blob is `ba4319062f413919edbc275b9d517a6d25169ac9`, lines 1–849.
 [Paged reopen evidence](../evidence/cloud-paged-resume-confirmation-2026-12-02.json) ·
 [Durability package](CPU_CONTINUATION_2026-12-01.md#e11--durability-repair-and-independent-recovery)
 
@@ -509,9 +533,7 @@ persisted intent and retains the per-inode checks when a request or latch
 exists. Ten CPU samples per arm found 42% lower median CPU time for the
 flat fixture and 22–23% lower for the indexed fixtures, with exact results
 and matching reads. The updated session blob is
-`5c72ff8aa22af3e51c494dae073e3086ac0190c1`, lines 1–2,244, and the
-initial-delete test blob is `8ea6607a641ba7ab32f81d68a3438fbe51613a14`,
-lines 1–332.
+`5c72ff8aa22af3e51c494dae073e3086ac0190c1`, lines 1–2,244.
 [Directory enumeration evidence](../evidence/cloud-directory-intent-scan-2026-12-02.json)
 
 The legacy namespace walk now verifies the one-to-one name mapping
@@ -526,9 +548,7 @@ reopened bindings matched. The revised file is blob
 
 Legacy snapshot and session pages now reserve no more entries than the
 available namespace. The 48 matched cases kept exact continuation and
-backing behavior. The revised implementation is blob
-`37089fe24816797ee8658d822c1d3df19717472d`, lines 1–3,141. The
-public header's current layout limits are in blob
+backing behavior. The public header's current layout limits are in blob
 `ea90c56df2de4c49b0523a8a78afa1c714f7eb06`, lines 1–786.
 [Legacy reservation evidence](../evidence/cloud-legacy-directory-reserve-2026-12-02.json)
 
@@ -537,8 +557,7 @@ shape and bounds. Private edits carry the checked staged page directly
 into mutation while sibling inspection retains its own view. Across 12
 matched cases, every independent reopen and durable image matched, with
 49,238 allocation requests in the ordered insertion plan compared with
-155,551 in the control. The current name index blob is
-`fc45d2d58479543cb05075f0ca182e8869016c6a`, lines 1–785.
+155,551 in the control.
 [Allocation and recovery evidence](../evidence/cloud-staged-name-editor-2026-12-02.json)
 
 Microsoft defines case-insensitive ordinal comparison through uppercase
@@ -595,10 +614,8 @@ first SDK when asked for a complete second SDK and an incomplete third
 one. The Linux configure model passed eight same-tree controls. The
 Windows native workflow runs the same regression before staging the
 real SDK. The updated build graph is blob
-`7c0cc2ffda4c30ed8b0ab1e97228fd2c3a03dce7`, lines 1–1,493. The workflow is
-blob `365d3bd0f8862024440ea6afcaebbe34ee785ef9`, lines 1–658, and the
-configure test is blob `947cde2498c33f56a47f210d08141dfabb61aaba`, lines
-1–81. [Publisher and configure evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json)
+`7c0cc2ffda4c30ed8b0ab1e97228fd2c3a03dce7`, lines 1–1,493.
+[Publisher and configure evidence](../evidence/cloud-winfsp-sdk-selection-2026-12-02.json)
 
 The prefixed shared-base tests retain the combined diagnostic command and
 give each modeled failure its own 45-second CTest process. The previous
@@ -615,10 +632,7 @@ revisions with the checked vendored manifest. The previous receipt named
 1.8.7 while its license files matched the pinned 1.8.9 publication. The
 same eight files were copied from both source trees. The compact manifest
 pin preserved all 17 file and 35 known-answer checks and refused altered
-identity records. The verifier is blob `109d872943dc2182667dd98426945ec8f80bf2e4`,
-lines 1–31. The app notice tool is blob `80a51aa1c329280b7a0b377565055a8aab38fb42`,
-lines 1–111, and the app workflow is blob `ce2fdce642097d7f9267037d02e18d916b093b38`,
-lines 1–198. [Publisher and notice check](../evidence/cloud-blake3-app-notices-2026-12-02.json)
+identity records. [Publisher and notice check](../evidence/cloud-blake3-app-notices-2026-12-02.json)
 
 The paged writer shares one on-disk framing function across append and
 rebuild. Rebuilds can encode the checked decoded span before taking
@@ -636,18 +650,14 @@ bytes across bounded quanta. Its decoded records are released after each
 comparison. The focused runs verified all read and write counts and
 durable images. Other staged paths used 72 more bytes per rewrite for
 the empty workspace descriptors. Borrowed probe and proposal-baseline
-input preserved the exact CPU selections and memory caps. The current
-store, probe and codec blobs are `3a543321ca13f2eb12f52be11bb37f6df8ef25ee`
-(1–3,524), `20060985c28fd898b9a2da655366d8726c728382` (1–89) and
-`41829b898f56673cba36a68e8a5e724a8b753293` (1–633).
+input preserved the exact CPU selections and memory caps. The store
+blob was `3a543321ca13f2eb12f52be11bb37f6df8ef25ee`, lines 1–3,524.
 [Matched workspace and probe evidence](../evidence/cloud-paged-copy-buffers-2026-12-02.json)
 
 The semantic check refuses an incomplete native index even when its
 process returns success. The bounded diagnostic change prints the native
 summary, attempts daemon retirement and retains the last 64 KiB of the
-private daemon log when routing fails. The runner is now blob
-`47b9d61e33e1f0decf2a1b2b0c0e58fc4cefdc5f`, lines 1–552. The test file
-is blob `a801ac1c9aab0b94b27adeb6a35c72880876234e`, lines 1–349.
+private daemon log when routing fails.
 The named retry indexed all 31 files. The original file error did not
 recur during the retry. [Hosted routing evidence](../evidence/cloud-semantic-failure-diagnostics-2026-12-02.json)
 
@@ -657,8 +667,7 @@ file grew from 262,001 bytes in the preceding pass to 262,220 bytes against
 the 262,144-byte input limit. The `0f49abf` workflow uses a small
 RAM qualification JSON with the original README and CMake sources.
 It checks the observed sizes and reconciles the report with the input
-total. The workflow blob is `edbc1269c730c2854f288f39eea87e2c3ee3e67c`,
-lines 1–214. The corrected hosted run read 120,521 source bytes and
+total. The corrected hosted run read 120,521 source bytes and
 confirmed zero locked bytes after child retirement.
 [Windows corpus evidence](../evidence/cloud-windows-locked-ram-inputs-2026-12-02.json)
 
@@ -667,9 +676,7 @@ provisioner matches the publisher's exact archive and the extracted
 compiler reports the source commit resolved from the official tag.
 The inventory diagnostic now names the affected repository, platform
 and versions. The current provisioner blob is
-`ef25087c8aaed4ffec00e20b0e4ea88a83c2e2b8`, lines 1–342,
-and the audit blob is `bb53e9f78e40af4fa0f5dd8e0da967aad2e47214`,
-lines 1–169.
+`ef25087c8aaed4ffec00e20b0e4ea88a83c2e2b8`, lines 1–342.
 [LLVM qualification](../evidence/cloud-llvm-23-1-7-2026-12-02.json)
 
 ### Partial source ranges
@@ -683,6 +690,7 @@ count full files. Use `Ranges` followed by inclusive line pairs joined by
 | [Short-file replay](../../tests/test_native_group_maintenance.cpp) | `a5cd505db84012c375c1beb4e4dbed15617d9875` | Ranges 1875–1960 · 5304–5310 | Compact replacement identity, checked corpus selection, held snapshot ownership, durable reopen and dispatch |
 | [Repeated short-file replay](../../tests/test_native_group_maintenance.cpp) | `4aae4819aaaa0ee3d45de31d53e4bc4a695bb882` | Ranges 1405–1407 · 1875–2035 · 5379–5387 | Shared replay checks, three edits, retirement and independent snapshot and warmed-handle checks across a resume. [Matched evolution](../evidence/cloud-short-rewrite-evolution-2026-12-02.json) |
 | [Volume recovery tests](../../tests/test_native_volume_file.cpp) | `c46fcd2a1aaaa7aa864f700757a2331bbef36ddc` | Ranges 2313–2423 · 2897–2904 · 2927–2930 · 3828–3832 | Selected recovery, sealed readback, refusal behavior and dispatch |
+| [Native group read tests](../../tests/test_native_shared_base.cpp) | `5468489cf7a5e1d66cddfcae6e174f7c96beadb0` | Ranges 109–256 · 311–338 · 385–425 · 1634–1668 | Packed and mixed reply verification, stale backing refusal, resumable member checks and CPU readback |
 
 ## Windows app and primary sources
 

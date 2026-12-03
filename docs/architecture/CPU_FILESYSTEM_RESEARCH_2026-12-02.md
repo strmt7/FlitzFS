@@ -102,6 +102,23 @@ representations need independent complete-size and read-work measurements.
 
 [Exact source bytes and version receipt](../evidence/cloud-block-cloning-and-maintenance-2026-12-02.json)
 
+## Path authority during mutation
+
+Linux 7.3.7 documents two pathname walks. The cached RCU walk checks the
+sequence of each directory entry before using its name, parent or inode.
+A move can change both the name and parent. The cached walk must take
+steps that the reference walk could also take, and retries with the
+reference walk when it loses that assurance. [Linux VFS pathname lookup](https://github.com/gregkh/linux/blob/c75c928bb4af01748aa107d9fb254e7ac79c49a9/Documentation/filesystems/path-lookup.rst)
+
+FlitzFS path mutations use one immutable source and a staged namespace.
+A batch can reuse the checked root and up to eight checked ancestor
+inodes. The staged name map and staged inode state take precedence.
+Each hop still checks its name, parent and inode lifetime. The batch
+discards the retained records before planning or publishing the next
+checkpoint. Existing tests move, remove and recreate ancestors in the
+same batch and independently verify the old reader and new image.
+[Matched path staging](../evidence/cloud-indexed-ancestor-inodes-2026-12-03.json)
+
 ## Implementation and acceptance order
 
 1. Freeze a named held-out corpus and both ordered and shuffled operation

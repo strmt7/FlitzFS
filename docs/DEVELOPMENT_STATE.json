@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated": "2026-12-02",
+  "updated": "2026-12-03",
   "goal_status": "active",
   "cloud_handoff": "docs/development/cloud.md",
   "cpu_continuation_plan": "docs/development/CPU_CONTINUATION_2026-12-01.md",
@@ -20,6 +20,7 @@
   "cloud_staged_name_editor": "docs/evidence/cloud-staged-name-editor-2026-12-02.json",
   "cloud_semantic_failure_diagnostics": "docs/evidence/cloud-semantic-failure-diagnostics-2026-12-02.json",
   "cloud_indexed_validated_paths": "docs/evidence/cloud-indexed-validated-paths-2026-12-02.json",
+  "cloud_indexed_ancestor_inodes": "docs/evidence/cloud-indexed-ancestor-inodes-2026-12-03.json",
   "cloud_packed_inode_row_storage": "docs/evidence/cloud-packed-inode-row-storage-2026-12-02.json",
   "cloud_paged_record_framing": "docs/evidence/cloud-paged-record-framing-2026-12-02.json",
   "cloud_paged_copy_buffers": "docs/evidence/cloud-paged-copy-buffers-2026-12-02.json",

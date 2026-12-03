@@ -1,0 +1,1029 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T08:30:37+00:00",
+  "source": {
+    "control_commit": "9f88e578d7a93d8325f836bb1d9be00b172dfd71",
+    "control_tree": "d53309e2867f6973c1536425ea0c9c4b96702761",
+    "tested_binary_diff_sha256": "25b5e23ae05c31c4feabf4a8aaf1186ab6ccd260d1330fda76670d885d753c4e",
+    "path": "src/native_indexed_volume.cpp",
+    "control_blob": "d26965d68a0352f5c823388afa0a617184226076",
+    "candidate_blob": "4e3f43b812b420ca16e03a1edb45e182ac56a783",
+    "candidate_sha256": "f4d8fa9988afd5022ad45f2cb1d715ffbff0e6699abc51e1b1986e0afc098284",
+    "indexed_fixture_blob": "cf95448c089ccb729f8fd52d6f122016c0e8a31a"
+  },
+  "primary_source": {
+    "version": "Linux 7.3.7",
+    "published": "2026-11-30",
+    "annotated_tag": "e1447e1265ee1fd287d6caa579bc766627ff8123",
+    "commit": "c75c928bb4af01748aa107d9fb254e7ac79c49a9",
+    "source": {
+      "url": "https://raw.githubusercontent.com/gregkh/linux/c75c928bb4af01748aa107d9fb254e7ac79c49a9/Documentation/filesystems/path-lookup.rst",
+      "http_status": 200,
+      "bytes": 71269,
+      "sha256": "fe9df69b132d6645649c7a1926f38995095c3c3aa8db844028c7ee02e7d7bf51"
+    },
+    "release_inventory": {
+      "url": "https://www.kernel.org/releases.json",
+      "http_status": 200,
+      "bytes": 7553,
+      "sha256": "df01cc4bab3bf5fce1dda49acda7f26b5ab8e16123a6cb2c4eebdbf3c34f77bc"
+    },
+    "tag_ref": {
+      "url": "https://api.github.com/repos/gregkh/linux/git/ref/tags/v7.3.7",
+      "http_status": 200,
+      "bytes": 366,
+      "sha256": "ba76a97d8fb81d170aa0492a46e20a9adcc863d3891f8f707ea47c0a864bfee0"
+    },
+    "tag_object": {
+      "url": "https://api.github.com/repos/gregkh/linux/git/tags/e1447e1265ee1fd287d6caa579bc766627ff8123",
+      "http_status": 200,
+      "bytes": 2685,
+      "sha256": "27291ff7aa9fd7dd690697e9dc9a3b392174e1de570ebe7a5c4bf9b8c32dde13"
+    },
+    "read_sections": [
+      "rename_lock",
+      "RCU and seqlocks",
+      "dentry->d_seq and nd->seq"
+    ],
+    "application": "Preserve the same name, parent, inode and lifetime authority as the reference lookup. FlitzFS reuse is bounded to one immutable transaction source with staged changes taking precedence."
+  },
+  "environment": {
+    "platform": "Debian 13 on Intel Xeon Platinum 8573C",
+    "compiler": "GCC 14.2.0",
+    "configuration": "Release",
+    "worker_count": 1,
+    "address_limit_bytes": 11811160064,
+    "minimum_cgroup_reserve_bytes": 2147483648,
+    "rss_sample_interval_seconds": 0.25,
+    "attempt_timeout_seconds": 1800
+  },
+  "measurement": {
+    "layout": "Raw codec and packed small inodes in a RAM undo-journal model with independent reopen.",
+    "inputs": "17-byte deterministic payloads. The 8192-file matrix uses 32-file batches, one or four base path components, one, sixteen or sixty-four fan-out directories and both ordered and permuted input. The scale pairs use 128-file batches, fifty fan-out directories and four base path components.",
+    "comparison": "Equality includes image and selector BLAKE3, writes and fences, writable attach I/O, independently checked names, inode identities and file bytes, and exact independent readback I/O. Stock executable and instrumented control agree at depth zero with 8192 shuffled files and sixteen directories.",
+    "stage_units": [
+      "modeled backing bytes",
+      "modeled backing calls"
+    ],
+    "paired_order": [
+      "control",
+      "candidate"
+    ],
+    "observed_tradeoff": "Two shuffled sixty-four-directory cases read additional object-tree pages during target binding and initial inode edits. The scale pairs read additional inode page selection bytes. All fourteen pairs still reduced total staging and population reads.",
+    "timing_scope": "One observation per arm. Scope is CPU modeling, with no mounted or device-scale throughput inference."
+  },
+  "instrumentation_sha256": {
+    "previous-instrumentation.py": "0247f5b4508cd440e2cef8da87242c7b4549c3e954c3b44a10ecae4ebaff3705",
+    "extend.py": "cb78873a97ef8729467aa0326178215946e964b7fff05196c896d27954d95632",
+    "ancestor-cache.py": "02ce1278da05dcfed7fdee4ce4073594792064ee118944ee88b075a083bb822d",
+    "source/src/flitz_tx_probe.hpp": "7b6a6092fb129bee61a2a937052dace999bd1cd29421079337d4def1c125f828",
+    "compare.py": "8bb13fe0945ca7a2a686a8f5cd65bdafb904ecc1519c3287cedaa24e465a2963",
+    "profile.py": "29c794f3374b85979ce2b0f48e61664fc767215141e4838b6d5072d73301fd0d",
+    "control": "0d79533fb7f186c8a19bcf1f0d74fde2d09cb8731310f82c9d27d4a7c97ceb96",
+    "candidate": "1c2d0e34571cf075c23ae1224db581e9c1ae92f31e0eb9ea5e49dd19a8719769"
+  },
+  "small_cases": {
+    "d0-8192-ordered-1": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "ordered",
+        "1",
+        "1",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 1,
+      "population": {
+        "image_read_bytes": [
+          41767300,
+          37654660
+        ],
+        "image_read_calls": [
+          29418,
+          13353
+        ],
+        "image_write_bytes": [
+          17547264,
+          17547264
+        ],
+        "image_flushes": [
+          777,
+          777
+        ]
+      },
+      "population_cpu_ticks": [
+        130505,
+        156118
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        84,
+        84
+      ],
+      "durable_blake3": {
+        "image": "f4c7da6fabd5e9a75098cdfa0b7bc856c805d9eb61e89adff1ce57e1291c81c2",
+        "head": "35cf97fda31e78754595da180527ed1fb50e1fb793bb01dd6a8fdefd2f2cb261"
+      },
+      "writable_attach_reads": [
+        9777433,
+        6446
+      ],
+      "independent_readback_reads": [
+        9015014,
+        7225
+      ],
+      "staging_delta_control_minus_candidate": {
+        "walk_root_inode": [
+          4112640,
+          16065
+        ]
+      }
+    },
+    "d0-8192-permuted-1": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "permuted",
+        "1",
+        "1",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 1,
+      "population": {
+        "image_read_bytes": [
+          121462009,
+          117349369
+        ],
+        "image_read_calls": [
+          75757,
+          59692
+        ],
+        "image_write_bytes": [
+          54714368,
+          54714368
+        ],
+        "image_flushes": [
+          777,
+          777
+        ]
+      },
+      "population_cpu_ticks": [
+        366773,
+        455236
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        56828,
+        56620
+      ],
+      "durable_blake3": {
+        "image": "6f49b249e002d4d72400ed8e74c1f63c5d02e372f3102f3043a466db945d217b",
+        "head": "35cf97fda31e78754595da180527ed1fb50e1fb793bb01dd6a8fdefd2f2cb261"
+      },
+      "writable_attach_reads": [
+        16631696,
+        7714
+      ],
+      "independent_readback_reads": [
+        164199546,
+        73485
+      ],
+      "staging_delta_control_minus_candidate": {
+        "walk_root_inode": [
+          4112640,
+          16065
+        ]
+      }
+    },
+    "d0-8192-ordered-16": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "ordered",
+        "1",
+        "16",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 2,
+      "population": {
+        "image_read_bytes": [
+          46045960,
+          37726720
+        ],
+        "image_read_calls": [
+          45279,
+          13179
+        ],
+        "image_write_bytes": [
+          17768448,
+          17768448
+        ],
+        "image_flushes": [
+          780,
+          780
+        ]
+      },
+      "population_cpu_ticks": [
+        126905,
+        109978
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        84,
+        84
+      ],
+      "durable_blake3": {
+        "image": "3a56af145fd35891681f53ee47aa34cae2e579235b4e514b7271370d4ee33575",
+        "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+      },
+      "writable_attach_reads": [
+        9964361,
+        6599
+      ],
+      "independent_readback_reads": [
+        9065592,
+        7292
+      ],
+      "staging_delta_control_minus_candidate": {
+        "walk_root_inode": [
+          4112640,
+          16065
+        ],
+        "walk_other_inode": [
+          4206600,
+          16035
+        ]
+      }
+    },
+    "d0-8192-permuted-16": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "permuted",
+        "1",
+        "16",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 2,
+      "population": {
+        "image_read_bytes": [
+          131205998,
+          123049058
+        ],
+        "image_read_calls": [
+          101551,
+          69931
+        ],
+        "image_write_bytes": [
+          57065472,
+          57065472
+        ],
+        "image_flushes": [
+          780,
+          780
+        ]
+      },
+      "population_cpu_ticks": [
+        406301,
+        401074
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        59240,
+        59116
+      ],
+      "durable_blake3": {
+        "image": "51b88ee20b86aeaafaf961e45903b745dc778be712f2291ec2e4d29e61526714",
+        "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+      },
+      "writable_attach_reads": [
+        16736409,
+        7768
+      ],
+      "independent_readback_reads": [
+        165871805,
+        73931
+      ],
+      "staging_delta_control_minus_candidate": {
+        "walk_root_inode": [
+          4112640,
+          16065
+        ],
+        "walk_other_inode": [
+          4044300,
+          15555
+        ]
+      }
+    },
+    "d0-8192-ordered-64": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "ordered",
+        "1",
+        "64",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 2,
+      "population": {
+        "image_read_bytes": [
+          50020635,
+          42523619
+        ],
+        "image_read_calls": [
+          42891,
+          14348
+        ],
+        "image_write_bytes": [
+          19431424,
+          19431424
+        ],
+        "image_flushes": [
+          783,
+          783
+        ]
+      },
+      "population_cpu_ticks": [
+        175966,
+        134585
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        22200,
+        84
+      ],
+      "durable_blake3": {
+        "image": "64dd45747f3e9cd4f3d54ba2ba72d93f5f298b8cded0bc54bab67d6799e73bd4",
+        "head": "c53bd12f14e3059c1b72accbef6ada14986829910d979b1e9924e6a5fe560682"
+      },
+      "writable_attach_reads": [
+        10344921,
+        6916
+      ],
+      "independent_readback_reads": [
+        9950654,
+        7548
+      ],
+      "staging_delta_control_minus_candidate": {
+        "walk_root_inode": [
+          4120576,
+          16096
+        ],
+        "walk_other_inode": [
+          3376440,
+          12447
+        ]
+      }
+    },
+    "d0-8192-permuted-64": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "permuted",
+        "1",
+        "64",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 2,
+      "population": {
+        "image_read_bytes": [
+          143728576,
+          135707860
+        ],
+        "image_read_calls": [
+          113611,
+          82529
+        ],
+        "image_write_bytes": [
+          63193088,
+          63193088
+        ],
+        "image_flushes": [
+          783,
+          783
+        ]
+      },
+      "population_cpu_ticks": [
+        423470,
+        410908
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        65052,
+        65072
+      ],
+      "durable_blake3": {
+        "image": "ae22c7c8aa979f39121529ca409f0aa111fdb587d554dc9072c9870c7d267bc3",
+        "head": "c53bd12f14e3059c1b72accbef6ada14986829910d979b1e9924e6a5fe560682"
+      },
+      "writable_attach_reads": [
+        17900215,
+        8437
+      ],
+      "independent_readback_reads": [
+        165398528,
+        73837
+      ],
+      "staging_delta_control_minus_candidate": {
+        "target_bindings": [
+          -409600,
+          -100
+        ],
+        "walk_root_inode": [
+          4497408,
+          16188
+        ],
+        "walk_other_inode": [
+          4342508,
+          15094
+        ],
+        "begin_inode_edit": [
+          -409600,
+          -100
+        ]
+      }
+    },
+    "d3-8192-ordered-1": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "ordered",
+        "1",
+        "1",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 4,
+      "population": {
+        "image_read_bytes": [
+          74786543,
+          38415383
+        ],
+        "image_read_calls": [
+          127539,
+          15084
+        ],
+        "image_write_bytes": [
+          17924096,
+          17924096
+        ],
+        "image_flushes": [
+          786,
+          786
+        ]
+      },
+      "population_cpu_ticks": [
+        198792,
+        135266
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        20692,
+        84
+      ],
+      "durable_blake3": {
+        "image": "66396045427f0a3a925022f62412220481ef6c51390944246f0575dbb23733e4",
+        "head": "622c016aae8838bb0f36ae0cd8c6b852581a290cb4e2b8139c8de064ffc6c47d"
+      },
+      "writable_attach_reads": [
+        9814179,
+        6440
+      ],
+      "independent_readback_reads": [
+        10044015,
+        7714
+      ],
+      "staging_delta_control_minus_candidate": {
+        "walk_root_inode": [
+          4112640,
+          16065
+        ],
+        "walk_other_inode": [
+          32258520,
+          96390
+        ]
+      }
+    },
+    "d3-8192-permuted-1": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "permuted",
+        "1",
+        "1",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 4,
+      "population": {
+        "image_read_bytes": [
+          154476399,
+          118105239
+        ],
+        "image_read_calls": [
+          173855,
+          61400
+        ],
+        "image_write_bytes": [
+          55050240,
+          55050240
+        ],
+        "image_flushes": [
+          786,
+          786
+        ]
+      },
+      "population_cpu_ticks": [
+        450242,
+        392118
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        57020,
+        57080
+      ],
+      "durable_blake3": {
+        "image": "6515bfcffd2a1ae61d665cd41a02e08e1f23ab347c298312d7156dcc28c25107",
+        "head": "622c016aae8838bb0f36ae0cd8c6b852581a290cb4e2b8139c8de064ffc6c47d"
+      },
+      "writable_attach_reads": [
+        16815898,
+        7786
+      ],
+      "independent_readback_reads": [
+        167727258,
+        74582
+      ],
+      "staging_delta_control_minus_candidate": {
+        "walk_root_inode": [
+          4112640,
+          16065
+        ],
+        "walk_other_inode": [
+          32258520,
+          96390
+        ]
+      }
+    },
+    "d3-8192-ordered-16": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "ordered",
+        "1",
+        "16",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 5,
+      "population": {
+        "image_read_bytes": [
+          59417959,
+          38498667
+        ],
+        "image_read_calls": [
+          94595,
+          14396
+        ],
+        "image_write_bytes": [
+          18137088,
+          18137088
+        ],
+        "image_flushes": [
+          789,
+          789
+        ]
+      },
+      "population_cpu_ticks": [
+        188916,
+        135503
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        20900,
+        84
+      ],
+      "durable_blake3": {
+        "image": "cb0b68885cbcce39ffb97c38a80bf2bddebe225ff943e81a27d961b652c9a6c4",
+        "head": "9acd64d5cb28d713afcc8a1fe0fbbf1bcfa871beabbbb8e7ab4bc6e67c97f0b2"
+      },
+      "writable_attach_reads": [
+        9968339,
+        6561
+      ],
+      "independent_readback_reads": [
+        10100484,
+        7778
+      ],
+      "staging_delta_control_minus_candidate": {
+        "walk_root_inode": [
+          4112640,
+          16065
+        ],
+        "walk_other_inode": [
+          16806652,
+          64134
+        ]
+      }
+    },
+    "d3-8192-permuted-16": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "permuted",
+        "1",
+        "16",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 5,
+      "population": {
+        "image_read_bytes": [
+          144729291,
+          124346121
+        ],
+        "image_read_calls": [
+          152206,
+          73921
+        ],
+        "image_write_bytes": [
+          57540608,
+          57540608
+        ],
+        "image_flushes": [
+          789,
+          789
+        ]
+      },
+      "population_cpu_ticks": [
+        456372,
+        413357
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        59300,
+        59548
+      ],
+      "durable_blake3": {
+        "image": "bc5e50cea04e88bc4d80e1ac4f9c1a8f38731db00e95b412e358b4b0b51bbcd2",
+        "head": "9acd64d5cb28d713afcc8a1fe0fbbf1bcfa871beabbbb8e7ab4bc6e67c97f0b2"
+      },
+      "writable_attach_reads": [
+        16936225,
+        7846
+      ],
+      "independent_readback_reads": [
+        166842849,
+        74476
+      ],
+      "staging_delta_control_minus_candidate": {
+        "walk_root_inode": [
+          4112640,
+          16065
+        ],
+        "walk_other_inode": [
+          16270530,
+          62220
+        ]
+      }
+    },
+    "d3-8192-ordered-64": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "ordered",
+        "1",
+        "64",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 5,
+      "population": {
+        "image_read_bytes": [
+          63409600,
+          43294264
+        ],
+        "image_read_calls": [
+          92522,
+          15409
+        ],
+        "image_write_bytes": [
+          19808256,
+          19808256
+        ],
+        "image_flushes": [
+          792,
+          792
+        ]
+      },
+      "population_cpu_ticks": [
+        206485,
+        150918
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        22472,
+        84
+      ],
+      "durable_blake3": {
+        "image": "431d69ea1b63616bea55625038a34a8e4c3cd1da3e80f179eabd6d80766a022e",
+        "head": "be263f7db3655f692b8445674db6423975630f4c6525ecb20b2485926c6fea44"
+      },
+      "writable_attach_reads": [
+        10332515,
+        6939
+      ],
+      "independent_readback_reads": [
+        11001837,
+        8050
+      ],
+      "staging_delta_control_minus_candidate": {
+        "walk_root_inode": [
+          4120576,
+          16096
+        ],
+        "walk_other_inode": [
+          15994760,
+          61017
+        ]
+      }
+    },
+    "d3-8192-permuted-64": {
+      "arguments": [
+        "--profile-packed-reopen-order",
+        "8192",
+        "permuted",
+        "1",
+        "64",
+        "paged_batch",
+        "journaled"
+      ],
+      "file_parent_components": 5,
+      "population": {
+        "image_read_bytes": [
+          156802345,
+          136931033
+        ],
+        "image_read_calls": [
+          162820,
+          86317
+        ],
+        "image_write_bytes": [
+          63332352,
+          63332352
+        ],
+        "image_flushes": [
+          792,
+          792
+        ]
+      },
+      "population_cpu_ticks": [
+        479578,
+        510696
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        64844,
+        65208
+      ],
+      "durable_blake3": {
+        "image": "eadf58fd17a2fc1d9abda40fed8b6424e2b20b1ce8e39cd80d0ebdf645e637ca",
+        "head": "be263f7db3655f692b8445674db6423975630f4c6525ecb20b2485926c6fea44"
+      },
+      "writable_attach_reads": [
+        18156972,
+        8465
+      ],
+      "independent_readback_reads": [
+        165878895,
+        74186
+      ],
+      "staging_delta_control_minus_candidate": {
+        "target_bindings": [
+          -139264,
+          -34
+        ],
+        "walk_root_inode": [
+          4513792,
+          16192
+        ],
+        "walk_other_inode": [
+          15636048,
+          60379
+        ],
+        "begin_inode_edit": [
+          -139264,
+          -34
+        ]
+      }
+    }
+  },
+  "scale_cases_by_failure_unit": {
+    "4096": {
+      "arguments": [
+        "--profile-packed-reopen-scale",
+        "100000",
+        "4096",
+        "paged_batch",
+        "batched",
+        "permuted",
+        "journaled"
+      ],
+      "file_parent_components": 5,
+      "population": {
+        "image_read_bytes": [
+          4657094537,
+          3126162495
+        ],
+        "image_read_calls": [
+          2737023,
+          1241395
+        ],
+        "image_write_bytes": [
+          675119104,
+          675119104
+        ],
+        "image_flushes": [
+          2367,
+          2367
+        ]
+      },
+      "population_cpu_ticks": [
+        10557741,
+        9616131
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        979916,
+        1009516
+      ],
+      "durable_blake3": {
+        "image": "f1f526796f957585b2d6245c054d16e08ad27e4342b3eb59a39ae02880c4f6fd",
+        "head": "f813c60f0ae9d02dd6ddf4a15a7301a42df07c2ae81408dd18457ce1812d74e7"
+      },
+      "writable_attach_reads": [
+        334827981,
+        118337
+      ],
+      "independent_readback_reads": [
+        3594606003,
+        1291228
+      ],
+      "staging_delta_control_minus_candidate": {
+        "ancestor_bindings": [
+          207552512,
+          50672
+        ],
+        "target_bindings": [
+          290725888,
+          70978
+        ],
+        "walk_root_inode": [
+          462410496,
+          299421
+        ],
+        "walk_other_inode": [
+          554661962,
+          1070753
+        ],
+        "begin_inode_edit": [
+          22200320,
+          5420
+        ],
+        "select_inode_page": [
+          -6619136,
+          -1616
+        ]
+      }
+    },
+    "65536": {
+      "arguments": [
+        "--profile-packed-reopen-scale",
+        "100000",
+        "65536",
+        "paged_batch",
+        "batched",
+        "permuted",
+        "journaled"
+      ],
+      "file_parent_components": 5,
+      "population": {
+        "image_read_bytes": [
+          4657094537,
+          3126162495
+        ],
+        "image_read_calls": [
+          2268917,
+          970122
+        ],
+        "image_write_bytes": [
+          724082688,
+          724082688
+        ],
+        "image_flushes": [
+          2367,
+          2367
+        ]
+      },
+      "population_cpu_ticks": [
+        10995385,
+        7953379
+      ],
+      "clock_hz": 1000000,
+      "sampled_rss_kib": [
+        1020676,
+        872008
+      ],
+      "durable_blake3": {
+        "image": "0f8bdf7e428059a76018b65e8c2d481cfd0e73ee142160067f0c312a71e88347",
+        "head": "f813c60f0ae9d02dd6ddf4a15a7301a42df07c2ae81408dd18457ce1812d74e7"
+      },
+      "writable_attach_reads": [
+        334827981,
+        97814
+      ],
+      "independent_readback_reads": [
+        3594606003,
+        1234289
+      ],
+      "staging_delta_control_minus_candidate": {
+        "ancestor_bindings": [
+          207552512,
+          50672
+        ],
+        "target_bindings": [
+          290725888,
+          70978
+        ],
+        "walk_root_inode": [
+          462410496,
+          299421
+        ],
+        "walk_other_inode": [
+          554661962,
+          873920
+        ],
+        "begin_inode_edit": [
+          22200320,
+          5420
+        ],
+        "select_inode_page": [
+          -6619136,
+          -1616
+        ]
+      }
+    }
+  },
+  "linux_release_suites": {
+    "raw": {
+      "passed": 204,
+      "registered": 205,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "elapsed_seconds": 397.66,
+      "test_log_sha256": "127b664bf0faf4c586e4131fa857abeb455ee7201efc23158b9f5f76f4e91b09",
+      "build_log_sha256": "9fae966bc42dec2f7ef22736bbe6ecf399f786835cec419be9650019b950dde6",
+      "artifact_sha256": {
+        "libflitzfs_core.a": "3f15e4c28649f0f70864b1b2361ed6c964798df6b25b27eb519b60162392b078",
+        "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+        "flitzfs": "4be0debe48d0837a88109fcf319c8e089af8ed7c42de394c9130cbeb17281874",
+        "flitzfs_native_indexed_volume_tests": "b593857e6847f3b4ba590fa43566616e6bb044fe98c68532b07c178da2cec550"
+      }
+    },
+    "pinned_codecs": {
+      "passed": 209,
+      "registered": 209,
+      "skipped": [],
+      "elapsed_seconds": 415.14,
+      "test_log_sha256": "90ac82a563a75b356070228fbd7a99bb3cde564fc32575901ecdd52b908f5750",
+      "build_log_sha256": "9fae966bc42dec2f7ef22736bbe6ecf399f786835cec419be9650019b950dde6",
+      "artifact_sha256": {
+        "libflitzfs_core.a": "2181915628e176fd9001f34e86127ac8634e80d864e0c9abd408f4828b5594a5",
+        "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+        "flitzfs": "26159d7213399788d6e967d7043e50874b6c978f7ffe3f230e020f14cbfb5bfc",
+        "flitzfs_native_indexed_volume_tests": "07b032d08aa66d3f97147a6243364ab7600809987a0456d752df6731c803d045"
+      }
+    }
+  },
+  "windows_cross_compile": {
+    "toolchain": "LLVM 23.1.7 llvm-mingw 20261202 amd64 UCRT",
+    "unit": "src/native_indexed_volume.cpp",
+    "flags": [
+      "-std=c++20",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-Werror"
+    ],
+    "coff_sha256": "d4ac7ecd31aa8ea8ac8ab1dead9d98e570d315fc7c81782ed0d422818bbf4f68",
+    "scope": "Compiled the changed translation unit on Linux. Native runtime qualification is recorded separately."
+  }
+}

@@ -586,9 +586,11 @@ class IndexedVolumeTransaction final {
       if(!operations.empty())apply(operations.front());
       return;
     }
-    // Path staging borrows checked pages from this immutable source only.
+    // Reuse checked pages and ancestors from this transaction's immutable source.
     const auto checked_names=index_.scoped_audit();
+    checked_ancestors_.emplace();
     for(const auto& op:operations)apply(op);
+    checked_ancestors_.reset();
   }
 
   void apply(const NativeFileMutation& op) {
@@ -696,7 +698,7 @@ class IndexedVolumeTransaction final {
   }
 
   void reclaim(std::uint64_t id) {
-    const auto n=node(id,true);
+    const auto n=node(id,InodeUse::allow_retiring);
     if(n.lifetime!=IndexedLifetime::retiring)
       fail(Code::corrupt,"indexed retirement record has no retired owner");
     (void)edit(id);
@@ -960,6 +962,11 @@ class IndexedVolumeTransaction final {
   struct NameChange {
     std::optional<std::uint64_t> expected,replacement;
   };
+  enum class InodeUse { live, allow_retiring, path_ancestor };
+  struct AncestorInodes {
+    std::optional<IndexedInodeInput> root;
+    std::array<std::optional<IndexedInodeInput>,8> directories;
+  };
   const PagedObjectStoreSnapshot& source_;
   IndexedVolumeRoot before_,next_;
   NativeNameIndex index_;
@@ -969,6 +976,7 @@ class IndexedVolumeTransaction final {
   std::map<std::pair<std::uint64_t,std::uint64_t>,ExtentEdit> extents_;
   std::vector<std::uint64_t> created_;
   std::size_t payload_bytes_=0;
+  mutable std::optional<AncestorInodes> checked_ancestors_;
 
   PagedStoreInfo healthy_checkpoint() const {
     const auto info=source_.info();
@@ -1010,12 +1018,20 @@ class IndexedVolumeTransaction final {
     if(lifetime==IndexedLifetime::retiring)++next_.retiring_inodes;
   }
 
-  IndexedInodeInput node(std::uint64_t id,bool allow_retiring=false) const {
+  IndexedInodeInput source_inode(std::uint64_t id,InodeUse use) const {
+    if(use!=InodeUse::path_ancestor || !checked_ancestors_)return load_inode(source_,before_,id);
+    auto& ancestors=*checked_ancestors_;
+    auto& slot=id==1?ancestors.root:ancestors.directories[id%ancestors.directories.size()];
+    if(!slot || slot->inode!=id)slot=load_inode(source_,before_,id);
+    return *slot;
+  }
+
+  IndexedInodeInput node(std::uint64_t id,InodeUse use=InodeUse::live) const {
     const auto staged=nodes_.find(id);
     if(staged!=nodes_.end() && !staged->second.value)
       fail(Code::not_found,"indexed inode was removed in this transaction");
-    auto n=staged==nodes_.end()?load_inode(source_,before_,id):*staged->second.value;
-    if(n.lifetime==IndexedLifetime::retiring && !allow_retiring)
+    auto n=staged==nodes_.end()?source_inode(id,use):*staged->second.value;
+    if(n.lifetime==IndexedLifetime::retiring && use!=InodeUse::allow_retiring)
       fail(Code::not_found,"indexed inode no longer accepts file operations");
     return n;
   }
@@ -1038,9 +1054,9 @@ class IndexedVolumeTransaction final {
     return indexed_inode_allocation(pending==nodes_.end()?before:*pending->second.value);
   }
 
-  IndexedInodeInput linked_inode(const NativeNameKey& key,std::uint64_t id) const {
+  IndexedInodeInput linked_inode(const NativeNameKey& key,std::uint64_t id,InodeUse use=InodeUse::live) const {
     try {
-      auto n=node(id);
+      auto n=node(id,use);
       if(indexed_detached(n.lifetime) || n.parent!=key.parent || name_key(n.name)!=key.name)
         fail(Code::corrupt,"indexed transaction name and inode disagree");
       return n;
@@ -1052,7 +1068,7 @@ class IndexedVolumeTransaction final {
 
   IndexedInodeInput resolve(std::string_view key,
       NativeFsError::MissingPath last=NativeFsError::MissingPath::name) const {
-    auto n=node(1);
+    auto n=node(1,InodeUse::path_ancestor);
     for(std::size_t begin=0;begin<key.size();) {
       if(!n.directory)fail(Code::not_directory,"indexed path ancestor is a file");
       const auto separator=key.find('/',begin);
@@ -1061,7 +1077,9 @@ class IndexedVolumeTransaction final {
       const auto id=binding(component);
       if(!id)throw NativeFsError(separator==std::string_view::npos?last:NativeFsError::MissingPath::parent,
           "indexed path not found");
-      n=linked_inode(component,*id);
+      const auto use=separator!=std::string_view::npos || last==NativeFsError::MissingPath::parent?
+          InodeUse::path_ancestor:InodeUse::live;
+      n=linked_inode(component,*id,use);
       begin=end+1;
     }
     return n;
