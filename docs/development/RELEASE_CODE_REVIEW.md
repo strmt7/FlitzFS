@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 364 files account for 91,741 reviewed lines on the baseline. The
-remaining 126 files and 62,234 baseline lines are queued. Add a
+These 366 files account for 91,904 reviewed lines on the baseline. The
+remaining 124 files and 62,071 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -392,6 +392,8 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Windows digest workflow](../../.github/workflows/digest-acceleration.yml) | `796294d53c3da0cfda4f49ff8698b11ca158792b` | 1–81 | Same-source scalar and SIMD lanes, known-answer checks and bounded native RAM comparison |
 | [Compression mechanism reference workflow](../../.github/workflows/extent-reference.yml) | `69d2256810426e301883cff108ea9ee7f7f654f5` | 1–69 | Pinned external source is limited to the test oracle. Codecs are source-pinned and tests run serially. |
 | [Recovery policy regression workflow](../../.github/workflows/recovery-regression.yml) | `0fd5fb3736f16aebfd5b326cae25c6f58e0ad5fb` | 1–51 | Historical ABI, required matching refusal and exact current CTest registration |
+| [Native store comparison workflow](../../.github/workflows/native-store-comparison.yml) | `1950f8ae2aeecd661f4766d68b61f1b5ff458da5` | 1–104 | Two pinned historical storage references, current owned RAM probe and independently retained output |
+| [Commit-bound source workflow](../../.github/workflows/source-evidence.yml) | `0d6e6df1d003a37101d3a1536f2d51285d035f6f` | 1–59 | Read-only startup diagnostics and exact source archive with an independent digest |
 | [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -511,6 +513,9 @@ original baseline.
 | [Hosted semantic resource tests](../../tools/ci/test_hosted_semantic.py) | `d520f0aa34d72c41d4eb046b3f2803f570165662` | 1–362 | Preserve available kernel counters alongside existing source, result and worker lifecycle tests |
 | [Hosted semantic line witnesses](../../tools/ci/hosted_semantic.py) | `a01689a539abde8fc2da69ce322a85833e5cb21a` | 1–575 | Require nonempty excerpt inside the actual reported source lines before recording one search |
 | [Hosted semantic line regressions](../../tools/ci/test_hosted_semantic.py) | `9e2e624d12532b447c1874e877475499417686b9` | 1–390 | Preserve genuine multiline content and refuse same-file excerpts at a different line and empty excerpts |
+| [CPU pipeline retained comparisons](../../tools/ci/compare_cpu_pipeline.py) | `f5d82e6c86425b658fbc630875aeef2ee54ecb0a` | 1–170 | Stream exact comparisons, pin child deadlines, retain failed output and publish only complete reports |
+| [CPU pipeline failure tests](../../tools/ci/test_cpu_pipeline.py) | `473dc6264b8e56213d8527c83026e0f24235002b` | 1–76 | Equal-size archive mismatch and excessive child output preserve actual witness files and suppress success |
+| [CPU pipeline artifact retention](../../.github/workflows/cpu-pipeline.yml) | `1461706ebff6bf727a80268f7cdfb874f789ad17` | 1–86 | Run failure checks and upload either the complete timing report or owned synthetic failure files |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

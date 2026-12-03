@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T10:31:14+00:00",
+  "source": {
+    "candidate_checkout": "d186e9a2950985569cc1cad86859bfcd98719286",
+    "candidate_tree": "21cb0cbd7f48c8afcca8b278dfbcf74202f64750",
+    "historical_checkout": "2cf06327c6d71ebdfe90aadbed9187f8921a7267",
+    "tested_tooling_diff_sha256": "05bcbc4837dbdc3987023a28e9402fed92d039feee0dfc75069f30b635e6e8ea"
+  },
+  "local": {
+    "platform": "Debian 13 x86-64",
+    "python": "CPython 3.14.10",
+    "compiler": "GCC 14.2.0",
+    "cmake": "4.5.1",
+    "build_type": "Release",
+    "build_workers": 1,
+    "zstandard": "916e8e70b33317d469a41ee837e47317807815c8",
+    "lz4": false,
+    "zlib": false,
+    "executables_sha256": {
+      "baseline": "bd23e18910a98a7017b5a8dcea352d3ba3e57d71745f90bf917cf8392ccc40b1",
+      "candidate": "a07d831d9b169b6610fa4db12009b17a185ec380df5ffb6b969dfb88c58c97fa"
+    },
+    "cases": [
+      {
+        "fixture": "text-pattern",
+        "logical_bytes": 8388608,
+        "sha256": "3f9b561aefce03996f2d09af80a4c3e49523e0348b07c8982fd7cf29fb635083",
+        "chunk_kib": 4,
+        "container_bytes": {
+          "baseline": 188488,
+          "candidate": 188488
+        }
+      },
+      {
+        "fixture": "text-pattern",
+        "logical_bytes": 8388608,
+        "sha256": "3f9b561aefce03996f2d09af80a4c3e49523e0348b07c8982fd7cf29fb635083",
+        "chunk_kib": 128,
+        "container_bytes": {
+          "baseline": 6152,
+          "candidate": 6152
+        }
+      },
+      {
+        "fixture": "text-pattern",
+        "logical_bytes": 8388608,
+        "sha256": "3f9b561aefce03996f2d09af80a4c3e49523e0348b07c8982fd7cf29fb635083",
+        "chunk_kib": 1024,
+        "container_bytes": {
+          "baseline": 1504,
+          "candidate": 1504
+        }
+      },
+      {
+        "fixture": "hash-noise",
+        "logical_bytes": 8388608,
+        "sha256": "d40c14a2461ef10adbe336170f09401b7163a8ab8f9d5c5355841f8bbf44e643",
+        "chunk_kib": 4,
+        "container_bytes": {
+          "baseline": 8454216,
+          "candidate": 8454216
+        }
+      },
+      {
+        "fixture": "hash-noise",
+        "logical_bytes": 8388608,
+        "sha256": "d40c14a2461ef10adbe336170f09401b7163a8ab8f9d5c5355841f8bbf44e643",
+        "chunk_kib": 128,
+        "container_bytes": {
+          "baseline": 8390728,
+          "candidate": 8390728
+        }
+      },
+      {
+        "fixture": "hash-noise",
+        "logical_bytes": 8388608,
+        "sha256": "d40c14a2461ef10adbe336170f09401b7163a8ab8f9d5c5355841f8bbf44e643",
+        "chunk_kib": 1024,
+        "container_bytes": {
+          "baseline": 8388936,
+          "candidate": 8388936
+        }
+      }
+    ],
+    "lane_executions_per_runner": 84,
+    "child_commands_per_runner": 336,
+    "limits": {
+      "parent_address_space_mib": 256,
+      "child_address_space_mib": 128,
+      "child_cpu_seconds": 8,
+      "child_file_mib": 16,
+      "child_wall_seconds": 15,
+      "total_admission_seconds": 120
+    },
+    "control_and_candidate_peak_parent_rss_kib": [
+      66336,
+      41148
+    ],
+    "control_and_candidate_reports_sha256": [
+      "5a5c323029902e0992049c7cfed193447c14da3faf086f3dbb9d2e3c3164af5c",
+      "7727b74ed981a43d3a6de48ac988dfaaeb4b9039f7dee9a9dd2691ec6d38b7f7"
+    ],
+    "failure_regressions_passed": 2,
+    "failure_regression_log_sha256": "3ccf2d350026e1af2e533ed25ce1f08ea91d7af199ee88007a4b4b5881cd4d02",
+    "timeout_trial": {
+      "child_exit_confirmed": true,
+      "success_report_created": false,
+      "partial_archive_retained": true,
+      "run_log_sha256": "eea31c6424fbc8026be96427eb6457ab7c4f4afa44148380e6509550cc370906"
+    }
+  },
+  "primary_sources": [
+    {
+      "url": "https://github.com/python/cpython/blob/d220409a13b77de7a6c30abe16ea90db01528edc/Lib/subprocess.py",
+      "git_blob": "5948cd841bc371c130e0eb23f42cc982ae822b48",
+      "sha256": "68a09b33081bc3c640f3fe0ea2cc75ef2b31ddc1c2b624047ab01591d3763622",
+      "reviewed": "The Linux CPython 3.15 wait path polls a pidfd when available, with a timed fallback."
+    },
+    {
+      "url": "https://github.com/python/cpython/blob/d220409a13b77de7a6c30abe16ea90db01528edc/Lib/filecmp.py",
+      "git_blob": "c5b8d854d77de3dfecb058994b3436f69f5dfad5",
+      "sha256": "f895d4defb64409dd31f860e8af58f3d2877bfc17aed4f93217d1417c791c28a",
+      "reviewed": "The non-shallow comparator checks regular file lengths and compares all bytes in 8 KiB blocks."
+    },
+    {
+      "url": "https://github.com/python/cpython/blob/d220409a13b77de7a6c30abe16ea90db01528edc/Doc/library/subprocess.rst",
+      "git_blob": "fe64daa3291d67033b85a1dc178f86473fa5c692",
+      "sha256": "6f7c7a7a3984623ab024b378a6214147cb6cd5be4fea5935ce05b205455d22a3",
+      "reviewed": "The standard library documents Linux pidfd timeout waits and the fallback."
+    }
+  ],
+  "scope": "Matched disposable Linux CPU comparison. Archive and extraction parity hold for two deterministic 8 MiB inputs at each of three chunk sizes. Peak parent RSS was observed in the paired run."
+}

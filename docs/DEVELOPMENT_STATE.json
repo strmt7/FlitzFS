@@ -19,6 +19,7 @@
   "cloud_legacy_directory_reserve": "docs/evidence/cloud-legacy-directory-reserve-2026-12-02.json",
   "cloud_staged_name_editor": "docs/evidence/cloud-staged-name-editor-2026-12-02.json",
   "cloud_semantic_failure_diagnostics": "docs/evidence/cloud-semantic-failure-diagnostics-2026-12-02.json",
+  "cloud_cpu_pipeline_witnesses": "docs/evidence/cloud-cpu-pipeline-witnesses-2026-12-03.json",
   "cloud_dec03_main_cpu": "docs/evidence/cloud-dec03-main-cpu-2026-12-03.json",
   "cloud_semantic_worker_budget": "docs/evidence/cloud-semantic-worker-budget-2026-12-03.json",
   "cloud_indexed_validated_paths": "docs/evidence/cloud-indexed-validated-paths-2026-12-02.json",
@@ -73,8 +74,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "eac410b09f40fad68556d764ecdf4926eb84dca7",
-    "published_tree": "cb496775abb9e74453b6518fcd2e594bd3a7b651",
+    "published_through": "d186e9a2950985569cc1cad86859bfcd98719286",
+    "published_tree": "21cb0cbd7f48c8afcca8b278dfbcf74202f64750",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -173,7 +174,8 @@
       "528f024890a1fd0540723feecae8313a8a18af5d": "docs/evidence/cloud-indexed-mixed-overwrite-2026-12-03.json",
       "63110de948017e2730a76d0a5d74a0c8997dc343": "docs/evidence/cloud-indexed-retirement-payload-2026-12-03.json",
       "cde4226c18eb0c13bd63e006fec3167a023d6a25": "docs/evidence/cloud-interruption-fixture-retention-2026-12-03.json",
-      "eac410b09f40fad68556d764ecdf4926eb84dca7": "docs/evidence/cloud-dec03-main-cpu-2026-12-03.json"
+      "eac410b09f40fad68556d764ecdf4926eb84dca7": "docs/evidence/cloud-dec03-main-cpu-2026-12-03.json",
+      "d186e9a2950985569cc1cad86859bfcd98719286": "docs/evidence/cloud-cpu-pipeline-witnesses-2026-12-03.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

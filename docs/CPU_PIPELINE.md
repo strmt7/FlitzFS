@@ -44,11 +44,16 @@ AB/BA alternating pairs measure pack, verify, four-MiB probe and extraction.
 Each pair requires identical complete containers and SHA-256-matching source
 and extracted bytes. Raw samples and host context are retained as an artifact.
 
-The script refuses execution outside a disposable GitHub-hosted runner. Parent
-address space is capped at 256 MiB; children at 128 MiB, eight CPU seconds,
-15 wall seconds and 16 MiB per output file. Total admission is 120 seconds with
-at least 1 GiB free-space reserve plus a 128 MiB fixture allowance. It deletes
-only individually tracked files inside its uniquely created fixture directory.
+Run the comparison on a disposable Linux host. The parent address space is
+capped at 256 MiB. Child limits are 128 MiB, eight CPU seconds, up to 15 wall
+seconds and 16 MiB per output file. The child deadlines share a 120-second
+budget. The fixture requires a 1 GiB free-space reserve plus a 128 MiB
+allowance. The benchmark hashes files in chunks and compares every archive
+byte. Child output goes into private files, with a combined 64 KiB success
+threshold. Each verified archive pair is deleted after comparison. A failure
+retains the input, the current archive witness or partial output, any active
+child logs and the failing operation. Hosted CI uploads these files from the
+private fixture. An incomplete comparison publishes no success report.
 
 Measurements include startup, normal filesystem I/O and flush. They use a warm
 shared hosted runner without cache eviction and provide no GPU, power,

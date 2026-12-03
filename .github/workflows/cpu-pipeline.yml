@@ -8,6 +8,7 @@ on:
       - 'src/container.cpp'
       - 'include/flitzfs/container.hpp'
       - 'tools/ci/compare_cpu_pipeline.py'
+      - 'tools/ci/test_cpu_pipeline.py'
       - '.github/workflows/cpu-pipeline.yml'
 permissions:
   contents: read
@@ -66,12 +67,20 @@ jobs:
           cmake --build baseline-build --parallel 2
           cmake -C .ci-deps/linux-codecs/codec-cache.cmake -S . -B candidate-build -DCMAKE_BUILD_TYPE=Release -DFLITZFS_BUILD_TESTS=OFF -DFLITZFS_REQUIRE_ZSTD=ON -DFLITZFS_WITH_ZLIB=OFF -DFLITZFS_WITH_LZ4=OFF
           cmake --build candidate-build --parallel 2
+      - name: Verify the CPU comparison retains failed fixtures
+        run: python tools/ci/test_cpu_pipeline.py
       - name: Compare alternating synthetic lanes with exact readback
-        run: python3 tools/ci/compare_cpu_pipeline.py --baseline baseline-build/flitzfs --candidate candidate-build/flitzfs --output "${{ runner.temp }}/cpu-pipeline.json"
-      - name: Retain measured samples, context and byte-parity results
+        id: compare
+        run: >-
+          python tools/ci/compare_cpu_pipeline.py --baseline baseline-build/flitzfs --candidate candidate-build/flitzfs
+          --output "${{ runner.temp }}/cpu-pipeline.json" --fixture-parent "${{ runner.temp }}"
+      - name: Retain measured samples or failed synthetic fixtures
+        if: ${{ always() && (steps.compare.outcome == 'success' || steps.compare.outcome == 'failure') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cpu-pipeline-${{ github.sha }}
-          path: ${{ runner.temp }}/cpu-pipeline.json
+          path: |
+            ${{ runner.temp }}/cpu-pipeline.json
+            ${{ runner.temp }}/flitzfs-cpu-compare-*/*
           if-no-files-found: error
           retention-days: 14
