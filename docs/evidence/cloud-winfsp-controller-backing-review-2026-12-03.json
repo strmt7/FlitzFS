@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "1e9f8b5728880da40c6f8cd22205699830d891fa",
+  "fixture": "tests/test_winfsp_controller.cpp",
+  "baseline_fixture_blob": "35a67895957fbea42f8a2ff230792b679cc6e89e",
+  "baseline_checked_lines": [1, 3604],
+  "current_fixture_blob": "de73e07a4ee98c74f0fb9f54c9f091eae8be1818",
+  "current_checked_lines": [1, 3618],
+  "fixture_sha256": "c5c7902da3e712c537440915a81ddc35dc4bee1b035542d8c3d09d4dc20eeb75",
+  "local_cpu": {
+    "scope": "Exact extracted fixture blocks checked against the real Linux ReadOnlyFile backend and independent bounded CPU models",
+    "exact_bank_bytes": 393216,
+    "bank_refusals": 6,
+    "modular_comparisons": 49152,
+    "malformed_modular_cases": 4,
+    "repair_bank_cases": 5,
+    "unsigned_budget_searches": 65536,
+    "log_sha256": "475f1f9733550b7c63b36239d5dc7fa163852057e57ac6635a3df26ab6227264"
+  },
+  "current_windows_amd64_compile": {
+    "compiler": "GCC 14.2 MinGW Win32 threading with pinned WinFsp 2.2 headers and a private barrier compatibility include",
+    "portable_object_sha256": "c589266919d20c0d5edb768caaae513d15debf7b8c9b1308ea986ec4569c77a2",
+    "hip_fixture_object_sha256": "0c1ef44e8173923750677ae033e2901e9776303063cc8b9d72ea54155bee9999",
+    "executed": false
+  },
+  "prior_native_windows": {
+    "run_id": 47112767091,
+    "artifact_id": 15726142462,
+    "archive_sha256": "cb6c616fc422a9b88dafba9436fabc57c51e7c3241cda13151b2c3d134b922ff",
+    "files_in_reopen_model": 4096,
+    "ordinary_read_bytes": 16696717,
+    "owned_read_bytes": 10173959,
+    "ordinary_read_calls": 5892,
+    "owned_read_calls": 3576,
+    "owned_reopen_flushes": 2,
+    "owned_reopen_writes": 0,
+    "paired_publication_fresh_boundaries": 2,
+    "paired_publication_private_steps": 11,
+    "independent_cpu_bytes_verified": true
+  },
+  "release_qualified": false
+}

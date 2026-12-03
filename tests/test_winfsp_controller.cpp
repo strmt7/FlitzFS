@@ -30,7 +30,6 @@
 #include <chrono>
 #include <charconv>
 #include <cstring>
-#include <fstream>
 #ifdef FLITZFS_INDEXED_HIP_FIXTURE
 #include "../src/windows/native_anchor_launch.hpp"
 #include "../src/windows/gpu_budget.hpp"
@@ -1662,6 +1661,7 @@ void indexed_reopen_platform_admission() {
     session.reserve_result(file,kNativeAllocationUnit);
     session.cleanup(file,false);session.close(file);
   }
+  require(backing->live.size()>=kNativeVolumeFileImageOffset,"platform admission fixture image bounds");
   const auto body=backing->live.begin()+kNativeVolumeFileImageOffset;
   const auto primary=std::search(body,backing->live.end(),bytes.begin(),bytes.begin()+64);
   require(primary!=backing->live.end(),"platform admission test data record missing");
@@ -1916,6 +1916,7 @@ void volume_file_payload_repair(bool live,RepairFixture fixture=RepairFixture::f
   constexpr auto prefix_size=64;
   auto& body=file->io.live;
   const auto image_start=kNativeVolumeFileImageOffset+(rotate?limits.maximum_physical_bytes:0);
+  require(image_start<=body.size(),"repair fixture image bounds");
   const auto primary=std::search(body.begin()+image_start,body.end(),original.begin(),original.begin()+prefix_size);
   require(primary!=body.end(),"repair fixture did not find its selected payload");
   const auto at=static_cast<std::size_t>(primary-body.begin());
@@ -1923,6 +1924,7 @@ void volume_file_payload_repair(bool live,RepairFixture fixture=RepairFixture::f
   require(peer+prefix_size<=body.size() &&
       std::equal(original.begin(),original.begin()+prefix_size,body.begin()+peer),"repair fixture did not identify the peer");
   const auto damaged_offset=scrub?peer:at;
+  require(damaged_offset<file->io.stable.size(),"durable repair fixture bounds");
   body[damaged_offset]^=std::byte{1};
   file->io.stable[damaged_offset]=body[damaged_offset];
   const auto damaged=body;
@@ -2055,10 +2057,13 @@ void volume_file_payload_repair(bool live,RepairFixture fixture=RepairFixture::f
     session.stop();
     require(session.write_restart_ready(),"repair controller did not retire");
   }
-  if(!rotate)
+  if(!rotate) {
+    const auto body_start=image_start+2*kStoreCommitUnit;
     require(!file->range_reclaims && file->io.calls>calls &&
-        std::equal(damaged.begin()+image_start+2*kStoreCommitUnit,damaged.end(),
-            file->io.live.begin()+image_start+2*kStoreCommitUnit),"repair rewrote an existing body bank");
+        body_start<=damaged.size() && file->io.live.size()>=damaged.size() &&
+        std::equal(damaged.begin()+body_start,damaged.end(),file->io.live.begin()+body_start),
+        "repair changed the existing body bank or its extent");
+  }
   const auto reopened=NativeVolumeFile::inspect(file->replay(),id(90));
   require(reopened.info().selection.epoch==(rotate?3U:1U) && !reopened.filesystem().storage_info().degraded_checkpoint &&
       reopened.filesystem().read("f0",0,static_cast<std::uint32_t>(original.size()))==original,
@@ -2674,7 +2679,7 @@ int run_live_anchor_owner(std::string_view mode,std::optional<NativeAnchorSearch
   }
   if(xor_encoding) {
     const auto root=PagedObjectStoreSnapshot::open(image,{kStoreMaxPhysicalBytes}).read(1);
-    require(root[8]==std::byte{5} && snapshot.shared_base_info().members==count &&
+    require(root.size()>8 && root[8]==std::byte{5} && snapshot.shared_base_info().members==count &&
         result.maintenance.published_groups==groups && !result.anchor_search.integrity_failures,
         "packed XOR callback groups or verified worker results differed");
     auto packed_image=std::make_shared<Ram>();packed_image->failure_unit=image->failure_unit;
@@ -2724,7 +2729,8 @@ bool sampled_bias_reply(std::span<const std::byte> body,std::span<const std::byt
     return value;
   };
   const auto width=std::to_integer<std::uint32_t>(body.front());
-  require(width==1 || width==2 || width==4 || width==8,"Invalid width in modular reply");
+  require((width==1 || width==2 || width==4 || width==8) && width<=base.size() && width<=member.size(),
+      "Invalid width in modular reply");
   auto first=word(member.first(width))-word(base.first(width));
   if(width<8)first&=(std::uint64_t{1}<<(8*width))-1;
   const auto selected=word(body.subspan(4,8));
@@ -2856,6 +2862,7 @@ void restrict_fixture_anchor_launch(std::span<const NativeSharedBaseSearchWindow
   const auto available = (std::min)(snapshot.physical_available, snapshot.commit_available);
   const auto original = options.worker.memory_share_divisor;
   constexpr std::uint64_t mib = 1024ULL * 1024;
+  require(options.worker.memory_mib!=0,"Limited-memory fixture requires a positive worker budget");
   const auto upper = static_cast<std::uint32_t>((std::min)(available / (options.worker.memory_mib * mib),
       std::uint64_t((std::numeric_limits<std::uint32_t>::max)())));
   const auto count_for = [&](std::uint32_t divisor) {
@@ -2868,7 +2875,7 @@ void restrict_fixture_anchor_launch(std::span<const NativeSharedBaseSearchWindow
   const auto edge_for = [&](std::size_t groups) {
     auto low = original, high = upper;
     while (low < high) {
-      const auto mid = low + (high - low + 1) / 2;
+      const auto mid = high - (high - low) / 2;
       if (count_for(mid) >= groups) low = mid;
       else high = mid - 1;
     }
@@ -2922,12 +2929,11 @@ int live_multiwindow_anchor(std::optional<NativeAnchorSearchOptions> options,
       head,id(90),image,id(1),{kStoreMaxPhysicalBytes},compression));
   Bytes bank;
   if(!revision && !bank_path.empty()) {
-    require(bank_path.is_absolute() && std::filesystem::file_size(bank_path)==anchor_search_fixture::indexed_sample_bank_bytes,
-        "Expected the bounded public sample bank");
-    std::ifstream input(bank_path,std::ios::binary);
+    require(bank_path.is_absolute(),"Expected the absolute public sample bank path");
+    const auto input=ReadOnlyFile::open(bank_path);
+    require(input.size()==anchor_search_fixture::indexed_sample_bank_bytes,"Public sample bank size differs");
     bank.resize(anchor_search_fixture::indexed_sample_bank_bytes);
-    require(bool(input.read(reinterpret_cast<char*>(bank.data()),static_cast<std::streamsize>(bank.size()))) &&
-        input.peek()==std::char_traits<char>::eof(),"Public sample bank changed");
+    input.read_exact_at(0,bank.data(),bank.size());
   }
   auto originals=revision?read_revision_corpus(bank_path):anchor_search_fixture::indexed_batch_files(bank,pattern);
   std::vector<std::byte> file_digests;
@@ -3075,6 +3081,7 @@ int live_multiwindow_anchor(std::optional<NativeAnchorSearchOptions> options,
         anchor->observe(activity,GetTickCount64(),NativeAnchorOpportunity::idle);
         require(!anchor->replies().empty() && !anchor->replies().front().packed_bodies.empty() &&
             !anchor->stats().verified,"The edit fixture needs collected, unverified packed advice");
+        require(originals.front().size()>=kNativeExtentBytes,"The edit fixture needs a complete first extent");
         const auto selected=std::span(originals.front()).first(kNativeExtentBytes);
         require(std::ranges::any_of(windows,[&](const auto& window) {
           return std::ranges::equal(window.base(),selected) ||
@@ -3269,10 +3276,11 @@ int live_multiwindow_anchor(std::optional<NativeAnchorSearchOptions> options,
   const auto compact_verify_ns=elapsed_ns(verify_start);
   require(revision || packed->extent()<baseline_bytes,"Multiwindow maintenance did not reduce complete compacted size");
   const auto root=PagedObjectStoreSnapshot::open(packed,{kStoreMaxPhysicalBytes}).read(1);
-  const auto capability=std::to_integer<unsigned>(root[8]);
   // Advice can compete with a denser representation. Compaction must
   // preserve the capability that the writer actually selected.
-  require(root[8]==grouped_root[8],"Compaction changed the selected indexed capability");
+  require(root.size()>8 && grouped_root.size()>8 && root[8]==grouped_root[8],
+      "Compaction changed or omitted the selected indexed capability");
+  const auto capability=std::to_integer<unsigned>(root[8]);
   if(revision) {
     std::cout<<"revision_reads zstd="<<(compression.mode==StoreCompressionMode::automatic?store_zstd_version():0)
         <<" full_logical="<<grouped_reads.full_logical<<" full_input_backing="<<baseline_reads.full_backing
@@ -3561,7 +3569,8 @@ int live_anchor_owner(int argc,char** argv) {
   const auto discovery_start=std::chrono::steady_clock::now();
   const auto binding=discover_system_hip_route(request);
   const auto discovery_ns=elapsed_ns(discovery_start);
-  require(binding.status==HipDiscoveryStatus::ready && binding.route && binding.route->pins->anchor_module_pinned() &&
+  require(binding.status==HipDiscoveryStatus::ready && binding.route && binding.route->pins &&
+      binding.route->pins->anchor_module_pinned() &&
       !binding.route->pins->uniform_module_pinned(),"Shared-base worker route was not authenticated");
   if(mixed_setup)return live_mixed_anchor_setup(*binding.route,profile,argv[7]);
   if(multiwindow) {

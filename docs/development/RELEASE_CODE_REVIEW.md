@@ -11,9 +11,9 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-The 489 fully reviewed files and the first 1,639 lines of the controller
-fixture account for 149,894 reviewed lines. The final fixture contains
-4,081 unchecked lines. Add a
+The 489 fully reviewed files and the first 3,604 lines of the controller
+fixture account for 151,859 reviewed lines. The final fixture contains
+2,116 unchecked lines. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -971,6 +971,8 @@ include partial ranges. Use `Ranges` followed by inclusive line pairs joined by
 | [Windows advice allocation fixture](../../tests/windows_volume_app_tests.cpp) | `40e81808d2f1da93d918c4e9a1254e253a33ddae` | Ranges 125–128 · 393–467 | Three actual allocation boundaries, independently decoded backing and retained application ownership |
 | [Baseline controller fixture through payload scrub](../../tests/test_winfsp_controller.cpp) | `35a67895957fbea42f8a2ff230792b679cc6e89e` | Ranges 1–1,639 | Backing admission, SDK callbacks, pinned capture, installed route checks, retirement and reopen of a saved scrub cursor |
 | [Current controller fixture through payload scrub](../../tests/test_winfsp_controller.cpp) | `85bb15a7616297f089409bd9fb61de62f7f59e1c` | Ranges 1–1,644 | Reject invalid callback write geometry before SDK calls, bound capture retirement and print a missing installed-route result safely. [Hosted and modeled evidence](../evidence/cloud-winfsp-controller-fixture-prefix-2026-12-03.json) |
+| [Baseline controller fixture through the optional anchor trials](../../tests/test_winfsp_controller.cpp) | `35a67895957fbea42f8a2ff230792b679cc6e89e` | Ranges 1–3,604 | Windows reopen and repair, cold compaction, paired-range ownership, exact public samples, alternate AMD route comparisons and packed reply measurements |
+| [Current controller fixture through the optional anchor trials](../../tests/test_winfsp_controller.cpp) | `de73e07a4ee98c74f0fb9f54c9f091eae8be1818` | Ranges 1–3,618 | Admit public bank bytes through one handle, check repair and diagnostic lengths and use an overflow-safe upper midpoint for limited-memory comparisons. [Backing and archive evidence](../evidence/cloud-winfsp-controller-backing-review-2026-12-03.json) |
 
 ## Windows app and primary sources
 
@@ -1057,6 +1059,6 @@ for the full product criteria.
 
 ### Remaining fixture review
 
-Resume `test_winfsp_controller.cpp` at baseline line 1,640. Match driver-free
+Resume `test_winfsp_controller.cpp` at baseline line 3,605. Match driver-free
 dispatch, handle retirement and independent reopen to the hosted test archive.
 Record optional AMD route evidence under its own installed device run.
