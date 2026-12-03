@@ -1,4 +1,4 @@
-#include "native_fs_fixture.hpp"
+#include "native_sealed_fixture.hpp"
 #include "native_security_fixture.hpp"
 #include "flitzfs/native_session.hpp"
 #include <iostream>
@@ -48,22 +48,8 @@ void created(const NativeFilesystemSnapshot& view,bool directory,bool pending) {
       "new inode exposed without atomic tuple/descriptor/delete intent");
   require(view.needs_session_recovery()==pending,"new pending creation has wrong recovery requirement");
 }
-class Sealed final:public StoreByteIo {
- public:
-  std::shared_ptr<Ram> ram=std::make_shared<Ram>();
-  bool sealed=false;mutable unsigned blocked=0;
-  std::size_t seal_at=(std::numeric_limits<std::size_t>::max)();
-  void allowed() const {if(sealed){++blocked;throw std::runtime_error("post-publication backend unavailable");}}
-  std::uint64_t extent() const override{allowed();return ram->extent();}
-  StoreIoContract contract() const noexcept override{return ram->contract();}
-  void admit_write(std::uint64_t bytes) override{allowed();ram->admit_write(bytes);}
-  void read_exact(std::uint64_t at,std::span<std::byte> out) const override{allowed();ram->read_exact(at,out);}
-  void write_exact(std::uint64_t at,std::span<const std::byte> in) override{allowed();ram->write_exact(at,in);}
-  void flush() override{allowed();ram->flush();if(ram->flushes==seal_at)sealed=true;}
-  void arm(){seal_at=ram->flushes+3;}
-};
 void sealed_result(StoreCompressionMode mode,bool compact,bool directory,bool pending) {
-  auto io=std::make_shared<Sealed>();if(compact)io->ram->failure_unit=4096;
+  auto io=std::make_shared<SealedRam>();if(compact)io->ram->failure_unit=4096;
   auto writer=NativeFilesystemWriter::initialize(ObjectStoreWriter::create(io,identity(),{mode,6,false},{compact}));
   seed(writer);auto session=NativeFileSession::create(std::move(writer));
   auto old=session.snapshot();const auto sequence=old.sequence(),barriers=io->ram->flushes;

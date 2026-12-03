@@ -1,5 +1,5 @@
 #include "native_file_info.hpp"
-#include "native_fs_fixture.hpp"
+#include "native_sealed_fixture.hpp"
 #include "native_lz4_fixture.hpp"
 #include "native_security_fixture.hpp"
 #include <array>
@@ -230,23 +230,11 @@ void rejection() {
     session.cleanup(handle,false);session.close(handle);
   }
 }
-class Sealed final:public StoreByteIo {
- public:
-  std::shared_ptr<Ram> ram=std::make_shared<Ram>();bool sealed=false;mutable unsigned blocked=0;
-  std::size_t seal_at=(std::numeric_limits<std::size_t>::max)();
-  void allowed() const{if(sealed){++blocked;throw std::runtime_error("post-publication unavailable");}}
-  std::uint64_t extent() const override{allowed();return ram->extent();}
-  StoreIoContract contract() const noexcept override{return ram->contract();}
-  void admit_write(std::uint64_t n) override{allowed();ram->admit_write(n);}
-  void read_exact(std::uint64_t at,std::span<std::byte> out) const override{allowed();ram->read_exact(at,out);}
-  void write_exact(std::uint64_t at,std::span<const std::byte> in) override{allowed();ram->write_exact(at,in);}
-  void flush() override{allowed();ram->flush();if(ram->flushes==seal_at)sealed=true;}
-};
 void sealed(StoreCompressionMode compression,bool compact,unsigned kind) {
-  auto io=std::make_shared<Sealed>();if(compact)io->ram->failure_unit=4096;
+  auto io=std::make_shared<SealedRam>();if(compact)io->ram->failure_unit=4096;
   auto writer=NativeFilesystemWriter::initialize(ObjectStoreWriter::create(io,identity(),{compression,6,false},{compact}));seed(writer);
   auto s=NativeFileSession::create(std::move(writer));auto h=s.open("target",all);
-  io->seal_at=io->ram->flushes+(kind==6?1:3);
+  io->arm(kind==6?1:3);
   Result result;
   if(kind==0)result=dispatch(s,h,Op::write,0,data(37,99),false,effects());
   if(kind==1)result=dispatch(s,h,Op::write,UINT64_MAX,data(37,99),false,effects());
@@ -355,11 +343,11 @@ void advisory(StoreCompressionMode compression,bool compact) {
   keep(session.snapshot());++advice_cases;
 }
 void advisory_sealed(StoreCompressionMode compression,bool compact) {
-  auto io=std::make_shared<Sealed>();if(compact)io->ram->failure_unit=4096;
+  auto io=std::make_shared<SealedRam>();if(compact)io->ram->failure_unit=4096;
   auto writer=NativeFilesystemWriter::initialize(ObjectStoreWriter::create(io,identity(),{compression,6,false},{compact}));
   seed(writer);auto session=NativeFileSession::create(std::move(writer));auto handle=session.open("target",all);
   const auto source=native_lz4_fixture::source(),encoded=native_lz4_fixture::alternative_block(source);
-  const NativeLz4ExtentCandidate hint{0,encoded};io->seal_at=io->ram->flushes+3;
+  const NativeLz4ExtentCandidate hint{0,encoded};io->arm();
   const auto result=dispatch(session,handle,Op::write,0,source,false,effects(),mode,{&hint,1},true);
   require(io->sealed && !io->blocked && result.status==STATUS_SUCCESS &&
       result.count==65536 && !result.outcome.offline_required && session.stats().contexts==1,

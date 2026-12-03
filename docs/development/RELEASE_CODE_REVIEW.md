@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 452 files account for 114,371 reviewed lines on the baseline. The
-remaining 38 files and 39,604 baseline lines are queued. Add a
+These 459 files account for 116,407 reviewed lines on the baseline. The
+remaining 31 files and 37,568 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -478,6 +478,13 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Windows native image projection](../../tests/test_native_projection.cpp) | `a8bee0e7a0a3516f199b4b7a95a865e3d46b0fea` | 1–203 | Native metadata oracle, inode identity, concurrent sparse reads, source sharing, one-copy recovery and lifetime refusal |
 | [Portable native overwrite](../../tests/test_native_overwrite.cpp) | `2bfb0fa000702e2a84adca4ada500e290928c5fa` | 1–227 | Separate overwrite grants, regrow without stale bytes, sealed results and exact recovery and continuation after faults |
 | [Portable native Cleanup](../../tests/test_native_cleanup.cpp) | `f0810bb65d89d35d47ac3b67159faae12b11e64e` | 1–237 | All metadata masks, retained handles, duplicate and post-unlink operations, interruption and verified continuation |
+| [Native LZ4 decoding](../../tests/test_native_lz4_decode.cpp) | `e35a779f71cfef1a8d86980c4ffcfabfe30fc932` | 1–238 | Bounded framing and CPU verification, retained capture identity, independent image and mirror-damage controls |
+| [Uniform write SDK fixture](../../tests/test_native_uniform_write_sdk.cpp) | `8afaac3247567c05e3f9085c43411e02c0cc1f55` | 1–236 | Resource-derived sweep geometry, owned requests, exact candidate receipts, CPU fallback, committed results and independent reopen |
+| [Portable provisional overwrite](../../tests/test_native_provisional.cpp) | `34d8a2b5ed768cf2c5e02c4b700aaf205f2a07e2` | 1–242 | Ownership phases, I/O refusal before adoption, no-I/O cancellation and durable continuation |
+| [Portable allocated events](../../tests/test_native_allocated_events.cpp) | `346abd4369d14d0faef62e3f1bf26896dfd302b0` | 1–270 | Atomic reservation, EOF and metadata, initial-delete lifecycle, trim and checked publication boundaries |
+| [Portable native creation](../../tests/test_native_create.cpp) | `8edaeb8eb49b6e83574b50716e29337463750d31` | 1–275 | Atomic metadata and delete intent, owned contexts, sealed commit results, closed-session recovery and interruption checks |
+| [Portable native allocation](../../tests/test_native_allocation.cpp) | `d3c7af33a4aab9e026a360258e9cf2fb83047b4a` | 1–304 | Versioned reservation promotion, capacity admission, zero-fill regrowth and exact interrupted allocation recovery |
+| [WinFsp file information fixture](../../tests/test_native_file_info_sdk.cpp) | `562bd48487f56fb8b26235692062685a17c72828` | 1–471 | Native SDK dispatch and returned metadata, write advice, sealed success, Flush verification, handle balance and CPU recovery |
 | [BLAKE3 publisher vectors](../../third_party/blake3/test_vectors/test_vectors.json) | `f6da91792c6cdf5c6a0f6dad01803045bb204a68` | 1–217 | Exact publisher bytes, 35 input lengths and all 105 complete unkeyed, keyed and derive-key outputs including stream and seek checks. [Native fixture and digest evidence](../evidence/cloud-native-fixture-and-digest-review-2026-12-03.json) |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -618,6 +625,15 @@ original baseline.
 | [ROCm compiler input workflow](../../.github/workflows/hip-compile.yml) | `2d87db18fd78db8de8ecf79d0c5974a2069dc77f` | 1–183 | Include compiler input regressions in the ROCm qualification trigger |
 | [Windows supervisor output admission](../../tools/dev/windows_run.py) | `28eb133d39c73e2e017014fe6317456dd76b44eb` | 1–378 | Measure file length during execution and recheck log and disk limits after whole-tree retirement |
 | [Windows supervisor output checks](../../tools/dev/test_windows_run.py) | `01e95468a7a68223d6157688b0656368258f393b` | 1–105 | Observe growth through a separate file handle and refuse the exact disk reserve boundary |
+| [Shared sealed RAM fixture](../../tests/native_sealed_fixture.hpp) | `784fc7fe45df4302f702dc9979169ab76eb96c0a` | 1–40 | Retain exact durable bytes and prohibit every fallible backing operation after the selected successful flush |
+| [Allocated event fixture reuse](../../tests/test_native_allocated_events.cpp) | `1db0402b96d2275937e6aca6721115bd629d4d3b` | 1–258 | Use the shared sealed backing for allocation, trim and data result checks |
+| [Allocation fixture reuse](../../tests/test_native_allocation.cpp) | `e7243e110efb0bed25e2e659e4ccd8b1445d2ad7` | 1–292 | Use the shared backing to verify the captured reservation after the final flush |
+| [Creation fixture reuse](../../tests/test_native_create.cpp) | `e8d50706742154b769c3d6fb4335fb8ada362fd1` | 1–261 | Apply the common seal to creation results and context ownership |
+| [SDK file information fixture reuse](../../tests/test_native_file_info_sdk.cpp) | `60f49a53c7aef83a60c127f6abd08d3f61924e3b` | 1–459 | Keep single-flush verification and three-flush commit checks distinct using the same backing |
+| [Initial delete fixture reuse](../../tests/test_native_initial_delete.cpp) | `f7a11b716e8edbc6beaaf5e485bdc51504a704d0` | 1–320 | Keep initial delete Cleanup's captured state and independent image checks |
+| [Mutation result fixture reuse](../../tests/test_native_mutation_result.cpp) | `70205e24a007dabfe5447036d08a78e0703d98ea` | 1–169 | Retain the same backing prohibition and post-commit result checks |
+| [Overwrite fixture reuse](../../tests/test_native_overwrite.cpp) | `c9c6a6ea3d79d6b160cfbe66917a58806d70dc7e` | 1–215 | Use the shared seal for proven overwrite results and a later typed refusal |
+| [Provisional fixture reuse](../../tests/test_native_provisional.cpp) | `403f4c4ddd242910a8f792ee1c132b9d4f096d66` | 1–230 | Keep adoption and cancellation checks after storage retirement |
 | [CPU pipeline retained comparisons](../../tools/ci/compare_cpu_pipeline.py) | `f5d82e6c86425b658fbc630875aeef2ee54ecb0a` | 1–170 | Stream exact comparisons, pin child deadlines, retain failed output and publish only complete reports |
 | [CPU pipeline failure tests](../../tools/ci/test_cpu_pipeline.py) | `473dc6264b8e56213d8527c83026e0f24235002b` | 1–76 | Equal-size archive mismatch and excessive child output preserve actual witness files and suppress success |
 | [CPU pipeline artifact retention](../../.github/workflows/cpu-pipeline.yml) | `1461706ebff6bf727a80268f7cdfb874f789ad17` | 1–86 | Run failure checks and upload either the complete timing report or owned synthetic failure files |

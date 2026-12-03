@@ -1,4 +1,4 @@
-#include "native_fs_fixture.hpp"
+#include "native_sealed_fixture.hpp"
 #include "flitzfs/native_session.hpp"
 #include <iostream>
 #include <type_traits>
@@ -22,22 +22,7 @@ NativeBasicMetadata updated(){return {11,stamp,stamp,stamp,34};}
 // The selected backend contract is synchronous. Once the final real barrier
 // completes, deny EVERY backing operation (except the noexcept contract).
 // This proves the success path does not query storage to construct FileInfo.
-class Sealed final:public StoreByteIo {
- public:
-  std::shared_ptr<Ram> ram=std::make_shared<Ram>();
-  bool sealed=false;
-  std::size_t seal_at=(std::numeric_limits<std::size_t>::max)();
-  mutable unsigned blocked=0;
-  void allowed() const {if(sealed){++blocked;throw std::runtime_error("post-publication backend unavailable");}}
-  std::uint64_t extent() const override {allowed();return ram->extent();}
-  StoreIoContract contract() const noexcept override{return ram->contract();}
-  void admit_write(std::uint64_t size) override{allowed();ram->admit_write(size);}
-  void read_exact(std::uint64_t at,std::span<std::byte> bytes) const override{allowed();ram->read_exact(at,bytes);}
-  void write_exact(std::uint64_t at,std::span<const std::byte> bytes) override{allowed();ram->write_exact(at,bytes);}
-  void flush() override{allowed();ram->flush();if(ram->flushes==seal_at)sealed=true;}
-  void arm(){seal_at=ram->flushes+3;}
-};
-NativeFilesystemWriter fresh(std::shared_ptr<Sealed> io,StoreCompressionMode mode) {
+NativeFilesystemWriter fresh(std::shared_ptr<SealedRam> io,StoreCompressionMode mode) {
   return NativeFilesystemWriter::initialize(ObjectStoreWriter::create(io,identity(),{mode,6,false}));
 }
 enum class Operation{write,append,constrained,truncate,same_eof,identical,sparse};
@@ -51,7 +36,7 @@ const char* name(Operation op) {
   return "invalid";
 }
 void sealed_result(StoreCompressionMode mode,Operation op) {
-  auto io=std::make_shared<Sealed>();auto writer=fresh(io,mode);
+  auto io=std::make_shared<SealedRam>();auto writer=fresh(io,mode);
   const std::array<NativeFileMutation,2> setup{{file_create("f"),file_write("f",0,data(65530,91))}};
   const NativeBasicMutation value{0,1,basic()};writer.apply_with_basic(setup,{&value,1});
   auto session=NativeFileSession::create(std::move(writer));
@@ -128,7 +113,7 @@ void sealed_result(StoreCompressionMode mode,Operation op) {
       <<"\",\"post_barrier_io\":0,\"complete\":true}\n";
 }
 void noops_and_absence(StoreCompressionMode mode) {
-  auto io=std::make_shared<Sealed>();auto writer=fresh(io,mode);
+  auto io=std::make_shared<SealedRam>();auto writer=fresh(io,mode);
   const auto op=file_create("legacy");writer.apply({&op,1});writer.write_inode(2,0,data(23,95));
   auto old=writer.snapshot();const auto calls=io->ram->calls,barriers=io->ram->flushes;
   const auto sequence=old.sequence(),modified=old.stat_inode(2).modified_sequence;

@@ -1,4 +1,4 @@
-#include "native_fs_fixture.hpp"
+#include "native_sealed_fixture.hpp"
 #include "native_security_fixture.hpp"
 #include "flitzfs/native_session.hpp"
 #include <iostream>
@@ -187,24 +187,12 @@ void malformed() {
   // Exactly-capacity target plus the independently live keep extent is invalid.
   corrupt([&](auto& b){sec::put(b,target+96,kNativeAllocationCapacity,8);});
 }
-class Sealed final:public StoreByteIo {
- public:
-  std::shared_ptr<Ram> ram=std::make_shared<Ram>();bool sealed=false;mutable unsigned blocked=0;
-  std::size_t seal_at=(std::numeric_limits<std::size_t>::max)();
-  void allowed() const{if(sealed){++blocked;throw std::runtime_error("post-publication unavailable");}}
-  std::uint64_t extent() const override{allowed();return ram->extent();}
-  StoreIoContract contract() const noexcept override{return ram->contract();}
-  void admit_write(std::uint64_t n) override{allowed();ram->admit_write(n);}
-  void read_exact(std::uint64_t at,std::span<std::byte> out) const override{allowed();ram->read_exact(at,out);}
-  void write_exact(std::uint64_t at,std::span<const std::byte> in) override{allowed();ram->write_exact(at,in);}
-  void flush() override{allowed();ram->flush();if(ram->flushes==seal_at)sealed=true;}
-};
 void sealed(StoreCompressionMode mode,bool compact,bool shrink) {
-  auto io=std::make_shared<Sealed>();if(compact)io->ram->failure_unit=4096;
+  auto io=std::make_shared<SealedRam>();if(compact)io->ram->failure_unit=4096;
   auto writer=NativeFilesystemWriter::initialize(ObjectStoreWriter::create(io,identity(),{mode,6,false},{compact}));seed(writer);
   if(shrink)writer.reserve_inode_result(2,16384);
   auto session=NativeFileSession::create(std::move(writer));auto h=session.open("target",all);
-  io->seal_at=io->ram->flushes+3;const auto result=session.reserve_result(h,shrink?4096:16384,effects());
+  io->arm();const auto result=session.reserve_result(h,shrink?4096:16384,effects());
   require(io->sealed && !io->blocked && result.state.reserved_bytes==(shrink?4096:16384) &&
       result.state.info.logical_bytes==(shrink?4096:7001) && result.state.info.basic==updated(),
       "reservation result queried backing after third barrier");

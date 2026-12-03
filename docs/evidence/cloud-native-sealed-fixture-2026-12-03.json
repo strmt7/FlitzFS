@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T12:33:01+00:00",
+  "test_parent": "17eb7b5add85fb02512e9bbfccdffaedca11db0b",
+  "tested_diff_sha256": "a4b93222326e28cfeef433c83f316adcf2e2bcd4f394ebbad9a3aadd161fe314",
+  "scope_size": {
+    "shared_fixture_uses": 8,
+    "line_reduction": 61,
+    "files_changed": 9
+  },
+  "matched_linux": {
+    "compiled_product_base": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "compiler": "GCC 14.2.0",
+    "original_ctest_entries_replayed": 54,
+    "same_exact_output": true,
+    "profiles": {
+      "raw": {
+        "observed_receipts": 101,
+        "modeled_interruption_cases": 8328,
+        "aggregated_sealed_cases": 86,
+        "matched_registrations": 27,
+        "exact_output_receipt_sha256": "d8a7ff4670c83a44036c21a34088b3f3eaa9970bed46d2ccb5a02603246eed24",
+        "earlier_focused_passes": 9,
+        "earlier_focused_log_sha256": "35963a759b75f7adca0e3c676fa3abdfa385081bffeeffde95ab50efda112b18"
+      },
+      "codecs": {
+        "observed_receipts": 101,
+        "modeled_interruption_cases": 8322,
+        "aggregated_sealed_cases": 86,
+        "matched_registrations": 27,
+        "exact_output_receipt_sha256": "a59bb24ca63a0a0bca9919ff68a18de46cb907c417d9b16bd089c6daefabb066",
+        "earlier_focused_passes": 9,
+        "earlier_focused_log_sha256": "9192f365db3213a671ebcfe9f136691d8d6ddf98f522b46ebe8b243383ccfd99"
+      }
+    },
+    "test_driver_sha256": "ad096b78f82196fd01804568f1a11055102fbc60bcde6cd2853b5eb13929af47",
+    "result_manifest_sha256": "ed24d8f2c3f2d31351a30079d6414c73e4d2ee6e4c2d6e9d0e872afa5c429973"
+  },
+  "windows_cross_compile": {
+    "compiler": "Clang 23.1.7, llvm-mingw 20261202 UCRT",
+    "vendor_source_commit": "ada6de157df4fa99f5a866b6ac7af66918d6d838",
+    "verified_vendor_headers": {
+      "winfsp.h": {
+        "git_blob": "0bfa8a25d8d33e893c52df49bdfc9bafafcbbb5b",
+        "sha256": "b8e5c3320bfb58d086ee622dd13370eb38a49e1142877c9d8af827515f916540"
+      },
+      "fsctl.h": {
+        "git_blob": "7528a8e55d383e747ea8ef4a4bd242635d5b25d9",
+        "sha256": "f03bbbef67430335b8f36544d62c2abfa8b3b2823ca325d8b542b5bebed832b1"
+      }
+    },
+    "compatibility_helper": "Private force-include converts the MinGW _ReadWriteBarrier macro to its compiler barrier function spelling.",
+    "compatibility_helper_sha256": "24343565d5300a04015e8a019874a48e0d5dbf006f06ed80433596662e613907",
+    "unadapted_compiler_log_sha256": "838e2ec26e7eaedc04f4a29d236696df5026a3103503bd135cf74ae3a5098d14",
+    "amd64_coff": true,
+    "profiles": [
+      "raw",
+      "codecs"
+    ],
+    "matched_object_sha256": "be128b91887a9cea5a9f7834addfe7f77a3db8b87de690f31b2033633e7771ad"
+  },
+  "prior_native_windows_control": {
+    "commit": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "artifact_id": 15709232516,
+    "winfsp_abi_data_bridge": {
+      "schema": 1,
+      "checks": 631,
+      "sealed_cases": 28,
+      "sdk_calls": 189,
+      "backend_retired": 4,
+      "handles_initial": 123,
+      "handles_final": 123,
+      "advice_cases": 4,
+      "advice_sealed_cases": 4,
+      "complete": true,
+      "mount": false
+    },
+    "winfsp_uniform_cpu_write_checks": 227
+  },
+  "scope": "Portable execution compares the earlier registered tests and exact receipts against the refactor in both builds. A separate static WinFsp translation-unit check uses a private MinGW compatibility include. Native Windows execution of the refactored SDK fixture relies on the push workflow."
+}

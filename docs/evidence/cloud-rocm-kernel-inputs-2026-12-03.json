@@ -121,5 +121,16 @@
     "inputs_rechecked_after_link": true,
     "gpu_executed": false
   },
-  "scope": "The Linux compile used the same staged source layout as the Windows qualification helper. The instructions and read-only data matched the earlier direct-input Linux compile. The ELF symbol and string tables differed. The historical Windows replay validates input hashes only."
+  "scope": "The Linux compile used the same staged source layout as the Windows qualification helper. The instructions and read-only data matched the earlier direct-input Linux compile. The ELF symbol and string tables differed. The historical Windows replay validates input hashes only.",
+  "hosted_windows_confirmation": {
+    "commit": "f5a16b78a08a86b89d6bfc23c86560f958886cb2",
+    "run": 47102721528,
+    "artifact_id": 15719575080,
+    "artifact_sha256": "e28dda600175fde004b12e0f736f0dec2cb3a38638134426f905d39cdb9fea3c",
+    "qualification_sha256": "e8203a1c51f6eed5f91f9809cace74aae1dcf1b2c619eca581504e4da67ec332",
+    "stager_regressions_passed": 4,
+    "verified_source_blobs": 8,
+    "worker_exits": 20,
+    "gpu_executed": false
+  }
 }
