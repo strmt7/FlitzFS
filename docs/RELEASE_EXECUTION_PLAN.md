@@ -76,7 +76,7 @@ covers the exact candidate and advertised support matrix.
 | Gate | Packages | Exit evidence |
 | --- | --- | --- |
 | S1 · Candidate identity | E10–E11 | Frozen source, build inputs, signed binaries, package/runtime digests, decoder registry, qualified hardware/OS/backing tuples and reproducible test inventory. |
-| S2 · Native scale | E01 | Indexed namespace and writable attach match the reference operation log and CPU readback. Mounted growth curves identify the costs of live pages, touched extents and churn. Held-out feasible tiers support reported projections. |
+| S2 · Native scale | E01 | Indexed namespace and writable attach match the reference operation log and CPU readback. Mounted growth curves identify the costs of live pages, touched extents and churn. Held-out feasible tiers support reported projections. The CPU profile attributes whole-file and interior overwrite cost with a retained reader. [Mixed overwrite evidence](evidence/cloud-indexed-mixed-overwrite-2026-12-03.json) |
 | S3 · Space reuse | E02 | Repeated mounted churn settles at stable or decreasing occupied bytes for a constant live set and protection policy. Allocator space and pinned generations reconcile after pressure, cancellation and interruption. |
 | S4 · AMD and CPU continuity | E03 | Automatic useful AMD work is consumed and verified through mounted read, write and collective paths on declared tuples. Device loss and refusal preserve correct CPU I/O and CPU readability of every stored method. |
 | S5 · Complete compression | E04–E06 | Settled protected bytes, including every required dependency, improve held-out results. Independently decoded restart units meet the declared access envelope with truncation and corruption tests. |

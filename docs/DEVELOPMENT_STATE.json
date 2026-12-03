@@ -22,6 +22,8 @@
   "cloud_indexed_validated_paths": "docs/evidence/cloud-indexed-validated-paths-2026-12-02.json",
   "cloud_indexed_ancestor_inodes": "docs/evidence/cloud-indexed-ancestor-inodes-2026-12-03.json",
   "cloud_indexed_retirement_bindings": "docs/evidence/cloud-indexed-retirement-bindings-2026-12-03.json",
+  "cloud_indexed_inline_payload": "docs/evidence/cloud-indexed-inline-payload-2026-12-03.json",
+  "cloud_indexed_mixed_overwrite": "docs/evidence/cloud-indexed-mixed-overwrite-2026-12-03.json",
   "cloud_packed_inode_row_storage": "docs/evidence/cloud-packed-inode-row-storage-2026-12-02.json",
   "cloud_paged_record_framing": "docs/evidence/cloud-paged-record-framing-2026-12-02.json",
   "cloud_paged_copy_buffers": "docs/evidence/cloud-paged-copy-buffers-2026-12-02.json",
@@ -62,12 +64,13 @@
   "cloud_name_page_links": "docs/evidence/cloud-name-page-links-2026-11-30.json",
   "cloud_packed_inode_pressure": "docs/evidence/cloud-packed-inode-pressure-2026-11-30.json",
   "cloud_packed_inode_reader_compatibility": "docs/evidence/cloud-packed-inode-reader-compatibility-2026-12-02.json",
+  "cloud_packed_inode_ram_budget": "docs/evidence/cloud-packed-inode-ram-budget-2026-12-03.json",
   "cloud_packed_inode_restart_settlement": "docs/evidence/cloud-packed-inode-restart-settlement-2026-12-02.json",
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "2effdcdf59bac823e074c34a2cc60959dae173df",
-    "published_tree": "56d4224fa8ef4d03957c890154b949f7c270d028",
+    "published_through": "3a512140ea97c203098819e0f3a4cbf684cb0d37",
+    "published_tree": "68d0ba5da5e26cab610f630f5b2965e4624a4bf4",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -156,7 +159,13 @@
       "4bfdf13407b3fe279a344e83ade7af96b58d398a": "docs/evidence/cloud-advisory-paired-publication-2026-12-02.json",
       "19e37c15a26ae7fd1b08341358db5896e67cde54": "docs/evidence/cloud-late-worker-verification-2026-12-02.json",
       "d8acf3b0515fed0f916772c25b5b76653af0a55d": "docs/evidence/cloud-short-rewrite-evolution-2026-12-02.json",
-      "2effdcdf59bac823e074c34a2cc60959dae173df": "docs/evidence/cloud-synchronous-worker-result-2026-12-02.json"
+      "2effdcdf59bac823e074c34a2cc60959dae173df": "docs/evidence/cloud-synchronous-worker-result-2026-12-02.json",
+      "b6ad8143e25ac8de336576899e992896a65e1adc": "docs/evidence/cloud-indexed-ancestor-inodes-2026-12-03.json",
+      "2cbe98b68693dd2a524edb892d759c8d90ffd082": "docs/evidence/cloud-advisory-app-cut-2026-12-03.json",
+      "68804c317f2e9d36a91f044789581f5f6082c45b": "docs/evidence/cloud-native-group-reply-prefix-2026-12-03.json",
+      "b8169f6499980044df9ce9518524406cb0d815f5": "docs/evidence/cloud-indexed-retirement-bindings-2026-12-03.json",
+      "b0dad3c12057a9870f9c2793189ef4aac50670e0": "docs/evidence/cloud-indexed-inline-payload-2026-12-03.json",
+      "3a512140ea97c203098819e0f3a4cbf684cb0d37": "docs/evidence/cloud-packed-inode-ram-budget-2026-12-03.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

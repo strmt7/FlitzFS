@@ -1,0 +1,479 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T09:36:58+00:00",
+  "source": {
+    "control_commit": "3a512140ea97c203098819e0f3a4cbf684cb0d37",
+    "control_tree": "68d0ba5da5e26cab610f630f5b2965e4624a4bf4",
+    "control_blob": "f872ac03573a7b11ef3083d88c0daed65aeda387",
+    "candidate_blob": "5af5d9bb8920a54788e399e5357a57789b5c9736",
+    "candidate_source_sha256": "16079f86e78da38fddb492582f0ea7d06470ae3155d4473c9dda169aae499771",
+    "tested_diff_sha256": "f10e8624dd60c9a9135245714fd203d376e64b11ed1f7bafcd9d322e2d70a001"
+  },
+  "qualification": {
+    "profiles": {
+      "raw": {
+        "config": {
+          "FLITZFS_WITH_LZ4:BOOL": "OFF",
+          "FLITZFS_WITH_ZSTD:BOOL": "OFF"
+        },
+        "passed": 204,
+        "skipped": 1,
+        "elapsed_s": 393.63,
+        "test_log_sha256": "7a06ebb177d11f8139161683b1d416a2ce898adf2926512d5f8d2c2e36b1f361",
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "40367610b858d5df2460d10f265c94cb910277b617eb5ae3d6a249243e244c27",
+          "flitzfs_native_indexed_volume_tests": "131eb06ab1737e8f71405af3e57dc467867861daffb749393e1ccd5b1ed9f448",
+          "flitzfs_native_shared_base_tests": "d56d6a4deb1d13161fdefb831662e83ffed79c5e939c3a8a9f6c8671abfaff14"
+        }
+      },
+      "codecs": {
+        "config": {
+          "FLITZFS_WITH_LZ4:BOOL": "ON",
+          "FLITZFS_WITH_ZSTD:BOOL": "ON"
+        },
+        "passed": 209,
+        "skipped": 0,
+        "elapsed_s": 415.6,
+        "test_log_sha256": "b1c83e9cbd59932b4cae40696c657a74372b818249c0c6dc870b602b1d609c6f",
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "bff27b6a404bae8d9245d5feda2b54994c26b50034719d0e85a2922bfd9e50e2",
+          "flitzfs_native_indexed_volume_tests": "93875788cadc190ce88ddb75c15621775310a36ea817aed2cf1235903cb5896d",
+          "flitzfs_native_shared_base_tests": "217e45762d1214ee1d7900b32363dd15b898d85962c4709176a20f5920ae1644"
+        }
+      }
+    },
+    "windows_x64_coff_sha256": "2a0a71e97f322d86694a5f805c5c2d8009f32eb4c01322bc6521a50fa92f70f6",
+    "windows": "Pinned llvm-mingw C++20 with -O2 and strict warnings. Exact translation unit cross-compilation."
+  },
+  "mixed_ram_model": {
+    "platform": "Debian 13 on Intel Xeon Platinum 8573C, GCC 14.2.0 Release, single worker.",
+    "construction": "16 directories, 32 files per transaction, 17/4096/65536-byte sizes cycling by file index. Deterministic permutation multiplier 257 and an offset of 19 per pass. Populate, overwrite each full file, then overwrite each interior range up to 8192 bytes starting at one quarter of file size.",
+    "oracle": "Validate exact names, file IDs, sizes and bytes for every original file with a retained snapshot. Reattach against the published selector, then verify every updated file with the independent CPU reader. Match durable image and selector BLAKE3, writes and fences, with exact counter reconciliation.",
+    "fields": "Workload key is file count, failure unit bytes, parent depth. Pairs are [control, candidate]. Owner deltas are [control minus candidate bytes, control minus candidate calls]. Time and RSS are observational. Dropping redundant reads also changes page reuse in some adjacent phases.",
+    "scope": "Private RAM model with undo-journal fences, independent open and verified counters. The matched result does not measure a Windows mounted path or physical I/O.",
+    "probe_sha256": {
+      "control": "e7d2fee9754ce64adc1ec8e8236364d30c937a7328eff5de8c2a7c4892f9e2cc",
+      "candidate": "dfe8cd656e6402811705621a48e510c5c2874f43e6303eb0bb8c1c423a6a9949",
+      "prepare.py": "0ab7e56f1be2cf90106a83fc8b3b5243687ccfa86d60c83bc3deaaca59acf01b",
+      "mixed.inc": "10fde334b15368ec4102fffe481e01a2847ffaa00027caca2d481d54fa373046",
+      "match.py": "9fa1999ffaa5147ae4c6ae6a8c93ce7c9fba096886fe60eeb961681dccca13be",
+      "source/src/flitz_tx_probe.hpp": "7b6a6092fb129bee61a2a937052dace999bd1cd29421079337d4def1c125f828",
+      "source/tests/test_native_indexed_volume.cpp": "5bfec99be840b70cfc544c281ef808af69b5cae389d2b3be7b62ec05ef78d6c7"
+    },
+    "workloads": {
+      "1024-4096-2": {
+        "durable_blake3": {
+          "image": "8902ff0a8814dd84ab880cf507523a84c6ca95bd4c119d2570b7635bf39e8f1a",
+          "head": "7f1a8099a543907e0f1ed60b56faf24c4a21968b8162a4f5a96241a5004560eb"
+        },
+        "rss_peak_kib": [265124, 265220],
+        "phases": {
+          "population": {
+            "read_bytes": [56821598, 56821598],
+            "read_calls": [16612, 16612],
+            "write_bytes": 51560448,
+            "fences": 96,
+            "stage_extent_bytes": [0, 0],
+            "delta_by_owner": {}
+          },
+          "whole_overwrite": {
+            "read_bytes": [145123117, 144095223],
+            "read_calls": [46018, 44092],
+            "write_bytes": 50683904,
+            "fences": 96,
+            "stage_extent_bytes": [36476880, 36476880],
+            "delta_by_owner": {"begin_inode_edit": [1027894, 1926]}
+          },
+          "range_overwrite": {
+            "read_bytes": [144952006, 143915920],
+            "read_calls": [45843, 43955],
+            "write_bytes": 50692096,
+            "fences": 96,
+            "stage_extent_bytes": [36460496, 36460496],
+            "delta_by_owner": {
+              "ancestor_bindings": [-8192, -2],
+              "target_bindings": [8192, 2],
+              "walk_other_inode": [-16384, -4],
+              "begin_inode_edit": [1052470, 1892]
+            }
+          }
+        },
+        "log_sha256": {
+          "control-1024-4096-2.log": "8264afa6afa49b72367fe155f6844de001f9a9a5605c87ac5e4c66a17f87793d",
+          "candidate-1024-4096-2.log": "d79e1b28a00234353da757278f7eaf6f9e2afa6d8cd2106f924c67ae5870cc17"
+        }
+      },
+      "1024-4096-6": {
+        "durable_blake3": {
+          "image": "423b582feaf9299e70874eaf2b7d9ae6655c6a91e2527e556ed79aeaa5a412a1",
+          "head": "2e9d757af91134664d76dd2239f6b1edd36b0c410d6dc9b60f7996c925fe0739"
+        },
+        "rss_peak_kib": [265252, 265132],
+        "phases": {
+          "population": {
+            "read_bytes": [57631185, 57631185],
+            "read_calls": [16989, 16989],
+            "write_bytes": 51625984,
+            "fences": 96,
+            "stage_extent_bytes": [0, 0],
+            "delta_by_owner": {}
+          },
+          "whole_overwrite": {
+            "read_bytes": [158450524, 156939174],
+            "read_calls": [49918, 47878],
+            "write_bytes": 50716672,
+            "fences": 96,
+            "stage_extent_bytes": [36422720, 36414528],
+            "delta_by_owner": {
+              "walk_other_inode": [8192, 2],
+              "begin_inode_edit": [1494966, 2036],
+              "stage_extent": [8192, 2]
+            }
+          },
+          "range_overwrite": {
+            "read_bytes": [158768505, 157134275],
+            "read_calls": [50141, 48107],
+            "write_bytes": 50716672,
+            "fences": 96,
+            "stage_extent_bytes": [36429202, 36396434],
+            "delta_by_owner": {
+              "ancestor_bindings": [-8192, -2],
+              "walk_other_inode": [81920, 20],
+              "begin_inode_edit": [1527734, 2008],
+              "stage_extent": [32768, 8]
+            }
+          }
+        },
+        "log_sha256": {
+          "control-1024-4096-6.log": "c4043d0e206471e852fac8e76267e1593694c88fb4f11f589a59a0ba7df104de",
+          "candidate-1024-4096-6.log": "8b561f6397f842c837680094eb27ce3d1fb9ace866bec23da1abe3de610deb21"
+        }
+      },
+      "1024-65536-2": {
+        "durable_blake3": {
+          "image": "53dbdb9f1d45b859e8dd1e6745d1e3c78529b4edcdc31a28f7ed15c8e8ab76c5",
+          "head": "7f1a8099a543907e0f1ed60b56faf24c4a21968b8162a4f5a96241a5004560eb"
+        },
+        "rss_peak_kib": [267396, 267336],
+        "phases": {
+          "population": {
+            "read_bytes": [56821598, 56821598],
+            "read_calls": [4777, 4777],
+            "write_bytes": 53346304,
+            "fences": 96,
+            "stage_extent_bytes": [0, 0],
+            "delta_by_owner": {}
+          },
+          "whole_overwrite": {
+            "read_bytes": [145123117, 144095223],
+            "read_calls": [27822, 26011],
+            "write_bytes": 53346304,
+            "fences": 96,
+            "stage_extent_bytes": [36476880, 36476880],
+            "delta_by_owner": {"begin_inode_edit": [1027894, 1811]}
+          },
+          "range_overwrite": {
+            "read_bytes": [144952006, 143915920],
+            "read_calls": [27749, 25953],
+            "write_bytes": 53346304,
+            "fences": 96,
+            "stage_extent_bytes": [36460496, 36460496],
+            "delta_by_owner": {
+              "ancestor_bindings": [-8192, -2],
+              "target_bindings": [8192, 2],
+              "walk_other_inode": [-16384, -4],
+              "begin_inode_edit": [1052470, 1800]
+            }
+          }
+        },
+        "log_sha256": {
+          "control-1024-65536-2.log": "cc3e51ad04be8c315869c44281e0224fde2e7c83665938eb32baa755b123b9ab",
+          "candidate-1024-65536-2.log": "a04388691a4b95565fd1d834e321e866a26d04de9d988db7acff9cd3f4062d58"
+        }
+      },
+      "1024-65536-6": {
+        "durable_blake3": {
+          "image": "35e16b35417b9073dd39b8b845e708fc1e1aa667c77eec8f17357d4354f82c12",
+          "head": "2e9d757af91134664d76dd2239f6b1edd36b0c410d6dc9b60f7996c925fe0739"
+        },
+        "rss_peak_kib": [265160, 264996],
+        "phases": {
+          "population": {
+            "read_bytes": [57631185, 57631185],
+            "read_calls": [5212, 5212],
+            "write_bytes": 53346304,
+            "fences": 96,
+            "stage_extent_bytes": [0, 0],
+            "delta_by_owner": {}
+          },
+          "whole_overwrite": {
+            "read_bytes": [158450524, 156939174],
+            "read_calls": [31969, 30043],
+            "write_bytes": 53346304,
+            "fences": 96,
+            "stage_extent_bytes": [36422720, 36414528],
+            "delta_by_owner": {
+              "walk_other_inode": [8192, 2],
+              "begin_inode_edit": [1494966, 1922],
+              "stage_extent": [8192, 2]
+            }
+          },
+          "range_overwrite": {
+            "read_bytes": [158768505, 157134275],
+            "read_calls": [32010, 30068],
+            "write_bytes": 53346304,
+            "fences": 96,
+            "stage_extent_bytes": [36429202, 36396434],
+            "delta_by_owner": {
+              "ancestor_bindings": [-8192, -2],
+              "walk_other_inode": [81920, 20],
+              "begin_inode_edit": [1527734, 1916],
+              "stage_extent": [32768, 8]
+            }
+          }
+        },
+        "log_sha256": {
+          "control-1024-65536-6.log": "9b97b3a996adbf1f26a3d1c5d2419ab07d84bb9af441039f41dc3b6e7fc5b47c",
+          "candidate-1024-65536-6.log": "d4b59e58c1d62a8f05c7b14cc1211242078dff3b40499a25918bb1b4f60f0ab8"
+        }
+      },
+      "4096-4096-2": {
+        "durable_blake3": {
+          "image": "4872c29a3afea9fbaee69ff86d4278fa0469ffa9d333bf8c7e90f5dabe6c8ce1",
+          "head": "1fc42de3b107a2cdbecdaa6dcfb66f3b5e8c1786a7d34b9ff7058120b17c7436"
+        },
+        "rss_peak_kib": [1039560, 1039588],
+        "phases": {
+          "population": {
+            "read_bytes": [310864564, 310864564],
+            "read_calls": [96540, 96540],
+            "write_bytes": 218447872,
+            "fences": 384,
+            "stage_extent_bytes": [0, 0],
+            "delta_by_owner": {}
+          },
+          "whole_overwrite": {
+            "read_bytes": [679030562, 633997292],
+            "read_calls": [207865, 190107],
+            "write_bytes": 204619776,
+            "fences": 384,
+            "stage_extent_bytes": [155365068, 154824396],
+            "delta_by_owner": {
+              "ancestor_bindings": [-24576, -6],
+              "target_bindings": [155648, 38],
+              "walk_other_inode": [1957888, 478],
+              "begin_inode_edit": [42428214, 17122],
+              "stage_extent": [540672, 132],
+              "select_inode_page": [-24576, -6]
+            }
+          },
+          "range_overwrite": {
+            "read_bytes": [679022780, 633964934],
+            "read_calls": [207434, 189864],
+            "write_bytes": 204840960,
+            "fences": 384,
+            "stage_extent_bytes": [155530512, 155006224],
+            "delta_by_owner": {
+              "ancestor_bindings": [24576, 6],
+              "target_bindings": [90112, 22],
+              "walk_other_inode": [1933312, 472],
+              "begin_inode_edit": [42518326, 16950],
+              "stage_extent": [524288, 128],
+              "select_inode_page": [-32768, -8]
+            }
+          }
+        },
+        "log_sha256": {
+          "control-4096-4096-2.log": "4f3c560d0c58f20b4b9de294380aebe50a66e87616d0195c08656c55ea59ef2a",
+          "candidate-4096-4096-2.log": "e82ff053507286a15864722d93bfe748656bee976599ccf7f36e867f4202ff3d"
+        }
+      },
+      "4096-4096-6": {
+        "durable_blake3": {
+          "image": "fdfaf833454e01bc7dac536777e94d4d317440511bb5893a10af74dd5f76a4d6",
+          "head": "54d1a09809e13b1e1da4acd81975620ef486da92ab5d2325f7ec19d7559e509e"
+        },
+        "rss_peak_kib": [1039504, 1039708],
+        "phases": {
+          "population": {
+            "read_bytes": [337902756, 337902756],
+            "read_calls": [107449, 107449],
+            "write_bytes": 218718208,
+            "fences": 384,
+            "stage_extent_bytes": [0, 0],
+            "delta_by_owner": {}
+          },
+          "whole_overwrite": {
+            "read_bytes": [771385730, 726950220],
+            "read_calls": [234281, 216672],
+            "write_bytes": 204947456,
+            "fences": 384,
+            "stage_extent_bytes": [160102138, 159930106],
+            "delta_by_owner": {
+              "target_bindings": [32768, 8],
+              "walk_other_inode": [1073152, 262],
+              "begin_inode_edit": [43190326, 17305],
+              "stage_extent": [172032, 42],
+              "select_inode_page": [-32768, -8]
+            }
+          },
+          "range_overwrite": {
+            "read_bytes": [770449284, 725276494],
+            "read_calls": [233289, 215691],
+            "write_bytes": 204947456,
+            "fences": 384,
+            "stage_extent_bytes": [160128910, 159874958],
+            "delta_by_owner": {
+              "target_bindings": [40960, 10],
+              "walk_other_inode": [1318912, 322],
+              "begin_inode_edit": [43624502, 17220],
+              "stage_extent": [253952, 62],
+              "select_inode_page": [-65536, -16]
+            }
+          }
+        },
+        "log_sha256": {
+          "control-4096-4096-6.log": "589fcc770f97b4a199eb8127d2ca00748ef6b4df0f93bfda3f7d1d590e1f61cf",
+          "candidate-4096-4096-6.log": "1a0badac10bdf3406e7be2e1a5699e93665974d76b7196fdd68460485c940033"
+        }
+      },
+      "4096-65536-2": {
+        "durable_blake3": {
+          "image": "ed7e043a973365ae9906d9391e52fe03115e238529690d7a4b288329a66e0486",
+          "head": "1fc42de3b107a2cdbecdaa6dcfb66f3b5e8c1786a7d34b9ff7058120b17c7436"
+        },
+        "rss_peak_kib": [1047224, 1047208],
+        "phases": {
+          "population": {
+            "read_bytes": [310864564, 310864564],
+            "read_calls": [44933, 44933],
+            "write_bytes": 226230272,
+            "fences": 384,
+            "stage_extent_bytes": [0, 0],
+            "delta_by_owner": {}
+          },
+          "whole_overwrite": {
+            "read_bytes": [679030562, 633997292],
+            "read_calls": [135456, 118278],
+            "write_bytes": 213516288,
+            "fences": 384,
+            "stage_extent_bytes": [155365068, 154824396],
+            "delta_by_owner": {
+              "ancestor_bindings": [-24576, -6],
+              "target_bindings": [155648, 38],
+              "walk_other_inode": [1957888, 478],
+              "begin_inode_edit": [42428214, 16542],
+              "stage_extent": [540672, 132],
+              "select_inode_page": [-24576, -6]
+            }
+          },
+          "range_overwrite": {
+            "read_bytes": [679022780, 633964934],
+            "read_calls": [135443, 118269],
+            "write_bytes": 213516288,
+            "fences": 384,
+            "stage_extent_bytes": [155530512, 155006224],
+            "delta_by_owner": {
+              "ancestor_bindings": [24576, 6],
+              "target_bindings": [90112, 22],
+              "walk_other_inode": [1933312, 472],
+              "begin_inode_edit": [42518326, 16554],
+              "stage_extent": [524288, 128],
+              "select_inode_page": [-32768, -8]
+            }
+          }
+        },
+        "log_sha256": {
+          "control-4096-65536-2.log": "256b9adc8e248d14de296ea934b3c263fc56b7dc0fccf834c854a47cae38bd4a",
+          "candidate-4096-65536-2.log": "2bf35379e825578f8325ebc07f16767a20e483167ee63f67db8b52dd16021f31"
+        }
+      },
+      "4096-65536-6": {
+        "durable_blake3": {
+          "image": "0b4b984e97fc5b4a94ff108b3e044d9fbb090327cb4437f67a18373ec9229e7a",
+          "head": "54d1a09809e13b1e1da4acd81975620ef486da92ab5d2325f7ec19d7559e509e"
+        },
+        "rss_peak_kib": [1042956, 1042748],
+        "phases": {
+          "population": {
+            "read_bytes": [337902756, 337902756],
+            "read_calls": [53879, 53879],
+            "write_bytes": 226492416,
+            "fences": 384,
+            "stage_extent_bytes": [0, 0],
+            "delta_by_owner": {}
+          },
+          "whole_overwrite": {
+            "read_bytes": [771385730, 726950220],
+            "read_calls": [161291, 144248],
+            "write_bytes": 213516288,
+            "fences": 384,
+            "stage_extent_bytes": [160102138, 159930106],
+            "delta_by_owner": {
+              "target_bindings": [32768, 8],
+              "walk_other_inode": [1073152, 262],
+              "begin_inode_edit": [43190326, 16739],
+              "stage_extent": [172032, 42],
+              "select_inode_page": [-32768, -8]
+            }
+          },
+          "range_overwrite": {
+            "read_bytes": [770449284, 725276494],
+            "read_calls": [161019, 143817],
+            "write_bytes": 213516288,
+            "fences": 384,
+            "stage_extent_bytes": [160128910, 159874958],
+            "delta_by_owner": {
+              "target_bindings": [40960, 10],
+              "walk_other_inode": [1318912, 322],
+              "begin_inode_edit": [43624502, 16824],
+              "stage_extent": [253952, 62],
+              "select_inode_page": [-65536, -16]
+            }
+          }
+        },
+        "log_sha256": {
+          "control-4096-65536-6.log": "b63359f3dbb613cf7e504754fc1bf41e155c8d67698e71df1f692dbc25cb997f",
+          "candidate-4096-65536-6.log": "6dad5a994d25ebec1fd30ba43851ea825135b4bddaa952c9c238209295862a4b"
+        }
+      }
+    }
+  },
+  "upstream_references": [
+    {
+      "url": "https://github.com/gregkh/linux/blob/c75c928bb4af01748aa107d9fb254e7ac79c49a9/Documentation/filesystems/iomap/operations.rst",
+      "upstream_observed_version_date": "2026-11-30",
+      "git_blob": "da982ca7e413705105ba94676328f396f262177b",
+      "sha256": "f80f4b40f771b6f7d96347a7dddc0f7261075d374546774a6dd5092cfd6f6a5f",
+      "reviewed": "When mutable state can change before the folio lock, iomap_valid determines whether to sample the mapping again."
+    },
+    {
+      "url": "https://github.com/gregkh/linux/blob/c75c928bb4af01748aa107d9fb254e7ac79c49a9/fs/iomap/buffered-io.c",
+      "upstream_observed_version_date": "2026-11-30",
+      "git_blob": "44f9a0e6f8fcbd7ad42f459e4c22e1cede6a7681",
+      "sha256": "e6a593d05f67c5da00b71bcbfc763374ab96bceaa0757de1423ffb3a5af7ac20",
+      "reviewed": "Full covered page ranges need no old payload read. Partial ranges preserve absent page data, and unshare copies existing bytes."
+    },
+    {
+      "url": "https://github.com/MicrosoftDocs/sdk-api/blob/d43984d7c322f7d7d35704d6d1ad36dc3539703b/sdk-api-src/content/pdh/nf-pdh-pdhcollectquerydata.md",
+      "upstream_observed_version_date": "2025-06-30",
+      "git_blob": "ca067313a6a4864b0a78552f489c99d48e78d711",
+      "sha256": "ee6f57921a61579997d08204165f06a9040156f9688faf27b15e9bdbbfea1eba",
+      "reviewed": "Current and previous raw values are retained. The multi-instance query status may succeed while an instance is absent."
+    },
+    {
+      "url": "https://github.com/MicrosoftDocs/sdk-api/blob/d43984d7c322f7d7d35704d6d1ad36dc3539703b/sdk-api-src/content/pdh/nf-pdh-pdhgetformattedcounterarrayw.md",
+      "upstream_observed_version_date": "2025-06-30",
+      "git_blob": "657fd08cfd3a64d0c7222e1f204b4ff6c7c5b062",
+      "sha256": "6e7e02a0b900b0e9d0e2ee97c93ce361cd831e0ebf9f68361d8d0a655f0f5344",
+      "reviewed": "The caller sizes and fetches the array in distinct calls. Data is locked for the duration of a call."
+    },
+    {
+      "url": "https://github.com/MicrosoftDocs/sdk-api/blob/d43984d7c322f7d7d35704d6d1ad36dc3539703b/sdk-api-src/content/cfgmgr32/nf-cfgmgr32-cm_get_device_id_listw.md",
+      "upstream_observed_version_date": "2025-06-30",
+      "git_blob": "b40bd72b1043e0e09ff0394c9970241b6545273a",
+      "sha256": "06693e37d285e3056803cafdec687191b4a9c93155bcb4b20aa9d094c94da189",
+      "reviewed": "The selected present-device inventory is a list of NUL-terminated instance IDs with an extra final terminator."
+    }
+  ]
+}

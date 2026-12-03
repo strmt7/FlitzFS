@@ -119,6 +119,19 @@ checkpoint. Existing tests move, remove and recreate ancestors in the
 same batch and independently verify the old reader and new image.
 [Matched path staging](../evidence/cloud-indexed-ancestor-inodes-2026-12-03.json)
 
+Ordinary writes can reuse the inode that path or handle resolution has
+already checked in the immutable source. A staged edit still has priority.
+The paired mixed-workload runs preserved partial and full write behavior
+with an earlier reader open. The next sizeable cost is reconstructing and
+staging extents. Linux iomap v7.3.7 skips fetching page contents that a write
+completely covers, reads untouched parts when the page is incomplete, and
+revalidates mutable mappings after acquiring the folio lock. FlitzFS
+should keep prior record and base verification until a matched overwrite
+contract accounts for old readers, idempotent writes and missing copies.
+[Linux iomap operations](https://github.com/gregkh/linux/blob/c75c928bb4af01748aa107d9fb254e7ac79c49a9/Documentation/filesystems/iomap/operations.rst) ·
+[Linux buffered writes](https://github.com/gregkh/linux/blob/c75c928bb4af01748aa107d9fb254e7ac79c49a9/fs/iomap/buffered-io.c) ·
+[Mixed overwrite evidence](../evidence/cloud-indexed-mixed-overwrite-2026-12-03.json)
+
 ## Implementation and acceptance order
 
 1. Freeze a named held-out corpus and both ordered and shuffled operation

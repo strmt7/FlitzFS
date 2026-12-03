@@ -11,11 +11,13 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 315 files account for 81,069 reviewed lines on the baseline. The
-remaining 175 files and 72,906 baseline lines are queued. Add a
+These 343 files account for 86,969 reviewed lines on the baseline. The
+remaining 147 files and 67,006 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
+All 98 baseline files under `src/windows` are reviewed. The current
+navigation check also has no pending `src/windows` source blobs.
 
 Use `python3 tools/dev/repo_context.py --review-next src` for one pending
 baseline source window. Pass the reported position, such as
@@ -269,6 +271,34 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [HIP decode and anchor worker](../../src/windows/hip_decode_worker.cpp) | `7ebbbd132d12335323058d86072e2e07296b4ec7` | 1–589 | Owned stream work, exact adapter and buffers, CPU validation and retirement |
 | [Windows display readiness](../../src/windows/gpu_device_readiness.cpp) | `d7eae03bf82fe9b31edb3527b01a58b56e050214` | 1–116 | Present AMD instance and exact PCI binding, complete enumeration and fail-closed devnode status |
 | [Windows display readiness interface](../../src/windows/gpu_device_readiness.hpp) | `bc695d0eabf4a5b2f469f139a1bdc1e420e0820b` | 1–34 | Four observation states, full PCI signature matching and duplicate-card readiness |
+| [Windows GPU engine sampling](../../src/windows/gpu_engine_activity.cpp) | `d48cf445bfeb37d86e672d94f2eb100e0d00b26b` | 1–180 | Engine-instance parsing, per-adapter aggregation, memory allowance and bounded counter freshness |
+| [Windows GPU engine interface](../../src/windows/gpu_engine_activity.hpp) | `a1c7c50227e1f80bbd29bb35798a662e96de68e2` | 1–57 | Immutable samples, scheduling reserve calculation and owner-thread telemetry |
+| [Windows GPU budget tests](../../tests/test_windows_gpu_budget.cpp) | `681cad1e775545d9ca09a6c0c6b6cac94223aafd` | 1–236 | CPU fixtures for adapter matching and admission, with separate read-only DXGI and PDH measurements |
+| [Windows GPU topology](../../src/windows/gpu_topology.cpp) | `d103ae4534e1ed1276ece5e973a371b80f39dc6c` | 1–224 | Adapter identity, system D3D12 module provenance, budget observation, topology checks and terminal retirement |
+| [Windows GPU topology interface](../../src/windows/gpu_topology.hpp) | `7c6abda40b8c2a3283ac30163ea0de90789a5167` | 1–58 | One-thread sampling, precise terminal phases and a separate software fixture |
+| [HIP identity wire](../../src/windows/hip_identity_wire.hpp) | `492b9775da0acaadcd9d187b9f08c931b5a22cab` | 1–78 | Fixed identity frames, exact request and ordinal binding, and distinct request and observation constraints |
+| [HIP route binding](../../src/windows/hip_route_binding.hpp) | `1a2b92a23684081309bb7e5806c8352107ce3f92` | 1–49 | Exact runtime, helper, configuration, node and device pin certificate scoped to one role |
+| [Windows GPU topology tests](../../tests/test_gpu_topology.cpp) | `754918eb1403f1be05c6b3820b8d5e00fe6ebd0f` | 1–41 | CPU-only identity, topology, phase, error and software refusal matrix |
+| [HIP LZ4 compression worker](../../src/windows/hip_lz4_compute.cpp) | `904c29c368f78aaa77ab03cb0e71d968556f690f` | 1–50 | Worker job membership, live memory admission and exact architecture/runtime binding |
+| [HIP LZ4 compression implementation](../../src/windows/hip_lz4_compute.hpp) | `23fe97034f9742d7a54d50ff862fb0d1afaa214a` | 1–202 | Typed launch admission, bounded coverage, complete CPU verification and confirmed resource retirement |
+| [HIP system module verification](../../src/windows/hip_module_verification.cpp) | `352246d47b85cb6dff5d7c1aca30b88871fbe390` | 1–138 | Bounded system module identification, cached trust lifecycle and SHA-256 over the pinned file |
+| [HIP module verification interface](../../src/windows/hip_module_verification.hpp) | `4632e029720b1b942faa9342070001a318980686` | 1–70 | Directory and file handle ownership, typed trust tests and metadata-only observation |
+| [HIP system module probe](../../tests/rocm_compile/system_module_probe.cpp) | `7db6aa60d1e5fa6d83bfb7daec9a37799bec2f98` | 1–115 | Trust callback status, signed metadata, exact digest, handle lifetime and no subject execution |
+| [HIP route discovery](../../src/windows/hip_route_discovery.cpp) | `5c990b6f41160f303727c9c37d04b97655d0d5c9` | 1–662 | Device and package admission, verified helper lifetime, bounded identity transport and rediscovery conditions |
+| [HIP route discovery interface](../../src/windows/hip_route_discovery.hpp) | `967dc1f2f5214b6b96e8f5547530970f2c5d5117` | 1–127 | Role-specific profiles, exact configuration and resource proof, input observations and cancellation |
+| [HIP route probe](../../tests/win_hip_route_probe.cpp) | `2c282fc33ce2fd7dc3e93baab92c2cbebc655348` | 1–232 | Pressure-recovery oracle, cancellation and request refusals, controlled device observation modes |
+| [HIP uniform and native decode workers](../../src/windows/hip_uniform_lz4_compute.cpp) | `2c6a0276ee8c2aadcec1f1672b9758337e320be6` | 1–375 | Job limits, same-device admission, readback banks, grouped decode and retirement |
+| [HIP uniform device interface](../../src/windows/hip_uniform_lz4_compute.hpp) | `9ddb959c65006339f7ba1e1c6587e53f2a850685` | 1–172 | Typed dispatch geometry, per-quantum grants, independent verification and phase accounting |
+| [HIP reusable sweep](../../src/windows/hip_uniform_lz4_reuse.hpp) | `8da2baaef8efd076bf89b1cc2af0416fcee816b8` | 1–255 | Canonical peak slab, exact guard lifetime, scoped event timings and bounded short continuation |
+| [HIP worker entry point](../../src/windows/hip_worker_main.cpp) | `b1a52b32aaf911fee6400d3fe241fe40b0f80ff4` | 1–1,029 | Job and channel admission, exact module and ABI binding, prepared continuation and result publication after retirement |
+| [Native anchor launch interface](../../src/windows/native_anchor_launch.hpp) | `faee73871da623cef6c087205d646e447b4856eb` | 1–42 | Complete-group planning, calibrated geometry and measured launch limits |
+| [Native anchor controller interface](../../src/windows/native_anchor_search.hpp) | `e697c80858d9ba5b7581c261481f5e621507a58b` | 1–122 | Owned routes, pending and verified work, and incident-specific recovery proof |
+| [Native anchor controller](../../src/windows/native_anchor_search.cpp) | `64bdc46ef0dd2aaa6ba6cffdf6060412d263bc4b` | 1–764 | Funded batch selection, foreground yield, idle verification, exact retirement and relearning after rebind |
+| [HIP uniform profile wire](../../src/windows/uniform_lz4_profile.hpp) | `feda68b665caa8ec2c244a727f3cf11c6acae614` | 1–81 | Bounded trace, full input/device binding and ordinary verified reply |
+| [HIP sweep profile wire](../../src/windows/uniform_lz4_sweep_profile.hpp) | `e66a382dac043b0302ca34e7d4e25a201dd47f60` | 1–131 | Verified sweep geometry, aggregate and timeline framing, exact wall-time calculus |
+| [HIP sweep trace](../../src/windows/uniform_lz4_sweep_trace.hpp) | `6e669a8df1e2d439443fd19dd66a9fe7d6524d8c` | 1–106 | Ordered per-quantum phase measurement and sticky clock or state errors |
+| [Windows uniform worker controller](../../src/windows/uniform_lz4_worker_controller.cpp) | `e463d8a933f8ea509b3c2054b725edba8e7ed9d1` | 1–219 | Complete process and host budgeting, CPU fallback, post-verification admission and eventual retirement |
+| [Windows uniform worker interface](../../src/windows/uniform_lz4_worker_controller.hpp) | `82e326231b80135f82596c4b4ad1bd25a08b459e` | 1–85 | One retiring request, bounded replacement ownership and separate verification, acceptance and retirement |
 | [HIP worker compute interface](../../src/windows/hip_decode_worker.hpp) | `a15dd2a7fcba34db622aa5189298a1e2497bb06a` | 1–34 | Borrowed qualified modules, explicit resource inputs and reply ownership |
 | [HIP resource retirement](../../src/windows/hip_device_resources.hpp) | `dd9a11b523f14e56271cc858f1ac2aba3a231a88` | 1–41 | Stream and four device buffers, sticky termination evidence |
 | [Typed HIP runtime calls](../../src/windows/hip_api.hpp) | `af558c3708b02f0bb051427b62da9f83269b01cc` | 1–162 | Versioned properties, exact adapter/node proof and optional stream priorities |
@@ -446,6 +476,7 @@ original baseline.
 | [Indexed extent retirement](../../src/native_indexed_volume.cpp) | `5a93abe7124f3305b0f1acfe9ff4dbfea71f927a` | 1–3,593 | Carry checked extent bindings from enumeration into staged clear and bounded retirement, with independent commit checks |
 | [Indexed inline payload transfer](../../src/native_indexed_volume.cpp) | `f872ac03573a7b11ef3083d88c0daed65aeda387` | 1–3,602 | Transfer bounded staging allocations into inline inodes, release large truncated buffers and account for each moved extent once |
 | [Packed inode compatibility runner](../../tools/dev/run_packed_inode_compatibility.py) | `348645a558559cc4a653b1567999f251213df844` | 1–180 | Bound each child output against live tmpfs headroom, release verified intermediates and retain the failing output |
+| [Resolved inode edit staging](../../src/native_indexed_volume.cpp) | `5af5d9bb8920a54788e399e5357a57789b5c9736` | 1–3,607 | Seed data and metadata edits with the checked inode from the same immutable transaction and prefer staged state |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

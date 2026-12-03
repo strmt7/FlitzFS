@@ -63,7 +63,8 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Application notices | The three BLAKE3 notices cite the exact upstream commit for the 1.8.9 build. The notice-copy check verified all eight files, and both Windows application jobs passed on the updated source. The compact verifier checks all 17 vendored files and 35 known-answer vectors. [Notice and publisher evidence](../evidence/cloud-blake3-app-notices-2026-12-02.json) |
 | Application advice checks | The app run at `2effdcd` expected a fourth allocation that paired-record reuse had removed. The corrected Windows app run at `2cbe98b` passed 818 model checks and 52 GUI checks, including independent backing readback at all three remaining cuts. Model process handles held at 138. The separate metadata recovery campaign timed out on its first attempt and passed all 712 cases on the same-source retry using the original deadline. [App and metadata evidence](../evidence/cloud-advisory-app-cut-2026-12-03.json) |
 | Inline payload staging | Small-file writes transfer the private payload allocation into the inode when its capacity is at most 512 bytes. In four matched RAM runs, this removed one allocation per 17-byte file, including 100,000 requests and 1.7 MB of cumulative requested bytes in each large run. Independent readback, image and selector digests, and backing I/O matched. [Inline allocation evidence](../evidence/cloud-indexed-inline-payload-2026-12-03.json) |
-| Release review | The review covers 315 baseline files and 81,069 lines with canonical Git blob IDs. It includes the WinFsp callback adapter, Windows fixture ownership, native security and group result framing, ROCm qualification and display readiness, historical packed inode compatibility, and the dense model. Another 175 files and 72,906 baseline lines remain. The navigation tool resumes partial ranges on the exact reviewed blob. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
+| Mixed overwrites | First write and truncate edits reuse the inode already validated by path or handle resolution. At 4,096 mixed files, whole-file and interior-range overwrite passes read 44.44–45.17 MB less at two path depths and both failure units. Writes, fences, the earlier reader and independently reopened bytes matched. [Mixed overwrite evidence](../evidence/cloud-indexed-mixed-overwrite-2026-12-03.json) |
+| Release review | The review covers 343 baseline files and 86,969 lines with canonical Git blob IDs. It includes the WinFsp callback adapter, Windows fixture ownership, native security and group result framing, ROCm qualification, GPU engine admission, historical packed inode compatibility, and the dense model. Another 147 files and 67,006 baseline lines remain. The navigation tool resumes partial ranges on the exact reviewed blob. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
 | Native directory pages | The ordinary multi-entry page checks for any runtime delete intent once and still validates persisted intent for every linked result. Median process CPU time fell by 42% on the 241-entry flat fixture and 22–23% on the 1,001-entry indexed fixtures. Backing read calls and bytes matched. [Directory enumeration evidence](../evidence/cloud-directory-intent-scan-2026-12-02.json) |
 | Legacy directory allocation | Reserving at most the available namespace count avoided 128 KiB of allocation on an empty legacy session page requesting 1,024 entries. Across 48 cases, flat and older paged formats preserved exact results, continuation and backing reads. [Reservation evidence](../evidence/cloud-legacy-directory-reserve-2026-12-02.json) |
 | Legacy namespace validation | Exact bindings and the map size replace the extra validation set. Across six matched 240-name fixtures, each flat rename avoided 960 allocation requests and each older paged rename avoided 1,200. Image digests and independent readback matched. [Name validation evidence](../evidence/cloud-legacy-name-bindings-2026-12-02.json) |
@@ -202,10 +203,17 @@ confirmed absence.
    path keeps only a bounded copy before releasing the full staging buffer.
    [Matched ancestor staging](../evidence/cloud-indexed-ancestor-inodes-2026-12-03.json)
    · [Matched inline transfers](../evidence/cloud-indexed-inline-payload-2026-12-03.json)
-   Keep depth and fan-out fixed in the next profile. Run mixed 17-byte,
-   4 KiB and 64 KiB files through repeated overwrites with an older reader
-   still open. Attribute inode loads, path binding and extent staging
-   separately, and check independent names, inode IDs and durable digests.
+   A 16-directory fixture with 17-byte, 4 KiB and 64 KiB files compared
+   whole-file and interior-range overwrite passes at depths two and six.
+   Passing the already checked inode into its first edit removed the
+   second inode load. At 4,096 files, verified extent staging still read
+   about 160 MB per pass. The writes, fences, old reader, independently
+   opened inventory and durable image and selector digests matched.
+   Next separate record validation from payload movement. Preserve
+   whole-record and dependency checks and compare full, partial and
+   idempotent writes plus lost-replica refusal. Keep the 1,024-name
+   fixture as the smaller control and repeat through the Windows provider.
+   [Mixed overwrite evidence](../evidence/cloud-indexed-mixed-overwrite-2026-12-03.json)
    Attribute planner allocation separately from the outer store commit.
    The staged page ownership control covers 64 edits per batch and verifies
    every name after insertion, rebinding and deletion. Keep a retained
@@ -296,11 +304,13 @@ confirmed absence.
    extent before retaining its nonzero prefix. Seven short replies
    reduced payload allocation from 458,752 to 114,695 bytes while
    preserving complete logical delivery and rejection of changed padding.
-   Recheck native completion, cancellation, retention and ordinary device
-   service at the next exact candidate.
+   The exact grouped-read commit passed all 259 hosted Windows native
+   tests, including prepared packed and mixed replies. Recheck ordinary
+   device service at the next exact candidate.
    [Synchronous result ownership](../evidence/cloud-synchronous-worker-result-2026-12-02.json) ·
    [Hosted core runs](../evidence/cloud-advisory-app-cut-2026-12-03.json) ·
-   [Grouped reply coverage](../evidence/cloud-native-group-reply-prefix-2026-12-03.json)
+   [Grouped reply coverage](../evidence/cloud-native-group-reply-prefix-2026-12-03.json) ·
+   [Native Windows run](https://github.com/strmt7/FlitzFS/actions/runs/47069843717/job/144126138408)
 2. Trace a matched Win32 workload through the ordinary controller. Verify
    real read, write and collective results at the CPU boundary, and
    record work admitted, ready, verified, consumed and retired. Include
@@ -311,8 +321,15 @@ confirmed absence.
    and cold arms, and record CPU continuation under refused or lost
    device work. S4 requires useful automatically consumed device output
    and exact CPU readability on each supported tuple.
+   PDH rate counters require two observations. Keep the one-second
+   freshness assertion and require safe CPU continuation when a growing
+   counter or device enumeration exceeds the measured capacity. Run the
+   two-sample and long-gap checks with the intended adapter and confirm
+   that stale readings and a changed PCI binding block background work.
    [AMD gates](../RELEASE_EXECUTION_PLAN.md#4-useful-amd-work-and-independent-cpu-continuity) ·
-   [Controller](../../src/windows/winfsp_controller.cpp)
+   [Controller](../../src/windows/winfsp_controller.cpp) ·
+   [PDH sample collection](https://learn.microsoft.com/en-us/windows/win32/api/pdh/nf-pdh-pdhcollectquerydata) ·
+   [PDH counter arrays](https://learn.microsoft.com/en-us/windows/win32/api/pdh/nf-pdh-pdhgetformattedcounterarrayw)
 
 ### E04 · Sparse coherence and candidate discovery
 

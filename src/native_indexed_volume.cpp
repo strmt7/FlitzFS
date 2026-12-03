@@ -624,12 +624,12 @@ class IndexedVolumeTransaction final {
     const auto n=metadata_inode(op.inode,op.created_ordinal);
     if(bool(op.value.attributes&0x10U)!=n.directory)
       fail(Code::invalid_operation,"indexed basic metadata type mismatch");
-    if(n.basic!=op.value)edit(n.inode).basic=op.value;
+    if(n.basic!=op.value)edit(n).basic=op.value;
   }
 
   void apply(const NativeSecurityMutation& op) {
     const auto n=metadata_inode(op.inode,op.created_ordinal);
-    if(n.security!=op.value)edit(n.inode).security=op.value;
+    if(n.security!=op.value)edit(n).security=op.value;
   }
 
   NativeInodeStorageMutationCommit write_inode(PagedObjectStoreWriter& writer,IndexedVolumeRoot& current,
@@ -1117,11 +1117,16 @@ class IndexedVolumeTransaction final {
     return {parent.inode,start?key.substr(start):std::move(key)};
   }
 
-  IndexedInodeInput& edit(std::uint64_t id) {
+  IndexedInodeInput& edit(const IndexedInodeInput& checked) {
+    return edit(checked.inode,&checked);
+  }
+
+  IndexedInodeInput& edit(std::uint64_t id,const IndexedInodeInput* checked=nullptr) {
     auto it=nodes_.find(id);
     if(it==nodes_.end()) {
       if(nodes_.size()==kStoreMaxObjects)fail(Code::limit,"indexed inode transaction budget");
-      auto n=load_inode(source_,before_,id);
+      // Resolved inodes come from this transaction's immutable source or its staged edits.
+      auto n=checked?*checked:load_inode(source_,before_,id);
       const auto original_size=n.size;
       const auto original_allocation=n.allocation;
       const auto reserved=reserved_extents(n);
@@ -1427,7 +1432,7 @@ class IndexedVolumeTransaction final {
     if(bytes.size()>(std::numeric_limits<std::uint64_t>::max)()-offset)
       fail(Code::limit,"indexed write range overflow");
     if(bytes.empty())return;
-    auto& updated=edit(n.inode);
+    auto& updated=edit(n);
     for(std::size_t done=0;done<bytes.size();) {
       const auto position=offset+done;
       const auto within=static_cast<std::size_t>(position%kNativeExtentBytes);
@@ -1455,7 +1460,7 @@ class IndexedVolumeTransaction final {
   void truncate_file(const IndexedInodeInput& n,std::uint64_t size) {
     if(n.directory)fail(Code::is_directory,"cannot truncate indexed directory");
     if(size==n.size)return;
-    auto& updated=edit(n.inode);
+    auto& updated=edit(n);
     if(size<n.size) {
       const auto block=size/kNativeExtentBytes;
       const auto tail=static_cast<std::size_t>(size%kNativeExtentBytes);
