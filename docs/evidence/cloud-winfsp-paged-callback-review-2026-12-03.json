@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "1a5b78b63b45ccbe719910f99422da40b645956b",
+  "fixture": "tests/test_winfsp_paged.cpp",
+  "baseline_blob": "bdf8a0b5fa757c2fd5c81dc510a2634efebc154c",
+  "baseline_checked_lines": [
+    1,
+    1865
+  ],
+  "current_fixture_blob": "a5b7a0bd439bb60bf2db7790ee58ca01d6c3d2a9",
+  "current_checked_lines": [
+    1,
+    1869
+  ],
+  "source_sha256": "54e5086890595a97f54e2e7237baac27a532c9e1b3344ac3edf113def304d5f1",
+  "matched_group_read_call_widths": 27,
+  "checked_windows_build": {
+    "compiler": "GCC 14.2 MinGW POSIX",
+    "architecture": "Windows AMD64 COFF",
+    "object_sha256": "7afb6813bb1aacca45e2b430405125dd8f9e87f4d5162ab36305746e5b1848de",
+    "winfsp_header_sha256": "b8e5c3320bfb58d086ee622dd13370eb38a49e1142877c9d8af827515f916540",
+    "private_barrier_header_sha256": "24343565d5300a04015e8a019874a48e0d5dbf006f06ed80433596662e613907",
+    "initial_diagnostic": "The local width was used as a lambda default argument.",
+    "log_sha256": "2446d7935a4b6f77d51340b188e3352455119ada37eb816c56997c07ee13e2db",
+    "executed": false
+  },
+  "hosted_windows_baseline": {
+    "commit": "332b9356292884f786dfd2a0a083c7d71f4331d8",
+    "run_id": 47112767091,
+    "artifact_id": 15726142462,
+    "archive_sha256": "cb6c616fc422a9b88dafba9436fabc57c51e7c3241cda13151b2c3d134b922ff",
+    "fixture_blob": "bdf8a0b5fa757c2fd5c81dc510a2634efebc154c",
+    "cases": {
+      "bounded_winfsp_paged_callbacks": {
+        "assertions": 5457,
+        "modeled_interruptions": 0,
+        "log_sha256": "9de68121d84c6ce9da877518c1d1059d46f7b0d7cba189744a132a16d6b0ac80"
+      },
+      "bounded_winfsp_paged_inline-files": {
+        "assertions": 152,
+        "modeled_interruptions": 0,
+        "log_sha256": "ac3a1898804746e6ffdd533a639af757eebcfc8b5b30624de2680680f794b840"
+      },
+      "bounded_winfsp_paged_packed-inodes": {
+        "assertions": 152,
+        "modeled_interruptions": 0,
+        "log_sha256": "cd2778f5daf68dca335678beeeb952c9670b79d71a2c47a4b71a8390a41ea433"
+      },
+      "bounded_winfsp_paged_faults-4096": {
+        "assertions": 1061,
+        "modeled_interruptions": 129,
+        "log_sha256": "5e80f562661dfaa782bf3b80749ccde1096dc0a6d9b6d5bca66adca248fec678"
+      },
+      "bounded_winfsp_paged_faults-65536": {
+        "assertions": 1781,
+        "modeled_interruptions": 219,
+        "log_sha256": "b75500f76844879fc7df8688aedc17f413ff14e37ae609fde943d3b873181f11"
+      },
+      "bounded_winfsp_paged_ready-lz4-reads": {
+        "assertions": 220,
+        "modeled_interruptions": 0,
+        "log_sha256": "020692a21f722d34b60568c710954a7a867d925a202b5cca39f4a94d08aaae35"
+      },
+      "bounded_winfsp_paged_ready-group-reads": {
+        "assertions": 63,
+        "modeled_interruptions": 0,
+        "log_sha256": "b8b796c76fca53daca7c0fd246f647ade3cd97ed8bc2c7f492fbb40dd6c15da8"
+      },
+      "bounded_winfsp_paged_ready-mixed-group-reads": {
+        "assertions": 417,
+        "modeled_interruptions": 0,
+        "log_sha256": "fc1cb903be59c6b222d81a7c6cc0d6a4e85dd5b49378395f046fb4e6c03cc15a"
+      },
+      "bounded_winfsp_paged_ready-segmented-group-reads": {
+        "assertions": 119,
+        "modeled_interruptions": 0,
+        "log_sha256": "9e987d6008bc165e34d5e821eb778d40a4c769695b7287c1b8e426b821b9cdbe"
+      },
+      "bounded_winfsp_paged_ready-small-stream-group-reads": {
+        "assertions": 198,
+        "modeled_interruptions": 0,
+        "log_sha256": "1e7cb3af3dac8c4a1551e818729e49cf158cc46d43ac5e8f9b0ee2c684cab8db"
+      }
+    },
+    "assertions": 9620,
+    "publication_interruptions": 348
+  },
+  "release_qualified": false
+}

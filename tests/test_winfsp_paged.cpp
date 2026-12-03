@@ -404,7 +404,7 @@ void group_read_ahead(std::optional<NativeLz4ReadWorkerProfile> profile={},Group
   };
   static constexpr auto width=2U;
   const bool warm=profile && profile->prepared_group_submit_lead_ms!=0;
-  const auto read=[&](unsigned first,unsigned count=width) {
+  const auto read=[&](unsigned first,unsigned count) {
     const auto begin=file.begin()+first*extent;
     h.read(context,Bytes(begin,begin+count*extent),first*extent);
   };
@@ -416,7 +416,8 @@ void group_read_ahead(std::optional<NativeLz4ReadWorkerProfile> profile={},Group
   const auto first_group=expanded?1U:0U;
   constexpr auto grouped_history_end=4U*extent;
   if(expanded && !profile && !variable_widths) {
-    read(0);read(width);
+    read(0,width);
+    read(width,width);
     const auto sample=h.clock.next();
     const std::atomic<bool> running{false};
     const auto partly_grouped=h.adapter->capture_native_lz4_read_ahead(sample,h.clock.now,
@@ -439,16 +440,16 @@ void group_read_ahead(std::optional<NativeLz4ReadWorkerProfile> profile={},Group
     Sleep(pause);
     read(first_group+1,3);
     Sleep(pause);
-    read(first_group+2*width);
+    read(first_group+2*width,width);
   }else {
     const auto paced=warm || retarget || interleaved;
     const auto pace=retarget?1300U:interleaved && !profile?250U:750U;
-    read(first_group);
+    read(first_group,width);
     if(paced)Sleep(pace);
-    read(first_group+width);
+    read(first_group+width,width);
     if(paced) {
       Sleep(pace);
-      read(first_group+2*width);
+      read(first_group+2*width,width);
     }
   }
   auto predicted=small_requests?5U:first_group+(warm || variable_widths || retarget || interleaved?3U:2U)*width;
@@ -468,8 +469,8 @@ void group_read_ahead(std::optional<NativeLz4ReadWorkerProfile> profile={},Group
         stop,{},WinFspGroupReadWindow{members,(std::numeric_limits<std::uint64_t>::max)()});
     require(unfunded && unfunded->groups && unfunded->groups->members().size()==width &&
         !unfunded->expanded_group_window,"Unfunded group read captured an expanded window");
-    read(first_group);
-    read(first_group+width);
+    read(first_group,width);
+    read(first_group+width,width);
     admitted=h.clock.next();
   }
   const auto epoch=h.adapter->foreground_activity();
@@ -511,7 +512,7 @@ void group_read_ahead(std::optional<NativeLz4ReadWorkerProfile> profile={},Group
           interrupted.hint_created_ms=forecast.hint_created_ms;
           interrupted.observed_lead_ms=forecast.observed_lead_ms;
           Sleep(1040);
-          read(predicted);
+          read(predicted,width);
         }
       },allowance);
   if(retarget) {
@@ -761,15 +762,15 @@ void group_read_ahead(std::optional<NativeLz4ReadWorkerProfile> profile={},Group
     const auto foreground=h.adapter->foreground_activity();
     admitted=h.clock.next();
     const auto cancelled=h.adapter->capture_native_lz4_read_ahead(admitted,h.clock.now,foreground,stop,
-        [&](const auto&) {read(end+width);});
+        [&](const auto&) {read(end+width,width);});
     require(!cancelled && h.adapter->foreground_activity()!=foreground,
         "Grouped forecast did not yield before capture");
   }
   auto unrelated_current=unrelated;
   if(!worker) {
     if(cpu_prefix) {
-      read(0);
-      read(width);
+      read(0,width);
+      read(width,width);
       admitted=h.clock.next();
       auto skipped=h.adapter->capture_native_lz4_read_ahead(admitted,h.clock.now,h.adapter->foreground_activity(),
           stop,{},WinFspGroupReadWindow{4,0});
@@ -780,9 +781,9 @@ void group_read_ahead(std::optional<NativeLz4ReadWorkerProfile> profile={},Group
           !h.adapter->publish_read_ahead(*skipped,{},std::move(skipped_ready),stop),
           "A nonsequential read kept an old grouped window");
     }
-    read(0);
+    read(0,width);
     if(variable_widths)require(!h.adapter->native_lz4_read_ahead_pending(),"Seek kept the previous read forecast");
-    read(width);
+    read(width,width);
     admitted=h.clock.next();
     auto old=h.adapter->capture_native_lz4_read_ahead(admitted,h.clock.now,h.adapter->foreground_activity(),stop);
     require(old && old->groups,"Checkpoint change fixture did not capture its input");
@@ -793,32 +794,32 @@ void group_read_ahead(std::optional<NativeLz4ReadWorkerProfile> profile={},Group
         h.adapter->publish_read_ahead(*old,{},std::move(old_ready),stop),"Unrelated write discarded bound group work");
     unrelated_current.back()^=std::byte{0x27};
     h.write(other_context,unrelated_current);
-    const auto retained=h.adapter->group_read_delivery()->cpu;
+    const auto retained=h.adapter->group_read_delivery().value().cpu;
     require(retained.pending_bytes>=width*extent,"Unrelated write cleared the ready group window");
     const auto read_start=h.image->read_bytes;
-    read(2*width);
+    read(2*width,width);
     require(h.adapter->native_lz4_read_ahead_hits()==ready_members+width &&
-        h.adapter->group_read_delivery()->cpu.delivered_bytes==retained.delivered_bytes+width*extent,
+        h.adapter->group_read_delivery().value().cpu.delivered_bytes==retained.delivered_bytes+width*extent,
         "Current records did not validate across unrelated writes");
     std::cout<<"winfsp_group_unrelated_commits delivered_bytes="<<width*extent
         <<" backing_read_bytes="<<h.image->read_bytes-read_start<<" cpu_exact=1\n";
     if(retarget)require(h.adapter->group_preparation_state(interrupted,GetTickCount64())==
         WinFspReadAheadState::superseded,"A changed checkpoint retained an obsolete preparation");
-    const auto before=h.adapter->group_read_delivery()->cpu;
-    read(0);
-    read(width);
+    const auto before=h.adapter->group_read_delivery().value().cpu;
+    read(0,width);
+    read(width,width);
     admitted=h.clock.next();
     auto unused=h.adapter->capture_native_lz4_read_ahead(admitted,h.clock.now,h.adapter->foreground_activity(),stop);
     require(unused && unused->groups,"Close fixture did not capture a new grouped range");
     auto unused_ready=detail::NativeGroupReadyReads::decode_captured(*unused->groups);
     require(unused_ready && h.adapter->publish_read_ahead(*unused,{},std::move(unused_ready),stop),
         "Close fixture could not publish grouped readiness");
-    const auto pending=h.adapter->group_read_delivery()->cpu;
+    const auto pending=h.adapter->group_read_delivery().value().cpu;
     require(pending.pending_bytes && pending.published_bytes-before.published_bytes==pending.pending_bytes &&
         pending.delivered_bytes==before.delivered_bytes,"Unused close fixture changed callback delivery");
     h.close(context);
     context=nullptr;
-    const auto closed=h.adapter->group_read_delivery()->cpu;
+    const auto closed=h.adapter->group_read_delivery().value().cpu;
     require(!closed.pending_bytes && closed.published_bytes==pending.published_bytes &&
         closed.delivered_bytes==pending.delivered_bytes,"Close credited unread prepared bytes");
   }
@@ -1312,7 +1313,9 @@ void directory_pages(bool indexed=false) {
 }
 void selected_change() {
   Harness h(4096);h.populate();
-  for(unsigned i=0;i<1000 && h.step().progress.owned_payload_bytes==0;++i){}
+  bool prepared=false;
+  for(unsigned i=0;i<1000 && !prepared;++i)prepared=h.step().progress.owned_payload_bytes!=0;
+  require(prepared,"SDK foreground edit did not interrupt prepared group work");
   auto name=std::wstring(L"\\f0");PVOID context=nullptr;FSP_FSCTL_FILE_INFO info{};
   require(h.fs.Interface->Open(&h.fs,name.data(),FILE_NON_DIRECTORY_FILE|(1U<<24),FILE_ALL_ACCESS,&context,&info)==STATUS_SUCCESS,
       "paged SDK Open");const auto replacement=data(kNativeExtentBytes,17);h.write(context,replacement);h.close(context);
@@ -1775,6 +1778,7 @@ void publication_faults(unsigned unit) {
     Harness h(unit,&bytes,&head,&advice);ready(h);h.image->failure=mode;h.image->fail_at=h.image->calls+cut;
     WinFspMaintenanceResult result;
     for(unsigned i=0;i<1000;++i){result=h.step();if(h.adapter->requires_offline())break;}
+    require(h.image->calls==h.image->fail_at+1,"SDK publication did not stop at the scheduled interruption");
     require(h.adapter->requires_offline() && !h.adapter->background_maintenance_pending(),"failed callback group did not fence owner");
     const auto reads=h.image->read_calls,calls=h.image->calls;
     require(h.step().state==WinFspMaintenanceState::unavailable && h.image->read_calls==reads && h.image->calls==calls,
