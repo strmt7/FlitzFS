@@ -36,12 +36,13 @@ def run(binary,*args):
                 output[index].extend(block)
         except BaseException as error:
             errors.append(error)
-    threads=[threading.Thread(target=read,args=(child.stdout,0,6*1024*1024),daemon=True),
-             threading.Thread(target=read,args=(child.stderr,1,16384),daemon=True)]
-    for thread in threads:
-        thread.start()
+    started=[]
     deadline=min(END,time.monotonic()+20)
     try:
+        for index,(stream,cap) in enumerate(((child.stdout,6*1024*1024),(child.stderr,16384))):
+            thread=threading.Thread(target=read,args=(stream,index,cap),daemon=True)
+            thread.start()
+            started.append(thread)
         while child.poll() is None:
             if errors:
                 raise RuntimeError("digest output reader") from errors[0]
@@ -49,23 +50,21 @@ def run(binary,*args):
                 raise TimeoutError("digest child deadline")
             time.sleep(0.01)
         status=child.wait(timeout=5) # Actual retirement before next admission.
-        for thread in threads:
-            thread.join(timeout=5)
-        if any(thread.is_alive() for thread in threads) or errors:
-            raise RuntimeError("digest readers did not retire cleanly")
-        if status:
-            raise RuntimeError("digest child failed: "+output[1].decode("utf-8","replace"))
-        return bytes(output[0])
     finally:
         if child.poll() is None:
             child.kill()
         child.wait(timeout=5)
+        for thread in started:
+            thread.join(timeout=5)
+        if any(thread.is_alive() for thread in started):
+            raise RuntimeError("digest reader lifetime")
         for stream in (child.stdout,child.stderr):
             stream.close()
-        for thread in threads:
-            thread.join(timeout=5)
-        if any(thread.is_alive() for thread in threads):
-            raise RuntimeError("digest reader lifetime")
+    if errors:
+        raise RuntimeError("digest readers did not retire cleanly") from errors[0]
+    if status:
+        raise RuntimeError("digest child failed: "+output[1].decode("utf-8","replace"))
+    return bytes(output[0])
 
 def positive(value):
     return type(value) in (int,float) and math.isfinite(value) and value>0
@@ -98,6 +97,18 @@ def validate_stdio(default,text,binary):
     return dict(payload_bytes=len(payload),text_bytes=len(text),binary_bytes=len(binary),
                 default_bytes=len(default),default_translates_lf=default==translated,
                 binary_sha256=hashlib.sha256(binary).hexdigest(),complete=True)
+
+def validate_transaction(row,encoded_bytes):
+    byte_fields=("logical_bytes","physical_bytes","active_payload_bytes")
+    if not isinstance(row,dict) or any(type(row.get(key)) is not int for key in byte_fields) or \
+            row["logical_bytes"]!=4194304 or not 0<row["physical_bytes"]<=5242880 or \
+            not 0<=row["active_payload_bytes"]<=row["logical_bytes"]:
+        raise RuntimeError("RAM-object corpus/physical/payload bounds")
+    if not all(positive(row.get(key)) for key in ("write_ms","read_verify_ms","reopen_verify_ms")):
+        raise RuntimeError("RAM-object timing fields")
+    if row["physical_bytes"]!=encoded_bytes:
+        raise RuntimeError("timed image geometry differs from byte-verified image: "+
+                           json.dumps(dict(physical=row["physical_bytes"],stream=encoded_bytes)))
 
 def main():
     if os.name!="nt":
@@ -137,12 +148,7 @@ def main():
                 for repeat in range(3):
                     for policy in (("auto","scalar") if repeat%2==0 else ("scalar","auto")):
                         row=json.loads(run(paths[policy]/"flitzfs_store_comparison.exe",mode,kind,"measure"))
-                        if row.get("logical_bytes")!=4194304 or not 0<row.get("physical_bytes",0)<=5242880 or row.get("active_payload_bytes",5242881)>4194304:
-                            raise RuntimeError("RAM-object corpus/physical/payload bounds")
-                        if not all(positive(row.get(key)) for key in ("write_ms","read_verify_ms","reopen_verify_ms")):
-                            raise RuntimeError("RAM-object timing fields")
-                        if row["physical_bytes"]!=images[-1]["bytes"]:
-                            raise RuntimeError("timed image geometry differs from byte-verified image: "+json.dumps(dict(physical=row["physical_bytes"],stream=images[-1]["bytes"])))
+                        validate_transaction(row,images[-1]["bytes"])
                         samples.append(dict(corpus=kind,mode=mode,policy=policy,repeat=repeat,**row))
         summary=[]
         for kind in CORPORA:

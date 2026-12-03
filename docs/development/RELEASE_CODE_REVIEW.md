@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 374 files account for 93,072 reviewed lines on the baseline. The
-remaining 116 files and 60,903 baseline lines are queued. Add a
+These 392 files account for 93,766 reviewed lines on the baseline. The
+remaining 98 files and 60,209 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -403,6 +403,26 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [RAM durability model](../../tests/test_durability_model.cpp) | `ad6e508dd72e9e4d594ae3f1969557829451b7ac` | 1–267 | Reordered writes, torn prefixes and suffixes, unit loss and four deliberately broken protocol controls |
 | [Offline ROCm workflow](../../.github/workflows/hip-compile.yml) | `1deaf84e8f9a9cb74c344a1503b72ed1ac12206a` | 1–178 | Pinned compile inputs, explicit dependencies between optional GPU compile variants and retained receipts |
 | [Historical retirement workflow](../../.github/workflows/retirement-reference.yml) | `8747b2516d1e193faa48f6bd54b1b001fc170df4` | 1–300 | Exact thirteen-job admission, source-only reference comparison, explicitly dispatched Windows trial and bounded retirement observation |
+| [Empty catalog fixture](../../tests/fixtures/empty.flcatalog) | `1c76a12142c9eaca919531a1772e8c6d5352423b` | 1–1 | Exact zero-entry catalog |
+| [Catalog traversal fixture](../../tests/fixtures/traversal.flcatalog) | `fdfbf1a9592151243c437124b9652437cddaad0d` | 1–2 | Parent-traversal path in the archive mapping |
+| [Uniform LZ4 module fixture](../../tests/rocm_compile/hipcomp_uniform_lz4_module.cpp) | `523af810343025119614b3a0e07e52f755a36c57` | 1–13 | Separate adaptive-layout export and immutable initialized API |
+| [Candidate LZ4 module fixture](../../tests/rocm_compile/hipcomp_lz4_module.cpp) | `2bf2cc5344f188b4865e362ee4b5a0d885ea4540` | 1–14 | Separate candidate export and bound kernel entry table |
+| [Historical store reference build](../../tests/store_reference/CMakeLists.txt) | `b49bc984e8f3ac195822a1b9fdc455f8a8e6b5db` | 1–26 | Exact historical checkouts, clean source gate and linked CPU oracle |
+| [ROCm API header probe](../../tests/rocm_compile/header_probe.cpp) | `f7385ce09863f909a2631e0e7e900f399cc58366` | 1–29 | SDK-derived callable types and required symbols with no loaded runtime |
+| [Candidate LZ4 private API](../../tests/rocm_compile/hipcomp_lz4_api.hpp) | `86d7509852454d2e4fec2001c8d9d0ddbfe2734f` | 1–34 | Fixed binary layout, exact resource fields and authenticated wave selection |
+| [Native LZ4 decode module fixture](../../tests/rocm_compile/native_lz4_decode_module.cpp) | `e38efe49ac256d43f94c8a47c98e14a423bf8e87` | 1–36 | Versioned plain, grouped and mixed decoding API exports |
+| [HIP diagnostic exit tests](../../tests/test_hip_worker_exit.cpp) | `7fa3e69aec76fa4e567e87ab05bc67e30032f832` | 1–44 | Preserve wire categories and stages, refuse invented evidence on foreign exits |
+| [Windows path tests](../../tests/test_windows_path.cpp) | `e15f412bdca48beba94585b31c191a6ecd1e3428` | 1–45 | Lexical path admission, aliases, path limits and directory marker order |
+| [ROCm warp sync compile probe](../../tests/rocm_compile/warp_sync_probe.hip) | `0705e743dcf9bec07f1e250b042edc84162d9d8c` | 1–47 | Bounded wave geometry and explicitly typed synchronization masks |
+| [CocoIndex provider lock](../../tools/cocoindex-code-lock.json) | `0a6b20b52ef9f7b58c0b0a0fb31e0398d9f6fbfc` | 1–9 | Exact source revision, wheel size and publisher digest |
+| [WinFsp retirement lock](../../tools/winfsp-retirement-sdk-lock.json) | `0025dc6f9faedc910680b268ddf8b2fe36c09fc8` | 1–13 | Distinct historical retirement candidate and limited qualification scope |
+| [WinFsp SDK lock](../../tools/winfsp-sdk-lock.json) | `56f532cb2ab9fa51fe1ef25ac4d90e9ec1052af0` | 1–13 | Exact current stable Windows SDK and signed hosted diagnostic input |
+| [WinFsp compatibility lock](../../tools/winfsp-stable-sdk-lock.json) | `0394b2b13540d4801cdb8c4b462919163f59742a` | 1–13 | Historical SDK identity for user-mode compatibility checks |
+| [ROCm distribution lock](../../tools/rocm-sdk-lock.json) | `f2e046fe408556e2496524f77b0be096ddfc3618` | 1–15 | Publisher URL, observed archive limits and independently scoped digest provenance |
+| [Digest report tests](../../tools/ci/test_digest_comparison_reports.py) | `3dc97d526f6a8b024a1881dc41d71dbba7890a6b` | 1–52 | CRT transport parity and hostile microbenchmark coverage records |
+| [Portable private job tests](../../tools/ci/test_portable_job_lifecycle.py) | `6d63d7cc0f459d3dd09e868a5ada7857264d1b95` | 1–55 | Controlled two-process contention, confirmed retirement and one admitted continuation |
+| [Native LZ4 source stager](../../tools/dev/stage_native_lz4_decode.py) | `38a71274b447f8c57edc4fcc476e61319a02d0ad` | 1–56 | Pinned AMD inputs, private staged source and exact normalized byte receipts |
+| [Windows digest comparison runner](../../tools/ci/compare_digest_acceleration.py) | `f83db46d980e8fb49511eef3050a07a1838702ca` | 1–180 | Bound private process output, compare complete RAM images and reconcile same-source timings |
 | [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -532,6 +552,8 @@ original baseline.
 | [Native interruption artifact capture](../../.github/workflows/store-interruption.yml) | `6e1e813872d80c422014e4e458612d6312f1f13a` | 1–90 | Upload bounded native failure witnesses alongside disjoint campaign reports |
 | [Basic interruption artifact capture](../../.github/workflows/basic-store-interruption.yml) | `02a1215fda8d5a43e539ccd9f4a6ed82cde3aa46` | 1–83 | Upload failed fixed-layout campaign witnesses by partition |
 | [Compact interruption artifact capture](../../.github/workflows/compact-store-interruption.yml) | `3393407c421515c5f39dbbe0cf8124300bfb4de7` | 1–83 | Upload failed root-3 campaign witnesses by partition |
+| [Windows digest reader and transaction contracts](../../tools/ci/compare_digest_acceleration.py) | `80dfd4e7885d80d91ad079b0317b1846e2d6c899` | 1–186 | Retire children on partial reader startup and validate integer transaction bytes against the exact image |
+| [Digest contract regressions](../../tools/ci/test_digest_comparison_reports.py) | `164c5ee01570e9a786ce2845742d277bc42cca18` | 1–102 | Confirm partial startup cleanup and reject malformed measurement bytes |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

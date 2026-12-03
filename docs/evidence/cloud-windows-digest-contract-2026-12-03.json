@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T10:49:27+00:00",
+  "source": {
+    "commit": "1e07dcd27f51b7d3ab1880d4c261d13a6a99af68",
+    "tree": "516c6ac89f70757d3d9708f8556d5cc3d010391f",
+    "tested_diff_sha256": "4b882f2ee7c7ae5312f5804b7a92dea5c6af74d0789f2f0c4294c13a14da6150"
+  },
+  "local": {
+    "python": "CPython 3.14.10",
+    "tests_passed": 5,
+    "test_log_sha256": "baf49b59538192f3e136ca0404cac516ecb8dd2fe5ba1416604056f3080fa49c",
+    "control_log_sha256": "75a1d65e9245a1c43b812eabe61c9031f2fe6cf174d7362a27d3dc1048af62d4",
+    "reproduced": "The old runner still had a live owned child after the second output reader failed to start.",
+    "candidate": "The child exited, the first reader retired and both pipes closed. The byte validator requires exact integer counts and image geometry."
+  },
+  "windows_replay": {
+    "workflow": 47069840928,
+    "artifact": 15701513023,
+    "artifact_sha256": "f8d160fba5fb508646b66a4d14a188db74a6193456060133d95bb9214681a99f",
+    "commit": "68804c317f2e9d36a91f044789581f5f6082c45b",
+    "transactions": 72,
+    "image_pairs": 12,
+    "micro_samples": 60,
+    "receipt_sha256": "72694bae97106e892808b9539cb22cade2b49025d5b30aab76e4438971bc9c7d"
+  },
+  "primary_sources": [
+    {
+      "url": "https://github.com/python/cpython/blob/d220409a13b77de7a6c30abe16ea90db01528edc/Lib/threading.py",
+      "git_blob": "abac31e25886fae34188b80f8c9c3a4c1efe2c76",
+      "sha256": "82f82cecad742c26c4a9bf06b728a663c90b77d0b07d73d8e5b4d0be2bba0136",
+      "reviewed": "Thread startup and joins track the underlying started handle."
+    },
+    {
+      "url": "https://github.com/python/cpython/blob/d220409a13b77de7a6c30abe16ea90db01528edc/Doc/library/threading.rst",
+      "git_blob": "5d9a7b6314b16685d582e4ae4b57351e42f09e17",
+      "sha256": "c5be4c080c249c3a81be3a23c9481c645e29c7faca8d586ab1393a04f1de3758",
+      "reviewed": "Joining a thread before successful start is an error. Bounded join callers check whether the thread is still alive."
+    }
+  ],
+  "scope": "The Linux fixture exercises Python process and measurement validation. The replay uses real retained Windows CPU measurements."
+}
