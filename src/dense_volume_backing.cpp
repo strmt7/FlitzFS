@@ -1238,6 +1238,36 @@ std::optional<NativeDenseSealFootprint> DenseVolumeBacking::estimate_seal_footpr
       packed(sealed_slots), packed(sealed_slots + advice_slots), staging(0), staging(advice_slots)};
 }
 
+std::optional<NativeDenseReclaimEstimate> DenseVolumeBacking::estimate_reclaim(DenseLogicalRange source,
+    std::uint64_t append_end,std::uint64_t copy_end_bound,std::uint64_t protected_growth) const {
+  const std::shared_lock lock(state_->mutex);
+  const auto limit=state_->geometry.logical_limit;
+  if(!state_->writable || state_->fenced || state_->anchor.move || state_->physical_writes_pending ||
+      state_->pending_release || !state_->dirty_groups.empty() || source.offset>limit ||
+      source.bytes>limit-source.offset || source.offset%unit || source.bytes%unit ||
+      !copy_end_bound || copy_end_bound>=append_end || append_end>source.bytes)return {};
+
+  const auto used=state_->used_slots;
+  const auto file_limit=state_->geometry.physical_limit;
+  const auto available=count_slots(file_limit)-used;
+  const auto file_end_bound=[&](std::uint64_t additional)->std::optional<std::uint64_t> {
+    if(additional>available)return {};
+    return (std::max)(state_->physical_end,slot_end(used+additional));
+  };
+  const auto source_mapped=source.bytes-state_->missing_slots(source.offset,source.offset+source.bytes)*unit;
+  if(!source_mapped)return {};
+  NativeDenseReclaimEstimate result{append_end,source_mapped,copy_end_bound,state_->physical_end,file_limit};
+  result.deferred_image_fits=protected_growth<=source.bytes-append_end;
+  result.early_image_fits=protected_growth<=source.bytes-copy_end_bound;
+  if(result.deferred_image_fits) {
+    const auto begin=source.offset+append_end;
+    result.deferred_file_end_bound=file_end_bound(state_->missing_slots(begin,begin+protected_growth));
+  }
+  if(result.early_image_fits)
+    result.early_file_end_bound=file_end_bound(1+(copy_end_bound+protected_growth-1)/unit);
+  return result;
+}
+
 std::uint64_t DenseVolumeBacking::trailing_run_start(std::uint64_t begin, std::uint64_t end) const {
   if (begin > end || end > state_->geometry.logical_limit || begin % unit || end % unit)
     fail(Code::limit, "invalid dense retirement query");

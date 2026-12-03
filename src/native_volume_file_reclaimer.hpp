@@ -35,6 +35,8 @@ class NativeVolumeFileReclaimer final {
   }
   std::optional<NativeDenseFileSpace> dense_file_space() const;
   std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint(const NativeFileSession&) const;
+  std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim(std::uint64_t append_end,
+      std::uint64_t copy_end_bound,std::uint32_t source_unit,std::uint64_t protected_growth) const;
   bool seal_preparation_pending(const NativeFileSession&) const noexcept;
   std::uint64_t projected_seal_writes(const NativeVolumeSelection&,const NativeFilesystemWriter&) const noexcept;
   bool cold_target_available() const noexcept {return phase_==Phase::idle && spare_.use_count()==1;}

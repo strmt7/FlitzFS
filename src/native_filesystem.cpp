@@ -2856,6 +2856,12 @@ std::uint64_t NativeFilesystemWriter::indexed_append_floor() const noexcept {
   if(poisoned() || !impl_->indexed)return 0;
   return impl_->objects.paged_append_floor_for_staging();
 }
+std::uint64_t NativeFilesystemWriter::indexed_compacted_end_bound() const noexcept {
+  if(poisoned() || !impl_->indexed)return 0;
+  const auto& store=*impl_->objects.paged_if();
+  const auto savings=store.compaction_savings_lower_bound(detail::kIndexedVolumeRootMaximumBytes);
+  return savings?store.physical_end_for_staging()-savings:0;
+}
 std::uint64_t NativeFilesystemWriter::packed_folded_end_bound(std::uint32_t failure_unit) const noexcept {
   if(poisoned() || !impl_->indexed)return 0;
   return impl_->objects.paged_if()->packed_folded_end_bound(failure_unit,detail::kIndexedVolumeRootMaximumBytes);

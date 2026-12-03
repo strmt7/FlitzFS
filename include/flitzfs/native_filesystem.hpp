@@ -856,6 +856,8 @@ class NativeFilesystemWriter final {
   bool supports_file_contexts() const noexcept;
   std::optional<NativeManagedForeground> indexed_foreground(StoreCompressionOptions) const noexcept;
   std::uint64_t indexed_append_floor() const noexcept;
+  /// @return Cached upper bound in bytes for a smaller same-layout copy that preserves stored encodings, or zero.
+  std::uint64_t indexed_compacted_end_bound() const noexcept;
   std::uint64_t packed_folded_end_bound(std::uint32_t failure_unit) const noexcept;
   std::uint64_t indexed_obsolete_bytes() const noexcept;
   bool indexed_payload_repair_pending() const noexcept;

@@ -150,6 +150,15 @@ struct NativeDenseSealFootprint {
   std::optional<std::uint64_t> sealed_fully_packed_bound, sealed_with_advice_fully_packed_bound;
   std::optional<std::uint64_t> staging_file_bound, staging_with_advice_file_bound;
 };
+/// Current byte budgets for a preserved-encoding dense image copy.
+struct NativeDenseReclaimEstimate {
+  std::uint64_t source_append_end=0,source_mapped_bytes=0,copy_end_bound=0;
+  std::uint64_t file_end=0,file_limit=0;
+  bool deferred_image_fits=false,early_image_fits=false;
+  // Each bound includes the existing file. An empty bound means the modeled
+  // image or configured backing limit cannot fund that upper bound.
+  std::optional<std::uint64_t> deferred_file_end_bound{},early_file_end_bound{};
+};
 struct NativeStartupRepairImage {
   std::shared_ptr<StoreByteIo> backing;
   StoreIdentity identity{};
@@ -324,6 +333,14 @@ class NativeFileSession final {
   /// Call on the serialized session owner. This issues no provider I/O or admission.
   /// @return Settled dense footprint estimate, or an empty value if no seal can be priced.
   std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint() const;
+  /// Compare appending in place with copying first while retaining the old image.
+  /// Walks overlapping allocation runs on the serialized session owner without
+  /// provider I/O. It assumes no writes during the copy. The provider decides admission.
+  /// @param[in] protected_growth Upper bound in bytes on the subsequent append
+  /// in either image, including metadata and replicas.
+  /// @return Both estimates for an eligible raw dense session, or empty when
+  /// the layout or current work prevents an estimate.
+  std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim(std::uint64_t protected_growth) const;
   // The serialized idle owner admits one verified repair. Its checkpoint
   // preserves namespace state, file contexts and logical object generations.
   bool indexed_payload_repair_pending() const noexcept;

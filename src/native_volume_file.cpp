@@ -321,6 +321,15 @@ std::optional<NativeDenseSealFootprint> NativeVolumeFileReclaimer::estimate_dens
   return dense->estimate_seal_footprint({active_->offset,active_->capacity},
       {kVolumeHeadBytes,kOptimizationAreaBytes},plan->sealed,plan->backing);
 }
+std::optional<NativeDenseReclaimEstimate> NativeVolumeFileReclaimer::estimate_dense_reclaim(std::uint64_t append_end,
+    std::uint64_t copy_end_bound,std::uint32_t source_unit,std::uint64_t protected_growth) const {
+  const auto* dense=active_->owner->dense_file;
+  constexpr auto root_unit=static_cast<std::uint32_t>(detail::kPagedStoreCheckpointWriteBytes/2);
+  if(!dense || !cold_target_available() || !copy_end_bound || active_->extent()!=append_end ||
+      source_unit!=(std::max)(root_unit,spare_->contract().write_failure_unit_bytes) || spare_->allocation_extent())
+    return {};
+  return dense->estimate_reclaim({active_->offset,active_->capacity},append_end,copy_end_bound,protected_growth);
+}
 bool NativeVolumeFileReclaimer::dense_work_pending(const NativeFileSession& session,NativeVolumeReclaimMode mode) const {
   const auto* dense=active_->owner->dense_file;
   if(mode==NativeVolumeReclaimMode::logical_only || mode==NativeVolumeReclaimMode::pack_short_inodes ||

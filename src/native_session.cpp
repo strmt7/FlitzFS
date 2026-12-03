@@ -847,6 +847,15 @@ std::optional<NativeDenseSealFootprint> NativeFileSession::estimate_dense_seal_f
   if(poisoned() || !impl_->persistent_reclaimer)return {};
   return impl_->persistent_reclaimer->estimate_dense_seal_footprint(*this);
 }
+std::optional<NativeDenseReclaimEstimate> NativeFileSession::estimate_dense_reclaim(std::uint64_t protected_growth) const {
+  if(!idle_compaction_context_ready() || !impl_->persistent_reclaimer || impl_->recompression ||
+      indexed_payload_repair_pending() || indexed_capacity_repair_generation() ||
+      impl_->volume->head->info().selection.sealed_range)return {};
+  const auto foreground=managed_foreground();
+  if(!foreground || foreground->compression.mode!=StoreCompressionMode::raw)return {};
+  return impl_->persistent_reclaimer->estimate_dense_reclaim(impl_->writer.indexed_append_floor(),
+      impl_->writer.indexed_compacted_end_bound(),foreground->layout.isolation_unit,protected_growth);
+}
 void NativeFileSession::bind_persistent_reclamation(std::shared_ptr<detail::NativeVolumeFileReclaimer> reclaimer) {
   auto& self=ready();
   self.volume_file_bound=true;

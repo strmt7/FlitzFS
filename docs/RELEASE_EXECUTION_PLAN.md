@@ -433,6 +433,17 @@ checkpoint without a backing write or fence. The remaining writes completed
 after reader release and reclamation under the original limits.
 [Matched pressure evidence](evidence/cloud-dense-reclaim-capacity-2026-12-03.json)
 
+The raw dense session can now estimate both schedules from a caller-supplied
+protected append budget. It keeps the source mapped while it prices the copy,
+and computes backing ends from settled allocation runs. The estimate agreed
+with 16 pressure trials at the two failure units, including a nine-write
+burst sized from the four-write calibration. All eight fully admitted arms
+matched their estimated peak backing admission end. Repeat on fragmented
+images and different reader lifetimes before using the estimates to choose
+a schedule. Measure live provider admission separately from the configured
+file limit.
+[Read-only estimate and replay evidence](evidence/cloud-dense-reclaim-estimate-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

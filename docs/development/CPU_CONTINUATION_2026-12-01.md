@@ -311,12 +311,14 @@ execution and mounted client behavior in the Windows hardware run.
    capacity favors early publication. Tight backing capacity favors deferral
    while the old image is pinned. Every refused write preserves its prior
    sequence and can retry after reader release under the same cap.
-   Build a read-only estimate for each schedule using the active append
-   floor, the projected copy size, retained source ownership, and protected
-   foreground growth. Keep the dense allocator's configured ceiling and
-   observed provider admission distinct. Compare a proposed decision against
-   both schedules on withheld burst sizes and reader lifetimes before
-   changing the owner. Use qualified provider observations for physical gains.
+   The read-only dense estimate now prices both schedules using the active
+   append floor, the preserved copy size, retained source ownership and a
+   supplied protected append budget. It keeps the configured dense ceiling
+   separate from the live provider's admission. Before scheduling from it,
+   compare estimates with longer held-out traces that vary append size,
+   range fragmentation, available provider space and reader close time.
+   Price collection cost at scale because the estimate walks allocation runs.
+   Use qualified provider observations for physical gains.
    [Held-out replay and invocation](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
    [Compaction and retirement evidence](../evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
    [Handoff audit evidence](../evidence/cloud-indexed-handoff-audit-reuse-2026-12-03.json)
@@ -327,6 +329,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Shared base across retained generations](../evidence/cloud-shared-base-reader-reclaim-2026-12-03.json)
    [Dense reclamation timing and release eligibility](../evidence/cloud-dense-reclaim-timing-2026-12-03.json)
    [Image and backing capacity controls](../evidence/cloud-dense-reclaim-capacity-2026-12-03.json)
+   [Read-only reclamation estimates](../evidence/cloud-dense-reclaim-estimate-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

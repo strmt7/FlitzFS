@@ -19,6 +19,7 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   bool concurrent_reads_supported() const noexcept override {return true;}
   void admit_write(std::uint64_t end) override {
     const std::lock_guard lock(mutex_);
+    ++admission_calls_;
     bytes.admit_write(end);
     if(end<bytes.extent())throw std::runtime_error("modeled admission precedes current extent");
     admitted_end_=end;
@@ -27,6 +28,10 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   std::uint64_t peak_admitted_end() const {
     const std::lock_guard lock(mutex_);
     return peak_admitted_end_;
+  }
+  std::uint64_t admission_calls() const {
+    const std::lock_guard lock(mutex_);
+    return admission_calls_;
   }
   void read_exact(std::uint64_t offset,std::span<std::byte> out) const override {
     const std::lock_guard lock(mutex_);
@@ -77,6 +82,7 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
  private:
   std::uint64_t admitted_end_=0;
   std::uint64_t peak_admitted_end_=0;
+  std::uint64_t admission_calls_=0;
   mutable std::mutex mutex_;
 };
 

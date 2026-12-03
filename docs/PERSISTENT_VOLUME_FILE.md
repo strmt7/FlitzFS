@@ -470,6 +470,17 @@ backing checks. Callers that supply an identity still give pending image
 work priority over tail relocation.
 [Matched compaction timing and release evidence](evidence/cloud-dense-reclaim-timing-2026-12-03.json)
 
+`estimate_dense_reclaim` compares an in-place append with a preserved-encoding
+copy whose source stays allocated through the append. It takes a protected
+append budget in bytes and combines the active append boundary, a conservative
+copy size and the current dense allocation map. It reports image capacity
+and the modeled backing-file ends separately. The estimate uses no provider
+reads, writes, fences or capacity admission. It is available for a settled
+raw indexed image with matching target geometry and an empty alternate range.
+Assume the foreground stays quiet during the copy. The provider still checks
+its current capacity when any operation needs to grow the file.
+[Reclamation estimate and replay evidence](evidence/cloud-dense-reclaim-estimate-2026-12-03.json)
+
 A subsequent signed-driver guest trace mounted each backing for three
 cycles with two files totaling 725,104 logical bytes after every burst.
 Each cycle wrote and flushed 16 revisions. The later cycles deleted and

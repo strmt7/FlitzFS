@@ -50,6 +50,14 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo {
   /// @return An estimate from settled in-memory allocation, or an empty result during allocation work.
   std::optional<NativeDenseSealFootprint> estimate_seal_footprint(DenseLogicalRange source,
       DenseLogicalRange advice, std::uint64_t sealed_bytes, std::uint64_t staging_bytes) const;
+  /// Estimate both append schedules using the current settled allocation map.
+  /// @param[in] source Aligned selected image range. The alternate range must be empty and equally sized.
+  /// @param[in] append_end Source append position relative to its range.
+  /// @param[in] copy_end_bound Upper bound on the alternate image length before foreground writes.
+  /// @param[in] protected_growth Upper bound on subsequent protected append bytes.
+  /// @return The budgets using current ownership, or empty for unsettled or unsupported input.
+  std::optional<NativeDenseReclaimEstimate> estimate_reclaim(DenseLogicalRange source,std::uint64_t append_end,
+      std::uint64_t copy_end_bound,std::uint64_t protected_growth) const;
   // A contiguous suffix contained in one mapped run and physical directory.
   std::uint64_t trailing_run_start(std::uint64_t begin, std::uint64_t end) const;
   void admit_range_write(std::uint64_t projected, std::uint64_t additional) override;

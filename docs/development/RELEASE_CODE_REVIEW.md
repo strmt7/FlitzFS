@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 159,940 lines with no pending
+coverage. The current inventory has 501 files and 160,085 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -755,6 +755,16 @@ original baseline.
 | [Matched dense reclamation timing](../../tests/test_native_volume_file.cpp) | `c5130e0dae3f93d3792b5b4efb51a5fdb71395fd` | 1–4,647 | Replay the same writes before or after replacement. Verify held and recovered data, compare active free space and dense EOF, and check that release-only mode drains the eligible tail. |
 | [Dense backing admission peak](../../tests/dense_file_fixture.hpp) | `1e31d75bff695cc55f21fa9397e0dd15d4927bc4` | 1–83 | Measure admitted growth under the same fixture lock as the live file extent and reset the observation at durable replay. |
 | [Matched dense capacity pressure](../../tests/test_native_volume_file.cpp) | `8d0ffd3bd24bf2e01121ebb304bd12ff247ebaab` | 1–4,757 | Calibrate both limits from the same bytes. Verify refusal at the intended layer, unchanged durable state, reader retention and successful retry under the original limit. |
+| [Dense reclamation estimate contract](../../include/flitzfs/native_session.hpp) | `02e30dcd6f10d78bef91f131207eed7bf7f39975` | 1–707 | Expose image feasibility and optional backing ends for both schedules under a protected append budget. |
+| [Dense reclamation estimate admission](../../src/native_session.cpp) | `4641309feea2cd59166e496b2b92598ff0dacef3` | 1–2,263 | Restrict the cached estimate to raw, unsealed indexed sessions with resolved contexts and no staged copy or repair. |
+| [Indexed compact copy bound declaration](../../include/flitzfs/native_filesystem.hpp) | `2fed31a32d50a7d1a1342a4a2fef5c6673118436` | 1–906 | Define the same-layout preserved-encoding bound and its unavailable value. |
+| [Indexed compact copy bound](../../src/native_filesystem.cpp) | `53d418ce9ed7cd2f1b730668511be6fd5d68f1f3` | 1–3,173 | Reuse the existing compacted-size bound from the paged object's cached aggregate. |
+| [Dense estimate ownership declaration](../../src/native_volume_file_reclaimer.hpp) | `c114ff71959583e11f99b541b312918cce0663fb` | 1–87 | Route cached image geometry and append demand through the paired range owner. |
+| [Dense estimate geometry](../../src/native_volume_file.cpp) | `fcfe9f4b3231b8c3c8379f49edf8374be388ad31` | 1–972 | Check the empty alternate range, matched failure units and settled source extent before estimation. |
+| [Dense reclamation allocation query](../../src/dense_volume_backing.hpp) | `a57a4a4cfaa356feaa8aa89b08d14762f9f5e708` | 1–79 | Document aligned range, copy bytes, protected growth and unsettled behavior. |
+| [Dense reclamation allocation arithmetic](../../src/dense_volume_backing.cpp) | `99537310e080375cb947585fc0e9a47a16f5fa97` | 1–1,334 | Count missing allocator slots under a shared lock. Charge the source to both schedules and keep configured capacity and logical limits independent. |
+| [Dense model admission calls](../../tests/dense_file_fixture.hpp) | `bd68b879a0bc1b2885694609aca2cda33c19c6f3` | 1–89 | Count provider admission calls separately from reads, writes and fences. |
+| [Dense reclamation estimate trials](../../tests/test_native_volume_file.cpp) | `96d3cb017630cd07357e53c826a55b374db097d2` | 1–4,813 | Compare admitted ends and refused writes under distinct image, allocator and provider limits. Hold out a longer burst and verify no estimate I/O or allocation admission. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |

@@ -2622,13 +2622,15 @@ void dense_reclaim_capacity() {
   std::array<Bytes,edits> writes;
   for(unsigned i=0;i<edits;++i)writes[i]=data(initial.size(),6231+i);
 
-  enum class Pressure { none, image, backing };
-  struct Result {std::uint64_t image_end,admitted_end;unsigned acknowledged;};
-  const auto run=[&](std::uint32_t unit,PagedStoreLimits room,std::uint64_t backing_limit,bool early,Pressure pressure) {
+  enum class Pressure { none, image, backing, configured };
+  struct Result {std::uint64_t image_end,admitted_end,growth;unsigned acknowledged;};
+  const auto run=[&](std::uint32_t unit,PagedStoreLimits room,std::uint64_t backing_limit,bool early,Pressure pressure,
+      std::span<const Bytes> burst,std::optional<std::uint64_t> append_budget={}) {
     auto seed=std::make_shared<DenseTailRam>();
     seed->bytes.failure_unit=unit;
     {
-      auto session=NativeVolumeFile::create_dense(seed,seed->bytes.capacity,id(81),id(82),room,raw);
+      const auto configured_limit=pressure==Pressure::configured?backing_limit:seed->bytes.capacity;
+      auto session=NativeVolumeFile::create_dense(seed,configured_limit,id(81),id(82),room,raw);
       put(session,"payload",data(initial.size(),7115));
       put(session,"witness",witness_bytes);
       for(unsigned i=0;i<7;++i)update(session,data(initial.size(),7116+i));
@@ -2637,12 +2639,34 @@ void dense_reclaim_capacity() {
     }
     auto backing=DenseTailRam::replay(*seed);
     require(backing->extent()<=backing_limit,"backing constraint cannot hold the starting image");
-    backing->bytes.capacity=backing_limit;
+    if(pressure==Pressure::backing)backing->bytes.capacity=backing_limit;
     auto session=NativeVolumeFile::resume(backing,id(81),raw);
     const auto file=session.open("payload",{true,true,false});
     std::optional<NativeFilesystemSnapshot> pin(session.snapshot());
     const auto inode=pin->stat("payload").inode;
     const auto initial_sequence=pin->sequence();
+    const auto initial_space=session.indexed_volume_space();
+    const auto read_calls=backing->bytes.read_calls,write_calls=backing->bytes.calls;
+    const auto admission_calls=backing->admission_calls();
+    const auto empty_append=session.estimate_dense_reclaim(0);
+    const auto unbounded_append=session.estimate_dense_reclaim(UINT64_MAX);
+    const auto projected=append_budget?session.estimate_dense_reclaim(*append_budget):empty_append;
+    require(empty_append && unbounded_append && projected,"dense reclaim estimate is unavailable for a settled source");
+    require(
+        !unbounded_append->deferred_image_fits && !unbounded_append->early_image_fits &&
+        !unbounded_append->deferred_file_end_bound && !unbounded_append->early_file_end_bound &&
+        empty_append->deferred_file_end_bound==backing->extent() &&
+        empty_append->source_append_end==initial_space.total_bytes-initial_space.free_bytes &&
+        empty_append->copy_end_bound<empty_append->source_append_end &&
+        empty_append->file_limit==(pressure==Pressure::configured?backing_limit:kStoreMaxPhysicalBytes) &&
+        backing->bytes.read_calls==read_calls && backing->bytes.calls==write_calls &&
+        backing->admission_calls()==admission_calls,"dense reclaim estimate did not use only settled metadata");
+    {
+      const auto independent=detail::DenseVolumeBacking::open(DenseTailRam::replay(*backing),false);
+      const auto source=session.volume_info().selection;
+      require(projected->source_mapped_bytes==independent->mapped_bytes(paired_image_start(source),room.maximum_physical_bytes),
+          "dense reclaim estimate omitted retained source ownership");
+    }
     const auto publish=[&] {
       require(stage_compaction(session,83)==Reclaim::ready &&
           session.advance_persistent_reclamation({})==Reclaim::published && session.volume_info().selection.epoch==2,
@@ -2657,21 +2681,28 @@ void dense_reclaim_capacity() {
           view.read("payload",0,kNativeExtentBytes)==expected &&
           view.read("witness",0,1000)==witness_bytes,"capacity fixture did not recover the last acknowledged state");
     };
-    if(early)publish();
-    const auto current=[&](unsigned count)->const Bytes& {return count?writes[count-1]:initial;};
+    if(early) {
+      publish();
+      require(session.snapshot().storage_info().physical_end<=empty_append->copy_end_bound &&
+          backing->peak_admitted_end()<=empty_append->early_file_end_bound.value() && !session.estimate_dense_reclaim(0),
+          "dense reclaim estimate missed the base copy or priced a pinned spare range");
+    }
+    const auto before_appends=session.indexed_volume_space();
+    const auto current=[&](unsigned count)->const Bytes& {return count?burst[count-1]:initial;};
     unsigned acknowledged=0;
     std::uint64_t image_shortfall=0;
-    for(;acknowledged<edits;++acknowledged) {
+    for(;acknowledged<burst.size();++acknowledged) {
       const auto calls=backing->bytes.calls;
       const auto sequence=session.snapshot().sequence();
-      const auto& bytes=writes[acknowledged];
+      const auto& bytes=burst[acknowledged];
       try {
         require(session.write(file,0,bytes).bytes==bytes.size(),"capacity fixture returned a short successful write");
       }catch(const NativeFsError& error) {
         if(error.code()!=NativeFsErrorCode::limit || pressure==Pressure::none)throw;
         image_shortfall=error.append_shortfall_bytes();
+        const auto expected=pressure==Pressure::configured?"dense backing physical capacity":"RAM admission";
         require(pressure==Pressure::image?image_shortfall>0:
-            (image_shortfall==0 && std::string_view(error.what())=="RAM admission"),"foreground write hit the wrong capacity constraint");
+            (image_shortfall==0 && std::string_view(error.what())==expected),"foreground write hit the wrong capacity constraint");
         require(!session.poisoned() && backing->bytes.calls==calls && session.snapshot().sequence()==sequence &&
             session.read(file,0,kNativeExtentBytes)==current(acknowledged),"capacity refusal changed the live acknowledged state");
         verify_replay(current(acknowledged));
@@ -2679,49 +2710,74 @@ void dense_reclaim_capacity() {
       }
     }
     const auto image=session.indexed_volume_space();
-    const Result held{image.total_bytes-image.free_bytes,backing->peak_admitted_end(),acknowledged};
+    const auto image_end=image.total_bytes-image.free_bytes;
+    const Result held{image_end,backing->peak_admitted_end(),
+        image_end-(before_appends.total_bytes-before_appends.free_bytes),acknowledged};
+    const auto file_bound=early?projected->early_file_end_bound:projected->deferred_file_end_bound;
+    const auto image_fits=early?projected->early_image_fits:projected->deferred_image_fits;
+    if(append_budget) {
+      const auto fits=image_fits && file_bound && *file_bound<=backing_limit;
+      require(fits==(acknowledged==burst.size()) && (!fits || held.admitted_end<=*file_bound),
+          "dense reclaim estimate disagrees with the calibrated pressure trial");
+    }
     require(pin->read("payload",0,kNativeExtentBytes)==initial && pin->stat("payload").inode==inode,
         "capacity trial changed the pinned source");
     if(early)require(session.advance_persistent_reclamation({})==Reclaim::pinned,
         "capacity trial let a reader's source retire");
     pin.reset();
-    if(!early && acknowledged!=edits)publish();
+    if(!early && acknowledged!=burst.size())publish();
     for(unsigned step=0;;++step) {
       require(step<16,"capacity trial did not settle within its retirement budget");
       const auto progress=session.advance_persistent_reclamation({},NativeVolumeReclaimMode::release_backing);
       if(progress==Reclaim::idle)break;
       require(progress==Reclaim::retiring,"capacity trial failed during retirement");
     }
-    for(;acknowledged<edits;++acknowledged) {
-      const auto& bytes=writes[acknowledged];
+    for(;acknowledged<burst.size();++acknowledged) {
+      const auto& bytes=burst[acknowledged];
       require(session.write(file,0,bytes).bytes==bytes.size(),"capacity trial lost its retry after reclamation");
     }
     session.cleanup(file,false);
     session.close(file);
-    require(session.snapshot().sequence()==initial_sequence+edits,"capacity trial changed namespace sequence during compaction");
-    verify_replay(writes.back());
-    constexpr std::array pressure_name{"baseline","image","backing"};
+    require(session.snapshot().sequence()==initial_sequence+burst.size(),"capacity trial changed namespace sequence during compaction");
+    verify_replay(burst.back());
+    constexpr std::array pressure_name{"baseline","image","backing","configured"};
     std::cout<<"dense_reclaim_capacity unit="<<unit<<" pressure="<<pressure_name[static_cast<unsigned>(pressure)]
         <<" early="<<early<<" image_limit="<<room.maximum_physical_bytes<<" backing_limit="<<backing_limit
         <<" held_writes="<<held.acknowledged<<" final_writes="<<acknowledged<<" held_image_end="<<held.image_end
         <<" held_admitted_end="<<held.admitted_end<<" image_shortfall="<<image_shortfall
+        <<" protected_growth="<<held.growth<<" forecast_growth="<<append_budget.value_or(0)
+        <<" forecast_image_fits="<<image_fits<<" forecast_file_end="<<file_bound.value_or(0)
+        <<" source_mapped_bytes="<<projected->source_mapped_bytes<<" copy_end_bound="<<projected->copy_end_bound
+        <<" configured_file_limit="<<projected->file_limit
         <<" final_epoch="<<session.volume_info().selection.epoch<<'\n';
     return held;
   };
 
   for(auto unit:{4096U,65536U}) {
-    const auto deferred=run(unit,limits,kStoreMaxPhysicalBytes,false,Pressure::none);
-    const auto early=run(unit,limits,kStoreMaxPhysicalBytes,true,Pressure::none);
+    const auto deferred=run(unit,limits,kStoreMaxPhysicalBytes,false,Pressure::none,writes);
+    const auto early=run(unit,limits,kStoreMaxPhysicalBytes,true,Pressure::none,writes);
     const auto image_limit=(deferred.image_end-1)/kStoreCommitUnit*kStoreCommitUnit;
+    const auto append_budget=(std::max)(deferred.growth,early.growth);
     require(early.image_end<=image_limit && deferred.admitted_end<early.admitted_end,
         "capacity trace did not distinguish the two constraints");
-    const auto late_image=run(unit,{image_limit},kStoreMaxPhysicalBytes,false,Pressure::image);
-    const auto early_image=run(unit,{image_limit},kStoreMaxPhysicalBytes,true,Pressure::image);
-    const auto late_backing=run(unit,limits,deferred.admitted_end,false,Pressure::backing);
-    const auto early_backing=run(unit,limits,deferred.admitted_end,true,Pressure::backing);
+    const auto late_image=run(unit,{image_limit},kStoreMaxPhysicalBytes,false,Pressure::image,writes,append_budget);
+    const auto early_image=run(unit,{image_limit},kStoreMaxPhysicalBytes,true,Pressure::image,writes,append_budget);
+    const auto late_backing=run(unit,limits,deferred.admitted_end,false,Pressure::backing,writes,append_budget);
+    const auto early_backing=run(unit,limits,deferred.admitted_end,true,Pressure::backing,writes,append_budget);
+    const auto late_configured=run(unit,limits,deferred.admitted_end,false,Pressure::configured,writes,append_budget);
+    const auto early_configured=run(unit,limits,deferred.admitted_end,true,Pressure::configured,writes,append_budget);
     require(late_image.acknowledged<edits && early_image.acknowledged==edits &&
-        late_backing.acknowledged==edits && early_backing.acknowledged<edits,
+        late_backing.acknowledged==edits && early_backing.acknowledged<edits &&
+        late_configured.acknowledged==edits && early_configured.acknowledged<edits,
         "compaction timing did not change foreground admission at the calibrated constraints");
+
+    std::array<Bytes,9> longer;
+    for(unsigned i=0;i<longer.size();++i)longer[i]=data(initial.size(),6411+i);
+    const auto longer_budget=(append_budget/edits+(append_budget%edits!=0))*longer.size();
+    const auto late_longer=run(unit,{image_limit},kStoreMaxPhysicalBytes,false,Pressure::image,longer,longer_budget);
+    const auto early_longer=run(unit,{image_limit},kStoreMaxPhysicalBytes,true,Pressure::image,longer,longer_budget);
+    require(late_longer.acknowledged==late_image.acknowledged && early_longer.acknowledged==longer.size() &&
+        early_longer.growth<=longer_budget,"calibrated append budget did not cover the longer burst");
   }
 }
 
