@@ -156,33 +156,67 @@ class NativeFileSession final {
   static constexpr std::size_t max_contexts=256;
   // Experimental aggregate ownership ceiling, not a product sizing policy.
   static constexpr unsigned max_optimization_bindings=4;
-  // Consumes exclusive writer ownership and fully verifies admission. No raw
-  // writer accessor; unresolved old-session state must be separately recovered.
+  /// Own an admitted native writer and use aggregate delete disposition.
+  /// @param[in] writer Healthy native writer with file-context support. Ownership is transferred.
+  /// @return Session with an empty handle table and exclusive writer ownership.
   static NativeFileSession create(NativeFilesystemWriter writer);
-  static NativeFileSession create(NativeFilesystemWriter writer,NativeDispositionPolicy);
-  // Qualified custom backends only: NEW head/image, exclusive global provider
-  // ownership and distinct stable volume/image IDs. No file or mount factory.
+  /// Own an admitted native writer with an explicit delete disposition policy.
+  /// @param[in] writer Healthy native writer with file-context support. Ownership is transferred.
+  /// @param[in] policy Runtime rule for aggregating or cancelling delete requests.
+  /// @return Session with an empty handle table and exclusive writer ownership.
+  static NativeFileSession create(NativeFilesystemWriter writer,NativeDispositionPolicy policy);
+  /// Publish and select a new flat volume on qualified custom backings under exclusive provider ownership.
+  /// @param[in,out] empty_head New backing for the volume selector.
+  /// @param[in] volume_identity Nonzero stable volume identity.
+  /// @param[in,out] empty_image Distinct new backing for the native image.
+  /// @param[in] image_identity Nonzero image identity distinct from the volume identity.
+  /// @param[in] foreground Encoding policy for ordinary writes.
+  /// @param[in] checkpoints Flat object store checkpoint layout options.
+  /// @param[in] policy Runtime delete disposition policy.
+  /// @param[in] root Optional initial root-directory metadata.
+  /// @return Session owning the published image and selector.
   static NativeFileSession create_volume(std::shared_ptr<StoreByteIo> empty_head,
       StoreIdentity volume_identity,std::shared_ptr<StoreByteIo> empty_image,
       StoreIdentity image_identity,StoreCompressionOptions foreground={},
-      StoreCheckpointOptions checkpoints={},NativeDispositionPolicy=NativeDispositionPolicy::aggregate,
+      StoreCheckpointOptions checkpoints={},NativeDispositionPolicy policy=NativeDispositionPolicy::aggregate,
       std::optional<NativeVolumeRootMetadata> root={});
-  // NEW indexed native volume on qualified backing.
+  /// Publish and select a new indexed volume under exclusive provider ownership.
+  /// @param[in,out] empty_head New backing for the selector.
+  /// @param[in] volume_identity Nonzero stable volume identity.
+  /// @param[in,out] empty_image Distinct new backing for the mirrored indexed image.
+  /// @param[in] image_identity Nonzero image identity distinct from the volume identity.
+  /// @param[in] limits Admitted image capacity in bytes.
+  /// @param[in] foreground Encoding policy for ordinary writes.
+  /// @param[in] policy Runtime delete disposition policy.
+  /// @param[in] root Optional initial root-directory metadata.
+  /// @param[in] placement Provider-declared image placement.
+  /// @param[in] data_layout Initial small-file storage policy.
+  /// @param[in] head_layout Selector root-slot layout.
+  /// @param[in] image_layout Requested mirrored image bank layout.
+  /// @return Indexed session owning the published image and selector.
   static NativeFileSession create_indexed_volume(std::shared_ptr<StoreByteIo> empty_head,
       StoreIdentity volume_identity,std::shared_ptr<StoreByteIo> empty_image,
-      StoreIdentity image_identity,PagedStoreLimits,StoreCompressionOptions foreground={},
-      NativeDispositionPolicy=NativeDispositionPolicy::aggregate,
+      StoreIdentity image_identity,PagedStoreLimits limits,StoreCompressionOptions foreground={},
+      NativeDispositionPolicy policy=NativeDispositionPolicy::aggregate,
       std::optional<NativeVolumeRootMetadata> root={},
       NativeVolumePlacement placement=NativeVolumePlacement::external,
-      NativeIndexedDataLayout=NativeIndexedDataLayout::extents,
-      NativeVolumeHeadLayout=NativeVolumeHeadLayout::legacy,
-      PagedStoreBankLayout=PagedStoreBankLayout::shared);
-  // NEW explicitly bounded paged volume: mirrored payloads, indexed names and
-  // shared-base capability. Legacy create_volume bytes/defaults are unchanged.
+      NativeIndexedDataLayout data_layout=NativeIndexedDataLayout::extents,
+      NativeVolumeHeadLayout head_layout=NativeVolumeHeadLayout::legacy,
+      PagedStoreBankLayout image_layout=PagedStoreBankLayout::shared);
+  /// Publish and select a new bounded paged volume with mirrored payloads and shared-base capability.
+  /// @param[in,out] empty_head New backing for the volume selector.
+  /// @param[in] volume_identity Nonzero stable volume identity.
+  /// @param[in,out] empty_image Distinct new backing for the native image.
+  /// @param[in] image_identity Nonzero image identity distinct from the volume identity.
+  /// @param[in] limits Admitted image capacity in bytes.
+  /// @param[in] foreground Encoding policy for ordinary writes.
+  /// @param[in] policy Runtime delete disposition policy.
+  /// @param[in] root Optional initial root-directory metadata.
+  /// @return Session owning the selected bounded paged image and selector.
   static NativeFileSession create_paged_volume(std::shared_ptr<StoreByteIo> empty_head,
       StoreIdentity volume_identity,std::shared_ptr<StoreByteIo> empty_image,StoreIdentity image_identity,
-      PagedStoreLimits,StoreCompressionOptions foreground={},
-      NativeDispositionPolicy=NativeDispositionPolicy::aggregate,
+      PagedStoreLimits limits,StoreCompressionOptions foreground={},
+      NativeDispositionPolicy policy=NativeDispositionPolicy::aggregate,
       std::optional<NativeVolumeRootMetadata> root={});
   // Trusted serialized maintenance control. No automatic resource grant,
   // advisory-credit spending, scheduler or GPU launch is implied.
@@ -190,12 +224,19 @@ class NativeFileSession final {
       std::span<const NativeExtentSelection>);
   bool advance_shared_base(NativeFilesystemWriter::SharedBaseWork&);
   NativeSharedBaseCommit finish_shared_base(NativeFilesystemWriter::SharedBaseWork&);
-  // Actual old controller/dispatcher/context retirement is an external
-  // prerequisite. Never discards unresolved persisted file-context state.
+  /// Resume a selected volume after the previous controller, dispatcher and contexts retire.
+  /// Use closed indexed recovery when persisted lifetimes still need resolution.
+  /// @param[in,out] head Selector backing under exclusive provider ownership.
+  /// @param[in] volume_identity Previously verified volume identity.
+  /// @param[in] expected_epoch Previously observed selector epoch.
+  /// @param[in] resolver Provider mapping from selected image ID to its backing.
+  /// @param[in] foreground Encoding policy for ordinary writes.
+  /// @param[in] policy Runtime delete disposition policy.
+  /// @return Session for the verified selected image.
   static NativeFileSession resume_volume(std::shared_ptr<StoreByteIo> head,
       StoreIdentity volume_identity,std::uint64_t expected_epoch,
-      const NativeVolumeImageResolver&,StoreCompressionOptions foreground={},
-      NativeDispositionPolicy=NativeDispositionPolicy::aggregate);
+      const NativeVolumeImageResolver& resolver,StoreCompressionOptions foreground={},
+      NativeDispositionPolicy policy=NativeDispositionPolicy::aggregate);
   // Explicit serialized control operation, never called by ordinary I/O.
   // Adopted resolved contexts/tokens/grants survive; no synthetic Cleanup/Close.
   // Candidate policy is separate from the retained foreground write policy.
@@ -246,13 +287,22 @@ class NativeFileSession final {
   // metadata and resume the SAME context table. No failed-target retry/fallback.
   // Failure remains terminal with images/contexts retained and no second attempt.
   NativeVolumeHeadInfo recover_volume();
-  // Caller proves exclusive ownership and that all previous dispatcher and
-  // file contexts have retired. Restore verified payload redundancy and finish
-  // durable indexed lifetimes before writable admission.
+  /// Restore indexed redundancy and finish durable lifetimes before writable admission.
+  /// The caller confirms exclusive ownership and retirement of the previous dispatcher and contexts.
+  /// @param[in,out] head Selector backing to verify and update if recovery publishes a replacement.
+  /// @param[in] volume_identity Previously verified volume identity.
+  /// @param[in] expected_epoch Previously observed selector epoch.
+  /// @param[in] resolver Provider mapping from selected image ID to its backing.
+  /// @param[in] foreground Encoding policy for ordinary writes.
+  /// @param[in] policy Runtime delete disposition policy.
+  /// @param[in] repair_target Optional provider for a fresh image when append repair is refused.
+  /// @return Writable session for the recovered selected image.
   static NativeFileSession resume_closed_indexed_volume(std::shared_ptr<StoreByteIo> head,
-      StoreIdentity volume_identity,std::uint64_t expected_epoch,const NativeVolumeImageResolver&,
-      StoreCompressionOptions foreground={},NativeDispositionPolicy=NativeDispositionPolicy::aggregate,
+      StoreIdentity volume_identity,std::uint64_t expected_epoch,const NativeVolumeImageResolver& resolver,
+      StoreCompressionOptions foreground={},NativeDispositionPolicy policy=NativeDispositionPolicy::aggregate,
       const NativeStartupRepairProvider& repair_target={});
+  /// @return Owned selector state from the last accepted publication.
+  /// @throws NativeSessionError If this session lacks volume authority or is terminal.
   NativeVolumeHeadInfo volume_info() const;
   // Uses the selected writer's aligned append boundary, including
   // trailing bytes left outside the selected checkpoint after recovery.
@@ -336,12 +386,20 @@ class NativeFileSession final {
   // Trusted pre-open adapter lookup for namespace/security admission. No new
   // context or authority is created; caller must perform OS access checking.
   NativePathLookup lookup(std::string_view path) const;
+  /// Release the session owner. Complete external cleanup and close before destruction.
   ~NativeFileSession();
-  NativeFileSession(NativeFileSession&&) noexcept;
+  /// Transfer session ownership while preserving the identities of its open handles.
+  /// @param[in,out] other Source session.
+  NativeFileSession(NativeFileSession&& other) noexcept;
   NativeFileSession& operator=(NativeFileSession&&)=delete; // Cannot replace an owner with live contexts.
   NativeFileSession(const NativeFileSession&)=delete;
   NativeFileSession& operator=(const NativeFileSession&)=delete;
 
+  /// Open one owned context on the selected file or directory.
+  /// @param[in] path Root-relative path under the selected image's naming rules.
+  /// @param[in] access Data and delete access already granted by the caller.
+  /// @param[in] kind Required file or directory type, or any.
+  /// @return Active handle bound to the selected inode and this session.
   NativeFileHandle open(std::string_view path,NativeFileAccess access={},
       NativeOpenKind kind=NativeOpenKind::any);
   NativeFileHandle open(std::string_view path,NativeFileAccess access,
@@ -401,15 +459,32 @@ class NativeFileSession final {
   // This does not grant the caller permission to expose any descriptor part.
   std::optional<NativeSecurityDescriptor> security_descriptor_for_update(const NativeFileHandle&) const;
   NativeFsCommit set_security_descriptor(const NativeFileHandle&,std::span<const std::byte>);
-  NativeInodeState info(const NativeFileHandle&) const;
+  /// Inspect the file identity and lifetime visible through an owned context.
+  /// @param[in] handle Active context from this session.
+  /// @return Current inode metadata and lifecycle flags.
+  NativeInodeState info(const NativeFileHandle& handle) const;
   std::optional<NativeBasicMetadata> basic_metadata(const NativeFileHandle&) const;
   NativeFsCommit set_basic_metadata(const NativeFileHandle&,const NativeBasicMetadata&);
-  std::vector<NativeFileInfo> list(const NativeFileHandle&) const;
-  // Names and committed metadata in canonical directory order. The marker is
-  // exclusive in the current generation, so a later call may observe edits.
-  NativeDirectoryRecordPage list_page(const NativeFileHandle&,std::string_view after,
+  /// Enumerate a directory's direct children in canonical name order.
+  /// @param[in] handle Owned directory handle with read access.
+  /// @return Owned list of the current entries.
+  std::vector<NativeFileInfo> list(const NativeFileHandle& handle) const;
+  /// Enumerate one page of committed metadata in the current directory view.
+  /// Each call can observe a different generation after foreground edits.
+  /// @param[in] handle Owned directory handle with read access.
+  /// @param[in] after Exclusive name marker, or empty to start at the first entry.
+  /// @param[in] maximum Maximum entries to return, from 1 through 1,024.
+  /// @return The owned entries and a flag indicating further entries in this view.
+  NativeDirectoryRecordPage list_page(const NativeFileHandle& handle,std::string_view after,
       std::size_t maximum) const;
-  std::vector<std::byte> read(const NativeFileHandle&,std::uint64_t offset,std::uint32_t bytes,
+  /// Read verified bytes from the inode owned by this handle.
+  /// @param[in] handle Owned file handle with read access, valid through Cleanup until Close.
+  /// @param[in] offset Starting logical byte offset.
+  /// @param[in] bytes Requested byte count, at most kNativeMaxReadBytes.
+  /// @param[in] route Optional internal standard-extent read route retained by the caller during the call.
+  /// @param[in] groups Optional internal grouped-extent read route retained by the caller during the call.
+  /// @return Owned bytes, shortened at EOF, with zeros for holes.
+  std::vector<std::byte> read(const NativeFileHandle& handle,std::uint64_t offset,std::uint32_t bytes,
       detail::NativeLz4ReadRoute* route=nullptr,detail::NativeGroupReadRoute* groups=nullptr) const;
   // Advisory read-ahead captures one encoded frame without decoding its payload.
   // Call under the owning control context. The caller sets its byte grant.
@@ -422,9 +497,19 @@ class NativeFileSession final {
       const NativeFileHandle&,std::uint64_t offset,std::size_t maximum_encoded) const;
   std::unique_ptr<detail::NativeGroupCaptureLease> lease_native_group_capture(
       const NativeFileHandle&,std::uint64_t offset) const;
-  NativeInodeWriteCommit write(const NativeFileHandle&,std::uint64_t offset,
-      std::span<const std::byte>,NativeInodeWriteOptions options={});
-  NativeFsCommit truncate(const NativeFileHandle&,std::uint64_t bytes);
+  /// Publish a write against the inode owned by this handle.
+  /// @param[in] handle Owned file handle with data-write access.
+  /// @param[in] offset Requested logical byte offset. Append uses the current EOF.
+  /// @param[in] bytes Input limited by the selected native layout.
+  /// @param[in] options Append and constrained-write policy.
+  /// @return Actual offset, accepted byte count and transaction result.
+  NativeInodeWriteCommit write(const NativeFileHandle& handle,std::uint64_t offset,
+      std::span<const std::byte> bytes,NativeInodeWriteOptions options={});
+  /// Publish a change to the file's logical end.
+  /// @param[in] handle Owned file handle with data-write access.
+  /// @param[in] bytes New logical file length in bytes.
+  /// @return Native transaction result for the resulting file length.
+  NativeFsCommit truncate(const NativeFileHandle& handle,std::uint64_t bytes);
   NativeInodeAllocationInfo allocation_info(const NativeFileHandle&) const;
   // Active owned data-write preflight; denied/provisional calls reject before
   // backing I/O. Future Windows bridges must preflight output before mutation.
@@ -450,21 +535,33 @@ class NativeFileSession final {
   // Already-authorized Overwrite/Supersede event before Cleanup.
   // Preserve its ownership and descriptor; no post-commit result query.
   NativeInodeMutationCommit overwrite_result(const NativeFileHandle&,const NativeOverwriteMetadata&);
+  /// Create an entry through the serialized namespace interface.
+  /// @param[in] path New root-relative path under an existing directory.
+  /// @param[in] directory True for a directory, false for a regular file.
+  /// @return Transaction result identifying the new inode.
   NativeFsCommit create_entry(std::string_view path,bool directory=false);
   // Trusted creation path: data/namespace and explicit full basic metadata
   // publish atomically. Access checking remains the future OS adapter's job.
   NativeFsCommit create_entry(std::string_view path,bool directory,const NativeBasicMetadata&);
   NativeFsCommit create_entry(std::string_view path,bool directory,
       const NativeBasicMetadata&,std::span<const std::byte> security);
-  NativeFsCommit rename(const NativeFileHandle&,std::string_view target,bool replace=false);
+  /// Rename the active inode owned by this handle while preserving its identity.
+  /// @param[in] handle Owned, uncleaned context with rename access.
+  /// @param[in] target Destination root-relative path.
+  /// @param[in] replace Whether to allow replacement of a compatible, unopened entry.
+  /// @return The committed namespace change.
+  NativeFsCommit rename(const NativeFileHandle& handle,std::string_view target,bool replace=false);
 
-  // Default aggregate policy preserves other opens' explicit requests/latches.
-  // Explicit windows_global policy clears the inode-wide pending intent on
-  // cancel; still-unprocessed per-open initial options re-arm at Cleanup.
-  void set_delete(const NativeFileHandle&,bool requested);
-  // delete_file is the trusted future FSD Cleanup flag, not a user permission.
-  // Preserve context for later paging I/O; only Close releases it.
-  void cleanup(const NativeFileHandle&,bool delete_file);
+  /// Set or cancel delete intent with the selected disposition policy.
+  /// Aggregate cancellation preserves other requests and latches. Windows-global cancellation clears
+  /// inode-wide intent, while still-unprocessed initial options can re-arm at Cleanup.
+  /// @param[in] handle Owned, uncleaned context with delete access.
+  /// @param[in] requested Whether to set intent or cancel under the active policy.
+  void set_delete(const NativeFileHandle& handle,bool requested);
+  /// Process the cleanup event and retain the context for late paging I/O.
+  /// @param[in] handle Owned context to mark cleaned.
+  /// @param[in] delete_file Trusted adapter Cleanup deletion flag. Detachment requires authorized intent.
+  void cleanup(const NativeFileHandle& handle,bool delete_file);
   // Already-authorized FSD Cleanup effects do not require explicit attribute-
   // write access. First success keeps its timestamp; repeated identical action
   // requests are no-ops even if the caller sampled a later valid clock.
@@ -476,16 +573,17 @@ class NativeFileSession final {
   // No I/O or context release. Required when a void OS callback cannot report
   // an internal failure; the adapter must separately signal its supervisor.
   void fence() noexcept;
-  // Active contexts require Cleanup. Healthy provisional contexts retire
-  // without Cleanup/storage mutation; poisoned contexts remain retained.
-  // Retire detached data only after the last owned context.
-  // Failed retirement keeps the context and fences further I/O.
-  void close(const NativeFileHandle&);
-  // All native mutations already acknowledge after publication barriers.
-  // Both forms execute a real shared-image flush; a file form first validates
-  // its still-owned context and remains valid after Cleanup until Close.
+  /// Release a cleaned active context or a healthy provisional context.
+  /// The final Close retires detached data. If retirement fails, retain the context and fence further I/O.
+  /// @param[in] handle Owned context to close. Success invalidates all aliases of the handle.
+  void close(const NativeFileHandle& handle);
+  /// Flush the shared image through a backing checkpoint barrier.
+  /// @return The checked checkpoint at its existing namespace sequence.
   NativeFsCommit flush();
-  NativeFsCommit flush(const NativeFileHandle&);
+  /// Validate a context, then flush the shared image through a backing checkpoint barrier.
+  /// @param[in] handle Owned context, valid through Cleanup until Close.
+  /// @return The checked checkpoint at its existing namespace sequence.
+  NativeFsCommit flush(const NativeFileHandle& handle);
   // One bounded reclaim operation for an already closed indexed inode.
   bool retirement_pending() const noexcept;
   bool reclaim_retired_inode();
@@ -496,7 +594,10 @@ class NativeFileSession final {
       std::uint64_t after,std::uint64_t maximum_write_bytes);
   std::optional<NativeManagedForeground> managed_foreground() const noexcept;
   bool matches_managed_foreground(const NativeManagedForeground&) const noexcept;
+  /// Capture a checked snapshot of the current acknowledged namespace.
+  /// @return Immutable native snapshot retaining the selected image and its records.
   NativeFilesystemSnapshot snapshot() const;
+  /// @return Context, cleanup, delete and fence counters from in-memory session state.
   NativeSessionStats stats() const noexcept;
   // Cached advisory change detection only: zero for terminal/moved state.
   // No backing read, authorization or independently verified health claim.

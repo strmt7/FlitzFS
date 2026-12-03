@@ -1,57 +1,53 @@
 # Owning native file-context session
 
-Experimental CPU ownership layer for the Windows filesystem engine.
-No driver, dispatcher, mount, helper process, thread or GPU starts here.
-This is implemented engine work toward the writable Windows product; actual
-writable callbacks, helper application and Windows client/hardware qualification
-remain required.
+`NativeFileSession` owns the native writer and the file contexts that use it.
+The writable Windows controller drives the session. Provider and controller
+code own the mount, dispatcher and shutdown sequence.
+[File session API](../include/flitzfs/native_session.hpp) ·
+[Writable controller](WINFSP_OWNED_CONTROLLER.md) ·
+[Release gates](RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
 
 ## Ownership and handle identity
 
-NativeFileSession consumes a NativeFilesystemWriter, fully verifies admission,
-and refuses unresolved prior-session lifetime state. It exposes no raw writer
-accessor. Pathname removal and replacement therefore cannot bypass the owning
-layer while its contexts depend on retained data.
+`create` takes ownership of an admitted `NativeFilesystemWriter` with
+file-context support. The session controls pathname removal and replacement
+while contexts hold inode data. The fixed table records up to 256 open
+contexts. A `NativeFileHandle` is a copyable alias to one context, and
+successful Close invalidates every alias. The FSD owns Win32 handle and
+`FILE_OBJECT` reference accounting.
 
-A fixed 256-entry table represents open instances (future WinFsp file-descriptor
-contexts), not individual Win32 handles. NativeFileHandle is an opaque value
-alias for one such instance. Copying it does not create another open or pin.
-A successful Close invalidates every alias of that instance. Actual
-DuplicateHandle/FILE_OBJECT reference accounting remains the FSD's job.
+A token identifies one session and one descriptor serial. The session rejects
+closed and foreign tokens before backing I/O. Move construction transfers
+ownership while preserving tokens. The controller retires its dispatcher and
+file contexts before releasing the session or invoking closed-session recovery.
+The session table, counters, latches and owner fields fit in 16 KiB under the
+compile-time bound. Caller tokens and WinFsp context allocations belong to the
+owning caller and adapter.
 
-Each token carries a private weak owner identity and a never-reused descriptor
-serial. Closed, default, foreign and destroyed-owner values reject before
-backing I/O. Moving the owner preserves identity; move assignment is deleted
-so an existing owner cannot be silently replaced. Destruction performs no
-native mutation or automatic deletion. The future helper must stop/join its
-dispatcher and retire actual external contexts before destroying/replacing an
-owner or selecting resume_closed_session.
-
-The fixed table, latch array, counters and writer/owner fields fit in 16 KiB
-by a compile-time check. Caller-held token values and external WinFsp context
-allocations are separate and must also be bounded by the eventual adapter.
-There is no unbounded context map, queue, retry loop, timer or thread.
+| Task | Entry point | Result or lifetime |
+| --- | --- | --- |
+| Open an entry | `open` | An active context for the selected inode with caller-provided grants. |
+| Read a range | `read` | Verified bytes from that inode, shortened at EOF, with zeros for holes. |
+| List children | `list_page` | Ordered entries and an exclusive continuation marker for the next current view. |
+| Commit bytes or EOF | `write` or `truncate` | A transaction on the owned inode, with the accepted byte count for writes. |
+| Arm or clear deletion | `set_delete` | Durable disposition interpreted under the session policy. |
+| Finish an open | `cleanup`, then `close` | Cleanup retains the context for late paging. Final Close releases the context and retires detached data when applicable. |
+| Fence or verify | `flush`, `snapshot`, then snapshot `verify_all` as needed | A backing checkpoint barrier, a retained view, or a full inventory audit, respectively. |
 
 ## Metadata and range I/O
 
-The writer now provides inspect_path, inspect_inode, inspect_directory and
-read_inode for its single-control-thread current committed view. A private
-checked_namespace verifies the backing namespace record and compares its full
-bytes with the previously admitted last-acknowledged model before use.
-It exposes no unchecked snapshot.
+Calls are serialized under one owner. Bounded legacy layouts check the native
+namespace against the last acknowledged model. Indexed layouts verify touched
+records on lookup and read. The 4 MiB range cap applies before allocating
+output. A session read checks backing data before returning it, and named
+lookups can observe a later generation after an intervening write.
 
-A range read fully verifies every touched allocated record privately before
-returning bytes, preserves sparse zeros and short EOF, and keeps the 4 MiB
-read cap. It does not reread unrelated payloads. A namespace mismatch or touched
-backing-integrity failure fences the writer/session before subsequent I/O.
-Ordinary missing/path/type/size admission errors do not poison healthy state.
-
-All public snapshot/open/resume paths still fully verify every live object,
-including detached payloads. Untouched media corruption may remain undetected
-until touched or scrubbed, as already documented for incremental staging.
-Metadata inspection is not a fresh whole-volume root-health/hardware scrub.
-Mutation publication still performs the existing checkpoint-health preflight
-and replicated three-barrier protocol.
+Use the immutable snapshot API when a caller needs stable directory pagination
+across calls. To scrub the whole inventory, call `verify_all` on the snapshot.
+Writable recovery checks on-disk state before assigning new file contexts.
+Publication retains the checkpoint-health checks and backing barriers.
+[Snapshot validation](NATIVE_FILESYSTEM.md) ·
+[Indexed verification](INDEXED_NATIVE_VOLUME.md)
 
 The session uses these verified calls instead of constructing a full public
 snapshot on every callback. Its tests count backing reads for a two-MiB file,
@@ -61,32 +57,22 @@ counts, not timing, storage throughput or GPU performance benchmarks.
 
 ## Permissions and namespace operations
 
-Each context records read/write/delete permissions already authorized by its
-future OS adapter. Read/list, write/truncate and disposition/rename operations
-check those permissions before backing I/O. These fields are not an ACL
-implementation or security decision for an unauthenticated application.
-The eventual Windows adapter must perform real access checks and preserve
-Windows sharing/locking semantics.
-
-create_entry and rename are trusted engine operations. Rename follows the
-source inode, so other contexts survive name changes and pathname reuse.
-Replacement is rejected while any target context remains, including a cleaned
-context that may receive paging I/O. No raw remove API escapes the owner.
-The FSD's additional directory-rename/share rules and actual mapped-target
-behavior still require Windows tests; the guard here is deliberately
-conservative pending that qualification, not a completed compatibility claim.
-
-FILE_DELETE_ON_CLOSE admission, create/overwrite security descriptors, byte
-locks, allocation semantics, persistent Windows timestamps/ACLs, cache/flush
-integration and cancellation remain unfinished adapter/product work. Do not
-claim them from the native context tests.
+The caller supplies granted access when it opens a context. The session checks
+the corresponding read, write or delete grant before operating on that context.
+Rename follows the source inode across name changes. Replacement requires the
+target's contexts to retire, including cleaned contexts that can still receive
+paging I/O. Directory replacement also follows the native namespace rules.
+[Native namespace operations](NATIVE_FILESYSTEM.md) ·
+[Windows file operation boundary](NATIVE_WINDOWS_IO.md)
 
 ## Aggregated delete intent and Cleanup
 
-set_delete records a request per open instance and persists the OR of all
-requests plus already latched requests for that inode. Canceling one request
-cannot erase another's intent. A new open of a pending name is rejected.
-A failed intent commit does not advance the in-memory request state.
+With the aggregate policy, `set_delete` persists the combined requests and
+latches for an inode. Cancelling one request preserves another open's intent.
+With the Windows-global policy, cancelling clears the inode-wide intent, while
+initial options that have yet to reach Cleanup can re-arm deletion. A new open
+of a delete-pending name fails. The in-memory request state advances after the
+durable intent commit.
 
 Cleanup is distinct from Close. A requesting instance cleaned without deletion
 latches its already durable request before it can close, so another context
@@ -107,11 +93,12 @@ I/O is fenced. All fallible work precedes clearing a context; post-success
 table operations do not allocate or throw. Retained CPU snapshots keep their
 immutable records after logical retirement.
 
-The selected current WinFsp v2.2B5 source contract was freshly compared at:
-https://github.com/winfsp/winfsp/blob/14d6e0280ae15e2550c44d6dbc476be51649727f/inc/winfsp/winfsp.h
-It defines per-node versus per-open contexts, Cleanup/Close, later paging I/O,
-SetDelete cancellation, flush ordering and operation guarding. This layer
-models those persistence/lifetime needs; it is not actual FSD integration.
+The adapter contract defines per-node and per-open contexts, Cleanup, Close,
+late paging I/O, SetDelete and flush ordering. Native model evidence and
+installed-client qualification are tracked in the controller and release guides.
+[Pinned WinFsp contract](https://github.com/winfsp/winfsp/blob/14d6e0280ae15e2550c44d6dbc476be51649727f/inc/winfsp/winfsp.h) ·
+[Controller lifecycle](WINFSP_OWNED_CONTROLLER.md) ·
+[Release gates](RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
 
 ## Failure and retirement evidence
 
@@ -164,12 +151,11 @@ explicit ceilings are seven lifetime processes (315 seconds) plus four
 session processes (180 seconds), within the unchanged hosted job budget.
 Actual total work is unchanged by splitting; no fault points are dropped.
 
-Native namespace, object, dirty-buffer, input/read, decoded-live and physical
-history caps remain. Safe builds/tests run locally under the current host policy. Configured
-checks are not passing results until exact-commit CI and complete receipts are
-inspected. Mounted writes, actual Windows handle/ACL/share/cache behavior,
-latest Windows 11 client, physical power cuts and live AMD qualification
-remain unfinished.
+Apply the namespace, object, dirty-buffer, input, read and backing limits for
+the selected layout. Bind qualification to the exact source and fixture
+receipts. Installed-client handle and cache behavior and physical power-loss
+coverage belong to the release qualification matrix.
+[Release verification matrix](RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
 
 
 ## Path admission before ownership copies
@@ -186,12 +172,11 @@ owned context.
 
 ## Real synchronized Flush addition
 
-The session now exposes file-context and volume forms of a real shared-image
-barrier, with exact checkpoint metadata and pre/post namespace validation.
-Contexts, requests, latches and detached data remain unchanged. Cleaned contexts
-stay valid until Close; stale contexts reject before I/O. NATIVE_FLUSH.md defines
-fencing and coverage limits. Actual Windows cached/mapped/write-through/cancel
-behavior and the writable callback adapter remain unfinished.
+File-context and volume Flush both run a shared-image checkpoint barrier with
+metadata and namespace checks before and after the flush. The handle form can
+use a cleaned context up to Close. Stale contexts reject before I/O. Validate
+cached, mapped and write-through behavior through the installed client.
+[Flush contract](NATIVE_FLUSH.md)
 
 ## Explicit Windows basic metadata ownership
 
@@ -210,10 +195,11 @@ Duplicate request booleans retain the first successful stamp; conflicting
 actions reject. Latches/cleaned state advance only after durable success,
 without post-commit allocation. Implicit FSD effects are separate from explicit
 attribute grants. Contexts and late paging remain valid until Close.
-[NATIVE_CLEANUP_METADATA.md](NATIVE_CLEANUP_METADATA.md) defines clocks,
-absence, failure tests and the noexcept Windows VOID-ABI bridge. Its explicit
-fence performs no I/O/context release; actual adapter supervisor/offlining,
-allocation and complete Windows event policy remain unfinished.
+The Cleanup metadata contract defines clocks, missing tuples and failure tests.
+The Windows callback bridge reports lifecycle failure to the owning controller
+through its fence. The owner retains context until the dispatcher can retire.
+[Cleanup metadata](NATIVE_CLEANUP_METADATA.md) ·
+[Owned controller](WINFSP_OWNED_CONTROLLER.md)
 
 ## Owning data and requested metadata together
 

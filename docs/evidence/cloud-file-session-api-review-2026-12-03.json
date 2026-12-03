@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T16:31:03+00:00",
+  "reviewed_base": "913df54eead58d1696b2a6b4875d18dde91d6192",
+  "reviewed_base_tree": "dd2da47fd199232be026028abcbad879c2dbb72d",
+  "session_api_git_blob": "a323605954c0d812b40c2ad08af83ccc6ee0de32",
+  "scope": "Ordinary session creation, selector ownership and recovery, file open and paging, visible lifetime, Cleanup, Close and Flush.",
+  "verified_contracts": [
+    "Ownership of the native writer and resolved file handles",
+    "Explicit old-context retirement before writable recovery",
+    "Live name markers versus immutable snapshot cursors",
+    "Delete disposition and late paging through Close",
+    "Backing checkpoint barrier and owned snapshot verification scope"
+  ],
+  "local_markdown_check": {
+    "markdown_files": 183,
+    "local_links_sampled": 3843,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  },
+  "linux_compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "identical_optimized_object_sha256": "607e65f57ce7184a32201e32db00034f9d5364d5141dfd28a9276a1b5d5cc861",
+  "windows_x64_compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+  "windows_documentation_and_syntax": "passed with -Wdocumentation -Werror=documentation",
+  "continuation": "Review persistent file providers and remaining native writer and session operations."
+}
