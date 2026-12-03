@@ -456,6 +456,16 @@ space. The installed trace still needs measurements of reader lifetimes,
 allocator runs and live provider capacity before selecting a timing policy.
 [Fragmented reclaim and release timing evidence](evidence/cloud-dense-reclaim-fragmented-2026-12-03.json)
 
+Allocation accounting now checks whether a small complement can price the
+selected range, then falls back to counting that range when needed. At
+65,536 modeled runs, median CPU time fell from 337 µs to 0.152 µs for a
+range covering all but two runs. The middle half took 145 µs and still
+requires work proportional to the matching runs. Qualify a bounded query
+for the control thread before choosing copy timing automatically. Include
+live provider admission and externally observed reader releases in that
+decision trace.
+[Dense estimate cost and allocation oracle](evidence/cloud-dense-reclaim-map-cost-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

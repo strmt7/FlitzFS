@@ -749,6 +749,23 @@ size.
 [Seal estimate evidence](evidence/cloud-dense-seal-footprint-2026-12-03.json) ·
 [Scratch advice comparison](evidence/cloud-dense-seal-footprint-shadow.patch)
 
+### Measure dense reclamation estimate cost
+
+Build the Release test executable `flitzfs_native_volume_file_tests` and
+run it with `--profile-dense-reclaim-estimate`. The probe constructs settled
+RAM allocation maps with 256, 4,096 and 65,536 disjoint logical runs. It also
+replays a held-out permutation of 16,384 runs. For each map, price a range
+covering all but two runs, the middle half, and one run. Each of five timed
+batches makes 2,048 estimates against the same map. Divide CPU ticks by the
+clock rate and the number of queries. Keep map construction and independent
+reopen outside the timed interval.
+
+Alternate control and candidate binaries built from the same fixture. Match
+the selected mapped bytes, occupied file end and provider I/O observations.
+Use `--dense-allocation` for the independent slot-count comparison across
+clipped runs, retired ranges, newly allocated gaps and durable reopen.
+[Dense estimate timings and exact comparisons](evidence/cloud-dense-reclaim-map-cost-2026-12-03.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite

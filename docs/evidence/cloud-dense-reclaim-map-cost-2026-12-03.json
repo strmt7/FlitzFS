@@ -1,0 +1,291 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T22:38:23+00:00",
+  "base_commit": "85f4c10cf88c67961c0c414caaf8c56a41147601",
+  "base_tree": "9fc12909eab2808ab704f041aab8e5e9c6ba942b",
+  "source_blobs": {
+    "src/dense_volume_backing.cpp": "2378080edd7883f88667f46a82fe8835d2f4c2dc",
+    "src/dense_volume_backing.hpp": "dcb8fcf03d9bc4c074dd2ba866398d3569579144",
+    "src/native_volume_file.cpp": "fcfe9f4b3231b8c3c8379f49edf8374be388ad31",
+    "include/flitzfs/native_session.hpp": "0925eccd88050e160a5b8bce02eb568c0048ebbf",
+    "tests/test_native_volume_file.cpp": "cc26cfa92230a07892aec2ca7ef61fc22aac4cf5"
+  },
+  "control_allocator_blob": "6d373ff145ae0317307b1cbb77bb6b1cc0e49c06",
+  "scope": "GNU Linux x64 optimized CPU timings with one process at a time, raw and codec-enabled RAM verification, strict GNU warnings and Windows x64 syntax.",
+  "method": "Run the same fixture against both allocator objects. Measure five batches of 2,048 settled estimates per case, with construction and reopen outside the timed interval. Alternate control, candidate, candidate, control. Report per-query CPU time for ranges covering all but two, the middle half, and one of the logical allocation runs. Include a held-out permuted insertion order. Match every reported observable except clock ticks. Verify all aligned intervals against an independent bitmap before retirement, after mixed retirement and allocation, and after durable reopen. Both builds pass the same native range, selected-image and directory-boundary checks.",
+  "matched_timed_batches_per_build": 120,
+  "timings": [
+    {
+      "runs": 256,
+      "insertion_stride": 1,
+      "range": "dominant",
+      "control_median_us": 1.04248,
+      "candidate_median_us": 0.076416,
+      "control_batch_range_us": [
+        0.944824,
+        1.714844
+      ],
+      "candidate_batch_range_us": [
+        0.07373,
+        0.116211
+      ]
+    },
+    {
+      "runs": 256,
+      "insertion_stride": 1,
+      "range": "middle",
+      "control_median_us": 0.497559,
+      "candidate_median_us": 0.578857,
+      "control_batch_range_us": [
+        0.477051,
+        0.614746
+      ],
+      "candidate_batch_range_us": [
+        0.54541,
+        0.723633
+      ]
+    },
+    {
+      "runs": 256,
+      "insertion_stride": 1,
+      "range": "narrow",
+      "control_median_us": 0.055664,
+      "candidate_median_us": 0.057129,
+      "control_batch_range_us": [
+        0.054199,
+        0.066895
+      ],
+      "candidate_batch_range_us": [
+        0.055176,
+        0.112305
+      ]
+    },
+    {
+      "runs": 4096,
+      "insertion_stride": 1,
+      "range": "dominant",
+      "control_median_us": 18.123291,
+      "candidate_median_us": 0.118408,
+      "control_batch_range_us": [
+        16.723145,
+        20.991211
+      ],
+      "candidate_batch_range_us": [
+        0.112793,
+        0.131348
+      ]
+    },
+    {
+      "runs": 4096,
+      "insertion_stride": 1,
+      "range": "middle",
+      "control_median_us": 9.315674,
+      "candidate_median_us": 8.158691,
+      "control_batch_range_us": [
+        8.317383,
+        10.867188
+      ],
+      "candidate_batch_range_us": [
+        7.910156,
+        8.681152
+      ]
+    },
+    {
+      "runs": 4096,
+      "insertion_stride": 1,
+      "range": "narrow",
+      "control_median_us": 0.055908,
+      "candidate_median_us": 0.067627,
+      "control_batch_range_us": [
+        0.055176,
+        0.067383
+      ],
+      "candidate_batch_range_us": [
+        0.062988,
+        0.097168
+      ]
+    },
+    {
+      "runs": 65536,
+      "insertion_stride": 1,
+      "range": "dominant",
+      "control_median_us": 336.607178,
+      "candidate_median_us": 0.151855,
+      "control_batch_range_us": [
+        327.380371,
+        368.641602
+      ],
+      "candidate_batch_range_us": [
+        0.143066,
+        0.346191
+      ]
+    },
+    {
+      "runs": 65536,
+      "insertion_stride": 1,
+      "range": "middle",
+      "control_median_us": 159.366699,
+      "candidate_median_us": 144.736328,
+      "control_batch_range_us": [
+        155.18457,
+        165.924316
+      ],
+      "candidate_batch_range_us": [
+        139.065918,
+        153.835938
+      ]
+    },
+    {
+      "runs": 65536,
+      "insertion_stride": 1,
+      "range": "narrow",
+      "control_median_us": 0.058594,
+      "candidate_median_us": 0.068604,
+      "control_batch_range_us": [
+        0.057617,
+        0.082031
+      ],
+      "candidate_batch_range_us": [
+        0.066895,
+        0.07959
+      ]
+    },
+    {
+      "runs": 16384,
+      "insertion_stride": 8191,
+      "range": "dominant",
+      "control_median_us": 88.976074,
+      "candidate_median_us": 0.131836,
+      "control_batch_range_us": [
+        86.79541,
+        98.422363
+      ],
+      "candidate_batch_range_us": [
+        0.093262,
+        0.204102
+      ]
+    },
+    {
+      "runs": 16384,
+      "insertion_stride": 8191,
+      "range": "middle",
+      "control_median_us": 43.926025,
+      "candidate_median_us": 42.799805,
+      "control_batch_range_us": [
+        42.230957,
+        49.275879
+      ],
+      "candidate_batch_range_us": [
+        40.22998,
+        48.622559
+      ]
+    },
+    {
+      "runs": 16384,
+      "insertion_stride": 8191,
+      "range": "narrow",
+      "control_median_us": 0.080566,
+      "candidate_median_us": 0.101562,
+      "control_batch_range_us": [
+        0.069336,
+        0.101562
+      ],
+      "candidate_batch_range_us": [
+        0.098145,
+        0.119141
+      ]
+    }
+  ],
+  "profile_logs": {
+    "control-a": {
+      "sha256": "89d42db6aabb1fd8195a37dd918b6c6df0e8e9e46dbf435ea57eaf81d392efe7",
+      "elapsed_seconds": 8.503,
+      "peak_kib": 14152
+    },
+    "control-b": {
+      "sha256": "eb6d43fdfda84f5c7973a83f1ded89496322473fd17023bda0b6160dd2f77856",
+      "elapsed_seconds": 8.339,
+      "peak_kib": 13884
+    },
+    "candidate-a": {
+      "sha256": "72369b3efff0f2fb83852ed1367f15107f5e195dc595476b8383a30ce187710e",
+      "elapsed_seconds": 3.578,
+      "peak_kib": 13740
+    },
+    "candidate-b": {
+      "sha256": "c6a947fd0503292dd9baf0e921b714da38ac741279e21f36356dae48a056e2f8",
+      "elapsed_seconds": 3.629,
+      "peak_kib": 14008
+    }
+  },
+  "binary_sha256": {
+    "control-raw": "73ba81d16949427e48b1087ef452720d252735f5eea2425784aaa288c8c598b6",
+    "candidate-raw": "1f310a93b088456b45239d13d54a6d765cc18a17678f200f2460551ddf3887e9",
+    "candidate-codecs": "1e033331dca5cbb0cb2dafb034fad8c34c4d87f2123119e863655aba7afb32eb"
+  },
+  "matched_linux_raw": {
+    "dense-allocation": {
+      "sha256": "1f71960a88bd047283bf38b93780ae47ea927df11c6f1985ee58837aec6b7eb8",
+      "result": "PASS: 64857 dense ownership checks"
+    },
+    "dense-session": {
+      "sha256": "40d007c739287c8c5c0261695c969989769316d7b3a037629c9e82f846442437",
+      "result": "PASS: 1081 dense volume session checks"
+    },
+    "dense-cross-group": {
+      "sha256": "c39a98dedc1f0eb2893c9b4b9dce71e0a5c7437c4f79d909069b0fd8b78837be",
+      "result": "PASS: 4366 dense cross-group checks"
+    }
+  },
+  "linux_codecs": {
+    "dense-allocation": {
+      "sha256": "1f71960a88bd047283bf38b93780ae47ea927df11c6f1985ee58837aec6b7eb8",
+      "result": "PASS: 64857 dense ownership checks"
+    },
+    "dense-session": {
+      "sha256": "6c1eb77e9c42eaead939e0b737f8560cdc834e8bf49f782db4f51e1247628816",
+      "result": "PASS: 1572 dense volume session checks"
+    },
+    "dense-cross-group": {
+      "sha256": "c39a98dedc1f0eb2893c9b4b9dce71e0a5c7437c4f79d909069b0fd8b78837be",
+      "result": "PASS: 4366 dense cross-group checks"
+    },
+    "dense-session-cuts": {
+      "sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+      "result": "PASS: 1664 dense publication recovery checks"
+    },
+    "dense-tail": {
+      "sha256": "db8b6fcb44377df8e9d68c48bcec0883a84228d4dd4177f2c63426816a618292",
+      "result": "PASS: 344 dense tail checks"
+    },
+    "packed-range-reclaim": {
+      "sha256": "21349a7a052dff7be205f36adcd2a604587864bdfc6de0f5b1a076a0c821313d",
+      "result": "PASS: 6095 packed owned-range checks"
+    },
+    "range-publication-cuts": {
+      "sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+      "result": "PASS: 1503 memory-backed volume-file checks"
+    },
+    "selected-file-recovery": {
+      "sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+      "result": "PASS: 1038 selected native recovery checks"
+    },
+    "dense-cross-native": {
+      "sha256": "ae694f54fa338d19dea78a1a2e6547911d2257d8b35c3ffcd1d4d64a3653f326",
+      "result": "PASS: 211 modeled native cross-group checks"
+    },
+    "sealed-ranges": {
+      "sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf",
+      "result": "PASS: 20620 paired sealed range checks"
+    }
+  },
+  "linux_warnings": {
+    "sha256": "f204e3346ea024275e129a8bff2c74d81d9dd8c42e467d59f722a788d0667067",
+    "result": "PASS: Linux core warning checks"
+  },
+  "windows_syntax": {
+    "sha256": "3f824d82e3633cf166e3aa6419c73db3e79e9faa110a4bdbb1f384d8e3447697",
+    "result": "PASS: Windows x64 syntax and documentation checks"
+  },
+  "limits": "The backing models zero data in RAM and measures allocator CPU work. Large middle ranges can still require a scan. Results do not measure installed Windows foreground latency or physical storage."
+}

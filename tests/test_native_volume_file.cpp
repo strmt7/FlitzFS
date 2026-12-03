@@ -1531,6 +1531,107 @@ void profile_dense_allocator_reopen() {
   }
 }
 
+void profile_dense_reclaim_estimate() {
+  constexpr auto unit=kStoreCommitUnit;
+  constexpr unsigned iterations=2048,trials=5;
+  const auto volume=id(212);
+  const std::array zero{std::byte{0}};
+  struct Layout {unsigned runs,stride;};
+  constexpr std::array layouts{Layout{256,1},Layout{4096,1},Layout{65536,1},Layout{16384,8191}};
+  for(const auto [run_count,stride]:layouts) {
+    const auto capacity=4ULL*run_count*unit;
+    auto backing=std::make_shared<DenseStrideRam>(capacity);
+    {
+      auto writer=detail::DenseVolumeBacking::create(backing,volume,capacity,capacity);
+      for(unsigned i=0;i<run_count;++i)writer->write_exact(2ULL*(i*stride%run_count)*unit,zero);
+      writer->flush();
+    }
+    const auto replay=backing->replay();
+    const auto writer=detail::DenseVolumeBacking::open(replay,true);
+    const auto bytes=writer->file_space();
+    require(bytes.owned_payload_bytes==std::uint64_t{run_count}*unit,"estimate profile did not retain all runs");
+    const auto initial_reads=replay->read_bytes,initial_calls=replay->calls;
+
+    struct Sample {const char* name;unsigned first,count;};
+    const std::array samples{Sample{"dominant",1,run_count-2},Sample{"middle",run_count/4,run_count/2},
+        Sample{"narrow",run_count/2,1}};
+    for(const auto [name,first,count]:samples) {
+      const detail::DenseLogicalRange source{2ULL*first*unit,2ULL*count*unit};
+      const auto append_end=source.bytes;
+      const auto copy_bound=std::uint64_t{count}*unit;
+      const auto expected=writer->estimate_reclaim(source,append_end,copy_bound,0);
+      require(expected && expected->source_mapped_bytes==std::uint64_t{count}*unit &&
+          expected->deferred_file_end_bound==bytes.file_end && expected->early_file_end_bound &&
+          expected->early_file_end_after_release_bound==expected->early_file_end_bound,
+          "estimate profile disagrees with the independent allocation count");
+      for(unsigned trial=0;trial<trials;++trial) {
+        std::uint64_t total=0;
+        const auto started=std::clock();
+        for(unsigned i=0;i<iterations;++i) {
+          const auto actual=writer->estimate_reclaim(source,append_end,copy_bound,0);
+          if(actual)total+=actual->source_mapped_bytes;
+        }
+        const auto ticks=std::clock()-started;
+        require(total==std::uint64_t{iterations}*expected->source_mapped_bytes &&
+            replay->read_bytes==initial_reads && replay->calls==initial_calls,
+            "estimate profile changed the result or used provider I/O");
+        std::cout<<"dense_estimate_profile runs="<<run_count<<" stride="<<stride<<" range="<<name<<" case_runs="<<count
+            <<" trial="<<trial<<" iterations="<<iterations<<" clock_hz="<<CLOCKS_PER_SEC<<" ticks="<<ticks
+            <<" selected_bytes="<<expected->source_mapped_bytes<<" file_end="<<bytes.file_end
+            <<" provider_reads=0 provider_writes=0\n";
+      }
+    }
+  }
+}
+
+void dense_mapped_range_accounting() {
+  constexpr auto unit=kStoreCommitUnit;
+  constexpr unsigned slots=160;
+  constexpr auto capacity=slots*unit;
+  const auto volume=id(213);
+  auto backing=std::make_shared<DenseStrideRam>(capacity);
+  std::array<bool,slots> owned{};
+  const Bytes zeros(9*unit);
+  const auto verify=[&](const detail::DenseVolumeBacking& allocator,const DenseStrideRam& io,bool writable) {
+    const auto reads=io.read_bytes,calls=io.calls;
+    for(unsigned first=0;first<=slots;++first) {
+      require(allocator.mapped_bytes(first*unit,0)==0,"empty dense range reported allocations");
+      std::uint64_t expected=0;
+      for(unsigned last=first+1;last<=slots;++last) {
+        expected+=owned[last-1]?unit:0;
+        const auto length=(last-first)*unit;
+        require(allocator.mapped_bytes(first*unit,length)==expected,"mapped dense range differs from the independent slot count");
+        if(writable && length>unit) {
+          const auto estimate=allocator.estimate_reclaim({first*unit,length},length,unit,0);
+          require(expected?estimate && estimate->source_mapped_bytes==expected:!estimate,
+              "dense estimate differs from the independent slot count");
+        }
+      }
+    }
+    require(io.read_bytes==reads && io.calls==calls,"dense accounting issued backing I/O");
+  };
+  {
+    auto writer=detail::DenseVolumeBacking::create(backing,volume,capacity,capacity);
+    const auto allocate=[&](unsigned first,unsigned count) {
+      writer->write_exact(first*unit,std::span(zeros).first(count*unit));
+      std::fill_n(owned.begin()+first,count,true);
+    };
+    allocate(2,7);
+    allocate(11,9);
+    for(unsigned slot=23;slot<slots-7;slot+=2)allocate(slot,1);
+    writer->flush();
+    verify(*writer,*backing,true);
+    writer->reclaim_range(6*unit,11*unit);
+    std::fill_n(owned.begin()+6,11,false);
+    allocate(7,4);
+    writer->flush();
+    verify(*writer,*backing,true);
+  }
+  const auto reopened=backing->replay();
+  const auto reader=detail::DenseVolumeBacking::open(reopened,false);
+  verify(*reader,*reopened,false);
+}
+
 void dense_group_boundary() {
   constexpr auto unit=kStoreCommitUnit;
   constexpr std::uint64_t group_slots=4091;
@@ -4789,6 +4890,7 @@ int main(int argc,char** argv){
     if(argc==2 && std::string_view(argv[1])=="--dense-allocation") {
       dense_allocation();
       dense_divergent_directory_peers();
+      dense_mapped_range_accounting();
       dense_replacement_admission();
       dense_group_boundary();
       dense_directory_cuts();
@@ -4800,6 +4902,10 @@ int main(int argc,char** argv){
     }
     if(argc==2 && std::string_view(argv[1])=="--profile-dense-allocator-reopen") {
       profile_dense_allocator_reopen();
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--profile-dense-reclaim-estimate") {
+      profile_dense_reclaim_estimate();
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session") {

@@ -318,10 +318,12 @@ execution and mounted client behavior in the Windows hardware run.
    payload length and reader close time. The release-aware estimate prices
    the complete copy while the source remains allocated, then credits its
    retired slots. It matched the measured peaks for immediate and mid-burst
-   release. Before scheduling from it, repeat on larger maps with more
-   allocation runs and longer, externally observed reader lifetimes. Measure
-   query cost on the serialized owner and record when measured provider
-   headroom differs from the configured ceiling.
+   release. The larger-map profile now measures up to 65,536 runs and a
+   held-out permutation. Exact accounting uses the shorter complement when
+   it fits a bounded probe. A large middle range still requires a scan.
+   Model a budgeted control-thread query before selecting a schedule.
+   Compare decisions with the full estimate and record when externally
+   observed reader lifetimes or live provider headroom change the outcome.
    Use qualified provider observations for physical gains.
    [Held-out replay and invocation](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
    [Compaction and retirement evidence](../evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
@@ -335,6 +337,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Image and backing capacity controls](../evidence/cloud-dense-reclaim-capacity-2026-12-03.json)
    [Read-only reclamation estimates](../evidence/cloud-dense-reclaim-estimate-2026-12-03.json)
    [Fragmented reclamation and reader release](../evidence/cloud-dense-reclaim-fragmented-2026-12-03.json)
+   [Dense estimate cost profile](../BENCHMARK_PROTOCOL.md#measure-dense-reclamation-estimate-cost)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

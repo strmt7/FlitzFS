@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 160,240 lines with no pending
+coverage. The current inventory has 501 files and 160,374 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -769,6 +769,8 @@ original baseline.
 | [Dense reclamation estimate declaration](../../src/dense_volume_backing.hpp) | `dcb8fcf03d9bc4c074dd2ba866398d3569579144` | 1–79 | Describe the supported append schedules and settled allocator dependency. |
 | [Release-aware dense allocation arithmetic](../../src/dense_volume_backing.cpp) | `6d373ff145ae0317307b1cbb77bb6b1cc0e49c06` | 1–1,339 | Compute the maximum of the copy peak and append peak, and credit source bytes only after the copy fits. |
 | [Fragmented reclamation estimate trials](../../tests/test_native_volume_file.cpp) | `9fa15e07723f5024a8c6ddc627d7dd3e77388402` | 1–4,959 | Verify fragmented ownership, distinct reader lifetimes, provider refusal and exact reopen after retry. Exercise directory slots and a copy that cannot fit while both images are allocated. |
+| [Dense mapped range accounting](../../src/dense_volume_backing.cpp) | `2378080edd7883f88667f46a82fe8835d2f4c2dc` | 1–1,367 | Price an aligned range from a single intersecting run, a bounded count of its complement, or the exact interior. Preserve short-range write admission and clip both boundary runs. |
+| [Dense mapped range cost and oracle](../../tests/test_native_volume_file.cpp) | `cc26cfa92230a07892aec2ca7ef61fc22aac4cf5` | 1–5,065 | Compare all aligned ranges against a slot oracle before and after retirement and reopen. Time dominant, narrow and balanced ranges on ordered and permuted maps. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
