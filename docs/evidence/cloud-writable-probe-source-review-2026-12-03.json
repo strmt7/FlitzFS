@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "600dbd8b723318bc05a0e0ee17e1b1f6df306915",
+  "fixture": "tests/winfsp_write_probe.cpp",
+  "baseline_fixture_blob": "8e04663cccfdc72e0bcba9f9f78121330698d0ab",
+  "baseline_checked_lines": [1, 2346],
+  "current_fixture_blob": "07bd1662055c906c1da2e3b0a1bcec722a115197",
+  "current_checked_lines": [1, 2339],
+  "fixture_sha256": "7f5b315be548edc2fb96f2be7a56644d8e2de92d6abc14e1746fef0a54cb319e",
+  "modeled_receipt_read": {
+    "scope": "Extracted production-fixture helpers use an independent model of Win32 metadata, read and handle retirement. Payloads are exact hosted files.",
+    "hosted_commit": "68804c317f2e9d36a91f044789581f5f6082c45b",
+    "hosted_run_id": 47069843717,
+    "hosted_fixture_matches_reviewed_baseline": true,
+    "verified_archives": 7,
+    "files": 13,
+    "records": 15,
+    "exact_bytes": 11937,
+    "maximum_accepted_bytes": 2048,
+    "refused_cases": 14,
+    "log_sha256": "0b0c47581af6d96be869dbce72c8efdd5efc5f5cc1ebf462471cf37de8f23dfe"
+  },
+  "modeled_selector_deadline": {
+    "cases": 3,
+    "candidate_progress_calls_before_refusal": 3,
+    "control_progress_calls_before_late_completion": 4,
+    "modeled_deadline_ms": 8,
+    "control_late_completion_ms": 12,
+    "current_log_sha256": "4e35c5fc31715aeb1b8ce5328cac77f2af01588de5aebad2cb4315a0e5025a66",
+    "control_log_sha256": "f4773f5c2cc593c5f7b5eddfd1fd849675d7eccb71f5acfffd5e8c0e49d9bc90"
+  },
+  "current_windows_amd64_compile": {
+    "compiler": "GCC 14.2 MinGW Win32 threading with pinned WinFsp 2.2 headers and a private barrier compatibility include",
+    "debian_authenticated_release_sha256": "85db0e6a65df5e63f8fc362ea469eac0f123df5b639a7eefdd08435cac082e83",
+    "gxx_package_sha256": "9d84ad232f7e63ac297287b273653b443a3cd7a0613c43a30b3de9f9e20b6425",
+    "gcc_package_sha256": "a4d7abc5c9c97380eeac348d3b94d522a04e80028bb825cd44df09d9ba90092f",
+    "object_sha256": "3c59a1c3e2b045a5b53627455b955f9d0aeb5a2c1d4c6ad38d9ad8e56cda8b0a",
+    "executed": false
+  },
+  "release_qualified": false
+}

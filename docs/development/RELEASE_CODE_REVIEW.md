@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-The 488 fully reviewed files account for 145,909 reviewed lines.
-Two baseline fixtures contain the remaining 8,066 unchecked lines. Add a
+The 489 fully reviewed files account for 148,255 reviewed lines.
+The final baseline fixture contains 5,720 unchecked lines. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -1049,12 +1049,11 @@ for the full product criteria.
 | --- | --- | ---: | --- |
 | [Baseline application fixture](../../tests/windows_volume_app_tests.cpp) | `8cf8d2dfb6d04b4d004b0cf30901c196c25becdc` | 1–2,507 | Locked memory ownership, allocation failures, message handling, GUI controls, mounted writes, report receipts and independent recovery |
 | [Current application fixture](../../tests/windows_volume_app_tests.cpp) | `0cd24ce19870e93e54f874cd9b195fb2a3c8d555` | 1–2,611 | Waits recheck progress after bounded dispatch, and named mount retirement requires the expected missing-leaf status. Both Windows AMD64 variants compiled. [Modeled and hosted evidence](../evidence/cloud-windows-app-fixture-review-2026-12-03.json) |
+| [Baseline writable mount probe](../../tests/winfsp_write_probe.cpp) | `8e04663cccfdc72e0bcba9f9f78121330698d0ab` | 1–2,346 | Parent path pins, external Win32 clients, explicit flush and termination, fresh mounts, paired selectors and independent image receipts |
+| [Current writable mount probe](../../tests/winfsp_write_probe.cpp) | `07bd1662055c906c1da2e3b0a1bcec722a115197` | 1–2,339 | Four receipt paths share one admission and read contract, and selector preparation stops issuing work when the deadline expires. [Compile and replay evidence](../evidence/cloud-writable-probe-source-review-2026-12-03.json) |
 
 ### Remaining fixture review
 
-1. Read `test_winfsp_controller.cpp`. Match driver-free dispatch, handle
-   retirement and independent reopen to the exact hosted test archive.
-   Record optional AMD route evidence under its own installed device run.
-2. Read `winfsp_write_probe.cpp`. Bind it to the disposable mount runner, including stage
-   deadlines, owned cleanup and independent operation receipts. Compare
-   observed outputs across selected writes, restart and refusal modes.
+Read `test_winfsp_controller.cpp`. Match driver-free dispatch, handle
+retirement and independent reopen to the exact hosted test archive.
+Record optional AMD route evidence under its own installed device run.

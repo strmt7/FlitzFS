@@ -113,6 +113,34 @@ void write_new(const fs::path& path, const std::vector<std::byte>& bytes) {
     require(written == bytes.size(), "short fixture write");
   }
 }
+std::size_t owned_report_size(HANDLE file) {
+  FILE_ATTRIBUTE_TAG_INFO attributes{};
+  FILE_STANDARD_INFO info{};
+  checked(GetFileInformationByHandleEx(file,FileAttributeTagInfo,&attributes,sizeof(attributes)),"report attributes");
+  checked(GetFileInformationByHandleEx(file,FileStandardInfo,&info,sizeof(info)),"report size");
+  require(GetFileType(file)==FILE_TYPE_DISK && info.NumberOfLinks==1 &&
+      !(attributes.FileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)) &&
+      info.EndOfFile.QuadPart>0 && info.EndOfFile.QuadPart<=static_cast<LONGLONG>(report_cap),
+      "unsafe or oversized report");
+  return static_cast<std::size_t>(info.EndOfFile.QuadPart);
+}
+std::string read_report_text(HANDLE file,std::size_t size) {
+  std::string text(size,'\0');
+  DWORD got=0;
+  checked(ReadFile(file,text.data(),static_cast<DWORD>(size),&got,nullptr),"read owned report");
+  require(got==size && text.find('\0')==text.npos,"incomplete report");
+  return text;
+}
+Handle open_owned_report(const fs::path& path) {
+  Handle file(CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
+      FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
+  checked(file.value!=INVALID_HANDLE_VALUE,"open owned report");
+  return file;
+}
+std::string read_state(const fs::path& root) {
+  const auto file=open_owned_report(root/L"state.json");
+  return read_report_text(file.value,owned_report_size(file.value));
+}
 std::vector<std::byte> read_all(const fs::path& path, std::size_t expected) {
   Handle file(CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
       OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
@@ -361,16 +389,9 @@ void verify_probe(std::uint32_t source_process) {
 }
 void emit(std::uint32_t source_process,std::string_view phase) {
   Fixture fixture(source_process);const auto leaf=phase=="ram-handoff"?L"ram-handoff.json":phase=="write"?L"write.json":L"verify.json";
-  Handle file(CreateFileW((fixture.root/leaf).c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
-      FILE_FLAG_OPEN_REPARSE_POINT,nullptr));checked(file.value!=INVALID_HANDLE_VALUE,"open owned writable report");
-  FILE_ATTRIBUTE_TAG_INFO attr{};FILE_STANDARD_INFO size{};
-  checked(GetFileInformationByHandleEx(file.value,FileAttributeTagInfo,&attr,sizeof(attr)),"report attributes");
-  checked(GetFileInformationByHandleEx(file.value,FileStandardInfo,&size,sizeof(size)),"report size");
-  require(GetFileType(file.value)==FILE_TYPE_DISK&&!(attr.FileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT))&&
-      size.NumberOfLinks==1&&size.EndOfFile.QuadPart>0&&size.EndOfFile.QuadPart<=report_cap,"unsafe/oversized report");
-  std::string text(static_cast<std::size_t>(size.EndOfFile.QuadPart),'\0');DWORD got=0;
-  checked(ReadFile(file.value,text.data(),static_cast<DWORD>(text.size()),&got,nullptr),"read owned writable report");
-  require(got==text.size()&&text.find('\0')==text.npos&&text.find("\"phase\":\""+std::string(phase)+"\"")!=text.npos&&
+  const auto file=open_owned_report(fixture.root/leaf);
+  const auto text=read_report_text(file.value,owned_report_size(file.value));
+  require(text.find("\"phase\":\""+std::string(phase)+"\"")!=text.npos&&
       text.find("\"commit\":\""+commit()+"\"")!=text.npos,"incomplete/wrong-source report");
   if(phase=="ram-handoff") {
     require(mount_absent(fixture.root/L"mount"),"RAM mount remained after child exit");
@@ -453,7 +474,6 @@ std::string extended_text(std::string_view profile,std::string_view phase,std::u
   out<<'}';
   return out.str();
 }
-std::string read_state(const Fixture& fixture);
 void extended_report(const Fixture& fixture,std::string_view profile,std::string_view phase,
     std::uint32_t source_process,const flitzfs::NativeFilesystemSnapshot& view,std::uint32_t contexts,
     std::uint32_t resumer_process=0) {
@@ -462,7 +482,7 @@ void extended_report(const Fixture& fixture,std::string_view profile,std::string
     const auto canonical=extended_text(profile,phase,source_process,0,view,contexts);
     const auto* first=reinterpret_cast<const std::byte*>(canonical.data());
     const auto state_digest=hex_digest({first,canonical.size()});
-    const auto source=read_state(fixture);const auto end=source.find('\n');
+    const auto source=read_state(fixture.root);const auto end=source.find('\n');
     require(end!=source.npos&&end>0,"missing continuation acknowledgement boundary");
     const auto* ack=reinterpret_cast<const std::byte*>(source.data());
     require(resumer_process!=0,"missing actual resumer identity");
@@ -758,19 +778,6 @@ void wait_for_supervised_termination(flitzfs::WinFspNativeSession& session) {
   }
   throw std::runtime_error("supervisor did not terminate acknowledged helper");
 }
-std::string read_state(const Fixture& fixture) {
-  Handle file(CreateFileW((fixture.root/L"state.json").c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,
-      OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));checked(file.value!=INVALID_HANDLE_VALUE,"open source acknowledgement");
-  FILE_ATTRIBUTE_TAG_INFO attr{};FILE_STANDARD_INFO info{};
-  checked(GetFileInformationByHandleEx(file.value,FileAttributeTagInfo,&attr,sizeof(attr)),"source acknowledgement attributes");
-  checked(GetFileInformationByHandleEx(file.value,FileStandardInfo,&info,sizeof(info)),"source acknowledgement size");
-  require(GetFileType(file.value)==FILE_TYPE_DISK&&info.NumberOfLinks==1&&
-      !(attr.FileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT))&&
-      info.EndOfFile.QuadPart>0&&info.EndOfFile.QuadPart<=report_cap,"source acknowledgement bounds");
-  std::string text(static_cast<std::size_t>(info.EndOfFile.QuadPart),'\0');DWORD got=0;
-  checked(ReadFile(file.value,text.data(),static_cast<DWORD>(text.size()),&got,nullptr),"source acknowledgement read");
-  require(got==text.size()&&text.find('\0')==text.npos,"incomplete source acknowledgement");return text;
-}
 void restart_client(const fs::path& mount) {
   mounted_identity(mount);
   {
@@ -810,15 +817,8 @@ void append_continuation(const Fixture& fixture,const std::string& original,std:
   const auto extra=out.str();require(original.size()+extra.size()<=report_cap,"continuation report budget");
   Handle file(CreateFileW((fixture.root/L"state.json").c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,
       OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));checked(file.value!=INVALID_HANDLE_VALUE,"exclusive continuation receipt");
-  FILE_ATTRIBUTE_TAG_INFO attr{};FILE_STANDARD_INFO info{};
-  checked(GetFileInformationByHandleEx(file.value,FileAttributeTagInfo,&attr,sizeof(attr)),"continuation receipt attributes");
-  checked(GetFileInformationByHandleEx(file.value,FileStandardInfo,&info,sizeof(info)),"continuation receipt size");
-  require(GetFileType(file.value)==FILE_TYPE_DISK&&info.NumberOfLinks==1&&
-      !(attr.FileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT))&&
-      info.EndOfFile.QuadPart==static_cast<LONGLONG>(original.size()),"continuation receipt identity/size");
-  std::string checked_text(original.size(),'\0');DWORD got=0;
-  checked(ReadFile(file.value,checked_text.data(),static_cast<DWORD>(checked_text.size()),&got,nullptr),"recheck source receipt");
-  require(got==checked_text.size()&&checked_text==original,"source acknowledgement changed");
+  require(owned_report_size(file.value)==original.size(),"continuation receipt size changed");
+  require(read_report_text(file.value,original.size())==original,"source acknowledgement changed");
   DWORD wrote=0;checked(WriteFile(file.value,extra.data(),static_cast<DWORD>(extra.size()),&wrote,nullptr),"append continuation receipt");
   require(wrote==extra.size(),"short continuation receipt");checked(FlushFileBuffers(file.value),"continuation receipt flush");
 }
@@ -837,7 +837,7 @@ void restart_resume(std::uint32_t source_process,bool killed,std::wstring_view t
   source_fixture::Events protocol(false,std::wstring(token));
   stage=52;Fixture fixture(source_process);const auto image=fixture.root/L"native.fltx";
   require_removed(fixture.root/L"mount");const std::string_view profile=killed?"crash-restart":"restart";
-  const auto original=read_state(fixture);std::uint64_t generation=0;
+  const auto original=read_state(fixture.root);std::uint64_t generation=0;
   {
     auto view=flitzfs::NativeFilesystemSnapshot::open(flitzfs::ObjectStoreSnapshot::open_file(image));view.verify_all();
     const auto expected=extended_text(profile,killed?"ack":"state",source_process,source_process,view,killed?1U:0U);
@@ -894,16 +894,9 @@ void extended_verify(std::uint32_t source_process,std::string_view profile,std::
 }
 void emit_extended(std::uint32_t source_process,std::string_view profile,std::string_view phase) {
   Fixture fixture(source_process);const auto path=fixture.root/(phase=="verify"?L"state-verify.json":L"state.json");
-  Handle file(CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
-      FILE_FLAG_OPEN_REPARSE_POINT,nullptr));checked(file.value!=INVALID_HANDLE_VALUE,"open extended evidence");
-  FILE_ATTRIBUTE_TAG_INFO attr{};FILE_STANDARD_INFO size{};
-  checked(GetFileInformationByHandleEx(file.value,FileAttributeTagInfo,&attr,sizeof(attr)),"extended report attributes");
-  checked(GetFileInformationByHandleEx(file.value,FileStandardInfo,&size,sizeof(size)),"extended report size");
-  require(GetFileType(file.value)==FILE_TYPE_DISK&&!(attr.FileAttributes&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT))&&
-      size.NumberOfLinks==1&&size.EndOfFile.QuadPart>0&&size.EndOfFile.QuadPart<=report_cap,"extended evidence bounds/type");
-  std::string text(static_cast<std::size_t>(size.EndOfFile.QuadPart),'\0');DWORD got=0;
-  checked(ReadFile(file.value,text.data(),static_cast<DWORD>(text.size()),&got,nullptr),"read extended evidence");
-  require(got==text.size()&&text.find('\0')==text.npos&&text.find("\"commit\":\""+commit()+"\"")!=text.npos&&
+  const auto file=open_owned_report(path);
+  const auto text=read_report_text(file.value,owned_report_size(file.value));
+  require(text.find("\"commit\":\""+commit()+"\"")!=text.npos&&
       text.find("\"profile\":\""+std::string(profile)+"\"")!=text.npos&&
       text.find("\"phase\":\""+std::string(phase)+"\"")!=text.npos,"extended evidence source/phase");
   require(fs::file_size(fixture.root/L"native.fltx")+fs::file_size(fixture.root/L"state.json")+
@@ -1372,7 +1365,7 @@ void advance_selector_work(flitzfs::WinFspNativeSession& session,flitzfs::Window
       ++opportunities;
       bool done=consume(session.advance_background_maintenance(observed,GetTickCount64(),{},continuation,false));
       while(!done && continuation!=flitzfs::WinFspMaintenanceContinuation::none &&
-          flitzfs::can_continue_preparation(last)) {
+          flitzfs::can_continue_preparation(last) && GetTickCount64()<deadline) {
         const auto fresh=host.continue_preparation(250);
         if(!fresh)break;
         ++continued;
