@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 312 files account for 80,768 reviewed lines on the baseline. The
-remaining 178 files and 73,207 baseline lines are queued. Add a
+These 315 files account for 81,069 reviewed lines on the baseline. The
+remaining 175 files and 72,906 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -267,6 +267,8 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Native LZ4 kernel interface](../../src/gpu/native_lz4_decode_api.hpp) | `c03266c30ea2edf5052880f54dc73242b04959e0` | 1–18 | Versioned layout and record sizes with typed wave entries |
 | [CPU GPU-batch contracts](../../tests/test_gpu_batch.cpp) | `4a42c022b4f0db7caa7d3c61da48fd2dd44f3c01` | 1–255 | Independent CPU output, admission transitions and finite buffer accounting |
 | [HIP decode and anchor worker](../../src/windows/hip_decode_worker.cpp) | `7ebbbd132d12335323058d86072e2e07296b4ec7` | 1–589 | Owned stream work, exact adapter and buffers, CPU validation and retirement |
+| [Windows display readiness](../../src/windows/gpu_device_readiness.cpp) | `d7eae03bf82fe9b31edb3527b01a58b56e050214` | 1–116 | Present AMD instance and exact PCI binding, complete enumeration and fail-closed devnode status |
+| [Windows display readiness interface](../../src/windows/gpu_device_readiness.hpp) | `bc695d0eabf4a5b2f469f139a1bdc1e420e0820b` | 1–34 | Four observation states, full PCI signature matching and duplicate-card readiness |
 | [HIP worker compute interface](../../src/windows/hip_decode_worker.hpp) | `a15dd2a7fcba34db622aa5189298a1e2497bb06a` | 1–34 | Borrowed qualified modules, explicit resource inputs and reply ownership |
 | [HIP resource retirement](../../src/windows/hip_device_resources.hpp) | `dd9a11b523f14e56271cc858f1ac2aba3a231a88` | 1–41 | Stream and four device buffers, sticky termination evidence |
 | [Typed HIP runtime calls](../../src/windows/hip_api.hpp) | `af558c3708b02f0bb051427b62da9f83269b01cc` | 1–162 | Versioned properties, exact adapter/node proof and optional stream priorities |
@@ -343,6 +345,7 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Windows GPU budget sampler](../../src/windows/gpu_budget.cpp) | `2f654fd270ca32413be13feb995183e82a8bd5e6` | 1–91 | Exact LUID and node, topology checks, bounded observation lifetime and terminal sampler retirement |
 | [Windows GPU budget interface](../../src/windows/gpu_budget.hpp) | `98c35251d3dd4f3572feac905f6a2794428f8b7d` | 1–43 | Thread-owned adapter binding, read-only telemetry and typed failure phase |
 | [Packed inode compatibility fixture](../../tools/dev/packed_inode_compatibility.cpp) | `023c4c6109b96070c673cd8cdee1b76fb98fdbc6` | 1–206 | Bounded historical and current readers, migration cursor and interruption, exact metadata, sparse bytes and durable output |
+| [Packed inode compatibility runner](../../tools/dev/run_packed_inode_compatibility.py) | `8fd7576654c47ad67f4b3f047f2cf3119b493cc1` | 1–151 | Exclusive RAM fixtures, historical and current reader invariants, extraction and cleanup after each verified layout |
 
 ### Reviewed work after the baseline
 
@@ -441,6 +444,7 @@ original baseline.
 | [Prepared group reads](../../src/native_group_read.cpp) | `bdce521ef15fc9709cdc19a2443b8208854c8067` | 1–96 | Full extent digest, one checked prefix and unchanged logical accounting |
 | [Prepared group read interface](../../src/native_group_read.hpp) | `6b5bc18bb5c117960626c2c7aca36ec37d4a22b1` | 1–103 | Shared private verification and retention for borrowed and owned reply bytes |
 | [Indexed extent retirement](../../src/native_indexed_volume.cpp) | `5a93abe7124f3305b0f1acfe9ff4dbfea71f927a` | 1–3,593 | Carry checked extent bindings from enumeration into staged clear and bounded retirement, with independent commit checks |
+| [Indexed inline payload transfer](../../src/native_indexed_volume.cpp) | `f872ac03573a7b11ef3083d88c0daed65aeda387` | 1–3,602 | Transfer bounded staging allocations into inline inodes, release large truncated buffers and account for each moved extent once |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

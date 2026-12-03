@@ -1,0 +1,203 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T09:09:30+00:00",
+  "source": {
+    "control_commit": "b8169f6499980044df9ce9518524406cb0d815f5",
+    "control_tree": "4aafd0046d7315834ffc20bee8827cade9fe8fb8",
+    "control_blob": "5a93abe7124f3305b0f1acfe9ff4dbfea71f927a",
+    "candidate_blob": "f872ac03573a7b11ef3083d88c0daed65aeda387",
+    "source_sha256": "df079ffa40f6b783c4b01699e368d2dfafba2c262027348618302bb0dcc4d863",
+    "tested_diff_sha256": "ec90b1e301492e7d2fb7ee0a3e29341b1a6c86c62e596af4ea94c26d4d19852f"
+  },
+  "qualification": {
+    "profiles": {
+      "raw": {
+        "tests_passed": 28,
+        "elapsed_s": 72.09,
+        "config": {
+          "FLITZFS_WITH_LZ4:BOOL": "OFF",
+          "FLITZFS_WITH_ZSTD:BOOL": "OFF"
+        },
+        "test_log_sha256": "b2d85ab3624bc8caaab29fe1dfc57a50f2c9584ef2baed4f55f43fac941bc4f0",
+        "binary_sha256": {
+          "libflitzfs_core.a": "5b2a3ddaa0d9942e9b6634c9b7367cf0b65a9769b42d2af3295a6f3555de9824",
+          "flitzfs_native_indexed_volume_tests": "749ca75497ce2b9829c2ac108bea5e82ceaf2827f57e809e5615622d9d334b86",
+          "flitzfs_native_shared_base_tests": "01898da8add816e08fea7ad1ec242156d54621cf878d95b6ce494f1c0d0fb409"
+        }
+      },
+      "codecs": {
+        "tests_passed": 28,
+        "elapsed_s": 72.27,
+        "config": {
+          "FLITZFS_WITH_LZ4:BOOL": "ON",
+          "FLITZFS_WITH_ZSTD:BOOL": "ON"
+        },
+        "test_log_sha256": "45f5c457320c4b4a10e5baef1b73eddf9c17f20903d4a393cebca07ffaf98ac5",
+        "binary_sha256": {
+          "libflitzfs_core.a": "e4d3ead964c9ed373ca4f293328bbe68a6c5130325f71dd1377d5933418a7e10",
+          "flitzfs_native_indexed_volume_tests": "7aa4c4d5939c57068380f0343718fe518c87aface135fb291ec8dba84d4caadc",
+          "flitzfs_native_shared_base_tests": "685a578720b013f8c8b64e19149b36a631a1b2f79eedee2001aab7aa4c3d8efa"
+        }
+      }
+    },
+    "windows_x64_coff_sha256": "972f7d3a686edc7d26a1a4132952ef5095c94c77dc8c01f93a6615b2a82660fa",
+    "windows": "Pinned llvm-mingw C++20 with -O2 and strict warnings. Exact translation unit cross-compilation."
+  },
+  "model": {
+    "platform": "Debian 13 on Intel Xeon Platinum 8573C, GCC 14.2.0 Release, single worker",
+    "method": "Count successful operator new requests and requested bytes only inside population writer.apply. The scratch-only instrumentation and raw build are common to both arms.",
+    "comparison": "All 13 non-allocation lines match each run after excluding elapsed, CPU and reopen timing fields. These include backing read and write counts, fences, capacities, durable image and selector digests and complete independent readback. The standalone inline and packed lifecycle tests also match.",
+    "bounds": "Undo-journal RAM fixture, 11 GiB address cap, finite deadlines and requested 2 GiB cgroup reserve.",
+    "fields": "before, after and delta are [allocation requests, cumulative requested bytes]. Peak RSS is [control, candidate] and is observational.",
+    "probe_sha256": {
+      "control": "08038101d48ea7cbaac02e87923e6e3f26e972d0d061773bdcf1100b3a3ca0c2",
+      "candidate": "eaf23b5f2a2abd6141812331ed10717f3180c9fee6e97e94f6e0fc86f991abb3",
+      "prepare.py": "ab2e0dc79d1dbbf3a920b8dc878cb8ebadceef449d4e07fa4c874f4cf671ee7b",
+      "profile.py": "29c794f3374b85979ce2b0f48e61664fc767215141e4838b6d5072d73301fd0d",
+      "source/tests/test_native_indexed_volume.cpp": "d8694d9a2cc5ebedcb5bc76fc8b49822b38546e2d20e345446a45a9f56c62cac"
+    },
+    "workloads": {
+      "8192-ordered": {
+        "before": [
+          231458,
+          119057150
+        ],
+        "after": [
+          223266,
+          118917886
+        ],
+        "delta": [
+          8192,
+          139264
+        ],
+        "same_lines": 13,
+        "rss_kib": [
+          20484,
+          20104
+        ],
+        "population_io": {
+          "image_read_bytes": 37726720,
+          "image_read_calls": 13179,
+          "image_write_bytes": 17768448,
+          "image_flushes": 780
+        },
+        "durable_digest": {
+          "image": "3a56af145fd35891681f53ee47aa34cae2e579235b4e514b7271370d4ee33575",
+          "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+        },
+        "logs_sha256": {
+          "control-8192-ordered.log": "fb235f43013c2573db21e1d988712e04122514f4ae59aafbeb978cc48344ed34",
+          "control-8192-ordered.time": "fc561c67c889c1da45baf488d810f11bea0cb34f65730e384ae8de9588556013",
+          "candidate-8192-ordered.log": "31641d2affe44b83b3d72accc107de8328d3bb883aa1fa9593de521d2475d6e2",
+          "candidate-8192-ordered.time": "1c3b8e0f615ffd2cc382f419dac9fe4135e3d7c1c252f65932afd8eda8d0742e"
+        }
+      },
+      "8192-permuted": {
+        "before": [
+          324416,
+          507264856
+        ],
+        "after": [
+          316224,
+          507125592
+        ],
+        "delta": [
+          8192,
+          139264
+        ],
+        "same_lines": 13,
+        "rss_kib": [
+          69420,
+          69576
+        ],
+        "population_io": {
+          "image_read_bytes": 123049058,
+          "image_read_calls": 69931,
+          "image_write_bytes": 57065472,
+          "image_flushes": 780
+        },
+        "durable_digest": {
+          "image": "51b88ee20b86aeaafaf961e45903b745dc778be712f2291ec2e4d29e61526714",
+          "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+        },
+        "logs_sha256": {
+          "control-8192-permuted.log": "993aaa06aed18e5da3db96e012b4b39bf75dd0f8d3bbd47f1e69736353fdef90",
+          "control-8192-permuted.time": "066c7a0f6883fee9825e1b6da37121077e182015acdc1aa9f3ae568d0f7b5849",
+          "candidate-8192-permuted.log": "dc7c0f97be9fb0a3d6bea786a313302865e9cfb9746cfdf1f4cdcf7c9a1daf4a",
+          "candidate-8192-permuted.time": "17c66b4aa4fd8ba51723830a8113da5c92b25a2ee7b4a249da590fdd70f6627e"
+        }
+      },
+      "100k-4096": {
+        "before": [
+          3877383,
+          7109087439
+        ],
+        "after": [
+          3777383,
+          7107387439
+        ],
+        "delta": [
+          100000,
+          1700000
+        ],
+        "same_lines": 13,
+        "rss_kib": [
+          935936,
+          935896
+        ],
+        "population_io": {
+          "image_read_bytes": 3105647117,
+          "image_read_calls": 1230883,
+          "image_write_bytes": 676823040,
+          "image_flushes": 2358
+        },
+        "durable_digest": {
+          "image": "b23fda5be0926f05acbc205e62c739a790fdd155072933618e974b54dcf48403",
+          "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+        },
+        "logs_sha256": {
+          "control-100k-4096.log": "9a180bf3ae688e34038e6e6693b540bffd8c4272a59686ab946d678e90eaeee0",
+          "control-100k-4096.time": "427d9c7b59a2764776b39e09e6b26504af2476b4b69357e40356c9386446f695",
+          "candidate-100k-4096.log": "8fa517f11a289fdfbdb6987318490d6a39b3f4353003839e93a3026f14a73556",
+          "candidate-100k-4096.time": "203a7718ed35162c8f5470fc192980993bf288b17e078770a81aecc75b4ecf61"
+        }
+      },
+      "100k-65536": {
+        "before": [
+          3877380,
+          7312869701
+        ],
+        "after": [
+          3777380,
+          7311169701
+        ],
+        "delta": [
+          100000,
+          1700000
+        ],
+        "same_lines": 13,
+        "rss_kib": [
+          1036392,
+          1036448
+        ],
+        "population_io": {
+          "image_read_bytes": 3105647117,
+          "image_read_calls": 960849,
+          "image_write_bytes": 724713472,
+          "image_flushes": 2358
+        },
+        "durable_digest": {
+          "image": "76161cf60e036a12d9f69412fd575acd2724cc1a5953775b04b67896fe4297c6",
+          "head": "2a77c7f3806ec2c5121f83268d346ec547999dfe63de5ae11cb4958f01f2a3ae"
+        },
+        "logs_sha256": {
+          "control-100k-65536.log": "1d60e61182c566cd4f15c5ed3cc8481322a27a706744f8ec9d3d48ecd457580e",
+          "control-100k-65536.time": "1e4fe85f88d97cb49d1c516949fae3ce9cdd8e578e2a7c944ffc3b2fa6cf022b",
+          "candidate-100k-65536.log": "4be26871d7d3dbca7ca90f318b539c22e40a53029d9d8e6f50ffae206314a2f2",
+          "candidate-100k-65536.time": "e4df772a6a46462b02e607129a2150a94c40d6b6a31d8b515b715a7b24a8b64e"
+        }
+      }
+    }
+  },
+  "boundary": "Modeled 17-byte CPU populations and existing inline-transition tests. Allocation totals are cumulative requests. Windows mounted throughput and exact-device behavior require separate evidence."
+}

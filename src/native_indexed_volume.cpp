@@ -1357,10 +1357,14 @@ class IndexedVolumeTransaction final {
     return extents_.emplace(std::pair{id,block},std::move(value)).first->second;
   }
 
-  void clear_extent(ExtentEdit& extent) {
+  Bytes take_extent_payload(ExtentEdit& extent) noexcept {
     extent.dirty=extent.dirty || extent.original.has_value() || !extent.payload.empty();
     payload_bytes_-=extent.payload.capacity();
-    Bytes{}.swap(extent.payload);
+    return std::exchange(extent.payload,{});
+  }
+
+  void clear_extent(ExtentEdit& extent) noexcept {
+    (void)take_extent_payload(extent);
   }
 
   void clear_extents(std::uint64_t id,std::uint64_t first) {
@@ -1396,6 +1400,11 @@ class IndexedVolumeTransaction final {
     if(found==extents_.end())return; // Metadata-only changes preserve the existing placement.
     auto& extent=found->second;
     if(extent.payload.size()>inode.size)fail(Code::corrupt,"indexed inline data exceeds file size");
+    if(extent.payload.capacity()<=kIndexedInlineFileBytes) {
+      inode.inline_data=take_extent_payload(extent);
+      return;
+    }
+    // A truncated full extent may retain a much larger staging allocation.
     inode.inline_data=extent.payload;
     clear_extent(extent);
   }
