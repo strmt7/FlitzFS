@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 462 files account for 117,195 reviewed lines on the baseline. The
-remaining 28 files and 36,780 baseline lines are queued. Add a
+These 466 files account for 118,497 reviewed lines on the baseline. The
+remaining 24 files and 35,478 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -488,6 +488,10 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Compact checkpoint fixture](../../tests/test_compact_checkpoints.cpp) | `81aac3f8e11f36ee62f883b4e1f826774c7cab57` | 1–249 | Aligned replicas, unsupported authority, single-copy replay, interrupted repair and independent compact copy. [CPU evidence](../evidence/cloud-checkpoint-metadata-review-2026-12-03.json) |
 | [Native mutation metadata fixture](../../tests/test_native_mutation_metadata.cpp) | `e83fb8f03936f55bd5b363bc9c8bd65bb767cafa` | 1–263 | Metadata masks, explicit zero times, detached grants, late paging writes and atomic data and metadata recovery. [CPU evidence](../evidence/cloud-checkpoint-metadata-review-2026-12-03.json) |
 | [Deferred storage composition fixture](../../tests/rocm_compile/deferred_native_fixture.hpp) | `a8b82ce85e060b8adb08a3b875f5faa9fc4d2037` | 1–276 | Owned request bytes, finite comparison admission, response identity, independent snapshot reads, stored advice digest and resource retirement |
+| [Native basic metadata fixture](../../tests/test_native_basic.cpp) | `62364b6b056442305744a8d650e0c4b98d7082c8` | 1–339 | Legacy capability transition, canonical times, fixed limits, independent checkpoint repair and atomic continuation |
+| [Native descriptor fixture](../../tests/test_native_security.cpp) | `28928e8c5b6499609bef22db5f28be669df8f469` | 1–285 | Typed descriptor framing, distinct per-handle grants, atomic capacity limits and fixed and compact recovery |
+| [Native checkpoint Flush fixture](../../tests/test_native_flush.cpp) | `7ce83d8b4c6dce3156c859e2001eba1e39e6f2fe` | 1–342 | Exact acknowledgement, root and namespace rereads, failure phases, retained contexts and uncertain tails |
+| [Read-only WinFsp callback fixture](../../tests/test_winfsp_callbacks.cpp) | `67d59f4d3f8ce0d1620cdca63073b49c46495e7d` | 1–336 | File-backed projection, owner-only descriptor, bounded paging and handles, concurrent read parity and safe treatment of a pre-existing view. [Hosted evidence](../evidence/cloud-basic-security-flush-review-2026-12-03.json) |
 | [BLAKE3 publisher vectors](../../third_party/blake3/test_vectors/test_vectors.json) | `f6da91792c6cdf5c6a0f6dad01803045bb204a68` | 1–217 | Exact publisher bytes, 35 input lengths and all 105 complete unkeyed, keyed and derive-key outputs including stream and seek checks. [Native fixture and digest evidence](../evidence/cloud-native-fixture-and-digest-review-2026-12-03.json) |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -514,6 +518,7 @@ original baseline.
 
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
+| [Flush advice-counter fixture](../../tests/test_native_flush.cpp) | `871c7554b8994fbdfa0d7bde2760a5783054047c` | 1–367 | Complete receipt comparison and an actually stored CPU-generated LZ4 candidate followed by an ordinary checkpoint Flush and independent reopen. [CPU evidence](../evidence/cloud-basic-security-flush-review-2026-12-03.json) |
 | [Catalog path processing](../../src/catalog.cpp) | `330ca12323b1f05d72dda90dd718346b8c251d06` | 1–155 | One canonical key, ownership of parent keys and borrowed listing comparisons |
 | [Catalog manifests](../../src/catalog_manifest.cpp) | `4e51c1130b5812c68301cc1492b7ea74c0fe3d5f` | 1–101 | Checked leaf and complete namespace admission with matched wire bytes |
 | [Archive reader](../../src/container.cpp) | `2f5f71de4444eeb790f07f84d808649ab69e3fae` | 1–384 | Finite index workspace and complete checksum before reader publication |

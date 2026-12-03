@@ -1,5 +1,7 @@
 #include "flitzfs/native_session.hpp"
 #include "native_fs_fixture.hpp"
+#include "native_lz4_fixture.hpp"
+#include "store_codec.hpp"
 #include <functional>
 #include <iostream>
 #include <limits>
@@ -40,7 +42,9 @@ bool same(const StoreCommitInfo& a,const StoreCommitInfo& b) {
       a.logical_bytes==b.logical_bytes && a.objects==b.objects &&
       a.degraded_root==b.degraded_root && a.stored_payload_bytes==b.stored_payload_bytes &&
       a.checkpoint_generation==b.checkpoint_generation &&
-      a.replicated_checkpoint==b.replicated_checkpoint && a.degraded_checkpoint==b.degraded_checkpoint;
+      a.replicated_checkpoint==b.replicated_checkpoint && a.degraded_checkpoint==b.degraded_checkpoint &&
+      a.stored_lz4_candidates==b.stored_lz4_candidates &&
+      a.stored_lz4_without_cpu_comparison==b.stored_lz4_without_cpu_comparison;
 }
 class Observed final:public StoreByteIo {
  public:
@@ -180,6 +184,26 @@ void unchanged_barrier(StoreCompressionMode mode,bool replicated) {
       "checkpoint flush changed retained/live contents");
   // Success cannot rely on a single hardcoded metadata shape.
   writer.flush_checkpoint();require(io->barriers==2 && same(writer.snapshot().info(),info),"repeated real barrier changed state");
+}
+void advice_counters_are_commit_local() {
+  auto io=std::make_shared<Observed>();
+  const StoreCompressionOptions options{StoreCompressionMode::fast,6,false};
+  auto writer=ObjectStoreWriter::create(io,identity(),options);
+  StoreMutation change{1,false,native_lz4_fixture::source()};
+  const auto encoded=detail::StoreCodecEncoder(options).encode(change.bytes);
+  const bool has_lz4=store_lz4_available();
+  require((encoded.codec==detail::kStoreLz4)==has_lz4,"flush fixture codec selection differed");
+  if(has_lz4)change.lz4_candidate=encoded.payload;
+  const auto committed=writer.commit_replicated({&change,1});
+  require(committed.stored_lz4_candidates==static_cast<unsigned>(has_lz4),
+      "flush fixture did not exercise the selected advice path");
+  const auto before=io->ram->stable;
+  io->observe();
+  const auto flushed=writer.flush_checkpoint();
+  const auto reopened=ObjectStoreSnapshot::open(image(io->ram->stable));
+  require(!flushed.stored_lz4_candidates && !flushed.stored_lz4_without_cpu_comparison &&
+      same(flushed,reopened.info()) && io->barriers==1 && io->ram->stable==before &&
+      reopened.read(1)==change.bytes,"checkpoint flush retained commit-local advice or changed recovery");
 }
 void native_lifetimes(StoreCompressionMode mode) {
   auto io=std::make_shared<Observed>();auto session=native(io,mode);
@@ -324,6 +348,7 @@ int main(){try {
     require(result.generation==0 && result.objects==0 && io->barriers==1 && io->ram->live==bytes,
         "empty generation-zero checkpoint could not flush unchanged");
   }
+  advice_counters_are_commit_local();
   bool root_reads_once_per_phase=true;
   for(auto mode:{StoreCompressionMode::raw,StoreCompressionMode::automatic}) {
     unchanged_barrier(mode,false);unchanged_barrier(mode,true);native_lifetimes(mode);

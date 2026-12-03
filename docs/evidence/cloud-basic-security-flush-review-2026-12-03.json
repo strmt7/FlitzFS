@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "5e3683de8b4da4d96a3e38a7ca0d4ba8a9a97c1f",
+  "reviewed_tree": "3affbcf2625c20175f5c3e51de35e6a688e1cc43",
+  "shared_product_and_initial_fixtures": {
+    "build_source": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "identical_git_diff_scope": [
+      "src",
+      "include",
+      "third_party",
+      "cmake",
+      "CMakeLists.txt",
+      "tests/native_windows_fixture.hpp",
+      "tests/native_fs_fixture.hpp",
+      "tests/native_security_fixture.hpp",
+      "tests/native_lz4_fixture.hpp",
+      "tests/test_native_basic.cpp",
+      "tests/test_native_security.cpp",
+      "tests/test_native_flush.cpp",
+      "tests/test_winfsp_callbacks.cpp"
+    ]
+  },
+  "reviewed_baseline_fixtures": {
+    "tests/test_native_basic.cpp": {
+      "blob": "62364b6b056442305744a8d650e0c4b98d7082c8",
+      "lines": 339
+    },
+    "tests/test_native_security.cpp": {
+      "blob": "28928e8c5b6499609bef22db5f28be669df8f469",
+      "lines": 285
+    },
+    "tests/test_native_flush.cpp": {
+      "blob": "7ce83d8b4c6dce3156c859e2001eba1e39e6f2fe",
+      "lines": 342
+    },
+    "tests/test_winfsp_callbacks.cpp": {
+      "blob": "67d59f4d3f8ce0d1620cdca63073b49c46495e7d",
+      "lines": 336
+    }
+  },
+  "tested_new_flush_fixture": {
+    "blob": "871c7554b8994fbdfa0d7bde2760a5783054047c",
+    "lines": 367
+  },
+  "linux_profiles": {
+    "raw": {
+      "basic": {
+        "fault_runs": 6,
+        "fault_cases": 1038,
+        "invariant_checks": 400
+      },
+      "security": {
+        "fault_runs": 12,
+        "fault_cases": 1266,
+        "invariant_checks": 197
+      },
+      "flush": {
+        "assertions": 313,
+        "cpu_lz4_candidate_actually_stored": false,
+        "test_log_sha256": "88fdee92642d62a9b42953ff3d8db1ac8bac4767e4e5e87bcc09cc0e27684bc5",
+        "fixture_binary_sha256": "a81b1c2d8cdf52f14f1f28a7febbdaebf80fa68f02e26be11e5442fec49df750"
+      },
+      "unmodified_ctest_log_sha256": "67e08fd3feed9bb1bb2bc74c8adb320999c65d55b4f2e317590b9f41927b850c"
+    },
+    "codecs": {
+      "basic": {
+        "fault_runs": 6,
+        "fault_cases": 1038,
+        "invariant_checks": 400
+      },
+      "security": {
+        "fault_runs": 12,
+        "fault_cases": 1266,
+        "invariant_checks": 197
+      },
+      "flush": {
+        "assertions": 313,
+        "cpu_lz4_candidate_actually_stored": true,
+        "test_log_sha256": "f26c9df22d5121709f28b2d2e4318d71b770c32cab6f19934e5842f017bd917f",
+        "fixture_binary_sha256": "0e51e5cafe73d9f1277db4fe613c9122bcd07b857425bcbe8b6ce258821a58bb"
+      },
+      "unmodified_ctest_log_sha256": "ab469cf6aff14d0bf1d7a8ebef8b9fd98781e04b548a062b679351a96d378d73"
+    }
+  },
+  "negative_control": {
+    "log_sha256": "a16bd587f9db3f3779e1db369a92b14fbaffefaccf86850aece39a1e5ea53211",
+    "exit_code": 1,
+    "reason": "Leaked the positive stored candidate count into a successful checkpoint receipt",
+    "scope": "Private test-only result substitution"
+  },
+  "windows_archived_native_callbacks": {
+    "source": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "workflow_run": 47082382395,
+    "artifact_id": 15709232516,
+    "archive_sha256": "ea2b02b2464caf93c013e1b38a4db3810b089b80927918b02318f5b2e6acacae",
+    "log_sha256": "722c4fa688c0cb499c4b7603cdbbc130e469ad49c8a7221e153aa0ea284730cb",
+    "passed_mode": {
+      "bounded_winfsp_callback_test": "PASS: native WinFsp callbacks, owner-only ACL, bounded handles, directory pagination, concurrent reads",
+      "winfsp_native_file_callback_candidate": "PASS: file-backed native WinFsp callbacks and mapped read integrity"
+    }
+  },
+  "qualification_scope": "Synthetic Linux models and archived Windows user-mode read-only callbacks. No driver starts, GPU operations or physical power interruptions in these checks.",
+  "release_qualified": false
+}
