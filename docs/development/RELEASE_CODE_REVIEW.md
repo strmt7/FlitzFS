@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 459 files account for 116,407 reviewed lines on the baseline. The
-remaining 31 files and 37,568 baseline lines are queued. Add a
+These 462 files account for 117,195 reviewed lines on the baseline. The
+remaining 28 files and 36,780 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -485,6 +485,9 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Portable native creation](../../tests/test_native_create.cpp) | `8edaeb8eb49b6e83574b50716e29337463750d31` | 1–275 | Atomic metadata and delete intent, owned contexts, sealed commit results, closed-session recovery and interruption checks |
 | [Portable native allocation](../../tests/test_native_allocation.cpp) | `d3c7af33a4aab9e026a360258e9cf2fb83047b4a` | 1–304 | Versioned reservation promotion, capacity admission, zero-fill regrowth and exact interrupted allocation recovery |
 | [WinFsp file information fixture](../../tests/test_native_file_info_sdk.cpp) | `562bd48487f56fb8b26235692062685a17c72828` | 1–471 | Native SDK dispatch and returned metadata, write advice, sealed success, Flush verification, handle balance and CPU recovery |
+| [Compact checkpoint fixture](../../tests/test_compact_checkpoints.cpp) | `81aac3f8e11f36ee62f883b4e1f826774c7cab57` | 1–249 | Aligned replicas, unsupported authority, single-copy replay, interrupted repair and independent compact copy. [CPU evidence](../evidence/cloud-checkpoint-metadata-review-2026-12-03.json) |
+| [Native mutation metadata fixture](../../tests/test_native_mutation_metadata.cpp) | `e83fb8f03936f55bd5b363bc9c8bd65bb767cafa` | 1–263 | Metadata masks, explicit zero times, detached grants, late paging writes and atomic data and metadata recovery. [CPU evidence](../evidence/cloud-checkpoint-metadata-review-2026-12-03.json) |
+| [Deferred storage composition fixture](../../tests/rocm_compile/deferred_native_fixture.hpp) | `a8b82ce85e060b8adb08a3b875f5faa9fc4d2037` | 1–276 | Owned request bytes, finite comparison admission, response identity, independent snapshot reads, stored advice digest and resource retirement |
 | [BLAKE3 publisher vectors](../../third_party/blake3/test_vectors/test_vectors.json) | `f6da91792c6cdf5c6a0f6dad01803045bb204a68` | 1–217 | Exact publisher bytes, 35 input lengths and all 105 complete unkeyed, keyed and derive-key outputs including stream and seek checks. [Native fixture and digest evidence](../evidence/cloud-native-fixture-and-digest-review-2026-12-03.json) |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |

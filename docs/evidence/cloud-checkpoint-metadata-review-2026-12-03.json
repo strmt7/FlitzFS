@@ -1,0 +1,270 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_commit": "d5727e65a2dac1c9c502688b6cf7f02de652a0eb",
+  "reviewed_tree": "e2138d2757fa46e316c2285cd0be458e31ba095b",
+  "linux_build_source": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+  "linux_build_tree": "cb496775abb9e74453b6518fcd2e594bd3a7b651",
+  "git_diff_scope_identical": [
+    "src",
+    "include",
+    "third_party",
+    "cmake",
+    "CMakeLists.txt",
+    "tests/test_compact_checkpoints.cpp",
+    "tests/test_native_mutation_metadata.cpp",
+    "tests/rocm_compile/deferred_native_fixture.hpp"
+  ],
+  "completed_fixtures": {
+    "tests/test_compact_checkpoints.cpp": {
+      "blob": "81aac3f8e11f36ee62f883b4e1f826774c7cab57",
+      "lines": 249
+    },
+    "tests/test_native_mutation_metadata.cpp": {
+      "blob": "e83fb8f03936f55bd5b363bc9c8bd65bb767cafa",
+      "lines": 263
+    },
+    "tests/rocm_compile/deferred_native_fixture.hpp": {
+      "blob": "a8b82ce85e060b8adb08a3b875f5faa9fc4d2037",
+      "lines": 276
+    }
+  },
+  "linux_profiles": {
+    "raw": {
+      "ctest_passed": 10,
+      "trace_sha256": "58da2713bd2781c64018968a48021820e2371b9b48e0336d462f1b734812a6de",
+      "fixture_binary_sha256": {
+        "flitzfs_compact_checkpoint_tests": "3c9102a036bc0360904042e2afcca5134bbe3e71bb8d5d3dcf4bc9740cef6717",
+        "flitzfs_native_mutation_metadata_tests": "afe33cda0186a045ab50e562180ded54adaf9d318326673c46032c8c74d9e82d"
+      },
+      "compact_profile_runs": [
+        {
+          "schema": 1,
+          "mode": "raw",
+          "unit": 4096,
+          "fixed_bytes": 1114112,
+          "compact_bytes": 561152,
+          "fixed_copy_bytes": 655360,
+          "compact_copy_bytes": 471040,
+          "fixed_copy_live_payload_bytes": 328394,
+          "compact_copy_live_payload_bytes": 328394,
+          "live_stored_payload_bytes": 328394,
+          "live_decoded_bytes": 328394,
+          "source_unchanged": true,
+          "complete": true
+        },
+        {
+          "schema": 1,
+          "mode": "automatic",
+          "unit": 4096,
+          "fixed_bytes": 1114112,
+          "compact_bytes": 561152,
+          "fixed_copy_bytes": 655360,
+          "compact_copy_bytes": 471040,
+          "fixed_copy_live_payload_bytes": 328394,
+          "compact_copy_live_payload_bytes": 328394,
+          "live_stored_payload_bytes": 328394,
+          "live_decoded_bytes": 328394,
+          "source_unchanged": true,
+          "complete": true
+        }
+      ]
+    },
+    "codecs": {
+      "ctest_passed": 10,
+      "trace_sha256": "05d0468ea113b7454c03f9fd850a4b9f5859acb812ffedadeff83034e3e401ab",
+      "fixture_binary_sha256": {
+        "flitzfs_compact_checkpoint_tests": "36677bac96983686c3270993a48a655ad08445d3085a3933beef93e324ff46fa",
+        "flitzfs_native_mutation_metadata_tests": "fa3cf469fd6028f7ec68d10225a49e447cc23cc64299c5c1b386e677bade181f"
+      },
+      "compact_profile_runs": [
+        {
+          "schema": 1,
+          "mode": "raw",
+          "unit": 4096,
+          "fixed_bytes": 1114112,
+          "compact_bytes": 561152,
+          "fixed_copy_bytes": 655360,
+          "compact_copy_bytes": 471040,
+          "fixed_copy_live_payload_bytes": 328394,
+          "compact_copy_live_payload_bytes": 328394,
+          "live_stored_payload_bytes": 328394,
+          "live_decoded_bytes": 328394,
+          "source_unchanged": true,
+          "complete": true
+        },
+        {
+          "schema": 1,
+          "mode": "automatic",
+          "unit": 4096,
+          "fixed_bytes": 786432,
+          "compact_bytes": 237568,
+          "fixed_copy_bytes": 327680,
+          "compact_copy_bytes": 147456,
+          "fixed_copy_live_payload_bytes": 6413,
+          "compact_copy_live_payload_bytes": 6414,
+          "live_stored_payload_bytes": 6413,
+          "live_decoded_bytes": 328394,
+          "source_unchanged": true,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "deferred_fixture_scope": "Static review of the optional Windows driver-free composition and comparison fixture. The cloud test runs exercise the two Linux fixtures.",
+  "qualification_scope": "Bounded software interruption models in synthetic RAM stores and static Windows fixture review.",
+  "release_qualified": false,
+  "identical_profile_results": {
+    "compact_invariant_assertions": 548,
+    "compact_fault_cases": 855,
+    "mutation_fault_cases": 1074,
+    "compact_fault_runs": [
+      {
+        "schema": 1,
+        "unit": 4096,
+        "mode": "raw",
+        "phase": "commit",
+        "io_steps": 14,
+        "fault_cases": 42,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "unit": 4096,
+        "mode": "automatic",
+        "phase": "commit",
+        "io_steps": 13,
+        "fault_cases": 39,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "unit": 16384,
+        "mode": "raw",
+        "phase": "commit",
+        "io_steps": 21,
+        "fault_cases": 63,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "unit": 16384,
+        "mode": "automatic",
+        "phase": "commit",
+        "io_steps": 22,
+        "fault_cases": 66,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "unit": 65536,
+        "mode": "raw",
+        "phase": "commit",
+        "io_steps": 57,
+        "fault_cases": 171,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "unit": 65536,
+        "mode": "automatic",
+        "phase": "commit",
+        "io_steps": 58,
+        "fault_cases": 174,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "unit": 4096,
+        "mode": "raw",
+        "phase": "repair",
+        "io_steps": 10,
+        "fault_cases": 30,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "unit": 4096,
+        "mode": "automatic",
+        "phase": "repair",
+        "io_steps": 10,
+        "fault_cases": 30,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "unit": 65536,
+        "mode": "raw",
+        "phase": "repair",
+        "io_steps": 40,
+        "fault_cases": 120,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "unit": 65536,
+        "mode": "automatic",
+        "phase": "repair",
+        "io_steps": 40,
+        "fault_cases": 120,
+        "complete": true
+      }
+    ],
+    "mutation_fault_runs": [
+      {
+        "schema": 1,
+        "checkpoint_layout": "fixed",
+        "mode": "raw",
+        "phase": "append",
+        "io_steps": 61,
+        "fault_cases": 183,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "checkpoint_layout": "fixed",
+        "mode": "automatic",
+        "phase": "append",
+        "io_steps": 61,
+        "fault_cases": 183,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "checkpoint_layout": "fixed",
+        "mode": "raw",
+        "phase": "constrained",
+        "io_steps": 59,
+        "fault_cases": 177,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "checkpoint_layout": "fixed",
+        "mode": "automatic",
+        "phase": "constrained",
+        "io_steps": 59,
+        "fault_cases": 177,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "checkpoint_layout": "fixed",
+        "mode": "raw",
+        "phase": "truncate",
+        "io_steps": 59,
+        "fault_cases": 177,
+        "complete": true
+      },
+      {
+        "schema": 1,
+        "checkpoint_layout": "fixed",
+        "mode": "automatic",
+        "phase": "truncate",
+        "io_steps": 59,
+        "fault_cases": 177,
+        "complete": true
+      }
+    ]
+  }
+}
