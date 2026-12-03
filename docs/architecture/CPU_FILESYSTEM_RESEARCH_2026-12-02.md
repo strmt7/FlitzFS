@@ -8,6 +8,10 @@ should measure those properties together on the same acknowledged file trace.
 The source capture records dates, native responses, reviewed paper sections,
 and exact upstream versions. [Primary-source receipt](../evidence/cloud-release-primary-sources-2026-12-02.json)
 
+The December 3 follow-up checks DirectStorage 1.4 and compares shared revision
+contexts against a stronger independent codec portfolio.
+[DirectStorage and collective compression](DIRECTSTORAGE_COLLECTIVE_COMPRESSION_2026-12-03.md)
+
 ## Compression and layout
 
 | Source | Result relevant to FlitzFS | Implementation decision |

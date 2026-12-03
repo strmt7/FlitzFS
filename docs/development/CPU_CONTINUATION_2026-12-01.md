@@ -483,6 +483,14 @@ execution and mounted client behavior in the Windows hardware run.
    separately, with base unlink and delayed snapshot retirement, and
    verify both current and held bytes through independent reads.
    [Clone and retirement research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md#shared-extents-and-foreground-durability)
+6. Shadow-price one already live, independently decodable earlier extent
+   as context before creating a new shared base. The 4 KiB mirrored model
+   gained 168 KiB on the PostgreSQL revisions and 80 KiB on SQLite against
+   the best independent portfolio. The extra retention reserve consumed
+   both gains. Replay old-owner retirement and re-encoding with the native
+   namespace, selector, write amplification and first-read costs included.
+   [DirectStorage and collective design](../architecture/DIRECTSTORAGE_COLLECTIVE_COMPRESSION_2026-12-03.md) ·
+   [Matched CPU screening](../evidence/cloud-collective-context-screening-2026-12-03.json)
 
 ### E06 · Protected representation and evolution
 

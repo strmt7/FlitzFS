@@ -1,0 +1,111 @@
+# DirectStorage 1.4 and collective compression
+
+## Runtime route and codec choices
+
+Microsoft released DirectStorage 1.4 and Game Asset Conditioning Library 1.2 on
+December 1, 2026. A Zstandard queue uses `CreateQueue1` and declares
+`DSTORAGE_COMPRESSION_FORMAT_ZSTD`. Check `GetCompressionSupport` on the actual
+adapter and driver. Microsoft reports CPU fallback for Zstandard on some GPUs.
+Its developer guide specifies CPU decompression for ordinary memory destinations,
+including `DSTORAGE_REQUEST_DESTINATION_MEMORY`.
+[Release announcement](https://devblogs.microsoft.com/directx/directstorage-1-4-and-the-game-asset-conditioning-library-1-2-are-now-available/) ·
+[SDK 1.4.0](https://www.nuget.org/packages/Microsoft.Direct3D.DirectStorage/1.4.0) ·
+[Developer guidance](https://github.com/microsoft/DirectStorage/blob/main/Docs/DeveloperGuidance.md)
+
+A FlitzFS caller normally receives bytes in ordinary memory. Treat DirectStorage
+as a candidate for an explicit D3D12 resource consumer. A filesystem path that
+submits to a GPU resource and then reads the result back must earn its place
+through measured end-to-end latency. The comparison must include input
+capture, dependency reads, submission, fence wait, GPU-to-CPU copies, and the
+time at which the caller receives verified bytes. Keep the existing CPU
+reader as the reference for all stored representations.
+
+Microsoft recommends testing Zstandard requests up to 256 KiB. GDeflate splits
+work into 64 KiB tiles, while DirectStorage's Zstandard GPU implementation gets
+parallelism from multiple requests in flight. Compare 16, 64 and 256 KiB
+restart units with fixed downstream access patterns and bounded staging. Use
+the vendor benchmark to understand dispatch and transfer costs, then run the
+same reads through the FlitzFS client path. AMD lists an optional December 2
+retail developer driver for its new Agility SDK support. Record the supported
+route and actual installed driver on each qualified system.
+[Microsoft benchmark](https://github.com/microsoft/DirectStorage/blob/main/Samples/GpuDecompressionBenchmark/README.md) ·
+[AMD December update](https://gpuopen.com/learn/amd-directx12-agility-sdk-december-2026/)
+
+GACL's reversible BCn component shuffle is a reasonable asset-specific
+control. Verify the exact inverse on the original bytes. Zstandard 1.6.0 is
+already pinned in FlitzFS. The December 2 upstream format document describes
+the distinction between raw context and a trained dictionary with entropy
+tables. An upstream issue requests parallel decompression within standard
+frames. Schedule independent restart units today and measure the read cost of
+any longer dependency chain. Keep standard Brotli and LZMA2 as independent
+size controls, and AMD Brotli-G, GDeflate and nvCOMP as GPU comparators where
+equipment and CPU decode support permit them.
+[GACL](https://github.com/microsoft/Game-Asset-Conditioning-Library) ·
+[Zstandard 1.6.0](https://github.com/meta/zstd/releases/tag/v1.6.0) ·
+[Format notes](https://github.com/meta/zstd/blob/dev/doc/zstd_compression_format.md) ·
+[Zstandard upstream discussion](https://github.com/facebook/zstd/issues/4775) ·
+[Brotli-G](https://gpuopen.com/brotlig-sdk/) ·
+[nvCOMP](https://docs.nvidia.com/cuda/nvcomp/index.html)
+
+## What saved space in the CPU screening
+
+The existing frozen PostgreSQL and SQLite revision corpora include short-file
+variants and unrelated controls. Split files into 64 KiB restart units and
+give every arm the same exact-duplicate sharing control. Compare the smallest
+independent result from raw, Zstandard levels 3, 13 and 19, Brotli qualities 9
+and 11, and LZMA2 preset 6 in an XZ stream. Independently decode and compare
+every trial. Price all accepted outputs with FlitzFS's mirrored packed rebuild
+estimator, including per-record headers, bank rounding and object index pages.
+This estimator measures the proposed paged object layer. A production
+qualification run must include the mounted namespace, selector, allocation
+history and work needed to publish or retire dependencies.
+[Frozen PostgreSQL inputs](../evidence/cloud-postgresql-held-out-packing-2026-12-02.json) ·
+[Frozen SQLite inputs](../evidence/cloud-sqlite-held-out-packing-2026-12-02.json) ·
+[Screening receipt](../evidence/cloud-collective-context-screening-2026-12-03.json)
+
+| Corpus | Failure unit | Best independent | Earlier extent still live | Earlier extent with extra retention reserve |
+| --- | ---: | ---: | ---: | ---: |
+| PostgreSQL revisions | 4 KiB | 744 KiB | 576 KiB | 744 KiB |
+| PostgreSQL revisions | 64 KiB | 1,024 KiB | 896 KiB | 1,024 KiB |
+| SQLite revisions | 4 KiB | 560 KiB | 480 KiB | 560 KiB |
+| SQLite revisions | 64 KiB | 896 KiB | 768 KiB | 896 KiB |
+| PostgreSQL short files | 4 KiB | 56 KiB | 48 KiB | 56 KiB |
+| SQLite short files | 4 KiB | 48 KiB | 48 KiB | 56 KiB |
+
+Both short cohorts occupied 384 KiB in the three 64 KiB arms. The aligned arm
+uses the corresponding earlier 64 KiB extent of the same file as a raw Zstandard
+prefix and charges a 32-byte dependency envelope per selected member. The
+reserve arm adds the encoded costs of the distinct referenced earlier extents
+as a conservative retention charge. The strongest result depends on earlier
+bytes remaining live without additional backing allocation. The one-corpus
+trained dictionaries at 4 and 8 KiB failed to improve the independent
+portfolio after paying for their records. Paid 8, 16 and 32 KiB projections of
+earlier extents earned zero selections in this screening.
+
+## Implementation and acceptance order
+
+1. Add a shadow price for using an already live, independently decodable extent
+   as context. Bind it to the checked object ID, generation and byte digest.
+   Use known content candidates to find similar extents so the path also works
+   for renamed files. Keep the test's filename-aligned arm as a control for
+   candidate discovery. Restrict a member to one independently decodable
+   context and include its bytes, lookup and decoding in the read budget.
+2. Price both lifetimes before enabling publication. When the original owner
+   disappears, keep the charged context if it still wins after rebuilding.
+   Otherwise re-encode surviving members independently and release the context
+   after every reader pin drains. Compare exact settled allocations after each
+   overwrite, unlink and restart, with every acknowledged byte checked through
+   the independent CPU reader.
+3. Use a held-out matrix of revision trees, build outputs, small text/JSON,
+   already compressed inputs and deterministic noise. Compare against strong
+   independent codecs and the existing shared-base engine. Include solid
+   archive size as an offline reference, plus plain and compressed NTFS on
+   the qualified client. Measure first random-read and warm-read latency,
+   p95 write and flush cost, temporary copy capacity and recovery time.
+4. Evaluate a D3D12 consumer path only on a qualified Windows system with
+   measured adapter support. Compare CPU Zstandard, the existing AMD LZ4
+   route, DirectStorage Zstandard and GDeflate using identical requested bytes
+   and access traces. Count queue depth, copies and fallback so decode
+   throughput reflects delivered work. Promote a representation or route after
+   it wins its declared workload bounds and passes the recovery and compatibility gates.
+   [Release acceptance](../RELEASE_EXECUTION_PLAN.md#current-gate-ledger)

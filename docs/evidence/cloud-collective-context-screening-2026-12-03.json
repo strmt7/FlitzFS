@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T16:13:50+00:00",
+  "reviewed_source": {
+    "commit": "809462cbb36e5556cf2d63459e4638f62e89ac79",
+    "tree": "6f48618fb3aa2f2e888b354283603c16a6aacaaa",
+    "paged_estimator_blob": "1cefd03c3cc6412391304b85a66e31be59704d8b",
+    "pricing_library_build": "5cb80b2502a3c9beb92febfe59aa952ef04ab8e3",
+    "pricing_library_sha256": "d3f67dea250f616b202cb8eef6984a391fa9da01c85d57ac4debabeae5c60457"
+  },
+  "publication_material": {
+    "directstorage_ga": "https://devblogs.microsoft.com/directx/directstorage-1-4-and-the-game-asset-conditioning-library-1-2-are-now-available/",
+    "directstorage_sdk": "https://www.nuget.org/packages/Microsoft.Direct3D.DirectStorage/1.4.0",
+    "directstorage_guidance": "https://github.com/microsoft/DirectStorage/blob/main/Docs/DeveloperGuidance.md",
+    "amd_2026_12_02": "https://gpuopen.com/learn/amd-directx12-agility-sdk-december-2026/",
+    "zstd_1_6_0": "https://github.com/meta/zstd/releases/tag/v1.6.0"
+  },
+  "frozen_inputs": {
+    "sqlite-revisions": {
+      "source_sha256": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9",
+      "files": 12,
+      "unique_extents": 21,
+      "aliases": 6,
+      "training_samples": 490,
+      "training_sha256": "04e36981337e0a73eb1f11c7a1406f72c270669a4c008154c77db9f0f923ee60",
+      "roles": {
+        "old": 9,
+        "new": 3,
+        "unrelated": 9
+      }
+    },
+    "sqlite-short-records": {
+      "source_sha256": "1719f46b94d00a86e55896d80ffb97fe0e91ea3bf49474cec03b2bf41e5b8d97",
+      "files": 6,
+      "unique_extents": 5,
+      "aliases": 1,
+      "training_samples": 25,
+      "training_sha256": "5752dacc6b573a5c349b0069c3850fbcd3eae413857e2b9df50576f7732c381e",
+      "roles": {
+        "old": 2,
+        "new": 1,
+        "unrelated": 2
+      }
+    },
+    "postgres-revisions": {
+      "source_sha256": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+      "files": 11,
+      "unique_extents": 24,
+      "aliases": 1,
+      "training_samples": 389,
+      "training_sha256": "6efba7137dde991d2352deb7b009d148fe2d54dec4664c24d82df741ee7fae33",
+      "roles": {
+        "old": 7,
+        "new": 9,
+        "unrelated": 8
+      }
+    },
+    "postgres-short-records": {
+      "source_sha256": "2a0b4667c0f287c201bcded6c32e13fe23898e8f317b562fda632c4ad9c1046f",
+      "files": 6,
+      "unique_extents": 5,
+      "aliases": 1,
+      "training_samples": 24,
+      "training_sha256": "dc0743d9a0a6fb241c9c5010cbf493bdadcdd3a3db1e8378b6945d65ffba6610",
+      "roles": {
+        "old": 2,
+        "new": 2,
+        "unrelated": 1
+      }
+    }
+  },
+  "method": {
+    "population": "Lexical ordered full and short revision fixtures on four frozen cohorts. Keep raw source byte identity and 64 KiB restart units. Check each exact duplicate against the original bytes and charge an identical 24-byte alias record in all arms.",
+    "independent_zstd": "Pinned Zstandard 1.6.0 with levels 3, 13 and 19, requested window log 17 and frame checksums. Compare with the raw extent.",
+    "independent_portfolio": "Add Brotli qualities 9 and 11 with window log 17 and Python XZ/LZMA2 preset 6. Keep the smallest result per record. Verify every encoding byte for byte with the CPU.",
+    "corpus_contexts": "Split only earlier revision files into 1 KiB training samples in fixture order. Compare last 4 and 8 KiB raw suffixes with one ZDICT-trained dictionary at the same limits. Charge each context as a raw paged record. Limit eligibility to nonduplicate newer extents.",
+    "aligned_revision": "For a nonduplicate newer extent, use the corresponding byte range from the earlier path and same 64 KiB offset as a Zstandard raw prefix. Include a 32-byte envelope per dependent. Admit the member only if it beats the independent portfolio.",
+    "reserve": "Add the independently encoded sizes of the distinct referenced earlier extents as a conservative extra-retention charge. Use the best of raw, the three Zstandard levels and Brotli quality 11 for the retained copy.",
+    "projection": "Independently price 8, 16 and 32 KiB contexts taken from the start, middle or end of the earlier extent. Charge compressed context bytes and one extra 128-byte paged record header per candidate before mirrored rounding.",
+    "pricing_boundary": "Use rebuilt_size with the compact mirrored paged layout and 4 or 64 KiB qualified failure units. The resulting footprint includes paged headers, roots, index and both banks. Production qualification requires the real native namespace, selector, staged publication cost and observed dependency retirement."
+  },
+  "codecs": {
+    "zstd": "1.6.0",
+    "brotli_debian": "1.1.0-2+deb13u1",
+    "lzma_debian": "5.8.1-1+deb13u2"
+  },
+  "reproduction_hashes": {
+    "freeze.py": "0c1d9d19ab46bb71c56bf88cca8782e2ee8847dba0edac5fdc491f7488fafe9b",
+    "references.py": "2fb56b7556a162577be29c2b984247f7ade89f14e354b007ff657c6e2988d557",
+    "measure.cpp": "5f5642d05805f8db7f6a4ef1f932c1140d1b08d45e42582264d6ebdd35e39711",
+    "results-projection.txt": "91e10b9d4d09b267d1944a42f52abfb3bf4a85974eebacaf86f279857d01b4ba"
+  },
+  "columns": [
+    "contextual_members",
+    "encoded_payload_and_dependency_bytes",
+    "mirrored_image_bytes_4096",
+    "mirrored_image_bytes_65536"
+  ],
+  "profiles": {
+    "postgres-revisions": {
+      "independent-zstd": [0, 397581, 819200, 1179648],
+      "independent-portfolio": [0, 365953, 761856, 1048576],
+      "aligned-revision": [6, 283409, 589824, 917504],
+      "aligned-revision-plus-retention-reserve": [6, 367247, 761856, 1048576],
+      "projected-revision-with-context-paid": [0, 365953, 761856, 1048576],
+      "raw-context-4096": [0, 370049, 770048, 1048576],
+      "trained-4096": [0, 370049, 770048, 1048576],
+      "raw-context-8192": [0, 374145, 778240, 1048576],
+      "trained-8192": [0, 374145, 778240, 1048576]
+    },
+    "postgres-short-records": {
+      "independent-zstd": [0, 18144, 57344, 393216],
+      "independent-portfolio": [0, 16075, 57344, 393216],
+      "aligned-revision": [1, 13103, 49152, 393216],
+      "aligned-revision-plus-retention-reserve": [1, 16215, 57344, 393216],
+      "projected-revision-with-context-paid": [0, 16075, 57344, 393216],
+      "raw-context-4096": [0, 20171, 65536, 393216],
+      "trained-4096": [1, 19750, 65536, 393216],
+      "raw-context-8192": [0, 24267, 73728, 393216],
+      "trained-8192": [1, 23063, 65536, 393216]
+    },
+    "sqlite-revisions": {
+      "independent-zstd": [0, 293326, 614400, 917504],
+      "independent-portfolio": [0, 274043, 573440, 917504],
+      "aligned-revision": [3, 233594, 491520, 786432],
+      "aligned-revision-plus-retention-reserve": [3, 274309, 573440, 917504],
+      "projected-revision-with-context-paid": [0, 274043, 573440, 917504],
+      "raw-context-4096": [0, 278139, 581632, 917504],
+      "trained-4096": [0, 278139, 581632, 917504],
+      "raw-context-8192": [0, 282235, 589824, 917504],
+      "trained-8192": [0, 282235, 589824, 917504]
+    },
+    "sqlite-short-records": {
+      "independent-zstd": [0, 17250, 57344, 393216],
+      "independent-portfolio": [0, 15572, 49152, 393216],
+      "aligned-revision": [1, 12160, 49152, 393216],
+      "aligned-revision-plus-retention-reserve": [1, 15664, 57344, 393216],
+      "projected-revision-with-context-paid": [0, 15572, 49152, 393216],
+      "raw-context-4096": [0, 19668, 65536, 393216],
+      "trained-4096": [1, 19333, 57344, 393216],
+      "raw-context-8192": [0, 23764, 73728, 393216],
+      "trained-8192": [1, 22154, 65536, 393216]
+    }
+  },
+  "scope": "CPU prototype and documented GPU route research. The measured costs apply to hypothetical packed paged records."
+}

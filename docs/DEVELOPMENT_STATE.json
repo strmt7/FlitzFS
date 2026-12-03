@@ -104,6 +104,7 @@
   "cloud_indexed_owned_record_commit": "docs/evidence/cloud-indexed-owned-record-commit-2026-12-03.json",
   "cloud_api_contract_review": "docs/evidence/cloud-api-contract-review-2026-12-03.json",
   "cloud_paged_api_contract_review": "docs/evidence/cloud-paged-api-contract-review-2026-12-03.json",
+  "cloud_collective_context_screening": "docs/evidence/cloud-collective-context-screening-2026-12-03.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
     "published_through": "5cb80b2502a3c9beb92febfe59aa952ef04ab8e3",
@@ -114,6 +115,7 @@
       "e1f39d68b6a7d024e03ad620f0b824b2f93a8bbd": "docs/evidence/cloud-indexed-overwrite-frame-reuse-2026-12-03.json",
       "5cb80b2502a3c9beb92febfe59aa952ef04ab8e3": "docs/evidence/cloud-indexed-owned-record-commit-2026-12-03.json",
       "9bb79b425a4ce9276797fc888193c19d0ef53350": "docs/evidence/cloud-api-contract-review-2026-12-03.json",
+      "809462cbb36e5556cf2d63459e4638f62e89ac79": "docs/evidence/cloud-paged-api-contract-review-2026-12-03.json",
       "0113772f627d0b664761e520d0c5b0fb387eae09": "docs/evidence/cloud-staged-copy-source-reads-2026-12-01.json",
       "0f6446a0a064feb723ef5bd375f70ae880cbcaa0": "docs/evidence/cloud-staged-verification-source-reads-2026-12-01.json",
       "fe72dad5e6cff4098c45096206a9b8cb6bf2b39c": "docs/evidence/cloud-staged-reclaim-readback-2026-12-01.json",

@@ -9,6 +9,7 @@ Use the [current plan](../DEVELOPMENT_PLAN.md) and
 | Question | Design or research |
 | --- | --- |
 | Foreground and stronger background compression | [Compression strategy](../COMPRESSION_STRATEGY.md), [collective compression](../COLD_COMPRESSION_RESEARCH.md) |
+| DirectStorage and shared context from retained revisions | [DirectStorage 1.4 and collective compression screening](../architecture/DIRECTSTORAGE_COLLECTIVE_COMPRESSION_2026-12-03.md) |
 | Workload learning and low-impact maintenance | [Autonomous maintenance](../AUTONOMOUS_MAINTENANCE.md), [optimization state](../OPTIMIZATION_STATE.md) |
 | Durability and repair | [Resilient store](../RESILIENT_STORE_DESIGN.md), [persistence model](../PERSISTENCE_MODEL.md) |
 | GPU codec selection | [Candidate review](../GPU_CODEC_CANDIDATES.md), [kernel review](../GPU_LZ4_KERNEL_REVIEW.md) |
