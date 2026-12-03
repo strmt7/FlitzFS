@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-The 486 fully reviewed files account for 141,726 reviewed lines.
-Four baseline fixtures contain the remaining 12,249
+The 487 fully reviewed files account for 143,402 reviewed lines.
+Three baseline fixtures contain the remaining 10,573
 unchecked lines. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
@@ -528,6 +528,7 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Native volume file fixtures](../../tests/test_native_volume_file.cpp) | `90e911828e55e7432c6d326246f7f382bd2ce71b` | 1–3,877 | Ownership and geometry, inline and mapped writes, allocation peers, fenced reclamation, selector recovery and positioned Windows reads |
 | [Paged WinFsp callback fixtures](../../tests/test_winfsp_paged.cpp) | `bdf8a0b5fa757c2fd5c81dc510a2634efebc154c` | 1–1,865 | Context retirement, group read publication, partial delivery, directory continuation, indexed restart and callback failure isolation |
 | [Deferred WinFsp write fixtures](../../tests/test_native_deferred_write_sdk.cpp) | `4d4d3d48b753847982d8e74e6b145daba312f65d` | 1–2,060 | Owned callback input and response transport, CPU and worker advice, bounded planning, retirement and optional measured AMD modes |
+| [ROCm runtime probe](../../tests/rocm_compile/lz4_runtime_probe.cpp) | `ad2aa4ac546048f483ea371c73851836143a75fc` | 1–1,676 | Exact worker bindings, bounded transport, CPU fallback, independently checked replies, profiled device work and retirement |
 
 ### Reviewed work after the baseline
 
@@ -540,6 +541,7 @@ original baseline.
 
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
+| [ROCm runtime probe](../../tests/rocm_compile/lz4_runtime_probe.cpp) | `290a14eada015b18a7fce115bfbc5afec3c4ad33` | 1–1,672 | One ordinary read-only handle supplies file length and bytes for worker, module and corpus fixtures. [Platform compile and Linux file evidence](../evidence/cloud-rocm-runtime-probe-review-2026-12-03.json) |
 | [Deferred WinFsp write fixtures](../../tests/test_native_deferred_write_sdk.cpp) | `8c443fd3baa0311bd6246840a308f6d40f4d3792` | 1–2,063 | Require the scheduled failure to fire and reject an overfull or out-of-range response fixture. Type-check both ordinary and optional AMD compilations. [Windows compile and prior runtime evidence](../evidence/cloud-native-deferred-sdk-review-2026-12-03.json) |
 | [Paged WinFsp callback fixtures](../../tests/test_winfsp_paged.cpp) | `a5b7a0bd439bb60bf2db7790ee58ca01d6c3d2a9` | 1–1,869 | Preserve all grouped read widths with explicit arguments. Check that the selected edit interrupts staged work and each fault reaches its scheduled operation. [AMD64 compile and prior Windows runtime evidence](../evidence/cloud-winfsp-paged-callback-review-2026-12-03.json) |
 | [Native volume file fixtures](../../tests/test_native_volume_file.cpp) | `03adf938ae665917759424c0ffff37f8d47b7eb6` | 1–4,010 | Exact volume, inline and selector interruption witnesses. Account only injected attempts in the selector histogram. Verify selected-file and sealed recovery on the independent reader. [CPU and hosted evidence](../evidence/cloud-native-volume-file-review-2026-12-03.json) |
@@ -1051,7 +1053,3 @@ for the full product criteria.
    both to the current app and disposable mount runner, including stage
    deadlines, owned cleanup and independent operation receipts. Compare
    observed outputs across selected writes, restart and refusal modes.
-3. Read `rocm_compile/lz4_runtime_probe.cpp` by command mode. Verify local
-   CPU cases and hosted process exits where supported. Bind compile-only
-   evidence to the exact headers and code object. Carry device execution
-   and mounted throughput forward in the open AMD gate.

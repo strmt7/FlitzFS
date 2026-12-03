@@ -3,6 +3,7 @@
 #include "flitzfs/gpu_lz4_verify.hpp"
 #include "flitzfs/native_maintenance.hpp"
 #include "flitzfs/native_session.hpp"
+#include "flitzfs/read_only_file.hpp"
 #include <cstdlib>
 #include "hip_worker_exit.hpp"
 #include "gpu_budget.hpp"
@@ -27,7 +28,6 @@
 #include <array>
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
 #include <functional>
 #include <iostream>
 #include <numeric>
@@ -67,14 +67,13 @@ void exchange(const fs::path& worker,std::span<const std::byte> frame,HipWorkerE
       "Rejected compression request exposed a reply");
   require(WorkerExchangeSession::available(),"Compression supervisor not quiescent");
 }
-Bytes read(const fs::path& path){
-  const auto length=fs::file_size(path);
-  require(length && length<=32ULL*1024*1024,"Fixture copy input size");
-  std::ifstream in(path,std::ios::binary);
-  require(in.is_open(),"Fixture source open");
+Bytes read_fixture(const fs::path& path,std::uint64_t maximum=32ULL*1024*1024){
+  const auto input=ReadOnlyFile::open(path);
+  const auto length=input.size();
+  require(length && length<=maximum,"Fixture copy input size");
   Bytes bytes(static_cast<std::size_t>(length));
-  require(bool(in.read(reinterpret_cast<char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()))),
-      "Fixture source changed");return bytes;
+  input.read_exact_at(0,bytes.data(),bytes.size());
+  return bytes;
 }
 void write_new(const fs::path& path,std::span<const std::byte> bytes){
   const auto handle=CreateFileW(path.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,
@@ -132,9 +131,9 @@ int uniform_admission(const fs::path& worker,const fs::path& root){
   require(worker.is_absolute() && root.is_absolute() && root.has_filename() &&
       root.filename()!=L"." && root.filename()!=L"..","Uniform absolute fixture paths");
   require(!fs::exists(root) && fs::create_directory(root),"NEW uniform fixture required");
-  const auto binary=read(worker);
+  const auto binary=read_fixture(worker);
   const auto module_path=worker.parent_path()/L"hip-uniform-lz4"/L"flitzfs_rocm_uniform_lz4_candidate.dll";
-  const auto module=read(module_path);
+  const auto module=read_fixture(module_path);
   child(worker,{L"--verify-uniform-lz4-kernel-bundle"},HipWorkerExit::invalid_request,true);
   const auto missing=root/L"missing";require(fs::create_directory(missing),"Uniform missing fixture");
   write_new(missing/worker.filename(),binary);
@@ -171,7 +170,7 @@ int uniform_admission(const fs::path& worker,const fs::path& root){
   uniform_exchange(worker,batch,frame,HipWorkerExit::invalid_request,false,5,true,true);
   uniform_exchange(worker,batch,frame,HipWorkerExit::invalid_request,false,6,true,true);
   uniform_exchange(worker,batch,invalid_profile,HipWorkerExit::invalid_request,false,0,true,true);
-  require(read(worker)==binary && read(module_path)==module &&
+  require(read_fixture(worker)==binary && read_fixture(module_path)==module &&
       std::equal(source.begin(),source.end(),batch.plaintext().begin()),"Uniform trusted input/source changed");
   std::cout<<"Uniform LZ4 runtime admission: {\"checks\":"<<checks<<",\"exits_confirmed\":"<<exits
       <<",\"bundle_verified\":true,\"tamper_refused\":true,\"CPU_source_unchanged\":true,"
@@ -255,8 +254,8 @@ AnchorSearchInput anchor_fixture(unsigned count,const wchar_t* public_extent,uns
   AnchorSearchInput input;
   if(public_extent) {
     const fs::path corpus(public_extent);
-    require(corpus.is_absolute() && fs::file_size(corpus)==kNativeExtentBytes,"public anchor extent size");
-    input.base=read(corpus);
+    require(corpus.is_absolute(),"public anchor path must be absolute");
+    input.base=read_fixture(corpus,kNativeExtentBytes);
     require(input.base.size()==kNativeExtentBytes,"public anchor extent changed");
     std::ranges::rotate(input.base,input.base.begin()+((std::uint64_t(group)*1427)%input.base.size()));
   } else {
@@ -969,7 +968,7 @@ int direct_anchor_batch_compare(int argc,wchar_t** argv,AnchorBatchMode mode) {
 
   std::uint64_t prepare_ns=0;
   const auto batch=[&] {
-    const auto bank=calibration?read(bank_path):Bytes{};
+    const auto bank=calibration?read_fixture(bank_path,bank_bytes):Bytes{};
     require(bank.size()==bank_bytes,"Public corpus bank changed");
     auto start=std::chrono::steady_clock::now();
     detail::AnchorMatchBatchBuilder builder(1,plan);
@@ -1131,11 +1130,8 @@ int uniform_repeated_gpu_once(int argc,wchar_t** argv) {
   batches.reserve(jobs);
   std::array<SharedWorkerRequest,jobs> requests;
   for(std::uint32_t i=0;i<jobs;++i) {
-    Bytes plain(kNativeExtentBytes);
-    const fs::path path(argv[7+i]);
-    std::ifstream file(path,std::ios::binary);
-    require(file.read(reinterpret_cast<char*>(plain.data()),static_cast<std::streamsize>(plain.size())) &&
-        file.peek()==std::ifstream::traits_type::eof(),"Expected exactly one extent per input");
+    const auto plain=read_fixture(fs::path(argv[7+i]),kNativeExtentBytes);
+    require(plain.size()==kNativeExtentBytes,"Expected exactly one extent per input");
     batches.push_back(PreparedUniformLz4::prepare(plain,limits));
     requests[i]=std::make_shared<const WorkerRequestSnapshot>(encode_uniform_lz4_request(batches.back(),first_id+i));
   }
@@ -1625,9 +1621,9 @@ int wmain(int argc,wchar_t** argv){
         root.filename()!=L"." && root.filename()!=L"..","Absolute compression fixture paths required");
     require(!fs::exists(root) && fs::create_directory(root),"New exclusive compression fixture required");
     require(WorkerExchangeSession::available(),"Compression probe entered occupied transport");
-    const auto source=read(worker);
+    const auto source=read_fixture(worker);
     const auto module_path=worker.parent_path()/L"hip-lz4"/L"flitzfs_rocm_lz4_candidate.dll";
-    const auto module=read(module_path);
+    const auto module=read_fixture(module_path);
     child(worker,{L"--verify-lz4-kernel-bundle"},HipWorkerExit::invalid_request,true);
     const auto missing=root/L"missing";require(fs::create_directory(missing),"New missing fixture");
     write_new(missing/worker.filename(),source);
@@ -1666,7 +1662,7 @@ int wmain(int argc,wchar_t** argv){
         {L"--driver-lz4-adapter",L"0",L"0100000000000000",L"1",L"bad"});
     require(original==Bytes(prepared.plaintext().begin(),prepared.plaintext().end()),
         "CPU fallback source changed");
-    require(read(worker)==source && read(module_path)==module,"Trusted input changed");
+    require(read_fixture(worker)==source && read_fixture(module_path)==module,"Trusted input changed");
     std::cout<<"LZ4 runtime admission: {\"checks\":"<<checks<<",\"exits_confirmed\":"<<exits
         <<",\"bundle_verified\":true,\"tamper_refused\":true,\"CPU_source_unchanged\":true,"
         "\"hip_runtime_loaded\":false,\"gpu_executed\":false,\"complete\":true}\n";

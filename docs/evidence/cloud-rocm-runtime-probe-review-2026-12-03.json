@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "0bdaa73937a354fa4956cf0f08b48407f198326f",
+  "fixture": "tests/rocm_compile/lz4_runtime_probe.cpp",
+  "baseline_fixture_blob": "ad2aa4ac546048f483ea371c73851836143a75fc",
+  "baseline_checked_lines": [
+    1,
+    1676
+  ],
+  "current_fixture_blob": "290a14eada015b18a7fce115bfbc5afec3c4ad33",
+  "current_checked_lines": [
+    1,
+    1672
+  ],
+  "fixture_sha256": "527d9066db8844fa2ca7ea545439ef2a515cdb81ed2df5eac6080847bd9df45f",
+  "current_windows_amd64_compile": {
+    "compiler": "GCC 14.2 MinGW POSIX with private WinFsp header compatibility include",
+    "object_sha256": "9b42b7a568fbd5972d0740778bcbb89558e6753f54b61b9265e071502fdd0a8a",
+    "compiler_log_sha256": "79ac7570756c588d7715b9158b59b9d26f9800cb00fd07685a2fa3c5d37bd9d9",
+    "executed": false
+  },
+  "local_read_only_fixture": {
+    "actual_linux_backend": true,
+    "exact_byte_assertions": 65537,
+    "valid_exact_caps": [
+      65536,
+      33554432
+    ],
+    "refusals": [
+      "above selected cap",
+      "above 32 MiB",
+      "empty",
+      "symbolic link",
+      "missing",
+      "directory"
+    ],
+    "log_sha256": "a47815b2857890f5a9b0412b1cc318322e663399dfdc1ca9eb91910406f2f5c8"
+  },
+  "prior_hosted_sdk_worker": {
+    "commit": "650f995d434dc8830527968a0e82483c0aedaa9c",
+    "run_id": 47109421629,
+    "artifact_id": 15723360829,
+    "archive_sha256": "7349d18eb479664d164bf1da48ec43accfe76176f5b335e0818477fbcb32053c",
+    "qualification_sha256": "584376a1b6d02e5788a6754ae2e8a3d78db4526cd94ff8499eaeebddb2a3acff",
+    "cpu_only_confirmed_worker_exits": 20,
+    "optional_runtime_fixture_executed": false
+  },
+  "historical_optional_runtime_fixture": {
+    "report": "docs/evidence/windows-finishable-worker-bursts-2026-11-24.json",
+    "report_sha256": "bf94c8425d1e1810e3b7044a12d5811283c47863a57548fcce63bb64bae6d354",
+    "reviewed_source_blob": "a5168c54a11c428465963fd7f4ea3727d3e668e5"
+  },
+  "release_qualified": false
+}
