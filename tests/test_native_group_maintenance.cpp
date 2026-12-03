@@ -3500,8 +3500,10 @@ void negative_cache_and_incompressible() {
   Fixture f(4096,2);const auto snapshot=f.session->snapshot();
   const std::array<NativeExtentSelection,2> keys{{{snapshot.stat("f0").inode,0},{snapshot.stat("f1").inode,0}}};
   auto optimized=f.session->prepare_shared_base(keys.front(),keys);
-  while(!f.session->advance_shared_base(optimized)){}
-  require(f.session->finish_shared_base(optimized).applied,"negative fixture not already optimized");
+  bool prepared=false;
+  for(std::size_t step=0;step<4*keys.size() && !prepared;++step)
+    prepared=f.session->advance_shared_base(optimized);
+  require(prepared && f.session->finish_shared_base(optimized).applied,"negative fixture not already optimized");
   NativeGroupMaintenance controller(*f.session);const auto state=f.finish(controller);
   require(state.published_groups==0 && state.declined_groups>0,"unprofitable pair published");
   const auto reads=f.image->read_calls,calls=f.image->calls;
@@ -3621,7 +3623,9 @@ void publication_faults(std::uint32_t unit) {
       data_io->failure=mode;data_io->fail_at=data_io->calls+cut;
       for(unsigned i=0;i<1000 && controller.progress().phase!=Phase::failed;++i){const auto o=clock.next();controller.advance(o,clock.now);}
       const auto result=controller.progress();
-      require(result.phase==Phase::failed && result.owned_payload_bytes==0 && session.poisoned(),"failed automatic publication stayed active");
+      require(data_io->calls==data_io->fail_at+1,"automatic publication did not stop at the scheduled interruption");
+      require(result.phase==Phase::failed && result.owned_payload_bytes==0 && session.poisoned(),
+          "failed automatic publication stayed active");
       const auto calls=data_io->calls,reads=data_io->read_calls;
       for(unsigned i=0;i<5;++i){const auto next=clock.next();controller.advance(next,clock.now);}
       require(data_io->calls==calls && data_io->read_calls==reads,"failed source retried I/O");}
@@ -4314,6 +4318,7 @@ void indexed_catalog_alternate_publication() {
       auto trial=publisher(crash);
       crash->fail_at=crash->calls+cut;crash->failure=failure;
       rejects([&]{trial.publish(changed,UINT64_MAX);},"catalog promotion ignored the publication cut");
+      require(crash->calls==crash->fail_at+1,"catalog promotion did not stop at the scheduled interruption");
       const auto recovered=IndexedCoherenceSnapshot::open(image(crash->stable,unit),id(90),id(1),limits);
       const bool updated=recovered.has_alternates();
       const auto& expected=updated?changed:prior_bindings;
@@ -5210,6 +5215,7 @@ void indexed_scan_checkpoint_faults() {
     put(*f.session,"funding",Bytes(kOptimizationGroupScanInputBytes-2*kNativeExtentBytes));
     advice->fail_at=advice->calls+cut;advice->failure=mode;
     NativeGroupMaintenance controller(*f.session);finish_pending(f,controller);
+    require(advice->calls==advice->fail_at+1,"scan checkpoint did not stop at the scheduled interruption");
     require(!f.session->poisoned() && controller.progress().published_groups==1 &&
         controller.progress().checkpoints_published==0 &&
         f.session->optimization_info().phase==NativeOptimizationPhase::terminal,

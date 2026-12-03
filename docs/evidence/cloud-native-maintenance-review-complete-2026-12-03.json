@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "1359c2ced2080235cd6b36e68b5b53e7aefdca78",
+  "unchanged_core_reference": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+  "fixture": "tests/test_native_group_maintenance.cpp",
+  "baseline_fixture_blob": "c2fc97776d3de621c315eeb06520be37bad424bb",
+  "baseline_checked_lines": [
+    1,
+    5278
+  ],
+  "current_checked_lines": [
+    1,
+    5474
+  ],
+  "current_fixture_blob": "8cb0735e0fc0e8733d7f1ad51401199bc5dbd838",
+  "source_sha256": "257a099ef1ee64924166c64916d49b268bf5526e107a0afc6bd54664cf272981",
+  "build_method": "Exact source compiled serially with retained CMake profile flags and link dependencies.",
+  "profiles": {
+    "raw": {
+      "mode_runs": 8,
+      "completed_with_assertions": 7,
+      "assertions": 86232,
+      "automatic_group_and_scan_cuts_with_exact_witness": 372,
+      "catalog_cuts_with_exact_witness": [
+        {
+          "failure_unit_bytes": 4096,
+          "prior": 568,
+          "new": 8
+        },
+        {
+          "failure_unit_bytes": 65536,
+          "prior": 664,
+          "new": 8
+        }
+      ],
+      "cases": {
+        "automatic": {
+          "checks": 3167,
+          "modeled_interruptions": 348,
+          "log_sha256": "6d4fac618a1766a9b559113a414b0787a9a4dffb6130b66e3c3a3eacd86c2449"
+        },
+        "indexed-coherence-ranges": {
+          "checks": 8234,
+          "modeled_interruptions": 0,
+          "log_sha256": "391b74bfeb9831ac0f319ddbc563bd5838e71fbbd77a714ae7dc53bf5fac5310"
+        },
+        "indexed-coherence": {
+          "checks": 2850,
+          "modeled_interruptions": 0,
+          "log_sha256": "b46d6dd8021112d8927c912394d2442febb276cd7d19121edebcdf8e13ed0a22"
+        },
+        "indexed-cold-copy": {
+          "checks": 0,
+          "modeled_interruptions": 0,
+          "log_sha256": "da8b0e1c852f20f5592b67e2e9278b2786089001b761faabe099f4fc298b020b"
+        },
+        "indexed-displaced-coherence": {
+          "checks": 50932,
+          "modeled_interruptions": 0,
+          "log_sha256": "1bf6745e271e6e4f9dd4c3dfaa9e9a9ca98592864fc040d2199578c5749542ac"
+        },
+        "indexed-projected-coherence": {
+          "checks": 19505,
+          "modeled_interruptions": 0,
+          "log_sha256": "32c61896af5791a6c510c146879a8c3cf07ef58ffff17576a7bd5887cbae4809"
+        },
+        "indexed-resume": {
+          "checks": 1522,
+          "modeled_interruptions": 24,
+          "log_sha256": "5732a8c94f80ed050bc1986b2e301b586168025d637a0627c92c89758bf6c324"
+        },
+        "indexed-shifted-fragment": {
+          "checks": 22,
+          "modeled_interruptions": 0,
+          "log_sha256": "d0608078e4ffb462415b1b4d6472a95570529d213cf6345470f7ac6721275de6"
+        }
+      },
+      "executable_sha256": "2c9a356a56203c46287aaca84fb363d30d72157c09e69e8e5db22bd75bd1ea34"
+    },
+    "codecs": {
+      "mode_runs": 8,
+      "completed_with_assertions": 8,
+      "assertions": 87210,
+      "automatic_group_and_scan_cuts_with_exact_witness": 372,
+      "catalog_cuts_with_exact_witness": [
+        {
+          "failure_unit_bytes": 4096,
+          "prior": 568,
+          "new": 8
+        },
+        {
+          "failure_unit_bytes": 65536,
+          "prior": 664,
+          "new": 8
+        }
+      ],
+      "cases": {
+        "automatic": {
+          "checks": 3168,
+          "modeled_interruptions": 348,
+          "log_sha256": "88c9b2df54f29c3bc932634ed6ea71e3927281ff0c1ae0bc143f39909b9d1c5b"
+        },
+        "indexed-coherence-ranges": {
+          "checks": 8234,
+          "modeled_interruptions": 0,
+          "log_sha256": "391b74bfeb9831ac0f319ddbc563bd5838e71fbbd77a714ae7dc53bf5fac5310"
+        },
+        "indexed-coherence": {
+          "checks": 2850,
+          "modeled_interruptions": 0,
+          "log_sha256": "b46d6dd8021112d8927c912394d2442febb276cd7d19121edebcdf8e13ed0a22"
+        },
+        "indexed-cold-copy": {
+          "checks": 948,
+          "modeled_interruptions": 13,
+          "log_sha256": "a7fb5669344920226eed0e60e127baeed2c2dc56a14ebf0388dbf25150c49ff5"
+        },
+        "indexed-displaced-coherence": {
+          "checks": 50933,
+          "modeled_interruptions": 0,
+          "log_sha256": "781227c87ea4d6c84132d8498298189ac1ffc51d5cc1ab115373698b0d1d66a9"
+        },
+        "indexed-projected-coherence": {
+          "checks": 19514,
+          "modeled_interruptions": 0,
+          "log_sha256": "859e55be2332791bbed12ff51607ad1b02470370ae8260f227c853d14cdd0b45"
+        },
+        "indexed-resume": {
+          "checks": 1541,
+          "modeled_interruptions": 24,
+          "log_sha256": "40a027e48f18e41777d8c09fbe5b378e54f38d5c32005bbdcd3f1b07519fbe66"
+        },
+        "indexed-shifted-fragment": {
+          "checks": 22,
+          "modeled_interruptions": 0,
+          "log_sha256": "d0608078e4ffb462415b1b4d6472a95570529d213cf6345470f7ac6721275de6"
+        }
+      },
+      "executable_sha256": "5fe59beade444aaf84be98062856d809fb2cea19a91a052877a1ae4d36cf58be"
+    }
+  },
+  "negative_control": {
+    "mode": "automatic",
+    "change": "Forced prepared state never to become true in the negative-cache fixture.",
+    "result": "Rejected after the eight allowed preparation turns.",
+    "log_sha256": "5dc0faa3a466670cc6d461649b6ede476e797539eea56a2066cb2d2024404419"
+  },
+  "release_qualified": false
+}

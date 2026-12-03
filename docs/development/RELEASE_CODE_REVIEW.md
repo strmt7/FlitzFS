@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-The 482 fully reviewed files and 3,610 checked partial lines account for
-132,256 reviewed lines. Eight baseline files contain the remaining 21,719
+The 483 fully reviewed files account for 133,924 reviewed lines.
+Seven baseline fixtures contain the remaining 20,051
 unchecked lines. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
@@ -524,6 +524,7 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Windows BLAKE3 SSE4.1 assembly](../../third_party/blake3/c/blake3_sse41_x86-64_windows_msvc.asm) | `8966c7b84406e98792af7e63d53d9bb49a7ad8ef` | 1–2,089 | Publisher byte match, local branches, four-lane blends and shuffles and native scalar parity. [Assembly evidence](../evidence/cloud-windows-digest-assembly-2026-12-03.json) |
 | [Windows BLAKE3 AVX2 assembly](../../third_party/blake3/c/blake3_avx2_x86-64_windows_msvc.asm) | `ee4051c889176d82704dbf1bd2a54263d3cbc6af` | 1–1,828 | Publisher byte match, local branches, eight-lane carry and narrower tails and native scalar parity. [Assembly evidence](../evidence/cloud-windows-digest-assembly-2026-12-03.json) |
 | [Windows BLAKE3 AVX-512 assembly](../../third_party/blake3/c/blake3_avx512_x86-64_windows_msvc.asm) | `20a43e2208cba03dd4ddbbd50ee2483b37f85248` | 1–2,634 | Publisher byte match, local branches, masked sixteen-lane carry and transposes and native scalar parity. [Assembly evidence](../evidence/cloud-windows-digest-assembly-2026-12-03.json) |
+| [Native group maintenance fixtures](../../tests/test_native_group_maintenance.cpp) | `c2fc97776d3de621c315eeb06520be37bad424bb` | 1–5,278 | Cold batches, reference pricing, packing, catalog credit and rotation, cursor recovery, foreground admission and independent byte readback |
 
 ### Reviewed work after the baseline
 
@@ -536,6 +537,7 @@ original baseline.
 
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
+| [Native group maintenance fixtures](../../tests/test_native_group_maintenance.cpp) | `8cb0735e0fc0e8733d7f1ad51401199bc5dbd838` | 1–5,474 | Bounded negative-cache setup and exact backing interruption checks for automatic publication, catalog promotion and scan checkpoints. [CPU and recovery evidence](../evidence/cloud-native-maintenance-review-complete-2026-12-03.json) |
 | [Exact source coverage accounting](../../tools/dev/repo_context.py) | `33f28248c5e8a37382f9f57a25680cef2c7cb9b0` | 1–286 | Check ledger bounds against canonical Git objects, merge overlapping ranges and resume at the first uncovered line. [Tool evidence](../evidence/cloud-line-review-accounting-2026-12-03.json) |
 | [Exact coverage regression tests](../../tools/dev/test_repo_context.py) | `8e83189d8d3daef655d7191eed64591f232dd5f4` | 1–95 | Overlap, short full-looking rows and unique checked lines by path and blob |
 | [Bounded shared-base progress](../../tests/test_native_shared_base.cpp) | `eab8cbed2dff6c873479a29ebab069edf4ac367c` | 1–1,753 | Limits for preparation, advice fallback and section staging. All six modes retained exact output in both profiles. [CPU and hosted evidence](../evidence/cloud-shared-base-progress-review-2026-12-03.json) |
@@ -955,7 +957,6 @@ count full files. Use `Ranges` followed by inclusive line pairs joined by
 | [Volume recovery tests](../../tests/test_native_volume_file.cpp) | `c46fcd2a1aaaa7aa864f700757a2331bbef36ddc` | Ranges 2313–2423 · 2897–2904 · 2927–2930 · 3828–3832 | Selected recovery, sealed readback, refusal behavior and dispatch |
 | [Native group read tests](../../tests/test_native_shared_base.cpp) | `5468489cf7a5e1d66cddfcae6e174f7c96beadb0` | Ranges 1–425 · 1634–1668 | Packed and mixed reply verification, stale backing refusal, resumable member checks and CPU readback |
 | [Native group zero-tail regression](../../tests/test_native_shared_base.cpp) | `fa34bf72214e3cf8847ad1c91bb410ad4a4ac801` | Ranges 1–471 · 1680–1715 | Full reply verification, omitted padding rebuilt on demand, delivery accounting and independent CPU readback |
-| [Group maintenance fixtures through persisted discovery](../../tests/test_native_group_maintenance.cpp) | `c2fc97776d3de621c315eeb06520be37bad424bb` | Ranges 1–3610 | Cold batches, prefix and packing, bounded portfolios, capacity resume, reference selection and persisted discovery |
 | [Group maintenance interruption dispatch](../../tests/test_native_group_maintenance.cpp) | `4aae4819aaaa0ee3d45de31d53e4bc4a695bb882` | Ranges 1–704 | Separately selectable prefix interruption modes. [CPU and hosted evidence](../evidence/cloud-shared-base-progress-review-2026-12-03.json) |
 | [Current group maintenance fixtures through packed publication](../../tests/test_native_group_maintenance.cpp) | `a70a383600242cd38a1414fd7cadc6a11c131212` | Ranges 1–2570 · 5383–5391 | Packed layout accounting checks the declared object count and strictly advancing IDs. Four matched modes preserved reported image sizes, I/O counts and 51 modeled recovery outcomes. [CPU and pagination evidence](../evidence/cloud-packed-profile-review-2026-12-03.json) |
 | [Current group maintenance fixtures through persisted discovery](../../tests/test_native_group_maintenance.cpp) | `75a95f7d811ef81ace07f52c61158ebd08828543` | Ranges 1–3781 · 5387–5395 | Packing fault checks now require the exact write or flush to fire, and declines count backing writes. Raw and codec profiles verified batch retirement, capacity resume, reference selection and independent recovery. [CPU and interruption evidence](../evidence/cloud-packed-interruption-review-2026-12-03.json) |
@@ -1037,11 +1038,11 @@ for the full product criteria.
 
 ### Remaining fixture review
 
-1. Read `test_native_group_maintenance.cpp` and
-   `test_native_volume_file.cpp` at the pending ranges reported by
+1. Read `test_native_volume_file.cpp` at the pending ranges reported by
    `--review-next`. Map each phase to its CTest name. Recheck exact contents,
-   admitted bytes, interruption boundaries and continuation in the raw and
-   codec builds. Record partial ranges at complete function boundaries.
+   admitted bytes, interruption boundaries and continuation with the
+   exact Windows native archive. Record partial ranges at complete function
+   boundaries.
 2. Read `test_winfsp_paged.cpp`, `test_winfsp_controller.cpp` and
    `test_native_deferred_write_sdk.cpp`. Match driver-free dispatch, handle
    retirement and independent reopen to the exact hosted test archive.
