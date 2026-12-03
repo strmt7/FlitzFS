@@ -38,5 +38,14 @@
       "reviewed": "Joining a thread before successful start is an error. Bounded join callers check whether the thread is still alive."
     }
   ],
-  "scope": "The Linux fixture exercises Python process and measurement validation. The replay uses real retained Windows CPU measurements."
+  "scope": "The Linux fixture exercises Python process and measurement validation. The replay uses real retained Windows CPU measurements.",
+  "hosted_confirmation": {
+    "observed_utc": "2026-12-03T11:06:42+00:00",
+    "commit": "a26ca99376d40c5a48831fd45af43b4c0c0e93cd",
+    "workflow": 47090021220,
+    "job": 144196185783,
+    "tests_passed": 5,
+    "image_pairs": 12,
+    "transaction_samples": 72
+  }
 }

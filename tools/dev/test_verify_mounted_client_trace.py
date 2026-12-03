@@ -75,6 +75,25 @@ class MountedClientTraceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Read differs from the written bytes"):
             validate(rows)
 
+    def test_rejects_missing_cycle_witness_hidden_by_an_extra_later_read(self):
+        rows = matched_trace()
+        first = next(index for index, row in enumerate(rows) if row["operation"] == "range_read")
+        moved = rows.pop(first)
+        second = next(index for index, row in enumerate(rows)
+                      if row["operation"] == "range_read" and row["cycle"] == 2)
+        rows.insert(second, {**moved, "cycle": 2})
+        for index, row in enumerate(rows, 1):
+            row["id"] = index
+        with self.assertRaisesRegex(ValueError, "Cycle 1 is missing required operations"):
+            validate(rows)
+
+    def test_order_and_status_fields_require_integers(self):
+        for name, value in (("id", True), ("cycle", 1.0), ("status", False)):
+            rows = matched_trace()
+            rows[0][name] = value
+            with self.subTest(field=name), self.assertRaisesRegex(ValueError, "Invalid record fields"):
+                validate(rows)
+
 
 if __name__ == "__main__":
     unittest.main()

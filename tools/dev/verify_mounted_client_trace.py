@@ -33,12 +33,16 @@ def validate_transcript(data):
     phase = 0
     population = None
     counts = Counter()
+    cycle_counts = Counter()
     recovered = []
     statuses = {"enumerate": 18, "conflicting_open": 32, "lookup_deleted": 2}
     for number, row in enumerate(rows, 1):
         operation = row["operation"]
         name = row["path"]
         locus = f"record {number} ({operation}, {name})"
+        require(isinstance(operation, str) and isinstance(name, str) and name and
+                all(type(row[key]) is int for key in ("id", "cycle", "status")),
+                f"Invalid record fields at {locus}")
         require(row["id"] == number, f"Missing or repeated ID at {locus}")
         if row["cycle"] != phase:
             require(row["cycle"] == phase + 1 and len(recovered) == phase, f"Unfinished cycle at {locus}")
@@ -46,6 +50,7 @@ def validate_transcript(data):
         require(len(recovered) < phase, f"Unexpected operation after CPU verification at {locus}")
         require(row["status"] == statuses.get(operation, 0), f"Unexpected Win32 status at {locus}")
         counts[operation] += 1
+        cycle_counts[operation] += 1
         offset, requested, transferred = (row[key] for key in ("offset", "requested", "transferred"))
         require(all(type(v) is int and v >= 0 for v in (offset, requested, transferred)) and
                 transferred <= requested, f"Invalid range at {locus}")
@@ -76,7 +81,16 @@ def validate_transcript(data):
                         requested == transferred == sum(file.startswith(population) for file in files),
                         f"Population count differs at {locus}")
                 if operation == "cpu_verified":
+                    initial = int(phase == 1)
+                    expected = dict(enumerate=1, range_read=1, held_read=1, flush_cached=1,
+                                    flush_view=1 + initial, flush_mapped=1 + initial,
+                                    rename_replace=initial, conflicting_open=initial,
+                                    unlink=1 - initial, lookup_deleted=1 - initial)
+                    wrong = [key for key, count in expected.items() if cycle_counts[key] != count]
+                    require(not wrong, f"Cycle {phase} is missing required operations or has duplicates"
+                            f" ({', '.join(wrong)})")
                     recovered.append(row["blake3"])
+                    cycle_counts.clear()
             case "overwrite_open" | "write" | "read" | "held_read" | "range_read" | "flush_view" | \
                  "flush" | "flush_mapped" | "flush_cached" | "conflicting_open":
                 require(name in files, f"Operation used a missing file at {locus}")
@@ -97,10 +111,6 @@ def validate_transcript(data):
             case _:
                 raise ValueError(f"Unknown operation at {locus}")
     require(phase == len(recovered) == 3 and len(set(recovered)) == 1, "Population changed or incomplete")
-    require(counts["rename_replace"] == 1 and counts["conflicting_open"] == 1 and
-            counts["unlink"] == counts["lookup_deleted"] == 2 and
-            counts["enumerate"] == counts["range_read"] == counts["held_read"] == counts["flush_cached"] == 3 and
-            counts["flush_view"] == counts["flush_mapped"] == 4, "Required mixed operations are absent")
     return {
         "sha256": hashlib.sha256(data).hexdigest(),
         "bytes": len(data),

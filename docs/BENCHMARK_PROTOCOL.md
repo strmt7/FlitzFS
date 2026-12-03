@@ -697,6 +697,11 @@ The overlapping handle flush outcomes have a stable record order after
 both calls return. The fixture checks their actual overlap separately.
 Use `tools/dev/verify_mounted_client_trace.py` on the exported transcripts to
 validate their operation order, file lengths and matched content witnesses.
+Each CPU checkpoint closes a cycle with its own operation witnesses. Each
+cycle has one enumeration, range read, retained-handle read, and cached and
+mapped flush pair. The first cycle also has the population's mapped flush and
+sharing and replacement checks. Each later cycle has its own deletion and
+missing-name check.
 The verifier compares a read with the most recent witnessed write or mapped
 update when both cover the same range. A replace rename carries the source
 witness to the destination. Earlier view-flush rows without a byte range

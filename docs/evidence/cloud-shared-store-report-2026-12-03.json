@@ -51,5 +51,18 @@
     "micro_samples": 60,
     "receipt_sha256": "72694bae97106e892808b9539cb22cade2b49025d5b30aab76e4438971bc9c7d"
   },
-  "scope": "Matched real CPU RAM transactions. Both pinned historical and current raw readers reopened each byte-identical image from an owned tmpfs fixture. Windows evidence is a replay of retained measurements."
+  "scope": "Matched real CPU RAM transactions. Both pinned historical and current raw readers reopened each byte-identical image from an owned tmpfs fixture. Windows evidence is a replay of retained measurements.",
+  "hosted_linux": {
+    "observed_utc": "2026-12-03T11:06:42+00:00",
+    "commit": "b95a99d32d37027c74c4c00c0e3dc13d31dee67a",
+    "workflow": 47091098517,
+    "job": 144199941317,
+    "artifact": 15711990589,
+    "artifact_sha256": "0da140d3cdf83048132d50b3c4fd2d6270f793aa31eb9f2051fe36bd2af62597",
+    "report_sha256": "e5f0cc89c6417ded53cdda54ab9a0e8b4ee607adbbb130488ecde699d32219fa",
+    "tests_passed": 6,
+    "matched_samples": 108,
+    "matched_policy_corpus_groups": 36,
+    "raw_interoperability_images": 2
+  }
 }

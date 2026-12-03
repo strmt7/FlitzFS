@@ -19,6 +19,7 @@
   "cloud_legacy_directory_reserve": "docs/evidence/cloud-legacy-directory-reserve-2026-12-02.json",
   "cloud_staged_name_editor": "docs/evidence/cloud-staged-name-editor-2026-12-02.json",
   "cloud_semantic_failure_diagnostics": "docs/evidence/cloud-semantic-failure-diagnostics-2026-12-02.json",
+  "cloud_avx512_and_mounted_cycle": "docs/evidence/cloud-avx512-and-mounted-cycle-2026-12-03.json",
   "cloud_shared_store_report": "docs/evidence/cloud-shared-store-report-2026-12-03.json",
   "cloud_windows_digest_contract": "docs/evidence/cloud-windows-digest-contract-2026-12-03.json",
   "cloud_interruption_hosted_witnesses": "docs/evidence/cloud-interruption-hosted-witnesses-2026-12-03.json",
@@ -78,8 +79,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "a26ca99376d40c5a48831fd45af43b4c0c0e93cd",
-    "published_tree": "9fa420cdb460ced8df93e90501716a16359a55e4",
+    "published_through": "b95a99d32d37027c74c4c00c0e3dc13d31dee67a",
+    "published_tree": "289009d9799adcd7896f4253aea76cb5c54eee3e",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -183,7 +184,8 @@
       "6fda483c445dd74434fd54df011093f84de7c13f": "docs/evidence/cloud-cpu-pipeline-witnesses-2026-12-03.json",
       "e5162b6c1a81fd99a623bc7eeedeba003ce7f444": "docs/evidence/cloud-durability-research-retention-2026-12-03.json",
       "1e07dcd27f51b7d3ab1880d4c261d13a6a99af68": "docs/evidence/cloud-interruption-hosted-witnesses-2026-12-03.json",
-      "a26ca99376d40c5a48831fd45af43b4c0c0e93cd": "docs/evidence/cloud-windows-digest-contract-2026-12-03.json"
+      "a26ca99376d40c5a48831fd45af43b4c0c0e93cd": "docs/evidence/cloud-windows-digest-contract-2026-12-03.json",
+      "b95a99d32d37027c74c4c00c0e3dc13d31dee67a": "docs/evidence/cloud-shared-store-report-2026-12-03.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

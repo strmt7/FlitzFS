@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 393 files account for 93,893 reviewed lines on the baseline. The
-remaining 97 files and 60,082 baseline lines are queued. Add a
+These 401 files account for 95,909 reviewed lines on the baseline. The
+remaining 89 files and 58,066 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -424,6 +424,13 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Native LZ4 source stager](../../tools/dev/stage_native_lz4_decode.py) | `38a71274b447f8c57edc4fcc476e61319a02d0ad` | 1–56 | Pinned AMD inputs, private staged source and exact normalized byte receipts |
 | [Windows digest comparison runner](../../tools/ci/compare_digest_acceleration.py) | `f83db46d980e8fb49511eef3050a07a1838702ca` | 1–180 | Bound private process output, compare complete RAM images and reconcile same-source timings |
 | [RAM-store comparison fixture](../../tests/store_comparison.cpp) | `ca0f3d325fe06ae3c948bcc349f0d466b285ecfe` | 1–127 | Six deterministic corpora, bounded writes and full object readback in both timing and image lanes |
+| [Offline HIP candidate compiler](../../tools/ci/compile_hip_candidate.py) | `975941d44db2753788d6fcc9b6a64803bce0dcfd` | 1–117 | Bound compiler subprocesses, audit exact source bytes and verify relocatable plus linked AMDGPU identities |
+| [RAM client protocol tests](../../tests/test_ram_client_protocol.cpp) | `611f60eb1f07b37517417b0fe69958378cb036d7` | 1–65 | All bounded copy counts, exact acknowledgement and fail-closed abort or overlap |
+| [HIP identity wire tests](../../tests/test_hip_identity_wire.cpp) | `389a78633df683b874b073a7cf12dac408bae1df` | 1–86 | Exact layout, unreported metadata, malformed frames and separation from worker replies |
+| [Windows development runner tests](../../tools/dev/test_windows_run.py) | `c4115d937ba6e4f1363201b59842906ace1432de` | 1–79 | Unattended CTest options through nested wrappers and preserved forwarded arguments |
+| [Mounted client trace verifier](../../tools/dev/verify_mounted_client_trace.py) | `d42c87cefa7dde8aadb487c44e4572503b5bf1c2` | 1–129 | Exact file identity, matching write witnesses and independent CPU closure |
+| [Mounted client trace tests](../../tools/dev/test_verify_mounted_client_trace.py) | `44098b20c71852ed898bb70e7eaa2a17c540da57` | 1–80 | Preserve renamed contents and detect old bytes after a mapped write |
+| [Historical LZ4 baseline qualifier](../../tools/ci/qualify_lz4_store_baseline.py) | `a1e0526de91e6156d5605507e4dc5ee133589bc5` | 1–72 | Pinned pristine core, pinned independent decoder oracle and precise historical refusal |
 | [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -433,6 +440,7 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [BLAKE3 SSE2 intrinsics](../../third_party/blake3/c/blake3_sse2.c) | `691e1c6806cce42be54c0e4c03b79c25797550c5` | 1–566 | Four-input packing, round permutations, unsigned counter carry and single-input tail |
 | [BLAKE3 SSE4.1 intrinsics](../../third_party/blake3/c/blake3_sse41.c) | `4653a856fe6c44de291387cdd24ecd76fec1a0ae` | 1–560 | SSE2 comparison with explicit byte shuffles and native message blending |
 | [BLAKE3 AVX2 intrinsics](../../third_party/blake3/c/blake3_avx2.c) | `381e7c422f33c75c3a8aeb06e4e2e7e6be56e396` | 1–326 | Eight-input transposition, lane-local rotations and narrower or scalar tail dispatch |
+| [BLAKE3 AVX-512 intrinsics](../../third_party/blake3/c/blake3_avx512.c) | `f88a32d312b106ee975336751367bbd6cba4ce5c` | 1–1,388 | Lane-width round equivalence, transposes, unsigned counter carry, chaining and XOF tails. [Direct CPU parity](../evidence/cloud-avx512-and-mounted-cycle-2026-12-03.json) |
 
 ### Reviewed work after the baseline
 
@@ -561,6 +569,8 @@ original baseline.
 | [Digest shared reports](../../tools/ci/compare_digest_acceleration.py) | `638d57806b690c63525145b78dda15c5d1ceed74` | 1–170 | Match the Linux measurement protocol and retain Windows-specific digest checks |
 | [Native-store shared check workflow](../../.github/workflows/native-store-comparison.yml) | `d52b09696266e13a7f11e42c9e2552ff452d4f0e` | 1–108 | Exercise the shared checks on Linux and trigger comparison on contract changes |
 | [Digest shared check workflow](../../.github/workflows/digest-acceleration.yml) | `7d43975e27ddf91524942035bebceb34cff7ff77` | 1–82 | Trigger Windows comparison when the common report validator changes |
+| [Mounted client cycle verification](../../tools/dev/verify_mounted_client_trace.py) | `3b7ae6adabb1fe44ef417cc3a59742bc5ce460e4` | 1–139 | Require exact typed client records and complete per-cycle operation witnesses before CPU closure |
+| [Mounted client cycle regressions](../../tools/dev/test_verify_mounted_client_trace.py) | `4b0b43a09bb03a371ba9980948638f635f2992d2` | 1–99 | Refuse duplicate later witnesses and non-integer ordinals and statuses |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -817,7 +827,6 @@ count full files. Use `Ranges` followed by inclusive line pairs joined by
 
 | File | Git blob | Lines | Review |
 | --- | --- | --- | --- |
-| [BLAKE3 AVX-512 intrinsics](../../third_party/blake3/c/blake3_avx512.c) | `f88a32d312b106ee975336751367bbd6cba4ce5c` | Ranges 1–120 | Width-specific rotate and blend operations, lane alignment and early round mixing |
 | [Short-file replay](../../tests/test_native_group_maintenance.cpp) | `a5cd505db84012c375c1beb4e4dbed15617d9875` | Ranges 1875–1960 · 5304–5310 | Compact replacement identity, checked corpus selection, held snapshot ownership, durable reopen and dispatch |
 | [Repeated short-file replay](../../tests/test_native_group_maintenance.cpp) | `4aae4819aaaa0ee3d45de31d53e4bc4a695bb882` | Ranges 1405–1407 · 1875–2035 · 5379–5387 | Shared replay checks, three edits, retirement and independent snapshot and warmed-handle checks across a resume. [Matched evolution](../evidence/cloud-short-rewrite-evolution-2026-12-02.json) |
 | [Volume recovery tests](../../tests/test_native_volume_file.cpp) | `c46fcd2a1aaaa7aa864f700757a2331bbef36ddc` | Ranges 2313–2423 · 2897–2904 · 2927–2930 · 3828–3832 | Selected recovery, sealed readback, refusal behavior and dispatch |

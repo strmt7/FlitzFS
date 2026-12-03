@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T11:06:42+00:00",
+  "source": {
+    "commit": "b95a99d32d37027c74c4c00c0e3dc13d31dee67a",
+    "tree": "289009d9799adcd7896f4253aea76cb5c54eee3e",
+    "tested_diff_sha256": "394ff4e4fb4f5d8b9541ee35524f031dd5c86e63ce664acae384dbbe2d361a24"
+  },
+  "avx512": {
+    "publisher": "https://github.com/BLAKE3-team/BLAKE3/blob/3d2992d47ca48a023da9f20dd458d1dadc3ab895/c/blake3_avx512.c",
+    "blob": "f88a32d312b106ee975336751367bbd6cba4ce5c",
+    "sha256": "46653e718211d883e56d5caa9ded6d9450f2f5b44ebfa81372b3c0be538e9e3c",
+    "library_sha256": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+    "library_source": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "compiler": "GCC 14.2.0",
+    "native_cpu_features": [
+      "AVX512F",
+      "AVX512VL"
+    ],
+    "hash_many_cases": 15840,
+    "xof_many_cases": 12672,
+    "batch_sizes_inclusive": [
+      0,
+      65
+    ],
+    "hash_block_counts": [
+      0,
+      1,
+      2,
+      7,
+      16
+    ],
+    "xof_block_lengths": [
+      0,
+      1,
+      15,
+      16,
+      31,
+      32,
+      63,
+      64
+    ],
+    "counter_starts": [
+      0,
+      2147483640,
+      4294967288,
+      1311768469162688504,
+      18446744073709551608,
+      18446744073709551615
+    ],
+    "domains": [
+      "plain",
+      "keyed",
+      "derive context",
+      "derive material"
+    ],
+    "counter_increments": [
+      "hash fixed and incrementing",
+      "XOF incrementing"
+    ],
+    "check": "Compare exact portable output and surrounding sentinel bytes on unaligned buffers.",
+    "harness_source_sha256": "b04397f56a564fec6f9c8fb014170520dff0b2d8ee252d91dc2cfc0d5c809bbb",
+    "harness_sha256": "a38b4d00be5976be509b6309767ea987a8fe39db47c1ec44841838913223948c",
+    "log_sha256": "8e3e54163270d8e15d8ed19a51a7ed9064102ce48f7a12c4a60510e017650e5f",
+    "focused_ctest_passed": 3,
+    "focused_ctest_log_sha256": "be2b246513bca3c6fadb11755cfbbc6cc8ed0dd4e22bd789c3cd442301f56eac"
+  },
+  "mounted_transcript": {
+    "python": "CPython 3.14.10",
+    "tests_passed": 5,
+    "test_log_sha256": "0f7e4b97443e54aca647179972594d13bb587afcbf151fab8228148587ea844a",
+    "control_log_sha256": "0c1b43f0ba1cb4974547018371286823c2fb29daa44423c76d6f179988d4e463",
+    "old_accepted": [
+      "first cycle missing a range-read witness with a duplicate in the second cycle",
+      "boolean ID",
+      "floating-point cycle",
+      "boolean status"
+    ],
+    "current_producer_blob": "40e81808d2f1da93d918c4e9a1254e253a33ddae",
+    "scope": "Portable synthetic transcript and review of the production fixture sequence. Installed Windows client execution remains a separate release requirement."
+  }
+}
