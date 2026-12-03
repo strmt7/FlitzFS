@@ -1,5 +1,6 @@
 #include "flitzfs/native_filesystem.hpp"
 #include "native_object_storage.hpp"
+#include "paged_physical_inspection.hpp"
 #include "native_indexed_volume.hpp"
 #include "native_capture.hpp"
 #include "native_lz4_decode_wire.hpp"
@@ -1638,6 +1639,12 @@ void NativeFilesystemSnapshot::recheck_verified_indexed_mirrors(const NativeFile
   if(!matches_indexed_checkpoint(audited))
     fail(Code::invalid_operation,"indexed reopen checkpoint differs from its native audit");
   impl_->objects.paged_if()->recheck_verified_mirrors(*audited.impl_->objects.paged_if());
+}
+detail::PagedPhysicalLayout detail::PagedPhysicalInspection::visit(const NativeFilesystemSnapshot& snapshot,
+    const Visitor& visitor) {
+  if(!snapshot.impl_ || !snapshot.impl_->indexed)
+    fail(Code::invalid_operation,"footprint inspection requires an indexed snapshot");
+  return visit(*snapshot.impl_->objects.paged_if(),visitor);
 }
 detail::FoldedCheckpoint NativeFilesystemSnapshot::build_folded_workspace(std::shared_ptr<StoreByteIo> target,
     StoreIdentity id,StoreCompressionOptions compression) const {

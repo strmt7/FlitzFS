@@ -156,12 +156,18 @@ files into every candidate profile.
 
 The first solid control takes 198,388 bytes for PostgreSQL and 183,876 bytes
 for SQLite after the same edit and earlier-file retirement. It decodes the
-entire archive and checks each member. This measures the density available
-to a sequential stream. Next split the writable footprint into fixed control
-regions, index and allocator records, protection, live encoded data and
-alignment. Compare bounded readable packs against that accounting before
-investing in a new storage format.
-[Matched solid archive reference](../BENCHMARK_PROTOCOL.md#solid-archive-density-reference)
+entire archive and checks each member. In the corresponding sealed writable
+images, the head, advice area, outer allocator and inner image controls
+account for about 60% and 64% of the complete packed files. Encoded extent
+objects occupy 258,963 and 240,380 bytes. That puts control placement ahead
+of a new payload encoding for these small-image cases. Test a compact paired
+selector in shadow on an eligible 4 KiB provider, including absent peers,
+interrupted publication and an established 64 KiB control. Keep the two
+selector copies in independently qualified failure units, and measure
+actual mapped-slot savings through writable reopen. Broader corpus sizes
+still need the same attribution before selecting an encoding investment.
+[Matched solid archive reference](../BENCHMARK_PROTOCOL.md#solid-archive-density-reference) ·
+[Selected footprint](../BENCHMARK_PROTOCOL.md#attribute-the-settled-packed-file-footprint)
 
 ### 4. Price cold sealing across an entire lifetime
 

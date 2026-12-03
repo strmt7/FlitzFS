@@ -528,6 +528,13 @@ execution and mounted client behavior in the Windows hardware run.
    [Cold sealing comparison](../evidence/cloud-cold-seal-retirement-2026-12-03.json) ·
    [Quiescent sealing comparison](../evidence/cloud-quiescent-cold-seal-2026-12-03.json) ·
    [Resumed-write comparison](../evidence/cloud-cold-seal-reopen-writes-2026-12-03.json)
+9. Measure the live extent records and fixed controls in the same settled
+   packed image. The two 4 KiB sealed controls spent 671,744 bytes each on
+   control regions and around 240–259 kB on encoded extent objects. Retain
+   the matched footprint output when varying corpus size. Screen compact
+   selector placement across provider geometries before proposing another
+   encoder for these small images.
+   [Packed footprint evidence](../evidence/cloud-selected-footprint-2026-12-03.json)
 
 ### E06 · Protected representation and evolution
 

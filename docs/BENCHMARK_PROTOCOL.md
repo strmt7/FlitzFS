@@ -478,6 +478,44 @@ before drawing conclusions about the savings from another payload encoding.
 [Solid archive evidence](evidence/cloud-solid-archive-reference-2026-12-03.json) ·
 [Matched writable volume results](evidence/cloud-quiescent-cold-seal-2026-12-03.json)
 
+### Attribute the settled packed-file footprint
+
+The dense rewrite profile prints `selected_footprint` after independently
+verifying the final durable volume. It reads the checked paged tree to count
+live encoded extent objects, native name-index objects, inode and root
+objects, paged index pages, frame headers and replicas. Encoded inode totals
+can include inline file contents. For a sealed image it counts folded
+records once, charges current mirror copies in the writable tail and measures
+the additional stripe storage. The image control area includes the root
+reservation and, for sealed images, the tail control prefix.
+
+The outer map accounts for the head, advice area, allocator controls,
+reusable space, retired tail and mapped storage outside those controls and the
+selected image. The selected history and alignment column accounts for the
+remaining mapped space inside the selected allocation, including unused
+frame space and rounding to dense allocation units. The reported byte
+categories add up to the durable file size. The earlier `independent_reopen`
+line records read traffic before this attribution walk.
+
+| Final 4 KiB sealed image after revision retirement | PostgreSQL bytes | SQLite bytes |
+| --- | ---: | ---: |
+| Volume head, advice area and outer allocator controls | 524,288 | 524,288 |
+| Inner image controls | 147,456 | 147,456 |
+| Encoded extent objects, including shared bases | 258,963 | 240,380 |
+| Name index, inode and root objects, paged index and record headers | 10,626 | 11,853 |
+| Stripe overhead | 114,688 | 106,496 |
+| Selected history and alignment | 58,091 | 18,103 |
+| Complete file | 1,114,112 | 1,048,576 |
+
+The four 64 KiB arms in each corpus all ended at the same respective file
+size, even when PostgreSQL grouping lowered encoded extent bytes. At 4 KiB,
+deferring the seal dropped the mirrored copy cost of the same selected
+extent encoding and added stripe overhead. After one resumed write, tail
+replicas and alignment grew while the older base remained sealed. The
+eight-write run returned to a mirrored image. All 20 modeled footprints
+match the previously verified settled sizes.
+[Matched footprint evidence](evidence/cloud-selected-footprint-2026-12-03.json)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.

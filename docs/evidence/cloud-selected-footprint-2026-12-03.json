@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T17:51:32+00:00",
+  "base_commit": "e6b5da0c742907e0cefd839d7950fd7359c9ae6f",
+  "base_tree": "1eaafd9a60cf33184daa14f2a1df996c913380a6",
+  "candidate_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "f35066e7d1fb299921047f95c038b2b8c65c9946",
+    "include/flitzfs/paged_store.hpp": "b765cc2432e05a6d157399a357e68b115a41cac9",
+    "src/paged_physical_inspection.hpp": "5bf7b5842fb2379bc6a4b6183f8897bfd2a8e5ec",
+    "src/paged_store.cpp": "c434eef12ec759779682fbb55ce09c8ab5760c73",
+    "src/native_filesystem.cpp": "d6a0d83c68f582236270ccb8c9fd4e739409d514",
+    "src/dense_volume_backing.hpp": "c6c1d06a9c348e2c20ed7faab3897b43ee9570d5",
+    "src/dense_volume_backing.cpp": "9bdf2c959815f6c8d778b283012742b1bed7de3b",
+    "tests/profile_dense_rewrite.cpp": "55319545946e4701b99b8a5e12b8806a973d1b0c"
+  },
+  "profile_binary_sha256": "de17868996e4e8b89833806dc6629a255848b824ea139c08624c089bce352ca5",
+  "comparisons": [
+    "cloud-cold-seal-retirement-2026-12-03.json",
+    "cloud-quiescent-cold-seal-2026-12-03.json",
+    "cloud-cold-seal-reopen-writes-2026-12-03.json"
+  ],
+  "method": "Audit selected native records against the durable image. Account for folded records once, charge current mirror replicas in the live tail, charge stripes outside the folded stream, and reconcile selected mappings with outer allocation slots.",
+  "scope": "Exact byte accounting on dense RAM, including inline file bytes in native inode objects. A selected-history-and-alignment residual includes any unused materialized space within the selected image allocation.",
+  "windows_syntax": "Windows x64 Clang 23.1.7 passes -Wdocumentation -Werror=documentation.",
+  "volume_regressions_log_sha256": {
+    "raw": {
+      "dense-allocation": "0afb97af50e56c3e77f9dfd8960a4a22da82a7df043b66948d553bb126dd16aa",
+      "dense-session": "516b423d1c9cf211d78f44a58876cfa7375f2e531473a48ffa5f8f0246e3ed7b",
+      "range-publication-cuts": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+      "sealed-ranges": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+    },
+    "codecs": {
+      "dense-allocation": "0afb97af50e56c3e77f9dfd8960a4a22da82a7df043b66948d553bb126dd16aa",
+      "dense-session": "8d1e6a73367f393a4dd7c3e7c95a5ab2d204f4282c12a319edc3233913cb8d1e",
+      "range-publication-cuts": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+      "sealed-ranges": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+    }
+  },
+  "columns": [
+    "file_bytes",
+    "selected_bytes",
+    "selected_mapped",
+    "image_controls",
+    "data_objects",
+    "name_index_objects",
+    "inode_and_root_objects",
+    "paged_index",
+    "record_headers",
+    "mirrored_copies",
+    "stripe_overhead",
+    "selected_history_alignment",
+    "volume_head",
+    "advice",
+    "other_mapped",
+    "allocator_controls",
+    "reusable",
+    "retired_tail"
+  ],
+  "results": {
+    "postgres-4096-independent": {
+      "bytes": [1310720, 770048, 786432, 131072, 307960, 365, 816, 4096, 4352, 317589, 0, 20182, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "ff66c132a108728d638b2461626b4f1332fe57717a2180611c3569dd0cb87673"
+    },
+    "postgres-4096-grouped": {
+      "bytes": [1245184, 671744, 720896, 131072, 258963, 456, 826, 4096, 5248, 269589, 0, 50646, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "7ecde6b11ed404b331865a0ff09521965c0bbfc5cf56ce455b9b4968b9dd7f3b"
+    },
+    "postgres-4096-grouped-cold": {
+      "bytes": [1245184, 671744, 720896, 131072, 258963, 456, 826, 4096, 5248, 269589, 0, 50646, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "ece3841216b2d3afa292377d9338a6c3b6ff67e748266ad14d5c8cb6ba835d12"
+    },
+    "postgres-4096-grouped-deferred-cold": {
+      "bytes": [1114112, 532480, 589824, 147456, 258963, 456, 826, 4096, 5248, 0, 114688, 58091, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "c3c6189097fbaf0f5018b7343eefa2ef4609dd7dad20f9739c3e92313ac86087"
+    },
+    "postgres-4096-grouped-deferred-cold-1": {
+      "bytes": [1245184, 688128, 720896, 147456, 264395, 456, 826, 4096, 5248, 47239, 114688, 136492, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "91c20832c70b3cf56086b828216bbaaeda7e6835263bf061b4646f8be56d3982"
+    },
+    "postgres-4096-grouped-deferred-cold-8": {
+      "bytes": [1245184, 671744, 720896, 131072, 258971, 456, 826, 4096, 5248, 269597, 0, 50630, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "4d8a77d6b623cef3f7fdce06689809f29f9641f5c1aadfa79e14dd3c3b07ad42"
+    },
+    "postgres-65536-independent": {
+      "bytes": [1441792, 917504, 917504, 131072, 307960, 365, 816, 4096, 4352, 317589, 0, 151254, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "a4d066ec1f3d4f224a626c84c8a0be66e2e5cf4d74f3ca09d05a7d32a9b195eb"
+    },
+    "postgres-65536-grouped": {
+      "bytes": [1441792, 917504, 917504, 131072, 289933, 390, 828, 4096, 4608, 299855, 0, 186722, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "80a7dda8fe3d3adc7532b44ed298f0db93dd161828d786fadeffbef2deac0600"
+    },
+    "postgres-65536-grouped-cold": {
+      "bytes": [1441792, 917504, 917504, 131072, 289933, 390, 828, 4096, 4608, 299855, 0, 186722, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "3eb2c8b099685fe114df73c0f2165f57319327fe5ce2985c2ed4c58d5e0cf548"
+    },
+    "postgres-65536-grouped-deferred-cold": {
+      "bytes": [1441792, 917504, 917504, 131072, 289933, 390, 828, 4096, 4608, 299855, 0, 186722, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "2dc44cb1bc32f957c79d67532f23f1be5253cb10074fd62e8953506f6e47a7c2"
+    },
+    "sqlite-4096-independent": {
+      "bytes": [1245184, 663552, 720896, 131072, 252214, 430, 1102, 4096, 4992, 262834, 0, 64156, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "8ee0d1552bf2eb10b631d3a278be2b156326f7a6f006567ad708eac4e9e41373"
+    },
+    "sqlite-4096-grouped": {
+      "bytes": [1179648, 638976, 655360, 131072, 240380, 499, 1114, 4096, 6144, 252233, 0, 19822, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "eae8054e9bfe392dde36d65638f15825d323885a38c683d29ffa67de984fddd3"
+    },
+    "sqlite-4096-grouped-cold": {
+      "bytes": [1179648, 638976, 655360, 131072, 240380, 499, 1114, 4096, 6144, 252233, 0, 19822, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "110063b53d540b0ed0df43c1ebf91e0355019542f600327cf04a1a46c79831f8"
+    },
+    "sqlite-4096-grouped-deferred-cold": {
+      "bytes": [1048576, 507904, 524288, 147456, 240380, 499, 1114, 4096, 6144, 0, 106496, 18103, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "4905a98ebfc3934be7e1caa683942a524892b9dec39d8cf840473dd33b8cccd4"
+    },
+    "sqlite-4096-grouped-deferred-cold-1": {
+      "bytes": [1179648, 614400, 655360, 147456, 245876, 499, 1114, 4096, 6144, 45054, 106496, 98625, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "1db8f771fb2c1e90476a686824ae907bb1d08ad2faaae48f8cc9b387aa9733c6"
+    },
+    "sqlite-4096-grouped-deferred-cold-8": {
+      "bytes": [1179648, 638976, 655360, 131072, 240389, 499, 1114, 4096, 6144, 252242, 0, 19804, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "0d2b15eccbc66d237a44f80fd35c86525e972593641e53bdfe4b3768d755d583"
+    },
+    "sqlite-65536-independent": {
+      "bytes": [1310720, 786432, 786432, 131072, 252214, 430, 1102, 4096, 4992, 262834, 0, 129692, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "56d7b9fef00f187ee9a7338b20e2d9b00ce5bb66edf83d6f7eebb30e881f23c1"
+    },
+    "sqlite-65536-grouped": {
+      "bytes": [1310720, 786432, 786432, 131072, 252214, 430, 1102, 4096, 4992, 262834, 0, 129692, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "fe827b8de5023f1d60baa9f78a2d214d81081a34b69ee1eddf46580ccd670dfc"
+    },
+    "sqlite-65536-grouped-cold": {
+      "bytes": [1310720, 786432, 786432, 131072, 252214, 430, 1102, 4096, 4992, 262834, 0, 129692, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "f28e068c8a67e51efef7dd7684e4671c842e2a6369817201b1aab77a6f38e387"
+    },
+    "sqlite-65536-grouped-deferred-cold": {
+      "bytes": [1310720, 786432, 786432, 131072, 252214, 430, 1102, 4096, 4992, 262834, 0, 129692, 131072, 131072, 0, 262144, 0, 0],
+      "log_sha256": "ec1de5ac5ee8c6713b4f91ba0a51e08f91c83358f3d2b10129212b197a363dd4"
+    }
+  }
+}

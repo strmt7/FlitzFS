@@ -2,7 +2,11 @@
 #include "flitzfs/native_session.hpp"
 #include "flitzfs/native_volume_file.hpp"
 #include "dense_file_fixture.hpp"
+#include "dense_volume_backing.hpp"
 #include "native_corpus_fixture.hpp"
+#include "native_name_index.hpp"
+#include "folded_checkpoint.hpp"
+#include "paged_physical_inspection.hpp"
 #include "store_codec.hpp"
 
 #include <algorithm>
@@ -105,6 +109,62 @@ void print_settlement(const Settlement& result,std::string_view phase,const Io& 
   std::cout<<" epoch="<<result.epoch<<" sealed="<<result.sealed;
   before.report(file);
   std::cout<<'\n';
+}
+
+void print_selected_footprint(const std::shared_ptr<DenseTailRam>& file,const NativeVolumeHeadView& view) {
+  const auto selected=view.info().selection;
+  const auto& sealed=selected.sealed_range;
+  std::uint64_t objects=0,data=0,names=0,inodes=0,pages=0,headers=0,replicas=0;
+  const auto layout=detail::PagedPhysicalInspection::visit(view.filesystem(),[&](const auto& record) {
+    constexpr auto domain_mask=~(detail::kNativeIndexedInodeLimit-1);
+    const auto domain=record.object_id&domain_mask;
+    if(!record.object_id)pages+=record.stored_bytes;
+    else if(domain==detail::kNativeIndexedDataObject)data+=record.stored_bytes;
+    else if(domain==detail::kNativeNameIndexObject)names+=record.stored_bytes;
+    else inodes+=record.stored_bytes;
+    objects+=record.object_id!=0;
+    headers+=record.header_bytes;
+    if(sealed && record.primary<sealed->indexed_end) {
+      require(record.peer && record.peer<sealed->indexed_end,"selected folded record crosses its paired boundary");
+    }else if(record.peer)replicas+=record.header_bytes+record.stored_bytes;
+  });
+  const auto storage=view.filesystem().storage_info();
+  require(layout.end==storage.physical_end && objects==storage.objects &&
+      2*(data+names+inodes)==storage.stored_payload_bytes,"footprint differs from the checked paged inventory");
+  auto selected_bytes=layout.end,controls=layout.root_region_bytes;
+  std::uint64_t stripes=0;
+  if(sealed) {
+    require(layout.root_region_bytes==detail::kFoldedMirrorRoots && layout.end>=sealed->indexed_end,
+        "unexpected folded image root geometry");
+    const auto folded=detail::folded_mirror_extent(sealed->indexed_end);
+    require(sealed->base_bytes>=folded,"sealed image ends before its folded stream");
+    stripes=sealed->base_bytes-folded;
+    controls+=sealed->tail_prefix_bytes();
+    selected_bytes=sealed->base_bytes+sealed->tail_prefix_bytes()+layout.end-sealed->indexed_end;
+  }
+  const auto dense=detail::DenseVolumeBacking::open(file,false,true);
+  const auto packed=dense->file_space();
+  require(packed.file_end==file->extent() && packed.allocated_file_bytes==packed.file_end,
+      "footprint requires settled dense RAM backing");
+  const auto selected_offset=kNativeVolumeFileImageOffset+
+      (selected.epoch%2?0:selected.storage.maximum_physical_bytes);
+  const auto selected_rounded=(selected_bytes+kStoreCommitUnit-1)/kStoreCommitUnit*kStoreCommitUnit;
+  const auto mapped=dense->mapped_bytes(selected_offset,selected_rounded);
+  const auto head=dense->mapped_bytes(0,kVolumeHeadBytes);
+  const auto advice=dense->mapped_bytes(kVolumeHeadBytes,kOptimizationAreaBytes);
+  const auto accounted=controls+data+names+inodes+pages+headers+replicas+stripes;
+  require(accounted<=selected_bytes && accounted<=mapped && mapped+head+advice<=packed.owned_payload_bytes,
+      "selected footprint exceeds summarized bounds");
+  require(packed.owned_payload_bytes+packed.interior_reusable_bytes+packed.retired_tail_bytes<=packed.file_end,
+      "packed footprint exceeds backing extent");
+  dense->verify_read_allocation();
+  std::cout<<"selected_footprint file_bytes="<<packed.file_end<<" selected_bytes="<<selected_bytes<<" selected_mapped="<<mapped
+      <<" image_controls="<<controls<<" data_objects="<<data<<" name_index_objects="<<names
+      <<" inode_and_root_objects="<<inodes<<" paged_index="<<pages<<" record_headers="<<headers
+      <<" mirrored_copies="<<replicas<<" stripe_overhead="<<stripes<<" selected_history_alignment="<<mapped-accounted
+      <<" volume_head="<<head<<" advice="<<advice<<" other_mapped="<<packed.owned_payload_bytes-mapped-head-advice
+      <<" allocator_controls="<<packed.file_end-packed.owned_payload_bytes-packed.interior_reusable_bytes-packed.retired_tail_bytes
+      <<" reusable="<<packed.interior_reusable_bytes<<" retired_tail="<<packed.retired_tail_bytes<<'\n';
 }
 void check_exact(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot& snapshot,
     std::size_t edited,std::span<const std::byte> replacement,std::string_view retired_prefix={}) {
@@ -322,6 +382,8 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
   check_exact(corpus,final.filesystem(),edited,expected,retired_prefix);
   require(!final_file->bytes.writes && !final_file->bytes.flushes,"independent selected inspection wrote");
   std::cout<<"independent_reopen read_bytes="<<final_file->bytes.read_bytes<<'\n';
+  print_selected_footprint(final_file,final);
+  require(!final_file->bytes.writes && !final_file->bytes.flushes,"selected footprint inspection wrote");
   if(!retired_prefix.empty()) {
     const auto groups=final.filesystem().shared_base_info();
     std::cout<<"retired_final shared_members="<<groups.members<<" shared_bases="<<groups.bases<<'\n';

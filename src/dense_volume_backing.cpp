@@ -1193,6 +1193,16 @@ std::uint64_t DenseVolumeBacking::allocated_extent(std::uint64_t offset, std::ui
   return end > offset ? end - offset : 0;
 }
 
+std::uint64_t DenseVolumeBacking::mapped_bytes(std::uint64_t offset, std::uint64_t bytes) const {
+  const std::shared_lock lock(state_->mutex);
+  const auto limit = state_->geometry.logical_limit;
+  if (offset > limit || bytes > limit - offset || offset % unit || bytes % unit)
+    fail(Code::limit, "invalid dense mapped-byte query");
+  if (state_->fenced || state_->anchor.move || !state_->dirty_groups.empty())
+    fail(Code::invalid_operation, "dense allocation accounting requires settled ownership");
+  return bytes - state_->missing_slots(offset, offset + bytes) * unit;
+}
+
 std::uint64_t DenseVolumeBacking::trailing_run_start(std::uint64_t begin, std::uint64_t end) const {
   if (begin > end || end > state_->geometry.logical_limit || begin % unit || end % unit)
     fail(Code::limit, "invalid dense retirement query");

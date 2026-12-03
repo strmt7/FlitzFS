@@ -476,6 +476,7 @@ class NativeFilesystemSnapshot final {
   friend class NativeVolumeFile;
   friend class NativeFileSession;
   friend class NativeHybridBacking;
+  friend class detail::PagedPhysicalInspection;
   detail::FoldedCheckpoint build_folded_workspace(std::shared_ptr<StoreByteIo>,StoreIdentity,
       StoreCompressionOptions) const;
   void verify_all(const detail::IndexedReopenAdmission&) const;

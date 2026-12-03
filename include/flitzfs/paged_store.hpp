@@ -7,6 +7,7 @@
 namespace flitzfs {
 namespace detail {
 struct FoldedCheckpoint;
+class PagedPhysicalInspection;
 struct ProjectedInodeGroup {
   std::uint64_t object=0;
   std::vector<std::uint64_t> replaced;
@@ -202,6 +203,7 @@ class PagedObjectStoreSnapshot final {
   friend class detail::NativeGroupCaptureLease;
   friend class detail::NativeWriteCaptureLease;
   friend class detail::NativeNameIndex;
+  friend class detail::PagedPhysicalInspection;
   static PagedObjectStoreSnapshot open_sealed(std::shared_ptr<detail::ProtectedStripeImage>);
   // Scoped to one snapshot and one complete decoded inventory. Only
   // successfully decoded records from a checked mirror pair earn reuse.

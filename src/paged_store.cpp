@@ -1,4 +1,5 @@
 #include "flitzfs/paged_store.hpp"
+#include "paged_physical_inspection.hpp"
 #include "record_digest.hpp"
 #include "folded_checkpoint.hpp"
 #include "protected_stripe_image.hpp"
@@ -2579,6 +2580,21 @@ std::vector<StoreObjectInfo> PagedObjectStoreSnapshot::list_page(std::uint64_t a
   return result;
 }
 void PagedObjectStoreSnapshot::verify_all() const {if(!impl_)fail("moved-from snapshot");verify(impl_->state);}
+
+detail::PagedPhysicalLayout detail::PagedPhysicalInspection::visit(const PagedObjectStoreSnapshot& snapshot,
+    const Visitor& visitor) {
+  if(!snapshot.impl_)fail("moved-from footprint snapshot");
+  const auto& state=snapshot.impl_->state;
+  const auto visit_page=[&](const auto& recurse,const Ref& reference)->void {
+    const auto node=read_node(state,reference);
+    visitor({0,reference.primary,reference.peer,0,state.metadata_bytes});
+    for(const auto& child:node.children)recurse(recurse,child);
+    for(const auto& entry:node.entries)
+      visitor({entry.id,entry.offset,entry.peer,record_header_bytes,entry.stored});
+  };
+  visit_page(visit_page,state.root);
+  return {state.data_start(),state.end};
+}
 void PagedObjectStoreSnapshot::visit_verified_objects(const VerifiedObjectVisitor& consume,AuditMetadataReads* audited) const {
   if(!impl_)fail("moved-from snapshot");
   std::span<const std::uint64_t> verified;

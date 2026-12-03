@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 500 files and 157,947 lines with no pending
+coverage. The current inventory has 501 files and 158,078 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -672,6 +672,14 @@ original baseline.
 | [Resumed cold-image edit profile](../../tests/profile_dense_rewrite.cpp) | `292391871a35bbe17b62b581bf4e94f2ce7a93d2` | 1–355 | Reopen the selected image, apply bounded edits through an ordinary handle, and compare retained and final durable bytes. Preserve legacy command forms. [Reopen and write evidence](../evidence/cloud-cold-seal-reopen-writes-2026-12-03.json) |
 | [Protected stripe audit](../../src/protected_stripe_image.cpp) | `4ec921d3637a9d89c6d7d3fb9ebf31f4293a0750` | 1–554 | Pair independent data reads, verify both units, recover a single damaged member, and preserve the source comparison during sealing. |
 | [Protected stripe audit fixture](../../tests/test_protected_indexed_image.cpp) | `8780a225333810b7fe2573010518b9c3e1eb556c` | 1–1,357 | Bound healthy audit reads and require exact CPU recovery and degraded reporting after a corrupted paired read. [Matched reopen and fallback evidence](../evidence/cloud-paired-stripe-audit-2026-12-03.json) |
+| [Native snapshot inspection access](../../include/flitzfs/native_filesystem.hpp) | `f35066e7d1fb299921047f95c038b2b8c65c9946` | 1–900 | Give the internal footprint observer access to the already reopened indexed snapshot. |
+| [Paged snapshot inspection access](../../include/flitzfs/paged_store.hpp) | `b765cc2432e05a6d157399a357e68b115a41cac9` | 1–541 | Declare the private observer access at the paged format boundary. |
+| [Paged physical inspection contract](../../src/paged_physical_inspection.hpp) | `5bf7b5842fb2379bc6a4b6183f8897bfd2a8e5ec` | 1–31 | Report primary and peer addresses and the record byte extents for accounting. |
+| [Paged physical inspection](../../src/paged_store.cpp) | `c434eef12ec759779682fbb55ce09c8ab5760c73` | 1–3,560 | Use checked index pages and record descriptors to visit reachable layout components. |
+| [Indexed footprint dispatch](../../src/native_filesystem.cpp) | `d6a0d83c68f582236270ccb8c9fd4e739409d514` | 1–3,148 | Route the internal indexed observer to the selected paged snapshot. |
+| [Dense mapped byte contract](../../src/dense_volume_backing.hpp) | `c6c1d06a9c348e2c20ed7faab3897b43ee9570d5` | 1–59 | Expose read-only accounting for a bounded aligned range. |
+| [Dense mapped byte accounting](../../src/dense_volume_backing.cpp) | `9bdf2c959815f6c8d778b283012742b1bed7de3b` | 1–1,269 | Sum occupied logical slots on a settled map using the existing gap count on the selected range. |
+| [Selected footprint profile](../../tests/profile_dense_rewrite.cpp) | `55319545946e4701b99b8a5e12b8806a973d1b0c` | 1–417 | Reconcile native objects, copy protection, dense mappings and file extent after independently verified retirement. [Matched footprint evidence](../evidence/cloud-selected-footprint-2026-12-03.json) |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |
