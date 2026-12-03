@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T08:34:19+00:00",
+  "source": {
+    "control_commit": "b6ad8143e25ac8de336576899e992896a65e1adc",
+    "control_test_blob": "ae024ec0ac280cdd9cf18a28dce897309b44ba18",
+    "candidate_test_blob": "40e81808d2f1da93d918c4e9a1254e253a33ddae",
+    "candidate_sha256": "dd77d4b8008e72e4a3dbca137b085a2c11790b15e597c0598bce939d5953f741",
+    "tested_diff_sha256": "d33fa9c3a795521e8b4d8b24597e76b82033e35dd0552ac9109f8e2af592cb43",
+    "paired_publication_commit": "4bfdf13407b3fe279a344e83ade7af96b58d398a"
+  },
+  "hosted_observations": {
+    "changed_worker_source_commit": "2effdcdf59bac823e074c34a2cc60959dae173df",
+    "windows_native": {
+      "run": 46949551556,
+      "job": 143706720482,
+      "passed": 259,
+      "elapsed_seconds": 414.83,
+      "worker_checks": 1909
+    },
+    "later_core": {
+      "commit": "9f88e578d7a93d8325f836bb1d9be00b172dfd71",
+      "run": 46950695106,
+      "successful_jobs": 13,
+      "windows_native_job": 143710740325,
+      "windows_native_passed": 259,
+      "worker_checks": 1931,
+      "sanitizer_job": 143710741107,
+      "sanitizer_checks": 210
+    },
+    "app_failure": {
+      "run": 46949551771,
+      "job": 143706721289,
+      "measured_heap_request": 65575,
+      "retired_cuts": [
+        0,
+        1,
+        2
+      ],
+      "unreachable_cut": 3,
+      "evidence": "The fourth injected allocation was removed when both slots began sharing one prepared record."
+    },
+    "metadata_recovery": {
+      "run": 46949551659,
+      "original_job": 143706725496,
+      "original_completed_cases": [
+        356,
+        341
+      ],
+      "original_stop": {
+        "phase": "basic-compound",
+        "policy": "auto",
+        "operation": "recover",
+        "ordinal": 683,
+        "deadline_seconds": 180
+      },
+      "retry_job": 144115016680,
+      "retry_same_commit": true,
+      "retry_completed_cases": [
+        356,
+        356
+      ],
+      "retry_elapsed_seconds": [
+        47.566,
+        37.062
+      ],
+      "deadlines_changed": false
+    }
+  },
+  "cpu_model": {
+    "scope": "Call the actual paired record writer and independent CPU advisory reader over a bounded memory fixture.",
+    "columns": [
+      "cut",
+      "failed",
+      "matched_allocations",
+      "area_bytes",
+      "reader_code",
+      "sequence"
+    ],
+    "reader_codes": {
+      "0": "available",
+      "1": "absent",
+      "2": "invalid"
+    },
+    "rows": [
+      [
+        0,
+        1,
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        2,
+        131072,
+        2,
+        0
+      ],
+      [
+        2,
+        1,
+        3,
+        131072,
+        0,
+        1
+      ],
+      [
+        3,
+        0,
+        3,
+        131072,
+        0,
+        1
+      ]
+    ],
+    "model_source_sha256": "12e8377b2fae1f02f41cdae835ae06e9c86dc12e66e8d1287eb6ebcefe41a249",
+    "binary_sha256": "e284847e07bb4b3ae0450ce6336e0ed060a6ebd8dcefeedeaebe3ce97a221fa2",
+    "report_sha256": "f4a77a528090959402fa0efc841716cc27b403fe0c752234b315dc2acf9a0d57"
+  },
+  "windows_cross_compile": {
+    "toolchain": "LLVM 23.1.7 llvm-mingw 20261202 amd64 UCRT",
+    "scope": "Compile the exact Windows test translation unit with the Windows 10 FE SDK target and the model entry point.",
+    "control_coff_sha256": "5ee565041aa5d6cf669404ed30ed3a0605adadb937b05a6f015294a5a1c0e2eb",
+    "candidate_coff_sha256": "583fc7f5797122e220e744cea1ba4da2d02d52e2603ad8f71a0cb25248c683eb",
+    "first_attempt": "The default MinGW SDK target hid the pre-existing GetTempPath2W declaration. Both arms compiled after selecting the SDK target that declares it."
+  }
+}

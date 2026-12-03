@@ -122,6 +122,9 @@ struct VolumeModelQualification {
     return {reinterpret_cast<const char*>(data.data()),data.size()};
   }
   static NativeSessionStats stats(const VolumeModel& m){return m.session_->stats();}
+  static OptimizationSnapshot read_advice(const VolumeModel& m,const StoreByteIo& area) {
+    return read_optimization_state(area,m.session_->volume_info().selection.volume_identity);
+  }
   static NativeWorkloadInfo workload(const VolumeModel& m){return m.session_->workload_info();}
   // Actual accepted engine writes, never a forged counter or product bypass.
   // The helper editor remains bounded; qualification also exercises the shared
@@ -390,10 +393,15 @@ void advice_application_tests() {
       advice_allocation_fixture::allocation_bytes<=kStoreCommitUnit+512,
       "allocator calibration outside bounded overhead");
   std::cout<<"Helper record heap request: "<<advice_allocation_fixture::allocation_bytes<<" bytes\n";
-  // Four real allocator cuts after core binding admission: the initial empty
-  // record, either prepared record, and final readback scratch. The last cut
-  // leaves valid-looking bytes; the failed owner must still expose no policy.
-  for(unsigned cut=0;cut<4;++cut) {
+  using ReadCode=OptimizationReadCode;
+  struct AllocationCut {const char* description;ReadCode observable;};
+  constexpr std::array cuts{
+    AllocationCut{"empty record preparation",ReadCode::absent},
+    AllocationCut{"paired record preparation",ReadCode::invalid},
+    AllocationCut{"paired record readback",ReadCode::available}
+  };
+  for(unsigned cut=0;cut<cuts.size();++cut) {
+    const auto& expected_cut=cuts[cut];
     VolumeModel model;model.create();model.create_text("keep.txt",text);
     const auto handle=Q::open_cleaned(model);const auto old=Q::current(model);
     Q::damage(model);const auto damaged=Q::bytes(old);
@@ -413,10 +421,10 @@ void advice_application_tests() {
       catch(const std::bad_alloc&){failed=true;}
       reached=fault.reached();
     }
-    if(!failed||!reached)throw std::runtime_error("post-admission allocator cut not reached/propagated: "+std::to_string(cut));
-    require(failed&&reached,"post-admission allocator cut was not reached/propagated");
+    if(!failed||!reached)
+      throw std::runtime_error(std::string("post-admission allocator cut not reached/propagated: ")+expected_cut.description);
     const auto area=Q::current(model);const auto info=model.optimization_info();
-    const auto written=cut? kOptimizationAreaBytes:0;
+    const auto written=expected_cut.observable==ReadCode::absent?0:kOptimizationAreaBytes;
     const auto failed_view=model.view();
     require(area!=old&&area->extent()==written&&info.binding_attempts==2&&
         info.owned_area_bytes==2*kOptimizationAreaBytes&&info.sequence==0&&
@@ -424,7 +432,12 @@ void advice_application_tests() {
         !failed_view.fenced&&failed_view.reserved==baseline.reserved+kOptimizationAreaBytes&&
         failed_view.physical_bytes==baseline.physical_bytes+written,
         "throwing admitted area lost helper ownership/accounting or exposed authority");
-    const auto partial=cut?Q::bytes(area):std::vector<std::byte>{};
+    const auto partial=written?Q::bytes(area):std::vector<std::byte>{};
+    const auto observed=Q::read_advice(model,*area);
+    const bool paired=expected_cut.observable==ReadCode::available;
+    require(observed.code==expected_cut.observable && observed.sequence==(paired?1U:0U) &&
+        !observed.degraded && (!paired || observed.state.settled_input_bytes==Q::workload(model).committed_input_bytes),
+        "allocator fault reached different record bytes than expected");
     require(Q::bytes(old)==damaged&&model.read_text("keep.txt")==text&&
         Q::read(model,handle)==expected&&Q::stats(model).contexts==1&&Q::stats(model).cleaned==1,
         "allocator failure changed old bytes or a cleaned live context");
@@ -442,13 +455,14 @@ void advice_application_tests() {
         model.optimization_info().binding_attempts==3&&
         model.optimization_info().owned_area_bytes==3*kOptimizationAreaBytes&&
         Q::current(model)!=area&&area->extent()==written&&Q::bytes(old)==damaged&&
-        (!cut||Q::bytes(area)==partial)&&
+        (!written||Q::bytes(area)==partial)&&
         model.view().reserved==baseline.reserved+2*kOptimizationAreaBytes&&
         model.view().physical_bytes==recovery.physical_bytes+kOptimizationAreaBytes,
         "later repair reused/mutated a failed area or lost retained reservations");
     Q::close(model,handle);model.discard();
     require(!model.ready()&&MemoryVolumeDomain::cleanup_healthy(),"allocator-fault cleanup");
-    std::cout<<"Helper post-admission allocator cut: "<<cut<<" retained and retired\n";
+    std::cout<<"Helper post-admission allocator cut: "<<cut<<" "<<expected_cut.description
+        <<" retained and retired\n";
   }
   {
     VolumeModel model;model.create();model.create_text("keep.txt",text);

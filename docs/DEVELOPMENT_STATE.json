@@ -41,6 +41,7 @@
   "cloud_selected_file_recovery": "docs/evidence/cloud-selected-file-recovery-2026-12-02.json",
   "cloud_paged_uniform_diagnostics": "docs/evidence/cloud-paged-uniform-diagnostics-2026-12-02.json",
   "cloud_advisory_paired_publication": "docs/evidence/cloud-advisory-paired-publication-2026-12-02.json",
+  "cloud_advisory_app_cut": "docs/evidence/cloud-advisory-app-cut-2026-12-03.json",
   "cloud_late_worker_verification": "docs/evidence/cloud-late-worker-verification-2026-12-02.json",
   "cloud_short_rewrite_evolution": "docs/evidence/cloud-short-rewrite-evolution-2026-12-02.json",
   "cloud_synchronous_worker_result": "docs/evidence/cloud-synchronous-worker-result-2026-12-02.json",

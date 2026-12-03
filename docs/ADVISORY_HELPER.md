@@ -74,14 +74,18 @@ bounded synthetic files through the existing shared engine and checks their
 bytes and committed input; it never forges counters or changes the product's
 editor limit or provider.
 
-The four post-admission allocator cuts still select the measured heap request
-for the exact 64-KiB vector type. Their test-only thread-local predicate additionally
-requires the expected actual core binding count, using the public nonallocating
-diagnostic getter. This prevents newly added preflight verification allocations
-from accidentally consuming a journal-publication fault. Each cut must actually
-throw after admission, retain the mapping and old bytes, preserve live file
-access, defer reuse of the same input and recover only after new accepted input.
-The fixture disarms before unwinding and exists only in the qualification binary.
+The paired advice writer shares one prepared record between its two slots.
+The fixture measures the heap request for the exact 64-KiB vector type
+and injects failure during empty record preparation, paired record
+preparation and final readback. The thread-local predicate uses the
+nonallocating binding counter to restrict injection to the admitted
+owner. An independent reader checks an absent area, an invalid pair of
+empty records and an available pair respectively. The session keeps all
+three failed admissions unavailable, including the case with a complete
+pair on the backing. Each cut preserves the prior bytes and live file
+access, defers reuse of the same input and recovers after new accepted
+input. The fixture disarms before unwinding.
+[Allocation and readback evidence](evidence/cloud-advisory-app-cut-2026-12-03.json)
 
 Historical evidence remains in [the original helper results](evidence/advisory-helper-9977674.json),
 [managed workload integration](evidence/workload-helper-5b58568.json) and
