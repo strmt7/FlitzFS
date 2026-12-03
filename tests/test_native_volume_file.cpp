@@ -273,6 +273,7 @@ void publication_cuts() {
         auto session=NativeVolumeFile::resume(torn,{},raw);
         torn->failure=mode;torn->fail_at=torn->calls+cut;
         rejects([&]{update(session,changed);},"injected file update cut was acknowledged");
+        require(torn->calls==torn->fail_at+1,"file update did not stop at the scheduled interruption");
       }
       const auto recovered=NativeVolumeFile::inspect(image(torn->stable,unit));
       const auto actual=recovered.filesystem().read("payload",0,6000);
@@ -340,6 +341,7 @@ void inline_file_publication_cuts() {
         torn->failure=mode;
         torn->fail_at=torn->calls+cut;
         rejects([&]{change(session);},"interrupted inline transition was acknowledged");
+        require(torn->calls==torn->fail_at+1,"inline transition did not stop at the scheduled interruption");
       }
       if(check(torn)==grow)++current;
       else ++previous;
@@ -574,6 +576,7 @@ void packed_range_reclamation() {
         if(!cut)require(progress==Reclaim::published,"wide packed selector did not publish");
       }catch(const NativeFsError&){if(!cut)throw;}
       boundaries=trial->io.calls-before;
+      if(cut)require(boundaries==*cut+1,"packed selector did not stop at the scheduled interruption");
       require(!trial->range_reclaims,"selector uncertainty released an owned range");
     }
     const auto checked=NativeVolumeFile::inspect(trial->replay(),id(90));
@@ -581,7 +584,8 @@ void packed_range_reclamation() {
     require((selection.epoch==1 && selection.image_identity==id(91)) ||
         (selection.epoch==2 && selection.image_identity==id(93)),
         "wide packed selector interruption selected an unrelated image");
-    ++recovered[selection.epoch-1];
+    if(cut)++recovered[selection.epoch-1];
+    else require(selection.epoch==2,"uninterrupted packed selector did not settle on the new image");
     verify(checked.filesystem(),payload(0));
     return boundaries;
   };
@@ -747,7 +751,7 @@ void screened_cold_compaction() {
       put(session,"sparse",sparse);
       old_size=session.snapshot().storage_info().physical_end;
       old_writes=io->io.write_bytes;
-      old_settlement=*session.optimization_info().settled_input_bytes;
+      old_settlement=session.optimization_info().settled_input_bytes.value();
       if(scenario==Scenario::copy)io->admitted_growth=3*kStoreCommitUnit;
       require(!session.persistent_reclamation_pending() && session.persistent_reclamation_pending(true),
           "append-mostly data did not qualify for a screened cold pass");
@@ -776,7 +780,7 @@ void screened_cold_compaction() {
         require(progress==Reclaim::ready && charged_before_copy &&
             session.advance_persistent_reclamation({},true)==Reclaim::published,"funded cold candidate did not publish");
         new_size=session.snapshot().storage_info().physical_end;
-        new_settlement=*session.optimization_info().settled_input_bytes;
+        new_settlement=session.optimization_info().settled_input_bytes.value();
         require(new_size<old_size && io->io.write_bytes-old_writes<=2*(new_settlement-old_settlement),
             "cold copy failed its space benefit or exceeded its charge");
         release_inactive(session);
@@ -786,6 +790,7 @@ void screened_cold_compaction() {
         require(!charged_before_copy && session.volume_info().selection.epoch==1,
             "refused cold candidate crossed the image boundary");
         if(scenario==Scenario::journal_fault) {
+          require(io->io.calls==io->io.fail_at+1,"cold screening did not stop at the scheduled journal interruption");
           require(progress==Reclaim::failed && session.optimization_info().phase==NativeOptimizationPhase::terminal,
               "journal fault did not fence further optional writes");
         }else {

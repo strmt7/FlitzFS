@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-The 483 fully reviewed files account for 133,924 reviewed lines.
-Seven baseline fixtures contain the remaining 20,051
+The 484 fully reviewed files account for 137,801 reviewed lines.
+Six baseline fixtures contain the remaining 16,174
 unchecked lines. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
@@ -525,6 +525,7 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Windows BLAKE3 AVX2 assembly](../../third_party/blake3/c/blake3_avx2_x86-64_windows_msvc.asm) | `ee4051c889176d82704dbf1bd2a54263d3cbc6af` | 1–1,828 | Publisher byte match, local branches, eight-lane carry and narrower tails and native scalar parity. [Assembly evidence](../evidence/cloud-windows-digest-assembly-2026-12-03.json) |
 | [Windows BLAKE3 AVX-512 assembly](../../third_party/blake3/c/blake3_avx512_x86-64_windows_msvc.asm) | `20a43e2208cba03dd4ddbbd50ee2483b37f85248` | 1–2,634 | Publisher byte match, local branches, masked sixteen-lane carry and transposes and native scalar parity. [Assembly evidence](../evidence/cloud-windows-digest-assembly-2026-12-03.json) |
 | [Native group maintenance fixtures](../../tests/test_native_group_maintenance.cpp) | `c2fc97776d3de621c315eeb06520be37bad424bb` | 1–5,278 | Cold batches, reference pricing, packing, catalog credit and rotation, cursor recovery, foreground admission and independent byte readback |
+| [Native volume file fixtures](../../tests/test_native_volume_file.cpp) | `90e911828e55e7432c6d326246f7f382bd2ce71b` | 1–3,877 | Ownership and geometry, inline and mapped writes, allocation peers, fenced reclamation, selector recovery and positioned Windows reads |
 
 ### Reviewed work after the baseline
 
@@ -537,6 +538,7 @@ original baseline.
 
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
+| [Native volume file fixtures](../../tests/test_native_volume_file.cpp) | `03adf938ae665917759424c0ffff37f8d47b7eb6` | 1–4,010 | Exact volume, inline and selector interruption witnesses. Account only injected attempts in the selector histogram. Verify selected-file and sealed recovery on the independent reader. [CPU and hosted evidence](../evidence/cloud-native-volume-file-review-2026-12-03.json) |
 | [Native group maintenance fixtures](../../tests/test_native_group_maintenance.cpp) | `c5c5311cf1882bebffba3914e3644f67163ae435` | 1–5,476 | Bounded record enumeration shared by packing and catalog reclamation. Exact interruption witnesses and checked durable credit. [CPU and recovery evidence](../evidence/cloud-native-maintenance-review-complete-2026-12-03.json) · [Large catalog measurements](../evidence/cloud-catalog-profile-pagination-2026-12-03.json) |
 | [Exact source coverage accounting](../../tools/dev/repo_context.py) | `33f28248c5e8a37382f9f57a25680cef2c7cb9b0` | 1–286 | Check ledger bounds against canonical Git objects, merge overlapping ranges and resume at the first uncovered line. [Tool evidence](../evidence/cloud-line-review-accounting-2026-12-03.json) |
 | [Exact coverage regression tests](../../tools/dev/test_repo_context.py) | `8e83189d8d3daef655d7191eed64591f232dd5f4` | 1–95 | Overlap, short full-looking rows and unique checked lines by path and blob |
@@ -1038,20 +1040,15 @@ for the full product criteria.
 
 ### Remaining fixture review
 
-1. Read `test_native_volume_file.cpp` at the pending ranges reported by
-   `--review-next`. Map each phase to its CTest name. Recheck exact contents,
-   admitted bytes, interruption boundaries and continuation with the
-   exact Windows native archive. Record partial ranges at complete function
-   boundaries.
-2. Read `test_winfsp_paged.cpp`, `test_winfsp_controller.cpp` and
+1. Read `test_winfsp_paged.cpp`, `test_winfsp_controller.cpp` and
    `test_native_deferred_write_sdk.cpp`. Match driver-free dispatch, handle
    retirement and independent reopen to the exact hosted test archive.
    Record optional AMD route evidence under its own installed device run.
-3. Read `windows_volume_app_tests.cpp` and `winfsp_write_probe.cpp`. Bind
+2. Read `windows_volume_app_tests.cpp` and `winfsp_write_probe.cpp`. Bind
    both to the current app and disposable mount runner, including stage
    deadlines, owned cleanup and independent operation receipts. Compare
    observed outputs across selected writes, restart and refusal modes.
-4. Read `rocm_compile/lz4_runtime_probe.cpp` by command mode. Verify local
+3. Read `rocm_compile/lz4_runtime_probe.cpp` by command mode. Verify local
    CPU cases and hosted process exits where supported. Bind compile-only
    evidence to the exact headers and code object. Carry device execution
    and mounted throughput forward in the open AMD gate.
