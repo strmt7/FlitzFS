@@ -3094,6 +3094,94 @@ void dense_fragmented_reclaim() {
   }
 }
 
+void dense_reclaim_growth_history() {
+  for(auto unit:{4096U,65536U}) {
+    auto backing=std::make_shared<DenseTailRam>();
+    backing->bytes.failure_unit=unit;
+    auto session=NativeVolumeFile::create_dense(backing,backing->bytes.capacity,id(81),id(82),limits,raw);
+    session.create_entry("payload");
+    const auto handle=session.open("payload",{true,true,false});
+    Bytes expected;
+    const auto append_floor=[&] {
+      const auto space=session.indexed_volume_space();
+      return space.total_bytes-space.free_bytes;
+    };
+    const auto write=[&](std::uint64_t offset,const Bytes& payload,const auto& publish) {
+      const auto before=append_floor();
+      const auto image=session.volume_info().selection.image_identity;
+      const auto acknowledged=publish(offset,payload);
+      const auto& growth=acknowledged.transaction.indexed_append;
+      require(acknowledged.offset==offset && acknowledged.bytes==payload.size() && growth && growth->image==image &&
+          growth->protected_bytes==append_floor()-before && append_floor()==acknowledged.transaction.storage.physical_end,
+          "acknowledged append growth disagrees with the image boundary");
+      expected.resize((std::max)(expected.size(),static_cast<std::size_t>(offset+payload.size())));
+      std::ranges::copy(payload,expected.begin()+static_cast<std::ptrdiff_t>(offset));
+      return *growth;
+    };
+    const auto regular=[&](auto at,const Bytes& payload){return session.write(handle,at,payload);};
+    const auto with_result=[&](auto at,const Bytes& payload){return session.write_result(handle,at,payload);};
+    const auto with_storage=[&](auto at,const Bytes& payload){return session.write_storage_result(handle,at,payload);};
+    std::uint64_t recent_max=0;
+    for(unsigned sample=0;sample<8;++sample) {
+      const auto growth=write(0,data(12289,1030+sample),regular);
+      recent_max=(std::max)(recent_max,growth.protected_bytes);
+    }
+    const auto before_metadata=append_floor();
+    const auto witness=session.create_entry("witness");
+    require(witness.indexed_append && witness.indexed_append->image==id(82) &&
+        witness.indexed_append->protected_bytes==append_floor()-before_metadata,
+        "metadata append was omitted from its own transaction");
+    const auto stable=write(0,data(12289,1119),with_result);
+    require(stable.protected_bytes<=recent_max,"steady write exceeded its observed range");
+
+    const auto before_noop=append_floor(),calls=backing->bytes.calls;
+    const auto ignored=session.write(handle,kNativeExtentBytes,data(16,1120),{false,true});
+    require(!ignored.bytes && !ignored.transaction.indexed_append && append_floor()==before_noop &&
+        backing->bytes.calls==calls,"a no-op write reported protected append growth");
+    const auto capacity=backing->bytes.capacity;
+    backing->bytes.capacity=backing->extent();
+    try {
+      (void)session.write(handle,0,data(3*kNativeExtentBytes,1121));
+      throw std::runtime_error("growth fixture failed to reproduce a refused append");
+    }catch(const NativeFsError& error) {
+      require(error.code()==NativeFsErrorCode::limit && backing->bytes.calls==calls && append_floor()==before_noop &&
+          session.read(handle,0,kNativeMaxReadBytes)==expected,"a refused write changed the acknowledged boundary");
+    }
+    backing->bytes.capacity=capacity;
+
+    const auto expanded=write(kNativeExtentBytes-80,data(80,1122),with_storage);
+    const auto crossed=write(kNativeExtentBytes-64,data(81,1123),with_storage);
+    const auto same_request=data(12289,1150);
+    const auto widened=write(0,same_request,with_storage);
+    require(expanded.protected_bytes>recent_max && crossed.protected_bytes>recent_max && widened.protected_bytes>recent_max,
+        "growth fixture did not expose an unseen write footprint");
+    for(unsigned extra=0;extra<8 && !session.persistent_reclamation_pending();++extra)
+      (void)write(0,data(12289,1124+extra),regular);
+    std::optional<NativeFilesystemSnapshot> old(session.snapshot());
+    const auto retained=expected;
+    require(stage_compaction(session,83)==Reclaim::ready &&
+        session.advance_persistent_reclamation({})==Reclaim::published &&
+        session.advance_persistent_reclamation({})==Reclaim::pinned,"growth fixture did not publish with a retained reader");
+    const auto next=write(0,data(12289,1151),with_storage);
+    require(next.image==id(83) && next.image!=stable.image && old->identity()==stable.image &&
+        retained!=expected && old->read("payload",0,kNativeMaxReadBytes)==retained,
+        "append growth crossed the image handoff");
+    old.reset();
+    release_inactive(session);
+    session.cleanup(handle,false);
+    session.close(handle);
+    const auto reopened=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),id(81));
+    reopened.filesystem().verify_all();
+    require(reopened.filesystem().read("payload",0,kNativeMaxReadBytes)==expected &&
+        reopened.filesystem().stat("witness").logical_bytes==0,"growth replay changed acknowledged bytes");
+    std::cout<<"dense_reclaim_growth unit="<<unit<<" history_max="<<recent_max<<" steady="<<stable.protected_bytes
+        <<" one_extent_growth="<<expanded.protected_bytes<<" cross_extent_growth="<<crossed.protected_bytes
+        <<" same_request_wider_extent="<<widened.protected_bytes<<" after_handoff="<<next.protected_bytes
+        <<" metadata_only="<<witness.indexed_append->protected_bytes
+        <<" refused_preserved=1 noop_empty=1 image_reset=1\n";
+  }
+}
+
 void selected_file_recovery() {
   using Scope=NativeRecoveryScope;
   const auto prefix=data(3119,718);
@@ -4989,6 +5077,7 @@ int main(int argc,char** argv){
       dense_reclaim_timing();
       dense_reclaim_capacity();
       dense_fragmented_reclaim();
+      dense_reclaim_growth_history();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";
       return 0;

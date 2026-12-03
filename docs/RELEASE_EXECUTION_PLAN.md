@@ -480,6 +480,19 @@ automatic choice. Keep the advisory result associated with the pre-step
 image and generation through the replay.
 [Shadow reclamation policy evidence](evidence/cloud-dense-reclaim-shadow-2026-12-03.json)
 
+The native indexed commit now returns protected append bytes bound to the
+image that published them. In RAM, eight small overwrites established a
+40 KiB maximum at a 4 KiB failure unit and 128 KiB at 64 KiB. Extending the
+same extent with an 80-byte write consumed 144 KiB and 256 KiB, respectively.
+Overwriting the original 12,289-byte range on the wider extent consumed the
+same increased amount, both before and after compaction.
+Capture the retained extent footprint, metadata work and actual read lifetime
+on the next paired trace. Score a history-based estimate against the measured
+append span for each held-out operation and track when an underestimate would
+change the reclamation choice. Measure provider headroom and any client
+acknowledgement separately from the commit.
+[Commit-bound growth measurements](evidence/cloud-dense-reclaim-growth-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

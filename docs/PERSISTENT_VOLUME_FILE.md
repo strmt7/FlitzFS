@@ -503,6 +503,17 @@ selects copying when only that schedule fits, and reports pressure when
 neither modeled bound fits. The provider admits the actual write.
 [Shadow reclamation decisions and replay](evidence/cloud-dense-reclaim-shadow-2026-12-03.json)
 
+Ordinary indexed namespace and file mutations that extend the append floor
+return `NativeFsCommit::indexed_append`. Its `image` identifies the committing image,
+and `protected_bytes` is the published end minus the prior append floor.
+That span includes new records, metadata, replicas and padding. A metadata
+mutation can have its own sample, while a verified no-op has an empty field.
+The receipt describes an engine commit. File callback delivery, live provider
+headroom and backing allocation are measured independently. Keep write history
+scoped to the image identity and include the shape of the affected records when
+using a sample to price future demand.
+[Append growth replays](evidence/cloud-dense-reclaim-growth-2026-12-03.json)
+
 A subsequent signed-driver guest trace mounted each backing for three
 cycles with two files totaling 725,104 logical bytes after every burst.
 Each cycle wrote and flushed 16 revisions. The later cycles deleted and

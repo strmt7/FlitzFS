@@ -95,9 +95,10 @@ class NativeNameIndex final {
   // Compare each name with its expected binding, then publish the name edits
   // and the caller's owned inode/data records together. An absent expected
   // binding requires an unused name. An absent replacement erases a name.
-  // An empty edit list publishes only the staged object records.
+  // An empty edit list publishes only the staged object records. On success,
+  // appended_bytes receives the span consumed past the prior append floor.
   static PagedStoreInfo commit(PagedObjectStoreWriter&, std::span<const NativeNameEdit>,
-      std::vector<StoreMutation> accompanying = {});
+      std::vector<StoreMutation> accompanying = {},std::uint64_t* appended_bytes=nullptr);
   // Prepare the identical COW mutations for size comparison before publication.
   // The caller may promote an existing mixed index when publishing a grouped root.
   static std::vector<StoreMutation> prepare_commit(const PagedObjectStoreSnapshot&,

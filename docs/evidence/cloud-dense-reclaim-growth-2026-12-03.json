@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T23:13:18+00:00",
+  "base_commit": "94d1c11434538f1af2054350e7e864e6d10de0ab",
+  "base_tree": "e82b419c0285e5733f4ead8e246b96ad8bec37f4",
+  "source_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "672b6d36582637559abeb691657b65806fddc144",
+    "src/native_indexed_volume.cpp": "4ff7d2c225598c967d63744769bb5f0d288c5e9d",
+    "src/native_name_index.cpp": "6cc07e658bb4a773ba4cc00c61cca38b772fb84e",
+    "src/native_name_index.hpp": "27e5578fc43c3748be77c6e66841f4d7e9401310",
+    "tests/test_native_volume_file.cpp": "d8c95689667bc8f15e1b807cd3b0129d2d91b6a6"
+  },
+  "scope": "Single-worker Linux x64 Release builds and dense raw RAM storage fixtures. Zstandard and LZ4 were linked in the second build. Windows x64 cross syntax only.",
+  "method": "Measure independent append floors before and after each returned write through all three session write result APIs. Train on eight 12,289-byte overwrites and hold out a ninth. Extend the same extent with 80 bytes, cross the extent boundary with 81 bytes, and repeat the 12,289-byte request on the expanded extent before and after compaction. Verify metadata accounting, a constrained no-op, a provider capacity refusal before writes or flushes, old reader bytes and independent durable reopen.",
+  "fixture_counts": {
+    "historical_writes_per_geometry": 8,
+    "held_out_steady_writes_per_geometry": 1,
+    "initial_payload_bytes": 12289,
+    "one_extent_extension_bytes": 80,
+    "cross_extent_write_bytes": 81
+  },
+  "protected_append_bytes": [
+    {
+      "unit": 4096,
+      "history_max": 40960,
+      "steady": 40960,
+      "one_extent_growth": 147456,
+      "cross_extent_growth": 147456,
+      "same_request_wider_extent": 147456,
+      "after_handoff": 147456,
+      "metadata_only": 16384,
+      "refused_preserved": 1,
+      "noop_empty": 1,
+      "image_reset": 1,
+      "historical_underestimate_bytes": 106496
+    },
+    {
+      "unit": 65536,
+      "history_max": 131072,
+      "steady": 131072,
+      "one_extent_growth": 262144,
+      "cross_extent_growth": 262144,
+      "same_request_wider_extent": 262144,
+      "after_handoff": 262144,
+      "metadata_only": 131072,
+      "refused_preserved": 1,
+      "noop_empty": 1,
+      "image_reset": 1,
+      "historical_underestimate_bytes": 131072
+    }
+  ],
+  "result": "The historic maximum covered the steady holdout. An expanded retained extent invalidated that maximum for the short writes and for the original request size. Both extent-extension trials and the wider overwrite tied at each modeled failure unit. The next write after compaction reported the new image identity. Client completion and actual provider allocation require separate measurements.",
+  "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "cmake": "cmake version 4.5.1",
+  "linux_ctest_names": [
+    "bounded_native_filesystem",
+    "bounded_native_name_index",
+    "bounded_native_indexed_volume",
+    "bounded_native_indexed_reopen_replicas",
+    "bounded_native_indexed_inline_files",
+    "bounded_native_indexed_packed_inodes",
+    "bounded_native_indexed_ownership_shadow",
+    "bounded_native_volume_file",
+    "bounded_native_volume_file_selected_recovery",
+    "bounded_native_volume_file_repair_recovery",
+    "bounded_native_volume_file_range_publication_cuts",
+    "bounded_native_volume_file_packed_range",
+    "bounded_native_volume_file_dense_allocation",
+    "bounded_native_volume_file_dense_session",
+    "bounded_native_volume_file_dense_session_cuts",
+    "bounded_native_volume_file_dense_tail",
+    "bounded_native_volume_file_dense_cross_group",
+    "bounded_native_volume_file_catalog_ranges",
+    "bounded_native_volume_file_near_full_seal",
+    "bounded_native_volume_file_private_seal_credit",
+    "bounded_native_volume_file_sealed_ranges",
+    "bounded_native_volume_file_overwrite_rename_cuts"
+  ],
+  "linux_raw": {
+    "passed": 22,
+    "logs_sha256": {
+      "raw-ctest.log": "d44f026371654436f52196810f5f77a67e0258acd5ecb3100c47956b5c25682b",
+      "raw-build.log": "488277b1eb5f54edb7187e8c7969bf79d0899237c8d4e5e73501f71a18f4e5fb",
+      "raw-final-build.log": "4bad558b52efadeaf3d549809849bf6780c4d815b440dac7202ab35b59568fca"
+    },
+    "volume_fixture_sha256": "65433248c1e02778766b064574de8527c2fb1baad711a4fb79677bc931a40609",
+    "configured_codecs": []
+  },
+  "linux_codecs": {
+    "passed": 22,
+    "logs_sha256": {
+      "codecs-ctest.log": "d6996458debc17c2d5666e365e4e487ba4627f8cd9b91fd95688405e86bab8af",
+      "codecs-build.log": "9eb92114f335144ac805129cc02e6e2612e36bc9f46b271dcc9938e3fbda45c5"
+    },
+    "volume_fixture_sha256": "7e9a012c20c01df658851d4bfcbfd9c95166d17724dabf9e9f419aa207142b72",
+    "configured_codecs": [
+      {
+        "name": "zstd",
+        "version": "1.6.0",
+        "published_source_commit": "916e8e70b33317d469a41ee837e47317807815c8"
+      },
+      {
+        "name": "lz4",
+        "version": "1.11.1",
+        "published_source_commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+      }
+    ]
+  },
+  "windows_syntax": {
+    "compiler": [
+      "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+      "Target: x86_64-w64-windows-gnu",
+      "Thread model: posix"
+    ],
+    "translation_units": [
+      "src/native_indexed_volume.cpp",
+      "src/native_name_index.cpp",
+      "src/native_filesystem.cpp",
+      "src/native_session.cpp",
+      "tests/test_native_volume_file.cpp"
+    ],
+    "mode": "C++20, _WIN32_WINNT=0x0A00, strict warnings as errors for native indexed, name index and filesystem units. The session and fixture pass syntax with documentation diagnostics as errors and the same normalized warning messages as the parent sources.",
+    "unchanged_baseline_warnings": 22,
+    "logs_sha256": {
+      "windows-core-strict.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "windows-syntax.log": "2e5d314e02a69efec3d8955d7988ff0f246f809f55d7ad28e9a8a822e69ee1f9",
+      "windows-baseline-syntax.log": "30a8a884cab25f745119abe2fbd76ab4197e3fbd92758f8c1790a81851821ed8",
+      "windows-all-warnings-as-errors.log": "e63bde5ce898f54a06aebcc5c7639277513938f6b47d95b7e3306ca522b19b6d"
+    },
+    "passed": true
+  }
+}

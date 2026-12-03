@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 160,617 lines with no pending
+coverage. The current inventory has 501 files and 160,719 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -784,6 +784,11 @@ original baseline.
 | [WinFsp shadow result](../../src/windows/winfsp_native.hpp) | `d7f09306fd38e37da12194e8cbe7f702e60450c9` | 1–279 | Report the optional advisory observation with the real maintenance outcome. |
 | [WinFsp shadow admission](../../src/windows/winfsp_native.cpp) | `7046993756f4fad9e21896918fda9d64e05efc9e` | 1–2,148 | Collect advice after the existing gates and before staging. Carry it through fallback results and leave publication to the regular step. |
 | [Shadow decision pressure replay](../../tests/test_native_volume_file.cpp) | `8689483368672db5c6e2b5d636cd2466da5c3add` | 1–5,136 | Compare choices and bounds against the full estimates and both write schedules, including missing capacity and optimistic demand. |
+| [Indexed append result](../../include/flitzfs/native_filesystem.hpp) | `672b6d36582637559abeb691657b65806fddc144` | 1–913 | Define the optional image and protected append span on a successful indexed commit. |
+| [Name index commit contract](../../src/native_name_index.hpp) | `27e5578fc43c3748be77c6e66841f4d7e9401310` | 1–115 | Expose the append span only on successful publication and preserve existing callers. |
+| [Checked append accounting](../../src/native_name_index.cpp) | `6cc07e658bb4a773ba4cc00c61cca38b772fb84e` | 1–789 | Read the private append floor before commit and report the consumed span after publication. |
+| [Indexed commit append binding](../../src/native_indexed_volume.cpp) | `4ff7d2c225598c967d63744769bb5f0d288c5e9d` | 1–3,695 | Bind growth to the validated image and sequence. Preserve no-op and failure paths. |
+| [Append growth calibration and holdouts](../../tests/test_native_volume_file.cpp) | `d8c95689667bc8f15e1b807cd3b0129d2d91b6a6` | 1–5,225 | Check three write result routes, refused capacity, shorter writes on a wider extent, old reader retention and exact reopen across the image handoff. |
 | [Shadow opportunity SDK fixture](../../tests/test_winfsp_controller.cpp) | `7ad0691b6d4454e7f9800aa9859279d8bb17850a` | 1–5,824 | Check stale and foreground refusal, attach a fresh observation and replay the existing compaction and reopen. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |

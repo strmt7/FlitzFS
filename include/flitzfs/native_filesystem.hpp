@@ -239,10 +239,17 @@ struct IndexedContentSample {
   std::optional<std::vector<std::byte>> payload;
 };
 }
+struct NativeIndexedAppend {
+  StoreIdentity image{};
+  std::uint64_t protected_bytes=0;
+};
 struct NativeFsCommit {
   StoreCommitInfo storage;
   std::uint64_t sequence=0; // Namespace transaction sequence, distinct from root repair generation.
   std::vector<std::uint64_t> created_inodes;
+  // Growth from the pre-commit append floor through the published end,
+  // including padding, metadata and replicas of a native indexed mutation.
+  std::optional<NativeIndexedAppend> indexed_append{};
 };
 struct NativeSharedBaseCommit {
   NativeFsCommit transaction;
