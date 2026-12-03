@@ -917,26 +917,33 @@ void indexed_uneven_short_packs(bool regression) {
 }
 
 
+std::vector<StoreObjectInfo> profile_object_records(const PagedObjectStoreSnapshot& snapshot,
+    std::size_t page_size) {
+  const auto count=snapshot.info().objects;
+  std::vector<StoreObjectInfo> records;
+  std::uint64_t after=0;
+  for(;;) {
+    const auto page=snapshot.list_page(after,page_size);
+    if(page.empty())break;
+    require(page.size()<=count-records.size(),"object accounting exceeded the declared count");
+    for(const auto& record:page) {
+      require(record.id>after,"object accounting did not advance to the next object");
+      after=record.id;
+    }
+    records.insert(records.end(),page.begin(),page.end());
+  }
+  require(records.size()==count,"object accounting did not reach the declared count");
+  return records;
+}
+
 void profile_protected_layout(const std::shared_ptr<Ram>& backing,
     std::uint64_t selector_bytes,std::string_view arm) {
   const auto snapshot=PagedObjectStoreSnapshot::open(backing,{kStoreMaxPhysicalBytes});
   const auto info=snapshot.info();
   require(info.mirrored_payloads && info.physical_end==backing->extent(),
       "layout comparison requires a fully packed mirrored image");
-  std::vector<StoreObjectInfo> records;
-  std::uint64_t after=0;
-  for(;;) {
-    const auto page=snapshot.list_page(after,64);
-    if(page.empty())break;
-    require(page.size()<=info.objects-records.size(),"packed accounting exceeded the declared object count");
-    for(const auto& record:page) {
-      require(record.id>after,"packed accounting did not advance to the next object");
-      after=record.id;
-    }
-    records.insert(records.end(),page.begin(),page.end());
-  }
-  require(records.size()==info.objects && snapshot.rebuilt_size(records)==info.physical_end,
-      "packed accounting does not reconcile with the image");
+  auto records=profile_object_records(snapshot,64);
+  require(snapshot.rebuilt_size(records)==info.physical_end,"packed accounting does not reconcile with the image");
   std::uint64_t data_bytes=0,metadata_bytes=0;
   constexpr auto domain_mask=~(detail::kNativeIndexedInodeLimit-1);
   for(auto& record:records) {
@@ -4811,19 +4818,20 @@ std::size_t compact_full_indexed_catalog(CoherenceCopyOutcome outcome,std::size_
         OptimizationCatalogSelection{id(1),first_identity,initial.info().generation},
         "first catalog lacks a durable backing identity");
   }
-  const auto first_scan=*f.session->optimization_snapshot().state.group_scan;
+  const auto first_scan=f.session->optimization_snapshot().state.group_scan;
+  require(first_scan.has_value(),"catalog copy fixture lost its first scan checkpoint");
   const auto find_feature=[&](std::string_view name) {
     const auto inode=data_view.stat(name).inode;
-    const auto found=std::ranges::find(first_scan.representatives,inode,&OptimizationGroupFeature::inode);
-    if(found==first_scan.representatives.end())throw std::runtime_error("fixture lost a sampled file");
+    const auto found=std::ranges::find(first_scan->representatives,inode,&OptimizationGroupFeature::inode);
+    if(found==first_scan->representatives.end())throw std::runtime_error("fixture lost a sampled file");
     return *found;
   };
   const auto keep=find_feature("keep"),stale=find_feature("edited");
   const auto projected_key=[&](const OptimizationGroupFeature& feature) {
-    const auto row=std::ranges::find(first_scan.representatives,feature.object,&OptimizationGroupFeature::object)-
-        first_scan.representatives.begin();
-    const auto projection=std::ranges::find(first_scan.projections,row,&OptimizationGroupProjection::representative);
-    if(projection==first_scan.projections.end())throw std::runtime_error("fixture lost its masked signature");
+    const auto row=std::ranges::find(first_scan->representatives,feature.object,&OptimizationGroupFeature::object)-
+        first_scan->representatives.begin();
+    const auto projection=std::ranges::find(first_scan->projections,row,&OptimizationGroupProjection::representative);
+    if(projection==first_scan->projections.end())throw std::runtime_error("fixture lost its masked signature");
     return projection->signatures[2];
   };
   constexpr auto masked_band=static_cast<std::uint32_t>(kOptimizationGroupBands)+2;
@@ -4892,7 +4900,8 @@ std::size_t compact_full_indexed_catalog(CoherenceCopyOutcome outcome,std::size_
         "rotation fixture did not preserve the stale alternate beside its live primary");
   }
   const auto settled=read_optimization_state(*image(advice->stable,4096),id(90));
-  require(settled.code==OptimizationReadCode::available &&
+  require(settled.code==OptimizationReadCode::available && settled.state.settled_input_bytes &&
+      before.state.settled_input_bytes &&
       *settled.state.settled_input_bytes>*before.state.settled_input_bytes,"copy did not settle its write budget");
   if(outcome==CoherenceCopyOutcome::completed) {
     const auto replacement=IndexedCoherenceSnapshot::open(candidate,id(90),id(1),limits,second_identity);
@@ -5062,14 +5071,7 @@ void indexed_catalog_reclamation_at_scale(std::optional<std::size_t> final_flush
       "large catalog did not exercise append pressure with live alternates");
   const auto compact_bound=[&] {
     const auto pages=PagedObjectStoreSnapshot::open(active,limits);
-    std::vector<StoreObjectInfo> records;
-    for(std::uint64_t after=0;;) {
-      const auto page=pages.list_page(after,4096);
-      if(page.empty())break;
-      records.insert(records.end(),page.begin(),page.end());
-      after=page.back().id;
-    }
-    return pages.rebuilt_size(records)+8192; // Both commit records are written again.
+    return pages.rebuilt_size(profile_object_records(pages,4096))+8192; // Both commit records are written again.
   }();
   std::shared_ptr<Ram> replacement;
   auto storage=std::make_shared<IndexedCoherenceStorage>(limits,[&]() -> std::shared_ptr<StoreByteIo> {
@@ -5153,7 +5155,7 @@ void indexed_catalog_reclamation_at_scale(std::optional<std::size_t> final_flush
   const auto copy_writes=replacement->write_bytes;
   require(packed_info.objects==old.objects && packed_info.metadata_page_bytes==4096 &&
       packed_info.physical_end<compact_bound-8192 && active->write_bytes==writes_before &&
-      !charged.state.group_scan &&
+      !charged.state.group_scan && charged.state.settled_input_bytes && unfunded.state.settled_input_bytes &&
       *charged.state.settled_input_bytes-*unfunded.state.settled_input_bytes==
           kOptimizationGroupScanInputBytes+copy_writes*kOptimizationGroupScanInputPerWriteByte,
       "large copy failed to retain every row, choose the smaller layout or settle its exact charge");
