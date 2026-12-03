@@ -551,8 +551,18 @@ execution and mounted client behavior in the Windows hardware run.
     read fault clears, and confirm the selected allocation remains owned
     across interruption and retirement. Qualify physical failure containment
     for both copies within a dense allocation before enabling compact paired
-    creation. Measure advice placement as its own control.
+    creation.
     [Selector peer read recovery evidence](../evidence/cloud-selector-peer-read-recovery-2026-12-03.json)
+12. The deferred advice shadow saves 128 KiB while the range is unmapped.
+    It verifies the first charge, ownership across reopen, a full backing
+    and 60 interrupted initialization attempts. Late placement raised the
+    4 KiB quiescent settlement cost in both mature corpora.
+    Compare eager, first funded offer and first reusable placement under
+    the same idle scheduler. Measure startup, peak size, write traffic,
+    catalog availability and the time to the first useful group. Repeat
+    the matched comparison with compact selector placement to measure
+    interaction between the two allocation changes.
+    [Deferred advice evidence](../evidence/cloud-deferred-packed-advice-2026-12-03.json)
 
 ### E06 · Protected representation and evolution
 

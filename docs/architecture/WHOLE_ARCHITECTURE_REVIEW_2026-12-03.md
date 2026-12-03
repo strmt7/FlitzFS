@@ -179,6 +179,13 @@ encoding investment.
 [Compact paired selector](../BENCHMARK_PROTOCOL.md#measure-compact-paired-selector-placement) ·
 [Persisted selector geometry](../BENCHMARK_PROTOCOL.md#replay-persisted-compact-selector-geometry)
 
+Deferring the advice journal saves another 128 KiB while the range remains
+unused. In the matched revision replays, materializing it before grouping
+recovered the same settled sizes and grouping results. The later placement
+increased the 4 KiB sealing settlement work. Keep this policy experimental
+until the maintenance scheduler can price both allocation reuse and advice
+delay. [Deferred advice comparison](../BENCHMARK_PROTOCOL.md#defer-packed-advice-until-a-funded-maintenance-offer)
+
 ### 4. Price cold sealing across an entire lifetime
 
 Test warm files and stable cohorts with the same protected encoding candidates.

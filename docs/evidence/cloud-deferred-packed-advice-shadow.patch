@@ -1,0 +1,248 @@
+--- a/include/flitzfs/native_session.hpp
++++ b/include/flitzfs/native_session.hpp
+@@ -359,0 +360 @@
++  bool advance_deferred_advice();
+@@ -633,0 +635 @@
++  void defer_dense_advice(std::shared_ptr<StoreByteIo>);
+--- a/src/native_session.cpp
++++ b/src/native_session.cpp
+@@ -124,0 +125 @@
++  std::shared_ptr<StoreByteIo> deferred_advice;
+@@ -1184,0 +1186,21 @@
++void NativeFileSession::defer_dense_advice(std::shared_ptr<StoreByteIo> area) {
++  auto& self=ready();
++  if(!area || area->extent() || self.deferred_advice || self.optimization)
++    fail(E::invalid_options,"deferred advice needs an unmaterialized dense range");
++  self.deferred_advice=std::move(area);
++  self.volume->budget_bootstrap_claimed=true;
++  self.budget_loss_input=0;
++}
++
++bool NativeFileSession::advance_deferred_advice() {
++  auto& self=ready();
++  if(!self.deferred_advice || self.volume->pending || self.recompression)
++    return false;
++  const auto cached=self.writer.workload_info();
++  if(!cached.enabled || cached.committed_input_bytes<2*kOptimizationAreaBytes)
++    return false;
++  const auto bound=create_budgeted_optimization_area(self.deferred_advice);
++  if(self.optimization)self.deferred_advice.reset();
++  return bound.phase==NativeOptimizationPhase::ready;
++}
++
+--- a/src/native_volume_file.cpp
++++ b/src/native_volume_file.cpp
+@@ -815 +815,3 @@
+-  session.create_budgeted_optimization_area(std::move(region.advice));
++  if(static_cast<const Region&>(*region.advice).owner->dense_file)
++    session.defer_dense_advice(std::move(region.advice));
++  else session.create_budgeted_optimization_area(std::move(region.advice));
+@@ -836 +838,5 @@
+-  if(const auto sequence=region.advice_sequence())
++  auto& advice=static_cast<Region&>(*region.advice);
++  if(dense && !advice.allocation_extent()) {
++    advice.fixed_extent.store(0,std::memory_order_release);
++    session.defer_dense_advice(std::move(region.advice));
++  }else if(const auto sequence=region.advice_sequence())
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -294,0 +295,11 @@
++    const Io before_advice(*backing);
++#ifdef FLITZFS_DEFERRED_ADVICE_SHADOW
++    auto advice_created=session.advance_deferred_advice();
++#else
++    auto advice_created=false;
++#endif
++    std::cout<<"funded_advice committed_input="<<session.workload_info().committed_input_bytes
++        <<" settled="<<session.optimization_info().settled_input_bytes.value_or(0)
++        <<" created="<<advice_created;
++    before_advice.report(*backing);
++    std::cout<<'\n';
+--- /dev/null
++++ b/tests/deferred_advice_probe.cpp
+@@ -0,0 +1,185 @@
++#include "flitzfs/native_volume_file.hpp"
++#include "dense_file_fixture.hpp"
++#include "dense_volume_backing.hpp"
++#include <iostream>
++
++namespace {
++using namespace flitzfs;
++using namespace native_fixture;
++constexpr PagedStoreLimits limits{8ULL*1024*1024};
++constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
++constexpr auto charge=2*kOptimizationAreaBytes;
++constexpr auto payload_size=static_cast<std::uint32_t>(charge);
++unsigned checks=0;
++
++void require(bool ok,const char* diagnostic) {
++  ++checks;
++  if(!ok)throw std::runtime_error(diagnostic);
++}
++StoreIdentity volume() {return identity();}
++StoreIdentity image_identity() {auto id=volume();id[0]^=std::byte{1};return id;}
++void append(NativeFileSession& session,std::uint64_t at,std::span<const std::byte> bytes) {
++  const auto file=session.open("payload",{true,true,false});
++  require(session.write(file,at,bytes).bytes==bytes.size(),"payload acknowledgement differs");
++  session.cleanup(file,false);
++  session.close(file);
++  session.flush();
++}
++std::uint64_t check(const DenseTailRam& source,const Bytes& expected,bool show=true) {
++  auto replay=DenseTailRam::replay(source);
++  const auto verified=NativeVolumeFile::inspect(replay,volume());
++  require(verified.filesystem().read("payload",0,payload_size)==expected,"independent payload mismatch");
++  const auto dense=detail::DenseVolumeBacking::open(replay,false);
++  const auto mapped=dense->mapped_bytes(kVolumeHeadBytes,kOptimizationAreaBytes);
++  require(!replay->bytes.calls,"independent read modified packed volume");
++  if(show)std::cout<<" advice="<<mapped<<" file_bytes="<<replay->extent();
++  return mapped;
++}
++NativeFileSession open(const std::shared_ptr<DenseTailRam>& file) {return NativeVolumeFile::resume(file,volume(),raw);}
++void test(std::uint32_t unit) {
++  auto backing=std::make_shared<DenseTailRam>();
++  backing->bytes.failure_unit=unit;
++  backing->bytes.capacity=limits.maximum_physical_bytes;
++  const auto sample=data(payload_size,885);
++  const auto small_size=109U;
++  const auto prefix=Bytes(sample.begin(),sample.begin()+small_size);
++  {
++    auto writer=NativeVolumeFile::create_dense(backing,limits.maximum_physical_bytes,volume(),
++        image_identity(),limits,raw);
++    require(writer.workload_info()==NativeWorkloadInfo{true,0},"creation granted maintenance input");
++    writer.create_entry("payload");
++    writer.flush();
++  }
++  std::cout<<"empty_payload unit="<<unit<<" total_written="<<backing->bytes.write_bytes;
++  const auto empty_advice=check(*backing,{});
++  std::cout<<'\n';
++  {
++    auto writer=open(backing);
++    require(writer.workload_info()==NativeWorkloadInfo{true,0},"empty reopen changed maintenance input");
++    append(writer,0,prefix);
++#ifdef FLITZFS_DEFERRED_ADVICE_SHADOW
++    const auto operations=backing->bytes.calls, reads=backing->bytes.read_bytes;
++    require(!writer.advance_deferred_advice() && backing->bytes.calls==operations &&
++        backing->bytes.read_bytes==reads,"underfunded opportunity read or wrote storage");
++#endif
++  }
++  std::cout<<"small_payload unit="<<unit<<" input="<<prefix.size()<<" total_written="<<backing->bytes.write_bytes;
++  require(check(*backing,prefix)==empty_advice,"ordinary small write allocated advice");
++  std::cout<<'\n';
++  {
++    auto writer=open(backing);
++    const auto almost=std::span(sample).first(sample.size()-1);
++    append(writer,prefix.size(),almost.subspan(prefix.size()));
++#ifdef FLITZFS_DEFERRED_ADVICE_SHADOW
++    const auto operations=backing->bytes.calls, reads=backing->bytes.read_bytes;
++    require(writer.workload_info()==NativeWorkloadInfo{true,charge-1} && !writer.advance_deferred_advice() &&
++        backing->bytes.calls==operations && backing->bytes.read_bytes==reads,"one byte short incorrectly funded advice");
++#endif
++  }
++  {
++    auto writer=open(backing);
++    append(writer,sample.size()-1,std::span(sample).last(1));
++    require(writer.workload_info()==NativeWorkloadInfo{true,charge},"durable input threshold changed across reopen");
++  }
++  std::cout<<"funded_before_offer unit="<<unit;
++  require(check(*backing,sample)==empty_advice,"foreground crossing allocated advice");
++  std::cout<<'\n';
++#ifdef FLITZFS_DEFERRED_ADVICE_SHADOW
++  require(!empty_advice,"shadow created unused advice");
++  const auto funded_seed=DenseTailRam::replay(*backing);
++  {
++    auto full=DenseTailRam::replay(*funded_seed);
++    const auto untouched=full->bytes.stable;
++    full->bytes.capacity=full->extent();
++    auto writer=open(full);
++    const auto before=full->bytes.calls;
++    require(!writer.advance_deferred_advice() && full->bytes.calls==before && full->bytes.stable==untouched,
++        "capacity refusal modified a healthy image");
++    require(writer.snapshot().read("payload",0,payload_size)==sample,"advice refusal invalidated foreground reads");
++  }
++  std::cout<<"advice_offer_capacity unit="<<unit<<" declined_without_writes=1 exact_payload=1\n";
++  std::size_t offer_ops=0;
++  {
++    auto writer=open(backing);
++    const auto before=backing->bytes.calls, before_bytes=backing->bytes.write_bytes;
++    require(writer.advance_deferred_advice(),"funded opportunity did not initialize advice");
++    offer_ops=backing->bytes.calls-before;
++    const auto settled=writer.optimization_info();
++    require(settled.phase==NativeOptimizationPhase::ready && settled.settled_input_bytes==charge &&
++        settled.binding_attempts==1 && settled.sequence==1,"deferred funding was spent or recorded incorrectly");
++    const auto after=backing->bytes.calls;
++    require(!writer.advance_deferred_advice() && backing->bytes.calls==after,"repeated offer materialized advice twice");
++    std::cout<<"offer unit="<<unit<<" io_events="<<offer_ops
++        <<" written_bytes="<<backing->bytes.write_bytes-before_bytes<<" settled_input="<<charge<<'\n';
++  }
++  {
++    auto writer=open(backing);
++    require(writer.optimization_info().phase==NativeOptimizationPhase::ready &&
++        writer.optimization_info().settled_input_bytes==charge,"reopen refunded the deferred settlement");
++  }
++  require(offer_ops && offer_ops<100,"offer replay operation count exceeds the model budget");
++  unsigned mapped=0, usable=0, refused=0, retried=0, unbound_mapped=0;
++  for(unsigned failure=0;failure<3;++failure) {
++    for(std::size_t cut=0;cut<offer_ops;++cut) {
++      auto trial=DenseTailRam::replay(*funded_seed);
++      {
++        auto writer=open(trial);
++        trial->bytes.fail_at=trial->bytes.calls+cut;
++        trial->bytes.failure=failure;
++        try{(void)writer.advance_deferred_advice();}
++        catch(const std::runtime_error&) {}
++      }
++      require(trial->bytes.calls>trial->bytes.fail_at,"deferred creation failure was never exercised");
++      const auto bytes=check(*trial,sample,false);
++      if(bytes)++mapped;
++      auto durable=DenseTailRam::replay(*trial);
++      try {
++        auto writer=open(durable);
++        auto state=writer.optimization_info();
++        if(state.settled_input_bytes)
++          require(*state.settled_input_bytes==charge,"interrupted advisory publication refunded credit");
++        if(bytes && !state.settled_input_bytes) {
++          const auto calls=durable->bytes.calls;
++          require(!writer.advance_deferred_advice() && durable->bytes.calls==calls,
++              "mapped interrupted area was reused as new");
++          ++unbound_mapped;
++        }else if(!bytes) {
++          require(writer.advance_deferred_advice() && writer.optimization_info().settled_input_bytes==charge,
++              "unmapped interrupted area could not retry with its exact funding");
++          ++retried;
++        }
++        const auto next=data(1,21);
++        append(writer,sample.size(),next);
++        auto expected=sample;
++        expected.push_back(next.front());
++        const auto reader=NativeVolumeFile::inspect(DenseTailRam::replay(*durable),volume());
++        require(reader.filesystem().read("payload",0,payload_size+1)==expected,
++            "foreground did not recover after an interrupted advice publication");
++        ++usable;
++      }catch(const NativeFsError& error) {
++        const auto code=error.code();
++        require(code==NativeFsErrorCode::storage_failure,"unexpected provider refusal after advice interruption");
++        ++refused;
++      }
++    }
++  }
++  std::cout<<"advice_offer_cuts unit="<<unit<<" cases="<<offer_ops*3<<" mapped_after_cut="<<mapped
++      <<" writable="<<usable<<" refused="<<refused<<" retried_unmapped="<<retried
++      <<" left_mapped_unbound="<<unbound_mapped<<'\n';
++#else
++  require(empty_advice==kOptimizationAreaBytes,"eager control did not map advice");
++#endif
++  std::cout<<"after_offer unit="<<unit;
++  require(check(*backing,sample)==kOptimizationAreaBytes,"final funded advice mapping missing");
++  std::cout<<'\n';
++}
++}
++int main() {
++  try {
++    for(const auto unit:{4096U,65536U})test(unit);
++    std::cout<<"PASS deferred_advice_checks="<<checks<<'\n';
++  }catch(const std::exception& error) {
++    std::cerr<<error.what()<<'\n';
++    return 1;
++  }
++}

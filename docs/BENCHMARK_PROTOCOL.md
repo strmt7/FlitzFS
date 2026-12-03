@@ -585,6 +585,48 @@ replay. Test-volume bytes stay in RAM throughout.
 [Persisted geometry evidence](evidence/cloud-compact-paired-geometry-2026-12-03.json) ·
 [Exact scratch patch](evidence/cloud-compact-paired-geometry-shadow.patch)
 
+### Defer packed advice until a funded maintenance offer
+
+The shadow leaves the advice range unmapped on a new dense volume. It keeps
+the current range addresses and journal encoding. Reopen offers deferred
+creation only when the checked allocation map shows an empty advice range.
+An explicit maintenance offer charges the first 262,144 committed input
+bytes against the existing journal initialization. Foreground operations
+and underfunded offers leave the advice range empty.
+
+| Modeled packed file | Eager complete bytes | Deferred complete bytes |
+| --- | ---: | ---: |
+| Empty payload, 4 KiB failure unit | 720,896 | 589,824 |
+| 109-byte payload, 4 KiB failure unit | 786,432 | 655,360 |
+| Empty payload, 64 KiB failure unit | 1,048,576 | 917,504 |
+| 109-byte payload, 64 KiB failure unit | 1,179,648 | 1,048,576 |
+
+These are complete file sizes. The empty shadow saved 262,368 bytes of
+initial writes at each failure unit. The footprint saving held across
+reopen and until the first funded offer. After the offer, both arms
+occupied the same number of bytes. All 60 offer interruptions retained
+exact user data and allowed further writes from a fresh owner. The 32
+branches with no advice mapping retried with the exact charge. Full
+backing refused the optional work without writes.
+
+In the matched PostgreSQL and SQLite revision tests, the shadow offers
+advice after the initial write history and before group discovery. All
+four cases tie the control on group count, sealed state and every settled
+footprint column. At 4 KiB, the later layout added about 394 kB of reads,
+66 kB of writes and four barriers during quiescent settlement for each
+corpus. The allocator's placement at materialization matters to this
+trade-off.
+
+Apply the exact patch to an isolated copy of the receipt's base tree with
+`git apply --unidiff-zero`. Build the raw core and the codec dense rewrite
+profile. Compile `tests/deferred_advice_probe.cpp` against the raw core.
+Define `FLITZFS_DEFERRED_ADVICE_SHADOW=1` when building the shadow probe
+and profile. The control builds use the base core and those same two
+harnesses without the definition. Run the probe and the prepared revision
+replays in `grouped-deferred-cold` mode at both failure units.
+[Deferred advice evidence](evidence/cloud-deferred-packed-advice-2026-12-03.json) ·
+[Exact scratch patch](evidence/cloud-deferred-packed-advice-shadow.patch)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.

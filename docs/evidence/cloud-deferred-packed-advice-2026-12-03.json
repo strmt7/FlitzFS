@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T18:19:56+00:00",
+  "base_commit": "a96c7b2206a827b1ff25a9810d33b91796ea0b55",
+  "base_tree": "e1072b1a418f30d83b3ddf315ba0afc4e59bf9aa",
+  "scope": "GNU 14.2 -O2 Linux x64 dense RAM. Explicit shadow maintenance offer, raw small-volume tests and matched pinned-codec revision corpus runs.",
+  "method": "Keep the reserved advice addresses and record encoding. Defer materialization only when the allocated extent of the advice range is zero. At an admitted offer, charge 262,144 checked committed input bytes using the existing creation path.",
+  "source_patch": {
+    "name": "cloud-deferred-packed-advice-shadow.patch",
+    "sha256": "b4b1f13afd6c87cdc993ca2f288d548caea1a1f49b30e22817da4a697e3ee50c"
+  },
+  "candidate_sha256": {
+    "include/flitzfs/native_session.hpp": "77a556f919544c81c0978e458e0a71982007ea8202cccce824cd66a17894fb04",
+    "src/native_session.cpp": "c3e7aed66c9109c5ba874b3261ab6742d6fd1181b4d8c3b71a10d5aa2582244a",
+    "src/native_volume_file.cpp": "9f81a16fea9b4161ce5baa70e9690920a7c11087f6411837e9b26424b43b0fc0",
+    "tests/profile_dense_rewrite.cpp": "19d41b79930d9ee1daa9393aea70af893393b146a6944166515bbb432fb530e7",
+    "tests/deferred_advice_probe.cpp": "36e341b8017576146ebcb11099fbb8e7df21a273521dad39f14f2d7fe865a20b"
+  },
+  "binaries_sha256": {
+    "probe-control": "db8b7284426668c01783c06385ec0eb65e347a89dc46eaa0dbc01f4ba6f07393",
+    "probe-shadow": "034bdd57b644b62393a4f6db0bab04e6e754598d2cadd8c9d8aa007541fdaaff",
+    "profile-control": "92d4faf2b7785207e06cd201d287d49b4e4b2d1b1b4cd29adfa45def7b4b26ac",
+    "profile-shadow": "3f5b5aceee8396eeb99af4afe4b10555f009c73767365a106c945d2a3006ccfc"
+  },
+  "raw_probes": {
+    "control": {
+      "checks": 36,
+      "log_sha256": "4c42df966845bbc7e41fa33b341c87bc068c74ab4d6171640b74b37360e1114b"
+    },
+    "shadow": {
+      "checks": 414,
+      "log_sha256": "5d78d23e982996c9017a51e337513a4d7d8273edf53a4347ac84d3d189bf3951"
+    }
+  },
+  "small_volume_bytes": {
+    "4096": {
+      "empty_payload": {
+        "control": {
+          "file_bytes": 720896,
+          "advice": 131072,
+          "total_written": 906176
+        },
+        "shadow": {
+          "file_bytes": 589824,
+          "advice": 0,
+          "total_written": 643808
+        }
+      },
+      "small_payload": {
+        "control": {
+          "file_bytes": 786432,
+          "advice": 131072,
+          "total_written": 995948
+        },
+        "shadow": {
+          "file_bytes": 655360,
+          "advice": 0,
+          "total_written": 733580
+        }
+      },
+      "funded_before_offer": {
+        "control": {
+          "file_bytes": 1572864,
+          "advice": 131072
+        },
+        "shadow": {
+          "file_bytes": 1441792,
+          "advice": 0
+        }
+      },
+      "after_offer": {
+        "control": {
+          "file_bytes": 1572864,
+          "advice": 131072
+        },
+        "shadow": {
+          "file_bytes": 1572864,
+          "advice": 131072
+        }
+      }
+    },
+    "65536": {
+      "empty_payload": {
+        "control": {
+          "file_bytes": 1048576,
+          "advice": 131072,
+          "total_written": 1578952
+        },
+        "shadow": {
+          "file_bytes": 917504,
+          "advice": 0,
+          "total_written": 1316584
+        }
+      },
+      "small_payload": {
+        "control": {
+          "file_bytes": 1179648,
+          "advice": 131072,
+          "total_written": 1848352
+        },
+        "shadow": {
+          "file_bytes": 1048576,
+          "advice": 0,
+          "total_written": 1585984
+        }
+      },
+      "funded_before_offer": {
+        "control": {
+          "file_bytes": 2097152,
+          "advice": 131072
+        },
+        "shadow": {
+          "file_bytes": 1966080,
+          "advice": 0
+        }
+      },
+      "after_offer": {
+        "control": {
+          "file_bytes": 2097152,
+          "advice": 131072
+        },
+        "shadow": {
+          "file_bytes": 2097152,
+          "advice": 131072
+        }
+      }
+    }
+  },
+  "failed_offer_summary": {
+    "4096": {
+      "cases": 30,
+      "mapped_after_cut": 14,
+      "writable": 30,
+      "refused": 0,
+      "retried_unmapped": 16,
+      "left_mapped_unbound": 0,
+      "io_events": 10,
+      "written_bytes": 262432,
+      "settled_input": 262144
+    },
+    "65536": {
+      "cases": 30,
+      "mapped_after_cut": 14,
+      "writable": 30,
+      "refused": 0,
+      "retried_unmapped": 16,
+      "left_mapped_unbound": 0,
+      "io_events": 10,
+      "written_bytes": 262624,
+      "settled_input": 262144
+    }
+  },
+  "no_write_checks": "Zero-write CPU verification in every scenario. One-byte-short and repeat offers are write-free. Filled physical provider refuses without mutation at both modeled geometries.",
+  "matched_corpus_replays": {
+    "postgres-4096": {
+      "control": {
+        "settled_file": 1114112,
+        "groups": 7,
+        "sealed": 1,
+        "offer_input": 1421606,
+        "quiescent_read_bytes": 6777384,
+        "quiescent_written_bytes": 2750899,
+        "quiescent_fences": 36,
+        "independent_reopen_read_bytes": 3389384,
+        "log_sha256": "f57dbaaf376aaf13919c7781aeb744e647cae1cb27632bcdb17cb50de726892a"
+      },
+      "shadow": {
+        "settled_file": 1114112,
+        "groups": 7,
+        "sealed": 1,
+        "offer_input": 1421606,
+        "quiescent_read_bytes": 7171720,
+        "quiescent_written_bytes": 2817171,
+        "quiescent_fences": 40,
+        "independent_reopen_read_bytes": 3389448,
+        "log_sha256": "3f0764c63581ad1fc15b70e38b2bb051c68246efa4cf636b83f2d4930571076f"
+      }
+    },
+    "postgres-65536": {
+      "control": {
+        "settled_file": 1441792,
+        "groups": 2,
+        "sealed": 0,
+        "offer_input": 1421606,
+        "quiescent_read_bytes": 0,
+        "quiescent_written_bytes": 0,
+        "quiescent_fences": 0,
+        "independent_reopen_read_bytes": 2600792,
+        "log_sha256": "1092d0e15631f6c51348f36903c1fa3c9b7bb9e4d16ef50f944497d8a04d6e96"
+      },
+      "shadow": {
+        "settled_file": 1441792,
+        "groups": 2,
+        "sealed": 0,
+        "offer_input": 1421606,
+        "quiescent_read_bytes": 0,
+        "quiescent_written_bytes": 0,
+        "quiescent_fences": 0,
+        "independent_reopen_read_bytes": 2600856,
+        "log_sha256": "5126eef97568dd2705c5162ce19f250f18d62a9ac0c1da755aa6304ccfa3e1ad"
+      }
+    },
+    "sqlite-4096": {
+      "control": {
+        "settled_file": 1048576,
+        "groups": 9,
+        "sealed": 1,
+        "offer_input": 1369987,
+        "quiescent_read_bytes": 6187720,
+        "quiescent_written_bytes": 2512493,
+        "quiescent_fences": 30,
+        "independent_reopen_read_bytes": 3254184,
+        "log_sha256": "9647b0d5b124ea8e6ea6b865ef966cceb4bb909d1e4e98709d1875f9f6516caf"
+      },
+      "shadow": {
+        "settled_file": 1048576,
+        "groups": 9,
+        "sealed": 1,
+        "offer_input": 1369987,
+        "quiescent_read_bytes": 6581896,
+        "quiescent_written_bytes": 2578637,
+        "quiescent_fences": 34,
+        "independent_reopen_read_bytes": 3254248,
+        "log_sha256": "7a7cfa89309fb5a672646ff7d8d61b87f6ae268e50e9b062c59ece2505683294"
+      }
+    },
+    "sqlite-65536": {
+      "control": {
+        "settled_file": 1310720,
+        "groups": 0,
+        "sealed": 0,
+        "offer_input": 1369987,
+        "quiescent_read_bytes": 0,
+        "quiescent_written_bytes": 0,
+        "quiescent_fences": 0,
+        "independent_reopen_read_bytes": 2673974,
+        "log_sha256": "70e0de64af7273c6043279f5da3e4137f0d44371bbf2bb384bf3423d2ce68b4f"
+      },
+      "shadow": {
+        "settled_file": 1310720,
+        "groups": 0,
+        "sealed": 0,
+        "offer_input": 1369987,
+        "quiescent_read_bytes": 0,
+        "quiescent_written_bytes": 0,
+        "quiescent_fences": 0,
+        "independent_reopen_read_bytes": 2674038,
+        "log_sha256": "90dca1a0abf80296bfaf4ae78b06e67436623e2a8ab4d15a4599ffb0a55b7da0"
+      }
+    }
+  },
+  "remaining": "Scheduler ownership, cut timing around admitted idle work, narrow physical allocation placement, provider retry cost and installed Windows evidence."
+}
