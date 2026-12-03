@@ -11,8 +11,9 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 481 files account for 126,946 reviewed lines on the baseline. The
-remaining 9 files and 27,029 baseline lines are queued. Add a
+These 482 files account for 128,646 reviewed lines in completed baseline
+files. Eight baseline files containing 25,329 lines remain in the queue,
+including partial ranges recorded below. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -507,6 +508,7 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Supervised WinFsp mount fixture](../../tests/winfsp_mount_probe.cpp) | `3049bc59dd2af32e0b091c38cabeba8c5b33dd82` | 1–797 | Pinned roots, exact child ownership, external data actor, read and mapped parity, independent recovery and sealed and indexed RAM paths |
 | [Transactional object-store fixture](../../tests/test_object_store.cpp) | `8e64be74ee7c99e1a350ea3ab0c223af2a93f044` | 1–977 | Admission before I/O, torn roots, payload and decoded integrity, replica repair, copy leases and sparse history ceiling |
 | [Windows volume attachment fixture](../../tests/windows_volume_attachment_tests.cpp) | `8ab4705154180307bb48ebd242ff3eb2ca783e35` | 1–809 | Provider ownership, retirement witnesses, retained file choice and exact CPU audit before writable fencing. [Archived Windows evidence](../evidence/cloud-object-store-and-attachment-review-2026-12-03.json) |
+| [Native shared-base fixture](../../tests/test_native_shared_base.cpp) | `5468489cf7a5e1d66cddfcae6e174f7c96beadb0` | 1–1,700 | Anchor ownership, checked codec frames and arithmetic, protected price bounds, publication faults and independent group recovery |
 | [BLAKE3 publisher vectors](../../third_party/blake3/test_vectors/test_vectors.json) | `f6da91792c6cdf5c6a0f6dad01803045bb204a68` | 1–217 | Exact publisher bytes, 35 input lengths and all 105 complete unkeyed, keyed and derive-key outputs including stream and seek checks. [Native fixture and digest evidence](../evidence/cloud-native-fixture-and-digest-review-2026-12-03.json) |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -533,6 +535,7 @@ original baseline.
 
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
+| [Bounded shared-base progress](../../tests/test_native_shared_base.cpp) | `eab8cbed2dff6c873479a29ebab069edf4ac367c` | 1–1,753 | Limits for preparation, advice fallback and section staging. All six modes retained exact output in both profiles. [CPU and hosted evidence](../evidence/cloud-shared-base-progress-review-2026-12-03.json) |
 | [Bounded history progression](../../tests/test_object_store.cpp) | `e9ef0a3b7a99b90fb1ae7f26c7c9eba2d63556c5` | 1–984 | Commit receipts prove each aligned advance. Independent CPU reopen checks the exact ceiling and the admitted object. [CPU evidence](../evidence/cloud-object-store-and-attachment-review-2026-12-03.json) |
 | [Mounted-path disappearance verification](../../tests/winfsp_mount_probe.cpp) | `62fb2860fe2aa6c9dbddab19d78e67b861ded3b9` | 1–795 | All five teardown checks validate the Win32 path query and reject failures that cannot establish absence. [CPU and hosted evidence](../evidence/cloud-mount-and-hipcomp-fixture-review-2026-12-03.json) |
 | [Volume session publication fault verification](../../tests/test_volume_session.cpp) | `5e16a20d5d46fc20ae9a92ea7a3c38ec05000055` | 1–562 | Copy count determines ready state, and the publication must consume the exact backing fault. [Positive and negative controls](../evidence/cloud-volume-session-fixture-review-2026-12-03.json) |
@@ -949,6 +952,8 @@ count full files. Use `Ranges` followed by inclusive line pairs joined by
 | [Volume recovery tests](../../tests/test_native_volume_file.cpp) | `c46fcd2a1aaaa7aa864f700757a2331bbef36ddc` | Ranges 2313–2423 · 2897–2904 · 2927–2930 · 3828–3832 | Selected recovery, sealed readback, refusal behavior and dispatch |
 | [Native group read tests](../../tests/test_native_shared_base.cpp) | `5468489cf7a5e1d66cddfcae6e174f7c96beadb0` | Ranges 1–425 · 1634–1668 | Packed and mixed reply verification, stale backing refusal, resumable member checks and CPU readback |
 | [Native group zero-tail regression](../../tests/test_native_shared_base.cpp) | `fa34bf72214e3cf8847ad1c91bb410ad4a4ac801` | Ranges 1–471 · 1680–1715 | Full reply verification, omitted padding rebuilt on demand, delivery accounting and independent CPU readback |
+| [Group maintenance fixtures through prefixed publication](../../tests/test_native_group_maintenance.cpp) | `c2fc97776d3de621c315eeb06520be37bad424bb` | Ranges 1–702 | Cold batches, required features, ordered candidate yields, restart and prefix publication and recovery |
+| [Current group maintenance fixtures through prefixed publication](../../tests/test_native_group_maintenance.cpp) | `4aae4819aaaa0ee3d45de31d53e4bc4a695bb882` | Ranges 1–704 | The same checked cases with separately selectable interruption modes. [CPU and hosted evidence](../evidence/cloud-shared-base-progress-review-2026-12-03.json) |
 | [Windows advice allocation fixture](../../tests/windows_volume_app_tests.cpp) | `40e81808d2f1da93d918c4e9a1254e253a33ddae` | Ranges 125–128 · 393–467 | Three actual allocation boundaries, independently decoded backing and retained application ownership |
 
 ## Windows app and primary sources
@@ -1027,8 +1032,8 @@ for the full product criteria.
 
 ### Remaining fixture review
 
-1. Read `test_native_shared_base.cpp`, `test_native_group_maintenance.cpp`
-   and `test_native_volume_file.cpp` at the pending ranges reported by
+1. Read `test_native_group_maintenance.cpp` and
+   `test_native_volume_file.cpp` at the pending ranges reported by
    `--review-next`. Map each phase to its CTest name. Recheck exact contents,
    admitted bytes, interruption boundaries and continuation in the raw and
    codec builds. Record partial ranges at complete function boundaries.

@@ -17,6 +17,10 @@ constexpr PagedStoreLimits limits{kStoreMaxPhysicalBytes};
 unsigned checks=0,faults=0;
 void require(bool value,const char* why){++checks;if(!value)throw std::runtime_error(why);}
 template<class F>void rejects(F&& action,const char* why){++checks;try{action();}catch(const std::exception&){return;}throw std::runtime_error(why);}
+void run_group_steps(auto step) {
+  for(unsigned attempts=0;attempts<512;++attempts)if(step())return;
+  throw std::runtime_error("shared-base fixture did not finish its bounded steps");
+}
 StoreIdentity next_id(unsigned value){auto id=identity();id[7]=static_cast<std::byte>(value);return id;}
 NativeFilesystemWriter fresh(const std::shared_ptr<Ram>& ram,bool indexed_layout=false) {
   auto objects=PagedObjectStoreWriter::create_mirrored(ram,identity(),limits,{StoreCompressionMode::raw,1,false});
@@ -77,7 +81,7 @@ void read_grouped_extents() {
   std::array<NativeExtentSelection,count> members;
   for(unsigned i=0;i<count;++i)members[i]={inode,i};
   auto work=writer.prepare_shared_base(members.front(),members);
-  while(!writer.advance_shared_base(work)) {}
+  run_group_steps([&]{return writer.advance_shared_base(work);});
   require(writer.finish_shared_base(work).applied,"Multi-extent shared base did not publish");
   const auto reopened=view(ram);
   const auto raw_magic=std::as_bytes(std::span("FLTXPA01",std::size_t{8}));
@@ -1106,9 +1110,11 @@ void anchor_copy_advice() {
   const auto before=writer.snapshot();
   const auto selected=selections(before,5);
   auto work=writer.prepare_shared_base(selected.front(),selected);
-  while(!writer.advance_shared_base(work,work.progress().completed_members?
-      anchor_search_fixture::fragment_ranges(static_cast<unsigned>(work.progress().completed_members)):
-      std::vector<NativeSharedBaseCopyRange>{})) {}
+  run_group_steps([&]{
+    const auto completed=static_cast<unsigned>(work.progress().completed_members);
+    return writer.advance_shared_base(work,completed?anchor_search_fixture::fragment_ranges(completed):
+        std::vector<NativeSharedBaseCopyRange>{});
+  });
   require(work.progress().selected_advice_members==4,"shared-base preparation did not select smaller verified advice");
   require(writer.finish_shared_base(work).applied,"verified advisory frames did not pass packed size accounting");
   const auto after=view(input);after.verify_all();
@@ -1123,7 +1129,7 @@ void anchor_copy_advice() {
   const auto fallback_extents=selections(independent.snapshot(),4);
   auto fallback_work=independent.prepare_shared_base(fallback_extents.front(),fallback_extents);
   const std::array<NativeSharedBaseCopyRange,1> rejected{{{0,kNativeExtentBytes-2,8}}};
-  while(!independent.advance_shared_base(fallback_work,rejected)) {}
+  run_group_steps([&]{return independent.advance_shared_base(fallback_work,rejected);});
   require(fallback_work.progress().selected_advice_members==0 &&
       independent.finish_shared_base(fallback_work).applied,"bad advice blocked CPU shifted grouping");
   verify_family(view(fallback),4,shifted_family);
@@ -1273,10 +1279,10 @@ void assembled_section_reference() {
   const auto prepare=[&](NativeFilesystemWriter& writer) {
     auto work=writer.prepare_shared_base(keys.front(),keys);
     require(!writer.advance_shared_base(work),"Section trial did not read the base");
-    while(writer.stage_shared_base_search(work,count-1,NativeSharedBaseSearchPurpose::section_comparison)){}
+    run_group_steps([&]{return !writer.stage_shared_base_search(work,count-1,NativeSharedBaseSearchPurpose::section_comparison);});
     require(work.progress().section_comparison && !work.search_window(),
         "Section trial did not retain a private CPU comparison window");
-    while(!writer.advance_shared_base(work)){}
+    run_group_steps([&]{return writer.advance_shared_base(work);});
     return work;
   };
   auto single=image(source->stable,4096);

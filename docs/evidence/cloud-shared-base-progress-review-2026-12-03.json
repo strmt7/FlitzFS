@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "451dbbd2be2b8f62945e293542b7e7a695b62f59",
+  "reviewed_tree": "775f4ada1c71cd16d6ecd4e9f569b936baf0fad9",
+  "baseline_fixture": {
+    "path": "tests/test_native_shared_base.cpp",
+    "blob": "5468489cf7a5e1d66cddfcae6e174f7c96beadb0",
+    "lines": 1700
+  },
+  "updated_fixture": {
+    "path": "tests/test_native_shared_base.cpp",
+    "blob": "eab8cbed2dff6c873479a29ebab069edf4ac367c",
+    "lines": 1753
+  },
+  "partial_maintenance_baseline": {
+    "path": "tests/test_native_group_maintenance.cpp",
+    "blob": "c2fc97776d3de621c315eeb06520be37bad424bb",
+    "reviewed_ranges": [
+      [
+        1,
+        702
+      ]
+    ]
+  },
+  "partial_maintenance_current": {
+    "path": "tests/test_native_group_maintenance.cpp",
+    "blob": "4aae4819aaaa0ee3d45de31d53e4bc4a695bb882",
+    "reviewed_ranges": [
+      [
+        1,
+        704
+      ]
+    ]
+  },
+  "linux_build_source": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+  "linux_profiles": {
+    "raw": {
+      "modeled_write_barrier_cases": 2121,
+      "additional_section_reference_cuts": 9,
+      "identical_modes": {
+        "default": {
+          "stdout_sha256": "9c9bab1282b2c4d773eb8b3bf333bcf088d97ac2d28b4f2326246239a00119b4",
+          "line_count": 34
+        },
+        "packed-xor": {
+          "stdout_sha256": "3ff8fe289c0d2af599128ade0403524e2b05f8a44189d0ee0a13744e2b941398",
+          "line_count": 3
+        },
+        "prepared-packed-reads": {
+          "stdout_sha256": "7ae3e85366052e377a9175bdc46700deabc4252ec413278201013961eb5d1c35",
+          "line_count": 2
+        },
+        "prepared-mixed-reads": {
+          "stdout_sha256": "eb885dd01986bc2b8f76f9b4f5ba91e2ec3d20ebb21ab0ee0d7ac80ea2b7c5e1",
+          "line_count": 1
+        },
+        "modular-delta": {
+          "stdout_sha256": "5ed8edf2fb82b7bd3992d69722bb244b9c3a0af1254f1c9355d3a966b3b24eba",
+          "line_count": 4
+        },
+        "sparse-xor": {
+          "stdout_sha256": "acc0ecf8c83ef9358236bd58ff6d4d3dd77ce013547b6d9450a10da8ff382548",
+          "line_count": 4
+        }
+      },
+      "before_ctest_sha256": "7192b4c637c4a7b87c7fcde2a964e3288c0710cc18cde30ced95ac3af909fe10",
+      "updated_fixture_binary_sha256": "cbee4c892a6e993c41bb022574d099a5b5ef66aae807a6cfd50edc88063aecc8",
+      "maintenance_ctest_sha256": "fc6a7cf8c9a6ab7f38d06afc2a5c165c037779edc681b70178ba9ba812c0ee88",
+      "maintenance_ctest_passed": 4,
+      "maintenance_ctest_skipped": 1
+    },
+    "codecs": {
+      "modeled_write_barrier_cases": 2121,
+      "additional_section_reference_cuts": 9,
+      "identical_modes": {
+        "default": {
+          "stdout_sha256": "22b0e94d76ec099058d62039b7610f521e3eff7f55a3028bd99646a95508b7bb",
+          "line_count": 35
+        },
+        "packed-xor": {
+          "stdout_sha256": "3ff8fe289c0d2af599128ade0403524e2b05f8a44189d0ee0a13744e2b941398",
+          "line_count": 3
+        },
+        "prepared-packed-reads": {
+          "stdout_sha256": "7ae3e85366052e377a9175bdc46700deabc4252ec413278201013961eb5d1c35",
+          "line_count": 2
+        },
+        "prepared-mixed-reads": {
+          "stdout_sha256": "eb885dd01986bc2b8f76f9b4f5ba91e2ec3d20ebb21ab0ee0d7ac80ea2b7c5e1",
+          "line_count": 1
+        },
+        "modular-delta": {
+          "stdout_sha256": "5ed8edf2fb82b7bd3992d69722bb244b9c3a0af1254f1c9355d3a966b3b24eba",
+          "line_count": 4
+        },
+        "sparse-xor": {
+          "stdout_sha256": "acc0ecf8c83ef9358236bd58ff6d4d3dd77ce013547b6d9450a10da8ff382548",
+          "line_count": 4
+        }
+      },
+      "before_ctest_sha256": "313ac5314d6a9dedc62ea4fb6f219894e2de482a21b7f604ef8df1eab66bfdd4",
+      "updated_fixture_binary_sha256": "c7d1cd32e50a7ab70a0806ae5cf3b4d93732d1b9f3ba8dd8dc20f5eed5fd56d4",
+      "maintenance_ctest_sha256": "1029a137a703e29f928a62eeb88e70823b0b3d9a2b4b0e28a5c237118a520126",
+      "maintenance_ctest_passed": 5,
+      "maintenance_ctest_skipped": 0
+    }
+  },
+  "bounded_step_control": {
+    "log_sha256": "dafb3ed5572871ab2a5788a0a91b595308edb09c5296bbe4674012ba9491d965",
+    "last_admitted_call": 512,
+    "stalled_refusal": true
+  },
+  "windows_exact_sealed_fixture": {
+    "source": "d5727e65a2dac1c9c502688b6cf7f02de652a0eb",
+    "run": 47106887765,
+    "artifact_id": 15721596811,
+    "archive_sha256": "97e04afba8dd0b43ba4a85b034643f019271d84ee7cb689d800dca70e46b0a21",
+    "test_log_sha256": "2a333056729a8a082976dcd5ab17cb9a260804299771710c3a3f9cb01804d571",
+    "registered_tests": 259,
+    "pass_lines": 257,
+    "pass_regex": 2,
+    "bridge_invariants": {
+      "schema": 1,
+      "checks": 631,
+      "sealed_cases": 28,
+      "sdk_calls": 189,
+      "backend_retired": 4,
+      "handles_initial": 123,
+      "handles_final": 123,
+      "advice_cases": 4,
+      "advice_sealed_cases": 4,
+      "complete": true,
+      "mount": false
+    },
+    "prefix_fault_cases": 189,
+    "prefix_fault_recovered_old": 181,
+    "prefix_fault_recovered_new": 8
+  },
+  "qualification_scope": "Local CPU shared-base progress and fault fixtures, plus exact hosted Windows native tests at the earlier sealed-fixture refactor.",
+  "release_qualified": false
+}
