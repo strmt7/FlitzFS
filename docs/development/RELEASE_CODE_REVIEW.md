@@ -445,6 +445,7 @@ original baseline.
 | [Prepared group read interface](../../src/native_group_read.hpp) | `6b5bc18bb5c117960626c2c7aca36ec37d4a22b1` | 1–103 | Shared private verification and retention for borrowed and owned reply bytes |
 | [Indexed extent retirement](../../src/native_indexed_volume.cpp) | `5a93abe7124f3305b0f1acfe9ff4dbfea71f927a` | 1–3,593 | Carry checked extent bindings from enumeration into staged clear and bounded retirement, with independent commit checks |
 | [Indexed inline payload transfer](../../src/native_indexed_volume.cpp) | `f872ac03573a7b11ef3083d88c0daed65aeda387` | 1–3,602 | Transfer bounded staging allocations into inline inodes, release large truncated buffers and account for each moved extent once |
+| [Packed inode compatibility runner](../../tools/dev/run_packed_inode_compatibility.py) | `348645a558559cc4a653b1567999f251213df844` | 1–180 | Bound each child output against live tmpfs headroom, release verified intermediates and retain the failing output |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

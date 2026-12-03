@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T09:14:53+00:00",
+  "environment": "Debian 13 on Intel Xeon Platinum 8573C, GCC 14.2.0 Release raw-only, single worker. All filesystem fixtures written to an owned directory on Linux tmpfs.",
+  "source": {
+    "control_commit": "b0dad3c12057a9870f9c2793189ef4aac50670e0",
+    "control_tree": "1ea9f1dd24dd0d3768257e048a6d0252c8c91275",
+    "control_runner_blob": "8fd7576654c47ad67f4b3f047f2cf3119b493cc1",
+    "candidate_runner_blob": "348645a558559cc4a653b1567999f251213df844",
+    "candidate_runner_sha256": "dda11fa81f7309f3b4fe61c89ef7a987aeb25e2cd03ac04f76dc391a571794b4",
+    "tested_diff_sha256": "1ead9ebe44e5ed3430bce7c494c531f99dd9d6ea94ade808fac813ed642ce632",
+    "fixture_cpp_blob": "023c4c6109b96070c673cd8cdee1b76fb98fdbc6",
+    "historical_reader": "Exact retained prepacked binary from cloud-packed-inode-reader-compatibility-2026-12-02.json, including the recorded historical GCC build adjustment.",
+    "exe_sha256": {
+      "prepacked": "1c15c4c179094fa747b0a52186c7a66766e80ba03aeef6c964d2eed9a3a6bae5",
+      "current": "37a69e90624ca68699580dc15d629363c2c31a8fe6b4ec2df31e2181057be15d",
+      "cli": "fb343baba48ee131946c1eb8804c41bf30848c521b8d5c59ed6ed1882b7b768d"
+    }
+  },
+  "results": {
+    "cases": 32,
+    "reader_inspections": 64,
+    "sparse_exports": 32,
+    "matched_report_sha256": "07c26dfa7439bb9a3f9cb947e0f56a487622485d7a46ab3466d0033e6f16009b",
+    "runtime_probe_sha256": "028072ed337bfbbec2cf942135c265dd34f48faecd6c2f83092c1b9bc2840dcd",
+    "default_space": "The original and new runners produced byte-identical complete JSON reports with the same executables on /dev/shm.",
+    "reduced_space": {
+      "virtual_tmpfs_bytes": 67108864,
+      "peak_owned_bytes": 23990272,
+      "peak_owned_files": 4,
+      "child_calls": 128
+    },
+    "failed_space": {
+      "virtual_tmpfs_bytes": 2097152,
+      "peak_owned_bytes": 1048576,
+      "peak_owned_files": 1,
+      "child_calls": 1,
+      "retained_failure": {
+        "image": "linear-4096-old.inline",
+        "bytes": 1048576,
+        "reported": "-25"
+      }
+    },
+    "refusals": [
+      "A disk-backed root failed before fixture creation.",
+      "An existing report was preserved byte-for-byte."
+    ],
+    "boundary": "The reduced- and failed-space tests use real tmpfs bytes with clamped statvfs observations. The file-size limit is enforced by Linux for actual child processes. These are Linux runner tests and CPU format controls."
+  },
+  "linux_documentation": {
+    "commit": "7df866003504b674424eebad71a6b291fb42bc07",
+    "committed": "2026-12-01T02:43:25+01:00",
+    "captures": [
+      {
+        "url": "https://git.kernel.org/pub/scm/docs/man-pages/man-pages.git/tree/man/man2/getrlimit.2?id=7df866003504b674424eebad71a6b291fb42bc07",
+        "sha256": "037495e4e91c6b0d798ddee76fad6dfe731a9476525e05db8715ff77a1391988",
+        "reviewed": "Inherited resource limits survive exec. RLIMIT_FSIZE rejects file growth past the limit using SIGXFSZ or EFBIG."
+      },
+      {
+        "url": "https://git.kernel.org/pub/scm/docs/man-pages/man-pages.git/tree/man/man3/statvfs.3?id=7df866003504b674424eebad71a6b291fb42bc07",
+        "sha256": "5f65e9ce697bf5ce53207c0cc5811762275bcfb44a15f9e7c5a26a8606ae0b58",
+        "reviewed": "Count available filesystem blocks for unprivileged users and convert by the filesystem fragment size."
+      }
+    ]
+  }
+}

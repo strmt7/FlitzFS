@@ -480,6 +480,14 @@ confirmed absence.
    producers wrote identical inline images for linear and dense backing.
    The matrix verifies names, IDs, metadata and data, and exercises the
    current CPU extractor against the same source images.
+   Run `python3 tools/dev/run_packed_inode_compatibility.py PREPACKED CURRENT CLI REPORT`
+   on Linux. Use `--ram-root` when the disposable tmpfs directory differs
+   from `/dev/shm`. The runner bounds new files against live free space and
+   releases verified intermediates after their last use. The full 32-case
+   report was byte-identical with 64 MiB of modeled available tmpfs and
+   peaked at 22.88 MiB of real tmpfs allocation across four files. The
+   insufficient-space control retained its partial image for diagnosis.
+   [Compatibility fixture resource evidence](../evidence/cloud-packed-inode-ram-budget-2026-12-03.json)
 2. Keep the first write and both sides of the final fence as activation
    cuts. The first cut recovered the inline checkpoint and both final
    fence cuts recovered the packed checkpoint. The checkpoint sequence

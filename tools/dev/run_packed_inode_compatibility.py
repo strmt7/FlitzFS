@@ -19,18 +19,41 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def free_fixture_bytes(root):
+    space = os.statvfs(root)
+    return space.f_bavail * space.f_frsize, space.f_frsize
+
+
 def run_matrix(programs, root):
-    paths = []
+    initial_free, _ = free_fixture_bytes(root)
+    budget = initial_free // 2
+    reserve = initial_free - budget
+    original_limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+
+    def discard(*names):
+        for name in names:
+            (root / name).unlink()
 
     def execute(reader, args, output=None):
         command = [str(programs[reader]), *map(str, args)]
-        if output is None:
-            result = subprocess.run(command, cwd=root, capture_output=True, timeout=60)
-        else:
-            path = root / output
-            with path.open("xb") as stream:
-                paths.append(path)
-                result = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.PIPE, timeout=60)
+        free, block = free_fixture_bytes(root)
+        retained = sum(path.stat().st_blocks * 512 for path in root.iterdir())
+        # Bound the next file before the child writes it, including CLI exports.
+        limit = min(budget - retained, free - reserve) // block * block
+        soft, hard = original_limits
+        if soft != resource.RLIM_INFINITY:
+            limit = min(limit, soft)
+        if limit <= 0:
+            raise RuntimeError(f"Insufficient free RAM fixture space for {reader} {args}")
+        resource.setrlimit(resource.RLIMIT_FSIZE, (limit, hard))
+        try:
+            if output is None:
+                result = subprocess.run(command, cwd=root, capture_output=True, timeout=60)
+            else:
+                with (root / output).open("xb") as stream:
+                    result = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.PIPE, timeout=60)
+        finally:
+            resource.setrlimit(resource.RLIMIT_FSIZE, original_limits)
         if result.returncode:
             raise RuntimeError(f"{reader} {args} exited {result.returncode}: {result.stderr.decode()}")
         return result
@@ -54,11 +77,12 @@ def run_matrix(programs, root):
         leaf = name + ".export"
         execute("cli", ["volume-extract", path, "Data/sparse", leaf])
         exported = root / leaf
-        paths.append(exported)
         if exported.read_bytes() != SPARSE or digest(path) != initial:
             raise RuntimeError(f"CPU extraction changed the fixture or exported different sparse bytes for {name}")
+        export_digest = digest(exported)
+        discard(leaf)
         return {"file": name, "sha256": initial, "physical_bytes": path.stat().st_size,
-                "activation": activation, "readers": observations, "cli_export_sha256": digest(exported)}
+                "activation": activation, "readers": observations, "cli_export_sha256": export_digest}
 
     def migrate(unit, source, name, stop):
         path = root / source
@@ -83,31 +107,36 @@ def run_matrix(programs, root):
             execute("current", ["make", unit, layout], new)
             cases = {"prepacked_producer": inspect_both(old, unit, "inline"),
                      "current_inline_producer": inspect_both(new, unit, "inline")}
+            discard(new)
             partial = f"{stem}-partial"
+            resumed = f"{stem}-resumed"
+            continuous = f"{stem}-continuous"
             cases["partial"] = migrate(unit, old, partial, "first")
-            cases["resumed"] = migrate(unit, partial, f"{stem}-resumed", "all")
-            cases["continuous"] = migrate(unit, old, f"{stem}-continuous", "all")
-            resumed_rows = cases["partial"]["packed_rows"] + cases["resumed"]["packed_rows"]
-            if resumed_rows != 24 or cases["continuous"]["packed_rows"] != 24:
-                raise RuntimeError(f"{stem} did not convert the same 24 eligible inodes")
-            last = cases["partial"]["writes_and_fences"] - 1
-            if last <= 0:
-                raise RuntimeError(f"{stem} published without the expected write and fence sequence")
-            cases["cut_at_first_write"] = migrate(unit, old, f"{stem}-first-cut", "0:0")
-            cases["cut_before_final_fence"] = migrate(unit, old, f"{stem}-pre-final-cut", f"0:{last}")
-            cases["cut_after_final_fence"] = migrate(unit, old, f"{stem}-post-final-cut", f"1:{last}")
+            cases["resumed"] = migrate(unit, partial, resumed, "all")
             initial = cases["prepacked_producer"]["readers"]["current"]["checkpoint"]
             selected = cases["partial"]["checkpoint"]
-            if selected <= initial or any(case["checkpoint"] not in (initial, selected)
-                                         for name, case in cases.items() if name.startswith("cut_")):
-                raise RuntimeError(f"{stem} selected an unrelated checkpoint after an interrupted activation")
-            if (cases["cut_at_first_write"]["activation"] != "inline" or
-                    cases["cut_after_final_fence"]["activation"] != "packed"):
-                raise RuntimeError(f"{stem} did not exercise both supported activation outcomes")
+            last = cases["partial"]["writes_and_fences"] - 1
+            if selected <= initial or last <= 0:
+                raise RuntimeError(f"{stem} published without the expected checkpoint and fence sequence")
+            if cases["partial"]["packed_rows"] + cases["resumed"]["packed_rows"] != 24:
+                raise RuntimeError(f"{stem} resumed without converting all 24 eligible inodes")
+            discard(partial, resumed)
+            cases["continuous"] = migrate(unit, old, continuous, "all")
+            if cases["continuous"]["packed_rows"] != 24:
+                raise RuntimeError(f"{stem} ran continuously without converting all 24 eligible inodes")
+            discard(continuous)
+            cuts = (("cut_at_first_write", "first-cut", "0:0", "inline"),
+                    ("cut_before_final_fence", "pre-final-cut", f"0:{last}", None),
+                    ("cut_after_final_fence", "post-final-cut", f"1:{last}", "packed"))
+            for label, suffix, stop, activation in cuts:
+                name = f"{stem}-{suffix}"
+                case = migrate(unit, old, name, stop)
+                if case["checkpoint"] not in (initial, selected) or (activation and case["activation"] != activation):
+                    raise RuntimeError(f"{stem} selected an unexpected activation for {label}")
+                cases[label] = case
+                discard(name)
+            discard(old)
             rows.append({"failure_unit": unit, "backing_layout": layout, "cases": cases})
-            for path in paths:
-                path.unlink()
-            paths.clear()
     return rows
 
 
@@ -115,6 +144,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("prepacked", "current", "cli", "report"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--ram-root", type=Path, default=Path("/dev/shm"), help="parent directory on Linux tmpfs")
     args = parser.parse_args()
     if args.report.exists():
         raise FileExistsError(args.report)
@@ -123,11 +153,10 @@ def main():
         if not path.is_file() or not os.access(path, os.X_OK):
             raise ValueError(f"Expected a regular executable file at {path}")
     executables = {name: digest(path) for name, path in programs.items()}
-    ram = Path("/dev/shm")
+    ram = args.ram_root.resolve(strict=True)
     filesystem = subprocess.check_output(["stat", "-f", "-c", "%T", ram], text=True, timeout=10).strip()
-    space = os.statvfs(ram)
-    if filesystem != "tmpfs" or space.f_bavail * space.f_frsize < 2 * 1024**3:
-        raise RuntimeError("Compatibility fixtures require at least 2 GiB free on the Linux RAM filesystem")
+    if filesystem != "tmpfs" or not ram.is_dir():
+        raise RuntimeError("Compatibility fixtures require an existing Linux tmpfs directory")
     address_cap = 6 * 1024**3
     soft, hard = resource.getrlimit(resource.RLIMIT_AS)
     limits = [limit for limit in (soft, hard, address_cap) if limit != resource.RLIM_INFINITY]
