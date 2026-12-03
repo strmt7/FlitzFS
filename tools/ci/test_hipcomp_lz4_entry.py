@@ -159,9 +159,12 @@ class DeviceObjectAdmission(unittest.TestCase):
 
     def inspect(self,root,obj,line,mode="ok"):
         from hipcomp_lz4_entry import inspect_entry_object
+        from qualify_hipcomp_candidate import admit_offload_images
+        metadata=f"host-x86_64-pc-windows-msvc-\tfile://{obj}#offset=0&size=0\n{line}"
+        image=admit_offload_images(metadata,str(obj),obj.stat().st_size)["gfx1100"]
         report=dict(commands=[])
         with patch("qualify_rocm_sdk.run",self.reader(mode)):
-            inspect_entry_object(None,root/"unused-reader.exe",obj,root,line,report)
+            inspect_entry_object(None,root/"unused-reader.exe",obj,root,(image.offset,image.size),report)
         return report
 
     def test_exact_selected_bytes_and_native_symbols(self):
@@ -172,6 +175,14 @@ class DeviceObjectAdmission(unittest.TestCase):
             self.assertTrue(result["entry_object"]["complete"])
             self.assertFalse(result["entry_object"]["loaded"])
             self.assertFalse(result["entry_object"]["executed"])
+
+    def test_feature_qualified_target_uses_the_admitted_image(self):
+        with tempfile.TemporaryDirectory(prefix="flitzfs-lz4-device-") as name:
+            root,obj,image,line=self.fixture(name)
+            target=line.replace("hip-amdgcn", "hipv4-amdgcn").replace("gfx1100\t", "gfx1100:xnack-\t")
+            result=self.inspect(root,obj,target)["entry_object"]
+            self.assertTrue(result["complete"])
+            self.assertEqual((root/"bounded-entry-device.elf").read_bytes(),image)
 
     def test_final_device_image_verification_uses_the_admitted_extent(self):
         with tempfile.TemporaryDirectory(prefix="flitzfs-lz4-device-") as name:
@@ -192,7 +203,8 @@ class DeviceObjectAdmission(unittest.TestCase):
                 elif mode=="offset":line=line.split("#offset=")[0]+"#offset=999999999&size=1"
                 elif mode=="size":line=line.split("&size=")[0]+"&size=16777217"
                 elif mode=="zero":line=line.split("&size=")[0]+"&size=0"
-                with self.assertRaises(ValueError):self.inspect(root,obj,line)
+                with self.assertRaisesRegex(RuntimeError,"candidate offload target"):
+                    self.inspect(root,obj,line)
                 self.assertFalse((root/"bounded-entry-device.elf").exists())
 
     def test_non_ELF_or_short_image_rejects(self):

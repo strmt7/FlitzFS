@@ -94,29 +94,17 @@ def unchanged(repo: Path, proof):
     if current != proof:
         raise ValueError("bounded-entry physical control assets changed")
 
-def inspect_entry_object(bounds, reader: Path, obj: Path, output: Path, metadata: str, report,
+def inspect_entry_object(bounds, reader: Path, obj: Path, output: Path, extent: tuple[int,int], report,
                          architecture: str = "gfx1100"):
     """Extract exactly the already-admitted embedded image; native readers only."""
     import re
     from qualify_rocm_sdk import run
     from qualify_warp_sync import regular, regular_info
-    selected = []
     if re.fullmatch(r"gfx[0-9a-z]+",architecture) is None:
         raise ValueError("bounded entry target name")
-    expected_target = "hip-amdgcn-amd-amdhsa--"+architecture
-    location = re.compile(re.escape("file://" + str(obj)) + r"#offset=([0-9]{1,9})&size=([0-9]{1,9})")
-    for line in metadata.splitlines():
-        fields = line.split("\t")
-        if len(fields) == 2 and fields[0] == expected_target:
-            match = location.fullmatch(fields[1])
-            if match is None:
-                raise ValueError("bounded entry selected image location")
-            selected.append(tuple(map(int, match.groups())))
-    if len(selected) != 1:
-        raise ValueError("one previously admitted bounded entry image required")
-    offset, size = selected[0]
+    offset, size = extent
     info = regular_info(obj, output, 16 * 1024 * 1024)
-    if not 0 < size <= 16 * 1024 * 1024 or offset > info.st_size or size > info.st_size-offset:
+    if not 0 < size <= 16 * 1024 * 1024 or not 0 <= offset <= info.st_size or size > info.st_size-offset:
         raise ValueError("bounded entry device image extent")
     with obj.open("rb") as stream:
         stream.seek(offset)

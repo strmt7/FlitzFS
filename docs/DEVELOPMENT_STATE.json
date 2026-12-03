@@ -21,6 +21,7 @@
   "cloud_semantic_failure_diagnostics": "docs/evidence/cloud-semantic-failure-diagnostics-2026-12-02.json",
   "cloud_semantic_native_affinity": "docs/evidence/cloud-semantic-native-affinity-2026-12-03.json",
   "cloud_hipcomp_entry_layout": "docs/evidence/cloud-hipcomp-entry-layout-2026-12-03.json",
+  "cloud_hipcomp_offload_admission": "docs/evidence/cloud-hipcomp-offload-admission-2026-12-03.json",
   "cloud_native_lifecycle_review": "docs/evidence/cloud-native-lifecycle-review-2026-12-03.json",
   "cloud_writable_report_read_bounds": "docs/evidence/cloud-writable-report-read-bounds-2026-12-03.json",
   "cloud_hip_bundle_read_bounds": "docs/evidence/cloud-hip-bundle-read-bounds-2026-12-03.json",
@@ -85,8 +86,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "bbfa2ac524dfa7282e6c7d5c8d7f9e6035dfc156",
-    "published_tree": "c5e6f3e463e90095bb300b61c35f1a81e1cf693d",
+    "published_through": "1c6db4af26a95b90d1381f9d8dfbc1cc72de2b10",
+    "published_tree": "53acf86c8f535e39cf18030e7e967c0c76c2f273",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -197,7 +198,8 @@
       "da8ef084d89f83a13aa1c583dbefe1d9f6616752": "docs/evidence/cloud-hip-bundle-read-bounds-2026-12-03.json",
       "acca698a752e2dc04101dbb98326e6003394a149": "docs/evidence/cloud-writable-report-read-bounds-2026-12-03.json",
       "e323a03f179a415dc82793f8a54249fb9dd8eaa6": "docs/evidence/cloud-native-lifecycle-review-2026-12-03.json",
-      "bbfa2ac524dfa7282e6c7d5c8d7f9e6035dfc156": "docs/evidence/cloud-semantic-native-affinity-2026-12-03.json"
+      "bbfa2ac524dfa7282e6c7d5c8d7f9e6035dfc156": "docs/evidence/cloud-semantic-native-affinity-2026-12-03.json",
+      "1c6db4af26a95b90d1381f9d8dfbc1cc72de2b10": "docs/evidence/cloud-hipcomp-entry-layout-2026-12-03.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

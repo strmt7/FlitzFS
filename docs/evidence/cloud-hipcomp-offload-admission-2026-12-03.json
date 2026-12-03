@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T11:56:59+00:00",
+  "test_parent": "1c6db4af26a95b90d1381f9d8dfbc1cc72de2b10",
+  "tested_diff_sha256": "3007bcb89c8d89615c12bd6947a099a6310a9d25578c0e2e1f709135a8746f8b",
+  "local_regressions": {
+    "python": "3.14.10",
+    "passed": 56,
+    "suite_log_sha256": "f03701af2d3aafc45a69131d242af811c6957f046b21b220ef26d25a3fb15b60",
+    "old_split_parser_refusal_sha256": "555680de03dfdf6f0851e09128fd1135cf85180c67319b86ebc135bfac964b72"
+  },
+  "historical_windows_metadata": {
+    "source": "docs/evidence/gpu-lz4-object-1d20f40.json",
+    "publisher_output_sha256": "89c010877402838681fefe79e15262ca0e0970fb6a6e162b8d25393688a6dc2a"
+  },
+  "paired_carrier_replay": {
+    "linked_image_source": "docs/evidence/cloud-hipcomp-entry-layout-2026-12-03.json",
+    "layout": "Two linked images in each private carrier, reversed metadata order, with a feature-qualified gfx1100 target.",
+    "verified": {
+      "gfx1100-wave32": {
+        "compiler_target_id": "hipv4-amdgcn-amd-amdhsa--gfx1100:xnack-",
+        "architecture": "gfx1100",
+        "bytes": 61536,
+        "offset": 30,
+        "sha256": "6f770ec7b409db6b1860f71c60fa4989bd2f10e49d7e4227d2c9db381eb89859",
+        "complete": true,
+        "loaded": false,
+        "executed": false
+      },
+      "gfx1201-wave32": {
+        "compiler_target_id": "hip-amdgcn-amd-amdhsa--gfx1201",
+        "architecture": "gfx1201",
+        "bytes": 66912,
+        "offset": 61575,
+        "sha256": "1e9374e43140b4529517724a96507f7359b7ebe2b33f235ceb379dfb58ab36ef",
+        "complete": true,
+        "loaded": false,
+        "executed": false
+      },
+      "gfx1100-wave64": {
+        "compiler_target_id": "hipv4-amdgcn-amd-amdhsa--gfx1100:xnack-",
+        "architecture": "gfx1100",
+        "bytes": 59616,
+        "offset": 30,
+        "sha256": "ee474161b6501a482315e0bb0fa26064766ebcd022626bdc055b0d470d89bcf5",
+        "complete": true,
+        "loaded": false,
+        "executed": false
+      },
+      "gfx1201-wave64": {
+        "compiler_target_id": "hip-amdgcn-amd-amdhsa--gfx1201",
+        "architecture": "gfx1201",
+        "bytes": 63200,
+        "offset": 59655,
+        "sha256": "27b7ebaef51885aa8af4d843d10c7f12cbafe6a49f5591971d317876b3b33608",
+        "complete": true,
+        "loaded": false,
+        "executed": false
+      }
+    }
+  },
+  "scope": "Shared Windows offload metadata admission plus native verification of static Linux code images in synthetic carriers. SDK installation and device execution remain outside this receipt."
+}

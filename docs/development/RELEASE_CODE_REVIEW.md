@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 432 files account for 100,320 reviewed lines on the baseline. The
-remaining 58 files and 53,655 baseline lines are queued. Add a
+These 434 files account for 100,907 reviewed lines on the baseline. The
+remaining 56 files and 53,068 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -453,6 +453,8 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
 | [Offline compression entry staging](../../tools/ci/hipcomp_lz4_entry.py) | `3e20f8e04ad6af6802a0946e83f96a05a74efd77` | 1–146 | Pinned source controls, exclusive staging, compiler image extraction and independent symbol and target checks |
 | [Offline compression entry checks](../../tools/ci/test_hipcomp_lz4_entry.py) | `fd669617876697ced3eb233e82d6e1efedf6bb99` | 1–157 | Exact staging and provenance, failure retention, device geometry, target and native symbol refusals |
+| [Offline hipCOMP compiler qualification](../../tools/ci/qualify_hipcomp_candidate.py) | `77f2ef6847ed5bf2316ea6bf23863ade2117ec1c` | 1–326 | Exact source inventory, private compiler inputs, observed headers, output identity and final retirement checks |
+| [Offline hipCOMP qualification fixtures](../../tools/ci/test_hipcomp_candidate.py) | `49078f4f12da0044a994024fb3357a558aa79805` | 1–261 | Pinned manifests and notices, case aliases, exact source objects, bounds and native offload metadata |
 | [WinFsp request origin checks](../../tests/test_winfsp_origin.cpp) | `7d7a9f057e48a40d64759f7e8e374cd551006e07` | 1–142 | Synthetic origin refusal without backing reads, foreign and kernel opens, retained cleanup authority |
 | [Windows application budget fixture](../../tests/windows_app_budget.hpp) | `87041f7bbb4d11af4fa01947483a173826e05291` | 1–142 | Physical and commit budgets, Windows job limits and supervised process telemetry |
 | [Initial delete SDK callbacks](../../tests/test_native_initial_delete_sdk.cpp) | `0969014350bb10ff12b4f79ad8da258c610bfc0b` | 1–139 | Direct Cleanup and Close dispatch, early delete ownership and retained handles |
@@ -587,6 +589,10 @@ original baseline.
 | [Same-source compression entry staging](../../tools/ci/hipcomp_lz4_entry.py) | `0359d35279ebd1e7268bd7416eb8fac80be40162` | 1–155 | Bind the active layout to the exact Git checkout, keep six independent control pins and bound copied-image verification |
 | [Same-source compression entry regressions](../../tools/ci/test_hipcomp_lz4_entry.py) | `8d8131ae869fe410bb77ad7aef53934d5b06ec8d` | 1–220 | Refuse working-copy drift and enforce exact read requests for staged source and selected images |
 | [ROCm compile workflow preflight](../../.github/workflows/hip-compile.yml) | `7c18d8528661875adc99c4c09144eaec2dca0cc6` | 1–182 | Run standalone entry admission in the default SDK lane and rerun it when the production layout changes |
+| [Shared offload image admission](../../tools/ci/qualify_hipcomp_candidate.py) | `a425253274d680381fbc30efcfa962ad2c1b4712` | 1–341 | Admit the exact target set and extents once, preserve reported IDs and pass the checked ranges to extraction |
+| [Admitted offload image extraction](../../tools/ci/hipcomp_lz4_entry.py) | `0d21bb3e2c6f49d3c3f0203d6cafcf6d01f2499c` | 1–143 | Read the admitted extent and independently verify ELF architecture, symbols and retained bytes |
+| [Shared offload map regressions](../../tools/ci/test_hipcomp_candidate.py) | `0d326509d9f25126f940a640841999bd1bc9dd93` | 1–265 | Preserve accepted ID ordering and bind both architectures to their exact extents |
+| [Admitted image extraction regressions](../../tools/ci/test_hipcomp_lz4_entry.py) | `c511b91ecbb06ad63bddc173356deda20b982d28` | 1–232 | Follow feature-qualified IDs through shared admission and verify the exact selected image bytes |
 | [CPU pipeline retained comparisons](../../tools/ci/compare_cpu_pipeline.py) | `f5d82e6c86425b658fbc630875aeef2ee54ecb0a` | 1–170 | Stream exact comparisons, pin child deadlines, retain failed output and publish only complete reports |
 | [CPU pipeline failure tests](../../tools/ci/test_cpu_pipeline.py) | `473dc6264b8e56213d8527c83026e0f24235002b` | 1–76 | Equal-size archive mismatch and excessive child output preserve actual witness files and suppress success |
 | [CPU pipeline artifact retention](../../.github/workflows/cpu-pipeline.yml) | `1461706ebff6bf727a80268f7cdfb874f789ad17` | 1–86 | Run failure checks and upload either the complete timing report or owned synthetic failure files |

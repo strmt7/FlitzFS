@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+from typing import NamedTuple
 
 REPO=Path(__file__).resolve().parents[2]
 SOURCE_REPOSITORY="ROCm/hipCOMP-core"
@@ -114,14 +115,20 @@ def stage(source,output,value):
     require(sum(row["bytes"] for row in records)+entry["bytes"]+sum(x["bytes"] for x in notices)<=MAX_BYTES,
         "candidate compiler fixture aggregate")
     return compiled,records
-def inspect_offload_targets(text,object_path,object_bytes,expected=("gfx1100",)):
+class OffloadImage(NamedTuple):
+    target: str
+    offset: int
+    size: int
+
+
+def admit_offload_images(text,object_path,object_bytes,expected=("gfx1100",)):
     require(isinstance(text,str) and 0<len(text)<=16384,"candidate offload metadata size")
     require(isinstance(object_path,str) and 0<len(object_path)<=1024 and
         not any(c in object_path for c in "\r\n\t") and type(object_bytes) is int and
         0<object_bytes<=16*MIB,"candidate offload object identity")
     require(1<=len(expected)<=16 and len(set(expected))==len(expected) and
         all(re.fullmatch(r"gfx[0-9a-z]+",x) for x in expected),"expected candidate target set")
-    targets=[];architectures=[];extents=[];hosts=0
+    images={};hosts=0
     location=re.compile(re.escape("file://"+object_path)+r"#offset=([0-9]{1,9})&size=([0-9]{1,9})")
     for line in text.splitlines():
         if "\tfile://" not in line:continue
@@ -139,13 +146,20 @@ def inspect_offload_targets(text,object_path,object_bytes,expected=("gfx1100",))
                 r"hip(?:v[0-9]+)?-amdgcn-amd-amdhsa--(gfx[0-9a-z]+)(?::[A-Za-z0-9_+:-]+)?",target)
             require(size>0 and target_match is not None and target_match.group(1) in expected,
                 "candidate offload target metadata")
-            require(not any(offset<start+count and start<offset+size for start,count in extents),
+            architecture=target_match.group(1)
+            require(architecture not in images,"candidate offload target count")
+            require(not any(offset<other.offset+other.size and other.offset<offset+size for other in images.values()),
                 "candidate offload target images overlap")
-            extents.append((offset,size));architectures.append(target_match.group(1))
-            targets.append(target)
-    require(hosts==1 and len(targets)==len(expected) and
-        set(architectures)==set(expected),"candidate offload target count")
-    return targets
+            images[architecture]=OffloadImage(target,offset,size)
+    require(hosts==1 and set(images)==set(expected),"candidate offload target count")
+    return images
+
+
+def inspect_offload_targets(text,object_path,object_bytes,expected=("gfx1100",)):
+    images=admit_offload_images(text,object_path,object_bytes,expected)
+    return [image.target for image in images.values()]
+
+
 def main():
     require(os.name=="nt","native Windows process/API support required")
     parser=argparse.ArgumentParser()
@@ -267,19 +281,20 @@ def main():
             report,"candidate-offload-bundle-metadata",30)
         require(not fatbin["output_truncated"] and not fatbin["stderr"].strip(),
             "candidate offload metadata truncated or warned")
-        report["offload_target_ids"]=inspect_offload_targets(fatbin["stdout"],str(object_path),object_path.stat().st_size,tuple(targets))
+        images=admit_offload_images(fatbin["stdout"],str(object_path),object_path.stat().st_size,tuple(targets))
+        report["offload_target_ids"]=[image.target for image in images.values()]
         report["object_inspected"]=True
         if args.bounded_entry:
             from hipcomp_lz4_entry import inspect_entry_object
+            entry_images={}
             if args.runtime_targets:
-                report["entry_objects"]={}
-                for target in targets:
-                    inspect_entry_object(bounds,tools["llvm-readobj.exe"],object_path,output,
-                        fatbin["stdout"],report,architecture=target)
-                    report["entry_objects"][target]=report["entry_object"]
-                report["entry_object"]=report["entry_objects"][targets[0]]
-            else:
-                inspect_entry_object(bounds,tools["llvm-readobj.exe"],object_path,output,fatbin["stdout"],report)
+                report["entry_objects"]=entry_images
+            for target in targets:
+                image=images[target]
+                inspect_entry_object(bounds,tools["llvm-readobj.exe"],object_path,output,
+                    (image.offset,image.size),report,architecture=target)
+                entry_images[target]=report["entry_object"]
+            report["entry_object"]=entry_images[targets[0]]
         require(bootstrap.sdk_identity(sdk,lock["version"])==identity,"candidate SDK inputs changed")
         if args.native_sync:
             require(regular(sdk/HEADER,sdk,128*1024)==header_raw,"native-sync SDK header changed")

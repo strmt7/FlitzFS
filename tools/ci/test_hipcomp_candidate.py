@@ -246,6 +246,10 @@ class RuntimeOffloadMetadata(unittest.TestCase):
     def test_exact_multi_target_inventory(self):
         self.assertEqual(self.inspect(self.host+self.first+self.second),
             ["hip-amdgcn-amd-amdhsa--gfx1100","hip-amdgcn-amd-amdhsa--gfx1201"])
+        images=subject.admit_offload_images(self.host+self.second+self.first,self.path,1024,self.targets)
+        self.assertEqual(list(images),["gfx1201","gfx1100"])
+        self.assertEqual((images["gfx1100"].offset,images["gfx1100"].size),(32,128))
+        self.assertEqual((images["gfx1201"].offset,images["gfx1201"].size),(160,128))
     def test_missing_duplicate_foreign_or_overlapping_image_rejects(self):
         for text in (self.host+self.first,self.host+self.first+self.first,
                      self.host+self.first+self.second.replace("gfx1201","gfx1200"),

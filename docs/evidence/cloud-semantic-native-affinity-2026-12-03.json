@@ -88,5 +88,27 @@
     "confirmed_worker_exits": 20,
     "gpu_executed": false
   },
-  "scope": "The private hosted service inherits a quota-derived CPU mask with matching Python and native thread settings. The existing cgroup ceilings and full index and source-line checks remain in force. The next hosted run tests this combination."
+  "scope": "The private hosted service inherits a quota-derived CPU mask with matching Python and native thread settings. The existing cgroup ceilings and full index and source-line checks remain in force. The recorded hosted confirmation used this combination.",
+  "hosted_confirmation": {
+    "commit": "bbfa2ac524dfa7282e6c7d5c8d7f9e6035dfc156",
+    "run": 47098776647,
+    "job": 144226704807,
+    "artifact_id": 15715667267,
+    "artifact_sha256": "db3bb413585190019e5e726eeabd02a4b581cd8230258ba68243f2e6be524a28",
+    "index_files": 31,
+    "index_chunks": 2100,
+    "verified_commit_blobs": 31,
+    "queries": 8,
+    "independent_search_hits": 40,
+    "cpu_affinity": [
+      0,
+      1
+    ],
+    "resource_counters": {
+      "memory.events": "low 0\nhigh 0\nmax 923\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "memory.peak": "3221225472",
+      "pids.events": "max 0",
+      "pids.peak": "184"
+    }
+  }
 }
