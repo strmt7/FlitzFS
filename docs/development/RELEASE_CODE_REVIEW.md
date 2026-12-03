@@ -11,15 +11,16 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 372 files account for 92,594 reviewed lines on the baseline. The
-remaining 118 files and 61,381 baseline lines are queued. Add a
+These 374 files account for 93,072 reviewed lines on the baseline. The
+remaining 116 files and 60,903 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
 All 226 baseline files under `src` and `include` are reviewed, including
 98 Windows implementation files. At `528f024`, the 228 current files
 under `src` and `include` also have complete coverage. Remaining baseline
-work is in tests, vendored code, developer tooling and release workflows.
+work is in tests, vendored code and developer tooling. All 19 baseline
+GitHub workflow definitions have complete review coverage.
 
 Run `python3 tools/dev/repo_context.py --review-summary` for baseline counts
 by path, computed from the canonical tree and exact ledger entries. Use
@@ -400,6 +401,8 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Hosted source research workflow](../../.github/workflows/hosted-research.yml) | `1e24b23d22d37cf484587e51cc24258326d3732a` | 1–108 | Explicit admitted source groups, bounded Crawl4AI instance and native capture retention |
 | [Native research body replay](../../tools/ci/review_crawl_capture.py) | `161686056a7041055f22a6976f68e8089fcd3023` | 1–70 | Bound captured raw and Markdown bytes, exact publisher URLs and substantive section anchors |
 | [RAM durability model](../../tests/test_durability_model.cpp) | `ad6e508dd72e9e4d594ae3f1969557829451b7ac` | 1–267 | Reordered writes, torn prefixes and suffixes, unit loss and four deliberately broken protocol controls |
+| [Offline ROCm workflow](../../.github/workflows/hip-compile.yml) | `1deaf84e8f9a9cb74c344a1503b72ed1ac12206a` | 1–178 | Pinned compile inputs, explicit dependencies between optional GPU compile variants and retained receipts |
+| [Historical retirement workflow](../../.github/workflows/retirement-reference.yml) | `8747b2516d1e193faa48f6bd54b1b001fc170df4` | 1–300 | Exact thirteen-job admission, source-only reference comparison, explicitly dispatched Windows trial and bounded retirement observation |
 | [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -524,6 +527,11 @@ original baseline.
 | [CPU pipeline artifact retention](../../.github/workflows/cpu-pipeline.yml) | `1461706ebff6bf727a80268f7cdfb874f789ad17` | 1–86 | Run failure checks and upload either the complete timing report or owned synthetic failure files |
 | [Standalone RAM durability workflow](../../.github/workflows/durability-evidence.yml) | `bf663d767f0c5bffc6e0a104ca03c9f1cb9e1110` | 1–24 | Preserve the executable persistence oracle independently of expiring research artifacts |
 | [Release source research workflow](../../.github/workflows/hosted-research.yml) | `8b9c4c4f4c5875d2b0634d0943b05c8fe543bb14` | 1–112 | Bind the release shell, storage and CPU research groups to the existing isolated capture provider |
+| [Hosted interruption witnesses](../../tools/ci/probe_store_interruptions.py) | `842d288339ea68b91c50cf2678819b205d56f48b` | 1–505 | Copy named synthetic witnesses with size and digest checks while preserving failure and original fixture |
+| [Hosted interruption witness tests](../../tools/ci/test_store_interruption_reports.py) | `e38766152afd0e7b1758649b253c093887110090` | 1–310 | Bind copied contents to original failure, exclude the admission marker and refuse oversized witnesses |
+| [Native interruption artifact capture](../../.github/workflows/store-interruption.yml) | `6e1e813872d80c422014e4e458612d6312f1f13a` | 1–90 | Upload bounded native failure witnesses alongside disjoint campaign reports |
+| [Basic interruption artifact capture](../../.github/workflows/basic-store-interruption.yml) | `02a1215fda8d5a43e539ccd9f4a6ed82cde3aa46` | 1–83 | Upload failed fixed-layout campaign witnesses by partition |
+| [Compact interruption artifact capture](../../.github/workflows/compact-store-interruption.yml) | `3393407c421515c5f39dbbe0cf8124300bfb4de7` | 1–83 | Upload failed root-3 campaign witnesses by partition |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

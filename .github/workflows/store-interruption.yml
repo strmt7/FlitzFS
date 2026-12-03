@@ -67,14 +67,14 @@ jobs:
         run: python tools/ci/test_store_interruption_reports.py
       - name: Force writer termination and independently continue recovered images (analysis VM)
         if: runner.os != 'Windows'
-        run: python tools/ci/probe_store_interruptions.py --output "${{ runner.temp }}/native-store-interruptions.json"
+        run: python tools/ci/probe_store_interruptions.py --capture-failed-fixture --output "${{ runner.temp }}/native-store-interruptions.json"
       - name: Exercise every Windows fault point in two bounded disjoint campaigns
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          python tools/ci/probe_store_interruptions.py --partitions 2 --partition 0 --output "$env:RUNNER_TEMP/native-store-interruptions-0.json"
+          python tools/ci/probe_store_interruptions.py --partitions 2 --partition 0 --capture-failed-fixture --output "$env:RUNNER_TEMP/native-store-interruptions-0.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/ci/probe_store_interruptions.py --partitions 2 --partition 1 --output "$env:RUNNER_TEMP/native-store-interruptions-1.json"
+          python tools/ci/probe_store_interruptions.py --partitions 2 --partition 1 --capture-failed-fixture --output "$env:RUNNER_TEMP/native-store-interruptions-1.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/ci/probe_store_interruptions.py --merge "$env:RUNNER_TEMP/native-store-interruptions-0.json" "$env:RUNNER_TEMP/native-store-interruptions-1.json" --output "$env:RUNNER_TEMP/native-store-interruptions.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -83,6 +83,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: store-interruptions-${{ matrix.os }}-${{ github.sha }}
-          path: ${{ runner.temp }}/native-store-interruptions*.json
+          path: |
+            ${{ runner.temp }}/native-store-interruptions*.json
+            ${{ runner.temp }}/native-store-interruptions*.fixture/*
           if-no-files-found: error
           retention-days: 30

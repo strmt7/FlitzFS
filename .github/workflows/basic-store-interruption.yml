@@ -65,9 +65,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          python tools/ci/probe_store_interruptions.py --campaign basic --partitions 2 --partition 0 --output "$env:RUNNER_TEMP/native-basic-interruptions-0.json"
+          python tools/ci/probe_store_interruptions.py --campaign basic --partitions 2 --partition 0 --capture-failed-fixture --output "$env:RUNNER_TEMP/native-basic-interruptions-0.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/ci/probe_store_interruptions.py --campaign basic --partitions 2 --partition 1 --output "$env:RUNNER_TEMP/native-basic-interruptions-1.json"
+          python tools/ci/probe_store_interruptions.py --campaign basic --partitions 2 --partition 1 --capture-failed-fixture --output "$env:RUNNER_TEMP/native-basic-interruptions-1.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/ci/probe_store_interruptions.py --merge "$env:RUNNER_TEMP/native-basic-interruptions-0.json" "$env:RUNNER_TEMP/native-basic-interruptions-1.json" --output "$env:RUNNER_TEMP/native-basic-interruptions.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -76,6 +76,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: basic-store-interruptions-Windows-${{ github.sha }}
-          path: ${{ runner.temp }}/native-basic-interruptions*.json
+          path: |
+            ${{ runner.temp }}/native-basic-interruptions*.json
+            ${{ runner.temp }}/native-basic-interruptions*.fixture/*
           if-no-files-found: error
           retention-days: 30

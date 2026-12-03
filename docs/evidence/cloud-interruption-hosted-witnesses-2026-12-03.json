@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T10:43:04+00:00",
+  "source": {
+    "commit": "e5162b6c1a81fd99a623bc7eeedeba003ce7f444",
+    "tree": "e13ee241bbc4c3c842f88fb0fbd80464ef1fdb7f",
+    "tested_diff_sha256": "20f9ad65eb1f2f10cf873f532254338b27683bd2ff85a3805c674c2e9b3f15fe"
+  },
+  "release_workflow_paths": [
+    ".github/workflows/store-interruption.yml",
+    ".github/workflows/basic-store-interruption.yml",
+    ".github/workflows/compact-store-interruption.yml"
+  ],
+  "local": {
+    "python": "CPython 3.14.10",
+    "tests_passed": 11,
+    "test_log_sha256": "3c4546d50591d7d5a1cbab25e6594ac67d09d6805af2912fa404d95a69217349",
+    "archive_payload_limit_bytes": 3145984
+  },
+  "actual_native_refusal": {
+    "control_report_sha256": "614dab9434b010a34817f2191dca389fbe2b4e4ef33bbe543527048fe1f485d8",
+    "candidate_report_sha256": "fe1ba953bf55b3dcce5496695a9a4661675c1c66cfb8775053bd2f2b7e2af116",
+    "native_probe_sha256": "22ca9a92a1844e260166a7ac5f099c0b2841bfe85a6d0a84373ee03a105979ad",
+    "failure": "RuntimeError: probe failed: probe error: FlitzFS store file: device/system output forbidden",
+    "cases": 0,
+    "files": [
+      {
+        "name": "unrelated.bin",
+        "bytes": 256,
+        "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+      }
+    ],
+    "private_admission_marker_retained": true
+  },
+  "scope": "The cloud native guard refused the device/system path before writes. The resulting synthetic sentinel was copied intact. Modeled cases show failed image export, oversized refusal and successful cleanup."
+}

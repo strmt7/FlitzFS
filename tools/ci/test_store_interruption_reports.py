@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check fault coverage, report rejection and owned fixture retention."""
 import copy
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -80,13 +81,22 @@ class FixtureRetention(unittest.TestCase):
         self.addCleanup(root.rmdir)
         report=root/"result.json"
         self.addCleanup(report.unlink,missing_ok=True)
+        exported=report.with_suffix(".fixture")
+
+        def cleanup_export():
+            if exported.is_dir():
+                for name in ("image.fltx","unrelated.bin"):
+                    (exported/name).unlink(missing_ok=True)
+                exported.rmdir()
+
+        self.addCleanup(cleanup_export)
 
         def time_out(binary,fixture,token,policy,phase,cut,states):
             self.write_fixture(fixture,b"interrupted data")
             raise TimeoutError("fixture deadline")
 
         with patch.object(campaign,"execute",side_effect=time_out), \
-             patch.object(sys,"argv",[sys.argv[0],"--output",str(report)]), \
+             patch.object(sys,"argv",[sys.argv[0],"--capture-failed-fixture","--output",str(report)]), \
              patch("builtins.print"),self.assertRaises(TimeoutError):
             campaign.main()
         result=json.loads(report.read_bytes())
@@ -96,6 +106,27 @@ class FixtureRetention(unittest.TestCase):
         self.assertEqual((fixture/"image.fltx").read_bytes(),b"interrupted data")
         self.assertEqual((fixture/"unrelated.bin").read_bytes(),bytes(range(256)))
         self.assertTrue((fixture/".owner").is_file())
+        files=[]
+        for name in ("image.fltx","unrelated.bin"):
+            data=(fixture/name).read_bytes()
+            self.assertEqual((exported/name).read_bytes(),data)
+            files.append(dict(name=name,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
+        self.assertEqual(result["failure_fixture"],dict(directory=exported.name,files=files))
+        self.assertEqual({path.name for path in exported.iterdir()},{"image.fltx","unrelated.bin"})
+
+    def test_capture_budget_refuses_large_witness_without_touching_original(self):
+        root=Path(tempfile.mkdtemp(prefix="flitzfs-retention-budget-"))
+        self.addCleanup(root.rmdir)
+        image=root/"image.fltx"
+        self.addCleanup(image.unlink,missing_ok=True)
+        size=campaign.MAX_FIXTURE_BYTES+257
+        with image.open("xb") as output:
+            output.truncate(size)
+        destination=root/"export"
+        with self.assertRaisesRegex(RuntimeError,"fixture budget"):
+            campaign.capture_failure(root,destination)
+        self.assertFalse(destination.exists())
+        self.assertEqual(image.stat().st_size,size)
 
     def test_trace_mismatch_preserves_the_fixture(self):
         active={}

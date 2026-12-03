@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Force-stop owned native image writers at every reported I/O boundary."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ import time
 DEADLINE=time.monotonic()+180
 MAX_CASES=1024
 MAX_EVENTS=256
+MAX_FIXTURE_BYTES=3*1024*1024
 
 
 BASIC_PHASES=("basic-upgrade","basic-update","basic-compound")
@@ -31,7 +33,7 @@ def validate_layout(value,dense):
 
 def campaign_limits(partitions):
     return dict(partition_seconds=180,campaign_seconds=180*partitions,process_seconds=15,
-                cases=1024,events=256,event_bytes=256,queued_events=8,fixture_bytes=3145728,
+                cases=1024,events=256,event_bytes=256,queued_events=8,fixture_bytes=MAX_FIXTURE_BYTES,
                 windows_process_bytes=805306368,windows_cpu_percent=20,
                 posix_address_bytes=536870912,posix_cpu_seconds=15)
 
@@ -318,7 +320,7 @@ def case(binary,policy,phase,cut,known_states=None,*,active_case,expected_events
         events,result=execute(binary,root,token,policy,phase,cut,known_states)
         if sentinel.read_bytes()!=expected or marker.read_bytes()!=token.encode("ascii"):
             raise RuntimeError("unrelated owned fixture changed")
-        if sum(path.stat().st_size for path in images if path.exists())>3*1024*1024:
+        if sum(path.stat().st_size for path in images if path.exists())>MAX_FIXTURE_BYTES:
             raise RuntimeError("fixture physical budget")
         if expected_events is not None and events!=expected_events:
             raise RuntimeError("fault trace changed between cases")
@@ -330,6 +332,31 @@ def case(binary,policy,phase,cut,known_states=None,*,active_case,expected_events
         active_case["retained_fixture_directory"]=str(root)
         raise
     return events,result
+
+def capture_failure(root,destination):
+    remaining=MAX_FIXTURE_BYTES+256
+    contents={}
+    for name in ("image.fltx","copy.fltx","retry.fltx","unrelated.bin"):
+        path=root/name
+        if path.is_symlink():
+            raise RuntimeError("linked interruption witness")
+        if not path.exists():
+            continue
+        if not path.is_file() or path.stat().st_size>remaining:
+            raise RuntimeError("interruption witness exceeds fixture budget")
+        with path.open("rb") as source:
+            data=source.read(remaining+1)
+        if len(data)>remaining:
+            raise RuntimeError("interruption witness grew beyond fixture budget")
+        contents[name]=data
+        remaining-=len(data)
+    destination.mkdir(mode=0o700)
+    files=[]
+    for name,data in contents.items():
+        with (destination/name).open("xb") as output:
+            output.write(data)
+        files.append(dict(name=name,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
+    return dict(directory=destination.name,files=files)
 
 def validate_partitions(partition,partitions):
     if partitions not in (1,2) or not 0<=partition<partitions:
@@ -391,6 +418,8 @@ def main():
     parser.add_argument("--partitions",type=int,default=1)
     parser.add_argument("--merge",type=Path,nargs=2)
     parser.add_argument("--campaign",choices=("legacy","basic","dense"),default="legacy")
+    parser.add_argument("--capture-failed-fixture",action="store_true",
+                        help="Copy bounded synthetic witnesses beside an incomplete report")
     args=parser.parse_args()
     if args.merge:
         reports=[]
@@ -420,10 +449,7 @@ def main():
     report=dict(schema=2,commit=head,platform=os.name,cases=0,coverage=coverage,results=rows,complete=False,
         partition=args.partition,partitions=args.partitions,planned_cases=0,
         scope="Process termination at I/O boundaries, including reverted native extent reuse, owned ordinary files; not physical power loss or mounted writes",
-        limits=dict(partition_seconds=180,campaign_seconds=180*args.partitions,process_seconds=15,
-                    cases=1024,events=256,event_bytes=256,queued_events=8,fixture_bytes=3145728,
-                    windows_process_bytes=805306368,windows_cpu_percent=20,
-                    posix_address_bytes=536870912,posix_cpu_seconds=15))
+        limits=campaign_limits(args.partitions))
     if args.campaign=="basic":
         report.update(schema=3,campaign="basic",scope=BASIC_SCOPE)
     if args.campaign=="dense":
@@ -459,6 +485,12 @@ def main():
     except BaseException as error:
         report["complete"]=False
         report["error"]=type(error).__name__+": "+str(error)
+        retained=report.get("active_case",{}).get("retained_fixture_directory")
+        if args.capture_failed_fixture and retained is not None:
+            try:
+                report["failure_fixture"]=capture_failure(Path(retained),args.output.with_suffix(".fixture"))
+            except (OSError,RuntimeError) as capture_error:
+                report["failure_fixture_error"]=str(capture_error)
         raise
     finally:
         report["cases"]=len(rows)

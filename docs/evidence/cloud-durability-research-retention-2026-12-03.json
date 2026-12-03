@@ -77,5 +77,14 @@
     ],
     "broken_controls_detected": 4
   },
-  "scope": "The recurring push check runs the same RAM persistence oracle without the historical artifact. The original source-bound native body replay remains available with a retained archive."
+  "scope": "The recurring push check runs the same RAM persistence oracle without the historical artifact. The original source-bound native body replay remains available with a retained archive.",
+  "hosted_confirmation": {
+    "observed_utc": "2026-12-03T10:43:04+00:00",
+    "commit": "e5162b6c1a81fd99a623bc7eeedeba003ce7f444",
+    "workflow": 47087930174,
+    "job": 144188885513,
+    "positive_fault_executions": 42183,
+    "negative_control_fault_executions": 7281,
+    "broken_controls_detected": 4
+  }
 }
