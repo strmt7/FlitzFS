@@ -578,6 +578,46 @@ NativeFilesystemWriter new_writer(const std::shared_ptr<Ram>& ram,PagedStoreLimi
       PagedObjectStoreWriter::create_mirrored(ram,identity(),capacity,raw));
 }
 
+void indexed_overwrite_checks_existing_extent() {
+  auto original=data(1024,9131),replacement=data(original.size(),9132),suffix=data(37,9133);
+  original.back()=replacement.back()=suffix.back()=std::byte{1};
+  for(bool damage:{false,true}) {
+    auto backing=empty();
+    auto writer=new_writer(backing);
+    writer.apply(std::array{file_create("data"),file_write("data",0,original)});
+    const auto retained=writer.snapshot();
+    if(!damage) {
+      file_apply(writer,file_write("data",0,replacement));
+      const auto replaced=writer.snapshot();
+      file_apply(writer,file_write("data",replacement.size(),suffix));
+      auto grown=replacement;
+      grown.insert(grown.end(),suffix.begin(),suffix.end());
+      require(retained.read("data",0,grown.size())==original &&
+          replaced.read("data",0,grown.size())==replacement &&
+          writer.snapshot().read("data",0,grown.size())==grown,
+          "indexed overwrite or extent growth changed retained or current bytes");
+      writer.snapshot().verify_all();
+      continue;
+    }
+    const auto first=std::ranges::search(backing->live,original);
+    require(!first.empty(),"overwrite fixture is missing the first payload replica");
+    const auto second=std::ranges::search(std::ranges::subrange(first.end(),backing->live.end()),original);
+    require(!second.empty(),"overwrite fixture is missing the second payload replica");
+    for(auto at:{first.begin(),second.begin()}) {
+      const auto offset=static_cast<std::size_t>(at-backing->live.begin());
+      backing->live[offset]^=std::byte{1};
+      backing->stable[offset]^=std::byte{1};
+    }
+    const auto faulted=backing->stable;
+    const auto calls=backing->calls;
+    const std::array edits{file_create("unpublished"),file_write("data",0,replacement)};
+    refuses(NativeFsErrorCode::storage_failure,[&]{writer.apply(edits);});
+    require(backing->calls==calls && backing->live==faulted && backing->stable==faulted &&
+        writer.snapshot().sequence()==retained.sequence(),
+        "indexed whole overwrite crossed publication after losing both prior replicas");
+  }
+}
+
 NativeFilesystemWriter resume_writer(const std::shared_ptr<Ram>& ram,std::uint64_t generation) {
   return NativeFilesystemWriter::resume(
       PagedObjectStoreWriter::resume(ram,identity(),generation,limits,raw));
@@ -2966,8 +3006,9 @@ int main(int argc,char** argv) {
     }
     if(argc==2 && std::string_view(argv[1])=="--reopen-replicas"){
       indexed_reopen_checks_batched_replicas();
+      indexed_overwrite_checks_existing_extent();
       ram_range_fences_match_full_copy();
-      std::cout<<"PASS: pre-fence inode and extent runs, post-fence replica failures, and CPU readback\n";
+      std::cout<<"PASS: replica checks during reopen and overwrite, extent growth, and CPU readback\n";
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--ownership-shadow") {

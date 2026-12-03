@@ -64,7 +64,8 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Application advice checks | The app run at `2effdcd` expected a fourth allocation that paired-record reuse had removed. The corrected Windows app run at `2cbe98b` passed 818 model checks and 52 GUI checks, including independent backing readback at all three remaining cuts. Model process handles held at 138. The separate metadata recovery campaign timed out on its first attempt and passed all 712 cases on the same-source retry using the original deadline. [App and metadata evidence](../evidence/cloud-advisory-app-cut-2026-12-03.json) |
 | Inline payload staging | Small-file writes transfer the private payload allocation into the inode when its capacity is at most 512 bytes. In four matched RAM runs, this removed one allocation per 17-byte file, including 100,000 requests and 1.7 MB of cumulative requested bytes in each large run. Independent readback, image and selector digests, and backing I/O matched. [Inline allocation evidence](../evidence/cloud-indexed-inline-payload-2026-12-03.json) |
 | Mixed overwrites | First write and truncate edits reuse the inode already validated by path or handle resolution. At 4,096 mixed files, whole-file and interior-range overwrite passes read 44.44–45.17 MB less at two path depths and both failure units. Writes, fences, the earlier reader and independently reopened bytes matched. [Mixed overwrite evidence](../evidence/cloud-indexed-mixed-overwrite-2026-12-03.json) |
-| Release review | The review covers all 490 files and 153,975 lines in the tracked source, test, build and operational baseline. The current inventory has 500 files and 157,065 lines with no pending source ranges. `--review-summary` measures the baseline and `--review-current .` checks the current tree. [Review ledger](RELEASE_CODE_REVIEW.md) · [Tool evidence](../evidence/cloud-line-review-accounting-2026-12-03.json) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
+| Overwrite frame reuse | Whole-file and interior-range edits reuse the checked plain record for its original key. At 4,096 files, each pass avoided 2,730 allocation requests and 95,113,200 requested bytes. Population and repeated identical range writes had identical allocation counts and requested bytes. All eight pairs matched backing I/O, durable image and selector digests, and exact independent readback. [Frame reuse evidence](../evidence/cloud-indexed-overwrite-frame-reuse-2026-12-03.json) |
+| Release review | The review covers all 490 files and 153,975 lines in the tracked source, test, build and operational baseline. The current inventory has 500 files and 157,131 lines with no pending source ranges. `--review-summary` measures the baseline and `--review-current .` checks the current tree. [Review ledger](RELEASE_CODE_REVIEW.md) · [Tool evidence](../evidence/cloud-line-review-accounting-2026-12-03.json) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
 | Protected packing reports | Object pages advance a checked cursor within the declared count. Four matched fixture modes preserved reports and recovered bytes. The codec build ran 3,524 assertions, 51 publication cuts and 14 accounting reports over 236 objects. The isolated pagination checks covered multi-page reads, early termination, repeated or reversed IDs and count overflow. [Packing evidence](../evidence/cloud-packed-profile-review-2026-12-03.json) |
 | Packing interruption witnesses | Each of the 51 packing interruption cases reached its scheduled write or flush and stopped there. An injected write of an existing byte without growth failed the declined-pack check. Across 25 raw and codec mode runs, 23 exercised assertions, two omitted codec-dependent bodies, and 795 modeled interruptions verified recovery. [Interruption evidence](../evidence/cloud-packed-interruption-review-2026-12-03.json) |
 | Native maintenance review | The complete fixture was reviewed. Each Linux CPU profile verified the exact scheduled interruption in 348 automatic publications, 24 scan checkpoints and 1,248 catalog promotions. The run counted 86,232 assertions in the raw profile and 87,210 with codecs. Forced preparation stalling hit the eight-turn bound. [Catalog and maintenance evidence](../evidence/cloud-native-maintenance-review-complete-2026-12-03.json) |
@@ -270,11 +271,18 @@ execution and mounted client behavior in the Windows hardware run.
    second inode load. At 4,096 files, verified extent staging still read
    about 160 MB per pass. The writes, fences, old reader, independently
    opened inventory and durable image and selector digests matched.
-   Next separate record validation from payload movement. Preserve
-   whole-record and dependency checks and compare full, partial and
-   idempotent writes plus lost-replica refusal. Keep the 1,024-name
-   fixture as the smaller control and repeat through the Windows provider.
+   Keep the checked plain frame while editing its original key. A growing
+   extent uses the original payload-only resize when the frame would
+   require a larger allocation. Both overwrite phases matched backing I/O
+   and durable bytes. A repeated range used the same metadata transaction
+   and fences as the control. With both previous replicas damaged, the writer
+   refused the whole batch before writing or fencing. Retained readers
+   preserved their bytes across healthy replacement and growth. Run both
+   the 1,024- and 4,096-file controls through the Windows provider. Attribute transient
+   memory and committed work separately before considering a different
+   prior-record read contract.
    [Mixed overwrite evidence](../evidence/cloud-indexed-mixed-overwrite-2026-12-03.json)
+   · [Frame reuse and fault checks](../evidence/cloud-indexed-overwrite-frame-reuse-2026-12-03.json)
    Attribute planner allocation separately from the outer store commit.
    The staged page ownership control covers 64 edits per batch and verifies
    every name after insertion, rebinding and deletion. Keep a retained
@@ -311,6 +319,15 @@ execution and mounted client behavior in the Windows hardware run.
    one that releases it before publication. Verify both visible paths and
    payloads after an independent restart. Record the reserved alternate
    capacity, file EOF, occupied backing bytes and retireable bytes.
+   At each settled checkpoint, record the selected file identity and provider.
+   Sample EOF and standard allocation from the live backing handle. On a
+   sparse or compressed host file, also sample disk allocation and allocated
+   ranges using the provider APIs. Record unavailable and partial range
+   results explicitly. Remote mapped writes can make range observations
+   unreliable, so verify acknowledged payloads through the independent reader.
+   [Windows sparse allocation](https://learn.microsoft.com/en-us/windows/win32/fileio/obtaining-the-size-of-a-sparse-file) ·
+   [Allocated-range semantics](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_query_allocated_ranges) ·
+   [Linux extent comparison](https://docs.kernel.org/filesystems/fiemap.html) ·
    [Mixed trace and per-slice counters](../evidence/cloud-dense-mixed-reclaim-2026-12-02.json) ·
    [Earlier 24-file packed baseline](../evidence/cloud-indexed-extent-trim-2026-12-01.json)
 2. Run paired frozen traces at 4 KiB and 64 KiB. Cut during copy, target

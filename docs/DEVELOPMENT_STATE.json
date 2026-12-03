@@ -100,6 +100,7 @@
   "cloud_packed_inode_restart_settlement": "docs/evidence/cloud-packed-inode-restart-settlement-2026-12-02.json",
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_dec03_cpu_source_closeout": "docs/evidence/cloud-dec03-cpu-source-closeout-2026-12-03.json",
+  "cloud_indexed_overwrite_frame_reuse": "docs/evidence/cloud-indexed-overwrite-frame-reuse-2026-12-03.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
     "published_through": "3cf3d696236d31d44bea1a02afc10fbd3dfd0da0",

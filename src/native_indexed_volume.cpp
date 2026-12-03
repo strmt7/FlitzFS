@@ -839,7 +839,8 @@ class IndexedVolumeTransaction final {
     for(auto& [key,extent]:extents_) {
       if(!extent.dirty)continue;
       const auto [id,block]=key;
-      if(extent.original || !extent.payload.empty()) {
+      const auto payload=extent.payload();
+      if(extent.original || !payload.empty()) {
         content_changed=true;
         watch_selection([&](const auto& preparation){return preparation.watches_extent(id,block);});
       }
@@ -848,7 +849,7 @@ class IndexedVolumeTransaction final {
         needs_scan=true; // The group's representative can change.
         retire_group_reference(extent.base,*extent.original,next_,retired,edits);
       }
-      if(extent.payload.empty()) {
+      if(payload.empty()) {
         if(!extent.original)continue;
         records.push_back({*extent.original,true,{}});
         edits.push_back({native_extent_key(id,block),extent.original,{}});
@@ -864,7 +865,14 @@ class IndexedVolumeTransaction final {
           ++next_.extents;
           ++changed.added_extents;
         }
-        StoreMutation mutation{*object,false,encode_extent(n,{id,block,extent.payload})};
+        // A decoded plain record already has the checked inode and block header.
+        // Reuse it for the same key after validating the edited payload.
+        Bytes frame;
+        if(extent.has_header) {
+          validate_payload(IndexedExtentOwner(n),block,payload);
+          frame=take_extent_bytes(extent);
+        }else frame=encode_extent(n,{id,block,payload});
+        StoreMutation mutation{*object,false,std::move(frame)};
         if(id==advised_inode)
           apply_extent_candidate(mutation,unique_extent_candidate(candidates,block));
         records.push_back(std::move(mutation));
@@ -927,7 +935,7 @@ class IndexedVolumeTransaction final {
       watched_.sequence=result.sequence;
       if(needs_scan)watched_.changes.require_scan(result.sequence);
       else for(const auto& [key,extent]:extents_) {
-        if(extent.dirty && (extent.original || !extent.payload.empty()))
+        if(extent.dirty && (extent.original || !extent.payload().empty()))
           watched_.changes.record({key.first,key.second},result.sequence);
       }
     }
@@ -957,9 +965,13 @@ class IndexedVolumeTransaction final {
   };
   struct ExtentEdit {
     std::optional<std::uint64_t> original;
-    Bytes payload;
+    Bytes bytes;
     std::uint64_t base=0;
     bool dirty=false;
+    bool has_header=false;
+    std::size_t payload_offset() const noexcept {return has_header?extent_header:0;}
+    std::span<const std::byte> payload() const noexcept {return std::span(bytes).subspan(payload_offset());}
+    std::span<std::byte> writable_payload() noexcept {return std::span(bytes).subspan(payload_offset());}
   };
   struct NameChange {
     std::optional<std::uint64_t> expected,replacement;
@@ -1307,7 +1319,7 @@ class IndexedVolumeTransaction final {
       // original range until bounded retirement commits dispose of it.
       auto it=extents_.lower_bound({n.inode,0});
       while(it!=extents_.end() && it->first.first==n.inode) {
-        payload_bytes_-=it->second.payload.capacity();
+        payload_bytes_-=it->second.bytes.capacity();
         it=extents_.erase(it);
       }
       const auto original=load_inode(source_,before_,n.inode);
@@ -1322,11 +1334,16 @@ class IndexedVolumeTransaction final {
   }
 
   void resize(ExtentEdit& extent,std::size_t size) {
-    const auto rest=payload_bytes_-extent.payload.capacity();
+    // Keep the frame within its existing allocation. Use payload-only growth
+    // when retaining the header would require a larger allocation.
+    if(extent.has_header && size>extent.bytes.capacity()-extent_header)
+      remove_extent_header(extent);
+    size+=extent.payload_offset();
+    const auto rest=payload_bytes_-extent.bytes.capacity();
     if(size>kStoreMaxTransactionBytes-rest)fail(Code::limit,"indexed staging payload budget");
-    extent.payload.resize(size);
-    if(extent.payload.capacity()>kStoreMaxTransactionBytes-rest)fail(Code::limit,"indexed staging payload budget");
-    payload_bytes_=rest+extent.payload.capacity();
+    extent.bytes.resize(size);
+    if(extent.bytes.capacity()>kStoreMaxTransactionBytes-rest)fail(Code::limit,"indexed staging payload budget");
+    payload_bytes_=rest+extent.bytes.capacity();
   }
 
   ExtentEdit& load_extent(std::uint64_t id,std::uint64_t block,const NativeNameEntry* enumerated_removal=nullptr) {
@@ -1343,7 +1360,7 @@ class IndexedVolumeTransaction final {
         if(value.original)fail(Code::corrupt,"inline inode has an external extent");
         const auto& data=n.value->inline_data;
         resize(value,data.size());
-        std::ranges::copy(data,value.payload.begin());
+        std::ranges::copy(data,value.writable_payload().begin());
       }else if(value.original) {
         if(domain(*value.original)!=kNativeIndexedDataObject || !(*value.original&ordinal_mask) ||
             (*value.original&ordinal_mask)>=before_.next_extent)
@@ -1357,9 +1374,9 @@ class IndexedVolumeTransaction final {
         // Removal still verifies the complete old record and any shared base.
         // Keep its binding and dependency for the commit.
         if(!enumerated_removal) {
-          bytes.erase(bytes.begin(),bytes.begin()+static_cast<std::ptrdiff_t>(extent.payload_offset));
           payload_bytes_+=bytes.capacity();
-          value.payload=std::move(bytes);
+          value.bytes=std::move(bytes);
+          value.has_header=extent.payload_offset!=0;
         }
         value.base=extent.base;
       }
@@ -1367,14 +1384,20 @@ class IndexedVolumeTransaction final {
     return extents_.emplace(std::pair{id,block},std::move(value)).first->second;
   }
 
-  Bytes take_extent_payload(ExtentEdit& extent) noexcept {
-    extent.dirty=extent.dirty || extent.original.has_value() || !extent.payload.empty();
-    payload_bytes_-=extent.payload.capacity();
-    return std::exchange(extent.payload,{});
+  static void remove_extent_header(ExtentEdit& extent) {
+    extent.bytes.erase(extent.bytes.begin(),extent.bytes.begin()+extent_header);
+    extent.has_header=false;
+  }
+
+  Bytes take_extent_bytes(ExtentEdit& extent) noexcept {
+    extent.dirty=extent.dirty || extent.original.has_value() || !extent.payload().empty();
+    payload_bytes_-=extent.bytes.capacity();
+    extent.has_header=false;
+    return std::exchange(extent.bytes,{});
   }
 
   void clear_extent(ExtentEdit& extent) noexcept {
-    (void)take_extent_payload(extent);
+    (void)take_extent_bytes(extent);
   }
 
   void clear_enumerated_extent(std::uint64_t id,const NativeNameEntry& row) {
@@ -1396,8 +1419,8 @@ class IndexedVolumeTransaction final {
   }
 
   void trim(ExtentEdit& extent) {
-    extent.payload.resize(trimmed_extent_size(extent.payload));
-    if(extent.payload.empty())clear_extent(extent);
+    extent.bytes.resize(extent.payload_offset()+trimmed_extent_size(extent.payload()));
+    if(extent.payload().empty())clear_extent(extent);
   }
 
   void prepare_inline_data(std::uint64_t id,IndexedInodeInput& inode) {
@@ -1413,13 +1436,15 @@ class IndexedVolumeTransaction final {
     const auto found=extents_.find({id,0});
     if(found==extents_.end())return; // Metadata-only changes preserve the existing placement.
     auto& extent=found->second;
-    if(extent.payload.size()>inode.size)fail(Code::corrupt,"indexed inline data exceeds file size");
-    if(extent.payload.capacity()<=kIndexedInlineFileBytes) {
-      inode.inline_data=take_extent_payload(extent);
+    const auto payload=extent.payload();
+    if(payload.size()>inode.size)fail(Code::corrupt,"indexed inline data exceeds file size");
+    if(extent.bytes.capacity()<=kIndexedInlineFileBytes) {
+      if(extent.has_header)remove_extent_header(extent);
+      inode.inline_data=take_extent_bytes(extent);
       return;
     }
     // A truncated full extent may retain a much larger staging allocation.
-    inode.inline_data=extent.payload;
+    inode.inline_data.assign(payload.begin(),payload.end());
     clear_extent(extent);
   }
 
@@ -1448,12 +1473,12 @@ class IndexedVolumeTransaction final {
       const auto count=(std::min)(bytes.size()-done,kNativeExtentBytes-within);
       const auto input=bytes.subspan(done,count);
       auto& extent=load_extent(n.inode,position/kNativeExtentBytes);
-      const auto overlap=extent.payload.size()>within?(std::min)(count,extent.payload.size()-within):0;
-      if((overlap && !std::ranges::equal(input.first(overlap),
-              std::span<const std::byte>(extent.payload).subspan(within,overlap))) ||
+      const auto old=extent.payload();
+      const auto overlap=old.size()>within?(std::min)(count,old.size()-within):0;
+      if((overlap && !std::ranges::equal(input.first(overlap),old.subspan(within,overlap))) ||
           std::ranges::any_of(input.subspan(overlap),[](std::byte b){return b!=std::byte{};})) {
-        if(extent.payload.size()<within+count)resize(extent,within+count);
-        std::ranges::copy(input,extent.payload.begin()+static_cast<std::ptrdiff_t>(within));
+        if(old.size()<within+count)resize(extent,within+count);
+        std::ranges::copy(input,extent.writable_payload().subspan(within).begin());
         extent.dirty=true;
         trim(extent);
       }
@@ -1476,7 +1501,7 @@ class IndexedVolumeTransaction final {
       clear_extents(n.inode,block+(tail?1U:0U));
       if(tail) {
         auto& extent=load_extent(n.inode,block);
-        if(extent.payload.size()>tail) {
+        if(extent.payload().size()>tail) {
           resize(extent,tail);trim(extent);extent.dirty=true;
         }
       }

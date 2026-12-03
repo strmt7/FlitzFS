@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 500 files and 157,065 lines with no pending
+coverage. The current inventory has 500 files and 157,131 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -646,6 +646,8 @@ original baseline.
 | [Packed inode compatibility runner](../../tools/dev/run_packed_inode_compatibility.py) | `348645a558559cc4a653b1567999f251213df844` | 1–180 | Bound each child output against live tmpfs headroom, release verified intermediates and retain the failing output |
 | [Resolved inode edit staging](../../src/native_indexed_volume.cpp) | `5af5d9bb8920a54788e399e5357a57789b5c9736` | 1–3,607 | Seed data and metadata edits with the checked inode from the same immutable transaction and prefer staged state |
 | [Retired extent payload staging](../../src/native_indexed_volume.cpp) | `c37af2089e295039245701bf92cceae4aa51997b` | 1–3,616 | Verify removed records and preserve dependencies while avoiding payload compaction for enumerated removals |
+| [Indexed overwrite frame ownership](../../src/native_indexed_volume.cpp) | `2f750359b5750136ef6195b0d82d2da7267ce004` | 1–3,641 | Carry the checked plain frame through staging and commit for its original key. Retain the old allocation budget on growth and the normal encoder for decoded shared members and new extents. |
+| [Indexed overwrite regression](../../tests/test_native_indexed_volume.cpp) | `359c0cc539d50e79ee8e09ba99ea98da3445a05e` | 1–3,028 | Check ordinary replacement, growth beyond a retained frame, old-reader bytes, and refusal of a whole replacement after losing both old copies. [Matched evidence](../evidence/cloud-indexed-overwrite-frame-reuse-2026-12-03.json) |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

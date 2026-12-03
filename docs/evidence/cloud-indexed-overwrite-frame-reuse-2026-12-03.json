@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T15:22:06+00:00",
+  "source": {
+    "control_commit": "93dad82ffc6f36227e0ef2396f964fe9af60d2ca",
+    "control_tree": "5740680e23393d55f6d9cb9043971c67b16182c5",
+    "tested_diff_sha256": "097212d65f84304d6409cc2fc6ea4d0686fd004125010a9191b3ef5d868383ec",
+    "product_and_regression_blobs": {
+      "src/native_indexed_volume.cpp": "2f750359b5750136ef6195b0d82d2da7267ce004",
+      "tests/test_native_indexed_volume.cpp": "359c0cc539d50e79ee8e09ba99ea98da3445a05e"
+    },
+    "private_fixture_source_sha256": "fadd039eece08bbe6e90d59d7f037d86d6104d789950122d5d0eadf667552cf9"
+  },
+  "workload": {
+    "model": "Serial Linux CPU. Deterministic mirrored compact banks and undo-journaled RAM fences.",
+    "fixture": "16 directories, shuffled batches of 32 files, and payloads of 17, 4096 and 65536 bytes. Populate, replace the whole contents, replace an interior range, then repeat the same range writes.",
+    "qualification": "Verify full namespace and byte readback from a retained pre-overwrite reader and an independent writable reopen. Compare normalized output with only allocation telemetry and timing fields removed.",
+    "reproduction": {
+      "entry_point": "Construct the compact mirrored store with create_mirrored and initialize_indexed using packed_small_file_inodes. Submit each batch to NativeFilesystemWriter::apply.",
+      "fixture_helpers": "Reuse data(seed), indexed phase counters, and independent reopen from tests/test_native_indexed_volume.cpp and its helpers.",
+      "sequence": "For ordinal i and phase p, use key (257*i+19*p)%files. Bucket consecutive keys into 16 equal directories.",
+      "bytes": "For phase 0 or 1, use data(length,7000*(phase+1)+key) and set the last byte to 0x71+phase. Length cycles 17, 4096, 65536 by key modulo 3.",
+      "interior_range": "For phases 2 and 3 write min(length/2,8192) bytes from data(count,30000+key) at length/4.",
+      "geometry": "Parent level1 through level(depth-1), then d1000 through d1015. Backing capacity is files*384 KiB. Use the same failure unit for image and selector."
+    },
+    "allocation_scope": "Count ordinary C++ new and new[] calls and requested bytes while writer.apply runs. Fixture setup and readback are outside the interval. Report allocation traffic rather than peak memory.",
+    "repeated_write_observation": "Repeated identical payload writes still followed the baseline metadata transaction and fence behavior."
+  },
+  "avoided_per_overwrite_pass": {
+    "1024_files": {
+      "bytes": 23760880,
+      "calls": 682
+    },
+    "4096_files": {
+      "bytes": 95113200,
+      "calls": 2730
+    }
+  },
+  "phase_columns": [
+    "control_allocation_bytes",
+    "control_allocation_calls",
+    "candidate_allocation_bytes",
+    "candidate_allocation_calls",
+    "image_read_bytes",
+    "image_read_calls",
+    "image_write_bytes",
+    "image_flushes"
+  ],
+  "matched_pairs": [
+    {
+      "files": 1024,
+      "failure_unit_bytes": 4096,
+      "depth": 2,
+      "image_blake3": "f70daf19fc2201a0f235c45731a0c91cbdf87ec061ed454d9ddb5199faf4a25a",
+      "selector_blake3": "7a5b770fd27e777b1ac162ac5e91091f287ef5c842b69f9b8b26e53fde1a7fe5",
+      "control_log_sha256": "b098a08e99077c524d01eb95b1b13e5ebdef534432944e61c407d205a377d5da",
+      "candidate_log_sha256": "9948104b21d0c22b61b584454baf3acdd48f10786f92e3f8312fd83a55539419",
+      "matched_result_sha256": "7f9d9031e1232dcf54651ab2dbc3640f833e871d0eb0a507debfb5227615a26c",
+      "phases": {
+        "population": [235975516, 34412, 235975516, 34412, 56821598, 16612, 51560448, 96],
+        "whole_overwrite": [259218007, 34999, 235457127, 34317, 144095223, 44092, 50683904, 96],
+        "range_overwrite": [391227306, 34958, 367466426, 34276, 143915920, 43955, 50692096, 96],
+        "idempotent_range": [64200920, 33326, 64200920, 33326, 95747980, 31349, 2564096, 96]
+      }
+    },
+    {
+      "files": 1024,
+      "failure_unit_bytes": 4096,
+      "depth": 6,
+      "image_blake3": "890770bb61dc7af9efd442469b46a631473e7288d3c54b697eef46c874c1e96e",
+      "selector_blake3": "2b42ef3719dcc1fc8c01dfd3a190cd8d4343166046eff3e2f64f47a1920d93d8",
+      "control_log_sha256": "18918215c74d688db9709c96af05be59639e47f202868865684e65abee54b591",
+      "candidate_log_sha256": "e9fce188279ae7472741f3fcabd6043523ece8df07b8f364cb1aa3a494e617d4",
+      "matched_result_sha256": "7cb50571ebc25dc01059933591897f262edb979b6826a9b8a3d004e29ab8a1d6",
+      "phases": {
+        "population": [236598501, 51601, 236598501, 51601, 57631185, 16989, 51625984, 96],
+        "whole_overwrite": [263123390, 46938, 239362510, 46256, 156939174, 47878, 50716672, 96],
+        "range_overwrite": [395378869, 46969, 371617989, 46287, 157134275, 48107, 50716672, 96],
+        "idempotent_range": [68096234, 45172, 68096234, 45172, 108431486, 35282, 2564096, 96]
+      }
+    },
+    {
+      "files": 1024,
+      "failure_unit_bytes": 65536,
+      "depth": 2,
+      "image_blake3": "923360720342b35680c0082ba186d0aa057a26f3c236afddf83b959672ebfd15",
+      "selector_blake3": "7a5b770fd27e777b1ac162ac5e91091f287ef5c842b69f9b8b26e53fde1a7fe5",
+      "control_log_sha256": "0cdb5a670d32688569b86ce3b5c476173ba41f2094f501ccbd02db6cd0c8b95e",
+      "candidate_log_sha256": "e2c670ce63cd84c61f8e05de6e8b01df73f01e31c32600545f46850f7fea4edb",
+      "matched_result_sha256": "c628b8e680ff0c936bd530657281442c8804baacff6cfb589b284954b75dfd71",
+      "phases": {
+        "population": [229909484, 34409, 229909484, 34409, 56821598, 4777, 53346304, 96],
+        "whole_overwrite": [260320487, 34999, 236559607, 34317, 144095223, 26011, 53346304, 96],
+        "range_overwrite": [393404458, 34958, 369643578, 34276, 143915920, 25953, 53346304, 96],
+        "idempotent_range": [64200920, 33326, 64200920, 33326, 95747980, 24386, 4456448, 96]
+      }
+    },
+    {
+      "files": 1024,
+      "failure_unit_bytes": 65536,
+      "depth": 6,
+      "image_blake3": "39fde57e3fb9dd563fd971baabd52d1c8206808d2cad6f09b5538803457ff2fa",
+      "selector_blake3": "2b42ef3719dcc1fc8c01dfd3a190cd8d4343166046eff3e2f64f47a1920d93d8",
+      "control_log_sha256": "b1631f95d88dfca6cdfed970acba5d6aab38cbddfa158a4164c660c3047f6ec4",
+      "candidate_log_sha256": "051b0c19f24fc82ec93f202cfbb4cdb6245f75ab9aa1b24a76229aa750f9d5d5",
+      "matched_result_sha256": "31b6dc75a709c1e49a1fc84afa2baceec081fbf3a543b3f09f33226d75b65d7e",
+      "phases": {
+        "population": [229413493, 51598, 229413493, 51598, 57631185, 5212, 53346304, 96],
+        "whole_overwrite": [263082430, 46938, 239321550, 46256, 156939174, 30043, 53346304, 96],
+        "range_overwrite": [395302613, 46969, 371541733, 46287, 157134275, 30068, 53346304, 96],
+        "idempotent_range": [68096234, 45172, 68096234, 45172, 108431486, 28365, 4456448, 96]
+      }
+    },
+    {
+      "files": 4096,
+      "failure_unit_bytes": 4096,
+      "depth": 2,
+      "image_blake3": "fe48374fc8112a3d1948ac8b822f6b17e23d51cf6957b70365cd234fbb4165fc",
+      "selector_blake3": "568f8443aa103e35c6f5bcd335764a702c886538c87bf496c294b674f882e70e",
+      "control_log_sha256": "0631798a99f18630f17dfc4e7fc2d808f6ab66d28331ec76994e15a89027973d",
+      "candidate_log_sha256": "5a55a81ff485ba3110f5c79dd691c228591d88036e7cd82f0bcccc93277bdef8",
+      "matched_result_sha256": "24c9caa2b1cece4cefb2f8e402ada782e86a8e3146f431767683531668cbc290",
+      "phases": {
+        "population": [1022933040, 180656, 1022933040, 180656, 310864564, 96540, 218447872, 384],
+        "whole_overwrite": [1044743958, 155148, 949630758, 152418, 633997292, 190107, 204619776, 384],
+        "range_overwrite": [1573662272, 155154, 1478549072, 152424, 633964934, 189864, 204840960, 384],
+        "idempotent_range": [287821974, 145706, 287821974, 145706, 440936594, 139968, 11231232, 384]
+      }
+    },
+    {
+      "files": 4096,
+      "failure_unit_bytes": 4096,
+      "depth": 6,
+      "image_blake3": "5a23df48d4481be10b67e15d29ad3455903be87578f21fb0864a6858cdc4ed60",
+      "selector_blake3": "681c6f5a28182bb3e3c26b1b51a72d54e7459c93002742668336a1240e90ea84",
+      "control_log_sha256": "2980233c242767f82b8bb46e3648b91c4c2459cdff115562315125f79758639b",
+      "candidate_log_sha256": "4de90e887056477c640aaa6bc1663755ce9e0daae399b9713083e501db854dc5",
+      "matched_result_sha256": "e18db25dc008aac58cfe2a3fcafae2edbc84338e16335586e69a6333ffee956e",
+      "phases": {
+        "population": [1034014750, 255127, 1034014750, 255127, 337902756, 107449, 218718208, 384],
+        "whole_overwrite": [1055467478, 207091, 960354278, 204361, 726950220, 216672, 204947456, 384],
+        "range_overwrite": [1583628344, 207005, 1488515144, 204275, 725276494, 215691, 204947456, 384],
+        "idempotent_range": [298214138, 197762, 298214138, 197762, 532561886, 165784, 11223040, 384]
+      }
+    },
+    {
+      "files": 4096,
+      "failure_unit_bytes": 65536,
+      "depth": 2,
+      "image_blake3": "4755a7a6bd861423767d3f0b3859e24a95022a56861c87b52952b526e0f3528f",
+      "selector_blake3": "568f8443aa103e35c6f5bcd335764a702c886538c87bf496c294b674f882e70e",
+      "control_log_sha256": "2a272de11db8227598dfa0a1d8e26480718c94856a8295fcf435439ceede240d",
+      "candidate_log_sha256": "fb275d90672d7fb70097fa7a062bfe1361af400b8ea749231aae153f7e2d4b43",
+      "matched_result_sha256": "e921d24237a30a348682e26554fd55ca115593a1e472d25af28d01d75dded1a6",
+      "phases": {
+        "population": [1019857584, 180653, 1019857584, 180653, 310864564, 44933, 226230272, 384],
+        "whole_overwrite": [1048686022, 155148, 953572822, 152418, 633997292, 118278, 213516288, 384],
+        "range_overwrite": [1581431824, 155154, 1486318624, 152424, 633964934, 118269, 213516288, 384],
+        "idempotent_range": [287821974, 145706, 287821974, 145706, 440936594, 112387, 17825792, 384]
+      }
+    },
+    {
+      "files": 4096,
+      "failure_unit_bytes": 65536,
+      "depth": 6,
+      "image_blake3": "e4600978884f816fdb97d4a54e4b3a292007bbaebb362f69ff929035794f2a65",
+      "selector_blake3": "681c6f5a28182bb3e3c26b1b51a72d54e7459c93002742668336a1240e90ea84",
+      "control_log_sha256": "e4ce099ca9ac4274302c6b5072133a9f1e8bdf2ff30ba4ddb6f700ffd93801d2",
+      "candidate_log_sha256": "dc01f9f9e9094a414346c338df765906aa05e76bc8cbd1866291fbae6e356c2e",
+      "matched_result_sha256": "b3ad1121b75bbda3a2a0fdf8dc95d1db0fee5dac015104fa595f2552a4769728",
+      "phases": {
+        "population": [1028631470, 255124, 1028631470, 255124, 337902756, 53879, 226492416, 384],
+        "whole_overwrite": [1057130454, 207091, 962017254, 204361, 726950220, 144248, 213516288, 384],
+        "range_overwrite": [1586836472, 207005, 1491723272, 204275, 725276494, 143817, 213516288, 384],
+        "idempotent_range": [298214138, 197762, 298214138, 197762, 532561886, 137933, 17825792, 384]
+      }
+    }
+  ],
+  "qualification": {
+    "linux_bounded_checks": {
+      "raw": {
+        "passed": 57,
+        "skipped": 1,
+        "skip_reason": "bounded_native_indexed_cold_copy requires Zstandard",
+        "build_log_sha256": "e0ea3977d9f01cc646a823f19753c67d6c204360ab2c858378425bb1d4d85b33",
+        "test_log_sha256": "8ab25a2cd9991b2cadbd7145b17a02731fe1f4d149af50c3ca86c8892d6dc58c",
+        "supplemental_test_log_sha256": "80eb383fc72fac5d99f98d98151e4c7cb44946944ad0eb54a558b4d5b4f841f9"
+      },
+      "codecs": {
+        "passed": 62,
+        "skipped": 0,
+        "skip_reason": null,
+        "build_log_sha256": "54693202e546d3d24043e8ac76ac714375a193fcea1d946c6afb3b5ac0bd96af",
+        "test_log_sha256": "0a8afd3d24ae8ee44c1c42f2d0266be7ce0f53b523f43f5052739eafdea670b3",
+        "supplemental_test_log_sha256": "dd9cfa01d613011f7ce63c7d58883af3d353789f53e02e670dbd2e78d906170e"
+      }
+    },
+    "windows_x64_compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "windows_test_compile_options": "Warnings are errors with missing-field-initializers disabled for existing aggregate fixtures. Production compiled with warnings as errors.",
+    "windows_x64_cross_compiled_objects_sha256": {
+      "native_indexed_volume.obj": "3245c55d8b1734b2dd4826351ab0eb38388a711d10691f6a8277059d51182a4a",
+      "test_native_indexed_volume.obj": "219e7eeaa37e0ff689eafdea01693a3e46ce6d3f3edc3d190cbe3171e270f69a"
+    },
+    "replica_regression": "Whole overwrites refused loss of both previous replicas before backing writes and fences, including an unrelated create in the same batch. Healthy replacement and growth preserved retained reader bytes."
+  },
+  "release_gate": "S2 remains open. RAM-model allocation measurements and a Windows cross-compile do not establish mounted performance or persistent durability."
+}
