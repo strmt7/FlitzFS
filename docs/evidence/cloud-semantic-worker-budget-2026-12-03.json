@@ -66,5 +66,36 @@
       "sha256": "3e7f33666f9572b14a969b30a9227b7691026db21f38441ee962dee7d674e612",
       "reviewed": "The kernel reports process peak and task-cap enforcement separately from memory events."
     }
-  ]
+  ],
+  "hosted_confirmation": {
+    "observed_utc": "2026-12-03T10:16:05+00:00",
+    "commit": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "workflow": 47082382519,
+    "job": 144169402791,
+    "artifact": 15706959085,
+    "artifact_sha256": "f7e97f2b2384459738469a7c893ef12e2bfc55b70b2654fb0ce32cea503d9086",
+    "indexed_files": 31,
+    "index_errors": 0,
+    "indexed_chunks": 2099,
+    "queries": 8,
+    "independently_verified_hit_ranges": 40,
+    "source_sha256": "93d586442390b70997f648953e2c9ae972ab98493634757438b7b7950f2de75e",
+    "python_reported_cpus": 2,
+    "resource_limits": {
+      "cpu_quota": [
+        200000,
+        100000
+      ],
+      "memory_bytes": 3221225472,
+      "swap_bytes": 0,
+      "tasks": 256
+    },
+    "kernel_counters": {
+      "memory.events": "low 0\nhigh 0\nmax 640\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "memory.peak": "3221225472",
+      "pids.events": "max 0",
+      "pids.peak": "209"
+    },
+    "routing_receipt_sha256": "7af28739248efbbe5cca69015deb27d7553ab33df8288979f7eeeb4a17467a38"
+  }
 }

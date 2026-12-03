@@ -59,12 +59,11 @@ class CommandLifecycle(unittest.TestCase):
             self.assertEqual(subject.cgroup_usage(Path("/scope")),
                              {name:value.strip() for name,value in counters.items()})
 
-    def route_fixture(self,root):
+    def route_fixture(self,root,source=b"int source=1;\n"):
         provider=object.__new__(subject.Provider)
         provider.root=root;provider.repo=root/"source";provider.repo.mkdir()
         provider.repository="strmt7/FlitzFS";provider.ccc=root/"ccc"
         for leaf in ("config","mirror","runtime"):(root/leaf).mkdir()
-        source=b"int source=1;\n"
         (provider.repo/"source.cpp").write_bytes(source)
         provider.inventory=lambda paths=None:[dict(path="source.cpp",bytes=len(source),sha256=subject.digest(source))]
         return provider
@@ -129,6 +128,35 @@ class CommandLifecycle(unittest.TestCase):
                 ([provider.ccc,"daemon","stop"],30,root/"mirror")])
             self.assertEqual((root/"daemon-failure-tail.log").read_bytes(),diagnostic[-64*1024:])
             self.assertFalse((root/"routing-receipt.json").exists())
+
+
+    def test_search_requires_nonempty_content_within_the_reported_lines(self):
+        source=b"int source=1;\nint other=2;\n"
+        cases=((source.decode().strip(),1,2,True),('int source=1;',2,2,False),('  ',1,1,False))
+        for content,start,end,valid in cases:
+            with self.subTest(content=content,start=start,end=end), tempfile.TemporaryDirectory(
+                    prefix="flitzfs-semantic-range-",dir=os.environ["RUNNER_TEMP"]) as raw:
+                root=Path(raw)
+                provider=self.route_fixture(root,source)
+                provider.commit=provider.workflow_commit="1"*40
+                provider.commands=[]
+                response=subject.encoded(dict(success=True,results=[dict(file_path="source.cpp",
+                    start_line=start,end_line=end,score=0.75,content=content)]))
+
+                def run(args,seconds,cwd,**options):
+                    if args[1]=="index":return b"error: 0\n  Chunks: 1\n"
+                    if args[1]=="search":return response
+                    return b"Daemon stopped.\n"
+
+                provider.run=run
+                with redirect_stdout(io.StringIO()):
+                    if valid:
+                        provider.route("fixture-model", "maintenance")
+                    else:
+                        with self.assertRaisesRegex(RuntimeError,"reported source lines"):
+                            provider.route("fixture-model", "maintenance")
+                self.assertEqual((root/"search-0.json").exists(),valid)
+                self.assertEqual((root/"routing-receipt.json").exists(),valid)
 
 
 class DocumentationInventory(unittest.TestCase):

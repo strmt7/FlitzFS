@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 349 files account for 88,202 reviewed lines on the baseline. The
-remaining 141 files and 65,773 baseline lines are queued. Add a
+These 364 files account for 91,741 reviewed lines on the baseline. The
+remaining 126 files and 62,234 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -386,6 +386,21 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Windows metadata interruption workflow](../../.github/workflows/basic-store-interruption.yml) | `81186cc38f67c210e2f4b2f97cdd30cc09939f3d` | 1–81 | Pinned build inputs, two disjoint native campaigns, checked merge and exact report retention |
 | [Interruption probe build](../../tools/ci/build_store_crash_probe.py) | `497cf483d9db1aface979cf3dde564a73e0169b4` | 1–37 | Private static codec, explicit target and independent build timeout |
 | [Store interruption campaign](../../tools/ci/probe_store_interruptions.py) | `469cc805a3771d721fa31731bca9aed304c3ffde` | 1–470 | Owned child and fixture lifetimes, complete ordered fault traces, independent recovery continuity and disjoint merge |
+| [Compact metadata interruption workflow](../../.github/workflows/compact-store-interruption.yml) | `68ff6dcb245395a54efed7cd2f667a6f6f9aaf0c` | 1–81 | Exact pinned tools, separate root-3 and 4 KiB process harness and merged evidence |
+| [CPU pipeline comparison](../../tools/ci/compare_cpu_pipeline.py) | `8b522693dc2009cdd215b13926b5c3fd2252c0d1` | 1–137 | Bounded synthetic inputs, alternating lanes, byte-exact archive and restored digest comparisons |
+| [CPU pipeline workflow](../../.github/workflows/cpu-pipeline.yml) | `c04d904b4d2a51976c9dc23e6c21964d041297f3` | 1–77 | Pinned CPU codecs, common build options and bounded matched-run receipts |
+| [Windows digest workflow](../../.github/workflows/digest-acceleration.yml) | `796294d53c3da0cfda4f49ff8698b11ca158792b` | 1–81 | Same-source scalar and SIMD lanes, known-answer checks and bounded native RAM comparison |
+| [Compression mechanism reference workflow](../../.github/workflows/extent-reference.yml) | `69d2256810426e301883cff108ea9ee7f7f654f5` | 1–69 | Pinned external source is limited to the test oracle. Codecs are source-pinned and tests run serially. |
+| [Recovery policy regression workflow](../../.github/workflows/recovery-regression.yml) | `0fd5fb3736f16aebfd5b326cae25c6f58e0ad5fb` | 1–51 | Historical ABI, required matching refusal and exact current CTest registration |
+| [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
+| [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
+| [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
+| [BLAKE3 scalar implementation](../../third_party/blake3/c/blake3_portable.c) | `062dd1b47fb6424f4d3db4c6edd2f90efcb92973` | 1–160 | Portable block mixing, explicit byte order and counter and flag propagation |
+| [BLAKE3 CPU dispatch](../../third_party/blake3/c/blake3_dispatch.c) | `14dfbbe0c8f385296adf691643481b87e8768522` | 1–332 | OS and CPU feature agreement, atomic feature cache and scalar fallback |
+| [BLAKE3 implementation interface](../../third_party/blake3/c/blake3_impl.h) | `88e71e41e90f3f3cca4d39f19d50e74325fb5ce2` | 1–333 | Hash domains, architecture selection, safe byte loads and dispatch signatures |
+| [BLAKE3 SSE2 intrinsics](../../third_party/blake3/c/blake3_sse2.c) | `691e1c6806cce42be54c0e4c03b79c25797550c5` | 1–566 | Four-input packing, round permutations, unsigned counter carry and single-input tail |
+| [BLAKE3 SSE4.1 intrinsics](../../third_party/blake3/c/blake3_sse41.c) | `4653a856fe6c44de291387cdd24ecd76fec1a0ae` | 1–560 | SSE2 comparison with explicit byte shuffles and native message blending |
+| [BLAKE3 AVX2 intrinsics](../../third_party/blake3/c/blake3_avx2.c) | `381e7c422f33c75c3a8aeb06e4e2e7e6be56e396` | 1–326 | Eight-input transposition, lane-local rotations and narrower or scalar tail dispatch |
 
 ### Reviewed work after the baseline
 
@@ -494,6 +509,8 @@ original baseline.
 | [Source review summary tests](../../tools/dev/test_repo_context.py) | `e4bcc7bc4e424b4fc01e0e906292d94fc2a552b0` | 1–82 | Duplicate blob reads, stale path/blob pairs, partial coverage and malformed Git object data |
 | [Hosted semantic worker limits](../../tools/ci/hosted_semantic.py) | `4e990a255f973bfc319b0cae6024b8353d408179` | 1–574 | CPU count binding in the private Python environment and retained cgroup task and memory counters |
 | [Hosted semantic resource tests](../../tools/ci/test_hosted_semantic.py) | `d520f0aa34d72c41d4eb046b3f2803f570165662` | 1–362 | Preserve available kernel counters alongside existing source, result and worker lifecycle tests |
+| [Hosted semantic line witnesses](../../tools/ci/hosted_semantic.py) | `a01689a539abde8fc2da69ce322a85833e5cb21a` | 1–575 | Require nonempty excerpt inside the actual reported source lines before recording one search |
+| [Hosted semantic line regressions](../../tools/ci/test_hosted_semantic.py) | `9e2e624d12532b447c1874e877475499417686b9` | 1–390 | Preserve genuine multiline content and refuse same-file excerpts at a different line and empty excerpts |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -750,6 +767,7 @@ count full files. Use `Ranges` followed by inclusive line pairs joined by
 
 | File | Git blob | Lines | Review |
 | --- | --- | --- | --- |
+| [BLAKE3 AVX-512 intrinsics](../../third_party/blake3/c/blake3_avx512.c) | `f88a32d312b106ee975336751367bbd6cba4ce5c` | Ranges 1–120 | Width-specific rotate and blend operations, lane alignment and early round mixing |
 | [Short-file replay](../../tests/test_native_group_maintenance.cpp) | `a5cd505db84012c375c1beb4e4dbed15617d9875` | Ranges 1875–1960 · 5304–5310 | Compact replacement identity, checked corpus selection, held snapshot ownership, durable reopen and dispatch |
 | [Repeated short-file replay](../../tests/test_native_group_maintenance.cpp) | `4aae4819aaaa0ee3d45de31d53e4bc4a695bb882` | Ranges 1405–1407 · 1875–2035 · 5379–5387 | Shared replay checks, three edits, retirement and independent snapshot and warmed-handle checks across a resume. [Matched evolution](../evidence/cloud-short-rewrite-evolution-2026-12-02.json) |
 | [Volume recovery tests](../../tests/test_native_volume_file.cpp) | `c46fcd2a1aaaa7aa864f700757a2331bbef36ddc` | Ranges 2313–2423 · 2897–2904 · 2927–2930 · 3828–3832 | Selected recovery, sealed readback, refusal behavior and dispatch |

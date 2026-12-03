@@ -499,9 +499,10 @@ class Provider:
                         isinstance(hit["score"],(int,float)) and math.isfinite(hit["score"]) and
                         isinstance(hit["content"],str) and len(hit["content"].encode())<=128*1024,
                         "invalid semantic candidate")
-                    source=(self.repo/name).read_text(encoding="utf-8")
-                    require(end<=len(source.splitlines())+1 and hit["content"].strip() in source,
-                        "semantic candidate does not match live source")
+                    lines=(self.repo/name).read_text(encoding="utf-8").splitlines(keepends=True)
+                    content=hit["content"].strip()
+                    require(end<=len(lines)+1 and content and content in "".join(lines[start-1:end]),
+                        "semantic candidate does not match its reported source lines")
                     hits.append(dict(path=name,start_line=start,end_line=end,score=hit["score"],
                         file_sha256=by_path[name]["sha256"],excerpt=" ".join(hit["content"].split())[:240]))
                 require(digest(encoded(self.inventory(paths)))==binding,"live source changed during semantic search")

@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T10:19:09+00:00",
+  "source": {
+    "commit": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "tree": "cb496775abb9e74453b6518fcd2e594bd3a7b651",
+    "validated_scope": [
+      "CMakeLists.txt",
+      "cmake",
+      "include",
+      "src",
+      "tests",
+      "third_party",
+      "tools"
+    ],
+    "source_listing_sha256": "a7194fc69bdc38f761844fbc72f786c1f79a5582347fe614d57e79cf679a3f01"
+  },
+  "build": {
+    "platform": "Debian 13 x86-64",
+    "compiler": "GCC 14.2.0",
+    "cmake": "4.5.1",
+    "build_type": "Release",
+    "workers": 1,
+    "bounded_integration_fixtures": false,
+    "codec_profile": {
+      "zstandard": "916e8e70b33317d469a41ee837e47317807815c8",
+      "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    },
+    "profiles": {
+      "raw": {
+        "passed": 204,
+        "skipped": [
+          "bounded_native_indexed_cold_copy"
+        ],
+        "failed": 0,
+        "elapsed_s": 365.28,
+        "test_log_sha256": "8d9b126988eb0d170ed42c575664fd88bf66c8410d27894ec39dcc6d47d0189e",
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "1e32e00ca214072f7381ce51cb2dd34e49389d8acb3c390c8bc987a83f1fa258",
+          "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+          "flitzfs": "a5e6acabf4647492fbc098e1db37cfb6bd2ad11622579c2ebcc5d932e2b8761f",
+          "flitzfs_native_group_maintenance_tests": "be0407454007a9f7312d7df1feb6b94b5af047bcb9699314cfc3a16d86f2b3b2"
+        }
+      },
+      "codecs": {
+        "passed": 209,
+        "skipped": [],
+        "failed": 0,
+        "elapsed_s": 429.26,
+        "test_log_sha256": "029cbef093737f650d3a9c871c4253003931f101947dbc3684e5046044a0bb2b",
+        "artifacts_sha256": {
+          "libflitzfs_core.a": "a17c3c3e1348622aa3ce42c7b1df1392fecd1ae0820188618ce6d31533bd0cbe",
+          "libflitzfs_blake3.a": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+          "flitzfs": "05c8d955f77f13742bbb2bde397fb677ef5f1e7a31e867d00f99ce0d836706bb",
+          "flitzfs_native_group_maintenance_tests": "cbbdeeca5ffbfb2f2c7edf7212a43d75884bd58a4dd05bb1b1cbc823c123aed6"
+        }
+      }
+    }
+  },
+  "semantic_range_follow_up": {
+    "parent_commit": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "tested_diff_sha256": "a09917157743beadb44d29f66e740ffbe0aac54326c6ee20ceeb0432aaff2405",
+    "python": "CPython 3.14.10",
+    "tests_passed": 29,
+    "candidate_log_sha256": "32546dd405ddfe3f8c1d4e349055ebcbf0f34993cac4f46829e623eb096c5cf4",
+    "expected_control_failure_log_sha256": "5f11e62ec760351ad594f89315409292d2257fc7d1f515fbc65911b44bef80a8",
+    "control_accepted": [
+      "excerpt elsewhere in the source file",
+      "whitespace-only excerpt"
+    ],
+    "replayed_hosted_workflow": 47082382519,
+    "replay_log_sha256": "8a485f5b128d1485bef7409c2d07a3714a582de3f00f5e2b38349f7f2189b908",
+    "result": {
+      "hit_ranges": 40,
+      "queries": 8,
+      "identical_hits": true,
+      "exact_source": "eac410b09f40fad68556d764ecdf4926eb84dca7"
+    }
+  },
+  "scope": "Complete registered Linux suites for the two recorded profiles plus exact-source semantic tooling regressions. Hosted operating-system integration, installed AMD execution and physical qualification have their own receipts."
+}
