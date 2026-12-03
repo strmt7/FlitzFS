@@ -64,6 +64,17 @@ class Reports(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"geometry differs"):
             subject.validate_transaction(valid,8193)
 
+    def test_only_historical_raw_report_can_omit_payload_bytes(self):
+        legacy=dict(logical_bytes=4194304,physical_bytes=4202496,
+                    write_ms=1.5,read_verify_ms=2,reopen_verify_ms=3)
+        with self.assertRaisesRegex(RuntimeError,"payload bounds"):
+            subject.validate_transaction(legacy)
+        accepted=subject.validate_transaction(legacy,historical_raw=True)
+        self.assertEqual(accepted["active_payload_bytes"],legacy["logical_bytes"])
+        self.assertNotIn("active_payload_bytes",legacy)
+        with self.assertRaisesRegex(RuntimeError,"timing fields"):
+            subject.validate_transaction({**legacy,"write_ms":float("inf")},historical_raw=True)
+
     def test_second_reader_start_failure_retires_owned_child(self):
         open_child=subject.subprocess.Popen
         start_reader=threading.Thread.start

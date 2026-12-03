@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T10:55:43+00:00",
+  "source": {
+    "commit": "a26ca99376d40c5a48831fd45af43b4c0c0e93cd",
+    "tree": "9fa420cdb460ced8df93e90501716a16359a55e4",
+    "tested_diff_sha256": "e41a16aa7c820ff1a786a827384db9541748b793d49cb2a82ed6248538ba6576"
+  },
+  "local": {
+    "platform": "Debian 13 x86-64",
+    "python": "CPython 3.14.10",
+    "compiler": "GCC 14.2.0",
+    "cmake": "4.5.1",
+    "build_type": "Release",
+    "build_workers": 1,
+    "zstandard": "916e8e70b33317d469a41ee837e47317807815c8",
+    "historical_raw": "5c7d7a0a1aea82cbcf3f8d70b1a1d340a00d2f1e",
+    "historical_compressed": "56475daedbfc4b0c96683cf1faeaff5414479876",
+    "tests_passed": 6,
+    "test_log_sha256": "065c7d15facfd20f14fb9182747be315f3349fa1d5e1a0e966047509f4bfa9b1",
+    "matched_samples": 108,
+    "matched_policy_corpus_groups": 36,
+    "raw_interoperability": [
+      {
+        "corpus": "text",
+        "bytes": 4456448,
+        "sha256": "acffc664705aa233dd713782bced860375a16a4a687eed6c65a9485106d3b64d"
+      },
+      {
+        "corpus": "noise",
+        "bytes": 4456448,
+        "sha256": "b97f678d20974446a9694e68652418898d53ceb73ffbf06492c98c23209ca081"
+      }
+    ],
+    "reports_sha256": [
+      "67c5a7959b45344971fcf08b1f7f62ffb2961fef0cb16b24d80bd7826701fa51",
+      "ef46532dbb4749e9cde194db617aa2066dfcfe22782ff938f7d52e9e4e7bedfd"
+    ],
+    "executable_sha256": {
+      "historical_raw": "2b7b295aea53fd04b897119e122f499803bb5a2191d4b6fb44aee0dc671199b6",
+      "historical_compressed": "42e1f8c5081b5058db92cac8a2c11e9e57a00ac96607fd71fd6b377f759ef5c8",
+      "candidate": "0c6a5ba4c4a292b074f230b39702d3218d35b17c72a36ee6f6213cecee1f892a"
+    }
+  },
+  "windows_replay": {
+    "workflow": 47069840928,
+    "artifact": 15701513023,
+    "commit": "68804c317f2e9d36a91f044789581f5f6082c45b",
+    "transactions": 72,
+    "image_pairs": 12,
+    "micro_samples": 60,
+    "receipt_sha256": "72694bae97106e892808b9539cb22cade2b49025d5b30aab76e4438971bc9c7d"
+  },
+  "scope": "Matched real CPU RAM transactions. Both pinned historical and current raw readers reopened each byte-identical image from an owned tmpfs fixture. Windows evidence is a replay of retained measurements."
+}

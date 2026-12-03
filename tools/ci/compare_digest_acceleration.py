@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import math
 import os
 from pathlib import Path
 import platform
@@ -11,8 +10,8 @@ import statistics
 import subprocess
 import threading
 import time
+from store_comparison_reports import CORPORA,CORPUS_BYTES,MAX_IMAGE_BYTES,positive,validate_transaction
 
-CORPORA=("zeros","uniform","motifs","numeric","text","noise")
 MODES=("raw","auto6")
 END=time.monotonic()+180
 
@@ -66,9 +65,6 @@ def run(binary,*args):
         raise RuntimeError("digest child failed: "+output[1].decode("utf-8","replace"))
     return bytes(output[0])
 
-def positive(value):
-    return type(value) in (int,float) and math.isfinite(value) and value>0
-
 def micro(value,policy):
     if type(value.get("schema")) is not int or value["schema"]!=1 or value.get("complete") is not True or len(value.get("samples",[]))!=30:
         raise RuntimeError("digest microbenchmark closure")
@@ -98,18 +94,6 @@ def validate_stdio(default,text,binary):
                 default_bytes=len(default),default_translates_lf=default==translated,
                 binary_sha256=hashlib.sha256(binary).hexdigest(),complete=True)
 
-def validate_transaction(row,encoded_bytes):
-    byte_fields=("logical_bytes","physical_bytes","active_payload_bytes")
-    if not isinstance(row,dict) or any(type(row.get(key)) is not int for key in byte_fields) or \
-            row["logical_bytes"]!=4194304 or not 0<row["physical_bytes"]<=5242880 or \
-            not 0<=row["active_payload_bytes"]<=row["logical_bytes"]:
-        raise RuntimeError("RAM-object corpus/physical/payload bounds")
-    if not all(positive(row.get(key)) for key in ("write_ms","read_verify_ms","reopen_verify_ms")):
-        raise RuntimeError("RAM-object timing fields")
-    if row["physical_bytes"]!=encoded_bytes:
-        raise RuntimeError("timed image geometry differs from byte-verified image: "+
-                           json.dumps(dict(physical=row["physical_bytes"],stream=encoded_bytes)))
-
 def main():
     if os.name!="nt":
         raise RuntimeError("native Windows process/API support required")
@@ -122,7 +106,7 @@ def main():
     report=dict(schema=1,commit=head,scope="CPU digest and native object transactions in RAM; no GPU, storage-device or mounted-filesystem speed claim",
         controls=dict(same_source=True,same_codec=True,threads_per_digest=1,process_bytes=536870912,
             windows_cpu_percent=20,process_cpu_seconds=15,process_wall_seconds=20,campaign_seconds=180,
-            stdout_bytes=6291456,stderr_bytes=16384,object_bytes=4194304,samples=3,micro_samples=5),
+            stdout_bytes=6291456,stderr_bytes=16384,object_bytes=CORPUS_BYTES,samples=3,micro_samples=5),
         host=dict(platform=platform.platform(),processor=platform.processor(),cpus=os.cpu_count()),
         microbenchmarks={},encoded_images=[],samples=[],summary=[],complete=False)
     try:
@@ -142,7 +126,7 @@ def main():
                 # One decoded-verified complete image per policy, held in bounded
                 # parent RAM only. No filesystem image is written to a real volume.
                 encoded=[run(paths[policy]/"flitzfs_store_comparison.exe",mode,kind,"dump-image") for policy in ("auto","scalar")]
-                if encoded[0]!=encoded[1] or not 0<len(encoded[0])<=5*1024*1024:
+                if encoded[0]!=encoded[1] or not 0<len(encoded[0])<=MAX_IMAGE_BYTES:
                     raise RuntimeError("same-source encoded image bytes differ across CPU backends")
                 images.append(dict(corpus=kind,mode=mode,bytes=len(encoded[0]),sha256=hashlib.sha256(encoded[0]).hexdigest()))
                 for repeat in range(3):

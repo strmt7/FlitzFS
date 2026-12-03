@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 392 files account for 93,766 reviewed lines on the baseline. The
-remaining 98 files and 60,209 baseline lines are queued. Add a
+These 393 files account for 93,893 reviewed lines on the baseline. The
+remaining 97 files and 60,082 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -423,6 +423,7 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Portable private job tests](../../tools/ci/test_portable_job_lifecycle.py) | `6d63d7cc0f459d3dd09e868a5ada7857264d1b95` | 1–55 | Controlled two-process contention, confirmed retirement and one admitted continuation |
 | [Native LZ4 source stager](../../tools/dev/stage_native_lz4_decode.py) | `38a71274b447f8c57edc4fcc476e61319a02d0ad` | 1–56 | Pinned AMD inputs, private staged source and exact normalized byte receipts |
 | [Windows digest comparison runner](../../tools/ci/compare_digest_acceleration.py) | `f83db46d980e8fb49511eef3050a07a1838702ca` | 1–180 | Bound private process output, compare complete RAM images and reconcile same-source timings |
+| [RAM-store comparison fixture](../../tests/store_comparison.cpp) | `ca0f3d325fe06ae3c948bcc349f0d466b285ecfe` | 1–127 | Six deterministic corpora, bounded writes and full object readback in both timing and image lanes |
 | [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -554,6 +555,12 @@ original baseline.
 | [Compact interruption artifact capture](../../.github/workflows/compact-store-interruption.yml) | `3393407c421515c5f39dbbe0cf8124300bfb4de7` | 1–83 | Upload failed root-3 campaign witnesses by partition |
 | [Windows digest reader and transaction contracts](../../tools/ci/compare_digest_acceleration.py) | `80dfd4e7885d80d91ad079b0317b1846e2d6c899` | 1–186 | Retire children on partial reader startup and validate integer transaction bytes against the exact image |
 | [Digest contract regressions](../../tools/ci/test_digest_comparison_reports.py) | `164c5ee01570e9a786ce2845742d277bc42cca18` | 1–102 | Confirm partial startup cleanup and reject malformed measurement bytes |
+| [Shared RAM measurement contract](../../tools/ci/store_comparison_reports.py) | `61994ab9865162c0604f62672d20ab31dec6fc49` | 1–29 | Common corpus sizes, timing validation and explicit older raw compatibility |
+| [Shared contract regressions](../../tools/ci/test_digest_comparison_reports.py) | `6c53cd14d39839476c0589fbbd484b3683089d81` | 1–113 | Allow the exact historical raw byte omission and require current reports to supply the bytes |
+| [Native store shared reports](../../tools/ci/compare_native_store.py) | `06f59a3aabb774e1ed0336babd2b8e8e0751c085` | 1–139 | Shared byte and timing checks, campaign child deadline and matched raw image geometry |
+| [Digest shared reports](../../tools/ci/compare_digest_acceleration.py) | `638d57806b690c63525145b78dda15c5d1ceed74` | 1–170 | Match the Linux measurement protocol and retain Windows-specific digest checks |
+| [Native-store shared check workflow](../../.github/workflows/native-store-comparison.yml) | `d52b09696266e13a7f11e42c9e2552ff452d4f0e` | 1–108 | Exercise the shared checks on Linux and trigger comparison on contract changes |
+| [Digest shared check workflow](../../.github/workflows/digest-acceleration.yml) | `7d43975e27ddf91524942035bebceb34cff7ff77` | 1–82 | Trigger Windows comparison when the common report validator changes |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

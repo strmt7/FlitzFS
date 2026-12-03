@@ -32,5 +32,40 @@
     ],
     "private_admission_marker_retained": true
   },
-  "scope": "The cloud native guard refused the device/system path before writes. The resulting synthetic sentinel was copied intact. Modeled cases show failed image export, oversized refusal and successful cleanup."
+  "scope": "The cloud native guard refused the device/system path before writes. The resulting synthetic sentinel was copied intact. Modeled cases show failed image export, oversized refusal and successful cleanup.",
+  "hosted_confirmation": {
+    "observed_utc": "2026-12-03T10:55:43+00:00",
+    "commit": "1e07dcd27f51b7d3ab1880d4c261d13a6a99af68",
+    "confirmed_cases": 2836,
+    "campaigns": [
+      {
+        "workflow": 47088968354,
+        "job": 144192517460,
+        "platform": "Linux",
+        "campaign": "legacy",
+        "cases": 976
+      },
+      {
+        "workflow": 47088968354,
+        "job": 144192517213,
+        "platform": "Windows",
+        "campaign": "legacy",
+        "cases": 976
+      },
+      {
+        "workflow": 47088968387,
+        "job": 144192518785,
+        "platform": "Windows",
+        "campaign": "basic",
+        "cases": 712
+      },
+      {
+        "workflow": 47088968636,
+        "job": 144192518556,
+        "platform": "Windows",
+        "campaign": "dense",
+        "cases": 172
+      }
+    ]
+  }
 }

@@ -13,10 +13,10 @@ import statistics
 import subprocess
 import tempfile
 import time
+from store_comparison_reports import CORPORA,CORPUS_BYTES,MAX_IMAGE_BYTES,validate_transaction
 
 BASE="5c7d7a0a1aea82cbcf3f8d70b1a1d340a00d2f1e"
 PRIOR="56475daedbfc4b0c96683cf1faeaff5414479876"
-CORPORA=("zeros","uniform","motifs","numeric","text","noise")
 MODES=("baseline","raw","prior6","auto1","auto6","auto9")
 DEADLINE=time.monotonic()+120
 
@@ -38,10 +38,10 @@ def run(binary,mode,kind,action,path=None):
             raise RuntimeError("comparison output ownership")
         streams=selectors.DefaultSelector()
         output={"stdout":bytearray(),"stderr":bytearray()}
-        limits={"stdout":5*1024*1024,"stderr":16384}
+        limits={"stdout":MAX_IMAGE_BYTES,"stderr":16384}
         streams.register(child.stdout,selectors.EVENT_READ,"stdout")
         streams.register(child.stderr,selectors.EVENT_READ,"stderr")
-        end=time.monotonic()+20
+        end=min(DEADLINE,time.monotonic()+20)
         try:
             while streams.get_map():
                 remaining=end-time.monotonic()
@@ -89,11 +89,7 @@ def main():
             for mode in order:
                 binary=args.baseline if mode=="baseline" else (args.prior if mode=="prior6" else args.candidate)
                 row=json.loads(run(binary,"auto6" if mode=="prior6" else mode,kind,"measure"))
-                if row["logical_bytes"]!=4*1024*1024 or row["physical_bytes"]>5*1024*1024:
-                    raise RuntimeError("comparison corpus/physical budget mismatch")
-                if mode.startswith("auto") and row["active_payload_bytes"]>row["logical_bytes"]:
-                    raise RuntimeError("compressed payload expansion")
-                row.setdefault("active_payload_bytes",row["logical_bytes"])
+                row=validate_transaction(row,historical_raw=mode=="baseline")
                 data.append(dict(corpus=kind,mode=mode,repeat=repeat,**row))
     # Cross-version golden check on full raw images, not just decoder output.
     interop=[]
@@ -103,8 +99,11 @@ def main():
         for kind in ("text","noise"):
             previous=run(args.baseline,"baseline",kind,"dump-image")
             current=run(args.candidate,"raw",kind,"dump-image")
-            if previous!=current:
+            if previous!=current or not current:
                 raise RuntimeError("raw native format bytes changed: "+kind)
+            for row in data:
+                if row["corpus"]==kind and row["mode"] in ("baseline","raw"):
+                    validate_transaction(row,len(current))
             path=root/(kind+".fltx")
             with path.open("xb") as output:
                 owned.append(path)
@@ -126,7 +125,7 @@ def main():
                    for key in ("physical_bytes","active_payload_bytes","write_ms","read_verify_ms","reopen_verify_ms")}))
     report=dict(schema=1,baseline=BASE,prior_compressed=PRIOR,candidate=head,
         scope="native object transactions in RAM; no storage-device or mounted-filesystem measurement",
-        controls=dict(corpus_bytes=4194304,samples=3,process_as_bytes=536870912,
+        controls=dict(corpus_bytes=CORPUS_BYTES,samples=3,process_as_bytes=536870912,
                       process_cpu_seconds=15,process_wall_seconds=20,
                       overall_seconds=120,library_threads=1),
         host=dict(platform=platform.platform(),cpu=platform.processor(),cpus=os.cpu_count()),

@@ -15,6 +15,7 @@ on:
       - 'tests/hosted_digest_limits.hpp'
       - 'tools/ci/build_digest_comparison.ps1'
       - 'tools/ci/compare_digest_acceleration.py'
+      - 'tools/ci/store_comparison_reports.py'
       - 'tools/ci/test_digest_comparison_reports.py'
       - 'tests/store_reference/**'
       - 'tools/ci/compare_native_store.py'

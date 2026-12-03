@@ -12,6 +12,8 @@ on:
       - 'tests/store_comparison.cpp'
       - 'tests/store_reference/**'
       - 'tools/ci/compare_native_store.py'
+      - 'tools/ci/store_comparison_reports.py'
+      - 'tools/ci/test_digest_comparison_reports.py'
       - '.github/workflows/native-store-comparison.yml'
       - 'CMakeLists.txt'
 permissions:
@@ -48,6 +50,8 @@ jobs:
         run: |
           python tools/ci/verify_blake3_sources.py
           python tools/ci/verify_filesystem_scope.py
+      - name: Verify comparison report contracts
+        run: python tools/ci/test_digest_comparison_reports.py
       - name: Check out exact native storage baseline without modifying it
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
