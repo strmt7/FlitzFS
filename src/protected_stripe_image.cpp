@@ -233,21 +233,55 @@ bool verify_stripe(const StoreByteIo& stored,const Stripe& stripe,StripeBuffers&
   bool damaged=read_descriptor(stored,stripe,descriptor,scratch);
   if(damaged && clean_source)fail("damaged descriptor in newly sealed image");
   std::ranges::copy(descriptor,parity.begin());
-  for(std::uint64_t i=0;i<stripe.count();++i) {
-    if(!read_copy(stored,stripe.data_at(i),data) || !check_data(data,descriptor,i)) {
-      if(damaged || clean_source)fail("damaged data in protected image verification");
-      recover_data(stored,stripe,i,descriptor,data,scratch);
-      damaged=true;
-    }
-    const auto offset=stripe.logical_at(i);
+  const auto account=[&](std::uint64_t slot,std::span<const std::byte> bytes) {
+    const auto offset=stripe.logical_at(slot);
     const auto length=(std::min)(stripe.layout.unit,stripe.layout.logical_bytes-offset);
-    if(!zero(std::span(data).subspan(length)))fail("protected image nonzero tail");
+    if(!zero(bytes.subspan(length)))fail("protected image nonzero tail");
     if(clean_source) {
-      clean_source->read_exact(offset,std::span(scratch).first(length));
-      if(!std::ranges::equal(std::span(scratch).first(length),std::span(data).first(length)))
+      clean_source->read_exact(offset,scratch.first(length));
+      if(!std::ranges::equal(scratch.first(length),bytes.first(length)))
         fail("new protected image differs from the source");
     }
-    merge_xor(parity,data);
+    merge_xor(parity,bytes);
+  };
+  const auto audit_one=[&](std::uint64_t slot) {
+    if(!read_copy(stored,stripe.data_at(slot),data) || !check_data(data,descriptor,slot)) {
+      if(damaged || clean_source)fail("damaged data in protected image verification");
+      recover_data(stored,stripe,slot,descriptor,data,scratch);
+      damaged=true;
+    }
+    account(slot,data);
+  };
+  for(std::uint64_t i=0;i<stripe.count();) {
+    if(clean_source || i+1==stripe.count()) {
+      audit_one(i);
+      ++i;
+      continue;
+    }
+    // Both contiguous units keep their own digest and tail check. If the
+    // combined read fails, verify individual units to identify a lost one.
+    if(read_copy(stored,stripe.data_at(i),payload)) {
+      const auto first_valid=check_data(data,descriptor,i);
+      const auto second_valid=check_data(scratch,descriptor,i+1);
+      if(first_valid && second_valid) {
+        account(i,data);
+        account(i+1,scratch);
+      }else {
+        if(damaged || (!first_valid && !second_valid))fail("damaged data in protected image verification");
+        const auto missing=first_valid?i+1:i;
+        const auto checked=first_valid?data:scratch;
+        const auto failed=first_valid?scratch:data;
+        // Recovery uses the checked half as scratch after accounting for it.
+        account(first_valid?i:i+1,checked);
+        recover_data(stored,stripe,missing,descriptor,failed,checked);
+        account(missing,failed);
+        damaged=true;
+      }
+    }else {
+      audit_one(i);
+      audit_one(i+1);
+    }
+    i+=2;
   }
   if(!read_copy(stored,stripe.parity_at(),scratch) || !std::ranges::equal(scratch,parity)) {
     if(damaged || clean_source)fail("damaged parity in protected image verification");

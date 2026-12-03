@@ -124,6 +124,12 @@ old readers. This is the highest-leverage release risk to measure at scale.
 [Protected stripe reader](../../src/protected_stripe_image.cpp) ·
 [Incremental design](TARGET.md#3-make-reopen-and-reclamation-scale-incrementally)
 
+The first bounded check paired adjacent stripe reads during the independent
+parity audit. Sealed reopen calls fell from 661 to 563 for PostgreSQL and from
+642 to 548 for SQLite, with identical byte counts, fence counts and durable
+readback. This isolates backing-call overhead within the existing proof.
+[Reopen pilot evidence](../evidence/cloud-paired-stripe-audit-2026-12-03.json)
+
 ### 3. Group by similarity and expected time together
 
 Test whether extents that are likely to remain live together make better

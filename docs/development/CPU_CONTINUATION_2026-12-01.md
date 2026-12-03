@@ -233,6 +233,11 @@ execution and mounted client behavior in the Windows hardware run.
    1,182 and bytes from 713,520 to 507,104. Every row matched public pages,
    including the original spelling in the snapshot held across an ancestor move.
    [Full listing evidence](../evidence/cloud-full-directory-listing-2026-12-03.json)
+   Pair adjacent data reads within the protected stripe audit while preserving
+   per-unit verification and recovery. The matched sealed reopen uses about
+   15% fewer backing calls at the same byte count and retains the full audit
+   before and after the provider's fences.
+   [Paired stripe and reopen evidence](../evidence/cloud-paired-stripe-audit-2026-12-03.json)
 2. Keep the matched 8,192-name, 100,000-name and ordered million-name
    readback receipts as CPU references. The 4 KiB million-name control
    attributed 38.70 GB to leaf inventory and 33.95 GB to selected reads.

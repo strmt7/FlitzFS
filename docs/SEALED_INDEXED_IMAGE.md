@@ -57,6 +57,14 @@ intact roots must agree. The checksums detect damaged bytes and the parity
 covers one lost unit per stripe. Recovered damage is reported through
 `degraded_checkpoint`. The inner paged store keeps its checked metadata.
 
+A read-only parity audit can fetch two adjacent data units at once. It checks
+both digests and tail boundaries, and retries a refused pair as individual
+reads. New-seal verification compares each unit with its source. In the
+two-stripe fixture, the independent audit used 13 backing calls at both 4 KiB
+and 64 KiB, down from 19. The matched 4 KiB sealed volume reopens used about
+15% fewer backing calls in both revision corpora and read identical byte counts.
+[Paired stripe and reopen evidence](evidence/cloud-paired-stripe-audit-2026-12-03.json)
+
 ### Packed stripe descriptors
 
 `FLTXSP03` uses the same root fields, with the two roots at offsets zero

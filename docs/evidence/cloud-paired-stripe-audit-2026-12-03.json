@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T17:37:47+00:00",
+  "base_commit": "834eed4570234dac11c8c6642c09b311ed42b8c9",
+  "base_tree": "042fb153fde52d6c5c192d27e39cda3b39dc22f6",
+  "control_blob": "21588bfaaee931be332be91ac4da24fe67463e3f",
+  "candidate_blobs": {
+    "src/protected_stripe_image.cpp": "4ec921d3637a9d89c6d7d3fb9ebf31f4293a0750",
+    "tests/test_protected_indexed_image.cpp": "8780a225333810b7fe2573010518b9c3e1eb556c"
+  },
+  "design": "An independent audit groups adjacent physical data reads. It checks each digest and tail, accumulates parity, and can retry refused pairs one unit at a time. Recovery retains an observed bad unit as degraded. New-seal verification compares each unit with the original source.",
+  "native_reopen": {
+    "postgres": {
+      "control": {
+        "start": {
+          "file_bytes": 1114112,
+          "sealed": 1,
+          "read_bytes": 3542728,
+          "read_calls": 661,
+          "written_bytes": 0,
+          "fences": 4
+        },
+        "first_write": {
+          "count": 1,
+          "file_bytes": 1245184,
+          "read_bytes": 173532,
+          "read_calls": 51,
+          "written_bytes": 229664,
+          "fences": 5
+        },
+        "log_sha256": "2f59a68ca5a861ad189a557d00d3f51760132723308e17c39676479936585d10"
+      },
+      "candidate": {
+        "start": {
+          "file_bytes": 1114112,
+          "sealed": 1,
+          "read_bytes": 3542728,
+          "read_calls": 563,
+          "written_bytes": 0,
+          "fences": 4
+        },
+        "first_write": {
+          "count": 1,
+          "file_bytes": 1245184,
+          "read_bytes": 173532,
+          "read_calls": 51,
+          "written_bytes": 229664,
+          "fences": 5
+        },
+        "log_sha256": "4fce73f31ae25fbccd729cedca6e0390cc1f760e14be380315d37d64f5faa1e2"
+      }
+    },
+    "sqlite": {
+      "control": {
+        "start": {
+          "file_bytes": 1048576,
+          "sealed": 1,
+          "read_bytes": 3464744,
+          "read_calls": 642,
+          "written_bytes": 0,
+          "fences": 4
+        },
+        "first_write": {
+          "count": 1,
+          "file_bytes": 1179648,
+          "read_bytes": 169170,
+          "read_calls": 49,
+          "written_bytes": 221472,
+          "fences": 5
+        },
+        "log_sha256": "62f6a0e794da9c9cb427ba3dd1a5d00def353d280f9a9ce347b45f4cccb37da2"
+      },
+      "candidate": {
+        "start": {
+          "file_bytes": 1048576,
+          "sealed": 1,
+          "read_bytes": 3464744,
+          "read_calls": 548,
+          "written_bytes": 0,
+          "fences": 4
+        },
+        "first_write": {
+          "count": 1,
+          "file_bytes": 1179648,
+          "read_bytes": 169170,
+          "read_calls": 49,
+          "written_bytes": 221472,
+          "fences": 5
+        },
+        "log_sha256": "1253a021a7b626b83c1ed5aacf85d77d2c6f1cb93896dc2cfd2381e734ee45d0"
+      }
+    }
+  },
+  "packed_audit_and_regressions": {
+    "raw": {
+      "control": {
+        "audits": [
+          {
+            "unit": 4096,
+            "read_calls": 19,
+            "read_bytes": 62400,
+            "storage_bytes": 73728
+          },
+          {
+            "unit": 65536,
+            "read_calls": 19,
+            "read_bytes": 984000,
+            "storage_bytes": 1179648
+          }
+        ],
+        "paired_refusals_with_exact_fallback": [
+          0,
+          0
+        ],
+        "log_sha256": "dad5588ada9a94d6a832f626d63810101154ab8da732dbb88ee0402f7e66ad5e"
+      },
+      "candidate": {
+        "audits": [
+          {
+            "unit": 4096,
+            "read_calls": 13,
+            "read_bytes": 62400,
+            "storage_bytes": 73728
+          },
+          {
+            "unit": 65536,
+            "read_calls": 13,
+            "read_bytes": 984000,
+            "storage_bytes": 1179648
+          }
+        ],
+        "paired_refusals_with_exact_fallback": [
+          6,
+          6
+        ],
+        "log_sha256": "71f7d477b4921de180a37f25480ab65fa2fa7b113623319c5113f861576a5c22"
+      },
+      "regressions": {
+        "default": "4954316ad00c4d59837e256abb582f80176750de68d3bcc042a720e7e62fb113",
+        "hybrid": "c40f12ac6ba20299645a09aa031c5ed4febdde66ad3e5ffdc86a3555771a187e",
+        "compact": "3306350567209fee3afe8a85c088fd6858ea8e9c3ac0893eb672ceb4cf5f67ed",
+        "packed-descriptors": "9d3001febde15eb48faa778cf53dcff057ce88ef89e73e772cd86fcfde5ad17b"
+      }
+    },
+    "codecs": {
+      "control": {
+        "audits": [
+          {
+            "unit": 4096,
+            "read_calls": 19,
+            "read_bytes": 62400,
+            "storage_bytes": 73728
+          },
+          {
+            "unit": 65536,
+            "read_calls": 19,
+            "read_bytes": 984000,
+            "storage_bytes": 1179648
+          }
+        ],
+        "paired_refusals_with_exact_fallback": [
+          0,
+          0
+        ],
+        "log_sha256": "dad5588ada9a94d6a832f626d63810101154ab8da732dbb88ee0402f7e66ad5e"
+      },
+      "candidate": {
+        "audits": [
+          {
+            "unit": 4096,
+            "read_calls": 13,
+            "read_bytes": 62400,
+            "storage_bytes": 73728
+          },
+          {
+            "unit": 65536,
+            "read_calls": 13,
+            "read_bytes": 984000,
+            "storage_bytes": 1179648
+          }
+        ],
+        "paired_refusals_with_exact_fallback": [
+          6,
+          6
+        ],
+        "log_sha256": "71f7d477b4921de180a37f25480ab65fa2fa7b113623319c5113f861576a5c22"
+      },
+      "regressions": {
+        "default": "4954316ad00c4d59837e256abb582f80176750de68d3bcc042a720e7e62fb113",
+        "hybrid": "a7ca19770dc486ae484530d78fc6fc8ced11eadda81fff7c9b6f6c58df07ea51",
+        "compact": "3306350567209fee3afe8a85c088fd6858ea8e9c3ac0893eb672ceb4cf5f67ed",
+        "packed-descriptors": "9d3001febde15eb48faa778cf53dcff057ce88ef89e73e772cd86fcfde5ad17b"
+      }
+    }
+  },
+  "windows_syntax": "Windows x64 Clang 23.1.7 passes -Wdocumentation -Werror=documentation.",
+  "scope": "Modeled I/O calls and bytes at fixed storage geometry. Native seal and startup lifecycle controls, with exact CPU recovery and interrupt tests."
+}

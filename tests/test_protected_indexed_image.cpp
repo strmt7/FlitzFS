@@ -242,12 +242,28 @@ void paired_stripe_copy(std::uint32_t unit) {
   for(unsigned steps=0;!work.advance();++steps)
     require(steps<12,"paired stripe copy did not publish its roots");
   const auto sealed=work.finish();
-  const auto independent=ProtectedStripeImage::open(image(target->stable,unit),limits.maximum_physical_bytes);
+  const auto audit_backing=image(target->stable,unit);
+  const auto independent=ProtectedStripeImage::open(audit_backing,limits.maximum_physical_bytes);
+  const auto before_audit=audit_backing->read_calls,before_bytes=audit_backing->read_bytes;
   independent->verify_all();
+  const auto reads=audit_backing->read_calls-before_audit;
+  std::cout<<"paired_stripe_audit unit="<<unit<<" read_calls="<<reads
+      <<" read_bytes="<<audit_backing->read_bytes-before_bytes<<'\n';
+  require(reads==data_groups+6 && !independent->degraded(),
+      "independent audit did not combine adjacent data units");
   Bytes recovered(bytes.size());
   independent->read_exact(0,recovered);
   require(recovered==bytes && sealed->occupied()==target->extent() && target->flushes==3,
       "paired stripe copy changed the verified stream or barriers");
+
+  auto transient=image(target->stable,unit);
+  transient->corrupt_read_offset=3*unit+17;
+  transient->corrupt_read_number=1;
+  const auto renewed=ProtectedStripeImage::open(transient,limits.maximum_physical_bytes);
+  renewed->verify_all();
+  renewed->read_exact(0,recovered);
+  require(transient->corrupted_read_start==2*unit && renewed->degraded() && recovered==bytes,
+      "a damaged second unit of a paired audit was not recovered and recorded");
 
   auto broken=empty(unit);
   // Corrupt the readback of the second data unit in the first written pair.

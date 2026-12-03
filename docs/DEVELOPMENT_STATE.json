@@ -115,6 +115,7 @@
   "cloud_native_rebuild_api": "docs/evidence/cloud-native-rebuild-api-2026-12-03.json",
   "cloud_cold_seal_reopen_writes": "docs/evidence/cloud-cold-seal-reopen-writes-2026-12-03.json",
   "cloud_whole_cpu_qualification": "docs/evidence/cloud-whole-cpu-qualification-2026-12-03.json",
+  "cloud_paired_stripe_audit": "docs/evidence/cloud-paired-stripe-audit-2026-12-03.json",
   "whole_architecture_review": "docs/architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
