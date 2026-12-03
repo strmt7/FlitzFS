@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T09:53:17+00:00",
+  "environment": "Debian 13, Linux x86_64, CPython 3, GCC 14.2.0 Release probe linked against the already qualified pinned Zstandard/LZ4 build. Owned tmpfs fixtures and one development worker.",
+  "source": {
+    "control_commit": "63110de948017e2730a76d0a5d74a0c8997dc343",
+    "control_tree": "6588dfafcf534e94337ea2871d78c35d4a61ba98",
+    "control_blobs": {
+      "tools/ci/probe_store_interruptions.py": "469cc805a3771d721fa31731bca9aed304c3ffde",
+      "tools/ci/test_store_interruption_reports.py": "4d7b8b467d80c94ebf6a160fda4e3707bdc0d8fc"
+    },
+    "candidate_blobs": {
+      "tools/ci/probe_store_interruptions.py": "0834642f4bc212e77bc5170e9505e0ce7fc11a46",
+      "tools/ci/test_store_interruption_reports.py": "ad623579e700b7eebdb8b602777a07844351a9b3"
+    },
+    "tested_diff_sha256": "347f8770775335dc3610fa63e7a58ac8ba38fdf11b858d386cab1f47c6beade0",
+    "probe_binary_sha256": "22ca9a92a1844e260166a7ac5f099c0b2841bfe85a6d0a84373ee03a105979ad",
+    "control_launcher_sha256": "c65e07027dfab439a1a23add8b7f5f4ddb2601a8a7f0b1fd7000eb24ef3a3711"
+  },
+  "tests": {
+    "passed": 10,
+    "test_log_sha256": "971af50a64a708ac630d47bc848e822e9108b1822a947677b54ac6b892a0dd1a",
+    "timeout": "The actual campaign report preserved the error type, case identity, image bytes, marker and independent sentinel with a controlled failing child interface.",
+    "mismatch": "A different event prefix preserved the image and exposed its private fixture directory.",
+    "success": "The verified fixture released all known files and its owned directory."
+  },
+  "actual_native_refusal": {
+    "state": "Same complete=false report, zero cases and identical file-backing refusal in both arms. The candidate additionally identified the directory and retained the marker and 256-byte witness.",
+    "first_tmpfs_refusal": "RuntimeError: probe failed: probe error: FlitzFS store file: device/system output forbidden",
+    "matched_refusal": "RuntimeError: probe failed: probe error: FlitzFS store file: insufficient verified disk reserve",
+    "reports_sha256": {
+      "control": "774f00dcf818166f8b4ae84932db23e301420b50d7a07ca885bc1e1894226b7e",
+      "candidate": "1c669ae924fc6566d0b604f35cbacc69e1f13b74f1c795aa58fd3545154e31cc"
+    },
+    "cleanup": "After checking the retained witnesses, the test removed only its two recorded fixture files and private directories."
+  },
+  "boundary": "The native Linux probe reached the unchanged file-backing admission guard. The successful and changed-trace branches were verified with a controlled child interface. Native process-cut matrices run on disposable hosted Windows with the exact source."
+}

@@ -598,6 +598,13 @@ confirmed absence.
    measured write and fence boundary and verifies all selected file bytes.
    Retain the combined profile for signature and coverage comparisons.
    [Full prefix interruption trace](../evidence/cloud-prefix-fault-partitions-2026-12-02.json)
+   For a failed ordinary-file process campaign, read the operation, policy,
+   phase, cut and `retained_fixture_directory` from `active_case` in the
+   JSON report. That directory belongs to the failing runner and may
+   contain the interrupted image or its recovery output. Preserve those
+   files until the case is understood. The runner releases a successful
+   case only after comparing its event prefix with the complete trace.
+   [Interruption fixture evidence](../evidence/cloud-interruption-fixture-retention-2026-12-03.json)
 2. Keep whole-image verification as the reference. The two export modes
    now retain the input handle through output flush and recheck the
    selector, indexed checkpoint and packed allocation authority. Local

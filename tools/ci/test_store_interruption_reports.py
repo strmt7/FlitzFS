@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""No files/children: complete fault-coverage proof and rejection tests."""
+"""Check fault coverage, report rejection and owned fixture retention."""
 import copy
+import json
+from pathlib import Path
+import sys
+import tempfile
 import unittest
+from unittest.mock import patch
+import probe_store_interruptions as campaign
 from probe_store_interruptions import (merge_reports,validate_partitions,BASIC_PHASES,BASIC_SCOPE,
     campaign_limits,validate_basic_report,DENSE_PHASES,DENSE_SCOPE)
 
@@ -55,6 +61,72 @@ class CampaignReports(unittest.TestCase):
         for partition,parts in ((-1,2),(2,2),(0,0),(0,3),(1,1)):
             with self.assertRaises(RuntimeError):
                 validate_partitions(partition,parts)
+
+
+class FixtureRetention(unittest.TestCase):
+    def write_fixture(self,fixture,data):
+        def cleanup():
+            if fixture.exists():
+                for name in (".owner","unrelated.bin","image.fltx"):
+                    (fixture/name).unlink(missing_ok=True)
+                fixture.rmdir()
+
+        self.addCleanup(cleanup)
+        with (fixture/"image.fltx").open("xb") as output:
+            output.write(data)
+
+    def test_failed_campaign_reports_the_preserved_image(self):
+        root=Path(tempfile.mkdtemp(prefix="flitzfs-retention-test-"))
+        self.addCleanup(root.rmdir)
+        report=root/"result.json"
+        self.addCleanup(report.unlink,missing_ok=True)
+
+        def time_out(binary,fixture,token,policy,phase,cut,states):
+            self.write_fixture(fixture,b"interrupted data")
+            raise TimeoutError("fixture deadline")
+
+        with patch.object(campaign,"execute",side_effect=time_out), \
+             patch.object(sys,"argv",[sys.argv[0],"--output",str(report)]), \
+             patch("builtins.print"),self.assertRaises(TimeoutError):
+            campaign.main()
+        result=json.loads(report.read_bytes())
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["error"],"TimeoutError: fixture deadline")
+        fixture=Path(result["active_case"]["retained_fixture_directory"])
+        self.assertEqual((fixture/"image.fltx").read_bytes(),b"interrupted data")
+        self.assertEqual((fixture/"unrelated.bin").read_bytes(),bytes(range(256)))
+        self.assertTrue((fixture/".owner").is_file())
+
+    def test_trace_mismatch_preserves_the_fixture(self):
+        active={}
+
+        def different_trace(binary,fixture,token,policy,phase,cut,states):
+            self.write_fixture(fixture,b"different trace")
+            return [{"op":"write-after"}],{"acknowledged":1}
+
+        with patch.object(campaign,"execute",side_effect=different_trace), \
+             self.assertRaisesRegex(RuntimeError,"fault trace changed"):
+            campaign.case(Path("unused"),"raw","mutation",1,active_case=active,
+                          expected_events=[{"op":"write-before"}])
+        self.assertEqual((Path(active["retained_fixture_directory"])/"image.fltx").read_bytes(),b"different trace")
+
+    def test_verified_case_releases_its_fixture(self):
+        active={}
+        paths=[]
+
+        def successful(binary,fixture,token,policy,phase,cut,states):
+            paths.append(fixture)
+            self.write_fixture(fixture,b"recovered data")
+            return [{"op":"ack"}],{"acknowledged":1}
+
+        with patch.object(campaign,"execute",side_effect=successful):
+            events,result=campaign.case(Path("unused"),"raw","mutation",1,active_case=active,
+                                        expected_events=[{"op":"ack"}])
+        self.assertEqual(events,[{"op":"ack"}])
+        self.assertEqual(result,{"acknowledged":1})
+        self.assertEqual(active,{})
+        self.assertEqual(len(paths),1)
+        self.assertFalse(paths[0].exists())
 
 
 def basic_reports():
@@ -165,7 +237,6 @@ class CompactCampaignReports(unittest.TestCase):
         self.assertEqual(merged["cases"],84)
         self.assertEqual([entry["phase"] for entry in merged["coverage"]],list(DENSE_PHASES)*2)
         # Geometry evidence does not enlarge the existing 256-byte IPC cap.
-        import json
         self.assertLessEqual(len(json.dumps(dict(recovered=6,continued=10,state_digest="a"*64,
             continued_digest="b"*64,root=3,unit=4096)).encode())+1,256)
 

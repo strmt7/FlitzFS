@@ -304,7 +304,7 @@ def execute(binary,root,token,policy,phase,cut,known_states=None):
         recover.close()
     return events,dict(acknowledged=acknowledged,forced_exit=forced,**result)
 
-def case(binary,policy,phase,cut,known_states=None):
+def case(binary,policy,phase,cut,known_states=None,*,active_case,expected_events=None):
     root=Path(tempfile.mkdtemp(prefix="flitzfs-store-crash-")).resolve()
     token=secrets.token_hex(16)
     marker=root/".owner";sentinel=root/"unrelated.bin";image=root/"image.fltx"
@@ -320,12 +320,16 @@ def case(binary,policy,phase,cut,known_states=None):
             raise RuntimeError("unrelated owned fixture changed")
         if sum(path.stat().st_size for path in images if path.exists())>3*1024*1024:
             raise RuntimeError("fixture physical budget")
-        return events,result
-    finally:
-        # Only these individually recorded names in our exclusively created parent.
+        if expected_events is not None and events!=expected_events:
+            raise RuntimeError("fault trace changed between cases")
+        # A verified case can release the known files in its private parent.
         for path in (*images,sentinel,marker):
             path.unlink(missing_ok=True)
         root.rmdir()
+    except BaseException:
+        active_case["retained_fixture_directory"]=str(root)
+        raise
+    return events,result
 
 def validate_partitions(partition,partitions):
     if partitions not in (1,2) or not 0<=partition<partitions:
@@ -430,7 +434,7 @@ def main():
         for policy in ("raw","auto"):
             for phase in (DENSE_PHASES if args.campaign=="dense" else BASIC_PHASES if args.campaign=="basic" else ("mutation","repair","files","compact","checkpoint")):
                 report["active_case"]=dict(policy=policy,phase=phase,cut=None)
-                events,result=case(binary,policy,phase,None)
+                events,result=case(binary,policy,phase,None,active_case=report["active_case"])
                 coverage.append(dict(policy=policy,phase=phase,events=events,completed=result))
                 states=basic_states(events) if args.campaign in ("basic","dense") else None
                 for cut in range(1,len(events)+1):
@@ -440,9 +444,8 @@ def main():
                     if current%args.partitions!=args.partition:
                         continue
                     report["active_case"]=dict(policy=policy,phase=phase,cut=cut,ordinal=current)
-                    observed,result=case(binary,policy,phase,cut,states)
-                    if observed!=events[:cut]:
-                        raise RuntimeError("fault trace changed between cases")
+                    observed,result=case(binary,policy,phase,cut,states,active_case=report["active_case"],
+                                         expected_events=events[:cut])
                     rows.append(dict(policy=policy,phase=phase,cut=cut,ordinal=current,
                                      operation=observed[-1]["op"],**result))
         report["planned_cases"]=ordinal

@@ -25,6 +25,7 @@
   "cloud_indexed_retirement_payload": "docs/evidence/cloud-indexed-retirement-payload-2026-12-03.json",
   "cloud_indexed_inline_payload": "docs/evidence/cloud-indexed-inline-payload-2026-12-03.json",
   "cloud_indexed_mixed_overwrite": "docs/evidence/cloud-indexed-mixed-overwrite-2026-12-03.json",
+  "cloud_interruption_fixture_retention": "docs/evidence/cloud-interruption-fixture-retention-2026-12-03.json",
   "cloud_packed_inode_row_storage": "docs/evidence/cloud-packed-inode-row-storage-2026-12-02.json",
   "cloud_paged_record_framing": "docs/evidence/cloud-paged-record-framing-2026-12-02.json",
   "cloud_paged_copy_buffers": "docs/evidence/cloud-paged-copy-buffers-2026-12-02.json",
@@ -70,8 +71,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "528f024890a1fd0540723feecae8313a8a18af5d",
-    "published_tree": "6baa8f2d7f70aa11e47a745516ee4d6e31f88677",
+    "published_through": "63110de948017e2730a76d0a5d74a0c8997dc343",
+    "published_tree": "6588dfafcf534e94337ea2871d78c35d4a61ba98",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -167,7 +168,8 @@
       "b8169f6499980044df9ce9518524406cb0d815f5": "docs/evidence/cloud-indexed-retirement-bindings-2026-12-03.json",
       "b0dad3c12057a9870f9c2793189ef4aac50670e0": "docs/evidence/cloud-indexed-inline-payload-2026-12-03.json",
       "3a512140ea97c203098819e0f3a4cbf684cb0d37": "docs/evidence/cloud-packed-inode-ram-budget-2026-12-03.json",
-      "528f024890a1fd0540723feecae8313a8a18af5d": "docs/evidence/cloud-indexed-mixed-overwrite-2026-12-03.json"
+      "528f024890a1fd0540723feecae8313a8a18af5d": "docs/evidence/cloud-indexed-mixed-overwrite-2026-12-03.json",
+      "63110de948017e2730a76d0a5d74a0c8997dc343": "docs/evidence/cloud-indexed-retirement-payload-2026-12-03.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

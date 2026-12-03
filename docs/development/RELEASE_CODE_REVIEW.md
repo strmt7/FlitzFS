@@ -486,6 +486,8 @@ original baseline.
 | [Packed inode compatibility runner](../../tools/dev/run_packed_inode_compatibility.py) | `348645a558559cc4a653b1567999f251213df844` | 1–180 | Bound each child output against live tmpfs headroom, release verified intermediates and retain the failing output |
 | [Resolved inode edit staging](../../src/native_indexed_volume.cpp) | `5af5d9bb8920a54788e399e5357a57789b5c9736` | 1–3,607 | Seed data and metadata edits with the checked inode from the same immutable transaction and prefer staged state |
 | [Retired extent payload staging](../../src/native_indexed_volume.cpp) | `c37af2089e295039245701bf92cceae4aa51997b` | 1–3,616 | Verify removed records and preserve dependencies while avoiding payload compaction for enumerated removals |
+| [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
+| [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
