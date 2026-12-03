@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "99e2d6f4379077b88f1431078ececd242c7d2f02",
+  "fixture": "tests/test_winfsp_controller.cpp",
+  "baseline_fixture_blob": "35a67895957fbea42f8a2ff230792b679cc6e89e",
+  "baseline_checked_lines": [1, 5720],
+  "current_fixture_blob": "11333e3c155673aff9f14cf2a9de264cdab0f0a4",
+  "current_checked_lines": [1, 5756],
+  "fixture_sha256": "2e045b806188e7c2694952ddf3556ba620a5fc9cbe7d562f81bee84a5e91e33c",
+  "modeled_cpu": {
+    "scope": "Exact extracted test fixture code with independent Win32 event, catalog and decoder-availability models",
+    "event_lifetime_outcomes": 3,
+    "catalog_retirement_outcomes": 2,
+    "explicit_replay_outcomes": 4,
+    "log_sha256": "f23b327dd8901ca9933dd95ec28ae662ffd724e7c85c9e56e097f2501e169369"
+  },
+  "current_windows_amd64_compile": {
+    "compiler": "GCC 14.2 MinGW Win32 threading with pinned WinFsp 2.2 headers and a private barrier compatibility include",
+    "portable_object_sha256": "62e38ae3426bb7cd02a8dbba95839fef21a78ca2c497c8753f0147e61240680a",
+    "hip_fixture_object_sha256": "b50a587b5fec2c1fd17d1db790199c967fc05526b2f3e8cdbd698c83e56fe70d",
+    "executed": false
+  },
+  "prior_native_windows": {
+    "run_id": 47112767091,
+    "artifact_id": 15726142462,
+    "controller_checks_across_seven_modes": 15287,
+    "handle_balances": 7,
+    "catalog_bytes_retired": 159744,
+    "catalog_final_reclamation_quanta": 1,
+    "verified_group_replay_input_bytes": 262144,
+    "verified_memory_remounts": 2,
+    "gpu_executed": false
+  },
+  "updated_hosted_application": {
+    "commit": "600dbd8b723318bc05a0e0ee17e1b1f6df306915",
+    "run_id": 47125067801,
+    "application_job_id": 144319087098,
+    "explorer_cpu_job_id": 144319088514,
+    "model_checks": 818,
+    "gui_checks": 48,
+    "handles_before_and_after": 138,
+    "model_handle_balances": 3,
+    "explorer_driver_state_before_and_after": [],
+    "named_mounted_mode_executed": false
+  },
+  "baseline_inventory": {"files_checked": 490, "lines_checked": 153975, "unchecked_lines": 0},
+  "release_qualified": false
+}

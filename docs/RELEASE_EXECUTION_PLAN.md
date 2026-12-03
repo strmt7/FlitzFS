@@ -72,6 +72,11 @@ result sets the direction. Re-estimate where the table identifies new evidence.
 All twelve gates are open for a stable candidate. Existing results satisfy
 particular test cases within a gate. A gate closes when its exit evidence
 covers the exact candidate and advertised support matrix.
+The source review has complete baseline coverage across 490 files and
+153,975 lines. Use the evidence ledger to distinguish modeled interruption,
+hosted WinFsp behavior and installed-device qualification when judging any
+gate. [Source review](development/RELEASE_CODE_REVIEW.md) ·
+[CPU implementation steps](development/CPU_CONTINUATION_2026-12-01.md)
 
 | Gate | Packages | Exit evidence |
 | --- | --- | --- |
@@ -100,7 +105,7 @@ covers the exact candidate and advertised support matrix.
    Isolate the acceleration change from any format change. Keep prospective
    incremental decisions in comparison mode until they agree with full
    verification across healthy, interrupted and older images.
-3. **Find useful GPU and compression regions in parallel.** E03 starts with
+3. **Qualify GPU work and compression independently.** E03 starts with
    costs on the ordinary write and read paths and can qualify background
    compute while foreground shapes are still on CPU. E04 and E05 price
    candidate selection and encoding on disposable images before committing

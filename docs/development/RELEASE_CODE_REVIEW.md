@@ -11,17 +11,16 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-The 489 fully reviewed files and the first 3,604 lines of the controller
-fixture account for 151,859 reviewed lines. The final fixture contains
-2,116 unchecked lines. Add a
-row after reading the complete canonical source and examining relevant callers,
-failure paths and tests. When a blob changes, inspect its changed ranges
-and recheck the affected calls before carrying coverage to the new blob.
+All 490 baseline files and all 153,975 baseline lines have complete review
+coverage. Add a row after reading the canonical source and examining relevant
+callers, failure paths and tests. When a blob changes, inspect its changed
+ranges and recheck affected calls before carrying coverage to the new blob.
 All 226 baseline and 228 current files under `src` and `include` have
 complete review coverage. The 19 baseline GitHub workflow definitions and
 76 baseline developer-tooling files also have complete coverage. The
-vendored source and vectors have publisher, static and native parity
-evidence. The remaining baseline files are test fixtures.
+vendored source and vectors have publisher, static and native parity evidence.
+The qualification fixture review covers the driver-free SDK routes, the
+disposable Windows mount probes and the compiled installed-device fixtures.
 
 Run `python3 tools/dev/repo_context.py --review-summary` for baseline counts
 by path. A file counts as complete after its exact ranges cover the canonical
@@ -1056,9 +1055,13 @@ for the full product criteria.
 | [Current application fixture](../../tests/windows_volume_app_tests.cpp) | `0cd24ce19870e93e54f874cd9b195fb2a3c8d555` | 1–2,611 | Waits recheck progress after bounded dispatch, and named mount retirement requires the expected missing-leaf status. Both Windows AMD64 variants compiled. [Modeled and hosted evidence](../evidence/cloud-windows-app-fixture-review-2026-12-03.json) |
 | [Baseline writable mount probe](../../tests/winfsp_write_probe.cpp) | `8e04663cccfdc72e0bcba9f9f78121330698d0ab` | 1–2,346 | Parent path pins, external Win32 clients, explicit flush and termination, fresh mounts, paired selectors and independent image receipts |
 | [Current writable mount probe](../../tests/winfsp_write_probe.cpp) | `07bd1662055c906c1da2e3b0a1bcec722a115197` | 1–2,339 | Four receipt paths share one admission and read contract, and selector preparation stops issuing work when the deadline expires. [Compile and replay evidence](../evidence/cloud-writable-probe-source-review-2026-12-03.json) |
+| [Baseline WinFsp controller fixture](../../tests/test_winfsp_controller.cpp) | `35a67895957fbea42f8a2ff230792b679cc6e89e` | 1–5,720 | SDK setup and callback ownership, backing and reclamation, retained handles, independent reopen, installed worker fixtures and explicit dispatch |
+| [Current WinFsp controller fixture](../../tests/test_winfsp_controller.cpp) | `11333e3c155673aff9f14cf2a9de264cdab0f0a4` | 1–5,756 | Check event close, bound catalog retirement, validate callback telemetry and require the decoder for explicit replay. [Final fixture evidence](../evidence/cloud-winfsp-controller-final-review-2026-12-03.json) |
 
-### Remaining fixture review
+### Verification after review
 
-Resume `test_winfsp_controller.cpp` at baseline line 3,605. Match driver-free
-dispatch, handle retirement and independent reopen to the hosted test archive.
-Record optional AMD route evidence under its own installed device run.
+Recheck changed blobs against the corresponding hosted workflow and retain
+the exact candidate's results. The owner hardware matrix still needs an
+interactive Windows 11 session, installed AMD execution, physical-backed
+interruption and matched real-host measurements. Close gates only with the
+evidence in the [release execution plan](../RELEASE_EXECUTION_PLAN.md#current-gate-ledger).

@@ -3618,22 +3618,25 @@ int live_anchor_owner(int argc,char** argv) {
 #endif
 void event_ownership() {
   Fixture f;Provider p;Provider::active=&p;
-  HANDLE event=CreateEventW(nullptr,FALSE,FALSE,nullptr);require(event!=nullptr,"test event");
-  f.adapter->set_maintenance_event(event);
-  bool rejected=false;try{f.adapter->set_maintenance_event(event);}catch(const std::invalid_argument&){rejected=true;}
+  std::unique_ptr<void,decltype(&CloseHandle)> event(CreateEventW(nullptr,FALSE,FALSE,nullptr),&CloseHandle);
+  require(event!=nullptr,"test event");
+  f.adapter->set_maintenance_event(event.get());
+  bool rejected=false;try{f.adapter->set_maintenance_event(event.get());}catch(const std::invalid_argument&){rejected=true;}
   require(rejected,"maintenance event replacement accepted");
-  require(WaitForSingleObject(event,0)==WAIT_TIMEOUT,"event signaled before callback");
+  require(WaitForSingleObject(event.get(),0)==WAIT_TIMEOUT,"event signaled before callback");
   f.adapter->bind_callbacks(p.fs,Provider::origin);p.fs.Interface=&WinFspNativeWritable::callbacks();
   FSP_FSCTL_VOLUME_INFO info{};
-  require(p.fs.Interface->GetVolumeInfo(&p.fs,&info)==STATUS_SUCCESS && WaitForSingleObject(event,0)==WAIT_OBJECT_0,
+  require(p.fs.Interface->GetVolumeInfo(&p.fs,&info)==STATUS_SUCCESS && WaitForSingleObject(event.get(),0)==WAIT_OBJECT_0,
       "callback activity did not signal");
-  CloseHandle(event); // Adapter owns a separate noninheritable signal handle.
+  require(CloseHandle(event.get())!=FALSE,"could not close the borrowed wait handle");
+  (void)event.release(); // Adapter owns a separate noninheritable signal handle.
   require(p.fs.Interface->GetVolumeInfo(&p.fs,&info)==STATUS_SUCCESS && !f.adapter->maintenance_event_failed(),
       "adapter used borrowed closed wait handle");
-  HANDLE late=CreateEventW(nullptr,FALSE,FALSE,nullptr);require(late!=nullptr,"late test event");
+  std::unique_ptr<void,decltype(&CloseHandle)> late(CreateEventW(nullptr,FALSE,FALSE,nullptr),&CloseHandle);
+  require(late!=nullptr,"late test event");
   Fixture other;other.adapter->bind_callbacks(p.fs,Provider::origin);rejected=false;
-  try{other.adapter->set_maintenance_event(late);}catch(const std::invalid_argument&){rejected=true;}
-  CloseHandle(late);require(rejected,"bound adapter accepted a new signal handle");
+  try{other.adapter->set_maintenance_event(late.get());}catch(const std::invalid_argument&){rejected=true;}
+  require(rejected,"bound adapter accepted a new signal handle");
 }
 void lifecycle() {
   for(bool failure:{false,true}) {
@@ -3647,7 +3650,9 @@ void lifecycle() {
       p.release_stop=true;controller.stop_and_join();
     } else controller.stop_and_join();
     const auto v=controller.view();require(v.retired && p.callback_alive && p.fs.UserContext==nullptr,"controller failed to retire ownership");
-    require(std::string(p.order.data(),p.calls.load())==(failure?"pcsmtd":"pcsmtrd"),"controller release order");
+    const auto calls=p.calls.load();
+    require(calls<=p.order.size() && std::string_view(p.order.data(),calls)==(failure?"pcsmtd":"pcsmtrd"),
+        "controller release order");
     require(v.start_status==(failure?STATUS_OBJECT_NAME_COLLISION:STATUS_SUCCESS),"controller start result");
     controller.stop_and_join(); // Idempotent serialized owner call.
   }
@@ -3656,7 +3661,9 @@ void lifecycle() {
     WinFspVolumeController controller(std::move(f.adapter),p.api(),plan());
     await([&]{return controller.view().state==SessionState::running;},5000,"destructor test start deadline");
   }
-  require(p.callback_alive && p.fs.UserContext==nullptr && p.order[p.calls.load()-1]=='d',"destructor left an owner worker");
+  const auto calls=p.calls.load();
+  require(p.callback_alive && p.fs.UserContext==nullptr && calls>0 && calls<=p.order.size() && p.order[calls-1]=='d',
+      "destructor left an owner worker");
 }
 void idle_until_owner_stop(DWORD idle_ms) {
   Provider p;Provider::active=&p;
@@ -3905,9 +3912,11 @@ void memory_coherence_lifecycle() {
   require(compacted.coherence_compactions==1 && compacted.coherence_compacted_bytes_saved>0 &&
       both.stores==initial.stores+2 && backing.coherence_retirement_pending() &&
       session->volume_info().selection.image_identity==image,"Windows did not select the smaller catalog on the same image");
-  while(backing.coherence_retirement_pending())backing.advance_coherence_retirement();
+  for(std::uint64_t offset=0;offset<fixture_catalog_limit && backing.coherence_retirement_pending();offset+=kStoreMaxObjectBytes)
+    backing.advance_coherence_retirement();
   const auto rotated=backing.domain->usage();
-  require(rotated.stores==initial.stores+1 && rotated.reserved+fixture_catalog_limit==both.reserved &&
+  require(!backing.coherence_retirement_pending() && rotated.stores==initial.stores+1 &&
+      rotated.reserved+fixture_catalog_limit==both.reserved &&
       both.resident-rotated.resident==fixture_catalog_limit &&
       session->snapshot().read("edited",0,kNativeExtentBytes)==edited,
       "old catalog pages or reservation survived rotation");
@@ -4264,6 +4273,7 @@ void memory_capacity_repair(bool startup=false) {
     Bytes image(static_cast<std::size_t>(full));
     backing.image->read_exact(0,image);
     constexpr std::size_t marker=40;
+    require(image.size()>=2*kStoreCommitUnit,"memory repair fixture image bounds");
     const auto primary=std::search(image.begin()+2*kStoreCommitUnit,image.end(),bytes.begin(),bytes.begin()+marker);
     require(primary!=image.end(),"memory repair fixture payload missing");
     const auto offset=static_cast<std::size_t>(primary-image.begin());
@@ -4922,6 +4932,7 @@ void amd_write_arrival_trial(std::string_view mode,const std::filesystem::path& 
             state.amd_write_trial->reference.demand.shape.input_bytes==following.size();
       },18000,"Larger write did not settle on the same controller");
       const auto state=owner.view();
+      require(state.amd_write_trial.has_value(),"Larger write lost its settled trial result");
       const auto& large_trial=*state.amd_write_trial;
       const auto& result=large_trial.device;
       std::cout<<"write_geometry attempts="<<state.amd_write_trial_attempts<<" status="<<static_cast<unsigned>(large_trial.status)
@@ -4994,6 +5005,8 @@ void amd_write_cpu_replay(bool controller_owned,bool grouped=false,AmdWriteRepla
   if(const auto profile=installed_uniform_write_trial_profile())
     device_write_extents=(std::min)(device_write_extents,profile->maximum_batch_chunks/2);
 #endif
+  if(mode!=AmdWriteReplayMode::cpu)
+    require(device_write_extents>0,"Paired replay needs at least one device write extent");
   const auto make_input=[&](unsigned seed) {
     if(mode==AmdWriteReplayMode::cpu)return data(2*kNativeExtentBytes,seed);
     const auto prefix=data(kNativeExtentBytes/8,seed);
@@ -5044,9 +5057,9 @@ void amd_write_cpu_replay(bool controller_owned,bool grouped=false,AmdWriteRepla
   if(owner) {
     await([&]{const auto view=owner->view();return view.amd_cpu_trial_attempts || view.maintenance_disabled;},
         6000,"Controller did not admit its detached CPU trial");
-    require(owner->view().amd_cpu_trial.has_value(),"Controller's admitted CPU trial did not verify");
     const auto measured=owner->view();
-    require(measured.amd_cpu_trial_attempts==1 && measured.amd_cpu_trial->demand.shape.input_bytes==bytes.size() &&
+    require(measured.amd_cpu_trial && measured.amd_cpu_trial_attempts==1 &&
+        measured.amd_cpu_trial->demand.shape.input_bytes==bytes.size() &&
         measured.amd_cpu_trial->input_bytes==bytes.size()*(grouped?2:1),"Controller measured a different size");
     sample=measured.amd_cpu_trial->sample;
     if(!grouped) {
@@ -5069,6 +5082,7 @@ void amd_write_cpu_replay(bool controller_owned,bool grouped=false,AmdWriteRepla
       if(interrupt)publish_foreground();
       await([&]{return owner->view().amd_write_trial.has_value();},15000,"Write trial did not settle");
       const auto paired=owner->view();
+      require(paired.amd_write_trial.has_value(),"Settled write trial result was lost");
       const auto& trial=*paired.amd_write_trial;
       std::cout<<"ordinary_amd_write_trial status="<<static_cast<unsigned>(trial.status)
           <<" attempts="<<paired.amd_write_trial_attempts<<" exchange_code="<<static_cast<unsigned>(trial.device.exchange)
@@ -5633,7 +5647,10 @@ int main(int argc,char** argv){try {
   else if(selector_footprint)memory_selector_footprint();
   else if(read_ahead)live_read_ahead_admission(read_ahead_scrub?ReadAheadFixture::payload_scrub:
       read_ahead_group_duty?ReadAheadFixture::group_duty:ReadAheadFixture::backing_pressure);
-  else if(amd_cpu_replay || amd_cpu_group)amd_write_cpu_replay(true,amd_cpu_group);
+  else if(amd_cpu_replay || amd_cpu_group) {
+    require(gpu_lz4_cpu_verification_available(),"Requested CPU replay needs independent LZ4 verification");
+    amd_write_cpu_replay(true,amd_cpu_group);
+  }
   else if(amd_write_arrival) {
 #ifdef FLITZFS_INDEXED_HIP_FIXTURE
     require(gpu_lz4_cpu_verification_available(),"Arriving Radeon trial requires independent CPU verification");
