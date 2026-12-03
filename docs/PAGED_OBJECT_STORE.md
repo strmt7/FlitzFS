@@ -1,39 +1,39 @@
 # Experimental paged object storage
 
-The explicit [mirrored-payload extension](MIRRORED_PAYLOADS.md) adds capability 2
-with bank-separated payload copies and surviving-copy CPU reads. The ordinary
-capability-1 encoding described below remains unchanged and single-copy.
+The paged object store keeps versioned, independently decodable objects on a
+`StoreByteIo` backing. Readers retain a checkpoint for lookup and enumeration.
+Writers append object and index records before publishing a new root. Native
+snapshots, writers and file sessions use the store through the inode record and
+directory name indexes. [Paged C++ API](../include/flitzfs/paged_store.hpp) ·
+[Inode records](INODE_RECORD_NAMESPACE.md) · [Directory names](DIRECTORY_NAME_INDEX.md) ·
+[WinFsp controller](WINFSP_OWNED_CONTROLLER.md)
 
-Native [shared-base groups](SHARED_BASE_GROUPS.md) require capability-2
-backing. Both paged capabilities use separate packed payload and index
-regions during compaction. The checked root summaries and changed object
-paths are enough to compare the full compacted sizes before a group commits.
-[Packed layout and accounting](#packed-rebuild-accounting)
+## Choose an operation
 
-`include/flitzfs/paged_store.hpp` provides an explicitly selected storage path
-over the existing `StoreByteIo` backend/ownership contract. It implements actual
-compressed-object writes, lookup, deletion, stable keyset pagination, retained
-snapshots, recovery and streaming rebuilding. Native filesystem snapshots,
-writers and file sessions can now explicitly use this backend through their
-existing operation engine. An explicit [inode-record namespace](INODE_RECORD_NAMESPACE.md)
-also supports incremental metadata publication. The explicit
-[directory-name index](DIRECTORY_NAME_INDEX.md) publishes parent indices in the
-same transaction and adds native snapshot cursors. The
-[indexed WinFsp composition](WINFSP_OWNED_CONTROLLER.md) connects the paged
-store to writable SDK callbacks and background opportunities.
+| Task | Entry point | What it provides |
+| --- | --- | --- |
+| Inspect a checkpoint | `PagedObjectStoreSnapshot::open`, `stat`, `read`, `list_page` | Open checks the roots and root page. Access checks descending pages and the selected records as needed. |
+| Verify the inventory | `verify_all` | A streaming CPU scrub. Read checkpoint health afterward for observed replica degradation. |
+| Publish updates | `commit` or `commit_with_write_budget` | One checkpoint for the mutation batch. A write allowance can refuse publication before backing writes and fences. |
+| Resume a writer | `resume` | Check the selected image, recover the root when possible and require a streaming rebuild when descendant metadata is degraded. |
+| Compact or recover | `rebuild` or `prepare_rebuild` | Verify a new target before handing it to the caller. The staged path advances in bounded steps while the source owner remains live. |
 
-The distinction matters: a million populated object records are now tested;
-a million named Windows files and scalable automatic compression grouping are
-still integration work. Group membership can span one, two or thousands of
-files; group discovery and independently indexed decode units remain separate
-from this object catalog. See [the execution plan](DEVELOPMENT_PLAN.md).
+Capability 1 stores a single payload copy. The mirrored extension uses
+bank-separated copies and supports CPU recovery from a verified survivor.
+Native shared-base groups use mirrored backing. Packed rebuilds in both
+layouts keep payload and index regions distinct and price hypothetical edits
+using checked totals and object lookup paths. [Mirrored payloads](MIRRORED_PAYLOADS.md) ·
+[Shared-base groups](SHARED_BASE_GROUPS.md) · [Packed layout](#packed-rebuild-accounting)
 
-The owned indexed memory provider selects the isolation unit from the Windows
-page size. This uses the existing paged wire fields and aligns with the live
-provider's bounds checked byte copies. Other backends retain their own qualified
-write-failure unit. The two 64-KiB root zones and independent CPU decoding
-semantics remain stable. Obsolete-record accounting is a cached scheduling
-signal, with no new wire fields. [Provider contract](WINDOWS_MEMORY_VOLUME_FACTORY.md)
+The owned Windows memory provider derives isolation geometry from the OS page
+size. Persistent providers supply their own qualified failure unit. Legacy
+root slots use 64 KiB spacing. Compact mirrored layouts can use the admitted
+isolation unit for tighter spacing. The release plan tracks installed Windows
+scale and automatic grouping qualification. The Linux CPU evidence includes a
+modeled million-name inventory and independent readback.
+[Memory provider](WINDOWS_MEMORY_VOLUME_FACTORY.md) ·
+[Million-name evidence](evidence/cloud-indexed-million-reopen-2026-12-01.json) ·
+[Release gates](RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
 
 ## Memory and capacity
 

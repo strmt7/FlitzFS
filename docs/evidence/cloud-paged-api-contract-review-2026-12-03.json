@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T16:03:28+00:00",
+  "reviewed_base": "9bb79b425a4ce9276797fc888193c19d0ef53350",
+  "reviewed_base_tree": "dc8e8f75904e17b45e38da3bde6b098122235115",
+  "paged_api_git_blob": "4f362e74d35d190e6f927fe41a4e28de7f8a2d1a",
+  "scope": "Public paged snapshot, writer and staged build contracts, and the paged storage guide.",
+  "verified_contracts": [
+    "Root-page versus full-inventory verification",
+    "Optional missing records and generation checks",
+    "Write and read byte budgets",
+    "Provider and snapshot ownership",
+    "Bounded copy progress and exact checkpoint at finish"
+  ],
+  "local_markdown_check": {
+    "markdown_files": 182,
+    "local_links_sampled": 3795,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  },
+  "linux_compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "identical_optimized_object_sha256": "4e27f12a34c523b5722c7aefebf3784201c8a159704453888cfbca5ed96694ba",
+  "windows_x64_compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+  "windows_documentation_and_syntax": "passed with -Wdocumentation -Werror=documentation",
+  "continuation": "Review native filesystem and file session entry points against implementations and failure cases."
+}

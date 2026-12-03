@@ -66,7 +66,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Mixed overwrites | First write and truncate edits reuse the inode already validated by path or handle resolution. At 4,096 mixed files, whole-file and interior-range overwrite passes read 44.44–45.17 MB less at two path depths and both failure units. Writes, fences, the earlier reader and independently reopened bytes matched. [Mixed overwrite evidence](../evidence/cloud-indexed-mixed-overwrite-2026-12-03.json) |
 | Overwrite frame reuse | Whole-file and interior-range edits reuse the checked plain record for its original key. At 4,096 files, each pass avoided 2,730 allocation requests and 95,113,200 requested bytes. Population and repeated identical range writes had identical allocation counts and requested bytes. All eight pairs matched backing I/O, durable image and selector digests, and exact independent readback. [Frame reuse evidence](../evidence/cloud-indexed-overwrite-frame-reuse-2026-12-03.json) |
 | Owned paged records | Indexed commits pass transaction-owned bytes to the encoder. At 4,096 files, this avoided another 95.11–95.66 MB of allocation requests per overwrite pass across raw and automatic encoding. The model verified the same durable image, selector, backing I/O and independently reopened files. [Commit staging evidence](../evidence/cloud-indexed-owned-record-commit-2026-12-03.json) |
-| Release review | The review covers all 490 files and 153,975 lines in the tracked source, test, build and operational baseline. The current inventory has 500 files and 157,288 lines with no pending source ranges. `--review-summary` measures the baseline and `--review-current .` checks the current tree. [Review ledger](RELEASE_CODE_REVIEW.md) · [Tool evidence](../evidence/cloud-line-review-accounting-2026-12-03.json) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
+| Release review | The review covers all 490 files and 153,975 lines in the tracked source, test, build and operational baseline. The current inventory has 500 files and 157,391 lines with no pending source ranges. `--review-summary` measures the baseline and `--review-current .` checks the current tree. [Review ledger](RELEASE_CODE_REVIEW.md) · [Tool evidence](../evidence/cloud-line-review-accounting-2026-12-03.json) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
 | Protected packing reports | Object pages advance a checked cursor within the declared count. Four matched fixture modes preserved reports and recovered bytes. The codec build ran 3,524 assertions, 51 publication cuts and 14 accounting reports over 236 objects. The isolated pagination checks covered multi-page reads, early termination, repeated or reversed IDs and count overflow. [Packing evidence](../evidence/cloud-packed-profile-review-2026-12-03.json) |
 | Packing interruption witnesses | Each of the 51 packing interruption cases reached its scheduled write or flush and stopped there. An injected write of an existing byte without growth failed the declined-pack check. Across 25 raw and codec mode runs, 23 exercised assertions, two omitted codec-dependent bodies, and 795 modeled interruptions verified recovery. [Interruption evidence](../evidence/cloud-packed-interruption-review-2026-12-03.json) |
 | Native maintenance review | The complete fixture was reviewed. Each Linux CPU profile verified the exact scheduled interruption in 348 automatic publications, 24 scan checkpoints and 1,248 catalog promotions. The run counted 86,232 assertions in the raw profile and 87,210 with codecs. Forced preparation stalling hit the eight-turn bound. [Catalog and maintenance evidence](../evidence/cloud-native-maintenance-review-complete-2026-12-03.json) |
@@ -759,10 +759,14 @@ execution and mounted client behavior in the Windows hardware run.
    `ReadOnlyFile`, `StoreByteIo`, the object store reader and writer, and the
    native volume selector. It also checks the selector guide against the
    implementation and the getting-started steps against the application controls.
+   Paged snapshots, writers and staged rebuilds now use the same contract form.
+   The paged guide maps open, read, scrub, publication, resume and rebuild to
+   their entry points.
    [Contract conventions](documentation.md#describe-function-contracts-at-the-declaration) ·
-   [First review receipt](../evidence/cloud-api-contract-review-2026-12-03.json)
-2. Continue through paged snapshots and writers, native filesystem operations,
-   file sessions, persistent backing, CPU maintenance and the application.
+   [First review receipt](../evidence/cloud-api-contract-review-2026-12-03.json) ·
+   [Paged API review](../evidence/cloud-paged-api-contract-review-2026-12-03.json)
+2. Continue through native filesystem operations, file sessions, persistent
+   backing, CPU maintenance and the application.
    Read the declaration, implementation, ordinary callers and failure tests
    together. Record who owns a returned view, when the caller can retry, and
    whether recovery keeps the last acknowledged state. Use the same contract

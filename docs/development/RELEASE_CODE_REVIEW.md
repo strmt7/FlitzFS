@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 500 files and 157,288 lines with no pending
+coverage. The current inventory has 500 files and 157,391 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -657,6 +657,7 @@ original baseline.
 | [Read-only file API](../../include/flitzfs/read_only_file.hpp) | `40b6696c3da51ef969db96c19ac5d9113eab4062` | 1–68 | Document file ownership, exact reads into caller storage, partial output on failure and the shared pin. |
 | [Volume selector API](../../include/flitzfs/volume_head.hpp) | `0fe93d71a42616cd8573a9814e766102b6b644f7` | 1–153 | Document selector identities, image ownership, missing or degraded output and provider requirements. |
 | [Object store backing accessor](../../src/object_store.cpp) | `6fe43ff29d69f66b651697db7121ad088d6f55fd` | 1–873 | Put moved-from rejection and the successful backing return on separate lines. [API and documentation checks](../evidence/cloud-api-contract-review-2026-12-03.json) |
+| [Paged store and staged rebuild API](../../include/flitzfs/paged_store.hpp) | `4f362e74d35d190e6f927fe41a4e28de7f8a2d1a` | 1–539 | Document snapshot lifetime and access verification, write admission, rebuild ownership and the exact source checkpoint required to finish. [Paged API review](../evidence/cloud-paged-api-contract-review-2026-12-03.json) |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

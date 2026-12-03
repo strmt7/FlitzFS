@@ -119,41 +119,79 @@ class IndexedCoherenceWriter;
 class PagedObjectStoreWriter;
 class PagedObjectStoreSnapshot final {
  public:
-  // Checks roots and the root page. Descendants/payloads are checked on access;
-  // this is deliberately NOT the legacy eager full-inventory open contract.
-  static PagedObjectStoreSnapshot open(std::shared_ptr<StoreByteIo>,PagedStoreLimits);
-  PagedObjectStoreSnapshot(PagedObjectStoreSnapshot&&) noexcept;
-  PagedObjectStoreSnapshot& operator=(PagedObjectStoreSnapshot&&) noexcept;
+  /// Open checked roots and the root page. Later accesses verify descendants and payloads.
+  /// @param[in] image Readable backing to retain in the snapshot.
+  /// @param[in] limits Maximum admitted backing size in bytes.
+  /// @return The owned read-only view of the selected checkpoint.
+  static PagedObjectStoreSnapshot open(std::shared_ptr<StoreByteIo> image,PagedStoreLimits limits);
+  /// Take ownership of an existing snapshot.
+  /// @param[in,out] other Source snapshot.
+  PagedObjectStoreSnapshot(PagedObjectStoreSnapshot&& other) noexcept;
+  /// Replace the current snapshot with an existing snapshot.
+  /// @param[in,out] other Source snapshot whose ownership is transferred.
+  /// @return This snapshot after the transfer.
+  PagedObjectStoreSnapshot& operator=(PagedObjectStoreSnapshot&& other) noexcept;
+  /// Release the retained image reference.
   ~PagedObjectStoreSnapshot();
+  /// @return Selected image identity, or a zero identity for a moved-from snapshot.
   StoreIdentity identity() const noexcept;
+  /// @return Admitted backing limits, or default limits for a moved-from snapshot.
   PagedStoreLimits limits() const noexcept;
+  /// @return Qualified checkpoint isolation unit in bytes, or zero for a moved-from snapshot.
   std::uint32_t isolation_unit() const noexcept;
-  // Packed layout accounting for sorted hypothetical encoded records, using this
-  // image's capability/isolation. No backend I/O, root publication or encoding.
+  /// Estimate a packed rebuild using this checkpoint's layout and isolation unit.
+  /// @param[in] records Hypothetical object records ordered by strictly increasing nonzero ID.
+  /// @return Physical bytes required for the packed image with the supplied stored lengths.
   std::uint64_t rebuilt_size(std::span<const StoreObjectInfo> records) const;
-  // Compare packed compaction at this image's isolation unit, preserving the
-  // encoding of untouched records. Use checked totals and changed lookup paths.
-  // Charge replacements at their raw upper bound. A rebound object's payload
-  // ranges from zero to its decoded length when the copy re-encodes it.
+  /// Compare packed rebuild sizes using checked object totals and changed lookup paths.
+  /// Untouched records retain their encoding. Replacements are priced at their raw upper bound.
+  /// @param[in] changes Hypothetical inserts, replacements and erasures with distinct object IDs.
+  /// @param[in] rebound_object Object whose re-encoded payload ranges from zero to its decoded length.
+  ///                           Zero leaves every untouched object at its checked stored length.
+  /// @return Packed size before and lower and upper packed size bounds after the changes.
   PagedCompactedSizes rebuilt_size_after(std::span<const StoreMutation> changes,
       std::uint64_t rebound_object=0) const;
+  /// @return Selected checkpoint information and observed health, or default information after a move.
   PagedStoreInfo info() const noexcept;
-  // True for directly mirrored objects or a bound, immutable sealed reader.
+  /// @return Whether objects are directly mirrored or bound to an immutable sealed reader.
   bool payloads_protected() const noexcept;
+  /// Look up an object's checked metadata.
+  /// @param[in] id Object ID at the selected checkpoint.
+  /// @return Object metadata if the key exists, or an empty result if it is absent.
   std::optional<StoreObjectInfo> stat(std::uint64_t id) const;
+  /// Read and verify a complete object up to the format's object size limit.
+  /// @param[in] id Object ID at the selected checkpoint.
+  /// @return Owned decoded bytes.
+  /// @throws std::runtime_error If the object is absent or fails verification.
   std::vector<std::byte> read(std::uint64_t id) const;
-  // Check the verified logical length before opening or decoding a typed object.
+  /// Check the logical length before reading or decoding a typed object.
+  /// @param[in] id Object ID at the selected checkpoint.
+  /// @param[in] maximum_decoded_bytes Maximum accepted logical object length in bytes.
+  /// @return Owned decoded bytes.
+  /// @throws std::runtime_error If the object is absent, exceeds the limit, or fails verification.
   std::vector<std::byte> read(std::uint64_t id,std::size_t maximum_decoded_bytes) const;
-  // Absence is reported only for an absent verified key. Integrity or length
-  // failures still throw before the caller receives decoded bytes.
+  /// Read and verify the object when the checked key exists.
+  /// @param[in] id Object ID at the selected checkpoint.
+  /// @param[in] maximum_decoded_bytes Maximum accepted logical object length in bytes.
+  /// @return Owned decoded bytes, or an empty result for an absent key.
+  /// @throws std::runtime_error If verification or length admission fails.
   std::optional<std::vector<std::byte>> read_if_present(std::uint64_t id,std::size_t maximum_decoded_bytes) const;
-  // Check the expected generation in the same lookup, before reading any payload.
+  /// Check the expected generation in the key lookup before reading the payload.
+  /// @param[in] id Object ID at the selected checkpoint.
+  /// @param[in] generation Expected object generation.
+  /// @param[in] maximum_decoded_bytes Maximum accepted logical object length in bytes.
+  /// @return Owned decoded bytes, or an empty result for an absent or differently versioned object.
+  /// @throws std::runtime_error If verification or length admission fails.
   std::optional<std::vector<std::byte>> read_if_generation(std::uint64_t id,std::uint64_t generation,
       std::size_t maximum_decoded_bytes) const;
-  // Stable keyset pagination: strictly after id, at most limit (1..4096).
-  // Uses this immutable snapshot root; no whole-volume list or keyset in RAM.
+  /// Read one metadata page from this immutable checkpoint in increasing object-ID order.
+  /// @param[in] after Exclusive cursor. Zero starts before the first object.
+  /// @param[in] limit Maximum entries to return, from 1 through 4,096.
+  /// @return Owned page of object metadata, empty after the final object.
   std::vector<StoreObjectInfo> list_page(std::uint64_t after,std::size_t limit) const;
-  void verify_all() const; // Streaming CPU scrub; potentially long, explicitly invoked.
+  /// Stream a CPU scrub over the checkpoint's metadata and payloads.
+  /// Inspect info() for degradation observed during the scrub.
+  void verify_all() const;
  private:
   friend class PagedObjectStoreWriter;
   friend class NativeFilesystemSnapshot;
@@ -246,54 +284,97 @@ struct PagedStoreMirroredLayout {
 class PagedObjectStoreWriter final {
  public:
   class Rewrite;
+  /// Create and publish an empty paged store.
+  /// @param[in,out] empty New, exclusively owned backing for the initial checkpoint.
+  /// @param[in] id Unique nonzero image identity.
+  /// @param[in] limits Admitted backing limits in bytes.
+  /// @param[in] compression CPU encoding policy for new objects.
+  /// @return Writer holding the new store's lease.
   static PagedObjectStoreWriter create(std::shared_ptr<StoreByteIo> empty,
-      StoreIdentity,PagedStoreLimits,StoreCompressionOptions={});
-  // Every payload has an independently checked copy in disjoint qualified
-  // failure units. The shared layout uses capability 3 when a bank is
-  // larger than a page. Compact also sizes root slots to the qualified
-  // failure unit when it is narrower than the legacy slot spacing.
+      StoreIdentity id,PagedStoreLimits limits,StoreCompressionOptions compression={});
+  /// Create a paged store with independently checked payload copies in disjoint qualified failure units.
+  /// Shared layout uses capability 3 when a bank is larger than a page. Compact layout also sizes
+  /// root slots to the qualified failure unit when it is narrower than the legacy slot spacing.
+  /// @param[in,out] empty New, exclusively owned backing for the initial checkpoint.
+  /// @param[in] id Unique nonzero image identity.
+  /// @param[in] limits Admitted backing limits in bytes.
+  /// @param[in] compression CPU encoding policy for new objects.
+  /// @param[in] layout Requested bank and root-slot layout.
+  /// @return Writer holding the mirrored store's lease.
   static PagedObjectStoreWriter create_mirrored(std::shared_ptr<StoreByteIo> empty,
-      StoreIdentity,PagedStoreLimits,StoreCompressionOptions={},
-      PagedStoreBankLayout=PagedStoreBankLayout::separate);
-  // Reproduce a validated mirrored layout in a new store. The provider must
-  // support exactly the encoded isolation unit.
+      StoreIdentity id,PagedStoreLimits limits,StoreCompressionOptions compression={},
+      PagedStoreBankLayout layout=PagedStoreBankLayout::separate);
+  /// Create a store using the exact isolation unit and slot layout of a validated mirror.
+  /// @param[in,out] empty New, exclusively owned backing qualified for that unit.
+  /// @param[in] id Unique nonzero image identity.
+  /// @param[in] limits Admitted backing limits in bytes.
+  /// @param[in] compression CPU encoding policy for new objects.
+  /// @param[in] layout Validated source geometry to reproduce.
+  /// @return Writer holding the new mirrored store's lease.
   static PagedObjectStoreWriter create_mirrored(std::shared_ptr<StoreByteIo> empty,
-      StoreIdentity,PagedStoreLimits,StoreCompressionOptions,PagedStoreMirroredLayout);
-  // Exclusive explicit recovery. Fully CPU-scrubs before further writes;
-  // repairs root publication only. Damaged descendant metadata is readable via
-  // its peer but requires a future streaming rebuild before writable resume.
-  static PagedObjectStoreWriter resume(std::shared_ptr<StoreByteIo>,StoreIdentity,
-      std::uint64_t expected_generation,PagedStoreLimits,StoreCompressionOptions={});
-  // Streaming compact/recovery copy into a NEW empty backend/new identity.
-  // Reads surviving metadata peers and independently checks CPU payload bytes.
-  // Preserves object IDs/generations. No target root is published until the
-  // entire copy is checked. Source must
-  // be current and quiescent; source/pinned snapshots are never modified.
-  static PagedObjectStoreWriter rebuild(const PagedObjectStoreSnapshot&,
+      StoreIdentity id,PagedStoreLimits limits,StoreCompressionOptions compression,PagedStoreMirroredLayout layout);
+  /// Scrub an exclusively owned store and resume the selected checkpoint, repairing root publication as needed.
+  /// Descendant metadata damage requires a checked streaming rebuild before writable resume.
+  /// @param[in,out] image Backing to verify, fence and repair.
+  /// @param[in] expected_identity Previously verified image identity.
+  /// @param[in] expected_generation Exact publication generation to resume.
+  /// @param[in] limits Admitted backing limits in bytes.
+  /// @param[in] compression CPU encoding policy for subsequent writes.
+  /// @return Resumed writer holding the recovered image lease.
+  static PagedObjectStoreWriter resume(std::shared_ptr<StoreByteIo> image,StoreIdentity expected_identity,
+      std::uint64_t expected_generation,PagedStoreLimits limits,StoreCompressionOptions compression={});
+  /// Stream a verified compact copy, using surviving peers when needed.
+  /// Publish the target root after checking the whole copy.
+  /// @param[in] source Current quiescent snapshot. This operation reads its backing.
+  /// @param[in,out] empty_target New backing that receives the verified copy.
+  /// @param[in] new_identity Distinct identity for the rebuilt store.
+  /// @param[in] limits Admitted target backing limits in bytes.
+  /// @param[in] compression CPU encoding policy for the copy and subsequent writes.
+  /// @return Writer holding the rebuilt store, with the original object IDs and generations.
+  static PagedObjectStoreWriter rebuild(const PagedObjectStoreSnapshot& source,
       std::shared_ptr<StoreByteIo> empty_target,StoreIdentity new_identity,
-      PagedStoreLimits,StoreCompressionOptions={});
-  // One explicit candidate while this foreground writer remains alive. No
-  // target writes during preparation or initial incremental source validation.
-  Rewrite prepare_rebuild(std::shared_ptr<StoreByteIo> empty_target,StoreIdentity,
-      StoreCompressionOptions={},bool reencode=true) const;
-  PagedObjectStoreWriter(PagedObjectStoreWriter&&) noexcept;
-  PagedObjectStoreWriter& operator=(PagedObjectStoreWriter&&) noexcept;
+      PagedStoreLimits limits,StoreCompressionOptions compression={});
+  /// Prepare a bounded rebuild against this live foreground owner.
+  /// Target writes start after the candidate's initial source verification.
+  /// @param[in,out] empty_target New backing reserved for successive rebuild steps.
+  /// @param[in] new_identity Distinct identity for the candidate.
+  /// @param[in] compression CPU encoding policy for re-encoded records and future writes.
+  /// @param[in] reencode Whether to re-encode live records. False preserves their encoding.
+  /// @return A rebuild candidate that retains the target lease.
+  Rewrite prepare_rebuild(std::shared_ptr<StoreByteIo> empty_target,StoreIdentity new_identity,
+      StoreCompressionOptions compression={},bool reencode=true) const;
+  /// Take ownership of an existing writer's lease.
+  /// @param[in,out] other Source writer whose ownership is transferred.
+  PagedObjectStoreWriter(PagedObjectStoreWriter&& other) noexcept;
+  /// Release the current writer and take ownership from another writer.
+  /// @param[in,out] other Source of the writer lease.
+  /// @return This writer after the transfer.
+  PagedObjectStoreWriter& operator=(PagedObjectStoreWriter&& other) noexcept;
+  /// Release the writer lease, including a lease held after a terminal failure.
   ~PagedObjectStoreWriter();
-  // Same <=256 ops / 4 MiB input / 1 MiB object limits as the flat store;
-  // inventory is bounded by backing capacity, not kStoreMaxObjects.
-  // Three barriers; any I/O/publication failure terminally fences this writer.
-  PagedStoreInfo commit(std::span<const StoreMutation>);
-  // Charge the full appended span and both root writes before asking the
-  // backend to admit growth. A budget refusal performs no writes or flushes.
-  PagedStoreWriteResult commit_with_write_budget(std::span<const StoreMutation>,std::uint64_t maximum_write_bytes);
-  // Actual backend barrier; no new records, root publication or generation.
-  // Check current roots/contract/extent before and after. Any failure after
-  // barrier entry fences the writer; preflight allocation pressure does not.
+  /// Publish an atomic batch through three barriers. Backing capacity bounds the total inventory.
+  /// Publication failure fences this writer.
+  /// @param[in] mutations Up to 256 operations, 4 MiB of new data and 1 MiB per object.
+  /// @return The published checkpoint after the backing flushes.
+  PagedStoreInfo commit(std::span<const StoreMutation> mutations);
+  /// Bound the appended span and both root writes before admitting backing growth.
+  /// @param[in] mutations Atomic mutation batch with the same limits as commit().
+  /// @param[in] maximum_write_bytes Maximum allowed charge for the batch, in bytes.
+  /// @return The published checkpoint and upper bound on backing writes.
+  /// @throws PagedStoreCapacityError If the batch exceeds the allowance, before writes or flushes.
+  PagedStoreWriteResult commit_with_write_budget(std::span<const StoreMutation> mutations,
+      std::uint64_t maximum_write_bytes);
+  /// Flush the current checkpoint, checking roots, backing contract and extent before and after.
+  /// A failure after barrier entry fences the writer. Preflight allocation pressure leaves it usable.
+  /// @return The checked checkpoint at its existing generation.
   PagedStoreInfo flush_checkpoint();
+  /// Check the root page of the writer's last published checkpoint.
+  /// @return Owned snapshot retaining the backing for that checkpoint.
   PagedObjectStoreSnapshot snapshot() const;
-  // Lower bound within this writer's lifetime. Includes superseded pages
-  // and encoded records. Readers can still pin every one of these bytes.
+  /// @return Lower bound on obsolete bytes observed by this writer, or zero if it is terminal.
+  /// This includes superseded pages and encoded records that earlier readers can still pin.
   std::uint64_t obsolete_bytes() const noexcept;
+  /// @return Whether this writer is unable to continue publication.
   bool poisoned() const noexcept;
  private:
   friend class detail::NativeObjectWriter;
@@ -410,17 +491,39 @@ struct PagedRewriteProgress {
 // Destruction cancels, releases only the target lease and retains partial bytes.
 class PagedObjectStoreWriter::Rewrite final {
  public:
-  Rewrite(Rewrite&&) noexcept;
-  Rewrite& operator=(Rewrite&&) noexcept;
+  /// Take ownership of a partial or completed rebuild.
+  /// @param[in,out] other Source candidate whose target lease is transferred.
+  Rewrite(Rewrite&& other) noexcept;
+  /// Release the current candidate and take ownership from another candidate.
+  /// @param[in,out] other Source candidate whose target lease is transferred.
+  /// @return This candidate after the transfer.
+  Rewrite& operator=(Rewrite&& other) noexcept;
+  /// Release the target lease and retain any bytes already written to the candidate.
   ~Rewrite();
-  bool matches(const PagedObjectStoreWriter&) const noexcept;
-  bool ready_for(const PagedObjectStoreWriter&) const noexcept;
+  /// Check whether this candidate can still use the foreground source.
+  /// @param[in] writer Live writer to check for compatible ownership and checkpoint state.
+  /// @return Whether this writer remains an eligible source.
+  bool matches(const PagedObjectStoreWriter& writer) const noexcept;
+  /// Check whether the candidate has verified this writer's exact current checkpoint.
+  /// @param[in] writer Live source writer.
+  /// @return Whether the target is ready for that checkpoint.
+  bool ready_for(const PagedObjectStoreWriter& writer) const noexcept;
+  /// @return Verified source generation for capacity repair, or zero without a confirmed repair.
   std::uint64_t verified_capacity_repair_generation() const noexcept;
+  /// @return Candidate identity, or a zero identity for a moved-from or invalidated candidate.
   StoreIdentity identity() const noexcept;
+  /// @return Whether the candidate replaces the native root during reconstruction.
   bool replaces_native_root() const noexcept;
+  /// @return Current phase, completed work and projected write charge, or default failed progress.
   PagedRewriteProgress progress() const noexcept;
-  bool advance(const PagedObjectStoreWriter&);
-  PagedObjectStoreWriter finish(const PagedObjectStoreWriter&);
+  /// Advance one bounded step. Failure releases the target lease and retains partial bytes.
+  /// @param[in] writer Live writer supplying the source checkpoint.
+  /// @return Whether the target is ready for the source checkpoint at the end of the step.
+  bool advance(const PagedObjectStoreWriter& writer);
+  /// Transfer an already verified target into a new writer.
+  /// @param[in] writer Live source writer whose current checkpoint must still match exactly.
+  /// @return Writer owning the verified target store.
+  PagedObjectStoreWriter finish(const PagedObjectStoreWriter& writer);
  private:
   friend class PagedObjectStoreWriter;
   friend class NativeFileSession;
