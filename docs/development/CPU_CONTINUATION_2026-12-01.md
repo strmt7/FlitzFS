@@ -820,13 +820,19 @@ execution and mounted client behavior in the Windows hardware run.
    callback uses a guarded weak reference for standard-library portability.
    [Persistent volume file guide](../PERSISTENT_VOLUME_FILE.md#create-inspect-and-resume) ·
    [API and portability evidence](../evidence/cloud-persistent-volume-api-and-wake-2026-12-03.json)
-5. Continue through the remaining native writer and file session operations,
+5. The native writer review now covers synchronous compaction, CPU
+   recompression, staged candidate ownership, verification and adoption.
+   The guide relates candidate root publication to managed selector handoff
+   and documents which source checkpoints invalidate an exact rebuild.
+   [Native paged maintenance](../NATIVE_PAGED_MAINTENANCE.md) ·
+   [Rebuild API review](../evidence/cloud-native-rebuild-api-2026-12-03.json)
+6. Continue through the remaining native writer and file session operations,
    persistent backing internals, CPU maintenance and the application.
    Read the declaration, implementation, ordinary callers and failure tests
    together. Record who owns a returned view, when the caller can retry, and
    whether recovery keeps the last acknowledged state. Use the same contract
    form for internal boundaries that transfer ownership or change persistent state.
-6. Check each current guide against its source and registered tests. Rewrite
+7. Check each current guide against its source and registered tests. Rewrite
    user pages as workflows using the application's control names. Keep callable
    behavior in headers, provider and wire requirements in their component guides,
    and qualification results in the evidence ledger. Preserve existing inbound

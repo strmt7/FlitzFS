@@ -1,92 +1,78 @@
-# Native paged compaction and recompression (experimental)
+# Native paged compaction and recompression
 
-Maintenance also preserves the explicit [mirrored-payload layout](MIRRORED_PAYLOADS.md)
-and can reconstruct a damaged copy into a new protected image. The single-copy
-limitations below still apply to capability-1 source images.
+A maintenance copy writes a new image from live records and rebinds its image
+identity. It preserves inode identities, namespace sequence, file bytes, sparse
+ranges, metadata, sharing and workload provenance. Both bounded paged namespaces
+and the current indexed layout support CPU copies. A managed volume selects a
+verified target through its own head publication and retirement protocol.
+[Indexed volume layout](INDEXED_NATIVE_VOLUME.md) ·
+[Managed paged volumes](MANAGED_PAGED_VOLUMES.md)
 
-`NativeFilesystemWriter::compact` and `recompress` now accept the native paged
-backend, including the original namespace, inode-record capability 1 and indexed-
-directory capability 2. They stream live records into a new empty backend and
-rebind its namespace identity. Layout, inode IDs, object generations, namespace
-sequence, data, sparse regions, timestamps, security, reservations, sharing and
-workload provenance are preserved. No source bytes are written or flushed.
-
-This removes the backend's previous maintenance refusal. It does not select a
-new active volume, remove the source, launch background work, run a GPU or
-provide the planned collective codec. The separate [staged paged primitive](STAGED_PAGED_REBUILD.md)
-now advances copying and verification alongside a live writer. The separate
-[managed paged integration](MANAGED_PAGED_VOLUMES.md) now selects synchronous
-compacted/recompressed images through typed heads while retaining file contexts.
-Automatic staged selection/reclamation remains unfinished.
+| Operation | Entry point | Result |
+| --- | --- | --- |
+| Compact a closed, quiescent source | `NativeFilesystemWriter::compact` | Owning writer of a new verified image with existing live payload encodings preserved. |
+| Re-encode a closed, quiescent source | `NativeFilesystemWriter::recompress` | Owning writer of a new verified image with live records encoded under the supplied CPU policy. |
+| Build a target in bounded steps | `prepare_paged_recompression`, `advance_paged_recompression`, `paged_recompression_ready`, `finish_paged_recompression` | Candidate bound to an exact source writer or eligible indexed evolution mode, then a verified target writer. |
+| Maintain a selected managed image | `NativeFileSession` staged maintenance | Compare selected and target use, publish the checked handoff, and retain prior ranges while older readers hold them. |
 
 ## Admission and ownership
 
-The source must be the current quiescent snapshot, with all file contexts retired
-and durable delete intents resolved. Acquire its exclusive backend lease and
-check current roots. A live writer, stale root, same/zero new identity, aliasing
-backend, nonempty target, invalid contract, unavailable codec or invalid native
-graph refuses. Custom providers must qualify nonaliasing and exclusive backing;
-per-instance leases cannot exclude a different facade over the same storage.
+A synchronous copy uses the latest quiescent source, with durable file lifetimes
+resolved and the source lease available to the verifier. Give it empty qualified
+backing and a fresh nonzero image identity. A custom provider must prove that
+separate source and target adapters address disjoint backing. The target must
+admit its projected growth under the current provider contract. Its paged
+capacity limit comes from the source image, while the metadata isolation
+requirements come from the target contract. `compact_metadata` is an explicit
+flat-store option.
+[Backing contract](PAGED_OBJECT_STORE.md) ·
+[Mirrored payloads](MIRRORED_PAYLOADS.md)
 
-Before target writes, independently validate all native references and source
-payloads. The private root replacement must match the admitted root byte for
-byte except its 16-byte identity at offset 40. It must retain the same length
-and object ID. This extension never exposes arbitrary replacement to public
-paged rebuild callers.
-
-The target uses the source snapshot's configured `PagedStoreLimits`, available
-through its new `limits()` accessor. This is a caller-admitted capacity bound,
-not a discovered amount of free RAM or a guarantee that another provider can
-allocate it. Backing admission is refreshed before growth; a capacity/resource
-failure retains the source and incomplete new target. Paged metadata isolation
-derives from the target backend contract. Flat-only `compact_metadata=true`
-rejects before target writes instead of silently changing its meaning.
+The staged path keeps the candidate bound to the owning source writer. An exact
+checkpoint candidate becomes stale after a source commit. An indexed candidate
+prepared for foreground reconciliation can incorporate newer acknowledged edits
+within its bounded workflow. Finish requires a candidate verified against the
+latest source checkpoint. A failed advance can discard the candidate. Keep
+any partially written target available for inspection and recover from the last
+acknowledged selection before retrying uncertain publication.
+[Staged paged rebuild](STAGED_PAGED_REBUILD.md)
 
 ## Copy and publication
 
-Compaction preserves each non-root object's codec and exact stored payload. A
-future-write compression policy does not cause those objects to be re-encoded.
-The rebound root is encoded privately. Recompression instead CPU-decodes and
-re-encodes every live record with the requested policy; codec streams may change,
-but exact recovered source bytes must agree.
+Compaction preserves live payload frames and replaces the native root with the
+new image identity under the same namespace layout. Recompression independently
+decodes and re-encodes live records with the supplied CPU codec policy. Both use a
+streaming paged builder and omit retired object history. Indexed sources verify
+native references and payloads, then use bounded paged storage for the copy.
+The older bounded layouts retain their eagerly admitted namespace graph.
 
-Both paths retain the paged streaming builder: one unfinished leaf and bounded
-references per tree level, without a volume-sized payload inventory. The native
-frontend still retains its complete bounded Model; this is not scalable native
-residency. Old history is omitted. New identity-bound record digests and page
-references are rebuilt, while individual object generations are preserved.
-
-Every target record is independently decoded and compared before inclusion.
-Finish and flush dependencies, verify the complete new tree, reject degraded
-new metadata, and recheck the unchanged latest source and its content. Only then
-publish the two roots with their existing separate barriers. Reparse and scrub
-the published target before returning a writer. Any failed comparison or
-indeterminate publication throws; no retry, active-volume swap or fallback
-selection is performed. A failed target may be unreadable or contain one complete
-verified new image, never an acknowledged partial namespace. Retain it for explicit
-independent recovery. Historical source snapshots remain readable.
+The target builder compares decoded records before including them, flushes
+copied dependencies, then validates the complete target and the applicable
+source checkpoint. It publishes the target roots with separate barriers and
+reopens the result before returning a writer. In a staged copy, `advance` does
+this work and `finish` adopts the checked target writer. A managed handoff then
+publishes the selector against the target's verified identity and checkpoint.
+The prior image remains readable through its pins. Retirement can reclaim it
+when the last applicable pin drains.
+[Persistent volume retirement](PERSISTENT_VOLUME_FILE.md#data-image-compaction-and-retirement)
 
 ## Validation and limits
 
-Shared tests exercise all three layouts, live/stale/pending/identity/option/alias
-refusal, metadata and sparse-byte parity, encoded compaction under a raw future
-policy, raw restoration, large combined inventory, source/target corruption and
-all observed destination write/barrier cuts under three failure modes at 4-KiB
-and 64-KiB contracts. Independent CPU opening checks any exposed candidate and
-continues writes after recovery. Source bytes and source write/flush counters
-must remain unchanged.
+The historical memory-backed suite covers the original paged, inode-record and
+bounded name-index layouts. It exercises same-identity, aliased backing, stale
+source, pending-context and layout-option refusals, exact metadata and payload
+parity, and the observed destination write and barrier interruptions at 4 KiB
+and 64 KiB. Independent reads check both selected and recoverable target images.
+[Historical CPU evidence](evidence/native-paged-maintenance-2026-11-15.json)
 
-Complete image sizes are reported for one controlled repeated-byte fixture.
-Those counts establish that post-compression is connected, not real-data
-superiority, GPU benefit or a compression record. The broader validation uses
-raw-only Windows Release and AddressSanitizer configurations; optional codecs,
-mounts, drivers, physical power cuts, Linux and automatic maintenance remain
-unqualified by this round. Payload redundancy/repair, paged native residency,
-reader-safe selection/reclamation and automatic low-priority scheduling remain
-required. [Execution evidence](evidence/native-paged-maintenance-2026-11-15.json).
+Current indexed cases check foreground edits during staged copies, held
+snapshot readback, managed selection and retirement, cold-seal write costs and
+exact reopening. Physical durability, installed-client behavior and comparative
+performance use the corresponding release gates and provider measurements.
+[Dense rewrite protocol](BENCHMARK_PROTOCOL.md#dense-rewrite-after-selection) ·
+[Release gates](RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
 
-Current [SQLite VACUUM source](https://github.com/sqlite/sqlite/blob/master/src/vacuum.c)
-was reviewed through its native repository API on 15 November 2026, file blob
-`70e62e1ef1b71693a193e915a50dd19e31fc648c`. Its separate-output and nonempty-output
-checks inform the copy boundary. FlitzFS uses its own leases, CPU validation and
-publication protocol; no SQLite code, format or dependency was introduced.
+The November 15 source review used SQLite's separate-output and nonempty-output
+checks as comparative references for copy ownership. It recorded upstream file
+blob `70e62e1ef1b71693a193e915a50dd19e31fc648c`.
+[SQLite VACUUM source](https://github.com/sqlite/sqlite/blob/master/src/vacuum.c)

@@ -575,30 +575,62 @@ class NativeFilesystemWriter final {
   /// @param[in] objects Recovered, exclusively owned writer whose lease is transferred.
   /// @return Native writer after verified transactions complete persisted deletions and inode retirement.
   static NativeFilesystemWriter resume_closed_session(PagedObjectStoreWriter objects);
-  // Copy a quiescent latest snapshot into an empty NEW volume identity.
-  // Preserve inode IDs/sequences/contents, rebind namespace identity, and
-  // retain the original source. No in-place reclaim, filename swap or deletion.
-  // Paged sources preserve their layout and use the source's configured capacity
-  // bound for the target. compact_metadata is a flat-only option and rejects.
+  /// Copy the latest source into a new image and preserve live payload encodings.
+  /// @param[in] source Verified snapshot of a quiescent source with resolved file lifetimes.
+  /// @param[in,out] empty_target Empty qualified backing, disjoint from the source.
+  /// @param[in] new_identity Fresh nonzero image identity.
+  /// @param[in] compression Codec policy for the new root and future writes to the target.
+  /// @return Owning writer of the verified copy. The source and its snapshots remain available.
+  /// @throws NativeFsError If admission, copy verification or target publication fails.
   static NativeFilesystemWriter compact(const NativeFilesystemSnapshot& source,
       std::shared_ptr<StoreByteIo> empty_target,StoreIdentity new_identity,
       StoreCompressionOptions compression={});
+  /// Copy the latest source with explicit flat checkpoint options.
+  /// @param[in] source Verified snapshot of a quiescent source with resolved file lifetimes.
+  /// @param[in,out] empty_target Empty qualified backing, disjoint from the source.
+  /// @param[in] new_identity Fresh nonzero image identity.
+  /// @param[in] compression Codec policy for the new root and future writes to the target.
+  /// @param[in] checkpoints Publication options. Compact metadata applies to flat sources.
+  /// @return Owning writer of the verified copy. Paged targets retain their source capacity limit.
+  /// @throws NativeFsError If admission, copy verification or target publication fails.
   static NativeFilesystemWriter compact(const NativeFilesystemSnapshot& source,
       std::shared_ptr<StoreByteIo> empty_target,StoreIdentity new_identity,
       StoreCompressionOptions compression,StoreCheckpointOptions checkpoints);
-  // Explicit post-compression primitive: preserve native state while decoding/
-  // re-encoding payloads into a NEW image. No in-place writes or idle scheduler.
+  /// Copy the latest source while decoding and re-encoding live payload records on the CPU.
+  /// @param[in] source Verified snapshot of a quiescent source with resolved file lifetimes.
+  /// @param[in,out] empty_target Empty qualified backing, disjoint from the source.
+  /// @param[in] new_identity Fresh nonzero image identity.
+  /// @param[in] compression Codec policy for the copy and future writes.
+  /// @param[in] checkpoints Publication options. Compact metadata applies to flat sources.
+  /// @return Owning writer of the verified copy with preserved logical bytes and namespace sequence.
+  /// @throws NativeFsError If admission, copy verification or target publication fails.
   static NativeFilesystemWriter recompress(const NativeFilesystemSnapshot& source,
       std::shared_ptr<StoreByteIo> empty_target,StoreIdentity new_identity,
       StoreCompressionOptions compression={},StoreCheckpointOptions checkpoints={});
-  // Explicit staged candidate with bounded copy and verification. Exact
-  // checkpoint mode invalidates on a foreground commit. Indexed compaction
-  // can opt into reconciling committed edits before handoff.
-  PagedObjectStoreWriter::Rewrite prepare_paged_recompression(std::shared_ptr<StoreByteIo>,
-      StoreIdentity,StoreCompressionOptions={},bool reencode=true,PagedRewriteMode=PagedRewriteMode::exact_checkpoint) const;
-  bool advance_paged_recompression(PagedObjectStoreWriter::Rewrite&) const;
-  bool paged_recompression_ready(const PagedObjectStoreWriter::Rewrite&) const noexcept;
-  NativeFilesystemWriter finish_paged_recompression(PagedObjectStoreWriter::Rewrite&) const;
+  /// Reserve an empty target for a staged native rebuild from this paged writer.
+  /// @param[in,out] target Empty qualified backing leased by the candidate.
+  /// @param[in] new_identity Fresh nonzero image identity.
+  /// @param[in] compression Codec policy for re-encoded records and future writes.
+  /// @param[in] reencode Decode and re-encode live records when true. Inode packing preserves payload encodings.
+  /// @param[in] mode Exact checkpoint or an eligible indexed evolution mode.
+  /// @return Candidate bound to this writer. Exact mode becomes stale after a source commit.
+  /// @throws NativeFsError For unsupported layouts or modes, unresolved file lifetimes, or failed admission.
+  PagedObjectStoreWriter::Rewrite prepare_paged_recompression(std::shared_ptr<StoreByteIo> target,
+      StoreIdentity new_identity,StoreCompressionOptions compression={},bool reencode=true,
+      PagedRewriteMode mode=PagedRewriteMode::exact_checkpoint) const;
+  /// Advance one bounded step through copy, verification or target publication.
+  /// @param[in,out] candidate Prepared rebuild bound to this writer.
+  /// @return Whether the target is verified against the current source checkpoint.
+  /// @throws NativeFsError On stale source or failed work. A failed advance can discard the candidate.
+  bool advance_paged_recompression(PagedObjectStoreWriter::Rewrite& candidate) const;
+  /// @param[in] candidate Prepared rebuild whose source binding and ready phase are checked.
+  /// @return Whether the target is ready for adoption against the current checkpoint.
+  bool paged_recompression_ready(const PagedObjectStoreWriter::Rewrite& candidate) const noexcept;
+  /// Adopt an independently verified target as a new writer. The caller owns volume selection.
+  /// @param[in,out] candidate Ready rebuild consumed by successful adoption.
+  /// @return Owning writer of the new image.
+  /// @throws NativeFsError If the candidate is invalid or its verified source is stale.
+  NativeFilesystemWriter finish_paged_recompression(PagedObjectStoreWriter::Rewrite& candidate) const;
   NativeFilesystemWriter(NativeFilesystemWriter&&) noexcept;
   NativeFilesystemWriter& operator=(NativeFilesystemWriter&&) noexcept;
   NativeFilesystemWriter(const NativeFilesystemWriter&)=delete;

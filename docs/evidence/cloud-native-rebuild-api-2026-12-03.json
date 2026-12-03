@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T17:04:23+00:00",
+  "base_commit": "2da349e83b57d47014189ef101c37aa1419b43ce",
+  "base_tree": "1d9d31ece3fc3cdf755fa486e29593077712d6fc",
+  "native_api_git_blob": "30ca4d67ac8b476ea9593f91e431a49f16f3a92c",
+  "scope": "Compaction, CPU re-encoding, exact and indexed evolve modes, source and target leases, staged publication, adoption, and managed selector handoff.",
+  "contract_verified": "Advance performs bounded work, including publication of the target roots. A ready candidate verifies the latest applicable source. Finish adopts its already verified target. Managed selection is a separate publication through the file session.",
+  "identical_optimized_objects_sha256": "06e4b6cfcbb7ce7baf75292595a5897e765cf005a2f3a1ab584071cab9274d70",
+  "windows_syntax": {
+    "compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "result": "passed with -Wdocumentation -Werror=documentation"
+  },
+  "memory_backed_cpu": {
+    "raw": {
+      "staged": {
+        "result": "PASS: 9930 staged paged checks; 1431 injected write/barrier cases; memory CPU only",
+        "log_sha256": "0a39fb83fa14651abdacb9b62d1b81fe9be256f9bc0c0af8048bfc37827597af"
+      },
+      "paged": {
+        "result": "PASS: 9745 native paged-backend checks; 1065 injected write/barrier cases; memory CPU only, namespace still bounded.",
+        "log_sha256": "e02b80b2f866bd83c2deea57563fb7c6a20c14390a7e46953774d88fc858e760"
+      },
+      "inodes": {
+        "result": "PASS: 12205 native paged-backend checks; 1269 injected write/barrier cases; memory CPU only, namespace still bounded.",
+        "log_sha256": "c9204c73e018cfaad08ff733e5793b2a03638720290b6bef487dbe4db9695f63"
+      },
+      "directory": {
+        "result": "PASS: 12432 native paged-backend checks; 1329 injected write/barrier cases; memory CPU only, namespace still bounded.",
+        "log_sha256": "85c411ca948876dbeaaeab0df366ab43b9370d4a74fcd7d9d4d981003facdc4e"
+      }
+    },
+    "codecs": {
+      "staged": {
+        "result": "PASS: 9810 staged paged checks; 1431 injected write/barrier cases; memory CPU only",
+        "log_sha256": "0e30b8b264ae67033aaee903cd016133d02c0b20875870b1708c70c8cd81d9c7"
+      },
+      "paged": {
+        "result": "PASS: 9745 native paged-backend checks; 1065 injected write/barrier cases; memory CPU only, namespace still bounded.",
+        "log_sha256": "4fcb32547954d52f743e99bd34ab87e443a6f756f2276385d2e822aa43dd412e"
+      },
+      "inodes": {
+        "result": "PASS: 12205 native paged-backend checks; 1269 injected write/barrier cases; memory CPU only, namespace still bounded.",
+        "log_sha256": "c4712cd49da72e1adc237b9851c9b4d4d9ca6da435614f753c1a981af565e581"
+      },
+      "directory": {
+        "result": "PASS: 12432 native paged-backend checks; 1329 injected write/barrier cases; memory CPU only, namespace still bounded.",
+        "log_sha256": "4185261f394082135fb483900b56f1fdf29960b72190448a43677183bcb66fef"
+      }
+    }
+  }
+}
