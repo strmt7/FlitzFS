@@ -148,7 +148,10 @@ failure and flush behavior.
    rebound, then every non-namespace object ID/generation and decoded payload.
    Times, ACL bytes, reservations, sparse layout, allocator high-water marks,
    names and inode IDs must match. Compare bounded live objects, NOT a sparse
-   file's potentially 1-TiB logical range.
+   file's potentially 1-TiB logical range. Indexed comparison retains
+   verified index pages separately for each side during this step. It
+   still reads and compares each object and releases both page scopes before
+   target fencing and the fresh source and target checks.
 4. Flush and fully revalidate the target; recheck the unchanged source. Publish
    the new self-contained selector in the first slot and flush.
 5. Publish the identical selector in the other slot and flush. Independently
@@ -169,6 +172,7 @@ writes may continue ONLY on the independently recovered selected image under
 the qualified volume owner. After acknowledged selection, loss of either head
 copy must still select the SAME active image, including its later commits.
 The old image remains available to already-owned snapshots.
+[Indexed handoff measurements](BENCHMARK_PROTOCOL.md#measure-indexed-compaction-handoff)
 
 ## Current tests and remaining integration
 

@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T19:40:20+00:00",
+  "base_commit": "914441775e6213953758d2ad48abf39b17fa76c1",
+  "base_tree": "c7486289d39edc6f6c60f12d1f0e9dd94176fdc7",
+  "source_blobs": {
+    "src/native_filesystem.cpp": "d6a0d83c68f582236270ccb8c9fd4e739409d514",
+    "src/native_indexed_volume.cpp": "02ab7a335be449daf5a1ddf6756d9700d5ab2fe1",
+    "src/paged_store.cpp": "04047998fcf3133b9ffeb203725f9aa06e9d2138",
+    "src/volume_head.cpp": "c649ebc6fe403168c2c68c47aca1191e41b8efda",
+    "tests/test_volume_head.cpp": "c6b1cfd03e6057a0a81d9b82f3e5f5ac0da2f511"
+  },
+  "scope": "GNU 14.2 -O2 Linux x64. Raw storage and pinned-codec CPU regression builds. RAM media use explicit 4096 and 65536 byte failure units. Native comparison spans the public volume-head handoff and all its audits and fences.",
+  "method": "Compile both volume readers against the same tests and overlays. In each fixture first reject a structurally valid but different image before writing the selector, then publish the correct copy and reopen the stable head and image independently. Compare all file bytes and record occupied extent and fence counts.",
+  "columns": ["failure_unit", "pack_inodes", "files", "source_calls", "source_bytes", "target_calls", "target_bytes", "target_fences", "head_fences", "source_extent", "target_extent"],
+  "trials": {
+    "raw": {
+      "control": {
+        "binary_sha256": "c0796cbcaf872c625818c6bb9a614798247b2e6ff3cd4e6caa58f3ee9f7d541c",
+        "checks": 1040,
+        "fault_cases": 0,
+        "log_sha256": "5aedb30a68b61c46c9866b5ab1b0031441e185299827d839f46ae52b99301956",
+        "rows": [
+          [4096, 0, 256, 2405, 7059967, 2027, 6608013, 1, 2, 1032192, 475136],
+          [4096, 1, 256, 2714, 8189983, 1802, 4873820, 1, 2, 1032192, 393216],
+          [65536, 0, 256, 2151, 7059967, 1755, 6608013, 1, 2, 4718592, 655360],
+          [65536, 1, 256, 2457, 8189983, 1523, 4873820, 1, 2, 4718592, 524288]
+        ]
+      },
+      "candidate": {
+        "binary_sha256": "91165b42834edbe47ec4aeedc27553b2bc8d5c41769bc5819b0e513510321f3d",
+        "checks": 1040,
+        "fault_cases": 0,
+        "log_sha256": "65020e986f29ded249b5552ef6980e711db7a653f2c2a8abb030810922a99f77",
+        "rows": [
+          [4096, 0, 256, 1213, 2177535, 835, 1725581, 1, 2, 1032192, 475136],
+          [4096, 1, 256, 1248, 2185247, 980, 1506908, 1, 2, 1032192, 393216],
+          [65536, 0, 256, 959, 2177535, 563, 1725581, 1, 2, 4718592, 655360],
+          [65536, 1, 256, 991, 2185247, 701, 1506908, 1, 2, 4718592, 524288]
+        ]
+      }
+    },
+    "codecs": {
+      "control": {
+        "binary_sha256": "04d94deb6884331f8bb6bbdd3e2a094370c6c03d30e55c45e3e672898e55c445",
+        "checks": 1040,
+        "fault_cases": 0,
+        "log_sha256": "5aedb30a68b61c46c9866b5ab1b0031441e185299827d839f46ae52b99301956",
+        "rows": [
+          [4096, 0, 256, 2405, 7059967, 2027, 6608013, 1, 2, 1032192, 475136],
+          [4096, 1, 256, 2714, 8189983, 1802, 4873820, 1, 2, 1032192, 393216],
+          [65536, 0, 256, 2151, 7059967, 1755, 6608013, 1, 2, 4718592, 655360],
+          [65536, 1, 256, 2457, 8189983, 1523, 4873820, 1, 2, 4718592, 524288]
+        ]
+      },
+      "candidate": {
+        "binary_sha256": "8ae595219aa3ffa436bb5b41cede53f3b7b216d3eb79f83bb6053717b0a7eb42",
+        "checks": 1040,
+        "fault_cases": 0,
+        "log_sha256": "65020e986f29ded249b5552ef6980e711db7a653f2c2a8abb030810922a99f77",
+        "rows": [
+          [4096, 0, 256, 1213, 2177535, 835, 1725581, 1, 2, 1032192, 475136],
+          [4096, 1, 256, 1248, 2185247, 980, 1506908, 1, 2, 1032192, 393216],
+          [65536, 0, 256, 959, 2177535, 563, 1725581, 1, 2, 4718592, 655360],
+          [65536, 1, 256, 991, 2185247, 701, 1506908, 1, 2, 4718592, 524288]
+        ]
+      }
+    }
+  },
+  "matched_percent_reduction": {
+    "read_bytes": [71.44, 71.74],
+    "read_calls": [50.66, 61.03]
+  },
+  "matched_interruptions": {
+    "distinct_cuts": 80,
+    "former": 36,
+    "replacement": 44,
+    "decisions_sha256": "79710a960aa3ea6514111138562a488f69d9d131fdea439248d2a93e13f241ce",
+    "fixture_patch_sha256": "f84b9842cac10672cfd584af55dd4da60df3b7797c2a2010e03ec441d94da45a",
+    "method": "Cut the target fence and every selector write and fence. Compare each authority decision and verify all acknowledged file bytes through a fresh independent open.",
+    "control": {
+      "checks": 21768,
+      "fault_cases": 80,
+      "log_sha256": "7a4eb42201d12df5d5b30f60e1e195636540d91f641cf579dde0c26fa89e9660"
+    },
+    "candidate": {
+      "checks": 21768,
+      "fault_cases": 80,
+      "log_sha256": "aba8846014afc52c26df3067143bad843fc003cb7f07c3ea4c8939a7071f4853"
+    }
+  },
+  "regressions": {
+    "raw": {
+      "head": {
+        "invariants": {
+          "checks": 392,
+          "fault_cases": 0,
+          "log_sha256": "9aac517462e34a28df4be3ad3e715c78f9c0b13cb69394dfd1fde51983be391e"
+        },
+        "create": {
+          "checks": 356,
+          "fault_cases": 84,
+          "log_sha256": "706a40916e0b79ab1103b4e4ee9daa38d739b0010c5e3120f7659d2842bef6e5"
+        },
+        "publish": {
+          "checks": 1412,
+          "fault_cases": 60,
+          "log_sha256": "d5bdb9c5491df67a08e6bdb28f53dfd8ac4c80cf458c5ef921f0a55532ae9402"
+        },
+        "repair": {
+          "checks": 1744,
+          "fault_cases": 120,
+          "log_sha256": "e19bb1a86526187f57fe29e750e8d48ac454c9449a603b41b3fb2b101487dcb4"
+        },
+        "compact-head": {
+          "checks": 1802,
+          "fault_cases": 132,
+          "log_sha256": "625d03b06439e2ecc04e844b7b65a26a31f933b77830a88f1864f428c2ab7248"
+        },
+        "recompress-invariants": {
+          "checks": 1084,
+          "fault_cases": 0,
+          "log_sha256": "22b152a45fcb82a9bc0728b084a1c460ef75164077f39f110eef803445966ad3"
+        },
+        "recompress-4096": {
+          "checks": 1351,
+          "fault_cases": 150,
+          "log_sha256": "3179545dedd54cfc31b2f0bd523e4f932f7619206ada5e28f5f36284ed6c7e1f"
+        },
+        "recompress-65536": {
+          "checks": 2566,
+          "fault_cases": 285,
+          "log_sha256": "b96b7850c10751f4ef376de4fd3b7e3d573a8dd15b9ecbf37cdcc239bf1521c7"
+        }
+      },
+      "indexed_logs": {
+        "all": "3bb9057c3f4287fd85efce150e3994f650160e7a8c0cc3f3bbda8f5e83b6d358",
+        "query-pages": "85c00e10e3b47a5960a16f9f2b86383faac71071aa983f1e4e354a4602b226cf",
+        "packed-small-file-inodes": "4cca693b71e9866f233ca2193f09bff0ca64b171c8519ff61d32417ccd453949"
+      }
+    },
+    "codecs": {
+      "head": {
+        "invariants": {
+          "checks": 392,
+          "fault_cases": 0,
+          "log_sha256": "9aac517462e34a28df4be3ad3e715c78f9c0b13cb69394dfd1fde51983be391e"
+        },
+        "create": {
+          "checks": 356,
+          "fault_cases": 84,
+          "log_sha256": "706a40916e0b79ab1103b4e4ee9daa38d739b0010c5e3120f7659d2842bef6e5"
+        },
+        "publish": {
+          "checks": 1412,
+          "fault_cases": 60,
+          "log_sha256": "d5bdb9c5491df67a08e6bdb28f53dfd8ac4c80cf458c5ef921f0a55532ae9402"
+        },
+        "repair": {
+          "checks": 1744,
+          "fault_cases": 120,
+          "log_sha256": "e19bb1a86526187f57fe29e750e8d48ac454c9449a603b41b3fb2b101487dcb4"
+        },
+        "compact-head": {
+          "checks": 1802,
+          "fault_cases": 132,
+          "log_sha256": "625d03b06439e2ecc04e844b7b65a26a31f933b77830a88f1864f428c2ab7248"
+        },
+        "recompress-invariants": {
+          "checks": 1086,
+          "fault_cases": 0,
+          "log_sha256": "7ff9d3232069bdbd78083fb25281b611113d5a9f42d9408733fc12547adfdab4"
+        },
+        "recompress-4096": {
+          "checks": 1351,
+          "fault_cases": 150,
+          "log_sha256": "3179545dedd54cfc31b2f0bd523e4f932f7619206ada5e28f5f36284ed6c7e1f"
+        },
+        "recompress-65536": {
+          "checks": 2566,
+          "fault_cases": 285,
+          "log_sha256": "b96b7850c10751f4ef376de4fd3b7e3d573a8dd15b9ecbf37cdcc239bf1521c7"
+        }
+      },
+      "indexed_logs": {
+        "all": "fb7de1aeb53d97c1212bb7e2bd1fc7cd1d458e7189de1b416b112658a0de5a4c",
+        "query-pages": "85c00e10e3b47a5960a16f9f2b86383faac71071aa983f1e4e354a4602b226cf",
+        "packed-small-file-inodes": "4cca693b71e9866f233ca2193f09bff0ca64b171c8519ff61d32417ccd453949"
+      }
+    }
+  },
+  "windows_x64_syntax": {
+    "compiler": "Clang 23.1.7",
+    "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pending": "Installed-client handoff duration, provider write and flush traces and physical power-fail qualification."
+}

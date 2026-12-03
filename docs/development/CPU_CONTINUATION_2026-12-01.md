@@ -759,6 +759,12 @@ execution and mounted client behavior in the Windows hardware run.
    [Packed inode restart and settlement](../evidence/cloud-packed-inode-restart-settlement-2026-12-02.json) ·
    [Packed allocator compatibility](../evidence/cloud-dense-format-transition-2026-12-01.json) ·
    [Format plan](../RELEASE_EXECUTION_PLAN.md#6-windows-experience-compatibility-and-installation)
+6. Keep bounded metadata scopes during indexed handoff comparison. Compare
+   actual payloads for both exact copies and packed inode conversion. The
+   matched 256-file replays cut backing bytes by 71.44% and 71.74%,
+   respectively. Repeat the selector and fence trace on the supported client
+   and confirm the provider reports the expected writes and flushes.
+   [Indexed handoff comparison](../BENCHMARK_PROTOCOL.md#measure-indexed-compaction-handoff)
 
 ### E10 · Candidate materials and delivery
 

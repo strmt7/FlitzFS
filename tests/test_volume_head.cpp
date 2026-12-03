@@ -421,6 +421,81 @@ void recompression_invariants(bool compact) {
    rejects([&]{auto w=NativeFilesystemWriter::recompress(original,fresh,id(3));});}
   require(fresh->live.empty(),"live writer rejection wrote candidate");
 }
+void indexed_compacted_publication(std::uint32_t unit,bool pack_inodes) {
+  constexpr PagedStoreLimits limits{32U*1024*1024};
+  constexpr NativeImageStorage storage{NativeImageKind::indexed_paged,limits.maximum_physical_bytes};
+  constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
+  constexpr unsigned files=256,batch=16;
+  const auto name=[](unsigned file){return "file-"+std::to_string(1000+file);};
+  const auto input=[](unsigned file){return data(file%8?96+file%49:1169,38010+file);};
+  const auto make_backing=[&] {
+    auto backing=std::make_shared<Ram>(Ram::FlushMode::written_ranges);
+    backing->failure_unit=unit;
+    return backing;
+  };
+  const auto prepare=[&](bool differ) {
+    auto source=make_backing(),target=make_backing();
+    auto writer=NativeFilesystemWriter::initialize_indexed(
+        PagedObjectStoreWriter::create_mirrored(source,id(1),limits,raw),NativeIndexedDataLayout::inline_small_files);
+    std::vector<NativeFileMutation> edits;
+    edits.reserve(2*batch);
+    for(unsigned first=0;first<files;first+=batch) {
+      for(unsigned file=first;file<first+batch;++file) {
+        auto bytes=input(file);
+        if(differ && file==files-1)bytes.front()^=std::byte{1};
+        edits.push_back(file_create(name(file)));
+        edits.push_back(file_write(name(file),0,std::move(bytes)));
+      }
+      writer.apply(edits);
+      edits.clear();
+    }
+    const auto mode=pack_inodes?PagedRewriteMode::pack_short_inodes:PagedRewriteMode::exact_checkpoint;
+    auto candidate=writer.prepare_paged_recompression(target,id(2),raw,false,mode);
+    for(unsigned step=0;step<4096 && !writer.paged_recompression_ready(candidate);++step)
+      (void)writer.advance_paged_recompression(candidate);
+    require(writer.paged_recompression_ready(candidate),"indexed publication fixture did not finish its copy");
+    (void)writer.finish_paged_recompression(candidate);
+    return std::pair{source,target};
+  };
+  const auto [source,target]=prepare(false);
+  const auto mismatched=prepare(true).second;
+  const auto left=NativeFilesystemSnapshot::open_image(source,storage);
+  const auto right=NativeFilesystemSnapshot::open_image(target,storage);
+  const auto wrong=NativeFilesystemSnapshot::open_image(mismatched,storage);
+  const auto head=make_backing();
+  auto owner=NativeVolumeHeadWriter::create(head,id(90),left);
+  const auto initial_head=NativeVolumeHeadView::inspect_selector(*head,id(90));
+  const auto publication_calls=head->calls;
+  bool compared_different_bytes=false;
+  try{(void)owner.publish_compacted(left,wrong);}
+  catch(const NativeFsError& error) {
+    const std::string_view expected=pack_inodes?"indexed handoff changes a packed inode page":
+        "indexed handoff changes logical object bytes";
+    compared_different_bytes=error.code()==NativeFsErrorCode::invalid_operation && error.what()==expected;
+  }
+  require(compared_different_bytes && head->calls==publication_calls && !owner.poisoned() &&
+      NativeVolumeHeadView::inspect_selector(*head,id(90)).selection==initial_head.selection,
+      "indexed handoff accepted independently valid but different payloads");
+  const auto source_reads=source->read_calls,source_bytes=source->read_bytes,source_writes=source->write_bytes;
+  const auto target_reads=target->read_calls,target_bytes=target->read_bytes,target_writes=target->write_bytes;
+  const auto target_fences=target->flushes,head_fences=head->flushes;
+  const auto selected=owner.publish_compacted(left,right);
+  require(selected.selection.epoch==2 && selected.selection.image_identity==id(2) &&
+      source->write_bytes==source_writes && target->write_bytes==target_writes,
+      "indexed handoff did not select the unchanged verified copy");
+  std::cout<<"indexed_handoff failure_unit="<<unit<<" pack_inodes="<<pack_inodes<<" files="<<files
+      <<" source_calls="<<source->read_calls-source_reads<<" source_bytes="<<source->read_bytes-source_bytes
+      <<" target_calls="<<target->read_calls-target_reads<<" target_bytes="<<target->read_bytes-target_bytes
+      <<" target_fences="<<target->flushes-target_fences<<" head_fences="<<head->flushes-head_fences
+      <<" source_extent="<<source->extent()<<" target_extent="<<target->extent()<<'\n';
+  const auto stable=image(target->stable,unit);
+  const auto reopened=NativeVolumeHeadView::open(image(head->stable,unit),id(90),
+      [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==id(2)?stable:nullptr;});
+  const auto& verified=reopened.filesystem();
+  verified.verify_all();
+  for(unsigned file=0;file<files;++file)
+    require(verified.read(name(file),0,2048)==input(file),"indexed handoff changed acknowledged file bytes");
+}
 void recompression_faults(bool compact) {
   const auto mode=StoreCompressionMode::automatic;
   auto source=seed(StoreCompressionMode::raw,compact);auto original=view(source);
@@ -457,8 +532,9 @@ int main(int argc,char** argv){try {
       publish_faults(mode,true,layout);
       repair_faults(mode,true,layout);
     }
-  } else if(phase=="--recompress-invariants") {
-    for(bool compact:{false,true})recompression_invariants(compact);
+  } else if(phase=="--recompress-invariants" || phase=="--indexed-handoff") {
+    if(phase=="--recompress-invariants")for(bool compact:{false,true})recompression_invariants(compact);
+    for(auto unit:{4096U,65536U})for(bool pack:{false,true})indexed_compacted_publication(unit,pack);
   } else if(phase=="--recompress-4096")recompression_faults(true);
   else if(phase=="--recompress-65536")recompression_faults(false);
   else for(auto mode:{StoreCompressionMode::raw,StoreCompressionMode::automatic})for(bool compact:{false,true}) {

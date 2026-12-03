@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 158,670 lines with no pending
+coverage. The current inventory has 501 files and 158,752 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -709,6 +709,8 @@ original baseline.
 | [Indexed batch read implementation](../../src/native_indexed_volume.cpp) | `9103468eb98f2958d41947b12a11c98265dcb33e` | 1–3,657 | Keep one verified base for the batch, share ordinary read logic, and retain every member and backreference check. |
 | [Indexed batch read inputs](../../src/native_indexed_volume.hpp) | `a096be9c5d7a1e6e9a396ef2fcc74f4a52588dc9` | 1–349 | Pass caller-owned checked base storage to the common read implementation. |
 | [Indexed grouped batch fixtures](../../tests/test_native_indexed_volume.cpp) | `cd322738cdbf6d3d67c51e3f51a11482e206b05c` | 1–3,126 | Compare exact ranges and EOF, scoped anchor reuse, both failure units and independent verification of surviving and unreadable copies. |
+| [Indexed handoff query scope](../../src/native_indexed_volume.cpp) | `02ab7a335be449daf5a1ddf6756d9700d5ab2fe1` | 1–3,661 | Retain checked index pages separately through exact and projected inode comparisons, then release them before publication. |
+| [Indexed handoff regressions](../../tests/test_volume_head.cpp) | `c6b1cfd03e6057a0a81d9b82f3e5f5ac0da2f511` | 1–551 | Compare ordinary and packed inode copies through public selection, reject a valid but different file, and verify the independently reopened namespace and data. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

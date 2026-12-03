@@ -504,6 +504,29 @@ These are backing reads in the RAM model. The same trace on the installed
 host can measure callback latency, queueing and provider reads separately.
 [Grouped range batch evidence](evidence/cloud-grouped-range-batches-2026-12-03.json)
 
+### Measure indexed compaction handoff
+
+Run `flitzfs_volume_head_tests --indexed-handoff`. The fixture builds an
+indexed image with 256 files and a scratch copy at each failure unit. It
+compares both an exact copy and a copy that packs eligible inline inodes.
+A separately built image with altered file data still passes its own
+verification and is refused during byte comparison before selector writes.
+The good copy advances the selector once and independently reopens with
+every file intact.
+
+Count the source and target I/O from the public `publish_compacted` call,
+including the independent checks and target fence. At both failure units,
+the exact copy now reads 3,903,116 bytes, down from 13,667,980. The packed
+inode copy reads 3,692,155 bytes, down from 13,063,803. The target fence,
+two selector fences and image extents matched in every pair.
+
+For interruption coverage, start each run from the original durable
+selector and copied target. Model failure before and after the target flush
+and at each selector write and flush. Reopen through the recovered selector
+and compare all 256 files. The 80 matched interruptions selected the same
+image as the control in every case. The measurements use RAM backing.
+[Indexed handoff evidence](evidence/cloud-indexed-handoff-query-2026-12-03.json)
+
 ### Attribute the settled packed-file footprint
 
 The dense rewrite profile prints `selected_footprint` after independently

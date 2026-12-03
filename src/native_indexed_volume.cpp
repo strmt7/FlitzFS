@@ -3543,6 +3543,10 @@ void IndexedVolumeView::verify_equivalent(const IndexedVolumeView& target) const
   const bool converts=root_.inline_files && !root_.packed_inodes && target.root_.packed_inodes;
   if(converts)rebound.packed_inodes=true;
   if(rebound!=target.root_)fail(Code::invalid_operation,"indexed handoff changes the native root");
+  // Reuse verified index pages on each immutable side of the comparison.
+  // The object reads below still check the payloads independently.
+  const auto left_query=store_.scoped_query();
+  const auto right_query=target.store_.scoped_query();
   if(converts) {
     // An interrupted selector may choose the new layout. Independently
     // account every expected target key and compare its canonical bytes.
