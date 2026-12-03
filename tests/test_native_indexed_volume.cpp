@@ -17,6 +17,7 @@
 #include <iostream>
 #include <map>
 #include <numeric>
+#include <random>
 
 namespace {
 using namespace native_fixture;
@@ -2734,13 +2735,15 @@ void profile_cpython_reopen(const char* path,bool compressed=false) {
 
 enum class NamedInlineProfile { inline_control, fresh_packed, migrated, packed_reclaim };
 enum class PackedReadback { point, paged, paged_batch };
-struct PackedReopenOptions {
+struct IndexedReopenOptions {
   unsigned failure_unit=4096;
   bool measure_phases=false;
   PackedReadback readback=PackedReadback::point;
   bool batched_ingest=false;
   bool journaled=false;
   std::uint64_t reserved_extent=0;
+  NativeIndexedDataLayout layout=NativeIndexedDataLayout::packed_small_file_inodes;
+  unsigned permutation_seed=0;
 };
 constexpr unsigned packed_reopen_pressure_files=32768;
 constexpr unsigned packed_reopen_scale_files=100000;
@@ -2751,11 +2754,17 @@ PackedReadback packed_readback(std::string_view mode) {
   require(mode=="point","packed reopen readback must be point, paged or paged_batch");
   return PackedReadback::point;
 }
-void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,unsigned directories,
-    PackedReopenOptions options={}) {
+unsigned profile_count(std::string_view input,unsigned limit,const char* detail) {
+  unsigned value=0;
+  const auto parsed=std::from_chars(input.data(),input.data()+input.size(),value);
+  require(parsed.ec==std::errc{} && parsed.ptr==input.data()+input.size() && value && value<=limit,detail);
+  return value;
+}
+void profile_indexed_reopen_order(unsigned files,bool permuted,unsigned passes,unsigned directories,
+    IndexedReopenOptions options={}) {
   const unsigned batch=options.batched_ingest?128:32;
   constexpr unsigned multiplier=257;
-  require(!permuted || std::gcd(multiplier,files)==1,"packed reopen order would repeat a name");
+  require(!permuted || options.permutation_seed || std::gcd(multiplier,files)==1,"indexed reopen order would repeat a name");
   const auto fences=options.journaled?Ram::FlushMode::undo_journal:
       options.batched_ingest?Ram::FlushMode::written_ranges:Ram::FlushMode::full_image;
   const auto backing=std::make_shared<Ram>(fences);
@@ -2763,6 +2772,8 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
   const auto nested=directories>1;
   const bool paged=options.readback!=PackedReadback::point;
   const bool batched_reads=options.readback==PackedReadback::paged_batch;
+  const auto packed=options.layout==NativeIndexedDataLayout::packed_small_file_inodes;
+  const std::string_view layout_name=packed?"packed":options.layout==NativeIndexedDataLayout::inline_small_files?"standalone":"extents";
   backing->capacity=(std::max)(192ULL*1024*1024,files*(nested?20ULL:10ULL)*1024);
   if(options.reserved_extent) {
     require(options.reserved_extent<=backing->live.max_size(),"packed reopen model extent exceeds addressable size");
@@ -2772,13 +2783,26 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
     if(!options.journaled)backing->stable.reserve(capacity);
   }
   if(options.measure_phases)std::cout<<"indexed_profile_scale files="<<files<<" directories="<<directories
-      <<" failure_unit_bytes="<<options.failure_unit<<" multiplier="<<multiplier<<" batch_files="<<batch
+      <<" failure_unit_bytes="<<options.failure_unit<<" multiplier="<<(options.permutation_seed?0:multiplier)
+      <<" batch_files="<<batch
       <<" readback="<<(batched_reads?"paged_batch":paged?"paged":"point")
       <<" name_order="<<(permuted?"permuted":"ordered")
       <<" model_fence="<<(options.journaled?"undo_journal":options.batched_ingest?"written_ranges":"full_image")
-      <<" model_image_capacity_bytes="<<backing->capacity<<std::endl;
+      <<" model_image_capacity_bytes="<<backing->capacity
+      <<" layout="<<layout_name<<" permutation_seed="<<options.permutation_seed<<std::endl;
   const auto directory=[](unsigned i){return "Data/d"+std::to_string(1000+i);};
-  const auto name_index=[&](unsigned i){return permuted?(i*multiplier)%files:i;};
+  std::vector<unsigned> permutation;
+  if(permuted && options.permutation_seed) {
+    permutation.resize(files);
+    std::iota(permutation.begin(),permutation.end(),0U);
+    std::mt19937 random(options.permutation_seed);
+    // Keep the permutation identical across standard library implementations.
+    for(auto count=files;count>1;--count)std::swap(permutation[count-1],permutation[random()%count]);
+  }
+  const auto name_index=[&](unsigned i) {
+    if(!permutation.empty())return permutation[i];
+    return permuted?(i*multiplier)%files:i;
+  };
   const auto name_width=file(files-1).size();
   const auto path_for=[&](unsigned i) {
     const auto key=name_index(i);
@@ -2791,7 +2815,7 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
   const auto published=[&] {
     auto writer=NativeFilesystemWriter::initialize_indexed(
         PagedObjectStoreWriter::create_mirrored(backing,identity(),{backing->capacity},raw,PagedStoreBankLayout::compact),
-        NativeIndexedDataLayout::packed_small_file_inodes);
+        options.layout);
     file_apply(writer,file_create("Data",true));
     for(unsigned first=0;nested && first<directories;first+=batch) {
       std::vector<NativeFileMutation> edits;
@@ -2814,7 +2838,7 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
   }();
   population.report();
   const auto reopened_bytes=profile_indexed_reopen(backing,published,files,files*17ULL,
-      permuted?"packed_permuted":"packed_ordered",
+      std::string(layout_name)+(permuted?"_permuted":"_ordered"),
       [&](const auto& snapshot) {
         const auto top=snapshot.stat("Data");
         require(top.directory && top.inode==2 && top.path=="Data","Packed reopen lost its fixture directory");
@@ -2893,7 +2917,7 @@ void profile_packed_reopen_order(unsigned files,bool permuted,unsigned passes,un
               "Packed reopen changed the name binding or file bytes");
         }
       },raw,passes,options.measure_phases);
-  if(!nested && permuted && files==packed_reopen_pressure_files)
+  if(packed && !nested && permuted && !options.permutation_seed && files==packed_reopen_pressure_files)
     require(reopened_bytes<=90ULL*1024*1024,"Packed reopen reread too many pages under cache pressure");
 }
 
@@ -3090,21 +3114,30 @@ int main(int argc,char** argv) {
       populated_native_snapshot(files,true);
       return 0;
     }
+    if(argc>=2 && std::string_view(argv[1])=="--profile-indexed-reopen") {
+      require(argc==6 || argc==7,"indexed reopen profile requires layout, files, failure unit, directories and optional seed");
+      const std::string_view layout(argv[2]),unit(argv[4]);
+      require(layout=="packed" || layout=="standalone" || layout=="extents","invalid indexed reopen layout");
+      require(unit=="4096" || unit=="65536","invalid indexed reopen failure unit");
+      const auto files=profile_count(argv[3],packed_reopen_million_files,"invalid indexed reopen file count");
+      const auto directories=profile_count(argv[5],64,"invalid indexed reopen directory count");
+      require(files%directories==0,"indexed reopen directory count must divide its file count");
+      IndexedReopenOptions options{unit=="4096"?4096U:65536U,true,PackedReadback::paged_batch,false,true};
+      if(layout=="standalone")options.layout=NativeIndexedDataLayout::inline_small_files;
+      if(layout=="extents")options.layout=NativeIndexedDataLayout::extents;
+      if(argc==7)options.permutation_seed=profile_count(argv[6],(std::numeric_limits<unsigned>::max)(),"invalid indexed reopen seed");
+      profile_indexed_reopen_order(files,options.permutation_seed!=0,3,directories,options);
+      return 0;
+    }
     if(argc>=4 && argc<=8 && std::string_view(argv[1])=="--profile-packed-reopen-order") {
-      const auto parse_count=[](std::string_view input,unsigned limit,const char* detail) {
-        unsigned value=0;
-        const auto parsed=std::from_chars(input.data(),input.data()+input.size(),value);
-        require(parsed.ec==std::errc{} && parsed.ptr==input.data()+input.size() && value && value<=limit,detail);
-        return value;
-      };
-      const auto files=parse_count(argv[2],packed_reopen_pressure_files,"invalid packed reopen profile size");
+      const auto files=profile_count(argv[2],packed_reopen_pressure_files,"invalid packed reopen profile size");
       const std::string_view order(argv[3]);
       require(!(files&(files-1)) && (order=="ordered" || order=="permuted"),
           "invalid packed reopen profile size or order");
-      const auto passes=argc>=5?parse_count(argv[4],9,"invalid packed reopen profile pass count"):1;
-      const auto directories=argc>=6?parse_count(argv[5],64,"invalid packed reopen directory count"):1;
+      const auto passes=argc>=5?profile_count(argv[4],9,"invalid packed reopen profile pass count"):1;
+      const auto directories=argc>=6?profile_count(argv[5],64,"invalid packed reopen directory count"):1;
       require(files%directories==0,"packed reopen directory count must divide its file count");
-      PackedReopenOptions options;
+      IndexedReopenOptions options;
       if(argc>=7) {
         options.measure_phases=true;
         options.readback=packed_readback(argv[6]);
@@ -3113,7 +3146,7 @@ int main(int argc,char** argv) {
         require(std::string_view(argv[7])=="journaled","invalid packed reopen fence model");
         options.journaled=true;
       }
-      profile_packed_reopen_order(files,order=="permuted",passes,directories,options);
+      profile_indexed_reopen_order(files,order=="permuted",passes,directories,options);
       return 0;
     }
     if(argc>=4 && argc<=8 && std::string_view(argv[1])=="--profile-packed-reopen-scale") {
@@ -3121,7 +3154,7 @@ int main(int argc,char** argv) {
       const bool million=files=="1000000";
       require((files=="100000" || million) && (unit=="4096" || unit=="65536"),
           "packed reopen scale requires 100000 or 1000000 files and a 4096 or 65536 byte failure unit");
-      PackedReopenOptions options{unit=="4096"?4096U:65536U,true};
+      IndexedReopenOptions options{unit=="4096"?4096U:65536U,true};
       if(argc>=5)options.readback=packed_readback(argv[4]);
       if(argc>=6) {
         require(std::string_view(argv[5])=="batched","packed reopen ingest mode must be batched");
@@ -3140,7 +3173,7 @@ int main(int argc,char** argv) {
         require(ordered || options.journaled,"million-name permuted profile requires the journaled model");
         options.reserved_extent=(ordered?4ULL:9ULL)*1024*1024*1024;
       }
-      profile_packed_reopen_order(million?packed_reopen_million_files:packed_reopen_scale_files,!ordered,1,50,options);
+      profile_indexed_reopen_order(million?packed_reopen_million_files:packed_reopen_scale_files,!ordered,1,50,options);
       return 0;
     }
     if(argc==3 && (std::string_view(argv[1])=="--profile-cpython-reopen" ||

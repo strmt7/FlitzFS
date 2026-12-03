@@ -268,6 +268,14 @@ execution and mounted client behavior in the Windows hardware run.
    units. The post-fence reads and independent recovery matched. Carry separate
    namespace and inventory counters into larger and installed-client runs.
    [Scoped namespace lookup evidence](../evidence/cloud-indexed-namespace-lookup-2026-12-03.json)
+   Reuse the seeded 32,768-file and 131,072-file controls when comparing
+   attach policies near and beyond the checked-page allowance. The larger
+   replay saved 2.24 GB of reads before the first fence at both failure units.
+   Preserve the same file order, directory split and backing geometry. For
+   E02, compare the shuffled and ordered populations after compaction and
+   retained-reader retirement, then account for their image bytes separately
+   from the 17-byte file contents.
+   [Held-out replay and invocation](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

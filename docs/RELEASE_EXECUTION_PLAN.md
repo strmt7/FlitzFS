@@ -279,6 +279,16 @@ fixtures retained exact independent readback and post-fence reads. A fault
 on the second observation of either cached leaf replica still surfaced in
 the independent inventory. [Scoped namespace lookup evidence](evidence/cloud-indexed-namespace-lookup-2026-12-03.json)
 
+A seeded 131,072-file replay across 64 directories reduced pre-fence
+reads from 3.32 GB to 1.08 GB at both modeled failure units. An ordered
+4 KiB control fell from 225.4 MB to 167.1 MB. All selected files and
+durable hashes matched across revisions. At 4 KiB the shuffled population
+occupied 1.95 GB and the ordered population 558 MB for the same file
+count and input width. Track the settled size after compaction and
+retirement to attribute that difference to checkpoint history and live
+layout. [Repeatable profile](development/cloud.md) ·
+[Held-out namespace evidence](evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
+
 Both digest builds passed the same nested fixture with 64 KiB failure units
 for the image and selector. Read bytes, fences and exact CPU readback matched
 the 4 KiB runs. The 64 KiB image occupied 337,248,256 bytes and required 30,209

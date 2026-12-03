@@ -135,6 +135,23 @@ image bytes and independent path, inode and payload readback. The last two
 arguments set the attach count and the number of file-containing directories.
 [Directory fan-out and selector evidence](../evidence/cloud-packed-reopen-fanout-2026-12-01.json)
 
+Run the same indexed test executable to repeat the seeded standalone
+reopen comparison.
+
+```bash
+flitzfs_native_indexed_volume_tests --profile-indexed-reopen standalone 131072 4096 64 19391
+```
+
+The arguments select the layout, file count, modeled failure unit, directory
+count and optional positive permutation seed. Use `packed` or `extents` as
+layout controls and `65536` for the wider failure unit. Omit the seed for
+ordered names. The directory count must divide the file count. Each run
+uses the one-buffer RAM model, performs three writable attaches and checks
+every name, inode binding and 17-byte payload through an independent reader.
+It prints the layout, seed, separate phase costs and durable image and
+selector digests. The 131,072-file comparison used up to about 4 GiB of
+process RSS. [Held-out replay](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
+
 Run `flitzfs_native_indexed_volume_tests --profile-packed-reopen-scale 100000 4096`
 to measure the larger named fixture. Use `65536` for the matched failure
 geometry. The profile holds both live and durable model bytes in RAM, uses
