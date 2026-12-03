@@ -498,40 +498,67 @@ void indexed_compacted_publication(std::uint32_t unit,bool pack_inodes) {
   for(unsigned file=0;file<files;++file)
     require(verified.read(name(file),0,2048)==input(file),"indexed handoff changed acknowledged file bytes");
 
-  // Fault the selected payload only after the target fence. Exercise both
-  // a corrupt peer with a survivor and loss of both readable replicas.
-  detail::PagedPhysicalRecord payload{};
-  detail::PagedPhysicalInspection::visit(right,[&](const auto& record) {
-    constexpr auto data_domain=detail::kNativeIndexedDataObject;
-    if(!payload.peer && record.object_id>data_domain && record.object_id<2*data_domain)payload=record;
-  });
-  require(payload.primary && payload.peer,"indexed handoff fault fixture lacks a mirrored payload");
-  for(bool lose_both:{false,true}) {
-    const auto damaged=image(target->stable,unit),failed_head=make_backing();
-    const auto damaged_view=NativeFilesystemSnapshot::open_image(damaged,storage);
-    auto failed_owner=NativeVolumeHeadWriter::create(failed_head,id(90),left);
+  const auto data_record=[](const NativeFilesystemSnapshot& snapshot) {
+    detail::PagedPhysicalRecord payload{};
+    detail::PagedPhysicalInspection::visit(snapshot,[&](const auto& record) {
+      constexpr auto data_domain=detail::kNativeIndexedDataObject;
+      if(!payload.peer && record.object_id>data_domain && record.object_id<2*data_domain)payload=record;
+    });
+    require(payload.primary && payload.peer,"indexed handoff fault fixture lacks a mirrored payload");
+    return payload;
+  };
+  const auto source_payload=data_record(left),target_payload=data_record(right);
+  // Exercise each image after the target fence, with either a surviving
+  // primary and a corrupt peer or loss of both readable replicas.
+  for(bool fault_source:{false,true})for(bool lose_both:{false,true}) {
+    const auto old_image=image(source->stable,unit),new_image=image(target->stable,unit),failed_head=make_backing();
+    const auto old_view=NativeFilesystemSnapshot::open_image(old_image,storage);
+    const auto new_view=NativeFilesystemSnapshot::open_image(new_image,storage);
+    auto failed_owner=NativeVolumeHeadWriter::create(failed_head,id(90),old_view);
     const auto selected_before=NativeVolumeHeadView::inspect_selector(*failed_head,id(90));
-    const auto failed_head_writes=failed_head->write_bytes,damaged_writes=damaged->write_bytes;
-    damaged->read_fault_after_flush=damaged->flushes+1;
+    const auto failed_head_writes=failed_head->write_bytes,old_writes=old_image->write_bytes,new_writes=new_image->write_bytes;
+    const auto& damaged=fault_source?old_image:new_image;
+    const auto& payload=fault_source?source_payload:target_payload;
+    damaged->read_fault_fence_backing=new_image.get();
+    damaged->read_fault_after_flush=new_image->flushes+1;
     if(lose_both)damaged->unreadable_offsets={payload.primary,payload.peer};
     else {
       damaged->corrupt_read_offset=payload.peer;
       damaged->corrupt_read_number=1;
     }
-    rejects_code([&]{(void)failed_owner.publish_compacted(left,damaged_view);},
+    rejects_code([&]{(void)failed_owner.publish_compacted(old_view,new_view);},
         lose_both?NativeFsErrorCode::storage_failure:NativeFsErrorCode::invalid_operation);
-    require(failed_owner.poisoned() && damaged->flushes==damaged->read_fault_after_flush &&
+    require(failed_owner.poisoned() && new_image->flushes==damaged->read_fault_after_flush &&
         (lose_both || damaged->corrupted_read_start<=payload.peer) && failed_head->write_bytes==failed_head_writes &&
-        damaged->write_bytes==damaged_writes &&
+        old_image->write_bytes==old_writes && new_image->write_bytes==new_writes &&
         NativeVolumeHeadView::inspect_selector(*failed_head,id(90)).selection==selected_before.selection,
-        "indexed handoff selected a target with a failed replica read after its fence");
+        "indexed handoff crossed a failed replica read after the target fence");
+    damaged->unreadable_offsets={Ram::no_read_fault,Ram::no_read_fault};
+    damaged->corrupt_read_offset=Ram::no_read_fault;
     const auto retained=NativeVolumeHeadView::open(failed_head,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo> {
-      return key==id(1)?source:nullptr;
+      return key==id(1)?old_image:nullptr;
     });
     require(retained.filesystem().read(name(files-1),0,2048)==input(files-1),
         "rejected indexed handoff changed the earlier selected file");
     ++cases;
   }
+
+  const auto repair_source=image(source->stable,unit),repair_target=image(target->stable,unit),repair_head=make_backing();
+  const auto repair_source_view=NativeFilesystemSnapshot::open_image(repair_source,storage);
+  const auto repair_target_view=NativeFilesystemSnapshot::open_image(repair_target,storage);
+  auto repair_owner=NativeVolumeHeadWriter::create(repair_head,id(90),repair_source_view);
+  repair_source->unreadable_offsets[0]=source_payload.peer;
+  repair_source_view.verify_all();
+  require(repair_source_view.storage_info().degraded_checkpoint,"degraded handoff fixture missed the unreadable peer");
+  const auto repaired=repair_owner.publish_compacted(repair_source_view,repair_target_view);
+  require(repaired.selection.epoch==2 && repaired.selection.image_identity==id(2) && !repair_source->write_bytes,
+      "decoded source audit could not publish the verified repair");
+  const auto recovered=NativeVolumeHeadView::open(repair_head,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo> {
+    return key==id(2)?repair_target:nullptr;
+  });
+  require(!recovered.filesystem().storage_info().degraded_checkpoint &&
+      recovered.filesystem().read(name(0),0,2048)==input(0),"published repair lost readable data or protection");
+  ++cases;
 }
 void recompression_faults(bool compact) {
   const auto mode=StoreCompressionMode::automatic;

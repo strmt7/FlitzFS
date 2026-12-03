@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 159,386 lines with no pending
+coverage. The current inventory has 501 files and 159,420 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -740,6 +740,12 @@ original baseline.
 | [Direct handoff target proof](../../src/volume_head.cpp) | `4e4759f4f3adda54092873627aae941cd7619e28` | 1–516 | Reopen and verify the target before auditing the source and publishing either selector slot. |
 | [Fence-scoped unreadable ranges](../../tests/native_fs_fixture.hpp) | `d3a213d8d0bff207e733950274f2e4801b4d670f` | 1–261 | Activate both transient corruption and persistent read refusal at the selected flush count. |
 | [Fenced target data replica failures](../../tests/test_volume_head.cpp) | `dd67bb86ab1bd7acd65c9058e9b7c03ec8997c5d` | 1–588 | Refuse a corrupt peer or two unreadable payload replicas after the target fence and independently recover the earlier data. |
+| [Fenced compaction checkpoint contract](../../include/flitzfs/native_filesystem.hpp) | `fd68f240becb1975cbc8fad6e07dc27b664a496e` | 1–904 | Reopen either side of compaction with its matching native audit evidence. |
+| [Healthy source and degraded repair proofs](../../src/native_filesystem.cpp) | `5e06ab0a762eb47012e51738a079150cff28f2b2` | 1–3,167 | Verify stored replicas for an exact healthy audited checkpoint and fully audit degraded and other paged images. |
+| [Fenced source recheck](../../src/volume_head.cpp) | `1d68ecb5e11ece712aef161b41cd123e471e3c48` | 1–517 | Reopen the source after the target fence, prove its protection and match the bound source before selector writes. |
+| [Cross-backing fence fault fixture](../../tests/native_fs_fixture.hpp) | `24fb4be0c06fec79732a47be721175385ca99dfb` | 1–263 | Enable source faults at the target's selected fence count. |
+| [Fenced source, target and repair witnesses](../../tests/test_volume_head.cpp) | `6431e7f32df4a149147bd3b0e05524286d42c4aa` | 1–615 | Refuse late source or target loss, preserve the earlier selection and publish a verified replacement for an already degraded source. |
+| [Compaction publication source counters](../../tests/test_native_indexed_volume.cpp) | `134d75312b952c27bdb7063027f44a6db6ddb4ed` | 1–3,296 | Record source reads independently of target and selector traffic during the existing publication profile. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

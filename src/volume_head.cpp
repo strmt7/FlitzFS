@@ -461,11 +461,12 @@ NativeVolumeHeadInfo NativeVolumeHeadWriter::publish_compacted_impl(
     }else source.verify_compacted_equivalent_for_volume_head(target);
     mutation=true;target_io->flush();
     auto checked=NativeFilesystemSnapshot::open_image(target_io,next.storage);
-    checked.verify_compacted_target_after_fence(candidate);Impl::exact(target,checked);
+    checked.verify_compacted_checkpoint_after_fence(candidate);Impl::exact(target,checked);
     if(checked.storage_info().degraded_checkpoint || checked.storage_info().degraded_root)
       fail(Code::corrupt,"handoff target lost protection after flush");
-    // Source remains unchanged and quiescent through candidate fencing.
-    auto stable_source=Impl::fresh(source_io,source.image_storage());Impl::exact(source,stable_source);
+    // Reopen the source under the same lease after the target fence.
+    auto stable_source=NativeFilesystemSnapshot::open_image(source_io,source.image_storage());
+    stable_source.verify_compacted_checkpoint_after_fence(old);Impl::exact(source,stable_source);
     p.pair(next);return {p.selected,false};
   }catch(const std::bad_alloc&){if(mutation)p.poisoned=true;fail(Code::limit,"volume handoff allocation failure");}
   catch(const NativeFsError& e){if(mutation||e.code()==Code::corrupt||e.code()==Code::storage_failure)p.poisoned=true;throw;}

@@ -2799,9 +2799,11 @@ void profile_indexed_compaction(std::shared_ptr<Ram> backing,NativeFilesystemSna
       return snapshot;
     }();
     profile_indexed_space("compacted",*target,compacted);
+    const IndexedProfilePhase source_selection("compaction_selection_source",true,*backing);
     const IndexedProfilePhase selection("compaction_selection",true,*target,head.get());
     const auto selected=owner.publish_compacted(*original,compacted);
     selection.report();
+    source_selection.report();
     require(!selected.degraded && selected.selection.epoch==2 && selected.selection.image_identity==target_id,
         "indexed compaction did not select the verified target");
   }

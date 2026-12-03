@@ -314,6 +314,15 @@ for packed. Both modeled geometries preserved durable hashes and file bytes.
 A corrupt peer or two unreadable data replicas after the target fence left
 the earlier selection readable. [Fenced replica evidence](evidence/cloud-indexed-handoff-fenced-replicas-2026-12-03.json)
 
+Healthy mirrored sources now receive the same stored replica check after
+the target fence. For 131,072 shuffled files, source reads during publication
+fell from 3.32 GB to 2.35 GB for standalone and from 5.97 GB to 4.04 GB for
+packed at both modeled failure units. Target and selector traffic, durable
+hashes and exact file readback matched. Four Zstandard re-encoding controls
+also matched every selected byte and durable hash. A known degraded source
+still receives a full audit, and the verified replacement can be published.
+[Source replica and repair evidence](evidence/cloud-indexed-handoff-source-replicas-2026-12-03.json)
+
 Both digest builds passed the same nested fixture with 64 KiB failure units
 for the image and selector. Read bytes, fences and exact CPU readback matched
 the 4 KiB runs. The 64 KiB image occupied 337,248,256 bytes and required 30,209

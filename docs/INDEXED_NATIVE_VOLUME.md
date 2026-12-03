@@ -1089,7 +1089,9 @@ snapshots again for newly observed degradation, then fences and reopens
 the target. For a mirrored indexed target, the exact checkpoint binds the
 decoded evidence from before the fence. The target still reads and checks
 both stored copies. Other paged targets receive a full native audit. The
-source receives a fresh audit before either selector slot is written.
+handoff also reopens the source after the target fence. A healthy mirrored
+source rereads both stored copies against its audited checkpoint. A
+degraded source receives a full native audit before the selector changes.
 
 The raw 1,024-file fixture measured 3,588,096 occupied bytes including history
 and redundancy. Open read 90,736 backing bytes and a path lookup read 179,292.

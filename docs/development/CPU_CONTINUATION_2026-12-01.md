@@ -285,13 +285,17 @@ execution and mounted client behavior in the Windows hardware run.
    mirrored indexed checkpoint rereads and verifies both stored replicas
    using the decoded proof from before the fence. Standalone and packed
    target reads reached 0.96 GB and 1.96 GB at 131,072 shuffled files. The
-   final source audit still reads and decodes its full inventory. Scope any
-   subsequent source-side reuse to healthy audited checkpoints, and replay
-   the degraded-source repair path and the earlier-selector fault witness.
+   healthy mirrored source uses the same exact-checkpoint proof after the
+   target fence. Shuffled source reads reached 2.35 GB and 4.04 GB. A
+   degraded source receives a full audit and can still publish its verified
+   repair. Use the separate source and target counters
+   to measure the initial source binding and fresh source audit next. Carry
+   the earlier-selector fault witness and degraded repair through that change.
    [Held-out replay and invocation](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
    [Compaction and retirement evidence](../evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
    [Handoff audit evidence](../evidence/cloud-indexed-handoff-audit-reuse-2026-12-03.json)
    [Fenced replica evidence](../evidence/cloud-indexed-handoff-fenced-replicas-2026-12-03.json)
+   [Source replica and repair evidence](../evidence/cloud-indexed-handoff-source-replicas-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The
