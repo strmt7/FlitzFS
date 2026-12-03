@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 479 files account for 125,160 reviewed lines on the baseline. The
-remaining 11 files and 28,815 baseline lines are queued. Add a
+These 481 files account for 126,946 reviewed lines on the baseline. The
+remaining 9 files and 27,029 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -505,6 +505,8 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [hipCOMP source and notice lock](../../tests/rocm_compile/hipcomp_lz4_source.json) | `16efb7b0e7b74a0923144a52acdcf4e62150c609` | 1–730 | Canonical manifest digest, all file and notice records verified against publisher blobs, case-fold uniqueness and exact staged compiler inputs |
 | [Uniform LZ4 compute fixture](../../tests/rocm_compile/uniform_lz4_compute_probe.cpp) | `cda71ecaeeafbf667ab607a7ec7e6f430f59afb9` | 1–780 | Fake API memory, launch and stream lifetimes, prepared continuation, timing intervals, bounded retries and refusal without partial results |
 | [Supervised WinFsp mount fixture](../../tests/winfsp_mount_probe.cpp) | `3049bc59dd2af32e0b091c38cabeba8c5b33dd82` | 1–797 | Pinned roots, exact child ownership, external data actor, read and mapped parity, independent recovery and sealed and indexed RAM paths |
+| [Transactional object-store fixture](../../tests/test_object_store.cpp) | `8e64be74ee7c99e1a350ea3ab0c223af2a93f044` | 1–977 | Admission before I/O, torn roots, payload and decoded integrity, replica repair, copy leases and sparse history ceiling |
+| [Windows volume attachment fixture](../../tests/windows_volume_attachment_tests.cpp) | `8ab4705154180307bb48ebd242ff3eb2ca783e35` | 1–809 | Provider ownership, retirement witnesses, retained file choice and exact CPU audit before writable fencing. [Archived Windows evidence](../evidence/cloud-object-store-and-attachment-review-2026-12-03.json) |
 | [BLAKE3 publisher vectors](../../third_party/blake3/test_vectors/test_vectors.json) | `f6da91792c6cdf5c6a0f6dad01803045bb204a68` | 1–217 | Exact publisher bytes, 35 input lengths and all 105 complete unkeyed, keyed and derive-key outputs including stream and seek checks. [Native fixture and digest evidence](../evidence/cloud-native-fixture-and-digest-review-2026-12-03.json) |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -531,6 +533,7 @@ original baseline.
 
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
+| [Bounded history progression](../../tests/test_object_store.cpp) | `e9ef0a3b7a99b90fb1ae7f26c7c9eba2d63556c5` | 1–984 | Commit receipts prove each aligned advance. Independent CPU reopen checks the exact ceiling and the admitted object. [CPU evidence](../evidence/cloud-object-store-and-attachment-review-2026-12-03.json) |
 | [Mounted-path disappearance verification](../../tests/winfsp_mount_probe.cpp) | `62fb2860fe2aa6c9dbddab19d78e67b861ded3b9` | 1–795 | All five teardown checks validate the Win32 path query and reject failures that cannot establish absence. [CPU and hosted evidence](../evidence/cloud-mount-and-hipcomp-fixture-review-2026-12-03.json) |
 | [Volume session publication fault verification](../../tests/test_volume_session.cpp) | `5e16a20d5d46fc20ae9a92ea7a3c38ec05000055` | 1–562 | Copy count determines ready state, and the publication must consume the exact backing fault. [Positive and negative controls](../evidence/cloud-volume-session-fixture-review-2026-12-03.json) |
 | [Staged search progress bounds](../../tests/test_staged_shared_base.cpp) | `16e10073a3707341e77319752742d2bed3f92ad0` | 1–467 | Four advice loops use the existing bounded advance helper. Single-extent retirement has a bounded loop. [CPU and hosted evidence](../evidence/cloud-staged-group-fixture-review-2026-12-03.json) |
@@ -1021,3 +1024,23 @@ lifecycle code. Verify routed symbols directly before editing that path.
 Use the [CPU continuation plan](CPU_CONTINUATION_2026-12-01.md) for the
 current package dependencies and the [implementation plan](../IMPLEMENTATION_PLAN.md)
 for the full product criteria.
+
+### Remaining fixture review
+
+1. Read `test_native_shared_base.cpp`, `test_native_group_maintenance.cpp`
+   and `test_native_volume_file.cpp` at the pending ranges reported by
+   `--review-next`. Map each phase to its CTest name. Recheck exact contents,
+   admitted bytes, interruption boundaries and continuation in the raw and
+   codec builds. Record partial ranges at complete function boundaries.
+2. Read `test_winfsp_paged.cpp`, `test_winfsp_controller.cpp` and
+   `test_native_deferred_write_sdk.cpp`. Match driver-free dispatch, handle
+   retirement and independent reopen to the exact hosted test archive.
+   Record optional AMD route evidence under its own installed device run.
+3. Read `windows_volume_app_tests.cpp` and `winfsp_write_probe.cpp`. Bind
+   both to the current app and disposable mount runner, including stage
+   deadlines, owned cleanup and independent operation receipts. Compare
+   observed outputs across selected writes, restart and refusal modes.
+4. Read `rocm_compile/lz4_runtime_probe.cpp` by command mode. Verify local
+   CPU cases and hosted process exits where supported. Bind compile-only
+   evidence to the exact headers and code object. Carry device execution
+   and mounted throughput forward in the open AMD gate.

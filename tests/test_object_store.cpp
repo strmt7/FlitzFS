@@ -961,11 +961,18 @@ void fast_ingestion_transactions() {
 void history_cap() {
   auto ram=std::make_shared<Sparse>();auto writer=ObjectStoreWriter::create(ram,identity());
   const StoreMutation empty{1,false,{}};
-  while(writer.snapshot().info().physical_end<kStoreMaxPhysicalBytes) writer.commit({&empty,1});
+  auto end=writer.snapshot().info().physical_end;
+  while(end<kStoreMaxPhysicalBytes) {
+    const auto next=writer.commit({&empty,1}).physical_end;
+    require(next>end && next<=kStoreMaxPhysicalBytes && next%kStoreCommitUnit==0,
+        "history did not advance to an admitted commit boundary");
+    end=next;
+  }
   const auto count=ram->writes;
   rejects([&]{(void)writer.commit({&empty,1});},"history cap exceeded");
   require(!writer.poisoned() && count==ram->writes,"history cap did not reject before I/O");
-  require(ObjectStoreSnapshot::open(ram).read(1).empty(),"history-cap recovery failed");
+  const auto recovered=ObjectStoreSnapshot::open(ram);
+  require(recovered.info().physical_end==kStoreMaxPhysicalBytes && recovered.read(1).empty(),"history-cap recovery failed");
 }
 }
 int main() {

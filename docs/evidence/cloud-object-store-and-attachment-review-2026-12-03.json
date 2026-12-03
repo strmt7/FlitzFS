@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "332b9356292884f786dfd2a0a083c7d71f4331d8",
+  "reviewed_tree": "e2594622e10222e787de698631eacf9e2ae51e42",
+  "reviewed_baseline_fixtures": {
+    "tests/test_object_store.cpp": {
+      "blob": "8e64be74ee7c99e1a350ea3ab0c223af2a93f044",
+      "lines": 977
+    },
+    "tests/windows_volume_attachment_tests.cpp": {
+      "blob": "8ab4705154180307bb48ebd242ff3eb2ca783e35",
+      "lines": 809
+    }
+  },
+  "updated_object_store_fixture": {
+    "blob": "e9ef0a3b7a99b90fb1ae7f26c7c9eba2d63556c5",
+    "lines": 984
+  },
+  "linux_build_source": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+  "linux_profiles": {
+    "raw": {
+      "before_assertions": 42135,
+      "after_assertions": 43156,
+      "checked_boundary_advances": 1021,
+      "fast_transaction_fault_cases": 171,
+      "original_log_sha256": "414eaa36f0242beadd98247d323cfc59d2efe4d17ef9df4b99260062fe149147",
+      "updated_log_sha256": "f2239fdf4ac742fd77e81a6398d02464e09405899d230f5c975a1e368aafc1c5",
+      "updated_binary_sha256": "21552a8156bf26f00a3e538358255aec758326ba1497d6e63e3e064cc3a8d3d6"
+    },
+    "codecs": {
+      "before_assertions": 41934,
+      "after_assertions": 42955,
+      "checked_boundary_advances": 1021,
+      "fast_transaction_fault_cases": 165,
+      "original_log_sha256": "c3499cd6abb428c899119fbc0f6cbc3326064d95d00a616344854fa42b6e3696",
+      "updated_log_sha256": "2646293af3d69ea487341a4ba75f541b8e9493a67a44195bde72564ba92e53f8",
+      "updated_binary_sha256": "0466a1e12296c09485ef50eaea18e931bef49a66f8160106591cc56722991db2"
+    }
+  },
+  "history_limit_bytes": 67108864,
+  "stalled_history_negative_control": {
+    "log_sha256": "ca40c87844d395e9bf61f92a7c9415007c889735f4256b6b18afaaa833c8c04b",
+    "exit_code": 1
+  },
+  "windows_archived_attachment": {
+    "source": "7d2e818d69d25db87c7b3f5d3552317881bcd203",
+    "run": 47103397763,
+    "artifact_id": 15717152970,
+    "archive_sha256": "17dc65c274150b6e67fb19193e6ccf95f1de0ee9168b34b443bfaeafea494f5a",
+    "qualification_sha256": "76ca2a1f817b322b01d69a0075f26c1e369d37165d17b34309929e0139618043",
+    "reports": {
+      "flitzfs-explorer-t8nlgpo7/evidence/local-run-0dccc75a5be747dd938241e0af95564b/output.log": {
+        "sha256": "569b377b3e4b552b06ca19615c2b39da0a83279aa45bc634a0748c8dfc89d01c",
+        "rows": [
+          "attachment_sdk_binding delay_loaded=1 verified_exports=1",
+          "file_attachment collision_retained=1 fresh_mount_target=1 cpu_reopen=1 ordinary_exit=1 joined_provider_sessions=4",
+          "file_attachment unconfirmed_retirement_refused=1 acknowledged_bytes_retained=1",
+          "selected_file_reopen adapter_read_bytes=1261048 helper_read_bytes=1261048 startup_flushes=3 startup_write_bytes=0",
+          "selected_volume_file validated_open=1 preflight_before_writes=1 cpu_reopen=1 memory_after_close=1 joined_provider_sessions=5"
+        ]
+      },
+      "flitzfs-explorer-t8nlgpo7/evidence/local-run-25b0e5fa96704a2782143a0aab0d2d1a/output.log": {
+        "sha256": "b6a5ffd9d8dd4223b296a6b517cdd611ce3b519bac941c9d16a8fc2517afa4d0",
+        "rows": [
+          "attachment_sdk_binding delay_loaded=1 verified_exports=1",
+          "mount_retirement_witness observer=0 filesystem=NTFS open_error=0 after_owner_error=2 after_all_error=2",
+          "mount_retirement_witness observer=1 filesystem=NTFS open_error=0 after_owner_error=5 after_all_error=2",
+          "attachment_retirement_recheck filesystem=NTFS held_refused=1 occupied_refused=1 absent_detached=1 join_once=1 fresh_target=1 cpu_readback=1"
+        ]
+      },
+      "flitzfs-explorer-t8nlgpo7/evidence/local-run-8a2cb0298c984619b08adf31a3bdecd7/output.log": {
+        "sha256": "6fb5eb6c5ffe0095276f9260be4670ba2de6e755cacca3d689b7880253a15459",
+        "rows": [
+          "attachment_sdk_binding delay_loaded=1 verified_exports=1",
+          "attachment_lifecycle collision_retained=1 fresh_targets=2 cpu_readback=1 spontaneous_stop_observed=1 joined_provider_sessions=3"
+        ]
+      }
+    }
+  },
+  "qualification_scope": "Local CPU sparse history and modeled interruption with archived Windows application attachment fixtures.",
+  "release_qualified": false
+}
