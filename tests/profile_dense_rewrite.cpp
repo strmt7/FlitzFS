@@ -106,7 +106,7 @@ void print_settlement(const Settlement& result,std::string_view phase,const Io& 
   std::cout<<'\n';
 }
 void check_exact(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot& snapshot,
-    std::size_t edited,std::span<const std::byte> replacement) {
+    std::size_t edited,std::span<const std::byte> replacement,std::string_view retired_prefix={}) {
   snapshot.verify_all();
   std::map<std::string,std::map<std::string,bool>> expected;
   expected.try_emplace("");
@@ -117,7 +117,8 @@ void check_exact(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot
     if(directory)expected.try_emplace(path);
   };
   for(const auto& directory:corpus.directories())put(directory,true);
-  for(const auto& file:corpus.files())put(file.path,false);
+  for(const auto& file:corpus.files())
+    if(retired_prefix.empty() || !file.path.starts_with(retired_prefix))put(file.path,false);
   for(const auto& [directory,children]:expected) {
     const auto entries=snapshot.list(directory);
     require(entries.size()==children.size(),"changed directory cardinality");
@@ -130,21 +131,41 @@ void check_exact(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot
   }
   for(std::size_t item=0;item<corpus.files().size();++item) {
     const auto& file=corpus.files()[item];
+    if(!retired_prefix.empty() && file.path.starts_with(retired_prefix))continue;
     const auto payload=item==edited?Bytes(replacement.begin(),replacement.end()):corpus.read(file);
     const auto actual=snapshot.read(file.path,0,static_cast<std::uint32_t>(payload.size()));
     require(actual==payload && snapshot.stat(file.path).logical_bytes==payload.size(),"changed selected bytes");
   }
 }
 void check_ranges(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot& snapshot,
-    std::size_t edited,std::span<const std::byte> replacement) {
+    std::size_t edited,std::span<const std::byte> replacement,std::string_view retired_prefix={}) {
   for(std::size_t item=0;item<corpus.files().size();++item) {
     const auto& file=corpus.files()[item];
+    if(!retired_prefix.empty() && file.path.starts_with(retired_prefix))continue;
     const auto payload=item==edited?Bytes(replacement.begin(),replacement.end()):corpus.read(file);
     const auto length=(std::min)(std::size_t{128},payload.size());
     const auto start=(payload.size()-length)/2;
     require(std::ranges::equal(snapshot.read(file.path,start,static_cast<std::uint32_t>(length)),
         std::span(payload).subspan(start,length)),"changed fixed range");
   }
+}
+void retire_sources(NativeFileSession& session,const NamedCorpusFixture& corpus,std::string_view prefix,
+    const DenseTailRam& backing) {
+  const Io before(backing);
+  unsigned removed=0;
+  for(const auto& file:corpus.files()) {
+    if(!file.path.starts_with(prefix))continue;
+    const auto handle=session.open(file.path,{false,false,true},NativeOpenKind::file);
+    session.set_delete(handle,true);
+    session.cleanup(handle,true);
+    session.close(handle);
+    ++removed;
+  }
+  const auto groups=session.snapshot().shared_base_info();
+  std::cout<<"retired_sources files="<<removed<<" shared_members="<<groups.members
+      <<" shared_bases="<<groups.bases;
+  before.report(backing);
+  std::cout<<'\n';
 }
 void write_history(NativeFileSession& session,std::string_view path,Bytes& bytes,bool restore,unsigned count) {
   const auto handle=session.open(path,{true,true,false});
@@ -178,10 +199,16 @@ NativeMaintenanceProgress discover_groups(NativeFileSession& session) {
   return groups.progress();
 }
 
-void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,std::string_view arm) {
+void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,std::string_view arm,
+    std::string_view retired_prefix) {
   const auto files=corpus.files();
   const auto selected=std::ranges::find(files,target,&NamedCorpusFixture::File::path);
   require(selected!=files.end(),"requested corpus target missing");
+  if(!retired_prefix.empty()) {
+    require(retired_prefix.ends_with('/') && !target.starts_with(retired_prefix) &&
+        std::ranges::any_of(files,[&](const auto& file){return file.path.starts_with(retired_prefix);}),
+        "retired prefix must select a directory of source files outside the write target");
+  }
   const auto edited=static_cast<std::size_t>(selected-files.begin());
   const auto original=corpus.read(*selected);
   require(original.size()>=change_offset+change_bytes,"chosen edit crosses the native extent boundary and fits");
@@ -236,6 +263,7 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     std::cout<<"foreground bytes="<<later_writes*change_bytes<<" file_bytes="<<after_writes.file_end
         <<" owned="<<after_writes.owned_payload_bytes;
     before_writes.report(*backing);std::cout<<'\n';
+    if(!retired_prefix.empty())retire_sources(session,corpus,retired_prefix,*backing);
     const Io before_held(*backing);
     const auto held=settle(session,Mode::release_backing,identity,*backing);
     print_settlement(held,"held_settlement",before_held,*backing);
@@ -248,28 +276,32 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     require(released.phase_owned && !released.pinned && released.retiring &&
         !session.persistent_reclamation_pending(Mode::release_backing),"post-selection write did not settle");
     const Io after_ranges(*backing);
-    check_ranges(corpus,session.snapshot(),edited,expected);
+    check_ranges(corpus,session.snapshot(),edited,expected,retired_prefix);
     std::cout<<"after_ranges";
     after_ranges.report(*backing);
     std::cout<<'\n';
   }
   const auto final_file=DenseTailRam::replay(*backing);
   const auto final=NativeVolumeFile::inspect(final_file,id(10));
-  check_exact(corpus,final.filesystem(),edited,expected);
+  check_exact(corpus,final.filesystem(),edited,expected,retired_prefix);
   require(!final_file->bytes.writes && !final_file->bytes.flushes,"independent selected inspection wrote");
   std::cout<<"independent_reopen read_bytes="<<final_file->bytes.read_bytes<<'\n';
+  if(!retired_prefix.empty()) {
+    const auto groups=final.filesystem().shared_base_info();
+    std::cout<<"retired_final shared_members="<<groups.members<<" shared_bases="<<groups.bases<<'\n';
+  }
   std::cout<<"PASS selected_cpu_exact=1 retained_cpu_exact=1 independent_reopen_writes=0\n";
 }
 }
 int main(int argc,char** argv) {
   try {
-    require(argc==5,"expected fixture, target path, failure unit and comparison arm");
+    require(argc==5 || argc==6,"expected fixture, target path, failure unit, comparison arm and optional retired prefix");
     require(store_zstd_available(),"corpus profile requires pinned CPU codecs");
     const auto unit=std::string_view(argv[3]);
     const auto arm=std::string_view(argv[4]);
     require(unit=="4096" || unit=="65536","invalid failure unit");
     require(arm=="independent" || arm=="grouped" || arm=="grouped-cold","unknown comparison arm");
-    run(NamedCorpusFixture(argv[1]),argv[2],unit=="4096"?4096:65536,arm);
+    run(NamedCorpusFixture(argv[1]),argv[2],unit=="4096"?4096:65536,arm,argc==6?argv[5]:"");
     return 0;
   } catch(const std::exception& error) {
     std::cerr<<error.what()<<'\n';

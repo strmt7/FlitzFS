@@ -1,47 +1,40 @@
 # Native directory, inode and extent layer
 
-The explicit [shared-extent extension](SHARED_EXTENTS.md) permits exactly equal
-64-KiB extents across files/offsets in namespace format 7. Legacy formats 1..6
-retain duplicate-ID rejection. Changed shared extents detach before allocation;
-CPU readback, snapshot lifetime and replicated publication remain mandatory.
-
-Experimental CPU filesystem core. Explicit Windows read-only projection now
-connects verified native images to WinFsp; writable mounts, an end-user helper
-application and live GPU remain unfinished. This is a native filesystem namespace over the compressed transactional
-object store, not an archive reader or archive-backed mount.
+The native namespace stores directories, inodes and sparse file extents over
+transactional object storage. Native snapshots provide stable reads. Native
+writers stage filesystem mutations in a single backing transaction. The
+Windows adapter uses file sessions for open handles and selector handoff.
+[Native C++ API](../include/flitzfs/native_filesystem.hpp) ·
+[File sessions](NATIVE_FILE_SESSION.md) ·
+[Windows controller](WINFSP_OWNED_CONTROLLER.md)
 
 ## Implemented operations and lifetime
 
-NativeFilesystemWriter consumes an exclusively owned ObjectStoreWriter or an
-explicitly selected PagedObjectStoreWriter. Both use the same native operation
-and file-session engine. The paged selection preserves the current bounded flat
-namespace and eager CPU verification; it does not yet provide paged names,
-million-file operation or automatic Windows routing. See
-[paged storage](PAGED_OBJECT_STORE.md) for the bridge and maintenance boundaries.
-The separate [inode-record initialization](INODE_RECORD_NAMESPACE.md) opts into
-a fixed root and individually indexed inode records. It retains the same eager
-bounded Model/validation; it does not yet implement paged lookup/residency.
-The [directory-index extension](DIRECTORY_NAME_INDEX.md) adds a separate opt-in
-persisted name index and snapshot-bound cursor API. Ordinary initialization is
-unchanged; all layouts retain a complete bounded Model.
-Initialize accepts only a NEW empty generation-zero flat store or the initial
-generation-two empty paged store. Explicit
-[paged maintenance](NATIVE_PAGED_MAINTENANCE.md) now preserves these layouts while
-copying or recompressing into a new image; volume selection and background
-scheduling remain separate.
-[Staged paged rebuilding](STAGED_PAGED_REBUILD.md) exposes bounded candidate
-work alongside the active writer; it does not publish a new active volume.
-Resume accepts a writer whose custom backend has
-already passed identity/generation verification,
-exclusive ownership and the recovery fence. There is no new ordinary-file
-reopening factory. Local execution follows the current host guide.
+| Layout | Writer entry | Read and validation scope |
+| --- | --- | --- |
+| Bounded flat or paged | `initialize` with a new empty flat generation-zero or paged generation-two writer | Eager verification of the bounded namespace. |
+| Bounded inode records or directory index | `initialize_inode_records` or `initialize_indexed_names` on an empty paged writer | Individual inode records, optional persisted directory index, and eager verification of the bounded namespace. |
+| Indexed paged | `initialize_indexed` on a new mirrored paged writer | On-demand metadata, root and root inode checks at open, and full streaming verification through `verify_all`. |
+| Sealed indexed | `create_sealed_indexed_copy` from a closed mirrored indexed snapshot | Read-only image with sealed backing verification. |
 
-A transaction applies 1..16 ordered operations: create file, create directory,
-write a range, truncate, rename/replace, or remove. All metadata and changed
-extents are staged privately and published by ONE object-store commit. Admission
-failures perform no backing writes; read/validation and resource errors can occur
-before publication. Backing I/O failures retain the core's terminal/indeterminate
-semantics. Destroy a poisoned writer before independent recovery.
+Resume transfers an already recovered object writer that holds the qualified
+backend lease. If the namespace contains persisted delete-pending or detached
+inodes, confirm old file-context retirement and use `resume_closed_session`.
+The persistent volume provider coordinates ordinary-file ownership and selection.
+Indexed export from a legacy image builds and verifies a distinct target while
+the source remains available. Staged rebuilding prepares a candidate for later
+handoff while the current writer remains live.
+[Bounded paged layouts](NATIVE_PAGED_BACKEND.md) ·
+[Indexed layout](INDEXED_NATIVE_VOLUME.md) ·
+[Persistent backing](PERSISTENT_VOLUME_FILE.md) ·
+[Staged rebuilding](STAGED_PAGED_REBUILD.md)
+
+Each transaction stages ordered creates, range writes, truncates, renames,
+replacements, or removals. Legacy batches allow 16 operations. Indexed batches
+allow up to the object store transaction limit, with further extent and backing
+admission limits. A successful publication commits the changed metadata and
+payloads together. Admission failures preserve the previous checkpoint. If an I/O
+failure poisons the writer, destroy that writer and recover independently.
 
 Snapshots retain their original namespace and immutable data references across
 writes, truncation, replacement, deletion and object-ID reuse. Inode IDs never
@@ -51,19 +44,20 @@ Directories can be removed/replaced only when empty. File/directory replacement
 types must match. Moving a directory beneath itself fails. Case-only rename
 preserves identity while changing display spelling.
 
-Paths are root-relative '/' strings. The root is the empty string, inode 1.
-The current conservative ASCII/case-insensitive component rules reuse the pure
-catalog validator: at most 240 path bytes, 100 per component and depth 16, with
-unsafe Windows aliases/separators rejected. This is NOT full Unicode/NTFS or
-POSIX name qualification. All file CONTENT bytes remain arbitrary and lossless.
+Paths are root-relative `/` strings. The empty path selects root, inode 1.
+Bounded layouts use conservative ASCII name rules, with at most 240 path bytes,
+100 bytes per component and depth 16. Indexed layouts use the name profile
+recorded in the image. For bounded-memory enumeration, keep the same immutable
+snapshot and directory and pass each returned cursor to `list_inode_page`.
+[Indexed naming rules](INDEXED_NATIVE_VOLUME.md) ·
+[Directory index and pagination](DIRECTORY_NAME_INDEX.md)
 
-Created/modified sequence fields are persistent logical transaction counters,
-not wall-clock timestamps. Namespace sequence is distinct from object-store root
-generation: root repair can advance the latter without changing user contents.
-Persistent intent/detached-inode primitives are specified in NATIVE_FILE_LIFETIME.md.
-ACLs, real timestamps, the owning Windows open-handle table/sharing, links, streams, mapped I/O,
-durable mounted application writes and concurrent dispatcher integration remain
-unimplemented. One control thread is required.
+Created and modified sequences are logical transaction counters. The optional
+basic metadata tuple carries timestamps. Storage root repair can advance the
+storage publication generation while preserving the namespace sequence.
+Use the owning file session for live handles and persisted delete intent.
+[Basic metadata](NATIVE_BASIC_METADATA.md) ·
+[Persistent lifetimes](NATIVE_FILE_LIFETIME.md)
 
 ## Sparse and partial data semantics
 
@@ -80,6 +74,10 @@ its bytes escape. Unknown codecs or corrupt data fail; GPU availability is not
 needed for read, write or recovery.
 
 ## Present admission limits
+
+The figures in this section describe the original bounded flat layout. Indexed
+namespaces have separate metadata, allocation and batch admission rules.
+[Indexed volume limits](INDEXED_NATIVE_VOLUME.md)
 
 - At most 256 live inodes including root, and 255 live NONZERO extents across the
   namespace. These limits follow the 256-object store (one metadata object).
@@ -289,20 +287,20 @@ source-digest/interruption qualification.
 
 ## Remaining product gates
 
-The native file layer advances persistent filesystem semantics. Writable mounted
-callbacks, user/application compatibility, Unicode/metadata/security semantics,
-scalable allocation/reclamation, physical persistence qualification, broad
-compression/throughput comparisons and actual AMD GPU integration remain unmet.
+The release gate ledger tracks mounted compatibility, scale, reclamation and
+physical durability on each supported Windows and backing configuration.
+[Release gates](RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
 
 ## Replicated acknowledgement protection
 
-Native initialize/apply now use REPLICATED_CHECKPOINTS.md. Each file transaction
-publishes two roots naming the SAME current namespace/data references, with
-manifests in separate 64 KiB units and three durability barriers. Publication
-generation advances twice; namespace sequence advances once. Qualified resume
-repairs degraded checkpoint metadata before returning, and legacy writable
-admission promotes publication without changing logical inode/content/sequence
-bytes. No public existing-file or mounted write factory is added.
+The legacy flat writer publishes two roots naming the same current namespace
+and data references. It places manifests in separate 64 KiB units and uses
+three durability barriers. Storage publication generation advances twice and
+the namespace sequence advances once. Qualified recovery repairs degraded
+checkpoint metadata, and legacy writable admission can promote publication
+while preserving logical inode contents and sequence.
+[Flat checkpoint protocol](REPLICATED_CHECKPOINTS.md) ·
+[Paged checkpoint protocol](PAGED_OBJECT_STORE.md)
 
 Tests now require latest contents after loss of EITHER current root or EITHER
 manifest unit, then repair and a different continued commit. Write staging also
@@ -313,54 +311,46 @@ physical power-loss/device assumptions and automatic maintenance remain separate
 
 ## Windows read-only integration
 
-NATIVE_WINDOWS_PROJECTION.md specifies the new explicit native image reader,
-UUID binding, stable inode IDs, serialized callback access, sparse verification,
-health/space metadata and driver-backed read/recovery tests. It replaces the
-legacy catalog as the live probe's storage source while retaining legacy callback
-tests. Mounted mutation and persistent Windows ACL/time/handle semantics remain
-separate unfinished work.
+The read-only projection opens a selected native image by identity. It exposes
+stable inode IDs, serialized callbacks, verified sparse reads and backing
+health. Writable indexed operations use the owning file session and writable
+controller contracts.
+[Read-only projection](NATIVE_WINDOWS_PROJECTION.md) ·
+[Writable controller](WINFSP_OWNED_CONTROLLER.md)
 
 
 ## Stable live-inode I/O
 
-NATIVE_INODE_IO.md specifies stat/list/read by snapshot inode and writer
-write_inode/truncate_inode entry points. They keep live identity through rename,
-reject removed/replaced IDs without pathname redirection, and supply atomic
-append and constrained accepted-byte semantics through the existing transaction
-engine. Encodings, historical mutation/commit layouts, limits and replicated
-barriers are unchanged. Windows unlinked-inode lifetime, persistent delete
-intent and writable callbacks remain unfinished.
+Snapshot stat, list and read can use stable inode IDs. Writer `write_inode`
+and `truncate_inode` operate on the selected inode through the ordinary
+transaction engine. Rename preserves the ID. A retired ID reports a missing
+inode even if another file now owns its previous name. Append selects the
+current EOF inside the operation, and constrained writes report the accepted
+byte count.
+[Stable inode operations](NATIVE_INODE_IO.md)
 
 
 ## Persistent file lifetime
 
-NATIVE_FILE_LIFETIME.md specifies persistent delete intent/cancellation,
-name detachment with retained inode data, explicit post-context retirement and
-closed-session recovery. Ordinary resume, read-only Windows projection and
-compaction refuse unresolved lifetime state. The future owning Windows engine
-still must prove context retirement and aggregate per-open dispositions; no
-mounted-write or helper-application completeness follows.
+Delete intent can persist across a restart. Name detachment preserves inode
+data for remaining contexts. Use the owning session to retire that data after
+the final context closes. Closed-session recovery can finish persisted work
+after the previous contexts have been independently confirmed retired.
+[Persistent lifetime rules](NATIVE_FILE_LIFETIME.md)
 
 
 ## Owning file contexts and committed range reads
 
-NATIVE_FILE_SESSION.md describes NativeFileSession, which consumes exclusive
-writer ownership, binds per-open tokens to one owner, aggregates delete requests,
-retains cleaned contexts through paging I/O, and retires detached data only on
-the final owned Close. Raw writer access does not escape that layer.
+`NativeFileSession` owns the writer and its open handles. The session applies
+the selected delete disposition policy, supports paging I/O after cleanup and
+retires detached data at the final close. Its inspect and range APIs check the
+last acknowledged state and verify touched records during ordinary callbacks.
 
-New writer inspect/range APIs verify the namespace against the last admitted
-model and privately verify touched data. They avoid full public snapshot scans
-per callback while retaining all full snapshot/open/resume gates. No stored
-format, old public structure layout, capacity or publication change follows.
-Windows adapter/app/ACL/share/flush and external context-retirement proof remain
-unfinished.
-
-
-NativeFilesystemWriter::flush now validates its namespace before/after a real
-shared-image checkpoint barrier, preserving namespace sequence, records and
-created-inode state. It is not a zero-mutation apply or a full payload scrub.
-NATIVE_FLUSH.md specifies the unchanged publication and failure assumptions.
+`NativeFilesystemWriter::flush` checks the namespace before and after the
+backing checkpoint barrier. The namespace sequence and selected records stay
+bound to the same checkpoint. Use `verify_all` for a full inventory scrub.
+[File session operations](NATIVE_FILE_SESSION.md) ·
+[Flush contract](NATIVE_FLUSH.md)
 
 ## Persistent Windows basic tuple capability
 

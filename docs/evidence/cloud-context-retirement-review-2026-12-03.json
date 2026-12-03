@@ -1,0 +1,318 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T16:25:09+00:00",
+  "reviewed_source": {
+    "commit": "9f4a174655e1410aa85b1e092603fbfaa5d41215",
+    "tree": "e67216f56e2d7aea9786b37fabe7bc6dff06c9d2",
+    "verified_blobs": {
+      "include/flitzfs/native_filesystem.hpp": "ed060d80d6240351e5ea0d37f2ecc27d83ecfc33",
+      "tests/profile_dense_rewrite.cpp": "c5fd3611f76c26b91458b98c0e61a6ff8be8875e"
+    },
+    "verified_diff_sha256": "ea7ad3d8ccbb73e15b19d71ef2162280cf9488b8b7af2b7abdcf208b776e4851",
+    "codec_build": "5cb80b2502a3c9beb92febfe59aa952ef04ab8e3",
+    "codec_library_sha256": "00de5422331e92b19a5a798bb4290847ac2007b10b35ac6a35aaf8c22e27c265"
+  },
+  "native_api": {
+    "linux_compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "windows_x64_compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "identical_optimized_object_sha256": "06e4b6cfcbb7ce7baf75292595a5897e765cf005a2f3a1ab584071cab9274d70",
+    "windows_clang_documentation_and_syntax": "passed with -Wdocumentation -Werror=documentation"
+  },
+  "frozen_inputs": {
+    "sqlite-revisions": {
+      "source_sha256": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9",
+      "files": 12,
+      "unique_extents": 21,
+      "aliases": 6,
+      "training_samples": 490,
+      "training_sha256": "04e36981337e0a73eb1f11c7a1406f72c270669a4c008154c77db9f0f923ee60",
+      "roles": {
+        "old": 9,
+        "new": 3,
+        "unrelated": 9
+      }
+    },
+    "sqlite-short-records": {
+      "source_sha256": "1719f46b94d00a86e55896d80ffb97fe0e91ea3bf49474cec03b2bf41e5b8d97",
+      "files": 6,
+      "unique_extents": 5,
+      "aliases": 1,
+      "training_samples": 25,
+      "training_sha256": "5752dacc6b573a5c349b0069c3850fbcd3eae413857e2b9df50576f7732c381e",
+      "roles": {
+        "old": 2,
+        "new": 1,
+        "unrelated": 2
+      }
+    },
+    "postgres-revisions": {
+      "source_sha256": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+      "files": 11,
+      "unique_extents": 24,
+      "aliases": 1,
+      "training_samples": 389,
+      "training_sha256": "6efba7137dde991d2352deb7b009d148fe2d54dec4664c24d82df741ee7fae33",
+      "roles": {
+        "old": 7,
+        "new": 9,
+        "unrelated": 8
+      }
+    },
+    "postgres-short-records": {
+      "source_sha256": "2a0b4667c0f287c201bcded6c32e13fe23898e8f317b562fda632c4ad9c1046f",
+      "files": 6,
+      "unique_extents": 5,
+      "aliases": 1,
+      "training_samples": 24,
+      "training_sha256": "dc0743d9a0a6fb241c9c5010cbf493bdadcdd3a3db1e8378b6945d65ffba6610",
+      "roles": {
+        "old": 2,
+        "new": 2,
+        "unrelated": 1
+      }
+    }
+  },
+  "model": {
+    "columns": [
+      "mirrored_paged_image_bytes",
+      "context_users",
+      "otherwise_unowned_contexts"
+    ],
+    "scope": "After dropping earlier owners, retain the exact aliases of surviving files. Price each subset of independently decodable earlier anchors, charging their records once. Tied sizes choose the option with fewer dependent reads. Selected checkpoint sizing excludes the native namespace, selector and rewrite work.",
+    "tool_hashes": {
+      "lifetimes.py": "cd5e8a7fc90e5d791047259e2c49281ae79c354b3db6446efe81420f623a3197",
+      "retire.cpp": "717185fac9ed76da109f21750e156bb48381f104572ec3fbd090c81840efcd26",
+      "results.txt": "b75991bef8db7c6b2b0d4078defa2c136408adb53f368013c1b654c078ad0698"
+    },
+    "cohorts": {
+      "postgres-revisions": {
+        "subsets": 64,
+        "4096": {
+          "coexist-independent": [761856, 0, 0],
+          "coexist-all-contexts": [589824, 6, 0],
+          "retired-independent": [589824, 0, 0],
+          "retired-all-contexts": [589824, 6, 6],
+          "retired-minimum-size": [589824, 0, 0]
+        },
+        "65536": {
+          "coexist-independent": [1048576, 0, 0],
+          "coexist-all-contexts": [917504, 6, 0],
+          "retired-independent": [917504, 0, 0],
+          "retired-all-contexts": [917504, 6, 6],
+          "retired-minimum-size": [917504, 0, 0]
+        }
+      },
+      "postgres-short-records": {
+        "subsets": 2,
+        "4096": {
+          "coexist-independent": [57344, 0, 0],
+          "coexist-all-contexts": [49152, 1, 0],
+          "retired-independent": [49152, 0, 0],
+          "retired-all-contexts": [49152, 1, 1],
+          "retired-minimum-size": [49152, 0, 0]
+        },
+        "65536": {
+          "coexist-independent": [393216, 0, 0],
+          "coexist-all-contexts": [393216, 1, 0],
+          "retired-independent": [393216, 0, 0],
+          "retired-all-contexts": [393216, 1, 1],
+          "retired-minimum-size": [393216, 0, 0]
+        }
+      },
+      "sqlite-revisions": {
+        "subsets": 8,
+        "4096": {
+          "coexist-independent": [573440, 0, 0],
+          "coexist-all-contexts": [491520, 3, 0],
+          "retired-independent": [491520, 0, 0],
+          "retired-all-contexts": [491520, 3, 3],
+          "retired-minimum-size": [491520, 0, 0]
+        },
+        "65536": {
+          "coexist-independent": [917504, 0, 0],
+          "coexist-all-contexts": [786432, 3, 0],
+          "retired-independent": [786432, 0, 0],
+          "retired-all-contexts": [786432, 3, 3],
+          "retired-minimum-size": [786432, 0, 0]
+        }
+      },
+      "sqlite-short-records": {
+        "subsets": 2,
+        "4096": {
+          "coexist-independent": [49152, 0, 0],
+          "coexist-all-contexts": [49152, 1, 0],
+          "retired-independent": [49152, 0, 0],
+          "retired-all-contexts": [49152, 1, 1],
+          "retired-minimum-size": [49152, 0, 0]
+        },
+        "65536": {
+          "coexist-independent": [393216, 0, 0],
+          "coexist-all-contexts": [393216, 1, 0],
+          "retired-independent": [393216, 0, 0],
+          "retired-all-contexts": [393216, 1, 1],
+          "retired-minimum-size": [393216, 0, 0]
+        }
+      }
+    }
+  },
+  "dense_native_replay": {
+    "scope": "Exact production writer and CPU group maintenance on dense RAM, including selector publication, retained source readback and independent durable inspection.",
+    "results": {
+      "postgres": {
+        "4096": {
+          "independent": {
+            "sha256": "a6e4314be823e4bc0bc670ddebde84a974f5f1e9715c28adc824cc2f17630473",
+            "initial_groups": [0, 0, 0, 5177344, 0, 0, 0],
+            "initial_settlement": [1507328, 1245184, 2, 8292767, 3044172, 20],
+            "retired_sources": [3, 0, 0, 798518, 415759, 33],
+            "held_settlement": [5636096, 1, 1, 4023166, 1660456, 7],
+            "released_settlement": [1310720, 1048576, 6, 2361168, 787424, 12],
+            "after_ranges": [270300],
+            "retired_final": [0, 0],
+            "independent_reopen": [2597764]
+          },
+          "grouped": {
+            "sha256": "698d0bf25c7e766161313b892ff4ca6de0e876d0467b18a3b0d660d942556f6d",
+            "initial_groups": [32, 7, 417792, 5505024, 1974020, 726349, 31],
+            "initial_settlement": [1179648, 917504, 2, 5426855, 2026666, 20],
+            "retired_sources": [3, 10, 7, 814287, 415524, 33],
+            "held_settlement": [5242880, 1, 1, 3496102, 1498733, 7],
+            "released_settlement": [1245184, 983040, 5, 2098576, 721600, 10],
+            "after_ranges": [272241],
+            "retired_final": [10, 7],
+            "independent_reopen": [2633416]
+          }
+        },
+        "65536": {
+          "independent": {
+            "sha256": "5e29ad6f970392ca0c828ff196a649e74e9ea89f95ee978b48457008316e985f",
+            "initial_groups": [0, 0, 0, 9043968, 0, 0, 0],
+            "initial_settlement": [1703936, 1441792, 2, 8686751, 3577330, 20],
+            "retired_sources": [3, 0, 0, 801206, 2418188, 45],
+            "held_settlement": [7995392, 1, 1, 4023166, 1923734, 7],
+            "released_settlement": [1441792, 1179648, 7, 2754384, 918496, 13],
+            "after_ranges": [270300],
+            "retired_final": [0, 0],
+            "independent_reopen": [2597764]
+          },
+          "grouped": {
+            "sha256": "4c62d5144274fc1845f4868e31d12e510a2fb09e6835c1a084080b3ddfd65fb6",
+            "initial_groups": [27, 2, 262144, 9306112, 2101515, 452448, 10],
+            "initial_settlement": [1572864, 1310720, 2, 7604166, 3207404, 20],
+            "retired_sources": [3, 3, 2, 806129, 2417580, 45],
+            "held_settlement": [7864320, 1, 1, 3828396, 1898304, 7],
+            "released_settlement": [1441792, 1179648, 7, 2754384, 918496, 13],
+            "after_ranges": [270512],
+            "retired_final": [3, 2],
+            "independent_reopen": [2600792]
+          }
+        }
+      },
+      "sqlite": {
+        "4096": {
+          "independent": {
+            "sha256": "a9db3540800a4a44814ac2720c2e667ea0cc8036e89c3393de8c55b97a293a8a",
+            "initial_groups": [0, 0, 0, 4980736, 0, 0, 0],
+            "initial_settlement": [1507328, 1245184, 2, 7963043, 2980640, 20],
+            "retired_sources": [3, 0, 0, 842516, 350555, 31],
+            "held_settlement": [5308416, 1, 1, 3421874, 1487561, 7],
+            "released_settlement": [1245184, 983040, 5, 2098576, 721600, 10],
+            "after_ranges": [249394],
+            "retired_final": [0, 0],
+            "independent_reopen": [2673974]
+          },
+          "grouped": {
+            "sha256": "2d6bdf07f602278b99b5e9d25a0a89463fedd0084cec49efd207fd71eefd696a",
+            "initial_groups": [36, 9, 352256, 5505024, 2878078, 1091584, 43],
+            "initial_settlement": [1114112, 851968, 2, 5332417, 1877806, 20],
+            "retired_sources": [3, 10, 9, 1682589, 726432, 37],
+            "held_settlement": [5636096, 1, 1, 3453919, 1397618, 7],
+            "released_settlement": [1179648, 917504, 7, 2230096, 656352, 13],
+            "after_ranges": [250668],
+            "retired_final": [10, 9],
+            "independent_reopen": [2904667]
+          }
+        },
+        "65536": {
+          "independent": {
+            "sha256": "fcf00fd39bce4cbb6bc2cfaf04a0fa8db6793710ca46fd2df674db8627aff84a",
+            "initial_groups": [0, 0, 0, 9699328, 0, 0, 0],
+            "initial_settlement": [1572864, 1310720, 2, 8357475, 3211626, 23],
+            "retired_sources": [3, 0, 0, 845652, 2417026, 45],
+            "held_settlement": [7733248, 1, 1, 3421874, 1661188, 7],
+            "released_settlement": [1310720, 1048576, 7, 2492240, 787424, 13],
+            "after_ranges": [249394],
+            "retired_final": [0, 0],
+            "independent_reopen": [2673974]
+          },
+          "grouped": {
+            "sha256": "b9b825f8cb91c8734dacea682fcefda5b11f767dc213ad36a656c884f7489b78",
+            "initial_groups": [27, 0, 0, 9699328, 3189337, 0, 0],
+            "initial_settlement": [1572864, 1310720, 2, 8357475, 3211626, 23],
+            "retired_sources": [3, 0, 0, 845652, 2417026, 45],
+            "held_settlement": [7733248, 1, 1, 3421874, 1661188, 7],
+            "released_settlement": [1310720, 1048576, 7, 2492240, 787424, 13],
+            "after_ranges": [249394],
+            "retired_final": [0, 0],
+            "independent_reopen": [2673974]
+          }
+        }
+      }
+    },
+    "legacy_command_sha256": "47447f18a40efefcef05e3d16bbdfc60e4c0519d03ed2d64ad09645339a4b572",
+    "rejected_prefix_sha256": "8b34be4cd852ec773239ddaa52c8c1f235104e01edb04bec46c7037d7e724921",
+    "phase_columns": {
+      "initial_groups": [
+        "sampled_extents",
+        "published_groups",
+        "minimum_compacted_bytes_saved",
+        "file_bytes",
+        "read_bytes",
+        "written_bytes",
+        "fences"
+      ],
+      "initial_settlement": [
+        "file_bytes",
+        "owned",
+        "epoch",
+        "read_bytes",
+        "written_bytes",
+        "fences"
+      ],
+      "retired_sources": [
+        "files",
+        "shared_members",
+        "shared_bases",
+        "read_bytes",
+        "written_bytes",
+        "fences"
+      ],
+      "held_settlement": [
+        "maximum_file_bytes",
+        "published",
+        "pinned",
+        "read_bytes",
+        "written_bytes",
+        "fences"
+      ],
+      "released_settlement": [
+        "file_bytes",
+        "owned",
+        "retiring",
+        "read_bytes",
+        "written_bytes",
+        "fences"
+      ],
+      "after_ranges": [
+        "read_bytes"
+      ],
+      "retired_final": [
+        "shared_members",
+        "shared_bases"
+      ],
+      "independent_reopen": [
+        "read_bytes"
+      ]
+    }
+  }
+}

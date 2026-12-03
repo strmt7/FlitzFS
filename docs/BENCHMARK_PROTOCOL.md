@@ -366,6 +366,34 @@ selected zero groups at that unit and spent zero grouping writes and
 fences. All twelve cases verified pinned and final selected bytes.
 [Phase data, fixture hashes and exact source](evidence/cloud-dense-rewrite-profile-2026-12-02.json)
 
+### Dense rewrite with earlier-file retirement
+
+Pass the older revision's directory prefix as a final argument to
+`flitzfs_dense_rewrite_profile`. Use `postgres/v18.6/` with the PostgreSQL
+pair and `sqlite/v3.54.0/` with the SQLite pair. Run `independent` and
+`grouped` at both failure units. Keep the same edited file and frozen input
+as the dense rewrite profile above.
+
+The profile deletes the earlier files through ordinary session disposition
+and close. It keeps their directories in the namespace to isolate the file
+retirement. A retained pre-edit snapshot must still return every original
+file after publishing the replacement. Retirement waits for the snapshot to
+drain, and CPU inspection of the durable backing then checks every surviving
+file and directory. `retired_sources` reports the delete work and
+`retired_final` reports surviving shared bases and members.
+
+| Source family | Failure unit | Independent final file | Grouped final file | Surviving grouped members / bases |
+| --- | ---: | ---: | ---: | ---: |
+| PostgreSQL | 4 KiB | 1,310,720 B | 1,245,184 B | 10 / 7 |
+| SQLite | 4 KiB | 1,245,184 B | 1,179,648 B | 10 / 9 |
+| PostgreSQL | 64 KiB | 1,441,792 B | 1,441,792 B | 3 / 2 |
+| SQLite | 64 KiB | 1,310,720 B | 1,310,720 B | 0 / 0 |
+
+The existing grouping engine saved 64 KiB in both 4 KiB cases. Measure
+retirement I/O and backing read cost alongside that saving. These runs use the
+current materialized shared bases and the dense RAM model.
+[Retirement evidence](evidence/cloud-context-retirement-review-2026-12-03.json)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.

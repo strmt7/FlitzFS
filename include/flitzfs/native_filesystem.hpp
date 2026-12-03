@@ -350,63 +350,124 @@ struct NativeDirectoryRecordPage {
 };
 class NativeFilesystemSnapshot final {
  public:
-  // Consumes a fully verified object snapshot; validates native namespace and all references.
+  /// Open and verify the complete bounded native namespace and its references.
+  /// @param[in] objects Checked flat object snapshot whose ownership is transferred.
+  /// @return Immutable native snapshot retaining the backing.
   static NativeFilesystemSnapshot open(ObjectStoreSnapshot objects);
-  // Legacy paged layouts verify their full bounded namespace on open.
-  // Indexed layout open verifies the roots and root inode. Its reads verify
-  // touched records, and verify_all streams the complete inventory.
+  /// Open a paged native image. Bounded layouts verify the full namespace;
+  /// indexed layouts check the roots and root inode, then verify records on access.
+  /// @param[in] objects Paged object snapshot whose ownership is transferred.
+  /// @return Immutable native snapshot. Use verify_all for a complete indexed audit.
   static NativeFilesystemSnapshot open(PagedObjectStoreSnapshot objects);
-  // Explicit persisted/provider format descriptor; never guesses or retries a
-  // different reader after corruption. Existing open overloads are unchanged.
-  static NativeFilesystemSnapshot open_image(std::shared_ptr<StoreByteIo>,NativeImageStorage);
-  // Build a sealed, read-only indexed image from a closed mirrored source.
-  // Both workspace and output must be new. The transient workspace holds an
-  // ordinary single-stream image and has no authority to publish a volume.
+  /// Open and bind an image through its declared storage format.
+  /// @param[in] image Readable backing to retain in the snapshot.
+  /// @param[in] storage Expected image kind and its applicable physical byte limit.
+  /// @return Snapshot bound to the declared format.
+  /// @throws NativeFsError If the descriptor is invalid or the native capability differs.
+  static NativeFilesystemSnapshot open_image(std::shared_ptr<StoreByteIo> image,NativeImageStorage storage);
+  /// Build a sealed read-only image from a closed mirrored indexed snapshot.
+  /// @param[in,out] empty_workspace New backing for the intermediate single-stream image.
+  /// @param[in,out] empty_output Distinct new backing for the sealed image.
+  /// @param[in] new_identity Nonzero identity distinct from the source image.
+  /// @param[in] maximum_physical_bytes Physical byte limit for the sealed output.
+  /// @param[in] compression CPU encoding policy for the intermediate image.
+  /// @return Independently verified sealed snapshot retaining the output backing.
   NativeFilesystemSnapshot create_sealed_indexed_copy(std::shared_ptr<StoreByteIo> empty_workspace,
       std::shared_ptr<StoreByteIo> empty_output,StoreIdentity new_identity,
-      std::uint64_t maximum_physical_bytes,StoreCompressionOptions={}) const;
-  // Export a legacy snapshot with resolved lifetimes to a new, independently
-  // checked indexed image. The source remains selected by any volume head.
+      std::uint64_t maximum_physical_bytes,StoreCompressionOptions compression={}) const;
+  /// Export a legacy snapshot with resolved lifetimes to a new indexed image.
+  /// @param[in,out] empty_target New backing for the mirrored indexed copy.
+  /// @param[in] new_identity Nonzero identity distinct from the source image.
+  /// @param[in] limits Admitted physical byte limit for the copy.
+  /// @param[in] compression CPU encoding policy for the target.
+  /// @return Independently verified indexed snapshot. Existing volume selectors keep their source.
   NativeFilesystemSnapshot create_indexed_copy(std::shared_ptr<StoreByteIo> empty_target,
-      StoreIdentity,PagedStoreLimits,StoreCompressionOptions={}) const;
-  NativeFilesystemSnapshot(NativeFilesystemSnapshot&&) noexcept;
-  NativeFilesystemSnapshot& operator=(NativeFilesystemSnapshot&&) noexcept;
+      StoreIdentity new_identity,PagedStoreLimits limits,StoreCompressionOptions compression={}) const;
+  /// Transfer a snapshot and its cursor ownership.
+  /// @param[in,out] other Source snapshot.
+  NativeFilesystemSnapshot(NativeFilesystemSnapshot&& other) noexcept;
+  /// Replace the current snapshot with an existing snapshot.
+  /// @param[in,out] other Source whose snapshot and cursor ownership are transferred.
+  /// @return This snapshot after the transfer.
+  NativeFilesystemSnapshot& operator=(NativeFilesystemSnapshot&& other) noexcept;
   NativeFilesystemSnapshot(const NativeFilesystemSnapshot&)=delete;
   NativeFilesystemSnapshot& operator=(const NativeFilesystemSnapshot&)=delete;
+  /// Release the retained snapshot and backing reference.
   ~NativeFilesystemSnapshot();
+  /// @return Volume image identity, or a zero identity for a moved-from snapshot.
   StoreIdentity identity() const noexcept;
+  /// @return Image kind and applicable physical byte limit, or the default descriptor after a move.
   NativeImageStorage image_storage() const noexcept;
+  /// @return Selected storage checkpoint, including observed degradation, or default information after a move.
   StoreCommitInfo storage_info() const noexcept;
+  /// @return Native namespace transaction sequence, or zero for a moved-from snapshot.
   std::uint64_t sequence() const noexcept;
-  NativeWorkloadInfo workload_info() const noexcept; // Validated cached scalar; moved-from is disabled.
+  /// @return Cached workload accounting, disabled for unsupported layouts or after a move.
+  NativeWorkloadInfo workload_info() const noexcept;
+  /// @return Shared-base capability and reference counts at this checkpoint.
   NativeSharedBaseInfo shared_base_info() const noexcept;
+  /// Resolve a file or directory using the selected image's naming rules.
+  /// @param[in] path Root-relative path. The empty path selects the root directory.
+  /// @return Metadata for the resolved entry.
   NativeFileInfo stat(std::string_view path) const;
-  // IDs belong to this volume/snapshot. Missing/deleted IDs return not_found;
-  // a later file at the old path is never selected instead.
+  /// Look up a stable inode in this snapshot without resolving a pathname.
+  /// @param[in] inode Inode ID from this image.
+  /// @return Metadata for the exact inode.
+  /// @throws NativeFsError With not_found if the inode is missing or retired.
   NativeFileInfo stat_inode(std::uint64_t inode) const;
+  /// Look up an inode's metadata and persisted lifecycle state.
+  /// @param[in] inode Inode ID from this image.
+  /// @return File metadata with delete-pending and unlinked flags.
   NativeInodeState inode_state(std::uint64_t inode) const;
-  // Absent for legacy/unstamped inodes; never invent original timestamps.
+  /// Read the stored basic metadata tuple.
+  /// @param[in] inode Inode ID from this image.
+  /// @return Stored metadata, or an empty result for a legacy or unstamped inode.
   std::optional<NativeBasicMetadata> basic_metadata(std::uint64_t inode) const;
   std::optional<NativeSecurityDescriptor> security_descriptor(std::uint64_t inode) const;
+  /// Read an inode's file state and optional logical allocation reservation.
+  /// @param[in] inode Inode ID from this image.
+  /// @return Inode metadata and allocation accounting.
   NativeInodeAllocationInfo allocation_info(std::uint64_t inode) const;
+  /// @return Charged and live extent counts for the selected namespace.
   NativeAllocationUsage allocation_usage() const;
+  /// @return Whether persisted delete-pending or detached inodes need session recovery.
   bool needs_session_recovery() const noexcept;
+  /// Enumerate a directory's direct children.
+  /// @param[in] directory Root-relative path, empty for root.
+  /// @return Owned list of entries in canonical name order.
   std::vector<NativeFileInfo> list(std::string_view directory="") const;
+  /// Enumerate direct children by stable directory inode.
+  /// @param[in] directory Directory inode from this image.
+  /// @return Owned list of entries in canonical name order.
   std::vector<NativeFileInfo> list_inode(std::uint64_t directory) const;
-  // Canonical-name keyset order, 1..1024 results. Continuation belongs to this
-  // exact immutable snapshot/directory; move preserves it, reopening does not.
-  // It does not pin a mutable writer or make a live directory scan atomic.
+  /// Read a page of direct children in canonical name order from this immutable snapshot.
+  /// Moving the snapshot preserves cursor ownership. A reopen creates a new ownership scope.
+  /// @param[in] directory Directory inode from this image.
+  /// @param[in] after Cursor returned for this snapshot and directory, or default to start at the first entry.
+  /// @param[in] maximum Maximum entries to return, from 1 through 1,024.
+  /// @return Owned entries and an optional cursor for the following page.
+  /// @throws NativeFsError With invalid_operation for a mismatched cursor, or limit for an invalid page size.
   NativeDirectoryPage list_inode_page(std::uint64_t directory,
       const NativeDirectoryCursor& after={},std::size_t maximum=128) const;
-  // Root-relative '/' paths under the image's name rules.
-  // Short reads at EOF; holes are zeros; full extent integrity precedes exposure.
+  /// Read a verified byte range from a file selected by path.
+  /// @param[in] path Root-relative file path under the image's naming rules.
+  /// @param[in] offset Starting logical byte offset.
+  /// @param[in] bytes Requested byte count, at most kNativeMaxReadBytes.
+  /// @return Owned bytes, shortened at EOF, with zeros for holes.
   std::vector<std::byte> read(std::string_view path,std::uint64_t offset,std::uint32_t bytes) const;
+  /// Read a verified byte range from a file selected by inode.
+  /// @param[in] inode File inode from this image.
+  /// @param[in] offset Starting logical byte offset.
+  /// @param[in] bytes Requested byte count, at most kNativeMaxReadBytes.
+  /// @return Owned bytes, shortened at EOF, with zeros for holes.
   std::vector<std::byte> read_inode(std::uint64_t inode,
       std::uint64_t offset,std::uint32_t bytes) const;
-  // Up to 1024 ranges and kNativeMaxReadBytes of total requested data.
-  // Results follow request order. Each range has read_inode's EOF, hole and
-  // integrity semantics. A failed range throws before any results are returned.
-  std::vector<std::vector<std::byte>> read_inode_ranges(std::span<const NativeInodeReadRange>) const;
+  /// Read a batch with the same EOF, hole and integrity rules as read_inode.
+  /// @param[in] ranges Up to 1,024 requests totaling at most kNativeMaxReadBytes requested bytes.
+  /// @return Owned buffers in request order, after every range succeeds.
+  /// @throws NativeFsError With limit if the batch exceeds either request budget.
+  std::vector<std::vector<std::byte>> read_inode_ranges(std::span<const NativeInodeReadRange> ranges) const;
+  /// Audit the complete selected native inventory, including sealed backing when present.
   void verify_all() const;
  private:
   friend class NativeFilesystemWriter;
@@ -433,24 +494,32 @@ class NativeFilesystemSnapshot final {
 class NativeFilesystemWriter final {
  public:
   class SharedBaseWork;
-  // A NEW empty generation-zero object store only. Never reinterprets existing objects.
+  /// Publish an empty bounded namespace over a flat object store.
+  /// @param[in] objects New empty generation-zero writer whose lease is transferred.
+  /// @return Native writer with the initial root directory published.
   static NativeFilesystemWriter initialize(ObjectStoreWriter objects);
-  // Explicitly opt into a NEW empty paged store (initial publication generation
-  // 2). Uses the same mutation/session engine and namespace bytes. Flat volume-
-  // head/recompression facilities require their existing flat backend.
+  /// Publish an empty bounded namespace over a paged object store.
+  /// @param[in] objects New empty generation-two writer whose lease is transferred.
+  /// @return Native writer with the initial root directory published.
   static NativeFilesystemWriter initialize(PagedObjectStoreWriter objects);
-  // Explicit inode-record namespace layout on a NEW empty paged backend.
-  // Publishes a fixed root and individual inode records atomically; no format
-  // conversion of existing images. Current in-memory namespace limits remain.
-  // Workload accounting and format-7 shared references are enabled from start.
+  /// Publish a bounded namespace with a fixed namespace root and individual inode records.
+  /// The format includes workload accounting and support for exact shared extent references.
+  /// @param[in] objects New empty paged writer whose lease is transferred.
+  /// @return Native writer with the initial root and inode record published atomically.
   static NativeFilesystemWriter initialize_inode_records(PagedObjectStoreWriter objects);
-  // New empty layout with separately indexed canonical directory names.
-  // Existing layouts are never converted in place. Current frontend limits remain.
+  /// Publish a bounded inode-record namespace with a separate canonical directory name index.
+  /// @param[in] objects New empty paged writer whose lease is transferred.
+  /// @return Native writer for the directory-indexed bounded layout.
   static NativeFilesystemWriter initialize_indexed_names(PagedObjectStoreWriter objects);
-  // New mirrored volume with on-demand indexed metadata and path transactions.
-  // NativeFileSession owns file contexts and selector handoff.
+  /// Publish a mirrored indexed namespace with on-demand metadata and path transactions.
+  /// NativeFileSession owns file contexts and selector handoff.
+  /// @param[in] objects New empty mirrored paged writer whose lease is transferred.
+  /// @param[in] data_layout Initial small-file storage policy.
+  /// @return Native writer for the indexed layout.
   static NativeFilesystemWriter initialize_indexed(PagedObjectStoreWriter objects,
-      NativeIndexedDataLayout=NativeIndexedDataLayout::extents);
+      NativeIndexedDataLayout data_layout=NativeIndexedDataLayout::extents);
+  /// @return The writer's underlying native image kind.
+  /// @throws NativeFsError If the writer is unavailable.
   NativeImageKind image_kind() const;
   // Capability-3 namespace on a NEW empty mirrored paged store. Ordinary
   // writes stay independent; explicit shared-base work is separately selected.
@@ -488,15 +557,23 @@ class NativeFilesystemWriter final {
   NativeFsCommit coalesce_equal_extents();
   // Cached diagnostic only; disabled after move/fencing. No I/O/allocation.
   NativeWorkloadInfo workload_info() const noexcept;
-  // Object writer must already hold its qualified backend lease/recovery fence.
-  // Ordinary admission refuses pending/unlinked state. A live old file context
-  // must never be silently treated as closed.
+  /// Resume a bounded flat namespace after storage recovery.
+  /// @param[in] objects Recovered writer holding the qualified backend lease and recovery fence.
+  /// @return Native writer admitted for ordinary mutations.
+  /// @throws NativeFsError If the namespace is unverified or persisted file contexts need recovery.
   static NativeFilesystemWriter resume(ObjectStoreWriter objects);
+  /// Resume a paged native namespace after storage recovery.
+  /// @param[in] objects Recovered writer holding the qualified backend lease and recovery fence.
+  /// @return Native writer admitted for ordinary mutations.
+  /// @throws NativeFsError If the namespace is unverified or persisted file contexts need recovery.
   static NativeFilesystemWriter resume(PagedObjectStoreWriter objects);
-  // Requires independently confirmed retirement of old file contexts and
-  // exclusive backend ownership. Resolve persisted deletions and detached
-  // inode retirement through verified transactions before returning.
+  /// Resume a flat namespace after independently confirming retirement of all old file contexts.
+  /// @param[in] objects Recovered, exclusively owned writer whose lease is transferred.
+  /// @return Native writer after verified transactions complete persisted deletions and inode retirement.
   static NativeFilesystemWriter resume_closed_session(ObjectStoreWriter objects);
+  /// Resume a paged namespace after independently confirming retirement of all old file contexts.
+  /// @param[in] objects Recovered, exclusively owned writer whose lease is transferred.
+  /// @return Native writer after verified transactions complete persisted deletions and inode retirement.
   static NativeFilesystemWriter resume_closed_session(PagedObjectStoreWriter objects);
   // Copy a quiescent latest snapshot into an empty NEW volume identity.
   // Preserve inode IDs/sequences/contents, rebind namespace identity, and
@@ -527,13 +604,14 @@ class NativeFilesystemWriter final {
   NativeFilesystemWriter(const NativeFilesystemWriter&)=delete;
   NativeFilesystemWriter& operator=(const NativeFilesystemWriter&)=delete;
   ~NativeFilesystemWriter();
-  // Legacy batches admit up to 16 operations and 1 MiB per write. Indexed
-  // batches admit up to kStoreMaxObjects operations. Both cap file data at
-  // kStoreMaxTransactionBytes. Dirty extent and backing limits still apply.
-  // Each publication commits metadata and changed extents atomically.
-  // All-zero extents are omitted; exact unchanged bytes reuse immutable records.
-  // Nonempty identical writes still publish metadata and the normal barriers.
-  // Old snapshots keep their original records.
+  /// Commit ordered namespace mutations and changed extents in one publication.
+  /// Legacy layouts allow 16 operations and 1 MiB per write. Indexed layouts
+  /// allow kStoreMaxObjects operations. Both cap batch data at kStoreMaxTransactionBytes.
+  /// Zero extents can be omitted. Identical nonempty writes reuse unchanged
+  /// extent records while still publishing metadata. Earlier snapshots retain their records.
+  /// @param[in] mutations Nonempty ordered batch subject to dirty extent and backing limits.
+  /// @return The committed file transaction and selected storage checkpoint.
+  /// @throws NativeFsError If admission, staging, or publication fails.
   NativeFsCommit apply(std::span<const NativeFileMutation> mutations);
   // File operations and metadata replacements share the layout's batch limit.
   // File operations run first; metadata selectors address stable IDs or this
@@ -561,17 +639,19 @@ class NativeFilesystemWriter final {
   std::optional<NativeSecurityDescriptor> inspect_security_descriptor(std::uint64_t inode) const;
   NativeFsCommit set_basic_metadata(std::uint64_t inode,const NativeBasicMetadata&);
   std::optional<NativeBasicMetadata> inspect_basic_metadata(std::uint64_t inode) const;
-  // Resolve a stable LIVE inode against the last acknowledged namespace, then
-  // use the same atomic staging/replicated publication as apply(). One control
-  // thread; no path lookup by the caller and no intermediate callback.
-  // The full input cap is 1 MiB for legacy layouts and
-  // kStoreMaxTransactionBytes for indexed layouts. Constrained writes may
-  // accept fewer bytes. Append selects the current EOF.
-  // Zero accepted bytes publish nothing. A removed inode is never redirected.
-  // Detached inodes stay writable until explicitly retired. These APIs do not
-  // track Windows open contexts or enable a mounted writable session.
+  /// Publish a write against the selected live or detached inode on the writer's control thread.
+  /// A detached inode stays addressable until retirement. Use NativeFileSession for owned file contexts.
+  /// @param[in] inode Stable inode ID in this volume, resolved against the last acknowledged namespace.
+  /// @param[in] offset Requested logical byte offset. Append uses the current EOF.
+  /// @param[in] bytes Input limited to 1 MiB for legacy layouts or kStoreMaxTransactionBytes for indexed layouts.
+  /// @param[in] options Append and constrained-write policy. A constrained write may accept fewer bytes.
+  /// @return Actual offset, accepted byte count and transaction result. A zero-byte result preserves the checkpoint.
   NativeInodeWriteCommit write_inode(std::uint64_t inode,std::uint64_t offset,
       std::span<const std::byte> bytes,NativeInodeWriteOptions options={});
+  /// Set EOF on a file inode, releasing truncated extent references or extending with zeros.
+  /// @param[in] inode Stable file inode ID in this volume.
+  /// @param[in] bytes New logical file length in bytes.
+  /// @return The native transaction result for the resulting file length.
   NativeFsCommit truncate_inode(std::uint64_t inode,std::uint64_t bytes);
   // Trusted requested effects, not explicit user SetBasicInfo. One data/basic
   // transaction; preserve original creation/untouched values and require a

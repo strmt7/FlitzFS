@@ -82,6 +82,25 @@ trained dictionaries at 4 and 8 KiB failed to improve the independent
 portfolio after paying for their records. Paid 8, 16 and 32 KiB projections of
 earlier extents earned zero selections in this screening.
 
+### Earlier-file retirement
+
+A follow-up prices the selected object image after removing the earlier files
+and keeping every surviving file, exact alias and referenced context. It checks
+every subset of the eligible earlier anchors. At both failure units, the
+smallest post-retirement footprint ties independent encoding for all four
+cohorts. Keeping all selected contexts also ties size, while retaining one to
+six otherwise unowned anchor records. An equal-size choice can therefore favor
+independent reads, once the rewrite costs and snapshot owners are accounted for.
+
+The native dense retirement replay exercises the current shared-base format.
+It retires the earlier files through the owning session, holds the old snapshot
+across publication and independently verifies the selected result after release.
+Existing materialized grouping saved 64 KiB in each 4 KiB corpus and tied
+independent encoding in both 64 KiB cases. This provides a concrete baseline
+for a proposal to reuse existing standalone extents as context.
+[Native retirement profile](../BENCHMARK_PROTOCOL.md#dense-rewrite-with-earlier-file-retirement) ·
+[Modeled and native retirement evidence](../evidence/cloud-context-retirement-review-2026-12-03.json)
+
 ## Implementation and acceptance order
 
 1. Add a shadow price for using an already live, independently decodable extent
