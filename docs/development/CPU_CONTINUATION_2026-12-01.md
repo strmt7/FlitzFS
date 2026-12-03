@@ -582,11 +582,15 @@ execution and mounted client behavior in the Windows hardware run.
     finished every 4,000-offer window. Extended controls verified
     equal logical lookups, provider traffic and selected bytes.
     [Bounded catalog lookup evidence](../evidence/cloud-catalog-quiet-lookups-2026-12-03.json)
-15. Qualify the bounded lookup change with foreground requests arriving
-    between maintenance opportunities. Measure scheduling delay and
-    callback latency on the installed host. On CPU models, add mixed
-    traces with productive alternate matches and changing catalog
-    generations before tuning the per-opportunity probe cap.
+15. The CPU replay now interrupts a stale nomination lookup with a foreground
+    read, rebinds the running controller to a newer catalog and admits another
+    foreground read before maintenance resumes. Both deferrals leave lookup
+    and backing activity unchanged. The live alternate yields one group, and
+    an independent reopen verifies all 14 files. Extend this to catalog
+    generations published by funded maintenance on the same binding, then
+    measure scheduling delay and callback latency on the installed host before
+    tuning the per-opportunity probe cap.
+    [Foreground and catalog rebinding evidence](../evidence/cloud-catalog-foreground-transition-2026-12-03.json)
 
 ### E06 · Protected representation and evolution
 

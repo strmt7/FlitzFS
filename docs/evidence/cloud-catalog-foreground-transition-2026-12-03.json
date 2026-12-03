@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T19:13:19+00:00",
+  "base_commit": "95db45b0f0bd2a933cb34c0fe9e16d7dd8b31310",
+  "base_tree": "536d01006eae49c28911e639ef6961a792d81eaf",
+  "source_blobs": {
+    "src/indexed_coherence.cpp": "1f11812a41f9ed9966b633a185fb4c8ed0cae341",
+    "src/native_maintenance.cpp": "6169165a7aa127eda270a779fe9e139d89c10d26",
+    "src/native_session.cpp": "103d657aff5e2aa25edfdb88eb2438e2a04cc71f",
+    "src/paged_store.cpp": "04047998fcf3133b9ffeb203725f9aa06e9d2138",
+    "tests/test_native_group_maintenance.cpp": "9fcfb945e2d387c32706ad2dc81cf3b8690f623b"
+  },
+  "scope": "GNU 14.2 -O2 Linux x64 tests with exact-base core overlays, using RAM-backed indexed volumes and catalogs in raw and codec-enabled builds.",
+  "method": "Keep one maintenance controller through a checked stale primary lookup. Present a pending foreground read, publish a newer external catalog generation with a live alternate, rebind that checkpoint, and present another pending foreground read. For each deferral compare elapsed maintenance work, lookup and publication counters, and image and catalog read and write counts. Check the original pinned catalog before and after the writer publishes.",
+  "data_oracle": "Independently reopen the selected volume, compact into new memory backing, reopen the compacted image, scrub it, and compare the acknowledged payload of each of the 14 files for each scenario.",
+  "matched_replays": {
+    "stale_primary": {
+      "groups": 0,
+      "image_bytes": 1990656,
+      "catalog_bytes": 155648,
+      "selector_bytes": 131072,
+      "lookups": 2,
+      "cached_misses": 68,
+      "foreground_deferrals": 0,
+      "catalog_write_bound": 20480,
+      "files": 14,
+      "exact_cpu_readback": 1
+    },
+    "existing_live_alternate": {
+      "groups": 1,
+      "image_bytes": 1859584,
+      "catalog_bytes": 167936,
+      "selector_bytes": 131072,
+      "lookups": 4,
+      "cached_misses": 129,
+      "foreground_deferrals": 0,
+      "catalog_write_bound": 40960,
+      "files": 14,
+      "exact_cpu_readback": 1
+    },
+    "foreground_across_rebind": {
+      "groups": 1,
+      "image_bytes": 1859584,
+      "catalog_bytes": 167936,
+      "selector_bytes": 131072,
+      "lookups": 7,
+      "cached_misses": 254,
+      "foreground_deferrals": 2,
+      "catalog_write_bound": 40960,
+      "files": 14,
+      "exact_cpu_readback": 1
+    }
+  },
+  "regressions": {
+    "raw": {
+      "binary_sha256": "3fffe502fb2574561626bc0831223d194eb0546a6ea840128db2bee24e683fd0",
+      "modes": {
+        "indexed-coherence-ranges": {
+          "checks": 8243,
+          "log_sha256": "96a21d065bfae93eb0765484f900a129d63e8d8222ea4c181be6dba65832430e"
+        },
+        "indexed-displaced-coherence": {
+          "checks": 50745,
+          "log_sha256": "2febf1f5bdc0a77250b773d71e9a5f8c509f75dcdb2206ce11ca2a20c7c7546c"
+        },
+        "indexed-coherence": {
+          "checks": 2084,
+          "log_sha256": "9bc98c6227b8c717aba6678842d3ad24de0f879fe0429b5d1fdc4fea49507dd5"
+        },
+        "indexed-projected-coherence": {
+          "checks": 14025,
+          "log_sha256": "698aa01fedf9905854e7df4f3a1f7e2d82d2fd857c0dd3cd0515c89c8061440c"
+        }
+      }
+    },
+    "codecs": {
+      "binary_sha256": "682e8d2ab85d999ca1affb8e27e8e5af64418a7742347501992365c06de43a5c",
+      "modes": {
+        "indexed-coherence-ranges": {
+          "checks": 8243,
+          "log_sha256": "96a21d065bfae93eb0765484f900a129d63e8d8222ea4c181be6dba65832430e"
+        },
+        "indexed-displaced-coherence": {
+          "checks": 50745,
+          "log_sha256": "2febf1f5bdc0a77250b773d71e9a5f8c509f75dcdb2206ce11ca2a20c7c7546c"
+        },
+        "indexed-coherence": {
+          "checks": 2084,
+          "log_sha256": "9bc98c6227b8c717aba6678842d3ad24de0f879fe0429b5d1fdc4fea49507dd5"
+        },
+        "indexed-projected-coherence": {
+          "checks": 14023,
+          "log_sha256": "da952ef3b6674aab20dafecbf5824fe34bb87a206c605237838d657753bdf9c6"
+        }
+      }
+    }
+  },
+  "checks": 150192,
+  "windows_x64_syntax": {
+    "compiler": "Clang 23.1.7",
+    "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pending": "Funded maintenance publication within the same binding, installed foreground callback timing and persistent-media qualification."
+}

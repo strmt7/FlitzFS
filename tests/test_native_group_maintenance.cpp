@@ -3990,13 +3990,16 @@ void indexed_catalog_displaced_candidate() {
   constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
   Fixture seed(4096,0,true);
   std::vector<std::pair<std::string,Bytes>> originals;
+  auto early_decoy=family(0);
+  early_decoy[kNativeExtentBytes/4]^=std::byte{0x36};
+  originals.emplace_back("early-edited",std::move(early_decoy));
   originals.emplace_back("original",family(0));
   for(unsigned i=0;i<10;++i)
     originals.emplace_back("noise-"+std::to_string(i),data(kNativeExtentBytes,44000+i));
-  auto distant=originals.front().second;
+  auto distant=originals[1].second;
   distant[kNativeExtentBytes/2+17]^=std::byte{0x5c};
   originals.emplace_back("distant",std::move(distant));
-  auto decoy=originals.front().second;
+  auto decoy=originals[1].second;
   decoy[kNativeExtentBytes/3]^=std::byte{0x71};
   originals.emplace_back("edited",std::move(decoy));
   for(const auto& [name,bytes]:originals)put(*seed.session,name,bytes);
@@ -4011,39 +4014,82 @@ void indexed_catalog_displaced_candidate() {
     for(unsigned i=0;i<8;++i)feature.bands[0]|=std::uint64_t(std::to_integer<unsigned>(digest[i]))<<(8*i);
     return IndexedCoherencePosting{0,feature};
   };
-  const auto old=posting(originals.front()),latest=posting(originals.back());
-  require(old.representative.bands[0]==latest.representative.bands[0] &&
+  const auto early=posting(originals.front()),old=posting(originals[1]),latest=posting(originals.back());
+  const auto fingerprint=old.representative.bands[0];
+  require(early.representative.bands[0]==fingerprint && latest.representative.bands[0]==fingerprint &&
+      early.representative.revision<old.representative.revision &&
       old.representative.revision<latest.representative.revision,"expected a newer nomination for the same key");
-  auto& edited=originals.back();
-  edited.second=data(kNativeExtentBytes,72727);
-  const auto handle=seed.session->open(edited.first,{true,true,false});
-  seed.session->write(handle,0,edited.second);seed.session->cleanup(handle,false);seed.session->close(handle);
+  for(auto index:{std::size_t{0},originals.size()-1}) {
+    auto& [name,bytes]=originals[index];
+    bytes=data(kNativeExtentBytes,72727+index);
+    const auto handle=seed.session->open(name,{true,true,false});
+    seed.session->write(handle,0,bytes);seed.session->cleanup(handle,false);seed.session->close(handle);
+  }
   struct Outcome {std::uint64_t groups,image_bytes,catalog_bytes,selector_bytes,lookups,writes;};
-  const auto run=[&](bool seeded_history) {
+  enum class Replay {latest_only,seeded_history,foreground_rebind};
+  const auto run=[&](Replay replay) {
     auto catalog=ram(4096);
+    auto writer=IndexedCoherenceWriter::create(catalog,id(90),id(1),limits);
+    const bool foreground_rebind=replay==Replay::foreground_rebind;
     std::uint64_t writes=0;
-    {
-      auto writer=IndexedCoherenceWriter::create(catalog,id(90),id(1),limits);
-      if(seeded_history)writes+=writer.publish(std::span(&old,1),UINT64_MAX).write_bytes_upper_bound;
-      writes+=writer.publish(std::span(&latest,1),UINT64_MAX).write_bytes_upper_bound;
-      require(writer.snapshot().find(0,latest.representative.bands[0])==latest.representative,
-          "newest representative did not survive catalog publication");
-    }
+    if(replay==Replay::seeded_history)writes+=writer.publish(std::span(&old,1),UINT64_MAX).write_bytes_upper_bound;
+    const auto& initial=foreground_rebind?early:latest;
+    writes+=writer.publish(std::span(&initial,1),UINT64_MAX).write_bytes_upper_bound;
+    const auto pinned=writer.snapshot();
+    require(pinned.find(0,fingerprint)==initial.representative,
+        "newest representative did not survive catalog publication");
     Fixture f(image(seed.head->stable,4096),image(seed.image->stable,4096),raw);
     f.session->bind_indexed_coherence(catalog,limits);
     NativeGroupMaintenance controller(*f.session);
+    unsigned foreground_deferrals=0;
+    const auto defer_for_foreground=[&] {
+      const auto prior=controller.progress();
+      const auto reads=catalog->read_calls,image_reads=f.image->read_calls;
+      const auto writes_before=catalog->writes,image_writes=f.image->writes;
+      auto observed=f.clock.next();
+      observed.foreground_pending=true;
+      const auto deferred=controller.advance(observed,f.clock.now);
+      require(deferred.deferral==Defer::foreground && deferred.elapsed_work_ns==prior.elapsed_work_ns &&
+          deferred.coherence_cached_misses==prior.coherence_cached_misses &&
+          deferred.coherence_lookups==prior.coherence_lookups && deferred.published_groups==prior.published_groups &&
+          catalog->read_calls==reads && catalog->writes==writes_before &&
+          f.image->read_calls==image_reads && f.image->writes==image_writes,
+          "pending foreground work did not defer catalog work");
+      const auto& [name,bytes]=originals.back();
+      const auto handle=f.session->open(name,{true,false,false});
+      require(f.session->read(handle,0,kNativeExtentBytes)==bytes,"foreground read crossed catalog generations");
+      f.session->cleanup(handle,false);f.session->close(handle);
+      ++foreground_deferrals;
+    };
     for(unsigned tick=0;tick<2000 && controller.pending();++tick) {
       auto observed=f.clock.next();
       observed.physical_available=observed.physical_total/16+64*(33ULL*kNativeExtentBytes);
       const auto prior=controller.progress();
+      const auto reads=catalog->read_calls;
       const auto progress=controller.advance(observed,f.clock.now);
       const auto lookups=progress.coherence_lookups-prior.coherence_lookups;
       const auto cached=progress.coherence_cached_misses-prior.coherence_cached_misses;
       require(progress.phase!=Phase::failed && lookups<=1 && lookups+cached<=4,
           "displaced candidate exceeded its lookup budget");
+      if(foreground_rebind && !foreground_deferrals && lookups==1 && catalog->read_calls>reads) {
+        require(!progress.coherence_matches && controller.pending(),"stale catalog unexpectedly supplied a live match");
+        defer_for_foreground();
+        const std::array batch{old,latest};
+        writes+=writer.publish(batch,UINT64_MAX).write_bytes_upper_bound;
+        const auto next=writer.snapshot();
+        require(next.info().generation>pinned.info().generation && next.find(0,fingerprint)==latest.representative &&
+            next.has_alternates() && pinned.find(0,fingerprint)==early.representative && !pinned.has_alternates(),
+            "new catalog checkpoint did not preserve the checked prior generation");
+        f.session->bind_indexed_coherence(catalog,limits);
+        defer_for_foreground();
+      }
     }
     const auto progress=controller.progress();
     require(!controller.pending() && !progress.coherence_failures,"displaced candidate scan did not settle");
+    if(foreground_rebind)
+      require(foreground_deferrals==2 && progress.coherence_cached_misses && progress.coherence_matches &&
+          progress.attempted_groups==1 && progress.published_groups==1,
+          "rebinding did not recover the alternate after foreground deferral");
     controller.cancel();f.session.reset();
     const auto closed=NativeVolumeHeadView::open(f.head,id(90),
         [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==id(1)?f.image:nullptr;});
@@ -4055,17 +4101,21 @@ void indexed_catalog_displaced_candidate() {
       require(reopened.read(name,0,kNativeExtentBytes)==bytes,"displaced candidate changed acknowledged bytes");
     const Outcome outcome{progress.published_groups,compacted->extent(),catalog->extent(),f.head->extent(),
         progress.coherence_lookups,writes};
-    std::cout<<"coherence_displacement seeded_history="<<seeded_history<<" groups="<<outcome.groups
+    std::cout<<"coherence_displacement replay="<<static_cast<unsigned>(replay)<<" groups="<<outcome.groups
         <<" image_bytes="<<outcome.image_bytes<<" catalog_bytes="<<outcome.catalog_bytes
         <<" selector_bytes="<<outcome.selector_bytes<<" lookups="<<outcome.lookups
+        <<" cached_misses="<<progress.coherence_cached_misses<<" foreground_deferrals="<<foreground_deferrals
         <<" catalog_write_bound="<<outcome.writes<<" files="<<originals.size()<<" exact_cpu_readback=1\n";
     return outcome;
   };
-  const auto latest_only=run(false),with_previous=run(true);
+  const auto latest_only=run(Replay::latest_only),with_previous=run(Replay::seeded_history);
+  const auto rebound=run(Replay::foreground_rebind);
   require(!latest_only.groups && with_previous.groups==1 &&
       with_previous.image_bytes+with_previous.catalog_bytes+with_previous.selector_bytes<
           latest_only.image_bytes+latest_only.catalog_bytes+latest_only.selector_bytes,
       "the displaced live match did not reduce the occupied volume and catalog");
+  require(rebound.image_bytes==with_previous.image_bytes && rebound.selector_bytes==with_previous.selector_bytes,
+      "foreground deferral and catalog rebinding changed settled volume size");
 }
 void indexed_catalog_shift_candidate(bool secondary=false,Bytes public_sample={}) {
   constexpr PagedStoreLimits limits{kStoreMaxPhysicalBytes};

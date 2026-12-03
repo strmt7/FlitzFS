@@ -506,6 +506,13 @@ An unreadable catalog is retired and the ordinary window can continue. A fresh
 catalog can wake a settled controller. Selecting another image retires the
 earlier catalog owner.
 
+A CPU replay pauses the controller for foreground reads on both sides of
+rebinding to a newer catalog checkpoint. The controller does no catalog or
+image I/O on those deferred opportunities, then uses the live alternate to
+publish one group at the same selected volume size as the uninterrupted
+control. An independent reopen verifies all 14 files.
+[Foreground and catalog rebinding evidence](evidence/cloud-catalog-foreground-transition-2026-12-03.json)
+
 The catalog snapshot retains the parsed descriptors from its verified tree
 root. Point lookups and successor lookups reuse that one page for the lifetime
 of the selected checkpoint. A successor follows the first child whose verified
