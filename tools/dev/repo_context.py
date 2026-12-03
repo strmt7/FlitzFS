@@ -2,6 +2,8 @@
 """Find FlitzFS plans, evidence and source without printing full ledgers."""
 
 import argparse
+from collections import Counter, defaultdict
+from io import BytesIO
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -81,6 +83,56 @@ def review_sources(tree):
             yield relative, blob
 
 
+def review_revision(state, current):
+    receipt = load(state["cloud_initial_release_code_review"])
+    revision = "HEAD" if current else receipt["source_commit"]
+    commit, tree = git("rev-parse", revision, f"{revision}^{{tree}}").decode("ascii").splitlines()
+    if not current and tree != receipt["source_tree"]:
+        raise ValueError("Review baseline tree differs from the inventory receipt")
+    return commit, tree
+
+
+def blob_line_counts(inventory):
+    blobs = dict.fromkeys(blob for _, blob in inventory)
+    request = "".join(f"{blob}\n" for blob in blobs).encode("ascii")
+    result = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, timeout=5,
+                            check=True, input=request, stdout=subprocess.PIPE)
+    with BytesIO(result.stdout) as stream:
+        for expected in blobs:
+            identity, kind, size = stream.readline().split()
+            if identity.decode("ascii") != expected or kind != b"blob":
+                raise ValueError(f"Source inventory expected blob {expected}")
+            data = stream.read(int(size))
+            if stream.read(1) != b"\n":
+                raise ValueError(f"Incomplete canonical source for blob {expected}")
+            yield expected, len(data.splitlines())
+        if stream.read(1):
+            raise ValueError("Unexpected object data after the source inventory")
+
+
+def print_review_summary(state):
+    commit, tree = review_revision(state, current=False)
+    ledger = (ROOT / state["release_code_review"]).read_text(encoding="utf-8")
+    reviewed = set(REVIEW_ROW.findall(ledger))
+    inventory = list(review_sources(tree))
+    lines = dict(blob_line_counts(inventory))
+    sections = defaultdict(Counter)
+    for path, blob in inventory:
+        counts = sections[path.split("/", 1)[0]]
+        counts["files"] += 1
+        counts["lines"] += lines[blob]
+        if (path, blob) in reviewed:
+            counts["reviewed_files"] += 1
+            counts["reviewed_lines"] += lines[blob]
+    totals = sum(sections.values(), Counter())
+    print(f"Baseline {commit} | tree {tree}")
+    print("Path\tReviewed files\tPending files\tReviewed lines\tPending lines")
+    for path, counts in [*sorted(sections.items()), ("Total", totals)]:
+        print(f"{path}\t{counts['reviewed_files']}\t{counts['files'] - counts['reviewed_files']}\t"
+              f"{counts['reviewed_lines']}\t{counts['lines'] - counts['reviewed_lines']}")
+    print("Pending includes files with a partial review.")
+
+
 def reviewed_ranges(ledger):
     covered = {}
     for path, blob, text in REVIEW_RANGE_ROW.findall(ledger):
@@ -138,12 +190,8 @@ def print_review_source(state, selector, *, current=False):
     scope = PurePosixPath(scope).as_posix()
     if first < 1:
         raise ValueError("Source line must be positive")
-    receipt = load(state["cloud_initial_release_code_review"])
-    revision = "HEAD" if current else receipt["source_commit"]
     basis = "current" if current else "baseline"
-    commit, tree = git("rev-parse", revision, f"{revision}^{{tree}}").decode("ascii").splitlines()
-    if not current and tree != receipt["source_tree"]:
-        raise ValueError("Review baseline tree differs from the inventory receipt")
+    commit, tree = review_revision(state, current)
     reviewed = set()
     partial = {}
     if not separator:
@@ -176,6 +224,7 @@ def main():
                       help="Read one pending baseline source window or revisit an exact file and line")
     mode.add_argument("--review-current", metavar="PATH[:LINE]", nargs="?", const=".",
                       help="Read one unreviewed Git HEAD source window or revisit an exact file and line")
+    mode.add_argument("--review-summary", action="store_true", help="Count exact baseline review coverage by path")
     args = parser.parse_args()
     try:
         if args.package or args.packages:
@@ -191,6 +240,9 @@ def main():
             return
 
         state = load(STATE)
+        if args.review_summary:
+            print_review_summary(state)
+            return
         current = args.review_current is not None
         if current or args.review_next is not None:
             selector = args.review_current if current else args.review_next
@@ -215,7 +267,7 @@ def main():
             print(f"CPU implementation plan  {handoff}")
         print(f"Release gates  {state['release_execution_plan']}#current-gate-ledger")
         print("Component contracts  docs/reference/README.md")
-        print("Targeted lookup  --packages, --package E01, --evidence KEY, --review-next PATH, --review-current PATH")
+        print("Targeted lookup  --packages, --package E01, --evidence KEY, --review-summary, --review-next PATH, --review-current PATH")
     except (KeyError, OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"FlitzFS context lookup failed: {error}\n")
 

@@ -19,9 +19,11 @@ and recheck the affected calls before carrying coverage to the new blob.
 All 226 baseline files under `src` and `include` are reviewed, including
 98 Windows implementation files. At `528f024`, the 228 current files
 under `src` and `include` also have complete coverage. Remaining baseline
-work is in tests, build definitions, developer tooling and release workflows.
+work is in tests, vendored code, developer tooling and release workflows.
 
-Use `python3 tools/dev/repo_context.py --review-next src` for one pending
+Run `python3 tools/dev/repo_context.py --review-summary` for baseline counts
+by path, computed from the canonical tree and exact ledger entries. Use
+`python3 tools/dev/repo_context.py --review-next src` for one pending
 baseline source window. Pass the reported position, such as
 `--review-next src/native_session.cpp:121`, to continue an exact file.
 Record partial review ranges to resume at the first unchecked line of an
@@ -488,6 +490,8 @@ original baseline.
 | [Retired extent payload staging](../../src/native_indexed_volume.cpp) | `c37af2089e295039245701bf92cceae4aa51997b` | 1–3,616 | Verify removed records and preserve dependencies while avoiding payload compaction for enumerated removals |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
+| [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |
+| [Source review summary tests](../../tools/dev/test_repo_context.py) | `e4bcc7bc4e424b4fc01e0e906292d94fc2a552b0` | 1–82 | Duplicate blob reads, stale path/blob pairs, partial coverage and malformed Git object data |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

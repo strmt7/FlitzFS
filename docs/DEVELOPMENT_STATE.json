@@ -71,8 +71,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "63110de948017e2730a76d0a5d74a0c8997dc343",
-    "published_tree": "6588dfafcf534e94337ea2871d78c35d4a61ba98",
+    "published_through": "cde4226c18eb0c13bd63e006fec3167a023d6a25",
+    "published_tree": "295e8465b1b91cbc0f96603f20f819add6f2a359",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -169,7 +169,8 @@
       "b0dad3c12057a9870f9c2793189ef4aac50670e0": "docs/evidence/cloud-indexed-inline-payload-2026-12-03.json",
       "3a512140ea97c203098819e0f3a4cbf684cb0d37": "docs/evidence/cloud-packed-inode-ram-budget-2026-12-03.json",
       "528f024890a1fd0540723feecae8313a8a18af5d": "docs/evidence/cloud-indexed-mixed-overwrite-2026-12-03.json",
-      "63110de948017e2730a76d0a5d74a0c8997dc343": "docs/evidence/cloud-indexed-retirement-payload-2026-12-03.json"
+      "63110de948017e2730a76d0a5d74a0c8997dc343": "docs/evidence/cloud-indexed-retirement-payload-2026-12-03.json",
+      "cde4226c18eb0c13bd63e006fec3167a023d6a25": "docs/evidence/cloud-interruption-fixture-retention-2026-12-03.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

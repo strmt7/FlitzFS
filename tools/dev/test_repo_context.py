@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -44,6 +45,37 @@ class ReviewRanges(unittest.TestCase):
             repo_context.reviewed_ranges(self.row(self.path, self.blob, "8–7"))
         with self.assertRaisesRegex(ValueError, "extends past the end"):
             self.window(1, [(1, 31)])
+
+
+class ReviewSummary(unittest.TestCase):
+    def test_batch_counts_canonical_lines_for_one_read_per_blob(self):
+        first,second,empty="a"*40,"b"*40,"c"*40
+        inventory=[("src/a.cpp",first),("include/a.hpp",first),("tools/t.py",second),("tests/empty.cpp",empty)]
+        objects=[(first,b"one\r\ntwo\n"),(second,b"last line without newline"),(empty,b"")]
+        stdout=b"".join(f"{blob} blob {len(data)}\n".encode()+data+b"\n" for blob,data in objects)
+        with patch.object(repo_context.subprocess,"run",return_value=subprocess.CompletedProcess([],0,stdout)) as run:
+            self.assertEqual(dict(repo_context.blob_line_counts(inventory)),{first:2,second:1,empty:0})
+        self.assertEqual(run.call_args.kwargs["input"],f"{first}\n{second}\n{empty}\n".encode())
+        with patch.object(repo_context.subprocess,"run",return_value=subprocess.CompletedProcess([],0,stdout[:-1])):
+            with self.assertRaisesRegex(ValueError,"Incomplete canonical source"):
+                dict(repo_context.blob_line_counts(inventory))
+
+    def test_summary_requires_both_the_reviewed_path_and_blob(self):
+        first,second="a"*40,"b"*40
+        inventory=[("src/a.cpp",first),("src/b.cpp",second),("tests/a.cpp",first)]
+        ledger=(f"| [Source](../../src/a.cpp) | `{first}` | 1–2 | Exact |\n"
+                f"| [Source](../../src/b.cpp) | `{first}` | 1–2 | Previous blob |\n"
+                f"| [Source](../../tests/a.cpp) | `{first}` | Ranges 1–1 | Partial |\n")
+        output=io.StringIO()
+        with patch.object(repo_context,"review_revision",return_value=("commit","tree")), \
+             patch.object(repo_context,"review_sources",return_value=iter(inventory)), \
+             patch.object(repo_context,"blob_line_counts",return_value=iter([(first,2),(second,3)])), \
+             patch.object(repo_context.Path,"read_text",return_value=ledger), \
+             contextlib.redirect_stdout(output):
+            repo_context.print_review_summary({"release_code_review":"ledger.md"})
+        self.assertIn("src\t1\t1\t2\t3\n",output.getvalue())
+        self.assertIn("tests\t0\t1\t0\t2\n",output.getvalue())
+        self.assertIn("Total\t1\t2\t2\t5\n",output.getvalue())
 
 
 if __name__ == "__main__":
