@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "7f604b0bfbad07cdb0b61ccc82a824641264394e",
+  "reviewed_tree": "51e34538d27637c0e02707b7cc4543f7af9583da",
+  "reviewed_baseline_fixtures": {
+    "tests/rocm_compile/hipcomp_lz4_source.json": {
+      "blob": "16efb7b0e7b74a0923144a52acdcf4e62150c609",
+      "lines": 730
+    },
+    "tests/rocm_compile/uniform_lz4_compute_probe.cpp": {
+      "blob": "cda71ecaeeafbf667ab607a7ec7e6f430f59afb9",
+      "lines": 780
+    },
+    "tests/winfsp_mount_probe.cpp": {
+      "blob": "3049bc59dd2af32e0b091c38cabeba8c5b33dd82",
+      "lines": 797
+    }
+  },
+  "updated_mount_fixture": {
+    "blob": "62fb2860fe2aa6c9dbddab19d78e67b861ded3b9",
+    "lines": 795
+  },
+  "hipcomp_source_manifest": {
+    "source": "03df9f7369211ee15d370817165224c73fdc9a46",
+    "tree": "750c01a6630294ba8390984426f838957c7b9991",
+    "canonical_manifest_sha256": "8614af434e7bc2ad55587c4a4220e27df6db29962e794123bcfd63e62deb761d",
+    "lock_sha256": "9d64644266cb84a4592309b541e0529e1815e669e1689ee86ae2ef131c1b593b",
+    "publisher_file_records": 142,
+    "publisher_file_bytes": 1510351,
+    "notice_records": 2,
+    "prefix_counts": {
+      "CMakeLists.txt": 1,
+      "include": 29,
+      "share": 5,
+      "src": 107
+    },
+    "unique_compiler_inputs": 136,
+    "materialized_compiler_input_paths": 165,
+    "materialized_bytes_without_notices_or_entry_alias": 1577371,
+    "hip_entry_sha256": "85cbb1d61e29aafda8523073e5d03abd9c96a3d7f159520f8c79d14127d76944",
+    "compiled": false
+  },
+  "mount_absence_cpu_oracle": {
+    "existing_paths": 1,
+    "typed_absences": 2,
+    "other_error_codes_refused": 65534,
+    "access_denied_refused": true,
+    "driver_loaded": false,
+    "log_sha256": "101227137f57672fe3e5b23d9548ae6e8298e9793c4efb39d439ce05eb5ed4f7",
+    "source_sha256": "836b1a11016afebc4fa21e9acd83dff9e7a167e538c07b3e42112e27451a89ad",
+    "publisher": "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfileattributesw",
+    "publisher_source_sha256": "4d1aec09038925b3430810df5f4950df8b1101b863d75cf288d5e127a4cea7fe"
+  },
+  "local_windows_compile": {
+    "objects": {
+      "lz4_compute_probe": {
+        "bytes": 110204,
+        "sha256": "cb367655bec50f864fdf7ee38d381c0b3cbd5bdee40e3b4c0c41efb7cc623ecb"
+      },
+      "uniform_lz4_compute_probe": {
+        "bytes": 220988,
+        "sha256": "aeb15b5eb12536eb852c39783562156c53f9e5c54947952ca2f5e7afd1b1ac73"
+      },
+      "winfsp_mount_probe": {
+        "bytes": 223184,
+        "sha256": "8ac522d38f5847f293b03dd2951a001cd0a3a404c2343d551a049f111b382a1c"
+      }
+    },
+    "compute_compiler": "llvm-mingw 20261202 with signed AMD Linux HIP 7.2.4 headers and vendor C++ wrappers disabled",
+    "mount_compiler": "Debian-signed GCC 14.2 MinGW POSIX with pinned WinFsp 2.2 headers and private MinGW barrier compatibility include",
+    "mount_toolchain_packages": {
+      "binutils-mingw-w64-x86-64": {
+        "version": "2.44-3+12+b1",
+        "sha256": "b53f4a091b16a0d0952b8e3bd6027931641386258f96b37db1f0c62c787221d3"
+      },
+      "g++-mingw-w64-x86-64-posix": {
+        "version": "14.2.0-19+27+b1",
+        "sha256": "cfa1773c2d0184819050138e587a81606d04a5f92e278b521b72b776d2c256c1"
+      },
+      "gcc-mingw-w64-x86-64-posix": {
+        "version": "14.2.0-19+27+b1",
+        "sha256": "e32d24cfd1482394f16d9a84c1d0a9f5aa08ee826a79acc383c70cc8c23c4fe5"
+      },
+      "mingw-w64-common": {
+        "version": "12.0.0-5",
+        "sha256": "97dce5d0d8aff1cade4786ad4ef5078345477a598829afcac2e7f2fbc5399990"
+      },
+      "mingw-w64-x86-64-dev": {
+        "version": "12.0.0-5",
+        "sha256": "0bf89cf7454cccb49cd2a46a6f7b33896f6ae3a1a2fe33e02c40be6155bbb385"
+      }
+    }
+  },
+  "earlier_hosted_mount_observations": {
+    "commit": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "phases": [
+      "normal",
+      "crash",
+      "recovery"
+    ],
+    "records_per_phase": 3,
+    "native_image_bytes": 786432,
+    "native_live_decoded_bytes": 328394,
+    "native_live_stored_payload_bytes": 6416,
+    "volume_read_only": true,
+    "archive_source": {
+      "run": 47082382395,
+      "artifact": 15710642006,
+      "sha256": "84d97e319c0f79eae8771e631bfe4b292baf044dbdc19e6dc8dd97f172143dcf",
+      "members_sha256": {
+        "space-crash.json": "e25d3527d1eb19f024c8c3113e75850c49cbf0db8175a34723d1f1dcc111530f",
+        "space-normal.json": "2e2ba0fb798a3d13d9530488fc16aaa158556cdd5df720423fcc5078975df0b5",
+        "space-recovery.json": "95a79f236514f496785afc660dfeefc06a95fcff37a5e579dca044bc3e8275dd"
+      }
+    }
+  },
+  "updated_hosted_adapter_probe": {
+    "source": "650f995d434dc8830527968a0e82483c0aedaa9c",
+    "run": 47109421629,
+    "artifact_id": 15723360829,
+    "archive_sha256": "7349d18eb479664d164bf1da48ec43accfe76176f5b335e0818477fbcb32053c",
+    "qualification_sha256": "584376a1b6d02e5788a6754ae2e8a3d78db4526cd94ff8499eaeebddb2a3acff",
+    "budget_status": 2,
+    "budget_gate": 3,
+    "topology_status": 2,
+    "expected_worker_retirements": 7,
+    "gpu_executed": false
+  },
+  "qualification_scope": "Compile-only checks for the updated mount source and compute probes. The separate archived mounted observations use an earlier commit. The updated adapter probe completed hosted native SDK checks without GPU execution.",
+  "release_qualified": false
+}

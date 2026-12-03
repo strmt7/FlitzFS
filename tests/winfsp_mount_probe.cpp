@@ -38,6 +38,13 @@ void require(bool ok, const char* message) {
 void checked(BOOL ok, const char* message) {
   if (!ok) throw std::system_error(static_cast<int>(GetLastError()), std::system_category(), message);
 }
+bool mount_absent(const fs::path& mount) {
+  if (GetFileAttributesW(mount.c_str()) != INVALID_FILE_ATTRIBUTES) return false;
+  const auto error = GetLastError();
+  if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND)
+    throw std::system_error(static_cast<int>(error), std::system_category(), "mount disappearance query");
+  return true;
+}
 struct Handle {
   HANDLE value = INVALID_HANDLE_VALUE;
   explicit Handle(HANDLE handle = INVALID_HANDLE_VALUE) : value(handle) {}
@@ -455,7 +462,7 @@ void probe(bool abandon_mount,std::wstring_view token) {
   }
   session.stop(); session.stop();
   require(session.dispatcher_stopped() && !session.dispatcher_stopped_unexpectedly(), "dispatcher shutdown");
-  require(GetFileAttributesW(mount.c_str()) == INVALID_FILE_ATTRIBUTES, "owned mount directory remained");
+  require(mount_absent(mount), "owned mount directory remained");
   stage = 13;
   require(read_all(input, data.size()) == data, "source file changed");
   require(read_all(image, image_bytes.size()) == image_bytes, "native image changed");
@@ -499,16 +506,10 @@ void recover(std::uint32_t previous_process,std::wstring_view token) {
   require(read_all(fixture.root / L"mounted.ready", ready.size()) == ready,
       "killed helper did not reach verified mounted state");
   const auto mount = fixture.root / L"mount";
-  const auto absent = [&]() {
-    if (GetFileAttributesW(mount.c_str()) != INVALID_FILE_ATTRIBUTES) return false;
-    const auto error = GetLastError();
-    require(error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND, "mount disappearance query failed");
-    return true;
-  };
   // Bounded observation only. Never delete or forcibly repair a stale junction.
   const auto deadline = GetTickCount64() + 2000;
-  while (!absent() && GetTickCount64() < deadline) Sleep(20);
-  require(absent(), "terminated helper left a mount directory behind");
+  while (!mount_absent(mount) && GetTickCount64() < deadline) Sleep(20);
+  require(mount_absent(mount), "terminated helper left a mount directory behind");
   stage = 15;
   const auto data = synthetic_data();
   const auto image=fixture.root/L"native.fltx";
@@ -539,7 +540,7 @@ void recover(std::uint32_t previous_process,std::wstring_view token) {
   stage = 18;
   session.stop();
   require(session.dispatcher_stopped() && !session.dispatcher_stopped_unexpectedly(), "remount clean shutdown");
-  require(absent(), "remount directory remained");
+  require(mount_absent(mount), "remount directory remained");
   require(read_all(image,n)==read_all(fixture.root/L"baseline.fltx",n),"remount altered native backing");
   protocol.signal(source_fixture::Phase::ack);
 }
@@ -574,8 +575,7 @@ void memory_source(std::wstring_view token) {
   stage=21;
   session.stop();
   require(session.dispatcher_stopped() && !session.dispatcher_stopped_unexpectedly(),"sealed RAM dispatcher retirement");
-  require(GetFileAttributesW(mount.c_str())==INVALID_FILE_ATTRIBUTES &&
-      (GetLastError()==ERROR_FILE_NOT_FOUND || GetLastError()==ERROR_PATH_NOT_FOUND),"sealed RAM mount remained");
+  require(mount_absent(mount),"sealed RAM mount remained");
   auto cpu=backing.open_read_only();
   require(cpu.read(L"\\Data\\sample.bin",0,static_cast<std::uint32_t>(expected.size()))==expected,
       "sealed RAM independent CPU view after stop");
@@ -630,9 +630,7 @@ void indexed_memory_source(std::wstring_view token) {
   const auto stopped=volume.view();
   require(stopped.retired && !stopped.offline && !stopped.controller_failed,
       "indexed writable RAM volume did not retire cleanly");
-  require(GetFileAttributesW(mount.c_str())==INVALID_FILE_ATTRIBUTES &&
-      (GetLastError()==ERROR_FILE_NOT_FOUND || GetLastError()==ERROR_PATH_NOT_FOUND),
-      "indexed writable RAM mount remained");
+  require(mount_absent(mount),"indexed writable RAM mount remained");
   const auto expected=synthetic_data();
   const auto cpu=volume.inspect_retired();
   const auto& filesystem=cpu.filesystem();
