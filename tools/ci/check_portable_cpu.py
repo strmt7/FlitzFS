@@ -326,6 +326,39 @@ def check_native_volume_recovery(work, call):
             arms[-1]["packed_allocation_recovery_reported"] = True
     return arms
 
+def check_native_salvage_prefix(work, call):
+    extent = 65536
+    blocks = {
+        block: bytes((index * multiplier + bias) & 255 for index in range(size))
+        for block, size, multiplier, bias in ((0, 4133, 37, 11), (2, 5399, 109, 47),
+                                             (3, 10337, 73, 19), (4, 673, 97, 5))
+    }
+    expected = bytearray(4 * extent + len(blocks[4]))
+    for block, payload in blocks.items():
+        start = block * extent
+        expected[start:start+len(payload)] = payload
+    volume = work / "range-recovery.flitzfs"
+    before = digest(volume)
+    outcomes = []
+    for block in (0, 3, 4):
+        name = f"salvage-{block}"
+        refused = work / (f"range-recovery-refused-{block}.bin")
+        call(["volume-extract", volume.name, name, refused.name], 1)
+        output = work / (f"range-recovery-salvaged-{block}.bin")
+        call(["volume-salvage", volume.name, name, output.name], 1,
+             stderr_marker=f"New output retained after {block * extent} bytes written".encode("ascii"))
+        require(not refused.exists() and output.read_bytes() == expected[:block * extent] and digest(volume) == before,
+                "salvage lost the verified prefix, created a whole-image output or changed its source")
+        outcomes.append(dict(first_unreadable_extent=block, retained_bytes=block * extent,
+                             retained_sha256=digest(output), source_sha256=before))
+        if block == 3 and sys.platform == "linux":
+            partial = work / "range-recovery-output-failure.bin"
+            call(["volume-salvage", volume.name, name, partial.name], 1, file_size_limit=extent,
+                 stderr_marker=f"New output retained after {extent} bytes written. FlitzFS: output write failed".encode("ascii"))
+            require(partial.read_bytes() == expected[:extent] and digest(volume) == before,
+                    "output failure during salvage changed the verified prefix or source")
+    return outcomes
+
 def main():
     require(sys.platform in ("linux","win32") and platform.machine().lower() in ("x86_64","amd64"),
             "unqualified OS/architecture")
@@ -485,7 +518,8 @@ def main():
         generator_digest = digest(generator)
         call(["--emit-cpu-recovery-fixtures"], executable=generator)
         native_recovery = dict(generator_sha256=generator_digest,
-                               fixtures=check_native_volume_recovery(work, call))
+                               fixtures=check_native_volume_recovery(work, call),
+                               damaged_chunk_prefixes=check_native_salvage_prefix(work, call))
     report={"experimental":True,"commit":commit,"platform":sys.platform,
         "codecs":args.codecs,"binary_sha256":digest(binary),"binary_bytes":len(original),
         "loader_audit":audit,"package_files":[name],"development_environment_inherited":False,

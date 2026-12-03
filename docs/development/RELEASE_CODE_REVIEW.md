@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 158,941 lines with no pending
+coverage. The current inventory has 501 files and 159,060 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -713,6 +713,9 @@ original baseline.
 | [Indexed handoff regressions](../../tests/test_volume_head.cpp) | `c6b1cfd03e6057a0a81d9b82f3e5f5ac0da2f511` | 1–551 | Compare ordinary and packed inode copies through public selection, reject a valid but different file, and verify the independently reopened namespace and data. |
 | [Shared dependency recovery fixtures](../../tests/test_native_volume_file.cpp) | `ed01633fbd62c1b9abe71c77c23063d212ad9225` | 1–4,148 | Verify whole-image and selected-file recovery with a surviving shared base, scope failures to its members after losing both copies, and preserve the independent prefix, suffix and witness. |
 | [Sealed dependency recovery fixtures](../../tests/test_native_volume_file.cpp) | `cf55829a027171b2b85c01414fa1c7fbad5036f1` | 1–4,237 | Recover both members through surviving stripe parity, refuse a lost data unit when parity also fails, and distinguish co-located and tail-owned ranges. |
+| [Damaged-chunk salvage](../../src/cli.cpp) | `e11e809a2c3e9424bd6c92fa5f7ee6adcd5cfc06` | 1–363 | Use bounded extent probes, retain their verified contiguous bytes after a source recheck, and preserve the failed-export status. |
+| [Damaged-chunk recovery fixture](../../tests/test_native_volume_file.cpp) | `02fc0b90ecd1a86c954dd68a93261874f08e21ba` | 1–4,277 | Build a compact RAM fixture with mirrored faults at the first, interior and final extents. |
+| [Portable salvage prefix qualification](../../tools/ci/check_portable_cpu.py) | `db69aa189374a6f25ad9c1816e7f58734a2a4768` | 1–547 | Check exact prefixes, whole-image refusal, source preservation and a destination write failure within the fallback. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

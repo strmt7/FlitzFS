@@ -143,6 +143,45 @@ void list_native_volume(const std::filesystem::path& path, std::string_view dire
     cursor = std::move(*page.next);
   }
 }
+using NativeRecoveryFile = flitzfs::NativeVolumeFile::RecoveryFile;
+
+std::vector<std::byte> read_native_range(const NativeRecoveryFile& source, std::uint64_t offset,
+    std::uint32_t count) {
+  auto bytes = source.read(offset, count);
+  if (bytes.size() != count) throw std::runtime_error("short native file read during extraction");
+  return bytes;
+}
+bool salvage_read_failure(const flitzfs::NativeFsError& error) noexcept {
+  return error.code() == flitzfs::NativeFsErrorCode::storage_failure ||
+      error.code() == flitzfs::NativeFsErrorCode::corrupt;
+}
+void retain_native_salvage_prefix(const NativeRecoveryFile& source, flitzfs::detail::NewFileWriter& target,
+    std::uint64_t offset, std::uint32_t failed_bytes) {
+  constexpr auto extent = flitzfs::kNativeExtentBytes;
+  static_assert(flitzfs::kNativeMaxReadBytes % extent == 0);
+  // Each successful probe advances the contiguous prefix. A failed probe
+  // bounds the remainder. Exclude the end of the original failed read.
+  auto remaining = (failed_bytes - 1) / extent;
+  std::vector<std::vector<std::byte>> prefix;
+  while (remaining) {
+    const auto probe = (remaining + 1) / 2;
+    const auto bytes = probe * extent;
+    try {
+      prefix.push_back(read_native_range(source, offset, bytes));
+    } catch (const flitzfs::NativeFsError& error) {
+      if (!salvage_read_failure(error)) throw;
+      remaining = probe - 1;
+      continue;
+    }
+    offset += bytes;
+    remaining -= probe;
+  }
+  if (prefix.empty()) return;
+  source.verify_source();
+  for (const auto& bytes : prefix) target.write(bytes.data(), bytes.size());
+  target.flush();
+  source.verify_source();
+}
 void extract_native_file(const std::filesystem::path& volume, std::string_view file,
     const std::filesystem::path& output, std::uint64_t maximum_output_bytes, flitzfs::NativeRecoveryScope scope) {
   const auto source = flitzfs::NativeVolumeFile::open_recovery_file(volume, file, scope);
@@ -155,8 +194,14 @@ void extract_native_file(const std::filesystem::path& volume, std::string_view f
     for (std::uint64_t offset = 0; offset < entry.logical_bytes;) {
       const auto count = static_cast<std::uint32_t>((std::min)(
           entry.logical_bytes - offset, std::uint64_t{flitzfs::kNativeMaxReadBytes}));
-      const auto bytes = source.read(offset, count);
-      if (bytes.size() != count) throw std::runtime_error("short native file read during extraction");
+      std::vector<std::byte> bytes;
+      try {
+        bytes = read_native_range(source, offset, count);
+      } catch (const flitzfs::NativeFsError& error) {
+        if (scope == flitzfs::NativeRecoveryScope::selected_file && salvage_read_failure(error))
+          retain_native_salvage_prefix(source, target, offset, count);
+        throw;
+      }
       target.write(bytes.data(), bytes.size());
       offset += count;
     }

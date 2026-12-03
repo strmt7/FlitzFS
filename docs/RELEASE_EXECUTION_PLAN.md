@@ -544,12 +544,15 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    The sealed stripe matrix recovers one damaged data unit with parity.
    It also verifies failure when the stripe loses both that unit and its
    parity, including a 4 KiB case where the lost unit held bytes from the
-   otherwise independent first chunk. Repeat on the exact Windows client
-   and backed media.
+   otherwise independent first chunk. Selected-file recovery can also keep
+   verified extents from within a failed read. The CLI continues to report
+   a failed export and the exact retained byte count. Repeat on the exact
+   Windows client and backed media.
    [Input lease evidence](evidence/cloud-recovery-input-pin-2026-12-02.json) ·
    [Selected export evidence](evidence/cloud-selected-file-recovery-2026-12-02.json) ·
    [Shared dependency replay](evidence/cloud-shared-file-recovery-2026-12-03.json) ·
    [Sealed dependency replay](evidence/cloud-sealed-shared-file-recovery-2026-12-03.json) ·
+   [Damaged-chunk prefix replay](evidence/cloud-salvage-range-prefix-2026-12-03.json) ·
    [Selected-file feasibility](evidence/cloud-scoped-paired-recovery-2026-12-01.json)
 5. Preserve Windows process containment, noninteractive launches, matching ASan
    runtime preflight and confirmed worker/mount retirement. Keep raw-only and

@@ -63,6 +63,12 @@ void emit_cpu_recovery_fixtures() {
       bytes[i]=static_cast<std::byte>((multiplier*i+bias)&255);
     return bytes;
   };
+  const auto emit=[](const std::filesystem::path& output,const Ram& backing) {
+    detail::ensure_capacity_for_new_file(output,backing.stable.size());
+    detail::NewFileWriter writer(output);
+    writer.write(backing.stable.data(),backing.stable.size());
+    writer.flush();
+  };
   const auto prefix=pattern(4133,37,11),tail=pattern(10337,73,19);
   constexpr std::u8string_view name=u8"docs/payload \u03a9 \u6f22 \U0001f680.bin";
   const std::string path(reinterpret_cast<const char*>(name.data()),name.size());
@@ -81,12 +87,46 @@ void emit_cpu_recovery_fixtures() {
       session.cleanup(handle,false);
       session.close(handle);
     }
-    const std::filesystem::path output=dense?"dense-recovery.flitzfs":"linear-recovery.flitzfs";
-    detail::ensure_capacity_for_new_file(output,backing->stable.size());
-    detail::NewFileWriter writer(output);
-    writer.write(backing->stable.data(),backing->stable.size());
-    writer.flush();
+    emit(dense?"dense-recovery.flitzfs":"linear-recovery.flitzfs",*backing);
   }
+  auto backing=empty(4096);
+  std::vector<Bytes> damaged_payloads;
+  {
+    auto session=NativeVolumeFile::create(backing,id(90),id(91),limits,raw);
+    const std::array writes{std::pair{0U,prefix},std::pair{2U,pattern(5399,109,47)},
+        std::pair{3U,tail},std::pair{4U,pattern(673,97,5)}};
+    for(unsigned failed:{0U,3U,4U}) {
+      const auto name="salvage-"+std::to_string(failed);
+      session.create_entry(name);
+      const auto handle=session.open(name,{true,true,false});
+      Bytes bytes(writes.back().first*kNativeExtentBytes+writes.back().second.size());
+      for(const auto& [block,data]:writes) {
+        auto extent=std::span(bytes).subspan(block*kNativeExtentBytes,data.size());
+        std::ranges::copy(data,extent.begin());
+        if(block==failed) {
+          extent.front()^=std::byte{1};
+          damaged_payloads.emplace_back(extent.begin(),extent.end());
+        }
+      }
+      require(session.write(handle,0,bytes).bytes==bytes.size(),"salvage prefix fixture write differed");
+      session.cleanup(handle,false);
+      session.close(handle);
+    }
+  }
+  for(const auto& payload:damaged_payloads) {
+    const auto marker=std::span(payload).first(32);
+    auto next=backing->stable.begin();
+    unsigned replicas=0;
+    for(;;) {
+      const auto found=std::ranges::search(std::ranges::subrange(next,backing->stable.end()),marker);
+      if(found.empty())break;
+      *found.begin()^=std::byte{2};
+      next=found.end();
+      ++replicas;
+    }
+    require(replicas==2,"salvage prefix fixture did not identify both raw replicas");
+  }
+  emit("range-recovery.flitzfs",*backing);
 }
 void cold_relocation(const Bytes& payload,bool require_reduction) {
   if(!store_zstd_available())return;

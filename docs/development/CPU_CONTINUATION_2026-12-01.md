@@ -835,6 +835,11 @@ execution and mounted client behavior in the Windows hardware run.
    Qualify the supported installed client and backed media next.
    Relocated Linux profiles preserved the exact 65,536-byte prefix
    after a forced short output in both modes.
+   When a salvage read fails, probe the bounded range for complete verified
+   extents before the fault. Recheck the selected source before appending
+   the extra prefix and after flushing it. The portable fixtures cover
+   failure in the first, interior and final extents. A destination write
+   failure during this fallback still reports the exact retained prefix.
    Keep the redirected directory listing check. Force the output file to
    stop after eight bytes and require both exit status 1 and the exact
    output prefix. Verify the input digest again after the failed command.
@@ -842,6 +847,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Selected export evidence](../evidence/cloud-selected-file-recovery-2026-12-02.json) ·
    [Shared dependency export evidence](../evidence/cloud-shared-file-recovery-2026-12-03.json) ·
    [Sealed dependency export evidence](../evidence/cloud-sealed-shared-file-recovery-2026-12-03.json) ·
+   [Damaged-chunk prefix evidence](../evidence/cloud-salvage-range-prefix-2026-12-03.json) ·
    [Same-handle source controls](../evidence/cloud-recovery-input-pin-2026-12-02.json) ·
    [Extraction output evidence](../evidence/cloud-native-partial-output-2026-12-01.json) ·
    [Listing output evidence](../evidence/cloud-native-list-output-2026-12-02.json)

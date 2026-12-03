@@ -65,8 +65,14 @@ from 1 to 4096 to set another limit.
 If a read, write, final flush or source recheck fails after opening the
 new destination, the command returns failure, identifies the retained
 output as incomplete and reports the bytes written before the error.
+When a salvage read fails on damaged data, the command probes smaller,
+extent-aligned ranges within that read. It can append complete verified
+extents from the contiguous prefix, then flushes those bytes and rechecks
+the source. It still reports failure at the unreadable range. The 4 MiB
+read limit bounds this search to six additional reads.
 Use a new path when retrying.
 [Output failure evidence](evidence/cloud-native-partial-output-2026-12-01.json)
+[Damaged-chunk prefix evidence](evidence/cloud-salvage-range-prefix-2026-12-03.json)
 
 If the file depends on a mirrored compression base, either surviving copy
 can satisfy that dependency. Loss of both copies can affect more than one

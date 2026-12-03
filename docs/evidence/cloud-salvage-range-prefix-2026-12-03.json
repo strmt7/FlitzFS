@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T20:09:12+00:00",
+  "base_commit": "cf2acbe7f13a4e32aa6cd416944b2090a66e398a",
+  "base_tree": "0c22a28a1e0883f8bea86338ec68d970cdc852d2",
+  "source_blobs": {
+    "src/cli.cpp": "e11e809a2c3e9424bd6c92fa5f7ee6adcd5cfc06",
+    "src/native_volume_file.cpp": "de8e1862dcb485eecadd3e5cb576e250df5bc56e",
+    "tests/test_native_volume_file.cpp": "02fc0b90ecd1a86c954dd68a93261874f08e21ba",
+    "tools/ci/check_portable_cpu.py": "db69aa189374a6f25ad9c1816e7f58734a2a4768"
+  },
+  "scope": "GNU 14.2 -O2 Linux x64 relocated static CPU binaries, empty command PATH, raw and pinned-codec libraries. Test volumes and outputs use private tmpfs.",
+  "method": "Corrupt both mirrored copies of raw extents at selected offsets. Compare retained bytes and failure status on identical images using the base CLI and candidate. Match all output prefixes against independently generated sparse data. Exercise a destination short write during fallback. Replay prior mirrored and sealed loss matrices with the candidate.",
+  "control_binary_sha256": {
+    "raw": "04c7ff75c1f1ea800337f252f3c77c8a9eb5057e4ae8a6f38e91f2bf67d85e0d",
+    "codecs": "634962b1a33ab219809c9c682bce75e6eaf525b533620400b7a97e2768743369"
+  },
+  "portable_profiles": {
+    "raw": {
+      "cli_sha256": "5778078ced57c85a0ff2d0f041dc16826aefb524ae14d985f6f5d62dc93b70f0",
+      "fixture_generator_sha256": "2c5b397edb3c87da1ce5322e80e641b59c5eb9e53e074adcbaec4a652eb3027f",
+      "commands": 73,
+      "fixture_bytes": 8261447,
+      "retained_prefixes": [
+        {
+          "first_unreadable_extent": 0,
+          "retained_bytes": 0,
+          "retained_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        },
+        {
+          "first_unreadable_extent": 3,
+          "retained_bytes": 196608,
+          "retained_sha256": "a2bcd265a02ea64b1cd33b049d4850821cd318c5ecdd098d262ad815c5925e41",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        },
+        {
+          "first_unreadable_extent": 4,
+          "retained_bytes": 262144,
+          "retained_sha256": "97175c8b7d8632230878f6e5427c1862cb3d7ed9980272a3343de961c2a2c40f",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        }
+      ],
+      "portable_receipt_sha256": "dbd0a65a558d9b211040d93fa7b40158d2b1daa3cc23ecd4d85288b099ce1f39",
+      "recovery_checks": 1038,
+      "recovery_log_sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80"
+    },
+    "codecs": {
+      "cli_sha256": "c32657d5a5b61fc909bfe7db051b603842188fc1aa5131b146653228e80cc9be",
+      "fixture_generator_sha256": "157c24940ae0a390d60e505a8409471dac7b5cc8548a5e5dbcda669e7e2491a4",
+      "commands": 73,
+      "fixture_bytes": 6319581,
+      "retained_prefixes": [
+        {
+          "first_unreadable_extent": 0,
+          "retained_bytes": 0,
+          "retained_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        },
+        {
+          "first_unreadable_extent": 3,
+          "retained_bytes": 196608,
+          "retained_sha256": "a2bcd265a02ea64b1cd33b049d4850821cd318c5ecdd098d262ad815c5925e41",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        },
+        {
+          "first_unreadable_extent": 4,
+          "retained_bytes": 262144,
+          "retained_sha256": "97175c8b7d8632230878f6e5427c1862cb3d7ed9980272a3343de961c2a2c40f",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        }
+      ],
+      "portable_receipt_sha256": "2830aa704142bddf54922b7fcad939e2a597dfe6213eb842111e91197527eecf",
+      "recovery_checks": 1038,
+      "recovery_log_sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80"
+    }
+  },
+  "matched_prefix_comparison": {
+    "commands": 24,
+    "rows": {
+      "portable": {
+        "input_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a",
+        "results_by_first_unreadable_extent": {
+          "0": {
+            "control_bytes": 0,
+            "candidate_bytes": 0,
+            "candidate_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "3": {
+            "control_bytes": 0,
+            "candidate_bytes": 196608,
+            "candidate_sha256": "a2bcd265a02ea64b1cd33b049d4850821cd318c5ecdd098d262ad815c5925e41"
+          },
+          "4": {
+            "control_bytes": 0,
+            "candidate_bytes": 262144,
+            "candidate_sha256": "97175c8b7d8632230878f6e5427c1862cb3d7ed9980272a3343de961c2a2c40f"
+          }
+        }
+      },
+      "larger": {
+        "input_sha256": "29a862166415e08b2044785913e3ee224755a8921cb430ba81966f85b5cfbd04",
+        "results_by_first_unreadable_extent": {
+          "0": {
+            "control_bytes": 0,
+            "candidate_bytes": 0,
+            "candidate_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "5": {
+            "control_bytes": 0,
+            "candidate_bytes": 327680,
+            "candidate_sha256": "d5ea36f1d64b3b3032a17fa384284d517b965523bcb29f2b33a43949f5605cc1"
+          },
+          "6": {
+            "control_bytes": 0,
+            "candidate_bytes": 393216,
+            "candidate_sha256": "f58aff1e780dc2450c772af7c53ae46e8eff6d18b664e4e6382bd2e3921f5cd2"
+          }
+        }
+      }
+    },
+    "receipt_sha256": "81257c4c5d24b313170b7ff674aa9c28dd0f466b35126df3f1f17df16fa48b52"
+  },
+  "shared_dependency_regression": {
+    "mirrored_commands": 108,
+    "mirrored_receipt_sha256": "6918b38623a6fcbdae34bd5d8d568ea88a7bc9d631f79e186614e56a6309131f",
+    "sealed_commands": 56,
+    "sealed_receipt_sha256": "8bcc535538dc51bcdf029b287007b8c3078e1978c6012009f6d4b08ab74e096f"
+  },
+  "windows_x64_syntax": {
+    "compiler": "Clang 23.1.7",
+    "status": "passed",
+    "unchanged_warning": "std::filesystem::u8path is deprecated in the existing Windows path adapter.",
+    "candidate_log_sha256": "1df066dc935f6dcbe18c793655df53de36b612fda0f6b3344b43d7adde1b3066",
+    "control_log_sha256": "d6afebcfeffb46e326aed3ba75c324fb4676534a2e69c8fdf224a8624ccff78a"
+  },
+  "pending": "Installed Windows recovery and persistent-media failure containment."
+}
