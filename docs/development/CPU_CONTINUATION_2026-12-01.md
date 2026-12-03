@@ -622,6 +622,12 @@ execution and mounted client behavior in the Windows hardware run.
    refuses consistently. S5 and S9 require independent readback and
    restart behavior across the promised reader matrix.
    [Variant admission](../../src/paged_store.cpp) · [Format contracts](../reference/README.md#storage-and-recovery)
+4. Batch immutable snapshot reads when adjacent requests share a compression
+   base. A batch retains one verified base and checks each member separately.
+   Keep both path-local and shuffled traces through mirrored and sealed images.
+   Attribute backing traffic and complete occupied size before tuning packing
+   around access locality. Measure mounted callback latency separately.
+   [Grouped range replay](../BENCHMARK_PROTOCOL.md#measure-grouped-snapshot-range-batches)
 
 ### E07 · Bounded maintenance and durable advice
 

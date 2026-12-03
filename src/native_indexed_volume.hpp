@@ -317,6 +317,8 @@ class IndexedVolumeView final {
   std::optional<CheckedContent> locate_content(NativeExtentSelection,IndexedContentLookup) const;
   std::vector<std::byte> materialize_content(NativeContentToken&,const IndexedInodeInput&,
       bool published_reference) const;
+  std::vector<std::byte> read_with_base(const IndexedInodeInput&,std::uint64_t offset,std::uint32_t bytes,
+      IndexedSharedBaseRead&,IndexedSharedBaseCache* retained,NativeLz4ReadRoute*,NativeGroupReadRoute*) const;
   void verify_inventory(bool published,const IndexedReopenAdmission& admission={}) const;
   std::string path(const IndexedInodeInput&,bool include_spelling=true) const;
   const PagedObjectStoreSnapshot& store_;

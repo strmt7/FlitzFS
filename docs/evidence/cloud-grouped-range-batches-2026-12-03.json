@@ -1,0 +1,234 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T19:32:18+00:00",
+  "base_commit": "b266f1b2d57d2601c128a9f0c62cb37969899ef4",
+  "base_tree": "7f2e71d9c19a2018bf50a750586f1fe2837598ac",
+  "source_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "8f7f666ab5fef5bcfa4672c2318689b049228467",
+    "src/native_indexed_volume.cpp": "9103468eb98f2958d41947b12a11c98265dcb33e",
+    "src/native_indexed_volume.hpp": "a096be9c5d7a1e6e9a396ef2fcc74f4a52588dc9",
+    "tests/profile_dense_rewrite.cpp": "5e12410687daab8b28a0e6e478c529e658b74b09",
+    "tests/test_native_indexed_volume.cpp": "cd322738cdbf6d3d67c51e3f51a11482e206b05c"
+  },
+  "scope": "GNU 14.2 -O2 Linux x64. Raw storage and pinned-codec CPU regressions. Independently reopened mirrored and sealed dense RAM fixtures. Backing traffic and occupied bytes only.",
+  "method": "Each pair differs only in the indexed range batch's retention of a verified base. Run the same ranges against the first and final settled checkpoints. A repeated order uses the same inspected view. The corpus profile extension was built as a scratch fixture described in the benchmark protocol.",
+  "profile_source_sha256": "0348bc320f4d2eac0098eaaed45a186c47a796370c2813d215319313b1af1d6f",
+  "profile_patch_sha256": "daf6cfb98db9862f025fb407ea64f7c8150f5864d3d717bce230f379f2f9c909",
+  "fixture_sha256": {
+    "postgres_revisions": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+    "sqlite_revisions": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9"
+  },
+  "binary_sha256": {
+    "raw-control": "9a8deab9e65119b3c4d4f651e784e95c9bef7f5386c380f50103180403b9d18e",
+    "raw-indexed": "9144149a8603a3eb9f5b5cb21e5d4d7f9ce79d5f0bf73dc67eafa5d2df9eef99",
+    "codecs-indexed": "085a76b2941b9d9bf9d68fdd4f512676118662601f7832570b48c318051f2949",
+    "phases-control": "5f7327253b317a15962666f975678c15d1444c2d85b9c081d657eca97e7fa2ff",
+    "phases-native_indexed_volume": "38e70f562c4d5c17b9dc881323bf335e113783bba26807fa485b825777ef6643"
+  },
+  "focused_columns": ["failure_unit", "ranges", "anchor_reads", "read_calls", "read_bytes"],
+  "focused": {
+    "raw-control": {
+      "log_sha256": "ac3c77b62c2e297db8acab30e795c3ccbf7e576a211497d8caf96ff3492a4604",
+      "cases": [
+        [4096, 4, 4, 83, 273359],
+        [65536, 4, 4, 23, 273359]
+      ]
+    },
+    "raw-query-pages": {
+      "log_sha256": "85c00e10e3b47a5960a16f9f2b86383faac71071aa983f1e4e354a4602b226cf",
+      "cases": [
+        [4096, 4, 1, 29, 76343],
+        [65536, 4, 1, 14, 76343]
+      ]
+    },
+    "codecs-query-pages": {
+      "log_sha256": "85c00e10e3b47a5960a16f9f2b86383faac71071aa983f1e4e354a4602b226cf",
+      "cases": [
+        [4096, 4, 1, 29, 76343],
+        [65536, 4, 1, 14, 76343]
+      ]
+    }
+  },
+  "corpus_replay_columns": ["stage", "sealed", "shuffled", "repeat", "requests", "file_bytes", "baseline_read_calls", "baseline_read_bytes", "candidate_read_calls", "candidate_read_bytes"],
+  "summary": {
+    "matched_batches": 96,
+    "reduced": 46,
+    "equal": 50,
+    "largest_reduction_percent": 20.27,
+    "sealed_batches": 8,
+    "sealed_reduced": 6
+  },
+  "matrix": {
+    "postgres-4096-independent": {
+      "log_sha256": ["dd28efa5111aaf3cab537542d1c4e41368ce0985f8366b6dbe6bfc3aa5d8beca", "dd28efa5111aaf3cab537542d1c4e41368ce0985f8366b6dbe6bfc3aa5d8beca"],
+      "cases": [
+        ["initial", 0, 0, 0, 44, 1507328, 326, 813268, 326, 813268],
+        ["initial", 0, 0, 1, 44, 1507328, 326, 813268, 326, 813268],
+        ["initial", 0, 1, 0, 44, 1507328, 326, 813268, 326, 813268],
+        ["initial", 0, 1, 1, 44, 1507328, 326, 813268, 326, 813268],
+        ["final", 0, 0, 0, 44, 1572864, 328, 816240, 328, 816240],
+        ["final", 0, 0, 1, 44, 1572864, 328, 816240, 328, 816240],
+        ["final", 0, 1, 0, 44, 1572864, 328, 816240, 328, 816240],
+        ["final", 0, 1, 1, 44, 1572864, 328, 816240, 328, 816240]
+      ]
+    },
+    "postgres-4096-grouped": {
+      "log_sha256": ["b493421cf29003bcd48c2e584daa9e6d8059db579875bea488ff6f01a957bc63", "4ef9e56b4b9833d10ced5d05a43c3a05eb90fca2454016e2a3fd04ec2d6d05b0"],
+      "cases": [
+        ["initial", 0, 0, 0, 44, 1179648, 352, 821724, 302, 694004],
+        ["initial", 0, 0, 1, 44, 1179648, 352, 821724, 302, 694004],
+        ["initial", 0, 1, 0, 44, 1179648, 352, 821724, 324, 744063],
+        ["initial", 0, 1, 1, 44, 1179648, 352, 821724, 324, 744063],
+        ["final", 0, 0, 0, 44, 1245184, 350, 823800, 300, 696080],
+        ["final", 0, 0, 1, 44, 1245184, 350, 823800, 300, 696080],
+        ["final", 0, 1, 0, 44, 1245184, 350, 823800, 328, 763802],
+        ["final", 0, 1, 1, 44, 1245184, 350, 823800, 328, 763802]
+      ]
+    },
+    "postgres-4096-grouped-cold": {
+      "log_sha256": ["9cf66ba5cb7cdd9dce79e2d11a25c7ade370d47d12dc3218821b9ea2230147a4", "66af044cf361f7e9c82719320bc433942b49266a3bd3faa65d906da97d68d8a2"],
+      "cases": [
+        ["initial", 1, 0, 0, 44, 1048576, 291, 1191936, 232, 950272],
+        ["initial", 1, 0, 1, 44, 1048576, 294, 1204224, 235, 962560],
+        ["initial", 1, 1, 0, 44, 1048576, 327, 1339392, 294, 1204224],
+        ["initial", 1, 1, 1, 44, 1048576, 330, 1351680, 297, 1216512],
+        ["final", 0, 0, 0, 44, 1245184, 350, 823800, 300, 696080],
+        ["final", 0, 0, 1, 44, 1245184, 350, 823800, 300, 696080],
+        ["final", 0, 1, 0, 44, 1245184, 350, 823800, 328, 763802],
+        ["final", 0, 1, 1, 44, 1245184, 350, 823800, 328, 763802]
+      ]
+    },
+    "postgres-65536-independent": {
+      "log_sha256": ["3028ebd7123cc0a52e9f03c332ff4d44540ddb27faa515679a6abcee4a5099fd", "3028ebd7123cc0a52e9f03c332ff4d44540ddb27faa515679a6abcee4a5099fd"],
+      "cases": [
+        ["initial", 0, 0, 0, 44, 1703936, 144, 813268, 144, 813268],
+        ["initial", 0, 0, 1, 44, 1703936, 144, 813268, 144, 813268],
+        ["initial", 0, 1, 0, 44, 1703936, 144, 813268, 144, 813268],
+        ["initial", 0, 1, 1, 44, 1703936, 144, 813268, 144, 813268],
+        ["final", 0, 0, 0, 44, 1703936, 145, 816240, 145, 816240],
+        ["final", 0, 0, 1, 44, 1703936, 145, 816240, 145, 816240],
+        ["final", 0, 1, 0, 44, 1703936, 145, 816240, 145, 816240],
+        ["final", 0, 1, 1, 44, 1703936, 145, 816240, 145, 816240]
+      ]
+    },
+    "postgres-65536-grouped": {
+      "log_sha256": ["fe2829cd9aeee2ddde92a1a4e5c2b427ca420ecf79df47f6d365f8f675c0ab77", "022588e3f57dc849d47e39ca5ca6039c592120bf18dcaf2a84b8db35524a43ec"],
+      "cases": [
+        ["initial", 0, 0, 0, 44, 1572864, 150, 815147, 140, 726832],
+        ["initial", 0, 0, 1, 44, 1572864, 150, 815147, 140, 726832],
+        ["initial", 0, 1, 0, 44, 1572864, 150, 815147, 140, 726832],
+        ["initial", 0, 1, 1, 44, 1572864, 150, 815147, 140, 726832],
+        ["final", 0, 0, 0, 44, 1572864, 148, 817506, 142, 764517],
+        ["final", 0, 0, 1, 44, 1572864, 148, 817506, 142, 764517],
+        ["final", 0, 1, 0, 44, 1572864, 148, 817506, 142, 764517],
+        ["final", 0, 1, 1, 44, 1572864, 148, 817506, 142, 764517]
+      ]
+    },
+    "postgres-65536-grouped-cold": {
+      "log_sha256": ["5ca8e8947771834cfeb10223f551aec5bd89159e744e9a3be19db9453479ddcd", "77f9bb05ad65ed3a331c339de9beee16a3c28985f6166a9ef453a2752c73ee38"],
+      "cases": [
+        ["initial", 0, 0, 0, 44, 1572864, 150, 815147, 140, 726832],
+        ["initial", 0, 0, 1, 44, 1572864, 150, 815147, 140, 726832],
+        ["initial", 0, 1, 0, 44, 1572864, 150, 815147, 140, 726832],
+        ["initial", 0, 1, 1, 44, 1572864, 150, 815147, 140, 726832],
+        ["final", 0, 0, 0, 44, 1572864, 148, 817506, 142, 764517],
+        ["final", 0, 0, 1, 44, 1572864, 148, 817506, 142, 764517],
+        ["final", 0, 1, 0, 44, 1572864, 148, 817506, 142, 764517],
+        ["final", 0, 1, 1, 44, 1572864, 148, 817506, 142, 764517]
+      ]
+    },
+    "sqlite-4096-independent": {
+      "log_sha256": ["b15427b2c722a5e1b8625777c8ad26f112a417efc3bde970a956a4d14cbdb341", "b15427b2c722a5e1b8625777c8ad26f112a417efc3bde970a956a4d14cbdb341"],
+      "cases": [
+        ["initial", 0, 0, 0, 48, 1507328, 316, 730619, 316, 730619],
+        ["initial", 0, 0, 1, 48, 1507328, 316, 730619, 316, 730619],
+        ["initial", 0, 1, 0, 48, 1507328, 316, 730619, 316, 730619],
+        ["initial", 0, 1, 1, 48, 1507328, 316, 730619, 316, 730619],
+        ["final", 0, 0, 0, 48, 1507328, 314, 736717, 314, 736717],
+        ["final", 0, 0, 1, 48, 1507328, 314, 736717, 314, 736717],
+        ["final", 0, 1, 0, 48, 1507328, 314, 736717, 314, 736717],
+        ["final", 0, 1, 1, 48, 1507328, 314, 736717, 314, 736717]
+      ]
+    },
+    "sqlite-4096-grouped": {
+      "log_sha256": ["cbc4b7e25540e1dcb43c6461d14566fb4ecc75bb398cf1248653c20f6032ee43", "2369becd35a6cd422dd5437db19fbca940839264b6b65bc3cd51ed9af93887ed"],
+      "cases": [
+        ["initial", 0, 0, 0, 48, 1114112, 345, 754641, 330, 732071],
+        ["initial", 0, 0, 1, 48, 1114112, 345, 754641, 330, 732071],
+        ["initial", 0, 1, 0, 48, 1114112, 345, 754641, 330, 718917],
+        ["initial", 0, 1, 1, 48, 1114112, 345, 754641, 330, 718917],
+        ["final", 0, 0, 0, 48, 1245184, 349, 759589, 329, 724184],
+        ["final", 0, 0, 1, 48, 1245184, 349, 759589, 329, 724184],
+        ["final", 0, 1, 0, 48, 1245184, 349, 759589, 334, 723865],
+        ["final", 0, 1, 1, 48, 1245184, 349, 759589, 334, 723865]
+      ]
+    },
+    "sqlite-4096-grouped-cold": {
+      "log_sha256": ["0596e4c74dbbb752a367457ccac99fcbce172fc4c89c8a07f554aeee18573a66", "72241ed66a94d045af5c73238383f77f12e0f5508a8324e67a79f4e0464e94ca"],
+      "cases": [
+        ["initial", 1, 0, 0, 48, 1048576, 254, 1040384, 254, 1040384],
+        ["initial", 1, 0, 1, 48, 1048576, 255, 1044480, 255, 1044480],
+        ["initial", 1, 1, 0, 48, 1048576, 292, 1196032, 279, 1142784],
+        ["initial", 1, 1, 1, 48, 1048576, 292, 1196032, 279, 1142784],
+        ["final", 0, 0, 0, 48, 1245184, 349, 759589, 329, 724184],
+        ["final", 0, 0, 1, 48, 1245184, 349, 759589, 329, 724184],
+        ["final", 0, 1, 0, 48, 1245184, 349, 759589, 334, 723865],
+        ["final", 0, 1, 1, 48, 1245184, 349, 759589, 334, 723865]
+      ]
+    },
+    "sqlite-65536-independent": {
+      "log_sha256": ["b59c02ec8fe096f37e278142b78091e32047968291553da4811d1c8f690b9406", "b59c02ec8fe096f37e278142b78091e32047968291553da4811d1c8f690b9406"],
+      "cases": [
+        ["initial", 0, 0, 0, 48, 1572864, 151, 730619, 151, 730619],
+        ["initial", 0, 0, 1, 48, 1572864, 151, 730619, 151, 730619],
+        ["initial", 0, 1, 0, 48, 1572864, 151, 730619, 151, 730619],
+        ["initial", 0, 1, 1, 48, 1572864, 151, 730619, 151, 730619],
+        ["final", 0, 0, 0, 48, 1572864, 151, 736717, 151, 736717],
+        ["final", 0, 0, 1, 48, 1572864, 151, 736717, 151, 736717],
+        ["final", 0, 1, 0, 48, 1572864, 151, 736717, 151, 736717],
+        ["final", 0, 1, 1, 48, 1572864, 151, 736717, 151, 736717]
+      ]
+    },
+    "sqlite-65536-grouped": {
+      "log_sha256": ["1ccf13522778e44c1c5ad1c61367db0c08537078cdc45f04df019d97309475bc", "1ccf13522778e44c1c5ad1c61367db0c08537078cdc45f04df019d97309475bc"],
+      "cases": [
+        ["initial", 0, 0, 0, 48, 1572864, 151, 730619, 151, 730619],
+        ["initial", 0, 0, 1, 48, 1572864, 151, 730619, 151, 730619],
+        ["initial", 0, 1, 0, 48, 1572864, 151, 730619, 151, 730619],
+        ["initial", 0, 1, 1, 48, 1572864, 151, 730619, 151, 730619],
+        ["final", 0, 0, 0, 48, 1572864, 151, 736717, 151, 736717],
+        ["final", 0, 0, 1, 48, 1572864, 151, 736717, 151, 736717],
+        ["final", 0, 1, 0, 48, 1572864, 151, 736717, 151, 736717],
+        ["final", 0, 1, 1, 48, 1572864, 151, 736717, 151, 736717]
+      ]
+    },
+    "sqlite-65536-grouped-cold": {
+      "log_sha256": ["90396cfa49b74e9ff713f7fd8f43b6fd2be4f650cd23b0259988e071d444640f", "90396cfa49b74e9ff713f7fd8f43b6fd2be4f650cd23b0259988e071d444640f"],
+      "cases": [
+        ["initial", 0, 0, 0, 48, 1572864, 151, 730619, 151, 730619],
+        ["initial", 0, 0, 1, 48, 1572864, 151, 730619, 151, 730619],
+        ["initial", 0, 1, 0, 48, 1572864, 151, 730619, 151, 730619],
+        ["initial", 0, 1, 1, 48, 1572864, 151, 730619, 151, 730619],
+        ["final", 0, 0, 0, 48, 1572864, 151, 736717, 151, 736717],
+        ["final", 0, 0, 1, 48, 1572864, 151, 736717, 151, 736717],
+        ["final", 0, 1, 0, 48, 1572864, 151, 736717, 151, 736717],
+        ["final", 0, 1, 1, 48, 1572864, 151, 736717, 151, 736717]
+      ]
+    }
+  },
+  "regression_log_sha256": {
+    "raw-all": "3bb9057c3f4287fd85efce150e3994f650160e7a8c0cc3f3bbda8f5e83b6d358",
+    "raw-reopen-replicas": "e34ec8eb734b022afdcfc4cce5e5908f76c86172b1763158d20dc3928f4f5001",
+    "raw-packed-small-file-inodes": "4cca693b71e9866f233ca2193f09bff0ca64b171c8519ff61d32417ccd453949",
+    "raw-ownership-shadow": "64598e61a20bb14f6f2041128cfe807ac73a07ea765cc5b622abfbdf956df05e",
+    "codecs-all": "fb7de1aeb53d97c1212bb7e2bd1fc7cd1d458e7189de1b416b112658a0de5a4c",
+    "codecs-reopen-replicas": "e34ec8eb734b022afdcfc4cce5e5908f76c86172b1763158d20dc3928f4f5001",
+    "codecs-packed-small-file-inodes": "4cca693b71e9866f233ca2193f09bff0ca64b171c8519ff61d32417ccd453949",
+    "codecs-ownership-shadow": "64598e61a20bb14f6f2041128cfe807ac73a07ea765cc5b622abfbdf956df05e"
+  },
+  "windows_x64_syntax": {
+    "compiler": "Clang 23.1.7",
+    "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pending": "Installed callback access traces, real-provider behavior and persistent-media failure containment."
+}

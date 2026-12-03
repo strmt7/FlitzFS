@@ -4,6 +4,7 @@
 #include "native_fs_fixture.hpp"
 #include "native_lz4_fixture.hpp"
 #include "native_lz4_read.hpp"
+#include "paged_physical_inspection.hpp"
 #include "record_digest.hpp"
 #include <utility>
 #include "native_security_fixture.hpp"
@@ -623,8 +624,9 @@ NativeFilesystemWriter resume_writer(const std::shared_ptr<Ram>& ram,std::uint64
       PagedObjectStoreWriter::resume(ram,identity(),generation,limits,raw));
 }
 
-void indexed_query_page_lifetime() {
+void indexed_query_page_lifetime(std::uint32_t unit) {
   auto backing=empty();
+  backing->failure_unit=unit;
   auto writer=new_writer(backing);
   const auto base=data(kNativeExtentBytes,2067);
   auto expected=base;
@@ -640,6 +642,41 @@ void indexed_query_page_lifetime() {
 
   const auto snapshot=writer.snapshot();
   const auto index=PagedObjectStoreSnapshot::open(backing,limits);
+  const auto peer_object=NativeNameIndex(index).find(native_extent_key(peer,0));
+  require(peer_object.has_value(),"scoped query fixture did not publish its peer member");
+  PagedPhysicalRecord anchor{},member{};
+  PagedPhysicalInspection::visit(index,[&](const auto& record) {
+    if(record.stored_bytes==kNativeExtentBytes+8)anchor=record;
+    if(record.object_id==*peer_object)member=record;
+  });
+  require(anchor.peer && member.peer,"scoped query fixture did not locate grouped payload copies");
+  const std::array ranges{NativeInodeReadRange{file,617,512},NativeInodeReadRange{peer,117,512},
+      NativeInodeReadRange{file,kNativeExtentBytes+701,512},NativeInodeReadRange{peer,kNativeExtentBytes-7,512}};
+  const auto slice=[](const Bytes& bytes,std::size_t offset,std::size_t count) {
+    return Bytes(bytes.begin()+static_cast<std::ptrdiff_t>(offset),bytes.begin()+static_cast<std::ptrdiff_t>(offset+count));
+  };
+  const std::vector expected_ranges{slice(expected,617,512),slice(base,117,512),
+      slice(expected,kNativeExtentBytes+701,512),slice(base,kNativeExtentBytes-7,7)};
+  backing->corrupt_read_offset=anchor.primary+anchor.header_bytes;
+  const auto batch_bytes=backing->read_bytes,batch_calls=backing->read_calls;
+  require(snapshot.read_inode_ranges(ranges)==expected_ranges,"grouped range batch changed bytes, order or EOF");
+  const auto anchor_reads=backing->matching_reads;
+  std::cout<<"indexed_range_batch failure_unit="<<unit<<" ranges="<<ranges.size()
+      <<" anchor_reads="<<anchor_reads<<" read_calls="<<backing->read_calls-batch_calls
+      <<" read_bytes="<<backing->read_bytes-batch_bytes<<'\n';
+  require(anchor_reads==1 && snapshot.read_inode_ranges(ranges)==expected_ranges && backing->matching_reads==2,
+      "verified base must be reused within one batch and released before the next batch");
+  backing->matching_reads=0;
+
+  auto faulted=image(backing->stable,unit);
+  const auto recovered=NativeFilesystemSnapshot::open_image(faulted,indexed);
+  faulted->unreadable_offsets[0]=anchor.primary+anchor.header_bytes;
+  require(recovered.read_inode_ranges(ranges)==expected_ranges,"grouped range batch failed to read a surviving base copy");
+  faulted->unreadable_offsets[1]=anchor.peer+anchor.header_bytes;
+  refuses(NativeFsErrorCode::storage_failure,[&]{(void)recovered.read_inode_ranges(ranges);});
+  faulted->unreadable_offsets={member.primary+member.header_bytes,member.peer+member.header_bytes};
+  refuses(NativeFsErrorCode::storage_failure,[&]{(void)recovered.read_inode_ranges(ranges);});
+
   const auto descriptor=index.read(kNativeNameIndexObject,40);
   std::uint64_t page=0;
   for(unsigned i=0;i<8;++i)page|=std::to_integer<std::uint64_t>(descriptor[16+i])<<(8*i);
@@ -3073,12 +3110,16 @@ int main(int argc,char** argv) {
       indexed_full_directory_listing();
       return 0;
     }
+    if(argc==2 && std::string_view(argv[1])=="--query-pages") {
+      for(auto unit:{4096U,65536U})indexed_query_page_lifetime(unit);
+      return 0;
+    }
     require(argc==1,"unknown indexed volume test option");
     populated_native_snapshot();indexed_unreachable_name_page();migration(false);migration(true);growing_native_writer();indexed_capacity_and_metadata();indexed_stable_inode_io();indexed_session_lifetimes();indexed_detach_recovery();
     indexed_large_retirement();indexed_head_independent_sequence();indexed_staged_rebuild();indexed_reconciled_rebuild();
     indexed_managed_handoff();indexed_managed_staged_compaction();indexed_managed_staged_faults();
     indexed_transaction_recovery();indexed_staged_name_bindings();indexed_staged_directory_bindings();
-    indexed_query_page_lifetime();
+    for(auto unit:{4096U,65536U})indexed_query_page_lifetime(unit);
     indexed_extent_advice();indexed_extent_read_route();
     indexed_full_directory_listing();indexed_directory_moves();indexed_directory_backfill();indexed_windows_names(); }
   catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

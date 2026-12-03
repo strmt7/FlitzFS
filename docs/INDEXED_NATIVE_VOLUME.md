@@ -380,8 +380,11 @@ The index must also contain that exact base/member pair.
 
 An indexed read checks each member's index binding and the expected base
 generation. It validates the base digest, decoded digest and file bounds
-before returning the requested range. Independent snapshots can reuse a
-verified base within one request. Serialized reads through an owned native
+before returning the requested range. Independent snapshots retain one
+verified base within a read or a call to `read_inode_ranges`. The batch
+checks each member record and backreference in request order and reuses the
+base only for the same object and generation. It releases the base when the
+batch ends. Serialized reads through an owned native
 file session can retain several verified bases within the memory budget of
 one native read. Reuse requires the same healthy, mirrored store identity
 and checkpoint. Observed replica degradation or a checkpoint change clears
@@ -400,6 +403,7 @@ The compacted two-group fixture interleaves 16 files. Each full audit read
 anchor peer, verified the surviving copy, and refused a write when both
 copies failed.
 [Grouped audit evidence](evidence/indexed-grouped-audit-2026-11-20.json)
+[Batched range read evidence](evidence/cloud-grouped-range-batches-2026-12-03.json)
 [Public revision reads and mirror recovery](evidence/public-revision-reads-2026-11-19.json) ·
 [Retained base read evidence](evidence/indexed-retained-anchor-reads-2026-11-20.json)
 

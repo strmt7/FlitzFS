@@ -463,6 +463,7 @@ class NativeFilesystemSnapshot final {
   std::vector<std::byte> read_inode(std::uint64_t inode,
       std::uint64_t offset,std::uint32_t bytes) const;
   /// Read a batch with the same EOF, hole and integrity rules as read_inode.
+  /// Within an indexed batch, repeated references can reuse a verified shared base.
   /// @param[in] ranges Up to 1,024 requests totaling at most kNativeMaxReadBytes requested bytes.
   /// @return Owned buffers in request order, after every range succeeds.
   /// @throws NativeFsError With limit if the batch exceeds either request budget.

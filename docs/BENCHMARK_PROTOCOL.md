@@ -478,6 +478,32 @@ before drawing conclusions about the savings from another payload encoding.
 [Solid archive evidence](evidence/cloud-solid-archive-reference-2026-12-03.json) ·
 [Matched writable volume results](evidence/cloud-quiescent-cold-seal-2026-12-03.json)
 
+### Measure grouped snapshot range batches
+
+Run `flitzfs_native_indexed_volume_tests --query-pages` to read four ranges
+from two files sharing one base. The last request crosses EOF. Both failure
+units use one base read instead of four and read 76,343 backing bytes
+instead of 273,359. A fresh batch checks the base again. A surviving copy
+still serves reads, and unreadable bases or members fail the batch.
+
+For the corpus comparison, rebuild the pinned PostgreSQL and SQLite revision
+fixtures with the dense rewrite profile. Compare independent, grouped and
+grouped-then-cold policies at 4 KiB and 64 KiB. From each file request up to
+1,024 bytes at the start, halfway through the file, 19 bytes before the
+first 64 KiB boundary, and 75 bytes before EOF. Clamp offsets to the file.
+Sort the requests by path suffix after the first two components, then use
+the same requests shuffled with MT19937 seed 207198. Read each order from a
+fresh inspected view, then repeat against that same view. Include the first
+settled selection and the final one after the profile's edits.
+
+The paired runs kept the same complete protected file sizes and exact
+payloads. Backing bytes fell in 46 of 96 batches, by up to 20.27%, and tied
+in the rest. The two 4 KiB initial cold selections had sealed bases. Their
+read savings ranged from zero to 20.27%, depending on the corpus and order.
+These are backing reads in the RAM model. The same trace on the installed
+host can measure callback latency, queueing and provider reads separately.
+[Grouped range batch evidence](evidence/cloud-grouped-range-batches-2026-12-03.json)
+
 ### Attribute the settled packed-file footprint
 
 The dense rewrite profile prints `selected_footprint` after independently

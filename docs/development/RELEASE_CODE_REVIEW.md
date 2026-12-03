@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 158,620 lines with no pending
+coverage. The current inventory has 501 files and 158,670 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -705,6 +705,10 @@ original baseline.
 | [Catalog absence and ordering fixtures](../../tests/test_native_group_maintenance.cpp) | `0d6fc1684359ed033183bbb6a6ec390586b61ef5` | 1–5,516 | Verify reserved bounds, old and new snapshots, ordered alternates, unreadable payloads and per-opportunity limits. |
 | [Foreground and catalog rebinding replay](../../tests/test_native_group_maintenance.cpp) | `9fcfb945e2d387c32706ad2dc81cf3b8690f623b` | 1–5,566 | Verify that foreground deferral preserves both lookup budgets, a newly bound generation yields a live alternate, and independent reopen preserves every file. |
 | [Funded catalog generation replay](../../tests/test_native_group_maintenance.cpp) | `dea9390c7172228357c11205677c77783cdee7c0` | 1–5,657 | Reuse the same writer and controller through a paid generation update, verify its input charge and older snapshot, and recover the newly nominated group and sparse credit files. |
+| [Indexed batch read contract](../../include/flitzfs/native_filesystem.hpp) | `8f7f666ab5fef5bcfa4672c2318689b049228467` | 1–901 | Document base reuse within the existing request and its original verification rules. |
+| [Indexed batch read implementation](../../src/native_indexed_volume.cpp) | `9103468eb98f2958d41947b12a11c98265dcb33e` | 1–3,657 | Keep one verified base for the batch, share ordinary read logic, and retain every member and backreference check. |
+| [Indexed batch read inputs](../../src/native_indexed_volume.hpp) | `a096be9c5d7a1e6e9a396ef2fcc74f4a52588dc9` | 1–349 | Pass caller-owned checked base storage to the common read implementation. |
+| [Indexed grouped batch fixtures](../../tests/test_native_indexed_volume.cpp) | `cd322738cdbf6d3d67c51e3f51a11482e206b05c` | 1–3,126 | Compare exact ranges and EOF, scoped anchor reuse, both failure units and independent verification of surviving and unreadable copies. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

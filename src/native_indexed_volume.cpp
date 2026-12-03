@@ -2897,11 +2897,12 @@ std::vector<NativeFileInfo> IndexedVolumeView::list_all(std::uint64_t directory)
 std::vector<Bytes> IndexedVolumeView::read_inode_ranges(std::span<const NativeInodeReadRange> ranges) const {
   const auto query=store_.scoped_query();
   InodePageCache pages;
+  IndexedSharedBaseRead base;
   std::vector<Bytes> result;
   result.reserve(ranges.size());
   for(const auto& range:ranges) {
     const auto selected=load_inode(store_,root_,range.inode,false,[&]{return pages.read(store_,root_,range.inode);});
-    result.push_back(read(selected,range.offset,range.bytes));
+    result.push_back(read_with_base(selected,range.offset,range.bytes,base,nullptr,nullptr,nullptr));
   }
   return result;
 }
@@ -2964,6 +2965,12 @@ void IndexedSharedBaseCache::clear() noexcept {
 
 Bytes IndexedVolumeView::read(const IndexedInodeInput& selected,std::uint64_t offset,std::uint32_t bytes,
     IndexedSharedBaseCache* retained,NativeLz4ReadRoute* route,NativeGroupReadRoute* groups) const {
+  IndexedSharedBaseRead base;
+  return read_with_base(selected,offset,bytes,base,retained,route,groups);
+}
+Bytes IndexedVolumeView::read_with_base(const IndexedInodeInput& selected,std::uint64_t offset,std::uint32_t bytes,
+    IndexedSharedBaseRead& cached_base,IndexedSharedBaseCache* retained,NativeLz4ReadRoute* route,
+    NativeGroupReadRoute* groups) const {
   if(groups) {
     groups->decoded_tiled=false;
     groups->tiled_suffix_bytes=0;
@@ -3002,7 +3009,6 @@ Bytes IndexedVolumeView::read(const IndexedInodeInput& selected,std::uint64_t of
       if(tiled_end==end)groups->tiled_suffix_bytes=tiled_bytes;
     }
   };
-  IndexedSharedBaseRead cached_base;
   for(const auto& entry:range) {
     const auto block=native_extent_block(entry.key.name);
     if(block>last)break;
