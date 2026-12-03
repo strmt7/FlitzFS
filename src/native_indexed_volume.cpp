@@ -706,7 +706,7 @@ class IndexedVolumeTransaction final {
     const auto page=index_.list(parent,{},retirement_quantum+1);
     for(std::size_t i=0;i<(std::min)(retirement_quantum,page.size());++i) {
       const auto& row=page[i];
-      clear_extent(load_extent(id,native_extent_block(row.key.name),row.value));
+      clear_enumerated_extent(id,row);
     }
     if(page.size()<=retirement_quantum)nodes_.at(id).value.reset();
   }
@@ -1329,7 +1329,7 @@ class IndexedVolumeTransaction final {
     payload_bytes_=rest+extent.payload.capacity();
   }
 
-  ExtentEdit& load_extent(std::uint64_t id,std::uint64_t block,std::optional<std::uint64_t> checked_object={}) {
+  ExtentEdit& load_extent(std::uint64_t id,std::uint64_t block,const NativeNameEntry* enumerated_removal=nullptr) {
     auto it=extents_.find({id,block});
     if(it!=extents_.end())return it->second;
     if(extents_.size()==kStoreMaxObjects)fail(Code::limit,"indexed extent transaction budget");
@@ -1337,7 +1337,8 @@ class IndexedVolumeTransaction final {
     const auto& n=nodes_.at(id);
     if(n.original_size) {
       // Enumeration and point lookup use the same immutable name index.
-      value.original=checked_object?checked_object:index_.find(native_extent_key(id,block));
+      value.original=enumerated_removal?std::optional{enumerated_removal->value}:
+          index_.find(native_extent_key(id,block));
       if(n.original_inline && block==0) {
         if(value.original)fail(Code::corrupt,"inline inode has an external extent");
         const auto& data=n.value->inline_data;
@@ -1351,11 +1352,15 @@ class IndexedVolumeTransaction final {
         auto extent=decode_extent(source_,index_,before_,*value.original,
             required(source_,*value.original,kNativeExtentBytes+extent_header),IndexedExtentOwner(original),block);
         auto& bytes=extent.data;
-        bytes.erase(bytes.begin(),bytes.begin()+static_cast<std::ptrdiff_t>(extent.payload_offset));
         if(bytes.capacity()>kStoreMaxTransactionBytes-payload_bytes_)
           fail(Code::limit,"indexed staging payload budget");
-        payload_bytes_+=bytes.capacity();
-        value.payload=std::move(bytes);
+        // Removal still verifies the complete old record and any shared base.
+        // Keep its binding and dependency for the commit.
+        if(!enumerated_removal) {
+          bytes.erase(bytes.begin(),bytes.begin()+static_cast<std::ptrdiff_t>(extent.payload_offset));
+          payload_bytes_+=bytes.capacity();
+          value.payload=std::move(bytes);
+        }
         value.base=extent.base;
       }
     }
@@ -1372,6 +1377,10 @@ class IndexedVolumeTransaction final {
     (void)take_extent_payload(extent);
   }
 
+  void clear_enumerated_extent(std::uint64_t id,const NativeNameEntry& row) {
+    clear_extent(load_extent(id,native_extent_block(row.key.name),&row));
+  }
+
   void clear_extents(std::uint64_t id,std::uint64_t first) {
     if(!first && nodes_.at(id).original_inline)(void)load_extent(id,0);
     const auto start=native_extent_key(id,first?first-1:0);
@@ -1379,7 +1388,7 @@ class IndexedVolumeTransaction final {
     if(nodes_.at(id).original_size)for(;;) {
       const auto page=index_.list(start.parent,after,64);
       if(page.empty())break;
-      for(const auto& row:page)clear_extent(load_extent(id,native_extent_block(row.key.name),row.value));
+      for(const auto& row:page)clear_enumerated_extent(id,row);
       after=page.back().key.name;
     }
     for(auto it=extents_.lower_bound({id,first});it!=extents_.end() && it->first.first==id;++it)

@@ -11,13 +11,15 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 343 files account for 86,969 reviewed lines on the baseline. The
-remaining 147 files and 67,006 baseline lines are queued. Add a
+These 349 files account for 88,202 reviewed lines on the baseline. The
+remaining 141 files and 65,773 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
-All 98 baseline files under `src/windows` are reviewed. The current
-navigation check also has no pending `src/windows` source blobs.
+All 226 baseline files under `src` and `include` are reviewed, including
+98 Windows implementation files. At `528f024`, the 228 current files
+under `src` and `include` also have complete coverage. Remaining baseline
+work is in tests, build definitions, developer tooling and release workflows.
 
 Use `python3 tools/dev/repo_context.py --review-next src` for one pending
 baseline source window. Pass the reported position, such as
@@ -376,6 +378,12 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Windows GPU budget interface](../../src/windows/gpu_budget.hpp) | `98c35251d3dd4f3572feac905f6a2794428f8b7d` | 1–43 | Thread-owned adapter binding, read-only telemetry and typed failure phase |
 | [Packed inode compatibility fixture](../../tools/dev/packed_inode_compatibility.cpp) | `023c4c6109b96070c673cd8cdee1b76fb98fdbc6` | 1–206 | Bounded historical and current readers, migration cursor and interruption, exact metadata, sparse bytes and durable output |
 | [Packed inode compatibility runner](../../tools/dev/run_packed_inode_compatibility.py) | `8fd7576654c47ad67f4b3f047f2cf3119b493cc1` | 1–151 | Exclusive RAM fixtures, historical and current reader invariants, extraction and cleanup after each verified layout |
+| [Installed AMD package binding](../../tools/ci/bind_installed_amd_package.py) | `7abc26dce2ab1421dba9bf314ffafcfd04756f84` | 1–279 | Manifest pin, typed hardware grants, checked PE imports and exports, and generated package inputs |
+| [Windows digest comparison build](../../tools/ci/build_digest_comparison.ps1) | `04e532dc595bee5c1aea5928d6f233bcb9cc40cc` | 1–33 | Pinned private Zstandard, identical scalar and automatic builds, fresh paths and bounded digest parity |
+| [HIP API qualification probe](../../tests/rocm_compile/api_probe.cpp) | `665720f1184b37821fbccb6d5e1d955f807bb24f` | 1–333 | Typed CPU runtime substitutes, exact adapter and node checks, stream fallback and owned error handles |
+| [Windows metadata interruption workflow](../../.github/workflows/basic-store-interruption.yml) | `81186cc38f67c210e2f4b2f97cdd30cc09939f3d` | 1–81 | Pinned build inputs, two disjoint native campaigns, checked merge and exact report retention |
+| [Interruption probe build](../../tools/ci/build_store_crash_probe.py) | `497cf483d9db1aface979cf3dde564a73e0169b4` | 1–37 | Private static codec, explicit target and independent build timeout |
+| [Store interruption campaign](../../tools/ci/probe_store_interruptions.py) | `469cc805a3771d721fa31731bca9aed304c3ffde` | 1–470 | Owned child and fixture lifetimes, complete ordered fault traces, independent recovery continuity and disjoint merge |
 
 ### Reviewed work after the baseline
 
@@ -477,6 +485,7 @@ original baseline.
 | [Indexed inline payload transfer](../../src/native_indexed_volume.cpp) | `f872ac03573a7b11ef3083d88c0daed65aeda387` | 1–3,602 | Transfer bounded staging allocations into inline inodes, release large truncated buffers and account for each moved extent once |
 | [Packed inode compatibility runner](../../tools/dev/run_packed_inode_compatibility.py) | `348645a558559cc4a653b1567999f251213df844` | 1–180 | Bound each child output against live tmpfs headroom, release verified intermediates and retain the failing output |
 | [Resolved inode edit staging](../../src/native_indexed_volume.cpp) | `5af5d9bb8920a54788e399e5357a57789b5c9736` | 1–3,607 | Seed data and metadata edits with the checked inode from the same immutable transaction and prefer staged state |
+| [Retired extent payload staging](../../src/native_indexed_volume.cpp) | `c37af2089e295039245701bf92cceae4aa51997b` | 1–3,616 | Verify removed records and preserve dependencies while avoiding payload compaction for enumerated removals |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

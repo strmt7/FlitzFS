@@ -64,7 +64,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Application advice checks | The app run at `2effdcd` expected a fourth allocation that paired-record reuse had removed. The corrected Windows app run at `2cbe98b` passed 818 model checks and 52 GUI checks, including independent backing readback at all three remaining cuts. Model process handles held at 138. The separate metadata recovery campaign timed out on its first attempt and passed all 712 cases on the same-source retry using the original deadline. [App and metadata evidence](../evidence/cloud-advisory-app-cut-2026-12-03.json) |
 | Inline payload staging | Small-file writes transfer the private payload allocation into the inode when its capacity is at most 512 bytes. In four matched RAM runs, this removed one allocation per 17-byte file, including 100,000 requests and 1.7 MB of cumulative requested bytes in each large run. Independent readback, image and selector digests, and backing I/O matched. [Inline allocation evidence](../evidence/cloud-indexed-inline-payload-2026-12-03.json) |
 | Mixed overwrites | First write and truncate edits reuse the inode already validated by path or handle resolution. At 4,096 mixed files, whole-file and interior-range overwrite passes read 44.44–45.17 MB less at two path depths and both failure units. Writes, fences, the earlier reader and independently reopened bytes matched. [Mixed overwrite evidence](../evidence/cloud-indexed-mixed-overwrite-2026-12-03.json) |
-| Release review | The review covers 343 baseline files and 86,969 lines with canonical Git blob IDs. It includes the WinFsp callback adapter, Windows fixture ownership, native security and group result framing, ROCm qualification, GPU engine admission, historical packed inode compatibility, and the dense model. Another 147 files and 67,006 baseline lines remain. The navigation tool resumes partial ranges on the exact reviewed blob. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
+| Release review | The review covers 349 baseline files and 88,202 lines with canonical Git blob IDs. All product source and public headers under `src` and `include` have been read. Another 141 files and 65,773 baseline lines in tests, build definitions, developer tooling and release workflows remain. The navigation tool resumes partial ranges on the exact reviewed blob. [Review ledger](RELEASE_CODE_REVIEW.md) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
 | Native directory pages | The ordinary multi-entry page checks for any runtime delete intent once and still validates persisted intent for every linked result. Median process CPU time fell by 42% on the 241-entry flat fixture and 22–23% on the 1,001-entry indexed fixtures. Backing read calls and bytes matched. [Directory enumeration evidence](../evidence/cloud-directory-intent-scan-2026-12-02.json) |
 | Legacy directory allocation | Reserving at most the available namespace count avoided 128 KiB of allocation on an empty legacy session page requesting 1,024 entries. Across 48 cases, flat and older paged formats preserved exact results, continuation and backing reads. [Reservation evidence](../evidence/cloud-legacy-directory-reserve-2026-12-02.json) |
 | Legacy namespace validation | Exact bindings and the map size replace the extra validation set. Across six matched 240-name fixtures, each flat rename avoided 960 allocation requests and each older paged rename avoided 1,200. Image digests and independent readback matched. [Name validation evidence](../evidence/cloud-legacy-name-bindings-2026-12-02.json) |
@@ -287,9 +287,15 @@ confirmed absence.
    removed 878,770 modeled read bytes across five retirement quanta.
    Both write and fence counts and the durable image digest matched.
    Truncate and ordinary removal matched their existing read counts.
-   Keep both geometries, the retained old reader and the 264 modeled
-   interruption cuts as controls for work on shared dependency retirement.
-   [Matched extent retirement](../evidence/cloud-indexed-retirement-bindings-2026-12-03.json)
+   Enumerated removals now preserve the checked binding and dependency
+   without shifting the verified old payload into an edit buffer. The
+   ordinary 96-extent truncate shifted 131,072 bytes, down from
+   6,094,847. The remaining bytes came from the staged overwrite and the
+   partially retained extent. Ordinary removal and bounded reaping
+   shifted zero bytes in the same profile. Keep both geometries, the
+   retained old reader and all 264 modeled interruption cuts as controls.
+   [Matched extent retirement](../evidence/cloud-indexed-retirement-bindings-2026-12-03.json) ·
+   [Matched extent payload movement](../evidence/cloud-indexed-retirement-payload-2026-12-03.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 
@@ -305,8 +311,10 @@ confirmed absence.
    reduced payload allocation from 458,752 to 114,695 bytes while
    preserving complete logical delivery and rejection of changed padding.
    The exact grouped-read commit passed all 259 hosted Windows native
-   tests, including prepared packed and mixed replies. Recheck ordinary
-   device service at the next exact candidate.
+   tests, including prepared packed and mixed replies. All 12 push
+   workflows eventually passed, including the 13-job CPU and callback
+   workflow with the disposable mount cases. Recheck ordinary device
+   service at the next exact candidate.
    [Synchronous result ownership](../evidence/cloud-synchronous-worker-result-2026-12-02.json) ·
    [Hosted core runs](../evidence/cloud-advisory-app-cut-2026-12-03.json) ·
    [Grouped reply coverage](../evidence/cloud-native-group-reply-prefix-2026-12-03.json) ·

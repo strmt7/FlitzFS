@@ -1,5 +1,18 @@
 # FlitzFS repository overview
 
+The December review covers all product source and public headers. The
+writable Windows volume combines a protected indexed store, background
+compression and an independent CPU recovery path. An operator can export
+a selected file from a surviving committed image even when an unrelated
+file has lost both protected copies. Export verifies the requested data
+and rechecks the input after flushing the destination. The latest CPU
+profiles also verify mixed overwrites against a retained reader and an
+independent reopen. Stable release still depends on the mounted Windows,
+AMD, persistent media and package gates.
+[December implementation status](development/CPU_CONTINUATION_2026-12-01.md) ·
+[Selected-file recovery evidence](evidence/cloud-selected-file-recovery-2026-12-02.json) ·
+[Release gate ledger](RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
+
 The 26 November review follows the writable Windows path from callbacks
 to CPU recovery. The owned Windows memory path reuses its checked
 replicas across writable reopen fences when its content revision stays
