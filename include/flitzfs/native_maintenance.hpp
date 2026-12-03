@@ -2,6 +2,7 @@
 #include "flitzfs/native_filesystem.hpp"
 namespace flitzfs {
 class NativeFileSession;
+struct NativeDenseReclaimQuery;
 // Trusted host collector input, not authentication or a memory reservation.
 // CPU fields describe one real observation window in the same counter domain.
 struct NativeMaintenanceObservation {
@@ -12,6 +13,8 @@ struct NativeMaintenanceObservation {
   // A new admission attempt with refreshed memory and the same CPU capture.
   // It can spend remaining idle credit on preparation only.
   bool continued=false;
+  // Optional borrowed query for this synchronous opportunity.
+  const NativeDenseReclaimQuery* dense_reclaim_query=nullptr;
 };
 struct NativeMaintenancePolicy {
   std::uint32_t maximum_age_ms=250,memory_share_divisor=64,maximum_cpu_window_ms=2000;

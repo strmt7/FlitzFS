@@ -323,10 +323,14 @@ execution and mounted client behavior in the Windows hardware run.
    it fits a bounded probe. The budgeted query now counts both source and
    deferred append runs under one limit. With 64 visits, the costly middle
    range yielded an empty estimate and the smaller queries matched all
-   fields in the full estimate. Next, bind shadow decisions to the existing
-   idle opportunity and log when the estimate completes, yields or predicts
-   pressure. Compare this with the full estimate and the acknowledged write
-   trace. Record changes in observed reader lifetimes and provider headroom.
+   fields in the full estimate. The opt-in WinFsp shadow now runs after idle
+   admission and returns the pre-step image and generation. Paired CPU
+   replays agreed with the full estimate and acknowledged write results.
+   Measure protected append growth from prior acknowledgements on the same
+   image and qualify how far it predicts across a reader hold. Sample the
+   existing provider reserve from the opened file before the opportunity.
+   Compare forecast misses, copy cost and peak space with measured reader
+   releases before using advice to choose work automatically.
    Use qualified provider observations for physical gains.
    [Held-out replay and invocation](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
    [Compaction and retirement evidence](../evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
@@ -342,6 +346,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Fragmented reclamation and reader release](../evidence/cloud-dense-reclaim-fragmented-2026-12-03.json)
    [Dense estimate cost profile](../BENCHMARK_PROTOCOL.md#measure-dense-reclamation-estimate-cost)
    [Budgeted estimate and exact outcomes](../evidence/cloud-dense-reclaim-budget-2026-12-03.json)
+   [Shadow maintenance choices and replays](../evidence/cloud-dense-reclaim-shadow-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

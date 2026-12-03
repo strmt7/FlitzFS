@@ -494,6 +494,15 @@ more visits, the whole estimate is empty. A complete estimate can still have
 an empty backing bound for a schedule that exceeds its modeled capacity.
 [Budgeted reclamation estimate evidence](evidence/cloud-dense-reclaim-budget-2026-12-03.json)
 
+`advise_dense_reclaim` combines the estimates with a supplied current
+provider ceiling and an optional protected append prefix before reader
+release. It attaches the choice to the current image and generation.
+An unfinished count or missing provider observation yields `unavailable`.
+The shadow policy prefers appending when the burst fits in place. It
+selects copying when only that schedule fits, and reports pressure when
+neither modeled bound fits. The provider admits the actual write.
+[Shadow reclamation decisions and replay](evidence/cloud-dense-reclaim-shadow-2026-12-03.json)
+
 A subsequent signed-driver guest trace mounted each backing for three
 cycles with two files totaling 725,104 logical bytes after every burst.
 Each cycle wrote and flushed 16 revisions. The later cycles deleted and

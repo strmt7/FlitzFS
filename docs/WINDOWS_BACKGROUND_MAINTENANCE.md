@@ -91,6 +91,15 @@ executing synchronous call or publication holds its existing boundary.
 [PDH sample intervals](https://learn.microsoft.com/en-us/windows/win32/perfctrs/collecting-performance-data) ·
 [Windows resource priorities](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setthreadpriority)
 
+An explicit dense reclamation query can accompany a fresh, admitted file
+maintenance opportunity. The calling owner supplies the protected growth
+budget, observed provider ceiling and any planned reader release. The
+adapter returns the advice with the pre-step image identity and generation.
+The result is available only before a normal image copy, after the existing
+resource and foreground gates. The ordinary maintenance step uses its own
+admission and publication checks.
+[Shadow decision and SDK fixture evidence](evidence/cloud-dense-reclaim-shadow-2026-12-03.json)
+
 A pending read forecast can use the remaining host window when the group
 controller defers for duty and no anchor acquisition or batch is
 waiting. The read still needs fresh memory, measured backing allowance and

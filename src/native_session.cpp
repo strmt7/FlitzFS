@@ -865,6 +865,29 @@ std::optional<NativeDenseReclaimEstimate> NativeFileSession::estimate_dense_recl
   return impl_->persistent_reclaimer->estimate_dense_reclaim(impl_->writer.indexed_append_floor(),
       impl_->writer.indexed_compacted_end_bound(),foreground->layout.isolation_unit,protected_growth,maximum_run_visits);
 }
+NativeDenseReclaimAdvice NativeFileSession::advise_dense_reclaim(const NativeDenseReclaimQuery& query) const {
+  if(!query.provider_file_end || query.growth_before_release>query.protected_growth)return {};
+  const bool early_release=query.growth_before_release && *query.growth_before_release<query.protected_growth;
+  const bool partial=early_release && *query.growth_before_release!=0;
+  const auto estimate_budget=partial?query.maximum_run_visits/2:query.maximum_run_visits;
+  const auto estimate=estimate_dense_reclaim(query.protected_growth,estimate_budget);
+  if(!estimate)return {};
+  auto copy_end=early_release?estimate->early_file_end_after_release_bound:estimate->early_file_end_bound;
+  if(partial && copy_end) {
+    const auto prefix=estimate_dense_reclaim(*query.growth_before_release,query.maximum_run_visits-estimate_budget);
+    if(!prefix)return {};
+    if(prefix->early_file_end_bound)copy_end=(std::max)(*copy_end,*prefix->early_file_end_bound);
+    else copy_end.reset();
+  }
+  const auto fits=[&](std::optional<std::uint64_t> bound){return bound && *bound<=*query.provider_file_end;};
+  using Choice=NativeDenseReclaimChoice;
+  const auto append_end=estimate->deferred_file_end_bound;
+  auto choice=Choice::capacity_pressure;
+  if(fits(append_end))choice=Choice::append_in_place;
+  else if(fits(copy_end))choice=Choice::copy_first;
+  const auto [identity,generation]=read_ahead_checkpoint();
+  return {choice,identity,generation,append_end,copy_end};
+}
 void NativeFileSession::bind_persistent_reclamation(std::shared_ptr<detail::NativeVolumeFileReclaimer> reclaimer) {
   auto& self=ready();
   self.volume_file_bound=true;

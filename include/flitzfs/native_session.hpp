@@ -163,6 +163,22 @@ struct NativeDenseReclaimEstimate {
   std::optional<std::uint64_t> early_file_end_after_release_bound{};
   bool operator==(const NativeDenseReclaimEstimate&) const = default;
 };
+struct NativeDenseReclaimQuery {
+  std::uint64_t protected_growth=0,maximum_run_visits=0;
+  // Current provider ceiling expressed as an absolute admitted file end.
+  std::optional<std::uint64_t> provider_file_end{};
+  // Empty retains the source through the burst. Otherwise this prices
+  // the protected append completed before the source range retires.
+  std::optional<std::uint64_t> growth_before_release{};
+};
+enum class NativeDenseReclaimChoice {unavailable,append_in_place,copy_first,capacity_pressure};
+struct NativeDenseReclaimAdvice {
+  NativeDenseReclaimChoice choice=NativeDenseReclaimChoice::unavailable;
+  StoreIdentity source_image{};
+  std::uint64_t source_generation=0;
+  std::optional<std::uint64_t> append_file_end_bound{},copy_file_end_bound{};
+  bool operator==(const NativeDenseReclaimAdvice&) const = default;
+};
 struct NativeStartupRepairImage {
   std::shared_ptr<StoreByteIo> backing;
   StoreIdentity identity{};
@@ -353,6 +369,11 @@ class NativeFileSession final {
   /// @return Complete estimate, or empty when unavailable or the budget is zero or exhausted.
   std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim(std::uint64_t protected_growth,
       std::uint64_t maximum_run_visits) const;
+  /// Price a dense append opportunity on the serialized session owner.
+  /// This consumes a supplied observation and makes no provider calls.
+  /// @param[in] query Protected append budget, current provider ceiling and optional reader release point.
+  /// @return Advisory choice and modeled bounds for the source generation, or unavailable if the input or work budget is incomplete.
+  NativeDenseReclaimAdvice advise_dense_reclaim(const NativeDenseReclaimQuery& query) const;
   // The serialized idle owner admits one verified repair. Its checkpoint
   // preserves namespace state, file contexts and logical object generations.
   bool indexed_payload_repair_pending() const noexcept;

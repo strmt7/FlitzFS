@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T22:57:57+00:00",
+  "base_commit": "2c0b2c281926f56677c34b6014e78a5f6be96a37",
+  "base_tree": "218eb9ddfd02ee1f8744c91ebc313afac0a3dc75",
+  "source_blobs": {
+    "include/flitzfs/native_maintenance.hpp": "f698a3e71cbb1ecea92e41bbcd0813cd056f348f",
+    "include/flitzfs/native_session.hpp": "5d63c78ab34edab315d7f1af727c505aefacbd94",
+    "src/native_session.cpp": "de78d0f4b135eda46ca088da408fad80240b6893",
+    "src/windows/winfsp_native.cpp": "7046993756f4fad9e21896918fda9d64e05efc9e",
+    "src/windows/winfsp_native.hpp": "d7f09306fd38e37da12194e8cbe7f702e60450c9",
+    "tests/test_native_volume_file.cpp": "8689483368672db5c6e2b5d636cd2466da5c3add",
+    "tests/test_winfsp_controller.cpp": "7ad0691b6d4454e7f9800aa9859279d8bb17850a"
+  },
+  "scope": "Raw and codec-enabled Linux x64 CPU replay in dense backing RAM. Windows x64 core and WinFsp SDK syntax checks.",
+  "method": "Price the same protected burst on both schedules using the bounded source query and a supplied provider ceiling. Compare every advisory field against the full estimate and independently replay both arms. Verify the chosen arm acknowledges the full burst while the other hits its modeled limit. Also price immediate and intermediate reader release on a fragmented map, fail closed for missing input and exhausted work, and observe the difference when a zero-growth input understates the burst. Query observation counters distinguish provider admission from a read-only decision.",
+  "pressure_pairs": [
+    {
+      "unit": 4096,
+      "pressure": "image",
+      "writes": 4,
+      "choice": "copy_first",
+      "protected_growth": 163840,
+      "image_limit": 720896,
+      "provider_file_end": 67108864,
+      "append_writes_while_held": 3,
+      "copy_writes_while_held": 4,
+      "append_file_end_bound": 0,
+      "copy_file_end_bound": 1507328
+    },
+    {
+      "unit": 4096,
+      "pressure": "backing",
+      "writes": 4,
+      "choice": "append_in_place",
+      "protected_growth": 163840,
+      "image_limit": 8388608,
+      "provider_file_end": 1310720,
+      "append_writes_while_held": 4,
+      "copy_writes_while_held": 0,
+      "append_file_end_bound": 1310720,
+      "copy_file_end_bound": 1507328
+    },
+    {
+      "unit": 4096,
+      "pressure": "configured",
+      "writes": 4,
+      "choice": "append_in_place",
+      "protected_growth": 163840,
+      "image_limit": 8388608,
+      "provider_file_end": 1310720,
+      "append_writes_while_held": 4,
+      "copy_writes_while_held": 0,
+      "append_file_end_bound": 1310720,
+      "copy_file_end_bound": 0
+    },
+    {
+      "unit": 4096,
+      "pressure": "image",
+      "writes": 9,
+      "choice": "copy_first",
+      "protected_growth": 368640,
+      "image_limit": 720896,
+      "provider_file_end": 67108864,
+      "append_writes_while_held": 3,
+      "copy_writes_while_held": 9,
+      "append_file_end_bound": 0,
+      "copy_file_end_bound": 1703936
+    },
+    {
+      "unit": 65536,
+      "pressure": "image",
+      "writes": 4,
+      "choice": "copy_first",
+      "protected_growth": 524288,
+      "image_limit": 2424832,
+      "provider_file_end": 67108864,
+      "append_writes_while_held": 3,
+      "copy_writes_while_held": 4,
+      "append_file_end_bound": 0,
+      "copy_file_end_bound": 3407872
+    },
+    {
+      "unit": 65536,
+      "pressure": "backing",
+      "writes": 4,
+      "choice": "append_in_place",
+      "protected_growth": 524288,
+      "image_limit": 8388608,
+      "provider_file_end": 3014656,
+      "append_writes_while_held": 4,
+      "copy_writes_while_held": 1,
+      "append_file_end_bound": 3014656,
+      "copy_file_end_bound": 3407872
+    },
+    {
+      "unit": 65536,
+      "pressure": "configured",
+      "writes": 4,
+      "choice": "append_in_place",
+      "protected_growth": 524288,
+      "image_limit": 8388608,
+      "provider_file_end": 3014656,
+      "append_writes_while_held": 4,
+      "copy_writes_while_held": 1,
+      "append_file_end_bound": 3014656,
+      "copy_file_end_bound": 0
+    },
+    {
+      "unit": 65536,
+      "pressure": "image",
+      "writes": 9,
+      "choice": "copy_first",
+      "protected_growth": 1179648,
+      "image_limit": 2424832,
+      "provider_file_end": 67108864,
+      "append_writes_while_held": 3,
+      "copy_writes_while_held": 9,
+      "append_file_end_bound": 0,
+      "copy_file_end_bound": 4063232
+    }
+  ],
+  "fragmented_replays": [
+    {
+      "unit": 4096,
+      "early": 0,
+      "release_after": 7,
+      "held_writes": 7,
+      "refused": 0,
+      "provider_limit": 2097152,
+      "peak": 2097152,
+      "release_forecast": 0
+    },
+    {
+      "unit": 4096,
+      "early": 1,
+      "release_after": 7,
+      "held_writes": 6,
+      "refused": 1,
+      "provider_limit": 2097152,
+      "peak": 1900544,
+      "release_forecast": 0
+    },
+    {
+      "unit": 4096,
+      "early": 1,
+      "release_after": 0,
+      "held_writes": 0,
+      "refused": 0,
+      "provider_limit": 2097152,
+      "peak": 1900544,
+      "release_forecast": 1900544
+    },
+    {
+      "unit": 4096,
+      "early": 1,
+      "release_after": 2,
+      "held_writes": 2,
+      "refused": 0,
+      "provider_limit": 2097152,
+      "peak": 1900544,
+      "release_forecast": 1900544
+    },
+    {
+      "unit": 65536,
+      "early": 0,
+      "release_after": 7,
+      "held_writes": 7,
+      "refused": 0,
+      "provider_limit": 3407872,
+      "peak": 3407872,
+      "release_forecast": 0
+    },
+    {
+      "unit": 65536,
+      "early": 1,
+      "release_after": 7,
+      "held_writes": 6,
+      "refused": 1,
+      "provider_limit": 3407872,
+      "peak": 3407872,
+      "release_forecast": 0
+    },
+    {
+      "unit": 65536,
+      "early": 1,
+      "release_after": 0,
+      "held_writes": 0,
+      "refused": 0,
+      "provider_limit": 3407872,
+      "peak": 3407872,
+      "release_forecast": 3407872
+    },
+    {
+      "unit": 65536,
+      "early": 1,
+      "release_after": 2,
+      "held_writes": 2,
+      "refused": 0,
+      "provider_limit": 3407872,
+      "peak": 3407872,
+      "release_forecast": 3407872
+    }
+  ],
+  "auxiliary_controls": "A cap at the current file end combined with a tight image bound yields capacity pressure. Missing provider capacity, an impossible release prefix, a zero work budget and an insufficient split prefix budget yield unavailable.",
+  "binary_sha256": {
+    "raw": "42640cb290b916b6ac5e5766710fea30dd98adde434a81abac7a83e789f468bf",
+    "codecs": "6a85594e88fb0e856a370ef1f0e357a4fc3a09ab182169e28257c2429bb69ead"
+  },
+  "linux_raw": {
+    "dense-session": {
+      "sha256": "31f009ee5d582d9ac9db51b1edaa435dad9bde1568aaee2d546eb54712bd246b",
+      "result": "PASS: 1191 dense volume session checks"
+    }
+  },
+  "linux_codecs": {
+    "dense-session": {
+      "sha256": "5e3e06311c541c488706d21a5af174c555239fe5c1974597a8e21d54a3d1ee39",
+      "result": "PASS: 1682 dense volume session checks"
+    },
+    "dense-allocation": {
+      "sha256": "6b218fd24616dd2a7fcc0992881c3c2e375f2ec0b891c5fff08797a23ac3d195",
+      "result": "PASS: 166618 dense ownership checks"
+    },
+    "dense-cross-group": {
+      "sha256": "c39a98dedc1f0eb2893c9b4b9dce71e0a5c7437c4f79d909069b0fd8b78837be",
+      "result": "PASS: 4366 dense cross-group checks"
+    },
+    "dense-session-cuts": {
+      "sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+      "result": "PASS: 1664 dense publication recovery checks"
+    },
+    "dense-tail": {
+      "sha256": "db8b6fcb44377df8e9d68c48bcec0883a84228d4dd4177f2c63426816a618292",
+      "result": "PASS: 344 dense tail checks"
+    },
+    "packed-range-reclaim": {
+      "sha256": "21349a7a052dff7be205f36adcd2a604587864bdfc6de0f5b1a076a0c821313d",
+      "result": "PASS: 6095 packed owned-range checks"
+    },
+    "range-publication-cuts": {
+      "sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+      "result": "PASS: 1503 memory-backed volume-file checks"
+    },
+    "selected-file-recovery": {
+      "sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+      "result": "PASS: 1038 selected native recovery checks"
+    },
+    "dense-cross-native": {
+      "sha256": "ae694f54fa338d19dea78a1a2e6547911d2257d8b35c3ffcd1d4d64a3653f326",
+      "result": "PASS: 211 modeled native cross-group checks"
+    },
+    "sealed-ranges": {
+      "sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf",
+      "result": "PASS: 20620 paired sealed range checks"
+    }
+  },
+  "linux_warnings": {
+    "sha256": "f204e3346ea024275e129a8bff2c74d81d9dd8c42e467d59f722a788d0667067",
+    "result": "PASS: Linux core warning checks"
+  },
+  "windows_core_syntax": {
+    "sha256": "f659520b3875c40b12c2c89551e2e427ce21be8b4ae0af82a130c96ab14d0349",
+    "result": "PASS: Windows x64 core syntax and documentation checks"
+  },
+  "windows_adapter_syntax": {
+    "sha256": "830e2e19a5678adeb83c42821d8ecce7dc328cdf3038359df99cd0d4ba3b8f8a",
+    "result": "PASS: Windows x64 WinFsp adapter and controller fixture syntax checks"
+  },
+  "sdk_cross_compilation": {
+    "initial_llvm_sdk_error_log_sha256": "a2f84e93af0c58b466298825a00ad5226f7fff3e2f159eadd20682779d30ccb2",
+    "method": "Use the cached GCC 14 MinGW C++ standard library for its atomic shared pointer support. Compile with a private SDK header copy that removes three declarations already supplied by the MinGW _ReadWriteBarrier macro.",
+    "winfsp_header_sha256": "b8e5c3320bfb58d086ee622dd13370eb38a49e1142877c9d8af827515f916540",
+    "fsctl_publisher_header_sha256": "f03bbbef67430335b8f36544d62c2abfa8b3b2823ca325d8b542b5bebed832b1",
+    "fsctl_compatibility_copy_sha256": "640bb8b16f743a224dedc72ba9a6de11698a657c7a4c46c1d3f8f6435db0c19e"
+  },
+  "limits": "The input horizon, provider limit and release time are supplied by RAM fixtures. The WinFsp adapter and controller fixture were compiled for syntax. Installed latency, runtime admission, and physical durability require the Windows lane."
+}

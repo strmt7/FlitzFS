@@ -662,6 +662,12 @@ struct WinFspNativeWritable::Impl {
       if(persistent || private_input) {
         const detail::NativeSealScratchOffer scratch{allowance,allowance?try_locked_seal_scratch:nullptr};
         const auto rebuild=session.idle_compaction_progress();
+        std::optional<NativeDenseReclaimAdvice> advice;
+        if(observed.dense_reclaim_query && !observed.continued && !repair_rotation && !shortening && !private_input && !rebuild) {
+          advice.emplace();
+          try {*advice=session.advise_dense_reclaim(*observed.dense_reclaim_query);}
+          catch(const std::exception&) {} // The ordinary step owns storage fault handling.
+        }
         const auto step=session.advance_persistent_reclamation(fresh_volume_identity,file_mode,scratch);
         // A lock refusal with an otherwise funded quote must not keep the
         // controller awake. New input can fund another attempt.
@@ -670,6 +676,7 @@ struct WinFspNativeWritable::Impl {
         auto result=progress(step);
         result.file_reclamation=step;
         result.file_rebuild_entry=rebuild;
+        result.dense_reclaim_advice=advice;
         if(step==NativeVolumeReclaimProgress::retiring) {
           if(retiring_range && session.inactive_image_retirement_ready()) {
             range_retirement_capture=observed.captured_ms;
@@ -1714,6 +1721,10 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
     if(!observed.continued && !repair && !impl_->session.retirement_pending() && impl_->groups && impl_->groups->active_group())
       return impl_->advance_groups(observed,now,search);
     auto storage=impl_->advance_indexed_maintenance(observed,now,rotation,impl_->cold_compaction_allowed(scrub),continuation);
+    const auto report_advice=[&](WinFspMaintenanceResult outcome) {
+      outcome.dense_reclaim_advice=storage.dense_reclaim_advice;
+      return outcome;
+    };
     if(!observed.continued && storage.state==WinFspMaintenanceState::unchanged && !search.reply && search.replies.empty()) {
       const bool backfill=impl_->session.directory_backfill_pending();
       const bool group_pending=impl_->groups && impl_->groups->pending();
@@ -1726,12 +1737,12 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
       };
       if(scrub) {
         if(!impl_->scrub_yield || (!group_pending && !backfill))
-          return offer_group(impl_->advance_payload_scrub(observed,now));
+          return report_advice(offer_group(impl_->advance_payload_scrub(observed,now)));
         impl_->scrub_yield=false;
       }
       if(backfill) {
         if(!impl_->directory_backfill_yield || !group_pending)
-          return offer_group(impl_->advance_directory_backfill(observed,now));
+          return report_advice(offer_group(impl_->advance_directory_backfill(observed,now)));
         impl_->directory_backfill_yield=false;
       }
     }
@@ -1745,6 +1756,7 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
       }
       return storage;
     }
+    return report_advice(impl_->advance_groups(observed,now,search));
   }
   return impl_->advance_groups(observed,now,search);
 }

@@ -2792,6 +2792,26 @@ void dense_reclaim_capacity() {
     require(!session.estimate_dense_reclaim(append_budget.value_or(0),0) &&
         session.estimate_dense_reclaim(append_budget.value_or(0),64)==projected,
         "session did not forward the shared dense run budget");
+    using Choice=NativeDenseReclaimChoice;
+    NativeDenseReclaimQuery query{append_budget.value_or(0),64,backing_limit};
+    const auto advice=session.advise_dense_reclaim(query);
+    const auto fits=[&](std::optional<std::uint64_t> end){return end && *end<=backing_limit;};
+    const auto expected_choice=fits(projected->deferred_file_end_bound)?Choice::append_in_place:
+        fits(projected->early_file_end_bound)?Choice::copy_first:Choice::capacity_pressure;
+    const NativeDenseReclaimAdvice expected_advice{expected_choice,pin->identity(),pin->storage_info().generation,
+        projected->deferred_file_end_bound,projected->early_file_end_bound};
+    require(advice==expected_advice,"dense advice disagrees with the full estimate");
+    const auto optimistic_choice=session.advise_dense_reclaim({0,64,backing_limit}).choice;
+    require(optimistic_choice==Choice::append_in_place,"zero growth should fit on the selected image");
+    require(session.advise_dense_reclaim({query.protected_growth,0,backing_limit}).choice==Choice::unavailable &&
+        session.advise_dense_reclaim({query.protected_growth,64}).choice==Choice::unavailable &&
+        session.advise_dense_reclaim({query.protected_growth,64,backing_limit,query.protected_growth+1}).choice==Choice::unavailable,
+        "dense advice accepted missing provider evidence, exhausted work or an invalid reader lifetime");
+    if(pressure==Pressure::image && expected_choice==Choice::copy_first) {
+      query.provider_file_end=backing->extent();
+      require(session.advise_dense_reclaim(query).choice==Choice::capacity_pressure,
+          "dense advice ignored simultaneous image and provider pressure");
+    }
     require(
         !unbounded_append->deferred_image_fits && !unbounded_append->early_image_fits &&
         !unbounded_append->deferred_file_end_bound && !unbounded_append->early_file_end_bound &&
@@ -2860,6 +2880,8 @@ void dense_reclaim_capacity() {
       const auto fits=image_fits && file_bound && *file_bound<=backing_limit;
       require(fits==(acknowledged==burst.size()) && (!fits || held.admitted_end<=*file_bound),
           "dense reclaim estimate disagrees with the calibrated pressure trial");
+      if((early && advice.choice==Choice::copy_first) || (!early && advice.choice==Choice::append_in_place))
+        require(acknowledged==burst.size(),"the shadow choice did not preserve foreground admission");
     }
     require(pin->read("payload",0,kNativeExtentBytes)==initial && pin->stat("payload").inode==inode,
         "capacity trial changed the pinned source");
@@ -2890,6 +2912,8 @@ void dense_reclaim_capacity() {
         <<" forecast_image_fits="<<image_fits<<" forecast_file_end="<<file_bound.value_or(0)
         <<" source_mapped_bytes="<<projected->source_mapped_bytes<<" copy_end_bound="<<projected->copy_end_bound
         <<" configured_file_limit="<<projected->file_limit
+        <<" shadow_choice="<<static_cast<unsigned>(advice.choice)
+        <<" zero_growth_choice="<<static_cast<unsigned>(optimistic_choice)
         <<" final_epoch="<<session.volume_info().selection.epoch<<'\n';
     return held;
   };
@@ -2970,6 +2994,17 @@ void dense_fragmented_reclaim() {
         if(prefix && prefix->early_file_end_bound)
           release_forecast=(std::max)(*prefix->early_file_end_bound,*forecast->early_file_end_after_release_bound);
       }
+      using Choice=NativeDenseReclaimChoice;
+      const auto planned_release=release_after<full_hold?std::optional{prefix_budget}:std::nullopt;
+      const NativeDenseReclaimQuery query{budget,64,provider_limit,planned_release};
+      const auto advice=session.advise_dense_reclaim(query);
+      if(forecast) {
+        const auto expected_copy=planned_release?release_forecast:forecast->early_file_end_bound;
+        require(advice.append_file_end_bound==forecast->deferred_file_end_bound && advice.copy_file_end_bound==expected_copy &&
+            advice.choice==Choice::append_in_place,"fragmented advice disagrees with either full-schedule forecast");
+        if(prefix_budget)require(session.advise_dense_reclaim({budget,1,provider_limit,prefix_budget}).choice==Choice::unavailable,
+            "fragmented advisor spent more work than the shared prefix budget");
+      }
       require(forecast && forecast->source_mapped_bytes==allocated && forecast->file_end==initial_file.file_end &&
           backing->bytes.read_calls==reads && backing->bytes.calls==calls && backing->admission_calls()==admissions,
           "forecast failed to price the fragmented map without provider I/O");
@@ -3038,6 +3073,7 @@ void dense_fragmented_reclaim() {
           <<" held_writes="<<held_writes<<" refused="<<refused<<" provider_limit="<<provider_limit
           <<" growth="<<growth<<" budget="<<budget<<" forecast="<<predicted.value_or(0)
           <<" release_forecast="<<release_forecast.value_or(0)<<" prefix_budget="<<prefix_budget
+          <<" shadow_choice="<<static_cast<unsigned>(advice.choice)
           <<" copy_peak="<<copy_peak<<" held_peak="<<held_peak<<" peak="<<peak
           <<" source_bytes="<<allocated<<" interior_bytes="<<initial_file.interior_reusable_bytes<<'\n';
       return Trial{growth,copy_peak,peak,prefix_growth,held_writes};

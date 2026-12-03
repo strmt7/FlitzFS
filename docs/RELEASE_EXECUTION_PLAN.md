@@ -469,6 +469,17 @@ estimate.
 [Dense estimate cost and allocation oracle](evidence/cloud-dense-reclaim-map-cost-2026-12-03.json)
 [Bounded query and checks](evidence/cloud-dense-reclaim-budget-2026-12-03.json)
 
+The opt-in shadow query matched the full estimate and selected the schedule
+that admitted the complete burst in all eight paired RAM pressure cases.
+A zero-growth input incorrectly favored appending under the tight image
+limit. Shorter reader holds also made copying feasible in the fragmented
+cases. At 4 KiB it peaked 192 KiB below appending, while the current shadow
+rule favors appending when both schedules fit. Qualify growth prediction,
+copy cost and provider headroom on the installed trace before adopting any
+automatic choice. Keep the advisory result associated with the pre-step
+image and generation through the replay.
+[Shadow reclamation policy evidence](evidence/cloud-dense-reclaim-shadow-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.
