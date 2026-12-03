@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 158,387 lines with no pending
+coverage. The current inventory has 501 files and 158,479 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -696,6 +696,13 @@ original baseline.
 | [Revision seal bound witness](../../tests/profile_dense_rewrite.cpp) | `fa17689cbe7044082be5214bfede29adabb6dbfc` | 1–440 | Check zero-I/O estimates against observed staging and settled extents in the matched profiles. |
 | [Dense seal footprint fixtures](../../tests/test_native_volume_file.cpp) | `ad3bff7274a3c5c070b0d9382ab8773775e7ec9f` | 1–4,048 | Cover unmapped and unsettled sources, missing advice, holes and directory boundaries. |
 | [Repeated dense volume lifetime](../../tests/profile_dense_rewrite.cpp) | `5e12410687daab8b28a0e6e478c529e658b74b09` | 1–540 | Repeat exact selected and retained checks around quiet-period reopen, edit, grouping and scrub. |
+| [Catalog absence proof contract](../../include/flitzfs/indexed_coherence.hpp) | `4361524f2f60c1d1c77f1596f1cdf360f1d38ac9` | 1–132 | Expose a no-I/O proof for exact and bounded alternate queries within one checked snapshot. |
+| [Catalog query accounting](../../include/flitzfs/native_maintenance.hpp) | `de675ff3f1c6107c772739dfc354dc80160e0646` | 1–86 | Report checked probes and read-free absence proofs separately. |
+| [Paged cached range query](../../include/flitzfs/paged_store.hpp) | `754f93b80187593a74964267c3708206c267e31c` | 1–542 | Keep cached absence internal to coherence lookup and revalidate every positive object. |
+| [Catalog absence binding](../../src/indexed_coherence.cpp) | `1f11812a41f9ed9966b633a185fb4c8ed0cae341` | 1–391 | Keep primary and alternate key derivations distinct, and validate an alternate cursor before checking absence. |
+| [Bounded catalog dispatch](../../src/native_maintenance.cpp) | `6169165a7aa127eda270a779fe9e139d89c10d26` | 1–1,771 | Consume cached misses in sequence while retaining one possible provider lookup and the ordinary live candidate checks. |
+| [Shared paged successor walk](../../src/paged_store.cpp) | `04047998fcf3133b9ffeb203725f9aa06e9d2138` | 1–3,591 | Share successor navigation across full reads and no-I/O absence proofs with an explicit unresolved state. |
+| [Catalog absence and ordering fixtures](../../tests/test_native_group_maintenance.cpp) | `0d6fc1684359ed033183bbb6a6ec390586b61ef5` | 1–5,516 | Verify reserved bounds, old and new snapshots, ordered alternates, unreadable payloads and per-opportunity limits. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

@@ -349,18 +349,26 @@ Node read_node(const State& s,const Ref& r) {
 // coherence catalog snapshot. Record payloads are checked on every read.
 class LookupPages {
  public:
+  const Node* find(const Ref& reference) const noexcept {
+    if(reference.height) {
+      if(reference.height>branches_.size())return nullptr;
+      const auto& branch=branches_[reference.height-1];
+      return branch && branch->reference==reference?&branch->node:nullptr;
+    }
+    for(const auto& page:leaves_)
+      if(page && page->reference==reference)return &page->node;
+    return nullptr;
+  }
   const Node& get(const State& state,const Ref& reference) {
+    if(const auto* found=find(reference))return *found;
     // The admitted tree depth bounds the retained branch path. Leaf churn
     // cannot evict its ancestors, even when lookups alternate between keys.
     if(reference.height) {
       if(branches_.size()<reference.height)branches_.resize(reference.height);
       auto& branch=branches_[reference.height-1];
-      if(!branch || branch->reference!=reference)
-        branch=Page{reference,read_node(state,reference)};
+      branch=Page{reference,read_node(state,reference)};
       return branch->node;
     }
-    for(const auto& page:leaves_)
-      if(page && page->reference==reference)return page->node;
     auto& slot=leaves_[next_leaf_];
     slot=Page{reference,read_node(state,reference)};
     next_leaf_=(next_leaf_+1)%leaves_.size();
@@ -405,6 +413,30 @@ std::optional<Entry> lookup(const State& s,std::uint64_t id,LookupPages* scoped=
     r=*i;
   }
   fail("lookup depth");
+}
+struct Successor {
+  std::optional<Entry> entry;
+  bool resolved=true;
+};
+template<class ResolveNode>
+Successor first_entry_after(Ref reference,std::uint64_t after,std::uint64_t last,ResolveNode resolve) {
+  if(after>=last)return {};
+  while(reference.count && reference.last>after && reference.first<=last) {
+    Node temporary;
+    const auto* node=resolve(reference,temporary);
+    if(!node)return {{},false};
+    if(!reference.height) {
+      const auto entry=std::ranges::upper_bound(node->entries,after,{},&Entry::id);
+      if(entry==node->entries.end() || entry->id>last)return {};
+      return {*entry};
+    }
+    // The first possible successor is in this child. Checked ranges rule
+    // out both preceding children and later children beyond last.
+    const auto child=std::ranges::upper_bound(node->children,after,{},&Ref::last);
+    if(child==node->children.end())return {};
+    reference=*child;
+  }
+  return {};
 }
 std::uint64_t rank_before(const State& s,std::uint64_t id) {
   std::uint64_t count=0;
@@ -2546,27 +2578,26 @@ bool PagedObjectStoreSnapshot::matches_group_read(const detail::PagedGroupReadRe
 std::optional<std::pair<std::uint64_t,Bytes>> PagedObjectStoreSnapshot::read_first_after(
     std::uint64_t after,std::uint64_t last,std::size_t maximum_decoded_bytes) const {
   if(!impl_)fail("moved-from snapshot");
-  if(after>=last)return {};
   const auto& state=impl_->state;
   const auto* root=impl_->retained_root?&*impl_->retained_root:nullptr;
   auto* pages=impl_->lookup_pages?&*impl_->lookup_pages:nullptr;
-  auto reference=state.root;
-  while(reference.count && reference.last>after && reference.first<=last) {
-    Node temporary;
-    const auto& node=lookup_node(state,reference,temporary,pages,root);
-    if(!reference.height) {
-      const auto entry=std::ranges::upper_bound(node.entries,after,{},&Entry::id);
-      if(entry==node.entries.end() || entry->id>last)return {};
-      if(entry->logical>maximum_decoded_bytes)fail("object exceeds decoded read budget");
-      return std::pair{entry->id,read_object(state,*entry)};
-    }
-    // This child contains the first possible successor. Its checked last
-    // key is above after, so every later child starts beyond that successor.
-    const auto child=std::ranges::upper_bound(node.children,after,{},&Ref::last);
-    if(child==node.children.end())return {};
-    reference=*child;
-  }
-  return {};
+  const auto found=first_entry_after(state.root,after,last,[&](const Ref& reference,Node& temporary) {
+    return &lookup_node(state,reference,temporary,pages,root);
+  });
+  if(!found.entry)return {};
+  if(found.entry->logical>maximum_decoded_bytes)fail("object exceeds decoded read budget");
+  return std::pair{found.entry->id,read_object(state,*found.entry)};
+}
+bool PagedObjectStoreSnapshot::cached_range_empty(std::uint64_t after,std::uint64_t last) const noexcept {
+  if(!impl_)return false;
+  const auto& state=impl_->state;
+  const auto* root=impl_->retained_root?&*impl_->retained_root:nullptr;
+  const auto* pages=impl_->lookup_pages?&*impl_->lookup_pages:nullptr;
+  const auto found=first_entry_after(state.root,after,last,[&](const Ref& reference,Node&) noexcept {
+    if(root && reference.height==state.root.height)return root;
+    return pages?pages->find(reference):nullptr;
+  });
+  return found.resolved && !found.entry;
 }
 std::vector<StoreObjectInfo> PagedObjectStoreSnapshot::list_page(std::uint64_t after,std::size_t limit) const {
   if(!impl_)fail("moved-from snapshot");

@@ -288,6 +288,20 @@ std::optional<IndexedCoherenceAlternate> IndexedCoherenceSnapshot::next_alternat
   if(posting.band==band && fingerprint_of(posting)==fingerprint)result.representative=posting.representative;
   return result;
 }
+bool IndexedCoherenceSnapshot::cached_miss(std::uint32_t band,std::uint64_t fingerprint,
+    std::optional<std::uint64_t> alternate_after) const {
+  if(band>=kCoherenceBandCount)throw std::invalid_argument("coherence catalog band");
+  if(!fingerprint || posting_schema(band)>band_schema_)return true;
+  if(!alternate_after) {
+    const auto key=posting_key(band,fingerprint);
+    return store_.cached_range_empty(key-1,key);
+  }
+  if(!has_alternates())return true;
+  const auto prefix=alternate_prefix(band,fingerprint);
+  const auto after=*alternate_after;
+  if(after && (after&~slot_mask)!=prefix)throw std::invalid_argument("foreign coherence alternate cursor");
+  return store_.cached_range_empty(after?after:prefix-1,prefix|slot_mask);
+}
 
 IndexedCoherenceWriter::IndexedCoherenceWriter(
     PagedObjectStoreWriter store,StoreIdentity volume,StoreIdentity image,StoreIdentity backing)

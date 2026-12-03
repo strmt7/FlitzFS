@@ -271,6 +271,7 @@ class PagedObjectStoreSnapshot final {
       const detail::PagedReadMetadata&,const std::function<bool()>& verify_current_reference) const noexcept;
   std::optional<std::pair<std::uint64_t,std::vector<std::byte>>> read_first_after(std::uint64_t after,
       std::uint64_t last,std::size_t maximum_decoded_bytes) const;
+  bool cached_range_empty(std::uint64_t after,std::uint64_t last) const noexcept;
   static PagedObjectStoreSnapshot open_impl(std::shared_ptr<StoreByteIo>,PagedStoreLimits,bool retain_lookup_pages);
   explicit PagedObjectStoreSnapshot(std::unique_ptr<Impl>) noexcept;
   std::unique_ptr<Impl> impl_;

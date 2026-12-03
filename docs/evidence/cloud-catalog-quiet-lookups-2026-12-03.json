@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T19:06:06+00:00",
+  "base_commit": "24acfc47fdd799eff996bbda5c0be14865ac19ce",
+  "base_tree": "b9498e51ba5410317e76b16daa412a3c082e497e",
+  "source_blobs": {
+    "include/flitzfs/indexed_coherence.hpp": "4361524f2f60c1d1c77f1596f1cdf360f1d38ac9",
+    "include/flitzfs/native_maintenance.hpp": "de675ff3f1c6107c772739dfc354dc80160e0646",
+    "include/flitzfs/paged_store.hpp": "754f93b80187593a74964267c3708206c267e31c",
+    "src/indexed_coherence.cpp": "1f11812a41f9ed9966b633a185fb4c8ed0cae341",
+    "src/native_maintenance.cpp": "6169165a7aa127eda270a779fe9e139d89c10d26",
+    "src/paged_store.cpp": "04047998fcf3133b9ffeb203725f9aa06e9d2138",
+    "tests/test_native_group_maintenance.cpp": "0d6fc1684359ed033183bbb6a6ec390586b61ef5"
+  },
+  "scope": "Strict GNU 14.2 -O2 Linux x64 changed-source core overlay. Dense RAM mixed revision fixtures with pinned codecs, plus raw and codec targeted recovery regressions. Windows x64 Clang 23.1.7 passes -Wdocumentation -Werror=documentation for changed core sources.",
+  "method": "Run both controllers with the funded lifetime trace and a 4,000-offer cap. Use a separate 16,000-offer trace so complete work can be compared at equal logical lookup counts. The control builds the base controller body against the same extended progress struct.",
+  "lookup_probe_patch_sha256": "4dc28181acfac0cc47d35c140eca28d8982110b0d7f89e05ebe975799cef89d2",
+  "fixture_and_funding_method": "cloud-quiet-lifetime-2026-12-03.json",
+  "binary_sha256": {
+    "profile-control": "9395f0834029da8fa7a4f12753e7628484956706d6a1014bb4c92de99f346477",
+    "profile-candidate": "210bcb2f6c897654b5c98d0d56ad0345fb5cf4222419c67b20ab5d9958578bc0",
+    "extended-control": "4c93fdd979ba15f2b6568c3c6729e9787e575af5fac3ba866667df1f933c8610",
+    "extended-candidate": "fc48576e0f34a62a9707b75d9dfc06fd22ca0992497b04ae057ef050e3090a6f"
+  },
+  "pending_windows_at_4000": {
+    "control": 7,
+    "candidate": 0
+  },
+  "matched_opportunity_reduction_percent": {
+    "min": 58.93,
+    "max": 67.03,
+    "windows": 10
+  },
+  "quiet_window_columns": [
+    "opportunities",
+    "checked_lookups",
+    "cached_misses",
+    "probe_turns",
+    "read_free_turns",
+    "matches",
+    "failures",
+    "read_calls",
+    "read_bytes",
+    "phase"
+  ],
+  "group_result_columns": [
+    "sampled",
+    "reused",
+    "groups",
+    "restored",
+    "checkpoints",
+    "catalog_bytes"
+  ],
+  "owner_columns": [
+    "file_bytes",
+    "read_bytes",
+    "written_bytes",
+    "fences"
+  ],
+  "selected_columns": [
+    "file_bytes",
+    "data_objects",
+    "paged_index",
+    "advice"
+  ],
+  "regressions": {
+    "raw": {
+      "indexed-coherence-ranges": {
+        "checks": 8243,
+        "log_sha256": "96a21d065bfae93eb0765484f900a129d63e8d8222ea4c181be6dba65832430e"
+      },
+      "indexed-displaced-coherence": {
+        "checks": 50586,
+        "log_sha256": "6e124fe504209eb58c7eecc66478a24d607551ea08cd89ba073c950b2a7937d5"
+      },
+      "indexed-coherence": {
+        "checks": 2084,
+        "log_sha256": "9bc98c6227b8c717aba6678842d3ad24de0f879fe0429b5d1fdc4fea49507dd5"
+      },
+      "indexed-projected-coherence": {
+        "checks": 14023,
+        "log_sha256": "da952ef3b6674aab20dafecbf5824fe34bb87a206c605237838d657753bdf9c6"
+      },
+      "catalog-ranges": {
+        "checks": 3301,
+        "log_sha256": "17efbe6110b079b9f20855191fb723afa8ac3b5391b28e5a0a7f3f018603aa52"
+      },
+      "legacy_16384_fingerprints": {
+        "checks": 53396,
+        "log_sha256": "1f1e1829a1b1b7d419367d9db6e78be162fce34a0728582a28965d7debb1db57"
+      }
+    },
+    "codecs": {
+      "indexed-coherence-ranges": {
+        "checks": 8243,
+        "log_sha256": "96a21d065bfae93eb0765484f900a129d63e8d8222ea4c181be6dba65832430e"
+      },
+      "indexed-displaced-coherence": {
+        "checks": 50586,
+        "log_sha256": "6e124fe504209eb58c7eecc66478a24d607551ea08cd89ba073c950b2a7937d5"
+      },
+      "indexed-coherence": {
+        "checks": 2084,
+        "log_sha256": "9bc98c6227b8c717aba6678842d3ad24de0f879fe0429b5d1fdc4fea49507dd5"
+      },
+      "indexed-projected-coherence": {
+        "checks": 14025,
+        "log_sha256": "698aa01fedf9905854e7df4f3a1f7e2d82d2fd857c0dd3cd0515c89c8061440c"
+      },
+      "catalog-ranges": {
+        "checks": 3397,
+        "log_sha256": "5a61eed06b51c143dd9e76f1e3448e3dc1fcd9c4de9f605cf78169ed10ca06eb"
+      }
+    }
+  },
+  "windows_syntax_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "limits": "Provider bytes and opportunity counts are modeled. Callback work timing can vary slightly even in no-advice controls. Hosted Windows maintenance latency and production scale qualification remain open.",
+  "results": {
+    "postgres-4096-paid-control": {"quiet_windows":[[2211,1946,0,1946,1591,0,0,697,697368,0],[2142,1946,0,1946,1591,0,0,697,697368,0],[2142,1946,0,1946,1591,0,0,697,697368,0]],"work_pending":[false,false,false],"group_results":[[121,109,2,0,1,163840],[116,48,2,1,1,163840],[116,48,2,1,1,163840]],"owner":[21757952,549327196,105770417,1720],"selected":[21757952,6519114,16384,131072],"log_sha256":"d8f0fda89ecb0a249fdc964374c7bb3aae2d7e633f6e3455c7b37331a53d845b"},
+    "postgres-4096-paid-candidate": {"quiet_windows":[[908,355,1591,643,288,0,0,697,697368,0],[840,355,1591,644,289,0,0,697,697368,0],[840,355,1591,644,289,0,0,697,697368,0]],"work_pending":[false,false,false],"group_results":[[121,109,2,0,1,163840],[116,48,2,1,1,163840],[116,48,2,1,1,163840]],"owner":[21757952,549327196,105770417,1720],"selected":[21757952,6519114,16384,131072],"log_sha256":"830d86beba6a1d756e457a3da8007a6f9ce99df6cecce626734459c63b734d84"},
+    "postgres-4096-none-control": {"quiet_windows":[[144,0,0,0,0,0,0,0,0,0],[144,0,0,0,0,0,0,0,0,0],[144,0,0,0,0,0,0,0,0,0]],"work_pending":[false,false,false],"group_results":[[116,0,2,0,0,0],[116,0,2,0,0,0],[116,0,2,0,0,0]],"owner":[21430272,565337673,104217393,1687],"selected":[21430272,6519114,16384,0],"log_sha256":"dac3dc0d1b2a07c2264419990f93c3578d14bef4b1892ab92a00871b13b6caa3"},
+    "postgres-4096-none-candidate": {"quiet_windows":[[144,0,0,0,0,0,0,0,0,0],[144,0,0,0,0,0,0,0,0,0],[144,0,0,0,0,0,0,0,0,0]],"work_pending":[false,false,false],"group_results":[[116,0,2,0,0,0],[116,0,2,0,0,0],[116,0,2,0,0,0]],"owner":[21430272,565337673,104217393,1687],"selected":[21430272,6519114,16384,0],"log_sha256":"dac3dc0d1b2a07c2264419990f93c3578d14bef4b1892ab92a00871b13b6caa3"},
+    "postgres-4096-paid-control-extended": {"quiet_windows":[[2211,1946,0,1946,1591,0,0,697,697368,0],[2142,1946,0,1946,1591,0,0,697,697368,0],[2142,1946,0,1946,1591,0,0,697,697368,0]],"work_pending":[false,false,false],"group_results":[[121,109,2,0,1,163840],[116,48,2,1,1,163840],[116,48,2,1,1,163840]],"owner":[21757952,549327196,105770417,1720],"selected":[21757952,6519114,16384,131072],"log_sha256":"d8f0fda89ecb0a249fdc964374c7bb3aae2d7e633f6e3455c7b37331a53d845b"},
+    "postgres-4096-paid-candidate-extended": {"quiet_windows":[[908,355,1591,643,288,0,0,697,697368,0],[840,355,1591,644,289,0,0,697,697368,0],[840,355,1591,644,289,0,0,697,697368,0]],"work_pending":[false,false,false],"group_results":[[121,109,2,0,1,163840],[116,48,2,1,1,163840],[116,48,2,1,1,163840]],"owner":[21757952,549327196,105770417,1720],"selected":[21757952,6519114,16384,131072],"log_sha256":"830d86beba6a1d756e457a3da8007a6f9ce99df6cecce626734459c63b734d84"},
+    "postgres-65536-paid-control": {"quiet_windows":[[180,0,0,0,0,0,0,0,0,0],[4000,3687,0,3687,3207,0,0,926,900560,2],[4000,3680,0,3680,3201,0,0,924,898512,2]],"work_pending":[false,true,true],"group_results":[[114,0,0,0,2,0],[115,113,0,1,1,327680],[115,113,0,0,2,327680]],"owner":[14352384,768184576,227324562,2053],"selected":[14352384,6583623,16384,131072],"log_sha256":"ee51757f67f28b3da307fdb8cc162ff21be1198d76dec4188605aa08ef8eded1"},
+    "postgres-65536-paid-candidate": {"quiet_windows":[[180,0,0,0,0,0,0,0,0,0],[1592,536,3670,1278,742,0,0,1038,1015248,0],[1599,536,3670,1278,742,0,0,1038,1015248,0]],"work_pending":[false,false,false],"group_results":[[114,0,0,0,2,0],[115,113,0,1,1,327680],[115,113,0,0,2,327680]],"owner":[14352384,768416000,227324562,2053],"selected":[14352384,6583623,16384,131072],"log_sha256":"21f5f95e292ccd23a8c868fd52789b4fb68b7f9fcb3d83f25af9bf405c64a9aa"},
+    "postgres-65536-none-control": {"quiet_windows":[[177,0,0,0,0,0,0,0,0,0],[172,0,0,0,0,0,0,0,0,0],[177,0,0,0,0,0,0,0,0,0]],"work_pending":[false,false,false],"group_results":[[114,0,0,0,0,0],[114,0,0,0,0,0],[114,0,0,0,0,0]],"owner":[13893632,776070328,223555452,1995],"selected":[13893632,6583623,16384,0],"log_sha256":"f75d8c007144df996c264288d5bd7e343439aecb964181e6e3cb0f7521df0537"},
+    "postgres-65536-none-candidate": {"quiet_windows":[[177,0,0,0,0,0,0,0,0,0],[172,0,0,0,0,0,0,0,0,0],[177,0,0,0,0,0,0,0,0,0]],"work_pending":[false,false,false],"group_results":[[114,0,0,0,0,0],[114,0,0,0,0,0],[114,0,0,0,0,0]],"owner":[13893632,776070328,223555452,1995],"selected":[13893632,6583623,16384,0],"log_sha256":"f75d8c007144df996c264288d5bd7e343439aecb964181e6e3cb0f7521df0537"},
+    "postgres-65536-paid-control-extended": {"quiet_windows":[[180,0,0,0,0,0,0,0,0,0],[4520,4206,0,4206,3670,0,0,1038,1015248,0],[4527,4206,0,4206,3670,0,0,1038,1015248,0]],"work_pending":[false,false,false],"group_results":[[114,0,0,0,2,0],[115,113,0,1,1,327680],[115,113,0,0,2,327680]],"owner":[14352384,768416000,227324562,2053],"selected":[14352384,6583623,16384,131072],"log_sha256":"cf19bf77d57ae0c4edabda527220a1f55e39f8f17f3468250e03e5b6db1380a7"},
+    "postgres-65536-paid-candidate-extended": {"quiet_windows":[[180,0,0,0,0,0,0,0,0,0],[1592,536,3670,1278,742,0,0,1038,1015248,0],[1599,536,3670,1278,742,0,0,1038,1015248,0]],"work_pending":[false,false,false],"group_results":[[114,0,0,0,2,0],[115,113,0,1,1,327680],[115,113,0,0,2,327680]],"owner":[14352384,768416000,227324562,2053],"selected":[14352384,6583623,16384,131072],"log_sha256":"21f5f95e292ccd23a8c868fd52789b4fb68b7f9fcb3d83f25af9bf405c64a9aa"},
+    "sqlite-4096-paid-control": {"quiet_windows":[[4000,3716,0,3716,3341,0,0,723,708696,2],[4000,3786,0,3786,3404,0,0,737,723032,2],[4000,3786,0,3786,3404,0,0,737,723032,2]],"work_pending":[true,true,true],"group_results":[[119,111,2,0,1,163840],[116,50,2,1,1,163840],[116,50,2,1,1,163840]],"owner":[21692416,559087415,105716864,1738],"selected":[21692416,6502800,20480,131072],"log_sha256":"7aad3f02bf8f8a871fc0908a069d1c202e979066907df2ad344b0f3451b5d1ae"},
+    "sqlite-4096-paid-candidate": {"quiet_windows":[[1443,392,3554,1158,766,0,0,757,743512,0],[1372,392,3554,1157,765,0,0,757,743512,0],[1372,392,3554,1157,765,0,0,757,743512,0]],"work_pending":[false,false,false],"group_results":[[119,111,2,0,1,163840],[116,50,2,1,1,163840],[116,50,2,1,1,163840]],"owner":[21692416,559163191,105716864,1738],"selected":[21692416,6502800,20480,131072],"log_sha256":"64aab02816ad35a473356789ac27c9a35d94f1da7e6ea997e951a512ae34a2bc"},
+    "sqlite-4096-none-control": {"quiet_windows":[[161,0,0,0,0,0,0,0,0,0],[161,0,0,0,0,0,0,0,0,0],[164,0,0,0,0,0,0,0,0,0]],"work_pending":[false,false,false],"group_results":[[116,0,2,0,0,0],[116,0,2,0,0,0],[116,0,2,0,0,0]],"owner":[21364736,574466379,104163648,1705],"selected":[21364736,6502800,20480,0],"log_sha256":"a72759ffcafc1a3e8d7b896c45b6da841316ba30c9d84f1b0133975624b973dd"},
+    "sqlite-4096-none-candidate": {"quiet_windows":[[161,0,0,0,0,0,0,0,0,0],[161,0,0,0,0,0,0,0,0,0],[161,0,0,0,0,0,0,0,0,0]],"work_pending":[false,false,false],"group_results":[[116,0,2,0,0,0],[116,0,2,0,0,0],[116,0,2,0,0,0]],"owner":[21364736,574466379,104163648,1705],"selected":[21364736,6502800,20480,0],"log_sha256":"f3e84242634824843aa4d02b6a72400285940a6362c5b211e3cb0e5fd8d6e73f"},
+    "sqlite-4096-paid-control-extended": {"quiet_windows":[[4231,3946,0,3946,3554,0,0,757,743512,0],[4161,3946,0,3946,3554,0,0,757,743512,0],[4161,3946,0,3946,3554,0,0,757,743512,0]],"work_pending":[false,false,false],"group_results":[[119,111,2,0,1,163840],[116,50,2,1,1,163840],[116,50,2,1,1,163840]],"owner":[21692416,559163191,105716864,1738],"selected":[21692416,6502800,20480,131072],"log_sha256":"4139f796ca2339596da4190c378b98b1faa18d77070f604bcdc5262873fe4db3"},
+    "sqlite-4096-paid-candidate-extended": {"quiet_windows":[[1443,392,3554,1158,766,0,0,757,743512,0],[1372,392,3554,1157,765,0,0,757,743512,0],[1372,392,3554,1157,765,0,0,757,743512,0]],"work_pending":[false,false,false],"group_results":[[119,111,2,0,1,163840],[116,50,2,1,1,163840],[116,50,2,1,1,163840]],"owner":[21692416,559163191,105716864,1738],"selected":[21692416,6502800,20480,131072],"log_sha256":"64aab02816ad35a473356789ac27c9a35d94f1da7e6ea997e951a512ae34a2bc"},
+    "sqlite-65536-paid-control": {"quiet_windows":[[209,0,0,0,0,0,0,0,0,0],[4000,3652,0,3652,3285,0,0,691,654584,2],[4000,3651,0,3651,3284,0,0,691,654584,2]],"work_pending":[false,true,true],"group_results":[[114,0,0,0,2,0],[114,114,0,1,1,327680],[114,114,0,0,2,327680]],"owner":[14352384,776482984,225000072,2103],"selected":[14352384,6545992,16384,131072],"log_sha256":"11bd62e5da4ef5103c348f32938873b792fbb82d8bc6133ebc430555797a4ea5"},
+    "sqlite-65536-paid-candidate": {"quiet_windows":[[209,0,0,0,0,0,0,0,0,0],[1615,427,3859,1266,839,0,0,811,777464,0],[1616,427,3859,1266,839,0,0,811,777464,0]],"work_pending":[false,false,false],"group_results":[[114,0,0,0,2,0],[114,114,0,1,1,327680],[114,114,0,0,2,327680]],"owner":[14352384,776728744,225000072,2103],"selected":[14352384,6545992,16384,131072],"log_sha256":"4a3f360f5a5af485cca45dd1c601e02e2b6519abd94298cf8d7c83532bc87e83"},
+    "sqlite-65536-none-control": {"quiet_windows":[[206,0,0,0,0,0,0,0,0,0],[206,0,0,0,0,0,0,0,0,0],[206,0,0,0,0,0,0,0,0,0]],"work_pending":[false,false,false],"group_results":[[114,0,0,0,0,0],[114,0,0,0,0,0],[114,0,0,0,0,0]],"owner":[13893632,785304083,221194248,2047],"selected":[13893632,6545992,16384,0],"log_sha256":"74e6131ef774b4f6b02d2329e2d0229e7ddeda1b839f868df89409564ad7e360"},
+    "sqlite-65536-none-candidate": {"quiet_windows":[[206,0,0,0,0,0,0,0,0,0],[206,0,0,0,0,0,0,0,0,0],[206,0,0,0,0,0,0,0,0,0]],"work_pending":[false,false,false],"group_results":[[114,0,0,0,0,0],[114,0,0,0,0,0],[114,0,0,0,0,0]],"owner":[13893632,785304083,221194248,2047],"selected":[13893632,6545992,16384,0],"log_sha256":"74e6131ef774b4f6b02d2329e2d0229e7ddeda1b839f868df89409564ad7e360"},
+    "sqlite-65536-paid-control-extended": {"quiet_windows":[[209,0,0,0,0,0,0,0,0,0],[4635,4286,0,4286,3859,0,0,811,777464,0],[4636,4286,0,4286,3859,0,0,811,777464,0]],"work_pending":[false,false,false],"group_results":[[114,0,0,0,2,0],[114,114,0,1,1,327680],[114,114,0,0,2,327680]],"owner":[14352384,776728744,225000072,2103],"selected":[14352384,6545992,16384,131072],"log_sha256":"a477ec7d54f9bedc10ec73a74b2c35f8b149c4127d2909b1f4509f147b29c701"},
+    "sqlite-65536-paid-candidate-extended": {"quiet_windows":[[209,0,0,0,0,0,0,0,0,0],[1615,427,3859,1266,839,0,0,811,777464,0],[1616,427,3859,1266,839,0,0,811,777464,0]],"work_pending":[false,false,false],"group_results":[[114,0,0,0,2,0],[114,114,0,1,1,327680],[114,114,0,0,2,327680]],"owner":[14352384,776728744,225000072,2103],"selected":[14352384,6545992,16384,131072],"log_sha256":"4a3f360f5a5af485cca45dd1c601e02e2b6519abd94298cf8d7c83532bc87e83"}
+  }
+}

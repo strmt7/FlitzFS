@@ -759,6 +759,37 @@ patch adds the unchanged-byte writes when `FLITZFS_SHADOW_FUND_CATALOG=1`.
 [Funding patch](evidence/cloud-quiet-lifetime-funding-shadow.patch) ·
 [Lifetime replay evidence](evidence/cloud-quiet-lifetime-2026-12-03.json)
 
+### Measure catalog lookups in a quiet window
+
+Use the funded mixed replays from the lifetime benchmark. The lookup
+probe counts maintenance opportunities, ordinary catalog lookups,
+cached misses, nominations and provider reads during catalog lookup.
+The no-advice arms provide a control for a scan without a catalog.
+At 4,000 offers, compare how much group work each build completes.
+Run both builds again with 16,000 offers per quiet cycle so that
+provider work can be compared after both finish the same scan.
+
+A cached miss requires checked index pages from the selected snapshot.
+An unresolved range or any possible posting uses the ordinary lookup.
+Each opportunity handles up to four probes, with at most one that can
+read the backing. Group candidates still follow the live-extent and
+payload checks before publication.
+
+All 12 funded windows completed within 4,000 offers with cached miss
+proofs. Seven had work pending in the control. Across the ten windows
+that used a catalog, the extended replays completed the same logical
+lookups with 59–67% fewer maintenance opportunities. Provider reads,
+writes, flushes, group results and selected footprints matched at
+completion.
+
+The opportunity count measures scheduler work in the CPU model. Apply
+the probe patch after the lifetime policy and funding patches. The
+16,000-offer control changes only the bound for measured quiet cycles.
+Compile the base controller body with the same progress declaration
+when swapping controller objects for the matched replay.
+[Matched evidence](evidence/cloud-catalog-quiet-lookups-2026-12-03.json) ·
+[Probe patch](evidence/cloud-catalog-quiet-lookups-shadow.patch)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.

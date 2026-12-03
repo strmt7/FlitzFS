@@ -209,18 +209,22 @@ to the one-time seal cost. A size-gated offer reduced the selected size
 after one-edit cycles at the expense of additional writes. Mixed cohorts
 showed a separate reason to retain advice. Scrub resumed from its durable
 cursor and reduced repeated reads. With extra workload credit, the catalog
-reused features, though several bounded quiet windows still ended with
-group work pending.
+reused features. Before cached miss proofs, seven funded quiet windows
+ended with group work pending. The controller now processes several
+proven misses in the same opportunity while retaining one possible
+provider lookup. All matched windows reached idle with the same
+completed storage traffic and grouping results.
 
 Compare cumulative occupied bytes with peak capacity, writes, reopen
 traffic and the amount of useful work that finishes within a quiet period.
-Measure catalog lookup and alternate traversal before increasing the work
-quantum. A longer-term layout option is independently retirable cold
+Qualify the bounded lookup change with the installed host's foreground
+trace. A longer-term layout option is independently retirable cold
 regions in the same selected image. Test how much copy work local
 retirement saves before introducing a format capability.
 [Quiescent sealing](../evidence/cloud-quiescent-cold-seal-2026-12-03.json) ·
 [Resumed writes](../evidence/cloud-cold-seal-reopen-writes-2026-12-03.json) ·
 [Repeated quiet periods](../BENCHMARK_PROTOCOL.md#replay-repeated-quiet-periods) ·
+[Bounded catalog lookup](../BENCHMARK_PROTOCOL.md#measure-catalog-lookups-in-a-quiet-window) ·
 [Provider space accounting](TARGET.md#measure-physical-release-independently-of-cold-convergence)
 
 ## Use the same comparison rules across the experiments

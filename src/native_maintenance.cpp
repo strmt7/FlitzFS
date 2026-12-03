@@ -737,6 +737,8 @@ struct NativeGroupMaintenance::Impl {
     const auto catalog_info=catalog->info();
     if(catalog_info.objects<=1)return false; // Only the catalog root is present.
     const auto generation=catalog_info.generation;
+    constexpr unsigned max_cached_misses=4;
+    unsigned cached_misses=0;
     for(auto sample=features.lower_bound(coherence_after);sample!=features.end();++sample) {
       const auto& feature=sample->second;
       if(coherence_after!=sample->first) {
@@ -770,15 +772,21 @@ struct NativeGroupMaintenance::Impl {
         if(coherence_alternate && (coherence_alternate->key!=key || coherence_alternate->generation!=generation))
           coherence_alternate.reset();
         std::optional<OptimizationGroupFeature> hit;
-        ++state.coherence_lookups;
+        bool cached_empty=false;
         try {
+          cached_empty=catalog->cached_miss(key.first,key.second,
+              coherence_alternate?std::optional{coherence_alternate->after}:std::nullopt);
+          if(cached_empty)++state.coherence_cached_misses;
+          else ++state.coherence_lookups;
           if(coherence_alternate) {
-            if(auto next=catalog->next_alternate(key.first,key.second,coherence_alternate->after)) {
+            auto next=cached_empty?std::nullopt:
+                catalog->next_alternate(key.first,key.second,coherence_alternate->after);
+            if(next) {
               coherence_alternate->after=next->cursor;
               hit=std::move(next->representative);
             }else {coherence_alternate.reset();++coherence_query;}
           }else {
-            hit=catalog->find(key.first,key.second);
+            if(!cached_empty)hit=catalog->find(key.first,key.second);
             if(catalog->has_alternates())coherence_alternate=CoherenceAlternateProbe{key,generation};
             else ++coherence_query;
           }
@@ -786,10 +794,11 @@ struct NativeGroupMaintenance::Impl {
         catch(const std::bad_alloc&){throw;}
         catch(const std::exception&){owner.retire_coherence();++state.coherence_failures;return true;}
         if(hit)accept_coherence_candidate(*hit,key,maximum_representatives);
-        return true; // One checked lookup in an admitted opportunity.
+        // Keep the existing limit of one lookup that can read the provider.
+        if(!cached_empty || ++cached_misses==max_cached_misses)return true;
       }
     }
-    return false;
+    return cached_misses!=0;
   }
   XorReferenceOrder choose_xor_reference(std::span<const NativeContentToken> group) const {
     const auto original=group.front().object;

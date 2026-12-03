@@ -3936,13 +3936,15 @@ void indexed_catalog_discovery(CatalogCase scenario,bool projected=false) {
     // Reserve just enough modeled headroom for two ordinary members and two
     // cached representatives, forcing the original out of the live window.
     observation.physical_available=observation.physical_total/16+64*(33ULL*kNativeExtentBytes);
-    const auto lookups=controller.progress().coherence_lookups;
+    const auto prior=controller.progress();
     const auto pending_memory_refusal=gate->refuse_memory_once;
     const auto progress=controller.advance(observation,f.clock.now);
     if(pending_memory_refusal && !gate->refuse_memory_once)
       memory_deferred=progress.deferral==Defer::memory;
-    require(progress.phase!=Phase::failed && progress.coherence_lookups<=lookups+1,
-        "optional catalog exceeded one lookup or affected data maintenance health");
+    const auto lookups=progress.coherence_lookups-prior.coherence_lookups;
+    const auto cached=progress.coherence_cached_misses-prior.coherence_cached_misses;
+    require(progress.phase!=Phase::failed && lookups<=1 && lookups+cached<=4,
+        "optional catalog exceeded its lookup budget or affected data maintenance health");
   }
   const auto progress=controller.progress();
   require(!controller.pending() && !f.session->poisoned(),"indexed catalog maintenance did not settle");
@@ -4033,10 +4035,12 @@ void indexed_catalog_displaced_candidate() {
     for(unsigned tick=0;tick<2000 && controller.pending();++tick) {
       auto observed=f.clock.next();
       observed.physical_available=observed.physical_total/16+64*(33ULL*kNativeExtentBytes);
-      const auto prior=controller.progress().coherence_lookups;
+      const auto prior=controller.progress();
       const auto progress=controller.advance(observed,f.clock.now);
-      require(progress.phase!=Phase::failed && progress.coherence_lookups<=prior+1,
-          "displaced candidate exceeded one lookup per admitted step");
+      const auto lookups=progress.coherence_lookups-prior.coherence_lookups;
+      const auto cached=progress.coherence_cached_misses-prior.coherence_cached_misses;
+      require(progress.phase!=Phase::failed && lookups<=1 && lookups+cached<=4,
+          "displaced candidate exceeded its lookup budget");
     }
     const auto progress=controller.progress();
     require(!controller.pending() && !progress.coherence_failures,"displaced candidate scan did not settle");
@@ -4290,6 +4294,7 @@ void indexed_catalog_alternate_publication() {
   std::uint64_t cursor=0;
   std::set<std::uint64_t> locations;
   while(const auto next=view.next_alternate(0,fingerprint,cursor)) {
+    require(!view.cached_miss(0,fingerprint,cursor),"cached proof skipped a paged alternate");
     require(next->cursor>cursor && next->representative,"paged alternate did not advance to a bound row");
     const auto& feature=*next->representative;
     const auto match=std::ranges::find(postings,feature,&IndexedCoherencePosting::representative);
@@ -4298,6 +4303,7 @@ void indexed_catalog_alternate_publication() {
     cursor=next->cursor;
   }
   require(locations.size()>64 && locations.size()+2==view.info().objects &&
+      view.cached_miss(0,fingerprint,cursor) &&
       !view.next_alternate(0,fingerprint+1),"sparse alternate lookup missed its paged range");
   rejects([&]{(void)view.next_alternate(0,fingerprint+1,cursor);},"foreign alternate cursor accepted");
 
@@ -4419,6 +4425,9 @@ void indexed_catalog_sparse_range_reads(unsigned fingerprint_count=4096,
         oldest->representative==feature(0,false) && !earlier->next_alternate(0,key) &&
         added && added->representative==feature(last_group,false),
         "catalog snapshots reused a tree root across checkpoints");
+    const auto reads=backing->read_calls;
+    require(earlier->cached_miss(0,key,0) && !later.cached_miss(0,key,0) &&
+        backing->read_calls==reads,"cached alternate proof crossed a catalog generation");
   }
   auto persisted=image(std::move(backing->stable),4096);
   auto gate=std::make_shared<CatalogReadGate>(persisted);
@@ -4473,6 +4482,22 @@ void indexed_catalog_sparse_range_reads(unsigned fingerprint_count=4096,
   require(primary_bytes && primary_bytes<info.metadata_page_bytes &&
       alternate_bytes && alternate_bytes<info.metadata_page_bytes,
       "repeated catalog probes reread checked lookup pages");
+  const auto absent=fingerprint_base+1;
+  require(!view.find(0,absent),"missing-key control resolved a primary");
+  const auto primary_proof_reads=persisted->read_calls;
+  require(view.cached_miss(0,absent) && persisted->read_calls==primary_proof_reads,
+      "cached primary proof missed checked absence or issued provider I/O");
+  require(!view.next_alternate(0,absent),"missing-key control resolved an alternate");
+  const auto alternate_proof_reads=persisted->read_calls;
+  require(view.cached_miss(0,absent,0) && persisted->read_calls==alternate_proof_reads,
+      "cached alternate proof missed checked absence or issued provider I/O");
+  require(!view.next_alternate(0,fingerprint_base,alternate->cursor),"alternate termination was not empty");
+  const auto cached_reads=persisted->read_calls;
+  require(view.cached_miss(0,fingerprint_base,alternate->cursor) &&
+      !view.cached_miss(0,fingerprint_base) && !view.cached_miss(0,fingerprint_base,0),
+      "cached lookup did not distinguish proven misses from existing postings");
+  rejects([&]{(void)view.cached_miss(0,absent,alternate->cursor);},"foreign cached cursor accepted");
+  require(persisted->read_calls==cached_reads && !persisted->writes,"cached proof issued provider I/O");
   gate->refuse=true;
   rejects([&]{(void)view.next_alternate(0,fingerprint_base);},"hot catalog accepted a posting without checking its payload");
   gate->refuse=false;

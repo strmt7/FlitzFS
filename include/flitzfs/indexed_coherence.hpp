@@ -34,6 +34,15 @@ class IndexedCoherenceSnapshot final {
   // collision advances it without returning a nomination.
   std::optional<IndexedCoherenceAlternate> next_alternate(std::uint32_t band,
       std::uint64_t fingerprint,std::uint64_t after=0) const;
+  /// Prove a miss from checked index pages already retained by this snapshot.
+  /// @param[in] band Catalog band to query.
+  /// @param[in] fingerprint Exact key within that band.
+  /// @param[in] alternate_after Empty for a primary lookup, zero for the first alternate,
+  /// or a cursor returned for this snapshot and fingerprint.
+  /// @return True only if the index proves absence without provider I/O.
+  /// @throws std::invalid_argument If the band or applicable alternate cursor is invalid.
+  bool cached_miss(std::uint32_t band,std::uint64_t fingerprint,
+      std::optional<std::uint64_t> alternate_after=std::nullopt) const;
   bool has_projected_keys() const noexcept {return band_schema_>=2;}
   bool has_modular_keys() const noexcept {return band_schema_>=3;}
   bool has_alternates() const noexcept {return schema_>=4;}

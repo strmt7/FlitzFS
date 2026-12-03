@@ -27,7 +27,10 @@ struct NativeMaintenanceProgress {
   std::uint64_t minimum_compacted_bytes_saved=0,retained_history_bytes_added=0,elapsed_work_ns=0;
   std::uint64_t next_opportunity_delay_ms=0,owned_payload_bytes=0;
   std::uint64_t checkpoints_restored=0,checkpoints_published=0;
+  // Ordinary lookups may read the provider. Cached misses need only the
+  // already-checked index and have their own bounded per-opportunity budget.
   std::uint64_t coherence_lookups=0,coherence_matches=0,coherence_failures=0;
+  std::uint64_t coherence_cached_misses=0;
   std::uint64_t coherence_catalog_bytes=0; // Footprint of the attached checked advisory checkpoint.
   std::uint64_t coherence_compactions=0,coherence_discards=0,coherence_compacted_bytes_saved=0;
   std::uint64_t advised_members_published=0;

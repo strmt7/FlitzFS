@@ -1,0 +1,34 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -243 +243 @@
+-NativeMaintenanceProgress discover_groups(NativeFileSession& session,bool* settled=nullptr) {
++NativeMaintenanceProgress discover_groups(NativeFileSession& session,bool* settled=nullptr,const DenseTailRam* file=nullptr) {
+@@ -254,0 +255 @@
++  std::uint64_t opportunities=0,probe_turns=0,read_free_turns=0,lookup_read_bytes=0,lookup_read_calls=0;
+@@ -258 +259,13 @@
+-    require(groups.advance(resources,resources.captured_ms).phase!=NativeMaintenancePhase::failed,"group maintenance failed");
++    const auto prior=groups.progress();
++    const auto read_bytes=file?file->bytes.read_bytes:0;
++    const auto read_calls=file?file->bytes.read_calls:0;
++    const auto progress=groups.advance(resources,resources.captured_ms);
++    require(progress.phase!=NativeMaintenancePhase::failed,"group maintenance failed");
++    ++opportunities;
++    if(file && (progress.coherence_lookups>prior.coherence_lookups ||
++        progress.coherence_cached_misses>prior.coherence_cached_misses)) {
++      ++probe_turns;
++      if(file->bytes.read_calls==read_calls)++read_free_turns;
++      lookup_read_bytes+=file->bytes.read_bytes-read_bytes;
++      lookup_read_calls+=file->bytes.read_calls-read_calls;
++    }
+@@ -262 +275,7 @@
+-  return groups.progress();
++  const auto progress=groups.progress();
++  if(file)
++    std::cout<<"catalog_probe opportunities="<<opportunities<<" checked_lookups="<<progress.coherence_lookups
++        <<" cached_misses="<<progress.coherence_cached_misses<<" probe_turns="<<probe_turns<<" read_free_turns="<<read_free_turns<<" matches="<<progress.coherence_matches
++        <<" failures="<<progress.coherence_failures<<" read_calls="<<lookup_read_calls
++        <<" read_bytes="<<lookup_read_bytes<<" phase="<<static_cast<unsigned>(progress.phase)<<'\n';
++  return progress;
+@@ -418 +437 @@
+-        const auto learned=discover_groups(session,&settled);
++        const auto learned=discover_groups(session,&settled,backing.get());

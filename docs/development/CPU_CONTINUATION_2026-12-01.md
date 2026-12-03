@@ -576,12 +576,17 @@ execution and mounted client behavior in the Windows hardware run.
     catalog reuse under acknowledged workload funding.
     [Estimate and replay evidence](../evidence/cloud-dense-seal-footprint-2026-12-03.json)
     · [Repeated quiet-period evidence](../evidence/cloud-quiet-lifetime-2026-12-03.json)
-14. Profile checked catalog lookup and alternate traversal during bounded
-    quiet windows where grouping stays pending. Compare the current
-    control with the same immutable catalog and a bounded lookup variant.
-    Verify exact candidate order, zero-write refusals, durable scrub
-    cursors and read/CPU cost before changing scheduling or the journal
-    policy.
+14. The controller now consumes up to four catalog probes per
+    opportunity. Only one can read the provider. The others require
+    checked absence in the same index snapshot. The matched replays
+    finished every 4,000-offer window. Extended controls verified
+    equal logical lookups, provider traffic and selected bytes.
+    [Bounded catalog lookup evidence](../evidence/cloud-catalog-quiet-lookups-2026-12-03.json)
+15. Qualify the bounded lookup change with foreground requests arriving
+    between maintenance opportunities. Measure scheduling delay and
+    callback latency on the installed host. On CPU models, add mixed
+    traces with productive alternate matches and changing catalog
+    generations before tuning the per-opportunity probe cap.
 
 ### E06 · Protected representation and evolution
 

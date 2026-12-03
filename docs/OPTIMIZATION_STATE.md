@@ -494,10 +494,12 @@ can look up the primary band, up to four masked signatures and up to four
 modular signatures, according to the catalog's admitted band types. It can
 also look up one rolling signature from bands 8–11. The lowest nonzero
 signature selects the key, with ties resolved by band order. A shifted
-key already selected as the primary needs no second probe. The
-controller advances one checked primary or alternate lookup per admitted step
-for ungrouped samples. For an alternate, it resumes at the next existing object
-key in the bounded range, reads at most one posting body and retains the cursor
+key already selected as the primary needs no second probe. For an ungrouped
+sample, each admitted step handles up to four probes. At most one can call
+the provider. The rest require a definite absence proof from index pages
+already checked for the exact snapshot. For an alternate, the controller
+resumes at the next existing object key in the bounded range, reads at most
+one posting body and retains the cursor
 only for the same band, fingerprint and catalog generation. Every nomination
 goes through the ordinary live extent and independent CPU publication checks.
 An unreadable catalog is retired and the ordinary window can continue. A fresh
@@ -511,6 +513,7 @@ last key is above the cursor. When that child's first key exceeds the range,
 the search ends before reading it. The remaining tree pages and posting body
 are checked when read. Opening another checkpoint, writer publication,
 compaction verification and recovery read the backing independently.
+[Bounded quiet-window measurements](BENCHMARK_PROTOCOL.md#measure-catalog-lookups-in-a-quiet-window) ·
 [Sparse catalog evidence](evidence/indexed-coherence-range-reads-2026-11-21.json)
 
 Recent delta-compression and backup studies evaluate keeping multiple
