@@ -1644,7 +1644,7 @@ void NativeFilesystemSnapshot::recheck_verified_indexed_mirrors(const NativeFile
     fail(Code::invalid_operation,"indexed reopen checkpoint differs from its native audit");
   impl_->objects.paged_if()->recheck_verified_mirrors(*audited.impl_->objects.paged_if());
 }
-void NativeFilesystemSnapshot::verify_compacted_checkpoint_after_fence(const NativeFilesystemSnapshot& audited) const {
+void NativeFilesystemSnapshot::verify_reopened_compaction_checkpoint(const NativeFilesystemSnapshot& audited) const {
   if(!impl_)fail(Code::invalid_operation,"moved-from handoff image");
   const auto health=audited.storage_info();
   if(impl_->indexed && !impl_->sealed && impl_->objects.mirrored() &&

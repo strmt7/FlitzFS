@@ -323,6 +323,14 @@ also matched every selected byte and durable hash. A known degraded source
 still receives a full audit, and the verified replacement can be published.
 [Source replica and repair evidence](evidence/cloud-indexed-handoff-source-replicas-2026-12-03.json)
 
+The initial binding still fully audits the source. Before comparing image
+contents, the direct handoff reopens the healthy source and checks the
+two stored replicas against that same checkpoint. On 131,072 shuffled files,
+source reads during publication fell again to 1.38 GB for standalone and
+2.11 GB for packed. A fault on the second observation of the source peer
+kept the earlier selector authoritative before the target was fenced.
+[Bound source evidence](evidence/cloud-indexed-handoff-bound-source-2026-12-03.json)
+
 Both digest builds passed the same nested fixture with 64 KiB failure units
 for the image and selector. Read bytes, fences and exact CPU readback matched
 the 4 KiB runs. The 64 KiB image occupied 337,248,256 bytes and required 30,209

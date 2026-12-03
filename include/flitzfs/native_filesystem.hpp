@@ -484,9 +484,9 @@ class NativeFilesystemSnapshot final {
   void recheck_verified_indexed_mirrors(const NativeFilesystemSnapshot& audited) const;
   std::shared_ptr<StoreByteIo> backing_for_volume_head() const;
   void verify_compacted_equivalent_for_volume_head(const NativeFilesystemSnapshot&) const;
-  // Compare indexed snapshots after their complete native inventory audits.
+  // Compare indexed snapshots backed by complete native inventory audits.
   void compare_audited_indexed_compaction(const NativeFilesystemSnapshot&,bool closed_indexed) const;
-  void verify_compacted_checkpoint_after_fence(const NativeFilesystemSnapshot& audited) const;
+  void verify_reopened_compaction_checkpoint(const NativeFilesystemSnapshot& audited) const;
   bool has_degraded_indexed_payloads() const noexcept;
   bool matches_indexed_checkpoint(const NativeFilesystemSnapshot&) const noexcept;
   std::optional<NativeContentToken> indexed_extent_token(NativeExtentSelection) const;

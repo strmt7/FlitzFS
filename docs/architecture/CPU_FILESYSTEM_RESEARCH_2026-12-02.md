@@ -102,6 +102,16 @@ representations need independent complete-size and read-work measurements.
   and delayed retirement to the same trace. Verify the independently
   selected bytes and make sure old readers keep the checked base alive.
   [Versioned OpenZFS reference-table source](https://github.com/openzfs/zfs/blob/71a9f9578616a90c3c14bb59629fb4d31bfd68d1/module/zfs/brt.c)
+- RocksDB v11.14.0 counts incoming and outgoing blob records and bytes per
+  file. Its leveled compaction can schedule work when the garbage fraction
+  crosses a threshold within the eligible age range. For FlitzFS E02,
+  measure the protected ranges that become releasable after the last reader
+  and selector pin retire. Pair that outcome with checked source reads,
+  target writes and fence work, so the same settled-size comparison exposes
+  the cost of reaching it.
+  [Versioned blob accounting](https://github.com/meta/rocksdb/blob/3f56cbf410d680da46af16e6f19ab10da52be2f5/db/blob/blob_garbage_meter.h#L52-L90) ·
+  [Versioned reclamation settings](https://github.com/meta/rocksdb/blob/3f56cbf410d680da46af16e6f19ab10da52be2f5/include/rocksdb/advanced_options.h#L1151-L1179) ·
+  [Publisher capture and handoff evidence](../evidence/cloud-indexed-handoff-bound-source-2026-12-03.json)
 - Oxbow separates foreground durable staging from background commits.
   Recovery reconstructs each acknowledged file from staged data and a
   recorded journal prefix. Run a matched foreground flush with ordinary

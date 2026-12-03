@@ -508,6 +508,28 @@ void indexed_compacted_publication(std::uint32_t unit,bool pack_inodes) {
     return payload;
   };
   const auto source_payload=data_record(left),target_payload=data_record(right);
+  {
+    // Let the source binding audit succeed, then corrupt the peer on its
+    // fresh observation. Publication must stop before the target fence.
+    const auto old_image=image(source->stable,unit),new_image=image(target->stable,unit),failed_head=make_backing();
+    const auto old_view=NativeFilesystemSnapshot::open_image(old_image,storage);
+    const auto new_view=NativeFilesystemSnapshot::open_image(new_image,storage);
+    auto pre_fence_owner=NativeVolumeHeadWriter::create(failed_head,id(90),old_view);
+    const auto selected_before=NativeVolumeHeadView::inspect_selector(*failed_head,id(90));
+    const auto target_fences=new_image->flushes,head_writes=failed_head->write_bytes;
+    old_image->corrupt_read_offset=source_payload.peer;
+    old_image->corrupt_read_number=2;
+    rejects_code([&]{(void)pre_fence_owner.publish_compacted(old_view,new_view);},NativeFsErrorCode::invalid_operation);
+    require(!pre_fence_owner.poisoned() && old_image->matching_reads>=2 && old_image->corrupted_read_start<=source_payload.peer &&
+        new_image->flushes==target_fences && failed_head->write_bytes==head_writes &&
+        NativeVolumeHeadView::inspect_selector(*failed_head,id(90)).selection==selected_before.selection,
+        "indexed handoff crossed a failed source replica read before the target fence");
+    const auto retained=NativeVolumeHeadView::open(failed_head,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo> {
+      return key==id(1)?old_image:nullptr;
+    });
+    require(retained.filesystem().read(name(0),0,2048)==input(0),"pre-fence rejection changed the earlier selected file");
+    ++cases;
+  }
   // Exercise each image after the target fence, with either a surviving
   // primary and a corrupt peer or loss of both readable replicas.
   for(bool fault_source:{false,true})for(bool lose_both:{false,true}) {

@@ -1082,13 +1082,14 @@ source and destination checkpoints independently
 of the preserved namespace sequence. It also needs independently verified
 layout equivalence and enough retained source state for immediate rollback.
 
-Direct indexed compaction handoff fully audits the freshly opened source
-and target under their backing leases. The equivalence comparison checks
-logical object bytes in those audited snapshots. The handoff checks both
-snapshots again for newly observed degradation, then fences and reopens
-the target. For a mirrored indexed target, the exact checkpoint binds the
-decoded evidence from before the fence. The target still reads and checks
-both stored copies. Other paged targets receive a full native audit. The
+Direct indexed compaction handoff fully audits the bound source and
+independently opened target under their backing leases. The reopened
+source checks both stored replicas of the exact healthy audited checkpoint.
+A degraded source receives a second full native audit. The handoff compares
+logical object bytes and rechecks both snapshots for observed degradation,
+then fences and reopens the target. For a mirrored indexed target, the exact
+checkpoint binds the decoded evidence from before the fence. The target still
+reads and checks both stored copies. Other paged targets receive a full native audit. The
 handoff also reopens the source after the target fence. A healthy mirrored
 source rereads both stored copies against its audited checkpoint. A
 degraded source receives a full native audit before the selector changes.

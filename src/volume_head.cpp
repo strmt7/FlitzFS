@@ -279,6 +279,11 @@ struct NativeVolumeHeadWriter::Impl {
     if(storage.kind!=NativeImageKind::flat)view.verify_all();
     return view;
   }
+  static NativeFilesystemSnapshot reopen_audited_checkpoint(const NativeFilesystemSnapshot& audited) {
+    auto view=NativeFilesystemSnapshot::open_image(backing(audited),audited.image_storage());
+    view.verify_reopened_compaction_checkpoint(audited);
+    return view;
+  }
   static void exact(const NativeFilesystemSnapshot& a,const NativeFilesystemSnapshot& b) {
     const auto x=a.storage_info(),y=b.storage_info();
     if(a.identity()!=b.identity()||a.sequence()!=b.sequence()||x.generation!=y.generation||
@@ -450,7 +455,9 @@ NativeVolumeHeadInfo NativeVolumeHeadWriter::publish_compacted_impl(
     const auto target_info=target.storage_info();
     if(!target_info.replicated_checkpoint||target_info.degraded_checkpoint||target_info.degraded_root)
       fail(Code::invalid_operation,"compacted target needs complete replicated metadata");
-    auto old=Impl::fresh(source_io,source.image_storage()),candidate=Impl::fresh(target_io,target.image_storage());
+    // The binding already audited the source under this lease. Reopen and
+    // independently check its stored replicas before comparing the images.
+    auto old=Impl::reopen_audited_checkpoint(source),candidate=Impl::fresh(target_io,target.image_storage());
     Impl::exact(source,old);Impl::exact(target,candidate);
     if(candidate.storage_info().degraded_checkpoint || candidate.storage_info().degraded_root)
       fail(Code::invalid_operation,"handoff target replicas are degraded");
@@ -460,13 +467,11 @@ NativeVolumeHeadInfo NativeVolumeHeadWriter::publish_compacted_impl(
       Impl::exact(source,old);Impl::exact(target,candidate);
     }else source.verify_compacted_equivalent_for_volume_head(target);
     mutation=true;target_io->flush();
-    auto checked=NativeFilesystemSnapshot::open_image(target_io,next.storage);
-    checked.verify_compacted_checkpoint_after_fence(candidate);Impl::exact(target,checked);
+    auto checked=Impl::reopen_audited_checkpoint(candidate);Impl::exact(target,checked);
     if(checked.storage_info().degraded_checkpoint || checked.storage_info().degraded_root)
       fail(Code::corrupt,"handoff target lost protection after flush");
     // Reopen the source under the same lease after the target fence.
-    auto stable_source=NativeFilesystemSnapshot::open_image(source_io,source.image_storage());
-    stable_source.verify_compacted_checkpoint_after_fence(old);Impl::exact(source,stable_source);
+    auto stable_source=Impl::reopen_audited_checkpoint(old);Impl::exact(source,stable_source);
     p.pair(next);return {p.selected,false};
   }catch(const std::bad_alloc&){if(mutation)p.poisoned=true;fail(Code::limit,"volume handoff allocation failure");}
   catch(const NativeFsError& e){if(mutation||e.code()==Code::corrupt||e.code()==Code::storage_failure)p.poisoned=true;throw;}
