@@ -271,6 +271,14 @@ extent-only controls kept the same counts, and all layouts retained exact
 readback, I/O and durable hashes.
 [Standalone inline audit evidence](evidence/cloud-standalone-inline-audit-2026-12-03.json)
 
+The standalone namespace audit retains checked branches and leaves within
+its scratch allowance. At 32,768 shuffled files, each modeled failure unit
+read 68.6 MB before the first fence, down from 436.7 MB. Median attach CPU
+time in the RAM model fell from 404–408 ms to 107 ms. All eight matched
+fixtures retained exact independent readback and post-fence reads. A fault
+on the second observation of either cached leaf replica still surfaced in
+the independent inventory. [Scoped namespace lookup evidence](evidence/cloud-indexed-namespace-lookup-2026-12-03.json)
+
 Both digest builds passed the same nested fixture with 64 KiB failure units
 for the image and selector. Read bytes, fences and exact CPU readback matched
 the 4 KiB runs. The 64 KiB image occupied 337,248,256 bytes and required 30,209

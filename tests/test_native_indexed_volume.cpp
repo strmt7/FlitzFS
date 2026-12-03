@@ -306,6 +306,44 @@ void ram_range_fences_match_full_copy() {
   }
 }
 
+void indexed_audit_rereads_cached_metadata() {
+  constexpr unsigned files=512,batch=64;
+  const auto backing=empty();
+  const auto source=[&] {
+    auto writer=NativeFilesystemWriter::initialize_indexed(
+        PagedObjectStoreWriter::create_mirrored(backing,identity(),limits,raw,PagedStoreBankLayout::compact),
+        NativeIndexedDataLayout::inline_small_files);
+    for(unsigned first=0;first<files;first+=batch) {
+      std::vector<NativeFileMutation> edits;
+      edits.reserve(2*batch);
+      for(unsigned i=first;i<first+batch;++i) {
+        const auto name=file((i*257)%files);
+        edits.push_back(file_create(name));
+        edits.push_back(file_write(name,0,payload(i)));
+      }
+      writer.apply(edits);
+    }
+    return writer.snapshot();
+  }();
+  PagedPhysicalRecord leaf{};
+  PagedPhysicalInspection::visit(source,[&](const auto& record){if(!record.object_id)leaf=record;});
+  require(leaf.primary && leaf.peer==leaf.primary+backing->failure_unit,"metadata fixture lacks a mirrored leaf");
+  for(const auto offset:{leaf.primary,leaf.peer}) {
+    const auto snapshot=NativeFilesystemSnapshot::open_image(backing,source.image_storage());
+    const auto writes=backing->write_bytes;
+    backing->corrupt_read_offset=offset+1;
+    backing->corrupt_read_number=2;
+    backing->matching_reads=0;
+    backing->corrupted_read_start=Ram::no_read_fault;
+    snapshot.verify_all();
+    require(backing->matching_reads==2 && backing->corrupted_read_start==offset &&
+        snapshot.storage_info().degraded_checkpoint && backing->write_bytes==writes,
+        "verified inventory missed a changed copy of a cached index leaf");
+    backing->corrupt_read_offset=Ram::no_read_fault;
+    require(snapshot.read_inode(files+1,0,17)==payload(files-1),"cached metadata audit changed a file");
+  }
+}
+
 void populated_native_snapshot(unsigned files=1024,bool reopen_only=false) {
   constexpr unsigned batch=32;
   const std::uint64_t sparse=3+files;
@@ -3112,6 +3150,7 @@ int main(int argc,char** argv) {
     }
     if(argc==2 && std::string_view(argv[1])=="--reopen-replicas"){
       indexed_reopen_checks_batched_replicas();
+      indexed_audit_rereads_cached_metadata();
       indexed_overwrite_checks_existing_extent();
       ram_range_fences_match_full_copy();
       std::cout<<"PASS: replica checks during reopen and overwrite, extent growth, and CPU readback\n";

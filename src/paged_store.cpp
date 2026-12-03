@@ -15,6 +15,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 
 #if defined(_MSC_VER) && !defined(_CPPUNWIND)
@@ -349,7 +350,18 @@ Node read_node(const State& s,const Ref& r) {
 // coherence catalog snapshot. Record payloads are checked on every read.
 class LookupPages {
  public:
+  explicit LookupPages(std::size_t inventory_limit=0) noexcept:inventory_limit_(inventory_limit) {}
+  static std::size_t inventory_capacity(const State& state,std::size_t budget) {
+    // A cached page owns one parsed entry or child array, plus its map node.
+    const auto page_cost=sizeof(Page)+sizeof(std::uint64_t)+4*sizeof(void*)+
+        (std::max)(leaf_capacity(state)*sizeof(Entry),branch_capacity(state)*sizeof(Ref));
+    return budget/page_cost;
+  }
   const Node* find(const Ref& reference) const noexcept {
+    if(!inventory_.empty()) {
+      const auto page=inventory_.find(reference.primary);
+      if(page!=inventory_.end() && page->second.reference==reference)return &page->second.node;
+    }
     if(reference.height) {
       if(reference.height>branches_.size())return nullptr;
       const auto& branch=branches_[reference.height-1];
@@ -361,6 +373,15 @@ class LookupPages {
   }
   const Node& get(const State& state,const Ref& reference) {
     if(const auto* found=find(reference))return *found;
+    if(auto* slot=inventory_slot(reference.primary)) {
+      try {
+        *slot=Page{reference,read_node(state,reference)};
+      }catch(...) {
+        inventory_.erase(reference.primary);
+        throw;
+      }
+      return slot->node;
+    }
     // The admitted tree depth bounds the retained branch path. Leaf churn
     // cannot evict its ancestors, even when lookups alternate between keys.
     if(reference.height) {
@@ -376,6 +397,20 @@ class LookupPages {
   }
  private:
   struct Page {Ref reference;Node node;};
+  Page* inventory_slot(std::uint64_t primary) noexcept {
+    if(inventory_.size()>=inventory_limit_)return nullptr;
+    try {
+      const auto [slot,inserted]=inventory_.try_emplace(primary);
+      return inserted?&slot->second:nullptr;
+    }catch(const std::bad_alloc&) {
+      inventory_limit_=0;
+      return nullptr;
+    }
+  }
+  // Keep the first checked pages up to the budget. The ordinary branch path
+  // and rotating leaves continue to serve misses when the inventory fills.
+  std::size_t inventory_limit_;
+  std::unordered_map<std::uint64_t,Page> inventory_;
   std::vector<std::optional<Page>> branches_;
   std::array<std::optional<Page>,4> leaves_{};
   std::size_t next_leaf_=0;
@@ -1615,6 +1650,20 @@ struct PagedObjectStoreSnapshot::Impl {
   std::optional<LookupPages> lookup_pages;
   std::optional<QueryMetadata> query_metadata;
 };
+struct PagedObjectStoreSnapshot::AuditMetadataReads::LookupCache {
+  explicit LookupCache(std::size_t capacity):pages(capacity) {}
+  LookupPages pages;
+};
+PagedObjectStoreSnapshot::AuditMetadataReads::AuditMetadataReads(
+    const PagedObjectStoreSnapshot& snapshot,std::size_t lookup_budget):owner(snapshot) {
+  const auto& state=snapshot.impl_->state;
+  const auto capacity=LookupPages::inventory_capacity(state,lookup_budget);
+  if(capacity<=4 || state.root.count<=4*leaf_capacity(state))return;
+  try { lookup=std::make_unique<LookupCache>(capacity); }
+  catch(const std::bad_alloc&) {}
+}
+PagedObjectStoreSnapshot::AuditMetadataReads::~AuditMetadataReads()=default;
+void PagedObjectStoreSnapshot::AuditMetadataReads::release_lookup() noexcept { lookup.reset(); }
 struct PagedObjectStoreWriter::Impl {
   // Nested lease shares the parent's friendship, as in the flat writer.
   struct Lease {
@@ -2675,8 +2724,9 @@ std::optional<Bytes> PagedObjectStoreSnapshot::read_audit_metadata(AuditMetadata
   if(cached!=primary.records.end() && cached->id==id)return decode(primary,*cached);
 
   std::span<const Entry> leaf;
-  const auto entry=lookup(state,id,impl_->lookup_pages?&*impl_->lookup_pages:nullptr,
-      impl_->retained_root?&*impl_->retained_root:nullptr,&leaf);
+  auto* pages=impl_->lookup_pages?&*impl_->lookup_pages:nullptr;
+  if(reads.lookup)pages=&reads.lookup->pages;
+  const auto entry=lookup(state,id,pages,impl_->retained_root?&*impl_->retained_root:nullptr,&leaf);
   if(!entry)return {};
   if(entry->logical>maximum_decoded_bytes)fail("object exceeds decoded read budget");
   if(!state.mirrored || leaf.size()<2)return read_object(state,*entry);

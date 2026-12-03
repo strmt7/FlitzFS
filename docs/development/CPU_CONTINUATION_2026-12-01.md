@@ -260,6 +260,14 @@ execution and mounted client behavior in the Windows hardware run.
    extent-only controls matched their allocation counts. Preserve both the
    lifetime-marker check and the independent replica proof in future changes.
    [Standalone inline audit evidence](../evidence/cloud-standalone-inline-audit-2026-12-03.json)
+   Keep the checked branches and leaves of the paged tree within the
+   standalone namespace audit's scratch allowance. The shuffled 32,768-file
+   fixture traced 417.2 MB of attach traffic to those pages. Expanding only
+   the rotating leaf cache saved about 1.4 MB. Retaining branches and leaves
+   during the namespace walk removed 368.1 MB of pre-fence reads at both failure
+   units. The post-fence reads and independent recovery matched. Carry separate
+   namespace and inventory counters into larger and installed-client runs.
+   [Scoped namespace lookup evidence](../evidence/cloud-indexed-namespace-lookup-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

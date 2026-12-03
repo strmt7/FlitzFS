@@ -83,6 +83,12 @@ its checked inode frame and use its presence to account for allocation.
 Standalone records still pass the lifetime-marker checks. Reads and edits
 that need file contents retain an owned copy.
 
+During a large standalone namespace audit, checked branches and leaves of
+the paged object tree can stay in memory while names are visited out of
+inode order. Retained descriptors must match the full reference. The cache
+shares the namespace scratch budget with the extent-owner list and is
+released before the independent inventory reads both stored copies.
+
 A data change stages the first extent under the existing transaction
 budget. If the file remains short, the transaction can move that
 payload into the inode and remove the external record and key. Growth

@@ -3325,7 +3325,10 @@ void IndexedVolumeView::verify_inventory(bool published,const IndexedReopenAdmis
   constexpr auto capacity=std::uint64_t{kNativeMaxReadBytes/sizeof(IndexedExtentOwner)};
   const auto limit=static_cast<std::size_t>((std::min)({capacity,root_.inodes,root_.extents}));
   try{namespace_owners.reserve(limit);}catch(const std::bad_alloc&){}
-  PagedObjectStoreSnapshot::AuditMetadataReads reads{store_};
+  // Assign namespace cache memory to the selected inode representation.
+  const auto scratch=kNativeMaxReadBytes-(std::min<std::size_t>)(kNativeMaxReadBytes,
+      namespace_owners.capacity()*sizeof(IndexedExtentOwner));
+  PagedObjectStoreSnapshot::AuditMetadataReads reads{store_,root_.packed_inodes?0:scratch};
   const auto verified_limit=(std::min)(root_.inodes,std::uint64_t{kNativeMaxReadBytes/sizeof(std::uint64_t)});
   try{reads.verified_ids.reserve(static_cast<std::size_t>(verified_limit));}catch(const std::bad_alloc&){}
   const auto visit=[&](const IndexedInodeInput& entry,bool verified,bool has_inline_data) {
@@ -3339,12 +3342,11 @@ void IndexedVolumeView::verify_inventory(bool published,const IndexedReopenAdmis
   {
     // A renamed namespace can visit the same packed pages out of inode order.
     // Share the existing audit scratch allowance with the extent-owner list.
-    const auto scratch=kNativeMaxReadBytes-(std::min<std::size_t>)(kNativeMaxReadBytes,
-        namespace_owners.capacity()*sizeof(IndexedExtentOwner));
     InodePageCache pages(root_,scratch);
     if(verify_namespace(root_inode,0,0,reads,pages,visit)!=root_.inodes-root_.detached_inodes)
       fail(Code::corrupt,"indexed namespace has unreachable inodes");
   }
+  reads.release_lookup();
   // The separate object walk still rereads and checks the physical replicas.
   InodePageCache pages;
   std::ranges::sort(namespace_owners,{},&IndexedExtentOwner::inode);

@@ -1,0 +1,372 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T20:38:30+00:00",
+  "base_commit": "d30717e2654c8e1f349dac0778fa0ac1ef828955",
+  "base_tree": "b6b7395b51efcbe8b185d53c2b376c35be702710",
+  "source_blobs": {
+    "include/flitzfs/paged_store.hpp": "cecd73a06bed88bb2e74be26e265585af0509dad",
+    "src/paged_store.cpp": "0718d97071a9092d55520faf5fa10dcb6fda184a",
+    "src/native_indexed_volume.cpp": "ed78f68058eb5d67936f9dc78fd3f4d759c8ca2b",
+    "tests/test_native_indexed_volume.cpp": "9f4ca88b38d32ce8411676e41efaff9deac8dd86"
+  },
+  "scope": "GNU Linux x64 -O2 raw mirrored RAM attach comparison at 4096 and 65536 modeled failure units, two Linux regression builds, and Windows x64 syntax.",
+  "method": "Replay the last checkpoint with the same test source and input on both builds. Rebuild only paged storage and the native indexed volume. Compare three attaches, independent paged namespace and file readback, image and selector digests, and exact post-fence reads. An instrumented control counts each paged object-tree node and both of its replicas by depth, plus framed-record bytes. The namespace cache budgets its descriptors separately from both stored-proof passes.",
+  "scope_of_fault_fixture": "A shuffled standalone fixture injects a transient fault on the second observation of each of the two leaf replicas in turn. The independent inventory records degradation, performs no writes, and retains exact CPU-readable data.",
+  "probe_source_sha256": {
+    "allocation-profile.cpp": "d71086048a8f17d86f3e323640e3b9cd85334f95bff72706fed7024760cc2776",
+    "paged-store-counts.cpp": "dba0c74ca36dc9cea28ea4400f6f675d7a1bc8323ba3980971c6c93575b1c7cd",
+    "profile-counts.cpp": "33fa37696d474bcd4f67760bc2e6bbe8e891bf7ff35e236ce57d6f8cdfa3286c",
+    "paged-store-32.cpp": "eff519c4c651b4cada21c35e3a0f6b77f3bd15b60bd120f2bb32895b6a88944e",
+    "paged-store-128.cpp": "30a316afd1826734b1ad139da024a6ac0cef51201bbeca275c16f51d68b6fe01"
+  },
+  "binary_sha256": {
+    "profile-control": "a9e391ca23dece18dc85287ef68d6fb14cd4bc96040ec3eb16b9881848debb46",
+    "profile-scoped": "192b4091f87026739d87df455331d2ae6031d43828f80cd40794b529f2164f63",
+    "profile-counts": "b702bd4631d3e62bd7047d31616aa370f14b7aa7a780f87f08a0a335ea7caf0e",
+    "raw-indexed": "e0c6bea78fb147f807c6c58db49958b9b00a79b3c0fb448fac28b04044833a90",
+    "codecs-indexed": "c85638c29c98e84b008805a47e37ec7bd359ffe530b0556f60c82f431e9db446",
+    "raw-volume": "4b44d3836ffc076615b293e1cc9d8e7e24563e1bab9e2d0a2dd61209c4cff1bd",
+    "codecs-volume": "fe070de62a5c5879338f4a5b67e996e822b1ec09df5bd0ebefb08bc655bc74b0"
+  },
+  "control_attribution": {
+    "32768-4096-permuted-17-standalone": {
+      "log_sha256": "abc57a10c82ff025e180701c83d7e4e42aa3ccd5c7e89115f828154475763f89",
+      "counts": {
+        "record_bytes": 47195694,
+        "h0_nodes": 35282,
+        "h0_bytes": 289030144,
+        "h1_nodes": 14786,
+        "h1_bytes": 121126912,
+        "h2_nodes": 847,
+        "h2_bytes": 6938624,
+        "h3_nodes": 17,
+        "h3_bytes": 139264
+      }
+    },
+    "32768-65536-permuted-17-standalone": {
+      "log_sha256": "1cbe81338eb5e9ab8c1a33b2048dee890b6a6e8b21e7df277e18c7c1e478f49a",
+      "counts": {
+        "record_bytes": 47195694,
+        "h0_nodes": 35282,
+        "h0_bytes": 289030144,
+        "h1_nodes": 14786,
+        "h1_bytes": 121126912,
+        "h2_nodes": 847,
+        "h2_bytes": 6938624,
+        "h3_nodes": 17,
+        "h3_bytes": 139264
+      }
+    },
+    "8192-4096-ordered-17-standalone": {
+      "log_sha256": "cb1159b6d579fa5688181a083862d48d9bb6e79a149f12c8a915cb1cc186bdd1",
+      "counts": {
+        "record_bytes": 10478649,
+        "h0_nodes": 858,
+        "h0_bytes": 7028736,
+        "h1_nodes": 245,
+        "h1_bytes": 2007040,
+        "h2_nodes": 17,
+        "h2_bytes": 139264
+      }
+    },
+    "8192-4096-permuted-17-extents": {
+      "log_sha256": "69c5abf46e51d42f3c25a01ae4a68cb5269c75ee9b642a735de84edf70c9ab35",
+      "counts": {
+        "record_bytes": 18082606,
+        "h0_nodes": 9347,
+        "h0_bytes": 76570624,
+        "h1_nodes": 3763,
+        "h1_bytes": 30826496,
+        "h2_nodes": 17,
+        "h2_bytes": 139264
+      }
+    },
+    "8192-4096-permuted-17-packed": {
+      "log_sha256": "2f0c9176cae61eb7ef0e0aad1335c97adb367c64a15263f65549ef049ba38e81",
+      "counts": {
+        "record_bytes": 7348377,
+        "h0_nodes": 703,
+        "h0_bytes": 5758976,
+        "h1_nodes": 422,
+        "h1_bytes": 3457024,
+        "h2_nodes": 17,
+        "h2_bytes": 139264
+      }
+    },
+    "8192-4096-permuted-17-standalone": {
+      "log_sha256": "d42df56a3d695f9f43772753b46a183bfa631580420e8895b63e81d938e48970",
+      "counts": {
+        "record_bytes": 11812257,
+        "h0_nodes": 8780,
+        "h0_bytes": 71925760,
+        "h1_nodes": 3674,
+        "h1_bytes": 30097408,
+        "h2_nodes": 17,
+        "h2_bytes": 139264
+      }
+    }
+  },
+  "leaf_only_control": {
+    "32": {
+      "baseline_pre_flush_bytes": 436739974,
+      "pre_flush_bytes": 435347334,
+      "log_sha256": "0999b892217a9ef02dd6e893046d46395b22848b2661241827054ab5ef83975e"
+    },
+    "128": {
+      "baseline_pre_flush_bytes": 436739974,
+      "pre_flush_bytes": 435330950,
+      "log_sha256": "afe69c5c046785568f83bb1dd16eb39acba3db09b13fbb8e1a60f891007cddcb"
+    }
+  },
+  "columns": [
+    "pass",
+    "control_pre_flush_bytes",
+    "candidate_pre_flush_bytes",
+    "control_read_calls",
+    "candidate_read_calls",
+    "control_cpu_ticks",
+    "candidate_cpu_ticks"
+  ],
+  "matrix": {
+    "32768-4096-permuted-17-standalone": {
+      "log_sha256": [
+        "4cf5ec5e5dcbb36bfd9c210304d94e96735ccaf594d8442c079a7d249a1f616b",
+        "26643e7d02ea79d1336755aa07fe360e7a4e1ea91cfefb710937bac3f4260ee6"
+      ],
+      "matched_io": {
+        "image_post_flush_bytes": 27723432,
+        "head_pre_flush_bytes": 262144,
+        "head_post_flush_bytes": 262144,
+        "head_read_calls": 8,
+        "backing_write_bytes": 0,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "image_physical_bytes": 285548544,
+        "stored_payload_bytes": 10070632,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "image": "9f9f3c0ebcab9b71d978a4632c4eaee67a5c454376802ad0401a2c451bb18af1",
+        "head": "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"
+      },
+      "rows": [
+        [0, 436739974, 68607878, 152155, 62279, 404103, 110791],
+        [1, 436739974, 68607878, 152155, 62279, 398690, 107381],
+        [2, 436739974, 68607878, 152155, 62279, 406758, 106083]
+      ]
+    },
+    "32768-65536-permuted-17-standalone": {
+      "log_sha256": [
+        "0ea41a741a7fc3b08c56ffc910f2c6f0c85514a5f133491cc100c1d7e3375464",
+        "eaae997c4b33caacc08ae648b1d403fdef7fdadd3ae323b97dc13a1dc9fcf4f4"
+      ],
+      "matched_io": {
+        "image_post_flush_bytes": 27723432,
+        "head_pre_flush_bytes": 262144,
+        "head_post_flush_bytes": 262144,
+        "head_read_calls": 8,
+        "backing_write_bytes": 0,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "image_physical_bytes": 340262912,
+        "stored_payload_bytes": 10070632,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "image": "5f23c09a6d5fd47602ef02bb1a4d19b8c6f5ae6408507094bd4f185e624245ef",
+        "head": "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"
+      },
+      "rows": [
+        [0, 436739974, 68607878, 140880, 51004, 405591, 107335],
+        [1, 436739974, 68607878, 140880, 51004, 432368, 113185],
+        [2, 436739974, 68607878, 140880, 51004, 407999, 106578]
+      ]
+    },
+    "8192-4096-ordered-17-standalone": {
+      "log_sha256": [
+        "375ee61ee199e9b2288d075855218185a3ee5cd2c9c0814d2025b99c2e6020f4",
+        "bb8bf120b36d4be607cbccf054a64fa1fe5016d46fb2a5c53c2246eee2779059"
+      ],
+      "matched_io": {
+        "image_post_flush_bytes": 7098398,
+        "head_pre_flush_bytes": 262144,
+        "head_post_flush_bytes": 262144,
+        "head_read_calls": 8,
+        "backing_write_bytes": 0,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "image_physical_bytes": 22814720,
+        "stored_payload_bytes": 2527454,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "image": "c727c3f41ad79f0ec6ecc9efeef9fad5ce9b23d3673114de1dad84c79bbd83b6",
+        "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+      },
+      "rows": [
+        [0, 12588059, 10458139, 6981, 6461, 19046, 16418],
+        [1, 12588059, 10458139, 6981, 6461, 18672, 17478],
+        [2, 12588059, 10458139, 6981, 6461, 19553, 17701]
+      ]
+    },
+    "8192-4096-permuted-17-extents": {
+      "log_sha256": [
+        "29f9652d0e70423ac543b24858b8cecef443a17faa1efdcbc51914bf693f8fb6",
+        "4415c58fbeb2ee5953be773de695ae253beaf50409f2790b5b06bb25f6f300bc"
+      ],
+      "matched_io": {
+        "image_post_flush_bytes": 12268362,
+        "head_pre_flush_bytes": 262144,
+        "head_post_flush_bytes": 262144,
+        "head_read_calls": 8,
+        "backing_write_bytes": 0,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "image_physical_bytes": 81674240,
+        "stored_payload_bytes": 3358986,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "image": "e1930aa9eaab54be04cad87a675634f3149e088a46267372f2f7406db551a974",
+        "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+      },
+      "rows": [
+        [0, 113383396, 17823716, 43094, 19764, 113719, 35691],
+        [1, 113383396, 17823716, 43094, 19764, 110620, 34991],
+        [2, 113383396, 17823716, 43094, 19764, 116167, 35334]
+      ]
+    },
+    "8192-4096-permuted-17-packed": {
+      "log_sha256": [
+        "2c3cf47c7635e8d681c1c34b1a14d7a9118b00b63d04a2377b91ba13c83f6f55",
+        "55fd3ba14dde213f4610afa51cf4b26237752d95266335dee7f9dcdbdb206d8c"
+      ],
+      "matched_io": {
+        "image_post_flush_bytes": 3388030,
+        "head_pre_flush_bytes": 262144,
+        "head_post_flush_bytes": 262144,
+        "head_read_calls": 8,
+        "backing_write_bytes": 0,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "image_physical_bytes": 54935552,
+        "stored_payload_bytes": 2570814,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "image": "51b88ee20b86aeaafaf961e45903b745dc778be712f2291ec2e4d29e61526714",
+        "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+      },
+      "rows": [
+        [0, 13348379, 13348379, 7768, 7768, 17498, 17758],
+        [1, 13348379, 13348379, 7768, 7768, 17870, 19474],
+        [2, 13348379, 13348379, 7768, 7768, 16089, 16957]
+      ]
+    },
+    "8192-4096-permuted-17-standalone": {
+      "log_sha256": [
+        "573aa1ac1d2b443a7d5c899bd54d8098fcbc49b910b540632b6c52a8c41f9153",
+        "60d9ff7640941a9b9eef00032bb71bd0dbef6ef53efd94f9591e8e55a1ec9ffe"
+      ],
+      "matched_io": {
+        "image_post_flush_bytes": 7065934,
+        "head_pre_flush_bytes": 262144,
+        "head_post_flush_bytes": 262144,
+        "head_read_calls": 8,
+        "backing_write_bytes": 0,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "image_physical_bytes": 62529536,
+        "stored_payload_bytes": 2521614,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "image": "20891001624ca5cf87faa652958b23d8776114eb5f444e07ce46d1183243e9ba",
+        "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+      },
+      "rows": [
+        [0, 106941523, 11775059, 37539, 14305, 98639, 21973],
+        [1, 106941523, 11775059, 37539, 14305, 116329, 46294],
+        [2, 106941523, 11775059, 37539, 14305, 97985, 22036]
+      ]
+    },
+    "8192-65536-permuted-128-standalone": {
+      "log_sha256": [
+        "d7f3ed5a6c9a627ab446e7443fd352a5dc215087aaafd755b88f29e45869d16d",
+        "5a730ee0148030103295188d4e805db62515719a17760165539407d810928a5d"
+      ],
+      "matched_io": {
+        "image_post_flush_bytes": 8884558,
+        "head_pre_flush_bytes": 262144,
+        "head_post_flush_bytes": 262144,
+        "head_read_calls": 8,
+        "backing_write_bytes": 0,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "image_physical_bytes": 83361792,
+        "stored_payload_bytes": 4340238,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "image": "dcbc45c869eb76aa4e1da7b720cb9d8d8f7726822ffed2a39e47cee376e90f5d",
+        "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+      },
+      "rows": [
+        [0, 109669459, 14502995, 34784, 11550, 102623, 25852],
+        [1, 109669459, 14502995, 34784, 11550, 103554, 24652],
+        [2, 109669459, 14502995, 34784, 11550, 105580, 24674]
+      ]
+    },
+    "8192-65536-permuted-17-standalone": {
+      "log_sha256": [
+        "7a9c42a3f3c631e0314044e8b29eeb342f2b018ffdd425ac7095bdfe35c1184e",
+        "ebe02b3161123fad561b10f72d19214ea78146f4820f37b64ce0fb49aa508680"
+      ],
+      "matched_io": {
+        "image_post_flush_bytes": 7065934,
+        "head_pre_flush_bytes": 262144,
+        "head_post_flush_bytes": 262144,
+        "head_read_calls": 8,
+        "backing_write_bytes": 0,
+        "image_flushes": 1,
+        "head_flushes": 1,
+        "image_physical_bytes": 82706432,
+        "stored_payload_bytes": 2521614,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "image": "4d68b3f972a7db899572de11b692e0136acd17355efb7197bfaa752d8a48c93b",
+        "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"
+      },
+      "rows": [
+        [0, 106941523, 11775059, 34719, 11485, 109340, 21780],
+        [1, 106941523, 11775059, 34719, 11485, 102988, 21812],
+        [2, 106941523, 11775059, 34719, 11485, 132355, 22454]
+      ]
+    }
+  },
+  "regression_log_sha256": {
+    "raw-inline-small-files": "916df9b4b2d6446ebd0aeb998a1eb833421277fdb9f1b085c0b25c135a5cd4e7",
+    "raw-packed-small-file-inodes": "4cca693b71e9866f233ca2193f09bff0ca64b171c8519ff61d32417ccd453949",
+    "raw-query-pages": "85c00e10e3b47a5960a16f9f2b86383faac71071aa983f1e4e354a4602b226cf",
+    "raw-reopen-replicas": "e34ec8eb734b022afdcfc4cce5e5908f76c86172b1763158d20dc3928f4f5001",
+    "raw-ownership-shadow": "bcaf04d814c51e2c77ed175a77f1c3a5b7b7d3cdeaba32d1798e90aad978d2b2",
+    "raw-default": "9d2d947615c331b1ed93a0e92ec93f8ca3c157d58ad521f597888284dd5a5789",
+    "codecs-inline-small-files": "916df9b4b2d6446ebd0aeb998a1eb833421277fdb9f1b085c0b25c135a5cd4e7",
+    "codecs-packed-small-file-inodes": "4cca693b71e9866f233ca2193f09bff0ca64b171c8519ff61d32417ccd453949",
+    "codecs-query-pages": "85c00e10e3b47a5960a16f9f2b86383faac71071aa983f1e4e354a4602b226cf",
+    "codecs-reopen-replicas": "e34ec8eb734b022afdcfc4cce5e5908f76c86172b1763158d20dc3928f4f5001",
+    "codecs-ownership-shadow": "bcaf04d814c51e2c77ed175a77f1c3a5b7b7d3cdeaba32d1798e90aad978d2b2",
+    "codecs-default": "29fae29a61554e48dd6ee52b1bd5224df5cf8b81ca169f31039db2135fd4f7d5",
+    "raw-volume-inline-file": "8bbe71ecc49d1008df9d5efd05b16c1558fa0b3cb194526580e4e574517351d6",
+    "raw-volume-selected-file-recovery": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+    "raw-volume-dense-cross-group": "ac169deeb7f793022f855125252351e07dda5436a570f3ad538b27a869ce817a",
+    "raw-volume-sealed-ranges": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf",
+    "codecs-volume-inline-file": "8bbe71ecc49d1008df9d5efd05b16c1558fa0b3cb194526580e4e574517351d6",
+    "codecs-volume-selected-file-recovery": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+    "codecs-volume-dense-cross-group": "ac169deeb7f793022f855125252351e07dda5436a570f3ad538b27a869ce817a",
+    "codecs-volume-sealed-ranges": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+  },
+  "windows_syntax_log_sha256": "bb634f123117c93c779731225f937beb275920894c98480896b3d5fae764b00e",
+  "qualification": "The RAM measurements establish modeled read and CPU costs. Installed Windows and physical-media performance remain open."
+}

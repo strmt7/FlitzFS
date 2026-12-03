@@ -208,6 +208,9 @@ class PagedObjectStoreSnapshot final {
   // Scoped to one snapshot and one complete decoded inventory. Only
   // successfully decoded records from a checked mirror pair earn reuse.
   struct AuditMetadataReads {
+    AuditMetadataReads(const PagedObjectStoreSnapshot&,std::size_t lookup_budget);
+    ~AuditMetadataReads();
+    void release_lookup() noexcept;
     struct Record {
       std::uint64_t id;
       std::size_t offset;
@@ -221,6 +224,8 @@ class PagedObjectStoreSnapshot final {
     Window primary{},paired{};
     std::size_t next_paired=0;
     std::vector<std::uint64_t> verified_ids{};
+    struct LookupCache;
+    std::unique_ptr<LookupCache> lookup;
   };
   // Stream decoded objects after checking all payload copies. Metadata
   // already consumed in this decoded audit does not visit the caller twice.

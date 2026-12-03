@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 159,115 lines with no pending
+coverage. The current inventory has 501 files and 159,211 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -724,6 +724,10 @@ original baseline.
 | [Indexed inode frame contract](../../src/native_indexed_volume.hpp) | `df36848204faa5bfd0cad1bc13a2830dde4c438b` | 1–354 | Keep the borrow tied to the input frame and route owning readers through the same validation. |
 | [Standalone inode audit](../../src/native_indexed_volume.cpp) | `45e4b2cc2cb63e9924e0a9925b0dcfc68c5b5a0c` | 1–3,691 | Check the lifetime markers before passing owned metadata and inline membership into the namespace and inventory audits. |
 | [Standalone inline validation fixture](../../tests/test_native_indexed_volume.cpp) | `df1f88f4c1fd1099dc632f5224db691859a8481c` | 1–3,142 | Refuse an untrimmed inline suffix inside an otherwise valid mirrored object. |
+| [Namespace object lookup scope](../../include/flitzfs/paged_store.hpp) | `cecd73a06bed88bb2e74be26e265585af0509dad` | 1–547 | Own optional checked lookup storage within one namespace audit and release it before the physical inventory. |
+| [Checked paged tree lookups](../../src/paged_store.cpp) | `0718d97071a9092d55520faf5fa10dcb6fda184a` | 1–3,641 | Bound retained parsed pages, match every full reference and fall back to ordinary branch and leaf lookups when retention is unavailable. |
+| [Indexed namespace scratch allowance](../../src/native_indexed_volume.cpp) | `ed78f68058eb5d67936f9dc78fd3f4d759c8ca2b` | 1–3,693 | Share the namespace scratch allowance with the extent-owner list and reserve the independent inventory pass for fresh observations. |
+| [Cached metadata replica fixture](../../tests/test_native_indexed_volume.cpp) | `9f4ca88b38d32ce8411676e41efaff9deac8dd86` | 1–3,181 | Inject a transient read fault on the independent observation of each leaf replica and verify degradation and exact surviving bytes. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |
