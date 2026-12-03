@@ -4,9 +4,11 @@
 #include "flitzfs/read_only_file.hpp"
 #include "dense_volume_backing.hpp"
 #include "dense_file_fixture.hpp"
+#include "folded_checkpoint.hpp"
 #include "native_fs_fixture.hpp"
 #include "native_volume_file_reclaimer.hpp"
 #include "new_file_writer.hpp"
+#include "protected_stripe_image.hpp"
 #include "record_digest.hpp"
 #include "volume_range_fixture.hpp"
 #ifdef _WIN32
@@ -2445,13 +2447,42 @@ void selected_file_recovery() {
   }
 }
 
+void stage_file_seal(NativeFileSession&,StoreIdentity,detail::NativeSealScratchOffer);
+
+std::array<std::size_t,2> shared_base_stripe_faults(std::span<const std::byte> file,std::size_t base_at,
+    NativePairedSealedRange selection,std::uint32_t unit,std::span<const std::byte> tag) {
+  const auto sealed=file.subspan(base_at,static_cast<std::size_t>(selection.base_bytes));
+  const std::string_view magic=unit==4096?"FLTXSP02":"FLTXSP01";
+  require(selection.tail_slot_bytes==unit &&
+      std::ranges::equal(sealed.first(magic.size()),std::as_bytes(std::span(magic))),
+      "shared base test requires the current paired-file stripe layout");
+  const auto logical=detail::folded_mirror_extent(selection.indexed_end);
+  const auto blocks=(logical+unit-1)/unit;
+  constexpr auto width=detail::kProtectedStripeDataUnits;
+  std::optional<std::array<std::size_t,2>> fault;
+  for(std::size_t first=0;first<blocks;first+=width) {
+    const auto count=(std::min<std::size_t>)(width,blocks-first);
+    const auto start=(2+first+(first/width)*2)*unit;
+    const auto data=sealed.subspan(start,count*unit);
+    const auto located=std::ranges::search(data,tag);
+    if(located.empty())continue;
+    require(!fault,"shared base was found in multiple sealed stripes");
+    const auto offset=static_cast<std::size_t>(located.begin()-data.begin());
+    fault=std::array{base_at+start+offset,base_at+start+(count+1)*unit};
+  }
+  require(fault.has_value(),"shared base was not found in sealed stripe data");
+  return *fault;
+}
+
 void shared_base_file_recovery() {
   using Scope=NativeRecoveryScope;
   constexpr auto boundary=std::uint64_t{kNativeMaxReadBytes};
   constexpr auto base_magic=std::string_view{"FLTXPA01"};
-  const auto tag=std::as_bytes(std::span(base_magic.data(),base_magic.size()));
   const auto volume=id(90);
   const auto base=data(kNativeExtentBytes,24377);
+  const auto magic=std::as_bytes(std::span(base_magic));
+  Bytes tag(magic.begin(),magic.end());
+  tag.insert(tag.end(),base.begin(),base.begin()+24);
   auto member=base;
   member[711]^=std::byte{19};
   const auto small_prefix=data(3119,718),suffix=data(701,580),witness=data(1751,994);
@@ -2460,14 +2491,20 @@ void shared_base_file_recovery() {
   auto tail=member;
   tail.insert(tail.end(),suffix.begin(),suffix.end());
 
-  for(auto unit:{4096U,65536U})for(unsigned layout=0;layout<3;++layout) {
-    const auto plain=layout==1?nullptr:empty(unit);
-    const auto paired=layout==1?std::make_shared<SparseVolumeRam>(unit):nullptr;
-    const std::shared_ptr<StoreByteIo> backing=layout==1?std::static_pointer_cast<StoreByteIo>(paired):plain;
-    const auto& model=layout==1?paired->io:*plain;
+  for(auto unit:{4096U,65536U})for(unsigned layout=0;layout<4;++layout) {
+    const bool sealed=layout==3,paired_layout=layout==1 || sealed;
+    const PagedStoreLimits plan{(sealed && unit==65536?16ULL:8ULL)*1024*1024};
+    const auto slot=plan.maximum_physical_bytes;
+    const auto plain=paired_layout?nullptr:empty(unit);
+    const auto paired=paired_layout?std::make_shared<SparseVolumeRam>(unit,2*slot+2*1024*1024):nullptr;
+    const std::shared_ptr<StoreByteIo> backing=paired_layout?std::static_pointer_cast<StoreByteIo>(paired):plain;
+    const auto& model=paired_layout?paired->io:*plain;
+    std::optional<NativePairedSealedRange> selected_range;
+    auto expected_prefix=prefix,expected_tail=tail,expected_suffix=suffix,expected_witness=witness;
+    const auto base_at=static_cast<std::size_t>(kNativeVolumeFileImageOffset+slot);
     {
       auto session=layout==2?NativeVolumeFile::create_dense(backing,limits.maximum_physical_bytes,volume,id(91),limits,raw):
-          NativeVolumeFile::create(backing,volume,id(91),limits,raw);
+          NativeVolumeFile::create(backing,volume,id(91),plan,raw);
       put(session,"peer",base);
       put(session,"witness",witness);
       session.create_entry("selected");
@@ -2489,41 +2526,93 @@ void shared_base_file_recovery() {
       const auto grouped=session.snapshot().shared_base_info();
       require(!groups.pending() && grouped.bases==1 && grouped.members==2,
           "selected recovery fixture lacks two members with a shared dependency");
+      groups.cancel();
+      if(sealed) {
+        put(session,"seal-input",data(2'861'348,167));
+        put(session,"seal-credit",Bytes(2*1024*1024));
+        stage_file_seal(session,id(92),{});
+        require(session.advance_persistent_reclamation({},true)==Reclaim::published,"shared base seal was not selected");
+        selected_range=session.volume_info().selection.sealed_range;
+        require(selected_range.has_value(),"shared base fixture selected a mirrored rewrite");
+        release_inactive(session);
+        if(unit==4096) {
+          const auto colocated=shared_base_stripe_faults(model.stable,base_at,*selected_range,unit,tag);
+          const auto data_block=std::span(model.stable).subspan(colocated[0]/unit*unit,unit);
+          require(!std::ranges::search(data_block,std::span(small_prefix).last(32)).empty() &&
+              !std::ranges::search(data_block,std::span(suffix).first(32)).empty(),
+              "sealed co-location fixture lost the independent extent data");
+          const auto blocked=image(model.stable,unit);
+          for(auto offset:colocated)blocked->live.at(offset)^=std::byte{1};
+          const auto selected=NativeVolumeFile::open_recovery_file(blocked,"selected",Scope::selected_file,volume);
+          rejects([&]{(void)selected.read(0,kNativeMaxReadBytes);},"salvage accepted prefix in a lost stripe block");
+          rejects([&]{(void)selected.read(boundary+kNativeExtentBytes,2048);},"salvage accepted suffix in a lost stripe block");
+          require(!blocked->writes && !blocked->flushes,"co-location refusal wrote to the source");
+          std::cout<<"sealed_colocated_file_recovery unit="<<unit<<" prefix_refused=1 suffix_refused=1\n";
+        }
+        // Put the independently recoverable extents in the writable tail.
+        auto prefix_update=small_prefix;
+        prefix_update.front()^=std::byte{0x55};
+        expected_suffix.front()^=std::byte{0x55};
+        expected_witness.front()^=std::byte{0x55};
+        expected_prefix.front()=prefix_update.front();
+        expected_tail[kNativeExtentBytes]=expected_suffix.front();
+        const auto selected=session.open("selected",{true,true,false});
+        require(session.write(selected,0,prefix_update).bytes==prefix_update.size() &&
+            session.write(selected,boundary+kNativeExtentBytes,expected_suffix).bytes==expected_suffix.size(),
+            "sealed fixture did not publish the independent tail extents");
+        session.cleanup(selected,false);
+        session.close(selected);
+        const auto other=session.open("witness",{true,true,false});
+        require(session.write(other,0,expected_witness).bytes==expected_witness.size(),
+            "sealed fixture did not publish the independent tail file");
+        session.cleanup(other,false);
+        session.close(other);
+        const auto current=session.snapshot().shared_base_info();
+        require(session.volume_info().selection.sealed_range==selected_range && current.bases==1 && current.members==2,
+            "independent tail extents replaced the sealed shared base");
+      }
     }
-    std::vector<std::size_t> replicas;
-    auto remaining=std::span(model.stable);
-    for(;;) {
-      const auto found=std::ranges::search(remaining,tag);
-      if(found.empty())break;
-      replicas.push_back(static_cast<std::size_t>(found.begin()-std::span(model.stable).begin()));
-      remaining=remaining.subspan(static_cast<std::size_t>(found.end()-remaining.begin()));
+    std::vector<std::size_t> fault_offsets;
+    if(selected_range) {
+      const auto fault=shared_base_stripe_faults(model.stable,base_at,*selected_range,unit,tag);
+      fault_offsets.assign(fault.begin(),fault.end());
+    }else {
+      auto remaining=std::span(model.stable);
+      for(;;) {
+        const auto found=std::ranges::search(remaining,tag);
+        if(found.empty())break;
+        fault_offsets.push_back(static_cast<std::size_t>(found.begin()-std::span(model.stable).begin()));
+        remaining=remaining.subspan(static_cast<std::size_t>(found.end()-remaining.begin()));
+      }
     }
-    require(replicas.size()==2,"shared recovery fixture did not locate the base copies");
+    require(fault_offsets.size()==2,"shared recovery fixture did not locate both fault points");
     for(unsigned lost=0;lost<=2;++lost) {
       const auto view=image(model.stable,unit);
-      for(unsigned replica=0;replica<lost;++replica)view->live[replicas[replica]]^=std::byte{1};
+      for(unsigned fault=0;fault<lost;++fault)view->live.at(fault_offsets[fault])^=std::byte{1};
       const auto checked_bytes=view->live;
       if(lost==2) {
         rejects([&]{(void)NativeVolumeFile::open_recovery_file(view,"selected",Scope::whole_image,volume);},
             "full recovery ignored an unreadable shared base");
       }else {
         const auto whole=NativeVolumeFile::open_recovery_file(view,"selected",Scope::whole_image,volume);
-        require(whole.read(boundary,static_cast<std::uint32_t>(tail.size()))==tail,"whole recovery changed shared bytes");
+        require(whole.read(boundary,static_cast<std::uint32_t>(expected_tail.size()))==expected_tail,
+            "whole recovery changed shared bytes");
         whole.verify_source();
       }
       {
         const auto selected=NativeVolumeFile::open_recovery_file(view,"selected",Scope::selected_file,volume);
-        require(selected.entry().logical_bytes==boundary+tail.size() && selected.read(0,kNativeMaxReadBytes)==prefix,
+        require(selected.entry().logical_bytes==boundary+expected_tail.size() &&
+            selected.read(0,kNativeMaxReadBytes)==expected_prefix,
             "selected recovery changed the prefix written before the damaged dependency");
         if(lost==2) {
           rejects([&]{(void)selected.read(boundary-17,41);},"selected recovery served an unreadable shared extent");
-          require(selected.read(boundary+kNativeExtentBytes,2048)==suffix,
+          require(selected.read(boundary+kNativeExtentBytes,2048)==expected_suffix,
               "independent suffix was unavailable after shared dependency loss");
         }else {
           auto crossed=Bytes(17);
-          crossed.insert(crossed.end(),tail.begin(),tail.begin()+24);
+          crossed.insert(crossed.end(),expected_tail.begin(),expected_tail.begin()+24);
           require(selected.read(boundary-17,41)==crossed &&
-              selected.read(boundary,static_cast<std::uint32_t>(tail.size()))==tail,
+              selected.read(boundary,static_cast<std::uint32_t>(expected_tail.size()))==expected_tail,
               "selected recovery changed bytes across the export read boundary");
         }
         selected.verify_source();
@@ -2534,13 +2623,13 @@ void shared_base_file_recovery() {
         else require(peer.read(0,kNativeExtentBytes)==base,"shared peer changed during recovery");
       }
       const auto unrelated=NativeVolumeFile::open_recovery_file(view,"witness",Scope::selected_file,volume);
-      require(unrelated.read(0,2048)==witness,"shared dependency loss changed an unrelated file");
+      require(unrelated.read(0,2048)==expected_witness,"shared dependency loss changed an unrelated file");
       unrelated.verify_source();
       require(view->live==checked_bytes && !view->writes && !view->flushes,"shared recovery wrote the source backing");
     }
-    std::cout<<"shared_file_recovery layout="<<std::array{"linear","paired","packed"}[layout]
-        <<" unit="<<unit<<" mirrored_copies=2 scopes=2 export_prefix_bytes="<<prefix.size()
-        <<" exact_shared_survivor=1 dual_copy_refused=1 unrelated_exact=1\n";
+    std::cout<<"shared_file_recovery layout="<<std::array{"linear","paired","packed","sealed"}[layout]
+        <<" unit="<<unit<<" fault_points=2 scopes=2 export_prefix_bytes="<<prefix.size()
+        <<" exact_shared_survivor=1 dual_failure_refused=1 unrelated_exact=1\n";
   }
 }
 

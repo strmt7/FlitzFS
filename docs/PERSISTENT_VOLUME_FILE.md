@@ -75,6 +75,14 @@ destination. Selected-file recovery retained its verified 4 MiB prefix,
 reported failure at the next read, and recovered an unrelated file in full.
 [Shared dependency recovery evidence](evidence/cloud-shared-file-recovery-2026-12-03.json)
 
+Sealed bases can recover a lost data unit from the stripe's checked parity.
+If the data unit and parity are both lost, any payload that shares the lost
+unit can become unreadable. In the 4 KiB replay, sharing the lost unit
+prevented salvage from writing even the first chunk. With the prefix in
+the writable tail, salvage retained 4 MiB before encountering the lost
+base. Unrelated files with readable dependencies could still be recovered.
+[Sealed dependency recovery evidence](evidence/cloud-sealed-shared-file-recovery-2026-12-03.json)
+
 ### Mounted publication and process recovery
 
 An ordinary indexed write flushes the appended image data, then writes and

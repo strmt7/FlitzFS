@@ -825,10 +825,12 @@ execution and mounted client behavior in the Windows hardware run.
    matrix now exercises one- and two-copy loss of a mirrored base shared
    by two files. After dual loss the salvage command preserves the exact
    4 MiB prefix, reports failure and still recovers an unrelated file.
-   Extend the trace to sealed dependencies and partial failure groups
-   across real client copies. Repeat the refusal when another file shares the
-   damaged protected unit with the selected file. Read every exported
-   extent through an independent byte oracle. The relocated hosted Windows
+   The sealed fixture also verifies recovery from parity and refusal after
+   losing the base's data unit and parity together. Compare the 4 KiB case
+   with the prefix and suffix in the lost unit against the same group with
+   those ranges in the writable tail. Read every exported extent through
+   an independent byte oracle. Extend the trace to partial failures on real
+   client copies. The relocated hosted Windows
    executable has verified both modes on the linear and packed fixtures.
    Qualify the supported installed client and backed media next.
    Relocated Linux profiles preserved the exact 65,536-byte prefix
@@ -839,6 +841,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Selected path feasibility](../evidence/cloud-scoped-paired-recovery-2026-12-01.json) ·
    [Selected export evidence](../evidence/cloud-selected-file-recovery-2026-12-02.json) ·
    [Shared dependency export evidence](../evidence/cloud-shared-file-recovery-2026-12-03.json) ·
+   [Sealed dependency export evidence](../evidence/cloud-sealed-shared-file-recovery-2026-12-03.json) ·
    [Same-handle source controls](../evidence/cloud-recovery-input-pin-2026-12-02.json) ·
    [Extraction output evidence](../evidence/cloud-native-partial-output-2026-12-01.json) ·
    [Listing output evidence](../evidence/cloud-native-list-output-2026-12-02.json)

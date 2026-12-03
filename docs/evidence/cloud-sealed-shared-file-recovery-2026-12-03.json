@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T19:57:29+00:00",
+  "base_commit": "d6ba93c4c9c7f171a1aba64297699f5583c4da5f",
+  "base_tree": "7cc6f8dc59640202c3d046035ca9f39099fa63e7",
+  "source_blobs": {
+    "src/cli.cpp": "ffc3a0f5428fc0aa5360184c5b15821329407be1",
+    "src/native_volume_file.cpp": "de8e1862dcb485eecadd3e5cb576e250df5bc56e",
+    "src/protected_stripe_image.cpp": "4ec921d3637a9d89c6d7d3fb9ebf31f4293a0750",
+    "src/native_hybrid_backing.cpp": "ed02751c4363e5c7f2c5399b91f9834f0736d697",
+    "tests/test_native_volume_file.cpp": "cf55829a027171b2b85c01414fa1c7fbad5036f1"
+  },
+  "scope": "GNU 14.2 -O2 Linux x64 raw and pinned-codec CPU builds. In-memory paired and sealed models, with ordinary CLI test files on private tmpfs. The selected sealed stripe uses 4096 or 65536 byte failure units.",
+  "method": "Publish a grouped extent in a sealed paired volume. Locate its raw base frame in a stripe data block and derive the parity position from the format and selected geometry. Compare intact data, one data block damaged, and the same block plus parity damaged. In the 4096-byte co-location case, the independent prefix and suffix are physically in the failed block. Ordinary post-seal writes then put the independent ranges and witness in the writable tail while retaining the same shared base.",
+  "binary_sha256": {
+    "raw-native-volume": "3fe2c0fee973f38a67629f45d4a761a030c063811ed7a5d0d5d02a1d4c35c731",
+    "codecs-native-volume": "f5099f128c497d8c5686fe5c76a33a2017743073df92221f150e63043c983a3c",
+    "raw-flitzfs": "04c7ff75c1f1ea800337f252f3c77c8a9eb5057e4ae8a6f38e91f2bf67d85e0d",
+    "codecs-flitzfs": "634962b1a33ab219809c9c682bce75e6eaf525b533620400b7a97e2768743369",
+    "emitter": "c4353e9700c1650e981f05ed4c8c5a49fd058005ed5d51c12f1d9ba86943efc0"
+  },
+  "cli": {
+    "commands": 56,
+    "export_with_independent_tail_ranges": {
+      "complete_grouped_file": {
+        "runs": 16,
+        "exit": 0,
+        "bytes": 4260541
+      },
+      "whole_image_refusal_after_dual_failure": {
+        "runs": 4,
+        "exit": 1,
+        "destination_created": false
+      },
+      "output_limit_refusal": {
+        "runs": 4,
+        "exit": 1,
+        "destination_created": false
+      },
+      "selected_file_prefix_after_dual_failure": {
+        "runs": 4,
+        "exit": 1,
+        "bytes": 4194304
+      },
+      "peer_with_no_readable_prefix_after_dual_failure": {
+        "runs": 4,
+        "exit": 1,
+        "bytes": 0
+      },
+      "complete_unrelated_witness_after_dual_failure": {
+        "runs": 4,
+        "exit": 0,
+        "bytes": 1751
+      }
+    },
+    "volume_verify_with_independent_tail_ranges": {
+      "healthy": 4,
+      "degraded_with_surviving_parity": 4,
+      "refused": 4
+    },
+    "colocated_4096": {
+      "runs": 8,
+      "verification_refused": 2,
+      "extraction_refused_without_destination": 2,
+      "salvage_refused_with_empty_output": 2,
+      "unrelated_witness_recovered": 2,
+      "fixture_sha256": "830b79d685f2ef1f544b053ea2c7d34ae633896d50cef0bc3e878b4ee3a098eb",
+      "witness_sha256": "52c0c7012f51e556bbc5ec530bd5b3de499c688fd6b476402b29d29f6493dc1f"
+    },
+    "input_sha256": {
+      "sealed-4096-0": "323b224cc46ab460463f8f82aa69001e6b07396a4e97ea2bf3d278e485cce1d9",
+      "sealed-4096-1": "9215c9726769cf2f8661b4d7c413ef6c197242c3cce9f5771a908673d4696941",
+      "sealed-4096-2": "ab9d4251c84a73946255c5e8d6d542bb535b4c2212929bfd305d217b89b8fe5b",
+      "sealed-65536-0": "bc919a2c17094999e741589b9b53ac507dd6e45612d4492e0082134dfdddbe7d",
+      "sealed-65536-1": "9a01579c55e2efa69a1b51378bd12299bef37d3effeeb19c66a06e237a910b6e",
+      "sealed-65536-2": "1c7ce23a930f83619657e7720b359530d38efd6a5f926a026af24d960df432e7"
+    },
+    "verified_payload_sha256_by_size": {
+      "4260541": "c376183e1bb79c835abc255a3c5d2a207055fe8f7205e7c9f114860ee03aa173",
+      "4194304": "d5d7e0a28eafad8e04c7b99c4a5c61e711c377b685806d037c28580ed77fafcd",
+      "0": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "1751": "401a9ca06e0ccf0b9b7b336751d07807dfb019ff22114aa64fe182cc640cb502"
+    },
+    "matrix_sha256": "8bcc535538dc51bcdf029b287007b8c3078e1978c6012009f6d4b08ab74e096f",
+    "runner_sha256": "826c5e845967c7180f137e3d1af7e17c992d293a7a69bdbd1e92095ff4f4c0f7",
+    "emitter_patch_sha256": "e40c6a5786d3748d8d5551427404b1d3cbccaf83b8eba5603db278f3f7c81e2d"
+  },
+  "regressions": {
+    "raw": {
+      "recovery": {
+        "checks": 1038,
+        "log_sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80"
+      },
+      "sealed-ranges": {
+        "checks": 20620,
+        "log_sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+      },
+      "near-full-seal": {
+        "checks": 400,
+        "log_sha256": "4b9996bfe6c43cc801564bcac64fb5db94138163c75fd5877a79cc02959b2d64"
+      },
+      "dense-cross-group": {
+        "checks": 4362,
+        "log_sha256": "ac169deeb7f793022f855125252351e07dda5436a570f3ad538b27a869ce817a"
+      }
+    },
+    "codecs": {
+      "recovery": {
+        "checks": 1038,
+        "log_sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80"
+      },
+      "sealed-ranges": {
+        "checks": 20620,
+        "log_sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+      },
+      "near-full-seal": {
+        "checks": 400,
+        "log_sha256": "4b9996bfe6c43cc801564bcac64fb5db94138163c75fd5877a79cc02959b2d64"
+      },
+      "dense-cross-group": {
+        "checks": 4362,
+        "log_sha256": "ac169deeb7f793022f855125252351e07dda5436a570f3ad538b27a869ce817a"
+      }
+    }
+  },
+  "windows_x64_syntax": {
+    "compiler": "Clang 23.1.7",
+    "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pending": "Installed Windows recovery and qualification of real protected failure units, flush and interruption boundaries."
+}
