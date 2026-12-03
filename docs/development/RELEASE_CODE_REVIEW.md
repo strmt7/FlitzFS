@@ -11,16 +11,15 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 442 files account for 104,281 reviewed lines on the baseline. The
-remaining 48 files and 49,694 baseline lines are queued. Add a
+These 448 files account for 105,470 reviewed lines on the baseline. The
+remaining 42 files and 48,505 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
-All 226 baseline files under `src` and `include` are reviewed, including
-98 Windows implementation files. At `528f024`, the 228 current files
-under `src` and `include` also have complete coverage. Remaining baseline
-work is in tests, vendored code and developer tooling. All 19 baseline
-GitHub workflow definitions have complete review coverage.
+All 226 baseline and 228 current files under `src` and `include` have
+complete review coverage. The 19 baseline GitHub workflow definitions and
+76 baseline developer-tooling files also have complete coverage. The
+remaining baseline files are test fixtures and vendored code.
 
 Run `python3 tools/dev/repo_context.py --review-summary` for baseline counts
 by path, computed from the canonical tree and exact ledger entries. Use
@@ -473,6 +472,12 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Allocated event SDK callbacks](../../tests/test_native_allocated_events_sdk.cpp) | `2e2e8f54774af849d5a73e02f386b2d55c1f9d3d` | 1–182 | Trim effects, access-time publication and OS handle retirement |
 | [Native mutation result](../../tests/test_native_mutation_result.cpp) | `b8130fc68bc4511fcd5dc8f1a102db0685a41ddc` | 1–184 | Confirmed results take no subsequent backing I/O, failure leaves output untouched, retained readers stay independent |
 | [Persistent workload](../../tests/test_native_workload.cpp) | `55c199f4be62c34204de6c8d35fe64b2f7d31905` | 1–194 | Historical compatibility, counter saturation, interrupted activation and maintenance after durable reopen |
+| [Native LZ4 storage fixture](../../tests/rocm_compile/lz4_native_storage_fixture.hpp) | `f15bf2aa6cc3bbf0caffaae3ceead4a2601d4bf9` | 1–136 | Commit-bound stored candidate, independent current and retained CPU readback, exact payload inspection and RAM release |
+| [HIP worker retirement fixture](../../tests/rocm_compile/worker_probe.cpp) | `2c965848af62b3f09309057480e2cb6b85dabbd1` | 1–169 | Relocated bundle and dependency refusal, compiler environment isolation, strict publication refusal and exact process exits |
+| [Windows native image projection](../../tests/test_native_projection.cpp) | `a8bee0e7a0a3516f199b4b7a95a865e3d46b0fea` | 1–203 | Native metadata oracle, inode identity, concurrent sparse reads, source sharing, one-copy recovery and lifetime refusal |
+| [Portable native overwrite](../../tests/test_native_overwrite.cpp) | `2bfb0fa000702e2a84adca4ada500e290928c5fa` | 1–227 | Separate overwrite grants, regrow without stale bytes, sealed results and exact recovery and continuation after faults |
+| [Portable native Cleanup](../../tests/test_native_cleanup.cpp) | `f0810bb65d89d35d47ac3b67159faae12b11e64e` | 1–237 | All metadata masks, retained handles, duplicate and post-unlink operations, interruption and verified continuation |
+| [BLAKE3 publisher vectors](../../third_party/blake3/test_vectors/test_vectors.json) | `f6da91792c6cdf5c6a0f6dad01803045bb204a68` | 1–217 | Exact publisher bytes, 35 input lengths and all 105 complete unkeyed, keyed and derive-key outputs including stream and seek checks. [Native fixture and digest evidence](../evidence/cloud-native-fixture-and-digest-review-2026-12-03.json) |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
 | [BLAKE3 scalar implementation](../../third_party/blake3/c/blake3_portable.c) | `062dd1b47fb6424f4d3db4c6edd2f90efcb92973` | 1–160 | Portable block mixing, explicit byte order and counter and flag propagation |
@@ -629,7 +634,7 @@ original baseline.
 | [Mounted client cycle verification](../../tools/dev/verify_mounted_client_trace.py) | `3b7ae6adabb1fe44ef417cc3a59742bc5ce460e4` | 1–139 | Require exact typed client records and complete per-cycle operation witnesses before CPU closure |
 | [Mounted client cycle regressions](../../tools/dev/test_verify_mounted_client_trace.py) | `4b0b43a09bb03a371ba9980948638f635f2992d2` | 1–99 | Refuse duplicate later witnesses and non-integer ordinals and statuses |
 | [Linux offline HIP qualification](../../tools/ci/compile_hip_candidate.py) | `9729bb378a1c03199022d5116c26fac293f551e1` | 1–152 | Explicit HIP and device-library inputs, bounded compiler logs, unchanged source materials and gfx1201 link closure |
-| [HIP worker bundle read bounds](../../tools/ci/stage_hip_worker_bundle.py) | `5fedf635379ace4514d1132f08369afb0309ab8` | 1–123 | Admit only the inspected DLL bytes during reads and staged copies |
+| [HIP worker bundle read bounds](../../tools/ci/stage_hip_worker_bundle.py) | `5fedf635379ace4514d1132f08371fab482d3828` | 1–123 | Admit only the inspected DLL bytes during reads and staged copies |
 | [LZ4 runtime bundle read bounds](../../tools/ci/stage_lz4_runtime_bundle.py) | `f321f87f1021e969367077e40bf97674edb3bd31` | 1–136 | Bound source reads to the inspected byte count and reject growth before staging |
 | [Bundle source mutation tests](../../tools/ci/test_lz4_runtime_bundle.py) | `3e510cf74ed66f5924ef1e12406f949d90b5125d` | 1–150 | Prove bounded source reads and inspect the retained copy after growth during staging |
 | [Bounded writable report reads](../../tools/ci/verify_windows_write_probe.py) | `354c311081033fde83bd81c91e091177ddb19f94` | 1–236 | Share bounded single and restart reads while keeping exact JSON and lifecycle verification |

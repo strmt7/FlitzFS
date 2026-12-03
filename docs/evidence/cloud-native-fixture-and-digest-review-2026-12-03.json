@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T12:16:10+00:00",
+  "reviewed_commit": "7d2e818d69d25db87c7b3f5d3552317881bcd203",
+  "baseline": "defff036c992a01c840292df7a0f4313a77fcf72",
+  "reviewed_fixtures": [
+    {
+      "path": "tests/rocm_compile/lz4_native_storage_fixture.hpp",
+      "blob": "f15bf2aa6cc3bbf0caffaae3ceead4a2601d4bf9",
+      "lines": 136
+    },
+    {
+      "path": "tests/rocm_compile/worker_probe.cpp",
+      "blob": "2c965848af62b3f09309057480e2cb6b85dabbd1",
+      "lines": 169
+    },
+    {
+      "path": "tests/test_native_projection.cpp",
+      "blob": "a8bee0e7a0a3516f199b4b7a95a865e3d46b0fea",
+      "lines": 203
+    },
+    {
+      "path": "tests/test_native_overwrite.cpp",
+      "blob": "2bfb0fa000702e2a84adca4ada500e290928c5fa",
+      "lines": 227
+    },
+    {
+      "path": "tests/test_native_cleanup.cpp",
+      "blob": "f0810bb65d89d35d47ac3b67159faae12b11e64e",
+      "lines": 237
+    },
+    {
+      "path": "third_party/blake3/test_vectors/test_vectors.json",
+      "blob": "f6da91792c6cdf5c6a0f6dad01803045bb204a68",
+      "lines": 217
+    }
+  ],
+  "linux_cpu": {
+    "compiled_commit": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "same_build_inputs": [
+      "CMakeLists.txt",
+      "cmake",
+      "include",
+      "src",
+      "tests",
+      "third_party"
+    ],
+    "focused_profiles": {
+      "raw": {
+        "passed": 7,
+        "modeled_interruption_cases": 1854,
+        "log_sha256": "5e845ce552d984def56790e9c5165b09ae9afb91052ea7709a523a9e7a1c472a",
+        "overwrite_invariants": {
+          "schema": 1,
+          "sealed_cases": 8,
+          "checks": 412,
+          "complete": true
+        },
+        "cleanup_invariants": {
+          "schema": 1,
+          "checks": 209,
+          "complete": true
+        }
+      },
+      "codecs": {
+        "passed": 7,
+        "modeled_interruption_cases": 1854,
+        "log_sha256": "627ccb1e5c59a74a19567336a82228f28a1d6af3123c5cbf7111189d5888b161",
+        "overwrite_invariants": {
+          "schema": 1,
+          "sealed_cases": 8,
+          "checks": 412,
+          "complete": true
+        },
+        "cleanup_invariants": {
+          "schema": 1,
+          "checks": 209,
+          "complete": true
+        }
+      }
+    }
+  },
+  "hosted_windows_sdk": {
+    "commit": "afe158c3cb02f77e6b0d96ec8f3d29cc1a7c4474",
+    "run": 47101046401,
+    "artifact_id": 15715966815,
+    "archive_sha256": "75981b1cbd5c0148a362fd5ce8ddfc1cc36fb20bcb38334e48311f9014f2c387",
+    "qualification_sha256": "0751724b87834ba32ebcc6dade8b2d2f05d756d3fc0977fdd79d0b01b146074f",
+    "codec_source_tests": 31,
+    "worker_exits": 20,
+    "gpu_executed": false
+  },
+  "windows_projection_hosted_exact_group": {
+    "commit": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "job": 144169403200,
+    "core_run": 47082382395,
+    "artifact_id": 15709232516,
+    "archive_sha256": "ea2b02b2464caf93c013e1b38a4db3810b089b80927918b02318f5b2e6acacae",
+    "test_log_sha256": "722c4fa688c0cb499c4b7603cdbbc130e469ad49c8a7221e153aa0ea284730cb",
+    "native_registered_tests": 259,
+    "native_tests_passed": 259,
+    "passed_by_required_output_regex": 2,
+    "projection_passed": true
+  },
+  "full_digest_vectors": {
+    "publisher_url": "https://github.com/BLAKE3-team/BLAKE3/blob/3d2992d47ca48a023da9f20dd458d1dadc3ab895/test_vectors/test_vectors.json",
+    "verified_publisher_sha256": "dcb91ea8accc77e6d6e632af7cdc1a99a9f3ae78cf648da595c7d064db32f624",
+    "linked_built_library_sha256": "6b7f069774278c61ff505f3aaca241126e53488542f6cd2f9cf1bed74812722b",
+    "probe_source_sha256": "0a34a1c23f5d96b8fb1d4586fec82333919688a6d8bd8a5999ee209c4de6a89d",
+    "result_log_sha256": "115f23cf1842ab6b804fc7ff36c69225438e49266434b1b49027021a18720672",
+    "input_lengths": 35,
+    "full_output_bytes_per_mode": 131,
+    "modes": [
+      "unkeyed",
+      "keyed",
+      "derive-key"
+    ],
+    "full_matches": 105,
+    "streamed_matches": 105,
+    "seek_slice_matches": 525
+  },
+  "scope": "Manual fixture review, exact-source lifecycle simulations, original BLAKE3 publisher vectors and an existing hosted Windows SDK run. The fault counts are fixture models. No AMD kernels or mounted client tests ran during the Linux replay."
+}
