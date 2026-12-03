@@ -549,6 +549,11 @@ execution and mounted client behavior in the Windows hardware run.
    foreground flush against each arm. Bind the acknowledgment to its
    independently reopened checkpoint and verify the held snapshot.
    [Foreground and background research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md#shared-extents-and-foreground-durability)
+   Keep the grouping fixture's admitted work budget independent of its
+   synthetic idle observations. Each consecutive duty refusal must reduce
+   the scheduled wait. The reduced-credit replay proves that the batch still
+   retains its independent candidate and preserves every file.
+   [Overlap pacing comparison](../evidence/cloud-overlap-pacing-2026-12-03.json)
 2. Keep persistent advice rebuildable and tied to its provider, generation
    and checked source. Interrupt optimizer records separately from live
    directories and file checkpoints. Reject stale advice and exercise

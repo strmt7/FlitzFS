@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T16:56:51+00:00",
+  "base_commit": "b0a9f64a2f5c018b8e21111dfc7b4b8aafda25fd",
+  "base_tree": "b4874f619e4e877a1a1ec55e87e69f79672a8ba5",
+  "control_source_blob": "c5c5311cf1882bebffba3914e3644f67163ae435",
+  "candidate_source_blob": "fe080b5dc4d1a3bb755fc6a1f732f1ae081327c5",
+  "change": "The overlap fixture now counts admitted work separately from observations that repay the measured duty debt. Consecutive duty deferrals must advance the deadline.",
+  "standard_synthetic_observations": {
+    "raw": {
+      "overlap": {
+        "log_sha256": "2d8dde5f135b4cc8568a5ac7eba0a047054d34bd52ea8b54e948aa31ab336ef3",
+        "arms": {
+          "cpu": {
+            "admitted": 2168,
+            "duty_waits": 113
+          },
+          "batched": {
+            "admitted": 2201,
+            "duty_waits": 113
+          }
+        },
+        "verified_packed_bytes": {
+          "cpu": 8781824,
+          "batched": 8781824
+        }
+      },
+      "capacity": {
+        "log_sha256": "e1c293dd9602febdc0d03117760c21d08e6826794a3357e3b6d6d6447d6f7ec3"
+      }
+    },
+    "codecs": {
+      "overlap": {
+        "log_sha256": "1c993507f0ca5b973a3d46db86041319cf44e0a989c02d96d9e598c201912d28",
+        "arms": {
+          "cpu": {
+            "admitted": 2569,
+            "duty_waits": 178
+          },
+          "batched": {
+            "admitted": 2386,
+            "duty_waits": 156
+          }
+        },
+        "verified_packed_bytes": {
+          "cpu": 8781824,
+          "batched": 8781824
+        }
+      },
+      "capacity": {
+        "log_sha256": "db1cf086f0b9f5b0f865aba4f9178eca93fc679e602019075ed3ef303fab4ca3"
+      }
+    }
+  },
+  "reduced_credit_comparison": {
+    "overlap_cpu_window_ms": 20,
+    "control_observation_limit": 5200,
+    "control_result": "fixture exhausted the observation limit",
+    "control_log_sha256": "8041b16cdeddce78569fb3ab92472879cc50c20c8efd53c17a5b4596687ad2ee",
+    "candidate": {
+      "log_sha256": "d9951a7c27cbb9f58cea3c2399ed05837f7db242cc1d5bba48f9d2a72ddfb64c",
+      "arms": {
+        "cpu": {
+          "admitted": 2569,
+          "duty_waits": 29329
+        },
+        "batched": {
+          "admitted": 2386,
+          "duty_waits": 18093
+        }
+      },
+      "verified_packed_bytes": {
+        "cpu": 8781824,
+        "batched": 8781824
+      }
+    }
+  },
+  "assertions": "The independent candidate still joins the batch, every persisted file is byte-identical after separate CPU reopen, and the final packed size does not grow."
+}

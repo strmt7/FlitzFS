@@ -3048,11 +3048,25 @@ void indexed_partial_overlap_preserves_candidates() {
     for(std::size_t i=0;i<original.size();++i)put(*f.session,"f"+std::to_string(i),original[i]);
     NativeGroupMaintenance controller(*f.session);
     bool emitted=false;
-    for(unsigned i=0;i<5200 && controller.pending();++i) {
+    std::uint64_t previous_delay=0;
+    unsigned admitted=0,duty_waits=0;
+    while(admitted<5200 && controller.pending()) {
       const auto o=f.clock.next();
       const auto grant=offer_batch && !emitted?anchor_search_fixture::indexed_batch_members:0;
       const auto progress=controller.advance(o,f.clock.now,{grant,nullptr,offer_batch});
       require(progress.phase!=Phase::failed && progress.deferral!=Defer::capacity,"Overlap fixture did not settle");
+      // The scheduler charges measured work against synthetic idle credit.
+      // Bound the selection work independently of the observations that repay it.
+      if(progress.deferral==Defer::duty) {
+        require(progress.next_opportunity_delay_ms &&
+            (!previous_delay || progress.next_opportunity_delay_ms<previous_delay),
+            "Idle observations did not advance overlap admission");
+        previous_delay=progress.next_opportunity_delay_ms;
+        ++duty_waits;
+        continue;
+      }
+      previous_delay=0;
+      ++admitted;
       if(progress.search_batch_ready) {
         const auto windows=controller.search_batch();
         std::cout<<"indexed overlap first_batch_groups="<<windows.size()<<'\n';
@@ -3062,6 +3076,7 @@ void indexed_partial_overlap_preserves_candidates() {
         emitted=true;
       }
     }
+    std::cout<<"indexed overlap batch="<<offer_batch<<" admitted="<<admitted<<" duty_waits="<<duty_waits<<'\n';
     require(!controller.pending() && emitted==offer_batch && controller.progress().published_groups,
         "Overlap fixture did not exercise its requested grouping path");
     f.session.reset();
