@@ -788,31 +788,45 @@ struct DenseVolumeBacking::Impl {
     return slots;
   }
 
-  std::uint64_t mapped_slots(std::uint64_t begin, std::uint64_t end) const {
+  std::optional<std::uint64_t> mapped_slots(std::uint64_t begin, std::uint64_t end,
+      std::uint64_t* run_visits = nullptr) const {
     if (begin == end) return 0;
-    const auto first = begin / unit, last = end / unit;
+    const auto first = begin / unit, last = (end - 1) / unit + 1;
     auto inside = logical.lower_bound(first);
     if (inside != logical.begin() && end_of(std::prev(inside)) > first) --inside;
     if (inside == logical.end() || inside->first >= last) return 0;
     const auto next = std::next(inside);
-    if (next == logical.end() || next->first >= last)
+    if (next == logical.end() || next->first >= last) {
+      if (run_visits) {
+        if (!*run_visits) return {};
+        --*run_visits;
+      }
       return (std::min)(last, end_of(inside)) - (std::max)(first, inside->first);
+    }
 
     const auto past = logical.lower_bound(last);
     const auto tail = end_of(std::prev(past));
     const auto clipped = ((std::max)(first, inside->first) - inside->first) + ((std::max)(last, tail) - last);
     // A selected image often owns nearly all runs. Try its complement with
     // bounded extra work before falling back to the ordinary range scan.
-    unsigned remaining = 32;
+    const auto probe_limit = run_visits ? (std::min<std::uint64_t>)(*run_visits, 32) : 32;
+    auto remaining = probe_limit;
     auto exterior = clipped;
     const auto count = [&](Runs::const_iterator cursor, Runs::const_iterator limit) {
       for (; cursor != limit && remaining; ++cursor, --remaining) exterior += cursor->second.units;
       return cursor == limit;
     };
-    if (count(logical.begin(), inside) && count(past, logical.end())) return used_slots - exterior;
+    const bool counted_exterior = count(logical.begin(), inside) && count(past, logical.end());
+    if (run_visits) *run_visits -= probe_limit - remaining;
+    if (counted_exterior) return used_slots - exterior;
 
     std::uint64_t mapped = 0;
-    for (; inside != past; ++inside) mapped += inside->second.units;
+    if (run_visits) {
+      for (; inside != past && *run_visits; ++inside, --*run_visits) mapped += inside->second.units;
+      if (inside != past) return {};
+    } else {
+      for (; inside != past; ++inside) mapped += inside->second.units;
+    }
     return mapped - clipped;
   }
 
@@ -1228,7 +1242,7 @@ std::uint64_t DenseVolumeBacking::mapped_bytes(std::uint64_t offset, std::uint64
     fail(Code::limit, "invalid dense mapped-byte query");
   if (state_->fenced || state_->anchor.move || !state_->dirty_groups.empty())
     fail(Code::invalid_operation, "dense allocation accounting requires settled ownership");
-  return state_->mapped_slots(offset, offset + bytes) * unit;
+  return *state_->mapped_slots(offset, offset + bytes) * unit;
 }
 
 std::optional<NativeDenseSealFootprint> DenseVolumeBacking::estimate_seal_footprint(DenseLogicalRange source,
@@ -1247,7 +1261,7 @@ std::optional<NativeDenseSealFootprint> DenseVolumeBacking::estimate_seal_footpr
       !state_->dirty_groups.empty())
     return {};
   const auto used = state_->used_slots;
-  const auto source_slots = state_->mapped_slots(source.offset, source.offset + source.bytes);
+  const auto source_slots = *state_->mapped_slots(source.offset, source.offset + source.bytes);
   if (!source_slots) return {};
   const auto advice_slots = state_->missing_slots(advice.offset, advice.offset + advice.bytes);
   const auto capacity = count_slots(state_->geometry.physical_limit);
@@ -1267,7 +1281,9 @@ std::optional<NativeDenseSealFootprint> DenseVolumeBacking::estimate_seal_footpr
 }
 
 std::optional<NativeDenseReclaimEstimate> DenseVolumeBacking::estimate_reclaim(DenseLogicalRange source,
-    std::uint64_t append_end,std::uint64_t copy_end_bound,std::uint64_t protected_growth) const {
+    std::uint64_t append_end,std::uint64_t copy_end_bound,std::uint64_t protected_growth,
+    std::optional<std::uint64_t> maximum_run_visits) const {
+  if(maximum_run_visits==0)return {};
   const std::shared_lock lock(state_->mutex);
   const auto limit=state_->geometry.logical_limit;
   if(!state_->writable || state_->fenced || state_->anchor.move || state_->physical_writes_pending ||
@@ -1282,20 +1298,25 @@ std::optional<NativeDenseReclaimEstimate> DenseVolumeBacking::estimate_reclaim(D
     if(additional>capacity-occupied)return {};
     return (std::max)(state_->physical_end,slot_end(occupied+additional));
   };
-  const auto source_slots=state_->mapped_slots(source.offset,source.offset+source.bytes);
-  if(!source_slots)return {};
-  NativeDenseReclaimEstimate result{append_end,source_slots*unit,copy_end_bound,state_->physical_end,file_limit};
+  auto* run_visits=maximum_run_visits?&*maximum_run_visits:nullptr;
+  const auto source_slots=state_->mapped_slots(source.offset,source.offset+source.bytes,run_visits);
+  if(!source_slots || !*source_slots)return {};
+  NativeDenseReclaimEstimate result{append_end,*source_slots*unit,copy_end_bound,state_->physical_end,file_limit};
   result.deferred_image_fits=protected_growth<=source.bytes-append_end;
   result.early_image_fits=protected_growth<=source.bytes-copy_end_bound;
   if(result.deferred_image_fits) {
     const auto begin=source.offset+append_end;
-    result.deferred_file_end_bound=file_end_bound(used,state_->missing_slots(begin,begin+protected_growth));
+    const auto end=begin+protected_growth;
+    const auto covered=protected_growth?(end-1)/unit+1-begin/unit:0;
+    const auto mapped=state_->mapped_slots(begin,end,run_visits);
+    if(!mapped)return {};
+    result.deferred_file_end_bound=file_end_bound(used,covered-*mapped);
   }
   if(result.early_image_fits) {
     const auto full_slots=1+(copy_end_bound+protected_growth-1)/unit;
     result.early_file_end_bound=file_end_bound(used,full_slots);
     const auto copy_peak=file_end_bound(used,1+(copy_end_bound-1)/unit);
-    const auto append_peak=file_end_bound(used-source_slots,full_slots);
+    const auto append_peak=file_end_bound(used-*source_slots,full_slots);
     if(copy_peak && append_peak)result.early_file_end_after_release_bound=(std::max)(*copy_peak,*append_peak);
   }
   return result;

@@ -320,10 +320,13 @@ execution and mounted client behavior in the Windows hardware run.
    retired slots. It matched the measured peaks for immediate and mid-burst
    release. The larger-map profile now measures up to 65,536 runs and a
    held-out permutation. Exact accounting uses the shorter complement when
-   it fits a bounded probe. A large middle range still requires a scan.
-   Model a budgeted control-thread query before selecting a schedule.
-   Compare decisions with the full estimate and record when externally
-   observed reader lifetimes or live provider headroom change the outcome.
+   it fits a bounded probe. The budgeted query now counts both source and
+   deferred append runs under one limit. With 64 visits, the costly middle
+   range yielded an empty estimate and the smaller queries matched all
+   fields in the full estimate. Next, bind shadow decisions to the existing
+   idle opportunity and log when the estimate completes, yields or predicts
+   pressure. Compare this with the full estimate and the acknowledged write
+   trace. Record changes in observed reader lifetimes and provider headroom.
    Use qualified provider observations for physical gains.
    [Held-out replay and invocation](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
    [Compaction and retirement evidence](../evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
@@ -338,6 +341,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Read-only reclamation estimates](../evidence/cloud-dense-reclaim-estimate-2026-12-03.json)
    [Fragmented reclamation and reader release](../evidence/cloud-dense-reclaim-fragmented-2026-12-03.json)
    [Dense estimate cost profile](../BENCHMARK_PROTOCOL.md#measure-dense-reclamation-estimate-cost)
+   [Budgeted estimate and exact outcomes](../evidence/cloud-dense-reclaim-budget-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

@@ -1531,7 +1531,7 @@ void profile_dense_allocator_reopen() {
   }
 }
 
-void profile_dense_reclaim_estimate() {
+void profile_dense_reclaim_estimate(std::optional<std::uint64_t> run_budget={}) {
   constexpr auto unit=kStoreCommitUnit;
   constexpr unsigned iterations=2048,trials=5;
   const auto volume=id(212);
@@ -1559,25 +1559,37 @@ void profile_dense_reclaim_estimate() {
       const detail::DenseLogicalRange source{2ULL*first*unit,2ULL*count*unit};
       const auto append_end=source.bytes;
       const auto copy_bound=std::uint64_t{count}*unit;
-      const auto expected=writer->estimate_reclaim(source,append_end,copy_bound,0);
-      require(expected && expected->source_mapped_bytes==std::uint64_t{count}*unit &&
-          expected->deferred_file_end_bound==bytes.file_end && expected->early_file_end_bound &&
-          expected->early_file_end_after_release_bound==expected->early_file_end_bound,
+      const auto full=writer->estimate_reclaim(source,append_end,copy_bound,0);
+      require(full && full->source_mapped_bytes==std::uint64_t{count}*unit &&
+          full->deferred_file_end_bound==bytes.file_end && full->early_file_end_bound &&
+          full->early_file_end_after_release_bound==full->early_file_end_bound,
           "estimate profile disagrees with the independent allocation count");
+      const auto bounded=[&](std::uint64_t visits) {
+        return writer->estimate_reclaim(source,append_end,copy_bound,0,visits);
+      };
+      if(std::string_view(name)=="dominant")
+        require(!bounded(1) && bounded(2)==full,"dominant range charged the wrong number of exterior runs");
+      if(std::string_view(name)=="narrow")
+        require(bounded(1)==full,"single run could not be priced with one visit");
+      if(std::string_view(name)=="middle")
+        require(!bounded(64) && bounded(run_count+32)==full,"large middle range ignored the run budget");
+      const auto expected=run_budget?bounded(*run_budget):full;
+      const auto expected_bytes=expected?expected->source_mapped_bytes:0;
       for(unsigned trial=0;trial<trials;++trial) {
         std::uint64_t total=0;
         const auto started=std::clock();
         for(unsigned i=0;i<iterations;++i) {
-          const auto actual=writer->estimate_reclaim(source,append_end,copy_bound,0);
+          const auto actual=writer->estimate_reclaim(source,append_end,copy_bound,0,run_budget);
           if(actual)total+=actual->source_mapped_bytes;
         }
         const auto ticks=std::clock()-started;
-        require(total==std::uint64_t{iterations}*expected->source_mapped_bytes &&
+        require(total==std::uint64_t{iterations}*expected_bytes &&
             replay->read_bytes==initial_reads && replay->calls==initial_calls,
             "estimate profile changed the result or used provider I/O");
         std::cout<<"dense_estimate_profile runs="<<run_count<<" stride="<<stride<<" range="<<name<<" case_runs="<<count
             <<" trial="<<trial<<" iterations="<<iterations<<" clock_hz="<<CLOCKS_PER_SEC<<" ticks="<<ticks
-            <<" selected_bytes="<<expected->source_mapped_bytes<<" file_end="<<bytes.file_end
+            <<" selected_bytes="<<expected_bytes<<" available="<<bool(expected)<<" file_end="<<bytes.file_end
+            <<" run_budget="<<run_budget.value_or(0)
             <<" provider_reads=0 provider_writes=0\n";
       }
     }
@@ -1605,6 +1617,15 @@ void dense_mapped_range_accounting() {
           const auto estimate=allocator.estimate_reclaim({first*unit,length},length,unit,0);
           require(expected?estimate && estimate->source_mapped_bytes==expected:!estimate,
               "dense estimate differs from the independent slot count");
+          const auto append_end=length/2+17;
+          const auto growth=length-append_end;
+          const auto full=allocator.estimate_reclaim({first*unit,length},append_end,unit,growth);
+          for(const auto budget:{1U,8U,64U}) {
+            const auto bounded=allocator.estimate_reclaim({first*unit,length},append_end,unit,growth,budget);
+            require(!bounded || bounded==full,"budgeted range estimate changed the complete result");
+          }
+          require(allocator.estimate_reclaim({first*unit,length},append_end,unit,growth,2*(slots+32))==full,
+              "funded budget did not complete the range estimate");
         }
       }
     }
@@ -1620,6 +1641,13 @@ void dense_mapped_range_accounting() {
     allocate(11,9);
     for(unsigned slot=23;slot<slots-7;slot+=2)allocate(slot,1);
     writer->flush();
+    const detail::DenseLogicalRange overlapping{unit,9*unit};
+    const auto append_end=4*unit+17,growth=overlapping.bytes-append_end;
+    const auto expected=writer->estimate_reclaim(overlapping,append_end,unit,growth);
+    require(expected && !writer->estimate_reclaim(overlapping,append_end,unit,growth,0) &&
+        !writer->estimate_reclaim(overlapping,append_end,unit,growth,1) &&
+        writer->estimate_reclaim(overlapping,append_end,unit,growth,2)==expected,
+        "source and deferred append did not share one run budget");
     verify(*writer,*backing,true);
     writer->reclaim_range(6*unit,11*unit);
     std::fill_n(owned.begin()+6,11,false);
@@ -2761,6 +2789,9 @@ void dense_reclaim_capacity() {
     const auto unbounded_append=session.estimate_dense_reclaim(UINT64_MAX);
     const auto projected=append_budget?session.estimate_dense_reclaim(*append_budget):empty_append;
     require(empty_append && unbounded_append && projected,"dense reclaim estimate is unavailable for a settled source");
+    require(!session.estimate_dense_reclaim(append_budget.value_or(0),0) &&
+        session.estimate_dense_reclaim(append_budget.value_or(0),64)==projected,
+        "session did not forward the shared dense run budget");
     require(
         !unbounded_append->deferred_image_fits && !unbounded_append->early_image_fits &&
         !unbounded_append->deferred_file_end_bound && !unbounded_append->early_file_end_bound &&
@@ -4906,6 +4937,10 @@ int main(int argc,char** argv){
     }
     if(argc==2 && std::string_view(argv[1])=="--profile-dense-reclaim-estimate") {
       profile_dense_reclaim_estimate();
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--profile-dense-reclaim-estimate-bounded") {
+      profile_dense_reclaim_estimate(64);
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session") {

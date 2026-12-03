@@ -848,13 +848,22 @@ std::optional<NativeDenseSealFootprint> NativeFileSession::estimate_dense_seal_f
   return impl_->persistent_reclaimer->estimate_dense_seal_footprint(*this);
 }
 std::optional<NativeDenseReclaimEstimate> NativeFileSession::estimate_dense_reclaim(std::uint64_t protected_growth) const {
+  return estimate_dense_reclaim_impl(protected_growth,{});
+}
+std::optional<NativeDenseReclaimEstimate> NativeFileSession::estimate_dense_reclaim(std::uint64_t protected_growth,
+    std::uint64_t maximum_run_visits) const {
+  return estimate_dense_reclaim_impl(protected_growth,maximum_run_visits);
+}
+std::optional<NativeDenseReclaimEstimate> NativeFileSession::estimate_dense_reclaim_impl(std::uint64_t protected_growth,
+    std::optional<std::uint64_t> maximum_run_visits) const {
+  if(maximum_run_visits==0)return {};
   if(!idle_compaction_context_ready() || !impl_->persistent_reclaimer || impl_->recompression ||
       indexed_payload_repair_pending() || indexed_capacity_repair_generation() ||
       impl_->volume->head->info().selection.sealed_range)return {};
   const auto foreground=managed_foreground();
   if(!foreground || foreground->compression.mode!=StoreCompressionMode::raw)return {};
   return impl_->persistent_reclaimer->estimate_dense_reclaim(impl_->writer.indexed_append_floor(),
-      impl_->writer.indexed_compacted_end_bound(),foreground->layout.isolation_unit,protected_growth);
+      impl_->writer.indexed_compacted_end_bound(),foreground->layout.isolation_unit,protected_growth,maximum_run_visits);
 }
 void NativeFileSession::bind_persistent_reclamation(std::shared_ptr<detail::NativeVolumeFileReclaimer> reclaimer) {
   auto& self=ready();

@@ -487,6 +487,13 @@ still checks its current capacity whenever an operation needs to grow the file.
 [Reclamation estimate](evidence/cloud-dense-reclaim-estimate-2026-12-03.json) ·
 [Fragmented backing and reader release](evidence/cloud-dense-reclaim-fragmented-2026-12-03.json)
 
+The budgeted overload counts allocation runs against one caller-supplied
+limit for the source and any deferred append range. Each query also performs
+a fixed number of tree lookups and boundary probes. When either count needs
+more visits, the whole estimate is empty. A complete estimate can still have
+an empty backing bound for a schedule that exceeds its modeled capacity.
+[Budgeted reclamation estimate evidence](evidence/cloud-dense-reclaim-budget-2026-12-03.json)
+
 A subsequent signed-driver guest trace mounted each backing for three
 cycles with two files totaling 725,104 logical bytes after every burst.
 Each cycle wrote and flushed 16 revisions. The later cycles deleted and

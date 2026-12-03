@@ -766,6 +766,13 @@ Use `--dense-allocation` for the independent slot-count comparison across
 clipped runs, retired ranges, newly allocated gaps and durable reopen.
 [Dense estimate timings and exact comparisons](evidence/cloud-dense-reclaim-map-cost-2026-12-03.json)
 
+Run `--profile-dense-reclaim-estimate-bounded` on the same executable to
+time a 64-run budget. Compare complete bounded results with the full results
+and record the declined queries separately. The profile also checks exact
+one- and two-run boundaries. Use `--dense-allocation` to check a shared
+budget when an unaligned append overlaps an existing allocation run.
+[Bounded timing and equivalence evidence](evidence/cloud-dense-reclaim-budget-2026-12-03.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite

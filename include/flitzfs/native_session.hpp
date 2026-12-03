@@ -161,6 +161,7 @@ struct NativeDenseReclaimEstimate {
   // Peak across copying and then appending once the source range has retired.
   // The estimate takes no credit for shortening the file.
   std::optional<std::uint64_t> early_file_end_after_release_bound{};
+  bool operator==(const NativeDenseReclaimEstimate&) const = default;
 };
 struct NativeStartupRepairImage {
   std::shared_ptr<StoreByteIo> backing;
@@ -345,6 +346,13 @@ class NativeFileSession final {
   /// @return Both estimates for an eligible raw dense session, or empty when
   /// the layout or current work prevents an estimate.
   std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim(std::uint64_t protected_growth) const;
+  /// Estimate both schedules within one allocation map work budget.
+  /// Uses the same serialized owner and read-only inputs as the full estimate.
+  /// @param[in] protected_growth Upper bound in bytes on the subsequent protected append.
+  /// @param[in] maximum_run_visits Shared budget for allocation run counts, in addition to fixed tree lookups and boundary probes.
+  /// @return Complete estimate, or empty when unavailable or the budget is zero or exhausted.
+  std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim(std::uint64_t protected_growth,
+      std::uint64_t maximum_run_visits) const;
   // The serialized idle owner admits one verified repair. Its checkpoint
   // preserves namespace state, file contexts and logical object generations.
   bool indexed_payload_repair_pending() const noexcept;
@@ -678,6 +686,8 @@ class NativeFileSession final {
   friend class detail::NativeVolumeFileReclaimer;
   friend struct MemoryVolumeBacking;
   std::uint64_t packed_folded_end_bound(std::uint32_t failure_unit) const noexcept;
+  std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim_impl(std::uint64_t protected_growth,
+      std::optional<std::uint64_t> maximum_run_visits) const;
   std::uint64_t catalog_retirement_selection(std::optional<OptimizationCatalogSelection>&) const noexcept;
   bool begin_idle_compaction_impl(std::shared_ptr<StoreByteIo>,StoreIdentity,bool owned_file_target,PagedRewriteMode);
   bool idle_seal_funded(std::uint64_t bytes) const noexcept;

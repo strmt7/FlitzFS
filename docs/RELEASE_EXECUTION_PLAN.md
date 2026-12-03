@@ -459,12 +459,15 @@ allocator runs and live provider capacity before selecting a timing policy.
 Allocation accounting now checks whether a small complement can price the
 selected range, then falls back to counting that range when needed. At
 65,536 modeled runs, median CPU time fell from 337 µs to 0.152 µs for a
-range covering all but two runs. The middle half took 145 µs and still
-requires work proportional to the matching runs. Qualify a bounded query
-for the control thread before choosing copy timing automatically. Include
-live provider admission and externally observed reader releases in that
-decision trace.
+range covering all but two runs. The middle half still requires a scan for
+the full result. The 64-run RAM trial declined that query in a median
+0.260 µs across the 65,536-run map. Every completed bounded query matched the
+full estimate. Before choosing copy timing automatically, run a shadow
+decision trace with live provider admission, observed reader releases and
+foreground latency. Include the cases where the work budget yields an empty
+estimate.
 [Dense estimate cost and allocation oracle](evidence/cloud-dense-reclaim-map-cost-2026-12-03.json)
+[Bounded query and checks](evidence/cloud-dense-reclaim-budget-2026-12-03.json)
 
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call

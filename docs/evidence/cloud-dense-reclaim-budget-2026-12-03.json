@@ -1,0 +1,286 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T22:45:43+00:00",
+  "base_commit": "f5744168a97076af8761dc024e007d61bb92c1de",
+  "base_tree": "c9788ca96c9aa329772b00d92ac3578c87f13557",
+  "source_blobs": {
+    "include/flitzfs/native_session.hpp": "653b92c151e3c6885eb0e93e8b11b53d3e3a506a",
+    "src/native_session.cpp": "dace5c1d95ed0943042603158147a588c7b0c1b2",
+    "src/native_volume_file.cpp": "3e22156945aff2b0ff939fc9aae7d806bd3bc01f",
+    "src/native_volume_file_reclaimer.hpp": "df720210f016f166503553843dfbe148c3a4ce60",
+    "src/dense_volume_backing.cpp": "6b27f9c6f22a665c3c69f08f684c0e3d1a5c01f0",
+    "src/dense_volume_backing.hpp": "62b449dc706149d78f656f1cb3bc5642c71d0858",
+    "tests/test_native_volume_file.cpp": "0243d72d14e5deda737c4e807f155c6cc0fceff4"
+  },
+  "scope": "GNU Linux x64 CPU dense allocation RAM checks, strict compiler warnings and Windows x64 syntax.",
+  "method": "Alternate full, 64-run, 64-run and full profiles in the same optimized raw executable. Time five batches of 2,048 queries per shape after the allocation map settles. Verify that complete bounded results match every field of the full result. Check one- and two-run thresholds, exact slot counts before and after retirement and reopen, and an unaligned deferred append that consumes the rest of the source query's budget. Verify the serialized session passes zero and nonzero budgets without provider admission.",
+  "timings": [
+    {
+      "runs": 256,
+      "insertion_stride": 1,
+      "range": "dominant",
+      "bounded_available": true,
+      "full_median_us": 0.084229,
+      "bounded_median_us": 0.078369,
+      "full_batch_range_us": [
+        0.072754,
+        0.117188
+      ],
+      "bounded_batch_range_us": [
+        0.076172,
+        0.123047
+      ]
+    },
+    {
+      "runs": 256,
+      "insertion_stride": 1,
+      "range": "middle",
+      "bounded_available": false,
+      "full_median_us": 0.643555,
+      "bounded_median_us": 0.240479,
+      "full_batch_range_us": [
+        0.568359,
+        0.757812
+      ],
+      "bounded_batch_range_us": [
+        0.22998,
+        0.434082
+      ]
+    },
+    {
+      "runs": 256,
+      "insertion_stride": 1,
+      "range": "narrow",
+      "bounded_available": true,
+      "full_median_us": 0.059082,
+      "bounded_median_us": 0.059082,
+      "full_batch_range_us": [
+        0.058105,
+        0.066406
+      ],
+      "bounded_batch_range_us": [
+        0.057129,
+        0.230957
+      ]
+    },
+    {
+      "runs": 4096,
+      "insertion_stride": 1,
+      "range": "dominant",
+      "bounded_available": true,
+      "full_median_us": 0.125244,
+      "bounded_median_us": 0.117188,
+      "full_batch_range_us": [
+        0.117676,
+        0.160645
+      ],
+      "bounded_batch_range_us": [
+        0.112793,
+        0.125
+      ]
+    },
+    {
+      "runs": 4096,
+      "insertion_stride": 1,
+      "range": "middle",
+      "bounded_available": false,
+      "full_median_us": 8.451904,
+      "bounded_median_us": 0.252197,
+      "full_batch_range_us": [
+        8.180176,
+        8.694336
+      ],
+      "bounded_batch_range_us": [
+        0.241211,
+        0.271484
+      ]
+    },
+    {
+      "runs": 4096,
+      "insertion_stride": 1,
+      "range": "narrow",
+      "bounded_available": true,
+      "full_median_us": 0.064209,
+      "bounded_median_us": 0.065918,
+      "full_batch_range_us": [
+        0.062012,
+        0.083008
+      ],
+      "bounded_batch_range_us": [
+        0.064941,
+        0.067383
+      ]
+    },
+    {
+      "runs": 65536,
+      "insertion_stride": 1,
+      "range": "dominant",
+      "bounded_available": true,
+      "full_median_us": 0.15332,
+      "bounded_median_us": 0.152588,
+      "full_batch_range_us": [
+        0.13623,
+        0.170898
+      ],
+      "bounded_batch_range_us": [
+        0.143066,
+        0.228516
+      ]
+    },
+    {
+      "runs": 65536,
+      "insertion_stride": 1,
+      "range": "middle",
+      "bounded_available": false,
+      "full_median_us": 142.481689,
+      "bounded_median_us": 0.26001,
+      "full_batch_range_us": [
+        139.262695,
+        149.574219
+      ],
+      "bounded_batch_range_us": [
+        0.250977,
+        0.337891
+      ]
+    },
+    {
+      "runs": 65536,
+      "insertion_stride": 1,
+      "range": "narrow",
+      "bounded_available": true,
+      "full_median_us": 0.07251,
+      "bounded_median_us": 0.073486,
+      "full_batch_range_us": [
+        0.071777,
+        0.108887
+      ],
+      "bounded_batch_range_us": [
+        0.072266,
+        0.109863
+      ]
+    },
+    {
+      "runs": 16384,
+      "insertion_stride": 8191,
+      "range": "dominant",
+      "bounded_available": true,
+      "full_median_us": 0.092529,
+      "bounded_median_us": 0.100586,
+      "full_batch_range_us": [
+        0.085938,
+        0.241699
+      ],
+      "bounded_batch_range_us": [
+        0.092773,
+        0.166992
+      ]
+    },
+    {
+      "runs": 16384,
+      "insertion_stride": 8191,
+      "range": "middle",
+      "bounded_available": false,
+      "full_median_us": 40.113037,
+      "bounded_median_us": 0.25293,
+      "full_batch_range_us": [
+        38.725586,
+        41.299316
+      ],
+      "bounded_batch_range_us": [
+        0.23584,
+        0.319824
+      ]
+    },
+    {
+      "runs": 16384,
+      "insertion_stride": 8191,
+      "range": "narrow",
+      "bounded_available": true,
+      "full_median_us": 0.09668,
+      "bounded_median_us": 0.11084,
+      "full_batch_range_us": [
+        0.091309,
+        0.131836
+      ],
+      "bounded_batch_range_us": [
+        0.100098,
+        0.15332
+      ]
+    }
+  ],
+  "profile_log_sha256": {
+    "full-a": "6c5e36d13d557ae5a062a6ad4d54a024ad4575af169416f8907cf8fa88dc4142",
+    "full-b": "a03441fb97c9732aac8b12f8444ec3431e28528f49df15dfefd9d5eb4a3fa5a6",
+    "bounded-a": "7b0414c92ee923d4c27c7b35184076c19dadab1b7d44f60385efa62d2bdebe29",
+    "bounded-b": "36495aa33fd893b6220ecf8faf48b983c49435be6a55deff645d1c040469f9f4"
+  },
+  "binary_sha256": {
+    "raw": "95b1b102bbd0d6751eebfd6a83b16029bdb5d53ced01215f244892a1db65aa7c",
+    "codecs": "dfaad96ae7bd706a7804f79fe0343a56bbce93704cafd52d108443dcceb5583b"
+  },
+  "linux_raw": {
+    "dense-allocation": {
+      "sha256": "6b218fd24616dd2a7fcc0992881c3c2e375f2ec0b891c5fff08797a23ac3d195",
+      "result": "PASS: 166618 dense ownership checks"
+    },
+    "dense-session": {
+      "sha256": "eeacb9469069526b5f63341398477a4235eea67f5a294a6ccd36c539b739e742",
+      "result": "PASS: 1101 dense volume session checks"
+    },
+    "dense-cross-group": {
+      "sha256": "c39a98dedc1f0eb2893c9b4b9dce71e0a5c7437c4f79d909069b0fd8b78837be",
+      "result": "PASS: 4366 dense cross-group checks"
+    }
+  },
+  "linux_codecs": {
+    "dense-allocation": {
+      "sha256": "6b218fd24616dd2a7fcc0992881c3c2e375f2ec0b891c5fff08797a23ac3d195",
+      "result": "PASS: 166618 dense ownership checks"
+    },
+    "dense-session": {
+      "sha256": "7717fcb02b7c62795c8a620fc907d40ed8d8295761cc7d129067125df8e16868",
+      "result": "PASS: 1592 dense volume session checks"
+    },
+    "dense-cross-group": {
+      "sha256": "c39a98dedc1f0eb2893c9b4b9dce71e0a5c7437c4f79d909069b0fd8b78837be",
+      "result": "PASS: 4366 dense cross-group checks"
+    },
+    "dense-session-cuts": {
+      "sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+      "result": "PASS: 1664 dense publication recovery checks"
+    },
+    "dense-tail": {
+      "sha256": "db8b6fcb44377df8e9d68c48bcec0883a84228d4dd4177f2c63426816a618292",
+      "result": "PASS: 344 dense tail checks"
+    },
+    "packed-range-reclaim": {
+      "sha256": "21349a7a052dff7be205f36adcd2a604587864bdfc6de0f5b1a076a0c821313d",
+      "result": "PASS: 6095 packed owned-range checks"
+    },
+    "range-publication-cuts": {
+      "sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+      "result": "PASS: 1503 memory-backed volume-file checks"
+    },
+    "selected-file-recovery": {
+      "sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+      "result": "PASS: 1038 selected native recovery checks"
+    },
+    "dense-cross-native": {
+      "sha256": "ae694f54fa338d19dea78a1a2e6547911d2257d8b35c3ffcd1d4d64a3653f326",
+      "result": "PASS: 211 modeled native cross-group checks"
+    },
+    "sealed-ranges": {
+      "sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf",
+      "result": "PASS: 20620 paired sealed range checks"
+    }
+  },
+  "linux_warnings": {
+    "sha256": "f204e3346ea024275e129a8bff2c74d81d9dd8c42e467d59f722a788d0667067",
+    "result": "PASS: Linux core warning checks"
+  },
+  "windows_syntax": {
+    "sha256": "3f824d82e3633cf166e3aa6419c73db3e79e9faa110a4bdbb1f384d8e3447697",
+    "result": "PASS: Windows x64 syntax and documentation checks"
+  },
+  "limits": "The budget covers run counts in both ranges and is separate from a fixed number of tree lookups and edge probes. A declined query produces no estimate. Timings are from the RAM fixture and do not establish installed Windows foreground latency or provider capacity."
+}
