@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 401 files account for 95,909 reviewed lines on the baseline. The
-remaining 89 files and 58,066 baseline lines are queued. Add a
+These 413 files account for 97,222 reviewed lines on the baseline. The
+remaining 77 files and 56,753 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -431,6 +431,18 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Mounted client trace verifier](../../tools/dev/verify_mounted_client_trace.py) | `d42c87cefa7dde8aadb487c44e4572503b5bf1c2` | 1–129 | Exact file identity, matching write witnesses and independent CPU closure |
 | [Mounted client trace tests](../../tools/dev/test_verify_mounted_client_trace.py) | `44098b20c71852ed898bb70e7eaa2a17c540da57` | 1–80 | Preserve renamed contents and detect old bytes after a mapped write |
 | [Historical LZ4 baseline qualifier](../../tools/ci/qualify_lz4_store_baseline.py) | `a1e0526de91e6156d5605507e4dc5ee133589bc5` | 1–72 | Pinned pristine core, pinned independent decoder oracle and precise historical refusal |
+| [CPU LZ4 source stager](../../tools/ci/stage_lz4_worker_decoder.py) | `c6099a9a29612317e73f3dec32e75e65d7170119` | 1–82 | Canonical official inputs, fresh targets, license retention and exact pre/post identity |
+| [AMD64 PE export inspector](../../tools/ci/hip_runtime_exports.py) | `812d46c47bec475b247d73d7aec1b007f343d439` | 1–92 | Section and RVA bounds, unique names, direct code exports and callable-file backing |
+| [AMD64 export inspection tests](../../tools/ci/test_hip_runtime_exports.py) | `12858092564bcc98b4d7e5004607c78940ece1dd` | 1–96 | Direct functions, variables and forwarders, malformed geometry and truncated input |
+| [CPU LZ4 stager tests](../../tools/ci/test_lz4_worker_decoder.py) | `8988a7763a492f3b636f00df09f9a5f0522ba62e` | 1–183 | Canonical LF and CRLF, pinned asset identity and source preservation through failures |
+| [Native-wave source transformation tests](../../tools/ci/test_hipcomp_native_sync.py) | `f41fe2e200d71210ee4df59edbd2551591e31008` | 1–95 | Exact transformations, guard ordering, source identity and safe refusal |
+| [LZ4 runtime bundle tests](../../tools/ci/test_lz4_runtime_bundle.py) | `51f510eb95d72585d55706a38494df252c39bbc0` | 1–106 | Matched artifact evidence, separate API layouts, imports and exclusive staging |
+| [Candidate LZ4 geometry contract](../../tests/rocm_compile/hipcomp_lz4_contract.hpp) | `08907da5c497e2f5cd5e5e4d41e85409f460f884` | 1–69 | Checked sizes, canonical aligned regions, scratch partition, exact wave shape |
+| [Candidate LZ4 entry fixture](../../tests/rocm_compile/hipcomp_lz4_entry.hip) | `23cdc3d524a5ac5ac98629f9d8074c5170d2ef9e` | 1–75 | Uniform geometry and slab guards precede access, distinct plug-in bindings |
+| [Extent codec tests](../../tests/test_extent_codec.cpp) | `86a6fb7dc30af9d78207d1b7a5495be9cd3df15a` | 1–139 | Independent whole-extent checks, decoder guard bytes and precise malformed and unsupported cases |
+| [GPU LZ4 planner tests](../../tests/test_gpu_lz4_layout.cpp) | `4356b591c03e465996373218f2040145a264dbe4` | 1–128 | Every single chunk size, batch resource admission, exact fits and independent region accounting |
+| [Historical HIP ABI fixture](../../tests/rocm_compile/previous_hip_api.hpp) | `e8f78c76a1b6b44759a1ea5ed6d236bdafd3384e` | 1–115 | Pinned named functions and types, explicit device identity and bounded fallback selector |
+| [GPU LZ4 entry admission tests](../../tests/test_gpu_lz4_entry.cpp) | `768d040e4414df2c8fdf33873383eb893445958f` | 1–133 | Canonical field mutation refusal, one-wave geometry and typed CPU stub identity |
 | [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -571,6 +583,7 @@ original baseline.
 | [Digest shared check workflow](../../.github/workflows/digest-acceleration.yml) | `7d43975e27ddf91524942035bebceb34cff7ff77` | 1–82 | Trigger Windows comparison when the common report validator changes |
 | [Mounted client cycle verification](../../tools/dev/verify_mounted_client_trace.py) | `3b7ae6adabb1fe44ef417cc3a59742bc5ce460e4` | 1–139 | Require exact typed client records and complete per-cycle operation witnesses before CPU closure |
 | [Mounted client cycle regressions](../../tools/dev/test_verify_mounted_client_trace.py) | `4b0b43a09bb03a371ba9980948638f635f2992d2` | 1–99 | Refuse duplicate later witnesses and non-integer ordinals and statuses |
+| [Linux offline HIP qualification](../../tools/ci/compile_hip_candidate.py) | `9729bb378a1c03199022d5116c26fac293f551e1` | 1–152 | Explicit HIP and device-library inputs, bounded compiler logs, unchanged source materials and gfx1201 link closure |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

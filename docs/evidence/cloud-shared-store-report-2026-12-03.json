@@ -64,5 +64,18 @@
     "matched_samples": 108,
     "matched_policy_corpus_groups": 36,
     "raw_interoperability_images": 2
+  },
+  "hosted_windows": {
+    "observed_utc": "2026-12-03T11:19:56+00:00",
+    "commit": "b95a99d32d37027c74c4c00c0e3dc13d31dee67a",
+    "workflow": 47091098591,
+    "job": 144199941617,
+    "artifact": 15711197678,
+    "artifact_sha256": "c6aa5fd93ed2672c173e7a096fa2c9c5e4e69b87b9e34982925fb5c70b91bdd4",
+    "report_sha256": "01e3812237e6bb3ed51d634a2b0fc75430543d99ddfbde096cebb14d2f650b3f",
+    "tests_passed": 6,
+    "samples": 72,
+    "image_pairs": 12,
+    "micro_samples": 60
   }
 }

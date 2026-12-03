@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T11:19:56+00:00",
+  "source": {
+    "commit": "aa2ea5f8303152259bc2686fa570685de2568238",
+    "tree": "751525e32690b43d78fc322347acfb9579ba72b3",
+    "tested_diff_sha256": "147187c920a6d034bda04f2bf323f77cbd87552c88a931d40e56d659cd810600"
+  },
+  "official_linux_sdk": {
+    "index": "https://repo.radeon.com/rocm/apt/7.2.4/dists/noble/InRelease",
+    "signature_fingerprint": "CA8BB4727A47B4D09B4EE8969386B48A1A693C5C",
+    "inrelease_sha256": "2f72033ddb06263df68e866c626d843543cc5bf3ade360d91c0e1e0e66dd90f9",
+    "packages_index_sha256": "ca9ce1e681e736592a8dc8a7309a2ef5e0a71b7152da450de4dc672a3ce62e6e",
+    "staged_without_install": true,
+    "packages": [
+      {
+        "package": "hip-dev",
+        "version": "7.2.53211.70204-93~24.04",
+        "bytes": 372772,
+        "sha256": "1fd68b7e90c17d201563f9cd4eae536bd2cf089fad026181770be2750d552376",
+        "url": "https://repo.radeon.com/rocm/apt/7.2.4/pool/main/h/hip-dev/hip-dev_7.2.53211.70204-93~24.04_amd64.deb"
+      },
+      {
+        "package": "hsa-rocr-dev",
+        "version": "1.18.0.70204-93~24.04",
+        "bytes": 139482,
+        "sha256": "dec6c34a06b888fe2f1717647817a00bc7d09e00089f5b97358697032362a7db",
+        "url": "https://repo.radeon.com/rocm/apt/7.2.4/pool/main/h/hsa-rocr-dev/hsa-rocr-dev_1.18.0.70204-93~24.04_amd64.deb"
+      },
+      {
+        "package": "rocm-device-libs",
+        "version": "1.0.0.70204-93~24.04",
+        "bytes": 728302,
+        "sha256": "78ed94b0732bfc3c0c6db7863eec777bb5d88c901d46c9f37ec925a2393dff89",
+        "url": "https://repo.radeon.com/rocm/apt/7.2.4/pool/main/r/rocm-device-libs/rocm-device-libs_1.0.0.70204-93~24.04_amd64.deb"
+      }
+    ]
+  },
+  "offline_compile": {
+    "compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "compiler_sha256": "b0cf2d916e613e3124365d6ccfedab404333c2c07f5767d8a1156192ce876b2e",
+    "linker": "LLD 23.1.7 (https://github.com/llvm/llvm-project 6532c21545b74e8dbc62183785d397da73e2442e) (compatible with GNU linkers)",
+    "linker_sha256": "ea939b4ca95599ad991cb6fe976ec3c63815ef719ac1956681cb7eda5ebfe668",
+    "project_sources": {
+      "include/flitzfs/gpu_anchor_kernel_api.hpp": "031d84fbbf899509c878e93578996ae28cf61dedf3f88543a8f3a54e987ee647",
+      "include/flitzfs/gpu_anchor_match.hpp": "151c6a8fdc0300fe037c00451fb83c070dd7273446adb1cbbf76f44d453d2012",
+      "include/flitzfs/gpu_kernel_api.hpp": "90c909835190d1afe99b14ace58d9233e026cca5f34ea5afc6effcc7fc32e046",
+      "include/flitzfs/gpu_match_kernel_api.hpp": "c55c8a313e2c4f55955a3a95b7008f57fd55f3147e9813256cf2e6d2839e2a9d",
+      "include/flitzfs/gpu_match_protocol.hpp": "dcce230cedd6142361bd59dedaef32134b26015cbc14666fb43196b77e27f9eb",
+      "include/flitzfs/gpu_protocol.hpp": "33ef33887dccb38a2a1acb4a6a2e74716030f664f480ec309af5d38d330a2aad",
+      "src/gpu/decode_kernel.hip": "426ad8d3641196c53f9e3342e4ac44a6d5f2f1fb587996abb74f8fc910c5246d",
+      "src/gpu/decode_kernel.hpp": "aa98adb41dd50ed58b06edff1d9d630f1357c4418db95cd452ae47145f7ea16c"
+    },
+    "hip_header_count": 93,
+    "device_library_count": 71,
+    "full_material_receipt_sha256": "a813fb0708643a853edd06f0f76767d463e428bc5920adf8abf8131809c13b30",
+    "code_object_sha256": "56c4c2c1b6e771c110298f9430058cc80f455eee170c83f19a83a29839719a5d",
+    "code_object_bytes": 204408,
+    "kernel_functions": [
+      "flitzfs_anchor_collective_arena_v12",
+      "flitzfs_anchor_collective_arena_v9",
+      "flitzfs_anchor_index_v1",
+      "flitzfs_anchor_modular_delta_v6",
+      "flitzfs_anchor_packed_xor_v3",
+      "flitzfs_anchor_packed_xor_v4",
+      "flitzfs_anchor_packed_xor_v5",
+      "flitzfs_anchor_reference_price_v10",
+      "flitzfs_anchor_search_v1",
+      "flitzfs_anchor_search_window_v11",
+      "flitzfs_anchor_search_window_v2",
+      "flitzfs_anchor_sparse_xor_arena_v8",
+      "flitzfs_anchor_sparse_xor_v7",
+      "flitzfs_decode_v1",
+      "flitzfs_match_v1"
+    ],
+    "gpu_runtime_loaded": false,
+    "gpu_executed": false,
+    "old_missing_sdk_log_sha256": "2221a4a7d2026fe34bce0475668b8de436b0a996f38238bd3916252bd4abeb77",
+    "incomplete_device_library_log_sha256": "86bf19f914d07570b11ac823542364cf7c01e66f26afae1d8856e0ae6fb6813c",
+    "prior_output_preserved": true
+  },
+  "tested_cpu_tools": {
+    "python": "CPython 3.14.10",
+    "suites": {
+      "test_hip_runtime_exports": {
+        "passed": 6,
+        "log_sha256": "62cfbeb2911bb226088bfb0918eb4b05008ea70b20bce854ee2ca8a564bd37a5"
+      },
+      "test_lz4_worker_decoder": {
+        "passed": 11,
+        "log_sha256": "82528427ef95263415a46d6220b62d4ad71ee6aff9ff6fab9d0196be0e918248"
+      },
+      "test_windows_run": {
+        "passed": 8,
+        "log_sha256": "698d16d7b93c4bd9707d3cfacda6fb1e0fea99ed0cda6e69bedc42772940540a"
+      },
+      "test_lz4_runtime_bundle": {
+        "passed": 16,
+        "log_sha256": "96a785a02c5a40c662497b4005d9db3666ab278db6b0817c83c2fb42a8fa26bd"
+      },
+      "test_hipcomp_native_sync": {
+        "passed": 7,
+        "log_sha256": "e586fc0f3bb2a05f4c80f07d1b4c6171e830592f6c7aaf70d4af3b0aa3ebd072"
+      }
+    },
+    "focused_ctest_passed": 3,
+    "focused_ctest_log_sha256": "0059ea26e07374ca563d54c1fa7ca1208179e75a6e549ab553d712203e50bf4d",
+    "hipcomp_source": "03df9f7369211ee15d370817165224c73fdc9a46",
+    "lz4_verified_source": {
+      "commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+      "total_bytes": 172854,
+      "assets": [
+        {
+          "path": "lib/lz4.c",
+          "target": "lz4.c",
+          "bytes": 126490,
+          "blob": "2ab4a114f14143f901899c4bcd8aa18ee9ee866a",
+          "sha256": "2e58f124f1032f15aecc99772b7de624c4289245729fa5403506f00b06a54937",
+          "physical": {
+            "physical_sha256": "2e58f124f1032f15aecc99772b7de624c4289245729fa5403506f00b06a54937",
+            "physical_bytes": 126490,
+            "representation": "exact"
+          }
+        },
+        {
+          "path": "lib/lz4.h",
+          "target": "lz4.h",
+          "bytes": 44407,
+          "blob": "e69ae5627dcee63f71c0a4e42c4c8c58f337426c",
+          "sha256": "c204caad0638a12c9ce80831094ec8fffb34aa57e74307067b08fc9452fc2611",
+          "physical": {
+            "physical_sha256": "c204caad0638a12c9ce80831094ec8fffb34aa57e74307067b08fc9452fc2611",
+            "physical_bytes": 44407,
+            "representation": "exact"
+          }
+        },
+        {
+          "path": "lib/LICENSE",
+          "target": "LICENSE",
+          "bytes": 1311,
+          "blob": "488491695a6b6984aa3a49a8392b192ed2bcac1d",
+          "sha256": "8b58c446121a109ccf32edc094bba3010a3d85e4ee3702950db55e4d3e87736c",
+          "physical": {
+            "physical_sha256": "8b58c446121a109ccf32edc094bba3010a3d85e4ee3702950db55e4d3e87736c",
+            "physical_bytes": 1311,
+            "representation": "exact"
+          }
+        },
+        {
+          "path": "LICENSE",
+          "target": "LICENSE-repository",
+          "bytes": 646,
+          "blob": "ba8a2900f8b180fefc0c16f8a35076ef290c9492",
+          "sha256": "4bc9c403f6b679cc076dee210e0e21c27b4e8f6d3fb43d85364c76657bfaaac5",
+          "physical": {
+            "physical_sha256": "4bc9c403f6b679cc076dee210e0e21c27b4e8f6d3fb43d85364c76657bfaaac5",
+            "physical_bytes": 646,
+            "representation": "exact"
+          }
+        }
+      ],
+      "post_stage_verified": true
+    }
+  },
+  "scope": "Offline Linux compilation with the AMD distribution headers and device bitcode, plus CPU-only staging and layout checks. Installed Windows driver and GPU behavior are separate release gates."
+}
