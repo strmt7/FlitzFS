@@ -1,5 +1,7 @@
 """CPU-only admission/retention checks for private offline compression assets."""
 import copy
+import hashlib
+import io
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,6 +10,29 @@ from hipcomp_lz4_entry import ASSETS, source_assets, stage_entry, unchanged
 
 REPO=Path(__file__).resolve().parents[2]
 
+def observe_reads(target, requests, append=b""):
+    real_open=Path.open
+
+    class Reader(io.BufferedReader):
+        def read(self, size=-1):
+            requests.append(size)
+            return super().read(size)
+
+        def readinto(self, buffer):
+            requests.append(len(buffer))
+            return super().readinto(buffer)
+
+    def open_path(path, mode="r", *args, **kwargs):
+        if path==target and mode=="rb":
+            if append:
+                with real_open(path,"ab") as stream:
+                    stream.write(append)
+            return Reader(real_open(path,mode,buffering=0))
+        return real_open(path,mode,*args,**kwargs)
+
+    return patch.object(Path,"open",open_path)
+
+
 class EntryAssets(unittest.TestCase):
     def fixture(self,name):
         root=Path(name).resolve()
@@ -15,10 +40,26 @@ class EntryAssets(unittest.TestCase):
         return root
 
     def test_actual_canonical_assets(self):
+        from qualify_hipcomp_candidate import git
         values=source_assets(REPO)
         self.assertEqual(len(values),7)
         self.assertEqual([row["path"] for row in values],[row["path"] for row in ASSETS])
-        self.assertEqual(sum(len(row["body"]) for row in values),14981)
+        layout=next(row for row in values if row["path"]=="include/flitzfs/gpu_lz4_uniform.hpp")
+        canonical=git(REPO,"show","HEAD:"+layout["path"])
+        self.assertEqual(layout["body"],canonical)
+        self.assertEqual(layout["bytes"],len(canonical))
+        self.assertEqual(layout["sha256"],hashlib.sha256(canonical).hexdigest())
+        self.assertEqual(sum(row["bytes"] for row in values if row is not layout),10355)
+
+    def test_uncommitted_layout_change_is_refused(self):
+        from qualify_warp_sync import regular
+
+        def changed(path, root, limit):
+            raw=regular(path,root,limit)
+            return raw+b" // changed" if path.name=="gpu_lz4_uniform.hpp" else raw
+
+        with patch("qualify_warp_sync.regular",changed),self.assertRaisesRegex(ValueError,"source identity"):
+            source_assets(REPO)
 
     def test_new_staging_and_exact_records(self):
         with tempfile.TemporaryDirectory(prefix="flitzfs-lz4-entry-") as name:
@@ -78,6 +119,18 @@ class EntryAssets(unittest.TestCase):
         changed[0]["physical"]["physical_bytes"]+=1
         with self.assertRaises(ValueError):unchanged(REPO,changed)
 
+    def test_staged_copy_growth_reads_only_the_admitted_bytes_and_one(self):
+        with tempfile.TemporaryDirectory(prefix="flitzfs-lz4-entry-") as name:
+            root=self.fixture(name)
+            first=ASSETS[0]
+            target=root/first["target"]
+            requests=[]
+            with observe_reads(target,requests,append=b"growth"):
+                with self.assertRaises(ValueError):stage_entry(REPO,root,[],0)
+            self.assertEqual(requests,[first["bytes"]+1])
+            self.assertEqual(target.read_bytes(),source_assets(REPO)[0]["body"]+b"growth")
+            self.assertFalse((root/ASSETS[1]["target"]).exists())
+
 
 class DeviceObjectAdmission(unittest.TestCase):
     def fixture(self,name,image=None):
@@ -119,6 +172,16 @@ class DeviceObjectAdmission(unittest.TestCase):
             self.assertTrue(result["entry_object"]["complete"])
             self.assertFalse(result["entry_object"]["loaded"])
             self.assertFalse(result["entry_object"]["executed"])
+
+    def test_final_device_image_verification_uses_the_admitted_extent(self):
+        with tempfile.TemporaryDirectory(prefix="flitzfs-lz4-device-") as name:
+            root,obj,image,line=self.fixture(name)
+            output=root/"bounded-entry-device.elf"
+            requests=[]
+            with observe_reads(output,requests):
+                self.assertTrue(self.inspect(root,obj,line)["entry_object"]["complete"])
+            self.assertEqual(requests,[len(image)+1])
+            self.assertEqual(output.read_bytes(),image)
 
     def test_absent_duplicate_or_outside_image_rejects(self):
         for mode in ("absent","duplicate","offset","size","zero"):

@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T11:52:43+00:00",
+  "test_parent": "bbfa2ac524dfa7282e6c7d5c8d7f9e6035dfc156",
+  "tested_diff_sha256": "398c3d2330b0538e049303a93552dadd40c552c6e775e94f74274dc55231ee64",
+  "stale_pin": {
+    "since_commit": "824a7ef663a1afbdf505957a559f5b9b320c586c",
+    "old_blob": "fa3f1fe0f5ce75b316d33474693ab7e09e6ab209",
+    "control_failure_sha256": "bb3b8b1a31b5f425cbd6351338649b39d4dac0e510ddf2b13e34fbb0ffea09bb"
+  },
+  "local_regressions": {
+    "python": "3.14.10",
+    "passed": 15,
+    "log_sha256": "04ba9e594be95bac3ff3c838a167570e929f47aabec89f107c5bfbc53135fc58",
+    "matched_old_read_failures": 2,
+    "old_read_log_sha256": "6b1ad6f9067360fc89282093a4f6e8d95cb484d7fd45feb405325a897f80d08f"
+  },
+  "compiler_materials": {
+    "source_repository": "ROCm/hipCOMP-core",
+    "source_commit": "03df9f7369211ee15d370817165224c73fdc9a46",
+    "staged_records": 173,
+    "project_assets": [
+      {
+        "path": "tests/rocm_compile/hipcomp_lz4_contract.hpp",
+        "target": "src/hipcomp_lz4_contract.hpp",
+        "bytes": 3165,
+        "sha256": "a99bccffc054b86184b260d7be5e0ad3d7f052afaefb3f069da7a73fa5184f50",
+        "blob": "08907da5c497e2f5cd5e5e4d41e85409f460f884",
+        "physical": {
+          "physical_sha256": "a99bccffc054b86184b260d7be5e0ad3d7f052afaefb3f069da7a73fa5184f50",
+          "physical_bytes": 3165,
+          "representation": "exact"
+        }
+      },
+      {
+        "path": "tests/rocm_compile/hipcomp_lz4_api.hpp",
+        "target": "src/hipcomp_lz4_api.hpp",
+        "bytes": 1682,
+        "sha256": "d6ba6d52fbabaddf736b7ba5de70c7f9d9b055c1c0ca68ce2074f360b1f65bbf",
+        "blob": "86d7509852454d2e4fec2001c8d9d0ddbfe2734f",
+        "physical": {
+          "physical_sha256": "d6ba6d52fbabaddf736b7ba5de70c7f9d9b055c1c0ca68ce2074f360b1f65bbf",
+          "physical_bytes": 1682,
+          "representation": "exact"
+        }
+      },
+      {
+        "path": "tests/rocm_compile/hipcomp_lz4_module.cpp",
+        "target": "src/flitzfs_lz4_module.cpp",
+        "bytes": 526,
+        "sha256": "c1d17f951356d637260588bd2046e25cdde38373544010aa143beac8662b06b7",
+        "blob": "2bf2cc5344f188b4865e362ee4b5a0d885ea4540",
+        "physical": {
+          "physical_sha256": "c1d17f951356d637260588bd2046e25cdde38373544010aa143beac8662b06b7",
+          "physical_bytes": 526,
+          "representation": "exact"
+        }
+      },
+      {
+        "path": "include/flitzfs/gpu_lz4_uniform.hpp",
+        "target": "src/gpu_lz4_uniform.hpp",
+        "blob": "2976a8631e0ad0107ad8cda3dc586e8203a45845",
+        "bytes": 4638,
+        "sha256": "8416e86fe62480f844f2ced80cc400c7b9acc2036c961acfd0a416a82bdf77f8",
+        "physical": {
+          "physical_sha256": "8416e86fe62480f844f2ced80cc400c7b9acc2036c961acfd0a416a82bdf77f8",
+          "physical_bytes": 4638,
+          "representation": "exact"
+        }
+      },
+      {
+        "path": "tests/rocm_compile/hipcomp_uniform_lz4_api.hpp",
+        "target": "src/hipcomp_uniform_lz4_api.hpp",
+        "bytes": 815,
+        "sha256": "d3af1cc71dcedeed694749736b779fbc67d6d60d3cf5084b8109a7f6d547b5f7",
+        "blob": "9b0cbc018990c6daca33807bfef4378c90cbe53e",
+        "physical": {
+          "physical_sha256": "d3af1cc71dcedeed694749736b779fbc67d6d60d3cf5084b8109a7f6d547b5f7",
+          "physical_bytes": 815,
+          "representation": "exact"
+        }
+      },
+      {
+        "path": "tests/rocm_compile/hipcomp_uniform_lz4_module.cpp",
+        "target": "src/flitzfs_uniform_lz4_module.cpp",
+        "bytes": 527,
+        "sha256": "a4fd21eba2d2a3cc8e8f40b09fe6843be18c80c987f881a8e9e1cfbf172abe46",
+        "blob": "523af810343025119614b3a0e07e52f755a36c57",
+        "physical": {
+          "physical_sha256": "a4fd21eba2d2a3cc8e8f40b09fe6843be18c80c987f881a8e9e1cfbf172abe46",
+          "physical_bytes": 527,
+          "representation": "exact"
+        }
+      },
+      {
+        "path": "tests/rocm_compile/hipcomp_lz4_entry.hip",
+        "target": "src/lowlevel/FlitzFsLz4Candidate.hip",
+        "bytes": 3640,
+        "sha256": "472b0ad419b4d3f9bed679a91439381796648a8ab82389eea6919603b92c99d3",
+        "blob": "23cdc3d524a5ac5ac98629f9d8074c5170d2ef9e",
+        "physical": {
+          "physical_sha256": "472b0ad419b4d3f9bed679a91439381796648a8ab82389eea6919603b92c99d3",
+          "physical_bytes": 3640,
+          "representation": "exact"
+        }
+      }
+    ],
+    "stage_receipt_sha256": "3eb6225e150c2542f95bfd7dfcb3e0ba4c6e1a616d5b5394ccfe9a21f296fe8b",
+    "compiler": "LLVM 23.1.7",
+    "amd_base": "docs/evidence/cloud-linux-offline-hip-sdk-2026-12-03.json",
+    "additional_signed_amd_packages": [
+      {
+        "package": "rocm-core",
+        "url": "https://repo.radeon.com/rocm/apt/7.2.4/pool/main/r/rocm-core/rocm-core_7.2.4.70204-93~24.04_amd64.deb",
+        "version": "7.2.4.70204-93~24.04",
+        "bytes": 32692,
+        "sha256": "dfe0d173da998a669921faf08351a01add377cd4d1b471865f921a03484974b6",
+        "version_header_sha256": "4350eb49a8b1326c534e7e10add9cdacd50ba653b6d07c84af0fbee8b1e4ba1a"
+      },
+      {
+        "package": "hipcub-dev",
+        "url": "https://repo.radeon.com/rocm/apt/7.2.4/pool/main/h/hipcub-dev/hipcub-dev_4.2.0.70204-93~24.04_amd64.deb",
+        "version": "4.2.0.70204-93~24.04",
+        "bytes": 90494,
+        "sha256": "24fb71d983168e60d51b1da64c75106b26dccd13be2f686bbd4f061e5492c1ff"
+      },
+      {
+        "package": "rocprim-dev",
+        "url": "https://repo.radeon.com/rocm/apt/7.2.4/pool/main/r/rocprim-dev/rocprim-dev_4.2.0.70204-93~24.04_amd64.deb",
+        "version": "4.2.0.70204-93~24.04",
+        "bytes": 310112,
+        "sha256": "53ea26f94d80c7833b5a78f4ce83ab9c513c7c8f7cb5f7488f6670bab8b05932"
+      }
+    ]
+  },
+  "offline_linux_diagnostic": {
+    "compatibility_helper": "A private force-included int min overload supplies the unqualified device call missing from this Linux header set. The staged FlitzFS and hipCOMP inputs retained their original hashes.",
+    "compatibility_helper_sha256": "54691baed225a3ca083716d8c41bb6c10c40904cafbfcfd9e9d4298663935644",
+    "unadapted_compiler_log_sha256": "bd44c23b384bb5ead2bee0af73c3e9b1ee776e2dc11c0087501aa5f5b94bf44d",
+    "reader_sha256": "3bd99489465cc640f3a6d761ed3857e42e96d1c08cde8310588880698a6eb66f",
+    "targets": {
+      "gfx1100": {
+        "32": {
+          "architecture": "gfx1100",
+          "bytes": 61536,
+          "sha256": "6f770ec7b409db6b1860f71c60fa4989bd2f10e49d7e4227d2c9db381eb89859",
+          "offset": 41,
+          "complete": true,
+          "loaded": false,
+          "executed": false,
+          "symbols": [
+            "flitzfs_candidate_lz4_wave32",
+            "flitzfs_candidate_lz4_wave64"
+          ],
+          "uniform_symbols": [
+            "flitzfs_uniform_lz4_wave32",
+            "flitzfs_uniform_lz4_wave64"
+          ],
+          "function_sizes": {
+            "flitzfs_candidate_lz4_wave32": 1980,
+            "flitzfs_candidate_lz4_wave64": 4,
+            "flitzfs_uniform_lz4_wave32": 3100,
+            "flitzfs_uniform_lz4_wave64": 4
+          }
+        },
+        "64": {
+          "architecture": "gfx1100",
+          "bytes": 59616,
+          "sha256": "ee474161b6501a482315e0bb0fa26064766ebcd022626bdc055b0d470d89bcf5",
+          "offset": 41,
+          "complete": true,
+          "loaded": false,
+          "executed": false,
+          "symbols": [
+            "flitzfs_candidate_lz4_wave32",
+            "flitzfs_candidate_lz4_wave64"
+          ],
+          "uniform_symbols": [
+            "flitzfs_uniform_lz4_wave32",
+            "flitzfs_uniform_lz4_wave64"
+          ],
+          "function_sizes": {
+            "flitzfs_candidate_lz4_wave32": 4,
+            "flitzfs_candidate_lz4_wave64": 1976,
+            "flitzfs_uniform_lz4_wave32": 4,
+            "flitzfs_uniform_lz4_wave64": 3040
+          }
+        }
+      },
+      "gfx1201": {
+        "32": {
+          "architecture": "gfx1201",
+          "bytes": 66912,
+          "sha256": "1e9374e43140b4529517724a96507f7359b7ebe2b33f235ceb379dfb58ab36ef",
+          "offset": 41,
+          "complete": true,
+          "loaded": false,
+          "executed": false,
+          "symbols": [
+            "flitzfs_candidate_lz4_wave32",
+            "flitzfs_candidate_lz4_wave64"
+          ],
+          "uniform_symbols": [
+            "flitzfs_uniform_lz4_wave32",
+            "flitzfs_uniform_lz4_wave64"
+          ],
+          "function_sizes": {
+            "flitzfs_candidate_lz4_wave32": 1896,
+            "flitzfs_candidate_lz4_wave64": 4,
+            "flitzfs_uniform_lz4_wave32": 3128,
+            "flitzfs_uniform_lz4_wave64": 4
+          }
+        },
+        "64": {
+          "architecture": "gfx1201",
+          "bytes": 63200,
+          "sha256": "27b7ebaef51885aa8af4d843d10c7f12cbafe6a49f5591971d317876b3b33608",
+          "offset": 41,
+          "complete": true,
+          "loaded": false,
+          "executed": false,
+          "symbols": [
+            "flitzfs_candidate_lz4_wave32",
+            "flitzfs_candidate_lz4_wave64"
+          ],
+          "uniform_symbols": [
+            "flitzfs_uniform_lz4_wave32",
+            "flitzfs_uniform_lz4_wave64"
+          ],
+          "function_sizes": {
+            "flitzfs_candidate_lz4_wave32": 4,
+            "flitzfs_candidate_lz4_wave64": 1892,
+            "flitzfs_uniform_lz4_wave32": 4,
+            "flitzfs_uniform_lz4_wave64": 3064
+          }
+        }
+      }
+    },
+    "execution": "Independent LLVM and readelf inspection of selected AMDGPU ELF bytes inside a synthetic carrier. The matching width contains both compressor bodies and the other width returns early. No runtime or kernel was loaded."
+  },
+  "scope": "SDK-free hosted preflight plus local static inspection. The Linux diagnostic uses a private compatibility include. The Windows optional compression SDK link and installed AMD execution remain separate qualification steps."
+}

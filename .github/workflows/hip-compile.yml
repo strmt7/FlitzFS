@@ -55,6 +55,7 @@ on:
       - 'include/flitzfs/object_store.hpp'
       - 'include/flitzfs/gpu_batch.hpp'
       - 'include/flitzfs/gpu_match.hpp'
+      - 'include/flitzfs/gpu_lz4_uniform.hpp'
       - 'src/gpu_batch.cpp'
       - 'src/gpu_match.cpp'
       - 'src/windows/gpu_budget.*'
@@ -101,6 +102,9 @@ jobs:
         with:
           python-version: '3.15'
           check-latest: true
+      - name: Verify bounded entry source and image admission without an SDK
+        if: inputs.native_sync_candidate != true
+        run: python -B tools/ci/test_hipcomp_lz4_entry.py
       - name: Prepare exact job-local CMake
         run: python tools/ci/prepare_hosted_tools.py cmake
       - name: Stage pinned WinFsp ABI headers without installing or loading its runtime

@@ -17,9 +17,7 @@ ASSETS = (
          sha256="c1d17f951356d637260588bd2046e25cdde38373544010aa143beac8662b06b7",
          blob="2bf2cc5344f188b4865e362ee4b5a0d885ea4540"),
     dict(path="include/flitzfs/gpu_lz4_uniform.hpp",
-         target="src/gpu_lz4_uniform.hpp", bytes=4626,
-         sha256="76464ab6db353bf770116ff7cd713d986f860945340e2234700276664d3d0666",
-         blob="fa3f1fe0f5ce75b316d33474693ab7e09e6ab209"),
+         target="src/gpu_lz4_uniform.hpp"),
     dict(path="tests/rocm_compile/hipcomp_uniform_lz4_api.hpp",
          target="src/hipcomp_uniform_lz4_api.hpp", bytes=815,
          sha256="d3af1cc71dcedeed694749736b779fbc67d6d60d3cf5084b8109a7f6d547b5f7",
@@ -37,20 +35,32 @@ ASSETS = (
 def source_assets(repo: Path):
     from qualify_warp_sync import regular, canonical_text
     from qualify_rocm_sdk import native_git
+    from qualify_hipcomp_candidate import git
     repo = repo.resolve(strict=True)
+    limit = 64 * 1024
     result = []
     for spec in ASSETS:
-        if native_git(repo, "rev-parse", "HEAD:" + spec["path"]) != spec["blob"]:
+        blob = native_git(repo, "rev-parse", "HEAD:" + spec["path"])
+        if "blob" not in spec:
+            # The production layout follows the exact qualification commit.
+            size = int(native_git(repo, "cat-file", "-s", blob))
+            if not 0 < size <= limit:
+                raise ValueError("bounded entry canonical layout size")
+            canonical = git(repo, "cat-file", "blob", blob)
+            if len(canonical) != size:
+                raise ValueError("bounded entry canonical layout size differs")
+            spec = dict(spec, blob=blob, bytes=size, sha256=hashlib.sha256(canonical).hexdigest())
+        if blob != spec["blob"]:
             raise ValueError("bounded entry canonical Git asset differs")
-        raw = regular(repo / spec["path"], repo, 64 * 1024)
-        data, observation = canonical_text(raw, spec["sha256"], 64 * 1024)
+        raw = regular(repo / spec["path"], repo, limit)
+        data, observation = canonical_text(raw, spec["sha256"], limit)
         if len(data) != spec["bytes"]:
             raise ValueError("bounded entry canonical asset size")
         result.append(dict(spec, body=data, physical=observation))
     return result
 
 def stage_entry(repo: Path, root: Path, records: list, extra_bytes: int):
-    from qualify_warp_sync import regular_info
+    from qualify_warp_sync import regular
     root = root.resolve(strict=True)
     assets = source_assets(repo)
     if (type(extra_bytes) is not int or extra_bytes < 0 or
@@ -71,8 +81,7 @@ def stage_entry(repo: Path, root: Path, records: list, extra_bytes: int):
     for path, row in zip(targets, assets):
         with path.open("xb") as stream:
             stream.write(row["body"])
-        regular_info(path, root, 64 * 1024)
-        if hashlib.sha256(path.read_bytes()).hexdigest() != row["sha256"]:
+        if hashlib.sha256(regular(path, root, row["bytes"])).hexdigest() != row["sha256"]:
             raise ValueError("bounded-entry private copy changed")
         result.append(dict(source="control:" + row["path"], target=row["target"],
                            bytes=row["bytes"], sha256=row["sha256"]))
@@ -89,8 +98,8 @@ def inspect_entry_object(bounds, reader: Path, obj: Path, output: Path, metadata
                          architecture: str = "gfx1100"):
     """Extract exactly the already-admitted embedded image; native readers only."""
     import re
-    from qualify_rocm_sdk import run, digest
-    from qualify_warp_sync import regular_info
+    from qualify_rocm_sdk import run
+    from qualify_warp_sync import regular, regular_info
     selected = []
     if re.fullmatch(r"gfx[0-9a-z]+",architecture) is None:
         raise ValueError("bounded entry target name")
@@ -140,7 +149,7 @@ def inspect_entry_object(bounds, reader: Path, obj: Path, output: Path, metadata
         pattern = r"(?m)^\s+Name: " + re.escape(name) + r"(?: \([0-9]+\))?\r?$"
         if len(re.findall(pattern,symbols["stdout"])) != 1:
             raise ValueError("bounded entry exact device symbol missing or ambiguous")
-    if digest(path) != observed["sha256"]:
+    if hashlib.sha256(regular(path, output, size)).hexdigest() != observed["sha256"]:
         raise ValueError("native reader changed bounded entry device image")
     observed.update(symbols=names,uniform_symbols=uniform_names,complete=True)
 
