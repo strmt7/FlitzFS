@@ -246,6 +246,12 @@ execution and mounted client behavior in the Windows hardware run.
    snapshot and backing pin. Carry the independent oracle, separate phase
    counters, fence splits and RSS samples into any change to this path.
    [Matched readback and phase data](../evidence/cloud-indexed-inode-readback-2026-12-02.json)
+   During writable attach, use the checked inline suffix in each packed
+   frame to verify its layout and account for its allocation. The 32,768-file
+   replay removed 65,536 allocation requests per attach with identical
+   backing traffic and durable hashes. Bring the same allocation and I/O
+   counters to the installed-client runs.
+   [Packed inline audit evidence](../evidence/cloud-packed-inline-audit-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

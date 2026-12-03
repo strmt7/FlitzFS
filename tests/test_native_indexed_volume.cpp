@@ -1594,6 +1594,9 @@ void indexed_inode_page_inventory() {
       (std::to_integer<unsigned>(rows.at(length_at+1))<<8);
   require(length && length+24<=rows.size(),"first packed inode has no complete row");
   altered({standalone|slot,false,Bytes(rows.begin()+24,rows.begin()+24+length)});
+  auto untrimmed=rows;
+  untrimmed.at(24+length-1)=std::byte{};
+  altered({page,false,std::move(untrimmed)});
   rows.at(length_at+1)=std::byte{0xff};
   altered({page,false,std::move(rows)});
   auto root=store.read(1);

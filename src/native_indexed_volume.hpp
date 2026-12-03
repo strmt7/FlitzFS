@@ -68,9 +68,16 @@ struct IndexedInodeInput {
   std::optional<IndexedDirectoryShape> shape{};
   std::vector<std::byte> inline_data{};
 };
+struct IndexedInodeFrame {
+  IndexedInodeInput inode;
+  // Borrows the validated suffix of the supplied inode frame.
+  std::span<const std::byte> inline_bytes;
+  IndexedInodeInput materialize() &&;
+};
 // Indexed inodes use the canonical inode frame without legacy extent
 // entries. A capable root permits a short data suffix on regular inodes.
 std::vector<std::byte> encode_indexed_inode(const IndexedInodeInput&,const IndexedVolumeRoot&);
+IndexedInodeFrame decode_indexed_inode_frame(std::span<const std::byte>,std::uint64_t,const IndexedVolumeRoot&);
 IndexedInodeInput decode_indexed_inode(std::span<const std::byte>,std::uint64_t,
     const IndexedVolumeRoot&);
 bool indexed_volume_root(std::span<const std::byte>) noexcept;
@@ -309,7 +316,7 @@ class IndexedVolumeView final {
       InodePageCache* pages=nullptr) const;
   std::uint64_t verify_namespace(const IndexedInodeInput&,std::size_t path_units,unsigned components,
       PagedObjectStoreSnapshot::AuditMetadataReads&,InodePageCache&,
-      const std::function<void(const IndexedInodeInput&,bool)>& visit) const;
+      const std::function<void(const IndexedInodeInput&,bool verified,bool has_inline_data)>& visit) const;
   struct CheckedContent {
     NativeContentToken token;
     IndexedInodeInput inode;

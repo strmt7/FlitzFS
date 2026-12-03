@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 159,060 lines with no pending
+coverage. The current inventory has 501 files and 159,103 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -716,6 +716,10 @@ original baseline.
 | [Damaged-chunk salvage](../../src/cli.cpp) | `e11e809a2c3e9424bd6c92fa5f7ee6adcd5cfc06` | 1–363 | Use bounded extent probes, retain their verified contiguous bytes after a source recheck, and preserve the failed-export status. |
 | [Damaged-chunk recovery fixture](../../tests/test_native_volume_file.cpp) | `02fc0b90ecd1a86c954dd68a93261874f08e21ba` | 1–4,277 | Build a compact RAM fixture with mirrored faults at the first, interior and final extents. |
 | [Portable salvage prefix qualification](../../tools/ci/check_portable_cpu.py) | `db69aa189374a6f25ad9c1816e7f58734a2a4768` | 1–547 | Check exact prefixes, whole-image refusal, source preservation and a destination write failure within the fallback. |
+| [Indexed inode frame decoder](../../src/native_filesystem.cpp) | `8f7e445ec69385de1d63ca23de7e1313668340c7` | 1–3,156 | Validate inline data in its original frame and materialize owned bytes for normal readers and edits. |
+| [Packed inode audit input](../../src/native_indexed_volume.hpp) | `a5c9be00bb892ed6013a486f06c5668ac01c21fc` | 1–356 | Bind borrowed inline data to the caller's frame and carry explicit inline membership into audit accounting. |
+| [Packed inode audit accounting](../../src/native_indexed_volume.cpp) | `3c9b8870d10a7b56ec6ba3083f3b459878900661` | 1–3,686 | Validate packed rows during namespace and replica walks, and account for each inline file without an owning copy. |
+| [Packed inline validation fixture](../../tests/test_native_indexed_volume.cpp) | `0ae66b41c91436fd605f133ea86fad98828d3757` | 1–3,129 | Refuse an untrimmed inline suffix even when the enclosing object and inode page framing are valid. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

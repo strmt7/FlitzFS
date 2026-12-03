@@ -1353,6 +1353,13 @@ The cache is released before the separate object walk, which still
 verifies both replicas. Name bindings, inode inventory, extent owners
 and the two writable fences remain required.
 
+Both passes validate the inline suffix of each packed inode in its checked
+frame. The audit borrows those bytes and uses their presence for allocation
+accounting. File reads and edits obtain their own payload bytes from the
+checked frame. The 32,768-file fixture with 17-byte payloads removes
+65,536 allocation requests per writable attach at both failure units.
+[Packed inline audit evidence](evidence/cloud-packed-inline-audit-2026-12-03.json)
+
 | Files | Name order | Prior reopen image reads | Candidate image reads |
 | ---: | --- | ---: | ---: |
 | 1,024 | Permuted | 2,335,733 B | 1,286,029 B |

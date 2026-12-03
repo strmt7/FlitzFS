@@ -1118,7 +1118,7 @@ Bytes encode_indexed_inode(const IndexedInodeInput& input,const IndexedVolumeRoo
   }
   return bytes;
 }
-IndexedInodeInput decode_indexed_inode(std::span<const std::byte> bytes,std::uint64_t inode,
+IndexedInodeFrame decode_indexed_inode_frame(std::span<const std::byte> bytes,std::uint64_t inode,
     const IndexedVolumeRoot& root) {
   if(bytes.size()<node_header(7) || integer(bytes,50,2))
     fail(Code::corrupt,"indexed inode has inline extents");
@@ -1131,7 +1131,7 @@ IndexedInodeInput decode_indexed_inode(std::span<const std::byte> bytes,std::uin
     if(node.basic)validate_basic(*node.basic,node.directory);
   }catch(const NativeFsError&) { fail(Code::corrupt,"invalid indexed inode fields"); }
   std::optional<IndexedDirectoryShape> shape;
-  Bytes inline_data;
+  std::span<const std::byte> inline_bytes;
   if(cursor!=bytes.size()) {
     const auto suffix=bytes.subspan(cursor);
     if(node.directory && root.directory_shapes) {
@@ -1140,13 +1140,21 @@ IndexedInodeInput decode_indexed_inode(std::span<const std::byte> bytes,std::uin
         fail(Code::corrupt,"indexed deleted directory shape has children");
     }else if(!node.directory && root.inline_files && node.size<=kIndexedInlineFileBytes &&
         suffix.size()<=node.size && suffix.back()!=std::byte{}) {
-      inline_data.assign(suffix.begin(),suffix.end());
+      inline_bytes=suffix;
     }else fail(Code::corrupt,"unexpected indexed inode extension");
   }
-  return {node.inode,node.parent,node.size,node.born,node.modified,node.directory,std::move(node.name),
+  return {{node.inode,node.parent,node.size,node.born,node.modified,node.directory,std::move(node.name),
       node.basic,std::move(node.security),node.allocation,
       node.delete_pending?IndexedLifetime::pending:
-          node.unlinked?IndexedLifetime::detached:IndexedLifetime::linked,std::move(shape),std::move(inline_data)};
+          node.unlinked?IndexedLifetime::detached:IndexedLifetime::linked,std::move(shape),{}},inline_bytes};
+}
+IndexedInodeInput IndexedInodeFrame::materialize() && {
+  if(!inline_bytes.empty())inode.inline_data.assign(inline_bytes.begin(),inline_bytes.end());
+  return std::move(inode);
+}
+IndexedInodeInput decode_indexed_inode(std::span<const std::byte> bytes,std::uint64_t inode,
+    const IndexedVolumeRoot& root) {
+  return decode_indexed_inode_frame(bytes,inode,root).materialize();
 }
 }
 
