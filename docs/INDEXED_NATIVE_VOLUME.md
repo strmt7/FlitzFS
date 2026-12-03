@@ -1085,9 +1085,11 @@ layout equivalence and enough retained source state for immediate rollback.
 Direct indexed compaction handoff fully audits the freshly opened source
 and target under their backing leases. The equivalence comparison checks
 logical object bytes in those audited snapshots. The handoff checks both
-snapshots again for newly observed degradation, then fences and fully
-audits the target. It freshly audits the source again before writing
-either selector slot.
+snapshots again for newly observed degradation, then fences and reopens
+the target. For a mirrored indexed target, the exact checkpoint binds the
+decoded evidence from before the fence. The target still reads and checks
+both stored copies. Other paged targets receive a full native audit. The
+source receives a fresh audit before either selector slot is written.
 
 The raw 1,024-file fixture measured 3,588,096 occupied bytes including history
 and redundancy. Open read 90,736 backing bytes and a path lookup read 179,292.

@@ -86,7 +86,7 @@ class Ram final:public StoreByteIo {
   std::array<std::uint64_t,2> unreadable_offsets{no_read_fault,no_read_fault};
   mutable std::uint64_t corrupt_read_offset=no_read_fault,corrupt_read_number=0,corrupt_followup_offset=no_read_fault;
   mutable std::uint64_t matching_reads=0,corrupted_read_start=no_read_fault;
-  std::size_t corrupt_read_after_flush=0;
+  std::size_t read_fault_after_flush=0;
   unsigned failure=0;
   std::uint32_t failure_unit=65536; // Explicit model, default old behavior.
   std::uint64_t extent() const override{return live.size();}
@@ -95,12 +95,13 @@ class Ram final:public StoreByteIo {
   void read_exact(std::uint64_t at,std::span<std::byte> out) const override{
     if(at>live.size() || out.size()>live.size()-at)throw std::runtime_error("RAM read");
     read_bytes+=out.size();++read_calls;
-    for(const auto offset:unreadable_offsets)
+    const bool inject_fault=flushes>=read_fault_after_flush;
+    if(inject_fault)for(const auto offset:unreadable_offsets)
       if(offset>=at && offset-at<out.size())throw std::runtime_error("modeled unreadable range");
     std::copy_n(live.begin()+static_cast<std::ptrdiff_t>(at),out.size(),out.begin());
     // Count every read covering the selected byte, irrespective of the
     // caller's batching. Corrupt just that byte on the selected observation.
-    if(flushes>=corrupt_read_after_flush && corrupt_read_offset>=at && corrupt_read_offset-at<out.size() &&
+    if(inject_fault && corrupt_read_offset>=at && corrupt_read_offset-at<out.size() &&
         ++matching_reads==corrupt_read_number) {
       corrupted_read_start=at;
       out[static_cast<std::size_t>(corrupt_read_offset-at)]^=std::byte{1};

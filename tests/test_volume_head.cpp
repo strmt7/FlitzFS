@@ -1,6 +1,7 @@
 #include "flitzfs/native_session.hpp"
 #include "flitzfs/volume_head.hpp"
 #include "native_fs_fixture.hpp"
+#include "native_name_index.hpp"
 #include "native_security_fixture.hpp"
 #include "paged_physical_inspection.hpp"
 #include "record_digest.hpp"
@@ -497,33 +498,40 @@ void indexed_compacted_publication(std::uint32_t unit,bool pack_inodes) {
   for(unsigned file=0;file<files;++file)
     require(verified.read(name(file),0,2048)==input(file),"indexed handoff changed acknowledged file bytes");
 
-  // Disrupt a target mirror only after its publication fence. The fresh
-  // before-fence audit and exact comparison must not stand in for this read.
-  const auto damaged=image(target->stable,unit),failed_head=make_backing();
-  const auto damaged_view=NativeFilesystemSnapshot::open_image(damaged,storage);
-  std::uint64_t peer=0;
-  detail::PagedPhysicalInspection::visit(damaged_view,[&](const auto& record) {
-    if(!peer && record.object_id>1)peer=record.peer;
+  // Fault the selected payload only after the target fence. Exercise both
+  // a corrupt peer with a survivor and loss of both readable replicas.
+  detail::PagedPhysicalRecord payload{};
+  detail::PagedPhysicalInspection::visit(right,[&](const auto& record) {
+    constexpr auto data_domain=detail::kNativeIndexedDataObject;
+    if(!payload.peer && record.object_id>data_domain && record.object_id<2*data_domain)payload=record;
   });
-  require(peer!=0,"indexed handoff fault fixture lacks a mirrored payload");
-  auto failed_owner=NativeVolumeHeadWriter::create(failed_head,id(90),left);
-  const auto selected_before=NativeVolumeHeadView::inspect_selector(*failed_head,id(90));
-  const auto failed_head_writes=failed_head->write_bytes,damaged_writes=damaged->write_bytes;
-  damaged->corrupt_read_offset=peer;
-  damaged->corrupt_read_number=1;
-  damaged->corrupt_read_after_flush=damaged->flushes+1;
-  rejects_code([&]{(void)failed_owner.publish_compacted(left,damaged_view);},NativeFsErrorCode::invalid_operation);
-  require(failed_owner.poisoned() && damaged->flushes==damaged->corrupt_read_after_flush &&
-      damaged->corrupted_read_start<=peer && failed_head->write_bytes==failed_head_writes &&
-      damaged->write_bytes==damaged_writes &&
-      NativeVolumeHeadView::inspect_selector(*failed_head,id(90)).selection==selected_before.selection,
-      "indexed handoff selected a target with a failed replica read after its fence");
-  const auto retained=NativeVolumeHeadView::open(failed_head,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo> {
-    return key==id(1)?source:nullptr;
-  });
-  require(retained.filesystem().read(name(files-1),0,2048)==input(files-1),
-      "rejected indexed handoff changed the earlier selected file");
-  ++cases;
+  require(payload.primary && payload.peer,"indexed handoff fault fixture lacks a mirrored payload");
+  for(bool lose_both:{false,true}) {
+    const auto damaged=image(target->stable,unit),failed_head=make_backing();
+    const auto damaged_view=NativeFilesystemSnapshot::open_image(damaged,storage);
+    auto failed_owner=NativeVolumeHeadWriter::create(failed_head,id(90),left);
+    const auto selected_before=NativeVolumeHeadView::inspect_selector(*failed_head,id(90));
+    const auto failed_head_writes=failed_head->write_bytes,damaged_writes=damaged->write_bytes;
+    damaged->read_fault_after_flush=damaged->flushes+1;
+    if(lose_both)damaged->unreadable_offsets={payload.primary,payload.peer};
+    else {
+      damaged->corrupt_read_offset=payload.peer;
+      damaged->corrupt_read_number=1;
+    }
+    rejects_code([&]{(void)failed_owner.publish_compacted(left,damaged_view);},
+        lose_both?NativeFsErrorCode::storage_failure:NativeFsErrorCode::invalid_operation);
+    require(failed_owner.poisoned() && damaged->flushes==damaged->read_fault_after_flush &&
+        (lose_both || damaged->corrupted_read_start<=payload.peer) && failed_head->write_bytes==failed_head_writes &&
+        damaged->write_bytes==damaged_writes &&
+        NativeVolumeHeadView::inspect_selector(*failed_head,id(90)).selection==selected_before.selection,
+        "indexed handoff selected a target with a failed replica read after its fence");
+    const auto retained=NativeVolumeHeadView::open(failed_head,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo> {
+      return key==id(1)?source:nullptr;
+    });
+    require(retained.filesystem().read(name(files-1),0,2048)==input(files-1),
+        "rejected indexed handoff changed the earlier selected file");
+    ++cases;
+  }
 }
 void recompression_faults(bool compact) {
   const auto mode=StoreCompressionMode::automatic;

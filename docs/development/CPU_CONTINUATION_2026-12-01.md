@@ -281,12 +281,17 @@ execution and mounted client behavior in the Windows hardware run.
    from the shuffled standalone target and 5.69 GB from the packed target.
    The phase trace attributed 0.81 GB and 1.89 GB of target reads to the
    repeated full audits inside equivalence. The direct indexed handoff
-   compares the already audited pair and still checks both images again
-   after the target fence. Preserve failed-target refusal and the earlier
-   selector when testing any further change to the durable proof.
+   compares the already audited pair. After the target fence, an exact
+   mirrored indexed checkpoint rereads and verifies both stored replicas
+   using the decoded proof from before the fence. Standalone and packed
+   target reads reached 0.96 GB and 1.96 GB at 131,072 shuffled files. The
+   final source audit still reads and decodes its full inventory. Scope any
+   subsequent source-side reuse to healthy audited checkpoints, and replay
+   the degraded-source repair path and the earlier-selector fault witness.
    [Held-out replay and invocation](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
    [Compaction and retirement evidence](../evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
    [Handoff audit evidence](../evidence/cloud-indexed-handoff-audit-reuse-2026-12-03.json)
+   [Fenced replica evidence](../evidence/cloud-indexed-handoff-fenced-replicas-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

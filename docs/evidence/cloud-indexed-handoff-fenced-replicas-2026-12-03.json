@@ -1,0 +1,338 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T21:16:10+00:00",
+  "base_commit": "35bb81d3e6bd3f08e794f3f77f8d6daeda0374fe",
+  "base_tree": "b8bd217810b777466c2a665e11f12e2574dfbd75",
+  "source_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "2889d58133b62a7d8436356b5ce30bc84a1fd5cf",
+    "src/native_filesystem.cpp": "b6104e2402bc88735c37d163a51ef778ce8c57e8",
+    "src/volume_head.cpp": "4e4759f4f3adda54092873627aae941cd7619e28",
+    "tests/native_fs_fixture.hpp": "d3a213d8d0bff207e733950274f2e4801b4d670f",
+    "tests/test_volume_head.cpp": "dd67bb86ab1bd7acd65c9058e9b7c03ec8997c5d"
+  },
+  "scope": "GNU Linux x64 -O2 exact indexed compaction handoff on mirrored RAM, raw and pinned-codec regression builds, and Windows x64 syntax.",
+  "method": "Replay the same checked compaction, target fencing, replica proof and selector publication. The candidate retains the full checked native audit and byte equivalence before the fence and uses exact stored-record verification after reopening the target. Reopen each selected image independently after releasing the source. Require exact file readback, equal physical occupancy, durable image and selector digests, and identical target writes and selector barriers.",
+  "fault_fixture": "At both failure units and for exact and projected packed handoff, corrupt a single data replica read after the target fence or refuse both data replica reads after the fence. The earlier selector retains its exact selection and file bytes. Raw and pinned-codec candidate builds match the unchanged full-audit control on all eight cases.",
+  "binary_sha256": {
+    "baseline-profile": "c33ff8210b570d28e3aac1486164524616fe68ed9bcc690c5eccbe30ef26805f",
+    "candidate-profile": "85ace2a695b5153352926f891e1efabf3d0316e012db07ebcedd17a5ef4b26cd",
+    "control-head": "afad8ce2944e61aa32c7007b0c56b98852acd10d8b25c256685cf438052d1d5e",
+    "raw-head": "a82fa40a6166eacb053fb54b76802b36625d1c57833ecb2dc2941108c022bda0",
+    "codecs-head": "5c820636dfdd2374b84d4985f44d80233cff9310512d0eacb152c9e0b9ad5bea",
+    "raw-volume": "e58cbae9f06822f356d66c5e668743dd12a127145c23dc210a13ce322bc24014",
+    "codecs-volume": "71ed575437d086095cff59cd55f2d036db98d61cabe8b7b32b322cb6eb70902f"
+  },
+  "matrix": {
+    "standalone-32768-4096-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "32768",
+        "4096",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "70437772156e1e31d3ee5cf6be7ac90f39c882acbcd0d8375dacdd72f6c13195",
+        "17f035ac4f8e513d9cab1a22d2e84a7ff3db2d6f660d1409b23eb97bc24764d1"
+      ],
+      "baseline": {
+        "image_read_bytes": 96130634,
+        "image_read_calls": 127343,
+        "cpu_ticks": 466771
+      },
+      "candidate": {
+        "image_read_bytes": 79159907,
+        "image_read_calls": 89204,
+        "cpu_ticks": 443363
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 16384,
+        "head_read_calls": 4,
+        "head_write_bytes": 8192,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 23683072,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "fd53e259cddba745f5d71cb9172765d11910ce8297af167dc48b13085a8bbe9d",
+        "target": "aafeb3e86ce8a1d25b2c38b0a69750174f46ce5b1c6cdb7b02597ca59595a908",
+        "head": "b9744f3cb11ceb675e2a6b823ee8db69f756d0d278fcbfee68185c30b7cd5a8b",
+        "exact": "1"
+      }
+    },
+    "packed-32768-4096-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "packed",
+        "32768",
+        "4096",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "aacca900e1466c1f90ec486dadc926d8ba2fe3bfe657dabaa30d980e60cc40fc",
+        "fd62749e565b880a1b8d52b650a12dd9a236d8eafd3d4bb475a2970c4c5e9f1e"
+      ],
+      "baseline": {
+        "image_read_bytes": 221343380,
+        "image_read_calls": 90891,
+        "cpu_ticks": 692511
+      },
+      "candidate": {
+        "image_read_bytes": 126128132,
+        "image_read_calls": 53830,
+        "cpu_ticks": 493018
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 16384,
+        "head_read_calls": 4,
+        "head_write_bytes": 8192,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 12148736,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "808dadd52564be125d29d56a159a10dc4b20c0d359df0252ef92399692650801",
+        "target": "52bcaf4ef13ebbe4c2d0cb76d1ccad79d2e7a30790998436149cd66a7d5e9feb",
+        "head": "b9744f3cb11ceb675e2a6b823ee8db69f756d0d278fcbfee68185c30b7cd5a8b",
+        "exact": "1"
+      }
+    },
+    "standalone-131072-4096-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "131072",
+        "4096",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "0034386cbe0f93058b16620448d5bb18b08d539eecc1bdd228404499434f9dfd",
+        "1d1356bfd21850ac63bebae645f243e779f0a3c504e34fa4ca0b22c756b0c811"
+      ],
+      "baseline": {
+        "image_read_bytes": 1676996317,
+        "image_read_calls": 824427,
+        "cpu_ticks": 5254027
+      },
+      "candidate": {
+        "image_read_bytes": 962362230,
+        "image_read_calls": 514080,
+        "cpu_ticks": 4506479
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 16384,
+        "head_read_calls": 4,
+        "head_write_bytes": 8192,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 94502912,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "5f58eeb6c11e2fc62f91b1bbdbf00981c761c5c5d7a3c24482e3c4cc40bcc71f",
+        "target": "bf4c312912a668697f54a8a25d4aeb6ccc1ad3b674c885dc086c53569f0ddd67",
+        "head": "ea978220136b27208587042c8b2ac71f685f030ecab1e8c353ad6ad075476063",
+        "exact": "1"
+      }
+    },
+    "packed-131072-4096-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "packed",
+        "131072",
+        "4096",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "fa322fd0b3cb5e2838ef1e089853e5996e2d5a4dd82f3c1b33fda30fffc001fa",
+        "67a0c515eb8fd587e50e99afd787c6a1c9e7bd352a6b39fba4f113b7514ce55f"
+      ],
+      "baseline": {
+        "image_read_bytes": 3803397397,
+        "image_read_calls": 1411683,
+        "cpu_ticks": 8862023
+      },
+      "candidate": {
+        "image_read_bytes": 1962955790,
+        "image_read_calls": 739099,
+        "cpu_ticks": 7191956
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 16384,
+        "head_read_calls": 4,
+        "head_write_bytes": 8192,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 48340992,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "077705252dce16357836b9817fb6e0cc7f40f6b6d80ba8b3326a5d6f18e15954",
+        "target": "3174ece89c6c9258eddc14866c7e106a70cbe258de0bc83918aa7975ff28622b",
+        "head": "ea978220136b27208587042c8b2ac71f685f030ecab1e8c353ad6ad075476063",
+        "exact": "1"
+      }
+    },
+    "standalone-131072-65536-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "131072",
+        "65536",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "12fbf53cca5d459f70af0dadf9aae58843d0070dc95cbc28f36ae15a61cea114",
+        "6115322df6be07510d39a7f50c293eee123a92372ceb164fdb3ad1bc09116d73"
+      ],
+      "baseline": {
+        "image_read_bytes": 1676996317,
+        "image_read_calls": 763393,
+        "cpu_ticks": 5893188
+      },
+      "candidate": {
+        "image_read_bytes": 962362230,
+        "image_read_calls": 462338,
+        "cpu_ticks": 5078505
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 262144,
+        "head_read_calls": 4,
+        "head_write_bytes": 131072,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 94633984,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "ee722bcaee635c4ff279e7401315ab993ac667a5de0f39749d4f61b52b704133",
+        "target": "0801d60809d77eb4281f5480a547f0087ff05ada73b246ad93ff108ae93521e4",
+        "head": "f1a9300ad03a82c7cff274cd6ea6d8aa6b364d581f56bb1b590bc7655661cb57",
+        "exact": "1"
+      }
+    },
+    "packed-131072-65536-19391": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "packed",
+        "131072",
+        "65536",
+        "64",
+        "19391"
+      ],
+      "log_sha256": [
+        "10d8d188dd1323bc9fd2dd6381895d895408d77aa249e53a3f271e3cf57b0d92",
+        "f9e1a3235068e2b4f95f0b0b3192031fe2776ee1597385529a035d45f81fbbc5"
+      ],
+      "baseline": {
+        "image_read_bytes": 3803397397,
+        "image_read_calls": 1323559,
+        "cpu_ticks": 9084121
+      },
+      "candidate": {
+        "image_read_bytes": 1962955790,
+        "image_read_calls": 681987,
+        "cpu_ticks": 10404061
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 262144,
+        "head_read_calls": 4,
+        "head_write_bytes": 131072,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 48496640,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "b460d6f66cc23ba30ef4f35c6d927d8cca0c88c2ba63988ff8b97d071b6184ea",
+        "target": "546b5cc3dcdc7d9d8a49c42ba10feec1bb9ba787f47c0e881ed9bc9a2c0b3997",
+        "head": "f1a9300ad03a82c7cff274cd6ea6d8aa6b364d581f56bb1b590bc7655661cb57",
+        "exact": "1"
+      }
+    },
+    "standalone-131072-4096": {
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "131072",
+        "4096",
+        "64"
+      ],
+      "log_sha256": [
+        "86ba482d958b06daebd6f4410d6e445119a29ccdffa56f1050be80bb063c7a4b",
+        "425d6cbf07e1cc86768260ecddff58759fa848e45d852619ac026ffbeddeb713"
+      ],
+      "baseline": {
+        "image_read_bytes": 367849932,
+        "image_read_calls": 254928,
+        "cpu_ticks": 1267902
+      },
+      "candidate": {
+        "image_read_bytes": 308109949,
+        "image_read_calls": 229829,
+        "cpu_ticks": 1163220
+      },
+      "matched_selection": {
+        "image_write_bytes": 0,
+        "image_flushes": 1,
+        "head_read_bytes": 16384,
+        "head_read_calls": 4,
+        "head_write_bytes": 8192,
+        "head_flushes": 2,
+        "model_image_extent_bytes": 94748672,
+        "clock_hz": 1000000
+      },
+      "durable_digest": {
+        "source": "a2a88313940627948029d8ef9268f16cfc8a0c4b6366ee9a651915e573c3993f",
+        "target": "376e56248a474e354a7ab6779a1dbfb9cdda2e988534a3ce14171d54f987580e",
+        "head": "ea978220136b27208587042c8b2ac71f685f030ecab1e8c353ad6ad075476063",
+        "exact": "1"
+      }
+    }
+  },
+  "fault_test_summary": {
+    "schema": 1,
+    "phase": "--indexed-handoff",
+    "checks": 1068,
+    "fault_cases": 8,
+    "head_bytes": 131072,
+    "files_created": false,
+    "mounted": false,
+    "gpu": false,
+    "complete": true
+  },
+  "regression_log_sha256": {
+    "control-head-indexed-handoff": "3afc2430de1bf7f7f47f29fb8b02890771a30c595be99aec505cb89ddfbcb63f",
+    "raw-head-indexed-handoff": "5eb169ceba241d8c0edcfbc2ddf2226e3b9ef6297f1908a2efd403c917e65db3",
+    "raw-head-compact-head": "625d03b06439e2ecc04e844b7b65a26a31f933b77830a88f1864f428c2ab7248",
+    "raw-head-publish": "d5bdb9c5491df67a08e6bdb28f53dfd8ac4c80cf458c5ef921f0a55532ae9402",
+    "raw-head-recompress-invariants": "d52cd5c65ffa535d603e32fd1940d5928bd6491d63b23420fd768d3d4a91e904",
+    "codecs-head-indexed-handoff": "5eb169ceba241d8c0edcfbc2ddf2226e3b9ef6297f1908a2efd403c917e65db3",
+    "codecs-head-compact-head": "625d03b06439e2ecc04e844b7b65a26a31f933b77830a88f1864f428c2ab7248",
+    "codecs-head-publish": "d5bdb9c5491df67a08e6bdb28f53dfd8ac4c80cf458c5ef921f0a55532ae9402",
+    "codecs-head-recompress-invariants": "b0e6556a286004672b089f9bcfc62138f6c72bf170a4858b9c614122bc254fb4",
+    "raw-volume-dense-session": "516b423d1c9cf211d78f44a58876cfa7375f2e531473a48ffa5f8f0246e3ed7b",
+    "raw-volume-dense-session-cuts": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+    "raw-volume-selected-file-recovery": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+    "raw-volume-sealed-ranges": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf",
+    "codecs-volume-dense-session": "8d1e6a73367f393a4dd7c3e7c95a5ab2d204f4282c12a319edc3233913cb8d1e",
+    "codecs-volume-dense-session-cuts": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+    "codecs-volume-selected-file-recovery": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+    "codecs-volume-sealed-ranges": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+  },
+  "windows_syntax_log_sha256": "c002f4c2f8f1c8c6067074a69139ad9afdb0d5ab8a7829904da9dee5738c1168",
+  "qualification": "Modeled RAM handoff and replica faults. Installed Windows and physical-media interruption remain open."
+}

@@ -459,7 +459,9 @@ NativeVolumeHeadInfo NativeVolumeHeadWriter::publish_compacted_impl(
       old.compare_audited_indexed_compaction(candidate,closed_indexed);
       Impl::exact(source,old);Impl::exact(target,candidate);
     }else source.verify_compacted_equivalent_for_volume_head(target);
-    mutation=true;target_io->flush();auto checked=Impl::fresh(target_io,next.storage);Impl::exact(target,checked);
+    mutation=true;target_io->flush();
+    auto checked=NativeFilesystemSnapshot::open_image(target_io,next.storage);
+    checked.verify_compacted_target_after_fence(candidate);Impl::exact(target,checked);
     if(checked.storage_info().degraded_checkpoint || checked.storage_info().degraded_root)
       fail(Code::corrupt,"handoff target lost protection after flush");
     // Source remains unchanged and quiescent through candidate fencing.

@@ -306,6 +306,14 @@ independent file readback matched. Injecting a target peer read fault after
 its fence still kept the earlier selector authoritative at both failure
 units. [Handoff audit evidence](evidence/cloud-indexed-handoff-audit-reuse-2026-12-03.json)
 
+Direct mirrored indexed handoff checks both stored target replicas again
+after the fence. It reuses the pre-fence decoded audit only for the exact
+reopened checkpoint. At 131,072 shuffled files, target reads at publication
+fell again from 1.68 GB to 0.96 GB for standalone and from 3.80 GB to 1.96 GB
+for packed. Both modeled geometries preserved durable hashes and file bytes.
+A corrupt peer or two unreadable data replicas after the target fence left
+the earlier selection readable. [Fenced replica evidence](evidence/cloud-indexed-handoff-fenced-replicas-2026-12-03.json)
+
 Both digest builds passed the same nested fixture with 64 KiB failure units
 for the image and selector. Read bytes, fences and exact CPU readback matched
 the 4 KiB runs. The 64 KiB image occupied 337,248,256 bytes and required 30,209
