@@ -231,7 +231,12 @@ template<class F>void until(F&& predicate,std::uint64_t deadline,
     const char* timeout_message="Application qualification deadline exceeded") {
   while(!predicate()) {
     if(GetTickCount64()>=deadline)throw std::runtime_error(timeout_message);
-    MSG m{};while(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageW(&m);}
+    MSG message{};
+    // Recheck progress and the deadline even while the queue stays busy.
+    for(unsigned dispatched=0;dispatched<32 && PeekMessageW(&message,nullptr,0,0,PM_REMOVE);++dispatched) {
+      TranslateMessage(&message);
+      DispatchMessageW(&message);
+    }
     Sleep(5);
   }
 }
@@ -925,7 +930,8 @@ void named_mounted_inline(const std::filesystem::path& fixture,const app_fixture
         throw std::runtime_error("Named mounted client failed with process status "+std::to_string(result.exit_code));
       volume.stop_and_join();
       require(volume.view().retired && volume.view().write_restart_ready &&
-          GetFileAttributesW(root.c_str())==INVALID_FILE_ATTRIBUTES,"Named mounted owner did not retire");
+          GetFileAttributesW(root.c_str())==INVALID_FILE_ATTRIBUTES && GetLastError()==ERROR_FILE_NOT_FOUND,
+          "Named mounted owner did not retire");
       {
         const auto view=volume.inspect_retired();
         const auto& selected=view.filesystem();

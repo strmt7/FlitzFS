@@ -11,9 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-The 487 fully reviewed files account for 143,402 reviewed lines.
-Three baseline fixtures contain the remaining 10,573
-unchecked lines. Add a
+The 488 fully reviewed files account for 145,909 reviewed lines.
+Two baseline fixtures contain the remaining 8,066 unchecked lines. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -1044,12 +1043,18 @@ Use the [CPU continuation plan](CPU_CONTINUATION_2026-12-01.md) for the
 current package dependencies and the [implementation plan](../IMPLEMENTATION_PLAN.md)
 for the full product criteria.
 
+### Windows application qualification fixture
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Baseline application fixture](../../tests/windows_volume_app_tests.cpp) | `8cf8d2dfb6d04b4d004b0cf30901c196c25becdc` | 1–2,507 | Locked memory ownership, allocation failures, message handling, GUI controls, mounted writes, report receipts and independent recovery |
+| [Current application fixture](../../tests/windows_volume_app_tests.cpp) | `0cd24ce19870e93e54f874cd9b195fb2a3c8d555` | 1–2,611 | Waits recheck progress after bounded dispatch, and named mount retirement requires the expected missing-leaf status. Both Windows AMD64 variants compiled. [Modeled and hosted evidence](../evidence/cloud-windows-app-fixture-review-2026-12-03.json) |
+
 ### Remaining fixture review
 
 1. Read `test_winfsp_controller.cpp`. Match driver-free dispatch, handle
    retirement and independent reopen to the exact hosted test archive.
    Record optional AMD route evidence under its own installed device run.
-2. Read `windows_volume_app_tests.cpp` and `winfsp_write_probe.cpp`. Bind
-   both to the current app and disposable mount runner, including stage
+2. Read `winfsp_write_probe.cpp`. Bind it to the disposable mount runner, including stage
    deadlines, owned cleanup and independent operation receipts. Compare
    observed outputs across selected writes, restart and refusal modes.

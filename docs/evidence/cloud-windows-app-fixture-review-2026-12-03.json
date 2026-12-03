@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "e63fd0a065c740b9b0b117c11d0851492e8687f4",
+  "fixture": "tests/windows_volume_app_tests.cpp",
+  "baseline_fixture_blob": "8cf8d2dfb6d04b4d004b0cf30901c196c25becdc",
+  "baseline_checked_lines": [1, 2507],
+  "current_fixture_blob": "0cd24ce19870e93e54f874cd9b195fb2a3c8d555",
+  "current_checked_lines": [1, 2611],
+  "fixture_sha256": "b552f2bf904c83dafa5aabfcd9ade55db45351b4afa4961537e3718cd290db10",
+  "portable_message_loop": {
+    "scope": "Exact extracted wait function with an independently modeled Win32 message queue and clock",
+    "scenarios": ["empty queue progress", "finite queue", "busy queue completion", "busy queue deadline", "already expired"],
+    "maximum_dispatches_per_turn": 32,
+    "dispatches_at_completion": 64,
+    "previous_dispatches_before_first_progress_recheck": 10000,
+    "dispatches_before_modeled_deadline": 96
+  },
+  "current_windows_amd64_compile": {
+    "compiler": "GCC 14.2 MinGW POSIX targeting Windows 10 FE, with pinned WinFsp 2.2 headers and a private barrier compatibility include",
+    "portable_object_sha256": "dc9425336f27bb7c834343ac06456f696c208ca0824504bd8bee5ec40d39d1b5",
+    "publication_observer_object_sha256": "82e7d65b2388143d9f7da94b23ca1b33cae04202b62a59b18505924105cbfea9",
+    "executed": false
+  },
+  "prior_hosted_app": {
+    "commit": "d8f7f7bda1f4965d415c2f34c059295538485f1d",
+    "fixture_blob": "40e81808d2f1da93d918c4e9a1254e253a33ddae",
+    "run_id": 47114871146,
+    "application_job_id": 144283042175,
+    "explorer_cpu_job_id": 144283041545,
+    "artifact_id": 15726962533,
+    "archive_sha256": "cdd3db565594eb4c741656b1e837e437dfbaade5239d3a3e98feee549e59a476",
+    "manifest_sha256": "beb2993221bfb094f5688195332c184c5b8ddfc7219d6f6a77260010d4bfa078",
+    "verified_binaries": 2,
+    "verified_notices": 8,
+    "model_checks": 818,
+    "gui_checks": 53,
+    "balanced_handle_cycles": 3,
+    "handles_before_and_after": 138,
+    "observed_allocator_cuts": 9,
+    "explorer_driver_state_before_and_after": [],
+    "mounted_mode_executed": false
+  },
+  "release_qualified": false
+}
