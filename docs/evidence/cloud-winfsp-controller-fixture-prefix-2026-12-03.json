@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "a564d91e5411bfd0a5431a6d953ad87c4081fb87",
+  "fixture": "tests/test_winfsp_controller.cpp",
+  "baseline_fixture_blob": "35a67895957fbea42f8a2ff230792b679cc6e89e",
+  "baseline_checked_lines": [1, 1639],
+  "current_fixture_blob": "85bb15a7616297f089409bd9fb61de62f7f59e1c",
+  "current_checked_lines": [1, 1644],
+  "fixture_sha256": "6321e722bc0ad56a2d7246c1283dc639430fa07e9cd3719235b8383517a7d24b",
+  "modeled_callback_and_retirement": {
+    "scope": "Exact extracted controller fixture code with independent SDK dispatch and retirement models",
+    "exact_write_geometries": 5,
+    "refusals_before_sdk_call": 2,
+    "retirement_outcomes": 3,
+    "maximum_retirement_steps": 8,
+    "log_sha256": "2915f290b88da8fdb7528344eedc12992a2758c6a9f23d36efbc957f01a3d38d"
+  },
+  "current_windows_amd64_compile": {
+    "compiler": "GCC 14.2 MinGW Win32 threading with pinned WinFsp 2.2 headers and a private barrier compatibility include",
+    "portable_object_sha256": "3cbee34ec0eebb09ee1825f1d0e95a076fce4b1a31a19083e4a51754738e5918",
+    "hip_fixture_object_sha256": "0e162fa421faf400091eb08ac485daaa2111e34e0fa16b24030870acd1785f1c",
+    "executed": false
+  },
+  "prior_native_windows": {
+    "fixture_blob": "05e703f5461b178baba989952186f7160374249d",
+    "run_id": 47112767091,
+    "artifact_id": 15726142462,
+    "archive_sha256": "cb6c616fc422a9b88dafba9436fabc57c51e7c3241cda13151b2c3d134b922ff",
+    "ctest_log_sha256": "fc9e46d6a411927213bd03e4df20d010e7322109a81765198b448ae18affac04",
+    "controller_checks_by_mode": {
+      "default": 119, "memory": 2156, "read_only_memory": 34, "indexed_memory": 5277,
+      "selector_footprint": 17, "memory_remount": 4198, "volume_file": 3486
+    },
+    "controller_total_checks": 15287,
+    "exact_handle_balances": 7,
+    "dense_tail_before": 27918336,
+    "dense_tail_settled": 2293760,
+    "dense_scrub_examined_objects": 17,
+    "mounted_or_gpu_execution": false
+  },
+  "release_qualified": false
+}

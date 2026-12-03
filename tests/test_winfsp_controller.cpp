@@ -504,6 +504,8 @@ void callback_cleanup_close(Provider& p,PVOID context,bool written=false) {
   require(FspFileSystemOpClose(&p.fs,&request,&response)==STATUS_SUCCESS,"controller SDK Close");
 }
 void callback_file(Provider& p,unsigned n,const Bytes& bytes,std::size_t quantum=kNativeMaxReadBytes) {
+  if(!quantum || bytes.size()>(std::numeric_limits<ULONG>::max)())
+    throw std::invalid_argument("controller SDK fixture write geometry");
   const auto* table=p.fs.Interface;SIZE_T security_size=0;UINT32 attributes=0;
   require(table->GetSecurityByName(&p.fs,const_cast<PWSTR>(L"\\"),&attributes,nullptr,&security_size)==STATUS_BUFFER_OVERFLOW,
       "controller root security size");Bytes security(security_size);
@@ -512,11 +514,12 @@ void callback_file(Provider& p,unsigned n,const Bytes& bytes,std::size_t quantum
   auto name=L"\\f"+std::to_wstring(n);PVOID context=nullptr;FSP_FSCTL_FILE_INFO info{};
   require(table->Create(&p.fs,name.data(),FILE_NON_DIRECTORY_FILE,FILE_ALL_ACCESS,FILE_ATTRIBUTE_NORMAL,
       security.data(),0,&context,&info)==STATUS_SUCCESS,"controller SDK Create");
-  for(std::size_t offset=0;offset<bytes.size();offset+=quantum) {
+  for(std::size_t offset=0;offset<bytes.size();) {
     const auto length=static_cast<ULONG>((std::min)(quantum,bytes.size()-offset));
     ULONG count=0;
     require(table->Write(&p.fs,context,const_cast<std::byte*>(bytes.data()+offset),offset,length,
         FALSE,FALSE,&count,&info)==STATUS_SUCCESS && count==length,"controller SDK Write");
+    offset+=length;
   }
   Bytes out(bytes.size());ULONG count=0;require(table->Read(&p.fs,context,out.data(),0,static_cast<ULONG>(out.size()),&count)==STATUS_SUCCESS &&
       count==out.size() && out==bytes,"controller SDK byte readback");
@@ -647,7 +650,8 @@ void read_capture_pins_selected_image() {
       std::ranges::equal(std::span(decoded).last(original.size()),original),
       "the capture returned a different version of the retained extent");
   lease.reset();
-  while(domain.retire_store(image)==MemoryStoreRetirement::advanced) {}
+  for(std::uint64_t offset=0;offset<capacity;offset+=kStoreMaxObjectBytes)
+    if(domain.retire_store(image)!=MemoryStoreRetirement::advanced)break;
   const auto after=domain.usage();
   require(!image && before.stores==after.stores+1 && before.resident>after.resident &&
       before.reserved==after.reserved+capacity,"finished capture kept its memory image reserved");
@@ -1286,7 +1290,8 @@ int live_installed_native_read(bool missing,bool narrow=false,bool later=false) 
   const auto acquired=owner.view();
   const auto expected=missing?HipDiscoveryStatus::package_unavailable:HipDiscoveryStatus::ready;
   if(acquired.installed_read_status!=expected)
-    std::cerr<<"installed_read_identity status="<<static_cast<int>(*acquired.installed_read_status)
+    std::cerr<<"installed_read_identity status="
+        <<(acquired.installed_read_status?static_cast<int>(*acquired.installed_read_status):-1)
         <<" queries="<<acquired.installed_read_queries<<" exit="<<acquired.installed_read_worker_exit<<'\n';
   require(acquired.installed_read_attempts==1 && acquired.installed_read_status==expected,
       "Installed read package selection was unexpected");

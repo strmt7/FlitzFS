@@ -11,8 +11,9 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-The 489 fully reviewed files account for 148,255 reviewed lines.
-The final baseline fixture contains 5,720 unchecked lines. Add a
+The 489 fully reviewed files and the first 1,639 lines of the controller
+fixture account for 149,894 reviewed lines. The final fixture contains
+4,081 unchecked lines. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -953,8 +954,8 @@ and versions. The current provisioner blob is
 
 ### Partial source ranges
 
-Record checked ranges against the exact path and blob. The baseline totals
-count full files. Use `Ranges` followed by inclusive line pairs joined by
+Record checked ranges against the exact path and blob. Baseline line totals
+include partial ranges. Use `Ranges` followed by inclusive line pairs joined by
 ` · ` in this table. A position such as `:1875` explicitly revisits a range.
 
 | File | Git blob | Lines | Review |
@@ -968,6 +969,8 @@ count full files. Use `Ranges` followed by inclusive line pairs joined by
 | [Current group maintenance fixtures through packed publication](../../tests/test_native_group_maintenance.cpp) | `a70a383600242cd38a1414fd7cadc6a11c131212` | Ranges 1–2570 · 5383–5391 | Packed layout accounting checks the declared object count and strictly advancing IDs. Four matched modes preserved reported image sizes, I/O counts and 51 modeled recovery outcomes. [CPU and pagination evidence](../evidence/cloud-packed-profile-review-2026-12-03.json) |
 | [Current group maintenance fixtures through persisted discovery](../../tests/test_native_group_maintenance.cpp) | `75a95f7d811ef81ace07f52c61158ebd08828543` | Ranges 1–3781 · 5387–5395 | Packing fault checks now require the exact write or flush to fire, and declines count backing writes. Raw and codec profiles verified batch retirement, capacity resume, reference selection and independent recovery. [CPU and interruption evidence](../evidence/cloud-packed-interruption-review-2026-12-03.json) |
 | [Windows advice allocation fixture](../../tests/windows_volume_app_tests.cpp) | `40e81808d2f1da93d918c4e9a1254e253a33ddae` | Ranges 125–128 · 393–467 | Three actual allocation boundaries, independently decoded backing and retained application ownership |
+| [Baseline controller fixture through payload scrub](../../tests/test_winfsp_controller.cpp) | `35a67895957fbea42f8a2ff230792b679cc6e89e` | Ranges 1–1,639 | Backing admission, SDK callbacks, pinned capture, installed route checks, retirement and reopen of a saved scrub cursor |
+| [Current controller fixture through payload scrub](../../tests/test_winfsp_controller.cpp) | `85bb15a7616297f089409bd9fb61de62f7f59e1c` | Ranges 1–1,644 | Reject invalid callback write geometry before SDK calls, bound capture retirement and print a missing installed-route result safely. [Hosted and modeled evidence](../evidence/cloud-winfsp-controller-fixture-prefix-2026-12-03.json) |
 
 ## Windows app and primary sources
 
@@ -1054,6 +1057,6 @@ for the full product criteria.
 
 ### Remaining fixture review
 
-Read `test_winfsp_controller.cpp`. Match driver-free dispatch, handle
-retirement and independent reopen to the exact hosted test archive.
+Resume `test_winfsp_controller.cpp` at baseline line 1,640. Match driver-free
+dispatch, handle retirement and independent reopen to the hosted test archive.
 Record optional AMD route evidence under its own installed device run.
