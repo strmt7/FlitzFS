@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 309 files account for 80,428 reviewed lines on the baseline. The
-remaining 181 files and 73,547 baseline lines are queued. Add a
+These 312 files account for 80,768 reviewed lines on the baseline. The
+remaining 178 files and 73,207 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -340,6 +340,9 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Windows native image fixture](../../tests/native_windows_fixture.hpp) | `fa6ad31afd481befb92c7abb6d3e99b2861eaa25` | 1–125 | Owned hosted backing, bounded sparse and metadata workloads, and explicit fixture cleanup |
 | [Native security descriptor framing](../../src/native_security.cpp) | `ede78a6acc295389265566d8c53edbd988284fd1` | 1–44 | Bounded self-relative owner, group and ACL framing with opaque ACE content |
 | [ROCm qualification build](../../tests/rocm_compile/CMakeLists.txt) | `317f88c9efb426e60bac1f5349ea037d7c79e840` | 1–330 | Exact SDK and CPU decoder inputs, separate worker bundles, opt-in device fixtures and sanitizer staging |
+| [Windows GPU budget sampler](../../src/windows/gpu_budget.cpp) | `2f654fd270ca32413be13feb995183e82a8bd5e6` | 1–91 | Exact LUID and node, topology checks, bounded observation lifetime and terminal sampler retirement |
+| [Windows GPU budget interface](../../src/windows/gpu_budget.hpp) | `98c35251d3dd4f3572feac905f6a2794428f8b7d` | 1–43 | Thread-owned adapter binding, read-only telemetry and typed failure phase |
+| [Packed inode compatibility fixture](../../tools/dev/packed_inode_compatibility.cpp) | `023c4c6109b96070c673cd8cdee1b76fb98fdbc6` | 1–206 | Bounded historical and current readers, migration cursor and interruption, exact metadata, sparse bytes and durable output |
 
 ### Reviewed work after the baseline
 
@@ -422,6 +425,7 @@ original baseline.
 | [Native filesystem](../../src/native_filesystem.cpp) | `37089fe24816797ee8658d822c1d3df19717472d` | 1–3,141 | Legacy namespace reservation and exact continuation |
 | [Name index](../../src/native_name_index.cpp) | `fc45d2d58479543cb05075f0ca182e8869016c6a` | 1–785 | Staged page ownership with separate sibling checks |
 | [Store codec](../../src/store_codec.cpp) | `41829b898f56673cba36a68e8a5e724a8b753293` | 1–633 | Borrowed proposal baseline input and checked CPU selection |
+| [Store codec interface](../../src/store_codec.hpp) | `083aac49996f61b975c668dbaf4960d0db96bee5` | 1–95 | Explicit borrowed encoding contract, checked codec admission and bounded allocation caps |
 | [Initial delete tests](../../tests/test_native_initial_delete.cpp) | `8ea6607a641ba7ab32f81d68a3438fbe51613a14` | 1–332 | Linked directory pages, pending runtime intent and persistence controls |
 | [Paged store tests](../../tests/test_paged_store.cpp) | `ba4319062f413919edbc275b9d517a6d25169ac9` | 1–849 | Recovery fence observations, refusal and later readback |
 | [Core CI workflow](../../.github/workflows/ci.yml) | `365d3bd0f8862024440ea6afcaebbe34ee785ef9` | 1–658 | Native SDK refresh checks and separate real SDK staging |
@@ -436,6 +440,7 @@ original baseline.
 | [Native group read wire](../../src/native_group_read_wire.cpp) | `4ead6c1a14843368d6aab737c0a82a32bcd7cf1a` | 1–229 | Independent verification before retention and bounded resumable reply consumption |
 | [Prepared group reads](../../src/native_group_read.cpp) | `bdce521ef15fc9709cdc19a2443b8208854c8067` | 1–96 | Full extent digest, one checked prefix and unchanged logical accounting |
 | [Prepared group read interface](../../src/native_group_read.hpp) | `6b5bc18bb5c117960626c2c7aca36ec37d4a22b1` | 1–103 | Shared private verification and retention for borrowed and owned reply bytes |
+| [Indexed extent retirement](../../src/native_indexed_volume.cpp) | `5a93abe7124f3305b0f1acfe9ff4dbfea71f927a` | 1–3,593 | Carry checked extent bindings from enumeration into staged clear and bounded retirement, with independent commit checks |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

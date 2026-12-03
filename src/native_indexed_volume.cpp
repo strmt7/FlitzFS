@@ -704,8 +704,10 @@ class IndexedVolumeTransaction final {
     (void)edit(id);
     const auto parent=native_extent_key(id,0).parent;
     const auto page=index_.list(parent,{},retirement_quantum+1);
-    for(std::size_t i=0;i<(std::min)(retirement_quantum,page.size());++i)
-      clear_extent(load_extent(id,native_extent_block(page[i].key.name)));
+    for(std::size_t i=0;i<(std::min)(retirement_quantum,page.size());++i) {
+      const auto& row=page[i];
+      clear_extent(load_extent(id,native_extent_block(row.key.name),row.value));
+    }
     if(page.size()<=retirement_quantum)nodes_.at(id).value.reset();
   }
 
@@ -1322,14 +1324,15 @@ class IndexedVolumeTransaction final {
     payload_bytes_=rest+extent.payload.capacity();
   }
 
-  ExtentEdit& load_extent(std::uint64_t id,std::uint64_t block) {
+  ExtentEdit& load_extent(std::uint64_t id,std::uint64_t block,std::optional<std::uint64_t> checked_object={}) {
     auto it=extents_.find({id,block});
     if(it!=extents_.end())return it->second;
     if(extents_.size()==kStoreMaxObjects)fail(Code::limit,"indexed extent transaction budget");
     ExtentEdit value;
     const auto& n=nodes_.at(id);
     if(n.original_size) {
-      value.original=index_.find(native_extent_key(id,block));
+      // Enumeration and point lookup use the same immutable name index.
+      value.original=checked_object?checked_object:index_.find(native_extent_key(id,block));
       if(n.original_inline && block==0) {
         if(value.original)fail(Code::corrupt,"inline inode has an external extent");
         const auto& data=n.value->inline_data;
@@ -1367,7 +1370,7 @@ class IndexedVolumeTransaction final {
     if(nodes_.at(id).original_size)for(;;) {
       const auto page=index_.list(start.parent,after,64);
       if(page.empty())break;
-      for(const auto& row:page)clear_extent(load_extent(id,native_extent_block(row.key.name)));
+      for(const auto& row:page)clear_extent(load_extent(id,native_extent_block(row.key.name),row.value));
       after=page.back().key.name;
     }
     for(auto it=extents_.lower_bound({id,first});it!=extents_.end() && it->first.first==id;++it)

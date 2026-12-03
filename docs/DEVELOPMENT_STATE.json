@@ -21,6 +21,7 @@
   "cloud_semantic_failure_diagnostics": "docs/evidence/cloud-semantic-failure-diagnostics-2026-12-02.json",
   "cloud_indexed_validated_paths": "docs/evidence/cloud-indexed-validated-paths-2026-12-02.json",
   "cloud_indexed_ancestor_inodes": "docs/evidence/cloud-indexed-ancestor-inodes-2026-12-03.json",
+  "cloud_indexed_retirement_bindings": "docs/evidence/cloud-indexed-retirement-bindings-2026-12-03.json",
   "cloud_packed_inode_row_storage": "docs/evidence/cloud-packed-inode-row-storage-2026-12-02.json",
   "cloud_paged_record_framing": "docs/evidence/cloud-paged-record-framing-2026-12-02.json",
   "cloud_paged_copy_buffers": "docs/evidence/cloud-paged-copy-buffers-2026-12-02.json",

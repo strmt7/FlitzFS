@@ -1,0 +1,335 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T08:57:59+00:00",
+  "source": {
+    "control_commit": "68804c317f2e9d36a91f044789581f5f6082c45b",
+    "control_blob": "4e3f43b812b420ca16e03a1edb45e182ac56a783",
+    "candidate_blob": "5a93abe7124f3305b0f1acfe9ff4dbfea71f927a",
+    "source_sha256": "ac2200ed274af728b71a7555359e70ad230fcde9f0fd978477743663a2f48955",
+    "tested_diff_sha256": "898204c0d1e1de725451bba68bb1017a0b3f0296c3d10b91eee1333d78f35122"
+  },
+  "model": {
+    "platform": "Debian 13 on Intel Xeon Platinum 8573C, GCC 14.2.0 Release, single worker",
+    "scope": "Actual native indexed writer and independent CPU snapshot reader on fixture RAM. Runs cover 4096 and 65536 failure units, an ordinary full-extent truncate and remove, and five retirement quanta on a 273-block sparse file with a retained reader.",
+    "method": "Pass verified existing extent bindings from page enumeration into staging. Point access without an enumerated binding retains its own lookup. The stage still reads and verifies the protected extent and the commit still checks expected bindings.",
+    "comparison": "Exact stable backing digests, independent readback, unrelated file, writes, fences and the previous/advanced outcome at each modeled interruption. The truncate and remove controls matched backing reads. The read reduction is in bounded retirement.",
+    "counter_order": [
+      "control",
+      "candidate"
+    ],
+    "raw_binary_sha256": {
+      "control": "60f8d4d4ba5eee992802867b297c4c66710487bf095969996bfb93d6777aaf30",
+      "candidate": "0a4b03aab0e079384db03c0173b512b3bab8ec9bff7486c1937706ee1d3c00b4"
+    },
+    "probe_sha256": {
+      "instrument.py": "c480515adeeec7b431dcab78aa80afa997ef80c3c745db26fbbd4ecb0567fb3a",
+      "compare.py": "795892f09a34d92ddc1abd096dfd73bcc1a60ce1cceca20e584cd06e3c846af8",
+      "source/tests/test_native_indexed_volume.cpp": "5e0aa8b0aeab7ef2f358975d8c7187f37112a000923e3a59f17d553c101d1afa"
+    },
+    "cases_by_failure_unit": {
+      "4096": {
+        "witnesses": [
+          "retirement_profile_digest stage=original blake3=4234bc1fb8042cce34c3b00667d3e869454da31a3dc158bec5fac4656fbfa6da",
+          "retirement_profile_digest stage=truncated blake3=a7e00a66d731e4a81132a06f9d19ac6b083aae2dbf6a800c9afaf5f2b8c145ff",
+          "retirement_profile_digest stage=removed blake3=359cbb023ef7d5b6f6be2139cad704630469937c6d06a91500af9a83821e0862",
+          "indexed_reclamation_faults=51 previous=43 advanced=8",
+          "retirement_profile_digest stage=reaped blake3=4850810103c3fe41e9ed92eb07a8ffd35f7fa3d7ce9f1330ebec43320a678c71",
+          "indexed_large_retirement_blocks=273 quanta=5"
+        ],
+        "phase_totals": {
+          "truncate": {
+            "image_read_bytes": [
+              7731949,
+              7731949
+            ],
+            "image_read_calls": [
+              2082,
+              2082
+            ],
+            "image_write_bytes": [
+              40960,
+              40960
+            ],
+            "image_flushes": [
+              3,
+              3
+            ],
+            "cpu_ticks": [
+              14292,
+              12057
+            ]
+          },
+          "remove": {
+            "image_read_bytes": [
+              374020,
+              374020
+            ],
+            "image_read_calls": [
+              110,
+              110
+            ],
+            "image_write_bytes": [
+              40960,
+              40960
+            ],
+            "image_flushes": [
+              3,
+              3
+            ],
+            "cpu_ticks": [
+              10333,
+              10873
+            ]
+          },
+          "first_reap": {
+            "image_read_bytes": [
+              1676938,
+              1391754
+            ],
+            "image_read_calls": [
+              813,
+              557
+            ],
+            "image_write_bytes": [
+              49152,
+              49152
+            ],
+            "image_flushes": [
+              3,
+              3
+            ],
+            "cpu_ticks": [
+              3418,
+              2321
+            ]
+          },
+          "remaining_reaps": {
+            "image_read_bytes": [
+              4800685,
+              4207099
+            ],
+            "image_read_calls": [
+              1932,
+              1403
+            ],
+            "image_write_bytes": [
+              188416,
+              188416
+            ],
+            "image_flushes": [
+              12,
+              12
+            ],
+            "cpu_ticks": [
+              7769,
+              5938
+            ]
+          }
+        },
+        "modeled_interruption_cuts": {
+          "indexed_reclamation_faults": 51,
+          "previous": 43,
+          "advanced": 8
+        },
+        "total_reap_read_bytes": [
+          6477623,
+          5598853
+        ]
+      },
+      "65536": {
+        "witnesses": [
+          "retirement_profile_digest stage=original blake3=22d611d9715c6b8622f352cc55ef8c8d45fe4ba1e13718e74bda16cae90c5a2b",
+          "retirement_profile_digest stage=truncated blake3=c32baa65f73cbf3f684d32907ad444918c82f5fd20c7ab878c4f9886f4e67aa7",
+          "retirement_profile_digest stage=removed blake3=b73f7ef35c25d76f6a27827357892fcff8db12ea2d69748a505317e5b1c75f39",
+          "indexed_reclamation_faults=213 previous=205 advanced=8",
+          "retirement_profile_digest stage=reaped blake3=825c5f2a50a7882eb3d3f1e0daf75dfa3270b59f1e08a44c5102311302345156",
+          "indexed_large_retirement_blocks=273 quanta=5"
+        ],
+        "phase_totals": {
+          "truncate": {
+            "image_read_bytes": [
+              7731949,
+              7731949
+            ],
+            "image_read_calls": [
+              685,
+              685
+            ],
+            "image_write_bytes": [
+              270336,
+              270336
+            ],
+            "image_flushes": [
+              3,
+              3
+            ],
+            "cpu_ticks": [
+              25436,
+              19393
+            ]
+          },
+          "remove": {
+            "image_read_bytes": [
+              374020,
+              374020
+            ],
+            "image_read_calls": [
+              65,
+              65
+            ],
+            "image_write_bytes": [
+              270336,
+              270336
+            ],
+            "image_flushes": [
+              3,
+              3
+            ],
+            "cpu_ticks": [
+              10866,
+              13321
+            ]
+          },
+          "first_reap": {
+            "image_read_bytes": [
+              1676938,
+              1391754
+            ],
+            "image_read_calls": [
+              681,
+              489
+            ],
+            "image_write_bytes": [
+              270336,
+              270336
+            ],
+            "image_flushes": [
+              3,
+              3
+            ],
+            "cpu_ticks": [
+              5093,
+              4082
+            ]
+          },
+          "remaining_reaps": {
+            "image_read_bytes": [
+              4800685,
+              4207099
+            ],
+            "image_read_calls": [
+              1800,
+              1335
+            ],
+            "image_write_bytes": [
+              1081344,
+              1081344
+            ],
+            "image_flushes": [
+              12,
+              12
+            ],
+            "cpu_ticks": [
+              17766,
+              10785
+            ]
+          }
+        },
+        "modeled_interruption_cuts": {
+          "indexed_reclamation_faults": 213,
+          "previous": 205,
+          "advanced": 8
+        },
+        "total_reap_read_bytes": [
+          6477623,
+          5598853
+        ]
+      }
+    }
+  },
+  "linux_release_checks": {
+    "raw": {
+      "passed": [
+        "bounded_native_indexed_volume",
+        "bounded_native_indexed_reopen_replicas",
+        "bounded_native_indexed_inline_files",
+        "bounded_native_indexed_packed_inodes",
+        "bounded_native_indexed_ownership_shadow",
+        "bounded_native_shared_bases",
+        "bounded_native_shared_base_packed_xor",
+        "bounded_native_prepared_packed_reads",
+        "bounded_native_prepared_mixed_reads",
+        "bounded_native_shared_base_modular_delta",
+        "bounded_native_shared_base_sparse_xor",
+        "bounded_native_lifetime_invariants",
+        "bounded_native_lifetime_mark_faults",
+        "bounded_native_lifetime_cancel_faults",
+        "bounded_native_lifetime_detach_faults",
+        "bounded_native_lifetime_write_faults",
+        "bounded_native_lifetime_retire_faults",
+        "bounded_native_lifetime_finish_faults",
+        "bounded_native_allocated_event_invariants",
+        "bounded_native_allocated_event_create_faults",
+        "bounded_native_allocated_event_merge_faults",
+        "bounded_native_allocated_event_supersede_faults",
+        "bounded_native_allocated_event_trim_faults",
+        "bounded_native_allocation_invariants",
+        "bounded_native_allocation_reserve_faults",
+        "bounded_native_allocation_shrink_faults",
+        "bounded_native_allocation_write-grow_faults",
+        "bounded_native_allocation_eof-grow_faults"
+      ],
+      "elapsed_seconds": 76.74,
+      "test_log_sha256": "1282b028c8bbbdd9aa59f4295b0b2a4808570e166be03bcd8a20599e5757efec",
+      "artifact_sha256": {
+        "libflitzfs_core.a": "951260f15ed183e59c1e2658dc4f13c531a8f4fea7a9f030b2b60081008dbe7d",
+        "flitzfs_native_indexed_volume_tests": "97caa37d9787ac039a0cb389cc95b3fbe32c6127b5a9071b07337190ff31863a",
+        "flitzfs_native_shared_base_tests": "a9997ec578c2e863b4d9b783685a6ea9e8b581aa94d4cd2c877e30d08087f5a9"
+      }
+    },
+    "codecs": {
+      "passed": [
+        "bounded_native_indexed_volume",
+        "bounded_native_indexed_reopen_replicas",
+        "bounded_native_indexed_inline_files",
+        "bounded_native_indexed_packed_inodes",
+        "bounded_native_indexed_ownership_shadow",
+        "bounded_native_shared_bases",
+        "bounded_native_shared_base_packed_xor",
+        "bounded_native_prepared_packed_reads",
+        "bounded_native_prepared_mixed_reads",
+        "bounded_native_shared_base_modular_delta",
+        "bounded_native_shared_base_sparse_xor",
+        "bounded_native_lifetime_invariants",
+        "bounded_native_lifetime_mark_faults",
+        "bounded_native_lifetime_cancel_faults",
+        "bounded_native_lifetime_detach_faults",
+        "bounded_native_lifetime_write_faults",
+        "bounded_native_lifetime_retire_faults",
+        "bounded_native_lifetime_finish_faults",
+        "bounded_native_allocated_event_invariants",
+        "bounded_native_allocated_event_create_faults",
+        "bounded_native_allocated_event_merge_faults",
+        "bounded_native_allocated_event_supersede_faults",
+        "bounded_native_allocated_event_trim_faults",
+        "bounded_native_allocation_invariants",
+        "bounded_native_allocation_reserve_faults",
+        "bounded_native_allocation_shrink_faults",
+        "bounded_native_allocation_write-grow_faults",
+        "bounded_native_allocation_eof-grow_faults"
+      ],
+      "elapsed_seconds": 73.17,
+      "test_log_sha256": "9080a9e0281a0043fadf9031f5839f9fb29ff190c680139f8ae52928afebf363",
+      "artifact_sha256": {
+        "libflitzfs_core.a": "5dc67d457cc244b3e514d919462341f541634289d92356663c95668da5866338",
+        "flitzfs_native_indexed_volume_tests": "00b3751af46caec3ad9f5b7e248f8670dfd26ddbbc289503b5995695533c84eb",
+        "flitzfs_native_shared_base_tests": "08454c46a6869cfbf0f2611b5eaebdcf68c30c428b54c32b71f6d0588fba6c9b"
+      }
+    }
+  },
+  "windows_cross_compile": {
+    "toolchain": "LLVM 23.1.7 llvm-mingw 20261202 amd64 UCRT",
+    "scope": "Compile the changed implementation unit with strict warnings.",
+    "coff_sha256": "81573e276c71b6f57e3e6e0cc427db8fc807bf04089cac33d3fc7204cb9ffb64"
+  }
+}
