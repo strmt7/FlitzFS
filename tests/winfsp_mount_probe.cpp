@@ -238,7 +238,9 @@ void record_space_reporting(const fs::path& mount,const fs::path& image,
   require(commit_wide.size()==40 && std::all_of(commit_wide.begin(),commit_wide.end(),
       [](wchar_t c){return (c>=L'0' && c<=L'9') || (c>=L'a' && c<=L'f');}),
       "invalid source commit in hosted report");
-  const std::string commit(commit_wide.begin(),commit_wide.end());
+  std::string commit;
+  commit.reserve(commit_wide.size());
+  for(const auto character:commit_wide)commit.push_back(static_cast<char>(character));
   const auto root=mount.native()+L"\\";
   DWORD serial=0,maximum_name=0,flags=0;
   wchar_t filesystem[32]{};

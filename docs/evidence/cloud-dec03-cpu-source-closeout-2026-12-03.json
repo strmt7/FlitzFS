@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "cpu_source": {
+    "commit": "3cf3d696236d31d44bea1a02afc10fbd3dfd0da0",
+    "tree": "90914804de3fff52610b4a44c3ccf8f46ed6000d",
+    "source_listing_sha256": "d5f67d1569544aec31b8f113fa666ba478be2d90e0ab13ca8ccc0c785e5d4dbc",
+    "source_listing_scope": ["CMakeLists.txt", "cmake", "include", "src", "tests", "third_party", "tools"],
+    "linux_build": {"compiler": "GCC 14.2.0", "cmake": "4.5.1", "mode": "Release", "workers": 1},
+    "raw": {
+      "registered_tests": 205,
+      "passed": 204,
+      "skipped": ["bounded_native_indexed_cold_copy"],
+      "failed": 0,
+      "elapsed_s": 330.73,
+      "test_log_sha256": "733a408762c62b5bc21d1b0c56b55330cafc65493c7cf66400093589266d3d10"
+    },
+    "codecs": {
+      "registered_tests": 209,
+      "passed": 209,
+      "skipped": [],
+      "failed": 0,
+      "codec_revisions": {"zstandard": "916e8e70b33317d469a41ee837e47317807815c8", "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"},
+      "first_completed_range": [1, 142],
+      "first_outer_timeout_s": 430,
+      "first_log_sha256": "8b0549e7558b292efbc9f385405a88706fc3cbf63128dbec082cafc39df55ac8",
+      "resumed_completed_range": [143, 209],
+      "resumed_elapsed_s": 75.58,
+      "resumed_log_sha256": "b6e1a3af38de174e54e70c1d2213de2e511d246d2f2be41fa6f8aa8cac201a12",
+      "test_names_and_ordinals_match_registration_without_overlap": true
+    },
+    "developer_tool_tests_passed": 22,
+    "developer_tool_log_sha256": "6ed1948afb42cba783932c43cc36d35c051a1a44d614cebe2ee1d0e5f58acea4"
+  },
+  "mounted_probe_follow_up": {
+    "path": "tests/winfsp_mount_probe.cpp",
+    "current_blob": "068b5e3d98c63f521677fd63391ad70f6f6ef1f2",
+    "file_sha256": "b76a81259bcfa166186192f56ec215d1ea3e205b543522522c59f99e45407488",
+    "cross_compile_toolchain": "GCC 14.2 MinGW Win32 threading with pinned WinFsp 2.2 headers and a private barrier compatibility include",
+    "amd64_object_sha256": "37ea517a3b94da68da0d348fb80879d5e2361806d95348570bab22e06b4e0c8e",
+    "portable_admission_cases": 65539,
+    "portable_check_log_sha256": "fedf4f4ea711e7384eaa11df227ba06514d202257f7915b53c23a06b873ad459",
+    "prior_source_commit": "d8f7f7bda1f4965d415c2f34c059295538485f1d",
+    "prior_hosted_run_id": 47114870911,
+    "prior_hosted_job_id": 144301057991,
+    "prior_artifact_id": 15734646411,
+    "prior_archive_sha256": "4048efa349bc7e020db243f73dd19c712ded81f94552d78420537e70f99ba88b",
+    "reconciled_report_sha256": "f0dce4a8d0b60aebdec758a2cef497700cdcb57731c9338841d4bbe53e3877bc",
+    "phases": ["normal", "crash", "recovery"],
+    "observations": 9,
+    "native_image_bytes": 786432,
+    "native_live_decoded_bytes": 328394,
+    "native_live_stored_payload_bytes": 6416,
+    "current_probe_executed_on_windows": false
+  },
+  "hosted_application": {
+    "commit": "600dbd8b723318bc05a0e0ee17e1b1f6df306915",
+    "run_id": 47125067801,
+    "artifact_id": 15733886230,
+    "archive_sha256": "4df82b5ebeba8782f7110cc537f53a14a305a5a2c117597e84696db8caaa8d27",
+    "manifest_sha256": "a1dae2533dfba23d5e6b32b9d143decf003b8ee5238ffdb4f598a9519c104f40",
+    "verified_binaries": 2,
+    "verified_notices": 8,
+    "fixture_and_product_sources_match_cpu_checkpoint": true
+  },
+  "hosted_windows_sdk": {
+    "commit": "e63fd0a065c740b9b0b117c11d0851492e8687f4",
+    "run_id": 47123258631,
+    "artifact_id": 15732392713,
+    "archive_sha256": "cd54a962f0b9b818118f59ac6647eaf4f0abb2adbbc2d272f823688202b2a838",
+    "qualification_sha256": "cc28e2d6f2b8f76d05d50c072fac875a59833942c4af8d83c8cd9a4371b0266b",
+    "version": "10.2.0",
+    "cpu_only_confirmed_worker_exits": 20,
+    "cpu_only_confirmed_probe_refusals": 7,
+    "optional_lz4_runtime_executed": false,
+    "gpu_executed": false
+  },
+  "review": {
+    "baseline_files": 490,
+    "baseline_lines": 153975,
+    "current_files": 500,
+    "current_lines": 157065,
+    "pending_current_source_lines": 0
+  },
+  "release_qualified": false
+}

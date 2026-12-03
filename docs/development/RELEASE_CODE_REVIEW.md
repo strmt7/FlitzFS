@@ -12,7 +12,8 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. Add a row after reading the canonical source and examining relevant
+coverage. The current inventory has 500 files and 157,065 lines with no pending
+source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
 All 226 baseline and 228 current files under `src` and `include` have
@@ -550,6 +551,7 @@ original baseline.
 | [Bounded shared-base progress](../../tests/test_native_shared_base.cpp) | `eab8cbed2dff6c873479a29ebab069edf4ac367c` | 1–1,753 | Limits for preparation, advice fallback and section staging. All six modes retained exact output in both profiles. [CPU and hosted evidence](../evidence/cloud-shared-base-progress-review-2026-12-03.json) |
 | [Bounded history progression](../../tests/test_object_store.cpp) | `e9ef0a3b7a99b90fb1ae7f26c7c9eba2d63556c5` | 1–984 | Commit receipts prove each aligned advance. Independent CPU reopen checks the exact ceiling and the admitted object. [CPU evidence](../evidence/cloud-object-store-and-attachment-review-2026-12-03.json) |
 | [Mounted-path disappearance verification](../../tests/winfsp_mount_probe.cpp) | `62fb2860fe2aa6c9dbddab19d78e67b861ded3b9` | 1–795 | All five teardown checks validate the Win32 path query and reject failures that cannot establish absence. [CPU and hosted evidence](../evidence/cloud-mount-and-hipcomp-fixture-review-2026-12-03.json) |
+| [Mounted report commit encoding](../../tests/winfsp_mount_probe.cpp) | `068b5e3d98c63f521677fd63391ad70f6f6ef1f2` | 1–797 | The report encodes only the admitted lowercase hexadecimal commit characters as single-byte text. The full fixture cross-compiled for Windows. [Compile and mount evidence](../evidence/cloud-dec03-cpu-source-closeout-2026-12-03.json) |
 | [Volume session publication fault verification](../../tests/test_volume_session.cpp) | `5e16a20d5d46fc20ae9a92ea7a3c38ec05000055` | 1–562 | Copy count determines ready state, and the publication must consume the exact backing fault. [Positive and negative controls](../evidence/cloud-volume-session-fixture-review-2026-12-03.json) |
 | [Staged search progress bounds](../../tests/test_staged_shared_base.cpp) | `16e10073a3707341e77319752742d2bed3f92ad0` | 1–467 | Four advice loops use the existing bounded advance helper. Single-extent retirement has a bounded loop. [CPU and hosted evidence](../evidence/cloud-staged-group-fixture-review-2026-12-03.json) |
 | [Shared adapter diagnostic parsing](../../tests/rocm_compile/hardware_probe.cpp) | `b94e149d0971a367833205db9b414d16bfc6f772` | 1–391 | Budget and topology inspect the same validated Windows adapter identifier. [Parser parity and cross-compile evidence](../evidence/cloud-windows-adapter-probe-review-2026-12-03.json) |

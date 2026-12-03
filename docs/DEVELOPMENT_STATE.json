@@ -99,10 +99,11 @@
   "cloud_packed_inode_ram_budget": "docs/evidence/cloud-packed-inode-ram-budget-2026-12-03.json",
   "cloud_packed_inode_restart_settlement": "docs/evidence/cloud-packed-inode-restart-settlement-2026-12-02.json",
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
+  "cloud_dec03_cpu_source_closeout": "docs/evidence/cloud-dec03-cpu-source-closeout-2026-12-03.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "d8f7f7bda1f4965d415c2f34c059295538485f1d",
-    "published_tree": "b4afcc38c1f247c8a8e13443fa53c7b4c8f69236",
+    "published_through": "3cf3d696236d31d44bea1a02afc10fbd3dfd0da0",
+    "published_tree": "90914804de3fff52610b4a44c3ccf8f46ed6000d",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -229,7 +230,21 @@
       "7f604b0bfbad07cdb0b61ccc82a824641264394e": "docs/evidence/cloud-volume-session-fixture-review-2026-12-03.json",
       "332b9356292884f786dfd2a0a083c7d71f4331d8": "docs/evidence/cloud-mount-and-hipcomp-fixture-review-2026-12-03.json",
       "451dbbd2be2b8f62945e293542b7e7a695b62f59": "docs/evidence/cloud-object-store-and-attachment-review-2026-12-03.json",
-      "d8f7f7bda1f4965d415c2f34c059295538485f1d": "docs/evidence/cloud-shared-base-progress-review-2026-12-03.json"
+      "d8f7f7bda1f4965d415c2f34c059295538485f1d": "docs/evidence/cloud-shared-base-progress-review-2026-12-03.json",
+      "49fd0e28fad218e886738b98fd07dbd8ef9e3157": "docs/evidence/cloud-line-review-accounting-2026-12-03.json",
+      "7e3aac4eda688ae684524597398be155cfe6c96d": "docs/evidence/cloud-packed-profile-review-2026-12-03.json",
+      "1359c2ced2080235cd6b36e68b5b53e7aefdca78": "docs/evidence/cloud-packed-interruption-review-2026-12-03.json",
+      "8a9bd8892a33ac4a49c9359b913779a29d4f5977": "docs/evidence/cloud-native-maintenance-review-complete-2026-12-03.json",
+      "68d8d3b89ed90a8b13e36a7707b9ff954872390c": "docs/evidence/cloud-catalog-profile-pagination-2026-12-03.json",
+      "1a5b78b63b45ccbe719910f99422da40b645956b": "docs/evidence/cloud-native-volume-file-review-2026-12-03.json",
+      "be72f9b34d6c7427317eb133789930afe7a97db4": "docs/evidence/cloud-winfsp-paged-callback-review-2026-12-03.json",
+      "0bdaa73937a354fa4956cf0f08b48407f198326f": "docs/evidence/cloud-native-deferred-sdk-review-2026-12-03.json",
+      "e63fd0a065c740b9b0b117c11d0851492e8687f4": "docs/evidence/cloud-rocm-runtime-probe-review-2026-12-03.json",
+      "600dbd8b723318bc05a0e0ee17e1b1f6df306915": "docs/evidence/cloud-windows-app-fixture-review-2026-12-03.json",
+      "a564d91e5411bfd0a5431a6d953ad87c4081fb87": "docs/evidence/cloud-writable-probe-source-review-2026-12-03.json",
+      "1e9f8b5728880da40c6f8cd22205699830d891fa": "docs/evidence/cloud-winfsp-controller-fixture-prefix-2026-12-03.json",
+      "99e2d6f4379077b88f1431078ececd242c7d2f02": "docs/evidence/cloud-winfsp-controller-backing-review-2026-12-03.json",
+      "3cf3d696236d31d44bea1a02afc10fbd3dfd0da0": "docs/evidence/cloud-winfsp-controller-final-review-2026-12-03.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

@@ -37,7 +37,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Area | Latest evidence |
 | --- | --- |
 | Source and tooling | The December 1 archive matched 1,267 canonical Git blobs. All 63 first-party Python files compiled and 594 JSON documents parsed without duplicate keys. The navigation tool starts with a 463-byte summary. The hosted push index used 2,071 chunks and completed the same eight questions as the full-scope baseline, whose successful run used 5,124 chunks. [Exact archive receipt](../evidence/cloud-cpu-exact-checkpoint-2026-12-01.json) · [Focused routing](../evidence/cloud-semantic-focused-push-2026-12-01.json) |
-| Local CPU tests | The ancestor retention candidate passed 204 raw Linux tests with one expected Zstandard skip and all 209 tests with pinned codecs in 397.66 and 415.14 seconds. The changed translation unit also compiled to Windows x64 COFF. At `2effdcd`, the prior Linux suites passed with the same counts. The earlier 114.27-second indexed maintenance pass has an unresolved cause and did not recur in alternating reruns. [Latest Linux and compile checks](../evidence/cloud-indexed-ancestor-inodes-2026-12-03.json) · [Previous full checks](../evidence/cloud-post-refactor-linux-2026-12-02.json) · [Earlier timing evidence](../evidence/cloud-paged-copy-buffers-2026-12-02.json) |
+| Local CPU tests | Fresh Release builds passed 204 raw Linux tests with the expected Zstandard-dependent skip and all 209 tests with pinned codecs. The outer deadline stopped the codec command after 142 passes. A second invocation ran cases 143–209 and passed all 67. The combined test names exactly match the registered suite. The 22 developer-tool tests passed with CMake staging enabled. [Fresh CPU evidence](../evidence/cloud-dec03-cpu-source-closeout-2026-12-03.json) · [Earlier timing evidence](../evidence/cloud-paged-copy-buffers-2026-12-02.json) |
 | Native recovery | The relocated executable verifies, lists and extracts a selected native volume with the independent CPU reader. Hosted Windows passed 217 registered checks and 41 relocated child invocations on the packed health checkpoint. Both linear and packed test files recovered the exact 141,402-byte payload. The packed allocator health report identifies an unsettled ownership map independently of selected-image protection. [CLI qualification](../evidence/cloud-native-volume-recovery-cli-2026-12-01.json) · [Allocation health](../evidence/cloud-native-packed-allocation-health-2026-12-01.json) · [Latest checked executable](https://github.com/strmt7/FlitzFS/actions/runs/46737605149/job/142965633590) |
 | Recovery source pin | Native inspection rechecks the ordinary file through the retained handle. Both Linux profiles flagged changed metadata and changed extent, excluded a cooperating writer and passed nine focused tests. Matched linear and packed commands preserved the input digests, reports and all 141,402 recovered bytes. [Source lease and exact recovery](../evidence/cloud-recovery-input-pin-2026-12-02.json) |
 | Selected file recovery | Both native export modes recheck the selected source after the output flush. The explicit salvage command extracted all 131,773 bytes from linear and packed fixtures after unrelated dual-copy loss. It returned failure with an empty retained output after loss of both required copies. Each local profile passed 10 focused checks and 66 relocated commands. The hosted Windows SDK suite passed 259 checks and the disposable mount probe passed independent CPU reopen. The hosted commit passed 45 Windows and 66 Linux portable commands with exact recovered bytes. [Exact recovery evidence](../evidence/cloud-selected-file-recovery-2026-12-02.json) · [Command reference](../PERSISTENT_VOLUME_FILE.md#recover-files-with-the-cpu-diagnostics) |
@@ -64,7 +64,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Application advice checks | The app run at `2effdcd` expected a fourth allocation that paired-record reuse had removed. The corrected Windows app run at `2cbe98b` passed 818 model checks and 52 GUI checks, including independent backing readback at all three remaining cuts. Model process handles held at 138. The separate metadata recovery campaign timed out on its first attempt and passed all 712 cases on the same-source retry using the original deadline. [App and metadata evidence](../evidence/cloud-advisory-app-cut-2026-12-03.json) |
 | Inline payload staging | Small-file writes transfer the private payload allocation into the inode when its capacity is at most 512 bytes. In four matched RAM runs, this removed one allocation per 17-byte file, including 100,000 requests and 1.7 MB of cumulative requested bytes in each large run. Independent readback, image and selector digests, and backing I/O matched. [Inline allocation evidence](../evidence/cloud-indexed-inline-payload-2026-12-03.json) |
 | Mixed overwrites | First write and truncate edits reuse the inode already validated by path or handle resolution. At 4,096 mixed files, whole-file and interior-range overwrite passes read 44.44–45.17 MB less at two path depths and both failure units. Writes, fences, the earlier reader and independently reopened bytes matched. [Mixed overwrite evidence](../evidence/cloud-indexed-mixed-overwrite-2026-12-03.json) |
-| Release review | The review covers all 490 files and 153,975 lines in the tracked source, test, build and operational baseline, with the current source ranges recorded by Git blob. `--review-summary` merges exact ranges and `--review-next` resumes at the first unchecked line when the baseline grows. All 22 developer-tool tests passed. [Review ledger](RELEASE_CODE_REVIEW.md) · [Tool evidence](../evidence/cloud-line-review-accounting-2026-12-03.json) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
+| Release review | The review covers all 490 files and 153,975 lines in the tracked source, test, build and operational baseline. The current inventory has 500 files and 157,065 lines with no pending source ranges. `--review-summary` measures the baseline and `--review-current .` checks the current tree. [Review ledger](RELEASE_CODE_REVIEW.md) · [Tool evidence](../evidence/cloud-line-review-accounting-2026-12-03.json) · [Storage and compression research](../architecture/CPU_FILESYSTEM_RESEARCH_2026-12-02.md) |
 | Protected packing reports | Object pages advance a checked cursor within the declared count. Four matched fixture modes preserved reports and recovered bytes. The codec build ran 3,524 assertions, 51 publication cuts and 14 accounting reports over 236 objects. The isolated pagination checks covered multi-page reads, early termination, repeated or reversed IDs and count overflow. [Packing evidence](../evidence/cloud-packed-profile-review-2026-12-03.json) |
 | Packing interruption witnesses | Each of the 51 packing interruption cases reached its scheduled write or flush and stopped there. An injected write of an existing byte without growth failed the declined-pack check. Across 25 raw and codec mode runs, 23 exercised assertions, two omitted codec-dependent bodies, and 795 modeled interruptions verified recovery. [Interruption evidence](../evidence/cloud-packed-interruption-review-2026-12-03.json) |
 | Native maintenance review | The complete fixture was reviewed. Each Linux CPU profile verified the exact scheduled interruption in 348 automatic publications, 24 scan checkpoints and 1,248 catalog promotions. The run counted 86,232 assertions in the raw profile and 87,210 with codecs. Forced preparation stalling hit the eight-turn bound. [Catalog and maintenance evidence](../evidence/cloud-native-maintenance-review-complete-2026-12-03.json) |
@@ -78,6 +78,7 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | WinFsp controller fixture progress | The shared callback writer checks the requested geometry before issuing SDK calls, and capture retirement is limited by the eight allocated capacity quanta. Ten portable geometry and retirement cases passed. Both updated AMD64 variants compiled. The archived prior fixture passed 15,287 checks across seven Windows controller modes, with balanced handles in each. [Controller evidence](../evidence/cloud-winfsp-controller-fixture-prefix-2026-12-03.json) |
 | WinFsp controller backing review | The sample bank uses the same sized file handle for admission and readback. The fixture checks retained repair bounds and packed reply geometry. Local CPU checks matched 393,216 file bytes and 49,152 modular cases, verified 65,536 budget searches and compiled both Windows variants. The earlier hosted 4,096-file owned reopen read 10,173,959 bytes with two completed fences and zero writes. [Backing evidence](../evidence/cloud-winfsp-controller-backing-review-2026-12-03.json) |
 | WinFsp controller review completion | Checked event closure, bounded catalog retirement and rejected explicit CPU replay when its LZ4 oracle is unavailable. Nine portable model outcomes passed and both final Windows AMD64 controller variants compiled. The hosted app and Explorer jobs passed on the updated message-pump commit, with 818 model and 48 GUI checks, plus exact handle balances. [Final review evidence](../evidence/cloud-winfsp-controller-final-review-2026-12-03.json) |
+| Hosted project checks | The read-only WinFsp mount job exercised the updated teardown check through startup, forced exit and reopen. All nine archived observations reconciled. The current commit-report conversion passed 65,539 portable admission cases and cross-compiled for Windows AMD64. The pinned Windows ROCm 10.2.0 build also passed its default qualification with 20 confirmed CPU-only worker exits. [Mounted and SDK evidence](../evidence/cloud-dec03-cpu-source-closeout-2026-12-03.json) |
 | Native directory pages | The ordinary multi-entry page checks for any runtime delete intent once and still validates persisted intent for every linked result. Median process CPU time fell by 42% on the 241-entry flat fixture and 22–23% on the 1,001-entry indexed fixtures. Backing read calls and bytes matched. [Directory enumeration evidence](../evidence/cloud-directory-intent-scan-2026-12-02.json) |
 | Legacy directory allocation | Reserving at most the available namespace count avoided 128 KiB of allocation on an empty legacy session page requesting 1,024 entries. Across 48 cases, flat and older paged formats preserved exact results, continuation and backing reads. [Reservation evidence](../evidence/cloud-legacy-directory-reserve-2026-12-02.json) |
 | Legacy namespace validation | Exact bindings and the map size replace the extra validation set. Across six matched 240-name fixtures, each flat rename avoided 960 allocation requests and each older paged rename avoided 1,200. Image digests and independent readback matched. [Name validation evidence](../evidence/cloud-legacy-name-bindings-2026-12-02.json) |
@@ -133,24 +134,6 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 | Offline Linux HIP | The CPU-only qualifier builds the current translation unit with explicit AMD HIP headers and device libraries. LLVM 23.1.7 linked a `gfx1201` AMDGPU code object with 15 verified kernel functions. The AMD package index authenticated the staged inputs. Missing bitcode retained diagnostics and refused a success receipt. [Offline SDK and decoder evidence](../evidence/cloud-linux-offline-hip-sdk-2026-12-03.json) |
 | Windows bundle staging | Both bundle stagers cap reads at the inspected DLL size with one extra byte to detect growth. The worker copy writes only the admitted bytes. Eighteen tests passed, including a growing-source case that previously added extra bytes to the private output. The pinned native-wave integer oracle also accepted 131,046 valid reads and refused 196,569 invalid positions before reading. [Bundle and index evidence](../evidence/cloud-hip-bundle-read-bounds-2026-12-03.json) |
 | Windows writable evidence | Single and restart report readers share the same bounded input read. Ten tests passed locally. Replaying all seven preserved hosted Windows profiles produced identical verification reports from 15 source, continuation and observer records. [Writable report evidence](../evidence/cloud-writable-report-read-bounds-2026-12-03.json) |
-
-For a repeat Linux compile check, extract the signed AMD `hip-dev`,
-`hsa-rocr-dev` and `rocm-device-libs` packages into an owned directory.
-Point to the extracted SDK include directory and its `amdgcn/bitcode`
-directory. Use a fresh output directory so the previous qualification
-artifact stays available.
-
-```bash
-python3 tools/ci/compile_hip_candidate.py \
-  --clang "$llvm_bin/clang" --lld "$llvm_bin/ld.lld" \
-  --hip-include "$sdk_include" --device-libs "$sdk_bitcode" \
-  --output "$new_output"
-```
-
-Inspect `qualification.json` and the `compile` and `link` logs. Verify
-the AMDGPU ELF and kernel symbols independently. The Linux code-object
-check qualifies compilation. The installed Windows AMD path requires
-the separate device and mounted-client qualification.
 | Advisory publication | Reusing encoded coherence rows avoided 256 heap allocation requests and 74,168 requested bytes per 127-row extended publication at both failure units. The masked-schema fallback avoided 257 requests. The ten matched cases had identical backing reads, writes, fences, charge and durable digests. [Publication allocation evidence](../evidence/cloud-coherence-publish-buffers-2026-12-02.json) |
 | Rebuild and reclamation | The 64 KiB C++ header fixture reduced verified workspace writes from 949 to 133. Paired private stripe copying reduced its base write count from 23 to 15. The prior verified image survived interrupted publication. Concentrate the next work on actual allocation settlement under churn and retained pins. [Workspace writes](../evidence/cloud-folded-workspace-batches-2026-12-01.json) · [Paired stripe writes](../evidence/cloud-paired-stripe-copies-2026-12-01.json) |
 | Compression and scheduling | The same 4 KiB C++ header checkpoint settled at 344,064 bytes with automatic or oracle-selected packing. The oracle wrote 385,024 bytes and automatic wrote 401,408. At 64 KiB all branches tied on settled size and writes, while automatic used 86 modeled opportunities and cold-only used 28. Checkpoint geometry placed all 134 priced calls for that source at the 393,216-byte image floor. A separate 64 KiB group case showed useful savings above that floor. [Opportunity trace](../evidence/cloud-pack-opportunity-profile-2026-12-01.json) · [Floor controls](../evidence/cloud-packing-geometry-floor-2026-12-01.json) |
@@ -178,6 +161,24 @@ reports the filesystem and checks handle identity and exact path status.
 The ReFS test passed held and occupied refusals and a fresh reattach after
 confirmed absence.
 [Windows retirement evidence](../evidence/cloud-windows-mount-retirement-2026-12-01.json)
+
+## Repeat the offline HIP compile
+
+Extract the signed AMD `hip-dev`, `hsa-rocr-dev` and `rocm-device-libs`
+packages into an owned directory. Point to the extracted SDK include
+directory and its `amdgcn/bitcode` directory. Choose a fresh output path
+so the previous qualification remains available.
+
+```bash
+python3 tools/ci/compile_hip_candidate.py \
+  --clang "$llvm_bin/clang" --lld "$llvm_bin/ld.lld" \
+  --hip-include "$sdk_include" --device-libs "$sdk_bitcode" \
+  --output "$new_output"
+```
+
+Inspect `qualification.json` and the `compile` and `link` logs, then verify
+the AMDGPU ELF and kernel symbols independently. Qualify installed AMD
+execution and mounted client behavior in the Windows hardware run.
 
 ## Work in this order
 
@@ -739,6 +740,8 @@ result and write a short ledger entry.
 
 ```sh
 git status --short --branch
+python3 tools/dev/repo_context.py --review-summary
+python3 tools/dev/repo_context.py --review-current .
 python3 tools/dev/repo_context.py --package E01
 python3 tools/dev/repo_context.py --evidence cloud_indexed_transaction_query
 cmake --build build-cloud-raw --parallel 1
