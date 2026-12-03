@@ -504,6 +504,13 @@ execution and mounted client behavior in the Windows hardware run.
    settled sizes and measured I/O to price any shadow candidate that reuses a
    standalone extent.
    [Retirement evidence](../evidence/cloud-context-retirement-review-2026-12-03.json)
+8. Use the existing cold-sealing arm as a control for write-heavy cohorts. At
+   4 KiB it improved initial size by 64 to 128 KiB and added roughly 2.5 MB
+   of settlement writes. The final allocations and fixed-range reads tied
+   ordinary grouping with the earlier revision kept or removed. Add a
+   quiescent arm after the last edit to measure the useful lifetime of a
+   sealed image, then compare the extra write cost over that lifetime.
+   [Cold sealing comparison](../evidence/cloud-cold-seal-retirement-2026-12-03.json)
 
 ### E06 · Protected representation and evolution
 

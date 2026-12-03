@@ -101,6 +101,13 @@ for a proposal to reuse existing standalone extents as context.
 [Native retirement profile](../BENCHMARK_PROTOCOL.md#dense-rewrite-with-earlier-file-retirement) ·
 [Modeled and native retirement evidence](../evidence/cloud-context-retirement-review-2026-12-03.json)
 
+Allowing cold sealing lowered the initial 4 KiB image sizes further. The next
+edit and retirement erased that extra saving in both corpora. Final sizes and
+fixed-range read bytes matched ordinary grouping, with the old files kept or
+removed. Price the initial seal's extra writes and fences when a workload
+expects to rebuild again after short edits.
+[Cold sealing comparison](../evidence/cloud-cold-seal-retirement-2026-12-03.json)
+
 ## Implementation and acceptance order
 
 1. Add a shadow price for using an already live, independently decodable extent

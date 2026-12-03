@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T16:49:43+00:00",
+  "runtime_commit": "d72b29798e643b0b9fa4122793e4bf39f6372203",
+  "runtime_tree": "713324c439587b146a194df10a27e120b4fe6113",
+  "profile_source_blob": "c5fd3611f76c26b91458b98c0e61a6ff8be8875e",
+  "benchmark_binary_sha256": "9bdf610f949e917f3870bf6042417451ef71641b3930697ae5b86175f6a8db8e",
+  "core_library_sha256": "7420d6a6b32892e77905dc45c94735ce0f9d3f3e39cb4d31bcf21f4146cab997",
+  "method": "Pinned codec Release build, dense RAM, same initial and edited bytes, retained pre-edit snapshot, selected CPU reopen. Three arms keep all files or retire the earlier revision before later settlement.",
+  "frozen_inputs": {
+    "postgres": {
+      "sha256": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+      "revision_removed": "postgres/v18.6/",
+      "target": "postgres/v18.7/heapam.c"
+    },
+    "sqlite": {
+      "sha256": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9",
+      "revision_removed": "sqlite/v3.54.0/",
+      "target": "sqlite/v3.54.1/src/json.c"
+    }
+  },
+  "verification": {
+    "run_count": 24,
+    "earlier_revision_retired_count": 12,
+    "exact_retained_and_final_readback": 24,
+    "independent_reopen_writes": 0,
+    "retirement_waited_for_reader_pin": 24
+  },
+  "counter_columns": [
+    "initial_file_bytes",
+    "initial_settlement_write_bytes",
+    "initial_settlement_fences",
+    "initial_sealed",
+    "held_file_bytes",
+    "settled_file_bytes",
+    "final_fixed_range_read_bytes",
+    "total_reported_phase_write_bytes",
+    "total_reported_phase_fences",
+    "surviving_shared_members_when_retired",
+    "surviving_shared_bases_when_retired"
+  ],
+  "results": {
+    "postgres-4096-kept": {
+      "independent": {
+        "counters": [1507328, 3044172, 20, 0, 5701632, 1572864, 342130, 12594550, 197, null, null],
+        "log_sha256": "88607fed16c32fc0b9383bf5e461c81be70474308609233da080ff346154edcc"
+      },
+      "grouped": {
+        "counters": [1179648, 2026666, 20, 0, 5046272, 1245184, 345491, 11345255, 228, null, null],
+        "log_sha256": "47447f18a40efefcef05e3d16bbdfc60e4c0519d03ed2d64ad09645339a4b572"
+      },
+      "grouped-cold": {
+        "counters": [1048576, 4524188, 50, 1, 4915200, 1245184, 345491, 13841753, 258, null, null],
+        "log_sha256": "a5b4e44f8312dc1706c3c4793f50abdc94b38f6138567ecc6115a9c785c7dcce"
+      }
+    },
+    "postgres-4096-retired": {
+      "independent": {
+        "counters": [1507328, 3044172, 20, 0, 5636096, 1310720, 270300, 12274019, 232, 0, 0],
+        "log_sha256": "a6e4314be823e4bc0bc670ddebde84a974f5f1e9715c28adc824cc2f17630473"
+      },
+      "grouped": {
+        "counters": [1179648, 2026666, 20, 0, 5242880, 1245184, 272241, 11755080, 261, 10, 7],
+        "log_sha256": "698d0bf25c7e766161313b892ff4ca6de0e876d0467b18a3b0d660d942556f6d"
+      },
+      "grouped-cold": {
+        "counters": [1048576, 4524188, 50, 1, 5111808, 1245184, 272241, 14251482, 291, 10, 7],
+        "log_sha256": "5b8a7e88ddcc28da70775165e679145813e1f1493bdfb3626c214edaf2cd6939"
+      }
+    },
+    "postgres-65536-kept": {
+      "independent": {
+        "counters": [1703936, 3577330, 20, 0, 7077888, 1703936, 342130, 13079582, 200, null, null],
+        "log_sha256": "54daf0d9f8342c266d769795b10ed107d75dc99248d925ce714d2ffae44ec93c"
+      },
+      "grouped": {
+        "counters": [1572864, 3207404, 20, 0, 6815744, 1572864, 342624, 12754654, 210, null, null],
+        "log_sha256": "5e4cd38802f1b280f6f6a62ed08ff3eb9e551839b7036eb9f3a90be123989b21"
+      },
+      "grouped-cold": {
+        "counters": [1572864, 3207404, 20, 0, 6815744, 1572864, 342624, 12754654, 210, null, null],
+        "log_sha256": "e5e8447ec39ccf4290bd34f9d3398066ff36b07781d92a11bcf3822d420980b3"
+      }
+    },
+    "postgres-65536-retired": {
+      "independent": {
+        "counters": [1703936, 3577330, 20, 0, 7995392, 1441792, 270300, 14738220, 245, 0, 0],
+        "log_sha256": "5e29ad6f970392ca0c828ff196a649e74e9ea89f95ee978b48457008316e985f"
+      },
+      "grouped": {
+        "counters": [1572864, 3207404, 20, 0, 7864320, 1441792, 270512, 14792456, 255, 3, 2],
+        "log_sha256": "4c62d5144274fc1845f4868e31d12e510a2fb09e6835c1a084080b3ddfd65fb6"
+      },
+      "grouped-cold": {
+        "counters": [1572864, 3207404, 20, 0, 7864320, 1441792, 270512, 14792456, 255, 3, 2],
+        "log_sha256": "6401e895b29f92dab1ee9974592623318322e83c20e8fb7a589926fb863e9cc2"
+      }
+    },
+    "sqlite-4096-kept": {
+      "independent": {
+        "counters": [1507328, 2980640, 20, 0, 5439488, 1507328, 318015, 11894630, 197, null, null],
+        "log_sha256": "4d4b4f703cd4d45eb40331578199833a35834d6b92cf36a3d306b7085dd6945e"
+      },
+      "grouped": {
+        "counters": [1114112, 1877806, 20, 0, 5373952, 1245184, 484783, 12297953, 240, null, null],
+        "log_sha256": "2bc49ef2ecfb57065391e63b14c2e2718f3bf4327a17901796ade6d6889ccc3b"
+      },
+      "grouped-cold": {
+        "counters": [1048576, 4337953, 56, 1, 5308416, 1245184, 484783, 14757076, 276, null, null],
+        "log_sha256": "245429fb0b9333a20147d4269e27f6ced8958f3fa2e8b1e59170f39d04f68797"
+      }
+    },
+    "sqlite-4096-retired": {
+      "independent": {
+        "counters": [1507328, 2980640, 20, 0, 5308416, 1245184, 249394, 11476525, 228, 0, 0],
+        "log_sha256": "a9db3540800a4a44814ac2720c2e667ea0cc8036e89c3393de8c55b97a293a8a"
+      },
+      "grouped": {
+        "counters": [1114112, 1877806, 20, 0, 5636096, 1179648, 250668, 12869649, 280, 10, 9],
+        "log_sha256": "2d6bdf07f602278b99b5e9d25a0a89463fedd0084cec49efd207fd71eefd696a"
+      },
+      "grouped-cold": {
+        "counters": [1048576, 4337953, 56, 1, 5570560, 1179648, 250668, 15328580, 315, 10, 9],
+        "log_sha256": "f21778ddaafeab5d7f73b1b678efcd3537a2fe72d3b8ff5df056178d89122d88"
+      }
+    },
+    "sqlite-65536-kept": {
+      "independent": {
+        "counters": [1572864, 3211626, 23, 0, 6815744, 1572864, 318015, 12455508, 203, null, null],
+        "log_sha256": "599df6c8accdc335e3eee363955a28a63e40299543b7160740d736b02ca591ea"
+      },
+      "grouped": {
+        "counters": [1572864, 3211626, 23, 0, 6815744, 1572864, 318015, 12455508, 203, null, null],
+        "log_sha256": "526642dbf060f392da76ddba2d1ddf4f952bbb2f890b8d7235b3d35fd73d356a"
+      },
+      "grouped-cold": {
+        "counters": [1572864, 3211626, 23, 0, 6815744, 1572864, 318015, 12455508, 203, null, null],
+        "log_sha256": "758fd4bad926ebc4b457eb224c981fb11e98273c886db48b7fd297dac0b037c6"
+      }
+    },
+    "sqlite-65536-retired": {
+      "independent": {
+        "counters": [1572864, 3211626, 23, 0, 7733248, 1310720, 249394, 14116720, 248, 0, 0],
+        "log_sha256": "fcf00fd39bce4cbb6bc2cfaf04a0fa8db6793710ca46fd2df674db8627aff84a"
+      },
+      "grouped": {
+        "counters": [1572864, 3211626, 23, 0, 7733248, 1310720, 249394, 14116720, 248, 0, 0],
+        "log_sha256": "b9b825f8cb91c8734dacea682fcefda5b11f767dc213ad36a656c884f7489b78"
+      },
+      "grouped-cold": {
+        "counters": [1572864, 3211626, 23, 0, 7733248, 1310720, 249394, 14116720, 248, 0, 0],
+        "log_sha256": "3a25a0d8f09fdf2a5521c14152c0b46b1f5e9fa0fb0280250327e66b2ea8c30e"
+      }
+    }
+  }
+}

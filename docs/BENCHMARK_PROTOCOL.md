@@ -370,9 +370,9 @@ fences. All twelve cases verified pinned and final selected bytes.
 
 Pass the older revision's directory prefix as a final argument to
 `flitzfs_dense_rewrite_profile`. Use `postgres/v18.6/` with the PostgreSQL
-pair and `sqlite/v3.54.0/` with the SQLite pair. Run `independent` and
-`grouped` at both failure units. Keep the same edited file and frozen input
-as the dense rewrite profile above.
+pair and `sqlite/v3.54.0/` with the SQLite pair. Run `independent`, `grouped`
+and `grouped-cold` at both failure units. Keep the same edited file and frozen
+input as the dense rewrite profile above. Repeat with all earlier files kept.
 
 The profile deletes the earlier files through ordinary session disposition
 and close. It keeps their directories in the namespace to isolate the file
@@ -392,7 +392,17 @@ file and directory. `retired_sources` reports the delete work and
 The existing grouping engine saved 64 KiB in both 4 KiB cases. Measure
 retirement I/O and backing read cost alongside that saving. These runs use the
 current materialized shared bases and the dense RAM model.
-[Retirement evidence](evidence/cloud-context-retirement-review-2026-12-03.json)
+
+At 4 KiB, enabling cold sealing saved another 128 KiB for PostgreSQL and
+64 KiB for SQLite at initial settlement. It added 2,497,522 and 2,460,147
+bytes of initial settlement writes and 30 and 36 fences, respectively.
+After the next writes and full retirement, final file sizes and fixed-range
+read bytes matched ordinary grouping in both families, with old files retained
+or removed. The 64 KiB runs kept the mirrored form and matched ordinary
+grouping. All 24 runs verified every retained and final file through CPU reads.
+Include the next rewrite and retirement when judging an initial sealing gain.
+[Retirement evidence](evidence/cloud-context-retirement-review-2026-12-03.json) ·
+[Cold sealing comparison](evidence/cloud-cold-seal-retirement-2026-12-03.json)
 
 ### Short-file rewrite after selection
 

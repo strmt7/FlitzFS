@@ -108,6 +108,7 @@
   "cloud_context_retirement_review": "docs/evidence/cloud-context-retirement-review-2026-12-03.json",
   "cloud_file_session_api_review": "docs/evidence/cloud-file-session-api-review-2026-12-03.json",
   "cloud_full_directory_listing": "docs/evidence/cloud-full-directory-listing-2026-12-03.json",
+  "cloud_cold_seal_retirement": "docs/evidence/cloud-cold-seal-retirement-2026-12-03.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
     "published_through": "5cb80b2502a3c9beb92febfe59aa952ef04ab8e3",
