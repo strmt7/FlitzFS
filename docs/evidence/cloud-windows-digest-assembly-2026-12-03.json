@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T12:23:29+00:00",
+  "reviewed_commit": "d2367a1ba5a08a76cd20493b26c8e436b4b81c57",
+  "publisher": {
+    "repository": "BLAKE3-team/BLAKE3",
+    "tag": "1.8.9",
+    "commit": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+  },
+  "assemblies": {
+    "sse2": {
+      "path": "third_party/blake3/c/blake3_sse2_x86-64_windows_msvc.asm",
+      "git_blob": "507502f11a80b3b05eb50a55e1535ecf3c96ed58",
+      "lines": 2350,
+      "source_sha256": "27bf95d5611dca1530f85106748208a6d7a68f9a4f7f61670aa680bcc9a5e436",
+      "assembly_statement_counts": {
+        "directives": 27,
+        "whitespace_or_comment": 17,
+        "instruction_statements": 2265,
+        "labels": 28,
+        "constant_statements": 13
+      },
+      "local_direct_branches": 17,
+      "public_abi_names": [
+        "blake3_compress_in_place_sse2",
+        "blake3_compress_xof_sse2",
+        "blake3_hash_many_sse2"
+      ],
+      "coff_relocations": {
+        "IMAGE_REL_AMD64_REL32": 35
+      },
+      "coff_sha256": "ed73addf874343c0e5e841202114bc8f07d2128e96f18527a5543d0b42c42f54",
+      "hash_many_parity": 9520,
+      "compress_and_xof_parity": 4550
+    },
+    "sse41": {
+      "path": "third_party/blake3/c/blake3_sse41_x86-64_windows_msvc.asm",
+      "git_blob": "8966c7b84406e98792af7e63d53d9bb49a7ad8ef",
+      "lines": 2089,
+      "source_sha256": "c3e218899b6b52e22c1d552392bf972e7ac513addc2c247635cf60325dc39724",
+      "assembly_statement_counts": {
+        "directives": 27,
+        "whitespace_or_comment": 19,
+        "instruction_statements": 2006,
+        "labels": 26,
+        "constant_statements": 11
+      },
+      "local_direct_branches": 17,
+      "public_abi_names": [
+        "blake3_compress_in_place_sse41",
+        "blake3_compress_xof_sse41",
+        "blake3_hash_many_sse41"
+      ],
+      "coff_relocations": {
+        "IMAGE_REL_AMD64_REL32": 54
+      },
+      "coff_sha256": "e92c145d8bd8892c5169b6cedab5629f6f7e2ade1313d04a4fad8f811c07379f",
+      "hash_many_parity": 9520,
+      "compress_and_xof_parity": 4550
+    },
+    "avx2": {
+      "path": "third_party/blake3/c/blake3_avx2_x86-64_windows_msvc.asm",
+      "git_blob": "ee4051c889176d82704dbf1bd2a54263d3cbc6af",
+      "lines": 1828,
+      "source_sha256": "2a7de0180b687d783077a1eee2a837a066918d0860ffc031c5407ae7d9dbc895",
+      "assembly_statement_counts": {
+        "directives": 18,
+        "whitespace_or_comment": 15,
+        "instruction_statements": 1758,
+        "labels": 26,
+        "constant_statements": 11
+      },
+      "local_direct_branches": 17,
+      "public_abi_names": [
+        "blake3_hash_many_avx2"
+      ],
+      "coff_relocations": {
+        "IMAGE_REL_AMD64_REL32": 54
+      },
+      "coff_sha256": "e1ab3cdff3221d14b2c5b63f37ef7450dc84100c0db4d5af3148cff7d74b4a6e",
+      "hash_many_parity": 9520,
+      "compress_and_xof_parity": 0
+    },
+    "avx512": {
+      "path": "third_party/blake3/c/blake3_avx512_x86-64_windows_msvc.asm",
+      "git_blob": "20a43e2208cba03dd4ddbbd50ee2483b37f85248",
+      "lines": 2634,
+      "source_sha256": "f8389ec601a6aa978f9d140036da915c92496211b65c07dca9a2a0857fa6347b",
+      "assembly_statement_counts": {
+        "directives": 33,
+        "whitespace_or_comment": 14,
+        "instruction_statements": 2542,
+        "labels": 32,
+        "constant_statements": 13
+      },
+      "local_direct_branches": 23,
+      "public_abi_names": [
+        "blake3_compress_in_place_avx512",
+        "blake3_compress_xof_avx512",
+        "blake3_hash_many_avx512"
+      ],
+      "coff_relocations": {
+        "IMAGE_REL_AMD64_REL32": 26
+      },
+      "coff_sha256": "bec6eadf40b4935ea467c06efe93b63b5b25d21e5a03e132c80ead70e776d1b2",
+      "hash_many_parity": 9520,
+      "compress_and_xof_parity": 4550
+    }
+  },
+  "cpu_parity": {
+    "llvm": "23.1.7",
+    "linker": "LLD 23.1.7",
+    "source_statement_review_sha256": "6b903528ebd9224905f9c1d105c97dedda84273b5853baa3bb70661312796fb7",
+    "linked_pe_sha256": "25ee7bd42ba546c0f96a739fcdf62644c4291ce1579bac49f6eea40cce90285f",
+    "mapped_bytes_sha256": "e3f0ed0d821d1e0cfb164eab2917d361eccefc489ef663b353549710e9dcb179",
+    "verified_exports": 10,
+    "pe_import_tables_present": false,
+    "pe_base_relocations_present": false,
+    "sha256_test_source": "fc4e2f7cd1ef521cf53e3a21d0a81993814776447bb9f7f108becca279fe0687",
+    "result_log_sha256": "a50c77cb0d33c76c910f7801130626e1cbcbd4fd739b6919fb546c48da8c4450",
+    "total_scalar_comparisons": 51730,
+    "actual_cpu_instructions": true,
+    "entry_abi": "Microsoft x64 calling convention on Linux x86-64",
+    "windows_loader_used": false
+  },
+  "hosted_windows_digest_dispatch": {
+    "commit": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "artifact_id": 15709232516,
+    "result": {
+      "schema": 1,
+      "backend": "windows-x64-upstream-asm",
+      "actual_features": 31,
+      "production_degree": 8,
+      "profiles": [
+        {
+          "requested": 0,
+          "selected": 0,
+          "degree": 1
+        },
+        {
+          "requested": 1,
+          "selected": 1,
+          "degree": 4
+        },
+        {
+          "requested": 7,
+          "selected": 7,
+          "degree": 4
+        },
+        {
+          "requested": 31,
+          "selected": 31,
+          "degree": 8
+        },
+        {
+          "requested": 127,
+          "selected": 31,
+          "degree": 8
+        }
+      ],
+      "checks": 3081,
+      "complete": true
+    }
+  },
+  "new_windows_supervisor_hosted": {
+    "commit": "7d2e818d69d25db87c7b3f5d3552317881bcd203",
+    "run": 47103397763,
+    "explorer_job": 144242723571,
+    "application_job": 144242723932,
+    "artifact_id": 15717152970,
+    "artifact_sha256": "17dc65c274150b6e67fb19193e6ccf95f1de0ee9168b34b443bfaeafea494f5a",
+    "verified_job_tree_retirements": 7,
+    "observed_process_exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      5,
+      5
+    ]
+  },
+  "scope": "Exact publisher source, all source statements classified and assembled, direct branch and initial constants reviewed, and linked Windows ABI routine parity on CPU. Existing hosted Windows separately verified normal runtime dispatch and the latest launcher. These checks do not qualify installed AMD execution or physical durability."
+}

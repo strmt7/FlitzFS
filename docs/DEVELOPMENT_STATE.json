@@ -26,6 +26,7 @@
   "cloud_rocm_kernel_inputs": "docs/evidence/cloud-rocm-kernel-inputs-2026-12-03.json",
   "cloud_developer_tooling_review": "docs/evidence/cloud-developer-tooling-review-2026-12-03.json",
   "cloud_native_fixture_and_digest_review": "docs/evidence/cloud-native-fixture-and-digest-review-2026-12-03.json",
+  "cloud_windows_digest_assembly": "docs/evidence/cloud-windows-digest-assembly-2026-12-03.json",
   "cloud_native_lifecycle_review": "docs/evidence/cloud-native-lifecycle-review-2026-12-03.json",
   "cloud_writable_report_read_bounds": "docs/evidence/cloud-writable-report-read-bounds-2026-12-03.json",
   "cloud_hip_bundle_read_bounds": "docs/evidence/cloud-hip-bundle-read-bounds-2026-12-03.json",
@@ -90,8 +91,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "7d2e818d69d25db87c7b3f5d3552317881bcd203",
-    "published_tree": "927a12457148365ad62a8757e6b21f0f37a575b8",
+    "published_through": "d2367a1ba5a08a76cd20493b26c8e436b4b81c57",
+    "published_tree": "b818a7335214a53c6baccfdb4010e03cd9b2003a",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -207,7 +208,8 @@
       "afe158c3cb02f77e6b0d96ec8f3d29cc1a7c4474": "docs/evidence/cloud-hipcomp-offload-admission-2026-12-03.json",
       "86980363e2d91bf295693ad119b8f4c0564c6fcd": "docs/evidence/cloud-native-research-integrity-2026-12-03.json",
       "f5a16b78a08a86b89d6bfc23c86560f958886cb2": "docs/evidence/cloud-rocm-kernel-inputs-2026-12-03.json",
-      "7d2e818d69d25db87c7b3f5d3552317881bcd203": "docs/evidence/cloud-developer-tooling-review-2026-12-03.json"
+      "7d2e818d69d25db87c7b3f5d3552317881bcd203": "docs/evidence/cloud-developer-tooling-review-2026-12-03.json",
+      "d2367a1ba5a08a76cd20493b26c8e436b4b81c57": "docs/evidence/cloud-native-fixture-and-digest-review-2026-12-03.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

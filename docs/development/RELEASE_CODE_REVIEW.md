@@ -11,15 +11,16 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 448 files account for 105,470 reviewed lines on the baseline. The
-remaining 42 files and 48,505 baseline lines are queued. Add a
+These 452 files account for 114,371 reviewed lines on the baseline. The
+remaining 38 files and 39,604 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
 All 226 baseline and 228 current files under `src` and `include` have
 complete review coverage. The 19 baseline GitHub workflow definitions and
 76 baseline developer-tooling files also have complete coverage. The
-remaining baseline files are test fixtures and vendored code.
+vendored source and vectors have publisher, static and native parity
+evidence. The remaining baseline files are test fixtures.
 
 Run `python3 tools/dev/repo_context.py --review-summary` for baseline counts
 by path, computed from the canonical tree and exact ledger entries. Use
@@ -487,6 +488,10 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [BLAKE3 SSE4.1 intrinsics](../../third_party/blake3/c/blake3_sse41.c) | `4653a856fe6c44de291387cdd24ecd76fec1a0ae` | 1–560 | SSE2 comparison with explicit byte shuffles and native message blending |
 | [BLAKE3 AVX2 intrinsics](../../third_party/blake3/c/blake3_avx2.c) | `381e7c422f33c75c3a8aeb06e4e2e7e6be56e396` | 1–326 | Eight-input transposition, lane-local rotations and narrower or scalar tail dispatch |
 | [BLAKE3 AVX-512 intrinsics](../../third_party/blake3/c/blake3_avx512.c) | `f88a32d312b106ee975336751367bbd6cba4ce5c` | 1–1,388 | Lane-width round equivalence, transposes, unsigned counter carry, chaining and XOF tails. [Direct CPU parity](../evidence/cloud-avx512-and-mounted-cycle-2026-12-03.json) |
+| [Windows BLAKE3 SSE2 assembly](../../third_party/blake3/c/blake3_sse2_x86-64_windows_msvc.asm) | `507502f11a80b3b05eb50a55e1535ecf3c96ed58` | 1–2,350 | Publisher byte match, local branches, four-lane counter and mask operations and native scalar parity. [Assembly evidence](../evidence/cloud-windows-digest-assembly-2026-12-03.json) |
+| [Windows BLAKE3 SSE4.1 assembly](../../third_party/blake3/c/blake3_sse41_x86-64_windows_msvc.asm) | `8966c7b84406e98792af7e63d53d9bb49a7ad8ef` | 1–2,089 | Publisher byte match, local branches, four-lane blends and shuffles and native scalar parity. [Assembly evidence](../evidence/cloud-windows-digest-assembly-2026-12-03.json) |
+| [Windows BLAKE3 AVX2 assembly](../../third_party/blake3/c/blake3_avx2_x86-64_windows_msvc.asm) | `ee4051c889176d82704dbf1bd2a54263d3cbc6af` | 1–1,828 | Publisher byte match, local branches, eight-lane carry and narrower tails and native scalar parity. [Assembly evidence](../evidence/cloud-windows-digest-assembly-2026-12-03.json) |
+| [Windows BLAKE3 AVX-512 assembly](../../third_party/blake3/c/blake3_avx512_x86-64_windows_msvc.asm) | `20a43e2208cba03dd4ddbbd50ee2483b37f85248` | 1–2,634 | Publisher byte match, local branches, masked sixteen-lane carry and transposes and native scalar parity. [Assembly evidence](../evidence/cloud-windows-digest-assembly-2026-12-03.json) |
 
 ### Reviewed work after the baseline
 
