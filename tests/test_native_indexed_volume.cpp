@@ -1584,6 +1584,129 @@ void indexed_append_components() {
   }
 }
 
+void indexed_append_forecast_transfer() {
+  constexpr std::size_t training_bytes=12289;
+  constexpr unsigned batch_names=96,maximum_names=4096;
+  const auto steady=data(training_bytes,830);
+  const auto base=data(kNativeExtentBytes,831);
+  auto member=base;
+  member[training_bytes+32]^=std::byte{31};
+  const auto patch=data(training_bytes,832);
+  auto expected_anchor=base,expected_member=member;
+  std::ranges::copy(patch,expected_anchor.begin());
+  std::ranges::copy(patch,expected_member.begin());
+  for(auto unit:{4096U,65536U}) {
+    auto backing=empty();
+    backing->failure_unit=unit;
+    auto writer=NativeFilesystemWriter::initialize_indexed(
+        PagedObjectStoreWriter::create_mirrored(backing,identity(),limits,raw,PagedStoreBankLayout::shared));
+    const auto created=writer.apply(std::array{file_create("target"),file_create("anchor"),file_create("member"),
+        file_write("anchor",0,base),file_write("member",0,member)}).created_inodes;
+    std::uint64_t history=0,training_records=0;
+    for(unsigned sample=0;sample<8;++sample) {
+      const auto committed=file_apply(writer,file_write("target",0,data(training_bytes,800+sample)));
+      require(committed.indexed_append && committed.indexed_append->image==identity(),"transfer training lacks append evidence");
+      history=(std::max)(history,committed.indexed_append->protected_bytes);
+      training_records=(std::max)(training_records,committed.indexed_append->components.record_bytes);
+    }
+    const auto learned_height=PagedObjectStoreSnapshot::open(backing,limits).info().height;
+    require(learned_height==0 && history>=2*training_bytes && history%2==0,"transfer needs a shallow mirrored training image");
+    require(training_records>=2*training_bytes && training_records%2==0,"transfer needs a raw mirrored training frame");
+    const auto allowance=history/2-training_bytes;
+    const auto record_allowance=training_records/2-training_bytes;
+    const auto align=[](std::uint64_t bytes,std::uint64_t width){return (bytes+width-1)/width*width;};
+    const auto compare=[&](const char* stage,const Bytes& prior,std::span<const NativeFileMutation> writes,
+        const NativeFsCommit& published,std::uint64_t retained_span) {
+      const auto& append=published.indexed_append;
+      const auto old=PagedObjectStoreSnapshot::open(image(prior,unit),limits).info();
+      const auto now=PagedObjectStoreSnapshot::open(backing,limits).info();
+      require(append && append->image==identity() && now.physical_end-old.physical_end==append->protected_bytes,
+          "transfer replay lost the published growth");
+      const auto shape=2*align(retained_span+allowance,unit);
+      // The shared-bank image aligns to the page width in each copy. Price
+      // one rewritten path; extra keys and page splits can exceed it.
+      const auto pages=std::uint64_t{old.height+1}*old.metadata_page_bytes;
+      const auto depth=2*align(align(retained_span+record_allowance,old.metadata_page_bytes)+pages,unit);
+      const auto trial=[&](std::uint64_t budget) {
+        auto bounded=image(prior,unit);
+        auto candidate=resume_writer(bounded,old.generation);
+        const auto before_calls=bounded->calls;
+        bounded->capacity=old.physical_end+budget;
+        bool admitted=false;
+        try {
+          const auto observed=candidate.apply(writes);
+          require(observed.indexed_append && observed.indexed_append->protected_bytes==append->protected_bytes &&
+              observed.storage.generation==published.storage.generation && observed.sequence==published.sequence,
+              "transfer replay changed the published checkpoint");
+          admitted=true;
+        }catch(const NativeFsError& error) {
+          require(error.code()==NativeFsErrorCode::limit && std::string_view(error.what())=="RAM admission" &&
+              bounded->calls==before_calls,"transfer replay reached a different refusal boundary");
+        }
+        require(admitted==(append->protected_bytes<=budget) && bounded->stable==(admitted?backing->stable:prior),
+            "transfer replay disagreed with the exact provider ceiling or changed durable bytes");
+        return admitted;
+      };
+      const auto admitted=trial(shape);
+      const auto depth_admitted=depth==shape?admitted:trial(depth);
+      if(!admitted)require(trial(append->protected_bytes),"exact growth failed to fund the transferred write");
+      const auto& components=append->components;
+      require(components.record_bytes+components.index_page_bytes+components.padding_bytes==append->protected_bytes,
+          "transfer replay lost append byte accounting");
+      std::cout<<"indexed_append_transfer unit="<<unit<<" stage="<<stage<<" base_height="<<learned_height
+          <<" old_height="<<old.height<<" new_height="<<now.height<<" old_objects="<<old.objects
+          <<" operations="<<writes.size()<<" span="<<retained_span<<" forecast="<<shape<<" depth_forecast="<<depth
+          <<" append="<<append->protected_bytes<<" records="<<components.record_bytes
+          <<" pages="<<components.index_page_bytes<<" padding="<<components.padding_bytes
+          <<" admitted="<<admitted<<" depth_admitted="<<depth_admitted<<'\n';
+    };
+    bool split=false;
+    for(unsigned first=0;first<maximum_names;first+=batch_names) {
+      std::vector<NativeFileMutation> changes;
+      changes.push_back(file_write("target",0,steady));
+      for(unsigned entry=first;entry<first+batch_names;++entry)changes.push_back(file_create(file(entry)));
+      const auto before=PagedObjectStoreSnapshot::open(backing,limits).info();
+      const auto prior=backing->stable;
+      const auto committed=writer.apply(changes);
+      const auto after=PagedObjectStoreSnapshot::open(backing,limits).info();
+      if(before.height>0 && after.height>before.height) {
+        compare("root_split",prior,changes,committed,training_bytes);
+        split=true;
+        break;
+      }
+    }
+    require(split,"transfer replay did not split a populated paged root");
+    const auto replay=[&](const char* stage,const char* path,const Bytes& bytes,std::uint64_t retained_span) {
+      const auto prior=backing->stable;
+      const std::array changes{file_write(path,0,bytes)};
+      const auto committed=writer.apply(changes);
+      compare(stage,prior,changes,committed,retained_span);
+    };
+    replay("deep_overwrite","target",patch,training_bytes);
+    // Probe the identical first member write on the same deep, ungrouped
+    // namespace before publishing the shared-base dependency.
+    replay("plain_extent","anchor",patch,kNativeExtentBytes);
+    file_apply(writer,file_write("anchor",0,base));
+    const std::array<NativeExtentSelection,2> group{{{created[1],0},{created[2],0}}};
+    require(writer.compress_shared_base(group.front(),group).applied,"transfer replay did not publish a shared base");
+    const auto held=writer.snapshot();
+    require(held.shared_base_info().members==2 && held.shared_base_info().bases==1,"transfer group has wrong references");
+    replay("group_member","anchor",patch,kNativeExtentBytes);
+    const auto other=writer.snapshot();
+    require(other.shared_base_info().members==1 && other.shared_base_info().bases==1 &&
+        other.read("member",0,kNativeExtentBytes)==member,"foreground replacement changed the remaining member");
+    replay("last_member","member",patch,kNativeExtentBytes);
+    const auto reopened=NativeFilesystemSnapshot::open_image(image(backing->stable,unit),indexed);
+    reopened.verify_all();
+    require(reopened.shared_base_info().members==0 && reopened.shared_base_info().bases==0 &&
+        reopened.read("target",0,kNativeMaxReadBytes)==patch &&
+        reopened.read("anchor",0,kNativeExtentBytes)==expected_anchor &&
+        reopened.read("member",0,kNativeExtentBytes)==expected_member &&
+        held.read("anchor",0,kNativeExtentBytes)==base && held.read("member",0,kNativeExtentBytes)==member,
+        "forecast transfer changed the retained or independently reopened payloads");
+  }
+}
+
 void indexed_inline_transitions(NativeIndexedDataLayout layout=NativeIndexedDataLayout::inline_small_files) {
   using Error=NativeFsErrorCode;
   const auto original=payload(174);
@@ -3227,6 +3350,7 @@ int main(int argc,char** argv) {
       indexed_session_lifetimes(NativeIndexedDataLayout::inline_small_files);
       indexed_inline_transitions();
       indexed_append_components();
+      indexed_append_forecast_transfer();
       std::cout<<"PASS: inline indexed lifecycle, fenced transitions and byte-exact CPU readback\n";
       return 0;
     }

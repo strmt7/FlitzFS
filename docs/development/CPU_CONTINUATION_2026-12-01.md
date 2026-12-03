@@ -335,12 +335,14 @@ execution and mounted client behavior in the Windows hardware run.
    observations only within the active image. Commit receipts now reconcile
    encoded records, index page copies and padding at both failure units,
    through inline promotion, a paged index split and a retained recovery
-   tail. Reuse those counters to hold out a larger split and a foreground
-   write that replaces a shared-base member. Compare allowances by geometry
-   and metadata work against the same complete file and provider replay.
-   Price unseen shapes with a
-   conservative bound or make the advisory choice unavailable. Compare
-   demand misses, copy cost and peak space with measured reader releases.
+   tail. The larger split and shared-base holdouts found shortfalls even
+   when the forecast priced one path at the current height. At 4 KiB, that
+   budget covered both ordinary overwrites. Group retirement added record
+   bytes while the root split increased index pages as well. Attribute the
+   extra records to native namespace and dependency edits, and observe the
+   changed key paths before using a depth-based allowance. Price unseen
+   shapes with a conservative bound or make the advisory choice unavailable.
+   Compare demand misses, copy cost and peak space with measured reader releases.
    Sample the provider reserve from the opened file before the opportunity
    and check client acknowledgement in the separate mounted trace.
    Use qualified provider observations for physical gains.
@@ -362,6 +364,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Commit-bound append growth](../evidence/cloud-dense-reclaim-growth-2026-12-03.json)
    [Extent-aware growth heldouts](../evidence/cloud-dense-reclaim-growth-forecast-2026-12-03.json)
    [Append component reconciliation](../evidence/cloud-indexed-append-components-2026-12-03.json)
+   [Forecast transfer holdouts](../evidence/cloud-indexed-append-forecast-transfer-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

@@ -795,6 +795,18 @@ the append span and compare total image writes with the two root writes
 included. Match raw and codec-enabled controls for each bank layout.
 [Append component reconciliation](evidence/cloud-indexed-append-components-2026-12-03.json)
 
+The same command emits `indexed_append_transfer` for a shallow allowance
+applied to a higher index. Fit from eight single-file writes before the
+tree grows. Compare the extent forecast with a component forecast that
+prices one index path from the current height. Check the batch that first
+raises the populated root, a single overwrite after the split, a plain
+extent write and writes that replace the first and last members of a
+shared-base group. Replay the same pre-commit bytes under each forecast,
+verify a refused append leaves the backing intact, and repeat at the
+exact measured ceiling if the extent forecast misses. Report both the
+component shortfall and the provider decision at each failure unit.
+[Forecast transfer replay](evidence/cloud-indexed-append-forecast-transfer-2026-12-03.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite

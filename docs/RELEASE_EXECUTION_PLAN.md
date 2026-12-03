@@ -512,6 +512,16 @@ counters to compare allowances across tree growth and bank geometry, and
 keep an independent replay of the complete image and both root writes.
 [Append components and physical readback](evidence/cloud-indexed-append-components-2026-12-03.json)
 
+The shallow forecast missed all five 4 KiB holdouts after the paged tree
+grew. Pricing one index path at the current height covered both ordinary
+overwrites. It still undercounted shared-base member replacement by 8 KiB
+and the mixed root-split batch by 72 KiB. At 64 KiB the same work fit in
+both forecast ceilings. The 4 KiB trials refused before provider writes
+and succeeded at the measured ceiling with byte-identical backing.
+Before using the allowance across these transitions, measure the number
+of changed index paths and the record bytes consumed by dependency edits.
+[Forecast transfer and provider replay](evidence/cloud-indexed-append-forecast-transfer-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.
