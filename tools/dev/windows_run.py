@@ -23,6 +23,7 @@ import uuid
 
 # SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX
 _UNATTENDED_ERROR_MODE = 0x0001 | 0x0002 | 0x8000
+_OUTPUT_LIMIT_BYTES = 8 * 1024**2
 _LOADER_ERRORS = {
     0xC000007B: "invalid executable or DLL image",
     0xC0000135: "required DLL not found",
@@ -86,6 +87,14 @@ def _unattended_ctest(command: list[str]) -> None:
         if index >= len(command) or command[index] != "--test-command":
             return
         index += 1
+
+
+def _output_stop_reason(log, output_root: Path, disk_reserve: int) -> str | None:
+    if os.fstat(log.fileno()).st_size > _OUTPUT_LIMIT_BYTES:
+        return "output limit"
+    if shutil.disk_usage(output_root).free <= disk_reserve:
+        return "development-output free-space reserve"
+    return None
 
 
 def main() -> int:
@@ -282,10 +291,8 @@ def main() -> int:
                     raise C.WinError(C.get_last_error())
                 if time.monotonic() - started >= args.timeout:
                     report["timed_out"], report["stop_reason"] = True, "deadline"
-                elif log.tell() > 8 * 1024**2:
-                    report["stop_reason"] = "output limit"
-                elif shutil.disk_usage(output_root).free <= disk_reserve:
-                    report["stop_reason"] = "development-output free-space reserve"
+                else:
+                    report["stop_reason"] = _output_stop_reason(log, output_root, disk_reserve)
                 if report["stop_reason"]:
                     checked(terminate(job, 1460))
                     break
@@ -326,6 +333,9 @@ def main() -> int:
             measured = Limits()
             checked(query_job(job, 9, C.byref(measured), C.sizeof(measured), None))
             report["peak_job_bytes"] = measured.peak_job
+            if report["stop_reason"] is None:
+                # The root can exit and its last child can finish between polls.
+                report["stop_reason"] = _output_stop_reason(log, output_root, disk_reserve)
     except Exception as failure:
         error = str(failure)
     finally:

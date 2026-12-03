@@ -1,7 +1,10 @@
 """Regression checks for non-interactive development command formation."""
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
-from windows_run import _unattended_ctest
+from windows_run import _OUTPUT_LIMIT_BYTES, _output_stop_reason, _unattended_ctest
 
 
 class CTestArguments(unittest.TestCase):
@@ -73,6 +76,29 @@ class CTestArguments(unittest.TestCase):
                 original = command.copy()
                 _unattended_ctest(command)
                 self.assertEqual(command, original)
+
+
+class OutputBudget(unittest.TestCase):
+    def test_inherited_output_is_measured_independently_of_the_read_position(self):
+        with tempfile.TemporaryDirectory(prefix="flitzfs-development-log-") as directory:
+            root = Path(directory)
+            output = root / "process.log"
+            with output.open("xb", buffering=0) as supervisor, output.open("ab") as child:
+                child.truncate(_OUTPUT_LIMIT_BYTES)
+                self.assertIsNone(_output_stop_reason(supervisor, root, 0))
+                child.write(b"x")
+                child.flush()
+                self.assertEqual(supervisor.tell(), 0)
+                self.assertEqual(_output_stop_reason(supervisor, root, 0), "output limit")
+
+    def test_reserve_is_checked_for_an_otherwise_admitted_log(self):
+        with tempfile.TemporaryDirectory(prefix="flitzfs-development-log-") as directory:
+            root = Path(directory)
+            with (root / "process.log").open("xb", buffering=0) as log, \
+                 patch("windows_run.shutil.disk_usage") as usage:
+                usage.return_value.free = 7
+                self.assertIsNone(_output_stop_reason(log, root, 6))
+                self.assertEqual(_output_stop_reason(log, root, 7), "development-output free-space reserve")
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@
   "cloud_hipcomp_offload_admission": "docs/evidence/cloud-hipcomp-offload-admission-2026-12-03.json",
   "cloud_native_research_integrity": "docs/evidence/cloud-native-research-integrity-2026-12-03.json",
   "cloud_rocm_kernel_inputs": "docs/evidence/cloud-rocm-kernel-inputs-2026-12-03.json",
+  "cloud_developer_tooling_review": "docs/evidence/cloud-developer-tooling-review-2026-12-03.json",
   "cloud_native_lifecycle_review": "docs/evidence/cloud-native-lifecycle-review-2026-12-03.json",
   "cloud_writable_report_read_bounds": "docs/evidence/cloud-writable-report-read-bounds-2026-12-03.json",
   "cloud_hip_bundle_read_bounds": "docs/evidence/cloud-hip-bundle-read-bounds-2026-12-03.json",
@@ -88,8 +89,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "86980363e2d91bf295693ad119b8f4c0564c6fcd",
-    "published_tree": "833d702a143b0409e1372e443a905bf4fdf72a33",
+    "published_through": "f5a16b78a08a86b89d6bfc23c86560f958886cb2",
+    "published_tree": "f2118e65814045467ecf6694bdc16cb0e83d344f",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -203,7 +204,8 @@
       "bbfa2ac524dfa7282e6c7d5c8d7f9e6035dfc156": "docs/evidence/cloud-semantic-native-affinity-2026-12-03.json",
       "1c6db4af26a95b90d1381f9d8dfbc1cc72de2b10": "docs/evidence/cloud-hipcomp-entry-layout-2026-12-03.json",
       "afe158c3cb02f77e6b0d96ec8f3d29cc1a7c4474": "docs/evidence/cloud-hipcomp-offload-admission-2026-12-03.json",
-      "86980363e2d91bf295693ad119b8f4c0564c6fcd": "docs/evidence/cloud-native-research-integrity-2026-12-03.json"
+      "86980363e2d91bf295693ad119b8f4c0564c6fcd": "docs/evidence/cloud-native-research-integrity-2026-12-03.json",
+      "f5a16b78a08a86b89d6bfc23c86560f958886cb2": "docs/evidence/cloud-rocm-kernel-inputs-2026-12-03.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

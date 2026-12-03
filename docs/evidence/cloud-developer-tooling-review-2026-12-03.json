@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T12:11:32+00:00",
+  "test_parent": "f5a16b78a08a86b89d6bfc23c86560f958886cb2",
+  "tested_diff_sha256": "ec7a52400496ab81ea57347305881128c7f158bbec1cb11fca1522e380ad2f5d",
+  "windows_supervisor_cpu_checks": {
+    "tests_passed": 10,
+    "suite_log_sha256": "38eeff1237d74275801617a271eced659e08b1cad8069897d18e659ae40641d8",
+    "old_immediate_exit_replay_sha256": "5be180882d092d32d2b2c7204a8dc576dd59fbf3d95ddf9425ef97c024237dd8",
+    "old_completed_log_bytes_without_limit_reason": 8388609,
+    "limit_bytes": 8388608
+  },
+  "unchanged_tooling_cpu_checks": {
+    "tested_retirement_reconciliation": 18,
+    "tested_amd_package_binding": 42,
+    "tested_windows_asan_cmake_staging": 1,
+    "windows_process_tree_exercised": false,
+    "historical_winfsp_source_blob": "581b13c1df9569564d87a8d9c319364df6784e78",
+    "historic_and_binding_log_sha256": "605dcd15dd683dc1112623dd1631370c86d9f25301537ca039778cdfa17a3153",
+    "asan_log_sha256": "40d4b09cb29a31c3453c5b3200de67e77c949254a5f480e8c3925d5436a49e54"
+  },
+  "scope": "Portable launcher argument and output-budget logic, exact-source retirement reconciliation, AMD package admission, and CMake staging with inert files. Windows native job execution remains covered by the separate hosted workflow."
+}
