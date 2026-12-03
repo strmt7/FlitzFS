@@ -65,6 +65,41 @@
         37.062
       ],
       "deadlines_changed": false
+    },
+    "fixed_application": {
+      "commit": "2cbe98b68693dd2a524edb892d759c8d90ffd082",
+      "run": 47067945292,
+      "job": 144119669198,
+      "result": "success",
+      "model_assertions": 818,
+      "gui_assertions": 52,
+      "allocation_cases_per_lifecycle": 3,
+      "completed_lifecycles": 3,
+      "heap_request_bytes": 65575,
+      "model_handle_counts": [
+        138,
+        138
+      ],
+      "model_peak_commit_bytes": 13676544,
+      "gui_peak_commit_bytes": 5746688,
+      "gui_child_peak_commit_bytes": 4415488,
+      "scope": "Disposable Windows job using the real CPU volume model and GUI. The observed job did not qualify real GPU execution or an installed release."
+    },
+    "fixed_explorer": {
+      "run": 47067945292,
+      "job": 144119668900,
+      "result": "success",
+      "commit": "2cbe98b68693dd2a524edb892d759c8d90ffd082",
+      "bundle_sha256": "bf63007b73b6c910734e9989ee3bc59a240833dd08ca6b8888b52659151bb2be",
+      "checks": {
+        "memory attachment": 0,
+        "file attachment backed by memory": 0,
+        "ordinary directory retirement": 0,
+        "matching private DLL": 0,
+        "missing private DLL": 5,
+        "changed private DLL": 5
+      },
+      "driver_state_before_and_after": []
     }
   },
   "cpu_model": {

@@ -1,0 +1,244 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T08:46:22+00:00",
+  "source": {
+    "control_commit": "2cbe98b68693dd2a524edb892d759c8d90ffd082",
+    "tested_diff_sha256": "8ceeddf7c2d0a1f276c57a31aadd5f13f6066f6cff545fdcdcc82b22d1a66c59",
+    "blobs": {
+      "src/native_group_read.cpp": {
+        "control": "683e0be8ec99c8c61cfc2d42110552743bccef98",
+        "candidate": "bdce521ef15fc9709cdc19a2443b8208854c8067",
+        "candidate_sha256": "9070e35a9a1407d2c4349d1fb5680899668df3c41c04db9b4876805a3b5663c2"
+      },
+      "src/native_group_read.hpp": {
+        "control": "df9ee3d13b7c30d8a0ea181090857e530ed64b5e",
+        "candidate": "6b5bc18bb5c117960626c2c7aca36ec37d4a22b1",
+        "candidate_sha256": "33081c049cda1a2996651dd863d9976fd64e09aefac42f2380879cfbc7480b11"
+      },
+      "src/native_group_read_wire.cpp": {
+        "control": "d235e0ac64afd2ca07c5f6202e14e4e149e55dcb",
+        "candidate": "4ead6c1a14843368d6aab737c0a82a32bcd7cf1a",
+        "candidate_sha256": "5f8dc3659a9936c7154f4b8a258723e22a9f9a41b32849b537e8f17c3c45191b"
+      },
+      "tests/test_native_shared_base.cpp": {
+        "control": "5468489cf7a5e1d66cddfcae6e174f7c96beadb0",
+        "candidate": "fa34bf72214e3cf8847ad1c91bb410ad4a4ac801",
+        "candidate_sha256": "a81714367cf4f8bddeb1f59beb375fa83e3b3be2c66c05f996903e2c7e22540f"
+      }
+    }
+  },
+  "model": {
+    "platform": "Debian 13 x86_64, GCC 14.2.0 Release, raw packed group",
+    "scope": "Actual native writer and retired-reply verifier, with CPU device semantics and an independent file reader. Allocation requests are counted inside advance and take after reply creation, capture and verification setup.",
+    "cases": "Seven prepared members from one eight-extent group per trial. Each valid reply delivers the exact full logical extents including zero tails. A changed first or last member prevents the whole reply from publishing.",
+    "columns": [
+      "heap allocation requests",
+      "total requested heap bytes"
+    ],
+    "trial_rows": [
+      {
+        "retained_prefix_bytes": 16385,
+        "case": "valid",
+        "control": [
+          7,
+          458752
+        ],
+        "candidate": [
+          7,
+          114695
+        ],
+        "saved": [
+          0,
+          344057
+        ]
+      },
+      {
+        "retained_prefix_bytes": 16385,
+        "case": "first member fails verification",
+        "control": [
+          1,
+          65536
+        ],
+        "candidate": [
+          0,
+          0
+        ],
+        "saved": [
+          1,
+          65536
+        ]
+      },
+      {
+        "retained_prefix_bytes": 16385,
+        "case": "last member fails verification",
+        "control": [
+          7,
+          458752
+        ],
+        "candidate": [
+          6,
+          98310
+        ],
+        "saved": [
+          1,
+          360442
+        ]
+      },
+      {
+        "retained_prefix_bytes": 32769,
+        "case": "valid",
+        "control": [
+          7,
+          458752
+        ],
+        "candidate": [
+          7,
+          229383
+        ],
+        "saved": [
+          0,
+          229369
+        ]
+      },
+      {
+        "retained_prefix_bytes": 32769,
+        "case": "first member fails verification",
+        "control": [
+          1,
+          65536
+        ],
+        "candidate": [
+          0,
+          0
+        ],
+        "saved": [
+          1,
+          65536
+        ]
+      },
+      {
+        "retained_prefix_bytes": 32769,
+        "case": "last member fails verification",
+        "control": [
+          7,
+          458752
+        ],
+        "candidate": [
+          6,
+          196614
+        ],
+        "saved": [
+          1,
+          262138
+        ]
+      },
+      {
+        "retained_prefix_bytes": 65536,
+        "case": "valid",
+        "control": [
+          7,
+          458752
+        ],
+        "candidate": [
+          7,
+          458752
+        ],
+        "saved": [
+          0,
+          0
+        ]
+      },
+      {
+        "retained_prefix_bytes": 65536,
+        "case": "first member fails verification",
+        "control": [
+          1,
+          65536
+        ],
+        "candidate": [
+          0,
+          0
+        ],
+        "saved": [
+          1,
+          65536
+        ]
+      },
+      {
+        "retained_prefix_bytes": 65536,
+        "case": "last member fails verification",
+        "control": [
+          7,
+          458752
+        ],
+        "candidate": [
+          6,
+          393216
+        ],
+        "saved": [
+          1,
+          65536
+        ]
+      }
+    ],
+    "fixture_admission": "Four extents with 16,385-byte prefixes were not admitted by the native packing selection. Eight extents admitted the same prefix without changing the product policy.",
+    "instrumentation_sha256": {
+      "change.py": "78ff99a1caf80fb1ecb89904f5e59493520060f9d5b0b314999b6ef8f41bd3d8",
+      "instrument.py": "93efd3c9f23712559fdaeb4be92417aeaedf77d7f329f7622a744847f8f4e6fd",
+      "control": "3b61c65d49541b612be234efd8af39f776a8d1a5995f01b6b84cadf29a4f468f",
+      "candidate": "cdbef4341100cafee8edce18ed323332817b6d85c777f50011ced8abb0142531"
+    }
+  },
+  "linux_release_checks": {
+    "raw": {
+      "tests": [
+        "bounded_native_shared_bases",
+        "bounded_native_shared_base_packed_xor",
+        "bounded_native_prepared_packed_reads",
+        "bounded_native_prepared_mixed_reads",
+        "bounded_native_shared_base_modular_delta",
+        "bounded_native_shared_base_sparse_xor",
+        "bounded_native_staged_shared_bases",
+        "bounded_native_indexed_group_maintenance",
+        "bounded_native_indexed_group_xor",
+        "bounded_native_indexed_group_modular_delta",
+        "bounded_native_indexed_packed_short_extents"
+      ],
+      "elapsed_seconds": 53.66,
+      "test_log_sha256": "336c8d08cd09ffa1f797e017a3f4f15e990e4ce2ea7cc3a26c0f82dee49fe2b1",
+      "artifact_sha256": {
+        "libflitzfs_core.a": "96cfb8581f6d2fff4a153c6cc3ca5b79742132980176169751fa765c7242beca",
+        "flitzfs_native_shared_base_tests": "e9ef4af9b48974ae4220e4774e52cb42dfb259c57d940d434454abeffedba840"
+      }
+    },
+    "codecs": {
+      "tests": [
+        "bounded_native_shared_bases",
+        "bounded_native_shared_base_packed_xor",
+        "bounded_native_prepared_packed_reads",
+        "bounded_native_prepared_mixed_reads",
+        "bounded_native_shared_base_modular_delta",
+        "bounded_native_shared_base_sparse_xor",
+        "bounded_native_staged_shared_bases",
+        "bounded_native_indexed_group_maintenance",
+        "bounded_native_indexed_group_xor",
+        "bounded_native_indexed_group_modular_delta",
+        "bounded_native_indexed_packed_short_extents"
+      ],
+      "elapsed_seconds": 71.89,
+      "test_log_sha256": "0bae129109014023fdefb6b90bb4ea6fb4226ba616626e09ec3cc0ab866200d7",
+      "artifact_sha256": {
+        "libflitzfs_core.a": "07dddd0d5b2083d30dc227f597167881a8172ceac25226b1c90cefeaeacbac47",
+        "flitzfs_native_shared_base_tests": "e8a539b3e9e2f347c9cb948187a148604e3d0b0303c5116b70a3bfba0b04f7d2"
+      }
+    }
+  },
+  "windows_cross_compile": {
+    "toolchain": "LLVM 23.1.7 llvm-mingw 20261202 amd64 UCRT",
+    "scope": "Compile both changed implementation units with strict warnings. Native Windows and real device execution are separate.",
+    "coff_sha256": {
+      "native_group_read.coff": "0db87ebd4f8216757167558ad13f21b7d0cd93ae9b7d463fd873565c4c40d4a6",
+      "native_group_read_wire.coff": "f81b0bbc8c4c641965668078187dff18fa3909f111c76c18679de2b17b58a120"
+    }
+  }
+}

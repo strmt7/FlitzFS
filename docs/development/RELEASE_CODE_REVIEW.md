@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 307 files account for 80,054 reviewed lines on the baseline. The
-remaining 183 files and 73,921 baseline lines are queued. Add a
+These 309 files account for 80,428 reviewed lines on the baseline. The
+remaining 181 files and 73,547 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -338,6 +338,8 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Native group read wire](../../src/native_group_read_wire.cpp) | `d235e0ac64afd2ca07c5f6202e14e4e149e55dcb` | 1–227 | Bounded slab, exact method and tile coverage, request binding, and resumable CPU verification |
 | [Native group read wire interface](../../src/native_group_read_wire.hpp) | `08ae3ce0bbfb4cee2398327d7e72b2cf6dd544f1` | 1–63 | Prepared grant, retained request identity and borrowed immutable reply lifetime |
 | [Windows native image fixture](../../tests/native_windows_fixture.hpp) | `fa6ad31afd481befb92c7abb6d3e99b2861eaa25` | 1–125 | Owned hosted backing, bounded sparse and metadata workloads, and explicit fixture cleanup |
+| [Native security descriptor framing](../../src/native_security.cpp) | `ede78a6acc295389265566d8c53edbd988284fd1` | 1–44 | Bounded self-relative owner, group and ACL framing with opaque ACE content |
+| [ROCm qualification build](../../tests/rocm_compile/CMakeLists.txt) | `317f88c9efb426e60bac1f5349ea037d7c79e840` | 1–330 | Exact SDK and CPU decoder inputs, separate worker bundles, opt-in device fixtures and sanitizer staging |
 
 ### Reviewed work after the baseline
 
@@ -431,6 +433,9 @@ original baseline.
 | [Semantic routing runner](../../tools/ci/hosted_semantic.py) | `47b9d61e33e1f0decf2a1b2b0c0e58fc4cefdc5f` | 1–552 | Bounded native error evidence and daemon retirement |
 | [Semantic routing tests](../../tools/ci/test_hosted_semantic.py) | `a801ac1c9aab0b94b27adeb6a35c72880876234e` | 1–349 | Partial and failed indexing, bounded logs and isolated cleanup |
 | [Dependency audit](../../tools/ci/dependency_audit.py) | `bb53e9f78e40af4fa0f5dd8e0da967aad2e47214` | 1–169 | Exact official versions and affected publisher on drift |
+| [Native group read wire](../../src/native_group_read_wire.cpp) | `4ead6c1a14843368d6aab737c0a82a32bcd7cf1a` | 1–229 | Independent verification before retention and bounded resumable reply consumption |
+| [Prepared group reads](../../src/native_group_read.cpp) | `bdce521ef15fc9709cdc19a2443b8208854c8067` | 1–96 | Full extent digest, one checked prefix and unchanged logical accounting |
+| [Prepared group read interface](../../src/native_group_read.hpp) | `6b5bc18bb5c117960626c2c7aca36ec37d4a22b1` | 1–103 | Shared private verification and retention for borrowed and owned reply bytes |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.
@@ -690,7 +695,8 @@ count full files. Use `Ranges` followed by inclusive line pairs joined by
 | [Short-file replay](../../tests/test_native_group_maintenance.cpp) | `a5cd505db84012c375c1beb4e4dbed15617d9875` | Ranges 1875–1960 · 5304–5310 | Compact replacement identity, checked corpus selection, held snapshot ownership, durable reopen and dispatch |
 | [Repeated short-file replay](../../tests/test_native_group_maintenance.cpp) | `4aae4819aaaa0ee3d45de31d53e4bc4a695bb882` | Ranges 1405–1407 · 1875–2035 · 5379–5387 | Shared replay checks, three edits, retirement and independent snapshot and warmed-handle checks across a resume. [Matched evolution](../evidence/cloud-short-rewrite-evolution-2026-12-02.json) |
 | [Volume recovery tests](../../tests/test_native_volume_file.cpp) | `c46fcd2a1aaaa7aa864f700757a2331bbef36ddc` | Ranges 2313–2423 · 2897–2904 · 2927–2930 · 3828–3832 | Selected recovery, sealed readback, refusal behavior and dispatch |
-| [Native group read tests](../../tests/test_native_shared_base.cpp) | `5468489cf7a5e1d66cddfcae6e174f7c96beadb0` | Ranges 109–256 · 311–338 · 385–425 · 1634–1668 | Packed and mixed reply verification, stale backing refusal, resumable member checks and CPU readback |
+| [Native group read tests](../../tests/test_native_shared_base.cpp) | `5468489cf7a5e1d66cddfcae6e174f7c96beadb0` | Ranges 1–425 · 1634–1668 | Packed and mixed reply verification, stale backing refusal, resumable member checks and CPU readback |
+| [Native group zero-tail regression](../../tests/test_native_shared_base.cpp) | `fa34bf72214e3cf8847ad1c91bb410ad4a4ac801` | Ranges 1–471 · 1680–1715 | Full reply verification, omitted padding rebuilt on demand, delivery accounting and independent CPU readback |
 | [Windows advice allocation fixture](../../tests/windows_volume_app_tests.cpp) | `40e81808d2f1da93d918c4e9a1254e253a33ddae` | Ranges 125–128 · 393–467 | Three actual allocation boundaries, independently decoded backing and retained application ownership |
 
 ## Windows app and primary sources

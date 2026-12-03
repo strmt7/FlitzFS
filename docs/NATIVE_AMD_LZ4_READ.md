@@ -229,12 +229,13 @@ admission, finite reservations, and cancellation to limit competing work.
 [AMD HIP stream management](https://rocm.docs.amd.com/projects/HIP/en/docs-10.2.0/doxygen/html/group___stream.html)
 
 The parent verifies every complete extent against its independently captured
-decoded digest, including bytes outside the requested slice. On demand,
-FlitzFS checks the exact backing checkpoint and both protected record
-bindings before allowing a one-use hit. An unavailable, superseded or
-invalid result leaves the normal CPU reader in control. The stored format
-uses the existing representations. CPU readers continue to interpret the
-same committed capabilities and data.
+decoded digest, including bytes outside the requested slice and trailing
+zeros. It checks the immutable reply before allocating its retained nonzero
+prefix, which includes any interior zeros. Delivery accounts for the complete
+logical extent and supplies zero padding where needed. On demand, FlitzFS
+checks the exact backing checkpoint and both protected record bindings before
+allowing a one-use hit. An unavailable, superseded or invalid result leaves
+the normal CPU reader in control. [Matched reply verification](evidence/cloud-native-group-reply-prefix-2026-12-03.json)
 
 The RX 9070 XT returned verified packed and mixed group frames in an
 admitted Windows SDK callback fixture. Two runs of the earlier prepared

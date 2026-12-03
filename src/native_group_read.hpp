@@ -74,7 +74,9 @@ class NativeGroupReadyReads final {
   friend class ::flitzfs::NativeFilesystemWriter;
   friend class NativeGroupReplyVerifier;
   NativeGroupReadyReads()=default;
-  bool append_checked(const NativeGroupReadBatch&,std::vector<std::byte>);
+  std::span<const std::byte> verified_payload(
+      const NativeGroupReadBatch&,std::span<const std::byte>) const;
+  void append_verified(const NativeGroupReadBatch&,std::vector<std::byte>);
   struct Member {
     PagedGroupReadRecord record,base;
     std::uint64_t block;

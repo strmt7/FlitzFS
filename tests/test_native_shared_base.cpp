@@ -251,6 +251,52 @@ void prepared_packed_group_reads() {
   std::cout<<"prepared_packed_groups bases=1 members=3 cpu_fallback=1 wrong_reply_rejected=1"
       <<" changed_member_rejected=1 different_backing_rejected=1 observed_repair_rejected=1\n";
 }
+void prepared_group_zero_tails() {
+  constexpr auto extent=kNativeExtentBytes;
+  constexpr std::uint32_t count=8,prefix=16385;
+  constexpr auto grant=std::size_t{(2*count+3)*extent},slab=std::size_t{2*1024*1024};
+  auto ram=std::make_shared<Ram>();
+  ram->failure_unit=4096;
+  auto backing=std::make_shared<ConcurrentRam>(ram);
+  auto writer=NativeFilesystemWriter::initialize_indexed(
+      PagedObjectStoreWriter::create_mirrored(backing,identity(),limits,{StoreCompressionMode::raw,1,false}));
+  Bytes contents;
+  contents.reserve(count*extent);
+  for(unsigned i=0;i<count;++i) {
+    auto block=xor_family(i);
+    block[prefix-1]=static_cast<std::byte>(7+i);
+    std::ranges::fill(std::span(block).subspan(prefix),std::byte{});
+    contents.insert(contents.end(),block.begin(),block.end());
+  }
+  writer.apply(std::array{file_create("joined"),file_write("joined",0,contents)});
+  const auto inode=writer.snapshot().stat("joined").inode;
+  std::array<NativeExtentSelection,count> members;
+  for(unsigned i=0;i<count;++i)members[i]={inode,i};
+  require(writer.compress_shared_base(members.front(),members).applied,"Zero-tail group did not publish");
+
+  auto session=NativeFileSession::create(std::move(writer));
+  auto file=session.open("joined",{true,true,true});
+  const auto lease=session.lease_native_group_capture(file,extent);
+  require(bool(lease),"Zero-tail group capture lease unavailable");
+  auto capture=lease->capture((count-1)*extent,grant);
+  require(capture && capture->members().size()==count-1,"Zero-tail capture lost grouped members");
+  const auto exchange=detail::NativeGroupReadExchange::prepare(*capture,73,count,slab);
+  const auto request=detail::decode_native_group_request(exchange.request()->bytes(),count,slab);
+  const auto reply=detail::encode_native_group_reply(request,simulate_group_device(request),WorkerExecution::cpu_semantics);
+  auto changed=reply;
+  changed.back()^=std::byte{1};
+  require(!exchange.accept(*capture,changed,WorkerExecution::cpu_semantics),"A changed zero tail passed full verification");
+
+  auto ready=exchange.accept(*capture,reply,WorkerExecution::cpu_semantics);
+  require(ready && ready->pending_bytes()==(count-1)*extent,"The verified prefix was charged as a shorter extent");
+  detail::NativeGroupReadRoute route{ready.get()};
+  require(std::ranges::equal(session.read(file,extent,(count-1)*extent,nullptr,&route),
+      std::span(contents).subspan(extent)) && ready->consumed()==count-1 && !ready->pending(),
+      "Prepared reads lost zero tails or changed the delivery accounting");
+  require(session.read(file,0,count*extent)==contents,"Independent CPU read changed a zero-tail group");
+  session.cleanup(file,false);
+  session.close(file);
+}
 void prepared_group_later_checkpoint() {
   using detail::NativeGroupReadyReads;
   constexpr auto extent=kNativeExtentBytes;
@@ -1634,6 +1680,7 @@ void layouts(std::uint32_t unit) {
 int main(int argc,char** argv){try {
   if(argc==2 && std::string_view(argv[1])=="--prepared-packed-reads") {
     prepared_packed_group_reads();
+    prepared_group_zero_tails();
     prepared_group_later_checkpoint();
     return 0;
   }

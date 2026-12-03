@@ -48,15 +48,20 @@ void NativeGroupReadyReads::discard_before(std::uint64_t offset) noexcept {
   members_.erase(members_.begin(),keep);
 }
 
-bool NativeGroupReadyReads::append_checked(const NativeGroupReadBatch& batch,std::vector<std::byte> bytes) {
+std::span<const std::byte> NativeGroupReadyReads::verified_payload(
+    const NativeGroupReadBatch& batch,std::span<const std::byte> bytes) const {
   const auto& member=batch.members_[members_.size()];
-  if(bytes.size()!=kNativeExtentBytes || record_digest(bytes)!=member.decoded_digest)return false;
-  bytes.resize(trimmed_extent_size(bytes));
-  if(bytes.empty() || bytes.size()>member.maximum_payload)return false;
+  if(bytes.size()!=kNativeExtentBytes || record_digest(bytes)!=member.decoded_digest)return {};
+  const auto size=trimmed_extent_size(bytes);
+  if(size>member.maximum_payload)return {};
+  return bytes.first(size);
+}
+
+void NativeGroupReadyReads::append_verified(const NativeGroupReadBatch& batch,std::vector<std::byte> bytes) {
+  const auto& member=batch.members_[members_.size()];
   members_.push_back({member.record,batch.bases_[member.base].record,member.block,
       member.method,member.maximum_payload,0,std::move(bytes)});
   pending_bytes_+=member.maximum_payload;
-  return true;
 }
 
 std::unique_ptr<NativeGroupReadyReads> NativeGroupReadyReads::verify(NativeGroupReadBatch& batch,
@@ -66,7 +71,11 @@ std::unique_ptr<NativeGroupReadyReads> NativeGroupReadyReads::verify(NativeGroup
   ready->inode_=batch.inode_;
   ready->members_.reserve(decoded.size());
   for(auto& bytes:decoded) {
-    if((interrupted && interrupted()) || !ready->append_checked(batch,std::move(bytes)))return {};
+    if(interrupted && interrupted())return {};
+    const auto payload=ready->verified_payload(batch,bytes);
+    if(payload.empty())return {};
+    bytes.resize(payload.size());
+    ready->append_verified(batch,std::move(bytes));
   }
   if(interrupted && interrupted())return {};
   ready->metadata_=std::move(batch.metadata_);

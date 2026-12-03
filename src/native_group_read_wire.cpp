@@ -194,10 +194,12 @@ NativeGroupReplyVerifier::State NativeGroupReplyVerifier::advance(const std::fun
   for(std::size_t i=ready_->members_.size();i<capture_->members_.size();++i) {
     if(interrupted && interrupted())return State::paused;
     const auto member=payload_.subspan(i*kNativeExtentBytes,kNativeExtentBytes);
-    if(!ready_->append_checked(*capture_,Bytes(member.begin(),member.end()))) {
+    const auto payload=ready_->verified_payload(*capture_,member);
+    if(payload.empty()) {
       ready_.reset();
       return State::invalid;
     }
+    ready_->append_verified(*capture_,Bytes(payload.begin(),payload.end()));
   }
   if(interrupted && interrupted())return State::paused;
   complete_=true;
