@@ -539,10 +539,13 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    The CPU export modes now match the selected image, selector and
    packed allocation through output flush on the same input handle.
    Explicit selected-file recovery succeeded on the RAM fixtures after
-   unrelated dual loss. Continue the matrix with shared dependency
-   loss, longer reads and the exact Windows client and backed media.
+   unrelated dual loss. The CLI matrix now also covers a mirrored base
+   shared by two files, including loss after the first 4 MiB export read.
+   Extend the matrix to shared dependencies in sealed stripes and the
+   exact Windows client and backed media.
    [Input lease evidence](evidence/cloud-recovery-input-pin-2026-12-02.json) ·
    [Selected export evidence](evidence/cloud-selected-file-recovery-2026-12-02.json) ·
+   [Shared dependency replay](evidence/cloud-shared-file-recovery-2026-12-03.json) ·
    [Selected-file feasibility](evidence/cloud-scoped-paired-recovery-2026-12-01.json)
 5. Preserve Windows process containment, noninteractive launches, matching ASan
    runtime preflight and confirmed worker/mount retirement. Keep raw-only and

@@ -68,6 +68,13 @@ output as incomplete and reports the bytes written before the error.
 Use a new path when retrying.
 [Output failure evidence](evidence/cloud-native-partial-output-2026-12-01.json)
 
+If the file depends on a mirrored compression base, either surviving copy
+can satisfy that dependency. Loss of both copies can affect more than one
+file. In the CPU replay, ordinary extraction refused before creating a
+destination. Selected-file recovery retained its verified 4 MiB prefix,
+reported failure at the next read, and recovered an unrelated file in full.
+[Shared dependency recovery evidence](evidence/cloud-shared-file-recovery-2026-12-03.json)
+
 ### Mounted publication and process recovery
 
 An ordinary indexed write flushes the appended image data, then writes and

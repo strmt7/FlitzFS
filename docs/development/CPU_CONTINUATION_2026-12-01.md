@@ -821,9 +821,12 @@ execution and mounted client behavior in the Windows hardware run.
    selector, indexed checkpoint and packed allocation authority. Local
    controls verified a changed selector or checkpoint, changed packed
    directory, unrelated dual-copy loss and selected-copy refusal. The
-   sealed fixture covered healthy reads and surviving parity. Extend its
-   range trace to shared dependencies and partial failure groups across
-   real client copies. Repeat the refusal when another file shares the
+   sealed fixture covered healthy reads and surviving parity. The CLI
+   matrix now exercises one- and two-copy loss of a mirrored base shared
+   by two files. After dual loss the salvage command preserves the exact
+   4 MiB prefix, reports failure and still recovers an unrelated file.
+   Extend the trace to sealed dependencies and partial failure groups
+   across real client copies. Repeat the refusal when another file shares the
    damaged protected unit with the selected file. Read every exported
    extent through an independent byte oracle. The relocated hosted Windows
    executable has verified both modes on the linear and packed fixtures.
@@ -835,6 +838,7 @@ execution and mounted client behavior in the Windows hardware run.
    output prefix. Verify the input digest again after the failed command.
    [Selected path feasibility](../evidence/cloud-scoped-paired-recovery-2026-12-01.json) ·
    [Selected export evidence](../evidence/cloud-selected-file-recovery-2026-12-02.json) ·
+   [Shared dependency export evidence](../evidence/cloud-shared-file-recovery-2026-12-03.json) ·
    [Same-handle source controls](../evidence/cloud-recovery-input-pin-2026-12-02.json) ·
    [Extraction output evidence](../evidence/cloud-native-partial-output-2026-12-01.json) ·
    [Listing output evidence](../evidence/cloud-native-list-output-2026-12-02.json)

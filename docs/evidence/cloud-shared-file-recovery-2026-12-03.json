@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T19:47:28+00:00",
+  "base_commit": "5023acb35fa3b16f6b4fc4e84b63540a1f0e39e0",
+  "base_tree": "398ffec334b64fa1de40539a8fcc6bd3504d848a",
+  "source_blobs": {
+    "src/cli.cpp": "ffc3a0f5428fc0aa5360184c5b15821329407be1",
+    "src/native_volume_file.cpp": "de8e1862dcb485eecadd3e5cb576e250df5bc56e",
+    "src/native_indexed_volume.cpp": "02ab7a335be449daf5a1ddf6756d9700d5ab2fe1",
+    "tests/test_native_volume_file.cpp": "ed01633fbd62c1b9abe71c77c23063d212ad9225"
+  },
+  "scope": "GNU 14.2 -O2 Linux x64 raw and pinned-codec CPU builds. In-memory volume models and ordinary CLI files on private tmpfs. Linear, paired and packed mirrored placements at 4096 and 65536 byte failure units.",
+  "method": "Create a related peer and a selected sparse file with the grouped extent beginning at the second 4 MiB export read. Preserve a small prefix before it, an independent suffix after it, and an unrelated witness. Corrupt the first byte in zero, one or both raw base frames in unique fixture copies. Exercise whole-image and selected-file recovery, compare each CLI output with an independent Python payload oracle, and recheck source hashes.",
+  "binary_sha256": {
+    "raw-native-volume": "a6784cf9b240d0414fb27bbac3878dda2a852d223a464b0b847e29b3176a032d",
+    "codecs-native-volume": "508a926ef7e8a4c144f312ba34427debb4b658f73c1ef53961479b332004b44a",
+    "raw-flitzfs": "04c7ff75c1f1ea800337f252f3c77c8a9eb5057e4ae8a6f38e91f2bf67d85e0d",
+    "codecs-flitzfs": "634962b1a33ab219809c9c682bce75e6eaf525b533620400b7a97e2768743369",
+    "emitter": "350b3cfe21fb04338c98295150d4bceda8283d00d02b61a26be33b72abcd03eb"
+  },
+  "cli": {
+    "commands": 108,
+    "cases": {
+      "complete_grouped_file": {
+        "runs": 48,
+        "exit": 0,
+        "bytes": 4260541
+      },
+      "whole_image_refusal_after_dual_loss": {
+        "runs": 12,
+        "exit": 1,
+        "destination_created": false
+      },
+      "output_limit_refusal": {
+        "runs": 12,
+        "exit": 1,
+        "destination_created": false
+      },
+      "selected_file_prefix_after_dual_loss": {
+        "runs": 12,
+        "exit": 1,
+        "bytes": 4194304
+      },
+      "peer_with_no_readable_prefix_after_dual_loss": {
+        "runs": 12,
+        "exit": 1,
+        "bytes": 0
+      },
+      "complete_unrelated_witness_after_dual_loss": {
+        "runs": 12,
+        "exit": 0,
+        "bytes": 1751
+      }
+    },
+    "input_sha256": {
+      "linear-4096-0": "eb72556d69d35cdd1347a8adfed0a259b001e005b5957b4bca47a1308f4426eb",
+      "linear-4096-1": "c3832c2fc5cac51f28f40e622b1ee11c2e996cdacbfe3c437c63f64b89a03107",
+      "linear-4096-2": "709f23df480febd4e30b772f6c86d08f670acb5b34074f58bc831c04fd271d4b",
+      "linear-65536-0": "9cf34f425a64f6585300ee7bacb899f7eb9566d5e6d7b5bbed73b8a388072ec7",
+      "linear-65536-1": "95c0a3ecb8268df55e12d84fe7051b3cac3b889abf08c4b8da301bf96d1e38a4",
+      "linear-65536-2": "aa7cdaa4a3fc3f6fa29d176d63731db7c5ae66348b13526826086dc7efa2ac74",
+      "paired-4096-0": "8f231d4db1352ba05fc033806f21ff93cf327abca049753de325cc0e331c2522",
+      "paired-4096-1": "29fcc008f810b7ef5ba82a04924f5c8561a641ce701412112b5705a06fe60f67",
+      "paired-4096-2": "54f4483e769200c9a5361539dce54494109c3afba270e7baf1ecafce3069002d",
+      "paired-65536-0": "8100306f1c2dd6bbe8ed7ce9ace5c0a801aea177c0f8de2fc0bfcf44738ae676",
+      "paired-65536-1": "649e1be5da6ba0fba9e53ea4a59508ac9639bff4f6ac19d0d09f7c964208cfeb",
+      "paired-65536-2": "6fd77d0f76c70cb27476d95f2c08fc6f2e9e9d7d8c8e909ba932129fee75e02c",
+      "packed-4096-0": "41966016f38f0d30cd7099ad4fbfb291423bb11dae3712fae8af53677038738e",
+      "packed-4096-1": "de388a0060e73b15f37807efd90853b7f186b08efa303284472aa4248f906646",
+      "packed-4096-2": "b28c33f8d769ecc743185825d66669004c4485dd26909c6deb81e82d2157ac90",
+      "packed-65536-0": "68ba9f660f7e4e8cab393808ffc11c713cad9312a1a1e5f1e477ae1648e045ca",
+      "packed-65536-1": "a3c73e9860ab7dacf1b6f0794314773f2e022585cca113877338384520e0ef47",
+      "packed-65536-2": "22c8c4c72c051c7c3b7bd86168acb112112913b75c3413c221063e0834c77b23"
+    },
+    "verified_payload_sha256_by_size": {
+      "4260541": "e79cf90eddd2532b60e465ba8f26ef78097db029a3e42c5fa6f0a4eab0c99fac",
+      "4194304": "64d32afa53bd1425bfa3a76d3c312bb0493719ae8574cbce2053484afb883914",
+      "0": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "1751": "52c0c7012f51e556bbc5ec530bd5b3de499c688fd6b476402b29d29f6493dc1f"
+    },
+    "matrix_sha256": "6918b38623a6fcbdae34bd5d8d568ea88a7bc9d631f79e186614e56a6309131f",
+    "runner_sha256": "8f2f9cbed8bbd12d5629438bc2cbf0a8468f28fc46b070b6a9a036d5ceeb6d2f",
+    "emitter_patch_sha256": "d5ad20ffb2f5e507ffa9f87d53c055bbf2664434949482ededa47038be97acdf"
+  },
+  "regressions": {
+    "raw": {
+      "recovery": {
+        "checks": 318,
+        "log_sha256": "06e43a6aac9bc3d7fd0d9b7eadbcc81ff644d901a9f439501d344ef0bea826ec"
+      },
+      "lifecycle": {
+        "checks": 1328,
+        "log_sha256": "da02b3939c9839615f535ff99f6c126ad0f7651d66891820531134456d873727"
+      },
+      "repair-recovery": {
+        "checks": 2613,
+        "log_sha256": "7d641241c3dfcd2f011f25d2b4d54aa8a07cb33ff2477c79b9e6621c10fa01cc"
+      },
+      "range-publication-cuts": {
+        "checks": 1503,
+        "log_sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc"
+      },
+      "sealed-ranges": {
+        "checks": 20620,
+        "log_sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+      }
+    },
+    "codecs": {
+      "recovery": {
+        "checks": 318,
+        "log_sha256": "06e43a6aac9bc3d7fd0d9b7eadbcc81ff644d901a9f439501d344ef0bea826ec"
+      },
+      "lifecycle": {
+        "checks": 1328,
+        "log_sha256": "da02b3939c9839615f535ff99f6c126ad0f7651d66891820531134456d873727"
+      },
+      "repair-recovery": {
+        "checks": 2613,
+        "log_sha256": "7d641241c3dfcd2f011f25d2b4d54aa8a07cb33ff2477c79b9e6621c10fa01cc"
+      },
+      "range-publication-cuts": {
+        "checks": 1503,
+        "log_sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc"
+      },
+      "sealed-ranges": {
+        "checks": 20620,
+        "log_sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+      }
+    }
+  },
+  "windows_x64_syntax": {
+    "compiler": "Clang 23.1.7",
+    "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pending": "Shared compression dependencies under sealed stripe loss, installed Windows recovery and persistent-media failure containment."
+}

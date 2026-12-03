@@ -2445,6 +2445,105 @@ void selected_file_recovery() {
   }
 }
 
+void shared_base_file_recovery() {
+  using Scope=NativeRecoveryScope;
+  constexpr auto boundary=std::uint64_t{kNativeMaxReadBytes};
+  constexpr auto base_magic=std::string_view{"FLTXPA01"};
+  const auto tag=std::as_bytes(std::span(base_magic.data(),base_magic.size()));
+  const auto volume=id(90);
+  const auto base=data(kNativeExtentBytes,24377);
+  auto member=base;
+  member[711]^=std::byte{19};
+  const auto small_prefix=data(3119,718),suffix=data(701,580),witness=data(1751,994);
+  Bytes prefix(boundary);
+  std::ranges::copy(small_prefix,prefix.begin());
+  auto tail=member;
+  tail.insert(tail.end(),suffix.begin(),suffix.end());
+
+  for(auto unit:{4096U,65536U})for(unsigned layout=0;layout<3;++layout) {
+    const auto plain=layout==1?nullptr:empty(unit);
+    const auto paired=layout==1?std::make_shared<SparseVolumeRam>(unit):nullptr;
+    const std::shared_ptr<StoreByteIo> backing=layout==1?std::static_pointer_cast<StoreByteIo>(paired):plain;
+    const auto& model=layout==1?paired->io:*plain;
+    {
+      auto session=layout==2?NativeVolumeFile::create_dense(backing,limits.maximum_physical_bytes,volume,id(91),limits,raw):
+          NativeVolumeFile::create(backing,volume,id(91),limits,raw);
+      put(session,"peer",base);
+      put(session,"witness",witness);
+      session.create_entry("selected");
+      const auto file=session.open("selected",{true,true,false});
+      session.write(file,0,small_prefix);
+      session.write(file,boundary,tail);
+      session.cleanup(file,false);
+      session.close(file);
+      NativeGroupMaintenance groups(session);
+      NativeMaintenanceObservation observed;
+      observed.physical_total=16ULL<<30;observed.physical_available=12ULL<<30;
+      observed.commit_limit=32ULL<<30;observed.commit_available=24ULL<<30;
+      observed.cpu_total_ticks=1000;observed.cpu_window_ms=1000;observed.valid=true;
+      for(unsigned tick=0;tick<2000 && groups.pending();++tick) {
+        ++observed.sequence;observed.captured_ms+=1000;
+        require(groups.advance(observed,observed.captured_ms).phase!=NativeMaintenancePhase::failed,
+            "shared recovery fixture could not publish the group");
+      }
+      const auto grouped=session.snapshot().shared_base_info();
+      require(!groups.pending() && grouped.bases==1 && grouped.members==2,
+          "selected recovery fixture lacks two members with a shared dependency");
+    }
+    std::vector<std::size_t> replicas;
+    auto remaining=std::span(model.stable);
+    for(;;) {
+      const auto found=std::ranges::search(remaining,tag);
+      if(found.empty())break;
+      replicas.push_back(static_cast<std::size_t>(found.begin()-std::span(model.stable).begin()));
+      remaining=remaining.subspan(static_cast<std::size_t>(found.end()-remaining.begin()));
+    }
+    require(replicas.size()==2,"shared recovery fixture did not locate the base copies");
+    for(unsigned lost=0;lost<=2;++lost) {
+      const auto view=image(model.stable,unit);
+      for(unsigned replica=0;replica<lost;++replica)view->live[replicas[replica]]^=std::byte{1};
+      const auto checked_bytes=view->live;
+      if(lost==2) {
+        rejects([&]{(void)NativeVolumeFile::open_recovery_file(view,"selected",Scope::whole_image,volume);},
+            "full recovery ignored an unreadable shared base");
+      }else {
+        const auto whole=NativeVolumeFile::open_recovery_file(view,"selected",Scope::whole_image,volume);
+        require(whole.read(boundary,static_cast<std::uint32_t>(tail.size()))==tail,"whole recovery changed shared bytes");
+        whole.verify_source();
+      }
+      {
+        const auto selected=NativeVolumeFile::open_recovery_file(view,"selected",Scope::selected_file,volume);
+        require(selected.entry().logical_bytes==boundary+tail.size() && selected.read(0,kNativeMaxReadBytes)==prefix,
+            "selected recovery changed the prefix written before the damaged dependency");
+        if(lost==2) {
+          rejects([&]{(void)selected.read(boundary-17,41);},"selected recovery served an unreadable shared extent");
+          require(selected.read(boundary+kNativeExtentBytes,2048)==suffix,
+              "independent suffix was unavailable after shared dependency loss");
+        }else {
+          auto crossed=Bytes(17);
+          crossed.insert(crossed.end(),tail.begin(),tail.begin()+24);
+          require(selected.read(boundary-17,41)==crossed &&
+              selected.read(boundary,static_cast<std::uint32_t>(tail.size()))==tail,
+              "selected recovery changed bytes across the export read boundary");
+        }
+        selected.verify_source();
+      }
+      {
+        const auto peer=NativeVolumeFile::open_recovery_file(view,"peer",Scope::selected_file,volume);
+        if(lost==2)rejects([&]{(void)peer.read(0,31);},"second file did not verify its shared dependency");
+        else require(peer.read(0,kNativeExtentBytes)==base,"shared peer changed during recovery");
+      }
+      const auto unrelated=NativeVolumeFile::open_recovery_file(view,"witness",Scope::selected_file,volume);
+      require(unrelated.read(0,2048)==witness,"shared dependency loss changed an unrelated file");
+      unrelated.verify_source();
+      require(view->live==checked_bytes && !view->writes && !view->flushes,"shared recovery wrote the source backing");
+    }
+    std::cout<<"shared_file_recovery layout="<<std::array{"linear","paired","packed"}[layout]
+        <<" unit="<<unit<<" mirrored_copies=2 scopes=2 export_prefix_bytes="<<prefix.size()
+        <<" exact_shared_survivor=1 dual_copy_refused=1 unrelated_exact=1\n";
+  }
+}
+
 void dense_seal_workspace_alignment() {
   if(!store_zstd_available())return;
   constexpr std::uint64_t capacity=96ULL*1024*1024;
@@ -3870,6 +3969,7 @@ int main(int argc,char** argv){
     }
     if(argc==2 && std::string_view(argv[1])=="--selected-file-recovery") {
       selected_file_recovery();
+      shared_base_file_recovery();
       std::cout<<"PASS: "<<checks<<" selected native recovery checks\n";
       return 0;
     }
