@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 420 files account for 98,424 reviewed lines on the baseline. The
-remaining 70 files and 55,551 baseline lines are queued. Add a
+These 430 files account for 100,017 reviewed lines on the baseline. The
+remaining 60 files and 53,958 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -451,6 +451,16 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Windows writable report verifier](../../tools/ci/verify_windows_write_probe.py) | `cc2a3a660fd63bfd8ce9525be47acb8f3524aeb4` | 1–236 | Exact profile schemas, external-client identity, independent continuation and retained mode compatibility |
 | [Windows writable report tests](../../tools/ci/test_windows_write_probe.py) | `8c8144bf4c23c6b9b8e152ca7addbecefd26bc55` | 1–241 | Exact ordinary, external, RAM and restart contracts, strict types and digest reconciliation |
 | [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
+| [WinFsp request origin checks](../../tests/test_winfsp_origin.cpp) | `7d7a9f057e48a40d64759f7e8e374cd551006e07` | 1–142 | Synthetic origin refusal without backing reads, foreign and kernel opens, retained cleanup authority |
+| [Windows application budget fixture](../../tests/windows_app_budget.hpp) | `87041f7bbb4d11af4fa01947483a173826e05291` | 1–142 | Physical and commit budgets, Windows job limits and supervised process telemetry |
+| [Initial delete SDK callbacks](../../tests/test_native_initial_delete_sdk.cpp) | `0969014350bb10ff12b4f79ad8da258c610bfc0b` | 1–139 | Direct Cleanup and Close dispatch, early delete ownership and retained handles |
+| [Global delete disposition](../../tests/test_native_global_disposition.cpp) | `3e9ab9ded71d40d30466e1f8f597e152494bbcb8` | 1–145 | Global cancellation preserves aggregate intent, failure atomicity and reopened namespace |
+| [Provisional SDK callbacks](../../tests/test_native_provisional_sdk.cpp) | `48941a237c53388c5b9c65d918f94d9846256fbd` | 1–146 | Direct Overwrite, Cleanup and Close across success, replacement and cancellation |
+| [Cleanup SDK callbacks](../../tests/test_native_cleanup_sdk.cpp) | `df4d252279eba0f1a739d9f2027aabc1fff77330` | 1–158 | Timestamp mapping, void callback outcomes and delayed final ownership |
+| [Windows native security](../../tests/test_native_security_windows.cpp) | `ebc5cad5c2fa0b7b6d85e92c1e59e8e18a212a99` | 1–161 | Self-relative descriptor sizing, exact copies, unchanged backing on refusal and read-only sessions |
+| [Allocated event SDK callbacks](../../tests/test_native_allocated_events_sdk.cpp) | `2e2e8f54774af849d5a73e02f386b2d55c1f9d3d` | 1–182 | Trim effects, access-time publication and OS handle retirement |
+| [Native mutation result](../../tests/test_native_mutation_result.cpp) | `b8130fc68bc4511fcd5dc8f1a102db0685a41ddc` | 1–184 | Confirmed results take no subsequent backing I/O, failure leaves output untouched, retained readers stay independent |
+| [Persistent workload](../../tests/test_native_workload.cpp) | `55c199f4be62c34204de6c8d35fe64b2f7d31905` | 1–194 | Historical compatibility, counter saturation, interrupted activation and maintenance after durable reopen |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
 | [BLAKE3 scalar implementation](../../third_party/blake3/c/blake3_portable.c) | `062dd1b47fb6424f4d3db4c6edd2f90efcb92973` | 1–160 | Portable block mixing, explicit byte order and counter and flag propagation |

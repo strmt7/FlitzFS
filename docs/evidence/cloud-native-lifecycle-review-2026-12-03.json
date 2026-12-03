@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T11:38:41+00:00",
+  "reviewed_commit": "acca698a752e2dc04101dbb98326e6003394a149",
+  "reviewed_tree": "37f8a3ff0bb6cffa8d9ba3962494387d2266192a",
+  "baseline_commit": "defff036c992a01c840292df7a0f4313a77fcf72",
+  "reviewed_fixtures": [
+    {
+      "path": "tests/test_native_allocated_events_sdk.cpp",
+      "blob": "2e2e8f54774af849d5a73e02f386b2d55c1f9d3d",
+      "lines": 182
+    },
+    {
+      "path": "tests/test_native_cleanup_sdk.cpp",
+      "blob": "df4d252279eba0f1a739d9f2027aabc1fff77330",
+      "lines": 158
+    },
+    {
+      "path": "tests/test_native_global_disposition.cpp",
+      "blob": "3e9ab9ded71d40d30466e1f8f597e152494bbcb8",
+      "lines": 145
+    },
+    {
+      "path": "tests/test_native_initial_delete_sdk.cpp",
+      "blob": "0969014350bb10ff12b4f79ad8da258c610bfc0b",
+      "lines": 139
+    },
+    {
+      "path": "tests/test_native_mutation_result.cpp",
+      "blob": "b8130fc68bc4511fcd5dc8f1a102db0685a41ddc",
+      "lines": 184
+    },
+    {
+      "path": "tests/test_native_provisional_sdk.cpp",
+      "blob": "48941a237c53388c5b9c65d918f94d9846256fbd",
+      "lines": 146
+    },
+    {
+      "path": "tests/test_native_security_windows.cpp",
+      "blob": "ebc5cad5c2fa0b7b6d85e92c1e59e8e18a212a99",
+      "lines": 161
+    },
+    {
+      "path": "tests/test_native_workload.cpp",
+      "blob": "55c199f4be62c34204de6c8d35fe64b2f7d31905",
+      "lines": 194
+    },
+    {
+      "path": "tests/test_winfsp_origin.cpp",
+      "blob": "7d7a9f057e48a40d64759f7e8e374cd551006e07",
+      "lines": 142
+    },
+    {
+      "path": "tests/windows_app_budget.hpp",
+      "blob": "87041f7bbb4d11af4fa01947483a173826e05291",
+      "lines": 142
+    }
+  ],
+  "linux_focused": {
+    "built_commit": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "identical_tracked_build_inputs": [
+      "CMakeLists.txt",
+      "cmake",
+      "include",
+      "src",
+      "tests",
+      "third_party"
+    ],
+    "git_ls_tree_nul_sha256": "b67b821d567fd41bdf937a8364a48a2bf5abe6293ed817ff60ee87dd9c2c54ec",
+    "full_suite_receipt": "docs/evidence/cloud-dec03-main-cpu-2026-12-03.json",
+    "registered_checks": [
+      "native_persistent_workload",
+      "bounded_native_global_disposition_invariants",
+      "bounded_native_global_disposition_arm-faults",
+      "bounded_native_global_disposition_cancel-faults",
+      "bounded_native_allocated_event_invariants",
+      "bounded_native_allocated_event_create_faults",
+      "bounded_native_allocated_event_merge_faults",
+      "bounded_native_allocated_event_supersede_faults",
+      "bounded_native_allocated_event_trim_faults",
+      "bounded_native_initial_delete_invariants",
+      "bounded_native_initial_delete_arm_faults",
+      "bounded_native_initial_delete_unlink_faults",
+      "bounded_native_initial_delete_retain_faults",
+      "bounded_native_initial_delete_final-dir_faults",
+      "bounded_native_provisional_invariants",
+      "bounded_native_provisional_merge_faults",
+      "bounded_native_provisional_replace_faults",
+      "bounded_native_security_invariants",
+      "bounded_native_security_upgrade_faults",
+      "bounded_native_security_update_faults",
+      "bounded_native_security_compound_faults",
+      "bounded_native_mutation_result_test"
+    ],
+    "profiles": {
+      "raw": {
+        "passed": 22,
+        "elapsed_s": 27.55,
+        "log_sha256": "7cbd51c625ba3275a31a9b987c12db4bf175a1b9b9dceabc18beb4356c939dd1"
+      },
+      "codecs": {
+        "passed": 22,
+        "elapsed_s": 28.8,
+        "log_sha256": "db43b8a597807c0a301fa958038bcdd9e83a32c98401215cdb9cc9def9d681db"
+      }
+    }
+  },
+  "hosted_exact_commit": {
+    "commit": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "push_workflows_succeeded": 5,
+    "core_run": 47082382395,
+    "core_jobs_succeeded": 13,
+    "windows_native_sdk_job": 144169403200,
+    "windows_disposable_mount_job": 144188227695
+  },
+  "scope": "Manual fixture review, focused Linux portable lifecycle replay, and existing hosted CPU and Windows SDK or disposable mount results. Installed AMD, owner Windows clients and physical durability qualification remain open."
+}
