@@ -84,14 +84,7 @@ void describe_adapters(const ProbeBudget& budget) {
   std::cout << "],\"controller_job_peak_commit_bytes\":" << budget.peak_commit() << "}\n";
 }
 
-void inspect_budget(std::wstring_view text, const ProbeBudget& budget) {
-  require(text.size()==16 && text!=L"0000000000000000", "invalid budget LUID");
-  std::array<std::byte,8> luid{};
-  const auto digit = [](wchar_t value) -> unsigned {
-    require((value>=L'0'&&value<=L'9')||(value>=L'a'&&value<=L'f'),"invalid budget LUID digit");
-    return value<=L'9'?static_cast<unsigned>(value-L'0'):static_cast<unsigned>(value-L'a'+10);
-  };
-  for(std::size_t i=0;i<8;++i)luid[i]=static_cast<std::byte>(16*digit(text[2*i])+digit(text[2*i+1]));
+void inspect_budget(const std::array<std::byte,8>& luid, const ProbeBudget& budget) {
   const auto result=flitzfs::query_windows_gpu_budget(luid,1);
   const auto& memory=result.snapshot;
   const auto gate=flitzfs::check_gpu_memory_budget(memory,luid,1,GetTickCount64(),16492);
@@ -128,7 +121,7 @@ bool valid_luid(std::wstring_view value) {
 }
 
 std::array<std::byte,8> probe_luid(std::wstring_view text) {
-  require(valid_luid(text),"invalid identity metadata LUID");
+  require(valid_luid(text),"invalid adapter LUID");
   const auto digit=[](wchar_t c){return static_cast<unsigned>(c<=L'9'?c-L'0':c-L'a'+10);};
   std::array<std::byte,8> value{};
   for(std::size_t i=0;i<8;++i)value[i]=static_cast<std::byte>(16*digit(text[2*i])+digit(text[2*i+1]));
@@ -215,7 +208,7 @@ int wmain(int argc, wchar_t** argv) {
     require((topology && argc==3) || (warp_topology && argc==2) || (budget_metadata && argc == 3) || (discovery && argc == 2) || (metadata && argc == 4) || ((driver || identity) && argc == 6) ||
         (mode == L"--run-amd-once" && argc == 5), "explicit qualified worker and probe mode required");
     if (discovery) { const ProbeBudget budget; describe_adapters(budget); return 0; }
-    if (budget_metadata) { const ProbeBudget budget; inspect_budget(argv[2],budget); return 0; }
+    if (budget_metadata) { const auto luid=probe_luid(argv[2]);const ProbeBudget budget;inspect_budget(luid,budget);return 0; }
     if (topology) { const auto luid=probe_luid(argv[2]);const ProbeBudget budget;inspect_topology(luid,budget,false);return 0; }
     if (warp_topology) { const ProbeBudget budget;inspect_warp_topology(budget);return 0; }
     const std::filesystem::path worker(argv[2]);

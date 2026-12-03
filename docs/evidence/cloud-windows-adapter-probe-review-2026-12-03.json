@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "38a9f8b31a8f9b6ec6bef1767bf7289f382f304e",
+  "reviewed_tree": "9d13f29cfec4b2924be565957666ef2e9083f68a",
+  "reviewed_baseline_fixtures": {
+    "tests/rocm_compile/native_lz4_decode_probe.cpp": {
+      "blob": "1587de9f270f27d665715da4dd39ad31765c21aa",
+      "lines": 294
+    },
+    "tests/rocm_compile/lz4_compute_probe.cpp": {
+      "blob": "d6bb8307a9a1fe382130e4db57338ff8de3f2473",
+      "lines": 343
+    },
+    "tests/rocm_compile/hardware_probe.cpp": {
+      "blob": "992737cdff22fc38f2c5ab4b0c922f14bb8fd6a0",
+      "lines": 398
+    }
+  },
+  "tested_new_hardware_probe": {
+    "blob": "b94e149d0971a367833205db9b414d16bfc6f772",
+    "lines": 391
+  },
+  "linux_parser_parity": {
+    "matched_inputs": 1048644,
+    "accepted": 259,
+    "refused": 1048385,
+    "independent_byte_oracle": true,
+    "inputs": "Each 16-bit code unit at every position of the 16-character LUID, bounded lengths and explicit endpoint cases",
+    "source_sha256": "d545f42de6d6568f3c826093893af9640cf4316be06368fd17c334a462f7dbc0",
+    "log_sha256": "f326021d205ed60fac090990a3e7809f2055e50bb3e3f7e7e5d50423c4cac0f2"
+  },
+  "windows_cross_compile": {
+    "compiler": "llvm-mingw 20261202 UCRT",
+    "target": "Windows AMD64 COFF",
+    "objects": {
+      "hardware_probe": {
+        "sha256": "2f5b762f8debe4d71e776e9432837a4aced53a31853e8449fdb77d7b0cfd3561",
+        "bytes": 88491
+      },
+      "native_lz4_decode_probe": {
+        "sha256": "8a00e54764f738684493b0ab20724adf3c053ece743efec7b98ccbbbaac32c96",
+        "bytes": 121400
+      }
+    }
+  },
+  "archived_windows_hardware_probe": {
+    "source": "f5a16b78a08a86b89d6bfc23c86560f958886cb2",
+    "run": 47102721528,
+    "artifact_id": 15719575080,
+    "archive_sha256": "e28dda600175fde004b12e0f736f0dec2cb3a38638134426f905d39cdb9fea3c",
+    "receipt_sha256": "e8203a1c51f6eed5f91f9809cace74aae1dcf1b2c619eca581504e4da67ec332",
+    "metadata_modes": [
+      "adapter_metadata",
+      "budget_metadata",
+      "topology_unknown_adapter",
+      "topology_warp"
+    ],
+    "confirmed_expected_worker_retirements": [
+      "missing_runtime",
+      "driver_memory_refusal",
+      "driver_identity_refusal",
+      "metadata_refusal",
+      "driver_decode_refusal",
+      "driver_profile_refusal",
+      "driver_match_refusal"
+    ],
+    "worker_exit": 1179844610,
+    "gpu_executed": false
+  },
+  "qualification_scope": "Static review of the fake-compute fixture, compile-only Windows COFF for the two other fixtures, extracted Linux parser parity and independently inspected hosted Windows pre-refactor evidence.",
+  "release_qualified": false
+}

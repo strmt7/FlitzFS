@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 466 files account for 118,497 reviewed lines on the baseline. The
-remaining 24 files and 35,478 baseline lines are queued. Add a
+These 469 files account for 119,532 reviewed lines on the baseline. The
+remaining 21 files and 34,443 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -492,6 +492,9 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Native descriptor fixture](../../tests/test_native_security.cpp) | `28928e8c5b6499609bef22db5f28be669df8f469` | 1–285 | Typed descriptor framing, distinct per-handle grants, atomic capacity limits and fixed and compact recovery |
 | [Native checkpoint Flush fixture](../../tests/test_native_flush.cpp) | `7ce83d8b4c6dce3156c859e2001eba1e39e6f2fe` | 1–342 | Exact acknowledgement, root and namespace rereads, failure phases, retained contexts and uncertain tails |
 | [Read-only WinFsp callback fixture](../../tests/test_winfsp_callbacks.cpp) | `67d59f4d3f8ce0d1620cdca63073b49c46495e7d` | 1–336 | File-backed projection, owner-only descriptor, bounded paging and handles, concurrent read parity and safe treatment of a pre-existing view. [Hosted evidence](../evidence/cloud-basic-security-flush-review-2026-12-03.json) |
+| [Native LZ4 read probe](../../tests/rocm_compile/native_lz4_decode_probe.cpp) | `1587de9f270f27d665715da4dd39ad31765c21aa` | 1–294 | Leased frames, prepared child retirement, exact binding, transfer accounting and verified CPU fallback after consuming results |
+| [LZ4 compute API fixture](../../tests/rocm_compile/lz4_compute_probe.cpp) | `d6bb8307a9a1fe382130e4db57338ff8de3f2473` | 1–343 | Independent literal outputs, geometry and refusal categories, memory observations and process/resource retirement |
+| [Windows hardware probe](../../tests/rocm_compile/hardware_probe.cpp) | `992737cdff22fc38f2c5ab4b0c922f14bb8fd6a0` | 1–398 | Explicit diagnostic modes, bounded adapter metadata, ownership, frame validation and independent CPU readback |
 | [BLAKE3 publisher vectors](../../third_party/blake3/test_vectors/test_vectors.json) | `f6da91792c6cdf5c6a0f6dad01803045bb204a68` | 1–217 | Exact publisher bytes, 35 input lengths and all 105 complete unkeyed, keyed and derive-key outputs including stream and seek checks. [Native fixture and digest evidence](../evidence/cloud-native-fixture-and-digest-review-2026-12-03.json) |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -518,6 +521,7 @@ original baseline.
 
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
+| [Shared adapter diagnostic parsing](../../tests/rocm_compile/hardware_probe.cpp) | `b94e149d0971a367833205db9b414d16bfc6f772` | 1–391 | Budget and topology inspect the same validated Windows adapter identifier. [Parser parity and cross-compile evidence](../evidence/cloud-windows-adapter-probe-review-2026-12-03.json) |
 | [Flush advice-counter fixture](../../tests/test_native_flush.cpp) | `871c7554b8994fbdfa0d7bde2760a5783054047c` | 1–367 | Complete receipt comparison and an actually stored CPU-generated LZ4 candidate followed by an ordinary checkpoint Flush and independent reopen. [CPU evidence](../evidence/cloud-basic-security-flush-review-2026-12-03.json) |
 | [Catalog path processing](../../src/catalog.cpp) | `330ca12323b1f05d72dda90dd718346b8c251d06` | 1–155 | One canonical key, ownership of parent keys and borrowed listing comparisons |
 | [Catalog manifests](../../src/catalog_manifest.cpp) | `4e51c1130b5812c68301cc1492b7ea74c0fe3d5f` | 1–101 | Checked leaf and complete namespace admission with matched wire bytes |
