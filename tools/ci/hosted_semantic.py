@@ -33,7 +33,7 @@ WHEEL_URL=PROVIDER_LOCK["wheel"]["url"]
 WHEEL_SHA=PROVIDER_LOCK["wheel"]["sha256"]
 WHEEL_BYTES=PROVIDER_LOCK["wheel"]["bytes"]
 MODEL="Snowflake/snowflake-arctic-embed-xs"
-PROVIDER_CPUS=2
+MAX_PROVIDER_CPUS=2
 QUERIES=(
     "native filesystem inode namespace sparse extent mutation commit and metadata encoding",
     "transactional object store record integrity replicated checkpoints and durable publication",
@@ -126,8 +126,20 @@ def cgroup():
     quota,period=(group/"cpu.max").read_text().split()
     swap=(group/"memory.swap.max").read_text().strip()
     require(memory!="max" and 0<int(memory)<=3*GIB and tasks!="max" and 0<int(tasks)<=256 and
-        quota!="max" and 0<int(quota)<=2*int(period) and swap=="0","process-tree resource limits absent")
+        quota!="max" and 0<int(quota)<=MAX_PROVIDER_CPUS*int(period) and swap=="0",
+        "process-tree resource limits absent")
     return group,dict(memory_bytes=int(memory),tasks=int(tasks),cpu_quota=[int(quota),int(period)],swap_bytes=0)
+
+
+def bound_provider_affinity(cpu_quota):
+    quota,period=cpu_quota
+    available=sorted(os.sched_getaffinity(0))
+    limit=min(MAX_PROVIDER_CPUS,(quota+period-1)//period)
+    selected=set(available[:limit])
+    require(selected,"semantic CPU affinity is empty")
+    os.sched_setaffinity(0,selected)
+    require(os.sched_getaffinity(0)==selected,"semantic CPU affinity differs")
+    return sorted(selected)
 
 
 def cgroup_usage(group):
@@ -141,7 +153,7 @@ def cgroup_usage(group):
 
 
 class Provider:
-    def __init__(self,root,repo,repository="strmt7/FlitzFS",commit=None):
+    def __init__(self,root,repo,provider_cpus,repository="strmt7/FlitzFS",commit=None):
         self.repository=repository;self.commit=os.environ["GITHUB_SHA"] if commit is None else commit
         self.workflow_commit=os.environ["GITHUB_SHA"]
         require(re.fullmatch(r"[0-9a-f]{40}",self.workflow_commit) is not None,"invalid workflow identity")
@@ -151,20 +163,22 @@ class Provider:
             "unreviewed candidate revision")
         require(repository!=FLITZZIP_REPOSITORY or self.commit==FLITZZIP_COMMIT,
             "unreviewed documentation reference revision")
-        self.root=root;self.repo=repo;self.downloads=[];self.commands=[];self.package_bytes=0
+        self.root=root;self.repo=repo;self.cpu_count=provider_cpus
+        self.downloads=[];self.commands=[];self.package_bytes=0
         self.expanded_bytes=0;self.wheel_entries=0;self.log_number=0
         self.end=time.monotonic()+1150
         for leaf in ("home","temp","cache","packages","model","mirror","config","runtime"):
             (root/leaf).mkdir()
         self.env={key:os.environ[key] for key in ("PATH","LD_LIBRARY_PATH","HTTPS_PROXY","HTTP_PROXY","NO_PROXY")
                   if key in os.environ}
+        threads=str(self.cpu_count)
         self.env.update(HOME=str(root/"home"),TMPDIR=str(root/"temp"),XDG_CACHE_HOME=str(root/"cache"),
             HF_HOME=str(root/"cache/huggingface"),COCOINDEX_CODE_DIR=str(root/"config"),
             COCOINDEX_CODE_RUNTIME_DIR=str(root/"runtime"),COCOINDEX_DISABLE_USAGE_TRACKING="1",
             HF_HUB_DISABLE_TELEMETRY="1",DO_NOT_TRACK="1",LITELLM_TELEMETRY="False",
-            TOKENIZERS_PARALLELISM="false",OMP_NUM_THREADS="2",MKL_NUM_THREADS="2",
-            OPENBLAS_NUM_THREADS="2",NUMEXPR_NUM_THREADS="2",CUDA_VISIBLE_DEVICES="",
-            PYTHON_CPU_COUNT=str(PROVIDER_CPUS),
+            TOKENIZERS_PARALLELISM="false",OMP_NUM_THREADS=threads,MKL_NUM_THREADS=threads,
+            OPENBLAS_NUM_THREADS=threads,NUMEXPR_NUM_THREADS=threads,TOKIO_WORKER_THREADS=threads,
+            CUDA_VISIBLE_DEVICES="",PYTHON_CPU_COUNT=threads,
             HIP_VISIBLE_DEVICES="",ROCR_VISIBLE_DEVICES="",PYTHONNOUSERSITE="1",
             PYTHONDONTWRITEBYTECODE="1",PIP_CONFIG_FILE="/dev/null",NO_COLOR="1",TERM="dumb")
         venv.EnvBuilder(with_pip=True).create(root/"venv")
@@ -374,7 +388,7 @@ class Provider:
         data=self.run([self.python,"-c",
             "import importlib.metadata as m,json,os,torch; "
             "assert torch.version.cuda is None and torch.version.hip is None; "
-            f"assert os.process_cpu_count() == {PROVIDER_CPUS}; "
+            f"assert os.process_cpu_count() == len(os.sched_getaffinity(0)) == {self.cpu_count}; "
             "print(json.dumps({'torch':m.version('torch'),'cocoindex-code':m.version('cocoindex-code'),"
             "'pip':m.version('pip'),'cpu_only':True,'python_cpus':os.process_cpu_count()}))"],60)
         print(data.decode().strip(),flush=True)
@@ -555,11 +569,12 @@ def main():
     root=args.output.resolve()
     require(root!=temporary and root.is_relative_to(temporary) and
         shutil.disk_usage(temporary).free>=12*GIB,"fresh hosted output and 12 GiB free headroom required")
+    cpus=bound_provider_affinity(limits["cpu_quota"])
     root.mkdir(exist_ok=False)
     save(root/"resource-limits.json",dict(limits=limits,python=sys.version,
-        python_cpus=PROVIDER_CPUS,commit=os.environ["GITHUB_SHA"]))
+        python_cpus=len(cpus),cpu_affinity=cpus,commit=os.environ["GITHUB_SHA"]))
     try:
-        provider=Provider(root,repo,repository,commit)
+        provider=Provider(root,repo,len(cpus),repository,commit)
         verify_checkout(provider.run,workspace,os.environ["GITHUB_SHA"])
         if repo!=workspace:verify_checkout(provider.run,repo,commit)
         provider.candidate_notices()

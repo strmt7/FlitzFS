@@ -46,6 +46,44 @@ class QueryGroups(unittest.TestCase):
 
 
 class CommandLifecycle(unittest.TestCase):
+    def test_cpu_affinity_respects_smaller_quota_and_sparse_cpu_set(self):
+        for quota,available,selected in ((50,{4,7,9},[4]), (200,{4,7,9},[4,7]),
+                                         (200,{7},[7])):
+            with self.subTest(quota=quota,available=available),\
+                 patch.object(os,"sched_getaffinity",side_effect=[available,set(selected)]),\
+                 patch.object(os,"sched_setaffinity") as set_affinity:
+                self.assertEqual(subject.bound_provider_affinity([quota,100]),selected)
+                set_affinity.assert_called_once_with(0,set(selected))
+
+    def test_cpu_affinity_refuses_unconfirmed_selection(self):
+        with patch.object(os,"sched_getaffinity",side_effect=[{4,7,9},{7}]),\
+             patch.object(os,"sched_setaffinity"),\
+             self.assertRaisesRegex(RuntimeError,"semantic CPU affinity differs"):
+            subject.bound_provider_affinity([200,100])
+
+    def test_private_provider_process_inherits_affinity_and_thread_limits(self):
+        with tempfile.TemporaryDirectory(prefix="flitzfs-semantic-affinity-",dir=os.environ["RUNNER_TEMP"]) as raw:
+            script="""
+import json, os, subprocess, sys
+from pathlib import Path
+from unittest.mock import patch
+import hosted_semantic as subject
+selected = subject.bound_provider_affinity((100, 100))
+with patch.object(subject.venv.EnvBuilder, 'create'):
+    provider = subject.Provider(Path(sys.argv[1]), Path.cwd(), len(selected))
+child = '''import json, os
+names = ('OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS',
+         'NUMEXPR_NUM_THREADS', 'TOKIO_WORKER_THREADS', 'PYTHON_CPU_COUNT')
+print(json.dumps([sorted(os.sched_getaffinity(0)), [os.environ[name] for name in names]]))'''
+observed = subprocess.check_output([sys.executable, '-c', child], env=provider.env, timeout=5)
+print(json.dumps([selected, json.loads(observed)]))
+"""
+            env=dict(os.environ,PYTHONDONTWRITEBYTECODE="1",GITHUB_SHA="1"*40)
+            observed=subprocess.check_output([sys.executable,"-c",script,raw],env=env,
+                cwd=Path(subject.__file__).parent,timeout=10)
+            expected=[min(os.sched_getaffinity(0))]
+            self.assertEqual(json.loads(observed),[expected,[expected,["1"]*6]])
+
     def test_resource_usage_preserves_available_kernel_counters(self):
         counters={"pids.events":"max 1\n","memory.peak":"1234\n","memory.events":"oom 0\n"}
 

@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "failed_hosted_source": {
+    "commit": "acca698a752e2dc04101dbb98326e6003394a149",
+    "run": 47096793044,
+    "job": 144219784966,
+    "artifact_id": 15714500796,
+    "artifact_sha256": "7e6cb3d02abc9c94f5102bb191e8b1fe27a149b878a64cd526c8329cb759e24e",
+    "daemon_tail_sha256": "2fd3b2d16f1666730f9d25c191ecfcf38d7668ad6d9b5396824833f94b32a6c7",
+    "index_files_listed": 31,
+    "index_files_added": 30,
+    "index_errors": 1,
+    "actual_searches": 0,
+    "failure": "The file reader reported a thread-creation error while the cgroup recorded 22 task admission events.",
+    "resource_counters": {
+      "memory.events": "low 0\nhigh 0\nmax 688\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "memory.peak": "3221225472",
+      "pids.events": "max 22",
+      "pids.peak": "256"
+    }
+  },
+  "local": {
+    "tested_diff_sha256": "d41e492a883bdd4fb98f299723ff83ec7ed12d6b7042cdeb66f14af83222e1f8",
+    "python": "3.14.10",
+    "regressions_passed": 32,
+    "test_log_sha256": "2dcc65ca0af4a5a3e32457585e4e478746c41ed868910e602a730c09513d4afb",
+    "control": {
+      "affinity": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "python_cpus": 2,
+      "executor_workers": 6
+    },
+    "limited": {
+      "affinity": [
+        0,
+        1
+      ],
+      "python_cpus": 2,
+      "executor_workers": 6
+    }
+  },
+  "publisher_inputs": [
+    {
+      "url": "https://github.com/torvalds/linux/blob/v7.0/Documentation/admin-guide/cgroup-v2.rst",
+      "sha256": "e42ff6aaf6277c94e12e0a1a2fd5b8a97ad8fa408d137a84e81fd3d00c616acd",
+      "reviewed": "pids.peak counts tasks and pids.events max records limit enforcement."
+    },
+    {
+      "url": "https://github.com/python/cpython/blob/v3.14.10/Modules/posixmodule.c",
+      "sha256": "7ce1b63d0a59122fc768a0a7790c2f51ffc30d5a5881e1e35ec517c598af378e",
+      "reviewed": "os.sched_setaffinity applies the OS scheduling mask to the process or thread."
+    },
+    {
+      "url": "https://github.com/tokio-rs/tokio/blob/tokio-1.53.1/tokio/src/loom/std/mod.rs",
+      "sha256": "6877ba7d2e7f079c4504eb4ddea9ff70b05803384332b68a09a27d6a57ccbf9e",
+      "reviewed": "The package version found in the verified CocoIndex native wheel honors TOKIO_WORKER_THREADS for the default runtime pool."
+    },
+    {
+      "url": "https://github.com/tokio-rs/tokio/blob/tokio-1.53.1/tokio/src/runtime/builder.rs",
+      "sha256": "352db30f01ecd4c5b80ad03780124c6d7241fa1538e3f83497f024f253d957d5",
+      "reviewed": "The multithreaded runtime uses the configured width or defaults to the environment-aware CPU count."
+    }
+  ],
+  "native_provider_wheel": {
+    "version": "1.0.26",
+    "sha256": "551d06cd47493c6e14b780cdc2e523d1d51e5e7089a6a68f4f18d543633d34af",
+    "embedded_tokio_version": "1.53.1"
+  },
+  "windows_rocm_compile_follow_up": {
+    "commit": "da8ef084d89f83a13aa1c583dbefe1d9f6616752",
+    "run": 47096016498,
+    "artifact_id": 15712434471,
+    "artifact_sha256": "5f90f7049a6497c2e397c15ed99caab5ecea5393098d332b81b64b70ebc80c54",
+    "qualification_sha256": "9a8dde917be7a618df8741727cb3ccc57fc1d4f0f6a10dd095976b1bef92a226",
+    "kernel_module": {
+      "bytes": 1651200,
+      "sha256": "04c4ce4447f451f024437c35e74f444ea2ec1e498099bc215f830a206b37bb4f",
+      "imports": [
+        "amdhip64_7.dll",
+        "kernel32.dll"
+      ]
+    },
+    "confirmed_worker_exits": 20,
+    "gpu_executed": false
+  },
+  "scope": "The private hosted service inherits a quota-derived CPU mask with matching Python and native thread settings. The existing cgroup ceilings and full index and source-line checks remain in force. The next hosted run tests this combination."
+}
