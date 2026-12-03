@@ -108,6 +108,13 @@ removed. Price the initial seal's extra writes and fences when a workload
 expects to rebuild again after short edits.
 [Cold sealing comparison](../evidence/cloud-cold-seal-retirement-2026-12-03.json)
 
+Moving the same offer until after the last edit, unlink and snapshot release
+saved 128 KiB beyond ordinary grouping in both 4 KiB corpora. Each final image
+was 192 KiB smaller than independent compression. The added seal wrote
+2.5–2.8 MB, and fixed-range backing reads rose in PostgreSQL and fell in SQLite.
+All 64 KiB offers held their prior layout without extra writes or fences.
+[Quiescent sealing comparison](../BENCHMARK_PROTOCOL.md#cold-sealing-after-the-last-edit)
+
 ## Implementation and acceptance order
 
 1. Add a shadow price for using an already live, independently decodable extent

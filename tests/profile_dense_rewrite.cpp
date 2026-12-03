@@ -275,6 +275,13 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     print_settlement(released,"released_settlement",before_release,*backing);
     require(released.phase_owned && !released.pinned && released.retiring &&
         !session.persistent_reclamation_pending(Mode::release_backing),"post-selection write did not settle");
+    if(arm=="grouped-deferred-cold") {
+      const Io before_quiescent(*backing);
+      const auto quiescent=settle(session,Mode::include_cold,identity,*backing);
+      print_settlement(quiescent,"quiescent_settlement",before_quiescent,*backing);
+      require(quiescent.phase_owned && !quiescent.pinned &&
+          !session.persistent_reclamation_pending(Mode::include_cold),"quiescent cold phase did not settle");
+    }
     const Io after_ranges(*backing);
     check_ranges(corpus,session.snapshot(),edited,expected,retired_prefix);
     std::cout<<"after_ranges";
@@ -300,7 +307,8 @@ int main(int argc,char** argv) {
     const auto unit=std::string_view(argv[3]);
     const auto arm=std::string_view(argv[4]);
     require(unit=="4096" || unit=="65536","invalid failure unit");
-    require(arm=="independent" || arm=="grouped" || arm=="grouped-cold","unknown comparison arm");
+    require(arm=="independent" || arm=="grouped" || arm=="grouped-cold" || arm=="grouped-deferred-cold",
+        "unknown comparison arm");
     run(NamedCorpusFixture(argv[1]),argv[2],unit=="4096"?4096:65536,arm,argc==6?argv[5]:"");
     return 0;
   } catch(const std::exception& error) {

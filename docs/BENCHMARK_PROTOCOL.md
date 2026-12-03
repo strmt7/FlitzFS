@@ -404,6 +404,28 @@ Include the next rewrite and retirement when judging an initial sealing gain.
 [Retirement evidence](evidence/cloud-context-retirement-review-2026-12-03.json) ·
 [Cold sealing comparison](evidence/cloud-cold-seal-retirement-2026-12-03.json)
 
+### Cold sealing after the last edit
+
+Run the same trace with `grouped-deferred-cold`. This arm waits until the old
+snapshot has released and ordinary compacted allocation has settled. It then
+offers the existing cold maintenance mode. The `quiescent_settlement` row
+reports the added copy, publication and physical retirement. The profile
+checks fixed ranges through the new selection and audits the durable image.
+
+| Source family, earlier revision removed | Failure unit | Ordinary grouping | Sealed after the last edit | Added seal writes | Final range reads, ordinary and sealed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PostgreSQL | 4 KiB | 1,245,184 B | 1,114,112 B | 2,750,899 B | 272,241 B and 290,816 B |
+| SQLite | 4 KiB | 1,179,648 B | 1,048,576 B | 2,512,493 B | 250,668 B and 225,280 B |
+| PostgreSQL | 64 KiB | 1,441,792 B | 1,441,792 B | 0 B | 270,512 B and 270,512 B |
+| SQLite | 64 KiB | 1,310,720 B | 1,310,720 B | 0 B | 249,394 B and 249,394 B |
+
+Both 4 KiB cases with earlier files kept also saved 128 KiB from ordinary
+grouping. All four 64 KiB offers made zero writes or fences. The PostgreSQL
+retirement seal used 36 additional fences and SQLite used 30. The modeled
+results justify testing how long the final space saving survives when writes
+resume. The profile does not select a new production scheduling policy.
+[Quiescent sealing evidence](evidence/cloud-quiescent-cold-seal-2026-12-03.json)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.

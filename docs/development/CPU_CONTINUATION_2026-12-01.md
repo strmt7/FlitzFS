@@ -507,10 +507,15 @@ execution and mounted client behavior in the Windows hardware run.
 8. Use the existing cold-sealing arm as a control for write-heavy cohorts. At
    4 KiB it improved initial size by 64 to 128 KiB and added roughly 2.5 MB
    of settlement writes. The final allocations and fixed-range reads tied
-   ordinary grouping with the earlier revision kept or removed. Add a
-   quiescent arm after the last edit to measure the useful lifetime of a
-   sealed image, then compare the extra write cost over that lifetime.
+   ordinary grouping with the earlier revision kept or removed. The quiescent
+   arm waits for retirement before offering cold sealing. It saves another
+   128 KiB at 4 KiB, with about 2.5–2.8 MB of added writes and no gain at 64 KiB.
+   Next replay the first resumed write at several intervals and compare
+   useful sealed lifetime, copy cost and random-read amplification. Include
+   an unchanged workload control to price unnecessary maintenance before
+   changing automatic scheduling.
    [Cold sealing comparison](../evidence/cloud-cold-seal-retirement-2026-12-03.json)
+   [Quiescent sealing comparison](../evidence/cloud-quiescent-cold-seal-2026-12-03.json)
 
 ### E06 · Protected representation and evolution
 

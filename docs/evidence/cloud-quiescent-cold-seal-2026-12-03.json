@@ -1,0 +1,228 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T16:59:26+00:00",
+  "reviewed_base_commit": "8c19ce25798baf445b5c5f6e65ac5b2902bc9a69",
+  "reviewed_base_tree": "2b8c012a4191f8ba37da3e5cacb99707d48a0a0e",
+  "runtime_commit": "b0a9f64a2f5c018b8e21111dfc7b4b8aafda25fd",
+  "profile_git_blob": "de58502a3edcc3e74a65ae3bf9438d1ead8dc76d",
+  "benchmark_binary_sha256": "e70472f721cc04e4a5f9449ced6be36f27527f4409635d28d1da1c4fd30ae821",
+  "frozen_inputs": {
+    "postgres": {
+      "sha256": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+      "revision_removed": "postgres/v18.6/",
+      "target": "postgres/v18.7/heapam.c"
+    },
+    "sqlite": {
+      "sha256": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9",
+      "revision_removed": "sqlite/v3.54.0/",
+      "target": "sqlite/v3.54.1/src/json.c"
+    }
+  },
+  "matched_report": "cloud-cold-seal-retirement-2026-12-03.json",
+  "method": "Repeat the grouped dense rewrite and optionally delete the earlier revision. After ordinary retirement settles and the old pin is released, enable existing cold maintenance. Record fitted physical bytes and verify both held and selected files through independent CPU reads.",
+  "windows_syntax": "Windows x64 Clang 23.1.7 passes -Wdocumentation -Werror=documentation.",
+  "legacy_command_log_sha256": "47447f18a40efefcef05e3d16bbdfc60e4c0519d03ed2d64ad09645339a4b572",
+  "rejected_arm_log_sha256": "92f5a3dba98e67df57133a59ba5fef7cc15d7a6b1175032960c50d47e04b794e",
+  "results": {
+    "postgres-4096-kept": {
+      "ordinary_size_and_range_reads": [
+        1245184,
+        345491
+      ],
+      "quiescent": {
+        "copy_steps": 108,
+        "published": 1,
+        "retiring": 7,
+        "pinned": 0,
+        "maximum_file_bytes": 2228224,
+        "maximum_observed_owned": 1966080,
+        "accounting_deferred": 52,
+        "file_bytes": 1114112,
+        "owned": 851968,
+        "epoch": 4,
+        "sealed": 1,
+        "read_bytes": 6816200,
+        "written_bytes": 2755708,
+        "fences": 36
+      },
+      "quiescent_fixed_range_read_bytes": 430080,
+      "quiescent_independent_reopen_read_bytes": 3680200,
+      "log_sha256": "09faf10a01e7404105c5fd47f9be8cab41801d7c1208f3bd96de90742bc5451f"
+    },
+    "postgres-4096-retired": {
+      "ordinary_size_and_range_reads": [
+        1245184,
+        272241
+      ],
+      "quiescent": {
+        "copy_steps": 104,
+        "published": 1,
+        "retiring": 7,
+        "pinned": 0,
+        "maximum_file_bytes": 2228224,
+        "maximum_observed_owned": 1966080,
+        "accounting_deferred": 50,
+        "file_bytes": 1114112,
+        "owned": 851968,
+        "epoch": 4,
+        "sealed": 1,
+        "read_bytes": 6777384,
+        "written_bytes": 2750899,
+        "fences": 36
+      },
+      "quiescent_fixed_range_read_bytes": 290816,
+      "quiescent_independent_reopen_read_bytes": 3389384,
+      "log_sha256": "73d4d3a506cd6361018af731a84e1c5707cf9a21893cf4443da1b684e03ef5f5"
+    },
+    "postgres-65536-kept": {
+      "ordinary_size_and_range_reads": [
+        1572864,
+        342624
+      ],
+      "quiescent": {
+        "copy_steps": 0,
+        "published": 0,
+        "retiring": 0,
+        "pinned": 0,
+        "maximum_file_bytes": 1572864,
+        "maximum_observed_owned": 1310720,
+        "accounting_deferred": 0,
+        "file_bytes": 1572864,
+        "owned": 1310720,
+        "epoch": 3,
+        "sealed": 0,
+        "read_bytes": 0,
+        "written_bytes": 0,
+        "fences": 0
+      },
+      "quiescent_fixed_range_read_bytes": 342624,
+      "quiescent_independent_reopen_read_bytes": 3228238,
+      "log_sha256": "28488beac2ea7397cc6688c193c0af816ff0b704c6e91b0427eed27cbd2031fd"
+    },
+    "postgres-65536-retired": {
+      "ordinary_size_and_range_reads": [
+        1441792,
+        270512
+      ],
+      "quiescent": {
+        "copy_steps": 0,
+        "published": 0,
+        "retiring": 0,
+        "pinned": 0,
+        "maximum_file_bytes": 1441792,
+        "maximum_observed_owned": 1179648,
+        "accounting_deferred": 0,
+        "file_bytes": 1441792,
+        "owned": 1179648,
+        "epoch": 3,
+        "sealed": 0,
+        "read_bytes": 0,
+        "written_bytes": 0,
+        "fences": 0
+      },
+      "quiescent_fixed_range_read_bytes": 270512,
+      "quiescent_independent_reopen_read_bytes": 2600792,
+      "log_sha256": "f6fb82969830bdf9ba9bed5259b63193c38230d98fcf574be84b04607d26c870"
+    },
+    "sqlite-4096-kept": {
+      "ordinary_size_and_range_reads": [
+        1245184,
+        484783
+      ],
+      "quiescent": {
+        "copy_steps": 114,
+        "published": 1,
+        "retiring": 7,
+        "pinned": 0,
+        "maximum_file_bytes": 2228224,
+        "maximum_observed_owned": 1966080,
+        "accounting_deferred": 56,
+        "file_bytes": 1114112,
+        "owned": 851968,
+        "epoch": 4,
+        "sealed": 1,
+        "read_bytes": 6856904,
+        "written_bytes": 2729881,
+        "fences": 36
+      },
+      "quiescent_fixed_range_read_bytes": 417792,
+      "quiescent_independent_reopen_read_bytes": 3876808,
+      "log_sha256": "d0d443578ae00a081d9a6096e573c7c0f32331f423b348a0671ad1e39b5249c0"
+    },
+    "sqlite-4096-retired": {
+      "ordinary_size_and_range_reads": [
+        1179648,
+        250668
+      ],
+      "quiescent": {
+        "copy_steps": 103,
+        "published": 1,
+        "retiring": 5,
+        "pinned": 0,
+        "maximum_file_bytes": 2097152,
+        "maximum_observed_owned": 1835008,
+        "accounting_deferred": 50,
+        "file_bytes": 1048576,
+        "owned": 786432,
+        "epoch": 4,
+        "sealed": 1,
+        "read_bytes": 6187720,
+        "written_bytes": 2512493,
+        "fences": 30
+      },
+      "quiescent_fixed_range_read_bytes": 225280,
+      "quiescent_independent_reopen_read_bytes": 3254184,
+      "log_sha256": "1cb48b7b18b24fb20d8021c82315799ab60803aeabb0ed6a4497b02e36fda9bb"
+    },
+    "sqlite-65536-kept": {
+      "ordinary_size_and_range_reads": [
+        1572864,
+        318015
+      ],
+      "quiescent": {
+        "copy_steps": 0,
+        "published": 0,
+        "retiring": 0,
+        "pinned": 0,
+        "maximum_file_bytes": 1572864,
+        "maximum_observed_owned": 1310720,
+        "accounting_deferred": 0,
+        "file_bytes": 1572864,
+        "owned": 1310720,
+        "epoch": 3,
+        "sealed": 0,
+        "read_bytes": 0,
+        "written_bytes": 0,
+        "fences": 0
+      },
+      "quiescent_fixed_range_read_bytes": 318015,
+      "quiescent_independent_reopen_read_bytes": 3609408,
+      "log_sha256": "a68c0e6e91bc2972addf593dc1d39c6fcda879cad5c5adc7958705b20411da86"
+    },
+    "sqlite-65536-retired": {
+      "ordinary_size_and_range_reads": [
+        1310720,
+        249394
+      ],
+      "quiescent": {
+        "copy_steps": 0,
+        "published": 0,
+        "retiring": 0,
+        "pinned": 0,
+        "maximum_file_bytes": 1310720,
+        "maximum_observed_owned": 1048576,
+        "accounting_deferred": 0,
+        "file_bytes": 1310720,
+        "owned": 1048576,
+        "epoch": 3,
+        "sealed": 0,
+        "read_bytes": 0,
+        "written_bytes": 0,
+        "fences": 0
+      },
+      "quiescent_fixed_range_read_bytes": 249394,
+      "quiescent_independent_reopen_read_bytes": 2673974,
+      "log_sha256": "2a1e3d53d85eaa3ed5dd8710be2499f45353bf56911fd5371b99613aa16239f0"
+    }
+  }
+}
