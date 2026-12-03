@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "7e3aac4eda688ae684524597398be155cfe6c96d",
+  "unchanged_core_reference": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+  "fixture": "tests/test_native_group_maintenance.cpp",
+  "baseline_checked_lines": [
+    1,
+    3610
+  ],
+  "current_checked_ranges": [
+    [
+      1,
+      3781
+    ],
+    [
+      5387,
+      5395
+    ]
+  ],
+  "source_blob": "75a95f7d811ef81ace07f52c61158ebd08828543",
+  "source_sha256": "4f0115797c33e9e7b6ca61924131c3e6df25ad311eba0db5e1ba30b26f1cf1c5",
+  "build_method": "Exact source compiled serially with retained CMake profile flags and link dependencies.",
+  "profiles": {
+    "raw": {
+      "summary": {
+        "cases": 12,
+        "completed_with_assertions": 10,
+        "total_assertions": 18240,
+        "total_modeled_interruptions": 372
+      },
+      "cases": {
+        "automatic": {
+          "checks": 2821,
+          "modeled_interruptions": 348,
+          "log_sha256": "79b41072eccc84cae0824f8ab3ef00ba34b4e81f4915e5f4ca07eb767becd87c"
+        },
+        "indexed-advice": {
+          "checks": 61,
+          "modeled_interruptions": 0,
+          "log_sha256": "94e7ac22d102f781702b466a7bca466be6892d730caeb3c06905e03cfbc4ad89"
+        },
+        "indexed-batch-capacity": {
+          "checks": 1773,
+          "modeled_interruptions": 0,
+          "log_sha256": "851111d8d1161e5ebf10baf762ad5e42be9bb0b1f4e2cd253481b709ba5fad6e"
+        },
+        "indexed-batch": {
+          "checks": 640,
+          "modeled_interruptions": 0,
+          "log_sha256": "99def4d91d86ff81211c6fd21d25055ec499b5e7bbf548bdc6296c437dd45524"
+        },
+        "indexed-changes": {
+          "checks": 4227,
+          "modeled_interruptions": 0,
+          "log_sha256": "e8d140bc154069fbab41597375c9ef5295187f1235f99e125d4fce10934038da"
+        },
+        "indexed-modular-delta": {
+          "checks": 62,
+          "modeled_interruptions": 0,
+          "log_sha256": "b34d2b2a30fb5d16ef34c5834fa8e4aa1717b9748780fe5da263c55ac90cd597"
+        },
+        "indexed-multiwindow-batch": {
+          "checks": 5433,
+          "modeled_interruptions": 0,
+          "log_sha256": "b80b35413d087b16c6da23232f23875931f1ba576c3593a2e91d1f1bab03f1eb"
+        },
+        "indexed-pack-distinct-short-extents": {
+          "checks": 0,
+          "modeled_interruptions": 0,
+          "log_sha256": "581a9930c748014ad17bc05f78d31289658a64e8c447032c925f6b7fd44fc529"
+        },
+        "indexed-packed-short-extents": {
+          "checks": 0,
+          "modeled_interruptions": 0,
+          "log_sha256": "581a9930c748014ad17bc05f78d31289658a64e8c447032c925f6b7fd44fc529"
+        },
+        "indexed-resume": {
+          "checks": 1497,
+          "modeled_interruptions": 24,
+          "log_sha256": "e8afca381e6031134103a4117f14314b80ecfcf310b52b8d564614b3a3f16146"
+        },
+        "indexed-xor": {
+          "checks": 622,
+          "modeled_interruptions": 0,
+          "log_sha256": "d4a76b2f7f53211ca2752f00b4016bee796fed29464a2101140d559798ce3c6e"
+        },
+        "indexed": {
+          "checks": 1104,
+          "modeled_interruptions": 0,
+          "log_sha256": "193021cf9d453b424fbe89a705351c2a0be0aaba7d2d1bd67bb5e4d62f0a8556"
+        }
+      },
+      "executable_sha256": "b4bf616dacd3578cb20dc895bc8c2e221c98704565468fbb0719364fcf3cd1f8"
+    },
+    "codecs": {
+      "summary": {
+        "cases": 13,
+        "completed_with_assertions": 13,
+        "total_assertions": 23133,
+        "total_modeled_interruptions": 423
+      },
+      "cases": {
+        "automatic": {
+          "checks": 2820,
+          "modeled_interruptions": 348,
+          "log_sha256": "be20158a661f7a5f6c39e2a18a074666032767658bb4c9bc504be0fdd989a110"
+        },
+        "indexed-advice": {
+          "checks": 61,
+          "modeled_interruptions": 0,
+          "log_sha256": "94e7ac22d102f781702b466a7bca466be6892d730caeb3c06905e03cfbc4ad89"
+        },
+        "indexed-batch-capacity": {
+          "checks": 1835,
+          "modeled_interruptions": 0,
+          "log_sha256": "c83d1dfb82b92354f2ff6386b818f851ef27009ab64f8f4c7760354f0b1e6ba6"
+        },
+        "indexed-batch": {
+          "checks": 701,
+          "modeled_interruptions": 0,
+          "log_sha256": "08b1e9d9c1a4cd5a5d320e529ee51db9cf33135e7edc507dc1a5e193efd3f9aa"
+        },
+        "indexed-changes": {
+          "checks": 4230,
+          "modeled_interruptions": 0,
+          "log_sha256": "c467b21dc174fcc74598951f4fb32789d1a3f7227d53533625369bb3d522a972"
+        },
+        "indexed-cross-window-pack": {
+          "checks": 883,
+          "modeled_interruptions": 0,
+          "log_sha256": "97f1c182b46ec1a714053d941cea06a0602662b20a11e85cc094f5710c71b6f9"
+        },
+        "indexed-modular-delta": {
+          "checks": 71,
+          "modeled_interruptions": 0,
+          "log_sha256": "57cfc27dec86c5c1dca779759c4cdfe6fd9c544c70358b1459da52dd6755b008"
+        },
+        "indexed-multiwindow-batch": {
+          "checks": 6009,
+          "modeled_interruptions": 0,
+          "log_sha256": "55e0a39c4616bf658f1bedf0cd384b569e9906f30b63098ba68a156913bf33a6"
+        },
+        "indexed-pack-distinct-short-extents": {
+          "checks": 1381,
+          "modeled_interruptions": 6,
+          "log_sha256": "94050f3b965d6df39b6ae0901c5a5e40f931365c8c190fb6e5ff812049b7cb28"
+        },
+        "indexed-packed-short-extents": {
+          "checks": 1689,
+          "modeled_interruptions": 45,
+          "log_sha256": "b5c3d19342a50f629f1b8815ffbc535c8c076c201f3f3d89bd3cebd7f6ae70b0"
+        },
+        "indexed-resume": {
+          "checks": 1518,
+          "modeled_interruptions": 24,
+          "log_sha256": "4b34c736bacaee8d849b8e417d3ae596e36277430eb8ce5085bfe692294a7ccf"
+        },
+        "indexed-xor": {
+          "checks": 681,
+          "modeled_interruptions": 0,
+          "log_sha256": "083fac6978bebb1fc16a586b17be698eccb9e6a9619c2ccbf5f49692b165c2bc"
+        },
+        "indexed": {
+          "checks": 1254,
+          "modeled_interruptions": 0,
+          "log_sha256": "73ecc62eec612d61b54ba2995273ba48e05bb82cc967f42f67faaf44e94f80b5"
+        }
+      },
+      "executable_sha256": "877f111b372bfedde2e2e29665a4f0e0a485f32a8af36060f798bd11d2217b4a"
+    }
+  },
+  "negative_control": {
+    "mode": "declined random packing",
+    "change": "Wrote one existing byte at its existing value without growing the image.",
+    "result": "Rejected by the write count check.",
+    "log_sha256": "fe3faef84eb7b920d8a5bde3c172e5d1835b357edd067a1ec636400028b38adf"
+  },
+  "release_qualified": false,
+  "packed_publication_comparison": {
+    "additional_boundaries_checked": 51,
+    "report_matches": "Preserved all fields after accounting for the new assertion per cut and elapsed work observations."
+  }
+}

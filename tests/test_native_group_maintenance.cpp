@@ -2366,6 +2366,7 @@ void indexed_pack_distinct_short_extents() {
     backing->failure=mode;
     backing->fail_at=backing->calls+cut;
     for(unsigned step=0;step<2000 && groups.pending();++step)(void)interrupted.step(groups);
+    require(backing->calls==backing->fail_at+1,"direct packing did not stop at the scheduled interruption");
     require(groups.progress().phase==Phase::failed && interrupted.session->poisoned(),
         "interrupted direct packing left a writable owner");
     const auto recovered=NativeFilesystemSnapshot::open_image(image(backing->stable,4096),
@@ -2382,9 +2383,11 @@ void indexed_pack_distinct_short_extents() {
   Fixture random(4096,0,true,policy);
   for(unsigned i=0;i<16;++i)put(*random.session,path(i),data(3107,907333+i*59));
   const auto size=random.image->extent();
+  const auto writes=random.image->writes;
   NativeGroupMaintenance groups(*random.session);
   const auto result=random.finish(groups);
-  require(result.attempted_groups && !result.published_groups && random.image->extent()==size,
+  require(result.attempted_groups && !result.published_groups && random.image->writes==writes &&
+      random.image->extent()==size,
       "an unprofitable short-file pack wrote data");
   std::cout<<"distinct_short_files="<<count<<" before="<<before<<" after="<<after
       <<" previous="<<previous<<" complete="<<complete
@@ -2545,6 +2548,7 @@ void indexed_packed_short_extents() {
     NativeGroupMaintenance maintenance(*attempt.session);
     backing->failure=mode;backing->fail_at=backing->calls+cut;
     for(unsigned step=0;step<1200 && maintenance.pending();++step)(void)attempt.step(maintenance);
+    require(backing->calls==backing->fail_at+1,"packed publication did not stop at the scheduled interruption");
     require(maintenance.progress().phase==Phase::failed && attempt.session->poisoned(),
         "interrupted packed publication left a writable owner");
     const auto recovered=NativeFilesystemSnapshot::open_image(image(backing->stable,4096),storage);
