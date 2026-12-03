@@ -486,12 +486,20 @@ image that published them. In RAM, eight small overwrites established a
 same extent with an 80-byte write consumed 144 KiB and 256 KiB, respectively.
 Overwriting the original 12,289-byte range on the wider extent consumed the
 same increased amount, both before and after compaction.
-Capture the retained extent footprint, metadata work and actual read lifetime
-on the next paired trace. Score a history-based estimate against the measured
-append span for each held-out operation and track when an underestimate would
-change the reclamation choice. Measure provider headroom and any client
-acknowledgement separately from the commit.
 [Commit-bound growth measurements](evidence/cloud-dense-reclaim-growth-2026-12-03.json)
+
+Across 16 raw RAM holdouts, the history-only forecast approved ten appends
+that the replay refused at its predicted ceiling. Accounting for touched
+extent length avoided all ten false approvals but declined two zero-filled
+extensions that fit. Retaining the history charge for zero-filled requests
+that touch only extents beyond the old EOF matched all 16 provider decisions.
+The same rule still charged the wider extent when an all-zero write could
+leave old data outside its range. Measure record-stream growth and index
+work separately before transferring the calibrated allowance to other
+namespace depths or layouts. Qualify live capacity, client acknowledgement
+and reader lifetime in the mounted trace before using the forecast for
+automatic choice.
+[Extent-aware growth forecast and exact admission replay](evidence/cloud-dense-reclaim-growth-forecast-2026-12-03.json)
 
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call

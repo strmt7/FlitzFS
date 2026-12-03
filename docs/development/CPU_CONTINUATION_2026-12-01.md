@@ -330,8 +330,14 @@ execution and mounted client behavior in the Windows hardware run.
    The steady RAM holdout matched the recent maximum. A shorter write that
    expanded the stored extent exceeded it at both protection units. Measure
    the retained payload span and metadata fanout before conditioning a growth
-   forecast on write history. Carry observations only within the active image
-   and measure metadata mutations independently. Price unseen shapes with a
+   forecast on write history. The trace with an extent-length estimate and a
+   narrow zero-extension case matched all 16 RAM provider decisions. Carry
+   observations only within the active image. Count the planned encoded
+   record and index page bytes across both copies, then reconcile padding
+   against the committed append span. Shared banks can place a metadata
+   page beside a record in the same failure unit. Check separate-bank and
+   shared-bank layouts, then replay at an index split, inline-file
+   promotion and shared-base replacement. Price unseen shapes with a
    conservative bound or make the advisory choice unavailable. Compare
    demand misses, copy cost and peak space with measured reader releases.
    Sample the provider reserve from the opened file before the opportunity
@@ -353,6 +359,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Budgeted estimate and exact outcomes](../evidence/cloud-dense-reclaim-budget-2026-12-03.json)
    [Shadow maintenance choices and replays](../evidence/cloud-dense-reclaim-shadow-2026-12-03.json)
    [Commit-bound append growth](../evidence/cloud-dense-reclaim-growth-2026-12-03.json)
+   [Extent-aware growth heldouts](../evidence/cloud-dense-reclaim-growth-forecast-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

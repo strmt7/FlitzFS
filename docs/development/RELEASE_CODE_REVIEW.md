@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 160,719 lines with no pending
+coverage. The current inventory has 501 files and 160,853 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -789,6 +789,7 @@ original baseline.
 | [Checked append accounting](../../src/native_name_index.cpp) | `6cc07e658bb4a773ba4cc00c61cca38b772fb84e` | 1–789 | Read the private append floor before commit and report the consumed span after publication. |
 | [Indexed commit append binding](../../src/native_indexed_volume.cpp) | `4ff7d2c225598c967d63744769bb5f0d288c5e9d` | 1–3,695 | Bind growth to the validated image and sequence. Preserve no-op and failure paths. |
 | [Append growth calibration and holdouts](../../tests/test_native_volume_file.cpp) | `d8c95689667bc8f15e1b807cd3b0129d2d91b6a6` | 1–5,225 | Check three write result routes, refused capacity, shorter writes on a wider extent, old reader retention and exact reopen across the image handoff. |
+| [Growth forecast and provider admission replay](../../tests/test_native_volume_file.cpp) | `0e6cef24b522b6aeb34abfcc1eb565843f8e47e0` | 1–5,359 | Freeze the training state and score three advisory forecasts. Replay each holdout under the derived provider ceiling and verify the retained, acknowledged and independently reopened contents. |
 | [Shadow opportunity SDK fixture](../../tests/test_winfsp_controller.cpp) | `7ad0691b6d4454e7f9800aa9859279d8bb17850a` | 1–5,824 | Check stale and foreground refusal, attach a fresh observation and replay the existing compaction and reopen. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |

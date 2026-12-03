@@ -3182,6 +3182,139 @@ void dense_reclaim_growth_history() {
   }
 }
 
+void dense_reclaim_growth_forecast() {
+  struct Case {
+    const char* name;
+    std::uint64_t offset;
+    std::size_t bytes;
+    bool widen=false,many_names=false,zeros=false;
+  };
+  constexpr auto extent=std::uint64_t{kNativeExtentBytes};
+  constexpr std::size_t training_bytes=12289;
+  constexpr std::array cases{
+      Case{"steady",0,training_bytes},
+      Case{"extend",extent-80,80},
+      Case{"cross_three",extent-64,kNativeExtentBytes+128},
+      Case{"wider_overwrite",0,training_bytes,true},
+      Case{"sparse_insert",2*extent+123,64},
+      Case{"sparse_zero",2*extent-80,80,false,false,true},
+      Case{"zero_over_old_extent",0,training_bytes,true,false,true},
+      Case{"populated_index",extent-64,kNativeExtentBytes+128,false,true},
+  };
+  using Choice=NativeDenseReclaimChoice;
+  const auto initial=data(training_bytes,1510);
+  for(auto unit:{4096U,65536U}) {
+    auto seed=std::make_shared<DenseTailRam>();
+    seed->bytes.failure_unit=unit;
+    std::uint64_t history=0;
+    {
+      auto session=NativeVolumeFile::create_dense(seed,seed->bytes.capacity,id(81),id(82),limits,raw);
+      session.create_entry("payload");
+      const auto handle=session.open("payload",{true,true,false});
+      for(unsigned sample=0;sample<8;++sample) {
+        const auto payload=sample==7?initial:data(training_bytes,1500+sample);
+        const auto written=session.write(handle,0,payload);
+        require(written.transaction.indexed_append && written.transaction.indexed_append->image==id(82),
+            "growth forecast needs observed training on the selected image");
+        history=(std::max)(history,written.transaction.indexed_append->protected_bytes);
+      }
+      session.cleanup(handle,false);
+      session.close(handle);
+    }
+    require(history%2==0 && history/2>=training_bytes,"growth forecast has an invalid mirrored training span");
+    const auto allowance=history/2-training_bytes;
+    for(const auto& trial:cases) {
+      auto backing=DenseTailRam::replay(*seed);
+      auto session=NativeVolumeFile::resume(backing,id(81),raw);
+      const auto handle=session.open("payload",{true,true,false});
+      auto previous=initial;
+      if(trial.widen) {
+        const auto suffix=data(80,1530);
+        require(session.write(handle,extent-suffix.size(),suffix).bytes==suffix.size(),"wide extent fixture write failed");
+        previous.resize(extent);
+        std::ranges::copy(suffix,previous.end()-static_cast<std::ptrdiff_t>(suffix.size()));
+      }
+      if(trial.many_names)for(unsigned entry=0;entry<36;++entry)
+        session.create_entry("neighbor-"+std::to_string(entry));
+      const auto pin=session.snapshot();
+      const auto eof=pin.stat("payload").logical_bytes;
+      require(eof==previous.size(),"growth forecast setup lost file geometry");
+      const auto payload=trial.zeros?Bytes(trial.bytes):data(trial.bytes,1540);
+      const auto end=trial.offset+payload.size();
+      const auto first=trial.offset/extent*extent;
+      const auto past_last=((end-1)/extent+1)*extent;
+      const auto retained_span=(std::min)((std::max)(eof,end),past_last)-first;
+      // Model the raw mirrored stream. The allowance also absorbs observed
+      // metadata and padding, so it can become stale as the index changes.
+      const auto mirrored=[&](std::uint64_t span){return 2ULL*unit*((span+allowance+unit-1)/unit);};
+      const auto shape=mirrored(retained_span);
+      const auto new_hole=eof<=first && std::ranges::all_of(payload,[](auto value){return value==std::byte{};});
+      const auto sparse_shape=new_hole?history:shape;
+      const auto reads=backing->bytes.read_calls;
+      const auto writes=backing->bytes.calls;
+      const auto admissions=backing->admission_calls();
+      const auto baseline=session.estimate_dense_reclaim(history,64);
+      require(baseline && baseline->deferred_file_end_bound,"missing in-place forecast for the historical workload");
+      const auto ceiling=*baseline->deferred_file_end_bound;
+      const auto simple=session.advise_dense_reclaim({history,64,ceiling});
+      const auto geometry=session.advise_dense_reclaim({shape,64,ceiling});
+      const auto sparse=session.advise_dense_reclaim({sparse_shape,64,ceiling});
+      require(simple.choice==Choice::append_in_place && geometry.choice!=Choice::unavailable &&
+          sparse.choice!=Choice::unavailable && sparse.append_file_end_bound && geometry.append_file_end_bound &&
+          simple.source_image==id(82) && geometry.source_image==id(82) && sparse.source_image==id(82) &&
+          simple.source_generation==pin.storage_info().generation && geometry.source_generation==simple.source_generation &&
+          sparse.source_generation==simple.source_generation &&
+          backing->bytes.read_calls==reads && backing->bytes.calls==writes && backing->admission_calls()==admissions,
+          "growth forecast disagreed with the read-only opportunity");
+
+      auto limited_backing=DenseTailRam::replay(*backing);
+      const auto written=session.write(handle,trial.offset,payload);
+      require(written.bytes==payload.size() && written.transaction.indexed_append &&
+          written.transaction.indexed_append->image==id(82),"growth forecast lost its unbounded control");
+      const auto actual=written.transaction.indexed_append->protected_bytes;
+      const auto actual_end=backing->extent();
+      const auto expected_end=static_cast<std::size_t>((std::max)(eof,end));
+      auto expected=previous;
+      expected.resize(expected_end);
+      std::ranges::copy(payload,expected.begin()+static_cast<std::ptrdiff_t>(trial.offset));
+      require(pin.read("payload",0,kNativeMaxReadBytes)==previous && session.read(handle,0,kNativeMaxReadBytes)==expected,
+          "growth forecast did not preserve old and new payloads");
+
+      auto limited=NativeVolumeFile::resume(limited_backing,id(81),raw);
+      const auto limited_handle=limited.open("payload",{true,true,false});
+      const auto limited_calls=limited_backing->bytes.calls;
+      limited_backing->bytes.capacity=ceiling;
+      bool admitted=false;
+      try {
+        admitted=limited.write(limited_handle,trial.offset,payload).bytes==payload.size();
+      }catch(const NativeFsError& error) {
+        require(error.code()==NativeFsErrorCode::limit && std::string_view(error.what())=="RAM admission" &&
+            limited_backing->bytes.calls==limited_calls,"forecast control hit a different refusal boundary");
+      }
+      require(admitted==(actual_end<=ceiling) &&
+          limited.read(limited_handle,0,kNativeMaxReadBytes)==(admitted?expected:previous),
+          "forecast control disagreed with the exact provider ceiling");
+      const auto replay=NativeVolumeFile::inspect(DenseTailRam::replay(*limited_backing),id(81));
+      const auto& restored=replay.filesystem();
+      restored.verify_all();
+      require(restored.read("payload",0,kNativeMaxReadBytes)==(admitted?expected:previous) &&
+          restored.sequence()==pin.sequence()+(admitted?1:0),"forecast control lost a durable acknowledgement");
+      limited.cleanup(limited_handle,false);
+      limited.close(limited_handle);
+      session.cleanup(handle,false);
+      session.close(handle);
+      std::cout<<"dense_growth_forecast unit="<<unit<<" case="<<trial.name<<" retained_span="<<retained_span
+          <<" allowance="<<allowance<<" history="<<history<<" shape="<<shape<<" sparse_shape="<<sparse_shape
+          <<" new_hole="<<new_hole<<" actual="<<actual
+          <<" provider_ceiling="<<ceiling<<" actual_end="<<actual_end
+          <<" shape_end="<<*geometry.append_file_end_bound<<" admitted="<<admitted
+          <<" sparse_end="<<*sparse.append_file_end_bound
+          <<" shape_append="<<(geometry.choice==Choice::append_in_place)
+          <<" sparse_append="<<(sparse.choice==Choice::append_in_place)<<'\n';
+    }
+  }
+}
+
 void selected_file_recovery() {
   using Scope=NativeRecoveryScope;
   const auto prefix=data(3119,718);
@@ -5078,6 +5211,7 @@ int main(int argc,char** argv){
       dense_reclaim_capacity();
       dense_fragmented_reclaim();
       dense_reclaim_growth_history();
+      dense_reclaim_growth_forecast();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";
       return 0;

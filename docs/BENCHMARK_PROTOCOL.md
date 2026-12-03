@@ -773,6 +773,19 @@ one- and two-run boundaries. Use `--dense-allocation` to check a shared
 budget when an unaligned append overlaps an existing allocation run.
 [Bounded timing and equivalence evidence](evidence/cloud-dense-reclaim-budget-2026-12-03.json)
 
+Run `flitzfs_native_volume_file_tests --dense-session` to compare growth
+forecasts on the frozen raw-write holdouts. The fixture takes the largest of
+eight writes as the history-only forecast. It also projects the written extent
+span from the old EOF and the request, adds the observed per-copy allowance,
+then rounds to mirrored failure units. A third arm keeps the history charge
+for a zero-filled request whose first extent starts beyond the old EOF.
+Replay every holdout from the same training checkpoint. Compare protected
+growth and predicted file ends with the unrestricted commit. Replay the same
+operation under the history-only ceiling, then independently verify the
+acknowledged data and sequence. Count byte underestimates and incorrect
+admission decisions separately since an allocation unit can absorb an error.
+[Extent-aware forecast trials](evidence/cloud-dense-reclaim-growth-forecast-2026-12-03.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite
