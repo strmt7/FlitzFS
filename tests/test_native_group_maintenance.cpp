@@ -928,8 +928,12 @@ void profile_protected_layout(const std::shared_ptr<Ram>& backing,
   for(;;) {
     const auto page=snapshot.list_page(after,64);
     if(page.empty())break;
+    require(page.size()<=info.objects-records.size(),"packed accounting exceeded the declared object count");
+    for(const auto& record:page) {
+      require(record.id>after,"packed accounting did not advance to the next object");
+      after=record.id;
+    }
     records.insert(records.end(),page.begin(),page.end());
-    after=page.back().id;
   }
   require(records.size()==info.objects && snapshot.rebuilt_size(records)==info.physical_end,
       "packed accounting does not reconcile with the image");

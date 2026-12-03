@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-The 482 fully reviewed files and 702 checked partial lines account for
-129,348 reviewed lines. Eight baseline files contain the remaining 24,627
+The 482 fully reviewed files and 2,403 checked partial lines account for
+131,049 reviewed lines. Eight baseline files contain the remaining 22,926
 unchecked lines. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
@@ -955,8 +955,9 @@ count full files. Use `Ranges` followed by inclusive line pairs joined by
 | [Volume recovery tests](../../tests/test_native_volume_file.cpp) | `c46fcd2a1aaaa7aa864f700757a2331bbef36ddc` | Ranges 2313–2423 · 2897–2904 · 2927–2930 · 3828–3832 | Selected recovery, sealed readback, refusal behavior and dispatch |
 | [Native group read tests](../../tests/test_native_shared_base.cpp) | `5468489cf7a5e1d66cddfcae6e174f7c96beadb0` | Ranges 1–425 · 1634–1668 | Packed and mixed reply verification, stale backing refusal, resumable member checks and CPU readback |
 | [Native group zero-tail regression](../../tests/test_native_shared_base.cpp) | `fa34bf72214e3cf8847ad1c91bb410ad4a4ac801` | Ranges 1–471 · 1680–1715 | Full reply verification, omitted padding rebuilt on demand, delivery accounting and independent CPU readback |
-| [Group maintenance fixtures through prefixed publication](../../tests/test_native_group_maintenance.cpp) | `c2fc97776d3de621c315eeb06520be37bad424bb` | Ranges 1–702 | Cold batches, required features, ordered candidate yields, restart and prefix publication and recovery |
-| [Current group maintenance fixtures through prefixed publication](../../tests/test_native_group_maintenance.cpp) | `4aae4819aaaa0ee3d45de31d53e4bc4a695bb882` | Ranges 1–704 | The same checked cases with separately selectable interruption modes. [CPU and hosted evidence](../evidence/cloud-shared-base-progress-review-2026-12-03.json) |
+| [Group maintenance fixtures through packed publication](../../tests/test_native_group_maintenance.cpp) | `c2fc97776d3de621c315eeb06520be37bad424bb` | Ranges 1–2403 | Cold batches, prefix and packing research, bounded oracle portfolios, retained peers and independent recovery after packed publication |
+| [Group maintenance interruption dispatch](../../tests/test_native_group_maintenance.cpp) | `4aae4819aaaa0ee3d45de31d53e4bc4a695bb882` | Ranges 1–704 | Separately selectable prefix interruption modes. [CPU and hosted evidence](../evidence/cloud-shared-base-progress-review-2026-12-03.json) |
+| [Current group maintenance fixtures through packed publication](../../tests/test_native_group_maintenance.cpp) | `a70a383600242cd38a1414fd7cadc6a11c131212` | Ranges 1–2570 · 5383–5391 | Packed layout accounting checks the declared object count and strictly advancing IDs. Four matched modes preserved reported image sizes, I/O counts and 51 modeled recovery outcomes. [CPU and pagination evidence](../evidence/cloud-packed-profile-review-2026-12-03.json) |
 | [Windows advice allocation fixture](../../tests/windows_volume_app_tests.cpp) | `40e81808d2f1da93d918c4e9a1254e253a33ddae` | Ranges 125–128 · 393–467 | Three actual allocation boundaries, independently decoded backing and retained application ownership |
 
 ## Windows app and primary sources
