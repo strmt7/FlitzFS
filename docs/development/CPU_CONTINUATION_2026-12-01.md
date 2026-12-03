@@ -565,14 +565,17 @@ execution and mounted client behavior in the Windows hardware run.
     advice saving.
     [Deferred advice evidence](../evidence/cloud-deferred-packed-advice-2026-12-03.json)
     · [Combined comparison](../evidence/cloud-packed-control-interactions-2026-12-03.json)
-13. Add a read-only estimate of the additional allocated slots needed
-    for an absent advice journal to the existing complete-image quote.
-    Give no size credit for sealing if the journal consumes the entire
-    reduction. Retain the current funded path for already mapped advice.
+13. The read-only dense estimate now prices staging and fully packed
+    outcomes both with existing advice and with its missing slots filled.
+    Compare the estimated settled size against the current fully packed
+    size to isolate changes that save actual allocation slots. Give no size
+    credit for sealing if the journal consumes the entire reduction.
+    Retain the current funded path for already mapped advice.
     Compare eager, first paid and first useful offers on traces with
     repeated quiet periods, sustained catalog reuse and scheduled scrub.
     Measure startup, peak size, traffic, catalog availability and time to
     the first useful group before changing default scheduling.
+    [Estimate and replay evidence](../evidence/cloud-dense-seal-footprint-2026-12-03.json)
 
 ### E06 · Protected representation and evolution
 

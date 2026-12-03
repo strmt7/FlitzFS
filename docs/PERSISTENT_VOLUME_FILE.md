@@ -483,6 +483,24 @@ scans leave room for a complete image operation at the file-workspace cost.
 A fresh bulk write can leave insufficient credit for preparation,
 especially for weakly compressible data.
 
+#### Estimate packed seal footprint
+
+`NativeFileSession::estimate_dense_seal_footprint` reports the packed file's
+current extent, its fully packed size and the file-backed plan's bounds
+for staging and for a fully packed sealed image. Each bound has a second
+arm that includes the missing advice slots. The staging estimate retains
+the selected source. The sealed estimate assumes the old image retires
+and the allocator moves surviving payload to the lowest slots.
+
+The estimate counts mapped payload and allocator controls, including
+directory pairs at group boundaries. An empty field means that its bound
+exceeds stored capacity. An empty result means the current session has
+no settled dense plan to price. The serialized owner obtains the estimate
+from the plan and the allocation map without provider reads, writes,
+barriers or admission. Host allocation, write funding, staging and
+publication still use their existing checks.
+[Measured seal bounds](BENCHMARK_PROTOCOL.md#compare-estimated-and-observed-seal-footprint)
+
 The file workspace starts at the high end of the inactive range and the
 base starts at its beginning. The planner bounds the packed candidate
 from the checked live object count and stored bytes and allows for the

@@ -671,6 +671,35 @@ offer is before grouping.
 [Combined comparison evidence](evidence/cloud-packed-control-interactions-2026-12-03.json) ·
 [Follow-up scratch patch](evidence/cloud-packed-control-interactions-shadow.patch)
 
+### Compare estimated and observed seal footprint
+
+The `grouped-deferred-cold` profile reports `dense_seal_footprint` after
+the preceding image and its readers retire. The estimate reads the
+in-memory allocation map and uses the existing file-backed seal plan.
+The profile checks that the estimate issues zero provider I/O. It
+compares the staging bound against peak file extent and the fully
+packed bound against the settled extent when no holes or tail remain.
+
+| 4 KiB cohort with advice initially absent | Current packed bytes | Sealed bound with new advice | Observed seal with new advice |
+| --- | ---: | ---: | ---: |
+| PostgreSQL | 1,114,112 | 1,179,648 | 1,114,112 |
+| SQLite | 1,048,576 | 1,048,576 | 1,048,576 |
+
+Neither estimate guarantees a reduction once the journal is included.
+The two accepted seals tied their starting sizes. The bounds also
+covered the two seals with already mapped advice. At 64 KiB the planner
+offered no file-backed seal for these inputs. All 12 replays retained
+exact selected and pinned contents.
+
+For the absent-advice replay, apply the scratch patch to a copy of the
+measured source. Run the same revision profiles with and without
+`FLITZFS_SHADOW_MATERIALIZE_QUOTED_ADVICE=1`. The latter offer is made
+after the estimate and before the quiescent seal, so the estimate's
+advice arm can be compared directly with its observed peak and settled
+size.
+[Seal estimate evidence](evidence/cloud-dense-seal-footprint-2026-12-03.json) ·
+[Scratch advice comparison](evidence/cloud-dense-seal-footprint-shadow.patch)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.

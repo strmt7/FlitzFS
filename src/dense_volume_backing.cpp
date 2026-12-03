@@ -1203,6 +1203,41 @@ std::uint64_t DenseVolumeBacking::mapped_bytes(std::uint64_t offset, std::uint64
   return bytes - state_->missing_slots(offset, offset + bytes) * unit;
 }
 
+std::optional<NativeDenseSealFootprint> DenseVolumeBacking::estimate_seal_footprint(DenseLogicalRange source,
+    DenseLogicalRange advice, std::uint64_t sealed_bytes, std::uint64_t staging_bytes) const {
+  const std::shared_lock lock(state_->mutex);
+  const auto limit = state_->geometry.logical_limit;
+  const auto valid_range = [limit](DenseLogicalRange range) {
+    return range.bytes && range.offset <= limit && range.bytes <= limit - range.offset &&
+        range.offset % unit == 0 && range.bytes % unit == 0;
+  };
+  if (!valid_range(source) || !valid_range(advice) || !sealed_bytes || sealed_bytes > staging_bytes ||
+      sealed_bytes > source.bytes || staging_bytes > source.bytes ||
+      (source.offset < advice.offset + advice.bytes && advice.offset < source.offset + source.bytes))
+    fail(Code::invalid_operation, "invalid dense seal footprint geometry");
+  if (state_->fenced || state_->anchor.move || state_->physical_writes_pending || state_->pending_release ||
+      !state_->dirty_groups.empty())
+    return {};
+  const auto used = state_->used_slots;
+  const auto source_slots = source.bytes / unit - state_->missing_slots(source.offset, source.offset + source.bytes);
+  if (!source_slots) return {};
+  const auto advice_slots = state_->missing_slots(advice.offset, advice.offset + advice.bytes);
+  const auto capacity = count_slots(state_->geometry.physical_limit);
+  const auto rounded_slots = [](std::uint64_t bytes) { return 1 + (bytes - 1) / unit; };
+  const auto packed = [capacity](std::uint64_t slots) -> std::optional<std::uint64_t> {
+    if (slots > capacity) return {};
+    return slot_end(slots);
+  };
+  const auto staging = [&](std::uint64_t slots) -> std::optional<std::uint64_t> {
+    const auto end = packed(used + rounded_slots(staging_bytes) + slots);
+    if (!end) return {};
+    return (std::max)(state_->physical_end, *end);
+  };
+  const auto sealed_slots = used - source_slots + rounded_slots(sealed_bytes);
+  return NativeDenseSealFootprint{state_->physical_end, slot_end(used), advice_slots * unit,
+      packed(sealed_slots), packed(sealed_slots + advice_slots), staging(0), staging(advice_slots)};
+}
+
 std::uint64_t DenseVolumeBacking::trailing_run_start(std::uint64_t begin, std::uint64_t end) const {
   if (begin > end || end > state_->geometry.logical_limit || begin % unit || end % unit)
     fail(Code::limit, "invalid dense retirement query");

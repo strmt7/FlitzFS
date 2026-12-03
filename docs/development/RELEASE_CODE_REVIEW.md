@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 158,159 lines with no pending
+coverage. The current inventory has 501 files and 158,287 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -687,6 +687,14 @@ original baseline.
 | [Native RAM read fault model](../../tests/native_fs_fixture.hpp) | `89251e47c621b97ed95c03625430bb97d0090816` | 1–258 | Model a provider read error at selected offsets without modifying stable bytes. |
 | [Volume head unreadable peers](../../tests/test_volume_head.cpp) | `d082f4843a0c22ec1a317e5240ca76bf31c655ca` | 1–475 | Check legacy and compact selection, exact image retention, missing selected images and writable refusal. |
 | [Volume file unreadable selector](../../tests/test_native_volume_file.cpp) | `2ab01d7277355edd33a1475e973153050a9b3b63` | 1–4,022 | Exercise both selector slots through the combined volume-file inspector and resume entry points. |
+| [Dense seal diagnostic contract](../../include/flitzfs/native_session.hpp) | `dec10d152ffd6c9a2cfe36331e8ea15505e11016` | 1–685 | Expose scoped estimates and distinguish fully packed size from temporary file extent. |
+| [Dense seal allocation estimates](../../src/dense_volume_backing.cpp) | `93ca16e59dc1dd797de26dc26dde0bf16089627a` | 1–1,304 | Count remaining ownership, missing advice slots and geometric staging with checked directory placement. |
+| [Dense seal allocation inputs](../../src/dense_volume_backing.hpp) | `3bd557bc19bec409464545cc2a513558008f9094` | 1–71 | Bind the source and advice ranges to the two candidate bounds in bytes. |
+| [Session seal footprint entry](../../src/native_session.cpp) | `103d657aff5e2aa25edfdb88eb2438e2a04cc71f` | 1–2,254 | Expose the same diagnostic under the serialized session owner. |
+| [File reclaimer seal footprint](../../src/native_volume_file.cpp) | `de8e1862dcb485eecadd3e5cb576e250df5bc56e` | 1–962 | Reuse the actual file-backed plan and read the earlier image allocation only when eligible. |
+| [File reclaimer planned allocation](../../src/native_volume_file_reclaimer.hpp) | `ac560ebdd05541b9dc86c27449daf4b0c7132916` | 1–85 | Keep sealed allocation and staged footprint in the existing plan. |
+| [Revision seal bound witness](../../tests/profile_dense_rewrite.cpp) | `fa17689cbe7044082be5214bfede29adabb6dbfc` | 1–440 | Check zero-I/O estimates against observed staging and settled extents in the matched profiles. |
+| [Dense seal footprint fixtures](../../tests/test_native_volume_file.cpp) | `ad3bff7274a3c5c070b0d9382ab8773775e7ec9f` | 1–4,048 | Cover unmapped and unsettled sources, missing advice, holes and directory boundaries. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

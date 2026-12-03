@@ -237,6 +237,7 @@ void geometry_and_advice() {
     require(!mounted.volume_info().degraded &&
         mounted.optimization_info().phase==NativeOptimizationPhase::unbound &&
         mounted.snapshot().read("witness",0,1000)==witness,"head repair read or replaced damaged advice");
+    require(!mounted.estimate_dense_seal_footprint(),"linear volume reported a dense seal estimate");
   }
   require(!NativeVolumeFile::inspect(image(bad_head->stable,4096)).info().degraded,"repaired head did not survive reopen");
 
@@ -1463,6 +1464,12 @@ void dense_cross_group_moves() {
       dense->flush();
       require(dense->file_space().interior_reusable_bytes==2*unit && seed->extent()==capacity,
           "cross-group fixture did not retain an older hole and a live tail group");
+      const auto forecast=dense->estimate_seal_footprint({logical,3*unit},{13*unit,2*unit},2*unit,2*unit);
+      require(forecast && forecast->current_fully_packed_bytes==group_end &&
+          forecast->sealed_fully_packed_bound==group_end-unit &&
+          forecast->sealed_with_advice_fully_packed_bound==group_end+3*unit &&
+          forecast->staging_file_bound==capacity && !forecast->staging_with_advice_file_bound,
+          "seal estimate skipped the directory slots at a group boundary");
     }
     const auto verify=[&](const detail::DenseVolumeBacking& view) {
       Bytes actual(payload.size());
@@ -2554,16 +2561,35 @@ void dense_tail_retirement() {
   source->bytes.failure_unit=4096;
   {
     auto dense=detail::DenseVolumeBacking::create(source,id(90),32*unit,16*unit);
+    require(!dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,5*unit+1),
+        "unmapped source received a seal estimate");
     dense->write_exact(0,live);
     dense->write_exact(24*unit,witness);
     dense->flush();
     dense->reclaim_range(unit,2*unit);
+    require(!dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,5*unit+1),
+        "uncommitted retirement was priced as settled");
     require(!dense->tail_work_pending(unit),"uncommitted directory retirement authorized physical reuse");
     dense->flush();
     const auto space=dense->file_space();
     require(space.file_end==11*unit && space.owned_payload_bytes==5*unit &&
         space.interior_reusable_bytes==2*unit && !space.retired_tail_bytes &&
         space.allocated_file_bytes==space.file_end,"dense accounting confused interior holes and outer extent");
+    const auto reads=source->bytes.read_calls,calls=source->bytes.calls;
+    const auto forecast=dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,5*unit+1);
+    require(forecast && forecast->current_file_bytes==11*unit && forecast->current_fully_packed_bytes==9*unit &&
+        forecast->additional_advice_bytes==unit && forecast->sealed_fully_packed_bound==8*unit &&
+        forecast->sealed_with_advice_fully_packed_bound==9*unit && forecast->staging_file_bound==15*unit &&
+        forecast->staging_with_advice_file_bound==16*unit,"seal estimate lost live slots, holes or partial advice");
+    const auto tight=dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,6*unit+1);
+    require(tight && tight->staging_file_bound==16*unit && !tight->staging_with_advice_file_bound,
+        "seal estimate admitted advice past the stored physical limit");
+    const auto empty=dense->estimate_seal_footprint({0,8*unit},{26*unit,2*unit},2*unit+1,3*unit);
+    require(empty && empty->additional_advice_bytes==2*unit && empty->staging_file_bound==12*unit &&
+        empty->sealed_with_advice_fully_packed_bound==10*unit,"seal estimate omitted empty advice or staging bytes");
+    rejects([&]{(void)dense->estimate_seal_footprint({0,8*unit},{7*unit,2*unit},2*unit,3*unit);},
+        "overlapping source and advice were priced independently");
+    require(source->bytes.calls==calls && source->bytes.read_calls==reads,"seal accounting issued provider I/O");
   }
   const auto check=[&](const detail::DenseVolumeBacking& backing) {
     Bytes content(6*unit),last(unit),expected=live;

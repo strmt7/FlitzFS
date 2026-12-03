@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T18:34:22+00:00",
+  "base_commit": "ffd7d2d9877ed2f29668030a25270c81029cac5c",
+  "base_tree": "123a97510f3c0ad6b803a8e614ded547cd9d37e8",
+  "source_blobs": {
+    "include/flitzfs/native_session.hpp": "dec10d152ffd6c9a2cfe36331e8ea15505e11016",
+    "src/dense_volume_backing.cpp": "93ca16e59dc1dd797de26dc26dde0bf16089627a",
+    "src/dense_volume_backing.hpp": "3bd557bc19bec409464545cc2a513558008f9094",
+    "src/native_session.cpp": "103d657aff5e2aa25edfdb88eb2438e2a04cc71f",
+    "src/native_volume_file.cpp": "de8e1862dcb485eecadd3e5cb576e250df5bc56e",
+    "src/native_volume_file_reclaimer.hpp": "ac560ebdd05541b9dc86c27449daf4b0c7132916",
+    "tests/profile_dense_rewrite.cpp": "fa17689cbe7044082be5214bfede29adabb6dbfc",
+    "tests/test_native_volume_file.cpp": "ad3bff7274a3c5c070b0d9382ab8773775e7ec9f"
+  },
+  "scope": "Strict GNU 14.2 -O2 Linux x64 changed-source core overlay with dense RAM. Raw and pinned-codec volume regressions and matched codec corpus replays. Windows x64 Clang 23.1.7 passes -Wdocumentation -Werror=documentation.",
+  "method": "Use the existing file-backed seal plan. Count mapped source slots and missing advice slots, then project staged and fully packed bytes including directory crossings. Compare predictions against observed exact file bytes.",
+  "shadow_patch": {
+    "name": "cloud-dense-seal-footprint-shadow.patch",
+    "sha256": "1a55badc11dfd99dfbbca89b559750f1d2144b9dc9ec880422629b44ff9a54ab"
+  },
+  "binaries_sha256": {
+    "raw-volume": "01366320b91d983a9baa9c50d90a3d1c3a198430fc85784931742f00891066dc",
+    "codecs-volume": "af9d1c56bc8d980cad0d824f35bde08803204f07b4378552ce4c88e689ccfe9a",
+    "profile": "c5c9e55a6a39b6b1eb46c37a5149c647f0aedb171ac0d8031277966c37a0c44f",
+    "profile-shadow": "2412478767439f371fa285c9b8f0eae50e4e7d64cbe982ba6c8f1c3f39f7d8ec"
+  },
+  "windows_syntax_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "volume_regressions": {
+    "raw": {
+      "dense-tail": {
+        "checks": 344,
+        "log_sha256": "db8b6fcb44377df8e9d68c48bcec0883a84228d4dd4177f2c63426816a618292"
+      },
+      "dense-cross-group": {
+        "checks": 4362,
+        "log_sha256": "ac169deeb7f793022f855125252351e07dda5436a570f3ad538b27a869ce817a"
+      },
+      "lifecycle": {
+        "checks": 1328,
+        "log_sha256": "da02b3939c9839615f535ff99f6c126ad0f7651d66891820531134456d873727"
+      },
+      "dense-session-cuts": {
+        "checks": 1664,
+        "log_sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd"
+      },
+      "sealed-ranges": {
+        "checks": 20620,
+        "log_sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+      }
+    },
+    "codecs": {
+      "dense-tail": {
+        "checks": 344,
+        "log_sha256": "db8b6fcb44377df8e9d68c48bcec0883a84228d4dd4177f2c63426816a618292"
+      },
+      "dense-cross-group": {
+        "checks": 4362,
+        "log_sha256": "ac169deeb7f793022f855125252351e07dda5436a570f3ad538b27a869ce817a"
+      },
+      "lifecycle": {
+        "checks": 1328,
+        "log_sha256": "da02b3939c9839615f535ff99f6c126ad0f7651d66891820531134456d873727"
+      },
+      "dense-session-cuts": {
+        "checks": 1664,
+        "log_sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd"
+      },
+      "sealed-ranges": {
+        "checks": 20620,
+        "log_sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf"
+      }
+    }
+  },
+  "revision_replays": {
+    "postgres-4096-product": {"estimate": {"available": 1, "current_file": 1245184, "current_fully_packed": 1245184, "additional_advice": 0, "sealed_fully_packed_bound": 1179648, "sealed_with_advice_fully_packed_bound": 1179648, "staging_file_bound": 2359296, "staging_with_advice_file_bound": 2359296, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1114112, "maximum_file_bytes": 2228224, "sealed": 1}, "advice_materialized": false, "log_sha256": "931747f40721dd0ed5f912e59736a0c2b8bd13f6fe63f98f54f6ed83c9dd5d63"},
+    "postgres-4096-no-advice": {"estimate": {"available": 1, "current_file": 1114112, "current_fully_packed": 1114112, "additional_advice": 131072, "sealed_fully_packed_bound": 1048576, "sealed_with_advice_fully_packed_bound": 1179648, "staging_file_bound": 2228224, "staging_with_advice_file_bound": 2359296, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1114112, "maximum_file_bytes": 1114112, "sealed": 0}, "advice_materialized": false, "log_sha256": "005c55fe3f392b6e6009bd72f2afb35f5ff56dc42d5d498169ffe32aa618caf1"},
+    "postgres-4096-late-offer": {"estimate": {"available": 1, "current_file": 1114112, "current_fully_packed": 1114112, "additional_advice": 131072, "sealed_fully_packed_bound": 1048576, "sealed_with_advice_fully_packed_bound": 1179648, "staging_file_bound": 2228224, "staging_with_advice_file_bound": 2359296, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1114112, "maximum_file_bytes": 2228224, "sealed": 1}, "advice_materialized": true, "log_sha256": "8c769bf3ef267efecbdce7b6e075b5624579d70915fdd4f96112a2943ee4ff0d"},
+    "postgres-65536-product": {"estimate": {"available": 0, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1441792, "maximum_file_bytes": 1441792, "sealed": 0}, "advice_materialized": false, "log_sha256": "098ef1486afd6b8987e455483e164f5d71ebace4b221a11a717c9062501ebf26"},
+    "postgres-65536-no-advice": {"estimate": {"available": 0, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1310720, "maximum_file_bytes": 1310720, "sealed": 0}, "advice_materialized": false, "log_sha256": "7cf3461570c13ac436f7428e323c7522c21f548bebd2ae9b1a2b1a624e847fbd"},
+    "postgres-65536-late-offer": {"estimate": {"available": 0, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1310720, "maximum_file_bytes": 1310720, "sealed": 0}, "advice_materialized": false, "log_sha256": "7cf3461570c13ac436f7428e323c7522c21f548bebd2ae9b1a2b1a624e847fbd"},
+    "sqlite-4096-product": {"estimate": {"available": 1, "current_file": 1179648, "current_fully_packed": 1179648, "additional_advice": 0, "sealed_fully_packed_bound": 1048576, "sealed_with_advice_fully_packed_bound": 1048576, "staging_file_bound": 2097152, "staging_with_advice_file_bound": 2097152, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1048576, "maximum_file_bytes": 2097152, "sealed": 1}, "advice_materialized": false, "log_sha256": "ca13b1b83f90ae312e1b418e4a56f4b1ee4ca3f9763c4498f28cfe0a3439f3b6"},
+    "sqlite-4096-no-advice": {"estimate": {"available": 1, "current_file": 1048576, "current_fully_packed": 1048576, "additional_advice": 131072, "sealed_fully_packed_bound": 917504, "sealed_with_advice_fully_packed_bound": 1048576, "staging_file_bound": 1966080, "staging_with_advice_file_bound": 2097152, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1048576, "maximum_file_bytes": 1048576, "sealed": 0}, "advice_materialized": false, "log_sha256": "99f8ebc183b407154925eb3c6c584d67433fe77ede26276b42eb558833e5f769"},
+    "sqlite-4096-late-offer": {"estimate": {"available": 1, "current_file": 1048576, "current_fully_packed": 1048576, "additional_advice": 131072, "sealed_fully_packed_bound": 917504, "sealed_with_advice_fully_packed_bound": 1048576, "staging_file_bound": 1966080, "staging_with_advice_file_bound": 2097152, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1048576, "maximum_file_bytes": 2097152, "sealed": 1}, "advice_materialized": true, "log_sha256": "d9714c30a5c0f8789ebbe05155d9610703896c201d0fdffe4ee1d8dc71bc7a43"},
+    "sqlite-65536-product": {"estimate": {"available": 0, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1310720, "maximum_file_bytes": 1310720, "sealed": 0}, "advice_materialized": false, "log_sha256": "bf0905578bbf94f963dbf6f67411e6b24707526e5ecce773a32ad4cf9120d185"},
+    "sqlite-65536-no-advice": {"estimate": {"available": 0, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1179648, "maximum_file_bytes": 1179648, "sealed": 0}, "advice_materialized": false, "log_sha256": "dfe617bcbe75b679893c8285399e33de5bc04cf33d35bfc72d89f896e1457ac7"},
+    "sqlite-65536-late-offer": {"estimate": {"available": 0, "read_bytes": 0, "written_bytes": 0, "fences": 0}, "observed": {"file_bytes": 1179648, "maximum_file_bytes": 1179648, "sealed": 0}, "advice_materialized": false, "log_sha256": "dfe617bcbe75b679893c8285399e33de5bc04cf33d35bfc72d89f896e1457ac7"}
+  },
+  "scope_limits": "Packed bounds presume complete retirement and lowest-slot placement. Staging is a geometric quote of the current plan; later input or provider decisions can invalidate it. Production scheduling and physical provider qualification are separate."
+}

@@ -1,0 +1,66 @@
+--- a/include/flitzfs/native_session.hpp
++++ b/include/flitzfs/native_session.hpp
+@@ -374,0 +375 @@
++  bool advance_deferred_advice();
+@@ -648,0 +650 @@
++  void defer_dense_advice(std::shared_ptr<StoreByteIo>);
+--- a/src/native_session.cpp
++++ b/src/native_session.cpp
+@@ -124,0 +125 @@
++  std::shared_ptr<StoreByteIo> deferred_advice;
+@@ -1188,0 +1190,21 @@
++void NativeFileSession::defer_dense_advice(std::shared_ptr<StoreByteIo> area) {
++  auto& self=ready();
++  if(!area || area->extent() || self.deferred_advice || self.optimization)
++    fail(E::invalid_options,"deferred advice needs an unmaterialized dense range");
++  self.deferred_advice=std::move(area);
++  self.volume->budget_bootstrap_claimed=true;
++  self.budget_loss_input=0;
++}
++
++bool NativeFileSession::advance_deferred_advice() {
++  auto& self=ready();
++  if(!self.deferred_advice || self.volume->pending || self.recompression)
++    return false;
++  const auto cached=self.writer.workload_info();
++  if(!cached.enabled || cached.committed_input_bytes<2*kOptimizationAreaBytes)
++    return false;
++  const auto bound=create_budgeted_optimization_area(self.deferred_advice);
++  if(self.optimization)self.deferred_advice.reset();
++  return bound.phase==NativeOptimizationPhase::ready;
++}
++
+--- a/src/native_volume_file.cpp
++++ b/src/native_volume_file.cpp
+@@ -827 +827,3 @@
+-  session.create_budgeted_optimization_area(std::move(region.advice));
++  if(static_cast<const Region&>(*region.advice).owner->dense_file)
++    session.defer_dense_advice(std::move(region.advice));
++  else session.create_budgeted_optimization_area(std::move(region.advice));
+@@ -848 +850,5 @@
+-  if(const auto sequence=region.advice_sequence())
++  auto& advice=static_cast<Region&>(*region.advice);
++  if(dense && !advice.allocation_extent()) {
++    advice.fixed_extent.store(0,std::memory_order_release);
++    session.defer_dense_advice(std::move(region.advice));
++  }else if(const auto sequence=region.advice_sequence())
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -13,0 +14 @@
++#include <cstdlib>
+@@ -354,0 +356,7 @@
++      const bool offer=std::getenv("FLITZFS_SHADOW_MATERIALIZE_QUOTED_ADVICE") && estimate;
++      if(offer) {
++        const auto unmaterialized=estimate->additional_advice_bytes;
++        require(unmaterialized==kOptimizationAreaBytes && session.advance_deferred_advice(),
++            "quoted advice creation failed");
++        std::cout<<"quoted_advice_materialized bytes="<<unmaterialized<<'\n';
++      }
+@@ -361 +369,3 @@
+-        require(estimate->staging_file_bound && quiescent.maximum_extent<=*estimate->staging_file_bound,
++        const auto staging=offer?estimate->staging_with_advice_file_bound:estimate->staging_file_bound;
++        const auto packed=offer?estimate->sealed_with_advice_fully_packed_bound:estimate->sealed_fully_packed_bound;
++        require(staging && quiescent.maximum_extent<=*staging,
+@@ -365 +375 @@
+-          require(estimate->sealed_fully_packed_bound && settled->file_end<=*estimate->sealed_fully_packed_bound,
++          require(packed && settled->file_end<=*packed,

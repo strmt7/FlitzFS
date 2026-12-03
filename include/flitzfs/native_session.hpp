@@ -139,6 +139,17 @@ struct NativeDenseFileSpace {
   // Live OS allocation of the ordinary file, when the provider verifies it.
   std::optional<std::uint64_t> allocated_file_bytes;
 };
+/// Modeled whole-file bytes for a seal on settled dense storage.
+struct NativeDenseSealFootprint {
+  std::uint64_t current_file_bytes=0;
+  std::uint64_t current_fully_packed_bytes=0;
+  std::uint64_t additional_advice_bytes=0;
+  // Packed size assumes all surviving allocations are moved to the lowest
+  // slots. A staging bound keeps the selected source and its readers intact.
+  // An empty bound exceeds the stored capacity. The provider can still refuse.
+  std::optional<std::uint64_t> sealed_fully_packed_bound, sealed_with_advice_fully_packed_bound;
+  std::optional<std::uint64_t> staging_file_bound, staging_with_advice_file_bound;
+};
 struct NativeStartupRepairImage {
   std::shared_ptr<StoreByteIo> backing;
   StoreIdentity identity{};
@@ -309,6 +320,10 @@ class NativeFileSession final {
   NativeVolumeSpace indexed_volume_space() const;
   // Reports the packed backing independently of the mounted namespace usage.
   std::optional<NativeDenseFileSpace> dense_file_space() const;
+  /// Estimate the file-backed seal from the current allocation and rewrite plan.
+  /// Call on the serialized session owner. This issues no provider I/O or admission.
+  /// @return Settled dense footprint estimate, or an empty value if no seal can be priced.
+  std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint() const;
   // The serialized idle owner admits one verified repair. Its checkpoint
   // preserves namespace state, file contexts and logical object generations.
   bool indexed_payload_repair_pending() const noexcept;

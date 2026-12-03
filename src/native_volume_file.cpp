@@ -310,6 +310,17 @@ std::optional<NativeDenseFileSpace> NativeVolumeFileReclaimer::dense_file_space(
   const auto* dense=active_->owner->dense_file;
   return dense?std::optional{dense->file_space()}:std::nullopt;
 }
+std::optional<NativeDenseSealFootprint> NativeVolumeFileReclaimer::estimate_dense_seal_footprint(
+    const NativeFileSession& session) const {
+  const auto* dense=active_->owner->dense_file;
+  if(!dense || !cold_target_available() || !session.idle_compaction_context_ready() ||
+      session.indexed_capacity_repair_generation() || spare_->allocation_extent())return {};
+  const auto bound=session.packed_folded_end_bound(spare_->contract().write_failure_unit_bytes);
+  const auto plan=seal_plan(session.volume_info().selection,bound);
+  if(!plan)return {};
+  return dense->estimate_seal_footprint({active_->offset,active_->capacity},
+      {kVolumeHeadBytes,kOptimizationAreaBytes},plan->sealed,plan->backing);
+}
 bool NativeVolumeFileReclaimer::dense_work_pending(const NativeFileSession& session,NativeVolumeReclaimMode mode) const {
   const auto* dense=active_->owner->dense_file;
   if(mode==NativeVolumeReclaimMode::logical_only || mode==NativeVolumeReclaimMode::pack_short_inodes ||
@@ -359,11 +370,12 @@ std::optional<NativeVolumeFileReclaimer::SealPlan> NativeVolumeFileReclaimer::se
     const auto tail_prefix=4ULL*(std::max)(root_unit,contract.write_failure_unit_bytes);
     const auto base=ProtectedStripeImage::projected_occupied(selected.volume_identity,workspace,
         contract.write_failure_unit_bytes,spare_->capacity,ProtectedStripeFormat::compact_roots);
-    const auto staging=workspace+base+tail_prefix;
-    const auto backing=allowance?base+tail_prefix:staging;
+    const auto sealed=base+tail_prefix;
+    const auto staging=workspace+sealed;
+    const auto backing=allowance?sealed:staging;
     if(backing>spare_->capacity)return {};
     // Include overwritten roots and binding records in the selected charge.
-    return SealPlan{workspace,staging,backing,backing+kVolumeHeadBytes};
+    return SealPlan{workspace,staging,backing,backing+kVolumeHeadBytes,sealed};
   }catch(const std::exception&){return {};}
 }
 NativeVolumeFileReclaimer::SealPlans NativeVolumeFileReclaimer::funded_seal_plans(

@@ -34,6 +34,7 @@ class NativeVolumeFileReclaimer final {
     return phase_==Phase::retiring && !scratch_ && spare_.use_count()==1;
   }
   std::optional<NativeDenseFileSpace> dense_file_space() const;
+  std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint(const NativeFileSession&) const;
   bool seal_preparation_pending(const NativeFileSession&) const noexcept;
   std::uint64_t projected_seal_writes(const NativeVolumeSelection&,const NativeFilesystemWriter&) const noexcept;
   bool cold_target_available() const noexcept {return phase_==Phase::idle && spare_.use_count()==1;}
@@ -49,7 +50,7 @@ class NativeVolumeFileReclaimer final {
  private:
   friend struct NativeVolumeFile::Regions;
   enum class Phase {idle,copying,ready,retiring,uncertain,failed};
-  struct SealPlan {std::uint64_t workspace,staging,backing,writes;};
+  struct SealPlan {std::uint64_t workspace,staging,backing,writes,sealed;};
   struct SealPlans {
     std::optional<SealPlan> file,private_memory;
     bool available() const noexcept {return file || private_memory;}

@@ -337,11 +337,34 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     require(released.phase_owned && !released.pinned && released.retiring &&
         !session.persistent_reclamation_pending(Mode::release_backing),"post-selection write did not settle");
     if(arm=="grouped-deferred-cold") {
+      const Io before_price(*backing);
+      const auto estimate=session.estimate_dense_seal_footprint();
+      std::cout<<"dense_seal_footprint available="<<estimate.has_value();
+      if(estimate)
+        std::cout<<" current_file="<<estimate->current_file_bytes
+            <<" current_fully_packed="<<estimate->current_fully_packed_bytes
+            <<" additional_advice="<<estimate->additional_advice_bytes
+            <<" sealed_fully_packed_bound="<<estimate->sealed_fully_packed_bound.value_or(0)
+            <<" sealed_with_advice_fully_packed_bound="<<estimate->sealed_with_advice_fully_packed_bound.value_or(0)
+            <<" staging_file_bound="<<estimate->staging_file_bound.value_or(0)
+            <<" staging_with_advice_file_bound="<<estimate->staging_with_advice_file_bound.value_or(0);
+      before_price.report(*backing);
+      std::cout<<'\n';
+      require(before_price.read==backing->bytes.read_bytes && before_price.written==backing->bytes.write_bytes &&
+          before_price.barriers==backing->bytes.flushes,"seal footprint issued provider I/O");
       const Io before_quiescent(*backing);
       const auto quiescent=settle(session,Mode::include_cold,identity,*backing);
       print_settlement(quiescent,"quiescent_settlement",before_quiescent,*backing);
       require(quiescent.phase_owned && !quiescent.pinned &&
           !session.persistent_reclamation_pending(Mode::include_cold),"quiescent cold phase did not settle");
+      if(quiescent.sealed && estimate) {
+        require(estimate->staging_file_bound && quiescent.maximum_extent<=*estimate->staging_file_bound,
+            "sealed staging crossed the dense footprint bound");
+        const auto settled=session.dense_file_space();
+        if(settled && !settled->interior_reusable_bytes && !settled->retired_tail_bytes)
+          require(estimate->sealed_fully_packed_bound && settled->file_end<=*estimate->sealed_fully_packed_bound,
+              "settled seal crossed the dense footprint bound");
+      }
     }
     const Io after_ranges(*backing);
     check_ranges(corpus,session.snapshot(),edited,expected,retired_prefix);

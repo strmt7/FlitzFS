@@ -187,7 +187,11 @@ and reduced reopen reads. The 64 KiB runs kept the 128 KiB saving because
 sealing offered no gain. Price journal creation as part of the complete
 layout before extending automatic sealing. Track future catalog and
 scrub work alongside the one-lifetime size and traffic results.
-[Combined control comparison](../BENCHMARK_PROTOCOL.md#price-selector-and-advice-together)
+The read-only estimate now supplies both staging and fully packed
+bounds, including the missing journal units. Its projected size with
+new advice showed no guaranteed saving in either 4 KiB revision cohort.
+[Combined control comparison](../BENCHMARK_PROTOCOL.md#price-selector-and-advice-together) ·
+[Seal footprint estimate](../BENCHMARK_PROTOCOL.md#compare-estimated-and-observed-seal-footprint)
 
 ### 4. Price cold sealing across an entire lifetime
 

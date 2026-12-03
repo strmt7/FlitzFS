@@ -4,6 +4,10 @@
 
 namespace flitzfs::detail {
 
+struct DenseLogicalRange {
+  std::uint64_t offset, bytes;
+};
+
 // Run-mapped virtual stream over an exclusively owned ordinary file. The
 // owner of the inner filesystem remains responsible for retiring logical
 // ranges and preventing reads through any checkpoint that still uses them.
@@ -38,6 +42,14 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo {
   std::uint64_t allocated_extent(std::uint64_t offset, std::uint64_t bytes) const override;
   // Count mapped bytes within an aligned range on a settled allocation map.
   std::uint64_t mapped_bytes(std::uint64_t offset, std::uint64_t bytes) const;
+  /// Estimate an unextended dense seal, with or without materializing advice.
+  /// @param[in] source Aligned logical range to drop after the replacement is published.
+  /// @param[in] advice Disjoint aligned logical range to materialize in the second arm.
+  /// @param[in] sealed_bytes Upper bound on the new contiguous base and empty writable tail.
+  /// @param[in] staging_bytes Upper bound on candidate bytes while retaining the source.
+  /// @return An estimate from settled in-memory allocation, or an empty result during allocation work.
+  std::optional<NativeDenseSealFootprint> estimate_seal_footprint(DenseLogicalRange source,
+      DenseLogicalRange advice, std::uint64_t sealed_bytes, std::uint64_t staging_bytes) const;
   // A contiguous suffix contained in one mapped run and physical directory.
   std::uint64_t trailing_run_start(std::uint64_t begin, std::uint64_t end) const;
   void admit_range_write(std::uint64_t projected, std::uint64_t additional) override;
