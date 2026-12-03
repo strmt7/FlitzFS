@@ -36,6 +36,7 @@
   "cloud_mount_and_hipcomp_fixture_review": "docs/evidence/cloud-mount-and-hipcomp-fixture-review-2026-12-03.json",
   "cloud_object_store_and_attachment_review": "docs/evidence/cloud-object-store-and-attachment-review-2026-12-03.json",
   "cloud_shared_base_progress_review": "docs/evidence/cloud-shared-base-progress-review-2026-12-03.json",
+  "cloud_line_review_accounting": "docs/evidence/cloud-line-review-accounting-2026-12-03.json",
   "cloud_native_lifecycle_review": "docs/evidence/cloud-native-lifecycle-review-2026-12-03.json",
   "cloud_writable_report_read_bounds": "docs/evidence/cloud-writable-report-read-bounds-2026-12-03.json",
   "cloud_hip_bundle_read_bounds": "docs/evidence/cloud-hip-bundle-read-bounds-2026-12-03.json",
@@ -100,8 +101,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "451dbbd2be2b8f62945e293542b7e7a695b62f59",
-    "published_tree": "775f4ada1c71cd16d6ecd4e9f569b936baf0fad9",
+    "published_through": "d8f7f7bda1f4965d415c2f34c059295538485f1d",
+    "published_tree": "b4afcc38c1f247c8a8e13443fa53c7b4c8f69236",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -227,7 +228,8 @@
       "2757370c8ae6f57650cfc5975cbec076fc787917": "docs/evidence/cloud-staged-group-fixture-review-2026-12-03.json",
       "7f604b0bfbad07cdb0b61ccc82a824641264394e": "docs/evidence/cloud-volume-session-fixture-review-2026-12-03.json",
       "332b9356292884f786dfd2a0a083c7d71f4331d8": "docs/evidence/cloud-mount-and-hipcomp-fixture-review-2026-12-03.json",
-      "451dbbd2be2b8f62945e293542b7e7a695b62f59": "docs/evidence/cloud-object-store-and-attachment-review-2026-12-03.json"
+      "451dbbd2be2b8f62945e293542b7e7a695b62f59": "docs/evidence/cloud-object-store-and-attachment-review-2026-12-03.json",
+      "d8f7f7bda1f4965d415c2f34c059295538485f1d": "docs/evidence/cloud-shared-base-progress-review-2026-12-03.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",

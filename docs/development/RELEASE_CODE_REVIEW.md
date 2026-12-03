@@ -11,9 +11,9 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 482 files account for 128,646 reviewed lines in completed baseline
-files. Eight baseline files containing 25,329 lines remain in the queue,
-including partial ranges recorded below. Add a
+The 482 fully reviewed files and 702 checked partial lines account for
+129,348 reviewed lines. Eight baseline files contain the remaining 24,627
+unchecked lines. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -24,7 +24,8 @@ vendored source and vectors have publisher, static and native parity
 evidence. The remaining baseline files are test fixtures.
 
 Run `python3 tools/dev/repo_context.py --review-summary` for baseline counts
-by path, computed from the canonical tree and exact ledger entries. Use
+by path. A file counts as complete after its exact ranges cover the canonical
+blob. Line totals also include checked ranges within pending files. Use
 `python3 tools/dev/repo_context.py --review-next src` for one pending
 baseline source window. Pass the reported position, such as
 `--review-next src/native_session.cpp:121`, to continue an exact file.
@@ -535,6 +536,8 @@ original baseline.
 
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
+| [Exact source coverage accounting](../../tools/dev/repo_context.py) | `33f28248c5e8a37382f9f57a25680cef2c7cb9b0` | 1–286 | Check ledger bounds against canonical Git objects, merge overlapping ranges and resume at the first uncovered line. [Tool evidence](../evidence/cloud-line-review-accounting-2026-12-03.json) |
+| [Exact coverage regression tests](../../tools/dev/test_repo_context.py) | `8e83189d8d3daef655d7191eed64591f232dd5f4` | 1–95 | Overlap, short full-looking rows and unique checked lines by path and blob |
 | [Bounded shared-base progress](../../tests/test_native_shared_base.cpp) | `eab8cbed2dff6c873479a29ebab069edf4ac367c` | 1–1,753 | Limits for preparation, advice fallback and section staging. All six modes retained exact output in both profiles. [CPU and hosted evidence](../evidence/cloud-shared-base-progress-review-2026-12-03.json) |
 | [Bounded history progression](../../tests/test_object_store.cpp) | `e9ef0a3b7a99b90fb1ae7f26c7c9eba2d63556c5` | 1–984 | Commit receipts prove each aligned advance. Independent CPU reopen checks the exact ceiling and the admitted object. [CPU evidence](../evidence/cloud-object-store-and-attachment-review-2026-12-03.json) |
 | [Mounted-path disappearance verification](../../tests/winfsp_mount_probe.cpp) | `62fb2860fe2aa6c9dbddab19d78e67b861ded3b9` | 1–795 | All five teardown checks validate the Win32 path query and reject failures that cannot establish absence. [CPU and hosted evidence](../evidence/cloud-mount-and-hipcomp-fixture-review-2026-12-03.json) |

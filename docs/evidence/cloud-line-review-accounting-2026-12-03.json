@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "d8f7f7bda1f4965d415c2f34c059295538485f1d",
+  "reviewed_tree": "b4afcc38c1f247c8a8e13443fa53c7b4c8f69236",
+  "changed_tools": {
+    "tools/dev/repo_context.py": {
+      "blob": "33f28248c5e8a37382f9f57a25680cef2c7cb9b0",
+      "lines": 286
+    },
+    "tools/dev/test_repo_context.py": {
+      "blob": "8e83189d8d3daef655d7191eed64591f232dd5f4",
+      "lines": 95
+    }
+  },
+  "developer_tool_tests": 22,
+  "test_log_sha256": "4e37cf12bab79e39caeaf138a33e79e7fda5accb291cec4ff1390bd106687b3e",
+  "old_helper_expected_failure_count": 2,
+  "negative_log_sha256": "707ac2054810e7e10e06107153e974624e77046ecf3bf565efad128f1713d962",
+  "baseline": "defff036c992a01c840292df7a0f4313a77fcf72",
+  "coverage_summary_sha256": "41acdc0f045695794ba4b6e9333236ce52aedd396c9abcac1c2751cd07dd93e7",
+  "completed_files": 482,
+  "pending_files": 8,
+  "complete_file_lines": 128646,
+  "checked_partial_lines": 702,
+  "checked_total_lines": 129348,
+  "unchecked_lines": 24627,
+  "first_unchecked_maintenance_line": 703,
+  "release_qualified": false
+}

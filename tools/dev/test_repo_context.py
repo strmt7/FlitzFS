@@ -60,10 +60,11 @@ class ReviewSummary(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Incomplete canonical source"):
                 dict(repo_context.blob_line_counts(inventory))
 
-    def test_summary_requires_both_the_reviewed_path_and_blob(self):
+    def test_summary_counts_unique_checked_lines_for_the_exact_path_and_blob(self):
         first,second="a"*40,"b"*40
         inventory=[("src/a.cpp",first),("src/b.cpp",second),("tests/a.cpp",first)]
         ledger=(f"| [Source](../../src/a.cpp) | `{first}` | 1–2 | Exact |\n"
+                f"| [Source](../../src/a.cpp) | `{first}` | Ranges 1–1 · 2–2 | Overlap |\n"
                 f"| [Source](../../src/b.cpp) | `{first}` | 1–2 | Previous blob |\n"
                 f"| [Source](../../tests/a.cpp) | `{first}` | Ranges 1–1 | Partial |\n")
         output=io.StringIO()
@@ -74,8 +75,20 @@ class ReviewSummary(unittest.TestCase):
              contextlib.redirect_stdout(output):
             repo_context.print_review_summary({"release_code_review":"ledger.md"})
         self.assertIn("src\t1\t1\t2\t3\n",output.getvalue())
-        self.assertIn("tests\t0\t1\t0\t2\n",output.getvalue())
-        self.assertIn("Total\t1\t2\t2\t5\n",output.getvalue())
+        self.assertIn("tests\t0\t1\t1\t1\n",output.getvalue())
+        self.assertIn("Total\t1\t2\t3\t4\n",output.getvalue())
+
+    def test_short_review_row_leaves_a_pending_source_window(self):
+        blob = "a" * 40
+        path = "tests/a.cpp"
+        ledger = f"| [Source](../../{path}) | `{blob}` | 1–2 | Short row |\n"
+        with patch.object(repo_context,"review_revision",return_value=("commit","tree")), \
+             patch.object(repo_context,"review_sources",return_value=iter([(path,blob)])), \
+             patch.object(repo_context,"blob_line_counts",return_value=iter([(blob,3)])), \
+             patch.object(repo_context.Path,"read_text",return_value=ledger), \
+             patch.object(repo_context,"print_source_window") as show:
+            repo_context.print_review_source({"release_code_review":"ledger.md"},path)
+        show.assert_called_once_with(path,blob,"commit",1,"baseline",[(1,2)])
 
 
 if __name__ == "__main__":

@@ -17,9 +17,8 @@ REVIEW_DIRS = {".github", "cmake", "include", "src", "tests", "third_party", "to
 REVIEW_SUFFIXES = {".asm", ".c", ".cmake", ".cpp", ".h", ".hip", ".hpp",
                    ".inc", ".json", ".manifest", ".ps1", ".py", ".yml"}
 REVIEW_LINK = r"^\| \[[^]]+\]\(\.\./\.\./([^)]+)\) \| `([a-f0-9]{40})` \| "
-REVIEW_ROW = re.compile(REVIEW_LINK + r"1–[\d,]+ \|", re.MULTILINE)
 REVIEW_RANGE_ROW = re.compile(
-    REVIEW_LINK + r"Ranges ([\d,]+–[\d,]+(?: · [\d,]+–[\d,]+)*) \|",
+    REVIEW_LINK + r"(?:Ranges )?([\d,]+–[\d,]+(?: · [\d,]+–[\d,]+)*) \|",
     re.MULTILINE,
 )
 REVIEW_LINES = 120
@@ -113,24 +112,26 @@ def blob_line_counts(inventory):
 def print_review_summary(state):
     commit, tree = review_revision(state, current=False)
     ledger = (ROOT / state["release_code_review"]).read_text(encoding="utf-8")
-    reviewed = set(REVIEW_ROW.findall(ledger))
+    ranges = reviewed_ranges(ledger)
     inventory = list(review_sources(tree))
     lines = dict(blob_line_counts(inventory))
     sections = defaultdict(Counter)
     for path, blob in inventory:
         counts = sections[path.split("/", 1)[0]]
         counts["files"] += 1
-        counts["lines"] += lines[blob]
-        if (path, blob) in reviewed:
+        line_count = lines[blob]
+        counts["lines"] += line_count
+        covered = covered_line_count(path, line_count, ranges.get((path, blob), ()))
+        if covered == line_count:
             counts["reviewed_files"] += 1
-            counts["reviewed_lines"] += lines[blob]
+        counts["reviewed_lines"] += covered
     totals = sum(sections.values(), Counter())
     print(f"Baseline {commit} | tree {tree}")
     print("Path\tReviewed files\tPending files\tReviewed lines\tPending lines")
     for path, counts in [*sorted(sections.items()), ("Total", totals)]:
         print(f"{path}\t{counts['reviewed_files']}\t{counts['files'] - counts['reviewed_files']}\t"
               f"{counts['reviewed_lines']}\t{counts['lines'] - counts['reviewed_lines']}")
-    print("Pending includes files with a partial review.")
+    print("File counts require complete coverage. Line counts include checked partial ranges.")
 
 
 def reviewed_ranges(ledger):
@@ -145,6 +146,18 @@ def reviewed_ranges(ledger):
     for ranges in covered.values():
         ranges.sort()
     return covered
+
+
+def covered_line_count(path, line_count, ranges):
+    total = last = 0
+    for start, end in ranges:
+        if end > line_count:
+            raise ValueError(f"Reviewed range extends past the end of {path}")
+        start = max(start, last + 1)
+        if start <= end:
+            total += end - start + 1
+            last = end
+    return total
 
 
 def pending_position(first, after, ranges):
@@ -192,26 +205,23 @@ def print_review_source(state, selector, *, current=False):
         raise ValueError("Source line must be positive")
     basis = "current" if current else "baseline"
     commit, tree = review_revision(state, current)
-    reviewed = set()
-    partial = {}
-    if not separator:
-        ledger = (ROOT / state["release_code_review"]).read_text(encoding="utf-8")
-        reviewed = set(REVIEW_ROW.findall(ledger))
-        partial = reviewed_ranges(ledger)
-    matched = False
-    for path, blob in review_sources(tree):
-        in_directory = not separator and (scope == "." or path.startswith(scope + "/"))
-        if path != scope and not in_directory:
-            continue
-        matched = True
-        if (path, blob) in reviewed:
-            continue
-        if print_source_window(path, blob, commit, first, basis, partial.get((path, blob), ())):
-            return
-    if matched:
-        print(f"No pending {basis} source for {scope}")
-    else:
+    inventory = [(path, blob) for path, blob in review_sources(tree)
+                 if path == scope or (not separator and (scope == "." or path.startswith(scope + "/")))]
+    if not inventory:
         raise ValueError(f"No {basis} source matches {selector}")
+    if separator:
+        path, blob = inventory[0]
+        print_source_window(path, blob, commit, first, basis)
+        return
+    ledger = (ROOT / state["release_code_review"]).read_text(encoding="utf-8")
+    ranges = reviewed_ranges(ledger)
+    lines = dict(blob_line_counts(inventory))
+    for path, blob in inventory:
+        covered = ranges.get((path, blob), ())
+        if covered_line_count(path, lines[blob], covered) < lines[blob]:
+            print_source_window(path, blob, commit, first, basis, covered)
+            return
+    print(f"No pending {basis} source for {scope}")
 
 
 def main():
