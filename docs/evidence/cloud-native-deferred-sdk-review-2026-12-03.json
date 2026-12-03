@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "be72f9b34d6c7427317eb133789930afe7a97db4",
+  "fixture": "tests/test_native_deferred_write_sdk.cpp",
+  "baseline_blob": "4d4d3d48b753847982d8e74e6b145daba312f65d",
+  "baseline_checked_lines": [
+    1,
+    2060
+  ],
+  "current_fixture_blob": "8c443fd3baa0311bd6246840a308f6d40f4d3792",
+  "current_checked_lines": [
+    1,
+    2063
+  ],
+  "source_sha256": "95d51ec894b8157d67fc6fc014d7b6e00199a4ef18db15a79d216e73797f7aa3",
+  "checked_windows_builds": {
+    "cpu": {
+      "object_sha256": "6c44536d0255a0a12d714e67b5eca90f841ce3f3dd2c684835e14fc59df961fa",
+      "compiler_log_sha256": "aee8c0ce9f4960f1de1f40f3699cf906b5e241fb37c7581a45cf9cffec56dadb"
+    },
+    "optional-hip": {
+      "object_sha256": "92d29126777d2294dcf9db41d629161b648cdc5f9b9021cfea2e86ca331cbf7c",
+      "compiler_log_sha256": "aee8c0ce9f4960f1de1f40f3699cf906b5e241fb37c7581a45cf9cffec56dadb"
+    }
+  },
+  "compiler": "GCC 14.2 MinGW POSIX with private WinFsp header compatibility include",
+  "winfsp_header_sha256": "b8e5c3320bfb58d086ee622dd13370eb38a49e1142877c9d8af827515f916540",
+  "private_barrier_header_sha256": "24343565d5300a04015e8a019874a48e0d5dbf006f06ed80433596662e613907",
+  "edited_source_executed": false,
+  "hosted_windows_baseline": {
+    "commit": "332b9356292884f786dfd2a0a083c7d71f4331d8",
+    "run_id": 47112767091,
+    "artifact_id": 15726142462,
+    "archive_sha256": "cb6c616fc422a9b88dafba9436fabc57c51e7c3241cda13151b2c3d134b922ff",
+    "fixture_blob": "4d4d3d48b753847982d8e74e6b145daba312f65d",
+    "test_block_sha256": "b1c408d5bb1014dd7324bbfc877ffe6ec4efc78db24fc73795a4a68fe4aa94e9",
+    "assertions": 428,
+    "indexed_modes": 4,
+    "prepared_modes": 5,
+    "completion_budget_refusals": 2,
+    "detached_verified_transactions": 3,
+    "detached_stored_advice": 2
+  },
+  "release_qualified": false
+}

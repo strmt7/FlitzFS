@@ -142,6 +142,7 @@ void deferred_activity_notification(bool inject_failure) {
       native_fixture::image(ram->stable)));
   recovered.verify_all();
   if(inject_failure) {
+    check(ram->calls==ram->fail_at+1,"deferred write did not stop at the scheduled interruption");
     check(!NT_SUCCESS(static_cast<NTSTATUS>(response.IoStatus.Status)) && !response.IoStatus.Information &&
         ram->stable==before && !recovered.stat("target").logical_bytes,
         "deferred fence altered the acknowledged checkpoint");
@@ -283,11 +284,13 @@ struct Harness {
   template<class Refresh>
   FSP_FSCTL_TRANSACT_RSP reply(unsigned index,Refresh refresh,
       std::chrono::steady_clock::time_point* completed_at=nullptr){
+    check(index<collector.replies.size(),"deferred reply index exceeds collector capacity");
     FSP_FSCTL_TRANSACT_RSP response;std::memset(&response,0,sizeof(response));
     eventually([&]{
       refresh();
       std::lock_guard guard(collector.mutex);
       if(collector.count<=index)return false;
+      check(!collector.overflow,"deferred reply collector overflowed");
       if(completed_at)*completed_at=collector.completed_at[index];
       std::memcpy(&response,collector.replies[index].data(),sizeof(response));
       return true;
