@@ -240,6 +240,18 @@ void geometry_and_advice() {
   }
   require(!NativeVolumeFile::inspect(image(bad_head->stable,4096)).info().degraded,"repaired head did not survive reopen");
 
+  for(const auto unreadable:{std::uint64_t{0},kStoreCommitUnit}) {
+    auto blocked=image(checked,4096);
+    blocked->unreadable_offsets={unreadable,Ram::no_read_fault};
+    {
+      const auto read=NativeVolumeFile::inspect(blocked,id(70));
+      require(read.info().degraded && read.filesystem().read("payload",0,4000)==payload,
+          "unreadable selector peer prevented exact volume-file readback");
+    }
+    rejects([&]{(void)NativeVolumeFile::resume(blocked,id(70),raw);},"unreadable peer admitted a writer");
+    require(!blocked->calls && blocked->stable==checked,"unreadable selector peer reached a writable operation");
+  }
+
   auto other=empty(4096);
   {auto session=NativeVolumeFile::create(other,id(72),id(73),limits,raw);}
   auto inconsistent=image(checked,4096);

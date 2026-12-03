@@ -119,15 +119,27 @@ std::optional<NativeVolumeSelection> decoded(std::span<const std::byte> b,unsign
   return s;
 }
 struct Loaded {NativeVolumeHeadInfo info;std::size_t slot_bytes;unsigned selected_slot;};
-Loaded load(const StoreByteIo& io,std::optional<StoreIdentity> expected) {
+Loaded load(const StoreByteIo& io,std::optional<StoreIdentity> expected,bool allow_unreadable_peer=false) {
   if(expected && zero(*expected))fail(Code::invalid_operation,"missing expected volume identity");
   const auto extent=io.extent();
   if(extent<2*minimum_slot_bytes || extent>kVolumeHeadBytes || (extent&(extent-1)))
     fail(Code::corrupt,"unsupported volume head extent");
   const auto slot_bytes=static_cast<std::size_t>(extent/2);
   Bytes scratch(slot_bytes);std::optional<NativeVolumeSelection> slots[2];
-  for(unsigned i=0;i<2;++i){io.read_exact(i*slot_bytes,scratch);slots[i]=decoded(scratch,i,expected);}
-  if(!slots[0]&&!slots[1])fail(Code::corrupt,"no intact volume head");
+  bool read_failed=false;
+  for(unsigned i=0;i<2;++i) {
+    try {io.read_exact(i*slot_bytes,scratch);}
+    catch(const std::runtime_error&) {
+      if(!allow_unreadable_peer)throw;
+      read_failed=true;
+      continue;
+    }
+    slots[i]=decoded(scratch,i,expected);
+  }
+  if(!slots[0]&&!slots[1]) {
+    if(read_failed)fail(Code::storage_failure,"no readable intact volume head");
+    fail(Code::corrupt,"no intact volume head");
+  }
   if(!slots[0])return {{*slots[1],true},slot_bytes,1};
   if(!slots[1])return {{*slots[0],true},slot_bytes,0};
   if(slots[0]->epoch==slots[1]->epoch) {
@@ -186,18 +198,22 @@ NativeVolumeHeadView& NativeVolumeHeadView::operator=(NativeVolumeHeadView&&) no
 NativeVolumeHeadView::~NativeVolumeHeadView()=default;
 NativeVolumeHeadInfo NativeVolumeHeadView::inspect_selector(const StoreByteIo& head,
     std::optional<StoreIdentity> expected) {
-  try{return load(head,expected).info;}
+  return inspect_selector_impl(head,expected,true);
+}
+NativeVolumeHeadInfo NativeVolumeHeadView::inspect_selector_impl(const StoreByteIo& head,
+    std::optional<StoreIdentity> expected,bool allow_unreadable_peer) {
+  try{return load(head,expected,allow_unreadable_peer).info;}
   catch(const std::bad_alloc&){fail(Code::limit,"volume selector allocation");}
   catch(const NativeFsError&){throw;}
   catch(const std::exception&){fail(Code::storage_failure,"volume selector read failed");}
 }
 NativeVolumeHeadView NativeVolumeHeadView::open(std::shared_ptr<StoreByteIo> head,StoreIdentity volume,
     const NativeVolumeImageResolver& resolve) {
-  return open_impl(std::move(head),volume,resolve,false);
+  return open_impl(std::move(head),volume,resolve,false,true);
 }
 NativeVolumeHeadView NativeVolumeHeadView::open_indexed_recovery(std::shared_ptr<StoreByteIo> head,
     StoreIdentity volume,const NativeVolumeImageResolver& resolve) {
-  return open_impl(std::move(head),volume,resolve,true);
+  return open_impl(std::move(head),volume,resolve,true,true);
 }
 NativeFilesystemSnapshot NativeVolumeHeadView::open_bound_image(const NativeVolumeSelection& selected,
     std::shared_ptr<StoreByteIo> image,bool indexed_recovery,std::uint64_t* revision) {
@@ -212,10 +228,11 @@ NativeFilesystemSnapshot NativeVolumeHeadView::open_bound_image(const NativeVolu
   return view;
 }
 NativeVolumeHeadView NativeVolumeHeadView::open_impl(std::shared_ptr<StoreByteIo> head,StoreIdentity volume,
-    const NativeVolumeImageResolver& resolve,bool indexed_recovery,const detail::IndexedReopenAdmission& admission) {
+    const NativeVolumeImageResolver& resolve,bool indexed_recovery,bool allow_unreadable_peer,
+    const detail::IndexedReopenAdmission& admission) {
   if(!head||!resolve)fail(Code::invalid_operation,"missing volume head/image resolver");
   try {
-    const auto loaded=load(*head,volume);
+    const auto loaded=load(*head,volume,allow_unreadable_peer);
     const auto& selected=loaded.info;
     if(indexed_recovery && selected.selection.storage.kind!=NativeImageKind::indexed_paged)
       fail(Code::invalid_operation,"indexed recovery requires the indexed volume head kind");

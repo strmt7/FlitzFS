@@ -733,7 +733,7 @@ NativeFileSession NativeFileSession::resume_volume_impl(std::shared_ptr<StoreByt
   const NativeVolumeImageResolver select=[&](const auto& id) {
     owner->active_io=resolver(id);return owner->active_io;
   };
-  auto selected=NativeVolumeHeadView::open_impl(head,volume,select,closed_indexed,admission);
+  auto selected=NativeVolumeHeadView::open_impl(head,volume,select,closed_indexed,false,admission);
   if(selected.info().selection.epoch!=epoch)
     fail(E::invalid_options,"stale volume session epoch");
   // The slow startup path may repair the image before taking the head lease.

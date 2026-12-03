@@ -33,13 +33,15 @@ using NativeVolumeImageResolver=std::function<std::shared_ptr<StoreByteIo>(const
 class NativeVolumeHeadView final {
  public:
   /// Read the checked selector without opening its selected image.
+  /// A single readable and valid slot is reported as degraded.
   /// @param[in] head Backing for both selector slots.
   /// @param[in] expected_volume Required identity, or an empty value for bootstrap. Intact peers must agree.
   /// @return The selected identity, placement and checkpoint floors, with selector health.
-  /// @throws NativeFsError If selector verification or I/O fails.
+  /// @throws NativeFsError If no slot can be verified or intact slots conflict.
   static NativeVolumeHeadInfo inspect_selector(const StoreByteIo& head,
       std::optional<StoreIdentity> expected_volume=std::nullopt);
   /// Verify the selected image and retain it in a read-only view.
+  /// Verify the surviving slot's image if its peer cannot be read.
   /// @param[in] head Backing that holds the current selector.
   /// @param[in] expected_volume Identity the selector must match.
   /// @param[in] resolve Immutable mapping from image IDs to their backing.
@@ -48,6 +50,7 @@ class NativeVolumeHeadView final {
   static NativeVolumeHeadView open(std::shared_ptr<StoreByteIo> head,StoreIdentity expected_volume,
       const NativeVolumeImageResolver& resolve);
   /// Verify the selected indexed image for read-only inspection of unresolved lifetimes.
+  /// Verify the surviving slot's image if its peer cannot be read.
   /// @param[in] head Backing that holds the current selector.
   /// @param[in] expected_volume Identity the selector must match.
   /// @param[in] resolve Immutable mapping from image IDs to their backing.
@@ -74,10 +77,13 @@ class NativeVolumeHeadView final {
   friend class NativeVolumeHeadWriter;
   friend class NativeVolumeFile;
   void admit_writable_provider(const StoreByteIo&) const;
+  static NativeVolumeHeadInfo inspect_selector_impl(const StoreByteIo&,std::optional<StoreIdentity>,
+      bool allow_unreadable_peer);
   static NativeFilesystemSnapshot open_bound_image(const NativeVolumeSelection&,std::shared_ptr<StoreByteIo>,
       bool indexed_recovery,std::uint64_t* revision=nullptr);
   static NativeVolumeHeadView open_impl(std::shared_ptr<StoreByteIo>,StoreIdentity,
-      const NativeVolumeImageResolver&,bool indexed_recovery,const detail::IndexedReopenAdmission& admission={});
+      const NativeVolumeImageResolver&,bool indexed_recovery,bool allow_unreadable_peer,
+      const detail::IndexedReopenAdmission& admission={});
   struct Impl;explicit NativeVolumeHeadView(std::unique_ptr<Impl>) noexcept;
   std::unique_ptr<Impl> impl_;
 };

@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T18:12:17+00:00",
+  "base_commit": "2f5035c0411a6fdc1d4c2ed1b42deb16439a4c50",
+  "base_tree": "f893b7e8bde0f193aed3eeb348a07518ecf20bab",
+  "source_blobs": {
+    "include/flitzfs/volume_head.hpp": "cd90b93fa14cd415b83a0a891269c0d8fdb8b7ae",
+    "src/native_session.cpp": "8eda31a26ea622066d05ad2f5fd5d7ae1908f025",
+    "src/native_volume_file.cpp": "1592207ce3ed033518b1c9e7f700e9ae611ac0ac",
+    "src/volume_head.cpp": "c649ebc6fe403168c2c68c47aca1191e41b8efda",
+    "tests/native_fs_fixture.hpp": "89251e47c621b97ed95c03625430bb97d0090816",
+    "tests/test_native_volume_file.cpp": "2ab01d7277355edd33a1475e973153050a9b3b63",
+    "tests/test_volume_head.cpp": "d082f4843a0c22ec1a317e5240ca76bf31c655ca"
+  },
+  "scope": "GNU 14.2 -O2 Linux x64 changed-source overlay against raw and pinned codec core builds, with RAM fixtures only. Windows x64 Clang 23.1.7 passes -Wdocumentation -Werror=documentation source syntax checks.",
+  "read_path": "Independently read two selector slots. One provider runtime read exception permits an independently checked survivor on read-only opens. Recheck bound image identity, checkpoint and namespace. Missing selected image refuses the open.",
+  "write_path": "Writable selector admission still requires both reads. Injected selector I/O errors refuse before writes or barriers. A readable slot with damaged bytes retains ordinary checked repair.",
+  "coverage": "Current legacy paired volume file, legacy and compact external selectors, a post-compaction current epoch, each unreadable slot, both unreadable slots, a failed read plus damaged peer, and both raw and codec existing interruption suites.",
+  "checks": {
+    "codecs-head-compact-head": {
+      "checks": 1802,
+      "log_sha256": "625d03b06439e2ecc04e844b7b65a26a31f933b77830a88f1864f428c2ab7248"
+    },
+    "codecs-head-create": {
+      "checks": 356,
+      "log_sha256": "706a40916e0b79ab1103b4e4ee9daa38d739b0010c5e3120f7659d2842bef6e5"
+    },
+    "codecs-head-invariants": {
+      "checks": 392,
+      "log_sha256": "9aac517462e34a28df4be3ad3e715c78f9c0b13cb69394dfd1fde51983be391e"
+    },
+    "codecs-head-publish": {
+      "checks": 1412,
+      "log_sha256": "d5bdb9c5491df67a08e6bdb28f53dfd8ac4c80cf458c5ef921f0a55532ae9402"
+    },
+    "codecs-head-repair": {
+      "checks": 1744,
+      "log_sha256": "e19bb1a86526187f57fe29e750e8d48ac454c9449a603b41b3fb2b101487dcb4"
+    },
+    "raw-head-compact-head": {
+      "checks": 1802,
+      "log_sha256": "625d03b06439e2ecc04e844b7b65a26a31f933b77830a88f1864f428c2ab7248"
+    },
+    "raw-head-create": {
+      "checks": 356,
+      "log_sha256": "706a40916e0b79ab1103b4e4ee9daa38d739b0010c5e3120f7659d2842bef6e5"
+    },
+    "raw-head-invariants": {
+      "checks": 392,
+      "log_sha256": "9aac517462e34a28df4be3ad3e715c78f9c0b13cb69394dfd1fde51983be391e"
+    },
+    "raw-head-publish": {
+      "checks": 1412,
+      "log_sha256": "d5bdb9c5491df67a08e6bdb28f53dfd8ac4c80cf458c5ef921f0a55532ae9402"
+    },
+    "raw-head-repair": {
+      "checks": 1744,
+      "log_sha256": "e19bb1a86526187f57fe29e750e8d48ac454c9449a603b41b3fb2b101487dcb4"
+    },
+    "codecs-file-dense-session-cuts": {
+      "checks": 1664,
+      "log_sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd"
+    },
+    "codecs-file-lifecycle": {
+      "checks": 1327,
+      "log_sha256": "95b52048a4faae4eb9187f04dbdfd8b5c98f70e6bcdb65d84edb3b7a5c362ee8"
+    },
+    "codecs-file-range-publication-cuts": {
+      "checks": 1503,
+      "log_sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc"
+    },
+    "codecs-file-selected-file-recovery": {
+      "checks": 108,
+      "log_sha256": "2d190ee2190e7f2fc6f77f699f1e98f3f37f898108e7ecd414142c64410309a1"
+    },
+    "raw-file-dense-session-cuts": {
+      "checks": 1664,
+      "log_sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd"
+    },
+    "raw-file-lifecycle": {
+      "checks": 1327,
+      "log_sha256": "95b52048a4faae4eb9187f04dbdfd8b5c98f70e6bcdb65d84edb3b7a5c362ee8"
+    },
+    "raw-file-range-publication-cuts": {
+      "checks": 1503,
+      "log_sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc"
+    },
+    "raw-file-selected-file-recovery": {
+      "checks": 108,
+      "log_sha256": "2d190ee2190e7f2fc6f77f699f1e98f3f37f898108e7ecd414142c64410309a1"
+    }
+  },
+  "windows_syntax_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "pending": "Physical provider failure containment and installed Windows qualification."
+}

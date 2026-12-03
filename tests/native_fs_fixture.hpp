@@ -83,6 +83,7 @@ class Ram final:public StoreByteIo {
   std::uint64_t write_bytes=0;std::size_t flushes=0;
   std::uint64_t capacity=kStoreMaxPhysicalBytes;
   static constexpr auto no_read_fault=(std::numeric_limits<std::uint64_t>::max)();
+  std::array<std::uint64_t,2> unreadable_offsets{no_read_fault,no_read_fault};
   mutable std::uint64_t corrupt_read_offset=no_read_fault,corrupt_read_number=0,corrupt_followup_offset=no_read_fault;
   mutable std::uint64_t matching_reads=0,corrupted_read_start=no_read_fault;
   unsigned failure=0;
@@ -93,6 +94,8 @@ class Ram final:public StoreByteIo {
   void read_exact(std::uint64_t at,std::span<std::byte> out) const override{
     if(at>live.size() || out.size()>live.size()-at)throw std::runtime_error("RAM read");
     read_bytes+=out.size();++read_calls;
+    for(const auto offset:unreadable_offsets)
+      if(offset>=at && offset-at<out.size())throw std::runtime_error("modeled unreadable range");
     std::copy_n(live.begin()+static_cast<std::ptrdiff_t>(at),out.size(),out.begin());
     // Count every read covering the selected byte, irrespective of the
     // caller's batching. Corrupt just that byte on the selected observation.

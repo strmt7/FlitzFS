@@ -544,16 +544,15 @@ execution and mounted client behavior in the Windows hardware run.
     reopen on a larger failure unit. Writable reopen checks the provider
     before the first write. The settled size reductions repeat after revision
     retirement. [Persisted geometry evidence](../evidence/cloud-compact-paired-geometry-2026-12-03.json)
-11. Exercise permanent and transient read failures at each selector copy
-    before enabling compact paired creation. Use the same selection and
-    revalidation rules across slot widths. With only one readable selector,
-    validate its complete selected image and ensure its required allocation
-    and parent data are still owned. Require successful repair and readback
-    of both copies before granting writable retirement. Test failed repairs
-    and unavailable selected images separately from zeroed or torn bytes.
-    Qualify physical failure containment for both copies within a dense
-    allocation or keep the existing placement. Measure advice placement as
-    its own control.
+11. Use the verified surviving selector for read-only inspection after one
+    slot read failure. Verify its complete bound image. A selected image
+    that is unavailable causes refusal. Writable startup still requires
+    successful reads of both slots. Test writable repair after a transient
+    read fault clears, and confirm the selected allocation remains owned
+    across interruption and retirement. Qualify physical failure containment
+    for both copies within a dense allocation before enabling compact paired
+    creation. Measure advice placement as its own control.
+    [Selector peer read recovery evidence](../evidence/cloud-selector-peer-read-recovery-2026-12-03.json)
 
 ### E06 · Protected representation and evolution
 

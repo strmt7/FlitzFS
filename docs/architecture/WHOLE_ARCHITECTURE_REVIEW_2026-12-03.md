@@ -166,10 +166,12 @@ and sealed replay. Both builds passed the same 534 established-volume
 interruption cases. The modeled 64 KiB results tied. A follow-up shadow
 persisted the exact selector width in the dense anchors and repeated the
 replay. It also checked initial creation, relocation, provider changes and
-interchange with the current reader. Single-copy recovery succeeds for
-damaged selector bytes. Both layouts refuse an actual read error from that
-copy. Before enabling a writable candidate, resolve selector read failures
-through verified peer recovery and qualify physical failure containment.
+interchange with the current reader. The shadow identified a difference
+between damaged selector bytes and a provider read error. The independent
+reader now verifies the surviving selector and its bound image after a
+single read failure. Writable startup still requires successful reads of
+both slots. Before enabling a writable candidate, qualify physical failure
+containment and drive the same placement through the installed read path.
 Broader corpus sizes still need the same attribution before selecting an
 encoding investment.
 [Matched solid archive reference](../BENCHMARK_PROTOCOL.md#solid-archive-density-reference) ·

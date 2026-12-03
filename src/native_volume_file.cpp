@@ -742,7 +742,7 @@ NativeVolumeFile::Regions NativeVolumeFile::open_ranges(const std::shared_ptr<Ow
   if(end<image_offset+kVolumeHeadBytes || end>maximum_file_bytes)
     fail(Error::corrupt,"truncated or oversized volume file");
   auto head=std::make_shared<Region>(owner,0,kVolumeHeadBytes,kVolumeHeadBytes);
-  const auto selected=NativeVolumeHeadView::inspect_selector(*head,expected).selection;
+  const auto selected=NativeVolumeHeadView::inspect_selector_impl(*head,expected,!writable).selection;
   if(selected.storage.kind!=NativeImageKind::indexed_paged)
     fail(Error::corrupt,"head does not select an indexed volume-file image");
   const auto bytes=selected.storage.maximum_physical_bytes;

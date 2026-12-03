@@ -23,7 +23,7 @@ retirement through the provider and file-context lifecycle before resuming.
 
 | Operation | Required inputs | Result |
 | --- | --- | --- |
-| `inspect_selector` | Selector backing and an optional expected volume identity | Checked selection and selector health. Intact peers must agree when bootstrapping the identity. |
+| `inspect_selector` | Selector backing and an optional expected volume identity | Checked selection and selector health. One readable and valid slot yields a degraded selection. Intact peers must agree when bootstrapping the identity. |
 | `open` | Selector backing, expected volume identity and immutable image resolver | Read-only view retaining an independently verified image. |
 | `create` | New empty head, volume identity and durable, quiescent, verified image | Initial fenced selector and its writer lease. |
 | `resume` | Exact volume identity, observed epoch and selected image, with the prior owner retired, file contexts resolved and image metadata redundancy restored | Writer for that selection. A repair preserves the selected surviving head. |
@@ -90,10 +90,15 @@ detects altered selector bytes.
 
 Both copies at the same epoch must agree on every selection field. Adjacent
 epochs may coexist only as a bound source-to-target transition; select the
-higher and report degradation. A missing/bad-integrity peer may be repaired.
-Intact unsupported fields, conflicting equal epochs, wrong volume identity,
-nonadjacent epochs or inconsistent parent binding reject rather than roll back.
-Both copies lost means explicit failure, never guessing an image.
+higher and report degradation. On a read error, independent inspection can
+verify the surviving selector and open its bound image. Report a storage
+failure if no valid selector is readable and a slot read failed. A writable
+reopen requires successful reads of both slots before admitting image
+recovery. A successfully read slot that fails its integrity check can still
+be repaired through the existing writable path. Intact unsupported fields,
+conflicting equal epochs, wrong volume identity, nonadjacent epochs and
+inconsistent parent binding reject the open.
+[Raw and codec selector recovery evidence](evidence/cloud-selector-peer-read-recovery-2026-12-03.json)
 
 The minimum generation is the FIRST generation of a replicated image checkpoint
 group. Losing its second root must not reject the complete surviving first root.

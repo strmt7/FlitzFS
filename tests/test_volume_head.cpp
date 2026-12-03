@@ -67,6 +67,47 @@ void expected(const NativeFilesystemSnapshot& v,bool continued=false) {
   if(continued)require(v.read("continued",0,100)==data(71,7),"selected image continuation lost");
 }
 void reset(std::shared_ptr<Ram> r){r->calls=0;r->writes=0;r->flushes=0;r->write_bytes=0;r->fail_at=(std::numeric_limits<std::size_t>::max)();}
+void unreadable_selector(NativeVolumeHeadLayout layout) {
+  Fixture f(StoreCompressionMode::raw,layout==NativeVolumeHeadLayout::compact,layout);
+  {
+    auto source=view(f.source);
+    auto writer=NativeVolumeHeadWriter::resume(f.head,id(90),1,source);
+    writer.publish_compacted(source,view(f.target));
+  }
+  reset(f.head);
+  const auto source_calls=f.source->calls,target_calls=f.target->calls;
+  const auto slot=f.head_bytes/2;
+  const auto failed=NativeFsErrorCode::storage_failure;
+  for(const auto offset:{std::uint64_t{0},slot}) {
+    f.head->unreadable_offsets={offset,Ram::no_read_fault};
+    const auto selection=NativeVolumeHeadView::inspect_selector(*f.head,id(90));
+    require(selection.degraded && selection.selection.epoch==2 && selection.selection.image_identity==id(2),
+        "unreadable selector peer changed the selected epoch");
+    const auto checked=f.open();
+    require(checked.info().degraded,"verified image falsely reported two readable selectors");
+    expected(checked.filesystem());
+    bool requested_current=false;
+    rejects_code([&]{
+      (void)NativeVolumeHeadView::open(f.head,id(90),[&](const auto& requested)->std::shared_ptr<StoreByteIo>{
+        require(requested==id(2),"missing selected image caused fallback to a former owner");
+        requested_current=true;
+        return {};
+      });
+    },NativeFsErrorCode::corrupt);
+    require(requested_current,"unreadable peer prevented binding to the healthy selector");
+    rejects_code([&]{
+      (void)NativeFileSession::resume_volume(f.head,id(90),2,[&](const auto&){return f.target;},
+          {StoreCompressionMode::raw,1,false});
+    },failed);
+  }
+  f.head->unreadable_offsets={0,slot};
+  rejects_code([&]{(void)f.open();},failed);
+  f.head->unreadable_offsets={0,Ram::no_read_fault};
+  f.head->live.back()^=std::byte{1};
+  rejects_code([&]{(void)f.open();},failed);
+  require(!f.head->calls && f.source->calls==source_calls && f.target->calls==target_calls,
+      "read-only recovery or refused writable reopen touched storage");
+}
 void redigest(Bytes& b,unsigned slot) {
   const auto begin=slot*kStoreCommitUnit;
   const auto d=detail::record_digest(std::span<const std::byte>(b).subspan(begin,kStoreCommitUnit-32));
@@ -409,6 +450,7 @@ int main(int argc,char** argv){try {
   if(phase=="--compact-head") {
     compact_head_geometry();
     compact_indexed_resume_fence();
+    unreadable_selector(NativeVolumeHeadLayout::compact);
     constexpr auto layout=NativeVolumeHeadLayout::compact;
     for(const auto mode:{StoreCompressionMode::raw,StoreCompressionMode::automatic}) {
       create_faults(mode,true,layout);
@@ -426,6 +468,7 @@ int main(int argc,char** argv){try {
     else if(phase=="--repair")repair_faults(mode,compact);
     else throw std::runtime_error("unknown head test phase");
   }
+  if(phase=="--invariants")unreadable_selector(NativeVolumeHeadLayout::legacy);
   std::cout<<"Native volume-head evidence: {\"schema\":1,\"phase\":\""<<phase<<"\",\"checks\":"<<checks
       <<",\"fault_cases\":"<<cases<<",\"head_bytes\":"<<(phase=="--compact-head"?8192:kVolumeHeadBytes)
       <<",\"files_created\":false,\"mounted\":false,\"gpu\":false,\"complete\":true}\n";return 0;

@@ -568,8 +568,10 @@ writable refusal on that provider before any writes or fences. The shadow
 also writes and reopens the persisted 4 KiB layout on a modeled 512-byte
 provider. Zeroing one anchor and one selector at a time leaves the remaining
 copies readable and repairable. A read exception from one anchor can use
-its peer. A read exception from one selector returns a storage failure in
-both layouts.
+its peer. In this experiment a read exception from one selector returned a
+storage failure in both layouts. The current independent reader verifies the
+surviving selector and its bound image if one selector read fails.
+[Current recovery contract](VOLUME_HEAD.md#publication-and-recovery)
 
 For reproduction, use an isolated copy of the receipt's base tree and apply
 the recorded patch with `git apply --unidiff-zero`. Build

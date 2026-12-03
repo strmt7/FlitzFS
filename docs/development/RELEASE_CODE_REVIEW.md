@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 158,078 lines with no pending
+coverage. The current inventory has 501 files and 158,159 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -680,6 +680,13 @@ original baseline.
 | [Dense mapped byte contract](../../src/dense_volume_backing.hpp) | `c6c1d06a9c348e2c20ed7faab3897b43ee9570d5` | 1–59 | Expose read-only accounting for a bounded aligned range. |
 | [Dense mapped byte accounting](../../src/dense_volume_backing.cpp) | `9bdf2c959815f6c8d778b283012742b1bed7de3b` | 1–1,269 | Sum occupied logical slots on a settled map using the existing gap count on the selected range. |
 | [Selected footprint profile](../../tests/profile_dense_rewrite.cpp) | `55319545946e4701b99b8a5e12b8806a973d1b0c` | 1–417 | Reconcile native objects, copy protection, dense mappings and file extent after independently verified retirement. [Matched footprint evidence](../evidence/cloud-selected-footprint-2026-12-03.json) |
+| [Volume selector read contract](../../include/flitzfs/volume_head.hpp) | `cd90b93fa14cd415b83a0a891269c0d8fdb8b7ae` | 1–159 | Expose degraded independent reads while retaining strict writable admission. |
+| [Volume selector peer reads](../../src/volume_head.cpp) | `c649ebc6fe403168c2c68c47aca1191e41b8efda` | 1–510 | Isolate provider errors by slot on read-only opens and verify the image selected by the survivor. |
+| [Volume file selector admission](../../src/native_volume_file.cpp) | `1592207ce3ed033518b1c9e7f700e9ae611ac0ac` | 1–950 | Keep writable range selection strict and permit confirmed read-only selection through one unreadable slot. |
+| [Session writable selector audit](../../src/native_session.cpp) | `8eda31a26ea622066d05ad2f5fd5d7ae1908f025` | 1–2,250 | Require both selector reads before any selected-image recovery or writable admission. |
+| [Native RAM read fault model](../../tests/native_fs_fixture.hpp) | `89251e47c621b97ed95c03625430bb97d0090816` | 1–258 | Model a provider read error at selected offsets without modifying stable bytes. |
+| [Volume head unreadable peers](../../tests/test_volume_head.cpp) | `d082f4843a0c22ec1a317e5240ca76bf31c655ca` | 1–475 | Check legacy and compact selection, exact image retention, missing selected images and writable refusal. |
+| [Volume file unreadable selector](../../tests/test_native_volume_file.cpp) | `2ab01d7277355edd33a1475e973153050a9b3b63` | 1–4,022 | Exercise both selector slots through the combined volume-file inspector and resume entry points. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |
