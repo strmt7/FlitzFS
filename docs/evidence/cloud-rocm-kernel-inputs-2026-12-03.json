@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T12:07:28+00:00",
+  "test_parent": "86980363e2d91bf295693ad119b8f4c0564c6fcd",
+  "tested_diff_sha256": "44d25a6294113d379334cba3eeb9f7cbf67d2829b3290758dc0503aa21c69a57",
+  "local_regressions": {
+    "python": "3.14.10",
+    "passed": 4,
+    "suite_log_sha256": "5610bb341ae4df72930d9f88afd8d925eec567770a8ccf6387603ee214544c29",
+    "old_path_reopened_after_staging": true,
+    "native_control_log_sha256": "328a56b49bc47c1b9ee4d7391ec1d56b0a61a0901f781d56012c56c4166c9ce3"
+  },
+  "staged_compiler_inputs": [
+    {
+      "path": "src/gpu/decode_kernel.hip",
+      "sha256": "426ad8d3641196c53f9e3342e4ac44a6d5f2f1fb587996abb74f8fc910c5246d",
+      "bytes": 28090
+    },
+    {
+      "path": "src/gpu/decode_kernel.hpp",
+      "sha256": "aa98adb41dd50ed58b06edff1d9d630f1357c4418db95cd452ae47145f7ea16c",
+      "bytes": 4902
+    },
+    {
+      "path": "include/flitzfs/gpu_protocol.hpp",
+      "sha256": "33ef33887dccb38a2a1acb4a6a2e74716030f664f480ec309af5d38d330a2aad",
+      "bytes": 875
+    },
+    {
+      "path": "include/flitzfs/gpu_kernel_api.hpp",
+      "sha256": "90c909835190d1afe99b14ace58d9233e026cca5f34ea5afc6effcc7fc32e046",
+      "bytes": 1555
+    },
+    {
+      "path": "include/flitzfs/gpu_match_protocol.hpp",
+      "sha256": "dcce230cedd6142361bd59dedaef32134b26015cbc14666fb43196b77e27f9eb",
+      "bytes": 2565
+    },
+    {
+      "path": "include/flitzfs/gpu_match_kernel_api.hpp",
+      "sha256": "c55c8a313e2c4f55955a3a95b7008f57fd55f3147e9813256cf2e6d2839e2a9d",
+      "bytes": 1030
+    },
+    {
+      "path": "include/flitzfs/gpu_anchor_match.hpp",
+      "sha256": "151c6a8fdc0300fe037c00451fb83c070dd7273446adb1cbbf76f44d453d2012",
+      "bytes": 10867
+    },
+    {
+      "path": "include/flitzfs/gpu_anchor_kernel_api.hpp",
+      "sha256": "031d84fbbf899509c878e93578996ae28cf61dedf3f88543a8f3a54e987ee647",
+      "bytes": 3921
+    }
+  ],
+  "historic_windows_receipt_replay": {
+    "commit": "da8ef084d89f83a13aa1c583dbefe1d9f6616752",
+    "run": 47096016498,
+    "artifact_id": 15712434471,
+    "physical_representations": {
+      "src/gpu/decode_kernel.hip": "crlf",
+      "src/gpu/decode_kernel.hpp": "crlf",
+      "include/flitzfs/gpu_protocol.hpp": "crlf",
+      "include/flitzfs/gpu_kernel_api.hpp": "crlf",
+      "include/flitzfs/gpu_match_protocol.hpp": "crlf",
+      "include/flitzfs/gpu_match_kernel_api.hpp": "crlf",
+      "include/flitzfs/gpu_anchor_match.hpp": "crlf",
+      "include/flitzfs/gpu_anchor_kernel_api.hpp": "crlf"
+    },
+    "kernel_inputs": [
+      {
+        "path": "src/gpu/decode_kernel.hip",
+        "sha256": "1a0c390ecb075c124fecb0d34aed6891c274a61d24dd6ebf85c65ff6084e409e",
+        "bytes": 28721
+      },
+      {
+        "path": "src/gpu/decode_kernel.hpp",
+        "sha256": "57ffed94096d61d24cc5154615a1d2c4c63818602d655fb82959606314848850",
+        "bytes": 5018
+      },
+      {
+        "path": "include/flitzfs/gpu_protocol.hpp",
+        "sha256": "a0c3b5e1170b45ad788c2baebe5323712bcef450f9d4aa681317ef5c5da4e159",
+        "bytes": 895
+      },
+      {
+        "path": "include/flitzfs/gpu_kernel_api.hpp",
+        "sha256": "3099ea1f31b8d56de1d9899f4707f0c76486484f1714888690e2c4e615c7f84c",
+        "bytes": 1592
+      },
+      {
+        "path": "include/flitzfs/gpu_match_protocol.hpp",
+        "sha256": "c978606dd3339666bf3067f8d4c40cd924e390e480d88305d030e1c8b3647192",
+        "bytes": 2632
+      },
+      {
+        "path": "include/flitzfs/gpu_match_kernel_api.hpp",
+        "sha256": "dd668d84d07a28118ac51ed337e4bcf7dc80980002afe0fd097ccd4152c58b4e",
+        "bytes": 1053
+      },
+      {
+        "path": "include/flitzfs/gpu_anchor_match.hpp",
+        "sha256": "a38c8a7f372503b7e85df1abafa468c5e026745f47c3c7e53774494b7dd5e6b9",
+        "bytes": 11131
+      },
+      {
+        "path": "include/flitzfs/gpu_anchor_kernel_api.hpp",
+        "sha256": "578c3e74831fae713c257d3e133cee01aff2a21677d3c7c2bcd029b1087db05f",
+        "bytes": 3997
+      }
+    ]
+  },
+  "offline_linux": {
+    "target": "gfx1201",
+    "compiler": "LLVM 23.1.7",
+    "verified_kernel_functions": 15,
+    "base_sdk_receipt": "docs/evidence/cloud-linux-offline-hip-sdk-2026-12-03.json",
+    "linked_bytes": 204408,
+    "linked_sha256": "5b956f0f45d51b5ce5812d6566366cf1efd709fc7539cdb5011abddbd9841bcf",
+    "same_as_direct_input_text_sha256": "0671749652a9fb457287fb45b54cbd3cfc7dd57827e1236493edac8ebf86aa04",
+    "same_as_direct_input_rodata_sha256": "bbea137fddc11f4c7fe5a6ea0552c9e9de5888d49231edebd193bdf2045ba75c",
+    "inputs_rechecked_after_link": true,
+    "gpu_executed": false
+  },
+  "scope": "The Linux compile used the same staged source layout as the Windows qualification helper. The instructions and read-only data matched the earlier direct-input Linux compile. The ELF symbol and string tables differed. The historical Windows replay validates input hashes only."
+}

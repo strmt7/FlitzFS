@@ -21,6 +21,16 @@ REPO=Path(__file__).resolve().parents[2]
 GIB=1024**3
 HIP_RUNTIME_UNAVAILABLE=0x46530002
 HIP_INTEGRITY_FAILURE=0x46530006
+KERNEL_SOURCES=(
+    ("src/gpu/decode_kernel.hip","src/gpu/decode_kernel.hip"),
+    ("src/gpu/decode_kernel.hpp","src/gpu/decode_kernel.hpp"),
+    ("include/flitzfs/gpu_protocol.hpp","src/flitzfs/gpu_protocol.hpp"),
+    ("include/flitzfs/gpu_kernel_api.hpp","src/flitzfs/gpu_kernel_api.hpp"),
+    ("include/flitzfs/gpu_match_protocol.hpp","src/flitzfs/gpu_match_protocol.hpp"),
+    ("include/flitzfs/gpu_match_kernel_api.hpp","src/flitzfs/gpu_match_kernel_api.hpp"),
+    ("include/flitzfs/gpu_anchor_match.hpp","src/flitzfs/gpu_anchor_match.hpp"),
+    ("include/flitzfs/gpu_anchor_kernel_api.hpp","src/flitzfs/gpu_anchor_kernel_api.hpp"),
+)
 
 STAGE_SDK = """
 import json
@@ -107,6 +117,31 @@ def stage_sdk_compiler(provider: Path, lock: Path, destination: Path, report: di
         records[source.name] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
     report["compiler_inputs"] = records
     return destination / scripts[0]
+
+
+def stage_kernel_sources(repo: Path, destination: Path) -> list[dict]:
+    from qualify_warp_sync import regular
+
+    destination.mkdir()
+    records=[]
+    for original, relative in KERNEL_SOURCES:
+        data=regular(repo/original,repo,1024*1024)
+        target=destination/relative
+        target.parent.mkdir(parents=True,exist_ok=True)
+        with target.open("xb") as output:
+            output.write(data)
+        records.append(dict(path=original,sha256=hashlib.sha256(data).hexdigest(),bytes=len(data)))
+    return records
+
+
+def verify_kernel_sources(repo: Path, destination: Path, records: list[dict]) -> None:
+    from qualify_warp_sync import regular
+
+    for (original, relative), record in zip(KERNEL_SOURCES,records,strict=True):
+        for root, name in ((repo, original),(destination, relative)):
+            data=regular(root/name,root,record["bytes"])
+            require(len(data)==record["bytes"] and hashlib.sha256(data).hexdigest()==record["sha256"],
+                "ROCm kernel input changed during qualification: "+name)
 
 
 def inspect_private_runtime(sdk,build,bundle):
@@ -269,6 +304,8 @@ def main():
             report,"codec-source-admission-regressions",60)
         run(bounds,[sys.executable,"-B",str(REPO/"tools/ci/test_warp_sync_probe.py")],
             report,"warp-sync-source-admission-regressions",60)
+        run(bounds,[sys.executable,"-B",str(REPO/"tools/ci/test_rocm_kernel_inputs.py")],
+            report,"kernel-source-staging-regressions",30)
         run(bounds,[sys.executable,"-B",str(REPO/"tools/ci/test_lz4_worker_decoder.py")],
             report,"CPU-decoder-source-staging-regressions",60)
         run(bounds,[sys.executable,"-B",str(REPO/"tools/ci/test_lz4_runtime_bundle.py")],
@@ -372,22 +409,10 @@ def main():
                 "runtime-target native object qualification")
             report["hipcomp_runtime_targets"]=private_candidate_receipt
         inputs=root/"compile-input"
-        copies=(("src/gpu/decode_kernel.hip","src/gpu/decode_kernel.hip"),
-                ("src/gpu/decode_kernel.hpp","src/gpu/decode_kernel.hpp"),
-                ("include/flitzfs/gpu_protocol.hpp","src/flitzfs/gpu_protocol.hpp"),
-                ("include/flitzfs/gpu_kernel_api.hpp","src/flitzfs/gpu_kernel_api.hpp"),
-                ("include/flitzfs/gpu_match_protocol.hpp","src/flitzfs/gpu_match_protocol.hpp"),
-                ("include/flitzfs/gpu_match_kernel_api.hpp","src/flitzfs/gpu_match_kernel_api.hpp"),
-                ("include/flitzfs/gpu_anchor_match.hpp","src/flitzfs/gpu_anchor_match.hpp"),
-                ("include/flitzfs/gpu_anchor_kernel_api.hpp","src/flitzfs/gpu_anchor_kernel_api.hpp"))
-        report["kernel_inputs"]=[]
-        for original,relative in copies:
-            source=REPO/original;target=inputs/relative;target.parent.mkdir(parents=True,exist_ok=True)
-            data=source.read_bytes()
-            require(0<len(data)<=1024*1024,"kernel source input budget")
-            with target.open("xb") as out:
-                out.write(data)
-            report["kernel_inputs"].append(dict(path=original,sha256=digest(source),bytes=len(data)))
+        kernel_paths=[original for original, _ in KERNEL_SOURCES]
+        require(not native_git(REPO,"status","--porcelain","--untracked-files=no","--",*kernel_paths),
+            "ROCm kernel sources differ from the qualification commit")
+        report["kernel_inputs"]=stage_kernel_sources(REPO,inputs)
         obj=root/"flitzfs_rocm_decode.obj"
         run(bounds,["powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",
             str(compiler),"-Source",str(inputs/"src/gpu/decode_kernel.hip"),
@@ -1052,6 +1077,7 @@ def main():
         for name, record in report["compiler_inputs"].items():
             require(digest(compiler.parent / name) == record["sha256"],
                 "staged compiler input changed during qualification: " + name)
+        verify_kernel_sources(REPO,inputs,report["kernel_inputs"])
         require(bootstrap.sdk_identity(sdk,lock["version"])==identity,
             "SDK critical inputs changed during compilation")
         if cpu_lz4_source is not None:

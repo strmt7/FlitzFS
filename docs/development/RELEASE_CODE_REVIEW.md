@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 436 files account for 101,548 reviewed lines on the baseline. The
-remaining 54 files and 52,427 baseline lines are queued. Add a
+These 437 files account for 102,737 reviewed lines on the baseline. The
+remaining 53 files and 51,238 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -457,6 +457,7 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Offline compression entry checks](../../tools/ci/test_hipcomp_lz4_entry.py) | `fd669617876697ced3eb233e82d6e1efedf6bb99` | 1–157 | Exact staging and provenance, failure retention, device geometry, target and native symbol refusals |
 | [Offline hipCOMP compiler qualification](../../tools/ci/qualify_hipcomp_candidate.py) | `77f2ef6847ed5bf2316ea6bf23863ade2117ec1c` | 1–326 | Exact source inventory, private compiler inputs, observed headers, output identity and final retirement checks |
 | [Offline hipCOMP qualification fixtures](../../tools/ci/test_hipcomp_candidate.py) | `49078f4f12da0044a994024fb3357a558aa79805` | 1–261 | Pinned manifests and notices, case aliases, exact source objects, bounds and native offload metadata |
+| [Windows ROCm SDK qualification](../../tools/ci/qualify_rocm_sdk.py) | `fcc47479b7a04fc426fef298beb697d884f67c37` | 1–1,189 | Exact toolchain and fixture custody, static AMDGPU builds, Windows refusal and retirement attestations, private diagnostic artifacts |
 | [WinFsp request origin checks](../../tests/test_winfsp_origin.cpp) | `7d7a9f057e48a40d64759f7e8e374cd551006e07` | 1–142 | Synthetic origin refusal without backing reads, foreign and kernel opens, retained cleanup authority |
 | [Windows application budget fixture](../../tests/windows_app_budget.hpp) | `87041f7bbb4d11af4fa01947483a173826e05291` | 1–142 | Physical and commit budgets, Windows job limits and supervised process telemetry |
 | [Initial delete SDK callbacks](../../tests/test_native_initial_delete_sdk.cpp) | `0969014350bb10ff12b4f79ad8da258c610bfc0b` | 1–139 | Direct Cleanup and Close dispatch, early delete ownership and retained handles |
@@ -597,6 +598,9 @@ original baseline.
 | [Admitted image extraction regressions](../../tools/ci/test_hipcomp_lz4_entry.py) | `c511b91ecbb06ad63bddc173356deda20b982d28` | 1–232 | Follow feature-qualified IDs through shared admission and verify the exact selected image bytes |
 | [Native research capture verification](../../tools/ci/hosted_research.py) | `14d3ec241de96ebfddc5d0f6f50eb0a035f790c7` | 1–565 | Verify the provider envelope, bounded native bytes and analyzed Markdown before recording acceptance |
 | [Native research capture regressions](../../tools/ci/test_hosted_research_scope.py) | `71417e53597dbe3ee5e8793036182127c125d06a` | 1–298 | Source scope contracts, retained native denial, bounded reads and no Markdown publication after capture drift |
+| [ROCm compiler input verification](../../tools/ci/qualify_rocm_sdk.py) | `f568e4daabe75253a7c33d114106c655e7de8fb0` | 1–1,215 | Record the bytes supplied to the compiler, require the checked source and revalidate both source and fixture before packaging |
+| [ROCm compiler input regressions](../../tools/ci/test_rocm_kernel_inputs.py) | `2cfa3abe38bc9605657081566704df415cc8e476` | 1–74 | Staged hashes survive a source edit after the read, while final validation refuses changed source or staged headers |
+| [ROCm compiler input workflow](../../.github/workflows/hip-compile.yml) | `2d87db18fd78db8de8ecf79d0c5974a2069dc77f` | 1–183 | Include compiler input regressions in the ROCm qualification trigger |
 | [CPU pipeline retained comparisons](../../tools/ci/compare_cpu_pipeline.py) | `f5d82e6c86425b658fbc630875aeef2ee54ecb0a` | 1–170 | Stream exact comparisons, pin child deadlines, retain failed output and publish only complete reports |
 | [CPU pipeline failure tests](../../tools/ci/test_cpu_pipeline.py) | `473dc6264b8e56213d8527c83026e0f24235002b` | 1–76 | Equal-size archive mismatch and excessive child output preserve actual witness files and suppress success |
 | [CPU pipeline artifact retention](../../.github/workflows/cpu-pipeline.yml) | `1461706ebff6bf727a80268f7cdfb874f789ad17` | 1–86 | Run failure checks and upload either the complete timing report or owned synthetic failure files |

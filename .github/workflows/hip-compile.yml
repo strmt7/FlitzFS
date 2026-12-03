@@ -32,6 +32,7 @@ on:
     paths:
       - 'tools/rocm-sdk-lock.json'
       - 'tools/ci/qualify_rocm_sdk.py'
+      - 'tools/ci/test_rocm_kernel_inputs.py'
       - 'tools/ci/stage_lz4_runtime_bundle.py'
       - 'tools/ci/test_lz4_runtime_bundle.py'
       - 'tools/ci/stage_lz4_worker_decoder.py'
