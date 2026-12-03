@@ -2515,6 +2515,107 @@ void dense_mixed_reuse() {
   }
 }
 
+void dense_reclaim_timing() {
+  constexpr unsigned edits=4;
+  for(auto unit:{4096U,65536U}) {
+    auto seed=std::make_shared<DenseTailRam>();
+    seed->bytes.failure_unit=unit;
+    Bytes initial;
+    std::uint64_t inode=0;
+    {
+      auto session=NativeVolumeFile::create_dense(seed,seed->bytes.capacity,id(81),id(82),limits,raw);
+      initial=establish_history(session);
+      inode=session.snapshot().stat("payload").inode;
+    }
+    std::array<Bytes,edits> writes;
+    for(unsigned i=0;i<edits;++i)writes[i]=data(initial.size(),4329+i);
+    std::optional<std::uint64_t> sequence;
+    for(bool early:{false,true}) {
+      auto backing=DenseTailRam::replay(*seed);
+      auto session=NativeVolumeFile::resume(backing,id(81),raw);
+      std::optional<NativeFilesystemSnapshot> pin(session.snapshot());
+      const auto initial_space=session.dense_file_space().value();
+      auto peak_eof=initial_space.file_end,held_peak_eof=peak_eof;
+      const auto sample=[&] {
+        const auto space=session.dense_file_space().value();
+        require(space.allocated_file_bytes==space.file_end,"dense timing fixture lost allocation accounting");
+        peak_eof=(std::max)(peak_eof,space.file_end);
+        if(pin)held_peak_eof=(std::max)(held_peak_eof,space.file_end);
+      };
+      std::uint64_t copy_reads=0,copy_writes=0,copy_flushes=0;
+      const auto publish=[&] {
+        const auto reads=backing->bytes.read_bytes,written=backing->bytes.write_bytes;
+        const auto fences=backing->bytes.flushes;
+        require(stage_compaction(session,83)==Reclaim::ready &&
+            session.advance_persistent_reclamation({})==Reclaim::published && session.volume_info().selection.epoch==2,
+            "dense timing fixture could not publish the same replacement epoch");
+        copy_reads=backing->bytes.read_bytes-reads;
+        copy_writes=backing->bytes.write_bytes-written;
+        copy_flushes=backing->bytes.flushes-fences;
+        sample();
+      };
+      const auto require_pin=[&] {
+        const auto before=session.dense_file_space().value();
+        const auto calls=backing->bytes.calls;
+        require(session.advance_persistent_reclamation({})==Reclaim::pinned && backing->bytes.calls==calls &&
+            session.dense_file_space().value().owned_payload_bytes==before.owned_payload_bytes,
+            "early replacement modified held backing ownership");
+      };
+      if(early) {
+        publish();
+        require_pin();
+      }
+      auto minimum_foreground_free=session.indexed_volume_space().free_bytes;
+      const auto foreground_reads=backing->bytes.read_bytes,foreground_writes=backing->bytes.write_bytes;
+      const auto foreground_flushes=backing->bytes.flushes;
+      for(const auto& payload:writes) {
+        update(session,payload);
+        sample();
+        minimum_foreground_free=(std::min)(minimum_foreground_free,session.indexed_volume_space().free_bytes);
+      }
+      const auto edit_reads=backing->bytes.read_bytes-foreground_reads;
+      const auto edit_writes=backing->bytes.write_bytes-foreground_writes;
+      const auto edit_flushes=backing->bytes.flushes-foreground_flushes;
+      require(pin->read("payload",0,kNativeExtentBytes)==initial && pin->stat("payload").inode==inode &&
+          session.snapshot().read("payload",0,kNativeExtentBytes)==writes.back(),
+          "compaction timing changed retained or acknowledged data");
+      if(early)require_pin();
+      pin.reset();
+      if(!early)publish();
+      const auto retire_reads=backing->bytes.read_bytes,retire_writes=backing->bytes.write_bytes;
+      const auto retire_flushes=backing->bytes.flushes;
+      const auto before_retirement=session.dense_file_space().value();
+      // Include dense tail relocation and shortening in the settlement cost.
+      unsigned retirement_steps=0;
+      for(;retirement_steps<32;++retirement_steps) {
+        const auto step=session.advance_persistent_reclamation({},NativeVolumeReclaimMode::release_backing);
+        if(step==Reclaim::idle)break;
+        require(step==Reclaim::retiring,"dense timing fixture failed while settling the old range");
+        sample();
+      }
+      const auto settled=session.dense_file_space().value();
+      require(retirement_steps && retirement_steps<32 && settled.file_end<peak_eof &&
+          settled.owned_payload_bytes<before_retirement.owned_payload_bytes,
+          "backing release left the modeled tail occupied after retiring the old ownership");
+      const auto reopened=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),id(81));
+      const auto& view=reopened.filesystem();
+      view.verify_all();
+      require(reopened.info().selection.epoch==2 && view.stat("payload").inode==inode &&
+          view.read("payload",0,kNativeExtentBytes)==writes.back() && view.read("witness",0,1000)==witness_bytes &&
+          (!sequence || *sequence==view.sequence()),"compaction schedules did not preserve the same final state");
+      sequence=view.sequence();
+      std::cout<<"dense_reclaim_timing unit="<<unit<<" early="<<early<<" edits="<<edits
+          <<" initial_eof="<<initial_space.file_end<<" pinned_peak_eof="<<held_peak_eof<<" peak_eof="<<peak_eof
+          <<" settled_eof="<<settled.file_end<<" settled_owned="<<settled.owned_payload_bytes
+          <<" min_foreground_free="<<minimum_foreground_free<<" copy_reads="<<copy_reads<<" copy_writes="<<copy_writes
+          <<" copy_flushes="<<copy_flushes<<" edit_reads="<<edit_reads<<" edit_writes="<<edit_writes
+          <<" edit_flushes="<<edit_flushes<<" retire_reads="<<backing->bytes.read_bytes-retire_reads
+          <<" retire_writes="<<backing->bytes.write_bytes-retire_writes<<" retire_flushes="<<backing->bytes.flushes-retire_flushes
+          <<" retire_steps="<<retirement_steps<<'\n';
+    }
+  }
+}
+
 void selected_file_recovery() {
   using Scope=NativeRecoveryScope;
   const auto prefix=data(3119,718);
@@ -4398,6 +4499,7 @@ int main(int argc,char** argv){
       dense_session_reuse();
       dense_compaction_admits_exact_target();
       dense_mixed_reuse();
+      dense_reclaim_timing();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";
       return 0;

@@ -1,0 +1,223 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T22:00:22+00:00",
+  "base_commit": "a7982f6f0cb86c62cf68d0e8e55d2af6d978cb08",
+  "base_tree": "07849e24504337f714cf219cab1274d4a91f23f0",
+  "source_blobs": {
+    "include/flitzfs/native_session.hpp": "b851c374f97212ebb01e34b84822c027abc32cc0",
+    "src/native_volume_file.cpp": "7fd9c18043ee00ef4ade6f3a33fbebd8d56231ce",
+    "tests/test_native_volume_file.cpp": "c5130e0dae3f93d3792b5b4efb51a5fdb71395fd",
+    "tests/dense_file_fixture.hpp": "fb5557f4d4f3fdd22138098db5806e8cf8248acf",
+    "src/dense_volume_backing.cpp": "93ca16e59dc1dd797de26dc26dde0bf16089627a"
+  },
+  "control_reclaimer_blob": "de8e1862dcb485eecadd3e5cb576e250df5bc56e",
+  "scope": "Linux x64 raw and codec-enabled dense ordinary-file model in RAM, plus Windows x64 syntax.",
+  "method": "Replay the same obsolete history and four acknowledged overwrites at 4 KiB and 64 KiB. Publish one replacement before the writes or after the held reader closes. Verify retained bytes, final namespace sequence, original inode and both files after independent reopen. Measure highest file EOF over the trace and during the hold, minimum logical image free space over the foreground edits, and separate copy/publication, foreground and retirement I/O and fences. Retirement supplies no new identity.",
+  "control": {
+    "measurement_log_sha256": "e0da09dddbee581d60d6083da74ef651d76ab3255fd35cb179c6512eaf76e46f",
+    "regression_log_sha256": "234bdc9f0987614a7f08001c493fe60f553c5686dc218e6d983956a0a255ee0f",
+    "regression_exit_code": 1,
+    "regression_failure": "after 398 checks: backing release left the modeled tail occupied after retiring the old ownership",
+    "unchanged_cases": [
+      {
+        "unit": 4096,
+        "early": 0
+      },
+      {
+        "unit": 4096,
+        "early": 1
+      },
+      {
+        "unit": 65536,
+        "early": 0
+      }
+    ],
+    "changed_case": {
+      "unit": 65536,
+      "early": 1,
+      "edits": 4,
+      "initial_eof": 1441792,
+      "pinned_peak_eof": 2359296,
+      "peak_eof": 2359296,
+      "settled_eof": 2359296,
+      "settled_owned": 1179648,
+      "min_foreground_free": 7471104,
+      "copy_reads": 705718,
+      "copy_writes": 909344,
+      "copy_flushes": 7,
+      "edit_reads": 406380,
+      "edit_writes": 979072,
+      "edit_flushes": 20,
+      "retire_reads": 131456,
+      "retire_writes": 224,
+      "retire_flushes": 2,
+      "retire_steps": 1
+    }
+  },
+  "candidate": [
+    {
+      "unit": 4096,
+      "early": 0,
+      "edits": 4,
+      "initial_eof": 917504,
+      "pinned_peak_eof": 1114112,
+      "peak_eof": 1310720,
+      "settled_eof": 720896,
+      "settled_owned": 458752,
+      "min_foreground_free": 7831552,
+      "copy_reads": 705718,
+      "copy_writes": 499872,
+      "copy_flushes": 7,
+      "edit_reads": 405836,
+      "edit_writes": 385152,
+      "edit_flushes": 18,
+      "retire_reads": 787312,
+      "retire_writes": 197056,
+      "retire_flushes": 6,
+      "retire_steps": 3
+    },
+    {
+      "unit": 4096,
+      "early": 1,
+      "edits": 4,
+      "initial_eof": 917504,
+      "pinned_peak_eof": 1310720,
+      "peak_eof": 1310720,
+      "settled_eof": 917504,
+      "settled_owned": 655360,
+      "min_foreground_free": 8052736,
+      "copy_reads": 705718,
+      "copy_writes": 499872,
+      "copy_flushes": 7,
+      "edit_reads": 405932,
+      "edit_writes": 385248,
+      "edit_flushes": 18,
+      "retire_reads": 1443264,
+      "retire_writes": 393952,
+      "retire_flushes": 10,
+      "retire_steps": 5
+    },
+    {
+      "unit": 65536,
+      "early": 0,
+      "edits": 4,
+      "initial_eof": 1441792,
+      "pinned_peak_eof": 1966080,
+      "peak_eof": 2359296,
+      "settled_eof": 917504,
+      "settled_owned": 655360,
+      "min_foreground_free": 6946816,
+      "copy_reads": 705718,
+      "copy_writes": 909344,
+      "copy_flushes": 7,
+      "edit_reads": 406252,
+      "edit_writes": 978944,
+      "edit_flushes": 20,
+      "retire_reads": 1180528,
+      "retire_writes": 393664,
+      "retire_flushes": 6,
+      "retire_steps": 3
+    },
+    {
+      "unit": 65536,
+      "early": 1,
+      "edits": 4,
+      "initial_eof": 1441792,
+      "pinned_peak_eof": 2359296,
+      "peak_eof": 2359296,
+      "settled_eof": 1441792,
+      "settled_owned": 1179648,
+      "min_foreground_free": 7471104,
+      "copy_reads": 705718,
+      "copy_writes": 909344,
+      "copy_flushes": 7,
+      "edit_reads": 406380,
+      "edit_writes": 979072,
+      "edit_flushes": 20,
+      "retire_reads": 2491840,
+      "retire_writes": 918240,
+      "retire_flushes": 10,
+      "retire_steps": 5
+    }
+  ],
+  "binary_sha256": {
+    "control": "0b798dad5f51fd5961699d207b4a0c6eac8822a6925afb3f2109ec586fd123ad",
+    "raw": "1204f51346ceadb701fcaac7e2867a36d32e62cc2726045207402f8abf504151",
+    "codecs": "2b22495fd882acdb427fe470196e48c76e76af4cbe4dc1fbe2dd0cd42fbd918e"
+  },
+  "linux": {
+    "raw": {
+      "dense-session": {
+        "sha256": "ab55eb9b15979d6e66065bb4422d1102e74697a53c26dc93377d68a845d4f161",
+        "result": "PASS: 407 dense volume session checks"
+      },
+      "dense-session-cuts": {
+        "sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+        "result": "PASS: 1664 dense publication recovery checks"
+      },
+      "dense-tail": {
+        "sha256": "db8b6fcb44377df8e9d68c48bcec0883a84228d4dd4177f2c63426816a618292",
+        "result": "PASS: 344 dense tail checks"
+      },
+      "packed-range-reclaim": {
+        "sha256": "21349a7a052dff7be205f36adcd2a604587864bdfc6de0f5b1a076a0c821313d",
+        "result": "PASS: 6095 packed owned-range checks"
+      },
+      "range-publication-cuts": {
+        "sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+        "result": "PASS: 1503 memory-backed volume-file checks"
+      },
+      "selected-file-recovery": {
+        "sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+        "result": "PASS: 1038 selected native recovery checks"
+      }
+    },
+    "codecs": {
+      "dense-session": {
+        "sha256": "512f1cccc02a57fa53e6b7c41babb341f1f83c8902342497a5ec96fe952d54b6",
+        "result": "PASS: 898 dense volume session checks"
+      },
+      "dense-session-cuts": {
+        "sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+        "result": "PASS: 1664 dense publication recovery checks"
+      },
+      "dense-tail": {
+        "sha256": "db8b6fcb44377df8e9d68c48bcec0883a84228d4dd4177f2c63426816a618292",
+        "result": "PASS: 344 dense tail checks"
+      },
+      "packed-range-reclaim": {
+        "sha256": "21349a7a052dff7be205f36adcd2a604587864bdfc6de0f5b1a076a0c821313d",
+        "result": "PASS: 6095 packed owned-range checks"
+      },
+      "range-publication-cuts": {
+        "sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+        "result": "PASS: 1503 memory-backed volume-file checks"
+      },
+      "selected-file-recovery": {
+        "sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+        "result": "PASS: 1038 selected native recovery checks"
+      },
+      "dense-allocation": {
+        "sha256": "0afb97af50e56c3e77f9dfd8960a4a22da82a7df043b66948d553bb126dd16aa",
+        "result": "PASS: 291 dense ownership checks"
+      },
+      "dense-cross-group": {
+        "sha256": "ac169deeb7f793022f855125252351e07dda5436a570f3ad538b27a869ce817a",
+        "result": "PASS: 4362 dense cross-group checks"
+      },
+      "dense-cross-native": {
+        "sha256": "ae694f54fa338d19dea78a1a2e6547911d2257d8b35c3ffcd1d4d64a3653f326",
+        "result": "PASS: 211 modeled native cross-group checks"
+      },
+      "sealed-ranges": {
+        "sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf",
+        "result": "PASS: 20620 paired sealed range checks"
+      }
+    }
+  },
+  "windows_syntax": {
+    "sha256": "3f824d82e3633cf166e3aa6419c73db3e79e9faa110a4bdbb1f384d8e3447697",
+    "result": "PASS: Windows x64 syntax and documentation checks"
+  },
+  "limits": "Both timings complete one new selection. The candidate permits already eligible tail work for calls in release_backing mode with an empty identity factory. The modeled EOF and write counters do not measure storage media behavior or establish an automatic timing policy."
+}

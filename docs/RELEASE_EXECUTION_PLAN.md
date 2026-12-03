@@ -412,6 +412,17 @@ The measured replacement and retirement costs give the mounted trace a
 control for testing whether to copy immediately when a reader delays reuse.
 [Shared-base retirement evidence](evidence/cloud-shared-base-reader-reclaim-2026-12-03.json)
 
+Matched dense RAM trials applied four foreground rewrites around early
+and deferred replacement. Waiting for the reader reduced peak EOF during
+the pin by 192 KiB at 4 KiB and 384 KiB at 64 KiB. Early replacement gave
+the active image at least 216 KiB and 512 KiB more foreground free space,
+respectively. Both schedules reached the same overall peak and recovered
+the same files. At 64 KiB, an explicit backing release could finish a
+further 896 KiB of tail shortening after the scheduler let it proceed
+without an image identity. Vary foreground growth and admitted backing
+headroom before choosing an automatic timing policy.
+[Matched timing and release evidence](evidence/cloud-dense-reclaim-timing-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

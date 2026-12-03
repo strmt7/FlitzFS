@@ -302,12 +302,16 @@ execution and mounted client behavior in the Windows hardware run.
    trace retains two generations after sequential member rewrites. Their
    union counts the same stored base once, and either reader can close first.
    The old range becomes reusable only after the last reader closes.
-   Before changing scheduling, compare immediate copy with deferral under
-   identical foreground demand and pinned generations. Capture peak target
-   allocation and the protected source union at publication. Record bytes
-   that could be released before and after each reader closes. Price both
-   choices against measured copy, verification, and retirement I/O and fences.
-   Use the qualified provider tail observation for any claimed EOF gain.
+   A matched dense trace now compares publication before four identical
+   rewrites with publication after the reader closes. Early publication gives
+   the selected image more foreground space. Deferred publication lowers
+   held and settled EOF. Release-only work can finish qualified dense tail
+   maintenance when a new copy is pending and no identity source was supplied.
+   Next, vary the foreground burst and admitted backing capacity on the same
+   source. Find where deferral declines an otherwise fitting write, or early
+   publication consumes headroom needed by the foreground. Compare recovery
+   after both schedules with the same acknowledgement trace, and use the
+   qualified provider tail observation for any claimed physical gain.
    [Held-out replay and invocation](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
    [Compaction and retirement evidence](../evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
    [Handoff audit evidence](../evidence/cloud-indexed-handoff-audit-reuse-2026-12-03.json)
@@ -316,6 +320,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Bound source evidence](../evidence/cloud-indexed-handoff-bound-source-2026-12-03.json)
    [Protected units and released allocation](../evidence/cloud-reclamation-unit-coverage-2026-12-03.json)
    [Shared base across retained generations](../evidence/cloud-shared-base-reader-reclaim-2026-12-03.json)
+   [Dense reclamation timing and release eligibility](../evidence/cloud-dense-reclaim-timing-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

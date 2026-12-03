@@ -344,10 +344,15 @@ class NativeFileSession final {
   bool inactive_image_retirement_ready() const noexcept;
   NativeVolumeReclaimProgress advance_persistent_reclamation(const std::function<StoreIdentity()>&,
       bool allow_cold=false,detail::NativeSealScratchOffer={});
-  // Release already reclaimable backing under its own storage opportunity.
-  // Cold codec screening and sealing require include_cold.
-  NativeVolumeReclaimProgress advance_persistent_reclamation(const std::function<StoreIdentity()>&,
-      NativeVolumeReclaimMode,detail::NativeSealScratchOffer={});
+  /// Advance one reclamation step on the serialized session owner.
+  /// With release_backing and an empty identity source, eligible dense tail work can proceed while a copy is pending.
+  /// @param[in] next_identity Factory called when starting a new image, or empty to skip new image creation.
+  /// @param[in] mode Requested work. Cold codec screening and sealing require include_cold.
+  /// @param[in] scratch Optional private workspace offer for sealing.
+  /// @return Progress of the admitted step.
+  /// @throws NativeFsError If the session is fenced or moved from. Uncertain publication can propagate provider errors.
+  NativeVolumeReclaimProgress advance_persistent_reclamation(const std::function<StoreIdentity()>& next_identity,
+      NativeVolumeReclaimMode mode,detail::NativeSealScratchOffer scratch={});
   // One memory-only cleanup step after a fresh resource observation.
   bool shed_persistent_seal_scratch(std::uint64_t retained_bytes) noexcept;
   void cancel_persistent_reclamation() noexcept;

@@ -601,7 +601,8 @@ Progress NativeVolumeFileReclaimer::advance(NativeFileSession& session,const std
     }
     catch(const std::exception&){phase_=Phase::failed;return Progress::failed;}
   }
-  if(dense_work_pending(session,mode) && !image_work_pending(session,false))
+  const bool release_only=mode==NativeVolumeReclaimMode::release_backing && !identity;
+  if(dense_work_pending(session,mode) && (release_only || !image_work_pending(session,false)))
     return advance_dense(session.volume_info());
   if(phase_==Phase::idle && !identity)return Progress::idle;
   if(!image_pending)return Progress::idle;

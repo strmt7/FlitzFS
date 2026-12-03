@@ -462,6 +462,14 @@ group boundary with a held reader, two upgraded anchors, independent CPU
 reopen and a continued write.
 [Mounted retirement evidence](evidence/windows-mounted-packed-retirement-2026-11-23.json)
 
+An explicit `release_backing` step with an empty identity source can
+relocate eligible dense tail units and shorten the file after inactive
+range retirement, even when the active image has enough obsolete data
+for a new copy. The release step keeps the current selector and its
+backing checks. Callers that supply an identity still give pending image
+work priority over tail relocation.
+[Matched compaction timing and release evidence](evidence/cloud-dense-reclaim-timing-2026-12-03.json)
+
 A subsequent signed-driver guest trace mounted each backing for three
 cycles with two files totaling 725,104 logical bytes after every burst.
 Each cycle wrote and flushed 16 revisions. The later cycles deleted and
