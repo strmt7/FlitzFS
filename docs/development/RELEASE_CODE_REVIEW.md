@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 418 files account for 97,947 reviewed lines on the baseline. The
-remaining 72 files and 56,028 baseline lines are queued. Add a
+These 420 files account for 98,424 reviewed lines on the baseline. The
+remaining 70 files and 55,551 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -448,6 +448,8 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Offline wave probe admission tests](../../tools/ci/test_warp_sync_probe.py) | `47861fbf970c3121b026162d2b070ef18d469dd7` | 1–114 | Canonical and physical source representations, bounded file access and exact dependency paths |
 | [Offline wave probe qualifier](../../tools/ci/qualify_warp_sync.py) | `07858dbcd43611d1efc97315a6ea3cb289aef5a0` | 1–157 | Exact SDK header and dependency witness, bounded offline compiler and output inspection |
 | [Native-wave source transformation](../../tools/ci/hipcomp_native_sync.py) | `c82fe2fc76e7482e559280f0adb7cce629963c6c` | 1–202 | Closed canonical replacements, retained source, guarded index reads and independently compiled integer oracle |
+| [Windows writable report verifier](../../tools/ci/verify_windows_write_probe.py) | `cc2a3a660fd63bfd8ce9525be47acb8f3524aeb4` | 1–236 | Exact profile schemas, external-client identity, independent continuation and retained mode compatibility |
+| [Windows writable report tests](../../tools/ci/test_windows_write_probe.py) | `8c8144bf4c23c6b9b8e152ca7addbecefd26bc55` | 1–241 | Exact ordinary, external, RAM and restart contracts, strict types and digest reconciliation |
 | [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -592,6 +594,8 @@ original baseline.
 | [HIP worker bundle read bounds](../../tools/ci/stage_hip_worker_bundle.py) | `5fedf635379ace4514d1132f08369afb0309ab8` | 1–123 | Admit only the inspected DLL bytes during reads and staged copies |
 | [LZ4 runtime bundle read bounds](../../tools/ci/stage_lz4_runtime_bundle.py) | `f321f87f1021e969367077e40bf97674edb3bd31` | 1–136 | Bound source reads to the inspected byte count and reject growth before staging |
 | [Bundle source mutation tests](../../tools/ci/test_lz4_runtime_bundle.py) | `3e510cf74ed66f5924ef1e12406f949d90b5125d` | 1–150 | Prove bounded source reads and inspect the retained copy after growth during staging |
+| [Bounded writable report reads](../../tools/ci/verify_windows_write_probe.py) | `354c311081033fde83bd81c91e091177ddb19f94` | 1–236 | Share bounded single and restart reads while keeping exact JSON and lifecycle verification |
+| [Writable report growth tests](../../tools/ci/test_windows_write_probe.py) | `5e752e706dad729efe8885f48812824b55bff587` | 1–265 | Preserve valid JSON and stop file growth at the inspected size plus one detection byte |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

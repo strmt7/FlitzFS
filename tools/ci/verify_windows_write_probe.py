@@ -146,19 +146,19 @@ def unique_object(pairs: list[tuple[str, object]]) -> dict:
         result[key] = value
     return result
 
-def read_report(path: Path) -> dict:
+def read_report_data(path: Path, label: str) -> bytes:
     size = regular(path).st_size
-    require(0 < size <= REPORT_CAP, "report byte budget")
-    data = path.read_bytes()
-    require(len(data) == size and b"\0" not in data, "report changed/NUL")
-    return json.loads(data.decode("utf-8"), object_pairs_hook=unique_object)
+    require(0 < size <= REPORT_CAP, f"{label} byte budget")
+    with path.open("rb") as stream:
+        data = stream.read(size + 1)
+    require(len(data) == size and b"\0" not in data, f"{label} changed/NUL")
+    return data
+
+def read_report(path: Path) -> dict:
+    return json.loads(read_report_data(path, "report").decode("utf-8"), object_pairs_hook=unique_object)
 
 def read_restart_records(path: Path) -> list[dict]:
-    size = regular(path).st_size
-    require(0 < size <= REPORT_CAP, "restart report byte budget")
-    data = path.read_bytes()
-    require(len(data) == size and b"\0" not in data, "restart report changed/NUL")
-    lines = data.decode("utf-8").splitlines()
+    lines = read_report_data(path, "restart report").decode("utf-8").splitlines()
     require(len(lines) == 2 and all(lines), "exactly source and continuation records required")
     return [json.loads(line, object_pairs_hook=unique_object) for line in lines]
 

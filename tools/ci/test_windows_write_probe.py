@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Reject mismatched/partial writable checkpoint evidence before mounted trials."""
 from copy import deepcopy
+from io import BytesIO
 import json
+from pathlib import Path
+from types import SimpleNamespace
 import unittest
-from verify_windows_write_probe import validate_pair, validate_continuation, validate_ram_report, unique_object
+from unittest.mock import patch
+from verify_windows_write_probe import (read_report, read_restart_records, validate_pair,
+                                        validate_continuation, validate_ram_report, unique_object)
 
 COMMIT = "a" * 40
 def reports(profile):
@@ -236,6 +241,25 @@ class Evidence(unittest.TestCase):
                     with self.assertRaises(ValueError):validate_pair(*reports(actual), selected, COMMIT)
         with self.assertRaises(ValueError):
             json.loads('{"schema":1,"schema":2}', object_pairs_hook=unique_object)
+
+    def test_report_readers_bound_growth_after_inspection(self):
+        path = Path("in-memory-report.json")
+        one = b'{"schema":1}\n'
+        for read_report_file, raw, expected in (
+                (read_report, one, {"schema": 1}),
+                (read_restart_records, one * 2, [{"schema": 1}, {"schema": 1}])):
+            for content in (raw, raw + b"growth"):
+                with self.subTest(reader=read_report_file.__name__, size=len(content)):
+                    with BytesIO(content) as stream, \
+                         patch("verify_windows_write_probe.regular", return_value=SimpleNamespace(st_size=len(raw))), \
+                         patch.object(Path, "open", return_value=stream), \
+                         patch.object(stream, "read", wraps=stream.read) as read:
+                        if content == raw:
+                            self.assertEqual(read_report_file(path), expected)
+                        else:
+                            with self.assertRaisesRegex(ValueError, "report changed"):
+                                read_report_file(path)
+                        read.assert_called_once_with(len(raw) + 1)
 
 if __name__ == "__main__":
     unittest.main()

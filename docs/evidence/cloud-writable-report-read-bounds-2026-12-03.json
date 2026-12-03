@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T11:31:05+00:00",
+  "source": {
+    "commit": "da8ef084d89f83a13aa1c583dbefe1d9f6616752",
+    "tree": "1aa17e2c1f4037ac40d2c0e36860c96eb838737a",
+    "tested_diff_sha256": "e43f6dde46dc90e429537e04bfedbc3c466ce8913f561e52dca9c9a876eb1cd8"
+  },
+  "local": {
+    "python": "CPython 3.14.10",
+    "tests_passed": 10,
+    "test_log_sha256": "d5c42298542e8087193ca809f6dfcba308030c868c5e717efbc32ab0ad47b9de",
+    "control_log_sha256": "74f69926fa4abf556d9c01f287a0b1e32d3871adc91384cf0f0823e1082122a0",
+    "old_read_requests": "Read without a size bound after admission, including on the report growth path.",
+    "candidate_read_requests": "Read the inspected bytes plus one byte to detect growth.",
+    "report_byte_cap": 2048
+  },
+  "hosted_input_replay": {
+    "replay_log_sha256": "4526f43fc784168361ff6c26108fa4938103218c69e072049036f268613db043",
+    "commit": "68804c317f2e9d36a91f044789581f5f6082c45b",
+    "workflow": 47069843717,
+    "profiles": [
+      {
+        "profile": "basic",
+        "artifact": 15704905871,
+        "artifact_sha256": "ffa4ad48b25904dbbac95ae7922ac1ef0ee5bac6bb43fbf9b64c7f67c193a21a",
+        "files": 2,
+        "records": 2
+      },
+      {
+        "profile": "mutations",
+        "artifact": 15703249359,
+        "artifact_sha256": "9d6be70f1ddd455f9de6da4bf7a3f60635424d7b1e784acab8ec0d60b03c94ce",
+        "files": 2,
+        "records": 2
+      },
+      {
+        "profile": "delete",
+        "artifact": 15703603303,
+        "artifact_sha256": "8b1a0b4f6e4a23d40bc5a6237a31b1fffa1c1031ef48a98e8fb0e9c136402704",
+        "files": 2,
+        "records": 2
+      },
+      {
+        "profile": "crash",
+        "artifact": 15703019776,
+        "artifact_sha256": "14c0e4ffa07162f76a6a471eb57ccf09c5d1c2f33fa18d58640d338814da93f9",
+        "files": 2,
+        "records": 2
+      },
+      {
+        "profile": "restart",
+        "artifact": 15705325115,
+        "artifact_sha256": "cb8601fcde1af47974b16cb499ebee9dc52f28b2f1c8c151f64df0b59d133287",
+        "files": 2,
+        "records": 3
+      },
+      {
+        "profile": "crash-restart",
+        "artifact": 15704187910,
+        "artifact_sha256": "8c962f7f96d4e3cd7f0a3dfe6ff9411cd457efc5b767350638787c1ceb8df441",
+        "files": 2,
+        "records": 3
+      },
+      {
+        "profile": "ram-handoff",
+        "artifact": 15703019709,
+        "artifact_sha256": "382e9d4a3eafb3332b94bff9e894bb600e37459383c7b92feb6621a089632fd8",
+        "files": 1,
+        "records": 1
+      }
+    ],
+    "identical_reports": true
+  },
+  "scope": "Portable validation of genuine preserved Windows writable, restart and RAM handoff reports. The test replays the evidence parser against the exact hosted archives."
+}
