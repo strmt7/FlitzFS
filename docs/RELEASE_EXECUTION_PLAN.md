@@ -501,6 +501,17 @@ and reader lifetime in the mounted trace before using the forecast for
 automatic choice.
 [Extent-aware growth forecast and exact admission replay](evidence/cloud-dense-reclaim-growth-forecast-2026-12-03.json)
 
+Indexed commit results now measure encoded records, index pages and padding
+separately. In the 64 KiB RAM controls, sharing banks cut the protected
+append span from 256 KiB to 128 KiB for the same inline write, promotion
+and index split. The split wrote 24 KiB of index replicas compared with
+8 KiB before it. Both layouts recorded the same encoded record and index
+bytes. The codec-enabled retained-tail write reduced record bytes from
+972 to 750 and occupied the same append span at each geometry. Use these
+counters to compare allowances across tree growth and bank geometry, and
+keep an independent replay of the complete image and both root writes.
+[Append components and physical readback](evidence/cloud-indexed-append-components-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

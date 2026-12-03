@@ -242,6 +242,7 @@ struct IndexedContentSample {
 struct NativeIndexedAppend {
   StoreIdentity image{};
   std::uint64_t protected_bytes=0;
+  PagedStoreAppendComponents components{};
 };
 struct NativeFsCommit {
   StoreCommitInfo storage;

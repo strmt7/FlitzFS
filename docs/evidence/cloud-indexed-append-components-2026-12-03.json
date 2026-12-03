@@ -1,0 +1,319 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T23:31:26+00:00",
+  "base_commit": "513da8b715e9192f87661bc9611a323df6d3fb28",
+  "base_tree": "f4704348587c2c6c73b527ee414ef9d032d57096",
+  "source_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "1adf14cb521b224c560c5fe417061d82b0b1338e",
+    "include/flitzfs/paged_store.hpp": "84b0395948614304c242eb5997c55d3047dffff0",
+    "src/native_indexed_volume.cpp": "3c8cf5b153c326f1aed8febcb95d3fc00e7af943",
+    "src/native_name_index.cpp": "32583022467e74cd565b1bdf6e591a4f5e9bef14",
+    "src/native_name_index.hpp": "07df5de479b51960561ee8066b876ff911881363",
+    "src/paged_store.cpp": "698f62d501e2ba7deec27b26dee060c83f141b40",
+    "tests/test_native_indexed_volume.cpp": "9090f27f32b9567255aa9203060dea4e8d36b603"
+  },
+  "scope": "Linux x64 Release RAM fixtures at 4 KiB and 64 KiB failure units. Raw and codec-enabled builds plus Windows x64 syntax.",
+  "method": "Reopen a distinct durable RAM copy at each checked publication. Verify it and walk all selected physical object records and index pages. Count the two copies of every record and page placed after the prior append floor, then reconcile the receipt's padding and total. Compare total backing writes with the append span plus two fixed root writes. Exercise an inline write, inline-to-extent promotion, a verified increase in paged index height, a constrained no-op, refusal before provider writes, and another write after recovery skips a retained 17-byte tail.",
+  "layout_note": "The 4 KiB shared request uses the same bank placement as separate because one metadata page fills a failure unit. Compact roots are independently checked at 4 KiB. The 64 KiB shared request allows records and index pages in one bank pair.",
+  "accounting_note": "The receipt describes appended virtual image bytes. The record column includes encoded native namespace metadata and record framing. The page column counts the paged object index. Roots, the preexisting recovery gap and provider mapping are outside this append receipt.",
+  "existing_forecast_holdouts_matched": 16,
+  "raw": {
+    "passed": 24,
+    "binary_sha256": "24de325cf7f2b666994c129734e06a09aae9b5fb260810a45da7db57b737a9a2",
+    "logs_sha256": {
+      "raw-ctest.log": "00d55e2594a8f1e54459312b8ae05431e0d51bf1948c95e83e605c8f519460f5",
+      "raw-build.log": "75f5863801641c4544830a1c90eb8be908595f38ca51cb78e7a67ffb83ef4e77",
+      "raw-core-build.log": "8cfe1472eeea4043af6ad7f6b7425c10075b7793cda352df0f3a191cae3b9b86"
+    }
+  },
+  "codecs": {
+    "passed": 24,
+    "binary_sha256": "e25831666ac930e3acf080d2092d42700debd82935c8350b727b309981518a07",
+    "logs_sha256": {
+      "codecs-ctest.log": "d5fef66c4346e3ed12ccc38c9dd2c2134352939f90f3e285306c3e43aa242690",
+      "codecs-build.log": "398e09d4b62a59575655781f066c760b89a6dd8bd4c626b703ee63096d3280f1"
+    },
+    "codec_source_commits": {
+      "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+      "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    }
+  },
+  "measurements": {
+    "raw_build": [
+      {
+        "unit": 4096,
+        "banks": "separate",
+        "stage": "inline",
+        "appended": 16384,
+        "records": 3164,
+        "pages": 8192,
+        "padding": 5028
+      },
+      {
+        "unit": 4096,
+        "banks": "separate",
+        "stage": "promotion",
+        "appended": 16384,
+        "records": 7104,
+        "pages": 8192,
+        "padding": 1088
+      },
+      {
+        "unit": 4096,
+        "banks": "separate",
+        "stage": "index_split",
+        "appended": 65536,
+        "records": 39816,
+        "pages": 24576,
+        "padding": 1144
+      },
+      {
+        "unit": 4096,
+        "banks": "separate",
+        "stage": "retained_tail",
+        "appended": 28672,
+        "records": 972,
+        "pages": 16384,
+        "padding": 11316
+      },
+      {
+        "unit": 4096,
+        "banks": "shared",
+        "stage": "inline",
+        "appended": 16384,
+        "records": 3164,
+        "pages": 8192,
+        "padding": 5028
+      },
+      {
+        "unit": 4096,
+        "banks": "shared",
+        "stage": "promotion",
+        "appended": 16384,
+        "records": 7104,
+        "pages": 8192,
+        "padding": 1088
+      },
+      {
+        "unit": 4096,
+        "banks": "shared",
+        "stage": "index_split",
+        "appended": 65536,
+        "records": 39816,
+        "pages": 24576,
+        "padding": 1144
+      },
+      {
+        "unit": 4096,
+        "banks": "shared",
+        "stage": "retained_tail",
+        "appended": 28672,
+        "records": 972,
+        "pages": 16384,
+        "padding": 11316
+      },
+      {
+        "unit": 4096,
+        "banks": "compact",
+        "stage": "inline",
+        "appended": 16384,
+        "records": 3164,
+        "pages": 8192,
+        "padding": 5028
+      },
+      {
+        "unit": 4096,
+        "banks": "compact",
+        "stage": "promotion",
+        "appended": 16384,
+        "records": 7104,
+        "pages": 8192,
+        "padding": 1088
+      },
+      {
+        "unit": 4096,
+        "banks": "compact",
+        "stage": "index_split",
+        "appended": 65536,
+        "records": 39816,
+        "pages": 24576,
+        "padding": 1144
+      },
+      {
+        "unit": 4096,
+        "banks": "compact",
+        "stage": "retained_tail",
+        "appended": 28672,
+        "records": 972,
+        "pages": 16384,
+        "padding": 11316
+      },
+      {
+        "unit": 65536,
+        "banks": "separate",
+        "stage": "inline",
+        "appended": 262144,
+        "records": 3164,
+        "pages": 8192,
+        "padding": 250788
+      },
+      {
+        "unit": 65536,
+        "banks": "separate",
+        "stage": "promotion",
+        "appended": 262144,
+        "records": 7104,
+        "pages": 8192,
+        "padding": 246848
+      },
+      {
+        "unit": 65536,
+        "banks": "separate",
+        "stage": "index_split",
+        "appended": 262144,
+        "records": 39816,
+        "pages": 24576,
+        "padding": 197752
+      },
+      {
+        "unit": 65536,
+        "banks": "separate",
+        "stage": "retained_tail",
+        "appended": 327680,
+        "records": 972,
+        "pages": 16384,
+        "padding": 310324
+      },
+      {
+        "unit": 65536,
+        "banks": "shared",
+        "stage": "inline",
+        "appended": 131072,
+        "records": 3164,
+        "pages": 8192,
+        "padding": 119716
+      },
+      {
+        "unit": 65536,
+        "banks": "shared",
+        "stage": "promotion",
+        "appended": 131072,
+        "records": 7104,
+        "pages": 8192,
+        "padding": 115776
+      },
+      {
+        "unit": 65536,
+        "banks": "shared",
+        "stage": "index_split",
+        "appended": 131072,
+        "records": 39816,
+        "pages": 24576,
+        "padding": 66680
+      },
+      {
+        "unit": 65536,
+        "banks": "shared",
+        "stage": "retained_tail",
+        "appended": 196608,
+        "records": 972,
+        "pages": 16384,
+        "padding": 179252
+      }
+    ],
+    "codec_enabled_automatic_reopen": [
+      {
+        "unit": 4096,
+        "banks": "separate",
+        "stage": "retained_tail",
+        "appended": 28672,
+        "records": 750,
+        "pages": 16384,
+        "padding": 11538
+      },
+      {
+        "unit": 4096,
+        "banks": "shared",
+        "stage": "retained_tail",
+        "appended": 28672,
+        "records": 750,
+        "pages": 16384,
+        "padding": 11538
+      },
+      {
+        "unit": 4096,
+        "banks": "compact",
+        "stage": "retained_tail",
+        "appended": 28672,
+        "records": 750,
+        "pages": 16384,
+        "padding": 11538
+      },
+      {
+        "unit": 65536,
+        "banks": "separate",
+        "stage": "retained_tail",
+        "appended": 327680,
+        "records": 750,
+        "pages": 16384,
+        "padding": 310546
+      },
+      {
+        "unit": 65536,
+        "banks": "shared",
+        "stage": "retained_tail",
+        "appended": 196608,
+        "records": 750,
+        "pages": 16384,
+        "padding": 179474
+      }
+    ],
+    "other_codec_enabled_measurements_match_raw": true
+  },
+  "linux_compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "linux_ctest_names": [
+    "bounded_native_filesystem",
+    "bounded_paged_object_store",
+    "bounded_paged_compact_roots",
+    "bounded_native_name_index",
+    "bounded_native_indexed_volume",
+    "bounded_native_indexed_reopen_replicas",
+    "bounded_native_indexed_inline_files",
+    "bounded_native_indexed_packed_inodes",
+    "bounded_native_indexed_ownership_shadow",
+    "bounded_native_volume_file",
+    "bounded_native_volume_file_selected_recovery",
+    "bounded_native_volume_file_repair_recovery",
+    "bounded_native_volume_file_range_publication_cuts",
+    "bounded_native_volume_file_packed_range",
+    "bounded_native_volume_file_dense_allocation",
+    "bounded_native_volume_file_dense_session",
+    "bounded_native_volume_file_dense_session_cuts",
+    "bounded_native_volume_file_dense_tail",
+    "bounded_native_volume_file_dense_cross_group",
+    "bounded_native_volume_file_catalog_ranges",
+    "bounded_native_volume_file_near_full_seal",
+    "bounded_native_volume_file_private_seal_credit",
+    "bounded_native_volume_file_sealed_ranges",
+    "bounded_native_volume_file_overwrite_rename_cuts"
+  ],
+  "windows_syntax": {
+    "compiler": [
+      "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+      "Target: x86_64-w64-windows-gnu",
+      "Thread model: posix"
+    ],
+    "translation_units": [
+      "src/paged_store.cpp",
+      "src/native_name_index.cpp",
+      "src/native_indexed_volume.cpp",
+      "tests/test_native_indexed_volume.cpp"
+    ],
+    "mode": "Windows x64 C++20, _WIN32_WINNT=0x0A00, documentation warnings as errors and normalized warning parity with the parent source",
+    "unchanged_baseline_warnings": 41,
+    "logs_sha256": {
+      "windows-syntax.log": "276fb0c473181db1d152a5d8a4ed957b960b13fd2db7e0be6d7761405d0e0b50",
+      "windows-baseline-syntax.log": "bfcff9c3879db9ade8bd5d77cb7ad8d44c48dbb9d303977fa50ad5a33545db7c"
+    }
+  }
+}

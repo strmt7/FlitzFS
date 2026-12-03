@@ -74,6 +74,11 @@ struct PagedStoreWriteResult {
   PagedStoreInfo storage;
   std::uint64_t write_bytes_upper_bound=0;
 };
+struct PagedStoreAppendComponents {
+  std::uint64_t record_bytes=0;     // Encoded records, their framing and stored copies.
+  std::uint64_t index_page_bytes=0; // Both copies of the paged object index.
+  std::uint64_t padding_bytes=0;    // Remaining bytes in the appended span.
+};
 struct PagedCompactedSizes {
   std::uint64_t before=0,after_upper=0;
 };
@@ -466,7 +471,7 @@ class PagedObjectStoreWriter final {
   // for the explicit indexed-name layout, or 1024 operations / 128 KiB extra
   // input for shared-base namespaces. Public admission is unchanged.
   PagedStoreInfo commit_native(std::span<const StoreMutation>,bool directory_indexes=false,bool shared_bases=false);
-  PagedStoreInfo commit_staged(std::vector<StoreMutation>);
+  PagedStoreInfo commit_staged(std::vector<StoreMutation>,PagedStoreAppendComponents* append=nullptr);
   std::optional<PagedStoreInfo> commit_if_compacted_smaller(std::span<const StoreMutation>,
       std::uint64_t rebound_object,PagedCompactedSizes&,std::span<const std::span<const StoreMutation>> alternatives,
       std::size_t& selected);
@@ -479,7 +484,7 @@ class PagedObjectStoreWriter final {
   PagedStoreWriteResult commit_impl(std::span<const StoreMutation>,std::size_t maximum_operations,
       std::uint64_t maximum_input,std::uint64_t maximum_write_bytes,
       const std::function<bool(std::uint64_t)>& reserve_writes={},CompactedAdmission* compacted=nullptr,
-      std::span<StoreMutation> owned={});
+      std::span<StoreMutation> owned={},PagedStoreAppendComponents* append=nullptr);
   struct Impl;
   explicit PagedObjectStoreWriter(std::unique_ptr<Impl>) noexcept;
   std::unique_ptr<Impl> impl_;

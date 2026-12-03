@@ -786,6 +786,15 @@ acknowledged data and sequence. Count byte underestimates and incorrect
 admission decisions separately since an allocation unit can absorb an error.
 [Extent-aware forecast trials](evidence/cloud-dense-reclaim-growth-forecast-2026-12-03.json)
 
+Run `flitzfs_native_indexed_volume_tests --inline-small-files` to reconcile
+the commit components with the checked records in an independent reopened
+image. Compare inline storage, promotion, an index split, and a resumed
+write beyond an existing tail. Count only records and index pages placed
+after the prior append floor. Verify that their copies plus padding equal
+the append span and compare total image writes with the two root writes
+included. Match raw and codec-enabled controls for each bank layout.
+[Append component reconciliation](evidence/cloud-indexed-append-components-2026-12-03.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite

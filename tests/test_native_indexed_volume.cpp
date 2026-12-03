@@ -1500,6 +1500,90 @@ void indexed_session_lifetimes(NativeIndexedDataLayout layout=NativeIndexedDataL
   session.snapshot().verify_all();
 }
 
+void indexed_append_components() {
+  using Banks=PagedStoreBankLayout;
+  const auto prefix=data(480,450);
+  const Bytes suffix(2048,std::byte{0x5a});
+  auto expected=prefix;
+  expected.insert(expected.end(),suffix.begin(),suffix.end());
+  for(auto unit:{4096U,65536U})for(auto banks:{Banks::separate,Banks::shared,Banks::compact}) {
+    if(unit==65536 && banks==Banks::compact)continue;
+    const auto backing=empty();
+    backing->failure_unit=unit;
+    const auto label=banks==Banks::separate?"separate":banks==Banks::shared?"shared":"compact";
+    const auto inspect=[&](const char* stage,std::uint64_t floor,std::uint64_t before_writes,const NativeFsCommit& commit) {
+      const auto reopened=NativeFilesystemSnapshot::open_image(image(backing->stable,unit),indexed);
+      reopened.verify_all();
+      std::uint64_t records=0,pages=0;
+      const auto layout=PagedPhysicalInspection::visit(reopened,[&](const auto& record) {
+        if(record.primary<floor) {
+          require(record.peer<floor,"a prior record reaches into the new append span");
+          return;
+        }
+        require(record.peer>=floor && record.peer<commit.storage.physical_end,"a new record lacks its appended peer");
+        const auto bytes=2ULL*(std::uint64_t{record.header_bytes}+record.stored_bytes);
+        (record.object_id?records:pages)+=bytes;
+      });
+      const auto& append=commit.indexed_append;
+      require(append && append->image==identity() && commit.sequence==reopened.sequence() &&
+          layout.end==commit.storage.physical_end && append->protected_bytes==layout.end-floor,
+          "indexed append does not match the independently selected checkpoint");
+      const auto& components=append->components;
+      require(components.record_bytes==records && components.index_page_bytes==pages &&
+          records+pages+components.padding_bytes==append->protected_bytes &&
+          backing->write_bytes-before_writes==append->protected_bytes+8192,
+          "append components disagree with the checked physical records or the two root writes");
+      std::cout<<"indexed_append_components unit="<<unit<<" banks="<<label<<" stage="<<stage
+          <<" appended="<<append->protected_bytes<<" records="<<records<<" pages="<<pages
+          <<" padding="<<components.padding_bytes<<'\n';
+    };
+    const auto generation=[&] {
+      auto writer=NativeFilesystemWriter::initialize_indexed(
+          PagedObjectStoreWriter::create_mirrored(backing,identity(),limits,raw,banks),
+          NativeIndexedDataLayout::inline_small_files);
+      const auto apply=[&](const char* stage,std::span<const NativeFileMutation> changes) {
+        const auto floor=backing->extent();
+        const auto before_writes=backing->write_bytes;
+        const auto result=writer.apply(changes);
+        inspect(stage,floor,before_writes,result);
+        return result.storage.generation;
+      };
+      apply("inline",std::array{file_create("target"),file_write("target",0,prefix)});
+      apply("promotion",std::array{file_write("target",prefix.size(),suffix)});
+      const auto old_height=PagedObjectStoreSnapshot::open(backing,limits).info().height;
+      std::vector<NativeFileMutation> neighbors;
+      for(unsigned entry=0;entry<72;++entry)neighbors.push_back(file_create(file(entry)));
+      const auto after_split=apply("index_split",neighbors);
+      require(PagedObjectStoreSnapshot::open(backing,limits).info().height>old_height,
+          "append component fixture did not split the paged index");
+      const auto pinned=writer.snapshot();
+      require(pinned.read("target",0,kNativeMaxReadBytes)==expected,"append component fixture lost the promoted file");
+      const auto inode=pinned.stat("target").inode;
+      const auto prior_calls=backing->calls;
+      const auto noop=writer.write_inode(inode,kNativeExtentBytes,suffix,{false,true});
+      require(!noop.bytes && !noop.transaction.indexed_append && backing->calls==prior_calls,
+          "a no-op returned append components");
+      backing->capacity=backing->extent();
+      refuses(NativeFsErrorCode::limit,[&]{file_apply(writer,file_write("target",0,prefix));});
+      require(backing->calls==prior_calls && writer.snapshot().sequence()==pinned.sequence(),
+          "capacity refusal changed the append component checkpoint");
+      backing->capacity=limits.maximum_physical_bytes;
+      return after_split;
+    }();
+    const auto old_end=backing->extent();
+    backing->live.resize(backing->live.size()+17,std::byte{0x53});
+    backing->stable=backing->live;
+    auto resumed=NativeFilesystemWriter::resume(PagedObjectStoreWriter::resume(backing,identity(),generation,limits,
+        StoreCompressionOptions{StoreCompressionMode::automatic,3,false}));
+    const auto before_writes=backing->write_bytes;
+    const auto changed=file_apply(resumed,file_write("target",prefix.size(),suffix));
+    inspect("retained_tail",old_end+unit,before_writes,changed);
+    require(resumed.snapshot().read("target",0,kNativeMaxReadBytes)==expected &&
+        std::ranges::all_of(std::span(backing->stable).subspan(static_cast<std::size_t>(old_end),17),
+            [](auto byte){return byte==std::byte{0x53};}),"reopened append modified the existing tail");
+  }
+}
+
 void indexed_inline_transitions(NativeIndexedDataLayout layout=NativeIndexedDataLayout::inline_small_files) {
   using Error=NativeFsErrorCode;
   const auto original=payload(174);
@@ -3142,6 +3226,7 @@ int main(int argc,char** argv) {
     if(argc==2 && std::string_view(argv[1])=="--inline-small-files"){
       indexed_session_lifetimes(NativeIndexedDataLayout::inline_small_files);
       indexed_inline_transitions();
+      indexed_append_components();
       std::cout<<"PASS: inline indexed lifecycle, fenced transitions and byte-exact CPU readback\n";
       return 0;
     }

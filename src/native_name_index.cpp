@@ -750,12 +750,9 @@ PagedStoreInfo NativeNameIndex::initialize(PagedObjectStoreWriter& writer,
 }
 
 PagedStoreInfo NativeNameIndex::commit(PagedObjectStoreWriter& writer, std::span<const NativeNameEdit> edits,
-    std::vector<StoreMutation> accompanying,std::uint64_t* appended_bytes) {
+    std::vector<StoreMutation> accompanying,PagedStoreAppendComponents* append) {
   if(!edits.empty())accompanying=prepare_commit(writer.snapshot(),edits,std::move(accompanying));
-  const auto append_floor=writer.append_floor_for_staging();
-  const auto result=writer.commit_staged(std::move(accompanying));
-  if(appended_bytes)*appended_bytes=result.physical_end-(std::min)(result.physical_end,append_floor);
-  return result;
+  return writer.commit_staged(std::move(accompanying),append);
 }
 
 std::vector<StoreMutation> NativeNameIndex::prepare_commit(const PagedObjectStoreSnapshot& snapshot,

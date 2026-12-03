@@ -3121,9 +3121,10 @@ detail::FoldedCheckpoint PagedObjectStoreWriter::rebuild_folded(const PagedObjec
 PagedStoreInfo PagedObjectStoreWriter::commit(std::span<const StoreMutation> mutations) {
   return commit_with_write_budget(mutations,(std::numeric_limits<std::uint64_t>::max)()).storage;
 }
-PagedStoreInfo PagedObjectStoreWriter::commit_staged(std::vector<StoreMutation> mutations) {
+PagedStoreInfo PagedObjectStoreWriter::commit_staged(std::vector<StoreMutation> mutations,
+    PagedStoreAppendComponents* append) {
   return commit_impl(mutations,kStoreMaxObjects,kStoreMaxTransactionBytes,
-      (std::numeric_limits<std::uint64_t>::max)(),{},nullptr,mutations).storage;
+      (std::numeric_limits<std::uint64_t>::max)(),{},nullptr,mutations,append).storage;
 }
 PagedStoreWriteResult PagedObjectStoreWriter::commit_with_write_budget(
     std::span<const StoreMutation> mutations,std::uint64_t maximum_write_bytes) {
@@ -3149,7 +3150,7 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
     std::span<const StoreMutation> mutations,std::size_t maximum_operations,
     std::uint64_t maximum_input,std::uint64_t maximum_write_bytes,
     const std::function<bool(std::uint64_t)>& reserve_writes,CompactedAdmission* compacted,
-    std::span<StoreMutation> owned) {
+    std::span<StoreMutation> owned,PagedStoreAppendComponents* append) {
   if(!impl_ || impl_->poisoned)fail("writer unavailable/poisoned");
   auto& p=*impl_;const auto& old=p.state;
   if(old.degraded_payloads){p.poisoned=true;fail("payload rebuild required before further writes");}
@@ -3294,6 +3295,19 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
   if(obsolete>plan.next.end-plan.next.data_start())fail("obsolete byte accounting exceeds committed history");
   const auto write_bound=add(plan.next.end-old.end,2*page_bytes);
   if(write_bound>maximum_write_bytes)capacity("transaction write budget");
+  PagedStoreAppendComponents components;
+  if(append) {
+    for(const auto& record:objects)
+      components.record_bytes+=std::uint64_t{record_header_bytes}+record.entry.stored;
+    if(plan.next.mirrored)components.record_bytes*=2;
+    components.index_page_bytes=2ULL*plan.pages.size()*plan.next.metadata_bytes;
+    const auto occupied=components.record_bytes+components.index_page_bytes;
+    // Data and index can share a bank. Count actual record and page lengths
+    // to include both copies without charging that bank twice.
+    if(plan.next.end<p.append_floor || occupied>plan.next.end-p.append_floor)
+      fail("append accounting exceeds planned span");
+    components.padding_bytes=plan.next.end-p.append_floor-occupied;
+  }
   auto frames=reserve_prepared_frames(plan.next,objects,true);
   try{old.image->admit_write(plan.next.end);}
   catch(const std::runtime_error& error){capacity(error.what());}
@@ -3316,6 +3330,7 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
   auto result=flitzfs::info(p.state);
   result.stored_lz4_candidates=stored_lz4_candidates;
   result.stored_lz4_without_cpu_comparison=lz4_without_comparison;
+  if(append)*append=components;
   return {result,write_bound};
 }
 PagedObjectStoreSnapshot PagedObjectStoreWriter::snapshot() const {
