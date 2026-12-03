@@ -540,7 +540,10 @@ available slots. The same input-funded write grant covers all three. A
 clean refusal drops rolling postings first, then modular postings if
 needed. The admitted transaction charges its complete write footprint
 and refreshes the snapshot for later windows. Rolling keys use the
-existing posting schema.
+existing posting schema. A same-binding replay verifies that the newer
+checkpoint supplies a live nomination, the pinned earlier checkpoint keeps
+its original contents, and the journal covers the catalog write in full.
+[Funded generation evidence](evidence/cloud-catalog-funded-generation-2026-12-03.json)
 [Projected catalog validation](evidence/projected-coherence-catalog-2026-11-19.json)
 [Modular catalog validation](evidence/modular-coherence-catalog-2026-11-19.json)
 [Shifted catalog validation](evidence/indexed-shifted-coherence-2026-11-25.json)

@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T19:21:37+00:00",
+  "base_commit": "66c79eeb0e3b4c54e01fac815f872c1522bc4030",
+  "base_tree": "1d757a6ac5c0d9b08848792056b2ddf480753384",
+  "source_blobs": {
+    "src/indexed_coherence.cpp": "1f11812a41f9ed9966b633a185fb4c8ed0cae341",
+    "src/native_maintenance.cpp": "6169165a7aa127eda270a779fe9e139d89c10d26",
+    "src/native_session.cpp": "103d657aff5e2aa25edfdb88eb2438e2a04cc71f",
+    "src/paged_store.cpp": "04047998fcf3133b9ffeb203725f9aa06e9d2138",
+    "tests/test_native_group_maintenance.cpp": "dea9390c7172228357c11205677c77783cdee7c0"
+  },
+  "scope": "GNU 14.2 -O2 Linux x64 tests with exact-base core overlays, using RAM-backed indexed volumes and catalogs in raw and codec-enabled builds.",
+  "method": "Keep one serialized session, maintenance controller and catalog writer through two funded checkpoints. Write sparse input to earn credit. Check that the second publication advances the selected snapshot, pays the actual catalog writes, and leaves its pinned predecessor unchanged. Place unrelated extents between the related files to exhaust the modeled representative window. Observe the lookup bound and the newly published group.",
+  "data_oracle": "Reopen the durable in-memory selector and image copies independently, scrub the image, and verify all nonzero and sparse file bytes.",
+  "matched_replay": {
+    "old_generation": 4,
+    "new_generation": 6,
+    "catalog_write_bytes": 20480,
+    "input_settled": 4849664,
+    "new_matches": 1,
+    "groups": 1,
+    "exact_files": 20
+  },
+  "control": {
+    "change": "Publish both checkpoints on the backing while refreshing the attached controller snapshot only on the first publication into the empty catalog.",
+    "outcome": "Expected test failure at the attached snapshot assertion for the later generation.",
+    "source_sha256": "e88002ea8944a8e1fc3affe37f81b27936f76c1541f83f24a9888f271f14ec81",
+    "binary_sha256": "c2a55ddc8b49199443e75e6faf7845c656b7933afdcfd89df4c6e05fa7aa0185",
+    "log_sha256": "277ff2377581d5466932c45858ed992a73329eeb6ab8372895a23e743a2ab0a6"
+  },
+  "regressions": {
+    "raw": {
+      "binary_sha256": "c30699e2eb5b376fe00759081fe29cc4c71eabdf6415a2f1d6fa75427b5b55f1",
+      "modes": {
+        "indexed-coherence-ranges": {
+          "checks": 8243,
+          "log_sha256": "96a21d065bfae93eb0765484f900a129d63e8d8222ea4c181be6dba65832430e"
+        },
+        "indexed-displaced-coherence": {
+          "checks": 50745,
+          "log_sha256": "2febf1f5bdc0a77250b773d71e9a5f8c509f75dcdb2206ce11ca2a20c7c7546c"
+        },
+        "indexed-coherence": {
+          "checks": 2321,
+          "log_sha256": "fe73ea36381328009532da81ed8f261fb44de3834cfb63d67739aabae96e99bd"
+        },
+        "indexed-projected-coherence": {
+          "checks": 14025,
+          "log_sha256": "698aa01fedf9905854e7df4f3a1f7e2d82d2fd857c0dd3cd0515c89c8061440c"
+        }
+      }
+    },
+    "codecs": {
+      "binary_sha256": "756b2a10511583efe5879452309a9b96b2231293d574dfeb3bccac3229892b1f",
+      "modes": {
+        "indexed-coherence-ranges": {
+          "checks": 8243,
+          "log_sha256": "96a21d065bfae93eb0765484f900a129d63e8d8222ea4c181be6dba65832430e"
+        },
+        "indexed-displaced-coherence": {
+          "checks": 50746,
+          "log_sha256": "aba162effd38d26041d67a5014aaea877218aba434a9e7343da88f41b057ab7f"
+        },
+        "indexed-coherence": {
+          "checks": 2326,
+          "log_sha256": "bf7d89cfcf23cacaf4416c76fb4f0da6f9bbd164ba648d610084e8fcda966f78"
+        },
+        "indexed-projected-coherence": {
+          "checks": 14027,
+          "log_sha256": "6bf39bc7fd07419c016089633f644d028c11e617d50d6987552e49208cb6bfab"
+        }
+      }
+    }
+  },
+  "checks": 150676,
+  "windows_x64_syntax": {
+    "compiler": "Clang 23.1.7",
+    "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pending": "Mounted foreground scheduling and callback latency, production comparison and persistent-media qualification."
+}

@@ -4748,6 +4748,96 @@ void funded_indexed_catalog(CatalogFunding outcome) {
       user.read("second",0,kNativeExtentBytes)==second,"optional catalog altered acknowledged files");
   user.verify_all();
 }
+void funded_catalog_generation_refresh() {
+  constexpr PagedStoreLimits limits{kStoreMaxPhysicalBytes};
+  Fixture f(4096,0,true);
+  const auto advice=ram(4096),backing=ram(4096);
+  require(f.session->create_budgeted_optimization_area(advice).phase==NativeOptimizationPhase::ready,
+      "catalog refresh needs funded advice");
+  f.session->bind_indexed_coherence_writer(IndexedCoherenceWriter::create(backing,id(90),id(1),limits));
+  NativeGroupMaintenance controller(*f.session);
+  const auto settle=[&] {
+    for(unsigned tick=0;tick<3000 && controller.pending();++tick) {
+      auto observed=f.clock.next();
+      // Grant only a two-member window and two retained representatives.
+      observed.physical_available=observed.physical_total/16+64*(33ULL*kNativeExtentBytes);
+      const auto prior=controller.progress();
+      const auto progress=controller.advance(observed,f.clock.now);
+      const auto lookups=progress.coherence_lookups-prior.coherence_lookups;
+      const auto cached=progress.coherence_cached_misses-prior.coherence_cached_misses;
+      require(progress.phase!=Phase::failed && !progress.coherence_failures && lookups<=1 &&
+          lookups+cached<=4,
+          "catalog refresh exceeded the admitted lookup budget");
+    }
+    require(!controller.pending(),"funded catalog generation did not settle");
+    return controller.progress();
+  };
+  const Bytes credit(3*kOptimizationGroupScanInputBytes/4);
+  const auto fund=[&](const char* name) {
+    put(*f.session,name,credit);
+  };
+  const auto prefix=data(kNativeExtentBytes,34113);
+  const auto second=data(kNativeExtentBytes,34114);
+  put(*f.session,"first",prefix);
+  put(*f.session,"second",second);
+  fund("credit-a");fund("credit-b");
+  const auto initial=settle();
+  const auto pinned=IndexedCoherenceSnapshot::open(backing,id(90),id(1),limits);
+  require(initial.checkpoints_published==1 && initial.coherence_catalog_bytes==pinned.info().physical_end,
+      "first funded generation did not become active");
+
+  const auto original=family(0);
+  fund("credit-c");fund("credit-d");
+  put(*f.session,"original",original);
+  const auto prior_settlement=f.session->optimization_snapshot().state.settled_input_bytes.value();
+  const auto prior_writes=backing->write_bytes;
+  const auto refreshed=settle();
+  const auto current=IndexedCoherenceSnapshot::open(backing,id(90),id(1),limits);
+  const auto state=f.session->optimization_snapshot().state;
+  require(state.group_scan && state.group_scan->complete && state.settled_input_bytes &&
+      refreshed.checkpoints_published==initial.checkpoints_published+1 && !refreshed.published_groups,
+      "later foreground input did not fund a new settled generation");
+  const auto inode=f.session->snapshot().stat("original").inode;
+  const auto feature=std::ranges::find(state.group_scan->representatives,inode,&OptimizationGroupFeature::inode);
+  const auto band=feature==state.group_scan->representatives.end()?std::nullopt:detail::coherence_primary_band(feature->bands);
+  const auto written=backing->write_bytes-prior_writes;
+  require(band && !pinned.find(*band,feature->bands[*band]) && current.find(*band,feature->bands[*band])==*feature &&
+      current.info().generation>pinned.info().generation &&
+      refreshed.coherence_catalog_bytes==current.info().physical_end && written &&
+      *state.settled_input_bytes>=prior_settlement+kOptimizationGroupScanInputBytes+
+          written*kOptimizationGroupScanInputPerWriteByte,
+      "catalog refresh lost generation isolation or exceeded its durable charge");
+
+  std::vector<std::pair<std::string,Bytes>> expected{{"first",prefix},{"second",second},{"original",original}};
+  for(unsigned i=0;i<12;++i) {
+    expected.emplace_back("noise-"+std::to_string(i),data(kNativeExtentBytes,34000+i));
+    put(*f.session,expected.back().first,expected.back().second);
+  }
+  auto distant=original;
+  distant.back()^=std::byte{0x73};
+  expected.emplace_back("distant",std::move(distant));
+  put(*f.session,expected.back().first,expected.back().second);
+  const auto selected=settle();
+  require(selected.coherence_matches>refreshed.coherence_matches && selected.published_groups==1 &&
+      selected.attempted_groups==1,"running controller did not use the refreshed catalog");
+  const auto stable=image(f.image->stable,4096);
+  const auto reopened=NativeVolumeHeadView::open(image(f.head->stable,4096),id(90),
+      [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==id(1)?stable:nullptr;});
+  const auto& view=reopened.filesystem();
+  view.verify_all();
+  require(view.shared_base_info().members==2,"refreshed nomination did not survive independent reopen");
+  for(const auto& [name,bytes]:expected)
+    require(view.read(name,0,kNativeExtentBytes)==bytes,"catalog refresh changed acknowledged bytes");
+  const std::array credit_files{"credit-a","credit-b","credit-c","credit-d"};
+  for(const auto* name:credit_files)
+    require(view.read(name,0,static_cast<std::uint32_t>(credit.size()+1))==credit,
+        "catalog refresh changed sparse funding input");
+  std::cout<<"funded_catalog_refresh old_generation="<<pinned.info().generation
+      <<" new_generation="<<current.info().generation<<" catalog_write_bytes="<<written
+      <<" input_settled="<<*state.settled_input_bytes-prior_settlement
+      <<" new_matches="<<selected.coherence_matches-refreshed.coherence_matches
+      <<" groups="<<selected.published_groups<<" exact_files="<<expected.size()+credit_files.size()<<'\n';
+}
 void automatic_indexed_catalog(CatalogFunding outcome) {
   Fixture f(4096,0,true);
   auto advice=ram(4096),backing=ram(4096);
@@ -5370,6 +5460,7 @@ int main(int argc,char** argv){try{
       funded_indexed_catalog(outcome);
       automatic_indexed_catalog(outcome);
     }
+    funded_catalog_generation_refresh();
     automatic_indexed_catalog(CatalogFunding::earlier_keys_only);
     const auto writes_and_barriers=compact_full_indexed_catalog(CoherenceCopyOutcome::completed);
     require(writes_and_barriers>1,"completed catalog copy never reached the final barrier");

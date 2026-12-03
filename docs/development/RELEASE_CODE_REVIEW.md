@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 158,529 lines with no pending
+coverage. The current inventory has 501 files and 158,620 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -704,6 +704,7 @@ original baseline.
 | [Shared paged successor walk](../../src/paged_store.cpp) | `04047998fcf3133b9ffeb203725f9aa06e9d2138` | 1–3,591 | Share successor navigation across full reads and no-I/O absence proofs with an explicit unresolved state. |
 | [Catalog absence and ordering fixtures](../../tests/test_native_group_maintenance.cpp) | `0d6fc1684359ed033183bbb6a6ec390586b61ef5` | 1–5,516 | Verify reserved bounds, old and new snapshots, ordered alternates, unreadable payloads and per-opportunity limits. |
 | [Foreground and catalog rebinding replay](../../tests/test_native_group_maintenance.cpp) | `9fcfb945e2d387c32706ad2dc81cf3b8690f623b` | 1–5,566 | Verify that foreground deferral preserves both lookup budgets, a newly bound generation yields a live alternate, and independent reopen preserves every file. |
+| [Funded catalog generation replay](../../tests/test_native_group_maintenance.cpp) | `dea9390c7172228357c11205677c77783cdee7c0` | 1–5,657 | Reuse the same writer and controller through a paid generation update, verify its input charge and older snapshot, and recover the newly nominated group and sparse credit files. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

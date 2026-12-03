@@ -586,11 +586,14 @@ execution and mounted client behavior in the Windows hardware run.
     read, rebinds the running controller to a newer catalog and admits another
     foreground read before maintenance resumes. Both deferrals leave lookup
     and backing activity unchanged. The live alternate yields one group, and
-    an independent reopen verifies all 14 files. Extend this to catalog
-    generations published by funded maintenance on the same binding, then
-    measure scheduling delay and callback latency on the installed host before
+    an independent reopen verifies all 14 files. A second replay uses funded
+    maintenance to publish two catalog generations on the same binding. The
+    running controller finds a nomination from the new checkpoint, and the
+    independent reader verifies all 20 files, including sparse funding input.
+    Measure scheduling delay and callback latency on the installed host before
     tuning the per-opportunity probe cap.
     [Foreground and catalog rebinding evidence](../evidence/cloud-catalog-foreground-transition-2026-12-03.json)
+    · [Funded generation evidence](../evidence/cloud-catalog-funded-generation-2026-12-03.json)
 
 ### E06 · Protected representation and evolution
 
