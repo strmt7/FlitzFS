@@ -152,6 +152,21 @@ It prints the layout, seed, separate phase costs and durable image and
 selector digests. The 131,072-file comparison used up to about 4 GiB of
 process RSS. [Held-out replay](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
 
+Use `--profile-indexed-compaction` with the same arguments to measure the
+protected image at population, after exact compaction and after releasing
+the retained reader.
+
+```bash
+flitzfs_native_indexed_volume_tests --profile-indexed-compaction standalone 131072 4096 64 19391
+```
+
+The command counts live mirrored tree pages and stored records separately
+from the root reservation and the remaining history and padding. It
+publishes the compacted image through the selector, verifies all names and
+bytes on the retained source and then independently reopens the target
+after releasing the source. The occupancy report describes modeled RAM
+backings and includes the selector. [Compaction and retirement evidence](../evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
+
 Run `flitzfs_native_indexed_volume_tests --profile-packed-reopen-scale 100000 4096`
 to measure the larger named fixture. Use `65536` for the matched failure
 geometry. The profile holds both live and durable model bytes in RAM, uses

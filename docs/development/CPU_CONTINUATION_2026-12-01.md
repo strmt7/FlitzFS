@@ -272,10 +272,17 @@ execution and mounted client behavior in the Windows hardware run.
    attach policies near and beyond the checked-page allowance. The larger
    replay saved 2.24 GB of reads before the first fence at both failure units.
    Preserve the same file order, directory split and backing geometry. For
-   E02, compare the shuffled and ordered populations after compaction and
-   retained-reader retirement, then account for their image bytes separately
-   from the 17-byte file contents.
+   E02, the shuffled and ordered standalone populations compact to about
+   95 MB at both failure units. The shuffled packed layout compacts to about
+   48 MB with the same raw encoding. The retained reader accounts for its
+   full earlier image until retirement. Compare follow-on mixed edits using
+   the same physical frame categories and record source copy, target copy
+   and selector publication separately. At 4 KiB publication read 2.49 GB
+   from the shuffled standalone target and 5.69 GB from the packed target.
+   Attribute I/O to the initial full audits, byte equivalence, target
+   post-fence proof and final source proof before changing the handoff.
    [Held-out replay and invocation](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
+   [Compaction and retirement evidence](../evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

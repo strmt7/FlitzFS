@@ -103,6 +103,20 @@ class IndexedProfilePhase {
   std::clock_t cpu_{};
 };
 
+std::string profile_durable_digest(const Ram& ram) {
+  require(ram.durable_matches_live(),"readback did not settle the modeled backing");
+  const auto bytes=record_digest(ram.live);
+  std::string hex;
+  hex.reserve(bytes.size()*2);
+  for(const auto byte:bytes) {
+    constexpr std::string_view digits="0123456789abcdef";
+    const auto value=std::to_integer<unsigned>(byte);
+    hex.push_back(digits[value>>4]);
+    hex.push_back(digits[value&15]);
+  }
+  return hex;
+}
+
 template<class Verify>
 std::uint64_t profile_indexed_reopen(const std::shared_ptr<Ram>& image,const NativeFilesystemSnapshot& source,unsigned files,
     std::uint64_t logical_bytes,std::string_view workload,const Verify& verify,StoreCompressionOptions encoding=raw,
@@ -160,22 +174,8 @@ std::uint64_t profile_indexed_reopen(const std::shared_ptr<Ram>& image,const Nat
   readback.report();
   require(image->write_bytes==bytes_written && head->write_bytes==head_written,
       "independent CPU readback rewrote the image or selector");
-  if(measure_phases) {
-    const auto digest=[](const Ram& ram) {
-      require(ram.durable_matches_live(),"readback did not settle the modeled backing");
-      const auto bytes=record_digest(ram.live);
-      std::string hex;
-      hex.reserve(bytes.size()*2);
-      for(const auto byte:bytes) {
-        constexpr std::string_view digits="0123456789abcdef";
-        const auto value=std::to_integer<unsigned>(byte);
-        hex.push_back(digits[value>>4]);
-        hex.push_back(digits[value&15]);
-      }
-      return hex;
-    };
-    std::cout<<"indexed_profile_durable_digest image="<<digest(*image)<<" head="<<digest(*head)<<std::endl;
-  }
+  if(measure_phases)std::cout<<"indexed_profile_durable_digest image="<<profile_durable_digest(*image)
+      <<" head="<<profile_durable_digest(*head)<<std::endl;
   std::cout<<"indexed_reopen_readback files="<<files<<" workload="<<workload<<" exact=1\n";
   return reopened_bytes;
 }
@@ -2744,6 +2744,7 @@ struct IndexedReopenOptions {
   std::uint64_t reserved_extent=0;
   NativeIndexedDataLayout layout=NativeIndexedDataLayout::packed_small_file_inodes;
   unsigned permutation_seed=0;
+  bool compact=false;
 };
 constexpr unsigned packed_reopen_pressure_files=32768;
 constexpr unsigned packed_reopen_scale_files=100000;
@@ -2760,6 +2761,77 @@ unsigned profile_count(std::string_view input,unsigned limit,const char* detail)
   require(parsed.ec==std::errc{} && parsed.ptr==input.data()+input.size() && value && value<=limit,detail);
   return value;
 }
+
+void profile_indexed_space(std::string_view stage,const Ram& backing,const NativeFilesystemSnapshot& snapshot) {
+  std::uint64_t tree_bytes=0,record_bytes=0;
+  const auto layout=PagedPhysicalInspection::visit(snapshot,[&](const auto& record) {
+    const auto bytes=std::uint64_t{record.header_bytes}+record.stored_bytes;
+    (record.object_id?record_bytes:tree_bytes)+=record.peer?2*bytes:bytes;
+  });
+  const auto counted=layout.root_region_bytes+tree_bytes+record_bytes;
+  require(counted<=layout.end && layout.end<=backing.extent(),"indexed compaction footprint exceeds the backing");
+  std::cout<<"indexed_compaction_space stage="<<stage<<" extent_bytes="<<backing.extent()
+      <<" committed_end_bytes="<<layout.end<<" root_region_bytes="<<layout.root_region_bytes
+      <<" live_tree_replica_bytes="<<tree_bytes<<" live_record_replica_bytes="<<record_bytes
+      <<" history_and_padding_bytes="<<layout.end-counted<<std::endl;
+}
+
+template<class Verify>
+void profile_indexed_compaction(std::shared_ptr<Ram> backing,NativeFilesystemSnapshot source,const Verify& verify) {
+  auto original=std::make_optional(std::move(source));
+  const std::weak_ptr<Ram> source_lifetime=backing;
+  const auto source_digest=profile_durable_digest(*backing);
+  profile_indexed_space("populated",*backing,*original);
+  auto held=std::make_optional(NativeFilesystemSnapshot::open_image(backing,original->image_storage()));
+  auto head=std::make_shared<Ram>(Ram::FlushMode::undo_journal);
+  auto target=std::make_shared<Ram>(Ram::FlushMode::undo_journal);
+  head->failure_unit=target->failure_unit=backing->failure_unit;
+  target->capacity=backing->capacity;
+  const auto volume=identity_for(82),target_id=identity_for(92);
+  {
+    auto owner=NativeVolumeHeadWriter::create(head,volume,*original,NativeVolumePlacement::external,NativeVolumeHeadLayout::compact);
+    const auto compacted=[&] {
+      const IndexedProfilePhase read("compaction_source",true,*backing);
+      const IndexedProfilePhase write("compaction_target",true,*target);
+      auto snapshot=NativeFilesystemWriter::compact(*original,target,target_id,raw).snapshot();
+      read.report();
+      write.report();
+      return snapshot;
+    }();
+    profile_indexed_space("compacted",*target,compacted);
+    const IndexedProfilePhase selection("compaction_selection",true,*target,head.get());
+    const auto selected=owner.publish_compacted(*original,compacted);
+    selection.report();
+    require(!selected.degraded && selected.selection.epoch==2 && selected.selection.image_identity==target_id,
+        "indexed compaction did not select the verified target");
+  }
+  // Let only the retained reader keep the old RAM image alive.
+  const auto source_bytes=backing->extent();
+  const auto source_sequence=original->sequence();
+  original.reset();
+  backing.reset();
+  {
+    const auto old=source_lifetime.lock();
+    require(old && held->sequence()==source_sequence,"compaction lost the retained source image");
+    std::cout<<"indexed_compaction_occupancy stage=selected_with_source extent_bytes="
+        <<old->extent()+target->extent()+head->extent()<<" retained_source_bytes="<<old->extent()<<std::endl;
+    verify(*held,*old);
+    require(profile_durable_digest(*old)==source_digest,"compaction changed the retained source image");
+  }
+  held.reset();
+  require(source_lifetime.expired(),"compaction kept the retired source image alive");
+  const auto selected=NativeVolumeHeadView::open(head,volume,[&](const auto& id){
+    return id==target_id?std::shared_ptr<StoreByteIo>{target}:nullptr;
+  });
+  require(selected.info().selection.epoch==2 && selected.filesystem().sequence()==source_sequence,
+      "independent selector reopen changed the compacted namespace");
+  verify(selected.filesystem(),*target);
+  std::cout<<"indexed_compaction_occupancy stage=source_retired extent_bytes="
+      <<target->extent()+head->extent()<<" retained_source_bytes=0 released_source_bytes="<<source_bytes<<std::endl;
+  std::cout<<"indexed_compaction_complete source="<<source_digest<<" target="<<profile_durable_digest(*target)
+      <<" head="<<profile_durable_digest(*head)<<" exact=1"<<std::endl;
+}
+
 void profile_indexed_reopen_order(unsigned files,bool permuted,unsigned passes,unsigned directories,
     IndexedReopenOptions options={}) {
   const unsigned batch=options.batched_ingest?128:32;
@@ -2767,7 +2839,7 @@ void profile_indexed_reopen_order(unsigned files,bool permuted,unsigned passes,u
   require(!permuted || options.permutation_seed || std::gcd(multiplier,files)==1,"indexed reopen order would repeat a name");
   const auto fences=options.journaled?Ram::FlushMode::undo_journal:
       options.batched_ingest?Ram::FlushMode::written_ranges:Ram::FlushMode::full_image;
-  const auto backing=std::make_shared<Ram>(fences);
+  auto backing=std::make_shared<Ram>(fences);
   backing->failure_unit=options.failure_unit;
   const auto nested=directories>1;
   const bool paged=options.readback!=PackedReadback::point;
@@ -2811,8 +2883,8 @@ void profile_indexed_reopen_order(unsigned files,bool permuted,unsigned passes,u
     if(leaf.size()<name_width)leaf.insert(1,name_width-leaf.size(),'0');
     return parent+"/"+leaf;
   };
-  const IndexedProfilePhase population("population",options.measure_phases,*backing);
-  const auto published=[&] {
+  auto published=[&] {
+    const IndexedProfilePhase population("population",options.measure_phases,*backing);
     auto writer=NativeFilesystemWriter::initialize_indexed(
         PagedObjectStoreWriter::create_mirrored(backing,identity(),{backing->capacity},raw,PagedStoreBankLayout::compact),
         options.layout);
@@ -2834,89 +2906,95 @@ void profile_indexed_reopen_order(unsigned files,bool permuted,unsigned passes,u
       }
       writer.apply(edits);
     }
-    return writer.snapshot();
+    auto snapshot=writer.snapshot();
+    population.report();
+    return snapshot;
   }();
-  population.report();
+  const auto verify=[&](const NativeFilesystemSnapshot& snapshot,const Ram& medium) {
+    const auto top=snapshot.stat("Data");
+    require(top.directory && top.inode==2 && top.path=="Data","Packed reopen lost its fixture directory");
+    const auto first_inode=3ULL+(nested?directories:0);
+    if(paged) {
+      const auto roots=snapshot.list_inode_page(1);
+      require(!roots.next && roots.entries.size()==1 && roots.entries.front().directory &&
+          roots.entries.front().inode==top.inode && roots.entries.front().path==top.path,
+          "Packed reopen root inventory differs");
+      if(nested) {
+        const auto parents=snapshot.list_inode_page(top.inode);
+        require(!parents.next && parents.entries.size()==directories,"Packed reopen directory count differs");
+        for(unsigned i=0;i<directories;++i) {
+          const auto& parent=parents.entries[i];
+          require(parent.directory && parent.inode==3+i && parent.parent==top.inode &&
+              parent.path==directory(i),"Packed reopen directory identity differs");
+        }
+      }
+      std::vector<unsigned> ordinal(files);
+      for(unsigned i=0;i<files;++i)ordinal[name_index(i)]=i;
+      std::uint64_t inventory_bytes=0,inventory_calls=0,selected_bytes=0,selected_calls=0;
+      const auto per_directory=files/directories;
+      for(unsigned i=0;i<directories;++i) {
+        const auto parent=nested?3ULL+i:top.inode;
+        const auto end=(i+1)*per_directory;
+        auto index=i*per_directory;
+        NativeDirectoryCursor cursor;
+        for(;;) {
+          const auto before_inventory=medium.read_bytes,before_inventory_calls=medium.read_calls;
+          auto page=snapshot.list_inode_page(parent,cursor);
+          inventory_bytes+=medium.read_bytes-before_inventory;
+          inventory_calls+=medium.read_calls-before_inventory_calls;
+          require(!page.next || !page.entries.empty(),"Packed reopen cursor did not advance");
+          const auto before_selected=medium.read_bytes,before_selected_calls=medium.read_calls;
+          std::vector<Bytes> contents;
+          if(batched_reads) {
+            std::vector<NativeInodeReadRange> ranges;
+            ranges.reserve(page.entries.size());
+            for(const auto& entry:page.entries)ranges.push_back({entry.inode,0,17});
+            contents=snapshot.read_inode_ranges(ranges);
+            require(contents.size()==ranges.size(),"Packed reopen returned a different number of reads");
+          }
+          for(std::size_t row=0;row<page.entries.size();++row) {
+            const auto& entry=page.entries[row];
+            require(index<end,"Packed reopen returned an unexpected file");
+            const auto file_ordinal=ordinal[index++];
+            require(!entry.directory && entry.parent==parent && entry.path==path_for(file_ordinal) &&
+                entry.inode==first_inode+file_ordinal && entry.logical_bytes==17,
+                "Packed reopen changed the paged file binding");
+            const auto expected=payload(file_ordinal);
+            require(batched_reads?contents[row]==expected:snapshot.read_inode(entry.inode,0,17)==expected,
+                "Packed reopen changed the paged file bytes");
+          }
+          selected_bytes+=medium.read_bytes-before_selected;
+          selected_calls+=medium.read_calls-before_selected_calls;
+          if(!page.next)break;
+          cursor=std::move(*page.next);
+        }
+        require(index==end,"Packed reopen omitted a file");
+      }
+      if(options.measure_phases)std::cout<<"indexed_profile_readback_parts inventory_read_bytes="<<inventory_bytes
+          <<" inventory_read_calls="<<inventory_calls<<" selected_read_bytes="<<selected_bytes
+          <<" selected_read_calls="<<selected_calls<<std::endl;
+      return;
+    }
+    for(unsigned i=0;nested && i<directories;++i) {
+      const auto path=directory(i);
+      const auto entry=snapshot.stat(path);
+      require(entry.directory && entry.inode==3+i && entry.path==path,"Packed reopen lost a fan-out directory");
+    }
+    for(unsigned i=0;i<files;++i) {
+      const auto path=path_for(i);
+      const auto entry=snapshot.stat(path);
+      require(!entry.directory && entry.path==path && entry.inode==first_inode+i && entry.logical_bytes==17 &&
+          snapshot.read(path,0,17)==payload(i),
+          "Packed reopen changed the name binding or file bytes");
+    }
+  };
+  if(options.compact) {
+    profile_indexed_compaction(std::move(backing),std::move(published),verify);
+    return;
+  }
   const auto reopened_bytes=profile_indexed_reopen(backing,published,files,files*17ULL,
       std::string(layout_name)+(permuted?"_permuted":"_ordered"),
-      [&](const auto& snapshot) {
-        const auto top=snapshot.stat("Data");
-        require(top.directory && top.inode==2 && top.path=="Data","Packed reopen lost its fixture directory");
-        const auto first_inode=3ULL+(nested?directories:0);
-        if(paged) {
-          const auto roots=snapshot.list_inode_page(1);
-          require(!roots.next && roots.entries.size()==1 && roots.entries.front().directory &&
-              roots.entries.front().inode==top.inode && roots.entries.front().path==top.path,
-              "Packed reopen root inventory differs");
-          if(nested) {
-            const auto parents=snapshot.list_inode_page(top.inode);
-            require(!parents.next && parents.entries.size()==directories,"Packed reopen directory count differs");
-            for(unsigned i=0;i<directories;++i) {
-              const auto& parent=parents.entries[i];
-              require(parent.directory && parent.inode==3+i && parent.parent==top.inode &&
-                  parent.path==directory(i),"Packed reopen directory identity differs");
-            }
-          }
-          std::vector<unsigned> ordinal(files);
-          for(unsigned i=0;i<files;++i)ordinal[name_index(i)]=i;
-          std::uint64_t inventory_bytes=0,inventory_calls=0,selected_bytes=0,selected_calls=0;
-          const auto per_directory=files/directories;
-          for(unsigned i=0;i<directories;++i) {
-            const auto parent=nested?3ULL+i:top.inode;
-            const auto end=(i+1)*per_directory;
-            auto index=i*per_directory;
-            NativeDirectoryCursor cursor;
-            for(;;) {
-              const auto before_inventory=backing->read_bytes,before_inventory_calls=backing->read_calls;
-              auto page=snapshot.list_inode_page(parent,cursor);
-              inventory_bytes+=backing->read_bytes-before_inventory;
-              inventory_calls+=backing->read_calls-before_inventory_calls;
-              require(!page.next || !page.entries.empty(),"Packed reopen cursor did not advance");
-              const auto before_selected=backing->read_bytes,before_selected_calls=backing->read_calls;
-              std::vector<Bytes> contents;
-              if(batched_reads) {
-                std::vector<NativeInodeReadRange> ranges;
-                ranges.reserve(page.entries.size());
-                for(const auto& entry:page.entries)ranges.push_back({entry.inode,0,17});
-                contents=snapshot.read_inode_ranges(ranges);
-                require(contents.size()==ranges.size(),"Packed reopen returned a different number of reads");
-              }
-              for(std::size_t row=0;row<page.entries.size();++row) {
-                const auto& entry=page.entries[row];
-                require(index<end,"Packed reopen returned an unexpected file");
-                const auto file_ordinal=ordinal[index++];
-                require(!entry.directory && entry.parent==parent && entry.path==path_for(file_ordinal) &&
-                    entry.inode==first_inode+file_ordinal && entry.logical_bytes==17,
-                    "Packed reopen changed the paged file binding");
-                const auto expected=payload(file_ordinal);
-                require(batched_reads?contents[row]==expected:snapshot.read_inode(entry.inode,0,17)==expected,
-                    "Packed reopen changed the paged file bytes");
-              }
-              selected_bytes+=backing->read_bytes-before_selected;
-              selected_calls+=backing->read_calls-before_selected_calls;
-              if(!page.next)break;
-              cursor=std::move(*page.next);
-            }
-            require(index==end,"Packed reopen omitted a file");
-          }
-          if(options.measure_phases)std::cout<<"indexed_profile_readback_parts inventory_read_bytes="<<inventory_bytes
-              <<" inventory_read_calls="<<inventory_calls<<" selected_read_bytes="<<selected_bytes
-              <<" selected_read_calls="<<selected_calls<<std::endl;
-          return;
-        }
-        for(unsigned i=0;nested && i<directories;++i) {
-          const auto path=directory(i);
-          const auto entry=snapshot.stat(path);
-          require(entry.directory && entry.inode==3+i && entry.path==path,"Packed reopen lost a fan-out directory");
-        }
-        for(unsigned i=0;i<files;++i) {
-          const auto path=path_for(i);
-          const auto entry=snapshot.stat(path);
-          require(!entry.directory && entry.path==path && entry.inode==first_inode+i && entry.logical_bytes==17 &&
-              snapshot.read(path,0,17)==payload(i),
-              "Packed reopen changed the name binding or file bytes");
-        }
-      },raw,passes,options.measure_phases);
+      [&](const auto& snapshot){verify(snapshot,*backing);},raw,passes,options.measure_phases);
   if(packed && !nested && permuted && !options.permutation_seed && files==packed_reopen_pressure_files)
     require(reopened_bytes<=90ULL*1024*1024,"Packed reopen reread too many pages under cache pressure");
 }
@@ -3114,7 +3192,8 @@ int main(int argc,char** argv) {
       populated_native_snapshot(files,true);
       return 0;
     }
-    if(argc>=2 && std::string_view(argv[1])=="--profile-indexed-reopen") {
+    if(argc>=2 && (std::string_view(argv[1])=="--profile-indexed-reopen" ||
+        std::string_view(argv[1])=="--profile-indexed-compaction")) {
       require(argc==6 || argc==7,"indexed reopen profile requires layout, files, failure unit, directories and optional seed");
       const std::string_view layout(argv[2]),unit(argv[4]);
       require(layout=="packed" || layout=="standalone" || layout=="extents","invalid indexed reopen layout");
@@ -3126,6 +3205,7 @@ int main(int argc,char** argv) {
       if(layout=="standalone")options.layout=NativeIndexedDataLayout::inline_small_files;
       if(layout=="extents")options.layout=NativeIndexedDataLayout::extents;
       if(argc==7)options.permutation_seed=profile_count(argv[6],(std::numeric_limits<unsigned>::max)(),"invalid indexed reopen seed");
+      options.compact=std::string_view(argv[1])=="--profile-indexed-compaction";
       profile_indexed_reopen_order(files,options.permutation_seed!=0,3,directories,options);
       return 0;
     }

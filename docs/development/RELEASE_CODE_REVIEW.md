@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 159,244 lines with no pending
+coverage. The current inventory has 501 files and 159,324 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -729,6 +729,7 @@ original baseline.
 | [Indexed namespace scratch allowance](../../src/native_indexed_volume.cpp) | `ed78f68058eb5d67936f9dc78fd3f4d759c8ca2b` | 1–3,693 | Share the namespace scratch allowance with the extent-owner list and reserve the independent inventory pass for fresh observations. |
 | [Cached metadata replica fixture](../../tests/test_native_indexed_volume.cpp) | `9f4ca88b38d32ce8411676e41efaff9deac8dd86` | 1–3,181 | Inject a transient read fault on the independent observation of each leaf replica and verify degradation and exact surviving bytes. |
 | [Seeded indexed reopen profile](../../tests/test_native_indexed_volume.cpp) | `127f0b530bd1788bd4d65a965ac19eadd96e10ab` | 1–3,214 | Run the three index layouts under ordered or reproducibly shuffled names, preserving prior packed profiles and independent byte readback. |
+| [Indexed compaction settlement profile](../../tests/test_native_indexed_volume.cpp) | `c6bc46300408a30b53e2fef1732bb4f5dd7d69fb` | 1–3,294 | Count live replicated frames, publish the exact compacted image, verify the reader on the old checkpoint and reopen again after modeled retirement. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

@@ -1,0 +1,850 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T20:57:13+00:00",
+  "base_commit": "d1c0a6ba30ec6741462e318c212b78b94028b13e",
+  "base_tree": "77d2139a2c9afc806fe5f81c6c35e1b064db1ea8",
+  "source_blobs": {
+    "tests/test_native_indexed_volume.cpp": "c6bc46300408a30b53e2fef1732bb4f5dd7d69fb",
+    "src/native_filesystem.cpp": "e3bfb52af11ce55646f23c6fc21b51487d4d10ce",
+    "src/native_indexed_volume.cpp": "ed78f68058eb5d67936f9dc78fd3f4d759c8ca2b",
+    "src/paged_store.cpp": "0718d97071a9092d55520faf5fa10dcb6fda184a",
+    "src/volume_head.cpp": "c649ebc6fe403168c2c68c47aca1191e41b8efda"
+  },
+  "scope": "GNU Linux x64 -O2 exact raw compaction and paired selector publication in journaled RAM, raw and pinned-codec regression builds, and Windows x64 syntax.",
+  "method": "Populate the same fixed 17-byte files under an ordered or held-out seeded name permutation. Count live mirrored record and tree bytes from checked descriptors. The remainder of committed extent after root storage and live frames combines write history and layout padding. Preserve the source encoding through compaction. Publish under the real paired selector, verify all names, inode bindings and file bytes through a held source reader, release the reader and check the backing has no owners, then independently reopen the selected target and verify all files again.",
+  "historical_source_digest_control": "Three large source image digests match the corresponding exact attached checkpoints in cloud-indexed-namespace-heldout-2026-12-03.json.",
+  "binary_sha256": {
+    "raw-indexed": "7ad23401d2ba59809b003b6a6f6733d576251f9fc32e02979705a166a78a2380",
+    "codecs-indexed": "ce65286bcb9d6b8b038e83018c0c2c54ff57fc2d80c444c8626c6245bd7863cd"
+  },
+  "phase_columns": [
+    "cpu_ticks",
+    "clock_hz",
+    "image_read_bytes",
+    "image_read_calls",
+    "image_write_bytes",
+    "image_flushes",
+    "head_read_bytes",
+    "head_read_calls",
+    "head_write_bytes",
+    "head_flushes"
+  ],
+  "matrix": {
+    "raw-standalone-1024-4096-16-92061": {
+      "lane": "raw",
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "1024",
+        "4096",
+        "16",
+        "92061"
+      ],
+      "log_sha256": "92212c5e9f08dec9156570b1cfd2ce878966a2d13bbf93537bd671c5262c235c",
+      "process_usage": {
+        "peak_rss_kib": 9216,
+        "process_cpu_seconds": 0.09516,
+        "elapsed_seconds": 0.09557553599734092,
+        "exit": 0
+      },
+      "usage_sha256": "63cc54bbab8c0f58bb64aae9e69953e6078f6fdd6265aea4ac1b9de620f7667d",
+      "space": {
+        "populated": {
+          "extent_bytes": 2924544,
+          "committed_end_bytes": 2924544,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 270336,
+          "live_record_replica_bytes": 590438,
+          "history_and_padding_bytes": 2055578
+        },
+        "compacted": {
+          "extent_bytes": 778240,
+          "committed_end_bytes": 778240,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 172032,
+          "live_record_replica_bytes": 590438,
+          "history_and_padding_bytes": 7578
+        }
+      },
+      "occupancy": {
+        "selected_with_source": {
+          "extent_bytes": 3710976,
+          "retained_source_bytes": 2924544
+        },
+        "source_retired": {
+          "extent_bytes": 786432,
+          "retained_source_bytes": 0,
+          "released_source_bytes": 2924544
+        }
+      },
+      "phase_counters": {
+        "population": [19102, 1000000, 6146070, 3539, 3219456, 108, 0, 0, 0, 0],
+        "compaction_source": [9690, 1000000, 3811362, 3349, 0, 0, 0, 0, 0, 0],
+        "compaction_target": [9702, 1000000, 3655897, 5230, 786432, 3, 0, 0, 0, 0],
+        "compaction_selection": [17927, 1000000, 4418992, 5456, 0, 1, 16384, 4, 8192, 2]
+      },
+      "replica_readback_parts": [
+        {
+          "inventory_read_bytes": 7972465,
+          "inventory_read_calls": 3098,
+          "selected_read_bytes": 7708672,
+          "selected_read_calls": 2906
+        },
+        {
+          "inventory_read_bytes": 7423601,
+          "inventory_read_calls": 2978,
+          "selected_read_bytes": 7159808,
+          "selected_read_calls": 2772
+        }
+      ],
+      "durable_digest": {
+        "source": "ffa669965632b8018a9eac0fa4f148bcb609e96c3b25beb7475cfe3b2e079975",
+        "target": "2269650f0365bafc36856a8e1c5cb325bd1def309407f578de28bee9a7148e2a",
+        "head": "f7d604a1119b09079cb1627fc41cf2e39427e02bdb1dff2da44586823f5118a7"
+      }
+    },
+    "codecs-standalone-1024-65536-16-92061": {
+      "lane": "codecs",
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "1024",
+        "65536",
+        "16",
+        "92061"
+      ],
+      "log_sha256": "6d66dccab8748bbe3b57a3081e394ee33f7999e2e0ebde7402ccea0a5a1c0e9a",
+      "process_usage": {
+        "peak_rss_kib": 12000,
+        "process_cpu_seconds": 0.085425,
+        "elapsed_seconds": 0.08589194799424149,
+        "exit": 0
+      },
+      "usage_sha256": "4033a806624d552274a2551bc0ce2b082d52aadfa334ddd6e9d22bb885c88046",
+      "space": {
+        "populated": {
+          "extent_bytes": 4849664,
+          "committed_end_bytes": 4849664,
+          "root_region_bytes": 131072,
+          "live_tree_replica_bytes": 270336,
+          "live_record_replica_bytes": 590438,
+          "history_and_padding_bytes": 3857818
+        },
+        "compacted": {
+          "extent_bytes": 1048576,
+          "committed_end_bytes": 1048576,
+          "root_region_bytes": 131072,
+          "live_tree_replica_bytes": 172032,
+          "live_record_replica_bytes": 590438,
+          "history_and_padding_bytes": 155034
+        }
+      },
+      "occupancy": {
+        "selected_with_source": {
+          "extent_bytes": 6029312,
+          "retained_source_bytes": 4849664
+        },
+        "source_retired": {
+          "extent_bytes": 1179648,
+          "retained_source_bytes": 0,
+          "released_source_bytes": 4849664
+        }
+      },
+      "phase_counters": {
+        "population": [18957, 1000000, 6146070, 2808, 5144576, 108, 0, 0, 0, 0],
+        "compaction_source": [9493, 1000000, 3811362, 2767, 0, 0, 0, 0, 0, 0],
+        "compaction_target": [9503, 1000000, 3655897, 4610, 1056768, 3, 0, 0, 0, 0],
+        "compaction_selection": [14951, 1000000, 4418992, 4758, 0, 1, 262144, 4, 131072, 2]
+      },
+      "replica_readback_parts": [
+        {
+          "inventory_read_bytes": 7972465,
+          "inventory_read_calls": 3014,
+          "selected_read_bytes": 7708672,
+          "selected_read_calls": 2842
+        },
+        {
+          "inventory_read_bytes": 7423601,
+          "inventory_read_calls": 2884,
+          "selected_read_bytes": 7159808,
+          "selected_read_calls": 2712
+        }
+      ],
+      "durable_digest": {
+        "source": "235661fd0a8e5b901763aac9bf518af89bfe98f1501c48be55aec0b2f8a82f05",
+        "target": "4cdd1e97ca57d141814d9415d77d4d9666bbcf5085df844bd1d0b25f8fb67f19",
+        "head": "9d5baaf2d62d0b4b539753f503d04467d1e6398fd28104d30f5160a31ba3c59d"
+      }
+    },
+    "raw-packed-1024-4096-16-92061": {
+      "lane": "raw",
+      "arguments": [
+        "--profile-indexed-compaction",
+        "packed",
+        "1024",
+        "4096",
+        "16",
+        "92061"
+      ],
+      "log_sha256": "f1e730cea6d8953ab04a60bad3207ea81ddb18b2bf1d97ce577d2e6606bbdf22",
+      "process_usage": {
+        "peak_rss_kib": 9216,
+        "process_cpu_seconds": 0.059828,
+        "elapsed_seconds": 0.06031753400020534,
+        "exit": 0
+      },
+      "usage_sha256": "b3c49e7ea6ab1b72cd63460f5c11573dddbcf31f607f6d6449b4538d89c35012",
+      "space": {
+        "populated": {
+          "extent_bytes": 2424832,
+          "committed_end_bytes": 2424832,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 49152,
+          "live_record_replica_bytes": 367510,
+          "history_and_padding_bytes": 1999978
+        },
+        "compacted": {
+          "extent_bytes": 409600,
+          "committed_end_bytes": 409600,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 32768,
+          "live_record_replica_bytes": 367510,
+          "history_and_padding_bytes": 1130
+        }
+      },
+      "occupancy": {
+        "selected_with_source": {
+          "extent_bytes": 2842624,
+          "retained_source_bytes": 2424832
+        },
+        "source_retired": {
+          "extent_bytes": 417792,
+          "retained_source_bytes": 0,
+          "released_source_bytes": 2424832
+        }
+      },
+      "phase_counters": {
+        "population": [20583, 1000000, 6127430, 3725, 2719744, 108, 0, 0, 0, 0],
+        "compaction_source": [5377, 1000000, 1985762, 1377, 0, 0, 0, 0, 0, 0],
+        "compaction_target": [5390, 1000000, 1965513, 1543, 417792, 3, 0, 0, 0, 0],
+        "compaction_selection": [9117, 1000000, 2282728, 1755, 0, 1, 16384, 4, 8192, 2]
+      },
+      "replica_readback_parts": [
+        {
+          "inventory_read_bytes": 2927041,
+          "inventory_read_calls": 2882,
+          "selected_read_bytes": 2767368,
+          "selected_read_calls": 2713
+        },
+        {
+          "inventory_read_bytes": 1853889,
+          "inventory_read_calls": 2622,
+          "selected_read_bytes": 1718792,
+          "selected_read_calls": 2445
+        }
+      ],
+      "durable_digest": {
+        "source": "420882a531539753d0c97bab1b3df12dccaf9a453b64c13eca30f48b662c784a",
+        "target": "70d407f2834e9c0d2dad79a27fc69c60c0c2be72874d6838fc1824b1c72b7d08",
+        "head": "f7d604a1119b09079cb1627fc41cf2e39427e02bdb1dff2da44586823f5118a7"
+      }
+    },
+    "raw-extents-1024-4096-16-92061": {
+      "lane": "raw",
+      "arguments": [
+        "--profile-indexed-compaction",
+        "extents",
+        "1024",
+        "4096",
+        "16",
+        "92061"
+      ],
+      "log_sha256": "32534bf9e679f8157f6148253448faa21edbfca15254b31ab0c95d431baa5c98",
+      "process_usage": {
+        "peak_rss_kib": 12064,
+        "process_cpu_seconds": 0.171541,
+        "elapsed_seconds": 0.17181144200003473,
+        "exit": 0
+      },
+      "usage_sha256": "c046a1ba3d945522e0140ba828d4eb4a22ec59d30989e4888a49dcfa897cae4a",
+      "space": {
+        "populated": {
+          "extent_bytes": 4620288,
+          "committed_end_bytes": 4620288,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 548864,
+          "live_record_replica_bytes": 960234,
+          "history_and_padding_bytes": 3102998
+        },
+        "compacted": {
+          "extent_bytes": 1318912,
+          "committed_end_bytes": 1318912,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 344064,
+          "live_record_replica_bytes": 960234,
+          "history_and_padding_bytes": 6422
+        }
+      },
+      "occupancy": {
+        "selected_with_source": {
+          "extent_bytes": 5947392,
+          "retained_source_bytes": 4620288
+        },
+        "source_retired": {
+          "extent_bytes": 1327104,
+          "retained_source_bytes": 0,
+          "released_source_bytes": 4620288
+        }
+      },
+      "phase_counters": {
+        "population": [26231, 1000000, 11294944, 5053, 4915200, 108, 0, 0, 0, 0],
+        "compaction_source": [16432, 1000000, 6301631, 5521, 0, 0, 0, 0, 0, 0],
+        "compaction_target": [16444, 1000000, 5906483, 9110, 1327104, 3, 0, 0, 0, 0],
+        "compaction_selection": [24638, 1000000, 6687196, 7331, 0, 1, 16384, 4, 8192, 2]
+      },
+      "replica_readback_parts": [
+        {
+          "inventory_read_bytes": 8374667,
+          "inventory_read_calls": 3242,
+          "selected_read_bytes": 39115861,
+          "selected_read_calls": 13743
+        },
+        {
+          "inventory_read_bytes": 9750923,
+          "inventory_read_calls": 3536,
+          "selected_read_bytes": 25230421,
+          "selected_read_calls": 9915
+        }
+      ],
+      "durable_digest": {
+        "source": "1ed7f8c53dff8d42e1115530c9118494851abd0b40950337c8841cb40a52c4b7",
+        "target": "41b352ef031869b560430949f0e124846042e3c384d7621777875e7359955f6d",
+        "head": "f7d604a1119b09079cb1627fc41cf2e39427e02bdb1dff2da44586823f5118a7"
+      }
+    },
+    "raw-standalone-131072-4096-64": {
+      "lane": "raw",
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "131072",
+        "4096",
+        "64"
+      ],
+      "log_sha256": "772be23747a16a0a832629defb56f782e576d79e5bdef4c2c1ea8a7925b7e9f2",
+      "process_usage": {
+        "peak_rss_kib": 980056,
+        "process_cpu_seconds": 8.213246999999999,
+        "elapsed_seconds": 8.225489976000972,
+        "exit": 0
+      },
+      "usage_sha256": "b1e20ca809833dba82a9a8e74921d7210eb31a1f093a701a74ed8efc36391e3c",
+      "space": {
+        "populated": {
+          "extent_bytes": 558284800,
+          "committed_end_bytes": 558284800,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 36036608,
+          "live_record_replica_bytes": 74361948,
+          "history_and_padding_bytes": 447878052
+        },
+        "compacted": {
+          "extent_bytes": 94748672,
+          "committed_end_bytes": 94748672,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 20373504,
+          "live_record_replica_bytes": 74361948,
+          "history_and_padding_bytes": 5028
+        }
+      },
+      "occupancy": {
+        "selected_with_source": {
+          "extent_bytes": 653041664,
+          "retained_source_bytes": 558284800
+        },
+        "source_retired": {
+          "extent_bytes": 94756864,
+          "retained_source_bytes": 0,
+          "released_source_bytes": 558284800
+        }
+      },
+      "phase_counters": {
+        "population": [3289107, 1000000, 1166424954, 351973, 591880192, 12303, 0, 0, 0, 0],
+        "compaction_source": [1219101, 1000000, 461037072, 289833, 0, 0, 0, 0, 0, 0],
+        "compaction_target": [1219136, 1000000, 435535487, 528885, 94756864, 3, 0, 0, 0, 0],
+        "compaction_selection": [1681722, 1000000, 522325367, 307985, 0, 1, 16384, 4, 8192, 2]
+      },
+      "replica_readback_parts": [
+        {
+          "inventory_read_bytes": 193137100,
+          "inventory_read_calls": 192494,
+          "selected_read_bytes": 93290496,
+          "selected_read_calls": 153848
+        },
+        {
+          "inventory_read_bytes": 159123916,
+          "inventory_read_calls": 184977,
+          "selected_read_bytes": 87031808,
+          "selected_read_calls": 152320
+        }
+      ],
+      "durable_digest": {
+        "source": "a2a88313940627948029d8ef9268f16cfc8a0c4b6366ee9a651915e573c3993f",
+        "target": "376e56248a474e354a7ab6779a1dbfb9cdda2e988534a3ce14171d54f987580e",
+        "head": "ea978220136b27208587042c8b2ac71f685f030ecab1e8c353ad6ad075476063"
+      }
+    },
+    "raw-standalone-131072-4096-64-19391": {
+      "lane": "raw",
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "131072",
+        "4096",
+        "64",
+        "19391"
+      ],
+      "log_sha256": "c7b4e2a66dbeb68c7488d602e9fcfc26352c1786faa023923263396e0b0612eb",
+      "process_usage": {
+        "peak_rss_kib": 2084756,
+        "process_cpu_seconds": 58.093035,
+        "elapsed_seconds": 58.37593112600007,
+        "exit": 0
+      },
+      "usage_sha256": "d832983e0da846ace2ff01a529b4bb1f6a35945b920400481d9a01cfa773866f",
+      "space": {
+        "populated": {
+          "extent_bytes": 1953816576,
+          "committed_end_bytes": 1953816576,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 35897344,
+          "live_record_replica_bytes": 74183862,
+          "history_and_padding_bytes": 1843727178
+        },
+        "compacted": {
+          "extent_bytes": 94502912,
+          "committed_end_bytes": 94502912,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 20307968,
+          "live_record_replica_bytes": 74183862,
+          "history_and_padding_bytes": 2890
+        }
+      },
+      "occupancy": {
+        "selected_with_source": {
+          "extent_bytes": 2048327680,
+          "retained_source_bytes": 1953816576
+        },
+        "source_retired": {
+          "extent_bytes": 94511104,
+          "retained_source_bytes": 0,
+          "released_source_bytes": 1953816576
+        }
+      },
+      "phase_counters": {
+        "population": [15831697, 1000000, 8901165196, 3272652, 1987411968, 12303, 0, 0, 0, 0],
+        "compaction_source": [2674421, 1000000, 1375396421, 636981, 0, 0, 0, 0, 0, 0],
+        "compaction_target": [2674453, 1000000, 1089463935, 811756, 94511104, 3, 0, 0, 0, 0],
+        "compaction_selection": [7118675, 1000000, 2486122234, 1162696, 0, 1, 16384, 4, 8192, 2]
+      },
+      "replica_readback_parts": [
+        {
+          "inventory_read_bytes": 3287973444,
+          "inventory_read_calls": 946583,
+          "selected_read_bytes": 3167084544,
+          "selected_read_calls": 904266
+        },
+        {
+          "inventory_read_bytes": 2797076036,
+          "inventory_read_calls": 827913,
+          "selected_read_bytes": 2712436736,
+          "selected_read_calls": 793288
+        }
+      ],
+      "durable_digest": {
+        "source": "5f58eeb6c11e2fc62f91b1bbdbf00981c761c5c5d7a3c24482e3c4cc40bcc71f",
+        "target": "bf4c312912a668697f54a8a25d4aeb6ccc1ad3b674c885dc086c53569f0ddd67",
+        "head": "ea978220136b27208587042c8b2ac71f685f030ecab1e8c353ad6ad075476063"
+      }
+    },
+    "raw-standalone-131072-65536-64": {
+      "lane": "raw",
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "131072",
+        "65536",
+        "64"
+      ],
+      "log_sha256": "3b8e89bee95f9f0e357b45ffdcf004d9a24727b32ed0c33bfed2882a7bfabf60",
+      "process_usage": {
+        "peak_rss_kib": 1052108,
+        "process_cpu_seconds": 33.751684,
+        "elapsed_seconds": 34.256308674004686,
+        "exit": 0
+      },
+      "usage_sha256": "25be895ef2c24d113b483ad41521ca3c24ad12f34676935c3ebeda5de12983f9",
+      "space": {
+        "populated": {
+          "extent_bytes": 890765312,
+          "committed_end_bytes": 890765312,
+          "root_region_bytes": 131072,
+          "live_tree_replica_bytes": 36036608,
+          "live_record_replica_bytes": 74361948,
+          "history_and_padding_bytes": 780235684
+        },
+        "compacted": {
+          "extent_bytes": 95027200,
+          "committed_end_bytes": 95027200,
+          "root_region_bytes": 131072,
+          "live_tree_replica_bytes": 20373504,
+          "live_record_replica_bytes": 74361948,
+          "history_and_padding_bytes": 160676
+        }
+      },
+      "occupancy": {
+        "selected_with_source": {
+          "extent_bytes": 985923584,
+          "retained_source_bytes": 890765312
+        },
+        "source_retired": {
+          "extent_bytes": 95158272,
+          "retained_source_bytes": 0,
+          "released_source_bytes": 890765312
+        }
+      },
+      "phase_counters": {
+        "population": [21364748, 1000000, 1166424954, 315702, 924360704, 12303, 0, 0, 0, 0],
+        "compaction_source": [4915145, 1000000, 461037072, 223173, 0, 0, 0, 0, 0, 0],
+        "compaction_target": [4915346, 1000000, 435535487, 451805, 95035392, 3, 0, 0, 0, 0],
+        "compaction_selection": [4502217, 1000000, 522325367, 221559, 0, 1, 262144, 4, 131072, 2]
+      },
+      "replica_readback_parts": [
+        {
+          "inventory_read_bytes": 193137100,
+          "inventory_read_calls": 183032,
+          "selected_read_bytes": 93290496,
+          "selected_read_calls": 145656
+        },
+        {
+          "inventory_read_bytes": 159123916,
+          "inventory_read_calls": 175419,
+          "selected_read_bytes": 87031808,
+          "selected_read_calls": 144640
+        }
+      ],
+      "durable_digest": {
+        "source": "675b2f9f3e4a3c8b57445f72ea5caa92a5d2245e32c068a9362501565c0a0548",
+        "target": "66c10d70f168b9ef165650dbfec4e64c128ed10c8e13494bd9752fa741bfd753",
+        "head": "f1a9300ad03a82c7cff274cd6ea6d8aa6b364d581f56bb1b590bc7655661cb57"
+      }
+    },
+    "raw-standalone-131072-65536-64-19391": {
+      "lane": "raw",
+      "arguments": [
+        "--profile-indexed-compaction",
+        "standalone",
+        "131072",
+        "65536",
+        "64",
+        "19391"
+      ],
+      "log_sha256": "52f7c51c16c20dd1c8da87b5f22f79ca82f4d0a6b4c46500f13948f969f1f913",
+      "process_usage": {
+        "peak_rss_kib": 4195400,
+        "process_cpu_seconds": 72.245304,
+        "elapsed_seconds": 72.86565358399821,
+        "exit": 0
+      },
+      "usage_sha256": "92b8d5a0725ce7b4be07311ea559d6b5cada1e59b639852108eedae21d9a90ac",
+      "space": {
+        "populated": {
+          "extent_bytes": 2209742848,
+          "committed_end_bytes": 2209742848,
+          "root_region_bytes": 131072,
+          "live_tree_replica_bytes": 35897344,
+          "live_record_replica_bytes": 74183862,
+          "history_and_padding_bytes": 2099530570
+        },
+        "compacted": {
+          "extent_bytes": 94633984,
+          "committed_end_bytes": 94633984,
+          "root_region_bytes": 131072,
+          "live_tree_replica_bytes": 20307968,
+          "live_record_replica_bytes": 74183862,
+          "history_and_padding_bytes": 11082
+        }
+      },
+      "occupancy": {
+        "selected_with_source": {
+          "extent_bytes": 2304507904,
+          "retained_source_bytes": 2209742848
+        },
+        "source_retired": {
+          "extent_bytes": 94765056,
+          "retained_source_bytes": 0,
+          "released_source_bytes": 2209742848
+        }
+      },
+      "phase_counters": {
+        "population": [34455074, 1000000, 8901165196, 2747702, 2243338240, 12303, 0, 0, 0, 0],
+        "compaction_source": [10634771, 1000000, 1375396421, 570362, 0, 0, 0, 0, 0, 0],
+        "compaction_target": [10635033, 1000000, 1089463935, 734506, 94642176, 3, 0, 0, 0, 0],
+        "compaction_selection": [8383432, 1000000, 2486122234, 1075390, 0, 1, 262144, 4, 131072, 2]
+      },
+      "replica_readback_parts": [
+        {
+          "inventory_read_bytes": 3287973444,
+          "inventory_read_calls": 937071,
+          "selected_read_bytes": 3167084544,
+          "selected_read_calls": 896842
+        },
+        {
+          "inventory_read_bytes": 2797076036,
+          "inventory_read_calls": 816929,
+          "selected_read_bytes": 2712436736,
+          "selected_read_calls": 785608
+        }
+      ],
+      "durable_digest": {
+        "source": "ee722bcaee635c4ff279e7401315ab993ac667a5de0f39749d4f61b52b704133",
+        "target": "0801d60809d77eb4281f5480a547f0087ff05ada73b246ad93ff108ae93521e4",
+        "head": "f1a9300ad03a82c7cff274cd6ea6d8aa6b364d581f56bb1b590bc7655661cb57"
+      }
+    },
+    "raw-packed-131072-4096-64": {
+      "lane": "raw",
+      "arguments": [
+        "--profile-indexed-compaction",
+        "packed",
+        "131072",
+        "4096",
+        "64"
+      ],
+      "log_sha256": "ba1765c8dbbd329e61a5ade40521070528303526f39577feb945aaf45f77924e",
+      "process_usage": {
+        "peak_rss_kib": 528308,
+        "process_cpu_seconds": 6.805828,
+        "elapsed_seconds": 6.809990317000484,
+        "exit": 0
+      },
+      "usage_sha256": "38af777f0f3a6a42120702e1cf45ac6c58b02ec302c045c1656abe2d525fda3b",
+      "space": {
+        "populated": {
+          "extent_bytes": 429932544,
+          "committed_end_bytes": 429932544,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 5578752,
+          "live_record_replica_bytes": 45788556,
+          "history_and_padding_bytes": 378557044
+        },
+        "compacted": {
+          "extent_bytes": 48594944,
+          "committed_end_bytes": 48594944,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 2793472,
+          "live_record_replica_bytes": 45788556,
+          "history_and_padding_bytes": 4724
+        }
+      },
+      "occupancy": {
+        "selected_with_source": {
+          "extent_bytes": 478535680,
+          "retained_source_bytes": 429932544
+        },
+        "source_retired": {
+          "extent_bytes": 48603136,
+          "retained_source_bytes": 0,
+          "released_source_bytes": 429932544
+        }
+      },
+      "phase_counters": {
+        "population": [3426325, 1000000, 1115024482, 344628, 463527936, 12303, 0, 0, 0, 0],
+        "compaction_source": [754788, 1000000, 244173056, 173229, 0, 0, 0, 0, 0, 0],
+        "compaction_target": [754821, 1000000, 250569979, 192856, 48603136, 3, 0, 0, 0, 0],
+        "compaction_selection": [1153512, 1000000, 341374291, 239507, 0, 1, 16384, 4, 8192, 2]
+      },
+      "replica_readback_parts": [
+        {
+          "inventory_read_bytes": 153344588,
+          "inventory_read_calls": 86797,
+          "selected_read_bytes": 50674688,
+          "selected_read_calls": 47375
+        },
+        {
+          "inventory_read_bytes": 123312716,
+          "inventory_read_calls": 80009,
+          "selected_read_bytes": 48151552,
+          "selected_read_calls": 46564
+        }
+      ],
+      "durable_digest": {
+        "source": "a6d6252e2e9e97440b1c1175410edc619f374fab7031ecf548c36fbc2d9ef9df",
+        "target": "b80237e6d4873945ab9d3f1386cd79afa95f55b8dd1c4367854c8fcda51ef717",
+        "head": "ea978220136b27208587042c8b2ac71f685f030ecab1e8c353ad6ad075476063"
+      }
+    },
+    "raw-packed-131072-4096-64-19391": {
+      "lane": "raw",
+      "arguments": [
+        "--profile-indexed-compaction",
+        "packed",
+        "131072",
+        "4096",
+        "64",
+        "19391"
+      ],
+      "log_sha256": "26acee2cfd1e4ed6b633dafca4f7c7f295df85976e3c6749b44675c44f29c37f",
+      "process_usage": {
+        "peak_rss_kib": 1964396,
+        "process_cpu_seconds": 48.014131,
+        "elapsed_seconds": 48.11885540399817,
+        "exit": 0
+      },
+      "usage_sha256": "280642c52d274dce45486c6dd172af071d79e603ce8ecdfb5a20efc66fff6b7f",
+      "space": {
+        "populated": {
+          "extent_bytes": 1852751872,
+          "committed_end_bytes": 1852751872,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 5439488,
+          "live_record_replica_bytes": 45610470,
+          "history_and_padding_bytes": 1801693722
+        },
+        "compacted": {
+          "extent_bytes": 48340992,
+          "committed_end_bytes": 48340992,
+          "root_region_bytes": 8192,
+          "live_tree_replica_bytes": 2719744,
+          "live_record_replica_bytes": 45610470,
+          "history_and_padding_bytes": 2586
+        }
+      },
+      "occupancy": {
+        "selected_with_source": {
+          "extent_bytes": 1901101056,
+          "retained_source_bytes": 1852751872
+        },
+        "source_retired": {
+          "extent_bytes": 48349184,
+          "retained_source_bytes": 0,
+          "released_source_bytes": 1852751872
+        }
+      },
+      "phase_counters": {
+        "population": [14865704, 1000000, 9648814708, 3469129, 1886347264, 12303, 0, 0, 0, 0],
+        "compaction_source": [4025218, 1000000, 2110266381, 809347, 0, 0, 0, 0, 0, 0],
+        "compaction_target": [4025253, 1000000, 2033484127, 809896, 48349184, 3, 0, 0, 0, 0],
+        "compaction_selection": [12517997, 1000000, 5692169218, 2096747, 0, 1, 16384, 4, 8192, 2]
+      },
+      "replica_readback_parts": [
+        {
+          "inventory_read_bytes": 2395368612,
+          "inventory_read_calls": 859884,
+          "selected_read_bytes": 2268420576,
+          "selected_read_calls": 816049
+        },
+        {
+          "inventory_read_bytes": 2264665252,
+          "inventory_read_calls": 829008,
+          "selected_read_bytes": 2176752096,
+          "selected_read_calls": 793545
+        }
+      ],
+      "durable_digest": {
+        "source": "077705252dce16357836b9817fb6e0cc7f40f6b6d80ba8b3326a5d6f18e15954",
+        "target": "3174ece89c6c9258eddc14866c7e106a70cbe258de0bc83918aa7975ff28622b",
+        "head": "ea978220136b27208587042c8b2ac71f685f030ecab1e8c353ad6ad075476063"
+      }
+    },
+    "raw-packed-131072-65536-64-19391": {
+      "lane": "raw",
+      "arguments": [
+        "--profile-indexed-compaction",
+        "packed",
+        "131072",
+        "65536",
+        "64",
+        "19391"
+      ],
+      "log_sha256": "52fa2db2f466cb8ad5df93009f664f3474f97482cf0e3ef62ff5bb546ea1e6cd",
+      "process_usage": {
+        "peak_rss_kib": 2159400,
+        "process_cpu_seconds": 48.902591,
+        "elapsed_seconds": 48.97001030600222,
+        "exit": 0
+      },
+      "usage_sha256": "43fe0880c2291a5075abf57f5c4ac6bacca8947de5723ad70348ffde95eaef59",
+      "space": {
+        "populated": {
+          "extent_bytes": 2109079552,
+          "committed_end_bytes": 2109079552,
+          "root_region_bytes": 131072,
+          "live_tree_replica_bytes": 5439488,
+          "live_record_replica_bytes": 45610470,
+          "history_and_padding_bytes": 2057898522
+        },
+        "compacted": {
+          "extent_bytes": 48496640,
+          "committed_end_bytes": 48496640,
+          "root_region_bytes": 131072,
+          "live_tree_replica_bytes": 2719744,
+          "live_record_replica_bytes": 45610470,
+          "history_and_padding_bytes": 35354
+        }
+      },
+      "occupancy": {
+        "selected_with_source": {
+          "extent_bytes": 2157707264,
+          "retained_source_bytes": 2109079552
+        },
+        "source_retired": {
+          "extent_bytes": 48627712,
+          "retained_source_bytes": 0,
+          "released_source_bytes": 2109079552
+        }
+      },
+      "phase_counters": {
+        "population": [16373592, 1000000, 9648814708, 2949160, 2142674944, 12303, 0, 0, 0, 0],
+        "compaction_source": [3789780, 1000000, 2110266381, 743762, 0, 0, 0, 0, 0, 0],
+        "compaction_target": [3789816, 1000000, 2033484127, 736606, 48504832, 3, 0, 0, 0, 0],
+        "compaction_selection": [12002699, 1000000, 5692169218, 1967171, 0, 1, 262144, 4, 131072, 2]
+      },
+      "replica_readback_parts": [
+        {
+          "inventory_read_bytes": 2395368612,
+          "inventory_read_calls": 823636,
+          "selected_read_bytes": 2268420576,
+          "selected_read_calls": 781889
+        },
+        {
+          "inventory_read_bytes": 2264665252,
+          "inventory_read_calls": 790429,
+          "selected_read_bytes": 2176752096,
+          "selected_read_calls": 758270
+        }
+      ],
+      "durable_digest": {
+        "source": "b460d6f66cc23ba30ef4f35c6d927d8cca0c88c2ba63988ff8b97d071b6184ea",
+        "target": "546b5cc3dcdc7d9d8a49c42ba10feec1bb9ba787f47c0e881ed9bc9a2c0b3997",
+        "head": "f1a9300ad03a82c7cff274cd6ea6d8aa6b364d581f56bb1b590bc7655661cb57"
+      }
+    }
+  },
+  "regression_log_sha256": {
+    "raw-reopen-replicas": "e34ec8eb734b022afdcfc4cce5e5908f76c86172b1763158d20dc3928f4f5001",
+    "raw-inline-small-files": "916df9b4b2d6446ebd0aeb998a1eb833421277fdb9f1b085c0b25c135a5cd4e7",
+    "raw-packed-small-file-inodes": "4cca693b71e9866f233ca2193f09bff0ca64b171c8519ff61d32417ccd453949",
+    "raw-packed-reopen": "afcf3d10009e08aae5d2080eac6b0e81cc08004e935a9479af6bfcf427d278fe",
+    "raw-standalone-reopen": "22427df677e1c135e1d609052b7070d234c1515d7534be2898954fa03b33ce0f",
+    "raw-extents-reopen": "9b1b20f7b87461c17ce4ae406237910681ddccca835dde63e48615de1601568c",
+    "codecs-reopen-replicas": "e34ec8eb734b022afdcfc4cce5e5908f76c86172b1763158d20dc3928f4f5001",
+    "codecs-inline-small-files": "916df9b4b2d6446ebd0aeb998a1eb833421277fdb9f1b085c0b25c135a5cd4e7",
+    "codecs-packed-small-file-inodes": "4cca693b71e9866f233ca2193f09bff0ca64b171c8519ff61d32417ccd453949",
+    "codecs-packed-reopen": "dfdae5396124150694f140f83a79d527d573658e041381bcd41548fc18768fd9",
+    "codecs-standalone-reopen": "f96992141cde2321eb9732539a729dd97c475aca4b5b3194bb07c6ecb9570fdc",
+    "codecs-extents-reopen": "8915e436146d83d539a5dc7279e9e70a619003d378fadc9513041445722d545c"
+  },
+  "windows_syntax_log_sha256": "d8c5f7f5829debcad0b74c1e5973f6e3d1db287c81da82818bbfc256ac7e4ec9",
+  "qualification": "Occupied extents and modeled reader lifetimes. These fixtures do not supply installed Windows, physical-media reclamation or workload-wide compression claims."
+}

@@ -284,10 +284,20 @@ reads from 3.32 GB to 1.08 GB at both modeled failure units. An ordered
 4 KiB control fell from 225.4 MB to 167.1 MB. All selected files and
 durable hashes matched across revisions. At 4 KiB the shuffled population
 occupied 1.95 GB and the ordered population 558 MB for the same file
-count and input width. Track the settled size after compaction and
-retirement to attribute that difference to checkpoint history and live
-layout. [Repeatable profile](development/cloud.md) ·
+count and input width. [Repeatable profile](development/cloud.md) ·
 [Held-out namespace evidence](evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
+
+Exact compaction reduced those 4 KiB standalone images to 94.50 MB for
+shuffled names and 94.75 MB for ordered names. At 64 KiB the corresponding
+images occupied 94.63 MB and 95.03 MB. History and padding accounted for
+nearly all of the original size gap. The packed layout compacted the same
+shuffled workload to 48.34 MB at 4 KiB and 48.50 MB at 64 KiB using raw
+encoding. The old images remained byte-exact until their readers retired,
+and the independently reopened targets preserved every file. At 4 KiB the
+shuffled standalone target read 2.49 GB during publication and the packed
+target read 5.69 GB. Attribute those reads before comparing maintenance
+scheduling or changing the audit.
+[Compaction and retirement evidence](evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
 
 Both digest builds passed the same nested fixture with 64 KiB failure units
 for the image and selector. Read bytes, fences and exact CPU readback matched
