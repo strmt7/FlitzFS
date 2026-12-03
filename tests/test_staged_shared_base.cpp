@@ -21,7 +21,10 @@ void populate(NativeFilesystemWriter& writer,unsigned count){for(unsigned i=0;i<
 std::vector<NativeExtentSelection> selections(const NativeFilesystemSnapshot& snapshot,unsigned count){
   std::vector<NativeExtentSelection> result;for(unsigned i=0;i<count;++i)result.push_back({snapshot.stat("f"+std::to_string(i)).inode,0});return result;}
 std::uint64_t io(const Ram& ram){return ram.read_calls+ram.calls;}
-void ready(NativeFilesystemWriter& writer,Work& work){unsigned steps=0;while(!writer.advance_shared_base(work))require(++steps<512,"group preparation stalled");}
+void ready(NativeFilesystemWriter& writer,Work& work,const NativeSharedBaseSearchReply* reply=nullptr){
+  unsigned steps=0;
+  while(!writer.advance_shared_base(work,{},reply))require(++steps<512,"group preparation stalled");
+}
 void verify(const NativeFilesystemSnapshot& snapshot,unsigned count){for(unsigned i=0;i<count;++i)
   require(snapshot.read("f"+std::to_string(i),0,kNativeExtentBytes)==family(i),"family readback differs");snapshot.verify_all();}
 void staged_search_fallback() {
@@ -83,7 +86,7 @@ void staged_packed_advice(bool modular) {
   require(!writer.advance_shared_base(work,{},&reply) && !writer.advance_shared_base(work,{},&reply) &&
       outcomes[0]==NativePackedGroupCheck::verified && inspect().status==Status::pending,
       "one successful comparison verified the entire batch");
-  while(!writer.advance_shared_base(work,{},&reply)) {}
+  ready(writer,work,&reply);
   require(outcomes[1]==NativePackedGroupCheck::invalid && outcomes[2]==NativePackedGroupCheck::pending &&
       inspect().status==Status::invalid && work.progress().selected_advice_members==1,
       "wrong packed advice did not report its integrity fault and select CPU encoding");
@@ -135,7 +138,7 @@ void staged_collective_advice() {
   bodies[3]=bodies[1];
   std::array<NativePackedGroupCheck,count-1> outcomes{};
   const NativeSharedBaseSearchReply reply{window,{},bodies,outcomes,NativePackedGroupMethod::collective};
-  while(!writer.advance_shared_base(work,{},&reply)) {}
+  ready(writer,work,&reply);
   using Check=NativePackedGroupCheck;
   require(outcomes==std::array{Check::verified,Check::verified,Check::invalid,Check::invalid} &&
       work.progress().selected_advice_members==2,"Collective advice did not verify both codecs and fall back");
@@ -176,7 +179,7 @@ void staged_reference_advice(bool whole_group) {
   }
   std::vector<NativePackedGroupCheck> outcomes(grant);
   const NativeSharedBaseSearchReply reply{window,{},bodies,outcomes,NativePackedGroupMethod::sparse_xor,grant};
-  while(!writer.advance_shared_base(work,{},&reply)) {}
+  ready(writer,work,&reply);
   using Check=NativePackedGroupCheck;
   require(outcomes.front()==(whole_group?Check::verified:Check::invalid) &&
       work.progress().selected_advice_members==(whole_group?grant-1:0),
@@ -251,7 +254,7 @@ void staged_search_binding() {
   require(std::ranges::equal(staged_request.snapshot()->bytes(),flat_request.snapshot()->bytes()),
       "staged member ordering changed worker bytes");
   const auto no_io=io(*ram);
-  while(!writer.advance_shared_base(work,{},&reply)) {}
+  ready(writer,work,&reply);
   require(io(*ram)==no_io && work.progress().selected_advice_members==count-1 && !work.search_window(),
       "consumption reread staged data or used advice at the wrong position");
   require(writer.finish_shared_base(work).applied,"verified staged advice did not publish");
@@ -338,7 +341,10 @@ void staleness(unsigned action,unsigned phase,bool indexed) {
     writer.set_delete_pending(keys[1].inode,true);
     writer.unlink_inode(keys[1].inode);
     writer.retire_inode(keys[1].inode);
-    while(writer.retirement_pending())writer.reclaim_retired_inode();
+    unsigned steps=0;
+    while(writer.retirement_pending()) {
+      require(++steps<=16 && writer.reclaim_retired_inode(),"single-extent retirement stalled");
+    }
   }
   if(indexed)require(work.progress().phase==Phase::failed,"indexed invalidation was not visible before I/O");
   const auto before=io(*ram),writes=ram->writes;

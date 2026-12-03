@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "650f995d434dc8830527968a0e82483c0aedaa9c",
+  "reviewed_tree": "25a28aaa408e8f60a12361993d3d1fa5f3fcd34d",
+  "reviewed_baseline_fixtures": {
+    "tests/test_store_fast.cpp": {
+      "blob": "d9ecccc8e9375c4913e568add2d3b58fe9310863",
+      "lines": 367
+    },
+    "tests/test_staged_shared_base.cpp": {
+      "blob": "9b67d3c41c15c7df25117fc9428171544093d66f",
+      "lines": 461
+    },
+    "tests/store_crash_probe.cpp": {
+      "blob": "610ba6cbea4b5c14773f04582fb471f695754d4f",
+      "lines": 471
+    },
+    "tests/windows_gpu_ram_probe.cpp": {
+      "blob": "446e54c6c9b18b034bf2553c74882c4e7d04ebf6",
+      "lines": 402
+    }
+  },
+  "updated_staged_fixture": {
+    "blob": "16e10073a3707341e77319752742d2bed3f92ad0",
+    "lines": 467
+  },
+  "linux_build_source": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+  "linux_profiles": {
+    "raw": {
+      "staged_group_checks": 10208,
+      "modeled_publication_cuts": 696,
+      "staged_search_checks_before": 131,
+      "staged_search_checks_after": 151,
+      "fast_ingestion_checks": 169,
+      "updated_fixture_binary_sha256": "e851f755e97b70a6608238018a3f45f7185ed3e71bb576b557ef8c4a2c2adfb6",
+      "log_sha256": {
+        "before-group": "e7d2be25b61431d9f98a1cfa5fc02d3fea186d1e5aa7c6d5747de3165216c8ad",
+        "after-group": "e7d2be25b61431d9f98a1cfa5fc02d3fea186d1e5aa7c6d5747de3165216c8ad",
+        "before-search": "dd6f8ef116d7a43339224303a03339ff8e6cb79f0f3133d017d88a7f99a5b824",
+        "after-search": "05879345ccce469c0baa3500e24ddfb6fc68b47787583c8f3de3eea3c9cfca03",
+        "native-fast": "7b5fd4a488251b2fe5a333c6756724fa3e02724b4691e5a895bf97246ec3a45b"
+      }
+    },
+    "codecs": {
+      "staged_group_checks": 10208,
+      "modeled_publication_cuts": 696,
+      "staged_search_checks_before": 131,
+      "staged_search_checks_after": 151,
+      "fast_ingestion_checks": 184,
+      "updated_fixture_binary_sha256": "6353fd3bcb50b47f5e9ea918bd1e885bf236fb927e69bfd5227a143c79656435",
+      "log_sha256": {
+        "before-group": "e7d2be25b61431d9f98a1cfa5fc02d3fea186d1e5aa7c6d5747de3165216c8ad",
+        "after-group": "e7d2be25b61431d9f98a1cfa5fc02d3fea186d1e5aa7c6d5747de3165216c8ad",
+        "before-search": "dd6f8ef116d7a43339224303a03339ff8e6cb79f0f3133d017d88a7f99a5b824",
+        "after-search": "05879345ccce469c0baa3500e24ddfb6fc68b47787583c8f3de3eea3c9cfca03",
+        "native-fast": "65770afd8706ea05232ff7eb7e9a9384af2218295ba89627af8f7ce7f9965796"
+      }
+    }
+  },
+  "stalled_search_negative_control": {
+    "log_sha256": "7491de5a131bf77ec2bb8a090b0afb7aff059fdf997ba69b26f69647eea6160b",
+    "exit_code": 1,
+    "simulated_incomplete_steps": 512
+  },
+  "windows_exact_commit_ram_fixtures": {
+    "source": "d5727e65a2dac1c9c502688b6cf7f02de652a0eb",
+    "run": 47106887748,
+    "artifact_id": 15721073062,
+    "archive_sha256": "a58aa0f83c170eceaa6402c0e2c87288b0ea67a028b51e4ef27854c53f2c203c",
+    "reports": {
+      "native-match.json": {
+        "sha256": "ddc6eef229e0e9cec711b8478e3d1768dc64f1d02a1ca7a0feccd39fbb74f2c0",
+        "reason": "verified",
+        "accepted": true,
+        "expected_timeout": false,
+        "worker_retired": true,
+        "handles_before": 93,
+        "handles_after": 93,
+        "locked_after": 0
+      },
+      "native-match-invalid.json": {
+        "sha256": "3266e2e914e4ed4cfa26b0c983bbc947def7d195177595a366f97f875bd57570",
+        "reason": "invalid_reply",
+        "accepted": false,
+        "expected_timeout": false,
+        "worker_retired": true,
+        "handles_before": 93,
+        "handles_after": 93,
+        "locked_after": 0
+      },
+      "native-match-hip-declaration.json": {
+        "sha256": "f93e9e2a2240c8540021feb5fdfa6aa8b37ba73e1bbacd7fac27e0c2b3851112",
+        "reason": "invalid_reply",
+        "accepted": false,
+        "expected_timeout": false,
+        "worker_retired": true,
+        "handles_before": 93,
+        "handles_after": 93,
+        "locked_after": 0
+      },
+      "native-match-hold.json": {
+        "sha256": "1d1e49b3e36b96a6ac6b878ca2e2c0eb1eddf2dd006af05e422e97199dc0d7fd",
+        "reason": "timeout",
+        "accepted": false,
+        "expected_timeout": true,
+        "worker_retired": true,
+        "handles_before": 93,
+        "handles_after": 93,
+        "locked_after": 0
+      },
+      "native-transport.json": {
+        "sha256": "e9e5ae88c2c814a6249adb35a868edc77c1fda8d4186e70c0639500241605d6e",
+        "handle_counts": [
+          98,
+          99,
+          99,
+          99,
+          99
+        ]
+      }
+    }
+  },
+  "earlier_interruption_source": "1e07dcd27f51b7d3ab1880d4c261d13a6a99af68",
+  "earlier_confirmed_process_interruptions": 2836,
+  "interruption_receipt": "cloud-interruption-hosted-witnesses-2026-12-03.json",
+  "qualification_scope": "Bounded software fault models, ordinary-file subprocess interruption and hosted CPU transport/recompression fixtures.",
+  "release_qualified": false
+}
