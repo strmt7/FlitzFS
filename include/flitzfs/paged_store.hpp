@@ -301,6 +301,7 @@ class PagedObjectStoreWriter final {
   friend class NativeFileSession;
   friend class NativeFilesystemWriter;
   friend class detail::IndexedSharedBasePreparation;
+  friend class detail::NativeNameIndex;
   std::optional<PagedStoreMirroredLayout> mirrored_write_layout() const noexcept;
   std::uint64_t packed_folded_end_bound(std::uint32_t failure_unit,std::size_t rebound_bytes) const noexcept;
   // The indexed session has already verified the selected native checkpoint and
@@ -376,6 +377,7 @@ class PagedObjectStoreWriter final {
   // for the explicit indexed-name layout, or 1024 operations / 128 KiB extra
   // input for shared-base namespaces. Public admission is unchanged.
   PagedStoreInfo commit_native(std::span<const StoreMutation>,bool directory_indexes=false,bool shared_bases=false);
+  PagedStoreInfo commit_staged(std::vector<StoreMutation>);
   std::optional<PagedStoreInfo> commit_if_compacted_smaller(std::span<const StoreMutation>,
       std::uint64_t rebound_object,PagedCompactedSizes&,std::span<const std::span<const StoreMutation>> alternatives,
       std::size_t& selected);
@@ -387,7 +389,8 @@ class PagedObjectStoreWriter final {
   };
   PagedStoreWriteResult commit_impl(std::span<const StoreMutation>,std::size_t maximum_operations,
       std::uint64_t maximum_input,std::uint64_t maximum_write_bytes,
-      const std::function<bool(std::uint64_t)>& reserve_writes={},CompactedAdmission* compacted=nullptr);
+      const std::function<bool(std::uint64_t)>& reserve_writes={},CompactedAdmission* compacted=nullptr,
+      std::span<StoreMutation> owned={});
   struct Impl;
   explicit PagedObjectStoreWriter(std::unique_ptr<Impl>) noexcept;
   std::unique_ptr<Impl> impl_;

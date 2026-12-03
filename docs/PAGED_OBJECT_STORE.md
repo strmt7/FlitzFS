@@ -56,6 +56,12 @@ unchanged for legacy stores. Paged transactions retain their independent
 256-operation/4-MiB-new-input/1-MiB-per-object work limits. At most 8,721 new
 metadata pages can be staged per transaction, independently of inventory size.
 
+Indexed namespace edits transfer transaction-owned payloads to the CPU encoder
+after validating the batch. Raw output keeps the same allocation through
+record preparation. Compressed output retains its independent decoded-byte
+check. The writer builds headers, verifies published records and applies the
+same write and fence sequence. Public commits accept a read-only span.
+
 An optional write-byte allowance charges the full planned append span and
 both root writes before admitting backing growth. A refusal leaves the
 writer usable and performs no writes or flushes. This lets advisory callers

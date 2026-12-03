@@ -62,6 +62,13 @@ representations need independent complete-size and read-work measurements.
   interruption and check all published names and bytes through a cold CPU
   reader before allowing space reuse. [F2FSJ, OSDI 2025](https://www.usenix.org/conference/osdi25/presentation/cui) ·
   [WOLVES, OSDI 2025](https://www.usenix.org/conference/osdi25/presentation/pan)
+- The Open CAS study found failure cases at the persistent cache layer and
+  incompatibilities with some filesystem reliability features. For each
+  advertised backing, record the filesystem, storage controller and write
+  cache settings. Run the same acknowledged operation trace under each
+  supported cache policy and compare the selected generation and
+  exact files after recovery.
+  [Crash Consistency in Block-Level Caching Systems, ATC 2025](https://www.usenix.org/conference/atc25/presentation/duan-shaohua)
 - The Windows operations matrix should follow MS-FSA revision 42.0 and
   MS-FSCC revision 60.0 with the runtime's documented case semantics.
   Exercise the real supported Windows client and each advertised backing.

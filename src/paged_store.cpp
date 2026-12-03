@@ -1030,6 +1030,11 @@ PreparedObject frame_prepared_object(const StoreIdentity& image,std::uint64_t ob
 PreparedObject make_prepared_object(const State& state,const StoreMutation& mutation,detail::EncodedStoreObject encoded) {
   return frame_prepared_object(state.id,mutation.id,state.checkpoint,mutation.bytes.size(),std::move(encoded));
 }
+PreparedObject prepare_owned_object(const State& state,detail::StoreCodecEncoder& encoder,StoreMutation& mutation) {
+  const auto decoded_bytes=mutation.bytes.size();
+  return frame_prepared_object(state.id,mutation.id,state.checkpoint,decoded_bytes,
+      encoder.encode(std::move(mutation.bytes)));
+}
 PreparedObject prepare_object(const State& state,detail::StoreCodecEncoder& encoder,
     const StoreMutation& mutation,bool consider_allocation=false) {
   if(consider_allocation && mutation.lz4_literal_prefix_bytes) {
@@ -3019,6 +3024,10 @@ detail::FoldedCheckpoint PagedObjectStoreWriter::rebuild_folded(const PagedObjec
 PagedStoreInfo PagedObjectStoreWriter::commit(std::span<const StoreMutation> mutations) {
   return commit_with_write_budget(mutations,(std::numeric_limits<std::uint64_t>::max)()).storage;
 }
+PagedStoreInfo PagedObjectStoreWriter::commit_staged(std::vector<StoreMutation> mutations) {
+  return commit_impl(mutations,kStoreMaxObjects,kStoreMaxTransactionBytes,
+      (std::numeric_limits<std::uint64_t>::max)(),{},nullptr,mutations).storage;
+}
 PagedStoreWriteResult PagedObjectStoreWriter::commit_with_write_budget(
     std::span<const StoreMutation> mutations,std::uint64_t maximum_write_bytes) {
   return commit_impl(mutations,kStoreMaxObjects,kStoreMaxTransactionBytes,maximum_write_bytes);
@@ -3042,7 +3051,8 @@ std::optional<PagedStoreInfo> PagedObjectStoreWriter::commit_if_compacted_smalle
 PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
     std::span<const StoreMutation> mutations,std::size_t maximum_operations,
     std::uint64_t maximum_input,std::uint64_t maximum_write_bytes,
-    const std::function<bool(std::uint64_t)>& reserve_writes,CompactedAdmission* compacted) {
+    const std::function<bool(std::uint64_t)>& reserve_writes,CompactedAdmission* compacted,
+    std::span<StoreMutation> owned) {
   if(!impl_ || impl_->poisoned)fail("writer unavailable/poisoned");
   auto& p=*impl_;const auto& old=p.state;
   if(old.degraded_payloads){p.poisoned=true;fail("payload rebuild required before further writes");}
@@ -3102,7 +3112,8 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
     bool has_pending_lz4=false;
   };
   const auto prepare=[&](std::span<const StoreMutation* const> batch,
-      std::span<const StoreMutation* const> incumbent={},std::span<const PreparedObject> checked={}) {
+      std::span<StoreMutation> staged={},std::span<const StoreMutation* const> incumbent={},
+      std::span<const PreparedObject> checked={}) {
     PreparedChanges result;
     result.objects.reserve(batch.size());
     result.changes.reserve(batch.size());
@@ -3120,8 +3131,13 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
       // borrows the checked entry until the variant wins and takes its bytes.
       if(reuse)result.objects.emplace_back();
       else {
-        auto& record=result.objects.emplace_back(prepare_object(plan.next,p.encoder,mutation,consider_lz4_allocation));
-        if(!compacted && !consider_lz4_allocation)place_object(plan.next,record,allocation,cursor);
+        // Only the private batch can give up its bytes. Records with advice
+        // retain their input for the existing comparison path.
+        if(!staged.empty() && mutation.lz4_candidate.empty() && !mutation.lz4_literal_prefix_bytes) {
+          auto& record=staged[static_cast<std::size_t>(&mutation-staged.data())];
+          result.objects.push_back(prepare_owned_object(plan.next,p.encoder,record));
+        }else result.objects.push_back(prepare_object(plan.next,p.encoder,mutation,consider_lz4_allocation));
+        if(!compacted && !consider_lz4_allocation)place_object(plan.next,result.objects.back(),allocation,cursor);
       }
       const auto& record=reuse?checked[index]:result.objects.back();
       result.has_pending_lz4|=record.pending_lz4_comparison!=nullptr;
@@ -3130,7 +3146,7 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
     }
     return result;
   };
-  auto [objects,changes,stored,has_pending_lz4]=prepare(sorted);
+  auto [objects,changes,stored,has_pending_lz4]=prepare(sorted,owned);
   if(compacted) {
     try {
       // Alternatives have the same object IDs and erasures. Their old
@@ -3141,7 +3157,7 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
       for(std::size_t i=0;i<alternatives.size();++i) {
         if(alternatives[i].empty())continue;
         std::optional<PreparedChanges> variant;
-        try{variant.emplace(prepare(alternatives[i],incumbent,objects));}
+        try{variant.emplace(prepare(alternatives[i],{},incumbent,objects));}
         catch(const std::bad_alloc&){continue;}
         const auto sizes=compacted_sizes_after(old,inventory,variant->changes,compacted->rebound_object);
         if(std::pair{sizes.after_upper,variant->stored}<std::pair{compacted->sizes.after_upper,stored}) {

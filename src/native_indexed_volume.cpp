@@ -919,8 +919,7 @@ class IndexedVolumeTransaction final {
     }
     (void)healthy_checkpoint();
     try {
-      result.storage=native_paged_info(edits.empty()?writer.commit(records):
-          NativeNameIndex::commit(writer,edits,std::move(records)));
+      result.storage=native_paged_info(NativeNameIndex::commit(writer,edits,std::move(records)));
     }catch(const NativeFsError&){throw;}
     catch(const PagedStoreCapacityError& error) {
       if(writer.poisoned())fail(Code::storage_failure,"indexed publication failed after admission");
@@ -3621,8 +3620,7 @@ void IndexedVolumeBuilder::append(std::span<const IndexedInodeInput> inodes,std:
     ++next.extents;
     if(!inode.allocation)next.charged_extents=add(next.charged_extents,1);
   }
-  if(edits.empty())writer_->commit(records);
-  else NativeNameIndex::commit(*writer_,edits,std::move(records));
+  NativeNameIndex::commit(*writer_,edits,std::move(records));
   root_=next;
 }
 NativeFilesystemSnapshot IndexedVolumeBuilder::finish() {
