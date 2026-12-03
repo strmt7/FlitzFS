@@ -1,0 +1,202 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T17:56:30+00:00",
+  "base_commit": "6d0909012945608cf594d5702cacb71e6275a279",
+  "base_tree": "77c8754df59df90d276308449837d6d5ee44a9a1",
+  "footprint_control": "cloud-selected-footprint-2026-12-03.json",
+  "scope": "GNU 14.2 -O2 Linux x64 shadow build on dense RAM with fixed modeled 4 KiB and 64 KiB failure units. Production code, formats and defaults are unchanged.",
+  "method": "The existing compact slot framing is used in each paired selector only at 4 KiB. Reopen is supplied the layout by the fixed test geometry. Advice, image roots, allocation unit, selection logic, and corpus replay are held constant.",
+  "reproduction": "Apply the recorded edits in a scratch copy of the base tree, build the codec dense rewrite profile and raw volume test, and replay the recorded grouped arms and --dense-session-cuts. Run the same cut mode at the unmodified base.",
+  "scratch_source_edits": {
+    "volume_head.cpp": {
+      "shadow_sha256": "46ee04a7b204e5cb354b2c483dfa2f7f67816746ed4ef03a38cb7096a1085c38",
+      "patch": [
+        "--- a/src/volume_head.cpp",
+        "+++ b/src/volume_head.cpp",
+        "@@ -99,7 +99,7 @@",
+        "   const auto kind=paired?static_cast<std::uint64_t>(NativeImageKind::indexed_paged):capability-1;",
+        "   const auto reserved_at=compact_sealed?132:sealed?128:(capability>1?112:96);",
+        "   if(std::memcmp(b.data(),slot_magic(b.size()),8)||capability<1||capability>compact_sealed_catalog_capability||",
+        "-      (paired && b.size()!=kStoreCommitUnit)||get(b,12,4)!=slot||",
+        "+      get(b,12,4)!=slot||",
+        "       (compact_sealed && get(b,128,4)>=kStoreCommitUnit) ||",
+        "       (capability>1 && (get(b,96,4)!=kind || get(b,100,4)!=0)) ||",
+        "       !std::all_of(b.begin()+reserved_at,b.begin()+digest_at,[](auto x){return x==std::byte{};}))",
+        "@@ -326,7 +326,7 @@",
+        "     StoreIdentity volume,const NativeFilesystemSnapshot& source,NativeVolumePlacement placement,",
+        "     NativeVolumeHeadLayout layout) {",
+        "   if(layout!=NativeVolumeHeadLayout::legacy &&",
+        "-      (layout!=NativeVolumeHeadLayout::compact || placement!=NativeVolumePlacement::external))",
+        "+      layout!=NativeVolumeHeadLayout::compact)",
+        "     fail(Code::invalid_operation,\"unsupported volume head layout\");",
+        "   const auto next=initial(volume,source,placement);auto image=Impl::backing(source);",
+        "   if(head==image)fail(Code::invalid_operation,\"volume head aliases image\");"
+      ]
+    },
+    "native_session.cpp": {
+      "shadow_sha256": "21e8a81522f210f5345480334ba50b6d3a23bde0b234a774a029144d3ceaf40f",
+      "patch": [
+        "--- a/src/native_session.cpp",
+        "+++ b/src/native_session.cpp",
+        "@@ -655,7 +655,7 @@",
+        "     NativeVolumeHeadLayout head_layout,PagedStoreBankLayout image_layout) {",
+        "   admit_policy(policy);detail::validate_store_compression(foreground);",
+        "   if(head_layout!=NativeVolumeHeadLayout::legacy &&",
+        "-      (head_layout!=NativeVolumeHeadLayout::compact || placement!=NativeVolumePlacement::external))",
+        "+      head_layout!=NativeVolumeHeadLayout::compact)",
+        "     fail(E::invalid_options,\"unsupported volume head layout\");",
+        "   if(image_layout!=PagedStoreBankLayout::shared && image_layout!=PagedStoreBankLayout::separate &&",
+        "       (image_layout!=PagedStoreBankLayout::compact || storage.kind!=NativeImageKind::indexed_paged ||"
+      ]
+    },
+    "native_volume_file.cpp": {
+      "shadow_sha256": "11badd74191ef5c86e76b1bd5707fd076874f9257684bf80dbfd4b3ba0c4639c",
+      "patch": [
+        "--- a/src/native_volume_file.cpp",
+        "+++ b/src/native_volume_file.cpp",
+        "@@ -741,7 +741,10 @@",
+        "   const auto end=owner->backing->extent();",
+        "   if(end<image_offset+kVolumeHeadBytes || end>maximum_file_bytes)",
+        "     fail(Error::corrupt,\"truncated or oversized volume file\");",
+        "-  auto head=std::make_shared<Region>(owner,0,kVolumeHeadBytes,kVolumeHeadBytes);",
+        "+  // Shadow fixtures choose width before replay using their fixed modeled geometry.",
+        "+  const auto head_width=owner->dense_file && owner->physical->contract().write_failure_unit_bytes==4096?",
+        "+      8192ULL:kVolumeHeadBytes;",
+        "+  auto head=std::make_shared<Region>(owner,0,kVolumeHeadBytes,head_width);",
+        "   const auto selected=NativeVolumeHeadView::inspect_selector(*head,expected).selection;",
+        "   if(selected.storage.kind!=NativeImageKind::indexed_paged)",
+        "     fail(Error::corrupt,\"head does not select an indexed volume-file image\");",
+        "@@ -809,9 +812,11 @@",
+        " NativeFileSession NativeVolumeFile::create_regions(Regions region,StoreIdentity volume,StoreIdentity image,",
+        "     PagedStoreLimits limits,StoreCompressionOptions foreground,NativeDispositionPolicy disposition,",
+        "     std::optional<NativeVolumeRootMetadata> root) {",
+        "+  const auto& head=static_cast<const Region&>(*region.head);",
+        "+  const auto compact=head.owner->dense_file && head.contract().write_failure_unit_bytes==4096;",
+        "   auto session=NativeFileSession::create_indexed_volume(std::move(region.head),volume,std::move(region.image),",
+        "       image,limits,foreground,disposition,std::move(root),region.selection.placement,",
+        "-      NativeIndexedDataLayout::inline_small_files);",
+        "+      NativeIndexedDataLayout::inline_small_files,compact?NativeVolumeHeadLayout::compact:NativeVolumeHeadLayout::legacy);",
+        "   session.create_budgeted_optimization_area(std::move(region.advice));",
+        "   region.configure_catalog(session);",
+        "   session.bind_persistent_reclamation(std::move(region.reclaimer));"
+      ]
+    }
+  },
+  "binaries_sha256": {
+    "control_profile": "de17868996e4e8b89833806dc6629a255848b824ea139c08624c089bce352ca5",
+    "shadow_profile": "fba62183c6fcb7c697ebb6a5b7279e94a398c5166b46f1dd9f544614b5a8191a",
+    "control_recovery": "b566c2b9a50632e59995d8c7240689159a6c6e52f307e460560ee13f81689da1",
+    "shadow_recovery": "b2891ddbed83a218284b93a4536359eca16913fa3c6732c69c6a7423a73018b6"
+  },
+  "footprint_results": {
+    "postgres-4096-grouped-deferred-cold": {
+      "complete_file_bytes": {
+        "control": 1114112,
+        "shadow": 1048576
+      },
+      "mapped_head_bytes": {
+        "control": 131072,
+        "shadow": 65536
+      },
+      "log_sha256": "9179f2f87ea8d20a51d092bbb8a857544ff8545232620b1299d9788f569738a3"
+    },
+    "postgres-4096-grouped": {
+      "complete_file_bytes": {
+        "control": 1245184,
+        "shadow": 1179648
+      },
+      "mapped_head_bytes": {
+        "control": 131072,
+        "shadow": 65536
+      },
+      "log_sha256": "84140eb4a5d5cbf8b43248b4bed108b68f50a5bdb507cfbb4c9bdfda55e84da3"
+    },
+    "postgres-65536-grouped-deferred-cold": {
+      "complete_file_bytes": {
+        "control": 1441792,
+        "shadow": 1441792
+      },
+      "mapped_head_bytes": {
+        "control": 131072,
+        "shadow": 131072
+      },
+      "log_sha256": "2dc44cb1bc32f957c79d67532f23f1be5253cb10074fd62e8953506f6e47a7c2"
+    },
+    "postgres-65536-grouped": {
+      "complete_file_bytes": {
+        "control": 1441792,
+        "shadow": 1441792
+      },
+      "mapped_head_bytes": {
+        "control": 131072,
+        "shadow": 131072
+      },
+      "log_sha256": "80a7dda8fe3d3adc7532b44ed298f0db93dd161828d786fadeffbef2deac0600"
+    },
+    "sqlite-4096-grouped-deferred-cold": {
+      "complete_file_bytes": {
+        "control": 1048576,
+        "shadow": 983040
+      },
+      "mapped_head_bytes": {
+        "control": 131072,
+        "shadow": 65536
+      },
+      "log_sha256": "d9c3217c3896edea62a7fb0b7390fba26a7a8cd6f86537d640fa6165bf879fbd"
+    },
+    "sqlite-4096-grouped": {
+      "complete_file_bytes": {
+        "control": 1179648,
+        "shadow": 1114112
+      },
+      "mapped_head_bytes": {
+        "control": 131072,
+        "shadow": 65536
+      },
+      "log_sha256": "8968669645ecec80d64b4144c907db685a700e85201f90b4c40075520b79420f"
+    },
+    "sqlite-65536-grouped-deferred-cold": {
+      "complete_file_bytes": {
+        "control": 1310720,
+        "shadow": 1310720
+      },
+      "mapped_head_bytes": {
+        "control": 131072,
+        "shadow": 131072
+      },
+      "log_sha256": "ec1de5ac5ee8c6713b4f91ba0a51e08f91c83358f3d2b10129212b197a363dd4"
+    },
+    "sqlite-65536-grouped": {
+      "complete_file_bytes": {
+        "control": 1310720,
+        "shadow": 1310720
+      },
+      "mapped_head_bytes": {
+        "control": 131072,
+        "shadow": 131072
+      },
+      "log_sha256": "fe827b8de5023f1d60baa9f78a2d214d81081a34b69ee1eddf46580ccd670dfc"
+    }
+  },
+  "footprint_checks": "Every case matched selected and retained CPU bytes, wrote zero bytes during independent reopen, and matched every other footprint column to the control.",
+  "recovery_results": {
+    "publication_boundaries_per_arm": {
+      "4096": 65,
+      "65536": 113
+    },
+    "interruption_cases_per_arm": 534,
+    "checks_per_arm": 1664,
+    "log_sha256": {
+      "control": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+      "shadow": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd"
+    }
+  },
+  "unverified": [
+    "Initial creation interruptions",
+    "Missing or unreadable selector peers",
+    "Persisted immutable width",
+    "Reopening on a provider with a different failure unit",
+    "Physical failure containment",
+    "Installed Windows behavior"
+  ]
+}

@@ -531,10 +531,22 @@ execution and mounted client behavior in the Windows hardware run.
 9. Measure the live extent records and fixed controls in the same settled
    packed image. The two 4 KiB sealed controls spent 671,744 bytes each on
    control regions and around 240–259 kB on encoded extent objects. Retain
-   the matched footprint output when varying corpus size. Screen compact
-   selector placement across provider geometries before proposing another
-   encoder for these small images.
+   the matched footprint output when varying corpus size. The compact paired
+   selector shadow saved 64 KiB in all four 4 KiB cases and tied in all four
+   64 KiB cases. Both arms passed the 534 modeled established-volume
+   interruptions.
    [Packed footprint evidence](../evidence/cloud-selected-footprint-2026-12-03.json)
+   · [Compact selector evidence](../evidence/cloud-compact-paired-shadow-2026-12-03.json)
+10. Prototype durable selector width. Keep the existing dense anchor versions
+    bound to 64 KiB slots and store the exact slot width in the new protected
+    immutable geometry. Require valid peers to agree on geometry, including
+    after anchor relocation. Size the selector region from that field on
+    reopen. Check its writable provider contract before the first write.
+    Test interrupted creation, absent selector and anchor peers, old readers
+    opening new anchors, and qualified read-only reopen after a provider change.
+    Exercise successful writable reopen, refusal on a larger failure unit,
+    and ordinary dense relocation. Repeat the settled size accounting after
+    revisions retire. Measure advice placement as its own control.
 
 ### E06 · Protected representation and evolution
 

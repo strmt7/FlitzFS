@@ -516,6 +516,31 @@ eight-write run returned to a mirrored image. All 20 modeled footprints
 match the previously verified settled sizes.
 [Matched footprint evidence](evidence/cloud-selected-footprint-2026-12-03.json)
 
+### Measure compact paired selector placement
+
+The shadow arm uses two 4 KiB selector slots in one 64 KiB dense
+allocation on modeled 4 KiB storage. The existing allocation reserves one
+64 KiB slot per selector. Keep advice, image roots, allocation unit, selection
+logic and the replay fixed. At a modeled 64 KiB failure unit both arms use
+the current selector.
+
+| Complete settled file at 4 KiB | Current bytes | Shadow bytes |
+| --- | ---: | ---: |
+| PostgreSQL grouped, mirrored | 1,245,184 | 1,179,648 |
+| PostgreSQL grouped, sealed after retirement | 1,114,112 | 1,048,576 |
+| SQLite grouped, mirrored | 1,179,648 | 1,114,112 |
+| SQLite grouped, sealed after retirement | 1,048,576 | 983,040 |
+
+One 64 KiB slot accounts for each reduction. All other footprint columns
+match across the eight arms. Independent CPU reopen matches the selected
+and retained file bytes and performs zero writes. With
+`flitzfs_native_volume_file_tests --dense-session-cuts`, the current and
+shadow builds each pass 534 modeled interruption cases and 1,664 checks.
+This replay starts from an established volume. A fixed failure unit in the
+test harness supplies the shadow read width. The evidence records the exact
+scratch edits, build and result identities.
+[Compact paired selector evidence](evidence/cloud-compact-paired-shadow-2026-12-03.json)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.
