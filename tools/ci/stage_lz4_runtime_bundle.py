@@ -22,7 +22,8 @@ def ordinary(path: Path,limit: int) -> bytes:
     require(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and
         not path.is_symlink() and not (getattr(info,"st_file_attributes",0)&0x400) and
         0<info.st_size<=limit,"private compression input type/size")
-    data=path.read_bytes()
+    with path.open("rb") as source:
+        data=source.read(info.st_size+1)
     require(len(data)==info.st_size,"private compression input changed")
     return data
 

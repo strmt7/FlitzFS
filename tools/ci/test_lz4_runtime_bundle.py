@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """CPU-only staging boundary regressions, restricted to private temporary fixtures."""
 import hashlib
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from stage_lz4_runtime_bundle import stage
+from stage_hip_worker_bundle import stage as stage_worker_bundle
+from stage_lz4_runtime_bundle import ordinary, stage
 
 class BundleTests(unittest.TestCase):
     def setUp(self):
@@ -100,6 +102,48 @@ class BundleTests(unittest.TestCase):
     def test_hardlinked_source_rejected(self):
         import os
         alias=self.root/"alias.dll";os.link(self.module,alias);self.rejected()
+
+    def test_compression_input_growth_cannot_extend_the_bounded_read(self):
+        measured=self.module.stat().st_size
+        data=self.module.read_bytes()+b"growth"
+        source=io.BytesIO(data)
+        read=source.read
+
+        def exact_read(size=-1):
+            self.assertEqual(size,measured+1)
+            return read(size)
+
+        source.read=exact_read
+        with patch.object(Path,"open",return_value=source), \
+             self.assertRaisesRegex(RuntimeError,"input changed"):
+            ordinary(self.module,measured)
+
+    def test_worker_staging_never_copies_beyond_verified_dll_size(self):
+        kernel=self.root/"kernel.dll"
+        with kernel.open("xb") as output:
+            output.write(b"kernel fixture")
+        original=self.module.read_bytes()
+        output=self.root/"worker-bundle"
+        header=self.root/"worker-bundle.hpp"
+        real_open=Path.open
+        reads=0
+
+        def open_source(path,mode="r",*args,**kwargs):
+            nonlocal reads
+            if path==self.module and mode=="rb":
+                reads+=1
+                if reads==2:
+                    return io.BytesIO(original+b"growth")
+            return real_open(path,mode,*args,**kwargs)
+
+        with patch.object(Path,"open",open_source), \
+             patch("stage_hip_worker_bundle.system_directory",return_value=self.root), \
+             patch("stage_hip_worker_bundle.pe_import_names",return_value=([],[])), \
+             self.assertRaises(RuntimeError) as failure:
+            stage_worker_bundle(self.module,kernel,output,header)
+        self.assertEqual((output/self.module.name).read_bytes(),original)
+        self.assertFalse(header.exists())
+        self.assertIn("source grew during copy",str(failure.exception))
 
 if __name__=="__main__":
     unittest.main()

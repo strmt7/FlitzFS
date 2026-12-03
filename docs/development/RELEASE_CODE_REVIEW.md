@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 413 files account for 97,222 reviewed lines on the baseline. The
-remaining 77 files and 56,753 baseline lines are queued. Add a
+These 418 files account for 97,947 reviewed lines on the baseline. The
+remaining 72 files and 56,028 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -443,6 +443,11 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [GPU LZ4 planner tests](../../tests/test_gpu_lz4_layout.cpp) | `4356b591c03e465996373218f2040145a264dbe4` | 1–128 | Every single chunk size, batch resource admission, exact fits and independent region accounting |
 | [Historical HIP ABI fixture](../../tests/rocm_compile/previous_hip_api.hpp) | `e8f78c76a1b6b44759a1ea5ed6d236bdafd3384e` | 1–115 | Pinned named functions and types, explicit device identity and bounded fallback selector |
 | [GPU LZ4 entry admission tests](../../tests/test_gpu_lz4_entry.cpp) | `768d040e4414df2c8fdf33873383eb893445958f` | 1–133 | Canonical field mutation refusal, one-wave geometry and typed CPU stub identity |
+| [HIP worker bundle stager](../../tools/ci/stage_hip_worker_bundle.py) | `3a8164fcd041363f066a208f01449005211d5c7d` | 1–117 | Closed normal and delay imports, deterministic files and private output identity |
+| [LZ4 runtime bundle stager](../../tools/ci/stage_lz4_runtime_bundle.py) | `1233308ae6a13445514459257282056d84cc634f` | 1–135 | Exact per-target compilation receipt, direct getter, complete source and output binding |
+| [Offline wave probe admission tests](../../tools/ci/test_warp_sync_probe.py) | `47861fbf970c3121b026162d2b070ef18d469dd7` | 1–114 | Canonical and physical source representations, bounded file access and exact dependency paths |
+| [Offline wave probe qualifier](../../tools/ci/qualify_warp_sync.py) | `07858dbcd43611d1efc97315a6ea3cb289aef5a0` | 1–157 | Exact SDK header and dependency witness, bounded offline compiler and output inspection |
+| [Native-wave source transformation](../../tools/ci/hipcomp_native_sync.py) | `c82fe2fc76e7482e559280f0adb7cce629963c6c` | 1–202 | Closed canonical replacements, retained source, guarded index reads and independently compiled integer oracle |
 | [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -584,6 +589,9 @@ original baseline.
 | [Mounted client cycle verification](../../tools/dev/verify_mounted_client_trace.py) | `3b7ae6adabb1fe44ef417cc3a59742bc5ce460e4` | 1–139 | Require exact typed client records and complete per-cycle operation witnesses before CPU closure |
 | [Mounted client cycle regressions](../../tools/dev/test_verify_mounted_client_trace.py) | `4b0b43a09bb03a371ba9980948638f635f2992d2` | 1–99 | Refuse duplicate later witnesses and non-integer ordinals and statuses |
 | [Linux offline HIP qualification](../../tools/ci/compile_hip_candidate.py) | `9729bb378a1c03199022d5116c26fac293f551e1` | 1–152 | Explicit HIP and device-library inputs, bounded compiler logs, unchanged source materials and gfx1201 link closure |
+| [HIP worker bundle read bounds](../../tools/ci/stage_hip_worker_bundle.py) | `5fedf635379ace4514d1132f08369afb0309ab8` | 1–123 | Admit only the inspected DLL bytes during reads and staged copies |
+| [LZ4 runtime bundle read bounds](../../tools/ci/stage_lz4_runtime_bundle.py) | `f321f87f1021e969367077e40bf97674edb3bd31` | 1–136 | Bound source reads to the inspected byte count and reject growth before staging |
+| [Bundle source mutation tests](../../tools/ci/test_lz4_runtime_bundle.py) | `3e510cf74ed66f5924ef1e12406f949d90b5125d` | 1–150 | Prove bounded source reads and inspect the retained copy after growth during staging |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

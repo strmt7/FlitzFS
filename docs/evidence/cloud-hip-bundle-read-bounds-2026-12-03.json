@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T11:26:14+00:00",
+  "source": {
+    "commit": "2ef5d5b9e7ce4e0aa931b89d9bd3fbb3c7cbf8f6",
+    "tree": "fe5b752394669d50e8455c4c13fe3fcaf521ac13",
+    "tested_diff_sha256": "d4a66fe680c9d6d7c1f2c02d84ab6cd1c18e7a14b48fac898cd11dbdcc4582fe"
+  },
+  "bundle": {
+    "python": "CPython 3.14.10",
+    "tests_passed": 18,
+    "test_log_sha256": "b0a8dbec0a2e82a419cb3e67cef0daf42dc9f1ebf357bb99df1b36a8a620a67d",
+    "control_log_sha256": "c6da52e1f2976ccf2e9f5560c481f62b23abcc5a4727f49b36c4e2c0a15c8f24",
+    "old_behavior": [
+      "unbounded read after inspecting an exact input size",
+      "growth between inspection and staging copied extra bytes before refusal"
+    ],
+    "new_behavior": [
+      "read at most the inspected input size plus one detection byte",
+      "write no more than the verified DLL size during copy; refuse growth"
+    ]
+  },
+  "native_wave": {
+    "upstream": "https://github.com/ROCm/hipCOMP-core/blob/03df9f7369211ee15d370817165224c73fdc9a46/src/LZ4Kernels.cuh",
+    "canonical_header_sha256": "11db6cb48273de0d105c3131795ab958f0c99760a47e6d26093b9d897490a112",
+    "gcc": "14.2.0",
+    "source_sha256": "52a35639711622d21477c476796e83c6738d6334c847203f455bc2a3a1ae09fa",
+    "executable_sha256": "b2b554d4e31cf820248a4021a8c0c0362c9895f89e92bc348b4f7c308a1d52f9",
+    "test_log_sha256": "f0cab69bdfd4680988a722e231d202512b415dfbc1518e8228a595e0af47f48d",
+    "observed": {
+      "old_future_admissions": 65523,
+      "valid_reads": 131046,
+      "invalid_rejections": 196569,
+      "gpu_executed": false
+    },
+    "warp_admission_tests_passed": 9,
+    "warp_admission_log_sha256": "44da5ff3d8732677572559b618a09686fa21efd87af4d2b415dc65f98118d47f"
+  },
+  "scope": "Synthetic local copy witnesses and compiled CPU integer checks. The native wave comparison executes the extracted canonical functions on the CPU."
+}

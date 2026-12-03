@@ -9,7 +9,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import stat
 
 from check_portable_cpu import pe_import_names, require
@@ -51,7 +50,8 @@ def stage(runtime: Path, kernel: Path, output: Path, header: Path) -> dict:
             continue
         size = ordinary_file(path)
         require(len(sources) < MAX_FILES and size <= MAX_TOTAL - bytes_total, "DLL bundle budget")
-        data = path.read_bytes()
+        with path.open("rb") as incoming:
+            data = incoming.read(size + 1)
         require(len(data) == size, "DLL source changed during import inspection")
         digest = hashlib.sha256(data).hexdigest()
         sources[name] = (path, size, digest)
@@ -76,7 +76,13 @@ def stage(runtime: Path, kernel: Path, output: Path, header: Path) -> dict:
     for name, (source, size, digest) in sorted(sources.items()):
         destination = output / name
         with source.open("rb") as incoming, destination.open("xb") as outgoing:
-            shutil.copyfileobj(incoming, outgoing, 64 * 1024)
+            remaining = size
+            while remaining:
+                block = incoming.read(min(remaining, 64 * 1024))
+                require(bool(block), f"DLL source truncated during copy: {name}")
+                outgoing.write(block)
+                remaining -= len(block)
+            require(not incoming.read(1), f"DLL source grew during copy: {name}")
         with destination.open("rb") as copied:
             require(ordinary_file(destination) == size and
                     hashlib.file_digest(copied, "sha256").hexdigest() == digest, "DLL copy mismatch")
