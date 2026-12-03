@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-03",
+  "reviewed_parent": "2757370c8ae6f57650cfc5975cbec076fc787917",
+  "reviewed_tree": "333d1e7f7bb94cb17dd15d3efc2719199da612d4",
+  "reviewed_baseline_fixtures": {
+    "tests/test_volume_session.cpp": {
+      "blob": "83c95b6d80e81608e0f3133df6689534c5352883",
+      "lines": 556
+    },
+    "tests/test_native_filesystem.cpp": {
+      "blob": "0243baa68668eb11231ba2d8cc3e62752beebf7a",
+      "lines": 572
+    },
+    "tests/test_winfsp_native.cpp": {
+      "blob": "d64b1baf6427ad5718a9daa236e53a7356ac1d48",
+      "lines": 492
+    }
+  },
+  "updated_volume_session_fixture": {
+    "blob": "5e16a20d5d46fc20ae9a92ea7a3c38ec05000055",
+    "lines": 562
+  },
+  "linux_build_source": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+  "linux_profiles": {
+    "raw": {
+      "matched_recovery_and_maintenance_cases": 549,
+      "native_filesystem_assertions": 5003,
+      "original_ctest_log_sha256": "daadfcd0f67e4a67123da27e8feea762f4cd6e030689c153e1e97554a7d6e208",
+      "updated_volume_binary_sha256": "a72917993093ca8a9981fe54fae739714f6526e43dff82d3ea5c0ed2432a235d",
+      "updated_volume_runs": {
+        "invariants": {
+          "checks": 424,
+          "fault_cases": 0,
+          "sha256": "1c8245f43e2969d882f7260602efd91266679646c72080494b6bb8de8b0b10f3"
+        },
+        "maintenance-4096": {
+          "checks": 3081,
+          "fault_cases": 162,
+          "sha256": "f171021ad29dac4bb4353f6c928b2b2b8e59fd536a5810150b18200e0b2e6926"
+        },
+        "maintenance-65536": {
+          "checks": 5646,
+          "fault_cases": 297,
+          "sha256": "46e1f8651a6b8d86b35b97584941141fa669d899e00fe7ee941c9fe405383a29"
+        },
+        "recovery-4096": {
+          "checks": 688,
+          "fault_cases": 45,
+          "sha256": "ce4f1d097de2a296205b3320852371e2cb614255b044b05a5c7873707a26905f"
+        },
+        "recovery-65536": {
+          "checks": 688,
+          "fault_cases": 45,
+          "sha256": "de1859a6297eed1fc3d5fcfc441942e510a5f193b0f16338fa122c77d895d5ac"
+        }
+      }
+    },
+    "codecs": {
+      "matched_recovery_and_maintenance_cases": 549,
+      "native_filesystem_assertions": 5003,
+      "original_ctest_log_sha256": "e583a205332ef594baf3fd69b197452bfbf9abdec5d57872d1d1a6bc2e9b1c41",
+      "updated_volume_binary_sha256": "a675b531f2b2df9fd7b05508a272a15325ff3d7584b81a2df2c450ccb3e75ae4",
+      "updated_volume_runs": {
+        "invariants": {
+          "checks": 432,
+          "fault_cases": 0,
+          "sha256": "69070a3f351b4df59f8da10a938aab09554a5c8bb5625196f2ae6e64fcfe9b6e"
+        },
+        "maintenance-4096": {
+          "checks": 3081,
+          "fault_cases": 162,
+          "sha256": "f171021ad29dac4bb4353f6c928b2b2b8e59fd536a5810150b18200e0b2e6926"
+        },
+        "maintenance-65536": {
+          "checks": 5646,
+          "fault_cases": 297,
+          "sha256": "46e1f8651a6b8d86b35b97584941141fa669d899e00fe7ee941c9fe405383a29"
+        },
+        "recovery-4096": {
+          "checks": 688,
+          "fault_cases": 45,
+          "sha256": "ce4f1d097de2a296205b3320852371e2cb614255b044b05a5c7873707a26905f"
+        },
+        "recovery-65536": {
+          "checks": 688,
+          "fault_cases": 45,
+          "sha256": "de1859a6297eed1fc3d5fcfc441942e510a5f193b0f16338fa122c77d895d5ac"
+        }
+      }
+    }
+  },
+  "premature_refusal_negative_control": {
+    "log_sha256": "be124ff3e804da4aa70cbc16a02a4e9248862246371113ee5cf663f26cac5103",
+    "exit_code": 1,
+    "stage_reached": false
+  },
+  "windows_archived_writable_callbacks": {
+    "source": "eac410b09f40fad68556d764ecdf4926eb84dca7",
+    "run": 47082382395,
+    "artifact_id": 15709232516,
+    "archive_sha256": "ea2b02b2464caf93c013e1b38a4db3810b089b80927918b02318f5b2e6acacae",
+    "log_sha256": "722c4fa688c0cb499c4b7603cdbbc130e469ad49c8a7221e153aa0ea284730cb",
+    "reports": {
+      "cap": [
+        {
+          "schema": 1,
+          "mode": "raw",
+          "limit": 4194304,
+          "image_bytes": 4194304,
+          "acknowledged_writes": 13,
+          "complete": true
+        },
+        {
+          "schema": 1,
+          "mode": "automatic",
+          "limit": 4194304,
+          "image_bytes": 4128768,
+          "acknowledged_writes": 17,
+          "complete": true
+        }
+      ],
+      "restart": [
+        {
+          "schema": 1,
+          "mode": "raw",
+          "base_generation": 8,
+          "image_bytes": 1507328,
+          "complete": true
+        },
+        {
+          "schema": 1,
+          "mode": "automatic",
+          "base_generation": 8,
+          "image_bytes": 1376256,
+          "complete": true
+        }
+      ],
+      "security": [
+        {
+          "schema": 1,
+          "mode": "raw",
+          "updates": 2,
+          "denials": 21,
+          "ownership_rejections": 6,
+          "sacl_status": 0,
+          "mounted": false,
+          "gpu": false,
+          "complete": true
+        },
+        {
+          "schema": 1,
+          "mode": "automatic",
+          "updates": 2,
+          "denials": 21,
+          "ownership_rejections": 6,
+          "sacl_status": 0,
+          "mounted": false,
+          "gpu": false,
+          "complete": true
+        }
+      ],
+      "adapter": [
+        {
+          "schema": 1,
+          "checks": 1703,
+          "dispatches": 1079,
+          "handle_before": 136,
+          "handle_after": 136,
+          "mounted": false,
+          "gpu": false,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "qualification_scope": "Local CPU RAM fault models and archived Windows user-mode callback results, synthetic fixtures only.",
+  "release_qualified": false
+}

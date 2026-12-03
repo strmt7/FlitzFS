@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 473 files account for 121,233 reviewed lines on the baseline. The
-remaining 17 files and 32,742 baseline lines are queued. Add a
+These 476 files account for 122,853 reviewed lines on the baseline. The
+remaining 14 files and 31,122 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -499,6 +499,9 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Staged shared-base fixture](../../tests/test_staged_shared_base.cpp) | `9b67d3c41c15c7df25117fc9428171544093d66f` | 1–461 | Private staging, leased advice, per-item verification, foreground continuity, retirement and recovery |
 | [Ordinary-file interruption fixture](../../tests/store_crash_probe.cpp) | `610ba6cbea4b5c14773f04582fb471f695754d4f` | 1–471 | Caps before owned I/O, traced writes and barriers, digest-bound acknowledgement floors, compact layout and independent continuation. [Hosted campaigns](../evidence/cloud-interruption-hosted-witnesses-2026-12-03.json) |
 | [Windows GPU/RAM composition fixture](../../tests/windows_gpu_ram_probe.cpp) | `446e54c6c9b18b034bf2553c74882c4e7d04ebf6` | 1–402 | Exclusive report ownership, controlled CPU transport, one optional worker attempt, retained reference and independent selected-image reads |
+| [Managed volume session fixture](../../tests/test_volume_session.cpp) | `83c95b6d80e81608e0f3133df6689534c5352883` | 1–556 | Holder lifetime across image handoff, feedback ownership, staged publication and repair at both failure units |
+| [Native filesystem fixture](../../tests/test_native_filesystem.cpp) | `0243baa68668eb11231ba2d8cc3e62752beebf7a` | 1–572 | Sparse and bounded writes, exact extent reuse, repaired peer recovery, historical upgrades and independent byte-vector oracle |
+| [Writable WinFsp fixture](../../tests/test_winfsp_native.cpp) | `d64b1baf6427ad5718a9daa236e53a7356ac1d48` | 1–492 | Native dispatch, provisional disposition, handle capacity, ACL merge oracle, image cap and retired restart. [Hosted evidence](../evidence/cloud-volume-session-fixture-review-2026-12-03.json) |
 | [BLAKE3 publisher vectors](../../third_party/blake3/test_vectors/test_vectors.json) | `f6da91792c6cdf5c6a0f6dad01803045bb204a68` | 1–217 | Exact publisher bytes, 35 input lengths and all 105 complete unkeyed, keyed and derive-key outputs including stream and seek checks. [Native fixture and digest evidence](../evidence/cloud-native-fixture-and-digest-review-2026-12-03.json) |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -525,6 +528,7 @@ original baseline.
 
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
+| [Volume session publication fault verification](../../tests/test_volume_session.cpp) | `5e16a20d5d46fc20ae9a92ea7a3c38ec05000055` | 1–562 | Copy count determines ready state, and the publication must consume the exact backing fault. [Positive and negative controls](../evidence/cloud-volume-session-fixture-review-2026-12-03.json) |
 | [Staged search progress bounds](../../tests/test_staged_shared_base.cpp) | `16e10073a3707341e77319752742d2bed3f92ad0` | 1–467 | Four advice loops use the existing bounded advance helper. Single-extent retirement has a bounded loop. [CPU and hosted evidence](../evidence/cloud-staged-group-fixture-review-2026-12-03.json) |
 | [Shared adapter diagnostic parsing](../../tests/rocm_compile/hardware_probe.cpp) | `b94e149d0971a367833205db9b414d16bfc6f772` | 1–391 | Budget and topology inspect the same validated Windows adapter identifier. [Parser parity and cross-compile evidence](../evidence/cloud-windows-adapter-probe-review-2026-12-03.json) |
 | [Flush advice-counter fixture](../../tests/test_native_flush.cpp) | `871c7554b8994fbdfa0d7bde2760a5783054047c` | 1–367 | Complete receipt comparison and an actually stored CPU-generated LZ4 candidate followed by an ordinary checkpoint Flush and independent reopen. [CPU evidence](../evidence/cloud-basic-security-flush-review-2026-12-03.json) |

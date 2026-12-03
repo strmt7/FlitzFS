@@ -69,6 +69,14 @@ void expected(const NativeFilesystemSnapshot& snapshot){
   require(snapshot.basic_metadata(3)==NativeBasicMetadata{11,12,13,14,0x20}&&
       snapshot.security_descriptor(3)==native_security_fixture::descriptor(2),"independent metadata changed");
 }
+void finish_recompression_copy(NativeFileSession& session,std::size_t records) {
+  using Progress=NativeFileSession::RecompressionProgress;
+  require(records>0,"fixture must have a remaining record");
+  for(std::size_t step=0;step<records;++step) {
+    const auto expected=step+1==records?Progress::ready:Progress::copying;
+    require(session.advance_recompression()==expected,"unexpected recompression copy progress");
+  }
+}
 void staged_recompression(bool compact) {
   using Progress=NativeFileSession::RecompressionProgress;
   const StoreCheckpointOptions checkpoints{compact};
@@ -133,9 +141,10 @@ void staged_recompression(bool compact) {
         f.target->fail_at=f.target->calls;
         rejects([&]{f.session.advance_recompression();});
       } else if(phase==2) {
-        while(f.session.advance_recompression()==Progress::copying) {}
+        finish_recompression_copy(f.session,f.session.snapshot().storage_info().objects);
         f.target->fail_at=f.target->calls;
         rejects([&]{f.session.publish_recompression();});
+        require(f.target->calls==f.target->fail_at+1,"publication did not reach the injected backing fault");
       } else f.session.cancel_recompression();
     }
     require(f.source->live==source&&f.head->live==head&&!f.session.poisoned(),
@@ -147,17 +156,13 @@ void staged_recompression(bool compact) {
 }
 
 void idle_recompression(bool compact) {
-  using Progress=NativeFileSession::RecompressionProgress;
   Fixture f(compact,StoreCompressionMode::automatic);
   const auto source=f.source->live,head=f.head->live;
   const auto initial=f.session.snapshot().storage_info();
   require(initial.stored_payload_bytes<initial.logical_bytes,"idle fixture did not compress its payload");
   require(f.session.begin_idle_recompression(f.target,id(2),{StoreCompressionMode::raw,6,false},{compact}),
       "first idle opportunity was suppressed");
-  for(std::size_t step=1;step<=initial.objects;++step) {
-    const auto progress=f.session.advance_recompression();
-    require(progress==(step==initial.objects?Progress::ready:Progress::copying),"idle copy progress");
-  }
+  finish_recompression_copy(f.session,initial.objects);
   rejects_code([&]{(void)f.session.publish_recompression();},NativeSessionErrorCode::invalid_options);
   require(!f.session.publish_idle_recompression()&&f.source->live==source&&f.head->live==head,
       "idle policy published a larger payload");
@@ -245,16 +250,17 @@ void feedback_lifetime(bool compact) {
   using Progress=NativeFileSession::RecompressionProgress;
   {
     Fixture f(compact);f.session.begin_recompression(f.target,id(2));
-    (void)f.session.advance_recompression();
+    const auto count=f.session.snapshot().storage_info().objects;
+    require(count>2 && f.session.advance_recompression()==Progress::copying,"feedback fixture copy shape");
     const StoreMatchProposal invalid{0,0,65535};
-    auto progress=f.session.advance_recompression((std::numeric_limits<std::uint64_t>::max)(),{&invalid,1});
+    require(f.session.advance_recompression((std::numeric_limits<std::uint64_t>::max)(),{&invalid,1})==Progress::copying,
+        "foreign hints changed the copy progress");
     const auto feedback=f.session.recompression_feedback();
     require(feedback && feedback->supplied_matches==1 && feedback->forwarded_matches==0 &&
         !feedback->match_encoding_selected && feedback->cpu_baseline_bytes==feedback->stored_bytes,
         "foreign object hints received false compression credit");
-    while(progress==Progress::copying)progress=f.session.advance_recompression();
-    require(progress==Progress::ready && f.session.publish_recompression().selection.epoch==2,
-        "ordinary CPU fallback could not publish");
+    finish_recompression_copy(f.session,count-2);
+    require(f.session.publish_recompression().selection.epoch==2,"ordinary CPU fallback could not publish");
     f.expected_session();expected(f.selected().filesystem());f.retire_contexts();
   }
   {

@@ -32,6 +32,7 @@
   "cloud_basic_security_flush_review": "docs/evidence/cloud-basic-security-flush-review-2026-12-03.json",
   "cloud_windows_adapter_probe_review": "docs/evidence/cloud-windows-adapter-probe-review-2026-12-03.json",
   "cloud_staged_group_fixture_review": "docs/evidence/cloud-staged-group-fixture-review-2026-12-03.json",
+  "cloud_volume_session_fixture_review": "docs/evidence/cloud-volume-session-fixture-review-2026-12-03.json",
   "cloud_native_lifecycle_review": "docs/evidence/cloud-native-lifecycle-review-2026-12-03.json",
   "cloud_writable_report_read_bounds": "docs/evidence/cloud-writable-report-read-bounds-2026-12-03.json",
   "cloud_hip_bundle_read_bounds": "docs/evidence/cloud-hip-bundle-read-bounds-2026-12-03.json",
@@ -96,8 +97,8 @@
   "cloud_release_validation": "docs/evidence/cloud-release-validation-2026-11-30.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "650f995d434dc8830527968a0e82483c0aedaa9c",
-    "published_tree": "25a28aaa408e8f60a12361993d3d1fa5f3fcd34d",
+    "published_through": "2757370c8ae6f57650cfc5975cbec076fc787917",
+    "published_tree": "333d1e7f7bb94cb17dd15d3efc2719199da612d4",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
@@ -219,7 +220,8 @@
       "d5727e65a2dac1c9c502688b6cf7f02de652a0eb": "docs/evidence/cloud-native-sealed-fixture-2026-12-03.json",
       "5e3683de8b4da4d96a3e38a7ca0d4ba8a9a97c1f": "docs/evidence/cloud-checkpoint-metadata-review-2026-12-03.json",
       "38a9f8b31a8f9b6ec6bef1767bf7289f382f304e": "docs/evidence/cloud-basic-security-flush-review-2026-12-03.json",
-      "650f995d434dc8830527968a0e82483c0aedaa9c": "docs/evidence/cloud-windows-adapter-probe-review-2026-12-03.json"
+      "650f995d434dc8830527968a0e82483c0aedaa9c": "docs/evidence/cloud-windows-adapter-probe-review-2026-12-03.json",
+      "2757370c8ae6f57650cfc5975cbec076fc787917": "docs/evidence/cloud-staged-group-fixture-review-2026-12-03.json"
     },
     "hosted": {
       "observed_utc": "2026-12-02T09:16:17Z",
