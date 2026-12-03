@@ -1,0 +1,27 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -345,0 +346,22 @@
++  before.report(backing);
++  std::cout<<'\n';
++}
++
++void fund_catalog(NativeFileSession& session,const NamedCorpusFixture& corpus,const DenseTailRam& backing,unsigned cycle) {
++  if(!std::getenv("FLITZFS_SHADOW_FUND_CATALOG"))return;
++  const Io before(backing);
++  const auto prior=session.workload_info().committed_input_bytes;
++  std::uint64_t total=0;
++  for(unsigned pass=0;pass<3;++pass) {
++    for(const auto& file:corpus.files()) {
++      if(!file.path.starts_with("mixed-noise/"))continue;
++      const auto bytes=corpus.read(file);
++      const auto handle=session.open(file.path,{true,true,false});
++      require(session.write(handle,0,bytes).bytes==bytes.size(),"catalog funding write was not acknowledged");
++      session.cleanup(handle,false);
++      session.close(handle);
++      total+=bytes.size();
++    }
++  }
++  require(total && session.workload_info().committed_input_bytes-prior==total,"catalog funding credit was not exact");
++  std::cout<<"lifetime_catalog_input cycle="<<cycle<<" acknowledged_bytes="<<total;
+@@ -385,0 +408 @@
++      if(trace.learning)fund_catalog(session,corpus,*backing,cycle+1);

@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 158,287 lines with no pending
+coverage. The current inventory has 501 files and 158,387 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -695,6 +695,7 @@ original baseline.
 | [File reclaimer planned allocation](../../src/native_volume_file_reclaimer.hpp) | `ac560ebdd05541b9dc86c27449daf4b0c7132916` | 1–85 | Keep sealed allocation and staged footprint in the existing plan. |
 | [Revision seal bound witness](../../tests/profile_dense_rewrite.cpp) | `fa17689cbe7044082be5214bfede29adabb6dbfc` | 1–440 | Check zero-I/O estimates against observed staging and settled extents in the matched profiles. |
 | [Dense seal footprint fixtures](../../tests/test_native_volume_file.cpp) | `ad3bff7274a3c5c070b0d9382ab8773775e7ec9f` | 1–4,048 | Cover unmapped and unsettled sources, missing advice, holes and directory boundaries. |
+| [Repeated dense volume lifetime](../../tests/profile_dense_rewrite.cpp) | `5e12410687daab8b28a0e6e478c529e658b74b09` | 1–540 | Repeat exact selected and retained checks around quiet-period reopen, edit, grouping and scrub. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

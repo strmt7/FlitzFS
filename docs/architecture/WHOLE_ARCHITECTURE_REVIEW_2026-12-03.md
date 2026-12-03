@@ -204,16 +204,23 @@ and ordinary compaction brought the settled sizes back to a tie. Sealed reopen
 also read roughly 1.1 MB more. This makes lifetime and reopen frequency useful
 inputs to the decision.
 
-A shadow policy can compare the cumulative saved occupied bytes over a
-sequence of opportunities with writes, peak temporary capacity, cold and warm
-range reads, recovery time and p95 client delay as separate dimensions. Include
-zero-write outcomes when allocation rounding erases the saving. Choose an
-admission rule only after comparing it with current scheduling, a fixed quiet
-interval and a cold-only control. A longer-term layout option is independently
-retirable cold regions in the same selected image. Test whether local
-retirement measurably reduces copy work before introducing a format capability.
+A four-cycle shadow comparison adds the growth of a sealed writable tail
+to the one-time seal cost. A size-gated offer reduced the selected size
+after one-edit cycles at the expense of additional writes. Mixed cohorts
+showed a separate reason to retain advice. Scrub resumed from its durable
+cursor and reduced repeated reads. With extra workload credit, the catalog
+reused features, though several bounded quiet windows still ended with
+group work pending.
+
+Compare cumulative occupied bytes with peak capacity, writes, reopen
+traffic and the amount of useful work that finishes within a quiet period.
+Measure catalog lookup and alternate traversal before increasing the work
+quantum. A longer-term layout option is independently retirable cold
+regions in the same selected image. Test how much copy work local
+retirement saves before introducing a format capability.
 [Quiescent sealing](../evidence/cloud-quiescent-cold-seal-2026-12-03.json) ·
 [Resumed writes](../evidence/cloud-cold-seal-reopen-writes-2026-12-03.json) ·
+[Repeated quiet periods](../BENCHMARK_PROTOCOL.md#replay-repeated-quiet-periods) ·
 [Provider space accounting](TARGET.md#measure-physical-release-independently-of-cold-convergence)
 
 ## Use the same comparison rules across the experiments

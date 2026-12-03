@@ -700,6 +700,65 @@ size.
 [Seal estimate evidence](evidence/cloud-dense-seal-footprint-2026-12-03.json) ·
 [Scratch advice comparison](evidence/cloud-dense-seal-footprint-shadow.patch)
 
+### Replay repeated quiet periods
+
+Append an edit count and a reopen cycle count to the dense rewrite
+command. Each cycle closes the writer, opens the selected volume,
+checks the same file ranges, edits the same extent boundary and settles
+reclamation. It verifies the retained view and opens a fresh CPU reader
+to check the complete selected contents after every close. The
+`grouped-deferred-cold` arm also offers cold work after each cycle.
+
+```bash
+flitzfs_dense_rewrite_profile "$fixture" "$target" "$unit" grouped-deferred-cold "$retired" 1 4
+flitzfs_dense_rewrite_profile "$fixture" "$target" "$unit" grouped "$retired" 8 4
+flitzfs_dense_rewrite_profile "$mixed_fixture" "$target" "$unit" grouped "$retired" 1 3 learning
+```
+
+The `learning` trace admits bounded group discovery and scrub in each
+cycle. It reports whether group work reached idle, any durable catalog
+observations and whether the first scrub read after reopen advanced
+beyond a saved cursor. Sum the four settled extents as equally weighted
+observations. The provider counters include the retained-view checks
+performed inside the replay. Independent reader traffic is reported
+separately. These observations measure modeled bytes and operations.
+
+On the small revision fixtures, four one-edit 4 KiB cycles kept the eager
+cold base sealed and added 128 KiB to the complete file per cycle. The
+size-gated advice offer ended one 128 KiB allocation pair below the
+no-advice control in both corpora and wrote about 3.1–4.3 MB more across
+the trace. With eight edits per cycle, the size-gated and no-advice arms
+tied on final size and provider traffic in both corpora.
+
+The mixed learning trace adds 24 unrelated 256 KiB files to each frozen
+revision fixture. Name them `mixed-noise/00.bin` through
+`mixed-noise/23.bin`. For each decimal index without zero padding,
+generate 262,144 bytes with SHAKE-256 over the UTF-8 string
+`FlitzFS quiet lifetime noise INDEX`. Append the records in index order
+and update the FLSTREE1 record count. The evidence records all four input
+digests.
+
+With the advice journal, each mixed control wrote a scrub cursor and
+resumed beyond it on the next two opens. Eager advice lowered total
+modeled owner reads by about 27 MB in all four mixed corpus and provider
+pairs. No durable catalog attached in those observed windows. The
+funded variation explicitly acknowledges three additional writes of the
+same 6 MiB of noise per cycle. With advice, a catalog then attached and
+the scan reused features and restored checkpoints. Seven of the twelve
+funded advice windows still had group work pending at the 4,000-offer
+limit. Exact selected and retained data survived all closes.
+
+For comparison policies, apply the three core-file changes from the
+prior advice shadow, excluding its profile edit. Apply the policy patch
+to the lifetime profile and set `FLITZFS_SHADOW_ADVICE_OFFER` to
+`paid`, `value` or `none`. The value arm requires a positive whole-file
+seal bound or enough acknowledged input to fund a group scan. The funding
+patch adds the unchanged-byte writes when `FLITZFS_SHADOW_FUND_CATALOG=1`.
+[Prior advice shadow](evidence/cloud-dense-seal-footprint-shadow.patch) ·
+[Policy patch](evidence/cloud-quiet-lifetime-policy-shadow.patch) ·
+[Funding patch](evidence/cloud-quiet-lifetime-funding-shadow.patch) ·
+[Lifetime replay evidence](evidence/cloud-quiet-lifetime-2026-12-03.json)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.

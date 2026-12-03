@@ -1,0 +1,39 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -13,0 +14 @@
++#include <cstdlib>
+@@ -263,0 +265,20 @@
++bool offer_advice(NativeFileSession& session,const DenseTailRam& backing,
++    const NativeDenseSealFootprint* estimate,bool learning,std::string_view point) {
++  const auto* name=std::getenv("FLITZFS_SHADOW_ADVICE_OFFER");
++  const auto policy=name?std::string_view(name):"none";
++  if(session.optimization_info().phase!=NativeOptimizationPhase::unbound)return false;
++  const auto pays_seal=estimate && estimate->sealed_with_advice_fully_packed_bound &&
++      *estimate->sealed_with_advice_fully_packed_bound<estimate->current_fully_packed_bytes;
++  const auto scan_ready=learning && session.workload_info().committed_input_bytes>=
++      kOptimizationGroupScanInputBytes+2*kOptimizationAreaBytes;
++  if((policy!="paid" || point!="initial") && (policy!="value" || (!pays_seal && !scan_ready)))
++    return false;
++  const Io before(backing);
++  const auto created=session.advance_deferred_advice();
++  std::cout<<"lifetime_advice point="<<point<<" created="<<created
++      <<" pays_seal="<<pays_seal<<" scan_ready="<<scan_ready;
++  before.report(backing);
++  std::cout<<'\n';
++  return created;
++}
++
+@@ -280,0 +302 @@
++  const auto offered=offer_advice(session,*backing,estimate?&*estimate:nullptr,false,label);
+@@ -287 +309,3 @@
+-    require(estimate->staging_file_bound && quiescent.maximum_extent<=*estimate->staging_file_bound,
++    const auto staging=offered?estimate->staging_with_advice_file_bound:estimate->staging_file_bound;
++    const auto packed=offered?estimate->sealed_with_advice_fully_packed_bound:estimate->sealed_fully_packed_bound;
++    require(staging && quiescent.maximum_extent<=*staging,
+@@ -291 +315 @@
+-      require(estimate->sealed_fully_packed_bound && settled->file_end<=*estimate->sealed_fully_packed_bound,
++      require(packed && settled->file_end<=*packed,
+@@ -367,0 +392 @@
++        (void)offer_advice(session,*backing,nullptr,true,"learning");
+@@ -431,0 +457 @@
++    (void)offer_advice(session,*backing,nullptr,trace.learning,"initial");

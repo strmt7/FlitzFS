@@ -571,11 +571,17 @@ execution and mounted client behavior in the Windows hardware run.
     size to isolate changes that save actual allocation slots. Give no size
     credit for sealing if the journal consumes the entire reduction.
     Retain the current funded path for already mapped advice.
-    Compare eager, first paid and first useful offers on traces with
-    repeated quiet periods, sustained catalog reuse and scheduled scrub.
-    Measure startup, peak size, traffic, catalog availability and time to
-    the first useful group before changing default scheduling.
+    The repeated quiet traces compare eager, paid, size-gated and absent
+    advice. The mixed trace also isolates persisted scrub progress and
+    catalog reuse under acknowledged workload funding.
     [Estimate and replay evidence](../evidence/cloud-dense-seal-footprint-2026-12-03.json)
+    · [Repeated quiet-period evidence](../evidence/cloud-quiet-lifetime-2026-12-03.json)
+14. Profile checked catalog lookup and alternate traversal during bounded
+    quiet windows where grouping stays pending. Compare the current
+    control with the same immutable catalog and a bounded lookup variant.
+    Verify exact candidate order, zero-write refusals, durable scrub
+    cursors and read/CPU cost before changing scheduling or the journal
+    policy.
 
 ### E06 · Protected representation and evolution
 
