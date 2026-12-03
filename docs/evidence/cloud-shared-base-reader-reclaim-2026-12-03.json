@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T21:53:14+00:00",
+  "base_commit": "a556044d9c451fafca8638ec2d2437dd253627c3",
+  "base_tree": "a54a22cb69013368e52dfc9eaa5c624fdffe3bf8",
+  "source_blobs": {
+    "tests/test_native_volume_file.cpp": "40cfd60aae359f93f50bd278d123c0b6cd298b10",
+    "tests/volume_range_fixture.hpp": "55d71d28a5159ee6f61de26f8a1c65e1b4b21a0f",
+    "src/native_indexed_volume.cpp": "ed78f68058eb5d67936f9dc78fd3f4d759c8ca2b",
+    "src/paged_physical_inspection.hpp": "5bf7b5842fb2379bc6a4b6183f8897bfd2a8e5ec",
+    "src/native_volume_file.cpp": "de8e1862dcb485eecadd3e5cb576e250df5bc56e",
+    "src/paged_store.cpp": "0718d97071a9092d55520faf5fa10dcb6fda184a"
+  },
+  "scope": "Linux x64 CPU on raw and codec-enabled builds with sparse paired RAM backing, plus Windows x64 syntax.",
+  "method": "Use CPU maintenance to publish a base with two members. Hold a snapshot before rewriting the first member, then hold another before rewriting the second. Audit both and report the union of their protected units, including the mirrored base matched by its raw indexed record length and body marker. Publish a new image with both selectors on it. Require the old allocation to survive either reader's close order, reconcile exact release after the final reader closes, and verify the acknowledged replacements by independent reopen.",
+  "observations": [
+    {
+      "unit": 4096,
+      "oldest_first": 0,
+      "base_bytes": 139264,
+      "pinned_union_bytes": 450560,
+      "selected_bytes": 409600,
+      "released_bytes": 983040,
+      "copy_publish_read_bytes": 2017475,
+      "copy_publish_write_bytes": 548864,
+      "copy_publish_flushes": 5,
+      "retire_read_bytes": 131072,
+      "retire_write_bytes": 983040,
+      "retire_flushes": 1,
+      "model_retire_zero_bytes": 983040
+    },
+    {
+      "unit": 4096,
+      "oldest_first": 1,
+      "base_bytes": 139264,
+      "pinned_union_bytes": 450560,
+      "selected_bytes": 409600,
+      "released_bytes": 983040,
+      "copy_publish_read_bytes": 2017475,
+      "copy_publish_write_bytes": 548864,
+      "copy_publish_flushes": 5,
+      "retire_read_bytes": 131072,
+      "retire_write_bytes": 983040,
+      "retire_flushes": 1,
+      "model_retire_zero_bytes": 983040
+    },
+    {
+      "unit": 65536,
+      "oldest_first": 0,
+      "base_bytes": 262144,
+      "pinned_union_bytes": 1048576,
+      "selected_bytes": 655360,
+      "released_bytes": 2228224,
+      "copy_publish_read_bytes": 2017475,
+      "copy_publish_write_bytes": 794624,
+      "copy_publish_flushes": 5,
+      "retire_read_bytes": 131072,
+      "retire_write_bytes": 2228224,
+      "retire_flushes": 1,
+      "model_retire_zero_bytes": 2228224
+    },
+    {
+      "unit": 65536,
+      "oldest_first": 1,
+      "base_bytes": 262144,
+      "pinned_union_bytes": 1048576,
+      "selected_bytes": 655360,
+      "released_bytes": 2228224,
+      "copy_publish_read_bytes": 2017475,
+      "copy_publish_write_bytes": 794624,
+      "copy_publish_flushes": 5,
+      "retire_read_bytes": 131072,
+      "retire_write_bytes": 2228224,
+      "retire_flushes": 1,
+      "model_retire_zero_bytes": 2228224
+    }
+  ],
+  "copy_publish_boundary": "From immediately before staging to immediately after selected publication. Includes staged copy, verification and selector publication.",
+  "retirement_boundary": "From the final reader close through settlement. The sparse RAM provider's zero writes model only the fixture, and are not a physical backing write-amplification estimate.",
+  "binary_sha256": {
+    "raw": "81f99510a017a3ed22fb9cb963b304d6ec078eae2f75f353b7e2fb24d20749d2",
+    "codecs": "28c287521670cc0b48ee1e504ceb7efb800a9c8ff70164db8fb42380068053bf"
+  },
+  "linux": {
+    "raw": {
+      "packed-range-reclaim": {
+        "sha256": "21349a7a052dff7be205f36adcd2a604587864bdfc6de0f5b1a076a0c821313d",
+        "result": "PASS: 6095 packed owned-range checks"
+      },
+      "selected-file-recovery": {
+        "sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+        "result": "PASS: 1038 selected native recovery checks"
+      },
+      "dense-session": {
+        "sha256": "84f1c0010b1a9ef69872f717284f1daa2687d9a7973828d5d2163b7d7dd63528",
+        "result": "PASS: 333 dense volume session checks"
+      },
+      "range-publication-cuts": {
+        "sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+        "result": "PASS: 1503 memory-backed volume-file checks"
+      }
+    },
+    "codecs": {
+      "packed-range-reclaim": {
+        "sha256": "21349a7a052dff7be205f36adcd2a604587864bdfc6de0f5b1a076a0c821313d",
+        "result": "PASS: 6095 packed owned-range checks"
+      },
+      "selected-file-recovery": {
+        "sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+        "result": "PASS: 1038 selected native recovery checks"
+      },
+      "dense-session": {
+        "sha256": "d26a06ba8bbf38d6d398ee0f6aff180bfc04b96a63dad8d78955c743fb060609",
+        "result": "PASS: 824 dense volume session checks"
+      },
+      "range-publication-cuts": {
+        "sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+        "result": "PASS: 1503 memory-backed volume-file checks"
+      }
+    }
+  },
+  "windows_syntax": {
+    "sha256": "3f824d82e3633cf166e3aa6419c73db3e79e9faa110a4bdbb1f384d8e3447697",
+    "result": "PASS: Windows x64 syntax and documentation checks"
+  }
+}

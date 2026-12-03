@@ -549,8 +549,20 @@ std::array<std::optional<NativeVolumeSelection>,2> inspect_selector_slots(
 
 using FailureUnits=std::set<std::uint64_t>;
 
+void add_image_units(FailureUnits& units,std::uint64_t start,std::uint64_t capacity,std::uint32_t unit,
+    std::uint64_t offset,std::uint64_t bytes,bool paired_stream) {
+  while(bytes) {
+    require(offset<capacity,"protected frame falls outside its paired image");
+    const auto in_unit=(std::min)(bytes,unit-offset%unit);
+    units.insert(start+offset-offset%unit);
+    bytes-=in_unit;
+    // Object frames skip the other replica's bank when they cross a unit.
+    offset+=in_unit+(paired_stream?unit:0);
+  }
+}
+
 FailureUnits checked_image_units(const NativeFilesystemSnapshot& snapshot,const NativeVolumeSelection& selection,
-    std::uint32_t unit) {
+    std::uint32_t unit,const detail::PagedPhysicalInspection::Visitor& observe={}) {
   require(unit && kStoreCommitUnit%unit==0 && snapshot.identity()==selection.image_identity &&
       snapshot.image_storage()==selection.storage && snapshot.sequence()>=selection.namespace_sequence &&
       snapshot.storage_info().checkpoint_generation>=selection.minimum_checkpoint,
@@ -558,23 +570,15 @@ FailureUnits checked_image_units(const NativeFilesystemSnapshot& snapshot,const 
   const auto start=paired_image_start(selection);
   snapshot.verify_all();
   FailureUnits units;
-  const auto mark=[&](std::uint64_t offset,std::uint64_t bytes,bool paired_stream) {
-    while(bytes) {
-      require(offset<selection.storage.maximum_physical_bytes,"protected frame falls outside its paired image");
-      const auto in_unit=(std::min)(bytes,unit-offset%unit);
-      units.insert(start+offset-offset%unit);
-      bytes-=in_unit;
-      // Object frames skip the other replica's bank when they cross a unit.
-      offset+=in_unit+(paired_stream?unit:0);
-    }
-  };
+  const auto capacity=selection.storage.maximum_physical_bytes;
   const auto geometry=detail::PagedPhysicalInspection::visit(snapshot,[&](const auto& record) {
     require(record.peer!=0,"range coverage expected both stored copies");
     const auto bytes=std::uint64_t{record.header_bytes}+record.stored_bytes;
-    mark(record.primary,bytes,record.object_id!=0);
-    mark(record.peer,bytes,record.object_id!=0);
+    add_image_units(units,start,capacity,unit,record.primary,bytes,record.object_id!=0);
+    add_image_units(units,start,capacity,unit,record.peer,bytes,record.object_id!=0);
+    if(observe)observe(record);
   });
-  mark(0,geometry.root_region_bytes,false);
+  add_image_units(units,start,capacity,unit,0,geometry.root_region_bytes,false);
   return units;
 }
 
@@ -583,6 +587,10 @@ std::uint64_t owned_range_bytes(const SparseVolumeRam& backing,std::uint64_t sta
   for(std::uint64_t offset=0;offset<capacity;offset+=kStoreCommitUnit)
     bytes+=backing.allocated_extent(start+offset,kStoreCommitUnit);
   return bytes;
+}
+
+bool allocated_failure_unit(const SparseVolumeRam& backing,std::uint64_t address) {
+  return backing.allocated_extent(address-address%kStoreCommitUnit,kStoreCommitUnit)!=0;
 }
 
 void packed_range_reclamation() {
@@ -616,9 +624,6 @@ void packed_range_reclamation() {
       require(view.read(path(i),0,payload_bytes+1)==(i?payload(i):first),"wide short-file reclaim changed payload");
   };
   std::array<std::uint64_t,2> settled{};
-  const auto allocated=[](const SparseVolumeRam& backing,std::uint64_t address) {
-    return backing.allocated_extent(address-address%kStoreCommitUnit,kStoreCommitUnit)!=0;
-  };
   for(const auto mode:{Mode::logical_only,Mode::pack_short_inodes}) {
     auto io=seed->replay();
     const bool packing=mode==Mode::pack_short_inodes;
@@ -650,7 +655,7 @@ void packed_range_reclamation() {
             paired_image_start(old_selection)==source_at && paired_image_start(new_selection)==spare_at,
             "published selectors did not agree on the spare range");
         selected_units=checked_image_units(session.snapshot(),new_selection,unit);
-        const auto is_allocated=[&](std::uint64_t address){return allocated(*io,address);};
+        const auto is_allocated=[&](std::uint64_t address){return allocated_failure_unit(*io,address);};
         require(std::ranges::all_of(pinned_units,is_allocated) && std::ranges::all_of(selected_units,is_allocated),
             "published pair or pinned source has an unallocated unit");
         retained_allocation=owned_range_bytes(*io,source_at,room.maximum_physical_bytes);
@@ -746,7 +751,7 @@ void packed_range_reclamation() {
       const auto earlier=checked_image_units(previous.filesystem(),previous.info().selection,unit);
       units.insert(earlier.begin(),earlier.end());
       require(units.size()==winner_count+earlier.size() &&
-          std::ranges::all_of(units,[&](std::uint64_t address){return allocated(*older,address);}),
+          std::ranges::all_of(units,[&](std::uint64_t address){return allocated_failure_unit(*older,address);}),
           "different durable selectors did not retain both protected image footprints");
       ++mixed_selectors;
       const auto bytes=units.size()*unit;
@@ -2623,6 +2628,147 @@ void selected_file_recovery() {
 
 void stage_file_seal(NativeFileSession&,StoreIdentity,detail::NativeSealScratchOffer);
 
+void publish_test_group(NativeFileSession& session) {
+  NativeGroupMaintenance groups(session);
+  NativeMaintenanceObservation observed;
+  observed.physical_total=16ULL<<30;observed.physical_available=12ULL<<30;
+  observed.commit_limit=32ULL<<30;observed.commit_available=24ULL<<30;
+  observed.cpu_total_ticks=1000;observed.cpu_window_ms=1000;observed.valid=true;
+  for(unsigned tick=0;tick<2000 && groups.pending();++tick) {
+    ++observed.sequence;observed.captured_ms+=1000;
+    require(groups.advance(observed,observed.captured_ms).phase!=NativeMaintenancePhase::failed,
+        "shared base fixture could not publish the group");
+  }
+  const auto grouped=session.snapshot().shared_base_info();
+  require(!groups.pending() && grouped.bases==1 && grouped.members==2,
+      "shared base fixture lacks two members with a shared dependency");
+  groups.cancel();
+}
+
+void shared_base_reclamation() {
+  constexpr PagedStoreLimits room{16ULL*1024*1024};
+  constexpr auto first_at=kNativeVolumeFileImageOffset;
+  constexpr auto tag=std::string_view{"FLTXPA01"};
+  const auto anchor=data(kNativeExtentBytes,24377);
+  auto member=anchor;
+  member[711]^=std::byte{19};
+  const auto first_edit=data(kNativeExtentBytes,64183),second_edit=data(kNativeExtentBytes,99211);
+  const auto overwrite=[](NativeFileSession& session,std::string_view path,const Bytes& bytes) {
+    const auto file=session.open(path,{true,true,false});
+    require(session.write(file,0,bytes).bytes==bytes.size(),"shared base fixture did not commit its rewrite");
+    session.cleanup(file,false);
+    session.close(file);
+  };
+  const auto verify=[&](const NativeFilesystemSnapshot& view,const Bytes& first,const Bytes& second,unsigned members) {
+    const auto groups=view.shared_base_info();
+    require(groups.members==members && groups.bases==(members!=0) &&
+        view.read("first",0,kNativeExtentBytes+1)==first && view.read("second",0,kNativeExtentBytes+1)==second,
+        "shared base lifetime changed member bytes or counts");
+  };
+
+  for(auto unit:{4096U,65536U})for(bool release_oldest_first:{false,true}) {
+    auto backing=std::make_shared<SparseVolumeRam>(unit,first_at+2*room.maximum_physical_bytes+4*1024*1024);
+    auto session=NativeVolumeFile::create(backing,id(90),id(91),room,raw);
+    put(session,"first",anchor);
+    put(session,"second",member);
+    publish_test_group(session);
+    const auto source=session.volume_info().selection;
+    std::array<std::optional<NativeFilesystemSnapshot>,2> pins;
+    pins[0].emplace(session.snapshot());
+    overwrite(session,"first",first_edit);
+    pins[1].emplace(session.snapshot());
+    overwrite(session,"second",second_edit);
+
+    const auto measure=[&](const NativeFilesystemSnapshot& view,const NativeVolumeSelection& selection) {
+      const auto start=paired_image_start(selection);
+      FailureUnits base_units;
+      auto reachable=checked_image_units(view,selection,unit,[&](const auto& record) {
+        // The fixture stores the indexed base body verbatim. Identify it by
+        // length and format marker at the actual mirrored stream positions.
+        if(!record.object_id || record.stored_bytes!=tag.size()+kNativeExtentBytes)return;
+        const auto tagged=[&](std::uint64_t at) {
+          for(std::size_t i=0;i<tag.size();++i) {
+            const auto total=at%unit+record.header_bytes+i;
+            const auto address=start+(at-at%unit)+2*unit*(total/unit)+total%unit;
+            if(std::byte(tag[i])!=backing->io.stable.at(address))return false;
+          }
+          return true;
+        };
+        const auto primary=tagged(record.primary),peer=tagged(record.peer);
+        require(primary==peer,"shared base record tag disagrees between replicas");
+        if(!primary)return;
+        require(base_units.empty(),"shared base fixture found multiple anchor records");
+        const auto bytes=record.header_bytes+record.stored_bytes;
+        for(const auto at:{record.primary,record.peer})
+          add_image_units(base_units,start,selection.storage.maximum_physical_bytes,unit,at,bytes,true);
+      });
+      require(base_units.empty()==(view.shared_base_info().bases==0),"shared base record coverage differs from the audited root");
+      return std::pair{std::move(reachable),std::move(base_units)};
+    };
+
+    verify(*pins[0],anchor,member,2);
+    verify(*pins[1],first_edit,member,1);
+    const auto [oldest,oldest_base]=measure(*pins[0],source);
+    const auto [newest,newest_base]=measure(*pins[1],source);
+    require(!oldest_base.empty() && oldest_base==newest_base,"detaching one member changed the protected base units");
+    auto pinned=oldest;
+    pinned.insert(newest.begin(),newest.end());
+    require(pinned.size()+oldest_base.size()<=oldest.size()+newest.size(),
+        "retained checkpoint union counted a shared base twice");
+    verify(session.snapshot(),first_edit,second_edit,0);
+    auto history=witness_bytes;
+    put(session,"history",history);
+    for(unsigned rewrite=0;rewrite<24 && !session.persistent_reclamation_pending();++rewrite) {
+      history=data(8192,801+rewrite);
+      overwrite(session,"history",history);
+    }
+    const auto copy_reads=backing->io.read_bytes,copy_writes=backing->io.write_bytes;
+    const auto copy_flushes=backing->io.flushes;
+    require(stage_compaction(session,92)==Reclaim::ready &&
+        session.advance_persistent_reclamation({})==Reclaim::published,"shared base retirement fixture could not publish");
+    const auto publish_reads=backing->io.read_bytes-copy_reads,publish_writes=backing->io.write_bytes-copy_writes;
+    const auto publish_flushes=backing->io.flushes-copy_flushes;
+    const auto selected=session.volume_info().selection;
+    const auto slots=inspect_selector_slots(backing->io.stable,id(90));
+    require(slots[0]==selected && slots[1]==selected && selected.epoch==2,
+        "durable selectors still name the retained source");
+    const auto [current,current_base]=measure(session.snapshot(),selected);
+    require(current_base.empty() && std::ranges::none_of(current,[&](auto address){return pinned.contains(address);}),
+        "selected image still needs the old shared base range");
+    require(std::ranges::all_of(pinned,[&](auto address){return allocated_failure_unit(*backing,address);}),
+        "published volume lost an allocated unit from its retained checkpoints");
+    const auto source_allocation=owned_range_bytes(*backing,first_at,room.maximum_physical_bytes);
+    const auto occupied=backing->occupied();
+    const auto require_pinned=[&] {
+      require(session.advance_persistent_reclamation({})==Reclaim::pinned && !backing->range_reclaims &&
+          backing->occupied()==occupied,"source units retired with a live shared base reader");
+    };
+    require_pinned();
+    const auto released=release_oldest_first?0U:1U;
+    pins[released].reset();
+    require_pinned();
+    verify(*pins[1-released],release_oldest_first?first_edit:anchor,member,release_oldest_first?1:2);
+    pins[1-released].reset();
+    const auto retire_reads=backing->io.read_bytes,retire_writes=backing->io.write_bytes;
+    const auto retire_flushes=backing->io.flushes;
+    release_inactive(session);
+    require(!backing->allocated_extent(first_at,room.maximum_physical_bytes) &&
+        backing->occupied()+source_allocation==occupied && source_allocation>=pinned.size()*unit,
+        "inactive range release did not reconcile after the last reader closed");
+    const auto reopened=NativeVolumeFile::inspect(backing->replay(),id(90));
+    reopened.filesystem().verify_all();
+    verify(reopened.filesystem(),first_edit,second_edit,0);
+    require(reopened.filesystem().read("history",0,8192)==history,"reopened retirement lost an acknowledged file");
+    std::cout<<"shared_base_reclaim unit="<<unit<<" oldest_first="<<release_oldest_first
+        <<" base_bytes="<<oldest_base.size()*unit<<" pinned_union_bytes="<<pinned.size()*unit
+        <<" selected_bytes="<<current.size()*unit<<" released_bytes="<<source_allocation
+        <<" copy_publish_read_bytes="<<publish_reads<<" copy_publish_write_bytes="<<publish_writes
+        <<" copy_publish_flushes="<<publish_flushes<<" retire_read_bytes="<<backing->io.read_bytes-retire_reads
+        <<" retire_write_bytes="<<backing->io.write_bytes-retire_writes<<" retire_flushes="<<backing->io.flushes-retire_flushes
+        <<" model_retire_zero_bytes="<<backing->reclaimed_model_write_bytes<<'\n';
+  }
+}
+
 std::array<std::size_t,2> shared_base_stripe_faults(std::span<const std::byte> file,std::size_t base_at,
     NativePairedSealedRange selection,std::uint32_t unit,std::span<const std::byte> tag) {
   const auto sealed=file.subspan(base_at,static_cast<std::size_t>(selection.base_bytes));
@@ -2687,20 +2833,7 @@ void shared_base_file_recovery() {
       session.write(file,boundary,tail);
       session.cleanup(file,false);
       session.close(file);
-      NativeGroupMaintenance groups(session);
-      NativeMaintenanceObservation observed;
-      observed.physical_total=16ULL<<30;observed.physical_available=12ULL<<30;
-      observed.commit_limit=32ULL<<30;observed.commit_available=24ULL<<30;
-      observed.cpu_total_ticks=1000;observed.cpu_window_ms=1000;observed.valid=true;
-      for(unsigned tick=0;tick<2000 && groups.pending();++tick) {
-        ++observed.sequence;observed.captured_ms+=1000;
-        require(groups.advance(observed,observed.captured_ms).phase!=NativeMaintenancePhase::failed,
-            "shared recovery fixture could not publish the group");
-      }
-      const auto grouped=session.snapshot().shared_base_info();
-      require(!groups.pending() && grouped.bases==1 && grouped.members==2,
-          "selected recovery fixture lacks two members with a shared dependency");
-      groups.cancel();
+      publish_test_group(session);
       if(sealed) {
         put(session,"seal-input",data(2'861'348,167));
         put(session,"seal-credit",Bytes(2*1024*1024));
@@ -4238,6 +4371,7 @@ int main(int argc,char** argv){
     }
     if(argc==2 && std::string_view(argv[1])=="--packed-range-reclaim") {
       packed_range_reclamation();
+      shared_base_reclamation();
       std::cout<<"PASS: "<<checks<<" packed owned-range checks\n";
       return 0;
     }

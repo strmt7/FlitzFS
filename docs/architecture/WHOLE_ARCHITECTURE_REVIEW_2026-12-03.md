@@ -154,6 +154,15 @@ files into every candidate profile.
 [Context retirement evidence](../evidence/cloud-context-retirement-review-2026-12-03.json) ·
 [Primary comparison research](CPU_FILESYSTEM_RESEARCH_2026-12-02.md#compression-and-layout)
 
+The paired RAM trace now prices a base held by two different checkpoints.
+The first rewrite detaches one member. The second retires the last live
+reference. Both retained checkpoints still share the same physical base, and
+the inactive range releases only after their final close. Measure immediate
+and deferred replacement under the same read lifetimes and foreground
+pressure. Compare peak backing use and time to reusable bytes while preserving
+the same acknowledged operations and durable selector proof.
+[Shared-base footprint and I/O](../evidence/cloud-shared-base-reader-reclaim-2026-12-03.json)
+
 The first solid control takes 198,388 bytes for PostgreSQL and 183,876 bytes
 for SQLite after the same edit and earlier-file retirement. It decodes the
 entire archive and checks each member. In the corresponding sealed writable

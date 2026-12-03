@@ -403,6 +403,15 @@ allocation and file EOF as separate measurements and record live group
 dependencies when testing when a range may retire.
 [Protected units and provider release evidence](evidence/cloud-reclamation-unit-coverage-2026-12-03.json)
 
+Two RAM snapshots retained the same shared base across sequential rewrites
+of its two members. The base occupied 136 KiB and 256 KiB in the 4 KiB and
+64 KiB failure-unit cases. The selected replacement had no remaining group
+references. Both close orders preserved the surviving reader and released
+960 KiB and 2.125 MiB of modeled source allocation after the final close.
+The measured replacement and retirement costs give the mounted trace a
+control for testing whether to copy immediately when a reader delays reuse.
+[Shared-base retirement evidence](evidence/cloud-shared-base-reader-reclaim-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

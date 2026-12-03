@@ -298,12 +298,16 @@ execution and mounted client behavior in the Windows hardware run.
    across two different valid selectors. The held source referenced 14.5 MiB
    and retained 28.375 MiB of allocation until its reader closed. The dense
    witness reconciles retired ownership with EOF changes and separately
-   measures retirement reads, writes and fences. Next, use the same trace
-   with a shared base. Retain one member through a rewrite of the other and
-   compare the union with retirement after the last dependent reader closes.
-   Extend the estimate to multiple retained generations before testing a
-   bounded evacuation policy. Price each candidate against measured copy,
-   verification and fence work.
+   measures retirement reads, writes and fences. The follow-up shared-base
+   trace retains two generations after sequential member rewrites. Their
+   union counts the same stored base once, and either reader can close first.
+   The old range becomes reusable only after the last reader closes.
+   Before changing scheduling, compare immediate copy with deferral under
+   identical foreground demand and pinned generations. Capture peak target
+   allocation and the protected source union at publication. Record bytes
+   that could be released before and after each reader closes. Price both
+   choices against measured copy, verification, and retirement I/O and fences.
+   Use the qualified provider tail observation for any claimed EOF gain.
    [Held-out replay and invocation](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
    [Compaction and retirement evidence](../evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
    [Handoff audit evidence](../evidence/cloud-indexed-handoff-audit-reuse-2026-12-03.json)
@@ -311,6 +315,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Source replica and repair evidence](../evidence/cloud-indexed-handoff-source-replicas-2026-12-03.json)
    [Bound source evidence](../evidence/cloud-indexed-handoff-bound-source-2026-12-03.json)
    [Protected units and released allocation](../evidence/cloud-reclamation-unit-coverage-2026-12-03.json)
+   [Shared base across retained generations](../evidence/cloud-shared-base-reader-reclaim-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The
