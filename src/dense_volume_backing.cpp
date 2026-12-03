@@ -1249,22 +1249,27 @@ std::optional<NativeDenseReclaimEstimate> DenseVolumeBacking::estimate_reclaim(D
 
   const auto used=state_->used_slots;
   const auto file_limit=state_->geometry.physical_limit;
-  const auto available=count_slots(file_limit)-used;
-  const auto file_end_bound=[&](std::uint64_t additional)->std::optional<std::uint64_t> {
-    if(additional>available)return {};
-    return (std::max)(state_->physical_end,slot_end(used+additional));
+  const auto capacity=count_slots(file_limit);
+  const auto file_end_bound=[&](std::uint64_t occupied,std::uint64_t additional)->std::optional<std::uint64_t> {
+    if(additional>capacity-occupied)return {};
+    return (std::max)(state_->physical_end,slot_end(occupied+additional));
   };
-  const auto source_mapped=source.bytes-state_->missing_slots(source.offset,source.offset+source.bytes)*unit;
-  if(!source_mapped)return {};
-  NativeDenseReclaimEstimate result{append_end,source_mapped,copy_end_bound,state_->physical_end,file_limit};
+  const auto source_slots=source.bytes/unit-state_->missing_slots(source.offset,source.offset+source.bytes);
+  if(!source_slots)return {};
+  NativeDenseReclaimEstimate result{append_end,source_slots*unit,copy_end_bound,state_->physical_end,file_limit};
   result.deferred_image_fits=protected_growth<=source.bytes-append_end;
   result.early_image_fits=protected_growth<=source.bytes-copy_end_bound;
   if(result.deferred_image_fits) {
     const auto begin=source.offset+append_end;
-    result.deferred_file_end_bound=file_end_bound(state_->missing_slots(begin,begin+protected_growth));
+    result.deferred_file_end_bound=file_end_bound(used,state_->missing_slots(begin,begin+protected_growth));
   }
-  if(result.early_image_fits)
-    result.early_file_end_bound=file_end_bound(1+(copy_end_bound+protected_growth-1)/unit);
+  if(result.early_image_fits) {
+    const auto full_slots=1+(copy_end_bound+protected_growth-1)/unit;
+    result.early_file_end_bound=file_end_bound(used,full_slots);
+    const auto copy_peak=file_end_bound(used,1+(copy_end_bound-1)/unit);
+    const auto append_peak=file_end_bound(used-source_slots,full_slots);
+    if(copy_peak && append_peak)result.early_file_end_after_release_bound=(std::max)(*copy_peak,*append_peak);
+  }
   return result;
 }
 

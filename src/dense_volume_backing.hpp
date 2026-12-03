@@ -50,7 +50,7 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo {
   /// @return An estimate from settled in-memory allocation, or an empty result during allocation work.
   std::optional<NativeDenseSealFootprint> estimate_seal_footprint(DenseLogicalRange source,
       DenseLogicalRange advice, std::uint64_t sealed_bytes, std::uint64_t staging_bytes) const;
-  /// Estimate both append schedules using the current settled allocation map.
+  /// Estimate appends in place and after a copy using the settled allocation map.
   /// @param[in] source Aligned selected image range. The alternate range must be empty and equally sized.
   /// @param[in] append_end Source append position relative to its range.
   /// @param[in] copy_end_bound Upper bound on the alternate image length before foreground writes.

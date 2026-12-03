@@ -444,6 +444,18 @@ a schedule. Measure live provider admission separately from the configured
 file limit.
 [Read-only estimate and replay evidence](evidence/cloud-dense-reclaim-estimate-2026-12-03.json)
 
+Two fragmented dense RAM images then ran seven writes with different
+payload lengths. The starting images spanned distinct allocation runs, with
+reusable space below live data. Under a fixed provider cap, copying first
+and retaining the source through the burst refused the seventh write.
+Closing before the first write or after the second let the same burst finish.
+The release-aware forecast matched the observed peak and came in 384 KiB
+below the forecast for a retained source at each failure unit. The directory
+boundary control also required the copy to fit before counting any retired
+space. The installed trace still needs measurements of reader lifetimes,
+allocator runs and live provider capacity before selecting a timing policy.
+[Fragmented reclaim and release timing evidence](evidence/cloud-dense-reclaim-fragmented-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

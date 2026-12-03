@@ -1630,6 +1630,14 @@ void dense_cross_group_moves() {
           forecast->sealed_with_advice_fully_packed_bound==group_end+3*unit &&
           forecast->staging_file_bound==capacity && !forecast->staging_with_advice_file_bound,
           "seal estimate skipped the directory slots at a group boundary");
+      const auto reclaim=dense->estimate_reclaim({logical,4*unit},3*unit,2*unit,unit);
+      require(reclaim && reclaim->source_mapped_bytes==3*unit && reclaim->deferred_image_fits &&
+          reclaim->early_image_fits && reclaim->deferred_file_end_bound==capacity && !reclaim->early_file_end_bound &&
+          reclaim->early_file_end_after_release_bound==capacity,
+          "reclamation estimate treated directory slots as reusable payload across groups");
+      const auto copy_refused=dense->estimate_reclaim({logical,4*unit},3*unit,2*unit+1,0);
+      require(copy_refused && copy_refused->early_image_fits && !copy_refused->early_file_end_bound &&
+          !copy_refused->early_file_end_after_release_bound,"release estimate credited retirement before the copy could fit");
     }
     const auto verify=[&](const detail::DenseVolumeBacking& view) {
       Bytes actual(payload.size());
@@ -2655,6 +2663,7 @@ void dense_reclaim_capacity() {
     require(
         !unbounded_append->deferred_image_fits && !unbounded_append->early_image_fits &&
         !unbounded_append->deferred_file_end_bound && !unbounded_append->early_file_end_bound &&
+        !unbounded_append->early_file_end_after_release_bound &&
         empty_append->deferred_file_end_bound==backing->extent() &&
         empty_append->source_append_end==initial_space.total_bytes-initial_space.free_bytes &&
         empty_append->copy_end_bound<empty_append->source_append_end &&
@@ -2778,6 +2787,142 @@ void dense_reclaim_capacity() {
     const auto early_longer=run(unit,{image_limit},kStoreMaxPhysicalBytes,true,Pressure::image,longer,longer_budget);
     require(late_longer.acknowledged==late_image.acknowledged && early_longer.acknowledged==longer.size() &&
         early_longer.growth<=longer_budget,"calibrated append budget did not cover the longer burst");
+  }
+}
+
+void dense_fragmented_reclaim() {
+  const auto initial=data(12289,6792);
+  constexpr std::array<std::size_t,7> lengths{12537,18913,32117,kNativeExtentBytes+11,kNativeExtentBytes+6551,
+      2*kNativeExtentBytes+7913,3*kNativeExtentBytes+29};
+  std::array<Bytes,lengths.size()> burst;
+  for(unsigned i=0;i<burst.size();++i)burst[i]=data(lengths[i],7915+i);
+  constexpr auto full_hold=static_cast<unsigned>(lengths.size());
+  for(auto unit:{4096U,65536U}) {
+    auto seed=std::make_shared<DenseTailRam>();
+    seed->bytes.failure_unit=unit;
+    {
+      auto session=NativeVolumeFile::create_dense(seed,seed->bytes.capacity,id(81),id(82),limits,raw);
+      put(session,"payload",data(initial.size(),6775));
+      put(session,"witness",witness_bytes);
+      for(unsigned i=0;i<12;++i)update(session,data(initial.size(),6776+i));
+      require(stage_compaction(session,83)==Reclaim::ready &&
+          session.advance_persistent_reclamation({})==Reclaim::published,"failed to seed the fragmented volume");
+      release_inactive(session);
+      for(unsigned i=0;i<4;++i)update(session,data(initial.size(),6788+i));
+      update(session,initial);
+      require(session.persistent_reclamation_pending(),"fragmented history did not admit a second replacement");
+    }
+    const auto independent=detail::DenseVolumeBacking::open(DenseTailRam::replay(*seed),false);
+    const auto start=kNativeVolumeFileImageOffset+limits.maximum_physical_bytes;
+    const auto allocated=independent->allocated_extent(start,limits.maximum_physical_bytes);
+    const auto tail_start=independent->trailing_run_start(start,start+allocated);
+    const auto initial_file=independent->file_space();
+    require(tail_start>start && tail_start<start+allocated && initial_file.interior_reusable_bytes &&
+        independent->mapped_bytes(start,limits.maximum_physical_bytes)==allocated,
+        "fixture did not retain interior holes and a fragmented selected image");
+
+    struct Trial {std::uint64_t growth,copy_peak,peak,prefix_growth;unsigned held_writes;};
+    const auto run=[&](bool early,unsigned release_after,std::uint64_t provider_limit,std::uint64_t budget=0,
+        std::uint64_t prefix_budget=0) {
+      auto backing=DenseTailRam::replay(*seed);
+      backing->bytes.capacity=provider_limit;
+      auto session=NativeVolumeFile::resume(backing,id(81),raw);
+      const auto handle=session.open("payload",{true,true,false});
+      std::optional<NativeFilesystemSnapshot> pin(session.snapshot());
+      const auto sequence=pin->sequence(),inode=pin->stat("payload").inode;
+      const auto reads=backing->bytes.read_calls,calls=backing->bytes.calls,admissions=backing->admission_calls();
+      const auto forecast=session.estimate_dense_reclaim(budget);
+      std::optional<std::uint64_t> release_forecast;
+      if(forecast && early && release_after<full_hold && forecast->early_file_end_after_release_bound) {
+        const auto prefix=session.estimate_dense_reclaim(prefix_budget);
+        if(prefix && prefix->early_file_end_bound)
+          release_forecast=(std::max)(*prefix->early_file_end_bound,*forecast->early_file_end_after_release_bound);
+      }
+      require(forecast && forecast->source_mapped_bytes==allocated && forecast->file_end==initial_file.file_end &&
+          backing->bytes.read_calls==reads && backing->bytes.calls==calls && backing->admission_calls()==admissions,
+          "forecast failed to price the fragmented map without provider I/O");
+      if(early) {
+        require(stage_compaction(session,84)==Reclaim::ready &&
+            session.advance_persistent_reclamation({})==Reclaim::published &&
+            session.advance_persistent_reclamation({})==Reclaim::pinned,"failed to publish with a retained reader");
+      }
+      const auto copy_peak=backing->peak_admitted_end();
+      const auto before=session.indexed_volume_space();
+      unsigned writes=0,held_writes=0;
+      std::uint64_t held_peak=copy_peak;
+      std::uint64_t prefix_growth=0;
+      bool refused=false;
+      const auto close_reader=[&] {
+        require(pin && pin->read("payload",0,kNativeExtentBytes)==initial,"held reader changed on the fragmented map");
+        pin.reset();
+        if(early)release_inactive(session);
+      };
+      const auto verify_replay=[&] {
+        const auto reopened=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),id(81));
+        const auto& view=reopened.filesystem();
+        const auto& expected=writes?burst[writes-1]:initial;
+        view.verify_all();
+        require(reopened.info().selection==session.volume_info().selection && view.sequence()==sequence+writes &&
+            view.stat("payload").inode==inode && view.read("payload",0,kNativeMaxReadBytes)==expected &&
+            view.read("witness",0,1000)==witness_bytes,"fragmented volume did not recover the acknowledged trace");
+      };
+      for(;writes<burst.size();) {
+        if(pin && writes==release_after)close_reader();
+        const auto writes_before=backing->bytes.calls;
+        try {
+          const auto& bytes=burst[writes];
+          require(session.write(handle,0,bytes).bytes==bytes.size(),"short write on the fragmented map");
+        }catch(const NativeFsError& error) {
+          if(!pin || refused || !early || error.code()!=NativeFsErrorCode::limit ||
+              std::string_view(error.what())!="RAM admission")throw;
+          require(backing->bytes.calls==writes_before && session.snapshot().sequence()==sequence+writes,
+              "provider refusal changed the selected checkpoint");
+          verify_replay();
+          refused=true;
+          close_reader();
+          continue;
+        }
+        ++writes;
+        if(writes==2)prefix_growth=before.free_bytes-session.indexed_volume_space().free_bytes;
+        if(pin) {
+          held_writes=writes;
+          held_peak=backing->peak_admitted_end();
+        }
+      }
+      if(pin)close_reader();
+      const auto after=session.indexed_volume_space();
+      const auto growth=before.free_bytes-after.free_bytes;
+      const auto peak=backing->peak_admitted_end();
+      const auto predicted=early?forecast->early_file_end_bound:forecast->deferred_file_end_bound;
+      if(budget)require(growth<=budget && predicted && peak<=*predicted,
+          "fragmented workload exceeded its protected growth or file-end bound");
+      if(budget && early && release_after<full_hold)
+        require(!refused && held_writes==release_after && release_forecast && peak<=*release_forecast &&
+            *release_forecast<=provider_limit,"release forecast did not cover the planned reader lifetime");
+      session.cleanup(handle,false);
+      session.close(handle);
+      verify_replay();
+      std::cout<<"dense_fragmented_reclaim unit="<<unit<<" early="<<early<<" release_after="<<release_after
+          <<" held_writes="<<held_writes<<" refused="<<refused<<" provider_limit="<<provider_limit
+          <<" growth="<<growth<<" budget="<<budget<<" forecast="<<predicted.value_or(0)
+          <<" release_forecast="<<release_forecast.value_or(0)<<" prefix_budget="<<prefix_budget
+          <<" copy_peak="<<copy_peak<<" held_peak="<<held_peak<<" peak="<<peak
+          <<" source_bytes="<<allocated<<" interior_bytes="<<initial_file.interior_reusable_bytes<<'\n';
+      return Trial{growth,copy_peak,peak,prefix_growth,held_writes};
+    };
+
+    const auto deferred=run(false,full_hold,kStoreMaxPhysicalBytes);
+    const auto retained=run(true,full_hold,kStoreMaxPhysicalBytes);
+    const auto budget=(std::max)(deferred.growth,retained.growth);
+    const auto cap=(std::max)(deferred.peak,retained.copy_peak);
+    require(retained.peak>cap,"fragmented burst missed the provider pressure boundary");
+    const auto deferred_capped=run(false,full_hold,cap,budget);
+    const auto early_retained=run(true,full_hold,cap,budget);
+    const auto early_closed=run(true,0,cap,budget);
+    const auto early_half=run(true,2,cap,budget,retained.prefix_growth);
+    require(deferred_capped.held_writes==full_hold && early_retained.held_writes<full_hold &&
+        early_closed.held_writes==0 && early_half.held_writes==2,
+        "fragmented release timings did not exercise the intended pin lifetimes");
   }
 }
 
@@ -4666,6 +4811,7 @@ int main(int argc,char** argv){
       dense_mixed_reuse();
       dense_reclaim_timing();
       dense_reclaim_capacity();
+      dense_fragmented_reclaim();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";
       return 0;

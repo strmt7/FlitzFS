@@ -158,6 +158,9 @@ struct NativeDenseReclaimEstimate {
   // Each bound includes the existing file. An empty bound means the modeled
   // image or configured backing limit cannot fund that upper bound.
   std::optional<std::uint64_t> deferred_file_end_bound{},early_file_end_bound{};
+  // Peak across copying and then appending once the source range has retired.
+  // The estimate takes no credit for shortening the file.
+  std::optional<std::uint64_t> early_file_end_after_release_bound{};
 };
 struct NativeStartupRepairImage {
   std::shared_ptr<StoreByteIo> backing;
@@ -333,7 +336,8 @@ class NativeFileSession final {
   /// Call on the serialized session owner. This issues no provider I/O or admission.
   /// @return Settled dense footprint estimate, or an empty value if no seal can be priced.
   std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint() const;
-  /// Compare appending in place with copying first while retaining the old image.
+  /// Compare appending in place with copying first. Price the copy with the old
+  /// image held through the append and with its range retired before the append.
   /// Walks overlapping allocation runs on the serialized session owner without
   /// provider I/O. It assumes no writes during the copy. The provider decides admission.
   /// @param[in] protected_growth Upper bound in bytes on the subsequent append

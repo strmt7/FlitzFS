@@ -1,0 +1,301 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T22:28:37+00:00",
+  "base_commit": "b360a391a6437d8b277427b18b5558d0f1be471f",
+  "base_tree": "838f0541a8706b960164c331af85af70a0668f64",
+  "source_blobs": {
+    "include/flitzfs/native_session.hpp": "0925eccd88050e160a5b8bce02eb568c0048ebbf",
+    "src/dense_volume_backing.cpp": "6d373ff145ae0317307b1cbb77bb6b1cc0e49c06",
+    "src/dense_volume_backing.hpp": "dcb8fcf03d9bc4c074dd2ba866398d3569579144",
+    "src/native_volume_file.cpp": "fcfe9f4b3231b8c3c8379f49edf8374be388ad31",
+    "tests/test_native_volume_file.cpp": "9fa15e07723f5024a8c6ddc627d7dd3e77388402",
+    "tests/dense_file_fixture.hpp": "bd68b879a0bc1b2885694609aca2cda33c19c6f3"
+  },
+  "scope": "Raw and codec-enabled Linux x64 CPU tests on dense ordinary-file RAM models, strict GNU warnings and Windows x64 syntax.",
+  "method": "Build a native dense image, rotate it, retire its old range without shortening, and append a new history. Independently verify reusable interior slots and a selected image mapped across multiple runs. Compare seven variable-length writes from 12,537 to 196,637 bytes around early publication or deferred publication. Use the unconstrained arms to calibrate the next provider limit and the full and first-two-write growth budgets. Compare retaining the source through the burst with closing the reader before the first or after the second write. Verify zero writes or fences at provider refusal, reopen the acknowledged checkpoint, retire the source and retry under the same cap. For an intermediate release take the larger of the retained-prefix and full released-source bounds.",
+  "trials": [
+    {
+      "unit": 4096,
+      "early": 0,
+      "release_after": 7,
+      "held_writes": 7,
+      "refused": 0,
+      "provider_limit": 67108864,
+      "growth": 1171456,
+      "budget": 0,
+      "forecast": 1507328,
+      "release_forecast": 0,
+      "prefix_budget": 0,
+      "copy_peak": 1507328,
+      "held_peak": 2097152,
+      "peak": 2097152,
+      "source_bytes": 393216,
+      "interior_bytes": 589824
+    },
+    {
+      "unit": 4096,
+      "early": 1,
+      "release_after": 7,
+      "held_writes": 7,
+      "refused": 0,
+      "provider_limit": 67108864,
+      "growth": 1171456,
+      "budget": 0,
+      "forecast": 1507328,
+      "release_forecast": 0,
+      "prefix_budget": 0,
+      "copy_peak": 1507328,
+      "held_peak": 2293760,
+      "peak": 2293760,
+      "source_bytes": 393216,
+      "interior_bytes": 589824
+    },
+    {
+      "unit": 4096,
+      "early": 0,
+      "release_after": 7,
+      "held_writes": 7,
+      "refused": 0,
+      "provider_limit": 2097152,
+      "growth": 1171456,
+      "budget": 1171456,
+      "forecast": 2097152,
+      "release_forecast": 0,
+      "prefix_budget": 0,
+      "copy_peak": 1507328,
+      "held_peak": 2097152,
+      "peak": 2097152,
+      "source_bytes": 393216,
+      "interior_bytes": 589824
+    },
+    {
+      "unit": 4096,
+      "early": 1,
+      "release_after": 7,
+      "held_writes": 6,
+      "refused": 1,
+      "provider_limit": 2097152,
+      "growth": 1171456,
+      "budget": 1171456,
+      "forecast": 2293760,
+      "release_forecast": 0,
+      "prefix_budget": 0,
+      "copy_peak": 1507328,
+      "held_peak": 1900544,
+      "peak": 1900544,
+      "source_bytes": 393216,
+      "interior_bytes": 589824
+    },
+    {
+      "unit": 4096,
+      "early": 1,
+      "release_after": 0,
+      "held_writes": 0,
+      "refused": 0,
+      "provider_limit": 2097152,
+      "growth": 1171456,
+      "budget": 1171456,
+      "forecast": 2293760,
+      "release_forecast": 1900544,
+      "prefix_budget": 0,
+      "copy_peak": 1507328,
+      "held_peak": 1507328,
+      "peak": 1900544,
+      "source_bytes": 393216,
+      "interior_bytes": 589824
+    },
+    {
+      "unit": 4096,
+      "early": 1,
+      "release_after": 2,
+      "held_writes": 2,
+      "refused": 0,
+      "provider_limit": 2097152,
+      "growth": 1171456,
+      "budget": 1171456,
+      "forecast": 2293760,
+      "release_forecast": 1900544,
+      "prefix_budget": 90112,
+      "copy_peak": 1507328,
+      "held_peak": 1507328,
+      "peak": 1900544,
+      "source_bytes": 393216,
+      "interior_bytes": 589824
+    },
+    {
+      "unit": 65536,
+      "early": 0,
+      "release_after": 7,
+      "held_writes": 7,
+      "refused": 0,
+      "provider_limit": 67108864,
+      "growth": 1835008,
+      "budget": 0,
+      "forecast": 3407872,
+      "release_forecast": 0,
+      "prefix_budget": 0,
+      "copy_peak": 3407872,
+      "held_peak": 3407872,
+      "peak": 3407872,
+      "source_bytes": 1048576,
+      "interior_bytes": 1835008
+    },
+    {
+      "unit": 65536,
+      "early": 1,
+      "release_after": 7,
+      "held_writes": 7,
+      "refused": 0,
+      "provider_limit": 67108864,
+      "growth": 1835008,
+      "budget": 0,
+      "forecast": 3407872,
+      "release_forecast": 0,
+      "prefix_budget": 0,
+      "copy_peak": 3407872,
+      "held_peak": 3801088,
+      "peak": 3801088,
+      "source_bytes": 1048576,
+      "interior_bytes": 1835008
+    },
+    {
+      "unit": 65536,
+      "early": 0,
+      "release_after": 7,
+      "held_writes": 7,
+      "refused": 0,
+      "provider_limit": 3407872,
+      "growth": 1835008,
+      "budget": 1835008,
+      "forecast": 3407872,
+      "release_forecast": 0,
+      "prefix_budget": 0,
+      "copy_peak": 3407872,
+      "held_peak": 3407872,
+      "peak": 3407872,
+      "source_bytes": 1048576,
+      "interior_bytes": 1835008
+    },
+    {
+      "unit": 65536,
+      "early": 1,
+      "release_after": 7,
+      "held_writes": 6,
+      "refused": 1,
+      "provider_limit": 3407872,
+      "growth": 1835008,
+      "budget": 1835008,
+      "forecast": 3801088,
+      "release_forecast": 0,
+      "prefix_budget": 0,
+      "copy_peak": 3407872,
+      "held_peak": 3407872,
+      "peak": 3407872,
+      "source_bytes": 1048576,
+      "interior_bytes": 1835008
+    },
+    {
+      "unit": 65536,
+      "early": 1,
+      "release_after": 0,
+      "held_writes": 0,
+      "refused": 0,
+      "provider_limit": 3407872,
+      "growth": 1835008,
+      "budget": 1835008,
+      "forecast": 3801088,
+      "release_forecast": 3407872,
+      "prefix_budget": 0,
+      "copy_peak": 3407872,
+      "held_peak": 3407872,
+      "peak": 3407872,
+      "source_bytes": 1048576,
+      "interior_bytes": 1835008
+    },
+    {
+      "unit": 65536,
+      "early": 1,
+      "release_after": 2,
+      "held_writes": 2,
+      "refused": 0,
+      "provider_limit": 3407872,
+      "growth": 1835008,
+      "budget": 1835008,
+      "forecast": 3801088,
+      "release_forecast": 3407872,
+      "prefix_budget": 262144,
+      "copy_peak": 3407872,
+      "held_peak": 3407872,
+      "peak": 3407872,
+      "source_bytes": 1048576,
+      "interior_bytes": 1835008
+    }
+  ],
+  "directory_boundary": "Both failure units exercise the extra directory slots. The released-source bound disappears when the copy alone exceeds the allocator budget while the source is still mapped.",
+  "five_write_calibration_log_sha256": "d11e47f0b5916c4a35e597d05e4c9485d2f9f188fc82935fa4325816c670d4e1",
+  "binary_sha256": {
+    "raw": "97a4a9834656f19f1048a54f4535e850d8c77774663259e48d459a619275e1a9",
+    "codecs": "28e2a6c5bdaa9e452c9d74c7da364f18b271ac1f4689c716a9b1b08733b9f924"
+  },
+  "linux_raw": {
+    "dense-session": {
+      "sha256": "40d007c739287c8c5c0261695c969989769316d7b3a037629c9e82f846442437",
+      "result": "PASS: 1081 dense volume session checks"
+    },
+    "dense-cross-group": {
+      "sha256": "c39a98dedc1f0eb2893c9b4b9dce71e0a5c7437c4f79d909069b0fd8b78837be",
+      "result": "PASS: 4366 dense cross-group checks"
+    }
+  },
+  "linux_codecs": {
+    "dense-session": {
+      "sha256": "6c1eb77e9c42eaead939e0b737f8560cdc834e8bf49f782db4f51e1247628816",
+      "result": "PASS: 1572 dense volume session checks"
+    },
+    "dense-cross-group": {
+      "sha256": "c39a98dedc1f0eb2893c9b4b9dce71e0a5c7437c4f79d909069b0fd8b78837be",
+      "result": "PASS: 4366 dense cross-group checks"
+    },
+    "dense-session-cuts": {
+      "sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+      "result": "PASS: 1664 dense publication recovery checks"
+    },
+    "dense-allocation": {
+      "sha256": "0afb97af50e56c3e77f9dfd8960a4a22da82a7df043b66948d553bb126dd16aa",
+      "result": "PASS: 291 dense ownership checks"
+    },
+    "dense-tail": {
+      "sha256": "db8b6fcb44377df8e9d68c48bcec0883a84228d4dd4177f2c63426816a618292",
+      "result": "PASS: 344 dense tail checks"
+    },
+    "packed-range-reclaim": {
+      "sha256": "21349a7a052dff7be205f36adcd2a604587864bdfc6de0f5b1a076a0c821313d",
+      "result": "PASS: 6095 packed owned-range checks"
+    },
+    "range-publication-cuts": {
+      "sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+      "result": "PASS: 1503 memory-backed volume-file checks"
+    },
+    "selected-file-recovery": {
+      "sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+      "result": "PASS: 1038 selected native recovery checks"
+    },
+    "dense-cross-native": {
+      "sha256": "ae694f54fa338d19dea78a1a2e6547911d2257d8b35c3ffcd1d4d64a3653f326",
+      "result": "PASS: 211 modeled native cross-group checks"
+    },
+    "sealed-ranges": {
+      "sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf",
+      "result": "PASS: 20620 paired sealed range checks"
+    }
+  },
+  "linux_warnings": {
+    "sha256": "f204e3346ea024275e129a8bff2c74d81d9dd8c42e467d59f722a788d0667067",
+    "result": "PASS: Linux core warning checks"
+  },
+  "windows_syntax": {
+    "sha256": "3f824d82e3633cf166e3aa6419c73db3e79e9faa110a4bdbb1f384d8e3447697",
+    "result": "PASS: Windows x64 syntax and documentation checks"
+  },
+  "limits": "Provider ceiling and reader release are supplied by the RAM fixture. The bound depends on the protected append budget and complete retirement of the old range. Physical shortening and live OS capacity require separate observations."
+}
