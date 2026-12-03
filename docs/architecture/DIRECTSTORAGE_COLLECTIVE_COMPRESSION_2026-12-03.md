@@ -115,6 +115,12 @@ was 192 KiB smaller than independent compression. The added seal wrote
 All 64 KiB offers held their prior layout without extra writes or fences.
 [Quiescent sealing comparison](../BENCHMARK_PROTOCOL.md#cold-sealing-after-the-last-edit)
 
+After reopening, both deferred seals kept their smaller footprint through one
+short write. Ordinary compaction after eight further edits eliminated that
+footprint difference. Reopen read about 1.1 MB more on the sealed paths. Use
+reopen frequency and rewrite cost when evaluating workloads for cold sealing.
+[Resumed-write comparison](../BENCHMARK_PROTOCOL.md#writes-after-reopening-a-cold-image)
+
 ## Implementation and acceptance order
 
 1. Add a shadow price for using an already live, independently decodable extent

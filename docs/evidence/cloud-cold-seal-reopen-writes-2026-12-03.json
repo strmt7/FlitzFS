@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T17:07:59+00:00",
+  "reviewed_base_commit": "32f58381682c7a489e25cbe58242a80411ef5f5d",
+  "reviewed_base_tree": "ce81377c0ba6c64cabe177f67478a1ea83a3badb",
+  "profile_git_blob": "292391871a35bbe17b62b581bf4e94f2ce7a93d2",
+  "benchmark_binary_sha256": "7e0275f4747cb42e920da42581bf4ccbe0fd621598988a0e7e59903b91809a17",
+  "related_quiescent_report": "cloud-quiescent-cold-seal-2026-12-03.json",
+  "method": "Dense RAM with a 4 KiB failure unit. Compare ordinary grouping and a deferred seal after the previous revision is removed. Reopen, write one or eight deterministic blocks across the same extent boundary, check the held pre-write snapshot, settle ordinary maintenance after release and independently verify every durable file.",
+  "edit_bytes": 3119,
+  "frozen_fixture_hashes": {
+    "postgres": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+    "sqlite": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9"
+  },
+  "command_checks": {
+    "prior_shapes_verified": 2,
+    "invalid_counts_rejected": [
+      "0",
+      "33",
+      "8x"
+    ]
+  },
+  "windows_syntax": "Windows x64 Clang 23.1.7 passes -Wdocumentation -Werror=documentation.",
+  "phase_columns": {
+    "resumed_start": [
+      "file_bytes",
+      "sealed",
+      "read_bytes",
+      "written_bytes",
+      "fences"
+    ],
+    "resumed_writes": [
+      "count",
+      "file_bytes",
+      "read_bytes",
+      "written_bytes",
+      "fences"
+    ],
+    "resumed_settlement": [
+      "copy_steps",
+      "published",
+      "retiring",
+      "pinned",
+      "maximum_file_bytes",
+      "maximum_observed_owned",
+      "accounting_deferred",
+      "file_bytes",
+      "owned",
+      "epoch",
+      "sealed",
+      "read_bytes",
+      "written_bytes",
+      "fences"
+    ],
+    "independent_reopen": [
+      "read_bytes"
+    ]
+  },
+  "results": {
+    "postgres-1": {
+      "grouped": {
+        "measurements": [1245184, 0, 2433262, 0, 4, 1, 1376256, 179053, 229632, 5, 0, 0, 0, 0, 1376256, 1114112, 0, 1376256, 1114112, 3, 0, 0, 0, 0, 2659532],
+        "log_sha256": "d23df74f392edc8559fcc20aa3b3de4f33918b1b5f889a037655f91ff5d100f0"
+      },
+      "grouped-deferred-cold": {
+        "measurements": [1114112, 1, 3542728, 0, 4, 1, 1245184, 173532, 229664, 5, 0, 0, 0, 0, 1245184, 983040, 0, 1245184, 983040, 4, 1, 0, 0, 0, 4101431],
+        "log_sha256": "d187874f292e58c0d44bf929c2b52cf0ced833120695fce9e8d443bf6f28b8cd"
+      }
+    },
+    "postgres-8": {
+      "grouped": {
+        "measurements": [1245184, 0, 2433262, 0, 4, 8, 2031616, 1329736, 1591296, 40, 66, 1, 5, 0, 2752512, 2490368, 36, 1245184, 983040, 4, 0, 5594792, 2220325, 17, 2633488],
+        "log_sha256": "4d3595a398990857518d4ea6e51439ac2eed342ca88ac4e982205f85cd795d29"
+      },
+      "grouped-deferred-cold": {
+        "measurements": [1114112, 1, 3542728, 0, 4, 8, 1900544, 1311839, 1591552, 40, 66, 1, 5, 0, 2621440, 2359296, 36, 1245184, 983040, 5, 0, 5765898, 2220325, 17, 2633456],
+        "log_sha256": "3f4fc14fd5170d5e168a0cdbd894c8fd047008df3aa96da00b9ecc45408ad383"
+      }
+    },
+    "sqlite-1": {
+      "grouped": {
+        "measurements": [1179648, 0, 2387533, 0, 4, 1, 1310720, 173035, 221440, 5, 0, 0, 0, 0, 1310720, 1048576, 0, 1310720, 1048576, 3, 0, 0, 0, 0, 2931459],
+        "log_sha256": "77e7394bb9a2bdff63d1ac2ac451bb2a370dc2ab6ee79fa2089e3f71bd093c64"
+      },
+      "grouped-deferred-cold": {
+        "measurements": [1048576, 1, 3464744, 0, 4, 1, 1179648, 169170, 221472, 5, 0, 0, 0, 0, 1179648, 917504, 0, 1179648, 917504, 4, 1, 0, 0, 0, 4213410],
+        "log_sha256": "be42adca1630ae62dbb363a7e5231110c28558be8e16d14614a103d32e143069"
+      }
+    },
+    "sqlite-8": {
+      "grouped": {
+        "measurements": [1179648, 0, 2387533, 0, 4, 8, 1966080, 1278851, 1538041, 40, 67, 1, 5, 0, 2621440, 2359296, 37, 1179648, 917504, 4, 0, 5274082, 2053682, 17, 2904744],
+        "log_sha256": "e33a12c62c1c5518644baed317eda194d02e282b54701f7ecce50bc35640e6ac"
+      },
+      "grouped-deferred-cold": {
+        "measurements": [1048576, 1, 3464744, 0, 4, 8, 1835008, 1261707, 1538297, 40, 67, 1, 5, 0, 2490368, 2228224, 37, 1179648, 917504, 5, 0, 5406023, 2053682, 17, 2904712],
+        "log_sha256": "b4c60718d4396dee93adfec49589c6f8c0c2819c90f5dab76b826e2aad9c42a5"
+      }
+    }
+  }
+}

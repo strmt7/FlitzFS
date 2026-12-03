@@ -510,12 +510,14 @@ execution and mounted client behavior in the Windows hardware run.
    ordinary grouping with the earlier revision kept or removed. The quiescent
    arm waits for retirement before offering cold sealing. It saves another
    128 KiB at 4 KiB, with about 2.5–2.8 MB of added writes and no gain at 64 KiB.
-   Next replay the first resumed write at several intervals and compare
-   useful sealed lifetime, copy cost and random-read amplification. Include
-   an unchanged workload control to price unnecessary maintenance before
-   changing automatic scheduling.
-   [Cold sealing comparison](../evidence/cloud-cold-seal-retirement-2026-12-03.json)
-   [Quiescent sealing comparison](../evidence/cloud-quiescent-cold-seal-2026-12-03.json)
+   Reopening and writing once preserves the 128 KiB lead. Eight writes and
+   ordinary compaction erase it. The sealed reopens read roughly 1.1 MB
+   more. Next compare idle intervals, mixed short and large files, and the
+   cold and warm random-read costs. Use an unchanged workload control before
+   adjusting automatic scheduling.
+   [Cold sealing comparison](../evidence/cloud-cold-seal-retirement-2026-12-03.json) ·
+   [Quiescent sealing comparison](../evidence/cloud-quiescent-cold-seal-2026-12-03.json) ·
+   [Resumed-write comparison](../evidence/cloud-cold-seal-reopen-writes-2026-12-03.json)
 
 ### E06 · Protected representation and evolution
 

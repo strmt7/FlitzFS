@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 500 files and 157,860 lines with no pending
+coverage. The current inventory has 500 files and 157,897 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -669,6 +669,7 @@ original baseline.
 | [Overlapping compression candidate fixture](../../tests/test_native_group_maintenance.cpp) | `fe080b5dc4d1a3bb755fc6a1f732f1ae081327c5` | 1–5,491 | Budget selection steps separately from synthetic idle observations. Every successive duty deferral must pay down the wait. Retain the candidate and independent readback invariants. [Pacing evidence](../evidence/cloud-overlap-pacing-2026-12-03.json) |
 | [Deferred cold sealing profile](../../tests/profile_dense_rewrite.cpp) | `de58502a3edcc3e74a65ae3bf9438d1ead8dc76d` | 1–318 | Offer bounded cold maintenance after writes and reader retirement. Verify the selected layout and every surviving byte with the independent CPU reader. [Quiescent sealing evidence](../evidence/cloud-quiescent-cold-seal-2026-12-03.json) |
 | [Native rebuild API](../../include/flitzfs/native_filesystem.hpp) | `30ca4d67ac8b476ea9593f91e431a49f16f3a92c` | 1–899 | Describe empty target ownership, checked source identity, target publication during advance and adoption after exact verification. [Native rebuild API review](../evidence/cloud-native-rebuild-api-2026-12-03.json) |
+| [Resumed cold-image edit profile](../../tests/profile_dense_rewrite.cpp) | `292391871a35bbe17b62b581bf4e94f2ce7a93d2` | 1–355 | Reopen the selected image, apply bounded edits through an ordinary handle, and compare retained and final durable bytes. Preserve legacy command forms. [Reopen and write evidence](../evidence/cloud-cold-seal-reopen-writes-2026-12-03.json) |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |

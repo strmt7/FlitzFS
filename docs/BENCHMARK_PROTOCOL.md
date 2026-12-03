@@ -426,6 +426,33 @@ results justify testing how long the final space saving survives when writes
 resume. The profile does not select a new production scheduling policy.
 [Quiescent sealing evidence](evidence/cloud-quiescent-cold-seal-2026-12-03.json)
 
+### Writes after reopening a cold image
+
+Pass a final resumed write count from 1 through 32 after the retirement
+prefix. Use an empty prefix argument to keep the older revision. The profile
+closes the session after the final grouping or sealing phase, reopens it and
+applies that many changes to the same 3,119-byte range across an extent
+boundary. It verifies the retained pre-write snapshot, lets ordinary
+reclamation settle after that pin drains, then independently audits the durable
+image. Compare `resumed_start`, `resumed_writes` and `resumed_settlement` for
+the `grouped` and `grouped-deferred-cold` arms.
+
+| Source family, earlier revision removed | Resumed writes | Ordinary grouped settled bytes | Deferred seal settled bytes |
+| --- | ---: | ---: | ---: |
+| PostgreSQL | 1 | 1,376,256 | 1,245,184 |
+| PostgreSQL | 8 | 1,245,184 | 1,245,184 |
+| SQLite | 1 | 1,310,720 | 1,179,648 |
+| SQLite | 8 | 1,179,648 | 1,179,648 |
+
+At 4 KiB, a single resumed write kept both sealed bases and their 128 KiB
+advantage. Eight writes triggered ordinary compaction, and the final allocation
+tied in both corpora. Writable reopen of the sealed backing read an additional
+1,109,466 bytes for PostgreSQL and 1,077,211 bytes for SQLite. Each arm used
+four reopen fences and the write fence counts matched. These are backed byte
+counts from the dense RAM model. The useful lifetime on a mounted workload
+depends on its actual reopen and write pattern.
+[Resumed-write comparison](evidence/cloud-cold-seal-reopen-writes-2026-12-03.json)
+
 ### Short-file rewrite after selection
 
 Use the `short-records-ordered.flstree` inputs from the builder above.

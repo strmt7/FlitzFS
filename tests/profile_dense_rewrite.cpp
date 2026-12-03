@@ -6,6 +6,7 @@
 #include "store_codec.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <iostream>
 #include <map>
 #include <optional>
@@ -200,7 +201,7 @@ NativeMaintenanceProgress discover_groups(NativeFileSession& session) {
 }
 
 void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,std::string_view arm,
-    std::string_view retired_prefix) {
+    std::string_view retired_prefix,unsigned resumed_writes) {
   const auto files=corpus.files();
   const auto selected=std::ranges::find(files,target,&NamedCorpusFixture::File::path);
   require(selected!=files.end(),"requested corpus target missing");
@@ -288,6 +289,34 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     after_ranges.report(*backing);
     std::cout<<'\n';
   }
+  if(resumed_writes) {
+    const Io before_resume(*backing);
+    auto session=NativeVolumeFile::resume(backing,id(10),codec);
+    std::cout<<"resumed_start file_bytes="<<backing->extent()
+        <<" sealed="<<session.volume_info().selection.sealed_range.has_value();
+    before_resume.report(*backing);std::cout<<'\n';
+    const auto previous=expected;
+    {
+      const auto retained=session.snapshot();
+      const auto handle=session.open(target,{true,true,false});
+      const Io before(*backing);
+      for(unsigned trial=0;trial<resumed_writes;++trial) {
+        const auto changed=data(change_bytes,153701+trial);
+        require(session.write(handle,change_offset,changed).bytes==changed.size(),"resumed write length");
+        std::ranges::copy(changed,expected.begin()+change_offset);
+      }
+      session.cleanup(handle,false);
+      session.close(handle);
+      std::cout<<"resumed_writes count="<<resumed_writes<<" file_bytes="<<backing->extent();
+      before.report(*backing);std::cout<<'\n';
+      check_exact(corpus,retained,edited,previous,retired_prefix);
+    }
+    const Io before_settlement(*backing);
+    const auto resumed=settle(session,Mode::release_backing,identity,*backing);
+    print_settlement(resumed,"resumed_settlement",before_settlement,*backing);
+    require(resumed.phase_owned && !resumed.pinned &&
+        !session.persistent_reclamation_pending(Mode::release_backing),"resumed writes did not settle");
+  }
   const auto final_file=DenseTailRam::replay(*backing);
   const auto final=NativeVolumeFile::inspect(final_file,id(10));
   check_exact(corpus,final.filesystem(),edited,expected,retired_prefix);
@@ -302,14 +331,22 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
 }
 int main(int argc,char** argv) {
   try {
-    require(argc==5 || argc==6,"expected fixture, target path, failure unit, comparison arm and optional retired prefix");
+    require(argc>=5 && argc<=7,
+        "expected fixture, target path, failure unit, comparison arm, optional retired prefix and resumed write count");
     require(store_zstd_available(),"corpus profile requires pinned CPU codecs");
     const auto unit=std::string_view(argv[3]);
     const auto arm=std::string_view(argv[4]);
     require(unit=="4096" || unit=="65536","invalid failure unit");
     require(arm=="independent" || arm=="grouped" || arm=="grouped-cold" || arm=="grouped-deferred-cold",
         "unknown comparison arm");
-    run(NamedCorpusFixture(argv[1]),argv[2],unit=="4096"?4096:65536,arm,argc==6?argv[5]:"");
+    unsigned resumed_writes=0;
+    if(argc==7) {
+      const std::string_view text=argv[6];
+      const auto [end,error]=std::from_chars(text.data(),text.data()+text.size(),resumed_writes);
+      require(error==std::errc{} && end==text.data()+text.size() && resumed_writes && resumed_writes<=later_writes,
+          "resumed write count must be between 1 and 32");
+    }
+    run(NamedCorpusFixture(argv[1]),argv[2],unit=="4096"?4096:65536,arm,argc>=6?argv[5]:"",resumed_writes);
     return 0;
   } catch(const std::exception& error) {
     std::cerr<<error.what()<<'\n';
