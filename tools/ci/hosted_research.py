@@ -20,6 +20,7 @@ import sys
 
 PROVIDER_REF = "4e6a1bb0d144611a09dcbc65276faa676e923882"
 PROVIDER_VERSION = "0.9.5+flitzzip.portable2"
+MAX_CAPTURE_BYTES = 8 * 1024**2
 SOURCES = (
     ("sqlite-wal", "https://www.sqlite.org/wal.html", "checkpoint", "synchronous"),
     ("sqlite-testing", "https://www.sqlite.org/testing.html", "crash", "crash"),
@@ -399,6 +400,36 @@ def qualify_source_scope(source_group, row, markdown):
                 error="Expected the selected primary source and substantive release review content")
     return row
 
+def read_native_capture(path, url, row):
+    diagnosis = {key: value for key, value in row.items() if key not in ("capture", "capture_sha256")}
+    if row.get("capture") != path.name:
+        raise ValueError("Native research capture filename differs")
+    with path.open("rb") as file:
+        payload = file.read(MAX_CAPTURE_BYTES + 1)
+    if len(payload) > MAX_CAPTURE_BYTES or hashlib.sha256(payload).hexdigest() != row.get("capture_sha256"):
+        raise ValueError("Native research capture size or digest differs")
+    native = json.loads(payload)
+    if (not isinstance(native, dict) or type(native.get("schema")) is not int or native["schema"] != 1 or
+            native.get("requested_url") != url or native.get("provider_version") != PROVIDER_VERSION or
+            native.get("diagnosis") != diagnosis):
+        raise ValueError("Native research capture envelope differs")
+    result = native.get("native_result")
+    if result is None and not row["success"]:
+        return {}, ""
+    if not isinstance(result, dict):
+        raise ValueError("Native research capture result is missing")
+    markdown = result.get("markdown") or ""
+    if isinstance(markdown, dict):
+        markdown = markdown.get("raw_markdown", "")
+    if row["success"]:
+        if not isinstance(markdown, str):
+            raise ValueError("Native research markdown is missing")
+        content = markdown.encode("utf-8")
+        if len(content) != row.get("markdown_bytes") or hashlib.sha256(content).hexdigest() != row.get("markdown_sha256"):
+            raise ValueError("Native research markdown differs from the diagnosis")
+    return result, markdown if isinstance(markdown, str) else ""
+
+
 async def capture(args):
     limits = guard()
     sys.path.insert(0, str(args.provider))
@@ -410,14 +441,16 @@ async def capture(args):
     rows = []
     async with AsyncWebCrawler(config=BrowserConfig(headless=True, verbose=False, use_persistent_context=False)) as owner:
         for name, url, marker, term in SOURCE_GROUPS[args.source_group]:
-            row = await fetch(owner, url, marker, args.output / (name + ".native.json"))
+            path = args.output / (name + ".native.json")
+            row = await fetch(owner, url, marker, path)
+            try:
+                result, markdown = read_native_capture(path, url, row)
+            except (OSError, ValueError, RecursionError) as error:
+                row = dict(row, success=False, expected_content=False, failure_category="capture_integrity",
+                           capture_error=str(error)[:400])
+                result, markdown = {}, ""
             row["name"] = name
-            native = json.loads((args.output / row["capture"]).read_text(encoding="utf-8"))
-            result = native.get("native_result") or {}
-            scope_text = result.get("markdown") or ""
-            if isinstance(scope_text, dict):
-                scope_text = scope_text.get("raw_markdown", "")
-            row = qualify_source_scope(args.source_group,row,str(scope_text))
+            row = qualify_source_scope(args.source_group,row,markdown)
             rows.append(row)
             print(json.dumps(row), flush=True)
             print(json.dumps({"native_location": name, "result_url": result.get("url"),
@@ -425,10 +458,6 @@ async def capture(args):
                               "native_error": str(result.get("error_message", ""))[:400]}), flush=True)
             print(json.dumps({"publisher_metadata": name, **source_metadata(result)}), flush=True)
             if row["success"]:
-                markdown = result.get("markdown") or ""
-                if isinstance(markdown, dict):
-                    markdown = markdown.get("raw_markdown", "")
-                markdown = str(markdown)
                 with (args.output / (name + ".md")).open("x", encoding="utf-8") as out:
                     out.write(markdown)
                 if args.source_group == "amd":

@@ -1,6 +1,17 @@
 #!/usr/bin/env python3
 """Regression: an HTTP-200 retired AMD page must not qualify as current research."""
+import asyncio
+from contextlib import redirect_stdout
+import hashlib
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
+import hosted_research as subject
 from hosted_research import qualify_source_scope, ROCM_WARP_SOURCES, COMPRESSION_LEARNED_SOURCES, COMPRESSION_SYSTEMS_SOURCES, ROCM_AMORTIZATION_SOURCES
 from hosted_research import RELEASE_SOURCE_GROUPS, WINDOWS_HELPER_DEPENDENCY_SOURCES
 
@@ -189,6 +200,99 @@ class ReleaseSourceScope(unittest.TestCase):
                         self.assertEqual(result["capture_sha256"],row["capture_sha256"])
                     denied=dict(row,success=False,failure_category="robots_denied")
                     self.assertIs(qualify_source_scope(group,denied,body),denied)
+
+
+class NativeCaptureIntegrity(unittest.TestCase):
+    url=RELEASE_SOURCE_GROUPS["windows-release-shell"][0][1]
+    body="TaskbarCreated notification\n"+"Publisher body text. "*150
+
+    def fixture(self):
+        data=self.body.encode()
+        row=dict(url=self.url,success=True,markdown_bytes=len(data),markdown_sha256=hashlib.sha256(data).hexdigest())
+        return dict(schema=1,requested_url=self.url,provider_version=subject.PROVIDER_VERSION,
+                    diagnosis=row,native_result=dict(markdown={"raw_markdown":self.body}))
+
+    def write(self,path,native):
+        data=json.dumps(native).encode()
+        path.write_bytes(data)
+        return dict(native["diagnosis"],capture=path.name,capture_sha256=hashlib.sha256(data).hexdigest())
+
+    def test_exact_native_envelope_and_markdown_are_returned(self):
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/"capture.json"
+            native=self.fixture()
+            row=self.write(path,native)
+            self.assertEqual(subject.read_native_capture(path,self.url,row),(native["native_result"],self.body))
+
+    def test_capture_path_digest_and_growth_are_refused(self):
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/"capture.json"
+            row=self.write(path,self.fixture())
+            with self.assertRaisesRegex(ValueError,"filename differs"):
+                subject.read_native_capture(path,self.url,dict(row,capture="other.json"))
+            with path.open("ab") as stream:
+                stream.write(b"\n")
+            with self.assertRaisesRegex(ValueError,"size or digest differs"):
+                subject.read_native_capture(path,self.url,row)
+            with patch.object(subject,"MAX_CAPTURE_BYTES",64),\
+                 patch.object(Path,"open",return_value=io.BytesIO(b"x"*66)) as opened:
+                stream=opened.return_value
+                with patch.object(stream,"read",wraps=stream.read) as read,\
+                     self.assertRaisesRegex(ValueError,"size or digest differs"):
+                    subject.read_native_capture(path,self.url,row)
+                read.assert_called_once_with(65)
+
+    def test_independent_result_and_provider_changes_are_refused(self):
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/"capture.json"
+            for key, value in (("schema",True),("requested_url","https://example.invalid/"),
+                               ("provider_version","wrong"),("native_result",dict(markdown="wrong"))):
+                with self.subTest(key=key):
+                    native=dict(self.fixture(),**{key:value})
+                    row=self.write(path,native)
+                    with self.assertRaisesRegex(ValueError,"envelope differs|markdown differs"):
+                        subject.read_native_capture(path,self.url,row)
+            row=self.write(path,self.fixture())
+            with self.assertRaisesRegex(ValueError,"envelope differs"):
+                subject.read_native_capture(path,self.url,dict(row,success=False))
+
+    def test_native_timeout_retains_an_empty_result(self):
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/"capture.json"
+            native=self.fixture()
+            native.update(diagnosis=dict(url=self.url,success=False,failure_category="timeout"),native_result=None)
+            row=self.write(path,native)
+            self.assertEqual(subject.read_native_capture(path,self.url,row),({},""))
+
+    def test_pipeline_retains_changed_capture_without_publishing_markdown(self):
+        class Browser:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *error):
+                pass
+
+        async def fetch(owner, url, marker, path):
+            row=self.write(path,self.fixture())
+            with path.open("ab") as stream:
+                stream.write(b"\n")
+            return row
+
+        group="windows-release-shell"
+        sources={group:RELEASE_SOURCE_GROUPS[group][:1]}
+        modules={"tools.crawl4ai_research":SimpleNamespace(fetch=fetch),
+                "crawl4ai":SimpleNamespace(AsyncWebCrawler=lambda **kwargs:Browser(),BrowserConfig=dict)}
+        with tempfile.TemporaryDirectory() as root:
+            args=SimpleNamespace(provider=root,output=Path(root)/"capture",source_group=group)
+            with patch.dict(sys.modules,modules),patch.object(sys,"path",sys.path.copy()),\
+                 patch.object(subject,"guard",return_value={}),patch.object(subject,"SOURCE_GROUPS",sources),\
+                 patch.object(subject.importlib.metadata,"version",return_value=subject.PROVIDER_VERSION),\
+                 redirect_stdout(io.StringIO()),self.assertRaisesRegex(RuntimeError,"No substantive source"):
+                asyncio.run(subject.capture(args))
+            row,=json.loads((args.output/"receipt.json").read_bytes())["sources"]
+            self.assertEqual(row["failure_category"],"capture_integrity")
+            self.assertTrue((args.output/row["capture"]).exists())
+            self.assertFalse(any(args.output.glob("*.md")))
 
 if __name__=="__main__":
     unittest.main()

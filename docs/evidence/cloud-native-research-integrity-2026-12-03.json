@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T12:02:26+00:00",
+  "test_parent": "afe158c3cb02f77e6b0d96ec8f3d29cc1a7c4474",
+  "tested_diff_sha256": "3c21bb4e5368d6913621aaecc25ae9e3bda69c96847c27a4bb99b9fb4be04f00",
+  "provider": {
+    "commit": "4e6a1bb0d144611a09dcbc65276faa676e923882",
+    "version": "0.9.5+flitzzip.portable2",
+    "source": "https://github.com/strmt7/FlitzZip/blob/4e6a1bb0d144611a09dcbc65276faa676e923882/tools/crawl4ai_research.py",
+    "source_sha256": "ec3cb7a98eceed8fef08f3af806d6eaed35656bd76ca0ee8853d273f790337a5",
+    "capture_maximum_bytes": 8388608
+  },
+  "local_regressions": {
+    "python": "3.14.10",
+    "passed": 22,
+    "suite_log_sha256": "c3d689e923f4f468afcebb1c363e07d2e614d912cad1519116c5a5b83922dbd7",
+    "control_accepts_changed_capture": true,
+    "control_log_sha256": "343b95a904e0bab5eabfb4f7bda0e420cb109ce123dbc2f4b033f0bfc43b888e"
+  },
+  "real_archive_replays": {
+    "windows-release-shell": {
+      "commit": "dbf527e050d81dac9c44904ea74e733ed9443796",
+      "artifact_id": 15591880631,
+      "artifact_sha256": "b29380d851b4aebe9fa751b3d5f8883da4c1c3a4960ee54c567388259f458a4d",
+      "matched": 4,
+      "largest_native_bytes": 296024
+    },
+    "windows-release-storage": {
+      "commit": "0cc336d3a848f855444db623d8ac560cd5463cdf",
+      "artifact_id": 15592526624,
+      "artifact_sha256": "e755b5eaf7c2f6e09d6b12abba315b58afeef4f29c53c761eef47f07a7d7413a",
+      "matched": 9,
+      "largest_native_bytes": 395680
+    },
+    "cpu-filesystem-architecture": {
+      "commit": "994b84f74ac8634153ab4ecc2b60d40d8123326c",
+      "artifact_id": 15590999298,
+      "artifact_sha256": "5682bcea1773bfc053b14f2e66b7ba332e20024aa329140603bfa99e35e43edb",
+      "matched": 9,
+      "largest_native_bytes": 196057
+    }
+  },
+  "scope": "Previously captured official Windows, systems conference and filesystem documentation. All archived Markdown and provider diagnoses matched the checked native captures. No new browser session or publisher access was needed for replay."
+}

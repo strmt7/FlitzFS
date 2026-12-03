@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 434 files account for 100,907 reviewed lines on the baseline. The
-remaining 56 files and 53,068 baseline lines are queued. Add a
+These 436 files account for 101,548 reviewed lines on the baseline. The
+remaining 54 files and 52,427 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -123,6 +123,8 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Context lookup tool](../../tools/dev/repo_context.py) | `21bc100a086e130081d6a18e3186a9043f6791a5` | 1–98 | Bounded navigation from package, evidence key and commit prefix |
 | [Hosted semantic routing](../../tools/ci/hosted_semantic.py) | `93c8d3d19d25cf203026d393e982edfcd7ec5cbb` | 1–540 | Pinned CPU provider, bounded process and source mirror, validated search results and diagnostic retention |
 | [Semantic routing tests](../../tools/ci/test_hosted_semantic.py) | `ef5fb5bdc97af50c734eefcd9ff78147361268db` | 1–324 | Source groups, exact checkout and publisher provenance, and command timeout controls |
+| [Native hosted research adapter](../../tools/ci/hosted_research.py) | `c9a7c534d48f2eb662e059ad7157cb1fb279d57f` | 1–467 | Pinned provider, resource and location guard, reviewed primary source groups, scope checks and retained receipts |
+| [Hosted source review checks](../../tools/ci/test_hosted_research_scope.py) | `dd15a089174128300e51e96ff7bd040bcb344716` | 1–174 | Retired notices, wrong version and URL, incomplete content and preserved native access denials |
 | [Hosted routing workflow](../../.github/workflows/semantic-routing.yml) | `96d835c2e93ef01a693faec0c4bd131d865fd801` | 1–97 | Curated path triggers, resource containment and native log artifacts |
 | [Main build graph](../../CMakeLists.txt) | `a164510281fb12ade84d288bc4632a1160502b0b` | 1–1,483 | Portable recovery build, codec capability, test isolation and optional Windows app and SDK variants |
 | [Core verification workflow](../../.github/workflows/ci.yml) | `64f3ff7590e237fbc794d089fe51544db9b2b438` | 1–656 | CPU and native build profiles, sanitizer control, artifact transfer and disposable mount matrix |
@@ -593,6 +595,8 @@ original baseline.
 | [Admitted offload image extraction](../../tools/ci/hipcomp_lz4_entry.py) | `0d21bb3e2c6f49d3c3f0203d6cafcf6d01f2499c` | 1–143 | Read the admitted extent and independently verify ELF architecture, symbols and retained bytes |
 | [Shared offload map regressions](../../tools/ci/test_hipcomp_candidate.py) | `0d326509d9f25126f940a640841999bd1bc9dd93` | 1–265 | Preserve accepted ID ordering and bind both architectures to their exact extents |
 | [Admitted image extraction regressions](../../tools/ci/test_hipcomp_lz4_entry.py) | `c511b91ecbb06ad63bddc173356deda20b982d28` | 1–232 | Follow feature-qualified IDs through shared admission and verify the exact selected image bytes |
+| [Native research capture verification](../../tools/ci/hosted_research.py) | `14d3ec241de96ebfddc5d0f6f50eb0a035f790c7` | 1–565 | Verify the provider envelope, bounded native bytes and analyzed Markdown before recording acceptance |
+| [Native research capture regressions](../../tools/ci/test_hosted_research_scope.py) | `71417e53597dbe3ee5e8793036182127c125d06a` | 1–298 | Source scope contracts, retained native denial, bounded reads and no Markdown publication after capture drift |
 | [CPU pipeline retained comparisons](../../tools/ci/compare_cpu_pipeline.py) | `f5d82e6c86425b658fbc630875aeef2ee54ecb0a` | 1–170 | Stream exact comparisons, pin child deadlines, retain failed output and publish only complete reports |
 | [CPU pipeline failure tests](../../tools/ci/test_cpu_pipeline.py) | `473dc6264b8e56213d8527c83026e0f24235002b` | 1–76 | Equal-size archive mismatch and excessive child output preserve actual witness files and suppress success |
 | [CPU pipeline artifact retention](../../.github/workflows/cpu-pipeline.yml) | `1461706ebff6bf727a80268f7cdfb874f789ad17` | 1–86 | Run failure checks and upload either the complete timing report or owned synthetic failure files |
