@@ -1,0 +1,223 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T21:47:09+00:00",
+  "base_commit": "5c46db4f05e4c0aaab0e8f653377223c0d535eba",
+  "base_tree": "043e334bedaf1045b144cc70ec472fdbb09b483f",
+  "source_blobs": {
+    "tests/test_native_volume_file.cpp": "826159973f57e076910316e8e5db3336cd98c40f",
+    "tests/volume_range_fixture.hpp": "55d71d28a5159ee6f61de26f8a1c65e1b4b21a0f",
+    "tests/dense_file_fixture.hpp": "fb5557f4d4f3fdd22138098db5806e8cf8248acf",
+    "tests/native_fs_fixture.hpp": "24fb4be0c06fec79732a47be721175385ca99dfb",
+    "src/paged_physical_inspection.hpp": "5bf7b5842fb2379bc6a4b6183f8897bfd2a8e5ec",
+    "src/paged_store.cpp": "0718d97071a9092d55520faf5fa10dcb6fda184a",
+    "src/native_volume_file.cpp": "de8e1862dcb485eecadd3e5cb576e250df5bc56e",
+    "src/dense_volume_backing.cpp": "93ca16e59dc1dd797de26dc26dde0bf16089627a",
+    "src/volume_head.cpp": "44be9c477a50b151a8626dab49e0b3bf9051ce2b"
+  },
+  "scope": "Linux x64 CPU verification of mirrored sparse and dense paired backing models in RAM. Windows x64 syntax and documentation checks.",
+  "sparse_method": "Audit each image before inventory. Count the distinct failure units occupied by its root region, page copies and both stored object streams. Skip the alternate bank at each crossed object boundary. Read each selector slot independently from durable bytes. When the slots name different images, independently reopen both and assert their union is still allocated. Compare the held source footprint with the provider's allocation units and observed whole-range release at close.",
+  "sparse_files": 112,
+  "sparse_layouts": [
+    {
+      "failure_unit": 65536,
+      "packed": 0,
+      "selected_reachable_bytes": 524288,
+      "pinned_reachable_bytes": 15204352,
+      "pinned_allocation_bytes": 29753344,
+      "released_while_pinned": 0,
+      "released_after_unpin_bytes": 29753344
+    },
+    {
+      "failure_unit": 65536,
+      "packed": 1,
+      "selected_reachable_bytes": 393216,
+      "pinned_reachable_bytes": 15204352,
+      "pinned_allocation_bytes": 29753344,
+      "released_while_pinned": 0,
+      "released_after_unpin_bytes": 29753344
+    }
+  ],
+  "sparse_selector_interruptions": {
+    "cuts": 12,
+    "recovered_old_epoch": 4,
+    "recovered_new_epoch": 8,
+    "mixed_cases": 4,
+    "reachable_union_bytes": 15597568
+  },
+  "dense_method": "Reopen a snapshot of the durable backing allocation map after publication. Count its mapped bytes in the old image range. Reconcile that number with the observed decrease in owned bytes through retirement and record EOF independently. Alternate a retained reader at each modeled failure unit. Assert no writes or fences while blocked by the reader, then record total backing reads, writes and fences through settlement.",
+  "dense_cycles": [
+    {
+      "unit": 4096,
+      "cycle": 1,
+      "pinned": 1,
+      "released_mapped_bytes": 458752,
+      "shortened_file_bytes": 458752,
+      "retire_read_bytes": 787312,
+      "retire_write_bytes": 197056,
+      "retire_flushes": 6
+    },
+    {
+      "unit": 4096,
+      "cycle": 2,
+      "pinned": 0,
+      "released_mapped_bytes": 393216,
+      "shortened_file_bytes": 393216,
+      "retire_read_bytes": 787312,
+      "retire_write_bytes": 197056,
+      "retire_flushes": 6
+    },
+    {
+      "unit": 4096,
+      "cycle": 3,
+      "pinned": 1,
+      "released_mapped_bytes": 393216,
+      "shortened_file_bytes": 393216,
+      "retire_read_bytes": 787312,
+      "retire_write_bytes": 197056,
+      "retire_flushes": 6
+    },
+    {
+      "unit": 4096,
+      "cycle": 4,
+      "pinned": 0,
+      "released_mapped_bytes": 393216,
+      "shortened_file_bytes": 393216,
+      "retire_read_bytes": 787312,
+      "retire_write_bytes": 197056,
+      "retire_flushes": 6
+    },
+    {
+      "unit": 4096,
+      "cycle": 5,
+      "pinned": 1,
+      "released_mapped_bytes": 393216,
+      "shortened_file_bytes": 393216,
+      "retire_read_bytes": 787312,
+      "retire_write_bytes": 197056,
+      "retire_flushes": 6
+    },
+    {
+      "unit": 4096,
+      "cycle": 6,
+      "pinned": 0,
+      "released_mapped_bytes": 393216,
+      "shortened_file_bytes": 393216,
+      "retire_read_bytes": 787312,
+      "retire_write_bytes": 197056,
+      "retire_flushes": 6
+    },
+    {
+      "unit": 65536,
+      "cycle": 1,
+      "pinned": 1,
+      "released_mapped_bytes": 2228224,
+      "shortened_file_bytes": 2228224,
+      "retire_read_bytes": 1180528,
+      "retire_write_bytes": 393664,
+      "retire_flushes": 6
+    },
+    {
+      "unit": 65536,
+      "cycle": 2,
+      "pinned": 0,
+      "released_mapped_bytes": 1703936,
+      "shortened_file_bytes": 1703936,
+      "retire_read_bytes": 1180528,
+      "retire_write_bytes": 393664,
+      "retire_flushes": 6
+    },
+    {
+      "unit": 65536,
+      "cycle": 3,
+      "pinned": 1,
+      "released_mapped_bytes": 1703936,
+      "shortened_file_bytes": 1703936,
+      "retire_read_bytes": 1180528,
+      "retire_write_bytes": 393664,
+      "retire_flushes": 6
+    },
+    {
+      "unit": 65536,
+      "cycle": 4,
+      "pinned": 0,
+      "released_mapped_bytes": 1703936,
+      "shortened_file_bytes": 1703936,
+      "retire_read_bytes": 1180528,
+      "retire_write_bytes": 393664,
+      "retire_flushes": 6
+    },
+    {
+      "unit": 65536,
+      "cycle": 5,
+      "pinned": 1,
+      "released_mapped_bytes": 1703936,
+      "shortened_file_bytes": 1703936,
+      "retire_read_bytes": 1180528,
+      "retire_write_bytes": 393664,
+      "retire_flushes": 6
+    },
+    {
+      "unit": 65536,
+      "cycle": 6,
+      "pinned": 0,
+      "released_mapped_bytes": 1703936,
+      "shortened_file_bytes": 1703936,
+      "retire_read_bytes": 1180528,
+      "retire_write_bytes": 393664,
+      "retire_flushes": 6
+    }
+  ],
+  "binary_sha256": {
+    "test_native_volume_file": "6c3f2813357d92a740285400adda8e501f0ac7538a1f67b03c7a1ee3e08a86c7",
+    "codecs-volume": "a98dde6a591784219905980fefb5c1aa29b09c08c37515c11c78afcd8c25fe23"
+  },
+  "linux_raw": {
+    "packed-range-reclaim": {
+      "sha256": "7d9408b992305cab0d8c27c3ca190ba6c991fb5597d8545617f260a5976dab0d",
+      "result": "PASS: 4831 packed owned-range checks"
+    },
+    "dense-session": {
+      "sha256": "84f1c0010b1a9ef69872f717284f1daa2687d9a7973828d5d2163b7d7dd63528",
+      "result": "PASS: 333 dense volume session checks"
+    },
+    "dense-session-cuts": {
+      "sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+      "result": "PASS: 1664 dense publication recovery checks"
+    },
+    "range-publication-cuts": {
+      "sha256": "76eba35a227ec6da7279fdc58ad2d305546452423e433be7cf04ff2e5d6a82fc",
+      "result": "PASS: 1503 memory-backed volume-file checks"
+    },
+    "selected-file-recovery": {
+      "sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+      "result": "PASS: 1038 selected native recovery checks"
+    },
+    "sealed-ranges": {
+      "sha256": "880d3502480f58c41840dd4a30cca7476571b69d82107eb22110340b25be6fbf",
+      "result": "PASS: 20620 paired sealed range checks"
+    }
+  },
+  "linux_codecs": {
+    "packed-range-reclaim": {
+      "sha256": "7d9408b992305cab0d8c27c3ca190ba6c991fb5597d8545617f260a5976dab0d",
+      "result": "PASS: 4831 packed owned-range checks"
+    },
+    "dense-session": {
+      "sha256": "d26a06ba8bbf38d6d398ee0f6aff180bfc04b96a63dad8d78955c743fb060609",
+      "result": "PASS: 824 dense volume session checks"
+    },
+    "dense-session-cuts": {
+      "sha256": "9f4c9e4050435c24f38599b69e3bd8986f519c281ac162860164a96ec38f29fd",
+      "result": "PASS: 1664 dense publication recovery checks"
+    },
+    "selected-file-recovery": {
+      "sha256": "218276a070c43221ac450f62e12bd1ee046c1a45ac4b56ff33b674ddc7983a80",
+      "result": "PASS: 1038 selected native recovery checks"
+    }
+  },
+  "windows_syntax": {
+    "sha256": "3f824d82e3633cf166e3aa6419c73db3e79e9faa110a4bdbb1f384d8e3447697",
+    "result": "PASS: Windows x64 syntax and documentation checks"
+  },
+  "limits": "The mapped-byte and EOF equality is an observation for this dense fixture. Both providers are RAM models. Protected units describe the audited images and do not authorize partial reclamation. Shared group dependencies and multiple concurrent retained checkpoints require separate fixtures."
+}

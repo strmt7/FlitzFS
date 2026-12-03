@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 159,447 lines with no pending
+coverage. The current inventory has 501 files and 159,581 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -748,6 +748,7 @@ original baseline.
 | [Compaction publication source counters](../../tests/test_native_indexed_volume.cpp) | `134d75312b952c27bdb7063027f44a6db6ddb4ed` | 1–3,296 | Record source reads independently of target and selector traffic during the existing publication profile. |
 | [Reopened compaction checkpoint contract](../../include/flitzfs/native_filesystem.hpp) | `0ade6e7cd1400f90e015370a2095ae9e6733fa10` | 1–904 | Recheck a newly opened compaction checkpoint using the matching native inventory audit. |
 | [Reusable compaction proof](../../src/native_filesystem.cpp) | `7a791f53026aa32ca0e178ae741ea4aa15c22eaf` | 1–3,167 | Keep exact healthy mirror proof and the full paged fallback at both sides of the target fence. |
+| [Reclamation coverage fixtures](../../tests/test_native_volume_file.cpp) | `826159973f57e076910316e8e5db3336cd98c40f` | 1–4,411 | Verify each surviving selector's image, exclude the other replica's bank when walking a frame, retain reader ownership through publication, and reconcile independently mapped dense ownership with retirement and file length. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |

@@ -391,6 +391,18 @@ with a 64 KiB unit. Held snapshots stayed readable, and an independent CPU
 reader verified all files after each switch and after one final write by a
 fresh owner. [Packed sparse churn evidence](evidence/cloud-indexed-extent-trim-2026-12-01.json)
 
+The 112-file sparse RAM fixture now inspects each durable selector
+independently after publication cuts. Four cuts retained different valid
+epochs with a combined 14.875 MiB of protected units. A reader on the older
+image held 28.375 MiB of allocation until close. Across twelve dense RAM
+cycles, an independent allocation-map reopen matched retired mapped bytes
+to the observed ownership drop. The ordinary-file model shortened by
+384–448 KiB at 4 KiB and 1.625–2.125 MiB at 64 KiB. Each cycle used six
+retirement fences. The mounted trace should keep reachable units, occupied
+allocation and file EOF as separate measurements and record live group
+dependencies when testing when a range may retire.
+[Protected units and provider release evidence](evidence/cloud-reclamation-unit-coverage-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

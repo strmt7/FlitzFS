@@ -8,6 +8,7 @@
 #include "native_fs_fixture.hpp"
 #include "native_volume_file_reclaimer.hpp"
 #include "new_file_writer.hpp"
+#include "paged_physical_inspection.hpp"
 #include "protected_stripe_image.hpp"
 #include "record_digest.hpp"
 #include "volume_range_fixture.hpp"
@@ -25,6 +26,7 @@
 #include <chrono>
 #include <ctime>
 #include <iostream>
+#include <set>
 #include <string_view>
 
 namespace {
@@ -522,6 +524,67 @@ void release_inactive(NativeFileSession& session) {
   }
 }
 
+std::uint64_t paired_image_start(const NativeVolumeSelection& selection) {
+  require(paired_volume_file(selection.placement) && !selection.sealed_range,
+      "range coverage requires an unsealed paired fixture");
+  return kNativeVolumeFileImageOffset+(selection.epoch%2==0?selection.storage.maximum_physical_bytes:0);
+}
+
+std::array<std::optional<NativeVolumeSelection>,2> inspect_selector_slots(
+    std::span<const std::byte> bytes,StoreIdentity volume) {
+  require(bytes.size()>=kVolumeHeadBytes,"range coverage lacks both selector slots");
+  Ram isolated;
+  const auto head=bytes.first(kVolumeHeadBytes);
+  isolated.live.assign(head.begin(),head.end());
+  std::array<std::optional<NativeVolumeSelection>,2> selections;
+  for(unsigned slot=0;slot<selections.size();++slot) {
+    isolated.unreadable_offsets[0]=(1-slot)*kStoreCommitUnit;
+    try { selections[slot]=NativeVolumeHeadView::inspect_selector(isolated,volume).selection; }
+    catch(const NativeFsError& error) {
+      if(error.code()!=NativeFsErrorCode::storage_failure)throw;
+    }
+  }
+  return selections;
+}
+
+using FailureUnits=std::set<std::uint64_t>;
+
+FailureUnits checked_image_units(const NativeFilesystemSnapshot& snapshot,const NativeVolumeSelection& selection,
+    std::uint32_t unit) {
+  require(unit && kStoreCommitUnit%unit==0 && snapshot.identity()==selection.image_identity &&
+      snapshot.image_storage()==selection.storage && snapshot.sequence()>=selection.namespace_sequence &&
+      snapshot.storage_info().checkpoint_generation>=selection.minimum_checkpoint,
+      "range coverage snapshot differs from its selector");
+  const auto start=paired_image_start(selection);
+  snapshot.verify_all();
+  FailureUnits units;
+  const auto mark=[&](std::uint64_t offset,std::uint64_t bytes,bool paired_stream) {
+    while(bytes) {
+      require(offset<selection.storage.maximum_physical_bytes,"protected frame falls outside its paired image");
+      const auto in_unit=(std::min)(bytes,unit-offset%unit);
+      units.insert(start+offset-offset%unit);
+      bytes-=in_unit;
+      // Object frames skip the other replica's bank when they cross a unit.
+      offset+=in_unit+(paired_stream?unit:0);
+    }
+  };
+  const auto geometry=detail::PagedPhysicalInspection::visit(snapshot,[&](const auto& record) {
+    require(record.peer!=0,"range coverage expected both stored copies");
+    const auto bytes=std::uint64_t{record.header_bytes}+record.stored_bytes;
+    mark(record.primary,bytes,record.object_id!=0);
+    mark(record.peer,bytes,record.object_id!=0);
+  });
+  mark(0,geometry.root_region_bytes,false);
+  return units;
+}
+
+std::uint64_t owned_range_bytes(const SparseVolumeRam& backing,std::uint64_t start,std::uint64_t capacity) {
+  std::uint64_t bytes=0;
+  for(std::uint64_t offset=0;offset<capacity;offset+=kStoreCommitUnit)
+    bytes+=backing.allocated_extent(start+offset,kStoreCommitUnit);
+  return bytes;
+}
+
 void packed_range_reclamation() {
   using Mode=NativeVolumeReclaimMode;
   constexpr auto unit=65536U;
@@ -553,6 +616,9 @@ void packed_range_reclamation() {
       require(view.read(path(i),0,payload_bytes+1)==(i?payload(i):first),"wide short-file reclaim changed payload");
   };
   std::array<std::uint64_t,2> settled{};
+  const auto allocated=[](const SparseVolumeRam& backing,std::uint64_t address) {
+    return backing.allocated_extent(address-address%kStoreCommitUnit,kStoreCommitUnit)!=0;
+  };
   for(const auto mode:{Mode::logical_only,Mode::pack_short_inodes}) {
     auto io=seed->replay();
     const bool packing=mode==Mode::pack_short_inodes;
@@ -562,8 +628,14 @@ void packed_range_reclamation() {
     {
       auto session=NativeVolumeFile::resume(io,id(90),raw);
       const auto handle=session.open(path(0),{true,true,false});
+      const auto old_selection=session.volume_info().selection;
+      const auto old_slots=inspect_selector_slots(io->io.stable,id(90));
+      require(old_slots[0]==old_selection && old_slots[1]==old_selection,"source selectors did not agree");
+      FailureUnits pinned_units,selected_units;
+      std::uint64_t pinned_occupied=0,retained_allocation=0;
       {
         const auto pin=session.snapshot();
+        pinned_units=checked_image_units(pin,old_selection,unit);
         require(stage_compaction(session,93,mode)==Reclaim::ready &&
             session.advance_persistent_reclamation({},mode)==Reclaim::published,
             "wide owned range could not publish");
@@ -572,13 +644,31 @@ void packed_range_reclamation() {
         require(session.volume_info().selection.epoch==2 && session.volume_info().selection.image_identity==id(93) &&
             session.managed_foreground()->data_layout==(packing?NativeIndexedDataLayout::packed_small_file_inodes:
                 NativeIndexedDataLayout::inline_small_files),"wide owned range selected an unexpected image or layout");
+        const auto new_selection=session.volume_info().selection;
+        const auto new_slots=inspect_selector_slots(io->io.stable,id(90));
+        require(new_slots[0]==new_selection && new_slots[1]==new_selection &&
+            paired_image_start(old_selection)==source_at && paired_image_start(new_selection)==spare_at,
+            "published selectors did not agree on the spare range");
+        selected_units=checked_image_units(session.snapshot(),new_selection,unit);
+        const auto is_allocated=[&](std::uint64_t address){return allocated(*io,address);};
+        require(std::ranges::all_of(pinned_units,is_allocated) && std::ranges::all_of(selected_units,is_allocated),
+            "published pair or pinned source has an unallocated unit");
+        retained_allocation=owned_range_bytes(*io,source_at,room.maximum_physical_bytes);
+        pinned_occupied=io->occupied();
         require(session.advance_persistent_reclamation({},mode)==Reclaim::pinned &&
+            io->occupied()==pinned_occupied &&
             session.read(handle,0,payload_bytes+1)==payload(0) && pin.read(path(0),0,payload_bytes+1)==payload(0) && !io->range_reclaims,
             "wide owned range lost a live handle or released a pinned source");
       }
       drain(session,*io,source_at);
       session.cleanup(handle,false);session.close(handle);
       settled[packing]=io->occupied();
+      require(pinned_occupied==settled[packing]+retained_allocation && retained_allocation>=pinned_units.size()*unit,
+          "retirement did not release exactly the old range's allocation");
+      std::cout<<"packed_reclaim_units failure_unit="<<unit<<" packed="<<packing
+          <<" selected_reachable_bytes="<<selected_units.size()*unit<<" pinned_reachable_bytes="<<pinned_units.size()*unit
+          <<" pinned_allocation_bytes="<<retained_allocation<<" released_while_pinned=0"
+          <<" released_after_unpin_bytes="<<pinned_occupied-settled[packing]<<'\n';
     }
     const auto checked=NativeVolumeFile::inspect(io->replay(),id(90));
     verify(checked.filesystem(),payload(0));
@@ -614,6 +704,8 @@ void packed_range_reclamation() {
   io.reset();
 
   std::array<unsigned,2> recovered{};
+  unsigned mixed_selectors=0;
+  std::size_t mixed_union_bytes=0;
   const auto selector_cut=[&](std::optional<std::size_t> cut,unsigned failure) {
     auto trial=seed->replay();
     std::size_t boundaries=0;
@@ -642,6 +734,25 @@ void packed_range_reclamation() {
     if(cut)++recovered[selection.epoch-1];
     else require(selection.epoch==2,"uninterrupted packed selector did not settle on the new image");
     verify(checked.filesystem(),payload(0));
+    const auto slots=inspect_selector_slots(trial->io.stable,id(90));
+    if(slots[0] && slots[1] && slots[0]!=slots[1]) {
+      auto units=checked_image_units(checked.filesystem(),selection,unit);
+      const auto winner_count=units.size();
+      const auto winner_slot=*slots[0]==selection?0:1;
+      auto older=trial->replay();
+      older->io.unreadable_offsets[0]=winner_slot*kStoreCommitUnit;
+      const auto previous=NativeVolumeFile::inspect(older,id(90));
+      require(previous.info().selection==*slots[1-winner_slot],"older durable selector resolved an unrelated image");
+      const auto earlier=checked_image_units(previous.filesystem(),previous.info().selection,unit);
+      units.insert(earlier.begin(),earlier.end());
+      require(units.size()==winner_count+earlier.size() &&
+          std::ranges::all_of(units,[&](std::uint64_t address){return allocated(*older,address);}),
+          "different durable selectors did not retain both protected image footprints");
+      ++mixed_selectors;
+      const auto bytes=units.size()*unit;
+      require(!mixed_union_bytes || mixed_union_bytes==bytes,"different cuts retained unequal image footprints");
+      mixed_union_bytes=bytes;
+    }
     return boundaries;
   };
   const auto boundaries=selector_cut({},0);
@@ -649,6 +760,8 @@ void packed_range_reclamation() {
   for(unsigned failure=0;failure<3;++failure)
     for(std::size_t cut=0;cut<boundaries;++cut)(void)selector_cut(cut,failure);
   require(recovered[0] && recovered[1],"selector cuts did not reach both complete images");
+  require(mixed_selectors>0,"selector cuts did not retain two different durable selections");
+  std::cout<<"packed_selector_units mixed_cases="<<mixed_selectors<<" reachable_union_bytes="<<mixed_union_bytes<<'\n';
   std::cout<<"packed_owned_range failure_unit="<<unit<<" files="<<files<<" inline_bytes="<<settled[0]
       <<" packed_bytes="<<settled[1]<<" latest_acknowledged_verified=1 stale_fallback=1 pinned_source=1"
       <<" selector_cuts="<<boundaries*3<<" recovered_epochs="<<recovered[0]<<','<<recovered[1]<<'\n';
@@ -2284,6 +2397,7 @@ void dense_mixed_reuse() {
     }
     for(unsigned cycle=0;cycle<cycles;++cycle) {
       std::uint64_t before_owned=0,staged_owned=0,settled_owned=0,settled_eof=0;
+      std::uint64_t staged_eof=0,source_mapped=0,retire_reads=0,retire_writes=0,retire_flushes=0;
       std::uint64_t maximum_retire_reads=0,maximum_retire_writes=0;
       unsigned retire_steps=0;
       const auto retained=cycle%2==0;
@@ -2326,18 +2440,29 @@ void dense_mixed_reuse() {
             "mixed reclaim replacement changed a pinned inode or file");
         if(!retained)old.reset();
         before_owned=session.dense_file_space().value().owned_payload_bytes;
+        const auto source=session.volume_info().selection;
         require(stage_compaction(session,83+cycle)==Reclaim::ready &&
             session.advance_persistent_reclamation({})==Reclaim::published &&
             session.volume_info().selection.epoch==2+cycle,"mixed reclaim selected a different replacement");
-        staged_owned=session.dense_file_space().value().owned_payload_bytes;
+        const auto published=session.dense_file_space().value();
+        staged_owned=published.owned_payload_bytes;
+        staged_eof=published.file_end;
+        {
+          const auto mapping=detail::DenseVolumeBacking::open(DenseTailRam::replay(*backing),false);
+          source_mapped=mapping->mapped_bytes(paired_image_start(source),source.storage.maximum_physical_bytes);
+          require(source_mapped>0,"published dense allocation map lost the retiree before retirement");
+        }
         if(old) {
           const auto writes=backing->bytes.write_bytes;
+          const auto flushes=backing->bytes.flushes;
           require(session.advance_persistent_reclamation({})==Reclaim::pinned &&
-              backing->bytes.write_bytes==writes &&
+              backing->bytes.write_bytes==writes && backing->bytes.flushes==flushes &&
               old->read("payload",0,static_cast<std::uint32_t>(expected.size()+1))==expected,
               "mixed reclaim retired an image while its reader held a pin");
           old.reset();
         }
+        const auto start_reads=backing->bytes.read_bytes,start_writes=backing->bytes.write_bytes;
+        const auto start_flushes=backing->bytes.flushes;
         for(;retire_steps<32;++retire_steps) {
           const auto reads=backing->bytes.read_bytes,writes=backing->bytes.write_bytes;
           const auto step=session.advance_persistent_reclamation({},Mode::release_backing);
@@ -2347,9 +2472,14 @@ void dense_mixed_reuse() {
           maximum_retire_writes=(std::max)(maximum_retire_writes,backing->bytes.write_bytes-writes);
         }
         const auto settled=session.dense_file_space().value();
+        retire_reads=backing->bytes.read_bytes-start_reads;
+        retire_writes=backing->bytes.write_bytes-start_writes;
+        retire_flushes=backing->bytes.flushes-start_flushes;
         require(retire_steps && retire_steps<32 && staged_owned>before_owned &&
             settled.owned_payload_bytes<before_owned && settled.allocated_file_bytes==settled.file_end,
             "mixed reclaim retained obsolete allocation after settling");
+        require(staged_owned==settled.owned_payload_bytes+source_mapped && settled.file_end<=staged_eof,
+            "retired dense ownership or shortened file did not reconcile with the published map");
         require(!previous_settled || (settled.owned_payload_bytes<=previous_settled->owned_payload_bytes &&
             settled.file_end<=previous_settled->file_end),"mixed reclaim grew the settled constant live set");
         previous_settled=settled;
@@ -2372,6 +2502,10 @@ void dense_mixed_reuse() {
           <<" published_owned="<<staged_owned<<" settled_owned="<<settled_owned<<" settled_eof="<<settled_eof
           <<" retire_steps="<<retire_steps<<" max_retire_read_bytes="<<maximum_retire_reads
           <<" max_retire_write_bytes="<<maximum_retire_writes<<" exact=1\n";
+      std::cout<<"dense_reclaim_units unit="<<unit<<" cycle="<<cycle+1<<" pinned="<<retained
+          <<" released_mapped_bytes="<<source_mapped<<" shortened_file_bytes="<<staged_eof-settled_eof
+          <<" retire_read_bytes="<<retire_reads<<" retire_write_bytes="<<retire_writes
+          <<" retire_flushes="<<retire_flushes<<'\n';
     }
   }
 }

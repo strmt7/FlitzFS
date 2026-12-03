@@ -293,17 +293,24 @@ execution and mounted client behavior in the Windows hardware run.
    Shuffled source publication reads reached 1.38 GB and 2.11 GB respectively.
    Preserve the pre-fence source fault witness as well as the post-fence
    fault and degraded repair cases when measuring mixed edits and pin-qualified
-   retirement. Build a read-only estimate from the union of failure units
-   reachable from the selector slots and each held checkpoint. Include
-   protected group bases that still serve any selected member. Compare that
-   estimate with the units the provider releases after retirement and price
-   the result against measured copy, verification and fence work.
+   retirement. The sparse RAM witness now accounts for both replicas and
+   each retained image. Four interrupted publications covered 14.875 MiB
+   across two different valid selectors. The held source referenced 14.5 MiB
+   and retained 28.375 MiB of allocation until its reader closed. The dense
+   witness reconciles retired ownership with EOF changes and separately
+   measures retirement reads, writes and fences. Next, use the same trace
+   with a shared base. Retain one member through a rewrite of the other and
+   compare the union with retirement after the last dependent reader closes.
+   Extend the estimate to multiple retained generations before testing a
+   bounded evacuation policy. Price each candidate against measured copy,
+   verification and fence work.
    [Held-out replay and invocation](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
    [Compaction and retirement evidence](../evidence/cloud-indexed-compaction-settlement-2026-12-03.json)
    [Handoff audit evidence](../evidence/cloud-indexed-handoff-audit-reuse-2026-12-03.json)
    [Fenced replica evidence](../evidence/cloud-indexed-handoff-fenced-replicas-2026-12-03.json)
    [Source replica and repair evidence](../evidence/cloud-indexed-handoff-source-replicas-2026-12-03.json)
    [Bound source evidence](../evidence/cloud-indexed-handoff-bound-source-2026-12-03.json)
+   [Protected units and released allocation](../evidence/cloud-reclamation-unit-coverage-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The
@@ -407,6 +414,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Allocated-range semantics](https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_query_allocated_ranges) ·
    [Linux extent comparison](https://docs.kernel.org/filesystems/fiemap.html) ·
    [Mixed trace and per-slice counters](../evidence/cloud-dense-mixed-reclaim-2026-12-02.json) ·
+   [Selector and pin coverage with retirement counters](../evidence/cloud-reclamation-unit-coverage-2026-12-03.json) ·
    [Earlier 24-file packed baseline](../evidence/cloud-indexed-extent-trim-2026-12-01.json)
 2. Run paired frozen traces at 4 KiB and 64 KiB. Cut during copy, target
    flush, both selector writes, verification and retirement. Reopen
