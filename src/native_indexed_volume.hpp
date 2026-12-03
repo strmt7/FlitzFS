@@ -297,6 +297,14 @@ class IndexedVolumeView final {
   IndexedVolumeView(const PagedObjectStoreSnapshot&,IndexedVolumeRoot root);
   enum class InodeReference {live,directory,allow_retiring};
   struct InodePageCache;
+  struct ListingDirectory {
+    std::uint64_t inode;
+    IndexedLifetime lifetime;
+    std::string prefix;
+    std::size_t prefix_units,depth;
+  };
+  ListingDirectory listing_directory(std::uint64_t directory) const;
+  IndexedDirectoryPage list_page(const ListingDirectory&,std::string_view after,std::size_t maximum) const;
   IndexedInodeInput referenced_inode(std::uint64_t id,InodeReference=InodeReference::live,
       InodePageCache* pages=nullptr) const;
   std::uint64_t verify_namespace(const IndexedInodeInput&,std::size_t path_units,unsigned components,

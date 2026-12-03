@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T16:46:11+00:00",
+  "base_commit": "98937f5f158a86a1abf562c339cedc778499fdd9",
+  "base_tree": "940ee508b66ff0a666a68f5fc43434b2f8a2d9cf",
+  "control_source_blob": "cd2a570b83fe52af194f91e9db31c8fa56c55ed2",
+  "candidate_blobs": {
+    "src/native_indexed_volume.cpp": "986aec1a009c8cf3f243308088b1214ca91fd9b0",
+    "src/native_indexed_volume.hpp": "166a8bc69e9772165f07710171a8bab7a7c8b6d0",
+    "tests/test_native_indexed_volume.cpp": "4e4486fb8e9168c431e894137a481d6444b7d88e"
+  },
+  "method": "CPU RAM model, 4 KiB failure unit, 12 directory ancestors and 1,024 children. Compare full listing against eight independently validated snapshot pages of 128. Compare the exact control translation unit and the candidate. Validate retained spelling and inode identity after ancestor rename, empty directories and rejection of a file inode.",
+  "control": {
+    "files": 1024,
+    "depth": 12,
+    "full_read_calls": 1350,
+    "paged_read_calls": 1350,
+    "full_read_bytes": 713520,
+    "paged_read_bytes": 713520
+  },
+  "control_log_sha256": "3d3ba198509f6789d0d12e78e10edfe814333ab2f1b11e269f00fce1170ae244",
+  "qualification": {
+    "raw": {
+      "tests_passed": [
+        "bounded_native_filesystem",
+        "bounded_native_name_index",
+        "bounded_native_indexed_volume",
+        "bounded_native_indexed_reopen_replicas",
+        "bounded_native_indexed_inline_files",
+        "bounded_native_indexed_packed_inodes",
+        "bounded_native_indexed_ownership_shadow",
+        "bounded_native_session_invariants",
+        "bounded_native_session_mark_faults",
+        "bounded_native_session_cleanup_faults",
+        "bounded_native_session_close_faults"
+      ],
+      "focused_log_sha256": "35d52c6211e76d31b647b1483782b1ab03721924979bd979983f52b4b21db1cc",
+      "replay_log_sha256": "a8b87945e7517baabcf50a86ab7cb526e6e766dfdc26f17dac1acd893108fb28",
+      "replay": {
+        "files": 1024,
+        "depth": 12,
+        "full_read_calls": 1182,
+        "paged_read_calls": 1350,
+        "full_read_bytes": 507104,
+        "paged_read_bytes": 713520
+      }
+    },
+    "codecs": {
+      "tests_passed": [
+        "bounded_native_filesystem",
+        "bounded_native_name_index",
+        "bounded_native_indexed_volume",
+        "bounded_native_indexed_reopen_replicas",
+        "bounded_native_indexed_inline_files",
+        "bounded_native_indexed_packed_inodes",
+        "bounded_native_indexed_ownership_shadow",
+        "bounded_native_session_invariants",
+        "bounded_native_session_mark_faults",
+        "bounded_native_session_cleanup_faults",
+        "bounded_native_session_close_faults"
+      ],
+      "focused_log_sha256": "c0f516c5797d5408c851bbe21e60bfe6bab80866e9da5d49103bc835a5b71d66",
+      "replay_log_sha256": "a8b87945e7517baabcf50a86ab7cb526e6e766dfdc26f17dac1acd893108fb28",
+      "replay": {
+        "files": 1024,
+        "depth": 12,
+        "full_read_calls": 1182,
+        "paged_read_calls": 1350,
+        "full_read_bytes": 507104,
+        "paged_read_bytes": 713520
+      }
+    }
+  },
+  "windows_syntax": {
+    "compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "result": "passed with -Wdocumentation -Werror=documentation"
+  },
+  "scope": "Modeled backing read calls and bytes. The hosted Windows client and hardware latency require their own measurements."
+}

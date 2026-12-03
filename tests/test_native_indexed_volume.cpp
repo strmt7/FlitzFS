@@ -940,6 +940,59 @@ void indexed_capacity_and_metadata() {
   refuses(Error::corrupt,[&]{(void)NativeFilesystemSnapshot::open_image(tampered,indexed).stat(enlarged);});
 }
 
+void indexed_full_directory_listing() {
+  constexpr unsigned depth=12,files=1024,batch=64;
+  auto medium=empty();
+  auto writer=new_writer(medium);
+  std::string folder="Tree";
+  for(unsigned i=0;i<depth;++i) {
+    file_apply(writer,file_create(folder,true));
+    if(i+1<depth)folder+="/Branch";
+  }
+  for(unsigned first=0;first<files;first+=batch) {
+    std::vector<NativeFileMutation> creates;
+    for(unsigned i=first;i<first+batch;++i)creates.push_back(file_create(folder+"/"+file(i)));
+    writer.apply(creates);
+  }
+  constexpr auto directory=depth+1;
+  const auto pinned=writer.snapshot();
+  writer.apply(std::array{file_rename("Tree","Moved"),file_create("Empty",true)});
+  const auto moved=writer.snapshot();
+
+  const auto first_read=medium->read_calls,first_byte=medium->read_bytes;
+  const auto all=pinned.list_inode(directory);
+  const auto full_calls=medium->read_calls-first_read,full_bytes=medium->read_bytes-first_byte;
+  require(all.size()==files,"indexed full listing did not return every child");
+  // The repeated-parent control requires 1,350 reads and 713,520 bytes.
+  require(full_calls<1250 && full_bytes<600U*1024,"indexed full listing repeated directory ancestry work");
+  std::optional<NativeDirectoryCursor> cursor;
+  std::size_t next=0;
+  do {
+    const auto page=pinned.list_inode_page(directory,cursor.value_or(NativeDirectoryCursor{}),128);
+    for(const auto& row:page.entries) {
+      const auto& full=all.at(next);
+      require(full.path==folder+"/"+file(static_cast<unsigned>(next)) &&
+          full.path==row.path && full.inode==row.inode && full.parent==row.parent &&
+          full.logical_bytes==row.logical_bytes && full.created_sequence==row.created_sequence &&
+          full.modified_sequence==row.modified_sequence && full.directory==row.directory,
+          "indexed full listing differs from its public pages");
+      ++next;
+    }
+    cursor=page.next;
+  }while(cursor);
+  require(next==files,"indexed page walk did not return every child");
+  const auto paged_calls=medium->read_calls-first_read-full_calls;
+  const auto paged_bytes=medium->read_bytes-first_byte-full_bytes;
+  std::cout<<"indexed_full_listing files="<<files<<" depth="<<depth<<" full_read_calls="<<full_calls
+      <<" paged_read_calls="<<paged_calls<<" full_read_bytes="<<full_bytes<<" paged_read_bytes="<<paged_bytes<<'\n';
+  const auto renamed=moved.list_inode(directory);
+  require(renamed.size()==files && renamed.front().inode==all.front().inode &&
+      renamed.front().path=="Moved"+all.front().path.substr(4) &&
+      renamed.back().path=="Moved"+all.back().path.substr(4),"indexed full listing lost the selected path spelling");
+  require(moved.list("Empty").empty(),"indexed full listing added entries to an empty directory");
+  refuses(NativeFsErrorCode::not_directory,[&]{(void)pinned.list_inode(all.front().inode);});
+}
+
 void indexed_directory_moves() {
   using Error=NativeFsErrorCode;
   constexpr unsigned files=384,batch=32;
@@ -3016,6 +3069,10 @@ int main(int argc,char** argv) {
       indexed_ownership_recovery();
       return 0;
     }
+    if(argc==2 && std::string_view(argv[1])=="--full-directory-listing") {
+      indexed_full_directory_listing();
+      return 0;
+    }
     require(argc==1,"unknown indexed volume test option");
     populated_native_snapshot();indexed_unreachable_name_page();migration(false);migration(true);growing_native_writer();indexed_capacity_and_metadata();indexed_stable_inode_io();indexed_session_lifetimes();indexed_detach_recovery();
     indexed_large_retirement();indexed_head_independent_sequence();indexed_staged_rebuild();indexed_reconciled_rebuild();
@@ -3023,6 +3080,6 @@ int main(int argc,char** argv) {
     indexed_transaction_recovery();indexed_staged_name_bindings();indexed_staged_directory_bindings();
     indexed_query_page_lifetime();
     indexed_extent_advice();indexed_extent_read_route();
-    indexed_directory_moves();indexed_directory_backfill();indexed_windows_names(); }
+    indexed_full_directory_listing();indexed_directory_moves();indexed_directory_backfill();indexed_windows_names(); }
   catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }

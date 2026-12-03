@@ -2846,36 +2846,48 @@ std::optional<NativeDirectoryRecordPage> IndexedVolumeView::directory_records(st
 }
 IndexedDirectoryPage IndexedVolumeView::list(std::uint64_t directory,std::string_view after,std::size_t maximum) const {
   const auto query=store_.scoped_query();
+  return list_page(listing_directory(directory),after,maximum);
+}
+IndexedVolumeView::ListingDirectory IndexedVolumeView::listing_directory(std::uint64_t directory) const {
   const auto parent=inode(directory);
   if(!parent.directory)fail(Code::not_directory,"indexed enumeration of a file");
   auto prefix=path(parent);
   if(!prefix.empty())prefix.push_back('/');
+  const auto units=indexed_utf16_length(prefix);
+  const auto depth=static_cast<std::size_t>(std::count(prefix.begin(),prefix.end(),'/'));
+  return {directory,parent.lifetime,std::move(prefix),units,depth};
+}
+IndexedDirectoryPage IndexedVolumeView::list_page(const ListingDirectory& directory,std::string_view after,
+    std::size_t maximum) const {
   bool more=false;
-  const auto records=index_.list(directory,after,maximum,&more);
-  if(!records.empty() && parent.lifetime!=IndexedLifetime::linked)
+  const auto records=index_.list(directory.inode,after,maximum,&more);
+  if(!records.empty() && directory.lifetime!=IndexedLifetime::linked)
     fail(Code::corrupt,"indexed deleted directory retains visible entries");
-  if(!records.empty() && static_cast<std::size_t>(std::count(prefix.begin(),prefix.end(),'/'))>=kIndexedPathDepth)
+  if(!records.empty() && directory.depth>=kIndexedPathDepth)
     fail(Code::corrupt,"indexed directory exceeds native path depth");
   IndexedDirectoryPage result;
   result.entries.reserve(records.size());
-  const auto prefix_units=indexed_utf16_length(prefix);
   const auto limit=root_.name_profile?kIndexedPathUnits:240;
   InodePageCache pages;
   for(const auto& record:records) {
     const auto child=referenced_inode(record.value,InodeReference::live,&pages);
-    if(child.parent!=directory || name_key(child.name)!=record.key.name ||
-        prefix_units+indexed_utf16_length(child.name)>limit)
+    if(child.parent!=directory.inode || name_key(child.name)!=record.key.name ||
+        directory.prefix_units+indexed_utf16_length(child.name)>limit)
       fail(Code::corrupt,"indexed directory entry differs from inode");
-    result.entries.push_back(file_info(child,prefix+child.name));
+    result.entries.push_back(file_info(child,directory.prefix+child.name));
   }
   if(more)result.after=records.back().key.name;
   return result;
 }
 std::vector<NativeFileInfo> IndexedVolumeView::list_all(std::uint64_t directory) const {
+  // All pages use the same immutable directory binding. Each public page call
+  // still verifies its own ancestry, and each child is checked below that binding.
+  const auto query=store_.scoped_query();
+  const auto parent=listing_directory(directory);
   std::vector<NativeFileInfo> entries;
   std::optional<std::string> after;
   do {
-    auto page=list(directory,after.value_or(std::string{}),128);
+    auto page=list_page(parent,after?std::string_view(*after):std::string_view{},128);
     entries.insert(entries.end(),std::make_move_iterator(page.entries.begin()),
         std::make_move_iterator(page.entries.end()));
     after=std::move(page.after);

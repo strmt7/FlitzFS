@@ -1,18 +1,17 @@
-# Ordered directory names and snapshot cursors (experimental)
+# Ordered directory names and snapshot cursors
 
-Native path resolution now uses a maintained ordered `(parent inode, canonical
-name)` map rather than scanning every inode. Enumeration walks that directory's
-key range without sorting a global scan. This applies to all native layouts.
-The map is rebuilt and checked against the complete inode graph on admission;
-it is still volume-sized within the existing 256-node, 255-data-extent and
-64-KiB normalized metadata limits.
+Native path resolution uses an ordered `(parent inode, canonical name)` index.
+Enumeration walks that directory's key range in order. The bounded layouts
+rebuild and check a map against the complete inode graph on admission, within
+the 256-node, 255-data-extent and 64-KiB normalized metadata limits.
 
 The explicit `NativeFilesystemWriter::initialize_indexed_names` factory adds a
 persisted index for each directory on a new empty paged store. Snapshot path
 lookup reads the directory object and uses binary search. Inode information and
 extent maps still use the complete admitted Model. Each directory index is a
-whole object, not a split name B+tree or bounded page cache. No million-file,
-performance, compression or release claim follows.
+whole object. The current larger indexed layout uses a split, checked tree and
+loads inode, name and extent records on demand.
+[Indexed native volumes](INDEXED_NATIVE_VOLUME.md)
 
 ## Encoding and compatibility
 
@@ -69,9 +68,9 @@ payloads on ordinary capability-1 backing are **not independently replicated**.
 The separate [mirrored backing](MIRRORED_PAYLOADS.md) now protects them without
 changing this namespace layout. Digests
 cannot reconstruct missing bytes. Explicit [native maintenance](NATIVE_PAGED_MAINTENANCE.md)
-now copies/recompresses this layout into a verified new image. Protected payloads, native repair/migration,
-incremental verification, paged inode/extent access, bounded residency and
-automatic Windows factory selection remain separate work.
+copies or recompresses this layout into a verified new image. See the current
+indexed format for protected backing, on-demand access and managed attachment.
+[Indexed native volumes](INDEXED_NATIVE_VOLUME.md)
 
 ## Directory cursor API
 
@@ -81,12 +80,20 @@ An empty directory has no continuation. A cursor belongs to the exact immutable
 snapshot instance and directory; moving the snapshot preserves it. Reopening
 even the same root creates a new owner. Expired, foreign-snapshot and cross-
 directory cursors reject before backing I/O. The weak owner does not keep a
-retired snapshot or mutable writer alive. Writer mutations cannot change a
-retained snapshot's enumeration. WinFsp pagination wiring remains unfinished.
+retired snapshot or mutable writer alive. Later writes preserve the retained
+snapshot's enumeration.
+
+`list_inode` owns every returned row. On an indexed image it checks the parent
+and path once within that call, walks bounded internal pages and checks each
+child's inode and name binding. Use individual `list_inode_page` calls when
+the caller needs bounded output memory. Each call checks its own directory
+and ancestry. The writable SDK adapter pages through the file session using
+name markers against the current view.
+[File session guide](NATIVE_FILE_SESSION.md)
 
 ## Validation scope
 
-The shared operation/session/fault tests cover legacy paged, inode-record and
+The historical shared operation and fault tests cover legacy paged, inode-record and
 indexed-name layouts. Cases include canonical order, pagination, snapshot
 lifetimes, rename/replacement, stable descendants, 14 malformed/foreign index
 variants and maximum closed-session recovery. The indexed layout passed 27,795

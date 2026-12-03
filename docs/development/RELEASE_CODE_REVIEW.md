@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 500 files and 157,604 lines with no pending
+coverage. The current inventory has 500 files and 157,681 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -661,6 +661,9 @@ original baseline.
 | [Native filesystem API](../../include/flitzfs/native_filesystem.hpp) | `ed060d80d6240351e5ea0d37f2ecc27d83ecfc33` | 1–867 | Document snapshot admission, copying, inode queries, cursor ownership, writer initialization, recovery and write limits. |
 | [Dense retirement profile](../../tests/profile_dense_rewrite.cpp) | `c5fd3611f76c26b91458b98c0e61a6ff8be8875e` | 1–310 | Retire an earlier file prefix through file sessions, verify retained snapshots and check the selected image through an independent read-only reopen. [Retirement evidence](../evidence/cloud-context-retirement-review-2026-12-03.json) |
 | [Native file-session API](../../include/flitzfs/native_session.hpp) | `a323605954c0d812b40c2ad08af83ccc6ee0de32` | 1–670 | Document admission and recovery, caller grants, current-view enumeration, handle-bound I/O and Cleanup, Close and Flush results. [Session review](../evidence/cloud-file-session-api-review-2026-12-03.json) |
+| [Indexed directory enumeration](../../src/native_indexed_volume.cpp) | `986aec1a009c8cf3f243308088b1214ca91fd9b0` | 1–3,651 | Reuse a checked directory binding and bounded metadata scope during a full listing. Verify every returned child's inode and name binding. |
+| [Indexed directory binding](../../src/native_indexed_volume.hpp) | `166a8bc69e9772165f07710171a8bab7a7c8b6d0` | 1–347 | Keep the checked directory identity, path spelling and length local to the listing operation. |
+| [Indexed directory regression](../../tests/test_native_indexed_volume.cpp) | `4e4486fb8e9168c431e894137a481d6444b7d88e` | 1–3,085 | Compare every row with independent public pages, retain both sides of an ancestor rename and bound the full listing's backing reads. [CPU evidence](../evidence/cloud-full-directory-listing-2026-12-03.json) |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |
