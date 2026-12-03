@@ -1618,10 +1618,38 @@ void indexed_append_forecast_transfer() {
     const auto compare=[&](const char* stage,const Bytes& prior,std::span<const NativeFileMutation> writes,
         const NativeFsCommit& published,std::uint64_t retained_span) {
       const auto& append=published.indexed_append;
-      const auto old=PagedObjectStoreSnapshot::open(image(prior,unit),limits).info();
-      const auto now=PagedObjectStoreSnapshot::open(backing,limits).info();
+      const auto prior_backing=image(prior,unit);
+      const auto old_image=PagedObjectStoreSnapshot::open(prior_backing,limits);
+      const auto new_image=PagedObjectStoreSnapshot::open(backing,limits);
+      const auto old=old_image.info(),now=new_image.info();
       require(append && append->image==identity() && now.physical_end-old.physical_end==append->protected_bytes,
           "transfer replay lost the published growth");
+      std::map<std::uint64_t,bool> previous_pages;
+      PagedPhysicalInspection::visit(old_image,[&](const auto& record) {
+        // The checked on-disk page header stores the level at byte 12.
+        if(!record.object_id) {
+          const auto level=prior.at(static_cast<std::size_t>(record.primary)+12);
+          previous_pages.emplace(record.primary,level==std::byte{});
+        }
+      });
+      std::uint32_t written_pages=0;
+      std::uint64_t name_bytes=0;
+      PagedPhysicalInspection::visit(new_image,[&](const auto& record) {
+        if(record.primary<old.physical_end) {
+          if(!record.object_id)require(previous_pages.erase(record.primary)==1,"old paged index lost its page identity");
+        }else if(!record.object_id)++written_pages;
+        else if(record.object_id>=kNativeNameIndexObject && record.object_id-kNativeNameIndexObject<kNativeIndexedInodeLimit)
+          name_bytes+=2ULL*(std::uint64_t{record.header_bytes}+record.stored_bytes);
+      });
+      const auto replaced_leaves=std::ranges::count_if(previous_pages,[](const auto& entry){return entry.second;});
+      const auto prior_groups=NativeFilesystemSnapshot::open_image(prior_backing,indexed).shared_base_info();
+      const auto groups=writer.snapshot().shared_base_info();
+      const auto& components=append->components;
+      require(components.replaced_leaf_pages==static_cast<std::uint32_t>(replaced_leaves) &&
+          components.replaced_index_pages==previous_pages.size() && components.written_index_pages==written_pages &&
+          append->name_index_record_bytes==name_bytes && append->retired_group_members==prior_groups.members-groups.members &&
+          append->retired_group_bases==prior_groups.bases-groups.bases,
+          "append attribution disagrees with old and new physical index pages or dependency counts");
       const auto shape=2*align(retained_span+allowance,unit);
       // The shared-bank image aligns to the page width in each copy. Price
       // one rewritten path; extra keys and page splits can exceed it.
@@ -1650,7 +1678,6 @@ void indexed_append_forecast_transfer() {
       const auto admitted=trial(shape);
       const auto depth_admitted=depth==shape?admitted:trial(depth);
       if(!admitted)require(trial(append->protected_bytes),"exact growth failed to fund the transferred write");
-      const auto& components=append->components;
       require(components.record_bytes+components.index_page_bytes+components.padding_bytes==append->protected_bytes,
           "transfer replay lost append byte accounting");
       std::cout<<"indexed_append_transfer unit="<<unit<<" stage="<<stage<<" base_height="<<learned_height
@@ -1659,6 +1686,10 @@ void indexed_append_forecast_transfer() {
           <<" append="<<append->protected_bytes<<" records="<<components.record_bytes
           <<" pages="<<components.index_page_bytes<<" padding="<<components.padding_bytes
           <<" admitted="<<admitted<<" depth_admitted="<<depth_admitted<<'\n';
+      std::cout<<"indexed_append_paths unit="<<unit<<" stage="<<stage
+          <<" replaced_leaves="<<components.replaced_leaf_pages<<" replaced_pages="<<components.replaced_index_pages
+          <<" written_pages="<<components.written_index_pages<<" name_bytes="<<append->name_index_record_bytes
+          <<" retired_members="<<append->retired_group_members<<" retired_bases="<<append->retired_group_bases<<'\n';
     };
     bool split=false;
     for(unsigned first=0;first<maximum_names;first+=batch_names) {

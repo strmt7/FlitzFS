@@ -807,6 +807,13 @@ exact measured ceiling if the extent forecast misses. Report both the
 component shortfall and the provider decision at each failure unit.
 [Forecast transfer replay](evidence/cloud-indexed-append-forecast-transfer-2026-12-03.json)
 
+Read the companion `indexed_append_paths` rows to attribute each held-out
+append. Compare reachable page offsets in the old and new checkpoints.
+Count old leaves and old pages that disappeared, and new pages beyond the
+append floor. Count encoded bytes for new records in the native name-index
+domain and compare retired member and base counts with both snapshots.
+[Index path and dependency accounting](evidence/cloud-indexed-append-paths-2026-12-03.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite

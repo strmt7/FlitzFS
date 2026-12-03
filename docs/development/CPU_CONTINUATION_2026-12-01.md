@@ -338,9 +338,12 @@ execution and mounted client behavior in the Windows hardware run.
    tail. The larger split and shared-base holdouts found shortfalls even
    when the forecast priced one path at the current height. At 4 KiB, that
    budget covered both ordinary overwrites. Group retirement added record
-   bytes while the root split increased index pages as well. Attribute the
-   extra records to native namespace and dependency edits, and observe the
-   changed key paths before using a depth-based allowance. Price unseen
+   bytes while the root split increased index pages as well. The receipt
+   now counts replaced leaves, replaced pages and written pages, and
+   measures native name-index bytes separately. The split replaced three
+   pages and wrote seven. Reuse those counts to check a bound based on
+   leaf occupancy and the staged namespace edits. Bind forecasts to the
+   image and checkpoint where those observations were made. Price unseen
    shapes with a conservative bound or make the advisory choice unavailable.
    Compare demand misses, copy cost and peak space with measured reader releases.
    Sample the provider reserve from the opened file before the opportunity
@@ -365,6 +368,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Extent-aware growth heldouts](../evidence/cloud-dense-reclaim-growth-forecast-2026-12-03.json)
    [Append component reconciliation](../evidence/cloud-indexed-append-components-2026-12-03.json)
    [Forecast transfer holdouts](../evidence/cloud-indexed-append-forecast-transfer-2026-12-03.json)
+   [Index paths and dependency attribution](../evidence/cloud-indexed-append-paths-2026-12-03.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

@@ -243,6 +243,9 @@ struct NativeIndexedAppend {
   StoreIdentity image{};
   std::uint64_t protected_bytes=0;
   PagedStoreAppendComponents components{};
+  std::uint64_t name_index_record_bytes=0; // Subset of record_bytes for native name-index frames and copies.
+  std::uint32_t retired_group_members=0; // Shared-base member references removed by the mutation.
+  std::uint32_t retired_group_bases=0;   // Shared-base objects whose last references were removed.
 };
 struct NativeFsCommit {
   StoreCommitInfo storage;

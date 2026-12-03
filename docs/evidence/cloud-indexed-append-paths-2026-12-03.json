@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T23:48:48+00:00",
+  "base_commit": "dac609bfc7451d036cba693c8309ebd4710b025d",
+  "base_tree": "c3f0f28988bdc4e075038a29bd917257894f901b",
+  "source_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "b4aa3a842e93f80e22b48f6a7300ae3b0c0f74f6",
+    "include/flitzfs/paged_store.hpp": "47beb032b0982149f4741b6ad9e5aec040a83f0f",
+    "src/native_indexed_volume.cpp": "63c86f7af78ec7db68e4521f6f04fc42082fd94d",
+    "src/native_name_index.cpp": "0eac254a05bc38fc116b3dbf6929f3e70e8bc86f",
+    "src/native_name_index.hpp": "2d2d24bf9dd3534dbf5bfc67c36ff5f943b79fe6",
+    "src/paged_store.cpp": "37e52550f735e4a4cce10fb89725082920cf6698",
+    "tests/test_native_indexed_volume.cpp": "cb42191aeb3836c7af0d4debea92d387f2e35cf9"
+  },
+  "scope": "Linux x64 Release RAM fixtures at 4 KiB and 64 KiB failure units, with raw and codec-enabled builds and Windows x64 cross syntax checks.",
+  "method": "Compare selected page addresses in separately opened old and new snapshots. Count old leaves that dropped from the index, all old pages whose addresses were replaced, and new pages above the append floor. Sum the frames and both copies of appended native name-index records. Derive removed shared-base members and bases independently from the two namespace snapshots. Check every result against the returned receipt and keep the existing exact ceiling and durable byte replays.",
+  "units": "Each paged index page count represents one mirrored pair. Native name-index bytes include the stored frame and both copies. The replaced-leaf count identifies old leaves only, so it does not predict splits or merges by itself.",
+  "existing_dense_forecast_holdouts_matched": 16,
+  "existing_transfer_holdouts_matched": 10,
+  "existing_append_component_cases_matched_per_configuration": 20,
+  "observations": [
+    {
+      "unit": 4096,
+      "stage": "root_split",
+      "replaced_leaves": 2,
+      "replaced_pages": 3,
+      "written_pages": 7,
+      "name_bytes": 15970,
+      "retired_members": 0,
+      "retired_bases": 0
+    },
+    {
+      "unit": 4096,
+      "stage": "deep_overwrite",
+      "replaced_leaves": 1,
+      "replaced_pages": 3,
+      "written_pages": 3,
+      "name_bytes": 0,
+      "retired_members": 0,
+      "retired_bases": 0
+    },
+    {
+      "unit": 4096,
+      "stage": "plain_extent",
+      "replaced_leaves": 1,
+      "replaced_pages": 3,
+      "written_pages": 3,
+      "name_bytes": 0,
+      "retired_members": 0,
+      "retired_bases": 0
+    },
+    {
+      "unit": 4096,
+      "stage": "group_member",
+      "replaced_leaves": 1,
+      "replaced_pages": 3,
+      "written_pages": 3,
+      "name_bytes": 7150,
+      "retired_members": 1,
+      "retired_bases": 0
+    },
+    {
+      "unit": 4096,
+      "stage": "last_member",
+      "replaced_leaves": 1,
+      "replaced_pages": 3,
+      "written_pages": 3,
+      "name_bytes": 7098,
+      "retired_members": 1,
+      "retired_bases": 1
+    },
+    {
+      "unit": 65536,
+      "stage": "root_split",
+      "replaced_leaves": 2,
+      "replaced_pages": 3,
+      "written_pages": 7,
+      "name_bytes": 15970,
+      "retired_members": 0,
+      "retired_bases": 0
+    },
+    {
+      "unit": 65536,
+      "stage": "deep_overwrite",
+      "replaced_leaves": 1,
+      "replaced_pages": 3,
+      "written_pages": 3,
+      "name_bytes": 0,
+      "retired_members": 0,
+      "retired_bases": 0
+    },
+    {
+      "unit": 65536,
+      "stage": "plain_extent",
+      "replaced_leaves": 1,
+      "replaced_pages": 3,
+      "written_pages": 3,
+      "name_bytes": 0,
+      "retired_members": 0,
+      "retired_bases": 0
+    },
+    {
+      "unit": 65536,
+      "stage": "group_member",
+      "replaced_leaves": 1,
+      "replaced_pages": 3,
+      "written_pages": 3,
+      "name_bytes": 7150,
+      "retired_members": 1,
+      "retired_bases": 0
+    },
+    {
+      "unit": 65536,
+      "stage": "last_member",
+      "replaced_leaves": 1,
+      "replaced_pages": 3,
+      "written_pages": 3,
+      "name_bytes": 7098,
+      "retired_members": 1,
+      "retired_bases": 1
+    }
+  ],
+  "linux_compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "linux_ctest_names": [
+    "bounded_native_filesystem",
+    "bounded_paged_object_store",
+    "bounded_paged_compact_roots",
+    "bounded_native_name_index",
+    "bounded_native_indexed_volume",
+    "bounded_native_indexed_reopen_replicas",
+    "bounded_native_indexed_inline_files",
+    "bounded_native_indexed_packed_inodes",
+    "bounded_native_indexed_ownership_shadow",
+    "bounded_native_volume_file",
+    "bounded_native_volume_file_selected_recovery",
+    "bounded_native_volume_file_repair_recovery",
+    "bounded_native_volume_file_range_publication_cuts",
+    "bounded_native_volume_file_packed_range",
+    "bounded_native_volume_file_dense_allocation",
+    "bounded_native_volume_file_dense_session",
+    "bounded_native_volume_file_dense_session_cuts",
+    "bounded_native_volume_file_dense_tail",
+    "bounded_native_volume_file_dense_cross_group",
+    "bounded_native_volume_file_catalog_ranges",
+    "bounded_native_volume_file_near_full_seal",
+    "bounded_native_volume_file_private_seal_credit",
+    "bounded_native_volume_file_sealed_ranges",
+    "bounded_native_volume_file_overwrite_rename_cuts"
+  ],
+  "linux_raw": {
+    "passed": 24,
+    "binary_sha256": "1e7dc7c05a7dacddc018072d7d1ecadd9535e6900c0c0d7e668543b2ee14853e",
+    "logs_sha256": {
+      "raw-ctest.log": "788605e4d337d3ebd764106dfba5a0d341e84f22c6198ca97c7c750e7edc3a83",
+      "raw-build.log": "8cfe1472eeea4043af6ad7f6b7425c10075b7793cda352df0f3a191cae3b9b86"
+    }
+  },
+  "linux_codecs": {
+    "passed": 24,
+    "binary_sha256": "85dc4a09b173b5fac853f3f6ff7c163f452861f5ef077ff51b48d3a485df3679",
+    "logs_sha256": {
+      "codecs-ctest.log": "ebdb5445ce2600a4e5efab5eb64d2f7b907107bda55b751225d4aa4d6d7c8ed2",
+      "codecs-build.log": "8cfe1472eeea4043af6ad7f6b7425c10075b7793cda352df0f3a191cae3b9b86"
+    },
+    "codec_source_commits": {
+      "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+      "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    }
+  },
+  "windows_syntax": {
+    "compiler": [
+      "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+      "Target: x86_64-w64-windows-gnu",
+      "Thread model: posix"
+    ],
+    "translation_units": [
+      "src/paged_store.cpp",
+      "src/native_name_index.cpp",
+      "src/native_indexed_volume.cpp",
+      "src/native_filesystem.cpp",
+      "src/native_session.cpp",
+      "tests/test_native_indexed_volume.cpp"
+    ],
+    "mode": "Windows x64 C++20, _WIN32_WINNT=0x0A00, documentation warnings as errors and normalized warning parity with the parent source",
+    "unchanged_baseline_warnings": 42,
+    "logs_sha256": {
+      "windows-syntax.log": "454f477e0f72d0e07b71d6407557e6ce42e6bb1d702ffdab7031f39bfb2d9ad9",
+      "windows-baseline-syntax.log": "70847b967096805828510a72a3e202d7096ec73939becce22fe5db7a4a0b9188"
+    }
+  }
+}

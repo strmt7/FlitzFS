@@ -1197,6 +1197,7 @@ struct Plan {
   State next;
   std::size_t changed_keys=kStoreMaxObjects;
   std::uint64_t page_start=0,obsolete_bytes=0;
+  std::uint32_t replaced_leaf_pages=0,replaced_index_pages=0;
   std::vector<PreparedPage> pages{};
   std::uint64_t index_end_in_stream() const {
     return add(page_start%next.unit,multiply(pages.size(),next.metadata_bytes));
@@ -1258,7 +1259,9 @@ struct Plan {
   Node rewrite_contents(const State& old,const Ref& ref,std::span<const Change> changes) {
     auto node=read_node(old,ref);
     obsolete_bytes=add(obsolete_bytes,2*old.metadata_bytes);
+    ++replaced_index_pages;
     if(!ref.height) {
+      ++replaced_leaf_pages;
       amend_leaf(old,node.entries,changes);
       return node;
     }
@@ -3122,7 +3125,7 @@ PagedStoreInfo PagedObjectStoreWriter::commit(std::span<const StoreMutation> mut
   return commit_with_write_budget(mutations,(std::numeric_limits<std::uint64_t>::max)()).storage;
 }
 PagedStoreInfo PagedObjectStoreWriter::commit_staged(std::vector<StoreMutation> mutations,
-    PagedStoreAppendComponents* append) {
+    AppendObservation* append) {
   return commit_impl(mutations,kStoreMaxObjects,kStoreMaxTransactionBytes,
       (std::numeric_limits<std::uint64_t>::max)(),{},nullptr,mutations,append).storage;
 }
@@ -3150,7 +3153,7 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
     std::span<const StoreMutation> mutations,std::size_t maximum_operations,
     std::uint64_t maximum_input,std::uint64_t maximum_write_bytes,
     const std::function<bool(std::uint64_t)>& reserve_writes,CompactedAdmission* compacted,
-    std::span<StoreMutation> owned,PagedStoreAppendComponents* append) {
+    std::span<StoreMutation> owned,AppendObservation* append) {
   if(!impl_ || impl_->poisoned)fail("writer unavailable/poisoned");
   auto& p=*impl_;const auto& old=p.state;
   if(old.degraded_payloads){p.poisoned=true;fail("payload rebuild required before further writes");}
@@ -3296,11 +3299,19 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
   const auto write_bound=add(plan.next.end-old.end,2*page_bytes);
   if(write_bound>maximum_write_bytes)capacity("transaction write budget");
   PagedStoreAppendComponents components;
+  std::uint64_t matching_record_bytes=0;
   if(append) {
-    for(const auto& record:objects)
-      components.record_bytes+=std::uint64_t{record_header_bytes}+record.entry.stored;
-    if(plan.next.mirrored)components.record_bytes*=2;
+    const auto copies=plan.next.mirrored?2U:1U;
+    for(const auto& record:objects) {
+      const auto bytes=(std::uint64_t{record_header_bytes}+record.entry.stored)*copies;
+      components.record_bytes+=bytes;
+      if(append->record_mask && (record.entry.id&append->record_mask)==append->record_prefix)
+        matching_record_bytes+=bytes;
+    }
     components.index_page_bytes=2ULL*plan.pages.size()*plan.next.metadata_bytes;
+    components.replaced_leaf_pages=plan.replaced_leaf_pages;
+    components.replaced_index_pages=plan.replaced_index_pages;
+    components.written_index_pages=static_cast<std::uint32_t>(plan.pages.size());
     const auto occupied=components.record_bytes+components.index_page_bytes;
     // Data and index can share a bank. Count actual record and page lengths
     // to include both copies without charging that bank twice.
@@ -3330,7 +3341,10 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
   auto result=flitzfs::info(p.state);
   result.stored_lz4_candidates=stored_lz4_candidates;
   result.stored_lz4_without_cpu_comparison=lz4_without_comparison;
-  if(append)*append=components;
+  if(append) {
+    append->components=components;
+    append->matching_record_bytes=matching_record_bytes;
+  }
   return {result,write_bound};
 }
 PagedObjectStoreSnapshot PagedObjectStoreWriter::snapshot() const {

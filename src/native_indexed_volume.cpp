@@ -934,7 +934,7 @@ class IndexedVolumeTransaction final {
       input+=record.bytes.size();
     }
     (void)healthy_checkpoint();
-    PagedStoreAppendComponents append;
+    NativeIndexedAppend append{next_.identity};
     try {
       result.storage=native_paged_info(NativeNameIndex::commit(writer,edits,std::move(records),&append));
     }catch(const NativeFsError&){throw;}
@@ -946,8 +946,11 @@ class IndexedVolumeTransaction final {
       throw;
     }catch(const std::exception&){fail(Code::storage_failure,"indexed storage commit failed");}
     result.sequence=next_.sequence;
-    const auto appended_bytes=append.record_bytes+append.index_page_bytes+append.padding_bytes;
-    if(appended_bytes)result.indexed_append=NativeIndexedAppend{next_.identity,appended_bytes,append};
+    const auto& components=append.components;
+    append.protected_bytes=components.record_bytes+components.index_page_bytes+components.padding_bytes;
+    append.retired_group_members=static_cast<std::uint32_t>(before_.shared_members-next_.shared_members);
+    append.retired_group_bases=static_cast<std::uint32_t>(before_.shared_bases-next_.shared_bases);
+    if(append.protected_bytes)result.indexed_append=append;
     current=next_;
     if(content_changed) {
       watched_.sequence=result.sequence;

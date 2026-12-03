@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 161,081 lines with no pending
+coverage. The current inventory has 501 files and 161,148 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -798,6 +798,13 @@ original baseline.
 | [Indexed mutation receipt binding](../../src/native_indexed_volume.cpp) | `3c8cf5b153c326f1aed8febcb95d3fc00e7af943` | 1–3,696 | Bind the component result to the successful indexed transaction and preserve no-op and failure handling. |
 | [Physical append reconciliation](../../tests/test_native_indexed_volume.cpp) | `9090f27f32b9567255aa9203060dea4e8d36b603` | 1–3,381 | Reopen durable copies and check appended frames, index pages, padding and root writes across both units, bank layouts, capacity refusal and trailing recovery bytes. |
 | [Append forecast transfer](../../tests/test_native_indexed_volume.cpp) | `5b9bad8c78602b154dee3343617b07d05f0fee20` | 1–3,505 | Hold out a deeper root split and shared-base replacements. Compare both predicted ceilings with exact byte-for-byte admitted and refused replays. |
+| [Paged append observations](../../include/flitzfs/paged_store.hpp) | `47beb032b0982149f4741b6ad9e5aec040a83f0f` | 1–561 | Define the page counts and the private object-domain accounting input. |
+| [Paged rewrite path counts](../../src/paged_store.cpp) | `37e52550f735e4a4cce10fb89725082920cf6698` | 1–3,670 | Count the distinct replaced pages during the existing rewrite and assign exact frame bytes after publication. |
+| [Native append observations](../../include/flitzfs/native_filesystem.hpp) | `b4aa3a842e93f80e22b48f6a7300ae3b0c0f74f6` | 1–917 | Expose native name-index record bytes and actual member and base retirements. |
+| [Native name-index observation contract](../../src/native_name_index.hpp) | `2d2d24bf9dd3534dbf5bfc67c36ff5f943b79fe6` | 1–117 | Receive optional accounting on the successful staged commit. |
+| [Name-index byte attribution](../../src/native_name_index.cpp) | `0eac254a05bc38fc116b3dbf6929f3e70e8bc86f` | 1–791 | Select the native name-index object domain and carry staged accounting to the commit result. |
+| [Dependency retirement receipt](../../src/native_indexed_volume.cpp) | `63c86f7af78ec7db68e4521f6f04fc42082fd94d` | 1–3,699 | Bind the observed retirements to the prior and newly published namespace counters. |
+| [Independent index path checks](../../tests/test_native_indexed_volume.cpp) | `cb42191aeb3836c7af0d4debea92d387f2e35cf9` | 1–3,536 | Compare old and new page addresses, appended native name-index frames and shared-base inventories across forecast holdouts. |
 | [Shadow opportunity SDK fixture](../../tests/test_winfsp_controller.cpp) | `7ad0691b6d4454e7f9800aa9859279d8bb17850a` | 1–5,824 | Check stale and foreground refusal, attach a fresh observation and replay the existing compaction and reopen. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |

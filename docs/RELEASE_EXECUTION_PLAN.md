@@ -522,6 +522,16 @@ Before using the allowance across these transitions, measure the number
 of changed index paths and the record bytes consumed by dependency edits.
 [Forecast transfer and provider replay](evidence/cloud-indexed-append-forecast-transfer-2026-12-03.json)
 
+The commit receipt now attributes the grouped-write growth to native name
+index frames and counts replaced and written paged index pages. The first
+shared-base replacement spent 7,150 additional record bytes on the native
+name index. Both that write and the plain overwrite wrote three paged
+index pages. The root-split batch changed two old leaves and replaced
+three old pages. It wrote seven new pages. A forecast needs both native
+dependency work and probable splits before it can transfer across these
+cases.
+[Index path and dependency measurements](evidence/cloud-indexed-append-paths-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.
