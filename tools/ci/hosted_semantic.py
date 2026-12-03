@@ -33,6 +33,7 @@ WHEEL_URL=PROVIDER_LOCK["wheel"]["url"]
 WHEEL_SHA=PROVIDER_LOCK["wheel"]["sha256"]
 WHEEL_BYTES=PROVIDER_LOCK["wheel"]["bytes"]
 MODEL="Snowflake/snowflake-arctic-embed-xs"
+PROVIDER_CPUS=2
 QUERIES=(
     "native filesystem inode namespace sparse extent mutation commit and metadata encoding",
     "transactional object store record integrity replicated checkpoints and durable publication",
@@ -126,7 +127,19 @@ def cgroup():
     swap=(group/"memory.swap.max").read_text().strip()
     require(memory!="max" and 0<int(memory)<=3*GIB and tasks!="max" and 0<int(tasks)<=256 and
         quota!="max" and 0<int(quota)<=2*int(period) and swap=="0","process-tree resource limits absent")
-    return dict(memory_bytes=int(memory),tasks=int(tasks),cpu_quota=[int(quota),int(period)],swap_bytes=0)
+    return group,dict(memory_bytes=int(memory),tasks=int(tasks),cpu_quota=[int(quota),int(period)],swap_bytes=0)
+
+
+def cgroup_usage(group):
+    usage={}
+    for name in ("pids.peak","pids.events","memory.peak","memory.events"):
+        try:
+            usage[name]=(group/name).read_text(encoding="ascii").strip()
+        except FileNotFoundError:
+            continue
+    return usage
+
+
 class Provider:
     def __init__(self,root,repo,repository="strmt7/FlitzFS",commit=None):
         self.repository=repository;self.commit=os.environ["GITHUB_SHA"] if commit is None else commit
@@ -151,6 +164,7 @@ class Provider:
             HF_HUB_DISABLE_TELEMETRY="1",DO_NOT_TRACK="1",LITELLM_TELEMETRY="False",
             TOKENIZERS_PARALLELISM="false",OMP_NUM_THREADS="2",MKL_NUM_THREADS="2",
             OPENBLAS_NUM_THREADS="2",NUMEXPR_NUM_THREADS="2",CUDA_VISIBLE_DEVICES="",
+            PYTHON_CPU_COUNT=str(PROVIDER_CPUS),
             HIP_VISIBLE_DEVICES="",ROCR_VISIBLE_DEVICES="",PYTHONNOUSERSITE="1",
             PYTHONDONTWRITEBYTECODE="1",PIP_CONFIG_FILE="/dev/null",NO_COLOR="1",TERM="dumb")
         venv.EnvBuilder(with_pip=True).create(root/"venv")
@@ -358,10 +372,11 @@ class Provider:
         self.pip(["install","--no-index","--no-deps","--require-hashes","-r",lock],480)
         self.pip(["check"],60)
         data=self.run([self.python,"-c",
-            "import importlib.metadata as m,json,torch; "
+            "import importlib.metadata as m,json,os,torch; "
             "assert torch.version.cuda is None and torch.version.hip is None; "
+            f"assert os.process_cpu_count() == {PROVIDER_CPUS}; "
             "print(json.dumps({'torch':m.version('torch'),'cocoindex-code':m.version('cocoindex-code'),"
-            "'pip':m.version('pip'),'cpu_only':True}))"],60)
+            "'pip':m.version('pip'),'cpu_only':True,'python_cpus':os.process_cpu_count()}))"],60)
         print(data.decode().strip(),flush=True)
         require(self.run([self.ccc,"version"],30).decode().strip()==VERSION,"CocoIndex executable version differs")
         save(self.root/"packages.json",identities)
@@ -529,7 +544,7 @@ class Provider:
             provider_version=VERSION,model_revision=revision,query_group=query_group,actual_searches=len(receipts),cpu_only=True,
             shared_mcp_modified=False,commands=self.commands))
 def main():
-    limits=cgroup()
+    group,limits=cgroup()
     parser=argparse.ArgumentParser();parser.add_argument("--output",required=True,type=Path)
     parser.add_argument("--query-group",choices=tuple(QUERY_GROUPS),default="filesystem")
     args=parser.parse_args()
@@ -540,13 +555,20 @@ def main():
     require(root!=temporary and root.is_relative_to(temporary) and
         shutil.disk_usage(temporary).free>=12*GIB,"fresh hosted output and 12 GiB free headroom required")
     root.mkdir(exist_ok=False)
-    save(root/"resource-limits.json",dict(limits=limits,python=sys.version,commit=os.environ["GITHUB_SHA"]))
-    provider=Provider(root,repo,repository,commit)
-    verify_checkout(provider.run,workspace,os.environ["GITHUB_SHA"])
-    if repo!=workspace:verify_checkout(provider.run,repo,commit)
-    provider.candidate_notices()
-    provider.provision()
-    revision=provider.model()
-    provider.route(revision,args.query_group)
+    save(root/"resource-limits.json",dict(limits=limits,python=sys.version,
+        python_cpus=PROVIDER_CPUS,commit=os.environ["GITHUB_SHA"]))
+    try:
+        provider=Provider(root,repo,repository,commit)
+        verify_checkout(provider.run,workspace,os.environ["GITHUB_SHA"])
+        if repo!=workspace:verify_checkout(provider.run,repo,commit)
+        provider.candidate_notices()
+        provider.provision()
+        revision=provider.model()
+        provider.route(revision,args.query_group)
+    finally:
+        try:
+            save(root/"resource-use.json",cgroup_usage(group))
+        except OSError as error:
+            print(f"semantic cgroup counters unavailable: {error}",file=sys.stderr,flush=True)
 if __name__=="__main__":
     main()

@@ -46,6 +46,19 @@ class QueryGroups(unittest.TestCase):
 
 
 class CommandLifecycle(unittest.TestCase):
+    def test_resource_usage_preserves_available_kernel_counters(self):
+        counters={"pids.events":"max 1\n","memory.peak":"1234\n","memory.events":"oom 0\n"}
+
+        def read(path,encoding):
+            self.assertEqual(encoding,"ascii")
+            if path.name not in counters:
+                raise FileNotFoundError(path)
+            return counters[path.name]
+
+        with patch.object(Path,"read_text",read):
+            self.assertEqual(subject.cgroup_usage(Path("/scope")),
+                             {name:value.strip() for name,value in counters.items()})
+
     def route_fixture(self,root):
         provider=object.__new__(subject.Provider)
         provider.root=root;provider.repo=root/"source";provider.repo.mkdir()

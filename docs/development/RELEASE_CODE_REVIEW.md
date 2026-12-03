@@ -492,6 +492,8 @@ original baseline.
 | [Interruption fixture retention tests](../../tools/ci/test_store_interruption_reports.py) | `ad623579e700b7eebdb8b602777a07844351a9b3` | 1–279 | Failed campaign report, preserved mismatched trace and cleanup after verification |
 | [Source review summary tool](../../tools/dev/repo_context.py) | `665f27328aa4bd5b506ffdc4c2bdd91907f558b3` | 1–276 | Canonical Git counts by path, exact full-review matching and the same bounded source windows |
 | [Source review summary tests](../../tools/dev/test_repo_context.py) | `e4bcc7bc4e424b4fc01e0e906292d94fc2a552b0` | 1–82 | Duplicate blob reads, stale path/blob pairs, partial coverage and malformed Git object data |
+| [Hosted semantic worker limits](../../tools/ci/hosted_semantic.py) | `4e990a255f973bfc319b0cae6024b8353d408179` | 1–574 | CPU count binding in the private Python environment and retained cgroup task and memory counters |
+| [Hosted semantic resource tests](../../tools/ci/test_hosted_semantic.py) | `d520f0aa34d72c41d4eb046b3f2803f570165662` | 1–362 | Preserve available kernel counters alongside existing source, result and worker lifecycle tests |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

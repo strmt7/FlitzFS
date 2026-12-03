@@ -19,6 +19,7 @@
   "cloud_legacy_directory_reserve": "docs/evidence/cloud-legacy-directory-reserve-2026-12-02.json",
   "cloud_staged_name_editor": "docs/evidence/cloud-staged-name-editor-2026-12-02.json",
   "cloud_semantic_failure_diagnostics": "docs/evidence/cloud-semantic-failure-diagnostics-2026-12-02.json",
+  "cloud_semantic_worker_budget": "docs/evidence/cloud-semantic-worker-budget-2026-12-03.json",
   "cloud_indexed_validated_paths": "docs/evidence/cloud-indexed-validated-paths-2026-12-02.json",
   "cloud_indexed_ancestor_inodes": "docs/evidence/cloud-indexed-ancestor-inodes-2026-12-03.json",
   "cloud_indexed_retirement_bindings": "docs/evidence/cloud-indexed-retirement-bindings-2026-12-03.json",

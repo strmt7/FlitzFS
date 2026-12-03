@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T10:03:51+00:00",
+  "source": {
+    "control_commit": "0018c0bc729421be3b468598f6dcde9f24015cd8",
+    "control_tree": "66c0a3505eaa56b0fc6b2a06bdcf6bb2ceb02e6d",
+    "candidate_blobs": {
+      "tools/ci/hosted_semantic.py": "4e990a255f973bfc319b0cae6024b8353d408179",
+      "tools/ci/test_hosted_semantic.py": "d520f0aa34d72c41d4eb046b3f2803f570165662"
+    },
+    "tested_diff_sha256": "940c500b92b59de1aa6dafc57ef249534da5335fb4aa768a7fa86404c3fe7125"
+  },
+  "observed_hosted_failure": {
+    "workflow": 47079442132,
+    "job": 144159178320,
+    "artifact": 15706098423,
+    "failure": "RuntimeError: can't start new thread in the Python file reader. The index returned 30 successful files and one file error, so the exact-source search step refused the partial index.",
+    "commit": "63110de948017e2730a76d0a5d74a0c8997dc343",
+    "limits": {
+      "cpu_quota": [
+        200000,
+        100000
+      ],
+      "memory_bytes": 3221225472,
+      "swap_bytes": 0,
+      "tasks": 256
+    },
+    "python": "3.14.10 (main, Oct 26 2026, 14:19:15) [GCC 13.3.0]",
+    "artifact_sha256": "1b612b16f59c54a110f4a1b9bb7edc7f2c1a387ca329289877ea881d0270f18c",
+    "daemon_log_sha256": "e494f9cd3f5e62ed7c7a56f978c73e8eb827d51fc70193100148c004af03e6e0"
+  },
+  "local": {
+    "python": "CPython 3.14.10 on Debian 13",
+    "tests_passed": 28,
+    "test_log_sha256": "4f56c93645e7c3d19010d733ec23a9d8aaff71cdabba94d76dafce7212c39500",
+    "private_executor": {
+      "control": {
+        "available": 5,
+        "executor_workers": 9
+      },
+      "candidate": {
+        "available": 2,
+        "executor_workers": 6
+      }
+    }
+  },
+  "scope": "The private interpreter reports two CPUs. The workflow retains its existing 3 GiB memory, 256-task, two-CPU and zero-swap constraints. The hosted success condition stays at every selected file indexed and every query validated against the bound source.",
+  "primary_sources": [
+    {
+      "url": "https://github.com/cocoindex-io/cocoindex-code/blob/e1c6636a046cb7cd1ff697ea72eb336043a4a4a6/src/cocoindex_code/project.py",
+      "sha256": "5426c25e8d59fd739e39929ef67cb53a91c3453cab3adb21508ddd2607e6b158",
+      "reviewed": "The daemon uses a subclass of the Python default ThreadPoolExecutor with an empty context for file-reading workers."
+    },
+    {
+      "url": "https://github.com/python/cpython/blob/v3.14.10/Doc/using/cmdline.rst",
+      "sha256": "f75ffdd8cd8ba3ee4451299df30353a391f448f9d8b9cfe7d446bf5a975967c8",
+      "reviewed": "PYTHON_CPU_COUNT controls os.cpu_count and os.process_cpu_count in each child interpreter."
+    },
+    {
+      "url": "https://github.com/python/cpython/blob/v3.14.10/Lib/concurrent/futures/thread.py",
+      "sha256": "7f95079dda8064cd372c9c0ea60c7e172b34c8f2aa0c3d9213e85b8584aa033c",
+      "reviewed": "The default Python executor uses min(32, process_cpu_count + 4)."
+    },
+    {
+      "url": "https://github.com/gregkh/linux/blob/c75c928bb4af01748aa107d9fb254e7ac79c49a9/Documentation/admin-guide/cgroup-v2.rst",
+      "sha256": "3e7f33666f9572b14a969b30a9227b7691026db21f38441ee962dee7d674e612",
+      "reviewed": "The kernel reports process peak and task-cap enforcement separately from memory events."
+    }
+  ]
+}
