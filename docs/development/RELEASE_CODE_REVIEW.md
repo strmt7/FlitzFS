@@ -11,8 +11,8 @@ review and implementation in one development thread on `main`.
 
 ## Completed source ranges
 
-These 366 files account for 91,904 reviewed lines on the baseline. The
-remaining 124 files and 62,071 baseline lines are queued. Add a
+These 372 files account for 92,594 reviewed lines on the baseline. The
+remaining 118 files and 61,381 baseline lines are queued. Add a
 row after reading the complete canonical source and examining relevant callers,
 failure paths and tests. When a blob changes, inspect its changed ranges
 and recheck the affected calls before carrying coverage to the new blob.
@@ -394,6 +394,12 @@ Verification compared 1,537 windows with all 153,975 canonical lines.
 | [Recovery policy regression workflow](../../.github/workflows/recovery-regression.yml) | `0fd5fb3736f16aebfd5b326cae25c6f58e0ad5fb` | 1–51 | Historical ABI, required matching refusal and exact current CTest registration |
 | [Native store comparison workflow](../../.github/workflows/native-store-comparison.yml) | `1950f8ae2aeecd661f4766d68b61f1b5ff458da5` | 1–104 | Two pinned historical storage references, current owned RAM probe and independently retained output |
 | [Commit-bound source workflow](../../.github/workflows/source-evidence.yml) | `0d6e6df1d003a37101d3a1536f2d51285d035f6f` | 1–59 | Read-only startup diagnostics and exact source archive with an independent digest |
+| [Durability model and source workflow](../../.github/workflows/durability-evidence.yml) | `95344bab22340303d2c816f8d97be94674ab5c14` | 1–44 | Standalone model with a separate historical native capture replay whose artifact has a finite lifetime |
+| [Native process interruption workflow](../../.github/workflows/store-interruption.yml) | `1cbd95d03c6050af4cec0a669b1a7cbcbca26c9a` | 1–88 | Bounded Linux probe, disjoint Windows campaigns, strict merge and exact report retention |
+| [Relocated CPU workflow](../../.github/workflows/portable-cpu.yml) | `42db2d99a917c12e2b6a0e107efc4b6cb0bcefa7` | 1–113 | Pinned static codec builds, relocatable diagnostics, native process retirement and source receipts |
+| [Hosted source research workflow](../../.github/workflows/hosted-research.yml) | `1e24b23d22d37cf484587e51cc24258326d3732a` | 1–108 | Explicit admitted source groups, bounded Crawl4AI instance and native capture retention |
+| [Native research body replay](../../tools/ci/review_crawl_capture.py) | `161686056a7041055f22a6976f68e8089fcd3023` | 1–70 | Bound captured raw and Markdown bytes, exact publisher URLs and substantive section anchors |
+| [RAM durability model](../../tests/test_durability_model.cpp) | `ad6e508dd72e9e4d594ae3f1969557829451b7ac` | 1–267 | Reordered writes, torn prefixes and suffixes, unit loss and four deliberately broken protocol controls |
 | [CPU LZ4 worker probe](../../tests/rocm_compile/cpu_lz4_probe.cpp) | `916f658c58f440d61de5a2026886de7fdbfeab6e` | 1–29 | Process identity, exact CPU capability and bounded retirement observations |
 | [BLAKE3 tree implementation](../../third_party/blake3/c/blake3.c) | `00f91f444922df7c8e7b5ff69343852cbbf4c613` | 1–651 | Streaming and lazy tree merge, root flags, extensible output and reset |
 | [BLAKE3 public C API](../../third_party/blake3/c/blake3.h) | `23fa48463583d37efae8fb7bbdc73298f88bdf0c` | 1–86 | Exact checked 1.8.9 ABI, bounded chaining-value stack and exported operations |
@@ -516,6 +522,8 @@ original baseline.
 | [CPU pipeline retained comparisons](../../tools/ci/compare_cpu_pipeline.py) | `f5d82e6c86425b658fbc630875aeef2ee54ecb0a` | 1–170 | Stream exact comparisons, pin child deadlines, retain failed output and publish only complete reports |
 | [CPU pipeline failure tests](../../tools/ci/test_cpu_pipeline.py) | `473dc6264b8e56213d8527c83026e0f24235002b` | 1–76 | Equal-size archive mismatch and excessive child output preserve actual witness files and suppress success |
 | [CPU pipeline artifact retention](../../.github/workflows/cpu-pipeline.yml) | `1461706ebff6bf727a80268f7cdfb874f789ad17` | 1–86 | Run failure checks and upload either the complete timing report or owned synthetic failure files |
+| [Standalone RAM durability workflow](../../.github/workflows/durability-evidence.yml) | `bf663d767f0c5bffc6e0a104ca03c9f1cb9e1110` | 1–24 | Preserve the executable persistence oracle independently of expiring research artifacts |
+| [Release source research workflow](../../.github/workflows/hosted-research.yml) | `8b9c4c4f4c5875d2b0634d0943b05c8fe543bb14` | 1–112 | Bind the release shell, storage and CPU research groups to the existing isolated capture provider |
 
 Coverage of the app changes extends through `449e68d`. The reviewed app
 blob is `2da86baf1418ae71e3930b4e5a5378ef0f4bca0d`, lines 1–430.

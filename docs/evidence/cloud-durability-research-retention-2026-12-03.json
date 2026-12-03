@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-03T10:37:01+00:00",
+  "source": {
+    "commit": "6fda483c445dd74434fd54df011093f84de7c13f",
+    "tree": "023cde3a83101d034077329389b55145ba4f0285",
+    "tested_workflow_diff_sha256": "838e000c64edeec8a0abfa8d0e70406dd6a9173210159f8fa1f692e8cc39c9c7"
+  },
+  "capture": {
+    "commit": "740a12dff0cea9e42b16be973959063ed3b6ead4",
+    "workflow": 42599540602,
+    "artifact": 13664668700,
+    "artifact_sha256": "ef3ba3ec18e8e2971ee48b34367f5c591b0003f93e7fb539e4161be7142cf5a2",
+    "expires_utc": "2026-12-09T10:16:53Z",
+    "original_provider_receipt_sha256": "eed4d27cdaef714dabc5fb63fd29e6484d2358e38da027202b21e76ab9439d75",
+    "provider_version": "0.9.5+flitzzip.portable2",
+    "capture_inventory_path": "docs/evidence/hosted-durability-research-740a12d.json",
+    "verified_native_and_markdown_digests": 5,
+    "body_replay_sha256": "68aa5083fcfd3a33fd9cd2b07d0c744e8f4e77295182704b9f2c643929b02660",
+    "body_sections": {
+      "sqlite-testing": {
+        "matching_headings": [
+          "##  3.3. Crash Testing"
+        ],
+        "windows": [
+          {
+            "term": "Crash Testing",
+            "sha256": "a9aa9e59388d66ee491733089c023f9c7a1f028d1899055a272c058b7882020b"
+          }
+        ]
+      },
+      "windows-cache": {
+        "matching_headings": [
+          "# File Caching"
+        ],
+        "windows": [
+          {
+            "term": "FILE_FLAG_WRITE_THROUGH",
+            "sha256": "29da5b90df0a3df2925908435d1f060c57744d25d92a8d45a9edb74ff182f9bc"
+          },
+          {
+            "term": "FlushFileBuffers",
+            "sha256": "0abbd7f1ae658109a1b5662a0ec3aabf54f720109413590d9e9445980577b929"
+          }
+        ]
+      },
+      "openssl-digest": {
+        "matching_headings": [
+          "## SYNOPSIS[\u00b6](https://docs.openssl.org/3.5/man3/EVP_DigestInit/#synopsis \"Permanent link\")",
+          "## DESCRIPTION[\u00b6](https://docs.openssl.org/3.5/man3/EVP_DigestInit/#description \"Permanent link\")",
+          "## RETURN VALUES[\u00b6](https://docs.openssl.org/3.5/man3/EVP_DigestInit/#return-values \"Permanent link\")"
+        ],
+        "windows": [
+          {
+            "term": "EVP_Digest()",
+            "sha256": "a73603208da1f3d4bada03cb7bda5b86e0b70ae91004ce6507837b7b6c9e796e"
+          },
+          {
+            "term": "## RETURN VALUES",
+            "sha256": "171092bc1b533cc4b400dd47690aa3a0efc477d8ee93343c2b92b728dc719a3f"
+          }
+        ]
+      }
+    }
+  },
+  "model": {
+    "test_source_blob": "ad6e508dd72e9e4d594ae3f1969557829451b7ac",
+    "build": "Debian 13, GCC 14.2.0, CMake 4.5.1 Release",
+    "binary_sha256": "b0567f139d6acff808b263919cb6c2c662458a196e78c29b427ea1f6eafe72d5",
+    "test_log_sha256": "570a5b528c063ee0e55f5d66b076decd9c3d3ec2a74d771f458b9ff12829e0da",
+    "positive_fault_executions": 42183,
+    "negative_control_fault_executions": 7281,
+    "write_units_bytes": [
+      512,
+      4096,
+      8192
+    ],
+    "broken_controls_detected": 4
+  },
+  "scope": "The recurring push check runs the same RAM persistence oracle without the historical artifact. The original source-bound native body replay remains available with a retained archive."
+}

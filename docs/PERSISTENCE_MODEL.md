@@ -87,8 +87,13 @@ sections: SQLite simulates power loss with reordered/corrupt unsynchronized
 writes; Windows distinguishes unbuffered I/O from metadata flushing; OpenSSL
 documents digest return/status semantics. This does not qualify Windows
 namespace durability or select a cryptographic implementation. Compact receipts
-remain in evidence/hosted-durability-research-740a12d.json; full native captures
-have the hosted artifact's 30-day retention.
+record the original capture and reviewed sections. The December 3 replay verified
+all five capture digests and reproduced the three body reviews before the artifact's
+December 9 expiry. The RAM model runs independently of that historical artifact.
+Use `tools/ci/review_crawl_capture.py` with a locally retained copy of the exact
+captures if another body replay is needed.
+[Capture receipt](evidence/hosted-durability-research-740a12d.json) ·
+[Body review and model receipt](evidence/cloud-durability-research-retention-2026-12-03.json)
 
 The separate OBJECT_STORE_FORMAT.md now specifies a bounded raw-object engine,
 BLAKE3 integrity, CPU parser, storage interfaces and explicit owned-file adapter.

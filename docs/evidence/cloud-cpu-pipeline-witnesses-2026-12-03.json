@@ -130,5 +130,18 @@
       "reviewed": "The standard library documents Linux pidfd timeout waits and the fallback."
     }
   ],
-  "scope": "Matched disposable Linux CPU comparison. Archive and extraction parity hold for two deterministic 8 MiB inputs at each of three chunk sizes. Peak parent RSS was observed in the paired run."
+  "scope": "Matched disposable Linux CPU comparison. Archive and extraction parity hold for two deterministic 8 MiB inputs at each of three chunk sizes. Peak parent RSS was observed in the paired run.",
+  "hosted_confirmation": {
+    "observed_utc": "2026-12-03T10:37:01+00:00",
+    "commit": "6fda483c445dd74434fd54df011093f84de7c13f",
+    "workflow": 47086989669,
+    "job": 144185598376,
+    "artifact": 15709482029,
+    "artifact_sha256": "7567acdeedfd6795eb3720b95e73ca1ef957837eb15a21f5e7b9bbcd95302315",
+    "report_sha256": "04d6277a88819ebd9487f94413d08c876851b24986ac03981a967691182b5efb",
+    "matching_cases": 6,
+    "lane_executions": 84,
+    "child_commands": 336,
+    "failure_regressions_passed": 2
+  }
 }
