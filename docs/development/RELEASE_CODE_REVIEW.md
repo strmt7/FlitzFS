@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 163,048 lines with no pending
+coverage. The current inventory has 503 files and 163,130 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -973,6 +973,8 @@ original baseline.
 | [Digest shared check workflow](../../.github/workflows/digest-acceleration.yml) | `7d43975e27ddf91524942035bebceb34cff7ff77` | 1–82 | Trigger Windows comparison when the common report validator changes |
 | [Mounted client cycle verification](../../tools/dev/verify_mounted_client_trace.py) | `3b7ae6adabb1fe44ef417cc3a59742bc5ce460e4` | 1–139 | Require exact typed client records and complete per-cycle operation witnesses before CPU closure |
 | [Mounted client cycle regressions](../../tools/dev/test_verify_mounted_client_trace.py) | `4b0b43a09bb03a371ba9980948638f635f2992d2` | 1–99 | Refuse duplicate later witnesses and non-integer ordinals and statuses |
+| [Mounted client witness binding](../../tools/dev/verify_mounted_client_trace.py) | `b82d2b322424484639a1c1fb4f479f42b8c93e32` | 1–173 | Require view and handle flushes on the same file, a cached patch before its flush, a matching deletion and in-range reads. [Matched evidence](../evidence/cloud-mounted-client-witnesses-2026-12-04.json) |
+| [Mounted client witness regressions](../../tools/dev/test_verify_mounted_client_trace.py) | `20336d6009eded53c77226ec6bbddca4f6494162` | 1–147 | Cover mismatched file identities, reordered flushes, shifted and partial reads, and a missing cached patch. |
 | [Linux offline HIP qualification](../../tools/ci/compile_hip_candidate.py) | `9729bb378a1c03199022d5116c26fac293f551e1` | 1–152 | Explicit HIP and device-library inputs, bounded compiler logs, unchanged source materials and gfx1201 link closure |
 | [HIP worker bundle read bounds](../../tools/ci/stage_hip_worker_bundle.py) | `5fedf635379ace4514d1132f08371fab482d3828` | 1–123 | Admit only the inspected DLL bytes during reads and staged copies |
 | [LZ4 runtime bundle read bounds](../../tools/ci/stage_lz4_runtime_bundle.py) | `f321f87f1021e969367077e40bf97674edb3bd31` | 1–136 | Bound source reads to the inspected byte count and reject growth before staging |

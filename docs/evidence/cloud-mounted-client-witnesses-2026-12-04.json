@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T08:58:40+00:00",
+  "scope": "Portable verifier exercised with modeled transcripts. The independent physical mounted result needs a fresh installed-client run.",
+  "source": {
+    "base_commit": "d38b3edc3782aea41e8f9ecb7de5263ad61af98a",
+    "base_tree": "76f6811d9498caf27895c53f9389ee3db2da60ea",
+    "verifier_git_blob": "b82d2b322424484639a1c1fb4f479f42b8c93e32",
+    "fixture_and_tests_git_blob": "20336d6009eded53c77226ec6bbddca4f6494162",
+    "historical_windows_fixture_commit_reviewed": "7e30605"
+  },
+  "matched_arms": {
+    "report_matches_parent_byte_for_byte": true,
+    "report_sha256": "825da36ae004b47de0f3acc1418e2ed575b0857f9dbb0a0ee44c3dfe991fc64b",
+    "report": {
+      "bytes": 8545,
+      "counts": {
+        "conflicting_open": 1,
+        "cpu_verified": 3,
+        "create": 8,
+        "enumerate": 3,
+        "flush_cached": 3,
+        "flush_mapped": 4,
+        "flush_view": 4,
+        "held_read": 3,
+        "lookup_deleted": 2,
+        "mkdir": 1,
+        "range_read": 3,
+        "read": 1,
+        "rename_replace": 1,
+        "unlink": 2,
+        "write": 11
+      },
+      "cycles": 3,
+      "files": 5,
+      "independent_population_blake3": "7777777777777777777777777777777777777777777777777777777777777777",
+      "logical_bytes": 40,
+      "records": 50,
+      "sha256": "de1b21a8eadabd459c50c76ea9e0a6074be4fa3f28c3315cb63fa3f68061f7df"
+    },
+    "different_cpu_population_witness_in_otherwise_valid_arm_refused": true
+  },
+  "newly_refused_controls": [
+    "Mapped handle flush on another file",
+    "Cached handle flush on another file",
+    "Payload range extends outside the flushed view",
+    "Held handle read covers only part of its retained file",
+    "Missing-name result refers to another path",
+    "Mapped handle flush precedes its view flush",
+    "Range read precedes mapped handle flush",
+    "Cached handle flush precedes the cached patch",
+    "Initial seed write stands in for the cached patch"
+  ],
+  "developer_tool_tests": {
+    "passed": 26,
+    "skipped": 0,
+    "cmake": "4.5.1"
+  },
+  "covered_subrange_rule": "The transcript requires the smaller range to be contained in the flushed view. The Windows fixture compares actual bytes before returning success. The verifier compares byte digests for identical ranges."
+}

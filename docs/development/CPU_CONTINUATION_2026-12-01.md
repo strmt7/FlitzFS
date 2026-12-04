@@ -973,6 +973,11 @@ execution and mounted client behavior in the Windows hardware run.
    clients. Include share modes, namespace operations, mapped and cached
    flush, canceled I/O, stable IDs and ordinary error codes. S7 requires
    this trace on the current Windows 11 client for each advertised backing.
+   Preserve both raw client transcripts, the independent checkpoint results
+   and the exact installed artifact identity. The portable verifier requires
+   matching flush, deletion and read witnesses within each helper lifecycle.
+   [Transcript checks](../BENCHMARK_PROTOCOL.md#populated-windows-operation-trace) ·
+   [Portable witness checks](../evidence/cloud-mounted-client-witnesses-2026-12-04.json) ·
    [Attachment owner](../../src/windows/winfsp_volume_attachment.cpp) ·
    [Windows contract](../WINDOWS_PRODUCT.md)
 

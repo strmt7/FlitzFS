@@ -1912,10 +1912,16 @@ cycle has one enumeration, range read, retained-handle read, and cached and
 mapped flush pair. The first cycle also has the population's mapped flush and
 sharing and replacement checks. Each later cycle has its own deletion and
 missing-name check.
-The verifier compares a read with the most recent witnessed write or mapped
-update when both cover the same range. A replace rename carries the source
-witness to the destination. Earlier view-flush rows without a byte range
-invalidate the preceding witness for that file.
+The verifier pairs each file-handle flush with the preceding view flush on
+the same file. It checks that the cached handle flush follows a patch to
+the seeded cached file, that the missing-name check follows deletion of the
+churn payload, and that the retained handle reads the complete witness file.
+The selected range must fall inside the flushed payload view. The verifier
+compares byte digests when the read and last witnessed write cover the same
+range. The Win32 fixture checks the actual bytes of smaller reads before
+recording them. A replace rename carries the source witness to the
+destination. A view-flush row without range information clears the file's
+preceding byte witness.
 The separate checkpoint rows report backing EOF, allocated bytes, indexed
 generation, namespace sequence and active payload bytes. Reclamation rows
 report obsolete image bytes and pending retirement separately from recovered

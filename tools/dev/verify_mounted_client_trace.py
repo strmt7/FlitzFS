@@ -35,6 +35,9 @@ def validate_transcript(data):
     counts = Counter()
     cycle_counts = Counter()
     recovered = []
+    pending_views = set()
+    flushed_views = set()
+    cached_patch_pending = False
     statuses = {"enumerate": 18, "conflicting_open": 32, "lookup_deleted": 2}
     for number, row in enumerate(rows, 1):
         operation = row["operation"]
@@ -66,16 +69,19 @@ def validate_transcript(data):
                 population = name + "/"
             case "create":
                 require(name not in files, f"Duplicate create at {locus}")
+                if phase > 1 and name == "payload.bin":
+                    require(cycle_counts["lookup_deleted"] == 1, f"Payload regrew before deletion was observed at {locus}")
                 files[name] = FileWitness()
             case "rename_replace":
                 target = row["target"]
                 require(name != target and name in files and target in files, f"Rename missed a file at {locus}")
                 files[target] = files.pop(name)
             case "unlink":
-                require(name in files, f"Unlink missed a file at {locus}")
+                require(name == "payload.bin" and name in files, f"Unlink missed the churn payload at {locus}")
                 del files[name]
             case "lookup_deleted":
-                require(name not in files, f"Deleted name is present at {locus}")
+                require(name == "payload.bin" and name not in files and cycle_counts["unlink"] == 1,
+                        f"Missing matching payload unlink at {locus}")
             case "enumerate" | "cpu_verified":
                 require(population == name + "/" and
                         requested == transferred == sum(file.startswith(population) for file in files),
@@ -89,8 +95,11 @@ def validate_transcript(data):
                     wrong = [key for key, count in expected.items() if cycle_counts[key] != count]
                     require(not wrong, f"Cycle {phase} is missing required operations or has duplicates"
                             f" ({', '.join(wrong)})")
+                    require(not pending_views and not cached_patch_pending and "payload.bin" in flushed_views,
+                            f"Cycle {phase} has unmatched flushes at {locus}")
                     recovered.append(row["blake3"])
                     cycle_counts.clear()
+                    flushed_views.clear()
             case "overwrite_open" | "write" | "read" | "held_read" | "range_read" | "flush_view" | \
                  "flush" | "flush_mapped" | "flush_cached" | "conflicting_open":
                 require(name in files, f"Operation used a missing file at {locus}")
@@ -99,15 +108,40 @@ def validate_transcript(data):
                     files[name] = FileWitness()
                 elif operation == "write":
                     if transferred:
+                        if name == "cached.bin" and 0 < offset and offset + transferred <= file.size:
+                            cached_patch_pending = True
                         file.size = max(file.size, offset + transferred)
                         file.written_range = (offset, transferred, digest)
+                        flushed_views.discard(name)
                 else:
                     require(offset + requested <= file.size, f"Range exceeds file at {locus}")
                     if operation == "flush_view":
+                        require(name == "payload.bin" or (phase == 1 and population and name.startswith(population)),
+                                f"Unexpected mapped file at {locus}")
+                        require(name not in pending_views and name not in flushed_views,
+                                f"Duplicate view flush at {locus}")
+                        pending_views.add(name)
                         # Earlier fixture rows indicate mapped changes without a byte range.
                         file.written_range = (offset, transferred, digest) if transferred else None
-                    elif reads and file.written_range and file.written_range[:2] == (offset, requested):
-                        require(file.written_range[2] == digest, f"Read differs from the written bytes at {locus}")
+                    elif operation == "flush_mapped":
+                        require(name in pending_views, f"No preceding view flush for the mapped file at {locus}")
+                        pending_views.remove(name)
+                        flushed_views.add(name)
+                    elif operation == "flush_cached":
+                        require(name == "cached.bin" and cached_patch_pending, f"No matching cached write at {locus}")
+                        cached_patch_pending = False
+                    elif reads:
+                        written = file.written_range
+                        if operation == "range_read":
+                            require(name == "payload.bin" and name in flushed_views and written and requested > 0 and
+                                    written[0] <= offset and offset + requested <= written[0] + written[1],
+                                    f"Range read missed the flushed view bytes at {locus}")
+                        if operation == "held_read":
+                            require(name == "witness.bin" and written and requested > 0 and
+                                    (offset, requested) == (0, file.size) == written[:2],
+                                    f"Held read missed the complete written file at {locus}")
+                        if written and written[:2] == (offset, requested):
+                            require(written[2] == digest, f"Read differs from the written bytes at {locus}")
             case _:
                 raise ValueError(f"Unknown operation at {locus}")
     require(phase == len(recovered) == 3 and len(set(recovered)) == 1, "Population changed or incomplete")
