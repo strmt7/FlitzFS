@@ -117,10 +117,115 @@ std::string profile_durable_digest(const Ram& ram) {
   return hex;
 }
 
+class AttachReadProfile final:public StoreByteIo {
+ public:
+  AttachReadProfile(std::shared_ptr<Ram> image,const Ram& selector,const NativeFilesystemSnapshot& source)
+      :image_(std::move(image)),selector_(selector) {
+    const auto checked=NativeFilesystemSnapshot::open_image(image_,source.image_storage());
+    require(checked.sequence()==source.sequence(),"attach census source changed");
+    checked.verify_all();
+    const auto layout=PagedPhysicalInspection::visit(checked,[&](const PagedPhysicalRecord& record) {
+      const auto role=record_role(record.object_id);
+      PagedPhysicalInspection::visit_record_ranges(record,[&](auto offset,auto bytes) {
+        windows_.push_back({offset,offset+bytes,role});
+      });
+    });
+    extent_=image_->extent();
+    require(layout.end<=extent_,"attach census crosses the backing extent");
+    windows_.push_back({0,layout.root_region_bytes,Role::checkpoint_slots});
+    std::ranges::sort(windows_,{},&Window::begin);
+    std::uint64_t before=0;
+    for(const auto& window:windows_) {
+      require(window.begin>=before && window.begin<window.end && window.end<=layout.end,
+          "attach census has overlapping or invalid record ranges");
+      before=window.end;
+    }
+  }
+
+  void begin() noexcept {
+    metrics_={};
+    initial_image_fences_=image_->flushes;
+    initial_selector_fences_=selector_.flushes;
+  }
+  std::uint64_t extent() const override {return image_->extent();}
+  void read_exact(std::uint64_t offset,std::span<std::byte> out) const override {
+    image_->read_exact(offset,out);
+    require(image_->extent()==extent_,"attach role census no longer matches the selected extent");
+    const auto phase=selector_.flushes>initial_selector_fences_?2:image_->flushes>initial_image_fences_?1:0;
+    auto& traffic=metrics_[phase];
+    ++traffic.requests;
+    std::array<bool,role_count> touched{};
+    auto cursor=offset;
+    const auto end=offset+out.size();
+    const auto charge=[&](Role role,std::uint64_t next) {
+      const auto index=static_cast<std::size_t>(role);
+      traffic.bytes[index]+=next-cursor;
+      touched[index]=true;
+      cursor=next;
+    };
+    auto window=std::ranges::upper_bound(windows_,cursor,{},&Window::end);
+    while(cursor<end) {
+      if(window==windows_.end() || window->begin>=end) {charge(Role::other_range,end);break;}
+      if(cursor<window->begin)charge(Role::other_range,window->begin);
+      charge(window->role,(std::min)(window->end,end));
+      ++window;
+    }
+    for(std::size_t i=0;i<role_count;++i)traffic.request_touched[i]+=touched[i];
+  }
+  void write_exact(std::uint64_t offset,std::span<const std::byte> bytes) override {image_->write_exact(offset,bytes);}
+  void flush() override {image_->flush();}
+  void admit_write(std::uint64_t end) override {image_->admit_write(end);}
+  StoreIoContract contract() const noexcept override {return image_->contract();}
+
+  void report(unsigned pass,std::uint64_t expected_bytes,std::uint64_t expected_calls) const {
+    constexpr std::array phases{"before_image_fence","between_fences","after_selector_fence"};
+    constexpr std::array roles{"checkpoint_slots","object_pages","namespace_root","name_index",
+        "inode_frames","extent_frames","other_objects","other_range"};
+    static_assert(roles.size()==role_count);
+    std::uint64_t bytes=0,calls=0;
+    for(std::size_t phase=0;phase<phases.size();++phase) {
+      const auto& traffic=metrics_[phase];
+      calls+=traffic.requests;
+      std::cout<<"attach_read_phase pass="<<pass<<" phase="<<phases[phase]<<" calls="<<traffic.requests;
+      for(std::size_t role=0;role<role_count;++role) {
+        bytes+=traffic.bytes[role];
+        std::cout<<' '<<roles[role]<<"_bytes="<<traffic.bytes[role]<<' '<<roles[role]<<"_calls="
+            <<traffic.request_touched[role];
+      }
+      std::cout<<'\n';
+    }
+    require(bytes==expected_bytes && calls==expected_calls,"attach role census did not account for all provider reads");
+  }
+
+ private:
+  enum class Role {checkpoint_slots,object_pages,namespace_root,name_index,inode_frames,extent_frames,other_objects,
+      other_range,count};
+  static constexpr auto role_count=static_cast<std::size_t>(Role::count);
+  struct Window {std::uint64_t begin,end;Role role;};
+  struct Traffic {
+    std::uint64_t requests=0;
+    std::array<std::uint64_t,role_count> bytes{},request_touched{};
+  };
+  static Role record_role(std::uint64_t id) noexcept {
+    const auto domain=id&~(kNativeIndexedInodeLimit-1);
+    if(!id)return Role::object_pages;
+    if(id==1)return Role::namespace_root;
+    if(domain==kNativeNameIndexObject)return Role::name_index;
+    if(domain==(1ULL<<63) || domain==kIndexedInodePageObject)return Role::inode_frames;
+    if(domain==kNativeIndexedDataObject)return Role::extent_frames;
+    return Role::other_objects;
+  }
+  std::shared_ptr<Ram> image_;
+  const Ram& selector_;
+  std::vector<Window> windows_;
+  std::uint64_t extent_=0,initial_image_fences_=0,initial_selector_fences_=0;
+  mutable std::array<Traffic,3> metrics_{};
+};
+
 template<class Verify>
 std::uint64_t profile_indexed_reopen(const std::shared_ptr<Ram>& image,const NativeFilesystemSnapshot& source,unsigned files,
     std::uint64_t logical_bytes,std::string_view workload,const Verify& verify,StoreCompressionOptions encoding=raw,
-    unsigned passes=1,bool measure_phases=false) {
+    unsigned passes=1,bool measure_phases=false,bool measure_roles=false) {
   const auto volume=identity_for(82);
   auto head=empty();
   if(measure_phases)head->failure_unit=image->failure_unit;
@@ -129,12 +234,15 @@ std::uint64_t profile_indexed_reopen(const std::shared_ptr<Ram>& image,const Nat
   const auto layout=PagedObjectStoreSnapshot::open(image,{source.image_storage().maximum_physical_bytes}).info();
   selector.report();
   const auto bytes_written=image->write_bytes,head_written=head->write_bytes;
+  const auto profiled=measure_roles?std::make_shared<AttachReadProfile>(image,*head,source):nullptr;
   const auto resolve=[&](const auto& id)->std::shared_ptr<StoreByteIo> {
     require(id==source.identity(),"scale reopen selected a different image");
+    if(profiled)return profiled;
     return image;
   };
   std::uint64_t reopened_bytes=0;
   for(unsigned pass=0;pass<passes;++pass) {
+    if(profiled)profiled->begin();
     const IndexedProfilePhase attach("writable_attach",measure_phases,*image,head.get());
     const auto read_before=image->read_bytes,calls_before=image->read_calls;
     const auto head_read_before=head->read_bytes,head_calls_before=head->read_calls;
@@ -145,6 +253,7 @@ std::uint64_t profile_indexed_reopen(const std::shared_ptr<Ram>& image,const Nat
     const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count();
     const auto cpu_ticks=std::clock()-cpu;
     attach.report();
+    if(profiled)profiled->report(pass,image->read_bytes-read_before,image->read_calls-calls_before);
     require(image->flushes==image_fences+1 && head->flushes==head_fences+1,
         "clean indexed reopen did not fence the image and selector once");
     const auto read_after=image->read_bytes-image->read_bytes_at_flush;
@@ -3004,6 +3113,7 @@ struct IndexedReopenOptions {
   NativeIndexedDataLayout layout=NativeIndexedDataLayout::packed_small_file_inodes;
   unsigned permutation_seed=0;
   bool compact=false;
+  bool measure_roles=false;
 };
 constexpr unsigned packed_reopen_pressure_files=32768;
 constexpr unsigned packed_reopen_scale_files=100000;
@@ -3255,7 +3365,7 @@ void profile_indexed_reopen_order(unsigned files,bool permuted,unsigned passes,u
   }
   const auto reopened_bytes=profile_indexed_reopen(backing,published,files,files*17ULL,
       std::string(layout_name)+(permuted?"_permuted":"_ordered"),
-      [&](const auto& snapshot){verify(snapshot,*backing);},raw,passes,options.measure_phases);
+      [&](const auto& snapshot){verify(snapshot,*backing);},raw,passes,options.measure_phases,options.measure_roles);
   if(packed && !nested && permuted && !options.permutation_seed && files==packed_reopen_pressure_files)
     require(reopened_bytes<=90ULL*1024*1024,"Packed reopen reread too many pages under cache pressure");
 }
@@ -3456,7 +3566,8 @@ int main(int argc,char** argv) {
       return 0;
     }
     if(argc>=2 && (std::string_view(argv[1])=="--profile-indexed-reopen" ||
-        std::string_view(argv[1])=="--profile-indexed-compaction")) {
+        std::string_view(argv[1])=="--profile-indexed-compaction" ||
+        std::string_view(argv[1])=="--profile-indexed-attach-traffic")) {
       require(argc==6 || argc==7,"indexed reopen profile requires layout, files, failure unit, directories and optional seed");
       const std::string_view layout(argv[2]),unit(argv[4]);
       require(layout=="packed" || layout=="standalone" || layout=="extents","invalid indexed reopen layout");
@@ -3469,6 +3580,7 @@ int main(int argc,char** argv) {
       if(layout=="extents")options.layout=NativeIndexedDataLayout::extents;
       if(argc==7)options.permutation_seed=profile_count(argv[6],(std::numeric_limits<unsigned>::max)(),"invalid indexed reopen seed");
       options.compact=std::string_view(argv[1])=="--profile-indexed-compaction";
+      options.measure_roles=std::string_view(argv[1])=="--profile-indexed-attach-traffic";
       profile_indexed_reopen_order(files,options.permutation_seed!=0,3,directories,options);
       return 0;
     }

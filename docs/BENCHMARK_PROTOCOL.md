@@ -570,6 +570,47 @@ CPU model. Installed startup latency and peak working set need their own
 measurements.
 [Directory audit comparison](evidence/cloud-indexed-directory-audit-scratch-2026-12-04.json)
 
+### Attribute writable attach reads by record and fence
+
+Run both modes with the same layout, file count, failure unit, directory
+count and optional permutation seed. Repeat for packed inodes, standalone
+inline inodes and external data extents.
+
+```sh
+flitzfs_native_indexed_volume_tests --profile-indexed-reopen packed 8192 4096 16 19031
+flitzfs_native_indexed_volume_tests --profile-indexed-attach-traffic packed 8192 4096 16 19031
+```
+
+The metered arm builds an independent physical census before the timed
+attach. It attributes image bytes to the checkpoint region, object tree
+pages, namespace root, native name and extent index, inode frames, data
+extent frames and other ranges. It counts every request that touches a
+category, so a request can appear in several categories. The byte counts
+partition each request. Attribute work before the image fence, between
+the fences and after the selector fence. Use the unmetered arm for
+timing because the census and attribution add CPU work.
+
+Compare complete provider counts, both fences, zero writes and durable
+hashes before comparing record roles. Independently verify selected file
+names, inode bindings and data. The packed 8,192-file arm read 9.96 MB
+with ordered names and 20.64 MB with the fixed permutation at the same
+failure unit. Object-tree traffic went from 2.53 MB to 13.24 MB while
+inode-frame traffic stayed close to 6.05 MB.
+
+| 32,768 files in 16 directories | Ordered attach reads | Shuffled attach reads | Ordered object-tree reads | Shuffled object-tree reads |
+| --- | ---: | ---: | ---: | ---: |
+| Packed inodes | 40.58 MB | 137.39 MB | 11.02 MB | 105.35 MB |
+| Standalone inline inodes | 69.66 MB | 95.70 MB | 27.51 MB | 48.43 MB |
+| External data extents | 113.82 MB | 188.59 MB | 46.33 MB | 116.33 MB |
+
+The packed result shifted with locality. At 32,768 shuffled files
+object-tree pages accounted for 77% of image reads. Object-tree reads
+explain 97% of the increase from the ordered control. Both failure units
+read identical bytes for each shape. Request counts differed. All 108
+matched writable attaches reproduced the same provider traffic and
+both durable digests as their unmetered controls.
+[Matched attach role measurements](evidence/cloud-indexed-attach-read-roles-2026-12-04.json)
+
 ### Measure indexed compaction handoff
 
 Run `flitzfs_volume_head_tests --indexed-handoff`. The fixture builds an

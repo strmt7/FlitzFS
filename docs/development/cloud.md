@@ -161,6 +161,11 @@ It prints the layout, seed, separate phase costs and durable image and
 selector digests. The 131,072-file comparison used up to about 4 GiB of
 process RSS. [Held-out replay](../evidence/cloud-indexed-namespace-heldout-2026-12-03.json)
 
+Use `--profile-indexed-attach-traffic` with the same arguments to break
+image reads down by protected record type before and after the fences.
+Compare each metered pass with its ordinary attach control.
+[Read attribution protocol](../BENCHMARK_PROTOCOL.md#attribute-writable-attach-reads-by-record-and-fence)
+
 Use `--profile-indexed-compaction` with the same arguments to measure the
 protected image at population, after exact compaction and after releasing
 the retained reader.

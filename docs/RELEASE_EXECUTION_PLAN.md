@@ -197,6 +197,15 @@ its roots. Saved advisory progress can resume the scan. An attach authority
 still needs the native namespace, allocator and provider proofs in this
 section. [Bounded replica verification](evidence/indexed-scrub-checkpoint-2026-11-23.json)
 
+The CPU attach profile now assigns provider bytes to persisted record
+roles across the image and selector fences. The measured packed paths
+showed that randomized name order can increase object-tree traffic
+while inode-frame traffic and separate barrier costs stay close. Use
+the attributable reads to assess a bounded lookup-cache change against
+all layouts before changing writable admission. Measure dirty attach,
+retained generations, and installed Windows separately.
+[Attach read attribution protocol](BENCHMARK_PROTOCOL.md#attribute-writable-attach-reads-by-record-and-fence)
+
 The current reference audits the full inventory before either fence and
 checks replica continuity after both fences. The owned memory store can
 reuse the observed replica checks through a matched content revision.

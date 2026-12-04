@@ -43,7 +43,28 @@
       "tests/test_native_volume_file.cpp"
     ]
   },
-  "hosted_followup": "The exact cooperative Windows fixture queues a read-only Open during provider sampling. It requires a deferred prefix and successful foreground bytes, then an exact quote, funded reaper completion and independent restart. Await the matching hosted run.",
+  "hosted_windows_sdk": {
+    "commit": "746be6ad381ea6c0373ed39605b4e2a11b9b9505",
+    "tree": "9c641b87c3108f2be372266458c260a6ce2ee21f",
+    "run": 47431940244,
+    "job": 145387196900,
+    "tests_passed": 261,
+    "archive_id": 15894890684,
+    "archive_entries": 3,
+    "archive_bytes": 47054,
+    "archive_sha256": "94dc9aef35f6bce99c4a4206dfd3c8744b929b9d38d08c4c2182001549f925de",
+    "last_test_log_bytes": 408238,
+    "last_test_log_sha256": "e214c92a78f6ad44ead8da9d0074821809b242e9afed774d63b614b03deb0d08",
+    "foreground_result": {
+      "yielded": 1,
+      "checked_inodes": 0,
+      "followup_checked_inodes": 1,
+      "backing_writes": 0,
+      "provider_samples": 2,
+      "foreground_exact": 1
+    },
+    "scope": "The actual SDK Open queued during modeled provider sampling. The estimate returned its cached lower bound, the foreground read matched, and a fresh estimate funded both reaper commits at the original EOF. Independent CPU recovery verified the retained file."
+  },
   "previous_hosted_quote_receipt": "cloud-winfsp-reaper-quote-2026-12-04.json",
   "linux_validation": {
     "raw": {

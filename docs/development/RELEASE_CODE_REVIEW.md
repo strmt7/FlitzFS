@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 170,047 lines with no pending
+coverage. The current inventory has 504 files and 170,159 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1718,6 +1718,7 @@ for the full product criteria.
 | [Mounted multi-inode reaper probe](../../tests/winfsp_write_probe.cpp) | `c700aecd426742363b8c1dbb21df05c99120a6f2` | 1–3,783 | Create and delete three sparse files through Win32, verify old and current views under provider pressure and reopen at the original EOF. |
 | [Mounted reaper report reconciliation](../../tools/ci/verify_windows_write_probe.py) | `8f55d91f647ef0c222abe2fb87a29d1b04674c0d` | 1–634 | Reconcile process identity, cap, pinned deferral, queue counts and independent recovery using bounded existing report readers. |
 | [Mounted reaper report controls](../../tools/ci/test_windows_write_probe.py) | `bb57a50f698763ec4e840da22dae9fbc9a5daee6` | 1–623 | Reject a mismatched queue, append quote, recovered file extent and selected namespace sequence. |
+| [Indexed attach provider accounting](../../tests/test_native_indexed_volume.cpp) | `a2f2973c92547837164b5177b3a06b0b265b6435` | 1–3,669 | Map physical record roles before the attach, partition each successful request by image and selector fences, and reconcile counted bytes with the unmetered writable and independent readback paths. |
 
 ### Verification after review
 
