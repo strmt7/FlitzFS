@@ -589,11 +589,16 @@ flushed primer, then compares pinned, one-unit and two-unit retirement at
 one ceiling. Its write-only measurement restores ordinary headroom for
 Cleanup. In the CPU replay a single retirement of two, four or six units
 funded the retried write and zero, one or two Cleanup updates at the same
-ceiling. Qualify the combined reserve on installed backing and account for
-each live context before enabling default pressure recovery.
+ceiling. The 16-case lifetime replay also covered reservation trim,
+delete-on-close and independent recovery. Its reactive control published
+unlink but ran out of room for Close. Writable restart retained the same
+detached state until 128 KiB of additional headroom was available. Qualify
+the reserve on installed backing and account for each live context and
+pending retirement before enabling default pressure recovery.
 [Mounted admission probe](evidence/cloud-mounted-dense-admission-2026-12-04.json) ·
 [Matched pressure fixture](evidence/cloud-mounted-retirement-pressure-2026-12-04.json) ·
-[Two-context reserve](evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json)
+[Two-context reserve](evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json) ·
+[Full lifetime controls](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
 
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call

@@ -6,22 +6,18 @@ callback table. The section below records the ABI used to build the bridge.
 
 ## Current primary source and callback contract
 
-The selected WinFsp v2.2B5 source is pinned to
-14d6e0280ae15e2550c44d6dbc476be51649727f (2026). Native repository API
-captures of the header, FSD Cleanup implementation, user-mode dispatcher and
-memfs implementation were rechecked for this change:
-
-- [ABI and flags](https://github.com/winfsp/winfsp/blob/14d6e0280ae15e2550c44d6dbc476be51649727f/inc/winfsp/winfsp.h)
-- [FSD request construction](https://github.com/winfsp/winfsp/blob/14d6e0280ae15e2550c44d6dbc476be51649727f/src/sys/cleanup.c)
-- [VOID callback dispatch](https://github.com/winfsp/winfsp/blob/14d6e0280ae15e2550c44d6dbc476be51649727f/src/dll/fsop.c)
-- [Reference metadata effects](https://github.com/winfsp/winfsp/blob/14d6e0280ae15e2550c44d6dbc476be51649727f/tst/memfs/memfs.cpp)
-
-The actual dispatcher calls Cleanup and returns STATUS_SUCCESS. Its VOID
-callback cannot transmit an engine error. It forwards Delete (0x01),
+The hosted workflow pins stable WinFsp v2.2 to
+`ada6de157df4fa99f5a866b6ac7af66918d6d838`. Its dispatcher calls Cleanup and
+Close through void callbacks and returns `STATUS_SUCCESS` for each. The
+Cleanup dispatch forwards Delete (0x01),
 SetAllocationSize (0x02), SetArchiveBit (0x10), SetLastAccessTime (0x20),
 SetLastWriteTime (0x40) and SetChangeTime (0x80). FSD per-descriptor state
 determines the requested automatic effects. Cleanup is best effort during
 shutdown; the engine cannot promise a stamp for a callback never delivered.
+[ABI and flags](https://github.com/winfsp/winfsp/blob/ada6de157df4fa99f5a866b6ac7af66918d6d838/inc/winfsp/winfsp.h#L348-L421) ·
+[Dispatcher](https://github.com/winfsp/winfsp/blob/ada6de157df4fa99f5a866b6ac7af66918d6d838/src/dll/fsop.c#L985-L1009) ·
+[Cleanup request](https://github.com/winfsp/winfsp/blob/ada6de157df4fa99f5a866b6ac7af66918d6d838/src/sys/cleanup.c#L107-L144) ·
+[Close request](https://github.com/winfsp/winfsp/blob/ada6de157df4fa99f5a866b6ac7af66918d6d838/src/sys/close.c#L62-L92)
 
 Qualification covers the exact FSD effects exercised by each Windows fixture.
 Track per-open `SetFileTime` suppression and restoration, cached or mapped
@@ -91,6 +87,9 @@ At the same modeled 64 KiB failure unit and provider ceiling, retiring two,
 four or six allocation units funded a data write followed by zero, one or two
 metadata updates from separate open contexts. Every arm recovered the newly
 acknowledged bytes and the last published timestamp from the same ceiling.
+The current writable parameters request Cleanup for unmodified opens too.
+Include access-time-only requests that survive the one-hour coalescing rule
+when pricing the live contexts.
 
 For a future admission policy, budget the effects of every live context that
 can still request a durable update. Bind the accounting to the selected image,
@@ -99,6 +98,28 @@ or an image switch. Verify repeated writes on one context, overlapping contexts
 on an inode, different inodes, delete and trim requests, and writes that arrive
 after Cleanup. Compare first-attempt status, peak EOF, fences and independent
 recovery before enabling an automatic policy. [Capacity replay](BENCHMARK_PROTOCOL.md#measure-cleanup-allocation-at-a-full-provider-ceiling)
+
+### Funding a full handle lifetime
+
+Delete-on-close can publish two distinct transitions. Cleanup durably removes
+the name, then the last Close retires the detached inode. A recoverable
+provider refusal between those transitions leaves a detached inode for
+closed-session recovery. Allocation trim can publish alongside timestamps in
+one Cleanup, while ordinary Close can then release the context without a write.
+
+Compare two designs on the same acknowledgement trace. One reserves confirmed
+reusable units inside EOF and debits them as ordinary mutations and required
+Cleanup operations publish. Its owner must keep reserved units out of other
+allocation and tail retirement until the obligation ends. The other uses the
+durable detached marker to defer final inode retirement after the last paging
+context leaves. It still funds unlink and trim before acknowledgement. Bound
+the retirement backlog and test a crash between context release and the next
+maintenance turn. In both designs, charge any existing owners and held readers
+against the same map, then verify the selected namespace, detached state and
+independent writable recovery after every admitted boundary.
+The modeled detached restart needed two additional units, so a deferred
+retirement design also needs a funded restart path.
+[Full handle lifetime capacity](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
 
 ## Bounded qualification
 

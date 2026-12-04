@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "8f3ed421d58f6c1870bda6ae9a06a1ad0a4d2cbc",
+  "candidate_source_git_blobs": {
+    "tests/test_native_volume_file.cpp": "c7a3fa379185971473604e53cfe8e5e31f918aa1"
+  },
+  "winfsp_primary_source": {
+    "repository": "winfsp/winfsp",
+    "tag": "v2.2",
+    "commit": "ada6de157df4fa99f5a866b6ac7af66918d6d838",
+    "git_blobs": {
+      "inc/winfsp/winfsp.h": "0bfa8a25d8d33e893c52df49bdfc9bafafcbbb5b",
+      "src/dll/fsop.c": "fbef63c0748d1c7a1db1dd18195f3cc700f9b80b",
+      "src/sys/cleanup.c": "6022e5dd269d98f641cfb4e455ccfc5e022d0273",
+      "src/sys/close.c": "59e92e3b1001343ef8a31c6b411570501a602c9e"
+    }
+  },
+  "command": "flitzfs_native_volume_file_tests --dense-session",
+  "method": "Cap a RAM provider after twelve flushed overwrites of a reserved file. Compare retirement after a refused operation against a single planned retirement before the same data write. Cross 4 KiB and 64 KiB failure units, timestamp with trim and delete-on-close, and presence of a reader retained across the write. Check the acknowledged write, timestamps, reservation, detached state and prior reader after independent CPU inspection at the original ceiling.",
+  "allocation_unit_bytes": 65536,
+  "provider_ceiling_by_failure_unit_bytes": {"4096": 1114112, "65536": 2752512},
+  "columns": ["failure_unit_bytes", "delete_on_close", "reader_retained", "early_retirement", "retired_units", "retirement_fences", "cleanup_admitted", "close_admitted"],
+  "rows": [
+    [4096, false, false, false, 1, 2, true, true],
+    [4096, false, false, true, 1, 2, true, true],
+    [4096, false, true, false, 1, 2, true, true],
+    [4096, false, true, true, 1, 2, true, true],
+    [4096, true, false, false, 1, 2, true, true],
+    [4096, true, false, true, 1, 2, true, true],
+    [4096, true, true, false, 1, 2, true, true],
+    [4096, true, true, true, 1, 2, true, true],
+    [65536, false, false, false, 4, 4, true, true],
+    [65536, false, false, true, 4, 2, true, true],
+    [65536, false, true, false, 2, 2, false, false],
+    [65536, false, true, true, 4, 2, true, true],
+    [65536, true, false, false, 4, 4, true, false],
+    [65536, true, false, true, 6, 2, true, true],
+    [65536, true, true, false, 2, 2, false, false],
+    [65536, true, true, true, 6, 2, true, true]
+  ],
+  "controls": {
+    "exact_independent_inspections": 16,
+    "full_lifecycles_with_early_funding": 8,
+    "full_lifecycles_with_reactive_funding": 5,
+    "recoverably_unlinked_without_final_close": 1
+  },
+  "detached_writable_restart": {
+    "columns": ["additional_provider_units", "resumed", "eof_bytes"],
+    "rows": [[0, false, 2752512], [1, false, 2752512], [2, true, 2883584]],
+    "failed_restart_checks": "Each shortage retained the detached inode, its acknowledged bytes and its selected sequence."
+  },
+  "validation": {
+    "dense_session_and_interruption_cases_passed_in_each_build": 2,
+    "raw_codec_and_asan_ubsan_reports_match": true,
+    "report_sha256": "811a6cd2a776e6b51001a42451713d34a681b093f352d47a8008c51494edf840",
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202."
+  },
+  "scope": "The modeled early allowance was selected using the matched operation trace. Installed-provider admission, multi-inode debt and automatic selection remain open. The native replay can observe refusal directly. The WinFsp bridge fences on a failed void Cleanup or Close."
+}

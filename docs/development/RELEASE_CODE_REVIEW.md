@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 168,510 lines with no pending
+coverage. The current inventory has 504 files and 168,634 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1660,6 +1660,8 @@ for the full product criteria.
 | [Hosted pressure provider](../../src/store_file.cpp) | `1c8df67fa4813d7e607bdb89a8b8b9143cad779a` | 1–779 | Keep the ordinary file's writer lease and live reserve checks. Apply the observer ceiling before admission and clamp the checked provider observation. |
 | [Mounted fixture observer contract](../../src/store_file.hpp) | `c15fd60a9527af61843a83022dee2960160548b3` | 1–91 | Declare the test-only capability and capture-thread read ownership. |
 | [Mounted pressure owner correction](../../tests/winfsp_write_probe.cpp) | `93d519ff55b6ff4ed8ae154a0ad7300712a5358c` | 1–3,481 | Verify headroom with and without the actual writer lease and classify provider observation versus quote failures. |
+| [Close capacity contract](../../include/flitzfs/native_session.hpp) | `580077e3aa08064e9434536817a5868241bb97e3` | 1–932 | Document context retention and the Windows bridge's fencing after a void callback failure. |
+| [Full lifetime capacity controls](../../tests/test_native_volume_file.cpp) | `c7a3fa379185971473604e53cfe8e5e31f918aa1` | 1–6,787 | Compare early and reactive funding of writes, timestamp and trim, unlink and final Close. Reconcile the capacity required to resolve a detached inode at writable restart. |
 
 ### Verification after review
 

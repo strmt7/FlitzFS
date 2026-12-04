@@ -829,7 +829,8 @@ class NativeFileSession final {
   // an internal failure; the adapter must separately signal its supervisor.
   void fence() noexcept;
   /// Release a cleaned active context or a healthy provisional context.
-  /// The final Close retires detached data. If retirement fails, retain the context and fence further I/O.
+  /// The final Close retires detached data. A failed retirement retains the context.
+  /// A prepublication capacity refusal can be retried by the owner. A void OS callback must fence on failure.
   /// @param[in] handle Owned context to close. Success invalidates all aliases of the handle.
   void close(const NativeFileHandle& handle);
   /// Flush the shared image through a backing checkpoint barrier.

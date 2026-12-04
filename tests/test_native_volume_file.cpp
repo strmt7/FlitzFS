@@ -4233,6 +4233,128 @@ void dense_write_and_cleanup_capacity() {
   }
 }
 
+void dense_lifecycle_reserve() {
+  constexpr auto unit=kStoreCommitUnit;
+  constexpr std::uint64_t stamp=133700000000000011ULL;
+  constexpr std::string_view path="payload.bin";
+  constexpr std::uint64_t reservation=131072;
+  const auto volume=id(90);
+  const auto security=native_security_fixture::descriptor();
+  const NativeVolumeRootMetadata root{{stamp,stamp,stamp,stamp,0x10},security};
+  const NativeCleanupMetadata cleanup{stamp+23,true,false,true,true};
+  const auto input=data(8192,233),prior_data=data(8192,232);
+  using Progress=NativeDenseInteriorRetirementProgress;
+  for(const auto failure_unit:{4096U,65536U})for(const bool deleting:{false,true})
+      for(const bool keep_reader:{false,true})for(const bool fund_early:{false,true}) {
+    auto backing=std::make_shared<DenseTailRam>();
+    backing->bytes.failure_unit=failure_unit;
+    auto session=NativeVolumeFile::create_dense(backing,backing->bytes.capacity,volume,id(1),limits,raw,
+        NativeDispositionPolicy::windows_global,root);
+    NativePreparedCreateOptions options;
+    options.access={true,true,true};
+    options.initial_delete.on_cleanup=deleting;
+    const auto file=session.create_prepared_storage(path,false,{stamp,stamp,stamp,stamp,0x20},security,reservation,options).handle;
+    session.adopt_prepared(file);
+    const auto write=[&](std::span<const std::byte> bytes) {
+      require(session.write(file,0,bytes).bytes==bytes.size(),"lifecycle reserve write was incomplete");
+      session.flush(file);
+    };
+    for(unsigned edit=221;edit<233;++edit)write(data(8192,edit));
+    const auto inode=session.snapshot().stat(path).inode;
+    const auto held=keep_reader?std::optional{session.snapshot()}:std::nullopt;
+    const auto ceiling=backing->extent();
+    backing->bytes.capacity=ceiling;
+    unsigned retired=0,retirement_fences=0;
+    const auto retire=[&](unsigned units) {
+      NativeDenseInteriorScan scan;
+      const auto fences=backing->bytes.flushes,calls=backing->bytes.calls;
+      const auto step=session.advance_dense_interior_retirement(scan,4096,256,{},units);
+      if(step.progress==Progress::unavailable) {
+        require(!step.retired_mapped_bytes && backing->bytes.calls==calls && backing->bytes.flushes==fences,
+            "unavailable lifecycle retirement changed the provider");
+        return false;
+      }
+      require(step.progress==Progress::complete && step.retired_mapped_bytes==units*unit &&
+          backing->bytes.flushes==fences+2 && backing->extent()==ceiling,"lifecycle retirement changed the quoted budget");
+      retired+=units;
+      retirement_fences+=2;
+      return true;
+    };
+    const auto allowance=failure_unit==4096?1U:(deleting?6U:4U);
+    if(fund_early)require(retire(allowance),"early lifecycle retirement could not fund the close path");
+    const auto attempt=[&](auto operation) {
+      const auto sequence=session.snapshot().sequence();
+      const auto calls=backing->bytes.calls;
+      try {
+        operation();
+        return true;
+      } catch(const NativeFsError& error) {
+        require(!fund_early && error.code()==NativeFsErrorCode::limit && error.append_demand() &&
+            !error.append_shortfall_bytes() && !session.poisoned() && backing->bytes.calls==calls &&
+            session.snapshot().sequence()==sequence,"lifecycle attempt missed the prepublication boundary");
+        const auto provider=session.observe_dense_provider_space();
+        const auto quote=session.estimate_refused_dense_append(*error.append_demand(),64,provider);
+        const unsigned units=failure_unit==4096?1U:2U;
+        require(provider && provider->provider_file_end==ceiling && quote && quote->minimum_retirement_bytes==units*unit,
+            "lifecycle attempt lost its exact provider shortfall");
+        if(!retire(units))return false;
+        operation();
+        return true;
+      }
+    };
+    require(attempt([&]{write(input);}),"lifecycle reserve could not fund the initial write");
+    const bool cleaned=attempt([&]{session.cleanup_event(file,deleting,{cleanup,!deleting});});
+    const bool closed=cleaned && attempt([&]{session.close(file);});
+    const bool all_admitted=fund_early || failure_unit==4096 || (!deleting && !keep_reader);
+    require(closed==all_admitted && cleaned==(all_admitted || (deleting && !keep_reader)) &&
+        session.stats().contexts==static_cast<unsigned>(!closed) && backing->extent()==ceiling,
+        "lifecycle results differed between reactive pricing and early reserve");
+    if(held)require(held->read(path,0,8192)==prior_data && held->allocation_info(inode).reserved_bytes==reservation,
+        "lifecycle reserve changed the retained file");
+    const auto recovered=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),volume);
+    const auto& view=recovered.filesystem();
+    view.verify_all();
+    require(view.needs_session_recovery()==(deleting && cleaned && !closed),"lifecycle recovery found the wrong pending work");
+    if(deleting && cleaned) {
+      try {
+        (void)view.stat(path);
+        throw std::runtime_error("lifecycle recovery restored an unlinked name");
+      } catch(const NativeFsError& error) {require(error.code()==NativeFsErrorCode::not_found,"lifecycle recovered name lookup failed");}
+    }
+    if(!deleting || !closed) {
+      const auto state=view.allocation_info(inode);
+      require(state.reserved_bytes==(!deleting && cleaned?input.size():reservation) && state.info.basic &&
+          state.info.basic->last_write_time==(cleaned?cleanup.utc_time:stamp) && view.read_inode(inode,0,8192)==input,
+          "lifecycle recovery lost acknowledged data, capacity or timestamps");
+    }
+    if(view.needs_session_recovery())for(const auto growth_units:{0U,1U,2U}) {
+      auto durable=DenseTailRam::replay(*backing);
+      durable->bytes.capacity=ceiling+growth_units*unit;
+      bool resumed=false;
+      try {
+        auto reopening=NativeVolumeFile::resume(durable,volume,raw,NativeDispositionPolicy::windows_global);
+        const auto selected=reopening.snapshot();
+        selected.verify_all();
+        require(growth_units==2 && selected.sequence()>view.sequence() && !selected.needs_session_recovery() &&
+            durable->extent()==ceiling+2*unit,"writable restart did not retire the detached inode at the expected capacity");
+        resumed=true;
+      } catch(const NativeFsError& error) {
+        require(growth_units<2 && error.code()==NativeFsErrorCode::limit && durable->extent()==ceiling,
+            "writable restart failed outside its capacity boundary");
+        const auto after=NativeVolumeFile::inspect(durable,volume);
+        after.filesystem().verify_all();
+        require(after.filesystem().sequence()==view.sequence() && after.filesystem().needs_session_recovery() &&
+            after.filesystem().read_inode(inode,0,8192)==input,"refused restart lost the detached lifetime");
+      }
+      std::cout<<"dense_lifecycle_restart growth_units="<<growth_units<<" resumed="<<resumed
+          <<" eof="<<durable->extent()<<" exact=1\n";
+    }
+    std::cout<<"dense_lifecycle_reserve unit="<<failure_unit<<" deleting="<<deleting<<" held="<<keep_reader
+        <<" early="<<fund_early<<" ceiling="<<ceiling<<" retired_units="<<retired<<" fences="<<retirement_fences
+        <<" cleaned="<<cleaned<<" closed="<<closed<<" exact=1\n";
+  }
+}
+
 void dense_reclaim_growth_forecast() {
   struct Case {
     const char* name;
@@ -6515,6 +6637,7 @@ int main(int argc,char** argv){
       dense_automatic_refusal_estimate();
       dense_cleanup_provider_capacity();
       dense_write_and_cleanup_capacity();
+      dense_lifecycle_reserve();
       dense_reclaim_growth_forecast();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";

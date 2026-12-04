@@ -686,6 +686,13 @@ execution and mounted client behavior in the Windows hardware run.
    with and without a later reader. Include deletion and allocation trim.
    [Cleanup capacity controls](../evidence/cloud-dense-cleanup-pressure-2026-12-04.json)
    · [Two-context reserve](../evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json)
+   Compare a protected pool of reusable units inside EOF with bounded
+   asynchronous retirement after a durable unlink and the last context
+   release. Charge trim and unlink to the foreground obligation in both
+   arms. Retain the detached state and restart after unlink before final
+   retirement in the Windows qualification trace.
+   [Full lifetime capacity](../evidence/cloud-dense-lifecycle-reserve-2026-12-04.json) ·
+   [Admission design](../NATIVE_CLEANUP_METADATA.md#funding-a-full-handle-lifetime)
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh

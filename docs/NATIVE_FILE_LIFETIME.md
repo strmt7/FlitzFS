@@ -1,9 +1,9 @@
 # Persistent native delete intent and detached inodes
 
-Experimental CPU persistence primitives for the Windows filesystem engine.
-They do not implement a Windows handle table, writable callback adapter or
-helper application. Those remain required product work. Safe local execution
-uses the current host guide; no blanket hosted-only restriction applies.
+The native session owns per-open file contexts and the writable WinFsp adapter
+maps Cleanup and Close to this lifetime protocol. The same native engine can
+verify and recover the selected image independently of the Windows adapter.
+[Native session](NATIVE_FILE_SESSION.md) · [Writable adapter](NATIVE_WRITABLE_ADAPTER.md)
 
 Indexed native capability 2 uses the same owning session and records lifetime
 state directly in the paged store. Large already-closed files enter a durable
@@ -46,30 +46,21 @@ context count is inferred by the persistence library.
 
 ## Caller responsibilities and Windows integration
 
-The selected current WinFsp v2.2B5 header was fetched again at source commit
-14d6e0280ae15e2550c44d6dbc476be51649727f:
-https://github.com/winfsp/winfsp/blob/14d6e0280ae15e2550c44d6dbc476be51649727f/inc/winfsp/winfsp.h
+The stable WinFsp v2.2 interface distinguishes deletion eligibility from
+Cleanup and permits repeated disposition changes. Further I/O can arrive
+after Cleanup, including after an unlink. Final Close releases the context
+after the kernel's last reference to it. These boundaries determine when the
+filesystem can record intent, remove the name and retire the detached payload.
+[WinFsp v2.2 interface](https://github.com/winfsp/winfsp/blob/ada6de157df4fa99f5a866b6ac7af66918d6d838/inc/winfsp/winfsp.h) ·
+[Close request](https://github.com/winfsp/winfsp/blob/ada6de157df4fa99f5a866b6ac7af66918d6d838/src/sys/close.c#L62-L92)
 
-It distinguishes deletion eligibility from Cleanup, forbids deleting during
-CanDelete/SetDelete, permits repeated SetDelete changes, and distinguishes
-Cleanup from final Close. More I/O can arrive after Cleanup, even for deletion;
-Cleanup cannot report failure. These requirements motivate the separate intent,
-detach and retirement stages. This mapping is an engineering inference, not
-proof of completed Windows semantics.
-
-The future owning engine must retain per-open descriptor identity and counts,
-aggregate/cancel disposition requests correctly, admit delete-on-close, reserve
-resources before success, handle later paging writes and prove final Close
-before retirement. All native transactions remain on one control thread.
-WinFsp's coarse operation guard can help serialize the volume; the fine guard
-alone permits concurrent I/O across files.
-
-The owning engine must encapsulate the raw writer: unrestricted legacy pathname
-remove/replace cannot be mixed with live Windows contexts that depend on
-retention. These primitives alone do not enforce that encapsulation. The
-driver/helper, Windows metadata/ACL/share/lock/cache/flush behavior and actual
-application tests remain unfinished. Do not enable mounted writes from these
-unit tests.
+The session retains per-open identity and counts, applies the selected
+disposition policy and keeps a cleaned handle available for later paging I/O.
+The writable adapter serializes native transactions and resolves both Cleanup
+and Close against its owned context table. A durability failure during either
+void callback fences the session and leads to offline handling. Budgeting
+capacity before the callback is an open qualification requirement.
+[Cleanup capacity and failure handling](NATIVE_CLEANUP_METADATA.md#capacity-before-cleanup)
 
 ## Closed-session recovery
 
@@ -82,27 +73,16 @@ Ordinary NativeFilesystemWriter::resume rejects unresolved lifetime state
 before any native deletion/publication. It does not guess that an old handle
 is gone because a name disappeared or enough time elapsed.
 
-resume_closed_session is a separate admission entry point. Its caller MUST
-already establish exclusive recovered backend ownership and retirement of ALL
-old file contexts, including dispatcher/worker teardown. The API declaration
-does not attest that fact. The future helper must supply real lifecycle evidence;
-a timeout, caller boolean, PID disappearance alone or fresh telemetry is not
-proof.
+`resume_closed_session` is the entry point for exclusive recovered backend
+ownership after all previous file contexts have retired. A Windows owner must
+confirm dispatcher and worker teardown before calling it.
 
-Under that precondition, admission fully verifies the source, finishes only its
-persisted pending/detached deletions in ONE native transaction, verifies ordinary
-publication through the object engine, and returns a writer. Namespace sequence
-advances once if there was work. Unrelated linked inodes remain unchanged.
-An interrupted completion has the complete old or new deletion set; a failed
-writer is terminal and must be independently recovered again. A live old CPU
-snapshot may retain immutable records, because this operation does not reclaim
-their physical storage.
-
-Read-only Windows projection and native compaction reject unresolved states
-before exposure/target writes. They cannot silently assume retired contexts,
-perform deletion under a read-only source, or present detached storage as normal
-namespace data. Native CPU snapshots remain the inspection/recovery route.
-There is still no public existing-ordinary-file write factory.
+The legacy layout resolves its pending and detached deletion set in one native
+transaction. Indexed recovery processes one old owner per commit and can queue
+large closed files for bounded retirement. A durable step leaves either its
+previous or complete new state. Earlier snapshots retain their immutable
+records, and independent CPU inspection can report unresolved lifetimes before
+a writable restart. [Indexed restart semantics](INDEXED_NATIVE_VOLUME.md#indexed-file-lifetimes)
 
 ## Internal namespace capability and compatibility
 
@@ -131,7 +111,7 @@ Older namespace-v1-only readers reject FLTXNS02 explicitly; use the matching
 CPU recovery library. The new reader retains v1 support. Historical
 NativeFileInfo, NativeFileMutation and NativeFsCommit layouts remain unchanged.
 
-## Bounds and configured qualification
+## Legacy bounds and configured qualification
 
 Detached/pending nodes and their extents count against the SAME 256-inode,
 255-nonzero-extent and 16 MiB decoded-live ceilings. The 64 KiB namespace limit,

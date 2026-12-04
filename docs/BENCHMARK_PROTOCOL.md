@@ -1970,6 +1970,20 @@ unfunded update leaves the acknowledged data and prior timestamp intact.
 Independent recovery verifies both effects at the original ceiling.
 [Combined write and close capacity controls](evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json)
 
+### Compare early and reactive funding for a full handle lifetime
+
+Hold the provider ceiling constant after 12 flushed writes to a reserved
+file. Cross 4 KiB and 64 KiB failure units with two Cleanup actions, timestamp
+plus trim and delete-on-close. Run each operation stream with and without
+an earlier reader. Compare retirement after each refusal with one retirement
+before the same data write. Record each admitted operation, retirement fence,
+pending detached inode and unchanged reader. Independently reopen at the
+original ceiling, including the control that published unlink before Close
+ran out of room. The writable restart of that control required two more
+units. The zero- and one-unit controls retained the payload, sequence and
+detached state at the original ceiling.
+[Full handle lifetime capacity](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
+
 ### Compare pressure signals for proactive retirement
 
 Replay the pressure-retry time series. Train the maximum allocated slots
