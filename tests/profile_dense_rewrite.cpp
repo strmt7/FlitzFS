@@ -10,6 +10,7 @@
 #include "store_codec.hpp"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <iostream>
 #include <map>
@@ -22,6 +23,7 @@ using namespace flitzfs;
 using namespace native_fixture;
 using Mode=NativeVolumeReclaimMode;
 using Reclaim=NativeVolumeReclaimProgress;
+using Action=NativeVolumeReclaimAction;
 constexpr auto capacity=96ULL*1024*1024;
 constexpr PagedStoreLimits limits{32ULL*1024*1024};
 constexpr StoreCompressionOptions codec{StoreCompressionMode::automatic,3,true,true};
@@ -47,11 +49,19 @@ struct Io {
         <<" fences="<<file.bytes.flushes-barriers;
   }
 };
+constexpr std::array action_names{"none","prepare_image","retire_workspace","publish_image",
+    "retire_inactive_image","retire_catalog","pack_tail"};
+static_assert(action_names.size()==static_cast<std::size_t>(Action::pack_tail)+1);
+struct ReclaimIo {
+  unsigned steps=0;
+  std::uint64_t read_bytes=0,written_bytes=0,fences=0;
+};
 struct Settlement {
   unsigned copy_steps=0,published=0,retiring=0,pinned=0,accounting_deferred=0;
   std::uint64_t maximum_extent=0,maximum_owned=0,phase_end=0,epoch=0;
   std::optional<std::uint64_t> phase_owned;
   bool sealed=false;
+  std::array<ReclaimIo,action_names.size()> backing_work{};
 };
 Settlement settle(NativeFileSession& session,Mode mode,unsigned& identity,const DenseTailRam& file) {
   Settlement result;
@@ -79,17 +89,22 @@ Settlement settle(NativeFileSession& session,Mode mode,unsigned& identity,const 
   for(unsigned step=0;step<maximum_reclaim_steps;++step) {
     const bool shorten=mode!=Mode::logical_only && session.persistent_reclamation_pending(Mode::shorten_packed_tail);
     if(!shorten && !session.persistent_reclamation_pending(mode))return result;
-    const auto writes=file.bytes.write_bytes;
-    const auto barriers=file.bytes.flushes;
-    const auto progress=session.advance_persistent_reclamation([&] {
+    const Io before(file);
+    const auto [progress,action]=session.advance_persistent_reclamation_step([&] {
       require(identity<240,"excess identities in bounded settlement");
       return id(identity++);
     },shorten?Mode::shorten_packed_tail:mode);
     require(progress!=Reclaim::failed,"native dense settlement failed");
+    auto& work=result.backing_work[static_cast<std::size_t>(action)];
+    ++work.steps;
+    work.read_bytes+=file.bytes.read_bytes-before.read;
+    work.written_bytes+=file.bytes.write_bytes-before.written;
+    work.fences+=file.bytes.flushes-before.barriers;
     observe();
     if(progress==Reclaim::idle)return result;
     if(progress==Reclaim::pinned) {
-      require(file.bytes.write_bytes==writes && file.bytes.flushes==barriers,"pinned retirement performed storage work");
+      require(file.bytes.write_bytes==before.written && file.bytes.flushes==before.barriers,
+          "pinned retirement performed storage work");
       ++result.pinned;
       return result;
     }
@@ -109,6 +124,18 @@ void print_settlement(const Settlement& result,std::string_view phase,const Io& 
   std::cout<<" epoch="<<result.epoch<<" sealed="<<result.sealed;
   before.report(file);
   std::cout<<'\n';
+  ReclaimIo total;
+  for(std::size_t index=0;index<action_names.size();++index) {
+    const auto& work=result.backing_work[index];
+    if(!work.steps)continue;
+    total.read_bytes+=work.read_bytes;
+    total.written_bytes+=work.written_bytes;
+    total.fences+=work.fences;
+    std::cout<<"settlement_action phase="<<phase<<" action="<<action_names[index]<<" steps="<<work.steps
+        <<" read_bytes="<<work.read_bytes<<" written_bytes="<<work.written_bytes<<" fences="<<work.fences<<'\n';
+  }
+  require(total.read_bytes==file.bytes.read_bytes-before.read && total.written_bytes==file.bytes.write_bytes-before.written &&
+      total.fences==file.bytes.flushes-before.barriers,"reclamation action I/O differed from the provider totals");
 }
 
 void print_selected_footprint(std::string_view phase,const std::shared_ptr<DenseTailRam>& file,

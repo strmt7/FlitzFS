@@ -45,7 +45,7 @@ class NativeVolumeFileReclaimer final {
   std::uint64_t projected_seal_writes(const NativeVolumeSelection&,const NativeFilesystemWriter&) const noexcept;
   bool cold_target_available() const noexcept {return phase_==Phase::idle && spare_.use_count()==1;}
   void bind_wake(const std::shared_ptr<NativeVolumeRangeWake>&) noexcept;
-  NativeVolumeReclaimProgress advance(NativeFileSession&,const std::function<StoreIdentity()>&,NativeVolumeReclaimMode,
+  NativeVolumeReclaimStep advance(NativeFileSession&,const std::function<StoreIdentity()>&,NativeVolumeReclaimMode,
       NativeSealScratchOffer);
   bool shed_scratch(std::uint64_t retained_bytes) noexcept;
   void cancel(NativeFileSession&) noexcept;
@@ -68,7 +68,7 @@ class NativeVolumeFileReclaimer final {
   SealPlans funded_seal_plans(const NativeFileSession&,std::uint64_t private_workspace_bytes) const;
   NativeVolumeReclaimProgress begin_seal(NativeFileSession&,const std::function<StoreIdentity()>&,
       const SealPlans&,NativeSealScratchOffer,StoreCompressionOptions);
-  NativeVolumeReclaimProgress advance_seal(NativeFileSession&);
+  NativeVolumeReclaimStep advance_seal(NativeFileSession&);
   void check_inactive(const NativeVolumeHeadInfo&) const;
   NativeVolumeReclaimProgress retire(const NativeVolumeHeadInfo&);
   NativeVolumeReclaimProgress advance_dense(const NativeVolumeHeadInfo&);

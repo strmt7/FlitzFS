@@ -290,6 +290,7 @@ struct NativeVolumeFile::CatalogRanges {
 
 namespace detail {
 using Progress=NativeVolumeReclaimProgress;
+using Action=NativeVolumeReclaimAction;
 NativeVolumeFileReclaimer::NativeVolumeFileReclaimer(std::shared_ptr<StoreByteIo> head,
     std::shared_ptr<NativeVolumeFile::Region> active,std::shared_ptr<NativeVolumeFile::Region> spare,
     bool recover_spare,std::shared_ptr<NativeVolumeFile::CatalogRanges> catalog):
@@ -542,48 +543,48 @@ Progress NativeVolumeFileReclaimer::begin_seal(NativeFileSession& session,const 
       spare_->capacity,plan->staging,compression,true,NativeHybridControls::compact));
   return Progress::copying;
 }
-Progress NativeVolumeFileReclaimer::advance_seal(NativeFileSession& session) {
+NativeVolumeReclaimStep NativeVolumeFileReclaimer::advance_seal(NativeFileSession& session) {
   using Stage=NativeHybridBacking::BuildPhase;
   using Region=NativeVolumeFile::Region;
   if(!seal_->source_current(session) || session.indexed_capacity_repair_generation()) {
     discard_seal();
     phase_=Phase::retiring;
-    return Progress::retiring;
+    return {Progress::retiring,Action::prepare_image};
   }
   const auto stage=seal_->phase();
   if(stage==Stage::awaiting_base) {
     if(!seal_->reduces_selected_footprint(session)) {
       discard_seal();
       phase_=Phase::retiring;
-      return Progress::retiring;
+      return {Progress::retiring,Action::prepare_image};
     }
     base_bytes_=seal_->required_store_bytes();
     if(workspace_ && base_bytes_>workspace_->offset-spare_->offset)
       fail(Error::storage_failure,"sealed base overlaps its private workspace");
     seal_->provide_store(session,Region::slice(spare_,0,base_bytes_,0,Region::pin_image(spare_)));
-    return Progress::copying;
+    return {Progress::copying,Action::prepare_image};
   }
   if(stage==Stage::awaiting_tail) {
     if(scratch_) {
-      if(scratch_->store().use_count()!=1)return Progress::pinned;
+      if(scratch_->store().use_count()!=1)return {Progress::pinned,Action::retire_workspace};
       retire_scratch();
-      return Progress::copying;
+      return {Progress::copying,Action::retire_workspace};
     }
     if(workspace_) {
-      if(workspace_.use_count()!=1)return Progress::pinned;
+      if(workspace_.use_count()!=1)return {Progress::pinned,Action::retire_workspace};
       check_inactive(session.volume_info());
       workspace_->reclaim_tail();
       if(!workspace_->extent())workspace_.reset();
-      return Progress::copying;
+      return {Progress::copying,Action::retire_workspace};
     }
     seal_->provide_store(session,Region::slice(spare_,base_bytes_,seal_->required_store_bytes(),0,
         Region::pin_image(spare_)));
-    return Progress::copying;
+    return {Progress::copying,Action::prepare_image};
   }
   if(stage!=Stage::ready) {
-    if(!seal_->advance(session))return Progress::copying;
+    if(!seal_->advance(session))return {Progress::copying,Action::prepare_image};
     phase_=Phase::ready;
-    return Progress::ready;
+    return {Progress::ready,Action::prepare_image};
   }
   phase_=Phase::uncertain;
   std::shared_ptr<NativeHybridBacking> replacement;
@@ -591,10 +592,10 @@ Progress NativeVolumeFileReclaimer::advance_seal(NativeFileSession& session) {
   discard_seal();
   if(!published) {
     phase_=Phase::retiring;
-    return Progress::retiring;
+    return {Progress::retiring,Action::publish_image};
   }
   adopt_selection();
-  return Progress::published;
+  return {Progress::published,Action::publish_image};
 }
 
 Progress NativeVolumeFileReclaimer::advance_dense(const NativeVolumeHeadInfo& current) {
@@ -604,10 +605,11 @@ Progress NativeVolumeFileReclaimer::advance_dense(const NativeVolumeHeadInfo& cu
   }catch(const std::exception&){phase_=Phase::failed;return Progress::failed;}
 }
 
-Progress NativeVolumeFileReclaimer::advance(NativeFileSession& session,const std::function<StoreIdentity()>& identity,
+NativeVolumeReclaimStep NativeVolumeFileReclaimer::advance(NativeFileSession& session,const std::function<StoreIdentity()>& identity,
     NativeVolumeReclaimMode mode,NativeSealScratchOffer scratch) {
   if(mode==NativeVolumeReclaimMode::shorten_packed_tail)
-    return dense_work_pending(session,mode)?advance_dense(session.volume_info()):Progress::idle;
+    return dense_work_pending(session,mode)?NativeVolumeReclaimStep{advance_dense(session.volume_info()),Action::pack_tail}:
+        NativeVolumeReclaimStep{};
   const auto allow_cold=mode==NativeVolumeReclaimMode::include_cold;
   const auto workspace=scratch.create?scratch.bytes:0;
   const bool image_pending=image_work_pending(session,allow_cold,workspace);
@@ -615,23 +617,24 @@ Progress NativeVolumeFileReclaimer::advance(NativeFileSession& session,const std
       (phase_==Phase::retiring && spare_.use_count()!=1))) {
     std::optional<OptimizationCatalogSelection> selected;
     const auto sequence=session.catalog_retirement_selection(selected);
-    if(catalog_->pending(sequence,selected))return catalog_->retire(sequence,selected);
+    if(catalog_->pending(sequence,selected))return {catalog_->retire(sequence,selected),Action::retire_catalog};
   }
   if(phase_==Phase::retiring) {
+    const auto action=scratch_?Action::retire_workspace:Action::retire_inactive_image;
     try {
       if(scratch_) {
         retire_scratch();
-        return Progress::retiring;
+        return {Progress::retiring,action};
       }
-      return retire(session.volume_info());
+      return {retire(session.volume_info()),action};
     }
-    catch(const std::exception&){phase_=Phase::failed;return Progress::failed;}
+    catch(const std::exception&){phase_=Phase::failed;return {Progress::failed,action};}
   }
   const bool release_only=mode==NativeVolumeReclaimMode::release_backing && !identity;
   if(dense_work_pending(session,mode) && (release_only || !image_work_pending(session,false)))
-    return advance_dense(session.volume_info());
-  if(phase_==Phase::idle && !identity)return Progress::idle;
-  if(!image_pending)return Progress::idle;
+    return {advance_dense(session.volume_info()),Action::pack_tail};
+  if(phase_==Phase::idle && !identity)return {};
+  if(!image_pending)return {};
   try {
     if(seal_)return advance_seal(session);
     if(phase_==Phase::idle) {
@@ -651,7 +654,7 @@ Progress NativeVolumeFileReclaimer::advance(NativeFileSession& session,const std
           const auto plans=funded_seal_plans(session,workspace);
           const auto sealed=begin_seal(session,identity,plans,scratch,
               fuse?foreground->compression:StoreCompressionOptions{});
-          if(sealed!=Progress::idle || !cold_pending)return sealed;
+          if(sealed!=Progress::idle || !cold_pending)return {sealed,Action::prepare_image};
         }
       }
       auto rewrite=reclaim?PagedRewriteMode::reconcile_foreground:PagedRewriteMode::cold_compression;
@@ -666,35 +669,36 @@ Progress NativeVolumeFileReclaimer::advance(NativeFileSession& session,const std
         }
       }
       if(!session.begin_idle_compaction_impl(NativeVolumeFile::Region::pin_image(spare_),identity(),true,rewrite))
-        return Progress::idle;
+        return {Progress::idle,Action::prepare_image};
       phase_=Phase::copying;
-      return Progress::copying;
+      return {Progress::copying,Action::prepare_image};
     }
     if(phase_==Phase::copying) {
       switch(session.advance_recompression()) {
-        case NativeFileSession::RecompressionProgress::copying:return Progress::copying;
-        case NativeFileSession::RecompressionProgress::ready:phase_=Phase::ready;return Progress::ready;
+        case NativeFileSession::RecompressionProgress::copying:return {Progress::copying,Action::prepare_image};
+        case NativeFileSession::RecompressionProgress::ready:
+          phase_=Phase::ready;return {Progress::ready,Action::prepare_image};
         case NativeFileSession::RecompressionProgress::declined:
-          phase_=Phase::idle;return Progress::idle; // The screen wrote no image bytes.
+          phase_=Phase::idle;return {Progress::idle,Action::prepare_image}; // The screen wrote no image bytes.
         case NativeFileSession::RecompressionProgress::stale:
-          abandoned_bytes_=spare_->extent();phase_=Phase::retiring;return Progress::retiring;
+          abandoned_bytes_=spare_->extent();phase_=Phase::retiring;return {Progress::retiring,Action::prepare_image};
       }
     }
     if(session.idle_compaction_preparation_pending()) {
       phase_=Phase::copying;
-      return Progress::copying;
+      return {Progress::copying,Action::prepare_image};
     }
     phase_=Phase::uncertain;
     if(!session.publish_staged_recompression(true,true)) {
-      abandoned_bytes_=spare_->extent();phase_=Phase::retiring;return Progress::retiring;
+      abandoned_bytes_=spare_->extent();phase_=Phase::retiring;return {Progress::retiring,Action::publish_image};
     }
     adopt_selection();
-    return Progress::published;
+    return {Progress::published,Action::publish_image};
   }catch(const std::exception&) {
     if(session.poisoned()){phase_=Phase::uncertain;throw;}
     abandoned_bytes_=spare_->extent();
     abandon(session);
-    return Progress::failed;
+    return {Progress::failed};
   }
 }
 

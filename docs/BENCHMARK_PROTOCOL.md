@@ -822,6 +822,34 @@ after retirement. Measure allocator and retirement writes separately
 before interpreting the charge as a physical write forecast.
 [Seal funding and provider traffic evidence](evidence/cloud-dense-seal-funding-2026-12-04.json)
 
+### Attribute seal writes by action
+
+The dense rewrite profile prints one `settlement_action` row for every
+action attempted within a reported settlement. It samples the same RAM
+provider counters around each step. Preparation includes the funding
+and candidate work, publication counts the selected-image handoff, and
+private workspace release is measured separately from inactive-image
+retirement and tail packing. An attempted action can have zero writes.
+Sum the action reads, writes and fences to reproduce the complete
+settlement row. The profile checks this reconciliation during every run.
+
+Run the ordered and expanded Go fixtures with both failure units using
+`independent-deferred-cold prior/ 8 4`. Compare the first
+`quiescent_settlement` and its action rows with the funding quote taken
+before any of that work begins.
+
+| Expanded Go fixture | Preparation writes | Publication writes | Workspace and inactive-image retirement writes | Tail packing writes |
+| --- | ---: | ---: | ---: | ---: |
+| 4 KiB | 3,411,575 | 131,072 | 480 | 1,049,088 |
+| 64 KiB | 3,010,455 | 131,072 | 512 | 1,508,192 |
+
+Tail packing used eight and twelve fences, respectively. Preparation
+already exceeded the complete planned write charge at both failure
+units. The ordered 64 KiB fixture had no file-backed seal and issued no
+quiescent work. All four replays matched the prior whole-phase results
+and verified the retained and selected bytes through CPU readback.
+[Seal write attribution evidence](evidence/cloud-reclamation-action-io-2026-12-04.json)
+
 ### Measure dense reclamation estimate cost
 
 Build the Release test executable `flitzfs_native_volume_file_tests` and

@@ -3874,6 +3874,7 @@ void dense_seal_workspace_alignment() {
   const auto sibling=cold_test_payload(130011);
   const Bytes sparse(640*1024);
   using Mode=NativeVolumeReclaimMode;
+  using Action=NativeVolumeReclaimAction;
   std::uint64_t initial=0,settled=0;
   std::optional<NativeDenseSealFunding> charged;
   {
@@ -3892,6 +3893,7 @@ void dense_seal_workspace_alignment() {
     }
     initial=file->extent();
     unsigned next=72,published=0;
+    bool retired_workspace=false,retired_image=false,packed_tail=false;
     for(unsigned step=0;step<6000 && session.persistent_reclamation_pending(Mode::include_cold);++step) {
       const auto mode=session.persistent_reclamation_pending(Mode::shorten_packed_tail)?
           Mode::shorten_packed_tail:Mode::include_cold;
@@ -3900,21 +3902,26 @@ void dense_seal_workspace_alignment() {
       require(file->bytes.calls==calls && file->bytes.read_calls==reads && file->admission_calls()==admissions,
           "seal funding quote used the backing");
       const auto prior=session.optimization_info().settled_input_bytes;
-      const auto progress=session.advance_persistent_reclamation([&]{return id(next++);},mode);
+      const auto [progress,action]=session.advance_persistent_reclamation_step([&]{return id(next++);},mode);
       require(progress!=Reclaim::failed,"fitted cold-seal workspace did not admit its checked footprint");
       if(estimate && progress==Reclaim::copying && session.idle_compaction_preparation_pending() &&
           !session.idle_compaction_progress()) {
         const auto next_settlement=session.optimization_info().settled_input_bytes;
-        require(!charged && estimate->funding && estimate->funding->funded() && estimate->funding->planned_write_bytes &&
+        require(action==Action::prepare_image && !charged && estimate->funding && estimate->funding->funded() &&
+            estimate->funding->planned_write_bytes &&
             prior && next_settlement && *next_settlement>=*prior &&
             *next_settlement-*prior==estimate->funding->required_input_bytes,
             "cold seal funding quote differed from its durable reservation");
         charged=estimate->funding;
       }
+      if(progress==Reclaim::published)require(action==Action::publish_image,"seal publication action was lost");
+      retired_workspace|=action==Action::retire_workspace;
+      retired_image|=action==Action::retire_inactive_image;
+      packed_tail|=action==Action::pack_tail;
       published+=progress==Reclaim::published;
     }
     settled=file->extent();
-    require(charged && published==2 && session.volume_info().selection.sealed_range &&
+    require(charged && retired_workspace && retired_image && packed_tail && published==2 && session.volume_info().selection.sealed_range &&
         session.volume_info().selection.epoch==3 && settled<initial &&
         !session.persistent_reclamation_pending(Mode::include_cold),"packed cold sealing did not complete and retire");
   }

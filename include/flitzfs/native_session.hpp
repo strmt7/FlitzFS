@@ -131,6 +131,14 @@ struct NativeOptimizationBudgetPublication {
   NativeOptimizationInfo state;
 };
 enum class NativeVolumeReclaimProgress {idle,copying,ready,published,retiring,pinned,failed};
+/// Work selected by one reclamation step. A selected action can defer or fail.
+enum class NativeVolumeReclaimAction {
+  none,prepare_image,retire_workspace,publish_image,retire_inactive_image,retire_catalog,pack_tail
+};
+struct NativeVolumeReclaimStep {
+  NativeVolumeReclaimProgress progress=NativeVolumeReclaimProgress::idle;
+  NativeVolumeReclaimAction action=NativeVolumeReclaimAction::none;
+};
 // Request packing only within an otherwise admitted logical reclaim. A
 // stale packing candidate falls back to foreground-reconciled reclaim.
 enum class NativeVolumeReclaimMode {logical_only,release_backing,include_cold,shorten_packed_tail,pack_short_inodes};
@@ -443,6 +451,14 @@ class NativeFileSession final {
   /// @return Progress of the admitted step.
   /// @throws NativeFsError If the session is fenced or moved from. Uncertain publication can propagate provider errors.
   NativeVolumeReclaimProgress advance_persistent_reclamation(const std::function<StoreIdentity()>& next_identity,
+      NativeVolumeReclaimMode mode,detail::NativeSealScratchOffer scratch={});
+  /// Advance the same serialized step and report its selected backing action.
+  /// @param[in] next_identity Factory called when starting a new image, or empty to skip new image creation.
+  /// @param[in] mode Requested work.
+  /// @param[in] scratch Optional private workspace offer for sealing.
+  /// @return Step progress and action for attributing any provider work.
+  /// @throws NativeFsError If the session is fenced or moved from. Uncertain publication can propagate provider errors.
+  NativeVolumeReclaimStep advance_persistent_reclamation_step(const std::function<StoreIdentity()>& next_identity,
       NativeVolumeReclaimMode mode,detail::NativeSealScratchOffer scratch={});
   // One memory-only cleanup step after a fresh resource observation.
   bool shed_persistent_seal_scratch(std::uint64_t retained_bytes) noexcept;

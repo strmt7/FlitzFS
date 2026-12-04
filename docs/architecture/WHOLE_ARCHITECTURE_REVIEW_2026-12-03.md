@@ -227,6 +227,14 @@ later seal offers did no work. Treat the current charge as a policy debit
 when testing the benefit of a lifetime-aware schedule.
 [Seal funding and provider traffic](../BENCHMARK_PROTOCOL.md#compare-seal-funding-with-counted-writes)
 
+Action-level accounting assigns 1.05 MB of the expanded 4 KiB seal to
+tail packing after selection, and 3.41 MB to preparing the image.
+Preparation alone exceeded the 2.07 MB planned charge. A candidate that
+reduces the final number of dense slots can still add traffic in either
+phase. Include both costs in any layout comparison before changing the
+funding rule.
+[Seal write attribution](../BENCHMARK_PROTOCOL.md#attribute-seal-writes-by-action)
+
 Together, the compact selector and unmapped advice range cut 192 KiB
 from the small 4 KiB trials. In the revision replays, journal creation
 cost the same two dense slots that sealing saved at 4 KiB. Leaving advice

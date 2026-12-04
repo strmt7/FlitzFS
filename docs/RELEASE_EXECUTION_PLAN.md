@@ -721,6 +721,13 @@ counts and complete read, write and image bytes for the mounted trace.
    journal reservation and provider traffic to distinguish a funded
    layout from a seal that pays back during its expected lifetime.
    [Funding and traffic measurements](BENCHMARK_PROTOCOL.md#compare-seal-funding-with-counted-writes)
+
+   The expanded Go seal at 4 KiB wrote 3.41 MB in preparation and 1.05 MB
+   in tail packing. At 64 KiB those costs were 3.01 MB and 1.51 MB.
+   Workspace and inactive-image retirement together wrote at most 512
+   bytes in either replay. Compare changes to preparation write traffic
+   and the tail relocation schedule against the same verified image.
+   [Seal write attribution](BENCHMARK_PROTOCOL.md#attribute-seal-writes-by-action)
 5. Compare a calibrated hand-tuned policy against a compact offline ranker
    and adaptive selection on chronological observations. Use predicted net
    full-volume size first, subject to a tested range-read envelope and

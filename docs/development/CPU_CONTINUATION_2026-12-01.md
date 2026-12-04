@@ -750,6 +750,13 @@ execution and mounted client behavior in the Windows hardware run.
     these fields paired with the actual journal charge and provider
     traffic when evaluating a lifetime-aware admission policy.
     [Seal funding and provider traffic](../BENCHMARK_PROTOCOL.md#compare-seal-funding-with-counted-writes)
+18. Use the action-aware Go profiles to price changes to seal preparation
+    and tail packing independently. Preparation exceeded the planner's
+    full charge at both failure units. Tail packing added about 1.05 MB
+    at 4 KiB and 1.51 MB at 64 KiB. Preserve publication and retirement
+    proof when comparing changes, and verify provider reads, byte writes,
+    fences and settled size against the matched CPU control.
+    [Action-level seal traffic](../BENCHMARK_PROTOCOL.md#attribute-seal-writes-by-action)
 
 ### E06 · Protected representation and evolution
 

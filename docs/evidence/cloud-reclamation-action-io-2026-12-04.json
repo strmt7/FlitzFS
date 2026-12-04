@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T01:38:44+00:00",
+  "base_commit": "82c13a8cd96abdaaf86c96453d01940b87693417",
+  "base_tree": "9e43d455af592fff16d271b36241f51452228729",
+  "source_blobs": {
+    "include/flitzfs/native_session.hpp": "7bdc6a4a184caf7dc3884534a8940ab09138a3a3",
+    "src/native_session.cpp": "9280f4935b5998e39479e0d2f22d5d24b41fde53",
+    "src/native_volume_file.cpp": "268f452adf069e42b769227a1cb4466322673f13",
+    "src/native_volume_file_reclaimer.hpp": "1f1ad36b86ace4c69b069e867b1f23dd8c42326c",
+    "tests/profile_dense_rewrite.cpp": "60794ccc57ba6b546067ea56b591d22bc18aa057",
+    "tests/test_native_volume_file.cpp": "fa68079bf7a232eba1dbd044b1432e2b2f5f2669"
+  },
+  "scope": "Linux x64 Release raw and pinned Zstandard/LZ4 tests, modeled ordinary dense file I/O and Windows x64 cross syntax.",
+  "method": "Take provider-counter deltas around a serialized reclamation step and bucket them under the action returned by the engine. Use ordered and expanded frozen Go trees, both failure units, independent encoding and deferred seal after revision retirement. Match each earlier profile log byte-for-byte after excluding the new action rows, including the four edited reopens, original totals and byte verification. Validate publication and retirement action labels in the aligned dense seal test.",
+  "boundary": "The profile counts modeled provider operations, including all counted reads, writes and fences for the selected action. Preparation includes the reserve and candidate stages. Tail packing includes relocation and shortening. CPU RAM evidence does not establish timing, provider allocation or device write amplification.",
+  "action_columns": [
+    "steps",
+    "read_bytes",
+    "written_bytes",
+    "fences"
+  ],
+  "total_columns": [
+    "read_bytes",
+    "written_bytes",
+    "fences"
+  ],
+  "profiles": {
+    "revisions-ordered.4096": {
+      "planned_writes": 745472,
+      "published_seal": true,
+      "settled_file_bytes": 917504,
+      "total": [4564048, 1837147, 36],
+      "actions": {
+        "prepare_image": [53, 2331600, 1311483, 17],
+        "retire_workspace": [1, 131488, 256, 2],
+        "publish_image": [1, 394832, 131072, 3],
+        "retire_inactive_image": [1, 131488, 256, 2],
+        "pack_tail": [6, 1574640, 394080, 12]
+      },
+      "log_sha256": "01131697de1c8a0e81f7bc46f96d852054b3a8f75f0042ce6290bc68ed1a9078",
+      "prior_log_sha256": "b0c6b01af35145f9a24929e3133d59cf920ee69c2367271488e884108e3c531b"
+    },
+    "revisions-ordered.65536": {
+      "planned_writes": null,
+      "published_seal": false,
+      "settled_file_bytes": 1048576,
+      "total": [0, 0, 0],
+      "actions": {},
+      "log_sha256": "8253fddca05860dbe5a79e11763ca92f639520d9ff3e6dfcd9e39844db89a371",
+      "prior_log_sha256": "2a9ffc4ba4443a887335e707ebd3d952192f8da38e540008f9c25822e091b4d3"
+    },
+    "revisions-expanded.4096": {
+      "planned_writes": 2072576,
+      "published_seal": true,
+      "settled_file_bytes": 1572864,
+      "total": [12039752, 4592215, 30],
+      "actions": {
+        "prepare_image": [159, 8698000, 3411575, 15],
+        "retire_workspace": [1, 131488, 256, 2],
+        "publish_image": [1, 456280, 131072, 3],
+        "retire_inactive_image": [1, 131456, 224, 2],
+        "pack_tail": [4, 2622528, 1049088, 8]
+      },
+      "log_sha256": "c3bdd6a95d9d0ce5638766399ae5ad963482dac2516e2dffe09fc0d2a1b837a5",
+      "prior_log_sha256": "808f324fcf6dfeb54087938ce2906fdcd88b0a12f372e661fde1925e63390354"
+    },
+    "revisions-expanded.65536": {
+      "planned_writes": 2490368,
+      "published_seal": true,
+      "settled_file_bytes": 2031616,
+      "total": [14318296, 4650231, 36],
+      "actions": {
+        "prepare_image": [113, 9628240, 3010455, 17],
+        "retire_workspace": [1, 131488, 256, 2],
+        "publish_image": [1, 624216, 131072, 3],
+        "retire_inactive_image": [1, 131488, 256, 2],
+        "pack_tail": [6, 3802864, 1508192, 12]
+      },
+      "log_sha256": "9446a5ee8d7a8caebd977b48a2c0c3626813a05e451f6e3f91125e3b35533f6c",
+      "prior_log_sha256": "c7a742f147b2cdea5b8db5f37dde8b24e96024a72589045d6b85e632dd48e9d3"
+    }
+  },
+  "linux_ctest_names": [
+    "optimization_budget_crash_model",
+    "bounded_native_filesystem",
+    "bounded_paged_object_store",
+    "bounded_paged_compact_roots",
+    "bounded_native_name_index",
+    "bounded_native_indexed_volume",
+    "bounded_native_indexed_reopen_replicas",
+    "bounded_native_indexed_inline_files",
+    "bounded_native_indexed_packed_inodes",
+    "bounded_native_indexed_ownership_shadow",
+    "bounded_native_volume_file",
+    "bounded_native_volume_file_selected_recovery",
+    "bounded_native_volume_file_repair_recovery",
+    "bounded_native_volume_file_range_publication_cuts",
+    "bounded_native_volume_file_packed_range",
+    "bounded_native_volume_file_dense_allocation",
+    "bounded_native_volume_file_dense_session",
+    "bounded_native_volume_file_dense_session_cuts",
+    "bounded_native_volume_file_dense_tail",
+    "bounded_native_volume_file_dense_cross_group",
+    "bounded_native_volume_file_catalog_ranges",
+    "bounded_native_volume_file_near_full_seal",
+    "bounded_native_volume_file_private_seal_credit",
+    "bounded_native_volume_file_sealed_ranges",
+    "bounded_native_volume_file_overwrite_rename_cuts"
+  ],
+  "linux_logs_sha256": {
+    "raw-build.log": "359f1e20af87a717b9cb15c3d2e071a659246d8126b300e1c714b51532f4fe86",
+    "raw-tests.log": "fdd181c4f78d6e4d841b71195818285e0118470a35caf09c9dc22f74c6e790d8",
+    "codecs-build.log": "eff3a7042bdb47ebc181a9f6855247088a6cc7fe204e29314960331025a16571",
+    "codecs-tests.log": "74afa8e2e4641626c1e1b9d2f30a6086482c125dec0a846396a3fbb9855d9a31"
+  },
+  "codecs": {
+    "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+    "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+  },
+  "windows_cross_syntax": {
+    "compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "units": [
+      "src/native_volume_file.cpp",
+      "src/native_session.cpp",
+      "tests/test_native_volume_file.cpp",
+      "tests/profile_dense_rewrite.cpp"
+    ],
+    "documentation_errors_enabled": true,
+    "unchanged_parent_warnings": 22,
+    "logs_sha256": {
+      "windows-syntax.log": "e56b509e62fe54e2a91e67a64482e31f0d2e582b5510b6ec0aa786db951b6dd1",
+      "windows-parent-syntax.log": "2936ddaaf4c70bf75cee7983be2b8c24872810f79385a477d136a6412aab3bf3"
+    }
+  }
+}

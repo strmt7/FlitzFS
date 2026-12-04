@@ -664,6 +664,15 @@ Host allocation, write funding, staging and publication still use their
 existing checks.
 [Measured seal bounds](BENCHMARK_PROTOCOL.md#compare-estimated-and-observed-seal-footprint)
 
+`advance_persistent_reclamation_step` returns both a progress result and
+the backing action chosen during that step. It identifies preparation,
+workspace release, publication, inactive-image retirement, catalog
+retirement and tail packing. A pinned step can report a retirement
+action with zero provider writes. Attribute I/O counters over each call
+to its returned action. Callers that only need progress can continue to
+use `advance_persistent_reclamation`.
+[Action-level settlement profiling](BENCHMARK_PROTOCOL.md#attribute-seal-writes-by-action)
+
 The file workspace starts at the high end of the inactive range and the
 base starts at its beginning. The planner bounds the packed candidate
 from the checked live object count and stored bytes and allows for the

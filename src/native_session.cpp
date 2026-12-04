@@ -1018,9 +1018,12 @@ NativeVolumeReclaimProgress NativeFileSession::advance_persistent_reclamation(
 }
 NativeVolumeReclaimProgress NativeFileSession::advance_persistent_reclamation(
     const std::function<StoreIdentity()>& next_identity,NativeVolumeReclaimMode mode,detail::NativeSealScratchOffer scratch) {
+  return advance_persistent_reclamation_step(next_identity,mode,scratch).progress;
+}
+NativeVolumeReclaimStep NativeFileSession::advance_persistent_reclamation_step(
+    const std::function<StoreIdentity()>& next_identity,NativeVolumeReclaimMode mode,detail::NativeSealScratchOffer scratch) {
   auto& self=ready();
-  return self.persistent_reclaimer?self.persistent_reclaimer->advance(*this,next_identity,mode,scratch):
-      NativeVolumeReclaimProgress::idle;
+  return self.persistent_reclaimer?self.persistent_reclaimer->advance(*this,next_identity,mode,scratch):NativeVolumeReclaimStep{};
 }
 bool NativeFileSession::shed_persistent_seal_scratch(std::uint64_t retained_bytes) noexcept {
   return !poisoned() && impl_->persistent_reclaimer && impl_->persistent_reclaimer->shed_scratch(retained_bytes);
