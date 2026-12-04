@@ -5,6 +5,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import subprocess
 import tempfile
 
 from bind_installed_amd_package import bind, bounded_file
@@ -34,11 +36,33 @@ def inspect_binary(data, expected_delayed):
     return sorted(set(imports))
 
 
-def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sha256=None, *, recovery=None):
+def checkout_binding(root, expected_commit):
+    """Return the commit and tree of a clean, exact checkout at root."""
+    require(re.fullmatch(r"[0-9a-f]{40}", expected_commit), "Expected a full source commit")
+    root = root.resolve(strict=True)
+    git = ["git", "-C", str(root)]
+    checkout = subprocess.run([*git, "rev-parse", "--show-toplevel"], check=True,
+                              capture_output=True, text=True, encoding="utf-8", timeout=5)
+    require(Path(checkout.stdout.removesuffix("\n")).resolve(strict=True) == root,
+            "Expected the root of the source checkout")
+    head = subprocess.run([*git, "rev-parse", "HEAD", "HEAD^{tree}"], check=True,
+                          capture_output=True, text=True, encoding="ascii", timeout=5)
+    commit, tree = head.stdout.splitlines()
+    require(commit == expected_commit and re.fullmatch(r"[0-9a-f]{40}", tree),
+            "Checkout differs from the selected source revision")
+    comparison = subprocess.run([*git, "diff", "--quiet", commit, "--"], timeout=5)
+    require(comparison.returncode == 0, "Bundle binding requires unmodified tracked source")
+    return dict(commit=commit, tree=tree)
+
+
+def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sha256=None, *,
+          recovery=None, source_root=None, source_commit=None):
     require(os.name == "nt", "Native Windows bundle required")
     require((winfsp is None) == (winfsp_sha256 is None), "WinFsp DLL and build digest must be supplied together")
     require((amd_package is None) == (amd_sha256 is None), "AMD package and approved digest must be supplied together")
     require(amd_package is None or winfsp is not None, "Installed AMD routing requires the Explorer helper")
+    require((source_root is None) == (source_commit is None), "Source root and commit must be supplied together")
+    source = checkout_binding(source_root, source_commit) if source_root is not None else None
 
     application = bounded_file(app, 32 * 1024**2)
     expected_delayed = [WINFSP] if winfsp else []
@@ -106,6 +130,8 @@ def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sh
     if recovery_bytes is not None:
         manifest["recovery_entry_point"] = RECOVERY
         manifest["recovery_os_imports"] = recovery_audit["os_imports"]
+    if source is not None:
+        manifest["source"] = source
     with (root / "bundle.json").open("x", encoding="utf-8", newline="\n") as report:
         json.dump(manifest, report, indent=2)
         report.write("\n")
@@ -121,9 +147,12 @@ def main():
     parser.add_argument("--winfsp-sha256")
     parser.add_argument("--amd-package", type=Path)
     parser.add_argument("--amd-manifest-sha256")
+    parser.add_argument("--source-root", type=Path)
+    parser.add_argument("--source-commit")
     args = parser.parse_args()
     output = stage(args.app, args.parent, args.winfsp, args.winfsp_sha256,
-                   args.amd_package, args.amd_manifest_sha256, recovery=args.recovery)
+                   args.amd_package, args.amd_manifest_sha256, recovery=args.recovery,
+                   source_root=args.source_root, source_commit=args.source_commit)
     print(f"Volume helper bundle: {output}")
 
 

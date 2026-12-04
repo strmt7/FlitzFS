@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 169,173 lines with no pending
+coverage. The current inventory has 504 files and 169,263 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1676,6 +1676,11 @@ for the full product criteria.
 | [Idle retirement offer contract](../../include/flitzfs/native_maintenance.hpp) | `4386454f3a62e2a20056c7c3bd3be0f57df68a39` | 1–106 | State when a blocked inode reaper admits an explicit interior offer. |
 | [Native reaper reserve matrix](../../tests/test_native_volume_file.cpp) | `5b3dd450e5180da468bd5cd7103113c8ccad2efc` | 1–6,941 | Compare staged and single-offer recovery, read-only funding inventory, held and superseded readers, and exact independent writable restart at both failure units. |
 | [Reserve matrix registration](../../CMakeLists.txt) | `a1612b7de4af4271e27176e01e522f6db5f44f3f` | 1–1,512 | Run the backlog funding matrix as an independently timed portable test. |
+| [Explorer staging source option](../../CMakeLists.txt) | `37fe3dfa060bdc7092ee90e75123a4192503a89c` | 1–1,517 | Pass the selected source root and expected commit to the portable packaging target. |
+| [Fresh Explorer build selection](../../tools/ci/build_windows_native.ps1) | `0e15f58abcdf070469a1812c15bb18b3a2250eab` | 1–96 | Use the already checked source commit for the fresh hosted Explorer configuration. |
+| [Exact checkout binding during staging](../../tools/ci/stage_volume_app.py) | `449771bdd1950e53ead5506de26851cfb78ccb7c` | 1–160 | Resolve the Git root, check tracked bytes before staging, and record the commit and tree. |
+| [Explorer bundle requalification](../../tools/ci/check_explorer_app.py) | `e9ccae774069609be1a72fab0edf19ca553a0ccb` | 1–185 | Reconcile the manifest with the checkout, exact executables, actual helper imports and pinned WinFsp image. |
+| [Source-binding controls](../../tools/ci/test_stage_volume_app.py) | `d88077cbf6d1a14a409f50e8e89aa7d36e3dc080` | 1–151 | Exercise clean and modified Git checkouts, fallback staging, altered imports and exact companion bytes. |
 
 ### Verification after review
 

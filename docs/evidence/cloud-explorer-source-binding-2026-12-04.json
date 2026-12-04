@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-04",
+  "source_parent": "83822f313657d8e236fcd62990b52d1304d40081",
+  "candidate_source_git_blobs": {
+    "CMakeLists.txt": "37fe3dfa060bdc7092ee90e75123a4192503a89c",
+    "tools/ci/build_windows_native.ps1": "0e15f58abcdf070469a1812c15bb18b3a2250eab",
+    "tools/ci/stage_volume_app.py": "449771bdd1950e53ead5506de26851cfb78ccb7c",
+    "tools/ci/check_explorer_app.py": "e9ccae774069609be1a72fab0edf19ca553a0ccb",
+    "tools/ci/test_stage_volume_app.py": "d88077cbf6d1a14a409f50e8e89aa7d36e3dc080"
+  },
+  "linux_control": {
+    "command": "python3 -B tools/ci/test_stage_volume_app.py -v",
+    "tests_passed": 4,
+    "log_sha256": "e4e3444b2278cfb33a4707c57fc196a4e23ad32e39572e9c516f674c9e782c6b",
+    "method": "Exercise bounded PE64 fixtures against a real disposable Git checkout. Model the Windows host admission, compare the exact staged bytes, and check that malformed or changed source selection refuses before a bundle directory is created.",
+    "cases": [
+      "Unbound standalone bundle",
+      "Missing source pair, abbreviated and different commit, nested checkout, dirty source",
+      "Valid commit and tree, wrong tree, helper and WinFsp import mismatch, different companion build",
+      "Recovery executable subsystem, architecture and dependency refusals"
+    ]
+  },
+  "powershell_parse": "PowerShell 7.7.0 parsed the named option inside the Explorer branch",
+  "qualification_next": "Run the exact-source Explorer workflow on Windows and confirm the archived relocation receipt and bundle record the same Git tree. Compiler and linked codec material receipts and signed installation remain separate tasks."
+}

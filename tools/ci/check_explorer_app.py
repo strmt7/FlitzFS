@@ -5,7 +5,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import re
 import stat
 import subprocess
 import sys
@@ -13,7 +12,7 @@ import tempfile
 
 from bind_installed_amd_package import bounded_file, unique_object
 from check_portable_cpu import audit_windows_cpu, check_native_salvage_prefix, check_native_volume_recovery, require
-from stage_volume_app import APP, RECOVERY, WINFSP, digest
+from stage_volume_app import APP, RECOVERY, WINFSP, checkout_binding, digest, inspect_binary
 
 
 TOOLS = Path(__file__).resolve().parents[1]
@@ -33,7 +32,7 @@ def write_new(path, data):
         output.write(data)
 
 
-def capture_stage(build, provenance, source_commit):
+def capture_stage(build, provenance, source):
     staged = list(build.glob("flitzfs-volume-*"))
     require(len(staged) == 1, "Expected one freshly staged Explorer bundle")
     bundle = owned_directory(staged[0])
@@ -45,6 +44,7 @@ def capture_stage(build, provenance, source_commit):
             and manifest["recovery_entry_point"] == RECOVERY
             and manifest["approved_amd_manifest_sha256"] is None,
             "Expected CPU-only Explorer stage with a private WinFsp runtime and recovery executable")
+    require(manifest.get("source") == source, "Explorer bundle differs from the checkout revision")
     require({path.name for path in bundle.iterdir()} == {APP, WINFSP, RECOVERY, "bundle.json"},
             "Unexpected files in the Explorer bundle")
     maximum = {APP: 32 * 1024**2, WINFSP: 8 * 1024**2, RECOVERY: 32 * 1024**2}
@@ -55,12 +55,15 @@ def capture_stage(build, provenance, source_commit):
     for name in (APP, RECOVERY):
         require(payloads[name] == bounded_file(build / "Release" / name, maximum[name]),
                 f"Staged {name} differs from the selected build")
+    require(inspect_binary(payloads[APP], [WINFSP]) == manifest["application_os_imports"]
+            and inspect_binary(payloads[WINFSP], []) == manifest["winfsp_os_imports"],
+            "Helper or WinFsp imports differ from the bundle manifest")
     require(audit_windows_cpu(payloads[RECOVERY])["os_imports"] == manifest["recovery_os_imports"],
             "Staged recovery imports differ from the bundle manifest")
 
     sdk_record = json.loads(provenance, object_pairs_hook=unique_object)
     lock = json.loads(bounded_file(TOOLS / "winfsp-sdk-lock.json", 16 * 1024))
-    require(sdk_record["commit"] == source_commit and sdk_record["profile"] == "Stable"
+    require(sdk_record["commit"] == source["commit"] and sdk_record["profile"] == "Stable"
             and sdk_record["dependency"] == lock and sdk_record["msi_bytes"] == lock["bytes"]
             and all(sdk_record[key] is False for key in ("driver_evidence", "driver_installed", "driver_loaded")),
             "WinFsp provenance differs from the exact-source user-mode SDK profile")
@@ -131,10 +134,10 @@ def main():
     args = parser.parse_args()
     require(os.name == "nt", "Explorer qualification requires Windows")
     source_commit = os.environ["GITHUB_SHA"]
-    require(re.fullmatch(r"[a-f0-9]{40}", source_commit), "Exact source commit is required")
+    source = checkout_binding(TOOLS.parent, source_commit)
     build = owned_directory(args.build_dir.absolute()).resolve(strict=True)
     sdk_provenance = bounded_file(Path(os.environ["FLITZFS_WINFSP_PROVENANCE"]), 64 * 1024)
-    manifest, payloads = capture_stage(build, sdk_provenance, source_commit)
+    manifest, payloads = capture_stage(build, sdk_provenance, source)
     harness = build / "Release" / ATTACHMENTS
     harness_digest = digest(bounded_file(harness, 32 * 1024**2))
 
@@ -170,7 +173,8 @@ def main():
                               ["--check-installation"], 5))
 
     recovery = check_bundled_recovery(owned, evidence, matching / RECOVERY, build / "Release" / RECOVERY_FIXTURES)
-    receipt = dict(source_commit=source_commit, profile="Explorer helper, callbacks, directory retirement and CPU recovery",
+    receipt = dict(source_commit=source_commit, source_tree=source["tree"],
+                   profile="Explorer helper, callbacks, directory retirement and CPU recovery",
                    bundle_sha256=digest(manifest), sdk_provenance_sha256=digest(sdk_provenance),
                    attachment_harness_sha256=harness_digest, cases=cases, recovery=recovery)
     write_new(evidence / "explorer-qualification.json", (json.dumps(receipt, indent=2) + "\n").encode("utf-8"))

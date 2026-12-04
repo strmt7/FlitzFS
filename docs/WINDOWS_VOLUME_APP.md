@@ -22,10 +22,19 @@ The target creates a new `flitzfs-volume-*` directory in the build
 tree. It verifies the helper's AMD64 PE imports before staging. An
 Explorer build includes the exact WinFsp DLL bound to the executable
 and the approved AMD files, when configured, in the expected `amd`
-layout. The completed directory contains `bundle.json` with import
-and file digests. Each run creates a separate directory, so another
-application's installation or package can stay under its original
-ownership.
+layout. The target also stages the standalone `flitzfs.exe` CPU recovery
+tool. The completed directory contains `bundle.json` with the import
+lists and file digests. Each run creates a separate development bundle.
+
+The Explorer qualification build sets
+`FLITZFS_VOLUME_BUNDLE_SOURCE_COMMIT` to its full Git commit. Staging checks
+the checkout and records its commit and tree in `bundle.json`. The
+relocation check matches both values, compares the staged executables
+with the fresh build, and rechecks the WinFsp DLL against the pinned SDK
+receipt. It also re-reads the three binaries' import lists before
+launching the staged helper and the independent recovery executable.
+[Bundle staging](../tools/ci/stage_volume_app.py) ·
+[Explorer qualification](../tools/ci/check_explorer_app.py)
 
 Run `flitzfs_volume_app.exe --check-installation` for an unattended
 loader check. The Explorer executable checks the packaged WinFsp

@@ -1377,8 +1377,13 @@ Before enabling automatic retirement, implement these steps.
 ### E10 · Candidate materials and delivery
 
 1. Extend same-source build identity to the Windows staging manifest.
-   Record compiler/link inputs, codec archive and header digests, WinFsp
-   SDK and DLL checks, helper digest, and companion CPU recovery executable.
+   The Explorer build now binds its clean checkout commit and tree to the
+   staged manifest. Requalification checks the exact helper, recovery
+   executable, WinFsp SDK payload and all three import inventories.
+   [Explorer source binding controls](../evidence/cloud-explorer-source-binding-2026-12-04.json)
+   Capture the remaining compiler and linker identities and the codec
+   archives and selected headers. Reconcile them with CMake's selected
+   inputs on both build targets.
    Keep the Linux dependency inventory tied to the publisher release,
    verified archive, and extracted compiler identity. Carry the same
    pinned tools through the relocated CPU build.

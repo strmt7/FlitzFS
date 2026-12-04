@@ -67,6 +67,7 @@ $rootOptions += "-DFLITZFS_REGISTER_INTEGRATION_FIXTURES=$(if ($FileBackedFixtur
 if ($native -eq 'ON') { $rootOptions += "-DFLITZFS_WINFSP_SDK=$env:FLITZFS_WINFSP_SDK" }
 if ($ExplorerApp) {
     $rootOptions += @('-DFLITZFS_BUILD_TESTS=ON', '-DFLITZFS_BUILD_EXPLORER_APP=ON', '-DFLITZFS_EXPLORER_FILE_BACKING=ON')
+    $rootOptions += "-DFLITZFS_VOLUME_BUNDLE_SOURCE_COMMIT=$taskSourceCommit"
 }
 $hipRouteProbe = if (-not $PortableCpu -and -not $BuildMountProbe -and -not $BuildWriteProbe) { 'ON' } else { 'OFF' }
 $rootOptions += "-DFLITZFS_BUILD_HIP_ROUTE_PROBE=$hipRouteProbe"
