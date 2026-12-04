@@ -209,6 +209,14 @@ before choosing any faster admission mechanism.
 [Attach read attribution](BENCHMARK_PROTOCOL.md#attribute-writable-attach-reads-by-record-and-fence) ·
 [Audit scratch comparison](BENCHMARK_PROTOCOL.md#share-packed-audit-scratch-between-frames-and-object-tree-pages)
 
+Charging actual decoded vector allocations within that allowance
+further reduced the 131,072-file pre-fence read total to 465.41 MB.
+The same accounting reduced shuffled standalone and external-extent
+reads. Measure the remaining tree misses before adding more cache
+memory. Keep the independent inventory and both fences as the
+writable-admission reference.
+[Decoded page accounting comparison](BENCHMARK_PROTOCOL.md#charge-decoded-audit-pages-by-their-allocated-size)
+
 The current reference audits the full inventory before either fence and
 checks replica continuity after both fences. The owned memory store can
 reuse the observed replica checks through a matched content revision.

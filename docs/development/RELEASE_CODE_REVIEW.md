@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 170,359 lines with no pending
+coverage. The current inventory has 504 files and 170,361 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1726,6 +1726,7 @@ for the full product criteria.
 | [Mounted provider-sample arrival](../../tests/winfsp_write_probe.cpp) | `59cde24977eb22c1c201e258019b9f346c1baba8` | 1–3,858 | Release the independent foreground read only during the provider sample and verify the yielded prefix, full quote and both retained and recovered contents. |
 | [Mounted reaper arrival reconciliation](../../tools/ci/verify_windows_write_probe.py) | `2c11af65f851687ab0130342a4209c3ae1e6f695` | 1–656 | Bind both process clocks and identities, require the client interval to contain the provider sample, and keep the earlier pressure-only receipt readable. |
 | [Reaper clock and prefix controls](../../tools/ci/test_windows_write_probe.py) | `334f704b5e3e657f9090163562b7f18fa8502b1b` | 1–645 | Reject missing timing receipts, a checked inode after the yield, and conflicting intervals or counter frequencies. |
+| [Decoded audit lookup page accounting](../../src/paged_store.cpp) | `5c47ddbbb0ea11e9e9fb8beb91767ba62d20502d` | 1–4,064 | Charge decoded vectors and table allowance before retaining a checked page. Carry an already read node into the ordinary fallback when the audit allowance is unavailable. |
 
 ### Verification after review
 

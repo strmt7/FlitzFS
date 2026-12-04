@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-04",
+  "base_commit": "a14a3505bb000543008ea8a42356093a239b5315",
+  "candidate_paged_store_git_blob": "5c47ddbbb0ea11e9e9fb8beb91767ba62d20502d",
+  "baseline_executable_sha256": "8e83d2b3bdc5db35d6883909880de2e3e9751ba9dfca858f22d819898794a6c0",
+  "candidate_executable_sha256": "bec073c95e644595379957a0f2730f5c2789db874b54ac6469ac06bc1cd83170",
+  "environment": "Cloud Linux AMD64, raw Release core, modeled RAM backing and image and selector fences.",
+  "accounting": "Keep the existing audit allowance and initial eligibility threshold. Charge each verified node by its decoded vector capacities and the existing cache-table allowance. Use the checked branch or leaf path when a page cannot fit.",
+  "verification": "Three writable reopens in each arm matched both fences, all post-image-fence traffic, zero writes, durable image and selector digests and complete independent CPU readback.",
+  "fixture": "17-byte files distributed across 16 directories. The 131,072-file holdout uses 64 directories and seed 19391. Other shuffled shapes use seed 19031.",
+  "matched_shapes": 13,
+  "matched_writable_reopens": 39,
+  "case_columns": [
+    "files",
+    "layout",
+    "failure_unit_bytes",
+    "arrival_order",
+    "profile_mode"
+  ],
+  "measurement_columns": [
+    "pre_fence_bytes",
+    "image_read_calls",
+    "median_cpu_ticks",
+    "pre_fence_object_tree_bytes",
+    "pre_fence_inode_frame_bytes"
+  ],
+  "timing_scope": "The metered phase data classify requests and add instrumentation work. Use unmetered pairs for CPU time and qualify physical-device latency separately.",
+  "cases": [
+    {"shape": [8192, "packed", 4096, "ordered", "metered"], "reports": [[5364219, 6309, 12729, 819200, 3628252], [5364219, 6309, 12548, 819200, 3628252]], "same_durable_digests": {"image": "3a56af145fd35891681f53ee47aa34cae2e579235b4e514b7271370d4ee33575", "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"}, "same_post_first_fence_bytes": 3412302},
+    {"shape": [8192, "packed", 4096, "shuffled", "metered"], "reports": [[5322833, 5939, 13381, 802816, 3624067], [5322833, 5939, 16627, 802816, 3624067]], "same_durable_digests": {"image": "638b4dbb2b3a4c50567a1b1eb01e7fb8db7f88157ed116bf9a795e18af037171", "head": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"}, "same_post_first_fence_bytes": 3393256},
+    {"shape": [32768, "packed", 4096, "shuffled", "metered"], "reports": [[35092097, 45595, 75752, 6144000, 25416965], [35092097, 45595, 76858, 6144000, 25416965]], "same_durable_digests": {"image": "f19f0bf4eef40b827cb1359432800bcf8946fd0ee28a909376753f5181e4b91d", "head": "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"}, "same_post_first_fence_bytes": 12950844},
+    {"shape": [32768, "packed", 65536, "shuffled", "metered"], "reports": [[35092097, 35906, 77995, 6144000, 25416965], [35092097, 35906, 92369, 6144000, 25416965]], "same_durable_digests": {"image": "ea7fcc671a389e1216f3dbe6f7628c2331d8e3cb5ff2ff5a86b76017f8a83953", "head": "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"}, "same_post_first_fence_bytes": 12950844},
+    {"shape": [65536, "packed", 4096, "shuffled", "metered"], "reports": [[168670021, 156364, 280280, 86335488, 75306437], [97334085, 138948, 246456, 14999552, 75306437]], "same_durable_digests": {"image": "d48eb35f9966ca2c506656103ee4b2a2efc376be0ddadd151efec44ae9ae33bb", "head": "cb0f6d322c63235957e86c00a66ee0019e43144a6f6732ebfe65d7468a8b42eb"}, "same_post_first_fence_bytes": 25684864},
+    {"shape": [65536, "packed", 65536, "shuffled", "metered"], "reports": [[168670021, 131789, 280060, 86335488, 75306437], [97334085, 114373, 220864, 14999552, 75306437]], "same_durable_digests": {"image": "1ee3d656d1ed9a4df45a18dca000e1ec7ec6f0c0b1abc59b27cb036b5d9ebddc", "head": "cb0f6d322c63235957e86c00a66ee0019e43144a6f6732ebfe65d7468a8b42eb"}, "same_post_first_fence_bytes": 25684864},
+    {"shape": [131072, "packed", 4096, "shuffled", "metered"], "reports": [[824683014, 474927, 1152859, 635330560, 175256066], [465414662, 387215, 1249605, 276062208, 175256066]], "same_durable_digests": {"image": "077705252dce16357836b9817fb6e0cc7f40f6b6d80ba8b3326a5d6f18e15954", "head": "972ec356b503c4a205bb325f7c235e4b64e0bed0757f3eb85c67ebaea85862b6"}, "same_post_first_fence_bytes": 51239718},
+    {"shape": [32768, "standalone", 4096, "ordered", "metered"], "reports": [[41822926, 25404, 86845, 18284544, 19912444], [41822926, 25404, 89571, 18284544, 19912444]], "same_durable_digests": {"image": "48441d1c8fb07dc91e1e129d453e0ce91688c5d941f18d3ed23a7b73f3e6ec9e", "head": "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"}, "same_post_first_fence_bytes": 27833688},
+    {"shape": [32768, "standalone", 4096, "shuffled", "metered"], "reports": [[67956289, 62649, 195907, 39247872, 25177285], [49819201, 58221, 132238, 21110784, 25177285]], "same_durable_digests": {"image": "a4bff37504e35289a763b8e85d2d89cd025ee5564ecd403d959dfcb545604227", "head": "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"}, "same_post_first_fence_bytes": 27745292},
+    {"shape": [32768, "standalone", 65536, "shuffled", "metered"], "reports": [[67956289, 51253, 275882, 39247872, 25177285], [49819201, 46825, 126165, 21110784, 25177285]], "same_durable_digests": {"image": "896950cac73f4eddf049db2075a9462e74b5f075db9c00b1c97c9a20149c84cb", "head": "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"}, "same_post_first_fence_bytes": 27745292},
+    {"shape": [32768, "extents", 4096, "shuffled", "metered"], "reports": [[140010109, 95525, 246555, 98148352, 23506378], [73097853, 79189, 253946, 31236096, 23506378]], "same_durable_digests": {"image": "dea983d7ffe361e13ad0867b2ca2201c266ce3a0dc4330d47599af5eb2f59d3c", "head": "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"}, "same_post_first_fence_bytes": 48576014},
+    {"shape": [32768, "extents", 65536, "shuffled", "metered"], "reports": [[140010109, 79666, 265028, 98148352, 23506378], [73097853, 63330, 207415, 31236096, 23506378]], "same_durable_digests": {"image": "6c89ec3ab6192f8036a94c9541c1203197c36009153d5f4eeb1fc12c68b5516d", "head": "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"}, "same_post_first_fence_bytes": 48576014},
+    {"shape": [131072, "packed", 4096, "shuffled", "unmetered"], "reports": [[824683014, 474927, 1020158, null, null], [465414662, 387215, 728782, null, null]], "same_durable_digests": {"image": "077705252dce16357836b9817fb6e0cc7f40f6b6d80ba8b3326a5d6f18e15954", "head": "972ec356b503c4a205bb325f7c235e4b64e0bed0757f3eb85c67ebaea85862b6"}, "same_post_first_fence_bytes": 51239718}
+  ],
+  "reversed_order_unmetered_repeat": [
+    {
+      "arm": "baseline",
+      "pre_fence_bytes": 824683014,
+      "attach_cpu_microseconds": [
+        1244977,
+        1138028,
+        1102640
+      ],
+      "median_cpu_microseconds": 1138028,
+      "durable_digest_line": "indexed_profile_durable_digest image=077705252dce16357836b9817fb6e0cc7f40f6b6d80ba8b3326a5d6f18e15954 head=972ec356b503c4a205bb325f7c235e4b64e0bed0757f3eb85c67ebaea85862b6",
+      "log_sha256": "bc1c3dc561fc21adc57cce883be4f668733ea617666ddc831368a657a32a7bbc"
+    },
+    {
+      "arm": "candidate",
+      "pre_fence_bytes": 465414662,
+      "attach_cpu_microseconds": [
+        1158828,
+        1035107,
+        1223266
+      ],
+      "median_cpu_microseconds": 1158828,
+      "durable_digest_line": "indexed_profile_durable_digest image=077705252dce16357836b9817fb6e0cc7f40f6b6d80ba8b3326a5d6f18e15954 head=972ec356b503c4a205bb325f7c235e4b64e0bed0757f3eb85c67ebaea85862b6",
+      "log_sha256": "7f8766034bec668c1738df536c8f800a9b70165704892620287d1879fa45175c"
+    }
+  ],
+  "log_manifest_sha256": "68d2b28b0eca24f43cd15e9f03c099deee396b3e91fa3d7e4011795d1abe5bcf",
+  "validation": {
+    "raw": {
+      "tests_passed": 6,
+      "ctest_log_sha256": "f5876ea7a001c1818026d72e0621bebb946b21f3f7e3b00a3e9a2eb3875d8e93",
+      "last_test_log_sha256": "8a5e900861129d35ae0b0bae31b84aa8b679792a3130add7ecaf6ede98f0de9e"
+    },
+    "sanitizers-exact": {
+      "tests_passed": 6,
+      "ctest_log_sha256": "38f467a4049ccd2c8dc53d232a779af9021f04ef470b015a21bc29a99d9f5bd3",
+      "last_test_log_sha256": "2d180a0c5099b8c487af5732b8be87ddfd83a3b3f8bd04d371a2b4d5b3797842"
+    },
+    "windows_x64_syntax": "LLVM-MinGW 20261202, full paged-store implementation."
+  }
+}

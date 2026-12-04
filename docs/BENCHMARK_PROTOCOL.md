@@ -643,6 +643,30 @@ Data-extent traffic stayed at 5.45 MB. Both arms used raw encoding and
 recovered every file through the independent reader.
 [Audit scratch split evidence](evidence/cloud-packed-attach-audit-split-2026-12-04.json)
 
+### Charge decoded audit pages by their allocated size
+
+Keep the same namespace audit budget and compare both builds with
+`--profile-indexed-attach-traffic`. The original lookup cache reserved
+the maximum decoded page size for every entry. Charge the actual
+decoded entry or child vector capacity, plus the existing table
+allowance. A page that exceeds the remaining allowance uses the
+ordinary checked branch or leaf path.
+
+| Shuffled model at 4 KiB | Original pre-fence reads | Pre-fence reads with actual page charges |
+| --- | ---: | ---: |
+| Packed, 65,536 files | 168.67 MB | 97.33 MB |
+| Packed, 131,072 files | 824.68 MB | 465.41 MB |
+| Standalone inline, 32,768 files | 67.96 MB | 49.82 MB |
+| External extents, 32,768 files | 140.01 MB | 73.10 MB |
+
+The 32,768-file packed control already fit the relevant pages in the
+original budget and read the same bytes. Compare the complete image and
+selector digests, both fences and independent recovery in every arm.
+The two unmetered 131,072-file CPU comparisons gave medians of 1.02 s
+versus 0.73 s and 1.14 s versus 1.16 s. Use repeated installed traces
+to establish the latency effect.
+[Page accounting and exact recovery](evidence/cloud-audit-page-charge-2026-12-04.json)
+
 ### Measure indexed compaction handoff
 
 Run `flitzfs_volume_head_tests --indexed-handoff`. The fixture builds an

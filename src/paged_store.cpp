@@ -371,10 +371,10 @@ Node read_node(const State& s,const Ref& r) {
 // coherence catalog snapshot. Record payloads are checked on every read.
 class LookupPages {
  public:
-  explicit LookupPages(std::size_t inventory_limit=0) noexcept:inventory_limit_(inventory_limit) {}
+  explicit LookupPages(std::size_t inventory_bytes=0) noexcept:inventory_bytes_(inventory_bytes) {}
   static std::size_t inventory_capacity(const State& state,std::size_t budget) {
     // A cached page owns one parsed entry or child array, plus its map node.
-    const auto page_cost=sizeof(Page)+sizeof(std::uint64_t)+4*sizeof(void*)+
+    const auto page_cost=inventory_overhead+
         (std::max)(leaf_capacity(state)*sizeof(Entry),branch_capacity(state)*sizeof(Ref));
     return budget/page_cost;
   }
@@ -394,13 +394,9 @@ class LookupPages {
   }
   const Node& get(const State& state,const Ref& reference) {
     if(const auto* found=find(reference))return *found;
-    if(auto* slot=inventory_slot(reference.primary)) {
-      try {
-        *slot=Page{reference,read_node(state,reference)};
-      }catch(...) {
-        inventory_.erase(reference.primary);
-        throw;
-      }
+    auto decoded=read_node(state,reference);
+    if(auto* slot=inventory_slot(reference.primary,decoded)) {
+      *slot=Page{reference,std::move(decoded)};
       return slot->node;
     }
     // The admitted tree depth bounds the retained branch path. Leaf churn
@@ -408,29 +404,35 @@ class LookupPages {
     if(reference.height) {
       if(branches_.size()<reference.height)branches_.resize(reference.height);
       auto& branch=branches_[reference.height-1];
-      branch=Page{reference,read_node(state,reference)};
+      branch=Page{reference,std::move(decoded)};
       return branch->node;
     }
     auto& slot=leaves_[next_leaf_];
-    slot=Page{reference,read_node(state,reference)};
+    slot=Page{reference,std::move(decoded)};
     next_leaf_=(next_leaf_+1)%leaves_.size();
     return slot->node;
   }
  private:
   struct Page {Ref reference;Node node;};
-  Page* inventory_slot(std::uint64_t primary) noexcept {
-    if(inventory_.size()>=inventory_limit_)return nullptr;
+  static constexpr std::size_t inventory_overhead=sizeof(Page)+sizeof(std::uint64_t)+4*sizeof(void*);
+  Page* inventory_slot(std::uint64_t primary,const Node& decoded) noexcept {
+    if(!inventory_bytes_)return nullptr;
+    const auto charge=inventory_overhead+decoded.entries.capacity()*sizeof(Entry)+
+        decoded.children.capacity()*sizeof(Ref);
+    if(charge>inventory_bytes_)return nullptr;
     try {
       const auto [slot,inserted]=inventory_.try_emplace(primary);
-      return inserted?&slot->second:nullptr;
+      if(!inserted)return nullptr;
+      inventory_bytes_-=charge;
+      return &slot->second;
     }catch(const std::bad_alloc&) {
-      inventory_limit_=0;
+      inventory_bytes_=0;
       return nullptr;
     }
   }
-  // Keep the first checked pages up to the budget. The ordinary branch path
-  // and rotating leaves continue to serve misses when the inventory fills.
-  std::size_t inventory_limit_;
+  // Charge each checked page's actual vector capacity and its table allowance.
+  // The ordinary branch path and rotating leaves still serve misses.
+  std::size_t inventory_bytes_;
   std::unordered_map<std::uint64_t,Page> inventory_;
   std::vector<std::optional<Page>> branches_;
   std::array<std::optional<Page>,4> leaves_{};
@@ -1764,7 +1766,7 @@ PagedObjectStoreSnapshot::AuditMetadataReads::AuditMetadataReads(
   const auto& state=snapshot.impl_->state;
   const auto capacity=LookupPages::inventory_capacity(state,lookup_budget);
   if(capacity<=4 || state.root.count<=4*leaf_capacity(state))return;
-  try { lookup=std::make_unique<LookupCache>(capacity); }
+  try { lookup=std::make_unique<LookupCache>(lookup_budget); }
   catch(const std::bad_alloc&) {}
 }
 PagedObjectStoreSnapshot::AuditMetadataReads::~AuditMetadataReads()=default;
