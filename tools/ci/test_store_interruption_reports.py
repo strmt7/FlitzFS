@@ -33,6 +33,35 @@ class CampaignReports(unittest.TestCase):
         self.assertEqual([r["ordinal"] for r in merged["results"]],list(range(4)))
         self.assertIsNone(merged["partition"])
         self.assertTrue(merged["complete"])
+        self.assertNotIn("probe_binding",merged)
+
+    def test_merge_requires_matching_probe_bindings_when_present(self):
+        binding=dict(checkout_tree="c"*40,executable=dict(bytes=19,sha256="d"*64))
+        data=reports()
+        for report in data:
+            report["probe_binding"]=copy.deepcopy(binding)
+        self.assertEqual(merge_reports(data)["probe_binding"],binding)
+        for field,value in (("bytes",20),("sha256","e"*64)):
+            other=copy.deepcopy(data)
+            other[1]["probe_binding"]["executable"][field]=value
+            with self.subTest(field=field),self.assertRaisesRegex(RuntimeError,"partition identities"):
+                merge_reports(other)
+        data[1]["probe_binding"]["checkout_tree"]="e"*40
+        with self.assertRaisesRegex(RuntimeError,"partition identities"):
+            merge_reports(data)
+        del data[1]["probe_binding"]
+        with self.assertRaisesRegex(RuntimeError,"partition identities"):
+            merge_reports(data)
+
+    def test_merge_refuses_malformed_matching_probe_bindings(self):
+        for field,value in (("bytes",True),("bytes",0),("sha256","D"*64)):
+            data=reports()
+            for report in data:
+                binding=dict(checkout_tree="c"*40,executable=dict(bytes=19,sha256="d"*64))
+                binding["executable"][field]=value
+                report["probe_binding"]=binding
+            with self.subTest(field=field,value=value),self.assertRaisesRegex(RuntimeError,"invalid interruption probe binding"):
+                merge_reports(data)
 
     def test_lost_duplicate_relabelled_or_unsafe_case_rejected(self):
         def reject(mutation):
@@ -65,6 +94,17 @@ class CampaignReports(unittest.TestCase):
 
 
 class FixtureRetention(unittest.TestCase):
+    def probe(self,root):
+        folder=root/"Release" if campaign.os.name=="nt" else root
+        if folder!=root:
+            folder.mkdir()
+            self.addCleanup(folder.rmdir)
+        path=folder/("flitzfs_store_crash_probe.exe" if campaign.os.name=="nt" else "flitzfs_store_crash_probe")
+        with path.open("xb") as output:
+            output.write(b"selected probe")
+        self.addCleanup(path.unlink)
+        return path
+
     def write_fixture(self,fixture,data):
         def cleanup():
             if fixture.exists():
@@ -79,6 +119,7 @@ class FixtureRetention(unittest.TestCase):
     def test_failed_campaign_reports_the_preserved_image(self):
         root=Path(tempfile.mkdtemp(prefix="flitzfs-retention-test-"))
         self.addCleanup(root.rmdir)
+        probe=self.probe(root)
         report=root/"result.json"
         self.addCleanup(report.unlink,missing_ok=True)
         exported=report.with_suffix(".fixture")
@@ -96,11 +137,12 @@ class FixtureRetention(unittest.TestCase):
             raise TimeoutError("fixture deadline")
 
         with patch.object(campaign,"execute",side_effect=time_out), \
-             patch.object(sys,"argv",[sys.argv[0],"--capture-failed-fixture","--output",str(report)]), \
+             patch.object(sys,"argv",[sys.argv[0],"--capture-failed-fixture","--build",str(root),"--output",str(report)]), \
              patch("builtins.print"),self.assertRaises(TimeoutError):
             campaign.main()
         result=json.loads(report.read_bytes())
         self.assertFalse(result["complete"])
+        self.assertEqual(result["probe_binding"]["executable"],campaign.binary_identity(probe))
         self.assertEqual(result["error"],"TimeoutError: fixture deadline")
         fixture=Path(result["active_case"]["retained_fixture_directory"])
         self.assertEqual((fixture/"image.fltx").read_bytes(),b"interrupted data")
@@ -113,6 +155,32 @@ class FixtureRetention(unittest.TestCase):
             files.append(dict(name=name,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
         self.assertEqual(result["failure_fixture"],dict(directory=exported.name,files=files))
         self.assertEqual({path.name for path in exported.iterdir()},{"image.fltx","unrelated.bin"})
+
+    def test_completed_campaign_refuses_changed_probe_bytes(self):
+        root=Path(tempfile.mkdtemp(prefix="flitzfs-probe-change-test-"))
+        self.addCleanup(root.rmdir)
+        probe=self.probe(root)
+        initial=campaign.binary_identity(probe)
+
+        def replay(binary,policy,phase,cut,known_states=None,*,active_case,expected_events=None):
+            self.assertEqual(binary,probe.resolve())
+            if cut is not None:
+                with probe.open("r+b") as stream:
+                    stream.write(b"X")
+            return [{"op":"ack"}],dict(acknowledged=1,recovered=1,continued=2,forced_exit=1 if cut else None)
+
+        report=root/"result.json"
+        self.addCleanup(report.unlink,missing_ok=True)
+        with patch.object(campaign,"case",side_effect=replay), \
+             patch.object(sys,"argv",[sys.argv[0],"--build",str(root),"--output",str(report)]), \
+             patch("builtins.print"),self.assertRaisesRegex(RuntimeError,"probe executable changed"):
+            campaign.main()
+        result=json.loads(report.read_bytes())
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["cases"],result["planned_cases"])
+        self.assertEqual(result["probe_binding"]["executable"],initial)
+        self.assertNotEqual(campaign.binary_identity(probe),initial)
+        self.assertNotIn("active_case",result)
 
     def test_capture_budget_refuses_large_witness_without_touching_original(self):
         root=Path(tempfile.mkdtemp(prefix="flitzfs-retention-budget-"))

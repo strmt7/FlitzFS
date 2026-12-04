@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 163,130 lines with no pending
+coverage. The current inventory has 503 files and 163,235 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -959,6 +959,8 @@ original baseline.
 | [Standalone RAM durability workflow](../../.github/workflows/durability-evidence.yml) | `bf663d767f0c5bffc6e0a104ca03c9f1cb9e1110` | 1–24 | Preserve the executable persistence oracle independently of expiring research artifacts |
 | [Release source research workflow](../../.github/workflows/hosted-research.yml) | `8b9c4c4f4c5875d2b0634d0943b05c8fe543bb14` | 1–112 | Bind the release shell, storage and CPU research groups to the existing isolated capture provider |
 | [Hosted interruption witnesses](../../tools/ci/probe_store_interruptions.py) | `842d288339ea68b91c50cf2678819b205d56f48b` | 1–505 | Copy named synthetic witnesses with size and digest checks while preserving failure and original fixture |
+| [Interruption probe binding](../../tools/ci/probe_store_interruptions.py) | `719ca7a6e328a9b17cd90009cfe00cc75f6c135a` | 1–542 | Record checkout and executable identities, recheck both before completion, and require matching identities at partition merge. [Matched evidence](../evidence/cloud-interruption-probe-binding-2026-12-04.json) |
+| [Interruption binding regressions](../../tools/ci/test_store_interruption_reports.py) | `86f6922d0b96a87a7a545216d0cf48aa55ef84a0` | 1–378 | Keep historical merges readable and reject divergent, malformed or changed probe identities. |
 | [Hosted interruption witness tests](../../tools/ci/test_store_interruption_reports.py) | `e38766152afd0e7b1758649b253c093887110090` | 1–310 | Bind copied contents to original failure, exclude the admission marker and refuse oversized witnesses |
 | [Native interruption artifact capture](../../.github/workflows/store-interruption.yml) | `6e1e813872d80c422014e4e458612d6312f1f13a` | 1–90 | Upload bounded native failure witnesses alongside disjoint campaign reports |
 | [Basic interruption artifact capture](../../.github/workflows/basic-store-interruption.yml) | `02a1215fda8d5a43e539ccd9f4a6ed82cde3aa46` | 1–83 | Upload failed fixed-layout campaign witnesses by partition |

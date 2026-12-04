@@ -1117,7 +1117,13 @@ execution and mounted client behavior in the Windows hardware run.
    contain the interrupted image or its recovery output. Preserve those
    files until the case is understood. The runner releases a successful
    case only after comparing its event prefix with the complete trace.
-   [Interruption fixture evidence](../evidence/cloud-interruption-fixture-retention-2026-12-03.json)
+   Compare the `probe_binding` before joining any new split campaign. Its
+   checkout tree, executable length and SHA-256 must agree. Keep the
+   separate build materials receipt when binding the executable to source.
+   Earlier reports without the field still merge when both are from the
+   earlier format.
+   [Interruption fixture evidence](../evidence/cloud-interruption-fixture-retention-2026-12-03.json) ·
+   [Probe binding evidence](../evidence/cloud-interruption-probe-binding-2026-12-04.json)
 2. Keep whole-image verification as the reference. The two export modes
    now retain the input handle through output flush and recheck the
    selector, indexed checkpoint and packed allocation authority. Local

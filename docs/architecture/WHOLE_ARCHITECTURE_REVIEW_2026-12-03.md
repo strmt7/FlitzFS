@@ -86,8 +86,12 @@ operation ID. Bind a checkpoint to its image identity and selector epoch,
 since the checkpoint number has meaning within its image. Keep the fixture
 oracle's expected acknowledgement separate from the observed result. The
 existing interruption runner already checks acknowledged generations and
-state digests. Reuse those event records as the first adapter and add the
-Windows client and independent recovery measurements to the same report.
+state digests. Its `probe_binding` records the checkout tree and probe
+executable length and digest. The Windows partition merge requires the
+same binding and the same complete event trace. Reuse those records as the
+first adapter and add the Windows client and independent recovery
+measurements to the same report. Record build provenance separately from
+the checkout tree.
 
 Include protected backing bytes, actual provider allocation, peak and pinned
 space, boundary-specific reads and writes, flushes, wall time and client

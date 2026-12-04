@@ -40,6 +40,31 @@ def campaign_limits(partitions):
 def digest_valid(value):
     return isinstance(value,str) and len(value)==64 and all(c in "0123456789abcdef" for c in value)
 
+def binary_identity(path):
+    """Return the byte length and SHA-256 of the current probe executable."""
+    with path.open("rb") as stream:
+        before=os.fstat(stream.fileno())
+        digest=hashlib.file_digest(stream,"sha256").hexdigest()
+        after=os.fstat(stream.fileno())
+    if before.st_size<=0 or (before.st_size,before.st_mtime_ns)!=(after.st_size,after.st_mtime_ns):
+        raise RuntimeError("empty or changing interruption probe executable")
+    return dict(bytes=after.st_size,sha256=digest)
+
+def validate_binding(report):
+    """Check the checkout tree and executable identity when the report records them."""
+    if "probe_binding" not in report:
+        return
+    binding=report["probe_binding"]
+    if not isinstance(binding,dict) or set(binding)!={"checkout_tree","executable"}:
+        raise RuntimeError("invalid interruption probe binding")
+    tree=binding["checkout_tree"]
+    executable=binding["executable"]
+    if (not isinstance(tree,str) or len(tree)!=40 or any(c not in "0123456789abcdef" for c in tree)
+            or not isinstance(executable,dict) or set(executable)!={"bytes","sha256"}
+            or type(executable["bytes"]) is not int or executable["bytes"]<=0
+            or not digest_valid(executable["sha256"])):
+        raise RuntimeError("invalid interruption probe binding fields")
+
 def basic_states(events):
     acknowledgements=[event for event in events if event.get("op")=="ack"]
     if len(acknowledgements)!=2 or [event.get("generation") for event in acknowledgements]!=[4,6]:
@@ -368,10 +393,12 @@ def merge_reports(reports):
     first=reports[0]
     if first.get("platform")!="nt" or first.get("partitions")!=2:
         raise RuntimeError("partition merge requires Windows reports")
-    shared=("schema","commit","platform","partitions","planned_cases","coverage","scope","limits","campaign","root","unit")
+    shared=("schema","commit","platform","partitions","planned_cases","coverage","scope","limits","campaign","root","unit",
+            "probe_binding")
     if first.get("schema") not in (2,3,4) or not first.get("commit") or not first.get("complete"):
         raise RuntimeError("incomplete or invalid partition report")
     for report in reports:
+        validate_binding(report)
         if any(report.get(key)!=first.get(key) for key in shared) or not report.get("complete"):
             raise RuntimeError("partition identities/coverage/limits differ or are incomplete")
     if first["schema"] in (3,4):
@@ -432,6 +459,8 @@ def main():
             json.dump(report,output,indent=2);output.write("\n")
         summary=dict(commit=report["commit"],platform=report["platform"],cases=report["cases"],
             partitions=2,outcome="complete disjoint union; every acknowledged byte recovered and continued")
+        if "probe_binding" in report:
+            summary["probe_binding"]=report["probe_binding"]
         if "campaign" in report:
             summary["campaign"]=report["campaign"]
         print(json.dumps(summary))
@@ -444,7 +473,8 @@ def main():
     binary=(args.build/("Release" if os.name=="nt" else "")/
             ("flitzfs_store_crash_probe.exe" if os.name=="nt" else "flitzfs_store_crash_probe")).resolve()
     root=Path(__file__).resolve().parents[2]
-    head=subprocess.run(["git","-C",str(root),"rev-parse","HEAD"],check=True,capture_output=True,text=True,timeout=5).stdout.strip()
+    checkout=["git","-C",str(root),"rev-parse","HEAD","HEAD^{tree}"]
+    head,tree=subprocess.run(checkout,check=True,capture_output=True,text=True,timeout=5).stdout.split()
     rows=[];coverage=[]
     report=dict(schema=2,commit=head,platform=os.name,cases=0,coverage=coverage,results=rows,complete=False,
         partition=args.partition,partitions=args.partitions,planned_cases=0,
@@ -456,6 +486,9 @@ def main():
         report.update(schema=4,campaign="dense",scope=DENSE_SCOPE,root=3,unit=4096)
     started=time.monotonic()
     try:
+        executable=binary_identity(binary)
+        report["probe_binding"]=dict(checkout_tree=tree,executable=executable)
+        validate_binding(report)
         ordinal=0
         for policy in ("raw","auto"):
             for phase in (DENSE_PHASES if args.campaign=="dense" else BASIC_PHASES if args.campaign=="basic" else ("mutation","repair","files","compact","checkpoint")):
@@ -480,8 +513,12 @@ def main():
         report["cases"]=len(rows)
         if args.campaign in ("basic","dense"):
             validate_basic_report(report)
-        report["complete"]=True
         report.pop("active_case",None)
+        if binary_identity(binary)!=executable:
+            raise RuntimeError("interruption probe executable changed during the campaign")
+        if subprocess.run(checkout,check=True,capture_output=True,text=True,timeout=5).stdout.split()!=[head,tree]:
+            raise RuntimeError("checkout changed during the interruption campaign")
+        report["complete"]=True
     except BaseException as error:
         report["complete"]=False
         report["error"]=type(error).__name__+": "+str(error)
@@ -499,7 +536,7 @@ def main():
             json.dump(report,output,indent=2);output.write("\n")
         print(json.dumps({key:report.get(key) for key in
             ("commit","platform","campaign","cases","planned_cases","partition","partitions","complete",
-             "elapsed_seconds","active_case","error")}),flush=True)
+             "elapsed_seconds","probe_binding","active_case","error")}),flush=True)
 
 if __name__=="__main__":
     main()

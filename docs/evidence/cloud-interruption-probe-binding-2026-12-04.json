@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T09:04:15+00:00",
+  "scope": "Ordinary-file interruption runner and partition merge. Modeled successful recovery, native Linux admission refusal, and Linux Release CPU probe build.",
+  "source": {
+    "commit": "5625d86b700ea84a456206dacda9ea88c3ad2489",
+    "checkout_tree": "b20950f0372114ffa0f6e564faf8f79a425150e9",
+    "runner_git_blob": "719ca7a6e328a9b17cd90009cfe00cc75f6c135a",
+    "tests_git_blob": "86f6922d0b96a87a7a545216d0cf48aa55ef84a0"
+  },
+  "probe_binding": {
+    "checkout_tree": "b20950f0372114ffa0f6e564faf8f79a425150e9",
+    "executable": {
+      "bytes": 2870504,
+      "sha256": "e4ed249669ed1cd9abfea472249dec5c4a9b578eeae5d6b7921b920cd9cd3788"
+    }
+  },
+  "modeled_complete_comparison": {
+    "policy_phase_pairs": 10,
+    "cuts": 30,
+    "reports_match_after_removing_binding_and_elapsed_seconds": true,
+    "parent_report_sha256": "02dd65a8819492ab4e15839f5c46f969aebcd15b8b17f8cc2951044460f86d10",
+    "candidate_report_sha256": "eae3b66c01f4c412a23dd4665bb08145a69dd7d09e410a89fc6e0666df183d67"
+  },
+  "tests": {
+    "passed": 14,
+    "checks": [
+      "Matching source and executable bindings survive partition merge. Earlier unbound reports still merge together.",
+      "Different trees, executable digests or file sizes refuse a merge. Missing or malformed binding fields refuse a mixed merge.",
+      "Same-length executable replacement turns a fully enumerated campaign into an incomplete report with its starting identity.",
+      "Failed child case retains the exact executable binding, failure phase and partial fixture."
+    ]
+  },
+  "native_linux_admission": {
+    "cases": 0,
+    "complete": false,
+    "same_refusal_in_parent": "RuntimeError: probe failed: probe error: FlitzFS store file: device/system output forbidden\n",
+    "retained_fixture_files": [
+      {
+        "name": "unrelated.bin",
+        "bytes": 256,
+        "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+      }
+    ],
+    "parent_report_sha256": "44df7af93a58607ce837c5925541dc88c577b7fe87f4f244d8f5240045c46ada",
+    "candidate_report_sha256": "41b33994cb5f864eb34f2311609eaf56f0de41a78f494c5d64ec84a565e96a37"
+  },
+  "remaining_qualification": "The cloud mount namespace refused a new ordinary-path tmpfs mount. The available /dev/shm path reached the product admission refusal, and the ordinary-path system tmpfs had insufficient declared reserve. Observe native campaigns in their supported disposable hosted environment, and observe physical durability separately."
+}
