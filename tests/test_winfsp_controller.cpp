@@ -1601,11 +1601,11 @@ void background_inode_retirement_pressure() {
   const auto security=native_security_fixture::descriptor();
   const NativeVolumeRootMetadata root{{stamp,stamp,stamp,stamp,FILE_ATTRIBUTE_DIRECTORY},security};
   const NativeBasicMetadata basic{stamp,stamp,stamp,stamp,FILE_ATTRIBUTE_ARCHIVE};
-  const auto backing=std::make_shared<DenseTailRam>();
-  backing->bytes.failure_unit=65536;
-  const auto room=backing->bytes.capacity;
+  const auto seed=std::make_shared<DenseTailRam>();
+  seed->bytes.failure_unit=65536;
+  const auto room=seed->bytes.capacity;
   {
-    auto owner=NativeVolumeFile::create_dense(backing,room,volume,id(1),limits,raw,NativeDispositionPolicy::windows_global,root);
+    auto owner=NativeVolumeFile::create_dense(seed,room,volume,id(1),limits,raw,NativeDispositionPolicy::windows_global,root);
     owner.create_entry("retired",false,basic,security);
     owner.create_entry("keep",false,basic,security);
     const auto retired=owner.open("retired",{true,true,true});
@@ -1622,50 +1622,76 @@ void background_inode_retirement_pressure() {
     owner.close(retired);
     require(owner.retirement_pending(),"retirement pressure fixture did not queue background inode reaping");
   }
-  Provider provider;Provider::active=&provider;
-  auto adapter=WinFspNativeWritable::resume_file_volume(backing,volume,raw);
-  const auto* view=adapter.get();
-  WinFspNativeSession session(std::move(adapter),provider.api());
-  require(session.start(plan())==STATUS_SUCCESS,"retirement pressure fixture did not resume");
-  NativeMaintenanceObservation observed{0,0,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true,false};
-  const auto turn=[&] {
-    ++observed.sequence;
-    observed.captured_ms+=1000;
-    return session.advance_background_maintenance(observed,observed.captured_ms);
-  };
-  const auto ceiling=backing->extent(),before=view->snapshot().sequence();
-  backing->bytes.capacity=ceiling;
-  const auto writes=backing->bytes.calls,admissions=backing->admission_calls();
-  const auto refused=turn();
-  require(refused.state==WinFspMaintenanceState::advanced && refused.progress.phase==NativeMaintenancePhase::deferred &&
-      refused.progress.deferral==NativeMaintenanceDeferral::capacity && !refused.reclaimed && !session.requires_offline() &&
-      backing->bytes.calls==writes && backing->admission_calls()>admissions && backing->extent()==ceiling &&
-      view->snapshot().sequence()==before,"retryable background retirement refusal disabled or changed the committed state");
-  auto* fs=&provider.fs;
-  wchar_t name[]=L"\\keep";
-  PVOID context=nullptr;
-  FSP_FSCTL_FILE_INFO info{};
-  require(fs->Interface->Open(fs,name,FILE_NON_DIRECTORY_FILE|(1U<<24),FILE_READ_DATA,&context,&info)==STATUS_SUCCESS &&
-      context,"capacity deferral blocked a foreground open");
-  Bytes bytes(expected.size());
-  ULONG received=0;
-  require(fs->Interface->Read(fs,context,bytes.data(),0,static_cast<ULONG>(bytes.size()),&received)==STATUS_SUCCESS &&
-      received==bytes.size() && bytes==expected,"capacity deferral changed foreground readback");
-  callback_cleanup_close(provider,context);
-  backing->bytes.capacity=room;
-  const auto resumed=turn();
-  const auto drained=turn();
-  require(resumed.reclaimed && resumed.progress.phase==NativeMaintenancePhase::publishing && drained.reclaimed &&
-      drained.progress.phase==NativeMaintenancePhase::idle && !session.requires_offline(),"restored headroom did not drain the reaper");
-  session.stop();
-  require(session.write_restart_ready() && provider.fs.UserContext==nullptr,"retirement pressure fixture left an active owner");
-  const auto recovered=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),volume);
-  const auto& selected=recovered.filesystem();
-  selected.verify_all();
-  require(selected.sequence()==before+2 && selected.list().size()==1 && !selected.needs_session_recovery() &&
-      selected.read("keep",0,static_cast<std::uint32_t>(expected.size()))==expected,
-      "retirement pressure replay changed the surviving file or retained pending work");
-  std::cout<<"winfsp_background_inode_pressure ceiling="<<ceiling<<" refused=1 resumed_turns=2 restored_exact=1\n";
+  for(const bool assisted:{false,true}) {
+    const auto backing=DenseTailRam::replay(*seed);
+    Provider provider;Provider::active=&provider;
+    auto adapter=WinFspNativeWritable::resume_file_volume(backing,volume,raw);
+    const auto* view=adapter.get();
+    WinFspNativeSession session(std::move(adapter),provider.api());
+    require(session.start(plan())==STATUS_SUCCESS,"retirement pressure fixture did not resume");
+    NativeMaintenanceObservation observed{0,0,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true,false};
+    const auto turn=[&] {
+      ++observed.sequence;
+      observed.captured_ms+=1000;
+      return session.advance_background_maintenance(observed,observed.captured_ms);
+    };
+    NativeDenseInteriorScan scan;
+    NativeDenseInteriorOpportunity offer{scan,4096,512,{},4};
+    const auto ask_for_interior=[&] {
+      observed.dense_interior_opportunity=&offer;
+      const auto result=turn();
+      observed.dense_interior_opportunity=nullptr;
+      return result;
+    };
+    const auto reject_unfunded_offer=[&] {
+      const auto reads=backing->bytes.read_calls,writes=backing->bytes.calls;
+      require(ask_for_interior().state==WinFspMaintenanceState::unavailable &&
+          backing->bytes.read_calls==reads && backing->bytes.calls==writes,"an unrelated offer preempted the inode reaper");
+    };
+    const auto ceiling=backing->extent(),before=view->snapshot().sequence();
+    backing->bytes.capacity=ceiling;
+    if(assisted)reject_unfunded_offer();
+    const auto writes=backing->bytes.calls,admissions=backing->admission_calls();
+    const auto refused=turn();
+    require(refused.state==WinFspMaintenanceState::advanced && refused.progress.phase==NativeMaintenancePhase::deferred &&
+        refused.progress.deferral==NativeMaintenanceDeferral::capacity && !refused.reclaimed && !session.requires_offline() &&
+        backing->bytes.calls==writes && backing->admission_calls()>admissions && backing->extent()==ceiling &&
+        view->snapshot().sequence()==before,"retryable background retirement refusal disabled or changed the committed state");
+    auto* fs=&provider.fs;
+    wchar_t name[]=L"\\keep";
+    PVOID context=nullptr;
+    FSP_FSCTL_FILE_INFO info{};
+    require(fs->Interface->Open(fs,name,FILE_NON_DIRECTORY_FILE|(1U<<24),FILE_READ_DATA,&context,&info)==STATUS_SUCCESS &&
+        context,"capacity deferral blocked a foreground open");
+    Bytes bytes(expected.size());
+    ULONG received=0;
+    require(fs->Interface->Read(fs,context,bytes.data(),0,static_cast<ULONG>(bytes.size()),&received)==STATUS_SUCCESS &&
+        received==bytes.size() && bytes==expected,"capacity deferral changed foreground readback");
+    callback_cleanup_close(provider,context);
+    if(assisted) {
+      const auto fences=backing->bytes.flushes;
+      const auto funded=ask_for_interior().dense_interior_retirement;
+      require(funded && funded->progress==NativeDenseInteriorRetirementProgress::complete &&
+          funded->retired_mapped_bytes==4*kStoreCommitUnit && backing->bytes.flushes==fences+2 &&
+          view->snapshot().sequence()==before && backing->extent()==ceiling,"explicit interior retirement did not fund the reaper");
+      reject_unfunded_offer();
+    } else backing->bytes.capacity=room;
+    const auto resumed=turn();
+    const auto drained=turn();
+    require(resumed.reclaimed && resumed.progress.phase==NativeMaintenancePhase::publishing && drained.reclaimed &&
+        drained.progress.phase==NativeMaintenancePhase::idle && !session.requires_offline() &&
+        (!assisted || backing->extent()==ceiling),"the funded reaper did not drain in two turns");
+    session.stop();
+    require(session.write_restart_ready() && provider.fs.UserContext==nullptr,"retirement pressure fixture left an active owner");
+    const auto recovered=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),volume);
+    const auto& selected=recovered.filesystem();
+    selected.verify_all();
+    require(selected.sequence()==before+2 && selected.list().size()==1 && !selected.needs_session_recovery() &&
+        selected.read("keep",0,static_cast<std::uint32_t>(expected.size()))==expected,
+        "retirement pressure replay changed the surviving file or retained pending work");
+    std::cout<<"winfsp_background_inode_pressure ceiling="<<ceiling<<" assisted="<<assisted
+        <<" refused=1 resumed_turns=2 restored_exact=1\n";
+  }
 }
 
 void dense_interior_idle_opportunities(WinFspNativeSession& session,WinFspNativeWritable& view,Provider& provider,

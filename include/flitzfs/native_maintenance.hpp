@@ -18,6 +18,7 @@ struct NativeMaintenanceObservation {
   // its provider ceiling empty samples the selected ordinary file when eligible.
   const NativeDenseReclaimQuery* dense_reclaim_query=nullptr;
   // Optional borrowed interior request for one fresh WinFsp opportunity.
+  // A blocked inode reaper can admit one explicit retirement at its refused checkpoint.
   const NativeDenseInteriorOpportunity* dense_interior_opportunity=nullptr;
   /// Optional shared run budget to sample an outstanding refused dense append.
   std::uint64_t dense_refused_append_runs=0;

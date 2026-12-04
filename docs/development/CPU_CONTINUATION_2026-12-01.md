@@ -701,6 +701,11 @@ execution and mounted client behavior in the Windows hardware run.
    a capacity deferral. Keep a foreground read between the refused and
    admitted reaper turns, and check the published inode counters after
    the provider can admit the remaining work.
+   A single explicit interior offer can now precede a retry at the same
+   refused checkpoint. The 65-extent CPU holdout required two units per
+   batch. Four units funded both commits under the original ceiling.
+   Compare per-batch pricing with the full backlog on larger namespaces
+   before using this route in default scheduling.
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh

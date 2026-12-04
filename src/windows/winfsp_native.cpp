@@ -398,6 +398,7 @@ struct WinFspNativeWritable::Impl {
   std::optional<detail::VolumeFileProfile> file_profile;
   std::optional<PagedStoreAppendDemand> refused_append_demand;
   bool capture_dense_append_refusals=false;
+  std::optional<std::pair<StoreIdentity,std::uint64_t>> reaper_capacity_checkpoint;
   std::uint64_t last_indexed_observation=0,last_indexed_capture=0;
   std::uint64_t range_retirement_capture=0,packed_tail_retirement_capture=0;
   std::optional<std::uint64_t> refused_private_seal_input;
@@ -700,11 +701,15 @@ struct WinFspNativeWritable::Impl {
         return result;
       }
       if(reap) {
+        reaper_capacity_checkpoint.reset();
         try {
           if(!session.reclaim_retired_inode())return {State::unchanged};
         }catch(const NativeFsError& error) {
           if(!session.poisoned() && error.code()==NativeFsErrorCode::limit && error.append_demand() &&
-              !error.append_shortfall_bytes())return defer(Deferral::capacity);
+              !error.append_shortfall_bytes()) {
+            reaper_capacity_checkpoint=session.read_ahead_checkpoint();
+            return defer(Deferral::capacity);
+          }
           throw;
         }
         return {State::advanced,{session.retirement_pending()?Phase::publishing:Phase::idle},true};
@@ -1769,6 +1774,7 @@ void WinFspNativeWritable::cancel_background_maintenance() {
   impl_->maintenance_cancelled=true;
   impl_->capture_dense_append_refusals=false;
   impl_->refused_append_demand.reset();
+  impl_->reaper_capacity_checkpoint.reset();
   impl_->read_ahead.reset();
   impl_->read_ahead_sample_target.reset();
   impl_->recovery_demand_sample.reset();
@@ -1815,13 +1821,22 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
   }
   const bool scrub=scrub_due && indexed && impl_->session.indexed_payload_scrub_eligible();
   if(interior && !observed.continued) {
-    if(indexed && !impl_->memory_backing && !repair && !scrub && !impl_->session.retirement_pending() &&
+    const bool reaping=impl_->session.retirement_pending();
+    // A classified refusal lets one explicit offer fund work at the same checkpoint.
+    const bool funding_reaper=reaping && retire_interior &&
+        impl_->reaper_capacity_checkpoint==impl_->session.read_ahead_checkpoint();
+    if(indexed && !impl_->memory_backing && !repair && !scrub && (!reaping || funding_reaper) &&
         !impl_->session.inactive_image_retirement_ready() &&
         !impl_->session.idle_compaction_preparation_pending() && !impl_->session.idle_compaction_progress() &&
         !impl_->session.persistent_reclamation_pending(NativeVolumeReclaimMode::shorten_packed_tail) &&
         (!impl_->groups || !impl_->groups->active_group()) && !search.collect_batch && !search.reply &&
-        search.replies.empty() && !observed.dense_reclaim_query)
-      return impl_->advance_dense_interior_observation(observed,now,*interior);
+        search.replies.empty() && !observed.dense_reclaim_query) {
+      auto result=impl_->advance_dense_interior_observation(observed,now,*interior);
+      if(funding_reaper && result.dense_interior_retirement &&
+          result.dense_interior_retirement->progress!=NativeDenseInteriorRetirementProgress::pending)
+        impl_->reaper_capacity_checkpoint.reset();
+      return result;
+    }
     interior->scan={};
     if(retire_interior)return {WinFspMaintenanceState::unavailable};
   }

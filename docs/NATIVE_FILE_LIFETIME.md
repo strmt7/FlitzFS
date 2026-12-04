@@ -87,7 +87,11 @@ a writable restart. [Indexed restart semantics](INDEXED_NATIVE_VOLUME.md#indexed
 Once Close queues an already-retired inode, background reclamation can defer
 on a prepublication provider capacity refusal. The volume stays available,
 and a later admitted turn can retry when the provider has room. The selected
-checkpoint and outstanding work survive the refusal.
+checkpoint and outstanding work survive the refusal. A caller can also offer
+one bounded interior retirement against the same refused image and generation.
+The usual inode retirement priority resumes after that offer completes. The
+65-extent CPU control drained both batches at the original ceiling after
+releasing four mapped units in one turn.
 [Background retirement capacity](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
 
 ## Internal namespace capability and compatibility

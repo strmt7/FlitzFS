@@ -91,5 +91,21 @@
     "raw_and_asan_ubsan_report_sha256": "867e50b63e6f624ebb06619ae8f8fe7259645d0b1bd8bcabb9c699acf16f06c3",
     "local_scope": "The native storage calibration exercised the retry and the exact surviving state. LLVM-MinGW checked the extracted changed branch, fixture and shared SDK setup. The whole translation units require the supported Windows standard library. Hosted runtime qualification is pending."
   },
+  "background_retirement_at_original_ceiling": {
+    "base_commit": "e9e176a235fb51f34167156fc7bbdea4a4aea0e0",
+    "source_git_blobs": {
+      "include/flitzfs/native_maintenance.hpp": "4386454f3a62e2a20056c7c3bd3be0f57df68a39",
+      "src/windows/winfsp_native.cpp": "bfdf30d030c4c453abe92a78ed8814e17c23e868",
+      "tests/test_winfsp_controller.cpp": "17e842cb57f229dd9dca12302742ca6a0ca077ae"
+    },
+    "method": "At the reopened 65-extent retirement checkpoint, compare provider room restored with a single explicit interior retirement following a capacity deferral. Bind the offer to the same selected image and generation. Check normal retirement priority before the refusal and after the one completed offer, and verify the surviving foreground read under the original pressure.",
+    "provider_ceiling_bytes": 10354688,
+    "retirement_fences_per_offer": 2,
+    "portable_columns": ["retired_bytes", "completed_inode_retirement_batches", "remaining_shortfall_bytes"],
+    "portable_rows": [[131072, 1, 131072], [262144, 2, 0]],
+    "two_unit_report_sha256": "8fa0d564a5735ee4a20f8659c2a231eaf93926c4ed9cafed93adc1628bb74934",
+    "four_unit_raw_and_asan_ubsan_report_sha256": "ebbc1da44e8b7a24f7e183e7e0ff4004a05af6ac945d2299b40b5c59dd985473",
+    "local_scope": "The four-unit native replay verified the settled checkpoint and exact surviving file at the unchanged ceiling. The extracted Windows fixture compiled with the SDK and LLVM-MinGW. The supported Windows build and fixture execution are pending."
+  },
   "scope": "The modeled early allowance was selected using the matched operation trace. Installed-provider admission, multi-inode debt and automatic selection remain open. The native replay can observe refusal directly. The WinFsp bridge fences on a failed void Cleanup or Close."
 }
