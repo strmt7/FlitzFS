@@ -12,6 +12,7 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPORA = {
+    "cmake": ("cloud-cmake-held-out-packing-2026-12-04.json", "fixture_manifest", {"Kitware/CMake"}),
     "go": ("cloud-go-held-out-packing-2026-12-04.json", "fixture_manifest", {"golang/go"}),
     "postgresql": ("cloud-postgresql-held-out-packing-2026-12-02.json", "fixture_manifest", {"postgres/postgres"}),
     "sqlite": ("cloud-sqlite-held-out-packing-2026-12-02.json", "corpus", {"sqlite/sqlite", "Kitware/CMake"}),

@@ -1,0 +1,664 @@
+{
+  "schema": 1,
+  "design_sha256": "3405d2b80e606eb782c3f3480eb395e3963a5cfd4770b23a3005560e535c1a71",
+  "publisher": {
+    "prior": {
+      "tag": "v4.4.0",
+      "commit": "44125a9e977c834f06ac1e5fe8db55355261ef87",
+      "license": "BSD-3-Clause",
+      "license_source": {
+        "url": "https://github.com/Kitware/CMake/blob/44125a9e977c834f06ac1e5fe8db55355261ef87/LICENSE.rst",
+        "bytes": 1498,
+        "git_blob": "3ddcf8774af6d2d08b8bda6f28c970948b39f60e",
+        "sha256": "4382e7c1879ac90e3f101a395d23846fa4dbcaa1eed7265b43681e348754825d"
+      },
+      "tree_receipt_sha256": "1b06a463b721e484e197b8e4ae61224be45a938d03409acd590013ea5adc75a6"
+    },
+    "current": {
+      "tag": "v4.5.1",
+      "commit": "2803b0fd98c2b0e000d36ef834cf5c2d4992e653",
+      "license": "BSD-3-Clause",
+      "license_source": {
+        "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/LICENSE.rst",
+        "bytes": 1498,
+        "git_blob": "3ddcf8774af6d2d08b8bda6f28c970948b39f60e",
+        "sha256": "4382e7c1879ac90e3f101a395d23846fa4dbcaa1eed7265b43681e348754825d"
+      },
+      "tree_receipt_sha256": "adfac2fdc10327c48fc7e701390b4169bec74fff7db1f35569484fabd6ff4685"
+    }
+  },
+  "fixture_manifest": {
+    "schema": 1,
+    "records": {
+      "prior/Modules/CMakeDetermineCompilerId.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/44125a9e977c834f06ac1e5fe8db55355261ef87/Modules/CMakeDetermineCompilerId.cmake",
+        "bytes": 61431,
+        "git_blob": "f6fe7f5f9473c94d14aa6a76fcc4da3a824cb27b",
+        "sha256": "2d4a1b5c471884cbd2555eef4c503a61471be73dceef22bca8823a7580f029b2"
+      },
+      "current/Modules/CMakeDetermineCompilerId.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Modules/CMakeDetermineCompilerId.cmake",
+        "bytes": 64354,
+        "git_blob": "1f7eec9360ece5d2c780db08c9805ca1c2b175f7",
+        "sha256": "b8b06600e56c637397600a43321c4d977ac42b903c85f2c67433cffd32c2e371"
+      },
+      "prior/Modules/CMakeDetermineCCompiler.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/44125a9e977c834f06ac1e5fe8db55355261ef87/Modules/CMakeDetermineCCompiler.cmake",
+        "bytes": 8706,
+        "git_blob": "9723fb6bb4e8c766e41c1d939d6c50f8fda982ae",
+        "sha256": "d48321151f3dbcd2e19eb1ee2da33a8c1c353778a135d040530b5468be0d620b"
+      },
+      "current/Modules/CMakeDetermineCCompiler.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Modules/CMakeDetermineCCompiler.cmake",
+        "bytes": 8777,
+        "git_blob": "034832c0ffe8b414b56c4045e825e2d7d830d80e",
+        "sha256": "bf92c97dc5fc875a76a6e4d820ae66ff16803636c7bd578d56b834e904f14a7d"
+      },
+      "prior/Modules/CMakeDetermineCXXCompiler.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/44125a9e977c834f06ac1e5fe8db55355261ef87/Modules/CMakeDetermineCXXCompiler.cmake",
+        "bytes": 9084,
+        "git_blob": "5c5d44120088fa3e82875ff613e2232363b14514",
+        "sha256": "7a3fd563ddcf0c62b8b78cc56e9a084b90fa174b73060b4ba57f820af1afab55"
+      },
+      "current/Modules/CMakeDetermineCXXCompiler.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Modules/CMakeDetermineCXXCompiler.cmake",
+        "bytes": 9176,
+        "git_blob": "e7b559c4b06e8f98d219d0e837d20549d00b5ed2",
+        "sha256": "0e0c763e4fa03d6ab28d0c096e5b51c272672db78808581e9dd1fdfccaeb2ea8"
+      },
+      "prior/Modules/CMakeCommonLanguageInclude.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/44125a9e977c834f06ac1e5fe8db55355261ef87/Modules/CMakeCommonLanguageInclude.cmake",
+        "bytes": 5181,
+        "git_blob": "0dd8b65d7408d3c7be065ca48a9503b250ebb9f8",
+        "sha256": "63e32c7d86299cdb1d804e2695ddc5e6f2553f5d016ca259290dc7e98a679f89"
+      },
+      "current/Modules/CMakeCommonLanguageInclude.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Modules/CMakeCommonLanguageInclude.cmake",
+        "bytes": 5181,
+        "git_blob": "0dd8b65d7408d3c7be065ca48a9503b250ebb9f8",
+        "sha256": "63e32c7d86299cdb1d804e2695ddc5e6f2553f5d016ca259290dc7e98a679f89"
+      },
+      "prior/Modules/CMakeFindDependencyMacro.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/44125a9e977c834f06ac1e5fe8db55355261ef87/Modules/CMakeFindDependencyMacro.cmake",
+        "bytes": 4911,
+        "git_blob": "fba1f63f5647abe8bdead907b6c140a46cf68b8f",
+        "sha256": "b7fcd15204e51d5506b7d75406b628d3c55bb0ac4968d278861ee5ae9c9161d5"
+      },
+      "current/Modules/CMakeFindDependencyMacro.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Modules/CMakeFindDependencyMacro.cmake",
+        "bytes": 4911,
+        "git_blob": "fba1f63f5647abe8bdead907b6c140a46cf68b8f",
+        "sha256": "b7fcd15204e51d5506b7d75406b628d3c55bb0ac4968d278861ee5ae9c9161d5"
+      },
+      "prior/Modules/FindPython/Support.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/44125a9e977c834f06ac1e5fe8db55355261ef87/Modules/FindPython/Support.cmake",
+        "bytes": 223009,
+        "git_blob": "f7bcc9caa42c4ba80c4811ad0769ff52d35ffdc3",
+        "sha256": "dfdd44e8cfd06fcf4fff79d274ff433b718d717a330b0803d63fe4eb860acc11"
+      },
+      "current/Modules/FindPython/Support.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Modules/FindPython/Support.cmake",
+        "bytes": 226437,
+        "git_blob": "5489a0151af49dc5bc2e5e7328f3bd9bb350055f",
+        "sha256": "fce86c1124f0f327b39e2119fe6bdaebb9d59f842107db8af6f3d4e98569579e"
+      },
+      "prior/Modules/FindPackageHandleStandardArgs.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/44125a9e977c834f06ac1e5fe8db55355261ef87/Modules/FindPackageHandleStandardArgs.cmake",
+        "bytes": 24256,
+        "git_blob": "70c634b05d91135122ed98c1dcc8b75932a35eac",
+        "sha256": "a249ba2cffdac4a1ba313662eec79b035564a435779551ea5b10f8ea75d89958"
+      },
+      "current/Modules/FindPackageHandleStandardArgs.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Modules/FindPackageHandleStandardArgs.cmake",
+        "bytes": 24256,
+        "git_blob": "70c634b05d91135122ed98c1dcc8b75932a35eac",
+        "sha256": "a249ba2cffdac4a1ba313662eec79b035564a435779551ea5b10f8ea75d89958"
+      },
+      "prior/Modules/ExternalProject.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/44125a9e977c834f06ac1e5fe8db55355261ef87/Modules/ExternalProject.cmake",
+        "bytes": 115520,
+        "git_blob": "c02fdbee08917703be87349429a926298a2f8d65",
+        "sha256": "492e0d9828db9d98751621c3e6ceacbefb27a68e753fc00a854ca79422545fee"
+      },
+      "current/Modules/ExternalProject.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Modules/ExternalProject.cmake",
+        "bytes": 116946,
+        "git_blob": "d411e16245d7b3ff4432aab89015ea3fd12d115f",
+        "sha256": "8d404619d0f5e3cc6989b237e884ef5321fd4507ff625963623bc2c370089627"
+      },
+      "prior/Modules/FindOpenSSL.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/44125a9e977c834f06ac1e5fe8db55355261ef87/Modules/FindOpenSSL.cmake",
+        "bytes": 30373,
+        "git_blob": "458eac3fd2b46a7d6563edf46e5a1895dd75de68",
+        "sha256": "368be8eb6a92793eb4695a5e6cf45e9536d3286f57102b67ecf256d3687a27d7"
+      },
+      "current/Modules/FindOpenSSL.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Modules/FindOpenSSL.cmake",
+        "bytes": 30373,
+        "git_blob": "458eac3fd2b46a7d6563edf46e5a1895dd75de68",
+        "sha256": "368be8eb6a92793eb4695a5e6cf45e9536d3286f57102b67ecf256d3687a27d7"
+      },
+      "prior/Modules/FindZLIB.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/44125a9e977c834f06ac1e5fe8db55355261ef87/Modules/FindZLIB.cmake",
+        "bytes": 7975,
+        "git_blob": "91cdb780638e5d9b59be6dc7257b6c392d780139",
+        "sha256": "f2f6a996f1fc5cbac9ce5850dc805afefb81912d769b4a33fcd863b4884c6652"
+      },
+      "current/Modules/FindZLIB.cmake": {
+        "url": "https://github.com/Kitware/CMake/blob/2803b0fd98c2b0e000d36ef834cf5c2d4992e653/Modules/FindZLIB.cmake",
+        "bytes": 7975,
+        "git_blob": "91cdb780638e5d9b59be6dc7257b6c392d780139",
+        "sha256": "f2f6a996f1fc5cbac9ce5850dc805afefb81912d769b4a33fcd863b4884c6652"
+      },
+      "noise/00.bin": {
+        "seed": "FlitzFS CMake revision packing control noise/00.bin",
+        "bytes": 8192,
+        "sha256": "398908338dd547e4d3e4db089dc5d9d16081295c7b8f1f3b31bb98aa12de5823"
+      },
+      "noise/01.bin": {
+        "seed": "FlitzFS CMake revision packing control noise/01.bin",
+        "bytes": 32768,
+        "sha256": "02b9c5e4e437de63cde349558fef1063e140217a582d57ac5ffef39c9e6b9494"
+      }
+    },
+    "fixtures": {
+      "revisions-ordered": {
+        "files": [
+          "prior/Modules/CMakeDetermineCompilerId.cmake",
+          "current/Modules/CMakeDetermineCompilerId.cmake",
+          "prior/Modules/CMakeDetermineCCompiler.cmake",
+          "current/Modules/CMakeDetermineCCompiler.cmake",
+          "prior/Modules/CMakeDetermineCXXCompiler.cmake",
+          "current/Modules/CMakeDetermineCXXCompiler.cmake",
+          "prior/Modules/CMakeCommonLanguageInclude.cmake",
+          "current/Modules/CMakeCommonLanguageInclude.cmake",
+          "prior/Modules/CMakeFindDependencyMacro.cmake",
+          "current/Modules/CMakeFindDependencyMacro.cmake",
+          "prior/Modules/FindPython/Support.cmake",
+          "current/Modules/FindPython/Support.cmake",
+          "prior/Modules/FindPackageHandleStandardArgs.cmake",
+          "current/Modules/FindPackageHandleStandardArgs.cmake",
+          "prior/Modules/ExternalProject.cmake",
+          "current/Modules/ExternalProject.cmake",
+          "prior/Modules/FindOpenSSL.cmake",
+          "current/Modules/FindOpenSSL.cmake",
+          "prior/Modules/FindZLIB.cmake",
+          "current/Modules/FindZLIB.cmake",
+          "noise/00.bin",
+          "noise/01.bin"
+        ],
+        "fixture_bytes": 1030830,
+        "fixture_sha256": "cb56f88db466ca7557c5423a9acb14d20f143b9f317e7c4258090a1750ccbc0f"
+      }
+    }
+  },
+  "edit_target": "current/Modules/FindPython/Support.cmake",
+  "edit_target_resolution": "The original target is 64,354 bytes. The fixed profile needs at least 68,636 bytes for its cross-boundary edit. Select the already-frozen FindPython support file before measuring any arm.",
+  "logical_bytes": 1029792,
+  "date": "2026-12-04",
+  "profile_source_commit": "45c4ebd47a96aaa07671589507376296225674d3",
+  "profile_source_tree": "e6c400afdf9274e8040cfdb9a87d4821193354bb",
+  "source_git_blobs": {
+    "tests/profile_dense_rewrite.cpp": "b84ada5ee0dac419104f19a7e3aaf898dd88b348",
+    "tools/dev/build_frozen_corpus.py": "ddea5355bfbed3c4042e94de424e46f740ab3948",
+    "tools/dev/measure_frozen_solid.py": "dbc08a67fc81ad1526229f1c46cfb92a4fd698f4"
+  },
+  "toolchain": {
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "cmake": "4.5.1",
+    "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+    "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+    "profile_executable_sha256": "2f160a573bd64ce2ab6c7bcf6b8b03e91f7aa82c3bab9c801877084047b7d594",
+    "archive_zstd_executable_sha256": "16f754f1fb518dc48d993925414b0910c7f557c35117d65f1b1f9cb80d4cc9e9"
+  },
+  "method": "Freeze ten CMake module paths across two releases and append two deterministic incompressible files. Use the same initial write and 32 later edits, held snapshot, and independent recovery on each arm. Vary grouping, the deferred seal, the retirement of prior/ and the provider failure unit.",
+  "scope": "Modeled CPU RAM backing, protected file footprint and counted provider I/O. Static controls verify full-stream decode. The held-out workload does not measure installed-device latency or predict the next file update.",
+  "footprint_columns": [
+    "file_bytes",
+    "volume_head",
+    "advice",
+    "allocator_controls",
+    "other_mapped",
+    "reusable",
+    "retired_tail",
+    "image_controls",
+    "data_objects",
+    "name_index_objects",
+    "inode_and_root_objects",
+    "paged_index",
+    "record_headers",
+    "mirrored_copies",
+    "stripe_overhead",
+    "selected_history_alignment"
+  ],
+  "group_columns": [
+    "samples",
+    "selected",
+    "minimum_compacted_bytes_saved",
+    "read_bytes",
+    "written_bytes",
+    "fences"
+  ],
+  "stage_columns": [
+    "maximum_file_bytes",
+    "file_bytes",
+    "read_bytes",
+    "written_bytes",
+    "fences",
+    "published",
+    "pinned",
+    "sealed"
+  ],
+  "measurements": {
+    "kept.4096.grouped-deferred-cold": {
+      "initial": [1048576, 131072, 131072, 262144, 0, 0, 0, 131072, 141519, 816, 2069, 12288, 9600, 166292, 0, 60632],
+      "final": [983040, 131072, 131072, 262144, 0, 0, 0, 147456, 159292, 805, 2069, 12288, 9600, 0, 90112, 37130],
+      "groups": [42, 12, 196608, 3154502, 1382234, 56],
+      "phases": {
+        "initial_settlement": [5963776, 1048576, 4496131, 1628359, 20, 1, 0, 0],
+        "foreground": [null, 3670016, 4712631, 5379705, 160, null, null, null],
+        "held_settlement": [4194304, 4194304, 2659757, 1138595, 7, 1, 1, 0],
+        "released_settlement": [4194304, 1048576, 1705360, 524992, 10, 0, 0, 0],
+        "quiescent_settlement": [1835008, 983040, 5424576, 2182222, 30, 1, 0, 1]
+      },
+      "sampled_range_read_bytes": 835584,
+      "independent_reopen_read_bytes": 3602344,
+      "log_sha256": "c0ab98d0302a8f58570be4d534a4f5ab66ddbcfeb9bf3c630a18af57fee0b110"
+    },
+    "kept.4096.grouped": {
+      "initial": [1048576, 131072, 131072, 262144, 0, 0, 0, 131072, 141519, 816, 2069, 12288, 9600, 166292, 0, 60632],
+      "final": [1048576, 131072, 131072, 262144, 0, 0, 0, 131072, 159292, 805, 2069, 12288, 9600, 184054, 0, 25108],
+      "groups": [42, 12, 196608, 3154502, 1382234, 56],
+      "phases": {
+        "initial_settlement": [5963776, 1048576, 4496131, 1628359, 20, 1, 0, 0],
+        "foreground": [null, 3670016, 4712631, 5379705, 160, null, null, null],
+        "held_settlement": [4194304, 4194304, 2659757, 1138595, 7, 1, 1, 0],
+        "released_settlement": [4194304, 1048576, 1705360, 524992, 10, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 866733,
+      "independent_reopen_read_bytes": 5564267,
+      "log_sha256": "f7bde4d8ac88ca77a45e00c07ff4a4dacc21ef2e0d1de4da60e9394c704df0b9"
+    },
+    "kept.4096.independent-deferred-cold": {
+      "initial": [1179648, 131072, 131072, 262144, 0, 0, 0, 131072, 225756, 610, 2052, 12288, 8064, 248770, 0, 26748],
+      "final": [1048576, 131072, 131072, 262144, 0, 0, 0, 147456, 228740, 610, 2052, 12288, 8064, 0, 106496, 18582],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "phases": {
+        "initial_settlement": [5439488, 1179648, 5607862, 2050548, 19, 1, 0, 0],
+        "foreground": [null, 3538944, 4107060, 4857233, 160, null, null, null],
+        "held_settlement": [4194304, 4194304, 3402853, 1403755, 7, 1, 1, 0],
+        "released_settlement": [4194304, 1179648, 1967504, 656064, 10, 0, 0, 0],
+        "quiescent_settlement": [2097152, 1048576, 6337308, 2498122, 30, 1, 0, 1]
+      },
+      "sampled_range_read_bytes": 696320,
+      "independent_reopen_read_bytes": 3504040,
+      "log_sha256": "9c97a5ecaf5a8c6573c1e72a534a8de4fca4a5fd3aec053c983c1c637566ff97"
+    },
+    "kept.4096.independent": {
+      "initial": [1179648, 131072, 131072, 262144, 0, 0, 0, 131072, 225756, 610, 2052, 12288, 8064, 248770, 0, 26748],
+      "final": [1179648, 131072, 131072, 262144, 0, 0, 0, 131072, 228740, 610, 2052, 12288, 8064, 251754, 0, 20780],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "phases": {
+        "initial_settlement": [5439488, 1179648, 5607862, 2050548, 19, 1, 0, 0],
+        "foreground": [null, 3538944, 4107060, 4857233, 160, null, null, null],
+        "held_settlement": [4194304, 4194304, 3402853, 1403755, 7, 1, 1, 0],
+        "released_settlement": [4194304, 1179648, 1967504, 656064, 10, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 686785,
+      "independent_reopen_read_bytes": 5416732,
+      "log_sha256": "b313d2909196234e478c2b6e5d3525f3d7460d2e3b19633ae44de2cdc945eded"
+    },
+    "kept.65536.grouped-deferred-cold": {
+      "initial": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 209270, 620, 2069, 12288, 8192, 232439, 0, 190482],
+      "final": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 212254, 620, 2069, 12288, 8192, 235423, 0, 184514],
+      "groups": [31, 1, 131072, 3236676, 227952, 5],
+      "phases": {
+        "initial_settlement": [12713984, 1310720, 5942210, 2434660, 21, 1, 0, 0],
+        "foreground": [null, 5505024, 4109730, 7059664, 160, null, null, null],
+        "held_settlement": [6291456, 6291456, 3223408, 1669812, 7, 1, 1, 0],
+        "released_settlement": [6291456, 1310720, 2492240, 787424, 13, 0, 0, 0],
+        "quiescent_settlement": [1310720, 1310720, 0, 0, 0, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 696096,
+      "independent_reopen_read_bytes": 5396089,
+      "log_sha256": "5773dd2ea4b0a9ab5dda7f4d8fec761c97ac14417bd463e27d8e669b30388d65"
+    },
+    "kept.65536.grouped": {
+      "initial": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 209270, 620, 2069, 12288, 8192, 232439, 0, 190482],
+      "final": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 212254, 620, 2069, 12288, 8192, 235423, 0, 184514],
+      "groups": [31, 1, 131072, 3236676, 227952, 5],
+      "phases": {
+        "initial_settlement": [12713984, 1310720, 5942210, 2434660, 21, 1, 0, 0],
+        "foreground": [null, 5505024, 4109730, 7059664, 160, null, null, null],
+        "held_settlement": [6291456, 6291456, 3223408, 1669812, 7, 1, 1, 0],
+        "released_settlement": [6291456, 1310720, 2492240, 787424, 13, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 696096,
+      "independent_reopen_read_bytes": 5396089,
+      "log_sha256": "8034811d84bd7fe0c7194491eab2784512f86fd4bb29893afaab5e79ce12d299"
+    },
+    "kept.65536.independent-deferred-cold": {
+      "initial": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 225756, 610, 2052, 12288, 8064, 248770, 0, 157820],
+      "final": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 228740, 610, 2052, 12288, 8064, 251754, 0, 151852],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "phases": {
+        "initial_settlement": [12582912, 1310720, 6132150, 2391162, 21, 1, 0, 0],
+        "foreground": [null, 5505024, 4107060, 7060750, 160, null, null, null],
+        "held_settlement": [6291456, 6291456, 3402853, 1609172, 7, 1, 1, 0],
+        "released_settlement": [6291456, 1310720, 2492240, 787424, 13, 0, 0, 0],
+        "quiescent_settlement": [1310720, 1310720, 0, 0, 0, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 686785,
+      "independent_reopen_read_bytes": 5416732,
+      "log_sha256": "2d895f0aa302a8745d1dfda06837927451969c6b9f8967966b0f48f66712528b"
+    },
+    "kept.65536.independent": {
+      "initial": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 225756, 610, 2052, 12288, 8064, 248770, 0, 157820],
+      "final": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 228740, 610, 2052, 12288, 8064, 251754, 0, 151852],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "phases": {
+        "initial_settlement": [12582912, 1310720, 6132150, 2391162, 21, 1, 0, 0],
+        "foreground": [null, 5505024, 4107060, 7060750, 160, null, null, null],
+        "held_settlement": [6291456, 6291456, 3402853, 1609172, 7, 1, 1, 0],
+        "released_settlement": [6291456, 1310720, 2492240, 787424, 13, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 686785,
+      "independent_reopen_read_bytes": 5416732,
+      "log_sha256": "46dd3964991542b832ab96f4be67128d937eefe436916525d8f4ac1341da89b9"
+    },
+    "retired.4096.grouped-deferred-cold": {
+      "initial": [1048576, 131072, 131072, 262144, 0, 0, 0, 131072, 141519, 816, 2069, 12288, 9600, 166292, 0, 60632],
+      "final": [917504, 131072, 131072, 262144, 0, 0, 0, 147456, 141066, 569, 1342, 4096, 6272, 0, 81920, 10495],
+      "groups": [42, 12, 196608, 3154502, 1382234, 56],
+      "phases": {
+        "initial_settlement": [5963776, 1048576, 4496131, 1628359, 20, 1, 0, 0],
+        "foreground": [null, 3670016, 4712631, 5379705, 160, null, null, null],
+        "retired_sources": [null, null, 5181175, 2638144, 128, null, null, null],
+        "held_settlement": [5373952, 5373952, 2359590, 1020471, 7, 1, 1, 0],
+        "released_settlement": [5373952, 983040, 1705808, 459744, 12, 0, 0, 0],
+        "quiescent_settlement": [1703936, 917504, 4815128, 1995531, 30, 1, 0, 1]
+      },
+      "sampled_range_read_bytes": 372736,
+      "independent_reopen_read_bytes": 2422696,
+      "log_sha256": "916db5d6f30bb0e2b6dd02bff0ccb3c7a3b3dd19f7b5dbd1153f047d80bd9af4"
+    },
+    "retired.4096.grouped": {
+      "initial": [1048576, 131072, 131072, 262144, 0, 0, 0, 131072, 141519, 816, 2069, 12288, 9600, 166292, 0, 60632],
+      "final": [983040, 131072, 131072, 262144, 0, 0, 0, 131072, 141066, 569, 1342, 4096, 6272, 153345, 0, 20990],
+      "groups": [42, 12, 196608, 3154502, 1382234, 56],
+      "phases": {
+        "initial_settlement": [5963776, 1048576, 4496131, 1628359, 20, 1, 0, 0],
+        "foreground": [null, 3670016, 4712631, 5379705, 160, null, null, null],
+        "retired_sources": [null, null, 5181175, 2638144, 128, null, null, null],
+        "held_settlement": [5373952, 5373952, 2359590, 1020471, 7, 1, 1, 0],
+        "released_settlement": [5373952, 983040, 1705808, 459744, 12, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 298165,
+      "independent_reopen_read_bytes": 2481846,
+      "log_sha256": "fc8f3461b040d0b6ab7fba4808d47673a5dc6d4275353c676faf26a0473fd159"
+    },
+    "retired.4096.independent-deferred-cold": {
+      "initial": [1179648, 131072, 131072, 262144, 0, 0, 0, 131072, 225756, 610, 2052, 12288, 8064, 248770, 0, 26748],
+      "final": [917504, 131072, 131072, 262144, 0, 0, 0, 147456, 137231, 471, 1324, 4096, 4992, 0, 81920, 15726],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "phases": {
+        "initial_settlement": [5439488, 1179648, 5607862, 2050548, 19, 1, 0, 0],
+        "foreground": [null, 3538944, 4107060, 4857233, 160, null, null, null],
+        "retired_sources": [null, null, 4575780, 2387961, 124, null, null, null],
+        "held_settlement": [5111808, 5111808, 2300697, 1007808, 7, 1, 1, 0],
+        "released_settlement": [5111808, 983040, 1574288, 459456, 10, 0, 0, 0],
+        "quiescent_settlement": [1703936, 917504, 4759640, 1977476, 30, 1, 0, 1]
+      },
+      "sampled_range_read_bytes": 184320,
+      "independent_reopen_read_bytes": 1943464,
+      "log_sha256": "79cfcdb7ee38d9be43f2fd06f0a4bf3b9c9b47aa069281bfa8fac8964db94f95"
+    },
+    "retired.4096.independent": {
+      "initial": [1179648, 131072, 131072, 262144, 0, 0, 0, 131072, 225756, 610, 2052, 12288, 8064, 248770, 0, 26748],
+      "final": [983040, 131072, 131072, 262144, 0, 0, 0, 131072, 137231, 471, 1324, 4096, 4992, 148114, 0, 31452],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "phases": {
+        "initial_settlement": [5439488, 1179648, 5607862, 2050548, 19, 1, 0, 0],
+        "foreground": [null, 3538944, 4107060, 4857233, 160, null, null, null],
+        "retired_sources": [null, null, 4575780, 2387961, 124, null, null, null],
+        "held_settlement": [5111808, 5111808, 2300697, 1007808, 7, 1, 1, 0],
+        "released_settlement": [5111808, 983040, 1574288, 459456, 10, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 255211,
+      "independent_reopen_read_bytes": 2243059,
+      "log_sha256": "ab51cfb392f8e933c90bba6f2762d59751c6d8469c182f48d37b78760a75f4bd"
+    },
+    "retired.65536.grouped-deferred-cold": {
+      "initial": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 209270, 620, 2069, 12288, 8192, 232439, 0, 190482],
+      "final": [1179648, 131072, 131072, 262144, 0, 0, 0, 131072, 137784, 486, 1342, 4096, 5120, 148828, 0, 226632],
+      "groups": [31, 1, 131072, 3236676, 227952, 5],
+      "phases": {
+        "initial_settlement": [12713984, 1310720, 5942210, 2434660, 21, 1, 0, 0],
+        "foreground": [null, 5505024, 4109730, 7059664, 160, null, null, null],
+        "retired_sources": [null, null, 4587088, 8052876, 150, null, null, null],
+        "held_settlement": [10092544, 10092544, 2308751, 1401770, 7, 1, 1, 0],
+        "released_settlement": [10092544, 1179648, 2361168, 656352, 14, 0, 0, 0],
+        "quiescent_settlement": [1179648, 1179648, 0, 0, 0, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 256090,
+      "independent_reopen_read_bytes": 2282144,
+      "log_sha256": "dd40d5fae1c54baa2dbd930762310512d08f448bc4cea8fef2ed6598a0a3b2fd"
+    },
+    "retired.65536.grouped": {
+      "initial": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 209270, 620, 2069, 12288, 8192, 232439, 0, 190482],
+      "final": [1179648, 131072, 131072, 262144, 0, 0, 0, 131072, 137784, 486, 1342, 4096, 5120, 148828, 0, 226632],
+      "groups": [31, 1, 131072, 3236676, 227952, 5],
+      "phases": {
+        "initial_settlement": [12713984, 1310720, 5942210, 2434660, 21, 1, 0, 0],
+        "foreground": [null, 5505024, 4109730, 7059664, 160, null, null, null],
+        "retired_sources": [null, null, 4587088, 8052876, 150, null, null, null],
+        "held_settlement": [10092544, 10092544, 2308751, 1401770, 7, 1, 1, 0],
+        "released_settlement": [10092544, 1179648, 2361168, 656352, 14, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 256090,
+      "independent_reopen_read_bytes": 2282144,
+      "log_sha256": "0d60ae31d314c18a90c51b50a94d7da64000be3d7a787faeefd260cc264cf763"
+    },
+    "retired.65536.independent-deferred-cold": {
+      "initial": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 225756, 610, 2052, 12288, 8064, 248770, 0, 157820],
+      "final": [1179648, 131072, 131072, 262144, 0, 0, 0, 131072, 137231, 471, 1324, 4096, 4992, 148114, 0, 228060],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "phases": {
+        "initial_settlement": [12582912, 1310720, 6132150, 2391162, 21, 1, 0, 0],
+        "foreground": [null, 5505024, 4107060, 7060750, 160, null, null, null],
+        "retired_sources": [null, null, 4581604, 8054470, 150, null, null, null],
+        "held_settlement": [10092544, 10092544, 2300697, 1387882, 7, 1, 1, 0],
+        "released_settlement": [10092544, 1179648, 2361168, 656352, 14, 0, 0, 0],
+        "quiescent_settlement": [1179648, 1179648, 0, 0, 0, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 255211,
+      "independent_reopen_read_bytes": 2243059,
+      "log_sha256": "d156cfbdd03f86bdea6dfaf751e55add1188f862f17a251a80b85f7cba22ac6e"
+    },
+    "retired.65536.independent": {
+      "initial": [1310720, 131072, 131072, 262144, 0, 0, 0, 131072, 225756, 610, 2052, 12288, 8064, 248770, 0, 157820],
+      "final": [1179648, 131072, 131072, 262144, 0, 0, 0, 131072, 137231, 471, 1324, 4096, 4992, 148114, 0, 228060],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "phases": {
+        "initial_settlement": [12582912, 1310720, 6132150, 2391162, 21, 1, 0, 0],
+        "foreground": [null, 5505024, 4107060, 7060750, 160, null, null, null],
+        "retired_sources": [null, null, 4581604, 8054470, 150, null, null, null],
+        "held_settlement": [10092544, 10092544, 2300697, 1387882, 7, 1, 1, 0],
+        "released_settlement": [10092544, 1179648, 2361168, 656352, 14, 0, 0, 0]
+      },
+      "sampled_range_read_bytes": 255211,
+      "independent_reopen_read_bytes": 2243059,
+      "log_sha256": "8a38045eb40a5e91ea5e50ea25bd21b3a8ea21143c8f3c1b0cbec174b3959cfe"
+    }
+  },
+  "independent_pack_floor": {
+    "method": "Use grouped-deferred-cold with two reopens and the 1,0 edit schedule. Compare first-warm to first-warm-pack-floor, reversing order at 64 KiB.",
+    "comparison_order": [
+      "control",
+      "screen"
+    ],
+    "measurements": {
+      "kept.4096": {
+        "pack_floor_refusals": 1,
+        "discovery_read_bytes": [3154502, 3171159],
+        "discovery_read_bytes_saved": -16657,
+        "group_count": 12,
+        "initial_bytes": 1048576,
+        "final_bytes": 1048576,
+        "lifetime_write_bytes_each": 23709581,
+        "lifetime_fences_each": 696,
+        "final_edited_record_digest": "52ebbd5b803be89ffefedb0a24d0f0006b918d9c38f140cbfee4e22c619833db",
+        "log_sha256": {
+          "control": "5c87e5bc27745290aa44e35e1255832e7e1ab30163a74af7487f5a1042b34b78",
+          "screen": "6a2fa78bde7c034ba3543e501018ba02b55d0cedb8f4d6f63cf6e89c4ebb7855"
+        }
+      },
+      "kept.65536": {
+        "pack_floor_refusals": 13,
+        "discovery_read_bytes": [3236676, 2297083],
+        "discovery_read_bytes_saved": 939593,
+        "group_count": 1,
+        "initial_bytes": 1310720,
+        "final_bytes": 1441792,
+        "lifetime_write_bytes_each": 33928126,
+        "lifetime_fences_each": 660,
+        "final_edited_record_digest": "52ebbd5b803be89ffefedb0a24d0f0006b918d9c38f140cbfee4e22c619833db",
+        "log_sha256": {
+          "control": "442ad2fa1c4c99836176e84f5ad893886d0cf725ba727c4eb29867552ec66157",
+          "screen": "d4d82877189da9b47d524d623b94820cd77166e4f169fed843b0bed798029b15"
+        }
+      },
+      "retired.4096": {
+        "pack_floor_refusals": 1,
+        "discovery_read_bytes": [3154502, 3171159],
+        "discovery_read_bytes_saved": -16657,
+        "group_count": 12,
+        "initial_bytes": 1048576,
+        "final_bytes": 983040,
+        "lifetime_write_bytes_each": 24101095,
+        "lifetime_fences_each": 807,
+        "final_edited_record_digest": "52ebbd5b803be89ffefedb0a24d0f0006b918d9c38f140cbfee4e22c619833db",
+        "log_sha256": {
+          "control": "98ddaa7c1e518b5c72eb7fa932fce17f550a720a23f90382902bd233217fc15c",
+          "screen": "0987c3c270b3c707c66200f8f7b7fa9a5baf266824d7f8040234b5b765d3d2cc"
+        }
+      },
+      "retired.65536": {
+        "pack_floor_refusals": 13,
+        "discovery_read_bytes": [3236676, 2297083],
+        "discovery_read_bytes_saved": 939593,
+        "group_count": 1,
+        "initial_bytes": 1310720,
+        "final_bytes": 1310720,
+        "lifetime_write_bytes_each": 41581880,
+        "lifetime_fences_each": 811,
+        "final_edited_record_digest": "52ebbd5b803be89ffefedb0a24d0f0006b918d9c38f140cbfee4e22c619833db",
+        "log_sha256": {
+          "control": "cba9fe6bbc38ee26b762229404d66ddab85348f89372247dd0487c0e0eaf1ca6",
+          "screen": "f8e56db0dd2d763b2d47c1f7ec97cf3a971ebe6517c3a5dc7dd4060a8533fc35"
+        }
+      }
+    }
+  },
+  "static_solid": {
+    "fixture_sha256": "cb56f88db466ca7557c5423a9acb14d20f143b9f317e7c4258090a1750ccbc0f",
+    "edited_sha256": "07955f9377658de2ea843e5ad44749ae6a68475c5232e980b5ec0b89302505ed",
+    "tools": {
+      "xz": "xz (XZ Utils) 5.8.1",
+      "zstd": "*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***"
+    },
+    "directories": 7,
+    "roles": {
+      "kept": {
+        "files": 22,
+        "logical_bytes": 1029792,
+        "orders": {
+          "lexical": {
+            "tar_bytes": 1054720,
+            "tar_sha256": "e5c7538d7b45a51cd63bd09f70da1514dac3d4f022f220dddffcf07207b9aa39",
+            "encodings": {
+              "xz-6": {
+                "bytes": 120808,
+                "sha256": "4bb7479e6a06846427b979113776da7e187d9ca38de938ce05672c069ee091d7"
+              },
+              "xz-9": {
+                "bytes": 120808,
+                "sha256": "f94e45fef9a1f1a58dbe7509f17b63bc228549f7caef555bba384da43d31f419"
+              },
+              "zstd-19": {
+                "bytes": 121351,
+                "sha256": "13fea9ea194c9fb787c4ad4a031c7ccbe7e9e0a26855103603cc600166442ae7"
+              }
+            }
+          },
+          "suffix-adjacent": {
+            "tar_bytes": 1054720,
+            "tar_sha256": "4165e1e7dac9a7fd5a3139e09c1a1ab7124785188d73f10101c383fae97d5e9e",
+            "encodings": {
+              "xz-6": {
+                "bytes": 121180,
+                "sha256": "8b5005b1fb6b5a78213b405018964563df73dcc71bc56d81b8f824f572f2fd67"
+              },
+              "xz-9": {
+                "bytes": 121180,
+                "sha256": "d80ca9736ece9c61d33f56baf6dfaba9e1ce56e0efc9f02cf31a14c8da11b12f"
+              },
+              "zstd-19": {
+                "bytes": 122523,
+                "sha256": "303c3e8057e4b62d2bb306d02a98b8bc8e2313ebadf324bd937649db2eef019d"
+              }
+            }
+          }
+        }
+      },
+      "retired": {
+        "files": 12,
+        "logical_bytes": 539346,
+        "orders": {
+          "lexical": {
+            "tar_bytes": 552960,
+            "tar_sha256": "a730d32bd28e3129ed1e3e8f5ea9c6a8170b312955eec2a762555fd721d14e66",
+            "encodings": {
+              "xz-6": {
+                "bytes": 119512,
+                "sha256": "6d9c65b8c26a6731c1c84bf2fd02ed785699d12eb70e4866b280b2a953facf68"
+              },
+              "xz-9": {
+                "bytes": 119512,
+                "sha256": "ee2e3f22016e590b39c21ff242c277ea14fc29ee9846aa4b1d3fa4749a2acdf7"
+              },
+              "zstd-19": {
+                "bytes": 120044,
+                "sha256": "33364db7a19d45e9be2bfbf8aa8f5160fda43b2605574cdfd0779a5c075ed989"
+              }
+            }
+          },
+          "suffix-adjacent": {
+            "tar_bytes": 552960,
+            "tar_sha256": "cdedb1f52db0c3af345e6bad3c0dc14777ce4e4c938381607c4f9f74da3da3db",
+            "encodings": {
+              "xz-6": {
+                "bytes": 119464,
+                "sha256": "9a929c7254539604f46c2eb0cff8b8f10cdb906500b568b3fb15cd339949850f"
+              },
+              "xz-9": {
+                "bytes": 119464,
+                "sha256": "340c7ab193b518963970ca70e0265f0b6a84e2339d583177ab075dc85414c179"
+              },
+              "zstd-19": {
+                "bytes": 120519,
+                "sha256": "6f01905ae1227b45ee8a5a2860264ab00568054ef0840a2b566078be7a6905a2"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "validation": {
+    "dense_profiles_passed": 16,
+    "packing_bound_profiles_passed": 8,
+    "cmake_rebuild": "The repository builder reproduced the exact fixture and all CMake archive digests. An undefined layout left no fixture output.",
+    "static_control": "The two historical retired Go archive controls reproduced their exact USTAR and all three encoded stream digests. A fixture digest mismatch was refused."
+  }
+}

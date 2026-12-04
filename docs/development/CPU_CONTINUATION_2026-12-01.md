@@ -1041,6 +1041,16 @@ Before enabling automatic retirement, implement these steps.
     ranges across six reopens. Use the retained-cohort size benefit and
     measured write and access costs as inputs to a lifetime-aware screen.
     [Mixed revision replay](../BENCHMARK_PROTOCOL.md#compare-grouping-and-sealing-after-partial-retirement)
+28. Add the frozen CMake modules to the packing decision replay. Attribute
+    native selected bytes and outer allocation independently. The 64 KiB
+    model accepted one group and settled at the same complete footprint as
+    independent encoding. Compare a geometry-conditioned early bound with the
+    full decision using the same write trace and retained-reader lifetimes.
+    At 4 KiB, use the pre-retirement gain and post-retirement tie to check
+    whether a forecast can account for the disappearance of shared copies.
+    Before changing defaults, measure discovery I/O and backing publication
+    together and retain any missed size wins in the report.
+    [CMake protection geometry and retirement](../BENCHMARK_PROTOCOL.md#cmake-module-evolution-and-protection-geometry)
 
 ### E06 · Protected representation and evolution
 

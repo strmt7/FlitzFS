@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 166,460 lines with no pending
+coverage. The current inventory has 504 files and 166,592 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1527,6 +1527,13 @@ for the full product criteria.
 | [Mounted client and owner](../../tests/winfsp_write_probe.cpp) | `49ff7f556345e21bbb77fc8f85422e5a97599113` | 1–2,958 | Freeze arrivals, preserve client backlog, record owner and flush windows and verify retained and reopened bytes before reporting. |
 | [Trace reconciliation](../../tools/ci/verify_windows_write_probe.py) | `f0d1125eb027eb1d8b4e45c2ad1a5ae17ae96dd6` | 1–406 | Bind the source and client measurements, check each scheduled read and its owner timing, and derive latency distributions. |
 | [Trace controls](../../tools/ci/test_windows_write_probe.py) | `91e082e86c50c6dc7a568b1e3ea91f51da305320` | 1–404 | Verify separate lateness and read time, overlap, timing mismatches, truncated receipts and a missing control. |
+
+### Held-out CMake corpus and verified archives
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Frozen corpus registry](../../tools/dev/build_frozen_corpus.py) | `ddea5355bfbed3c4042e94de424e46f740ab3948` | 1–112 | Rebuild the CMake revision fixture from its pinned publisher tree and verified record bytes. |
+| [Static archive comparator](../../tools/dev/measure_frozen_solid.py) | `dbc08a67fc81ad1526229f1c46cfb92a4fd698f4` | 1–131 | Reproduce the final cross-boundary edit, preserve directory metadata and verify all three full-stream decodes before reporting size. |
 
 ### Verification after review
 

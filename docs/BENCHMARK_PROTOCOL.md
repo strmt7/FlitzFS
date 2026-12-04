@@ -659,6 +659,58 @@ decode in this benchmark, and the writable volumes include indexed
 range access and protected publication.
 [Frozen inputs, complete measurements and solid controls](evidence/cloud-go-held-out-packing-2026-12-04.json)
 
+### CMake module evolution and protection geometry
+
+The ordered fixture pairs ten CMake modules from 4.4.0 and 4.5.1 and adds
+two incompressible files. Freeze both releases and the complete named tree
+before comparing policies. Each arm writes the same history, retains a reader
+through publication and verifies every surviving byte with an independent CPU
+reader. Use the same `FindPython/Support.cmake` edit and run both with `prior/`
+retired and with its files still selected.
+
+```sh
+fixture="$fixture_root/cmake-revisions.flstree"
+python3 tools/dev/build_frozen_corpus.py cmake revisions-ordered "$fixture"
+for prefix in '' prior/; do
+  for unit in 4096 65536; do
+    for arm in independent grouped independent-deferred-cold grouped-deferred-cold; do
+      flitzfs_dense_rewrite_profile "$fixture" current/Modules/FindPython/Support.cmake "$unit" "$arm" "$prefix"
+    done
+  done
+done
+python3 tools/dev/measure_frozen_solid.py "$fixture" \
+  --fixture-sha256 cb56f88db466ca7557c5423a9acb14d20f143b9f317e7c4258090a1750ccbc0f \
+  --edit-target current/Modules/FindPython/Support.cmake --zstd "$zstd_1_6_0"
+```
+
+| Prior revision | Modeled failure unit | Independent mirror | Grouped mirror | Independent deferred seal | Grouped deferred seal |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Retained | 4 KiB | 1,152 KiB | 1,024 KiB | 1,024 KiB | 960 KiB |
+| Retired | 4 KiB | 960 KiB | 960 KiB | 896 KiB | 896 KiB |
+| Retained | 64 KiB | 1,280 KiB | 1,280 KiB | 1,280 KiB | 1,280 KiB |
+| Retired | 64 KiB | 1,152 KiB | 1,152 KiB | 1,152 KiB | 1,152 KiB |
+
+At 4 KiB, grouping the retained revisions saved 128 KiB in the mirror and
+raised the sampled read traffic from 686,785 to 866,733 bytes. After the
+earlier files retired, both sealed arms occupied 896 KiB. The grouped arm
+read 372,736 bytes for the same sampled ranges, versus 184,320 bytes for
+independent encoding. The 64 KiB grouping pass still committed one group
+and issued five fences. Both complete footprints tied at that geometry.
+
+The smallest verified full-stream archives occupied 120,808 bytes with the
+earlier revision and 119,464 bytes after retirement. The archived data includes
+the same foreground edit and namespace. These results price static density
+alongside the checked writable footprint, including two noise files, indexes,
+allocation controls and failure isolation.
+
+For the independent-pack floor replay, use `grouped-deferred-cold` with
+`"$prefix" 1,0 2 first-warm`, then repeat with `first-warm-pack-floor`.
+The screen saved 939,593 discovery read bytes at the 64 KiB failure unit and
+added 16,657 at 4 KiB in both lifetime arms. Each pair kept the same initial
+and final footprint, writes, fences and verified payloads. Compare the size
+and the work before choosing which geometries to screen by default.
+[Frozen CMake inputs, complete footprints, screening and archive controls](evidence/cloud-cmake-held-out-packing-2026-12-04.json)
+
 ### Measure compact paired selector placement
 
 The shadow arm uses two 4 KiB selector slots in one 64 KiB dense
