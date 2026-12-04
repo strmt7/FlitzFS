@@ -1094,8 +1094,13 @@ execution and mounted client behavior in the Windows hardware run.
    companion and fixture generator digests plus each retired process.
    On `126d276`, the hosted Explorer job passed all 31 recovery commands
    and confirmed retirement for all 37 process trees in the complete job.
+   On `c07da30`, the expanded job passed 40 recovery commands and six
+   attachment commands. All 46 command trees retired without residual
+   children. The build supervisor separately confirmed retirement after
+   one build child outlived its parent.
    [Explorer qualification](../../tools/ci/check_explorer_app.py) ·
-   [PE stage models and isolated CPU recovery](../evidence/cloud-explorer-cpu-recovery-package-2026-12-04.json)
+   [PE stage models and isolated CPU recovery](../evidence/cloud-explorer-cpu-recovery-package-2026-12-04.json) ·
+   [Hosted companion receipt](../evidence/hosted-cpu-selected-ranges-2026-12-04.json)
 3. Bind signing, exact install, update and removal inputs to the owner
    candidate. S1 and S10 require complete source, materials, image formats,
    dependencies, signatures, support tuples and clean and offline
@@ -1180,8 +1185,13 @@ execution and mounted client behavior in the Windows hardware run.
    The relocated Linux checks recovered the 701-byte writable-tail
    suffix beyond a lost shared base at both failure units. The same
    command refused the range inside the unreadable shared extent.
+   At `92fac87`, hosted portable qualification passed 61 Windows and 84
+   Linux commands. Both recovered the same 666-byte suffix beyond a lost
+   extent and preserved the same 131,091-byte unaligned prefix. The Linux
+   output-limit control kept 65,536 bytes from that prefix.
    [Selected range commands](../PERSISTENT_VOLUME_FILE.md#recover-files-with-the-cpu-diagnostics) ·
-   [Range recovery evidence](../evidence/cloud-selected-range-recovery-2026-12-04.json)
+   [Range recovery evidence](../evidence/cloud-selected-range-recovery-2026-12-04.json) ·
+   [Hosted portable receipts](../evidence/hosted-cpu-selected-ranges-2026-12-04.json) ·
    [Selected path feasibility](../evidence/cloud-scoped-paired-recovery-2026-12-01.json) ·
    [Selected export evidence](../evidence/cloud-selected-file-recovery-2026-12-02.json) ·
    [Shared dependency export evidence](../evidence/cloud-shared-file-recovery-2026-12-03.json) ·

@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T09:35:28+00:00",
+  "scope": "Archived hosted CPU selected-range recovery and relocated Explorer companion process qualification.",
+  "portable_source_commit": "92fac878f49fa58410b0b1d15b02de014b2c02f8",
+  "portable_source_tree": "d52ef575e7b07650d45981e6fed99ad2fc9718a2",
+  "portable_run": 47300478204,
+  "portable": [
+    {
+      "host": "windows",
+      "artifact": 15826561379,
+      "archive_sha256": "692cfe651df5aa5d02f0ced7fcd05d7ca462b09530872d529a963a5712531966",
+      "report_sha256": "95efaf21718691c1f477a286b4ee9d7236b394a1ffc1273fe307372aa8ad8e80",
+      "binary_sha256": "fe66a8ce91c33bba6e28565707c5c7256437eb3f39afc243349b5b0d86f70740",
+      "commands": 61
+    },
+    {
+      "host": "linux",
+      "artifact": 15825479011,
+      "archive_sha256": "172eb2fe18865f65df4fdde003c64a4c3c35953003b17bb8d72bb1a98460e73b",
+      "report_sha256": "422e60c33ba826bae57bb04b0ef307a9fdfbe513c7a25e29c0e2f13c0e64f3af",
+      "binary_sha256": "6c80891cc99edd7fb064cf328508ce3c12a3afa2d6dc4c766d8650cfe750ef6e",
+      "commands": 84,
+      "unaligned_output_failure": {
+        "offset": 65517,
+        "bytes": 65536,
+        "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+      }
+    }
+  ],
+  "explorer": {
+    "source_commit": "c07da302e69faf17ee43449da9d69c40429c5878",
+    "source_tree": "e910b2cb6c318f202b1be03425efe75df1e3e620",
+    "run": 47304523431,
+    "artifact": 15826137631,
+    "archive_sha256": "94a3b7e804263451ae65108c3194af8b4b0b676cf57b5fe0507b15578a56ec3a",
+    "report_sha256": "f62efed6e8c15dc7cec5bda25dfffcc67999cfda3f53debfeb6b707a7dfe4e63",
+    "bundle_sha256": "a425a1b8a20636ea4618b4f8326a69937edeab8cc93f05b0939075c16b5cf353",
+    "recovery_binary_sha256": "7726bcd4d92508ff2f60bf2b59d78efd50fd8f3a5d622e56a3c88352c18062a2",
+    "attachment_commands": 6,
+    "recovery_commands": 40,
+    "trees_retired_without_residual_children": 46,
+    "build_tree_retired": true,
+    "build_children_active_at_parent_exit": 1
+  },
+  "matched_selected_range": {
+    "offset": 131052,
+    "bytes": 64,
+    "sha256": "cab3a2c6f43c271113a9b0abda6e7c77f8521b4cd48c50db68d9a607b8780d47"
+  },
+  "matched_damaged_extent_case": {
+    "recovered_suffix": {
+      "offset": 262151,
+      "bytes": 666,
+      "sha256": "ebb69dcda41acd9f30d4df8ba247bb95c1c6bb88783e7d835b66a582424d9e60"
+    },
+    "unaligned_prefix": {
+      "offset": 65517,
+      "bytes": 131091,
+      "sha256": "a275d8491a22b7886aec527133bc93f2972e2f31da36e239b2dfec9358670f21"
+    },
+    "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+  }
+}
