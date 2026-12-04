@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-04",
+  "product_source_commit": "fa35b92f2fd0bf5a6f5ea7b1e48855ace89d3a06",
+  "verified_checkout": "5dece158e17ff5cb8952e69782116defe291147a",
+  "scope": "Linux CPU qualification with raw and the pinned Zstandard and LZ4 configurations. Exclude GPU-, HIP- and AMD-named entries from CTest. One build and test worker, with generated volume fixtures in RAM.",
+  "tests": {
+    "raw": {
+      "passed": 186,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "stages": {
+        "initial": {
+          "sha256": "58123876ab5723a5b063b1c1ca4323eb01e7ec95b5d826cbfdb0e7baadf234b9",
+          "passed": 179,
+          "skipped": 1
+        },
+        "ordinary_ram_retry": {
+          "sha256": "878e9485be6c9730bee9d3716dbc7b5e708d47a5a28ab862b21e1a9b9fd2075e",
+          "passed": 5,
+          "skipped": 0
+        },
+        "relinked_binary_retry": {
+          "sha256": "1f0455338e82f2e9892c8642ee3f81cff1b37501b40a73f4ed5f9debfa16d547",
+          "passed": 2,
+          "skipped": 0
+        }
+      }
+    },
+    "codecs": {
+      "passed": 191,
+      "skipped": [],
+      "stages": {
+        "ordinary_ram": {
+          "sha256": "42a58a177b7c65fdab13a1a2b6706d3b60d1934f43ac9ca503e4f9a1a1ee84c7",
+          "passed": 5,
+          "skipped": 0
+        },
+        "cpu_regression": {
+          "sha256": "c3e25b2119f09438dfdd12ea1cbfa06168aa2f30482b7989a243a4be81ccc397",
+          "passed": 186,
+          "skipped": 0
+        }
+      }
+    }
+  },
+  "raw_retries": [
+    "Two native managed-volume tests could not start because their shared executable was truncated in the build directory. A serial relink restored the executable and both tests passed.",
+    "Five ordinary-file fixture tests rejected their temporary output path when it was named under /dev. They passed when pointed to a private ordinary directory backed by the same RAM filesystem."
+  ],
+  "hosted_windows_application": {
+    "status": "passed",
+    "run_id": 47313263695,
+    "application_job": 144973745383,
+    "explorer_cpu_job": 144973745987,
+    "url": "https://github.com/strmt7/FlitzFS/actions/runs/47313263695"
+  },
+  "hosted_native_callbacks": {
+    "source": "fa35b92f2fd0bf5a6f5ea7b1e48855ace89d3a06",
+    "run_id": 47313263732,
+    "job_id": 144973749838,
+    "url": "https://github.com/strmt7/FlitzFS/actions/runs/47313263732/job/144973749838",
+    "status": "in_progress"
+  }
+}

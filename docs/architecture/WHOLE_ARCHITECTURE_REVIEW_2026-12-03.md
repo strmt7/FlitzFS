@@ -429,6 +429,17 @@ records changed encoded length during compaction. These traces focus
 writes on one file. Spread edits across multiple files before choosing
 a placement policy. [Record census](../evidence/cloud-retirement-record-census-2026-12-04.json)
 
+The three-file replay preserved the 32-write byte stream and checked all
+retained and selected bytes. Frames already shared by the two source
+checkpoints still accounted for 79.6–82.2% of the replacement data framing.
+Settlement writes rose by 184,124 bytes in the 4 KiB partial-retirement
+case and fell by 2,734–65,320 bytes in the other three. This makes the
+copied-byte count a better starting metric than total settlement writes
+alone. The two-source census also locates windows with no observed
+references. Verify the complete recovery set and physical allocator
+ownership before treating any such window as reusable.
+[Spread-edit evidence](../evidence/cloud-retirement-spread-2026-12-04.json)
+
 Run the next experiment without adding a format capability. Record the
 protected size and reachability interval of each copied record and the
 last retained checkpoint to reference it. Include a shared base once per

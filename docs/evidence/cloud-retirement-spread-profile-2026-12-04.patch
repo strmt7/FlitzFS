@@ -1,0 +1,20 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -710 +710,16 @@
+-    write_history(session,target,expected.front().payload,false,later_writes);
++    if(expected.size()==1)write_history(session,target,expected.front().payload,false,later_writes);
++    else {
++      std::vector<NativeFileHandle> handles;
++      for(const auto& file:expected)
++        handles.push_back(session.open(files[file.index].path,{true,true,false}));
++      for(unsigned trial=0;trial<later_writes;++trial) {
++        const auto owner=trial%expected.size();
++        const auto changed=data(change_bytes,12907+trial);
++        require(session.write(handles[owner],change_offset,changed).bytes==changed.size(),"spread write length");
++        std::ranges::copy(changed,expected[owner].payload.begin()+change_offset);
++      }
++      for(const auto& handle:handles) {
++        session.cleanup(handle,false);
++        session.close(handle);
++      }
++    }

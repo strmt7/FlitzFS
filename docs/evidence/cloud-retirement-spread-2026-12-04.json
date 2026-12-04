@@ -1,0 +1,192 @@
+{
+  "date": "2026-12-04",
+  "census_base": "cloud-retirement-record-census-2026-12-04.json",
+  "additional_instrumentation": "docs/evidence/cloud-retirement-spread-profile-2026-12-04.patch",
+  "additional_instrumentation_sha256": "e2933d3a94519402a17fc74af1f2af2b691bdabf0c84a803fd5c98236a110bac",
+  "fixture": "cloud-mixed-go-retirement-2026-12-04.json",
+  "comparison": "All runs use the same 32 deterministic writes of 3119 bytes across a native extent boundary and the grouped ordinary backing. The spread arm rotates those writes across three files. Both modeled retained and selected states are verified independently. Two later reopens perform zero edits.",
+  "targets": [
+    "current/go/parser/parser.go",
+    "current/cmd/compile/internal/ssa/prove.go",
+    "current/cmd/compile/internal/ssa/regalloc.go"
+  ],
+  "window_census": "Count virtual 64 KiB windows overlapped by root controls or checked frames in each of two source snapshots. This includes metadata frames and both record copies. It does not audit all recovery candidates, allocator ownership or possible alignment reserves.",
+  "cases": [
+    {
+      "failure_unit_bytes": 4096,
+      "retired_prefix": "earlier/expire/",
+      "local": {
+        "foreground_written_bytes": 5376143,
+        "settlement_written_bytes": 3204095,
+        "settlement_read_bytes": 8594403,
+        "peak_settlement_file_bytes": 6029312,
+        "released_file_bytes": 1572864,
+        "unchanged_payload_records": 38,
+        "unchanged_payload_frame_bytes": 791214,
+        "released_payload_frame_bytes": 835448,
+        "durable_blake3": "51b4e98161156007f716b3e47834728c73483ee87044f4568666fa86812945e1",
+        "census_sha256": "1dd685c3cf13fd6bcfbeaafb994a0d33acf67a05583fbb5bb463845b0804cf41",
+        "virtual_64_kib_windows": {
+          "virtual_windows_through_current_end": 68,
+          "windows_referenced_by_both_snapshots": 16,
+          "windows_referenced_by_current_only": 8,
+          "windows_referenced_by_pinned_only": 0,
+          "windows_referenced_by_neither_snapshot": 44,
+          "virtual_windows_through_rebuilt_end": 16
+        }
+      },
+      "spread": {
+        "foreground_written_bytes": 6065526,
+        "settlement_written_bytes": 3388219,
+        "settlement_read_bytes": 9072665,
+        "peak_settlement_file_bytes": 6422528,
+        "released_file_bytes": 1638400,
+        "unchanged_payload_records": 32,
+        "unchanged_payload_frame_bytes": 723112,
+        "released_payload_frame_bytes": 891598,
+        "durable_blake3": "9d3ea8b70ec84123c0b86ffcb0360d2b560eb92f37153e67f1f86cf4d908e36e",
+        "census_sha256": "d4127e2e960b93554ff9269516af8227feb7f594177e84d03c809dca3bc6d65e",
+        "virtual_64_kib_windows": {
+          "virtual_windows_through_current_end": 73,
+          "windows_referenced_by_both_snapshots": 16,
+          "windows_referenced_by_current_only": 10,
+          "windows_referenced_by_pinned_only": 0,
+          "windows_referenced_by_neither_snapshot": 47,
+          "virtual_windows_through_rebuilt_end": 17
+        }
+      }
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "retired_prefix": "earlier/",
+      "local": {
+        "foreground_written_bytes": 5376143,
+        "settlement_written_bytes": 3198473,
+        "settlement_read_bytes": 8562466,
+        "peak_settlement_file_bytes": 6750208,
+        "released_file_bytes": 1572864,
+        "unchanged_payload_records": 31,
+        "unchanged_payload_frame_bytes": 788230,
+        "released_payload_frame_bytes": 832464,
+        "durable_blake3": "4bc0c22e449bafe1d93037584dfeff1abc684f8f527dbf871ef6f67d1145e417",
+        "census_sha256": "acc5a737f1eb06b9503e6bb3f7d2972820a53bc7e06fe7b05acf655b834dbb1e",
+        "virtual_64_kib_windows": {
+          "virtual_windows_through_current_end": 79,
+          "windows_referenced_by_both_snapshots": 16,
+          "windows_referenced_by_current_only": 13,
+          "windows_referenced_by_pinned_only": 0,
+          "windows_referenced_by_neither_snapshot": 50,
+          "virtual_windows_through_rebuilt_end": 16
+        }
+      },
+      "spread": {
+        "foreground_written_bytes": 6065526,
+        "settlement_written_bytes": 3195739,
+        "settlement_read_bytes": 8576705,
+        "peak_settlement_file_bytes": 7143424,
+        "released_file_bytes": 1572864,
+        "unchanged_payload_records": 23,
+        "unchanged_payload_frame_bytes": 659636,
+        "released_payload_frame_bytes": 828122,
+        "durable_blake3": "a057a2fb371fe41004e946edb4b921516317bc372d16511ad666a81d0ec76be9",
+        "census_sha256": "d6508198445d92dbf50f0fd29206ea3f188a414dc62bc4c774da54bf2ea2a928",
+        "virtual_64_kib_windows": {
+          "virtual_windows_through_current_end": 85,
+          "windows_referenced_by_both_snapshots": 14,
+          "windows_referenced_by_current_only": 16,
+          "windows_referenced_by_pinned_only": 2,
+          "windows_referenced_by_neither_snapshot": 53,
+          "virtual_windows_through_rebuilt_end": 16
+        }
+      }
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "retired_prefix": "earlier/expire/",
+      "local": {
+        "foreground_written_bytes": 7031820,
+        "settlement_written_bytes": 3935302,
+        "settlement_read_bytes": 9657782,
+        "peak_settlement_file_bytes": 9830400,
+        "released_file_bytes": 1835008,
+        "unchanged_payload_records": 28,
+        "unchanged_payload_frame_bytes": 889780,
+        "released_payload_frame_bytes": 934014,
+        "durable_blake3": "5bf14d3137f08fab591b0fb8f43eed0c87455e2f617de81ee5497d96e5b70c80",
+        "census_sha256": "dc950177a7197598815a6c0970bff1011c27ae7e6b0bffdbf55c1641177bbf26",
+        "virtual_64_kib_windows": {
+          "virtual_windows_through_current_end": 122,
+          "windows_referenced_by_both_snapshots": 22,
+          "windows_referenced_by_current_only": 14,
+          "windows_referenced_by_pinned_only": 0,
+          "windows_referenced_by_neither_snapshot": 86,
+          "virtual_windows_through_rebuilt_end": 20
+        }
+      },
+      "spread": {
+        "foreground_written_bytes": 6623370,
+        "settlement_written_bytes": 3869982,
+        "settlement_read_bytes": 9756573,
+        "peak_settlement_file_bytes": 9830400,
+        "released_file_bytes": 1835008,
+        "unchanged_payload_records": 24,
+        "unchanged_payload_frame_bytes": 776420,
+        "released_payload_frame_bytes": 944906,
+        "durable_blake3": "859c96be9f1d4fe1dd3acbb295cdade8ece3e2f396a45d346477a57c06300b4d",
+        "census_sha256": "bec3a5450d347a92beebe6663c220c5c76b6ad86703862c1274b4ea2c662561d",
+        "virtual_64_kib_windows": {
+          "virtual_windows_through_current_end": 122,
+          "windows_referenced_by_both_snapshots": 22,
+          "windows_referenced_by_current_only": 18,
+          "windows_referenced_by_pinned_only": 0,
+          "windows_referenced_by_neither_snapshot": 82,
+          "virtual_windows_through_rebuilt_end": 20
+        }
+      }
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "retired_prefix": "earlier/",
+      "local": {
+        "foreground_written_bytes": 7031820,
+        "settlement_written_bytes": 3495054,
+        "settlement_read_bytes": 8847225,
+        "peak_settlement_file_bytes": 12058624,
+        "released_file_bytes": 1703936,
+        "unchanged_payload_records": 21,
+        "unchanged_payload_frame_bytes": 768992,
+        "released_payload_frame_bytes": 813226,
+        "durable_blake3": "f30b473d2ca4309fef03e3bc611f660882b6ea15bf919a3e6e4703b017f8a0d4",
+        "census_sha256": "d604e6ae2dfe660927ea41bc83d23af2671e3d0e42f96f202cc896c39eec4f3b",
+        "virtual_64_kib_windows": {
+          "virtual_windows_through_current_end": 158,
+          "windows_referenced_by_both_snapshots": 22,
+          "windows_referenced_by_current_only": 24,
+          "windows_referenced_by_pinned_only": 0,
+          "windows_referenced_by_neither_snapshot": 112,
+          "virtual_windows_through_rebuilt_end": 18
+        }
+      },
+      "spread": {
+        "foreground_written_bytes": 6623370,
+        "settlement_written_bytes": 3435164,
+        "settlement_read_bytes": 8946016,
+        "peak_settlement_file_bytes": 12058624,
+        "released_file_bytes": 1703936,
+        "unchanged_payload_records": 17,
+        "unchanged_payload_frame_bytes": 655632,
+        "released_payload_frame_bytes": 824118,
+        "durable_blake3": "73ce2df7e3d8ed7ac22d7f7d765722b21baf8253d39560a8c1d548ef13d39e3f",
+        "census_sha256": "1b725c77ab77aa33f2a5bd5c6d9352e4bd8a0fb67889f347e6f1c50cc6ea9176",
+        "virtual_64_kib_windows": {
+          "virtual_windows_through_current_end": 158,
+          "windows_referenced_by_both_snapshots": 22,
+          "windows_referenced_by_current_only": 28,
+          "windows_referenced_by_pinned_only": 0,
+          "windows_referenced_by_neither_snapshot": 108,
+          "virtual_windows_through_rebuilt_end": 18
+        }
+      }
+    }
+  ]
+}

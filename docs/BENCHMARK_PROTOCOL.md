@@ -1385,6 +1385,16 @@ against the matched profile. Keep the extra census reads outside the
 settlement windows. [Record instrumentation](evidence/cloud-retirement-record-census-profile-2026-12-04.patch) ·
 [Record census](evidence/cloud-retirement-record-census-2026-12-04.json)
 
+For the spread-edit control, apply its patch after the record instrumentation
+and keep the mixed Go `grouped` arm. At each failure unit run `earlier/expire/`
+and `earlier/` with `0,0 2 first-warm`, then run each again with
+`0,0 2 spread current/cmd/compile/internal/ssa/prove.go current/cmd/compile/internal/ssa/regalloc.go`.
+Use the same parser target. This changes which file receives each of the
+32 foreground writes and holds its byte stream, offset, and length fixed.
+The final durable bytes are verified against each run's own edit trace.
+[Spread instrumentation](evidence/cloud-retirement-spread-profile-2026-12-04.patch) ·
+[Spread results](evidence/cloud-retirement-spread-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

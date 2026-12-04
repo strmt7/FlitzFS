@@ -39,6 +39,13 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 
 ## Verified status
 
+The latest Linux CPU sweep passed 186 raw tests and 191 codec-enabled
+tests. The raw configuration skipped the expected Zstandard-dependent
+cold-copy test. Seven raw harness reruns recovered two test-launch failures
+and five temporary-path refusals. The hosted Windows application and
+Explorer jobs also passed after the fixture correction.
+[Exact qualification receipt](../evidence/cloud-cpu-continuation-qualification-2026-12-04.json)
+
 Three hosted Windows runs on `92fac87`, `c07da30` and `9924f40` passed 258
 of 259 native callback tests. `bounded_winfsp_volume_file` reached the dense
 reclamation shadow fixture and refused its restart metadata. The fixture's
@@ -696,6 +703,7 @@ reader and alternate early and late member replacement on the held-out
 traces. Compare results by failure unit, and stop before format work if
 region slack or cross-region dependencies use the recovered capacity.
 [Record census](../evidence/cloud-retirement-record-census-2026-12-04.json) ·
+[Spread-edit control](../evidence/cloud-retirement-spread-2026-12-04.json) ·
 [Architecture experiment](../architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#5-measure-independently-reclaimable-regions-in-the-existing-trace)
 
 1. Freeze input hashes and extent order for held-out related, unrelated,
