@@ -1307,6 +1307,13 @@ time fell from 9.985 ms to 1.940 ms. At 4 KiB, codec calls fell from
 160 to 136. Refusal time fell from 2.223 ms to 1.705 ms at the median,
 while total time across accepted and refused cases varied across the
 five pairs. All ten paired replays matched byte for byte.
+
+Measure the size decision against a freshly verified paged root. Its checked
+page now serves the delete checks and compacted inventory together. In the
+partial-retirement replay, final refusals used 842 backing reads at 64 KiB,
+down from 908. At 4 KiB, publication and refusal together used 46 fewer
+reads. The saving was 270,336 and 188,416 backing bytes respectively.
+[Size decision I/O](evidence/cloud-group-pricing-root-2026-12-04.json)
 [Group encoding floor evidence](evidence/cloud-group-encoding-floor-2026-12-04.json)
 
 ### Compare reclamation decision work

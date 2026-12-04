@@ -1176,13 +1176,12 @@ struct CompactedInventory {
   std::uint64_t before=0,after_count=0,retained_bytes=0;
 };
 CompactedInventory compacted_inventory(const State& state,const auto& changes,
-    std::uint64_t rebound_object) {
-  LookupPages scoped;
+    std::uint64_t rebound_object,LookupPages& scoped,const Node* retained_root=nullptr) {
   std::uint64_t removed=0,removed_bytes=0,inserted=0;
   std::optional<Entry> rebound_before;
   bool rebound_changed=false;
   for(const auto& change:changes) {
-    const auto previous=lookup(state,change.id,&scoped);
+    const auto previous=lookup(state,change.id,&scoped,retained_root);
     if(previous) {
       ++removed;
       removed_bytes=add(removed_bytes,previous->stored);
@@ -1193,7 +1192,7 @@ CompactedInventory compacted_inventory(const State& state,const auto& changes,
       rebound_changed=true;
     }
   }
-  if(rebound_object && !rebound_changed)rebound_before=lookup(state,rebound_object,&scoped);
+  if(rebound_object && !rebound_changed)rebound_before=lookup(state,rebound_object,&scoped,retained_root);
   if(removed>state.root.count || removed_bytes>state.root.stored ||
       (rebound_before && rebound_before->stored>state.root.stored))
     fail("compacted change totals exceed verified inventory");
@@ -2544,7 +2543,8 @@ PagedCompactedSizes PagedObjectStoreSnapshot::rebuilt_size_after(std::span<const
   std::ranges::sort(ordered,{},&Change::id);
   if(std::ranges::adjacent_find(ordered,{},&Change::id)!=ordered.end())
     fail("duplicate compacted record change");
-  const auto inventory=compacted_inventory(impl_->state,ordered,rebound_object);
+  LookupPages scoped;
+  const auto inventory=compacted_inventory(impl_->state,ordered,rebound_object,scoped);
   return compacted_sizes_after(impl_->state,inventory,ordered,rebound_object);
 }
 std::optional<PagedStoreAppendProjection> PagedObjectStoreSnapshot::project_append(
@@ -3233,16 +3233,20 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
     alternatives.push_back(std::move(alternate));
   }
   // Metadata reads/I/O failures fence; caller argument/admission failures do not.
+  Node checked_compacted_root;
   try {
-    auto actual=load(old.image,old.limits);
+    auto actual=load(old.image,old.limits,nullptr,compacted?&checked_compacted_root:nullptr);
     if(!same(actual,old) || actual.degraded_roots || actual.degraded_metadata)fail("writer checkpoint health changed");
     admit_contract(old.image->contract());
     if(old.image->contract().write_failure_unit_bytes>old.unit)fail("backend failure unit changed");
   } catch(...) {p.poisoned=true;throw;}
+  // Keep the freshly verified root and lookup paths through this size decision.
+  LookupPages compacted_pages;
+  const auto* retained_root=compacted?&checked_compacted_root:nullptr;
   // Missing deletes are argument errors, verified before encoding or writes.
   for(auto m:sorted)if(m->erase) {
     std::optional<Entry> e;
-    try{e=lookup(old,m->id);}catch(...){p.poisoned=true;throw;}
+    try{e=lookup(old,m->id,compacted?&compacted_pages:nullptr,retained_root);}catch(...){p.poisoned=true;throw;}
     if(!e)fail("erase missing object");
   }
   CompactedInventory inventory;
@@ -3253,7 +3257,7 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
       const auto shape=sorted|std::views::transform([](const StoreMutation* mutation) {
         return Change{mutation->id,mutation->erase,{}};
       });
-      inventory=compacted_inventory(old,shape,compacted->rebound_object);
+      inventory=compacted_inventory(old,shape,compacted->rebound_object,compacted_pages,retained_root);
       if(old.degraded_metadata)fail("metadata replica lost during compacted size admission");
       const auto rebound_length=[&](const auto& batch) {
         const auto rebound=std::ranges::lower_bound(batch,compacted->rebound_object,{},

@@ -641,7 +641,11 @@ execution and mounted client behavior in the Windows hardware run.
    and above-floor refusals in the same replay. The remaining work is
    to determine which proposals can be refused before membership is
    materialized, including every record they might retire.
-   [Encoding floor comparison](../BENCHMARK_PROTOCOL.md#measure-group-encoding-after-the-membership-check)
+   Reuse the freshly verified paged root within the size decision. In the
+   partial-retirement trace this removed two reads per decision, including
+   all 33 refusals at 64 KiB and all 12 publications at 4 KiB.
+   [Encoding floor comparison](../BENCHMARK_PROTOCOL.md#measure-group-encoding-after-the-membership-check) ·
+   [Size decision I/O](../evidence/cloud-group-pricing-root-2026-12-04.json)
 
 ### E05 · Complete-size compression comparison
 

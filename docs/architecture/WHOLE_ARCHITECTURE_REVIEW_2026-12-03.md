@@ -369,6 +369,14 @@ independently from this lookup reuse when evaluating a tighter candidate
 bound.
 [Discovery phase comparison](../evidence/cloud-group-sampling-metadata-2026-12-04.json)
 
+The final packed comparison also reuses the paged root it freshly verifies
+at writer admission. The 64 KiB replay used 66 fewer reads across 33
+refusals. For an earlier bound, start with previously independent extents
+and identify which name-index pages reference insertion could rewrite or
+split. Price a conservative footprint, including any page that could retire,
+and shadow it against the full packed comparator before applying a refusal.
+[Size decision I/O](../evidence/cloud-group-pricing-root-2026-12-04.json)
+
 Compare cumulative occupied bytes with peak capacity, writes, reopen
 traffic and the amount of useful work that finishes within a quiet period.
 Qualify the bounded lookup change with the installed host's foreground
