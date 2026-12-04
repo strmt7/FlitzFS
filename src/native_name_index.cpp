@@ -469,6 +469,7 @@ struct NativeNameIndex::AuditPages {
   };
   std::vector<CheckedPage> branches;
   std::array<CheckedPage,4> leaves{};
+  std::vector<NativeNameEntry> directory_batch;
   std::size_t next_leaf=0;
 
   explicit AuditPages(std::uint32_t height):branches(height) {}
@@ -584,6 +585,7 @@ std::vector<NativeNameEntry> NativeNameIndex::list(std::uint64_t parent, std::st
 
 void NativeNameIndex::visit_directory(std::uint64_t parent,
     const std::function<void(std::string_view,std::uint64_t,std::uint64_t)>& visit) const {
+  if(!root_.page)return;
   // Only advertise inodes this name walk is already going to visit.
   const auto visit_rows=[&](auto rows) {
     while(!rows.empty()) {
@@ -594,14 +596,25 @@ void NativeNameIndex::visit_directory(std::uint64_t parent,
       rows=rows.subspan(count);
     }
   };
-  NativeNameKey after;
+  const QueryReader query(*this);
+  NativeNameKey after{parent,{}};
+  constexpr std::size_t first_batch=64;
   {
-    // Short directories fit the same bounded page as ordinary enumeration.
-    bool more=false;
-    const auto first=list(parent,{},64,&more);
+    // Take the scratch for this call so a nested visitor owns a separate
+    // batch and cannot invalidate the names still in use here.
+    std::vector<NativeNameEntry> first;
+    if(audit_pages_)first.swap(audit_pages_->directory_batch);
+    first.reserve(first_batch+1);
+    (void)list_range(root_reference(root_),after,parent,first_batch+1,first,query);
+    const bool more=first.size()>first_batch;
+    if(more)first.pop_back();
     visit_rows(std::span(first));
+    if(more)after=first.back().key;
+    if(audit_pages_) {
+      first.clear();
+      first.swap(audit_pages_->directory_batch);
+    }
     if(!more)return;
-    after=first.back().key;
   }
   // Keep the tree path on the heap so nested namespace walks cannot multiply
   // the native call stack by the height of the name tree.
@@ -612,7 +625,6 @@ void NativeNameIndex::visit_directory(std::uint64_t parent,
   };
   std::vector<CursorPage> path;
   path.reserve(root_.height+1);
-  const QueryReader query(*this);
   const auto enter=[&](Reference reference) {
     auto page=query.pin(reference);
     const auto next=static_cast<std::size_t>(upper_row(*page,after)-page->rows.begin());

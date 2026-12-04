@@ -1,0 +1,206 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "e190d3238101a7c96904978a428db2dfa9e59390",
+  "candidate_source_git_blobs": {
+    "src/native_name_index.cpp": "94ac9b3ecb9f071feb8f9a851e5fd0e4063a96df",
+    "tests/test_native_name_index.cpp": "6b4e64856efd8556aaef02348b4464eece5f3cb3"
+  },
+  "method": {
+    "platform": "Linux AMD64, raw Release, GCC 14.2.0, GNU ld 2.44",
+    "shared_objects": "Both variants link the same fixture, instrumentation and core library. The baseline overrides the name-index translation unit with the exact base blob compiled with the same options.",
+    "instrumentation": "Linker wrapping counts scalar operator new calls and requested bytes only during resume_closed_indexed_volume. Clock ticks measure process CPU time.",
+    "patterns": "Packed and standalone short files, ordered and seeded permuted names, 4 KiB and 64 KiB failure units.",
+    "processes_per_variant_and_shape": 5,
+    "reopens_per_process": 3,
+    "order": "Alternate execution order between trials and use the same processor affinity throughout.",
+    "total_reopens": 180
+  },
+  "source_decision": {
+    "full_leaf_walk_rejected": {
+      "shape": "8192 ordered standalone files, 64 directories, 4096-byte failure unit",
+      "image_pre_flush_bytes_baseline": 10197291,
+      "image_pre_flush_bytes_candidate": 10598699,
+      "image_read_calls_baseline": 6543,
+      "image_read_calls_candidate": 6739,
+      "reason": "Splitting the initial consecutive inode read window at leaf edges changed the backing reads."
+    },
+    "selected": "Keep the original first 64 entries and one lookahead. Reuse the vector capacity within the existing name audit and lend active nested walks separate vectors."
+  },
+  "regressions": {
+    "raw_indexed_and_name_cases_passed": 27,
+    "raw_codec_required_case_skipped": 1,
+    "codec_enabled_indexed_and_name_cases_passed": 6,
+    "nested_control": "Visit the multi-page sibling from the first outer callback and recheck the original name and consecutive inode read bound after returning."
+  },
+  "matched_results": [
+    {
+      "layout": "packed",
+      "files": 1024,
+      "failure_unit_bytes": 4096,
+      "directories": 64,
+      "permutation_seed": 0,
+      "image_pre_flush_bytes": 820395,
+      "image_post_flush_bytes": 594334,
+      "image_read_calls": 927,
+      "head_pre_flush_bytes": 262144,
+      "head_post_flush_bytes": 262144,
+      "head_read_calls": 8,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "durable_image_blake3": "b0b3345b2e78ea243ec5fb0ff047498ad55b8d83504ea8da45270e7332214bb1",
+      "durable_head_blake3": "fcda21da5fe4a1f27bd4717d24f698f9a16d45872ebb226dda9424a080c287d2",
+      "baseline": {
+        "scalar_new_calls": 909,
+        "scalar_new_bytes": 1166240,
+        "median_cpu_microseconds": 2146
+      },
+      "candidate": {
+        "scalar_new_calls": 846,
+        "scalar_new_bytes": 969704,
+        "median_cpu_microseconds": 2173
+      }
+    },
+    {
+      "layout": "packed",
+      "files": 16384,
+      "failure_unit_bytes": 4096,
+      "directories": 16,
+      "permutation_seed": 12581,
+      "image_pre_flush_bytes": 39981933,
+      "image_post_flush_bytes": 6586322,
+      "image_read_calls": 19031,
+      "head_pre_flush_bytes": 262144,
+      "head_post_flush_bytes": 262144,
+      "head_read_calls": 8,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "durable_image_blake3": "2df48de3838500f97fdee2417e67c6f8e3fec7e9d5e7ecef5b20bf98cd94b28a",
+      "durable_head_blake3": "0ddeea49f2acb64b72fe9431648ee151c239f223fbcb6bd74cb152d045dc11d6",
+      "baseline": {
+        "scalar_new_calls": 9119,
+        "scalar_new_bytes": 15913190,
+        "median_cpu_microseconds": 51756
+      },
+      "candidate": {
+        "scalar_new_calls": 9104,
+        "scalar_new_bytes": 15866414,
+        "median_cpu_microseconds": 50469
+      }
+    },
+    {
+      "layout": "packed",
+      "files": 4096,
+      "failure_unit_bytes": 4096,
+      "directories": 64,
+      "permutation_seed": 12581,
+      "image_pre_flush_bytes": 6225396,
+      "image_post_flush_bytes": 1784032,
+      "image_read_calls": 4044,
+      "head_pre_flush_bytes": 262144,
+      "head_post_flush_bytes": 262144,
+      "head_read_calls": 8,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "durable_image_blake3": "b8b118e54ba169f1553abf66b303824351acb9994c98cc23d0d3b55c17bcdad8",
+      "durable_head_blake3": "faa0723af682d93212b6df9f648743b76337c939c3ce48379880ebead5bcafc5",
+      "baseline": {
+        "scalar_new_calls": 2413,
+        "scalar_new_bytes": 3735962,
+        "median_cpu_microseconds": 9573
+      },
+      "candidate": {
+        "scalar_new_calls": 2350,
+        "scalar_new_bytes": 3539426,
+        "median_cpu_microseconds": 10172
+      }
+    },
+    {
+      "layout": "packed",
+      "files": 8192,
+      "failure_unit_bytes": 65536,
+      "directories": 4,
+      "permutation_seed": 0,
+      "image_pre_flush_bytes": 6442743,
+      "image_post_flush_bytes": 3405486,
+      "image_read_calls": 4669,
+      "head_pre_flush_bytes": 262144,
+      "head_post_flush_bytes": 262144,
+      "head_read_calls": 8,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "durable_image_blake3": "5e7a66eb6c98bad93dffd823ae3b2ae81f76043ee73436731eb5a9afe5a91086",
+      "durable_head_blake3": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899",
+      "baseline": {
+        "scalar_new_calls": 3089,
+        "scalar_new_bytes": 4732020,
+        "median_cpu_microseconds": 13035
+      },
+      "candidate": {
+        "scalar_new_calls": 3086,
+        "scalar_new_bytes": 4722684,
+        "median_cpu_microseconds": 13011
+      }
+    },
+    {
+      "layout": "standalone",
+      "files": 8192,
+      "failure_unit_bytes": 4096,
+      "directories": 64,
+      "permutation_seed": 0,
+      "image_pre_flush_bytes": 10197291,
+      "image_post_flush_bytes": 7133854,
+      "image_read_calls": 6543,
+      "head_pre_flush_bytes": 262144,
+      "head_post_flush_bytes": 262144,
+      "head_read_calls": 8,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "durable_image_blake3": "192b6cbdd5f149bd3c38fbca31cbdce76210ec527fd91211dea685dadda377c4",
+      "durable_head_blake3": "c53bd12f14e3059c1b72accbef6ada14986829910d979b1e9924e6a5fe560682",
+      "baseline": {
+        "scalar_new_calls": 12283,
+        "scalar_new_bytes": 5551252,
+        "median_cpu_microseconds": 19841
+      },
+      "candidate": {
+        "scalar_new_calls": 12220,
+        "scalar_new_bytes": 5354716,
+        "median_cpu_microseconds": 19316
+      }
+    },
+    {
+      "layout": "standalone",
+      "files": 8192,
+      "failure_unit_bytes": 65536,
+      "directories": 64,
+      "permutation_seed": 12581,
+      "image_pre_flush_bytes": 11857240,
+      "image_post_flush_bytes": 7114808,
+      "image_read_calls": 11890,
+      "head_pre_flush_bytes": 262144,
+      "head_post_flush_bytes": 262144,
+      "head_read_calls": 8,
+      "image_flushes": 1,
+      "head_flushes": 1,
+      "backing_write_bytes": 0,
+      "durable_image_blake3": "4d42a55be3693fca511b9398d933c879aaf5abc95093ac7233efaa230e00cb6d",
+      "durable_head_blake3": "c53bd12f14e3059c1b72accbef6ada14986829910d979b1e9924e6a5fe560682",
+      "baseline": {
+        "scalar_new_calls": 18689,
+        "scalar_new_bytes": 6393880,
+        "median_cpu_microseconds": 25428
+      },
+      "candidate": {
+        "scalar_new_calls": 18626,
+        "scalar_new_bytes": 6197344,
+        "median_cpu_microseconds": 25493
+      }
+    }
+  ],
+  "scope": "All six shapes matched backing calls, read bytes, both fences, zero writes, durable image and selector digests, and exact independent file readback. CPU timing differed between shapes and repeated processes. The measured result is lower allocation traffic during Linux writable reopen."
+}

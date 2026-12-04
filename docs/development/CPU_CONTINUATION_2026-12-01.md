@@ -510,9 +510,16 @@ execution and mounted client behavior in the Windows hardware run.
    run, follow the same shapes through create, lookup, enumeration, write,
    flush and restart. S2 requires agreement with the reference operation
    log and feasible startup and I/O behavior at the claimed tiers.
+   The existing audit now reuses the bounded first directory batch between
+   sibling walks. Nested visitors retain their outer batch. Match backing
+   reads, both fences and durable digests before comparing allocations and
+   CPU time. The startup path still checks the full inventory. The next
+   admission prototype must bind its authority to the selected generation
+   and continue comparing against that complete audit.
    [Indexed implementation plan](../IMPLEMENTATION_PLAN.md#4-e01--scalable-native-inode-name-and-extent-storage) ·
    [Namespace code](../../src/native_indexed_volume.cpp) ·
-   [Writable admission](../../src/volume_head.cpp)
+   [Writable admission](../../src/volume_head.cpp) ·
+   [Matched directory audit measurements](../evidence/cloud-indexed-directory-audit-scratch-2026-12-04.json)
 
 ### E02 · Reclamation and dependency ownership
 

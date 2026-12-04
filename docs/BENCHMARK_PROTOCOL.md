@@ -552,6 +552,24 @@ Compare the complete Go seal replay at both failure units and retain
 independent selected and held-view readback.
 [Context and delete intent evidence](evidence/cloud-live-context-checks-2026-12-04.json)
 
+### Measure writable attach allocations
+
+Run `flitzfs_native_indexed_volume_tests --profile-indexed-reopen` with
+packed and standalone inodes at both failure units. Include many short
+directories, a few wide directories, ordered names and a fixed permutation.
+Alternate baseline and candidate processes. Use the same test and core
+objects for both arms except for the source file under test.
+
+On Linux, scope allocation instrumentation to the call to
+`NativeFileSession::resume_closed_indexed_volume`. Record calls and requested
+bytes reaching scalar C++ `operator new`. Record reopen CPU time separately
+and reconcile backing reads, both flushes, zero backing writes and durable
+image and selector digests before comparing either cost. Use the independent
+readback to check every file. The result measures allocation traffic in the
+CPU model. Installed startup latency and peak working set need their own
+measurements.
+[Directory audit comparison](evidence/cloud-indexed-directory-audit-scratch-2026-12-04.json)
+
 ### Measure indexed compaction handoff
 
 Run `flitzfs_volume_head_tests --indexed-handoff`. The fixture builds an

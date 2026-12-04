@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 166,902 lines with no pending
+coverage. The current inventory has 504 files and 166,949 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1561,6 +1561,13 @@ for the full product criteria.
 | [Mixed mounted client and owner](../../tests/winfsp_write_probe.cpp) | `5e27d56a7ddc7ac500f8ded90f182ae497e210eb` | 1–3,038 | Rotate the matched trials, record acknowledged writes against the read schedule, and verify both a held snapshot and a fresh writer. |
 | [Mixed trace reconciliation](../../tools/ci/verify_windows_write_probe.py) | `bef9fb070a4d8d559f9b41eac4fec04a7fb8f03e` | 1–464 | Check write and flush intervals, observed arm order, within-epoch agreement and distinct epoch payloads. |
 | [Mixed trace controls](../../tools/ci/test_windows_write_probe.py) | `7126a2eca0d6928e03a1db63a18900c6581cb2f5` | 1–451 | Validate a complete rotated replay and reject invalid position, missing writable recovery and phase inversions. |
+
+### Indexed directory audit scratch
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Indexed name audit](../../src/native_name_index.cpp) | `94ac9b3ecb9f071feb8f9a851e5fd0e4063a96df` | 1–819 | Reuse the initial directory batch within the audit scope and lend a distinct batch to each nested walk. Keep the existing lookahead, ordered traversal and consecutive inode read windows. |
+| [Name audit controls](../../tests/test_native_name_index.cpp) | `6b4e64856efd8556aaef02348b4464eece5f3cb3` | 1–381 | Read a multi-page sibling from the first outer callback and verify the outer name, order and read window after returning. |
 
 ### Verification after review
 

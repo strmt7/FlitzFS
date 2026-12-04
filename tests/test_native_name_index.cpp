@@ -43,6 +43,40 @@ std::string filename(unsigned ordinal, bool long_name) {
   return name;
 }
 
+void short_directory_preserves_names_during_nested_walk() {
+  const auto ram=empty_image();
+  auto writer=fresh(ram);
+  constexpr unsigned nested_count=144;
+  const auto first=filename(1,true),second=filename(2,true);
+  std::vector<NativeNameEdit> edits{{{1,first},{},20},{{1,second},{},21}};
+  for(unsigned i=0;i<nested_count;++i)edits.push_back({{2,filename(i,true)},{},100+i});
+  edits.push_back({{3,first},{},22});
+  NativeNameIndex::commit(writer,edits);
+  const auto snapshot=writer.snapshot();
+  const NativeNameIndex index(snapshot);
+  const auto audit=index.scoped_audit();
+  unsigned outside=0;
+  index.visit_directory(1,[&](std::string_view name,std::uint64_t id,std::uint64_t run_end) {
+    if(!outside) {
+      unsigned inside=0;
+      index.visit_directory(2,[&](std::string_view child,std::uint64_t inode,std::uint64_t) {
+        require(child==filename(inside,true) && inode==100+inside,"nested short directory sibling order");
+        ++inside;
+      });
+      require(inside==nested_count,"nested walk did not span the whole sibling directory");
+    }
+    require(name==(outside?second:first) && id==20+outside && run_end==21,
+        "nested walk invalidated a name or contiguous inode bound");
+    ++outside;
+  });
+  require(outside==2,"short directory walk missed a child");
+  index.visit_directory(3,[&](std::string_view name,std::uint64_t id,std::uint64_t run_end) {
+    require(name==first && id==22 && run_end==22,"rightmost short directory changed its child");
+    ++outside;
+  });
+  require(outside==3,"rightmost directory walk missed its child");
+}
+
 void ordered_names() {
   constexpr unsigned count=1511, batch_size=64;
   const auto ram=empty_image();
@@ -334,6 +368,7 @@ void projected_group_reference_removal() {
 
 int main() {
   try {
+    short_directory_preserves_names_during_nested_walk();
     ordered_names();
     split_merge_and_corrupt_framing();
     interrupted_rename();
