@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 168,755 lines with no pending
+coverage. The current inventory has 504 files and 168,887 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1665,6 +1665,9 @@ for the full product criteria.
 | [Retained reader during cold seal](../../tests/profile_dense_rewrite.cpp) | `cda406a44d667cf0e6cb35656d29732580ea061a` | 1–855 | Preserve the ordinary replay and add a retained reader during scheduled seal publication. Meter the reader separately and check the same peak bound after release. |
 | [WinFsp Cleanup pressure bridge](../../tests/test_winfsp_controller.cpp) | `39a21307bc4d57cbfc899c73d9dd5bbb4e0bf7c0` | 1–6,271 | Compare a fenced void Cleanup with a funded Cleanup at the same provider ceiling. Confirm dispatcher teardown and independent recovery. |
 | [Distinct-inode Cleanup reserve](../../tests/test_native_volume_file.cpp) | `ec40f390de0636d71fef188a52be37433c7575e4` | 1–6,811 | Transfer the two-context reserve to separate inodes and directories. Recheck the original measured geometry and both durable timestamps. |
+| [Mounted Cleanup under the original ceiling](../../tests/winfsp_write_probe.cpp) | `7531de59a2c68f03d0c509f22153f1a45b87fe63` | 1–3,547 | Extend matched pressure through client CloseHandle, confirm the Cleanup commit, and compare both durable timestamps after independent reopen. |
+| [Mounted Cleanup receipt verifier](../../tools/ci/verify_windows_write_probe.py) | `79dbd7fd6724de4349e6b7ea35cb65f1716c700c` | 1–598 | Require the new arm in live runs. Retain the three-arm receipt reader for archived checkpoints and bind both timestamp witnesses to the ceiling and actor pair. |
+| [Mounted Cleanup receipt controls](../../tools/ci/test_windows_write_probe.py) | `04222280b6e5a50be87302fcaac6df54648d96e8` | 1–594 | Check both receipt schemas, missing Cleanup coverage, changed actors or timestamps, and EOF growth after Close. |
 
 ### Verification after review
 

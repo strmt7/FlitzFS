@@ -99,20 +99,26 @@ def retirement_write_fixtures(root):
             "<40s64s14Q", COMMIT.encode(), b"2" * 64, 1, source, client, units, frequency, extent,
             94, 19, 0, 4096, start + 7, start + 79, start + 80, start + 95))
 
-def retirement_pressure_fixtures(root):
-    for units in range(3):
+def retirement_pressure_fixtures(root, *, cleanup=False):
+    for units in ((0, 1, 2, 4) if cleanup else (0, 1, 2)):
         source, client, ceiling = 51 + units, 43, 2883584
         fixture = root / f"flitzfs-retirement-pressure-{source}"
         fixture.mkdir()
-        eof, sequence = ceiling + 65536, 19 + (units == 2)
+        funded = units >= 2
+        eof, sequence = (ceiling if units == 4 else ceiling + 65536), 19 + funded
         with (fixture / "dense-retirement.flfs").open("xb") as image:
             image.truncate(eof)
         (fixture / "retirement-pressure-owner.bin").write_bytes(struct.pack(
             "<40s11Q", COMMIT.encode(), source, client, units, ceiling, 131072, units * 65536, 2 if units else 0,
-            (2 - units) * 65536, 1 if units == 2 else 2, sequence, 2 if units == 2 else 1))
+            max(0, 2 - units) * 65536, 1 if funded else 2, sequence, 2 if funded else 1))
         (fixture / "retirement-pressure-client.bin").write_bytes(struct.pack(
-            "<40s64s9Q", COMMIT.encode(), (b"3" if units == 2 else b"2") * 64, source, client, units,
-            eof, 94, sequence, 1450, 0 if units == 2 else 1450, 4096 if units == 2 else 0))
+            "<40s64s9Q", COMMIT.encode(), (b"3" if funded else b"2") * 64, source, client, units,
+            eof, 94, sequence, 1450, 0 if funded else 1450, 4096 if funded else 0))
+        if units == 4:
+            (fixture / "retirement-pressure-close-owner.bin").write_bytes(struct.pack(
+                "<40s6Q", COMMIT.encode(), source, client, 101, 102, 105, 105))
+            (fixture / "retirement-pressure-close-client.bin").write_bytes(struct.pack(
+                "<40s4Q", COMMIT.encode(), source, client, 105, 105))
 
 class Evidence(unittest.TestCase):
     def test_retirement_pressure_binds_the_refused_and_acknowledged_retries(self):
@@ -124,6 +130,40 @@ class Evidence(unittest.TestCase):
             self.assertEqual([arm["remaining_shortfall"] for arm in arms], [131072, 65536, 0])
             self.assertEqual([arm["acknowledged_bytes"] for arm in arms], [0, 0, 4096])
             self.assertEqual([arm["retirement_fences"] for arm in arms], [0, 2, 2])
+            with self.assertRaisesRegex(ValueError, "four mounted pressure fixtures"):
+                read_retirement_pressure(root, COMMIT, require_cleanup=True)
+
+    def test_retirement_pressure_requires_exact_cleanup_at_the_original_ceiling(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            retirement_pressure_fixtures(root, cleanup=True)
+            result = read_retirement_pressure(root, COMMIT, require_cleanup=True)
+            self.assertEqual(result["schema"], 2)
+            self.assertEqual([arm["retired_bytes"] for arm in result["arms"]], [0, 65536, 131072, 262144])
+            self.assertEqual(result["arms"][3]["cleanup"], dict(before_write=101, before_change=102,
+                                                                 after_write=105, after_change=105))
+            fixture = root / "flitzfs-retirement-pressure-55"
+            changes = (
+                ("close-owner", 40, 0, 54, "Cleanup actor"),
+                ("close-owner", 40, 4, 101, "Cleanup changed"),
+                ("close-client", 40, 3, 106, "Cleanup changed"),
+                ("client", 104, 3, 2949120, "Cleanup changed"),
+            )
+            for kind, prefix, field, value, reason in changes:
+                receipt = fixture / f"retirement-pressure-{kind}.bin"
+                original = receipt.read_bytes()
+                at = prefix + 8 * field
+                receipt.write_bytes(original[:at] + struct.pack("<Q", value) + original[at+8:])
+                image = fixture / "dense-retirement.flfs"
+                if kind == "client":
+                    with image.open("r+b") as stream:
+                        stream.truncate(value)
+                with self.subTest(kind=kind, field=field), self.assertRaisesRegex(ValueError, reason):
+                    read_retirement_pressure(root, COMMIT, require_cleanup=True)
+                receipt.write_bytes(original)
+                if kind == "client":
+                    with image.open("r+b") as stream:
+                        stream.truncate(2883584)
 
     def test_retirement_pressure_refuses_mismatched_ceiling_retry_and_recovery(self):
         with TemporaryDirectory() as parent:

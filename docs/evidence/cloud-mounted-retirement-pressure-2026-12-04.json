@@ -77,5 +77,21 @@
       "8100_owner": "10ba91a8bd8bd9303960d7b9bbf043c73f4b71d8adcad5bbd916c1fa5aa28f4a"
     }
   },
+  "same_ceiling_cleanup_candidate": {
+    "base_commit": "4ac37010c89cdc84b49589c0aab799203a9aee0d",
+    "source_git_blobs": {
+      "tests/winfsp_write_probe.cpp": "7531de59a2c68f03d0c509f22153f1a45b87fe63",
+      "tools/ci/verify_windows_write_probe.py": "79dbd7fd6724de4349e6b7ea35cb65f1716c700c",
+      "tools/ci/test_windows_write_probe.py": "04222280b6e5a50be87302fcaac6df54648d96e8"
+    },
+    "method": "Retain the original three arms and add a four-unit retirement before the same write retry. Hold the original provider ceiling through the client's handle close. Require a durable Cleanup metadata commit with no additional refusal or increase in EOF. Bind the timestamps from the mounted owner to the independent read-only and writable reopen.",
+    "portable_calibration_columns": ["additional_seed_metadata_publication", "provider_ceiling_bytes", "retired_units", "cleanup_admitted_at_original_ceiling"],
+    "portable_calibration_rows": [[false, 2883584, 2, false], [false, 2883584, 4, true], [true, 3014656, 2, false], [true, 3014656, 4, true]],
+    "portable_report_sha256": "8aaac11f9d662477e22caf1b7e2d6bb3c486e46d093acaf9d430d2829f628563",
+    "receipt_tests_passed": 23,
+    "archived_three_arm_receipts_still_reconcile": true,
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202.",
+    "hosted_result": "Pending exact-source execution."
+  },
   "scope": "The disposable Windows provider held the same absolute EOF ceiling across the measured writes and retirement. It restored ordinary room for close-time metadata before independent writable reopen. Sustained pressure, full handle lifetimes at the same ceiling, supported client backing and default scheduling remain later qualification steps."
 }

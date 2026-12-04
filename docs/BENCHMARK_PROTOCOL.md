@@ -1974,6 +1974,14 @@ fixture restores room for close-time metadata after measuring the retry.
 [Mounted receipt and calibration](evidence/cloud-mounted-retirement-pressure-2026-12-04.json) ·
 [Hosted mounted job](https://github.com/strmt7/FlitzFS/actions/runs/47405524649/job/145307995356)
 
+The next mounted campaign adds a fourth arm with four retirement units.
+It keeps the original ceiling through the client's CloseHandle and checks
+that only the expected Cleanup commit advanced the selected namespace.
+Separate receipts reconcile both published timestamps after independent
+read-only and writable reopening. The first three retain their original
+write-only pressure controls.
+[Same-ceiling Cleanup candidate](evidence/cloud-mounted-retirement-pressure-2026-12-04.json)
+
 ### Measure Cleanup allocation at a full provider ceiling
 
 Run `--dense-session` to cap the provider at the acknowledged EOF after

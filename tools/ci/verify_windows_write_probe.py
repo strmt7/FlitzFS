@@ -215,6 +215,8 @@ RETIREMENT_WRITE_OWNER = struct.Struct("<40s19Q")
 RETIREMENT_WRITE_CLIENT = struct.Struct("<40s64s14Q")
 RETIREMENT_PRESSURE_OWNER = struct.Struct("<40s11Q")
 RETIREMENT_PRESSURE_CLIENT = struct.Struct("<40s64s9Q")
+RETIREMENT_PRESSURE_CLOSE_OWNER = struct.Struct("<40s6Q")
+RETIREMENT_PRESSURE_CLOSE_CLIENT = struct.Struct("<40s4Q")
 RETIREMENT_MIXED_EPOCHS = 3
 RETIREMENT_MIXED_READ_SPLIT = RETIREMENT_LOAD_READS // 2
 
@@ -479,10 +481,10 @@ def read_retirement_pressure_arm(root: Path, fixture: Path, commit: str) -> dict
     require((actor, observer, client_units) == (source, client, units) and source != client and
             0 < source < 2**32 and 0 < client < 2**32 and fixture.name == f"flitzfs-retirement-pressure-{source}",
             "mounted pressure actor mismatch")
-    require(units in (0, 1, 2) and 0 < ceiling <= eof <= CAP and ceiling % 65536 == 0 and
-            before == 131072 and retired == units * 65536 and remaining == before - retired and
+    require(units in (0, 1, 2, 4) and 0 < ceiling <= eof <= CAP and ceiling % 65536 == 0 and
+            before == 131072 and retired == units * 65536 and remaining == max(0, before - retired) and
             fences == (2 if units else 0), "mounted pressure retirement capacity mismatch")
-    funded = units == 2
+    funded = units >= 2
     require(0 < first_error < 2**32 and second_error == (0 if funded else first_error) and
             acknowledged == (4096 if funded else 0) and refusals == (1 if funded else 2),
             "mounted pressure refusal and acknowledgement mismatch")
@@ -491,24 +493,48 @@ def read_retirement_pressure_arm(root: Path, fixture: Path, commit: str) -> dict
     digest = digest.decode("ascii")
     require(HEX.fullmatch(digest) is not None and digest != "0" * 64, "mounted pressure payload digest")
     retired_fixture(fixture, eof)
-    return {"source_process": source, "client_process": client, "units": units, "provider_ceiling": ceiling,
-            "initial_shortfall": before, "retired_bytes": retired, "retirement_fences": fences,
-            "remaining_shortfall": remaining, "refusals": refusals, "first_error": first_error,
-            "second_error": second_error, "acknowledged_bytes": acknowledged, "reopened_eof": eof,
-            "recovered_checkpoint": checkpoint, "recovered_sequence": recovered, "payload_digest": digest,
-            "flush_callbacks": callbacks}
+    result = {"source_process": source, "client_process": client, "units": units, "provider_ceiling": ceiling,
+              "initial_shortfall": before, "retired_bytes": retired, "retirement_fences": fences,
+              "remaining_shortfall": remaining, "refusals": refusals, "first_error": first_error,
+              "second_error": second_error, "acknowledged_bytes": acknowledged, "reopened_eof": eof,
+              "recovered_checkpoint": checkpoint, "recovered_sequence": recovered, "payload_digest": digest,
+              "flush_callbacks": callbacks}
+    close_owner = fixture / "retirement-pressure-close-owner.bin"
+    close_client = fixture / "retirement-pressure-close-client.bin"
+    if units == 4:
+        (owner_sha, owner_pid, client_pid, before_write, before_change, after_write, after_change) = retirement_record(
+            close_owner, RETIREMENT_PRESSURE_CLOSE_OWNER)
+        (client_sha, actor_pid, observer_pid, reopened_write, reopened_change) = retirement_record(
+            close_client, RETIREMENT_PRESSURE_CLOSE_CLIENT)
+        require((owner_sha, owner_pid, client_pid) == (owner_commit, source, client) and
+                (client_sha, actor_pid, observer_pid) == (client_commit, source, client),
+                "mounted pressure Cleanup actor mismatch")
+        require(eof == ceiling and 0 < before_write < after_write < 2**63 and
+                0 < before_change < after_change < 2**63 and after_write == after_change and
+                (after_write, after_change) == (reopened_write, reopened_change),
+                "mounted pressure Cleanup changed the ceiling or did not recover the published timestamps")
+        result["cleanup"] = {"before_write": before_write, "before_change": before_change,
+                             "after_write": after_write, "after_change": after_change}
+    else:
+        require(not close_owner.exists() and not close_client.exists(), "unexpected mounted pressure Cleanup receipt")
+    return result
 
-def read_retirement_pressure(root: Path, commit: str) -> dict:
+def read_retirement_pressure(root: Path, commit: str, *, require_cleanup: bool = False) -> dict:
     require(SHA.fullmatch(commit) is not None, "invalid mounted pressure source")
     fixtures = sorted(root.glob("flitzfs-retirement-pressure-*"))
-    require(len(fixtures) == 3, "exactly three mounted pressure fixtures required")
+    with_cleanup = require_cleanup or len(fixtures) == 4
+    expected_units = [0, 1, 2, 4] if with_cleanup else [0, 1, 2]
+    require(len(fixtures) == len(expected_units), "four mounted pressure fixtures with Cleanup required" if with_cleanup
+            else "exactly three mounted pressure fixtures required")
     arms = sorted((read_retirement_pressure_arm(root, fixture, commit) for fixture in fixtures), key=lambda arm: arm["units"])
-    require([arm["units"] for arm in arms] == [0, 1, 2] and
+    require([arm["units"] for arm in arms] == expected_units and
             all(len({arm[key] for arm in arms}) == 1 for key in ("client_process", "provider_ceiling", "first_error")),
             "mounted pressure arms do not share their initial control")
-    require(arms[0]["payload_digest"] == arms[1]["payload_digest"] != arms[2]["payload_digest"],
+    require(arms[0]["payload_digest"] == arms[1]["payload_digest"] != arms[2]["payload_digest"] and
+            all(arm["payload_digest"] == arms[2]["payload_digest"] for arm in arms[3:]),
             "mounted pressure arms recovered inconsistent payloads")
-    return {"schema": 1, "commit": commit, "profile": "dense-retirement-pressure", "complete": True, "arms": arms}
+    return {"schema": 2 if with_cleanup else 1, "commit": commit, "profile": "dense-retirement-pressure",
+            "complete": True, "arms": arms}
 
 def main() -> None:
     parser = argparse.ArgumentParser()
@@ -519,7 +545,7 @@ def main() -> None:
     require(os.name == "nt", "native Windows support required")
     root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
     if args.profile == "dense-retirement-pressure":
-        result = read_retirement_pressure(root, os.environ["GITHUB_SHA"])
+        result = read_retirement_pressure(root, os.environ["GITHUB_SHA"], require_cleanup=True)
         print("Windows dense retirement pressure reconciliation: " + json.dumps(result, sort_keys=True))
         return
     if args.profile == "dense-retirement-write":

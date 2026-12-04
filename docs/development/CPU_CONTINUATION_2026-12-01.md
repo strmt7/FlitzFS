@@ -673,8 +673,10 @@ execution and mounted client behavior in the Windows hardware run.
    file owner and reconciled all three owner/client receipt pairs. The pinned
    and one-unit retries returned zero bytes and error 1450. The two-unit
    retry published and flushed 4 KiB at the same ceiling, with an exact
-   independent writable reopen. Carry the cap through Cleanup in the funded
-   control before testing automatic scheduling.
+   independent writable reopen. The next hosted candidate adds four units
+   and holds that cap through the client closing its handle. Compare both
+   published timestamps and the reopened EOF before testing automatic
+   scheduling.
    [Mounted capacity control](../evidence/cloud-mounted-retirement-pressure-2026-12-04.json)
    Account separately for metadata needed when the client closes a handle.
    The CPU model priced six prepublication Cleanup refusals at one or two
