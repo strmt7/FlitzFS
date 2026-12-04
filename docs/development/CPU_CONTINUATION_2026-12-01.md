@@ -745,6 +745,11 @@ execution and mounted client behavior in the Windows hardware run.
     and compare it with forecast seal lifetimes from foreground activity.
     [Go phase and footprint comparison](../BENCHMARK_PROTOCOL.md#go-source-size-and-retirement-comparison)
     · [Repeated Go seal and reopen comparison](../BENCHMARK_PROTOCOL.md#compare-a-single-seal-with-recurring-offers)
+17. The dense seal preflight exposes planned backing writes, required
+    foreground bytes and unspent input on the same settled plan. Keep
+    these fields paired with the actual journal charge and provider
+    traffic when evaluating a lifetime-aware admission policy.
+    [Seal funding and provider traffic](../BENCHMARK_PROTOCOL.md#compare-seal-funding-with-counted-writes)
 
 ### E06 · Protected representation and evolution
 

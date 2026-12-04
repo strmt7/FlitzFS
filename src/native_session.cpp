@@ -169,14 +169,20 @@ struct NativeFileSession::Impl {
     const auto end=writer.maintenance_physical_end();
     return end?cold_compaction_input_cost(end+detail::kPagedStoreCheckpointWriteBytes,volume->head->occupied_bytes()):0;
   }
-  bool has_cold_compaction_credit(std::uint64_t cost) const noexcept {
+  std::optional<std::uint64_t> cold_compaction_credit() const noexcept {
     const auto* advice=ready_funded_advice();
-    if(!cost || !advice)return false;
+    if(!advice)return {};
     const auto settled=advice->budget_settlement();
     const auto input=writer.workload_info();
-    if(!settled || !input.enabled)return false;
+    if(!settled || !input.enabled)return {};
     const auto floor=(std::max)(*settled,cold_screen_input_floor);
-    return input.committed_input_bytes>=floor && input.committed_input_bytes-floor>=cost;
+    if(input.committed_input_bytes<floor)return {};
+    return input.committed_input_bytes-floor;
+  }
+  bool has_cold_compaction_credit(std::uint64_t cost) const noexcept {
+    if(!cost)return false;
+    const auto credit=cold_compaction_credit();
+    return credit && *credit>=cost;
   }
   std::uint64_t scan_input_ceiling(std::uint64_t input,std::uint64_t settled) const noexcept {
     const bool paired=persistent_reclaimer && persistent_reclaimer->cold_target_available();
@@ -1372,10 +1378,15 @@ bool NativeFileSession::idle_cold_compaction_pending() const noexcept {
   if(poisoned())return false;
   return impl_->has_cold_compaction_credit(impl_->cold_compaction_cost());
 }
+std::optional<NativeDenseSealFunding> NativeFileSession::idle_seal_funding(std::uint64_t bytes) const noexcept {
+  if(poisoned() || !impl_->volume_file_bound || !impl_->volume || !impl_->volume->head ||
+      impl_->recompression || !bytes)return {};
+  return NativeDenseSealFunding{bytes,cold_compaction_input_cost(bytes,impl_->volume->head->occupied_bytes()),
+      impl_->cold_compaction_credit()};
+}
 bool NativeFileSession::idle_seal_funded(std::uint64_t bytes) const noexcept {
-  return !poisoned() && impl_->volume_file_bound && impl_->volume && impl_->volume->head &&
-      !impl_->recompression && bytes &&
-      impl_->has_cold_compaction_credit(cold_compaction_input_cost(bytes,impl_->volume->head->occupied_bytes()));
+  const auto funding=idle_seal_funding(bytes);
+  return funding && funding->funded();
 }
 bool NativeFileSession::reserve_idle_seal(std::uint64_t bytes) {
   if(!idle_seal_funded(bytes))return false;

@@ -265,6 +265,7 @@ NativeMaintenanceProgress discover_groups(NativeFileSession& session,bool* settl
 void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared_ptr<DenseTailRam>& backing,
     std::string_view label) {
   const Io before_price(*backing);
+  const auto before_admissions=backing->admission_calls();
   const auto estimate=session.estimate_dense_seal_footprint();
   std::cout<<"dense_seal_footprint available="<<estimate.has_value();
   if(estimate)
@@ -275,10 +276,17 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
         <<" sealed_with_advice_fully_packed_bound="<<estimate->sealed_with_advice_fully_packed_bound.value_or(0)
         <<" staging_file_bound="<<estimate->staging_file_bound.value_or(0)
         <<" staging_with_advice_file_bound="<<estimate->staging_with_advice_file_bound.value_or(0);
+  if(estimate && estimate->funding) {
+    const auto& funding=*estimate->funding;
+    std::cout<<" planned_write_bytes="<<funding.planned_write_bytes<<" required_input_bytes="<<funding.required_input_bytes
+        <<" funded="<<funding.funded();
+    if(funding.available_input_bytes)std::cout<<" available_input_bytes="<<*funding.available_input_bytes;
+  }
   before_price.report(*backing);
   std::cout<<'\n';
   require(before_price.read==backing->bytes.read_bytes && before_price.written==backing->bytes.write_bytes &&
-      before_price.barriers==backing->bytes.flushes,"seal footprint issued provider I/O");
+      before_price.barriers==backing->bytes.flushes && before_admissions==backing->admission_calls(),
+      "seal footprint issued provider I/O or admission");
   const Io before_quiescent(*backing);
   const auto quiescent=settle(session,Mode::include_cold,identity,*backing);
   print_settlement(quiescent,label,before_quiescent,*backing);

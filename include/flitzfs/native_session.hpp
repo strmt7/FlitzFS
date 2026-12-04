@@ -139,6 +139,18 @@ struct NativeDenseFileSpace {
   // Live OS allocation of the ordinary file, when the provider verifies it.
   std::optional<std::uint64_t> allocated_file_bytes;
 };
+/// Foreground credit used by the file-backed seal admission policy.
+struct NativeDenseSealFunding {
+  /// Planned write bytes charged by the policy for the workspace, sealed image and selector.
+  std::uint64_t planned_write_bytes=0;
+  /// Foreground input bytes required to reserve this plan.
+  std::uint64_t required_input_bytes=0;
+  /// Unspent input after the saved settlement and current screen floor, when available.
+  std::optional<std::uint64_t> available_input_bytes{};
+  bool funded() const noexcept {
+    return required_input_bytes && available_input_bytes && *available_input_bytes>=required_input_bytes;
+  }
+};
 /// Modeled whole-file bytes for a seal on settled dense storage.
 struct NativeDenseSealFootprint {
   std::uint64_t current_file_bytes=0;
@@ -149,6 +161,8 @@ struct NativeDenseSealFootprint {
   // An empty bound exceeds the stored capacity. The provider can still refuse.
   std::optional<std::uint64_t> sealed_fully_packed_bound, sealed_with_advice_fully_packed_bound;
   std::optional<std::uint64_t> staging_file_bound, staging_with_advice_file_bound;
+  /// Funding quote from the file-backed planner, when the session can price it.
+  std::optional<NativeDenseSealFunding> funding{};
 };
 /// In-place append capacity in the settled dense allocation map.
 struct NativeDenseAppendEstimate {
@@ -371,7 +385,7 @@ class NativeFileSession final {
   std::optional<NativeDenseProviderSpace> observe_dense_provider_space() const;
   /// Estimate the file-backed seal from the current allocation and rewrite plan.
   /// Call on the serialized session owner. This issues no provider I/O or admission.
-  /// @return Settled dense footprint estimate, or an empty value if no seal can be priced.
+  /// @return Settled dense footprint and current funding quote, or empty if no seal can be priced.
   std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint() const;
   /// Compare appending in place with copying first. Price the copy with the old
   /// image held through the append and with its range retired before the append.
@@ -738,6 +752,7 @@ class NativeFileSession final {
       std::optional<std::uint64_t> maximum_run_visits) const;
   std::uint64_t catalog_retirement_selection(std::optional<OptimizationCatalogSelection>&) const noexcept;
   bool begin_idle_compaction_impl(std::shared_ptr<StoreByteIo>,StoreIdentity,bool owned_file_target,PagedRewriteMode);
+  std::optional<NativeDenseSealFunding> idle_seal_funding(std::uint64_t bytes) const noexcept;
   bool idle_seal_funded(std::uint64_t bytes) const noexcept;
   bool reserve_idle_seal(std::uint64_t bytes);
   NativeOptimizationInfo bind_optimization_area(std::shared_ptr<StoreByteIo>,

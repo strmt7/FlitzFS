@@ -795,6 +795,33 @@ size.
 [Seal estimate evidence](evidence/cloud-dense-seal-footprint-2026-12-03.json) ·
 [Scratch advice comparison](evidence/cloud-dense-seal-footprint-shadow.patch)
 
+### Compare seal funding with counted writes
+
+The `dense_seal_footprint` row reports `planned_write_bytes`,
+`required_input_bytes`, the optional `available_input_bytes` and
+`funded` before a file-backed offer. Compare `required_input_bytes`
+with the advisory journal settlement advanced when the seal reserves
+credit. Compare planned writes with `quiescent_settlement written_bytes`
+to price the additional provider traffic. The quote samples memory and
+does not change byte counters, flushes or admissions. It remains advisory
+when the source changes, the provider refuses capacity or the final seal
+does not reduce the selected footprint.
+
+| Go corpus and failure unit | Planned writes | Measured provider writes |
+| --- | ---: | ---: |
+| Ordered, 4 KiB | 745,472 | 1,837,147 |
+| Expanded, 4 KiB | 2,072,576 | 4,592,215 |
+| Expanded, 64 KiB | 2,490,368 | 4,650,231 |
+
+The ordered 64 KiB case had no file-backed plan. The expanded 4 KiB
+seal required 1,167,360 of its 1,962,853 available foreground bytes.
+After the 24th resumed edit returned the image to mirrors, the same
+plan had 870,349 available bytes and reported that it lacked funding.
+The ordered 4 KiB plan admitted a seal and tied its original size
+after retirement. Measure allocator and retirement writes separately
+before interpreting the charge as a physical write forecast.
+[Seal funding and provider traffic evidence](evidence/cloud-dense-seal-funding-2026-12-04.json)
+
 ### Measure dense reclamation estimate cost
 
 Build the Release test executable `flitzfs_native_volume_file_tests` and

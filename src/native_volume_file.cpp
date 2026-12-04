@@ -323,8 +323,10 @@ std::optional<NativeDenseSealFootprint> NativeVolumeFileReclaimer::estimate_dens
   const auto bound=session.packed_folded_end_bound(spare_->contract().write_failure_unit_bytes);
   const auto plan=seal_plan(session.volume_info().selection,bound);
   if(!plan)return {};
-  return dense->estimate_seal_footprint({active_->offset,active_->capacity},
+  auto footprint=dense->estimate_seal_footprint({active_->offset,active_->capacity},
       {kVolumeHeadBytes,kOptimizationAreaBytes},plan->sealed,plan->backing);
+  if(footprint)footprint->funding=session.idle_seal_funding(plan->writes);
+  return footprint;
 }
 std::optional<NativeDenseReclaimEstimate> NativeVolumeFileReclaimer::estimate_dense_reclaim(std::uint64_t append_end,
     std::uint64_t copy_end_bound,std::uint32_t source_unit,std::uint64_t protected_growth,

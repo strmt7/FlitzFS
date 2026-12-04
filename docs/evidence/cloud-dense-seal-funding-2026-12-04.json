@@ -1,0 +1,364 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T01:28:11+00:00",
+  "base_commit": "cffdb2d2afa48d44d7e09393dcbc51a95b529d56",
+  "base_tree": "07c4d14c08b69ede9f60ffcad480089741e8b4c9",
+  "source_blobs": {
+    "include/flitzfs/native_session.hpp": "cfe5b8b679cc22ce3676476c2a936acb9d4fab88",
+    "src/native_session.cpp": "a7caaa59bc569c92fc92db84c0f16c0e46508c61",
+    "src/native_volume_file.cpp": "5e0b9b0bfffc369df936f746cbcbbbcde9b197c7",
+    "tests/test_native_volume_file.cpp": "5d6e6d15e8d586c3f9401f6501438284d7c5da95",
+    "tests/profile_dense_rewrite.cpp": "eba6d7f8f1f71565462e32c4145e7e7359bf4973"
+  },
+  "scope": "Linux x64 Release raw and pinned Zstandard and LZ4. Dense RAM and optimization budget suites. Windows x64 cross syntax and documentation.",
+  "method": "Take a read-only quote from the same plan and credit calculation that the engine uses for its advisory journal. Verify the quote does no backing reads, writes, fences or admission. Compare its required foreground bytes with the durable reservation at the start of the aligned dense seal. Rebuild the pinned Go fixtures and compare each quote with the counted initial settlement and four later offers after eight edits per reopen.",
+  "boundary": "The planned charge includes the file workspace, sealed image and selector. The credit result is conditional on the current advisory state. Counts for modeled provider writes include allocator and retirement work and can exceed the policy's planned bytes. The receipt does not measure installed media behavior.",
+  "checked_journal_reservation": {
+    "before": 7536640,
+    "settled": 1769472,
+    "epoch": 3,
+    "planned_write_bytes": 2367488,
+    "charged_input_bytes": 1314816,
+    "available_input_bytes": 3985408
+  },
+  "go_profiles": {
+    "revisions-ordered.4096": {
+      "offers": [
+        {
+          "available": 1,
+          "current_file": 917504,
+          "current_fully_packed": 917504,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 917504,
+          "sealed_with_advice_fully_packed_bound": 917504,
+          "staging_file_bound": 1572864,
+          "staging_with_advice_file_bound": 1572864,
+          "planned_write_bytes": 745472,
+          "required_input_bytes": 503808,
+          "funded": 1,
+          "available_input_bytes": 576040,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 1,
+          "current_file": 917504,
+          "current_fully_packed": 917504,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 917504,
+          "sealed_with_advice_fully_packed_bound": 917504,
+          "staging_file_bound": 1572864,
+          "staging_with_advice_file_bound": 1572864,
+          "planned_write_bytes": 745472,
+          "required_input_bytes": 503808,
+          "funded": 0,
+          "available_input_bytes": 97184,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 1,
+          "current_file": 917504,
+          "current_fully_packed": 917504,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 917504,
+          "sealed_with_advice_fully_packed_bound": 917504,
+          "staging_file_bound": 1572864,
+          "staging_with_advice_file_bound": 1572864,
+          "planned_write_bytes": 745472,
+          "required_input_bytes": 503808,
+          "funded": 0,
+          "available_input_bytes": 122136,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 1,
+          "current_file": 917504,
+          "current_fully_packed": 917504,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 917504,
+          "sealed_with_advice_fully_packed_bound": 917504,
+          "staging_file_bound": 1572864,
+          "staging_with_advice_file_bound": 1572864,
+          "planned_write_bytes": 745472,
+          "required_input_bytes": 503808,
+          "funded": 0,
+          "available_input_bytes": 147088,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 1,
+          "current_file": 917504,
+          "current_fully_packed": 917504,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 917504,
+          "sealed_with_advice_fully_packed_bound": 917504,
+          "staging_file_bound": 1572864,
+          "staging_with_advice_file_bound": 1572864,
+          "planned_write_bytes": 745472,
+          "required_input_bytes": 503808,
+          "funded": 0,
+          "available_input_bytes": 172040,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        }
+      ],
+      "first_seal_writes": 1837147,
+      "first_seal_published": true,
+      "additional_seal_publications": 0,
+      "log_sha256": "b0c6b01af35145f9a24929e3133d59cf920ee69c2367271488e884108e3c531b"
+    },
+    "revisions-ordered.65536": {
+      "offers": [
+        {
+          "available": 0,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 0,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 0,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 0,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 0,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        }
+      ],
+      "first_seal_writes": 0,
+      "first_seal_published": false,
+      "additional_seal_publications": 0,
+      "log_sha256": "2a9ffc4ba4443a887335e707ebd3d952192f8da38e540008f9c25822e091b4d3"
+    },
+    "revisions-expanded.4096": {
+      "offers": [
+        {
+          "available": 1,
+          "current_file": 2031616,
+          "current_fully_packed": 2031616,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 1638400,
+          "sealed_with_advice_fully_packed_bound": 1638400,
+          "staging_file_bound": 3997696,
+          "staging_with_advice_file_bound": 3997696,
+          "planned_write_bytes": 2072576,
+          "required_input_bytes": 1167360,
+          "funded": 1,
+          "available_input_bytes": 1962853,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 0,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 0,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 1,
+          "current_file": 2031616,
+          "current_fully_packed": 2031616,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 1638400,
+          "sealed_with_advice_fully_packed_bound": 1638400,
+          "staging_file_bound": 3997696,
+          "staging_with_advice_file_bound": 3997696,
+          "planned_write_bytes": 2072576,
+          "required_input_bytes": 1167360,
+          "funded": 0,
+          "available_input_bytes": 870349,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 1,
+          "current_file": 2686976,
+          "current_fully_packed": 2686976,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 1638400,
+          "sealed_with_advice_fully_packed_bound": 1638400,
+          "staging_file_bound": 4653056,
+          "staging_with_advice_file_bound": 4653056,
+          "planned_write_bytes": 2072576,
+          "required_input_bytes": 1167360,
+          "funded": 0,
+          "available_input_bytes": 895301,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        }
+      ],
+      "first_seal_writes": 4592215,
+      "first_seal_published": true,
+      "additional_seal_publications": 0,
+      "log_sha256": "808f324fcf6dfeb54087938ce2906fdcd88b0a12f372e661fde1925e63390354"
+    },
+    "revisions-expanded.65536": {
+      "offers": [
+        {
+          "available": 1,
+          "current_file": 2097152,
+          "current_fully_packed": 2097152,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 2031616,
+          "sealed_with_advice_fully_packed_bound": 2031616,
+          "staging_file_bound": 4456448,
+          "staging_with_advice_file_bound": 4456448,
+          "planned_write_bytes": 2490368,
+          "required_input_bytes": 1376256,
+          "funded": 1,
+          "available_input_bytes": 1962853,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 0,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 1,
+          "current_file": 2097152,
+          "current_fully_packed": 2097152,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 2031616,
+          "sealed_with_advice_fully_packed_bound": 2031616,
+          "staging_file_bound": 4456448,
+          "staging_with_advice_file_bound": 4456448,
+          "planned_write_bytes": 2490368,
+          "required_input_bytes": 1376256,
+          "funded": 0,
+          "available_input_bytes": 636501,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 1,
+          "current_file": 3145728,
+          "current_fully_packed": 3145728,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 2031616,
+          "sealed_with_advice_fully_packed_bound": 2031616,
+          "staging_file_bound": 5505024,
+          "staging_with_advice_file_bound": 5505024,
+          "planned_write_bytes": 2490368,
+          "required_input_bytes": 1376256,
+          "funded": 0,
+          "available_input_bytes": 661453,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        },
+        {
+          "available": 1,
+          "current_file": 2097152,
+          "current_fully_packed": 2097152,
+          "additional_advice": 0,
+          "sealed_fully_packed_bound": 2031616,
+          "sealed_with_advice_fully_packed_bound": 2031616,
+          "staging_file_bound": 4456448,
+          "staging_with_advice_file_bound": 4456448,
+          "planned_write_bytes": 2490368,
+          "required_input_bytes": 1376256,
+          "funded": 0,
+          "available_input_bytes": 686405,
+          "read_bytes": 0,
+          "written_bytes": 0,
+          "fences": 0
+        }
+      ],
+      "first_seal_writes": 4650231,
+      "first_seal_published": true,
+      "additional_seal_publications": 0,
+      "log_sha256": "c7a742f147b2cdea5b8db5f37dde8b24e96024a72589045d6b85e632dd48e9d3"
+    }
+  },
+  "linux_ctest_names": [
+    "optimization_budget_crash_model",
+    "bounded_native_filesystem",
+    "bounded_paged_object_store",
+    "bounded_paged_compact_roots",
+    "bounded_native_name_index",
+    "bounded_native_indexed_volume",
+    "bounded_native_indexed_reopen_replicas",
+    "bounded_native_indexed_inline_files",
+    "bounded_native_indexed_packed_inodes",
+    "bounded_native_indexed_ownership_shadow",
+    "bounded_native_volume_file",
+    "bounded_native_volume_file_selected_recovery",
+    "bounded_native_volume_file_repair_recovery",
+    "bounded_native_volume_file_range_publication_cuts",
+    "bounded_native_volume_file_packed_range",
+    "bounded_native_volume_file_dense_allocation",
+    "bounded_native_volume_file_dense_session",
+    "bounded_native_volume_file_dense_session_cuts",
+    "bounded_native_volume_file_dense_tail",
+    "bounded_native_volume_file_dense_cross_group",
+    "bounded_native_volume_file_catalog_ranges",
+    "bounded_native_volume_file_near_full_seal",
+    "bounded_native_volume_file_private_seal_credit",
+    "bounded_native_volume_file_sealed_ranges",
+    "bounded_native_volume_file_overwrite_rename_cuts"
+  ],
+  "linux_logs_sha256": {
+    "raw-build.log": "359f1e20af87a717b9cb15c3d2e071a659246d8126b300e1c714b51532f4fe86",
+    "raw-tests.log": "02f4e9f116e3f7fd9dfee8a608ce58ff1301d4b59c8221d97edf85630da9b81f",
+    "codecs-build.log": "eff3a7042bdb47ebc181a9f6855247088a6cc7fe204e29314960331025a16571",
+    "codecs-tests.log": "0049a7b6ce18ebd6bc959ae1cdeaf82fffa968c1da44d03ef85fbc6e394b525e",
+    "codecs-budget.log": "7581b3114a0a81008f2d868ae39e80ebef9aa97d54db0cb7e57c4567aad90c05"
+  },
+  "codecs": {
+    "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+    "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+  },
+  "windows_x64_cross": {
+    "compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "units": [
+      "src/dense_volume_backing.cpp",
+      "src/native_volume_file.cpp",
+      "src/native_session.cpp",
+      "tests/test_native_volume_file.cpp",
+      "tests/profile_dense_rewrite.cpp"
+    ],
+    "documentation_errors_enabled": true,
+    "unchanged_parent_warnings": 22,
+    "logs_sha256": {
+      "windows-syntax.log": "2936ddaaf4c70bf75cee7983be2b8c24872810f79385a477d136a6412aab3bf3",
+      "windows-parent-syntax.log": "e545e35d615f5a58c8c62dfa1dd329e2a791f50b2d006c4efab6961c70b70828"
+    }
+  }
+}

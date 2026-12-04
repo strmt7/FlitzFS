@@ -219,6 +219,14 @@ and complete write work alongside the layout bound before deciding when
 to seal automatically.
 [One-time and recurring seal controls](../BENCHMARK_PROTOCOL.md#compare-a-single-seal-with-recurring-offers)
 
+The seal preflight now reports the write charge and remaining foreground
+credit in the same observation as the layout bound. The expanded 4 KiB
+Go plan priced 2.07 MB of writes and its complete settlement wrote 4.59 MB.
+After the image reverted to mirrors, the new funding quote explained why
+later seal offers did no work. Treat the current charge as a policy debit
+when testing the benefit of a lifetime-aware schedule.
+[Seal funding and provider traffic](../BENCHMARK_PROTOCOL.md#compare-seal-funding-with-counted-writes)
+
 Together, the compact selector and unmapped advice range cut 192 KiB
 from the small 4 KiB trials. In the revision replays, journal creation
 cost the same two dense slots that sealing saved at 4 KiB. Leaving advice

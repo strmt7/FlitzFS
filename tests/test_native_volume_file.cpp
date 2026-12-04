@@ -3875,6 +3875,7 @@ void dense_seal_workspace_alignment() {
   const Bytes sparse(640*1024);
   using Mode=NativeVolumeReclaimMode;
   std::uint64_t initial=0,settled=0;
+  std::optional<NativeDenseSealFunding> charged;
   {
     auto session=NativeVolumeFile::create_dense(file,capacity,id(70),id(71),{32ULL*1024*1024},codec);
     put(session,"payload",expected);
@@ -3894,12 +3895,26 @@ void dense_seal_workspace_alignment() {
     for(unsigned step=0;step<6000 && session.persistent_reclamation_pending(Mode::include_cold);++step) {
       const auto mode=session.persistent_reclamation_pending(Mode::shorten_packed_tail)?
           Mode::shorten_packed_tail:Mode::include_cold;
+      const auto calls=file->bytes.calls,reads=file->bytes.read_calls,admissions=file->admission_calls();
+      const auto estimate=published==1 && mode==Mode::include_cold?session.estimate_dense_seal_footprint():std::nullopt;
+      require(file->bytes.calls==calls && file->bytes.read_calls==reads && file->admission_calls()==admissions,
+          "seal funding quote used the backing");
+      const auto prior=session.optimization_info().settled_input_bytes;
       const auto progress=session.advance_persistent_reclamation([&]{return id(next++);},mode);
       require(progress!=Reclaim::failed,"fitted cold-seal workspace did not admit its checked footprint");
+      if(estimate && progress==Reclaim::copying && session.idle_compaction_preparation_pending() &&
+          !session.idle_compaction_progress()) {
+        const auto next_settlement=session.optimization_info().settled_input_bytes;
+        require(!charged && estimate->funding && estimate->funding->funded() && estimate->funding->planned_write_bytes &&
+            prior && next_settlement && *next_settlement>=*prior &&
+            *next_settlement-*prior==estimate->funding->required_input_bytes,
+            "cold seal funding quote differed from its durable reservation");
+        charged=estimate->funding;
+      }
       published+=progress==Reclaim::published;
     }
     settled=file->extent();
-    require(published==2 && session.volume_info().selection.sealed_range &&
+    require(charged && published==2 && session.volume_info().selection.sealed_range &&
         session.volume_info().selection.epoch==3 && settled<initial &&
         !session.persistent_reclamation_pending(Mode::include_cold),"packed cold sealing did not complete and retire");
   }
@@ -3910,7 +3925,9 @@ void dense_seal_workspace_alignment() {
       view.read("sibling",0,static_cast<std::uint32_t>(sibling.size()))==sibling &&
       view.read("sparse",0,static_cast<std::uint32_t>(sparse.size()))==sparse,
       "aligned sealing changed acknowledged files");
-  std::cout<<"dense_aligned_seal before="<<initial<<" settled="<<settled<<" epoch=3 cpu_readback=exact\n";
+  std::cout<<"dense_aligned_seal before="<<initial<<" settled="<<settled<<" epoch=3 cpu_readback=exact"
+      <<" planned_write_bytes="<<charged->planned_write_bytes<<" charged_input_bytes="<<charged->required_input_bytes
+      <<" available_input_bytes="<<*charged->available_input_bytes<<'\n';
 }
 
 void dense_session_cuts() {
@@ -3998,7 +4015,8 @@ void dense_tail_retirement() {
     require(forecast && forecast->current_file_bytes==11*unit && forecast->current_fully_packed_bytes==9*unit &&
         forecast->additional_advice_bytes==unit && forecast->sealed_fully_packed_bound==8*unit &&
         forecast->sealed_with_advice_fully_packed_bound==9*unit && forecast->staging_file_bound==15*unit &&
-        forecast->staging_with_advice_file_bound==16*unit,"seal estimate lost live slots, holes or partial advice");
+        forecast->staging_with_advice_file_bound==16*unit && !forecast->funding,
+        "allocation-only seal estimate lost live slots, holes or partial advice");
     const auto tight=dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,6*unit+1);
     require(tight && tight->staging_file_bound==16*unit && !tight->staging_with_advice_file_bound,
         "seal estimate admitted advice past the stored physical limit");

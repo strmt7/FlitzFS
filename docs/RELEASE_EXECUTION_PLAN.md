@@ -715,6 +715,12 @@ counts and complete read, write and image bytes for the mounted trace.
    equal read and write weights. Installed qualification needs distinct
    read latency, write latency and endurance measurement for this choice.
    [Matched seal lifetime comparison](BENCHMARK_PROTOCOL.md#compare-a-single-seal-with-recurring-offers)
+
+   The file-backed preflight now exposes the actual planner charge and
+   available foreground credit without admitting work. Use the matched
+   journal reservation and provider traffic to distinguish a funded
+   layout from a seal that pays back during its expected lifetime.
+   [Funding and traffic measurements](BENCHMARK_PROTOCOL.md#compare-seal-funding-with-counted-writes)
 5. Compare a calibrated hand-tuned policy against a compact offline ranker
    and adaptive selection on chronological observations. Use predicted net
    full-volume size first, subject to a tested range-read envelope and

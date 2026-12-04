@@ -653,8 +653,15 @@ directory pairs at group boundaries. An empty field means that its bound
 exceeds stored capacity. An empty result means the current session has
 no settled dense plan to price. The serialized owner obtains the estimate
 from the plan and the allocation map without provider reads, writes,
-barriers or admission. Host allocation, write funding, staging and
-publication still use their existing checks.
+barriers or admission. The funding quote reports the planned write
+charge, the required foreground input and the unspent input in the
+current advisory credit window. Unavailable credit leaves the input
+field empty. Zero credit is a valid observation. `funded()` compares
+available and required input at the current checkpoint. The planned
+charge prices the candidate and its workspace. Measured provider
+traffic also includes allocator updates, verification and retirement.
+Host allocation, write funding, staging and publication still use their
+existing checks.
 [Measured seal bounds](BENCHMARK_PROTOCOL.md#compare-estimated-and-observed-seal-footprint)
 
 The file workspace starts at the high end of the inactive range and the
