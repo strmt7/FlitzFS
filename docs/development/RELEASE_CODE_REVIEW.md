@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 502 files and 162,616 lines with no pending
+coverage. The current inventory has 502 files and 162,664 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -835,6 +835,8 @@ original baseline.
 | [Reuse the current reclamation decision](../../src/native_volume_file.cpp) | `895b2fe0a77bf79427a234f155e7f8e4edba3e24` | 1–1,014 | Check image work once per advance and preserve catalog precedence, tail packing, repair, scratch admission, funding and selection checks. |
 | [Native context lookup and capacity](../../src/native_session.cpp) | `1b72bcc8e340a29c4142546c60f1fbd2431eadae` | 1–2,364 | Address slots through transient tokens, check the owning session and full serial, and update the occupancy words at install and final release. |
 | [Context recycling across occupancy words](../../tests/test_native_session.cpp) | `8e4fc6f43ab54099dd8ae56b995d0bfe4770b755` | 1–431 | At capacity, recycle slots across word boundaries and verify live bindings, stale alias refusal and zero backing reads for rejection. |
+| [Live context and delete intent checks](../../src/native_session.cpp) | `a23fc10521adc77c3a9cce7c77ae4ef6f15b49db` | 1–2,377 | Visit occupied slots, keep pending inodes in a dense latch prefix and retain the publication boundary for runtime changes. |
+| [Independent pending inode lifetimes](../../tests/test_native_session.cpp) | `cfcbf13af58766d3a82e79b6abfa15252aa9f6d4` | 1–466 | Retire and recycle separate delete latches under aggregate and Windows global disposition. |
 | [Dense allocation query visit accounting](../../src/dense_volume_backing.cpp) | `6b27f9c6f22a665c3c69f08f684c0e3d1a5c01f0` | 1–1,388 | Charge probe and fallback scans against one limit, round the deferred append range and preserve full estimates. |
 | [Budgeted reclamation query tests and profile](../../tests/test_native_volume_file.cpp) | `0243d72d14e5deda737c4e807f155c6cc0fceff4` | 1–5,100 | Match all fields when a budget fits. Check exact exhaustion, shared append budget and large fragmented maps. |
 | [Dense shadow opportunity input](../../include/flitzfs/native_maintenance.hpp) | `f698a3e71cbb1ecea92e41bbcd0813cd056f348f` | 1–89 | Carry an optional borrowed shadow query on a synchronous maintenance opportunity. |

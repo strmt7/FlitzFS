@@ -531,6 +531,7 @@ struct NativeFileSession::Impl {
   // kernel-like pending state/authority is runtime-only until final Cleanup.
   static constexpr std::uint8_t kExplicit=1,kInitial=2,kVolatile=4;
   std::array<std::uint8_t,kNativeMaxNodes> latch_flags{};
+  std::uint32_t latch_count=0; // Pending inodes occupy the prefix of both latch arrays.
   std::uint64_t next_context_serial=1;
   bool terminal=false;
   NativeDispositionPolicy disposition_policy=NativeDispositionPolicy::aggregate;
@@ -562,53 +563,72 @@ struct NativeFileSession::Impl {
     slots[index]={};
     occupied_slots[index/slots_per_word]&=~(std::uint64_t{1}<<(index%slots_per_word));
   }
-  bool volatile_initial(std::uint64_t inode) const noexcept {
-    for(std::size_t i=0;i<latched.size();++i)if(latched[i]==inode && (latch_flags[i]&kVolatile))return true;
+  template<class Predicate>
+  bool any_context(Predicate matches) const noexcept {
+    for(std::size_t word=0;word<occupied_slots.size();++word)
+      for(auto bits=occupied_slots[word];bits;bits&=bits-1) {
+        const auto index=word*slots_per_word+static_cast<std::size_t>(std::countr_zero(bits));
+        if(matches(slots[index]))return true;
+      }
     return false;
   }
+  std::size_t find_latch(std::uint64_t inode) const noexcept {
+    std::size_t index=0;
+    for(;index<latch_count && latched[index]!=inode;++index){}
+    return index;
+  }
+  std::uint8_t flags_at(std::size_t index) const noexcept {
+    return index<latch_count?latch_flags[index]:0;
+  }
+  void retain_latch(std::size_t index,std::uint64_t inode,std::uint8_t flags) noexcept {
+    latched[index]=inode;
+    latch_flags[index]=flags;
+    if(index==latch_count)++latch_count;
+  }
+  bool volatile_initial(std::uint64_t inode) const noexcept {
+    return (flags_at(find_latch(inode))&kVolatile)!=0;
+  }
   void admit_destination(std::string_view path) {
-    bool any=false;for(auto value:latch_flags)any=any || (value&kVolatile)!=0;
-    if(!any)return; // Preserve historical traffic when no volatile intent exists.
+    const auto flags=std::span(latch_flags).first(latch_count);
+    if(std::ranges::none_of(flags,[](auto value){return (value&kVolatile)!=0;}))return;
     const auto slash=path.rfind('/');
     const auto parent=writer.inspect_path(slash==std::string_view::npos?std::string_view{}:path.substr(0,slash));
     if(volatile_initial(parent.info.inode))fail(E::delete_pending,"destination parent has initial delete pending");
   }
+  bool context_delete_requested(std::uint64_t inode,std::uint64_t excluded) const noexcept {
+    return any_context([&](const Slot& slot){return slot.token!=excluded && slot.inode==inode && slot.requested;});
+  }
   bool intent(std::uint64_t inode,std::uint64_t excluded=0) const noexcept {
-    for(std::size_t i=0;i<latched.size();++i)
-      if(latched[i]==inode && !(latch_flags[i]&kVolatile))return true;
-    for(const auto& slot:slots)
-      if(slot.token && slot.token!=excluded && slot.inode==inode && slot.requested)return true;
-    return false;
+    const auto flags=flags_at(find_latch(inode));
+    return (flags && !(flags&kVolatile)) || context_delete_requested(inode,excluded);
   }
   bool has_delete_intents() const noexcept {
-    return std::ranges::any_of(latched,[](std::uint64_t inode){return inode!=0;}) ||
-        std::ranges::any_of(slots,[](const Slot& slot){return slot.token && slot.requested;});
+    return latch_count || any_context([](const Slot& slot){return slot.requested;});
   }
   bool explicit_intent(std::uint64_t inode,std::uint64_t excluded) const noexcept {
-    for(std::size_t i=0;i<latched.size();++i)
-      if(latched[i]==inode && (latch_flags[i]&kExplicit))return true;
-    for(const auto& slot:slots)
-      if(slot.token && slot.token!=excluded && slot.inode==inode && slot.requested)return true;
-    return false;
+    return (flags_at(find_latch(inode))&kExplicit) || context_delete_requested(inode,excluded);
   }
   void cancel_initial_latch(std::uint64_t inode) noexcept {
-    for(std::size_t i=0;i<latched.size();++i)if(latched[i]==inode) {
-      latch_flags[i]=static_cast<std::uint8_t>(latch_flags[i]&kExplicit);
-      if(!latch_flags[i])latched[i]=0;
-    }
+    const auto index=find_latch(inode);
+    if(index==latch_count)return;
+    latch_flags[index]=static_cast<std::uint8_t>(latch_flags[index]&kExplicit);
+    if(!latch_flags[index])erase_latch(index);
   }
-  std::size_t contexts(std::uint64_t inode,std::uint64_t excluded=0) const noexcept {
-    std::size_t count=0;
-    for(const auto& slot:slots)if(slot.token && slot.token!=excluded && slot.inode==inode)++count;
-    return count;
+  bool has_context(std::uint64_t inode,std::uint64_t excluded=0) const noexcept {
+    return any_context([&](const Slot& slot){return slot.token!=excluded && slot.inode==inode;});
   }
   bool provisional_inode(std::uint64_t inode) const noexcept {
-    for(const auto& slot:slots)
-      if(slot.token && slot.inode==inode && slot.phase!=Phase::active)return true;
-    return false;
+    return any_context([&](const Slot& slot){return slot.inode==inode && slot.phase!=Phase::active;});
+  }
+  void erase_latch(std::size_t index) noexcept {
+    // Nothing outside this operation holds a position in the latch table.
+    --latch_count;
+    latched[index]=latched[latch_count];
+    latch_flags[index]=latch_flags[latch_count];
   }
   void clear_latch(std::uint64_t inode) noexcept {
-    for(std::size_t i=0;i<latched.size();++i)if(latched[i]==inode){latched[i]=0;latch_flags[i]=0;}
+    const auto index=find_latch(inode);
+    if(index!=latch_count)erase_latch(index);
   }
   bool delete_intent_matches(std::uint64_t inode,bool unlinked,bool persisted) const noexcept {
     return unlinked || persisted==intent(inode);
@@ -1408,16 +1428,12 @@ void NativeFileSession::admit_replacement(const Impl& self,
 }
 
 bool NativeFileSession::handoff_contexts_resolved(const Impl& self) noexcept {
-  for(const auto& slot:self.slots) {
-    if(!slot.token)continue;
+  return !self.latch_count && !self.any_context([&](const Impl::Slot& slot) {
     // The paired file reclaimer preserves inode IDs and context phases.
     // Keep an ordinary unused context eligible for cancellation at Close.
     const bool opened=self.persistent_reclaimer && slot.phase==Impl::Phase::opened && !slot.initial_delete;
-    if((slot.phase!=Impl::Phase::active && !opened) || slot.requested || slot.cleanup_delete)
-      return false;
-  }
-  for(const auto latch:self.latched)if(latch)return false;
-  return true;
+    return (slot.phase!=Impl::Phase::active && !opened) || slot.requested || slot.cleanup_delete;
+  });
 }
 void NativeFileSession::admit_handoff_contexts(const Impl& self) {
   if(!handoff_contexts_resolved(self))fail(E::delete_pending,"maintenance defers unresolved file contexts");
@@ -2173,7 +2189,7 @@ NativeFsCommit NativeFileSession::rename(const NativeFileHandle& handle,std::str
   try {
     const auto destination=self.writer.inspect_path(target);
     if(replace && destination.info.inode!=slot.inode &&
-        (self.contexts(destination.info.inode) || self.volatile_initial(destination.info.inode)))
+        (self.has_context(destination.info.inode) || self.volatile_initial(destination.info.inode)))
       fail(E::sharing_violation,"replacement inode still has owned file contexts");
   }catch(const NativeFsError& error){if(error.code()!=NativeFsErrorCode::not_found)throw;}
   NativeFileMutation op;op.operation=NativeFileOperation::rename;op.path=source.info.path;
@@ -2224,19 +2240,18 @@ void NativeFileSession::cleanup_event(const NativeFileHandle& handle,bool delete
       fail(E::invalid_options,"conflicting duplicate native Cleanup");
     return;
   }
-  const bool initial=slot.initial_delete || self.volatile_initial(slot.inode);
+  const auto latch=self.find_latch(slot.inode);
+  const auto retained_flags=self.flags_at(latch);
+  const bool initial=slot.initial_delete || (retained_flags&Impl::kVolatile);
   if((delete_file || initial) && self.provisional_inode(slot.inode))
     fail(E::sharing_violation,"cannot arm deletion with a provisional open");
   const auto state=self.allocation(slot).info;
   if(delete_file && !initial && !state.delete_pending && !state.unlinked) {
     self.terminal=true;fail(E::terminal,"Cleanup deletion has no authorized intent");
   }
-  std::size_t latch=self.latched.size();
-  for(std::size_t i=0;i<self.latched.size();++i)
-    if(self.latched[i]==slot.inode){latch=i;break;}
-  if(!delete_file && !state.unlinked && (slot.requested || initial) && latch==self.latched.size()) {
-    for(std::size_t i=0;i<self.latched.size();++i)if(!self.latched[i]){latch=i;break;}
-    if(latch==self.latched.size()){self.terminal=true;fail(E::terminal,"native delete latch invariant exhausted");}
+  const bool needs_latch=!delete_file && !state.unlinked && (slot.requested || initial);
+  if(needs_latch && latch==self.latched.size()) {
+    self.terminal=true;fail(E::terminal,"native delete latch invariant exhausted");
   }
   if(initial) {
     // All latch capacity is reserved BEFORE publication. Initial intent is
@@ -2244,11 +2259,11 @@ void NativeFileSession::cleanup_event(const NativeFileHandle& handle,bool delete
     // effective directory policy before commit; no post-commit query.
     auto committed=self.writer.cleanup_inode_storage_result(slot.inode,delete_file,true,event);
     if(!delete_file && !committed.state.info.unlinked) {
-      self.latched[latch]=slot.inode;
-      self.latch_flags[latch]|=Impl::kInitial;
-      if(slot.requested)self.latch_flags[latch]|=Impl::kExplicit;
-      if(!committed.state.info.delete_pending)self.latch_flags[latch]|=Impl::kVolatile;
-      else self.latch_flags[latch]=static_cast<std::uint8_t>(self.latch_flags[latch]&~Impl::kVolatile);
+      auto flags=static_cast<std::uint8_t>(retained_flags|Impl::kInitial);
+      if(slot.requested)flags|=Impl::kExplicit;
+      if(!committed.state.info.delete_pending)flags|=Impl::kVolatile;
+      else flags=static_cast<std::uint8_t>(flags&~Impl::kVolatile);
+      self.retain_latch(latch,slot.inode,flags);
     } else self.clear_latch(slot.inode);
   } else {
     auto applied=event;
@@ -2269,10 +2284,8 @@ void NativeFileSession::cleanup_event(const NativeFileHandle& handle,bool delete
         *revision={slot.inode,state.modified_sequence,after.modified_sequence};
     } else if(delete_file)self.writer.unlink_inode(slot.inode);
     if(delete_file)self.clear_latch(slot.inode);
-    else if(latch!=self.latched.size()) {
-      self.latched[latch]=slot.inode;
-      if(slot.requested)self.latch_flags[latch]|=Impl::kExplicit;
-    }
+    else if(slot.requested && (needs_latch || latch<self.latch_count))
+      self.retain_latch(latch,slot.inode,static_cast<std::uint8_t>(retained_flags|Impl::kExplicit));
   }
   slot.cleanup_metadata=effect;slot.cleanup_trim=event.trim_allocation;
   slot.cleaned=true;slot.cleanup_delete=delete_file; // Paging stays owned until Close.
@@ -2300,7 +2313,7 @@ void NativeFileSession::close(const NativeFileHandle& handle) {
   }
   if(!slot.cleaned)fail(E::invalid_options,"native Close requires prior Cleanup");
   const auto state=self.state(slot);
-  const auto last=self.contexts(slot.inode,slot.token)==0;
+  const auto last=!self.has_context(slot.inode,slot.token);
   if(last && state.delete_pending && !state.unlinked) {
     self.terminal=true;fail(E::terminal,"last Close arrived without required deletion Cleanup");
   }
@@ -2354,7 +2367,7 @@ NativeSessionStats NativeFileSession::stats() const noexcept {
   for(const auto& slot:impl_->slots)if(slot.token) {
     ++result.contexts;if(slot.cleaned)++result.cleaned;if(slot.requested)++result.delete_requests;
   }
-  for(const auto id:impl_->latched)if(id)++result.latched_inodes;
+  result.latched_inodes=impl_->latch_count;
   return result;
 }
 std::uint64_t NativeFileSession::namespace_sequence() const noexcept {

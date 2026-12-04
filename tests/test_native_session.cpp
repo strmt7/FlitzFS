@@ -22,11 +22,12 @@ template<class F>void rejects_fs(F&& action,NativeFsErrorCode code,const char* w
 NativeFilesystemWriter fresh(std::shared_ptr<Ram> ram,StoreCompressionMode mode) {
   return NativeFilesystemWriter::initialize(ObjectStoreWriter::create(ram,identity(),{mode,6,false}));
 }
-NativeFileSession seeded(std::shared_ptr<Ram> ram,StoreCompressionMode mode) {
+NativeFileSession seeded(std::shared_ptr<Ram> ram,StoreCompressionMode mode,
+    NativeDispositionPolicy policy=NativeDispositionPolicy::aggregate) {
   auto writer=fresh(ram,mode);
   const std::array<NativeFileMutation,4> setup{{file_create("f"),file_write("f",0,data(73,111)),
       file_create("keep"),file_write("keep",0,data(91,112))}};
-  writer.apply(setup);return NativeFileSession::create(std::move(writer));
+  writer.apply(setup);return NativeFileSession::create(std::move(writer),policy);
 }
 void finish(NativeFileSession& session,const NativeFileHandle& handle) {
   session.cleanup(handle,false);session.close(handle);
@@ -113,6 +114,38 @@ void disposition_and_latches(StoreCompressionMode mode) {
   session.close(reader);require(!session.stats().contexts,"last Close did not release context");
   rejects_fs([&]{(void)session.snapshot().stat("f");},NativeFsErrorCode::not_found,"deleted file still visible");
   require(session.snapshot().read("keep",0,100)==data(91,112),"delete changed unrelated acknowledged bytes");
+}
+void independent_delete_latches(StoreCompressionMode mode,NativeDispositionPolicy policy) {
+  auto session=seeded(std::make_shared<Ram>(),mode,policy);
+  session.create_entry("third");
+  const auto latch=[&](std::string_view path) {
+    auto peer=session.open(path,all);
+    auto requester=session.open(path,all);
+    session.set_delete(requester,true);
+    finish(session,requester);
+    return peer;
+  };
+  const auto first=latch("f");
+  const auto survivor=latch("keep");
+  require(session.stats().latched_inodes==2,"two inodes did not retain separate delete intent");
+  session.cleanup(first,true);session.close(first);
+  require(session.stats().latched_inodes==1 && session.info(survivor).delete_pending,
+      "retiring the first latch lost the surviving delete intent");
+  const auto replacement=latch("third");
+  require(session.stats().latched_inodes==2 && session.info(replacement).delete_pending,
+      "reused latch entry did not retain the new inode's delete intent");
+  if(policy==NativeDispositionPolicy::windows_global) {
+    session.set_delete(survivor,false);
+    require(!session.info(survivor).delete_pending && session.stats().latched_inodes==1,
+        "clearing one Windows delete latch affected another inode");
+    finish(session,survivor);
+  } else {
+    session.cleanup(survivor,true);session.close(survivor);
+  }
+  require(session.info(replacement).delete_pending,"compacted latch entries changed another pending inode");
+  session.cleanup(replacement,true);session.close(replacement);
+  require(!session.stats().latched_inodes && !session.stats().contexts,
+      "retired contexts left pending latch entries");
 }
 void identity_permissions_and_capacity(StoreCompressionMode mode) {
   auto ram=std::make_shared<Ram>();auto session=seeded(ram,mode);
@@ -415,6 +448,8 @@ int main(int argc,char** argv){try {
     for(auto mode:{StoreCompressionMode::raw,StoreCompressionMode::automatic}) {
       normal(mode);disposition_and_latches(mode);identity_permissions_and_capacity(mode);protocol_fencing(mode);
       latest_acknowledgement_repair(mode);
+      for(auto policy:{NativeDispositionPolicy::aggregate,NativeDispositionPolicy::windows_global})
+        independent_delete_latches(mode,policy);
     }
     efficient_verified_reads();
     std::cout<<"Native session invariants: {\"schema\":1,\"checks\":"<<checks<<",\"complete\":true}\n";

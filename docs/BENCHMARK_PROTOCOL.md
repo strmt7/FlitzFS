@@ -525,6 +525,26 @@ the provisional, overwrite, Cleanup and Close fault suites for both
 build variants. Use an installed callback replay for end-to-end latency.
 [Handle lookup evidence](evidence/cloud-native-handle-slot-lookup-2026-12-04.json)
 
+### Measure context and delete intent checks
+
+Use a managed indexed volume with its selector and image in RAM. Time
+five batches of 131,072 calls to the session's handoff readiness check.
+Test empty ownership, 1, 16, 64 and 256 active handles, and one handle in
+the last slot after closing the others. Also test a provisional open, a
+retained delete latch and the empty table after final retirement.
+Record provider reads and writes across each timed batch.
+The last-slot case went from 34.355 ms to 1.578 ms of median CPU time.
+The full table went from 45.057 ms to 33.517 ms. The provisional refusal
+went from 0.920 ms to 1.027 ms. All nine cases made identical readiness
+decisions and issued zero provider reads and writes.
+
+Run the context and initial-delete suites for the public entry points.
+Retain separate latches for two inodes, retire the first and create a
+third latch. Check the surviving intent with both disposition policies.
+Compare the complete Go seal replay at both failure units and retain
+independent selected and held-view readback.
+[Context and delete intent evidence](evidence/cloud-live-context-checks-2026-12-04.json)
+
 ### Measure indexed compaction handoff
 
 Run `flitzfs_volume_head_tests --indexed-handoff`. The fixture builds an

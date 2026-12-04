@@ -244,6 +244,11 @@ execution and mounted client behavior in the Windows hardware run.
    the full table and with sparse occupancy. Keep context admission and
    per-inode delete intent accounting separately observable.
    [Handle lookup replay](../BENCHMARK_PROTOCOL.md#measure-native-handle-lookup)
+   The handoff and intent queries now visit occupied slots and pending
+   inodes. Keep the empty, sparse, full, provisional and retained latch
+   cases in CPU replay. Verify pending metadata and final retirement with
+   several different inodes whenever latch storage or disposition changes.
+   [Lifetime query replay](../BENCHMARK_PROTOCOL.md#measure-context-and-delete-intent-checks)
 2. Keep the matched 8,192-name, 100,000-name and ordered million-name
    readback receipts as CPU references. The 4 KiB million-name control
    attributed 38.70 GB to leaf inventory and 33.95 GB to selected reads.

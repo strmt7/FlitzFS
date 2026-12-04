@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T07:57:39+00:00",
+  "base_commit": "f59e0cd76e1a37bd15a816a08dcc9bc4c1641a5d",
+  "base_tree": "62b4fcf929fcafb8e17ce7a8eee5616dda034a7e",
+  "source_blobs": {
+    "src/native_session.cpp": "a23fc10521adc77c3a9cce7c77ae4ef6f15b49db",
+    "tests/test_native_session.cpp": "cfcbf13af58766d3a82e79b6abfa15252aa9f6d4"
+  },
+  "profile": "GCC Release and linked handoff readiness check on a managed indexed volume with RAM backing.",
+  "calls_per_trial": 131072,
+  "clock_ticks_per_second": 1000000,
+  "probe_source_sha256": "6e2f75b0397b4f23ba2c73f5373e7b46e903a43ab0a7977999a09f7427af1601",
+  "profile_outputs": {
+    "parent": "462257fa7616fa5bbd39535e8f85f90cd79de487f59df079dbea9561a1eb10c4",
+    "candidate": "97ac69b97e7b9ab11c165132a41a76587e65bd1c38ab5888e9e453c31c7ad417"
+  },
+  "provider_reads": 0,
+  "provider_writes": 0,
+  "context_cases": {
+    "empty": {
+      "active": 0,
+      "handoff_ready": true,
+      "parent_ticks": [24689, 24352, 24212, 23934, 23693],
+      "candidate_ticks": [1489, 1354, 1431, 1533, 1363]
+    },
+    "1": {
+      "active": 1,
+      "handoff_ready": true,
+      "parent_ticks": [24926, 24767, 24402, 24236, 24193],
+      "candidate_ticks": [1522, 1672, 1736, 1701, 1872]
+    },
+    "16": {
+      "active": 16,
+      "handoff_ready": true,
+      "parent_ticks": [25725, 26228, 25799, 25928, 25743],
+      "candidate_ticks": [2792, 2754, 2720, 2870, 2759]
+    },
+    "64": {
+      "active": 64,
+      "handoff_ready": true,
+      "parent_ticks": [28492, 27753, 27535, 26901, 27278],
+      "candidate_ticks": [8940, 8314, 8508, 8533, 9282]
+    },
+    "256": {
+      "active": 256,
+      "handoff_ready": true,
+      "parent_ticks": [43439, 46971, 45057, 46337, 44609],
+      "candidate_ticks": [33677, 33517, 33932, 33493, 33470]
+    },
+    "sparse-last": {
+      "active": 1,
+      "handoff_ready": true,
+      "parent_ticks": [34408, 34951, 33853, 34197, 34355],
+      "candidate_ticks": [1590, 1582, 1364, 1392, 1578]
+    },
+    "provisional": {
+      "active": 1,
+      "handoff_ready": false,
+      "parent_ticks": [798, 920, 1001, 863, 974],
+      "candidate_ticks": [985, 1082, 1104, 1027, 984]
+    },
+    "latched": {
+      "active": 1,
+      "handoff_ready": false,
+      "parent_ticks": [13146, 13421, 13111, 13015, 13838],
+      "candidate_ticks": [676, 844, 1164, 683, 958]
+    },
+    "retired": {
+      "active": 0,
+      "handoff_ready": true,
+      "parent_ticks": [25759, 25061, 24360, 25066, 24122],
+      "candidate_ticks": [1405, 1523, 1582, 1669, 1517]
+    }
+  },
+  "native_context_invariants": {
+    "passed_assertions": 241,
+    "log_sha256": "3a8abe30717fccf44fe75ebe55d35f1a648aae51c16df9c1e3f6304c816e8e1b"
+  },
+  "go_replay_control_committed_source": "dcd31b709ffc42b06e493f64a38f36d1a2d24a96",
+  "go_replay_matches": {
+    "4096": "3c90348865a7bdffaabbaa1604fb2d53b1ed9896021348d1c663f5b530cb8661",
+    "65536": "2a3bea803e8c317ca58bf6f7af0accaa826caef20623e0c523f747adfab5eea3"
+  },
+  "ctest": {
+    "raw": {
+      "passed": 46,
+      "log_sha256": "73b4f5644d74790854c8c5ed4fdb905fec1b03c15e9455af04ae1d28aebe8932"
+    },
+    "codecs": {
+      "passed": 46,
+      "log_sha256": "89d4090600805f112d25c6ae88146d02c3c74cb16cd27f7834c4b7642ed315a3"
+    }
+  },
+  "windows_syntax": {
+    "compiler": "LLVM MinGW Clang 23.1.7 x86_64 UCRT",
+    "warning_count": 1,
+    "baseline_warning_messages_match": true
+  },
+  "qualification": "Timings cover a readiness query on a serialized native session. Mounted callback latency, hardware and package qualification are separate."
+}
