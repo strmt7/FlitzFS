@@ -199,6 +199,17 @@ concurrent maintenance request declines that retirement. An uncertain
 directory update fences the volume and signals the owner. The normal idle
 controller supplies no retirement offer.
 
+The synchronous write bridge can return a refused append plan to an
+explicit caller. It preserves the existing WinFsp status and zero
+transferred bytes when provider admission fails before publication.
+The plan contains the image, storage generation, append floor and encoded
+end. It owns no input buffer or context handle. A later idle observation
+can price it after verifying that the writer and provider sample still
+match. The bridge clears its optional output for success and other
+failures, including configured image exhaustion. The SDK test exercises
+capture, invalidation and an independently recovered client retry.
+[Write bridge controls](evidence/cloud-winfsp-refused-append-bridge-2026-12-04.json)
+
 The SDK fixture compares two one-unit turns with one two-unit turn using
 the same durable seed. It releases a foreground read at the first directory
 fence and confirms that the adapter sees it queued while the maintenance

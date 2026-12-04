@@ -652,10 +652,12 @@ execution and mounted client behavior in the Windows hardware run.
    Keep the first-attempt refusal, acknowledged bytes, peak EOF, fences
    and scanned bytes visible. Replay the pinned-reader and second-refusal
    controls on the disposable mounted provider. Preserve the Win32 failure
-   and zero transferred bytes when retirement cannot fund an append. Carry
-   only the refused plan into a fresh idle observation and confirm the same
-   image, generation and append floor before pricing it. A later client
-   retry remains subject to ordinary admission.
+   and zero transferred bytes when retirement cannot fund an append. The
+   synchronous Windows write bridge now provides a caller-owned optional
+   refusal receipt. Use it to carry only the refused plan into a fresh idle
+   observation and confirm the same image, generation and append floor
+   before pricing it. A later client retry remains subject to ordinary
+   admission.
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh

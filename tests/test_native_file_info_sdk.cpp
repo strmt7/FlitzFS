@@ -1,4 +1,6 @@
 #include "native_file_info.hpp"
+#include "flitzfs/native_volume_file.hpp"
+#include "dense_file_fixture.hpp"
 #include "native_sealed_fixture.hpp"
 #include "native_lz4_fixture.hpp"
 #include "native_security_fixture.hpp"
@@ -36,6 +38,7 @@ struct Result {
   std::uint64_t count=0;
   FSP_FSCTL_FILE_INFO info{};
   unsigned callbacks=0;
+  std::optional<PagedStoreAppendDemand> provider_refusal;
 };
 struct Dispatch {
   NativeFileSession& session;const NativeFileHandle& handle;Result& result;
@@ -51,9 +54,9 @@ struct Dispatch {
     if(!d.valid(ctx))return d.result.outcome.status;
     d.result.outcome=d.advice?
         dispatch_native_write_with_lz4(d.session,d.handle,buffer,offset,length,append!=FALSE,constrained!=FALSE,
-            d.candidates,d.effect,d.policy,count,info):
+            d.candidates,d.effect,d.policy,count,info,nullptr,nullptr,&d.result.provider_refusal):
         dispatch_native_write(d.session,d.handle,buffer,offset,length,append!=FALSE,constrained!=FALSE,
-            d.effect,d.policy,count,info);
+            d.effect,d.policy,count,info,nullptr,&d.result.provider_refusal);
     return d.result.outcome.status;
   }
   static NTSTATUS size(FSP_FILE_SYSTEM* fs,PVOID ctx,UINT64 bytes,BOOLEAN allocation,FSP_FSCTL_FILE_INFO* info) noexcept {
@@ -229,6 +232,59 @@ void rejection() {
         image_ram->live==image_bytes&&image_ram->calls==n&&!session.poisoned(),"legacy missing output prerequisite mutated/fabricated metadata");
     session.cleanup(handle,false);session.close(handle);
   }
+}
+void provider_refusal() {
+  const auto backing=std::make_shared<DenseTailRam>();
+  const auto backing_limit=backing->bytes.capacity;
+  constexpr auto indexed=NativeFileInfoAllocation::indexed_reserved_cache;
+  constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
+  constexpr PagedStoreLimits limits{2ULL*1024*1024};
+  const auto volume=identity();
+  auto image=volume;
+  image.front()^=std::byte{1};
+  const auto security=sec::descriptor();
+  auto session=NativeVolumeFile::create_dense(backing,backing_limit,volume,image,limits,raw,
+      NativeDispositionPolicy::windows_global,NativeVolumeRootMetadata{{stamp,stamp,stamp,stamp,0x10},security});
+  NativePreparedCreateOptions options;
+  options.access={true,true,false};
+  const auto handle=session.create_prepared_storage("target",false,tuple(),security,0,options).handle;
+  session.adopt_prepared(handle);
+  const auto original=data(4096,104),payload=data(2*kNativeExtentBytes,105);
+  const auto seeded=dispatch(session,handle,Op::write,0,original,false,{},indexed);
+  require(seeded.status==STATUS_SUCCESS && seeded.count==original.size() && !seeded.provider_refusal,
+      "successful SDK write published a provider refusal");
+  const auto before=session.snapshot().sequence(),file_end=backing->extent();
+  backing->bytes.capacity=file_end;
+  const auto prior_calls=backing->bytes.calls;
+  auto refused=dispatch(session,handle,Op::write,0,payload,false,{},indexed);
+  require(refused.status==STATUS_INSUFFICIENT_RESOURCES && !refused.count && zero(refused.info) &&
+      !refused.outcome.offline_required && refused.provider_refusal && refused.provider_refusal->image==image &&
+      backing->bytes.calls==prior_calls && session.snapshot().sequence()==before &&
+      session.read(handle,0,kNativeMaxReadBytes)==original,
+      "SDK write lost its provider refusal or changed the acknowledged checkpoint");
+  const auto provider=session.observe_dense_provider_space();
+  const auto quote=session.estimate_refused_dense_append(*refused.provider_refusal,64,provider);
+  require(quote && quote->image_fits && quote->file_end_bound && *quote->file_end_bound>file_end,
+      "SDK provider refusal could not price the same live image");
+  ULONG count=99;FSP_FSCTL_FILE_INFO info{};
+  const auto invalid=dispatch_native_write(session,handle,nullptr,0,1,false,false,{},indexed,&count,&info,
+      nullptr,&refused.provider_refusal);
+  require(invalid.status==STATUS_INVALID_PARAMETER && !count && zero(info) && !refused.provider_refusal &&
+      backing->bytes.calls==prior_calls,"SDK preflight failure left the previous provider refusal visible");
+  backing->bytes.capacity=backing_limit;
+  const auto image_full=dispatch(session,handle,Op::write,0,data(24*kNativeExtentBytes,106),false,{},indexed);
+  require(image_full.status==STATUS_INSUFFICIENT_RESOURCES && !image_full.count && zero(image_full.info) &&
+      !image_full.outcome.offline_required && !image_full.provider_refusal &&
+      backing->bytes.calls==prior_calls,"SDK image capacity failure appeared as a provider refusal");
+  const auto retry=dispatch(session,handle,Op::write,0,payload,false,{},indexed);
+  require(retry.status==STATUS_SUCCESS && retry.count==payload.size() && !retry.provider_refusal,
+      "SDK write failed after restoring backing capacity or retained the refusal");
+  session.cleanup(handle,false);
+  session.close(handle);
+  const auto recovered=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),volume);
+  recovered.filesystem().verify_all();
+  require(recovered.filesystem().read("target",0,kNativeMaxReadBytes)==payload,
+      "independent recovery lost the acknowledged SDK retry");
 }
 void sealed(StoreCompressionMode compression,bool compact,unsigned kind) {
   auto io=std::make_shared<SealedRam>();if(compact)io->ram->failure_unit=4096;
@@ -432,7 +488,7 @@ int main(int argc,char** argv){try {
   if(argc!=2)throw std::runtime_error("one SDK data bridge group required");const std::string_view group=argv[1];
   if(group=="--invariants") {
     DWORD initial=0,final=0;require(GetProcessHandleCount(GetCurrentProcess(),&initial)!=FALSE,"initial handle accounting unavailable");
-    translation();rejection();
+    translation();rejection();provider_refusal();
     for(const auto compression:{StoreCompressionMode::raw,StoreCompressionMode::automatic})for(bool compact:{false,true}) {
       positive(compression,compact);for(unsigned kind=0;kind<7;++kind)sealed(compression,compact,kind);
     }

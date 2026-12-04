@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 167,726 lines with no pending
+coverage. The current inventory has 504 files and 167,806 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1616,6 +1616,15 @@ for the full product criteria.
 | [Reclaimer quote contract](../../src/native_volume_file_reclaimer.hpp) | `543ba7fe2ec4959b3f867c0ebaefd6565c467eaa` | 1–120 | Document the prevalidated plan, run allowance and sample for the active region. |
 | [Shortfall and retry controls](../../tests/test_native_volume_file.cpp) | `d6ab66b02e3c21b8945f90920d0b58212f74abec` | 1–6,418 | Check geometry exhaustion and invalid samples, straddle an exact provider threshold by one byte and reprice after every early retirement without backing I/O. |
 | [Pinned retirement and second refusal](../../tests/test_native_volume_file.cpp) | `74274d8a38a7e70dc47e1eaee271cd3906c2b76c` | 1–6,483 | Verify no backing access while a superseded checkpoint blocks retirement. Retire one unit after release, check the unchanged request and remaining shortfall, then reopen writable at the same ceiling. |
+
+### WinFsp refused append bridge
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Write bridge implementation](../../src/windows/native_file_info.cpp) | `b4b0fea635c8113b1343252639d046773ebc8a3c` | 1–166 | Reset the optional receipt before validation and pass its destination to the existing exception boundary. |
+| [Write bridge contract](../../src/windows/native_file_info.hpp) | `bf31b0c8d6c803b5107c719778ff7f0871c9b135` | 1–56 | Describe the borrowed input, output ownership and optional prepublication receipt with existing callers using the default. |
+| [Windows exception boundary](../../src/windows/native_windows_boundary.hpp) | `15cfbefce77bbb607449f720d01ffbd065ede211` | 1–43 | Copy the supplied encoded demand only for an unfenced provider limit and preserve the original status mapping. |
+| [WinFsp write controls](../../tests/test_native_file_info_sdk.cpp) | `b85df6903081cb3a92b275906e7ed0c545c9e1dc` | 1–515 | Distinguish provider refusal from image capacity, clear the previous receipt on invalid input and verify a separately recovered successful retry. |
 
 ### Verification after review
 

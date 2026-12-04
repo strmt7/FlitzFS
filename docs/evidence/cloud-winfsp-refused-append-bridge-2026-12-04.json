@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "a670164e834d20f76cea83c6baa444c8712d65ff",
+  "candidate_source_git_blobs": {
+    "src/windows/native_file_info.cpp": "b4b0fea635c8113b1343252639d046773ebc8a3c",
+    "src/windows/native_file_info.hpp": "bf31b0c8d6c803b5107c719778ff7f0871c9b135",
+    "src/windows/native_windows_boundary.hpp": "15cfbefce77bbb607449f720d01ffbd065ede211",
+    "tests/test_native_file_info_sdk.cpp": "b85df6903081cb3a92b275906e7ed0c545c9e1dc"
+  },
+  "checks": [
+    "A provider refusal returned the encoded plan alongside the existing status and zero outputs. The existing allocation estimate priced it against the same checkpoint.",
+    "An invalid write reused the output slot and cleared the earlier plan.",
+    "The configured image limit returned the existing status with an empty provider receipt.",
+    "Restoring provider room allowed a separately submitted write that survived independent recovery."
+  ],
+  "validation": {
+    "portable_production_bridge_replay": "Passed against the raw Linux core using staged SDK layout declarations and direct dispatch.",
+    "portable_sanitized_production_bridge_replay": "Passed with the codec-enabled Linux core under AddressSanitizer, leak detection and UndefinedBehaviorSanitizer.",
+    "windows_amd64_syntax_and_documentation_check": "Passed for the write bridge, ordinary and deferred callback callers, and the SDK fixture with LLVM-MinGW 20261202.",
+    "native_windows_sdk_case_pending_at_publication": "bounded_winfsp_native_data_invariants"
+  },
+  "scope": "The optional output belongs to the explicit bridge caller. The local replay calls the production bridge directly. The SDK fixture submits its own WinFsp request during hosted execution. Controller capture, normal mounted scheduling and supported backing qualification are subsequent steps."
+}

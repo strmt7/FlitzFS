@@ -5,7 +5,8 @@ namespace flitzfs::win_detail {
 inline NativeWindowsIoOutcome failure(NativeFileSession& session,NTSTATUS status,bool fence=false) noexcept {
   if(fence)session.fence();return {status,session.poisoned()};
 }
-template<class Function>NativeWindowsIoOutcome boundary(NativeFileSession& session,Function&& fn) noexcept {
+template<class Function>NativeWindowsIoOutcome boundary(NativeFileSession& session,Function&& fn,
+    std::optional<PagedStoreAppendDemand>* provider_refusal=nullptr) noexcept {
   try{return fn();}
   catch(const NativeSessionError& e) {
     switch(e.code()) {
@@ -27,7 +28,10 @@ template<class Function>NativeWindowsIoOutcome boundary(NativeFileSession& sessi
       case NativeFsErrorCode::is_directory:return failure(session,STATUS_FILE_IS_A_DIRECTORY);
       case NativeFsErrorCode::not_empty:return failure(session,STATUS_DIRECTORY_NOT_EMPTY);
       case NativeFsErrorCode::invalid_operation:return failure(session,STATUS_INVALID_PARAMETER);
-      case NativeFsErrorCode::limit:return failure(session,STATUS_INSUFFICIENT_RESOURCES);
+      case NativeFsErrorCode::limit:
+        if(provider_refusal && !session.poisoned() && !e.append_shortfall_bytes())
+          *provider_refusal=e.append_demand();
+        return failure(session,STATUS_INSUFFICIENT_RESOURCES);
       case NativeFsErrorCode::replica_repair_pending:return failure(session,STATUS_RETRY);
       case NativeFsErrorCode::corrupt:return failure(session,STATUS_FILE_CORRUPT_ERROR,true);
       case NativeFsErrorCode::storage_failure:return failure(session,STATUS_IO_DEVICE_ERROR,true);

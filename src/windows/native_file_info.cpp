@@ -86,18 +86,21 @@ NativeWindowsIoOutcome dispatch_native_file_info(NativeFileSession& session,cons
 NativeWindowsIoOutcome dispatch_native_write(NativeFileSession& session,const NativeFileHandle& handle,
     const void* buffer,UINT64 offset,ULONG length,bool append,bool constrained,
     const NativeAutomaticMetadata& effect,NativeFileInfoAllocation mode,PULONG transferred,
-    FSP_FSCTL_FILE_INFO* output,NativeInodeCommitInfo* write_receipt) noexcept {
+    FSP_FSCTL_FILE_INFO* output,NativeInodeCommitInfo* write_receipt,
+    std::optional<PagedStoreAppendDemand>* provider_refusal) noexcept {
   return dispatch_native_write_with_lz4(session,handle,buffer,offset,length,append,constrained,
-      {},effect,mode,transferred,output,nullptr,write_receipt);
+      {},effect,mode,transferred,output,nullptr,write_receipt,provider_refusal);
 }
 NativeWindowsIoOutcome dispatch_native_write_with_lz4(NativeFileSession& session,const NativeFileHandle& handle,
     const void* buffer,UINT64 offset,ULONG length,bool append,bool constrained,
     std::span<const NativeLz4ExtentCandidate> candidates,const NativeAutomaticMetadata& effect,
     NativeFileInfoAllocation mode,PULONG transferred,FSP_FSCTL_FILE_INFO* output,
-    std::uint32_t* stored_lz4_candidates,NativeInodeCommitInfo* write_receipt) noexcept {
+    std::uint32_t* stored_lz4_candidates,NativeInodeCommitInfo* write_receipt,
+    std::optional<PagedStoreAppendDemand>* provider_refusal) noexcept {
   if(transferred)*transferred=0;if(output)*output={};
   if(stored_lz4_candidates)*stored_lz4_candidates=0;
   if(write_receipt)*write_receipt={};
+  if(provider_refusal)provider_refusal->reset();
   const bool indexed=mode==NativeFileInfoAllocation::indexed_reserved_cache;
   if(!transferred || !output || !policy(mode) || (length && !buffer) ||
       length>native_windows_write_limit(mode) || append!=(offset==UINT64_MAX) || !native_cleanup_metadata_valid(effect))
@@ -120,7 +123,7 @@ NativeWindowsIoOutcome dispatch_native_write_with_lz4(NativeFileSession& session
     if(stored_lz4_candidates)*stored_lz4_candidates=committed.transaction.storage.stored_lz4_candidates;
     if(write_receipt && committed.bytes)*write_receipt=committed.state.info;
     *transferred=committed.bytes;return NativeWindowsIoOutcome{STATUS_SUCCESS,false};
-  });
+  },provider_refusal);
 }
 NativeWindowsIoOutcome dispatch_native_set_size(NativeFileSession& session,const NativeFileHandle& handle,
     UINT64 bytes,bool allocation,const NativeAutomaticMetadata& effect,NativeFileInfoAllocation mode,
