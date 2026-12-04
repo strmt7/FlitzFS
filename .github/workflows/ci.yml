@@ -294,7 +294,19 @@ jobs:
       - name: Verify pinned digest source bytes before building
         run: python tools/ci/verify_blake3_sources.py
       - name: Check that WinFsp SDK selection follows reconfiguration
-        run: python -B tools/ci/test_winfsp_sdk_selection.py
+        shell: pwsh
+        run: |
+          $python = (Get-Command python -CommandType Application).Source
+          $script = (Resolve-Path tools/ci/test_winfsp_sdk_selection.py).Path
+          $cmake = (Resolve-Path (Join-Path $env:FLITZFS_CMAKE_ROOT 'bin/cmake.exe')).Path
+          $report = & $python -B tools/dev/windows_run.py --output-root $env:RUNNER_TEMP --timeout 240 -- $python -B $script --cmake $cmake
+          $code = $LASTEXITCODE
+          Write-Output $report
+          if ($report) {
+            $run = ($report | ConvertFrom-Json).run
+            Get-Content -LiteralPath (Join-Path $run 'output.log') -Tail 30
+          }
+          if ($code -ne 0) { throw 'WinFsp SDK reconfiguration qualification failed' }
       - name: Verify WinFsp asset retry behavior
         shell: pwsh
         run: ./tools/ci/test_winfsp_sdk_download.ps1
@@ -352,7 +364,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-windows-tests-${{ github.sha }}
-          path: build-native/Testing/Temporary/LastTest.log
+          path: |
+            build-native/Testing/Temporary/LastTest.log
+            ${{ runner.temp }}/local-run-*/result.json
+            ${{ runner.temp }}/local-run-*/output.log
           retention-days: 30
           if-no-files-found: warn
       - name: Stage the source-bound writable probe and SDK runtime

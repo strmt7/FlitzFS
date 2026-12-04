@@ -162,5 +162,23 @@
       "gui_checks": 50,
       "observed_explorer_driver_state_before_and_after": []
     }
+  },
+  "hosted_supervision_followup_2026_12_04": {
+    "failed_checkout": "202e01964d398f6a7031e912fd368a3c6e3a1fec",
+    "failed_run": 47350036146,
+    "failed_job": 145099731003,
+    "failure": "The first configure exceeded 45 seconds. The existing harness raised TimeoutExpired before the build or mounted checks and did not retain the partial CMake output.",
+    "passing_comparison_checkout": "f8733214af62566ff344676762d99fdcd756e71d",
+    "passing_comparison_run": 47348407464,
+    "passing_comparison_job": 145094086133,
+    "passing_comparison_scope": "The same eight SDK cases passed in 30 seconds from step entry. The 259 native callback tests also passed.",
+    "candidate_source_git_blobs": {
+      ".github/workflows/ci.yml": "c2cd3ffd75ac4ca01ef342ff9a0139a888b4133a",
+      "tools/ci/test_winfsp_sdk_selection.py": "2eb2639941bbc2eb6a32fa8750746cdcbf9316bd",
+      "tools/dev/windows_run.py": "28eb133d39c73e2e017014fe6317456dd76b44eb"
+    },
+    "deadlines_seconds": {"compiler_discovery_and_first_configure": 90, "each_reconfigure": 45, "entire_supervised_step": 240},
+    "local_validation": "All eight SDK selection controls passed with CMake 4.5.1 under Linux cross-configuration. A simulated cold timeout verified both captured streams and the active phase. The Windows workflow and artifact paths were checked statically.",
+    "scope": "Build tool supervision and fixture diagnostics. Hosted Windows execution of the supervised step requires its push run."
   }
 }

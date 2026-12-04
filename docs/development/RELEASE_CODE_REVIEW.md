@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 166,100 lines with no pending
+coverage. The current inventory has 503 files and 166,124 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1510,6 +1510,13 @@ for the full product criteria.
 | [Mounted retirement receipts](../../tests/winfsp_write_probe.cpp) | `b5e1d4850a05f32720f7ed0b2172eec8b53d00d0` | 1–2,788 | Bind each client read to the corresponding owner turn and two provider fences, and hash the independently verified payload. |
 | [Reconciliation controls](../../tools/ci/test_windows_write_probe.py) | `412d612972b0d4f1f7c0a54cc62e5cb60298de31` | 1–337 | Exercise missing arms, actor/source mismatch, mispaired timing, binary mismatch and incomplete mount cleanup. |
 | [Paired retirement validator](../../tools/ci/verify_windows_write_probe.py) | `09ca6f373015ac21953cfa993a0ae9b3ac8f1813` | 1–316 | Check per-turn timing bounds and the exact binary and JSON receipts against the two owned fixture extents. |
+
+### Hosted SDK configuration supervision
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Windows SDK preflight](../../.github/workflows/ci.yml) | `c2cd3ffd75ac4ca01ef342ff9a0139a888b4133a` | 1–683 | Invoke the pinned tools through the Windows process supervisor and retain its output and retirement receipt with the existing evidence. |
+| [SDK configuration fixture](../../tools/ci/test_winfsp_sdk_selection.py) | `2eb2639941bbc2eb6a32fa8750746cdcbf9316bd` | 1–90 | Budget first-time toolchain discovery separately and preserve the current configuration phase and partial output on timeout. |
 
 ### Verification after review
 

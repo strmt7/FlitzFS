@@ -35,15 +35,23 @@ def main():
                 fixture.write(f"{name} {suffix}\n".encode("ascii"))
         return root
 
-    def configure(root, *, headers_only=False, missing=None):
-        result = subprocess.run(
-            [args.cmake, "-S", str(source), "-B", str(work / "build"), *platform,
-             f"-DFLITZFS_WINFSP_SDK={root}",
-             f"-DFLITZFS_BUILD_WINFSP={'OFF' if headers_only else 'ON'}",
-             f"-DFLITZFS_BUILD_NATIVE_WRITE_CONTROL={'ON' if headers_only else 'OFF'}",
-             "-DFLITZFS_BUILD_TESTS=OFF", "-DFLITZFS_WITH_ZSTD=OFF", "-DFLITZFS_WITH_LZ4=OFF"],
-            capture_output=True, encoding="utf-8", errors="replace", timeout=45, check=False,
-        )
+    def configure(root, *, headers_only=False, missing=None, timeout_seconds=45):
+        sdk = root.name if root else "empty SDK root"
+        mode = "write-control" if headers_only else "WinFsp callbacks"
+        print(f"Configure {mode} with {sdk} ({timeout_seconds}s deadline)", flush=True)
+        command = [args.cmake, "-S", str(source), "-B", str(work / "build"), *platform,
+                   f"-DFLITZFS_WINFSP_SDK={root}",
+                   f"-DFLITZFS_BUILD_WINFSP={'OFF' if headers_only else 'ON'}",
+                   f"-DFLITZFS_BUILD_NATIVE_WRITE_CONTROL={'ON' if headers_only else 'OFF'}",
+                   "-DFLITZFS_BUILD_TESTS=OFF", "-DFLITZFS_WITH_ZSTD=OFF", "-DFLITZFS_WITH_LZ4=OFF"]
+        try:
+            result = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace",
+                                    timeout=timeout_seconds, check=False)
+        except subprocess.TimeoutExpired as failure:
+            # TimeoutExpired carries bytes even when subprocess text mode is enabled.
+            partial = b"\n".join(stream for stream in (failure.stdout, failure.stderr) if stream)
+            raise RuntimeError(f"Configure exceeded {timeout_seconds}s for {root!s} in {work}\n"
+                               f"{partial.decode('utf-8', errors='replace')}") from failure
         output = result.stdout + result.stderr
         if missing is not None:
             if result.returncode == 0 or missing not in output:
@@ -64,7 +72,8 @@ def main():
     first = stage("first sdk", components)
     second = stage("second sdk", components)
     partial = stage("headers only", ("INCLUDE", "FSCTL"))
-    configure(first)
+    # This configure also discovers and tests the compiler in a fresh build tree.
+    configure(first, timeout_seconds=90)
     configure(second)
     (second / components["DLL"]).rename(second / "winfsp-x64.dll.held")
     configure(second, missing="Could not find FLITZFS_WINFSP_DLL")
