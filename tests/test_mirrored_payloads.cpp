@@ -133,6 +133,92 @@ void published_root_footprint(std::uint32_t unit,PagedStoreBankLayout layout) {
   std::cout<<"published_root_footprint unit="<<unit<<" slot_bytes="<<slot_bytes
       <<" distinct_roots=2 exact_replicas=1 fallback_exact=1 writes=0\n";
 }
+void resumable_paired_metadata(std::uint32_t unit,PagedStoreBankLayout layout) {
+  using detail::PagedPhysicalInspection;
+  using Progress=PagedPhysicalInspection::MetadataProgress;
+  using Range=std::pair<std::uint64_t,std::uint64_t>;
+  std::shared_ptr<StoreByteIo> active=std::make_shared<Ram>();
+  auto& ram=static_cast<Ram&>(*active);
+  ram.failure_unit=unit;
+  auto writer=PagedObjectStoreWriter::create_mirrored(active,identity(),limits,{StoreCompressionMode::raw,1,false},layout);
+  std::vector<StoreMutation> objects;
+  for(unsigned i=1;i<=150;++i)objects.push_back({i,false,data(i==1?kStoreMaxObjectBytes:i,i)});
+  writer.commit(objects);
+  std::vector<Range> expected;
+  const auto expected_layout=PagedPhysicalInspection::visit(writer.snapshot(),[&](const auto& record) {
+    PagedPhysicalInspection::visit_record_ranges(record,[&](auto offset,auto length){expected.emplace_back(offset,length);});
+  });
+  const auto same_layout=[&](const auto& step) {
+    return step.progress==Progress::complete && step.layout && step.layout->end==expected_layout.end &&
+        step.layout->root_region_bytes==expected_layout.root_region_bytes;
+  };
+  const auto writes=ram.calls;
+  PagedPhysicalInspection::MetadataCursor cursor;
+  std::vector<Range> observed;
+  const auto append=[&](auto offset,auto length){observed.emplace_back(offset,length);};
+  const auto run=[&](std::uint64_t work) {
+    const auto reads=ram.read_calls;
+    const auto maximum=work;
+    const auto step=PagedPhysicalInspection::advance_paired_metadata(writer,active,cursor,work,append);
+    require(work<=maximum && ram.read_calls-reads<=2*(maximum-work),"paired cursor exceeded its backing work budget");
+    return step;
+  };
+  auto reads=ram.read_calls;
+  require(run(6).progress==Progress::pending && observed.empty() && ram.read_calls==reads,
+      "paired cursor read controls without enough work");
+  require(same_layout(run(4096)) && observed==expected,"single-turn metadata inventory differs");
+  const auto single_reads=ram.read_calls-reads;
+  observed.clear();
+  reads=ram.read_calls;
+  unsigned turns=1;
+  auto step=run(8);
+  while(step.progress==Progress::pending) {
+    require(++turns<512,"paired cursor did not finish in bounded turns");
+    step=run(8);
+  }
+  require(same_layout(step) && observed==expected && turns>8 && ram.calls==writes && ram.read_calls-reads==single_reads+4,
+      "resumed census reread completed pages or changed the exact range sequence");
+  const auto resumed_reads=ram.read_calls-reads;
+
+  observed.clear();
+  require(run(12).progress==Progress::pending && !observed.empty(),"pin control failed to start the walk");
+  const auto staged=observed.size();
+  {
+    const auto pin=writer.snapshot();
+    reads=ram.read_calls;
+    require(run(8).progress==Progress::unavailable && observed.size()==staged && ram.read_calls==reads &&
+        pin.stat(1).has_value(),"retained reader reached a resumed census");
+  }
+  observed.clear();
+  require(same_layout(run(4096)) && observed==expected,"discarded cursor omitted earlier ranges");
+
+  observed.clear();
+  require(run(12).progress==Progress::pending,"selector control failed to start the walk");
+  damage_record(ram,0);
+  require(run(4096).progress==Progress::unavailable,"resumed census completed with a damaged root slot");
+  damage_record(ram,0);
+
+  observed.clear();
+  require(run(12).progress==Progress::pending,"generation control failed to start the walk");
+  const auto partial=observed.size();
+  const StoreMutation change{1,false,data(521,931)};
+  const auto current=writer.commit({&change,1});
+  reads=ram.read_calls;
+  require(run(4096).progress==Progress::unavailable && observed.size()==partial && ram.read_calls==reads,
+      "superseded cursor reached backing reads");
+
+  observed.clear();
+  require(run(12).progress==Progress::pending,"writer replacement control failed to start the walk");
+  {auto previous=std::move(writer);}
+  writer=PagedObjectStoreWriter::resume(active,identity(),current.generation,limits,{StoreCompressionMode::raw,1,false});
+  reads=ram.read_calls;
+  require(run(4096).progress==Progress::unavailable && ram.read_calls==reads,
+      "replacement writer accepted a cursor from its predecessor at the same checkpoint");
+  require(writer.snapshot().read(1)==change.bytes,"read-only census changed the published payload");
+  std::cout<<"resumable_paired_metadata unit="<<unit<<" compact="<<(layout==PagedStoreBankLayout::compact)
+      <<" segments="<<expected.size()<<" turns="<<turns<<" single_reads="<<single_reads
+      <<" resumed_reads="<<resumed_reads<<" pinned_refusal=1 stale_before_io=1 root_recheck=1 replacement_refusal=1\n";
+}
 void survivor_and_rebuild(std::uint32_t unit) {
   auto original=std::make_shared<Ram>();original->failure_unit=unit;const auto bytes=data(kNativeExtentBytes,42);
   {auto writer=PagedObjectStoreWriter::create_mirrored(original,identity(),limits,{StoreCompressionMode::raw,1,false});
@@ -1151,8 +1237,10 @@ int main(int argc,char** argv){try {
   if(store_zstd_available())retained_indexed_reopen_fences(true);
   durable_payload_scrub();bounded_scrub_provenance();
   published_root_footprint(4096,PagedStoreBankLayout::compact);
+  resumable_paired_metadata(4096,PagedStoreBankLayout::compact);
   for(auto unit:{4096U,65536U}) {
     published_root_footprint(unit,PagedStoreBankLayout::shared);
+    resumable_paired_metadata(unit,PagedStoreBankLayout::shared);
     proactive_payload_scrub(unit);
     startup_payload_repair(unit);
     packing_and_boundaries(unit);survivor_and_rebuild(unit);fresh_replica_readback(unit);

@@ -1,0 +1,222 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "cf41c80326f989e5f72a6cb8567db10abf365e98",
+  "candidate_source_git_blobs": {
+    "src/native_filesystem.cpp": "47b4a427db93018cc18e5e769a0b6e0da7646b17",
+    "src/native_volume_file.cpp": "d649b27165407b677f313e1c5318a645ad60f15b",
+    "src/paged_physical_inspection.hpp": "c8e6cc9c690a5960dd6bfb7298729726b2b59083",
+    "src/paged_store.cpp": "152e6c075edc2056b4d623e0e2a1a8ae65dac886",
+    "tests/test_mirrored_payloads.cpp": "216f1be6f9f9d7b3648c1b4e77a48d81eee1cad7"
+  },
+  "tests": {
+    "codec_enabled_passed": 6,
+    "raw_passed": 6,
+    "windows_amd64_mingw_syntax_and_documentation": "passed"
+  },
+  "cursor": {
+    "budget_per_turn": 8,
+    "cases": [
+      {
+        "failure_unit_bytes": 4096,
+        "compact_roots": 1,
+        "segments": 834,
+        "turns": 126,
+        "single_reads": 10,
+        "resumed_reads": 14
+      },
+      {
+        "failure_unit_bytes": 4096,
+        "compact_roots": 0,
+        "segments": 834,
+        "turns": 126,
+        "single_reads": 10,
+        "resumed_reads": 14
+      },
+      {
+        "failure_unit_bytes": 65536,
+        "compact_roots": 0,
+        "segments": 340,
+        "turns": 64,
+        "single_reads": 10,
+        "resumed_reads": 14
+      }
+    ],
+    "verification": "In each case the ordered ranges and layout matched the checked full walk. Two extra roots and the top page replicas were read at completion. The scan made no writes and refused an additional reader, an altered generation, root damage and a replacement writer."
+  },
+  "volume_quote": {
+    "baseline": "cloud-dense-live-interior-quote-2026-12-04.json",
+    "instrumentation": "cloud-dense-live-interior-quote-profile-2026-12-04.patch",
+    "completed_by_budget": {
+      "128": 0,
+      "512": 11,
+      "2048": 18,
+      "8192": 18
+    },
+    "cases": [
+      {
+        "case": "go.4096.all.grouped",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 3276800,
+        "minimum_packed_file_bytes": 2424832
+      },
+      {
+        "case": "go.4096.expire.grouped",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 2883584,
+        "minimum_packed_file_bytes": 2097152
+      },
+      {
+        "case": "go.4096.keep.grouped",
+        "metadata_reads_before": 13,
+        "metadata_reads_after": 11,
+        "metadata_read_bytes_before": 180224,
+        "metadata_read_bytes_after": 172032,
+        "retired_mapped_bytes": 2424832,
+        "minimum_packed_file_bytes": 1769472
+      },
+      {
+        "case": "go.65536.all.grouped",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 7340032,
+        "minimum_packed_file_bytes": 3538944
+      },
+      {
+        "case": "go.65536.expire.grouped",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 5636096,
+        "minimum_packed_file_bytes": 2883584
+      },
+      {
+        "case": "go.65536.keep.grouped",
+        "metadata_reads_before": 13,
+        "metadata_reads_after": 11,
+        "metadata_read_bytes_before": 180224,
+        "metadata_read_bytes_after": 172032,
+        "retired_mapped_bytes": 4063232,
+        "minimum_packed_file_bytes": 2097152
+      },
+      {
+        "case": "postgres.4096",
+        "metadata_reads_before": 7,
+        "metadata_reads_after": 5,
+        "metadata_read_bytes_before": 155648,
+        "metadata_read_bytes_after": 147456,
+        "retired_mapped_bytes": 3080192,
+        "minimum_packed_file_bytes": 1441792
+      },
+      {
+        "case": "postgres.65536",
+        "metadata_reads_before": 7,
+        "metadata_reads_after": 5,
+        "metadata_read_bytes_before": 155648,
+        "metadata_read_bytes_after": 147456,
+        "retired_mapped_bytes": 5111808,
+        "minimum_packed_file_bytes": 1835008
+      },
+      {
+        "case": "spread-pilot.4096.earlier.local",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 3276800,
+        "minimum_packed_file_bytes": 2424832
+      },
+      {
+        "case": "spread-pilot.4096.earlier.spread",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 3538944,
+        "minimum_packed_file_bytes": 2555904
+      },
+      {
+        "case": "spread-pilot.4096.expire.local",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 2883584,
+        "minimum_packed_file_bytes": 2097152
+      },
+      {
+        "case": "spread-pilot.4096.expire.spread",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 3080192,
+        "minimum_packed_file_bytes": 2228224
+      },
+      {
+        "case": "spread-pilot.65536.earlier.local",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 7340032,
+        "minimum_packed_file_bytes": 3538944
+      },
+      {
+        "case": "spread-pilot.65536.earlier.spread",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 7077888,
+        "minimum_packed_file_bytes": 3801088
+      },
+      {
+        "case": "spread-pilot.65536.expire.local",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 5636096,
+        "minimum_packed_file_bytes": 2883584
+      },
+      {
+        "case": "spread-pilot.65536.expire.spread",
+        "metadata_reads_before": 15,
+        "metadata_reads_after": 13,
+        "metadata_read_bytes_before": 188416,
+        "metadata_read_bytes_after": 180224,
+        "retired_mapped_bytes": 5373952,
+        "minimum_packed_file_bytes": 3145728
+      },
+      {
+        "case": "sqlite.4096",
+        "metadata_reads_before": 13,
+        "metadata_reads_after": 11,
+        "metadata_read_bytes_before": 180224,
+        "metadata_read_bytes_after": 172032,
+        "retired_mapped_bytes": 3604480,
+        "minimum_packed_file_bytes": 1376256
+      },
+      {
+        "case": "sqlite.65536",
+        "metadata_reads_before": 7,
+        "metadata_reads_after": 5,
+        "metadata_read_bytes_before": 155648,
+        "metadata_read_bytes_after": 147456,
+        "retired_mapped_bytes": 5373952,
+        "minimum_packed_file_bytes": 1572864
+      }
+    ],
+    "verification": "Every completed quote matched independently retired mappings and packed EOF. The retained-reader and final recovery replay outputs were unchanged. Read counters include the outer selector check."
+  },
+  "scope": "RAM CPU behavior. The paged continuation is caller owned. The public file-session quote still finishes in one call. This evidence does not exercise scheduled reuse, physical I/O or Windows mounted behavior."
+}

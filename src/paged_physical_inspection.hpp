@@ -45,7 +45,22 @@ class PagedPhysicalInspection final {
   using RootVisitor=std::function<void(const PagedPhysicalRoot&,const PagedPhysicalRecord&)>;
   using DenseRootVisitor=std::function<void(const DensePublishedImage&,const PagedPhysicalRoot&,const PagedPhysicalRecord&)>;
   using RangeVisitor=std::function<void(std::uint64_t offset,std::uint64_t bytes)>;
-  using BoundedRangeVisitor=std::function<bool(std::uint64_t offset,std::uint64_t bytes)>;
+  enum class MetadataProgress {unavailable,pending,complete};
+  struct MetadataStep {
+    MetadataProgress progress=MetadataProgress::unavailable;
+    std::optional<PagedPhysicalLayout> layout;
+  };
+  class MetadataCursor {
+   public:
+    MetadataCursor() noexcept;
+    ~MetadataCursor();
+    MetadataCursor(MetadataCursor&&) noexcept;
+    MetadataCursor& operator=(MetadataCursor&&) noexcept;
+   private:
+    friend class PagedPhysicalInspection;
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+  };
   static PagedPhysicalLayout visit(const NativeFilesystemSnapshot&,const Visitor&);
   static PagedPhysicalLayout visit(const PagedObjectStoreSnapshot&,const Visitor&);
   /// Walk the selected root and any distinct, intact alternate root of a stable ordinary image.
@@ -58,15 +73,26 @@ class PagedPhysicalInspection final {
   /// @param[in] snapshot The current native snapshot. Hold its backing stable throughout the walk.
   /// @param[in] visitor Receives each checked index page and record, keyed by its published root.
   static void visit_published_roots(const NativeFilesystemSnapshot& snapshot,const RootVisitor& visitor);
-  /// Collect address ranges protected by both copies of a healthy current checkpoint.
+  /// Collect the next checked address ranges from a healthy paired checkpoint.
   /// @param[in] writer Ordinary indexed writer on its serialized owner.
   /// @param[in] active Managed image alias owned by that session.
+  /// @param[in,out] cursor Caller-owned continuation with no strong image pin.
   /// @param[in,out] work Remaining work for root probes, pages, records and replica segments.
-  /// @param[in] visitor Receives protected ranges and may stop the walk by returning false.
-  /// @return Complete layout, or empty for a pinned, unpaired, degraded or incomplete walk.
-  /// Discard incomplete observations. Payloads are not read and the result grants no reuse authority.
-  static std::optional<PagedPhysicalLayout> visit_paired_metadata(const NativeFilesystemWriter& writer,
-      const std::shared_ptr<StoreByteIo>& active,std::uint64_t& work,const BoundedRangeVisitor& visitor);
+  /// @param[in] visitor Receives each protected segment once across successful turns. Keep the writer serialized throughout the call.
+  /// @return Pending with the cursor retained, complete with the layout, or unavailable with the cursor cleared.
+  /// @throws std::exception On failed metadata inspection or visitor failure. Clear accumulated observations on failure.
+  /// Completion and invalidation clear the cursor. Payloads are not read and the result grants no reuse authority.
+  static MetadataStep advance_paired_metadata(const NativeFilesystemWriter& writer,
+      const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,std::uint64_t& work,const RangeVisitor& visitor);
+  /// Advance the same inspection on the underlying paged writer.
+  /// @param[in] writer Ordinary mirrored store writer on its serialized owner.
+  /// @param[in] active The only image owner outside the writer state and lease.
+  /// @param[in,out] cursor Non-owning continuation of this checkpoint's walk.
+  /// @param[in,out] work Remaining work for root probes, pages, records and replica segments.
+  /// @param[in] visitor Receives protected segments without modifying the writer.
+  /// @return Complete layout, or a status indicating suspension or invalidation.
+  static MetadataStep advance_paired_metadata(const PagedObjectStoreWriter& writer,
+      const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,std::uint64_t& work,const RangeVisitor& visitor);
   /// Verify both outer selectors and the published paged roots of their ordinary dense images.
   /// @param[in] backing Closed dense file backing retained under a read inspection lease.
   /// @param[in] visitor Receives each checked record with its enclosing selector and image offset.
@@ -76,9 +102,6 @@ class PagedPhysicalInspection final {
   /// @param[in] record Record received from a physical inspection visitor.
   /// @param[in] visitor Receives the start and length of each contiguous segment.
   static void visit_record_ranges(const PagedPhysicalRecord& record,const RangeVisitor& visitor);
- private:
-  static std::optional<PagedPhysicalLayout> visit_paired_metadata(const PagedObjectStoreWriter& writer,
-      const std::shared_ptr<StoreByteIo>& active,std::uint64_t& work,const BoundedRangeVisitor& visitor);
 };
 
 } // namespace detail

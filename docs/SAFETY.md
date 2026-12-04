@@ -35,6 +35,11 @@ recoverable roots and reader leases cannot reference the affected windows
 while the batch retires them.
 [Live interior quote](PERSISTENT_VOLUME_FILE.md#data-image-compaction-and-retirement)
 
+A paused paged metadata census retains weak ownership and an exact
+checkpoint binding. A different writer, opened reader or changed checkpoint
+invalidates the partial observations before reading the backing again.
+[Cursor contract](PAGED_OBJECT_STORE.md#resumable-physical-metadata-inspection)
+
 Relocation can reuse the decoded bytes of an indexed data object to try a
 smaller encoding. The tentative frame must round-trip on CPU. The existing
 mirrored target verification and reconciliation still precede selector

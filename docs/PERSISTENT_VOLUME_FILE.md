@@ -529,6 +529,7 @@ last window needed to preserve the published image extent. It excludes any
 trailing allocation left beyond that end after reopen. Its shared budget
 covers root and selector checks, visited pages, records, replica segments,
 candidate ranges and allocation runs. An incomplete walk yields no estimate.
+The quote merges adjacent protected windows as the index walk emits them.
 It reads metadata without decoding payloads or querying free disk capacity.
 It reports current EOF, mapped bytes in candidate gaps and the modeled
 minimum EOF after retiring those gaps and fully packing the remaining map.

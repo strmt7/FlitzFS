@@ -8,7 +8,9 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <iterator>
 #include <limits>
+#include <map>
 #include <mutex>
 #include <utility>
 
@@ -368,23 +370,34 @@ std::optional<NativeDenseInteriorEstimate> NativeVolumeFileReclaimer::estimate_d
       active_.use_count()!=2 || image.get()!=active_.get() || active_->extent()!=writer.indexed_append_floor())return {};
   work-=selector_work;
   try {
-    std::vector<std::pair<std::uint64_t,std::uint64_t>> protected_windows;
+    std::map<std::uint64_t,std::uint64_t> protected_windows;
     const auto protect=[&](std::uint64_t offset,std::uint64_t bytes) {
-      protected_windows.emplace_back(offset/unit,(offset+bytes-1)/unit+1);
-      return true;
+      const auto begin=offset/unit,end=(offset+bytes-1)/unit+1;
+      auto next=protected_windows.upper_bound(begin);
+      auto merged=protected_windows.end();
+      if(next!=protected_windows.begin()) {
+        const auto previous=std::prev(next);
+        if(previous->second>=begin)merged=previous;
+      }
+      if(merged==protected_windows.end())merged=protected_windows.emplace_hint(next,begin,end);
+      merged->second=(std::max)(merged->second,end);
+      while(next!=protected_windows.end() && next->first<=merged->second) {
+        merged->second=(std::max)(merged->second,next->second);
+        next=protected_windows.erase(next);
+      }
     };
-    const auto layout=PagedPhysicalInspection::visit_paired_metadata(writer,image,work,protect);
+    PagedPhysicalInspection::MetadataCursor cursor;
+    const auto layout=PagedPhysicalInspection::advance_paired_metadata(writer,image,cursor,work,protect).layout;
     // A resumed writer can retain allocation beyond the paired checkpoint.
     // Only measure interior windows inside the published end.
     if(!layout || layout->end>active_->extent() || !work)return {};
     protect(0,layout->root_region_bytes);
     protect(layout->end-1,1);
-    std::ranges::sort(protected_windows);
     std::vector<DenseLogicalRange> candidates;
     std::uint64_t protected_end=0;
     for(const auto& [begin,end]:protected_windows) {
       if(begin>protected_end)candidates.push_back({active_->offset+protected_end*unit,(begin-protected_end)*unit});
-      protected_end=(std::max)(protected_end,end);
+      protected_end=end;
     }
     const auto quote=dense->estimate_interior_reclaim(candidates,work);
     if(!quote || !quote->retired_mapped_bytes)return {};

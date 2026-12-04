@@ -1484,6 +1484,14 @@ Match each complete quote against the actual retirement and settled EOF.
 [Live quote instrumentation](evidence/cloud-dense-live-interior-quote-profile-2026-12-04.patch) ·
 [Live quote evidence](evidence/cloud-dense-live-interior-quote-2026-12-04.json)
 
+Run `bounded_paged_mirrored_payloads` for the resumable census comparison.
+Use the compact and shared bank layouts at 4 KiB and shared banks at 64 KiB.
+Compare the ordered ranges against the full walk, then repeat with eight
+work units per turn. Record incremental backing reads, zero writes and the
+root, reader and stale-checkpoint controls. Repeat the 18 live volume
+replays with the same corpus and controls to cross-check the streamed range
+merging. [Resumable census evidence](evidence/cloud-resumable-metadata-census-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

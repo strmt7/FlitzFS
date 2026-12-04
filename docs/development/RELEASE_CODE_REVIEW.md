@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 164,051 lines with no pending
+coverage. The current inventory has 503 files and 164,259 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1385,6 +1385,16 @@ for the full product criteria.
 | [Bounded metadata inspection contract](../../src/paged_physical_inspection.hpp) | `b7993f46518bcbfc75d85827eaeef0c0f33696b2` | 1–85 | Expose complete-only observations and propagate early visitor stop. |
 | [Paired metadata census](../../src/paged_store.cpp) | `bca57eb8dde9178bca35843e3b38b431ab927ff0` | 1–3,850 | Check exact root and pin bindings, both metadata mirrors, and stop before spending work outside the budget. |
 | [Live quote parity and deferral](../../tests/test_native_volume_file.cpp) | `7c57dd692fb0380e876db22fe2391a8d65b32845` | 1–5,754 | Match an independent closed-image census and actual packed EOF, then exercise pinned, stale and unreadable inputs. |
+
+### Resumable paged metadata census
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Native indexed cursor bridge](../../src/native_filesystem.cpp) | `47b4a427db93018cc18e5e769a0b6e0da7646b17` | 1–3,204 | Clear progress for terminal or non-indexed sources and borrow the live paged writer. |
+| [Coalesced retirement coverage](../../src/native_volume_file.cpp) | `d649b27165407b677f313e1c5318a645ad60f15b` | 1–1,117 | Join protected windows in range order as segments arrive and quote only gaps inside the published image. |
+| [Resumable inspection contract](../../src/paged_physical_inspection.hpp) | `c8e6cc9c690a5960dd6bfb7298729726b2b59083` | 1–108 | Define continuation ownership, progress, visitor limits and discard behavior for partial ranges. |
+| [Paired metadata continuation](../../src/paged_store.cpp) | `152e6c075edc2056b4d623e0e2a1a8ae65dac886` | 1–3,931 | Keep the decoded path and partial replica segment, check exact source and weak ownership per turn and recheck both roots at completion. |
+| [Cursor bounds and lifecycle fixtures](../../tests/test_mirrored_payloads.cpp) | `216f1be6f9f9d7b3648c1b4e77a48d81eee1cad7` | 1–1,251 | Compare ordered range parity, page reads and work with one-shot traversal, then exercise pins, stale publications, root damage and replacement writers. |
 
 ### Verification after review
 

@@ -2878,11 +2878,14 @@ std::uint64_t NativeFilesystemWriter::indexed_append_floor() const noexcept {
   if(poisoned() || !impl_->indexed)return 0;
   return impl_->objects.paged_append_floor_for_staging();
 }
-std::optional<detail::PagedPhysicalLayout> detail::PagedPhysicalInspection::visit_paired_metadata(
-    const NativeFilesystemWriter& writer,const std::shared_ptr<StoreByteIo>& active,std::uint64_t& work,
-    const BoundedRangeVisitor& visitor) {
-  if(writer.poisoned() || !writer.impl_->indexed)return {};
-  return visit_paired_metadata(*writer.impl_->objects.paged_if(),active,work,visitor);
+detail::PagedPhysicalInspection::MetadataStep detail::PagedPhysicalInspection::advance_paired_metadata(
+    const NativeFilesystemWriter& writer,const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,
+    std::uint64_t& work,const RangeVisitor& visitor) {
+  if(writer.poisoned() || !writer.impl_->indexed) {
+    cursor={};
+    return {};
+  }
+  return advance_paired_metadata(*writer.impl_->objects.paged_if(),active,cursor,work,visitor);
 }
 std::uint64_t NativeFilesystemWriter::indexed_compacted_end_bound() const noexcept {
   if(poisoned() || !impl_->indexed)return 0;

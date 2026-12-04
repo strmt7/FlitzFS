@@ -732,16 +732,23 @@ The serialized live quote now requires the known writer and active image
 owners, paired selectors and roots, and one shared metadata and allocation
 budget. It refuses an additional retained reader before any backing reads.
 It matched a closed-image census and actual retirement at both failure units.
+The paged metadata cursor can now resume between turns and rejects stale
+generations, replacement writers and additional readers before reads. The
+one-call volume quote merges window coverage as the cursor emits it.
 Before enabling automatic retirement, implement these steps.
 
 1. Measure completed, pinned and budget-exhausted quotes on the same
    protected append traces used to compare whole-image rotation. Record
    metadata read bytes, map run visits, peak file size and settled EOF.
-2. Prototype an interruptible census in `src/paged_store.cpp`. Retain a
-   bounded page cursor and coalesced coverage across turns. Check the source
-   identity, outer epoch and inner generation before the next page. If any
-   change, discard the cursor and count the abandoned work. Price the settled
-   allocation only when the cursor finishes and confirm both selector slots.
+2. Carry the paged cursor and coalesced coverage through the serialized
+   volume reclaimer in `src/native_volume_file.cpp`. Bind the retained work
+   to the active image and outer selector epoch as well as the paged cursor's
+   checkpoint. On a change, discard the cursor and count the abandoned work.
+   Charge retained intervals to the owner's maintenance memory budget and
+   discard the scan when that workspace cannot be retained.
+   Resume ordered allocation-run accounting against one settled map revision
+   and confirm both selector slots before returning a quote. Invalidate the
+   accumulated count when allocation membership changes between turns.
 3. Give the session reclaimer an explicit reachability guard that accounts
    for publication, retained readers and new reader admission while a batch
    owns candidate windows. Bind it to the allocator state after recovery
@@ -754,6 +761,7 @@ Before enabling automatic retirement, implement these steps.
    Keep whole-image rotation in the comparison and in the recovery plan.
 
 [Live quote and retirement replay](../evidence/cloud-dense-live-interior-quote-2026-12-04.json)
+[Bounded metadata census evidence](../evidence/cloud-resumable-metadata-census-2026-12-04.json)
 
 1. Freeze input hashes and extent order for held-out related, unrelated,
    revision-heavy and short-fragment families. Include 4 KiB and 64 KiB

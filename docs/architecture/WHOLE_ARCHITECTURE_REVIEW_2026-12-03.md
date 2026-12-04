@@ -517,6 +517,17 @@ reader-retained controls. The original held readers deferred before backing I/O.
 [Live quote contract](../PERSISTENT_VOLUME_FILE.md#data-image-compaction-and-retirement) ·
 [Live quote evidence](../evidence/cloud-dense-live-interior-quote-2026-12-04.json)
 
+The paged cursor now retains one decoded node per level and can yield
+inside a mirrored record. With eight work units per turn it delivered
+834 segments at 4 KiB and 340 at 64 KiB in the same order as the full walk.
+Each resumed walk spent four additional backing reads to verify both roots
+and their top page on completion. The one-call volume quote uses the same
+traversal and coalesces protected windows as the ranges arrive. Across all
+18 corpus quotes it read two fewer metadata pages and returned the same
+mapped bytes and packed EOF as the earlier implementation.
+[Cursor contract](../PAGED_OBJECT_STORE.md#resumable-physical-metadata-inspection) ·
+[Cursor evidence](../evidence/cloud-resumable-metadata-census-2026-12-04.json)
+
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while
 the existing rotation is still affordable. Before scheduling reuse, bind each

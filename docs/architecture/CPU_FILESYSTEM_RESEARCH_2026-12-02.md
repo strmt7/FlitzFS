@@ -166,6 +166,15 @@ retirement and an older reader that delays it.
 [MDB transaction and reader design](https://www.openldap.org/pub/hyc/20111010LDAPCon-MDB.html) ·
 [FlitzFS live interior quote](../PERSISTENT_VOLUME_FILE.md#data-image-compaction-and-retirement)
 
+SQLite 3.54.1 releases the pages of a mutable B-tree cursor when it saves
+the cursor key for a later seek. A FlitzFS physical census needs exact
+reachability from one immutable checkpoint, so it discards partial ranges
+after a publication changes that checkpoint. Measure time lost to restarts
+under sustained edits. A follow-up can reuse verified coverage for branches
+that the new root still references by the exact same address and digest.
+Check the entire renewed coverage against a cold census before using it.
+[SQLite 3.54.1 B-tree cursor source](https://github.com/sqlite/sqlite/blob/57520227c95396ce39ba6ecaac8d475b78dd3964/src/btree.c)
+
 ## Path authority during mutation
 
 Linux 7.3.7 documents two pathname walks. The cached RCU walk checks the

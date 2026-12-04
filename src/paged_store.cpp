@@ -2729,39 +2729,74 @@ std::vector<StoreObjectInfo> PagedObjectStoreSnapshot::list_page(std::uint64_t a
 void PagedObjectStoreSnapshot::verify_all() const {if(!impl_)fail("moved-from snapshot");verify(impl_->state);}
 
 namespace {
-bool walk_physical_records(const State& state,const Ref& reference,const auto& before_page,const auto& visitor) {
-  if(!before_page())return false;
+detail::PagedPhysicalRecord physical_page(const State& state,const Ref& ref) noexcept {
+  return {0,ref.primary,ref.peer,0,state.metadata_bytes};
+}
+detail::PagedPhysicalRecord physical_entry(const State& state,const Entry& entry) noexcept {
+  return {entry.id,entry.offset,entry.peer,record_header_bytes,entry.stored,entry.peer?state.unit:0};
+}
+void walk_physical_records(const State& state,const Ref& reference,const auto& visitor) {
   const auto node=read_node(state,reference);
-  if(!visitor(detail::PagedPhysicalRecord{0,reference.primary,reference.peer,0,state.metadata_bytes}))return false;
-  for(const auto& child:node.children)
-    if(!walk_physical_records(state,child,before_page,visitor))return false;
-  for(const auto& entry:node.entries)
-    if(!visitor(detail::PagedPhysicalRecord{entry.id,entry.offset,entry.peer,record_header_bytes,entry.stored,
-        entry.peer?state.unit:0}))return false;
-  return true;
+  visitor(physical_page(state,reference));
+  for(const auto& child:node.children)walk_physical_records(state,child,visitor);
+  for(const auto& entry:node.entries)visitor(physical_entry(state,entry));
 }
 detail::PagedPhysicalLayout visit_physical_records(const State& state,const auto& visitor) {
-  walk_physical_records(state,state.root,[]{return true;},[&](const auto& record){visitor(record);return true;});
+  walk_physical_records(state,state.root,visitor);
   return {state.data_start(),state.end};
 }
-bool walk_record_ranges(const detail::PagedPhysicalRecord& record,const auto& visitor) {
-  const auto bytes=std::uint64_t{record.header_bytes}+record.stored_bytes;
-  for(const auto start:{record.primary,record.peer}) {
-    if(!start)continue;
-    if(!record.stream_unit) {
-      if(!visitor(start,bytes))return false;
-      continue;
+struct PhysicalRecordRanges {
+  detail::PagedPhysicalRecord record;
+  std::uint64_t consumed=0;
+  bool peer=false;
+
+  using Range=std::pair<std::uint64_t,std::uint64_t>;
+  std::optional<Range> next() {
+    const auto bytes=std::uint64_t{record.header_bytes}+record.stored_bytes;
+    if(!peer && (!record.primary || consumed==bytes)) {
+      peer=true;
+      consumed=0;
     }
-    for(std::uint64_t offset=0;offset<bytes;) {
-      const auto address=stream_position(start,offset,record.stream_unit);
-      const auto segment=(std::min)(bytes-offset,record.stream_unit-address%record.stream_unit);
-      if(!visitor(address,segment))return false;
-      offset+=segment;
-    }
+    const auto start=peer?record.peer:record.primary;
+    if(!start || consumed==bytes)return {};
+    const auto unit=record.stream_unit;
+    const auto address=unit?stream_position(start,consumed,unit):start;
+    const auto length=unit?(std::min)(bytes-consumed,unit-address%unit):bytes;
+    consumed+=length;
+    return Range{address,length};
   }
-  return true;
+};
 }
-}
+
+struct detail::PagedPhysicalInspection::MetadataCursor::Impl {
+  struct Frame {Node node;std::size_t next=0;};
+  CheckpointKey checkpoint;
+  std::weak_ptr<StoreByteIo> image;
+  std::weak_ptr<const void> writer;
+  std::vector<Frame> path;
+  std::optional<PhysicalRecordRanges> record;
+  std::optional<PhysicalRecordRanges::Range> segment;
+  bool record_charged=false;
+
+  Impl(const State& state,const std::shared_ptr<const void>& owner,Node root)
+      :checkpoint(state),image(state.image),writer(owner) {
+    path.reserve(state.root.height+1);
+    begin_page(state,state.root,std::move(root));
+  }
+  void begin_record(PagedPhysicalRecord next) noexcept {
+    record.emplace(next);
+    record_charged=false;
+  }
+  void begin_page(const State& state,const Ref& ref,Node node) {
+    path.push_back({std::move(node)});
+    begin_record(physical_page(state,ref));
+  }
+};
+detail::PagedPhysicalInspection::MetadataCursor::MetadataCursor() noexcept=default;
+detail::PagedPhysicalInspection::MetadataCursor::~MetadataCursor()=default;
+detail::PagedPhysicalInspection::MetadataCursor::MetadataCursor(MetadataCursor&&) noexcept=default;
+detail::PagedPhysicalInspection::MetadataCursor& detail::PagedPhysicalInspection::MetadataCursor::operator=(MetadataCursor&&) noexcept=default;
+
 detail::PagedPhysicalLayout detail::PagedPhysicalInspection::visit(const PagedObjectStoreSnapshot& snapshot,
     const Visitor& visitor) {
   if(!snapshot.impl_)fail("moved-from footprint snapshot");
@@ -2790,9 +2825,10 @@ void detail::PagedPhysicalInspection::visit_published_roots(const PagedObjectSto
       bool(alternate)!=bool(rechecked_alternate) ||
       (alternate && !same(*alternate,*rechecked_alternate)))fail("published roots changed during inspection");
 }
-std::optional<detail::PagedPhysicalLayout> detail::PagedPhysicalInspection::visit_paired_metadata(
-    const PagedObjectStoreWriter& writer,const std::shared_ptr<StoreByteIo>& active,std::uint64_t& work,
-    const BoundedRangeVisitor& visitor) {
+detail::PagedPhysicalInspection::MetadataStep detail::PagedPhysicalInspection::advance_paired_metadata(
+    const PagedObjectStoreWriter& writer,const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,
+    std::uint64_t& work,const RangeVisitor& visitor) {
+  auto progress=std::move(cursor.impl_);
   if(writer.poisoned() || !active)return {};
   const auto& source=writer.impl_->state;
   const auto shares_pin=[&](const auto& alias) {
@@ -2800,29 +2836,74 @@ std::optional<detail::PagedPhysicalLayout> detail::PagedPhysicalInspection::visi
   };
   // The writer's state and lease and the session's active image are the only
   // admitted pins. Any extra owner defers this advisory walk.
-  constexpr auto load_work=2+std::bit_width(kStoreCommitUnit/page_bytes);
-  if(work<load_work || !source.mirrored || source.degraded_roots || source.degraded_metadata ||
+  if(!source.mirrored || source.degraded_roots || source.degraded_metadata ||
       source.degraded_payloads || source.image->backing_degraded() || !shares_pin(source.image) ||
       !shares_pin(writer.impl_->lease.image) || active.use_count()!=3)return {};
-  work-=load_work;
-  const auto checked=load(source.image,source.limits);
-  if(!same(source,checked) || checked.degraded_roots || checked.degraded_metadata)return {};
-  const auto charge=[&] {
-    if(!work)return false;
-    --work;
-    return true;
+  const bool resumed=bool(progress);
+  const auto& owner=writer.impl_->owner;
+  if(resumed && (!progress->checkpoint.matches(source) || progress->image.owner_before(active) ||
+      active.owner_before(progress->image) || progress->writer.owner_before(owner) || owner.owner_before(progress->writer)))
+    return {};
+  const auto pending=[&]() -> MetadataStep {
+    cursor.impl_=std::move(progress);
+    return {MetadataProgress::pending,{}};
   };
-  const auto visit=[&](const auto& record) {
-    return !checked.degraded_metadata && charge() && walk_record_ranges(record,[&](auto offset,auto bytes) {
-      return charge() && visitor(offset,bytes);
-    });
+  constexpr auto load_work=2+std::bit_width(kStoreCommitUnit/page_bytes);
+  const auto check_roots=[&](Node* root) {
+    work-=load_work;
+    const auto checked=load(source.image,source.limits,nullptr,root);
+    return same(source,checked) && !checked.degraded_roots && !checked.degraded_metadata;
   };
-  if(!walk_physical_records(checked,checked.root,charge,visit))return {};
-  return PagedPhysicalLayout{checked.data_start(),checked.end};
+  if(!resumed) {
+    if(work<load_work)return pending();
+    Node root;
+    if(!check_roots(&root))return {};
+    progress=std::make_unique<MetadataCursor::Impl>(source,owner,std::move(root));
+  }
+  auto checked=source;
+  while(progress->record || !progress->path.empty()) {
+    if(progress->record) {
+      if(!progress->record_charged) {
+        if(!work)return pending();
+        --work;
+        progress->record_charged=true;
+      }
+      if(!progress->segment)progress->segment=progress->record->next();
+      if(progress->segment) {
+        if(!work)return pending();
+        --work;
+        const auto [offset,length]=*progress->segment;
+        visitor(offset,length);
+        progress->segment.reset();
+      } else {
+        progress->record.reset();
+      }
+      continue;
+    }
+    auto& frame=progress->path.back();
+    if(frame.next<frame.node.children.size()) {
+      if(!work)return pending();
+      --work;
+      const auto ref=frame.node.children[frame.next++];
+      auto node=read_node(checked,ref);
+      if(checked.degraded_metadata)return {};
+      progress->begin_page(checked,ref,std::move(node));
+    } else if(frame.next<frame.node.entries.size()) {
+      progress->begin_record(physical_entry(checked,frame.node.entries[frame.next++]));
+    } else {
+      progress->path.pop_back();
+    }
+  }
+  if(resumed) {
+    if(work<load_work)return pending();
+    if(!check_roots(nullptr))return {};
+  }
+  return {MetadataProgress::complete,PagedPhysicalLayout{source.data_start(),source.end}};
 }
 void detail::PagedPhysicalInspection::visit_record_ranges(const PagedPhysicalRecord& record,
     const RangeVisitor& visitor) {
-  walk_record_ranges(record,[&](auto offset,auto bytes){visitor(offset,bytes);return true;});
+  PhysicalRecordRanges ranges{record};
+  while(const auto range=ranges.next())visitor(range->first,range->second);
 }
 void PagedObjectStoreSnapshot::visit_verified_objects(const VerifiedObjectVisitor& consume,AuditMetadataReads* audited) const {
   if(!impl_)fail("moved-from snapshot");
