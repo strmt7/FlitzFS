@@ -449,7 +449,7 @@ std::optional<NativeDenseReaderOwnership> NativeVolumeFileReclaimer::observe_den
 }
 NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclaim(const NativeFilesystemWriter& writer,
     const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,NativeDenseInteriorSource source,
-    NativeDenseInteriorScan& scan,std::uint64_t maximum_work,std::size_t maximum_intervals) const {
+    NativeDenseInteriorScan& scan,std::uint64_t maximum_work,std::size_t maximum_intervals,bool allow_current_readers) const {
   using Result=NativeDenseInteriorProgress;
   using Metadata=PagedPhysicalInspection::MetadataProgress;
   constexpr auto unit=kStoreCommitUnit;
@@ -461,7 +461,12 @@ NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclai
   };
   const auto unavailable=[&]() -> NativeDenseInteriorStep {return {Result::unavailable,maximum_work-work,{}};};
   try {
-    if(!maximum_intervals || image.use_count()!=3 || !dense_interior_source_ready(writer,image))return unavailable();
+    if(!maximum_intervals)return unavailable();
+    if(allow_current_readers) {
+      const auto ownership=PagedPhysicalInspection::reader_ownership(writer,image);
+      if(!ownership || ownership->superseded || ownership->untracked)return unavailable();
+    } else if(image.use_count()!=3)return unavailable();
+    if(!dense_interior_source_ready(writer,image))return unavailable();
     if(state && (state->source!=source || state->selection!=head.selection || state->image.owner_before(image) ||
         image.owner_before(state->image) || state->intervals()>maximum_intervals))return unavailable();
     if(!work)return pending();
@@ -471,7 +476,8 @@ NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclai
       if(state->intervals()>maximum_intervals)throw DenseInteriorWorkspaceLimit{};
     };
     if(!state->layout) {
-      const auto step=PagedPhysicalInspection::advance_paired_metadata(writer,image,state->metadata,work,protect);
+      const auto step=PagedPhysicalInspection::advance_paired_metadata(writer,image,state->metadata,work,protect,
+          allow_current_readers);
       if(step.progress==Metadata::pending)return pending();
       if(!step.layout || step.layout->end>active_->extent())return unavailable();
       state->layout=step.layout;
@@ -511,7 +517,7 @@ NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclai
             quote.minimum_packed_file_bytes};
     }
     if(work<dense_selector_work+PagedPhysicalInspection::paired_confirmation_work())return pending();
-    const auto confirmed=PagedPhysicalInspection::confirm_paired_metadata(writer,image,state->metadata,work);
+    const auto confirmed=PagedPhysicalInspection::confirm_paired_metadata(writer,image,state->metadata,work,allow_current_readers);
     if(confirmed!=Metadata::complete)return unavailable();
     work-=dense_selector_work;
     check_inactive(head);

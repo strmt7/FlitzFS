@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "6b594e8fb68d5adfc67fd9f2e848e65e682e56f7",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_session.hpp": "dd0b35c82d76a8de45020e161e70b7322122a50d",
+    "src/native_filesystem.cpp": "9ae77958e4f0556f57fc6782fd1919a5498db824",
+    "src/native_session.cpp": "d6df54585179cb2802ba20e96214290342f91103",
+    "src/native_volume_file.cpp": "d6a4f3785da87569c55f1489b559097f258502de",
+    "src/native_volume_file_reclaimer.hpp": "46944419049ce3e456821bc1bdec18a92a3d43a8",
+    "src/paged_physical_inspection.hpp": "7efa5033903f798e371be348219b191bc60c404d",
+    "src/paged_store.cpp": "e2d4466a5cb457a87f600a7135b048711093ac01",
+    "tests/test_native_volume_file.cpp": "6bb12bed2fb195a949e3f0de1f4f3307d09b9dda"
+  },
+  "portable_tests": {
+    "raw_focused_passed": 6,
+    "codec_enabled_focused_passed": 6,
+    "raw_native_volume_and_mirrored_payloads_passed": 16,
+    "codec_enabled_native_volume_and_mirrored_payloads_passed": 16,
+    "dense_session_checks": {"raw": 1606, "codec_enabled": 2600},
+    "modeled_failure_units_bytes": [4096, 65536]
+  },
+  "matched_quotes": [
+    {"failure_unit_bytes": 4096, "current_eof": 1114112, "candidate_mapped_bytes": 327680, "modeled_packed_eof": 786432},
+    {"failure_unit_bytes": 65536, "current_eof": 2097152, "candidate_mapped_bytes": 1048576, "modeled_packed_eof": 1048576}
+  ],
+  "reader_controls": {
+    "comparison": "Both raw and codec-enabled builds matched the reader-free continuation in nine pending eight-work turns followed by a nine-work confirmation. A registered reader held the current image from the first turn and a second joined immediately before confirmation. The quote performed zero provider writes or admission calls and both readers retained exact payloads.",
+    "superseded": "A foreground write published a newer source while the first reader and a continuation were held. The next opt-in turn refused without a backing read and the earlier reader still returned the earlier payload.",
+    "untracked": "An independently opened paged snapshot held the same managed alias outside writer registration. The opt-in paged census refused without consuming its work budget or reading the provider."
+  },
+  "windows_cross_syntax": {"status": "passed", "toolchain": "llvm-mingw 20261202 x86_64 UCRT", "translation_units": 5},
+  "related_primary_sources": {
+    "sqlite_read_boundaries": "https://www.sqlite.org/wal.html#concurrency",
+    "wiredtiger_pinned_checkpoints": "https://source.wiredtiger.com/develop/timestamp_global_api.html",
+    "openzfs_retained_blocks": "https://openzfs.github.io/openzfs-docs/Basic%20Concepts/Datasets/Snapshots%20and%20Clones.html"
+  },
+  "scope": "Explicit read-only CPU comparison at an exact paged checkpoint. Measurements cover modeled ownership and quote parity. A live retirement transaction still requires a separately verified allocation fence and installed callback qualification."
+}

@@ -1678,39 +1678,44 @@ class detail::PagedReadMetadata final {
 namespace {
 struct PagedReaderPins {
   std::mutex mutex;
-  std::uint64_t generation=0,total=0,current=0;
+  std::optional<CheckpointKey> selected;
+  std::uint64_t registration=0,total=0,current=0;
 
-  void retain(std::uint64_t checkpoint) {
+  std::uint64_t retain(const State& checkpoint) {
     const std::lock_guard lock(mutex);
-    if(checkpoint>generation) {
-      generation=checkpoint;
+    // The writer serializes registration. A released snapshot can arrive
+    // from another thread and only decrements the group it joined.
+    if(!selected || !selected->matches(checkpoint)) {
+      selected.emplace(checkpoint);
+      ++registration;
       current=0;
     }
     ++total;
-    if(checkpoint==generation)++current;
+    ++current;
+    return registration;
   }
-  void release(std::uint64_t checkpoint) noexcept {
+  void release(std::uint64_t ticket) noexcept {
     const std::lock_guard lock(mutex);
     --total;
-    if(checkpoint==generation)--current;
+    if(ticket==registration)--current;
   }
-  detail::PagedReaderOwnership observe(std::uint64_t checkpoint,const std::shared_ptr<StoreByteIo>& active) {
+  detail::PagedReaderOwnership observe(const State& checkpoint,const std::shared_ptr<StoreByteIo>& active) {
     const std::lock_guard lock(mutex);
-    const auto selected=checkpoint==generation?current:0;
+    const auto matching=selected && selected->matches(checkpoint)?current:0;
     // The writer's state, its lease and the session's active alias account
     // for the three non-reader references. Counts grant no write authority.
-    return {selected,total-selected,!std::cmp_equal(active.use_count(),3+total)};
+    return {matching,total-matching,!std::cmp_equal(active.use_count(),3+total)};
   }
 };
 struct PagedReaderPin {
   const std::shared_ptr<PagedReaderPins> pins;
-  const std::uint64_t generation;
+  const std::uint64_t ticket;
 
-  PagedReaderPin(const std::shared_ptr<PagedReaderPins>& from,std::uint64_t checkpoint)
-      :pins(from),generation(checkpoint) {pins->retain(generation);}
+  PagedReaderPin(const std::shared_ptr<PagedReaderPins>& from,const State& checkpoint)
+      :pins(from),ticket(pins->retain(checkpoint)) {}
   PagedReaderPin(const PagedReaderPin&)=delete;
   PagedReaderPin& operator=(const PagedReaderPin&)=delete;
-  ~PagedReaderPin() {pins->release(generation);}
+  ~PagedReaderPin() {pins->release(ticket);}
 };
 }
 struct PagedObjectStoreSnapshot::Impl {
@@ -1724,7 +1729,7 @@ struct PagedObjectStoreSnapshot::Impl {
   std::optional<LookupPages> lookup_pages;
   std::optional<QueryMetadata> query_metadata;
   void track_reader(const std::shared_ptr<PagedReaderPins>& from) {
-    if(from)reader.emplace(from,state.generation);
+    if(from)reader.emplace(from,state);
   }
 };
 struct PagedObjectStoreSnapshot::AuditMetadataReads::LookupCache {
@@ -2893,22 +2898,23 @@ bool detail::PagedPhysicalInspection::matches_managed_image(const PagedObjectSto
 std::optional<detail::PagedReaderOwnership> detail::PagedPhysicalInspection::reader_ownership(
     const PagedObjectStoreWriter& writer,const std::shared_ptr<StoreByteIo>& active) {
   if(!matches_managed_image(writer,active) || !writer.impl_->readers)return {};
-  return writer.impl_->readers->observe(writer.impl_->state.generation,active);
+  return writer.impl_->readers->observe(writer.impl_->state,active);
 }
 bool detail::PagedPhysicalInspection::owns_paired_metadata(const PagedObjectStoreWriter& writer,
-    const std::shared_ptr<StoreByteIo>& active) noexcept {
-  // The writer's state and lease and the session's active image are the only
-  // admitted pins. Any extra owner defers this advisory walk.
-  if(!matches_managed_image(writer,active) || active.use_count()!=3)return false;
+    const std::shared_ptr<StoreByteIo>& active,bool allow_current_readers) {
+  if(allow_current_readers) {
+    const auto ownership=reader_ownership(writer,active);
+    if(!ownership || ownership->superseded || ownership->untracked)return false;
+  } else if(!matches_managed_image(writer,active) || active.use_count()!=3)return false;
   const auto& source=writer.impl_->state;
   return source.mirrored && !source.degraded_roots && !source.degraded_metadata && !source.degraded_payloads &&
       !source.image->backing_degraded();
 }
 detail::PagedPhysicalInspection::MetadataStep detail::PagedPhysicalInspection::advance_paired_metadata(
     const PagedObjectStoreWriter& writer,const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,
-    std::uint64_t& work,const RangeVisitor& visitor) {
+    std::uint64_t& work,const RangeVisitor& visitor,bool allow_current_readers) {
   auto progress=std::move(cursor.impl_);
-  if(!owns_paired_metadata(writer,active))return {};
+  if(!owns_paired_metadata(writer,active,allow_current_readers))return {};
   const auto& source=writer.impl_->state;
   if(progress && progress->complete)progress.reset();
   const bool resumed=bool(progress);
@@ -2968,8 +2974,8 @@ detail::PagedPhysicalInspection::MetadataStep detail::PagedPhysicalInspection::a
 }
 detail::PagedPhysicalInspection::MetadataProgress detail::PagedPhysicalInspection::confirm_paired_metadata(
     const PagedObjectStoreWriter& writer,const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,
-    std::uint64_t& work) {
-  if(!owns_paired_metadata(writer,active) || !cursor.impl_ || !cursor.impl_->complete ||
+    std::uint64_t& work,bool allow_current_readers) {
+  if(!owns_paired_metadata(writer,active,allow_current_readers) || !cursor.impl_ || !cursor.impl_->complete ||
       !cursor.impl_->matches(writer.impl_->state,writer.impl_->owner))return MetadataProgress::unavailable;
   if(work<paired_load_work)return MetadataProgress::pending;
   return check_paired_roots(writer.impl_->state,work)?MetadataProgress::complete:MetadataProgress::unavailable;

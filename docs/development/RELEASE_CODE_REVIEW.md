@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 165,080 lines with no pending
+coverage. The current inventory has 503 files and 165,126 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1446,6 +1446,19 @@ for the full product criteria.
 | [Paged ownership inspection](../../src/paged_physical_inspection.hpp) | `6d39fa43d492a6c64ea105c0b55720078e54ebb0` | 1–136 | Separate exact owned-image matching, diagnostic counts and the existing paired-census gate. |
 | [Snapshot registration and release](../../src/paged_store.cpp) | `26be45eab22109dc9c696f85be3a4e0bb234fae5` | 1–4,009 | Register writer-issued snapshots on range-capable backings and release their counts before the image pin drops. |
 | [Retained and independent readers](../../tests/test_native_volume_file.cpp) | `e4b2ccd68a3f42faf83ea0cf2f5e307b9080dd99` | 1–5,937 | Distinguish current, earlier and independent owners, preserve the quote gate and verify reader bytes and provider calls. |
+
+### Checkpoint-bound reader admission for read-only quotes
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Reader policy](../../include/flitzfs/native_session.hpp) | `dd0b35c82d76a8de45020e161e70b7322122a50d` | 1–908 | Expose the explicit current-checkpoint policy on the bounded read-only quote. |
+| [Paged policy forwarding](../../src/native_filesystem.cpp) | `9ae77958e4f0556f57fc6782fd1919a5498db824` | 1–3,215 | Forward the same admission policy through both the census and its final confirmation. |
+| [Session policy forwarding](../../src/native_session.cpp) | `d6df54585179cb2802ba20e96214290342f91103` | 1–2,418 | Keep the stale and owner checks ahead of the reclaimer and grant the exception only for the explicit policy. |
+| [Reader-aware volume quote](../../src/native_volume_file.cpp) | `d6a4f3785da87569c55f1489b559097f258502de` | 1–1,237 | Recheck reader ownership even after the metadata walk, and preserve the separate Region and selector gates. |
+| [Reclaimer policy parameter](../../src/native_volume_file_reclaimer.hpp) | `46944419049ce3e456821bc1bdec18a92a3d43a8` | 1–108 | Pass the reader policy into the serialized quote. |
+| [Paged census admission](../../src/paged_physical_inspection.hpp) | `7efa5033903f798e371be348219b191bc60c404d` | 1–141 | Document exact-checkpoint registration and the default reader-free census. |
+| [Exact checkpoint registration](../../src/paged_store.cpp) | `e2d4466a5cb457a87f600a7135b048711093ac01` | 1–4,015 | Match the full paged key, distinguish previous registrations, and apply the same ownership gate at final confirmation. |
+| [Held reader quote controls](../../tests/test_native_volume_file.cpp) | `6bb12bed2fb195a949e3f0de1f4f3307d09b9dda` | 1–5,962 | Compare work and bytes, admit a new current reader between turns and reject older or untracked readers before I/O. |
 
 ### Verification after review
 

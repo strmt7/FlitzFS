@@ -103,11 +103,12 @@ provides no allocation or retirement authority.
 [Bounded metadata census evidence](evidence/cloud-resumable-metadata-census-2026-12-04.json)
 
 Writers on range-reclaimable backings register the immutable snapshots they
-issue. The registration counts readers of the current generation separately
-from readers of an earlier generation. Publication needs no walk over
-existing readers. The first snapshot of a newer generation advances the
-counting boundary, and an observation after publication classifies all
-previous registrations as older even before a new snapshot opens.
+issue. The registration compares the complete paged checkpoint key to
+distinguish current readers from readers of a superseded checkpoint.
+Publication needs no walk over existing readers. The first snapshot of a
+different checkpoint starts a new current count. An observation after
+publication classifies previous registrations as older even before a new
+snapshot opens.
 Each snapshot releases its registration before it releases the backing
 reference. The accounting record owns neither the writer nor the backing.
 [Dense ownership evidence](evidence/cloud-dense-reader-ownership-2026-12-04.json)

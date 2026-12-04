@@ -83,29 +83,34 @@ class PagedPhysicalInspection final {
   /// @param[in,out] cursor Caller-owned continuation with no strong image pin.
   /// @param[in,out] work Remaining work for root probes, pages, records and replica segments.
   /// @param[in] visitor Receives each protected segment once across successful turns. Keep the writer serialized throughout the call.
+  /// @param[in] allow_current_readers Admit accounted readers of this exact checkpoint.
   /// @return Pending with the cursor retained, complete with the layout, or unavailable with the cursor cleared.
   /// @throws std::exception On failed metadata inspection or visitor failure. Clear accumulated observations on failure.
   /// A completed cursor retains its binding for confirmation. Advancing it starts a new walk.
   /// Payloads are not read and the result grants no reuse authority.
   static MetadataStep advance_paired_metadata(const NativeFilesystemWriter& writer,
-      const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,std::uint64_t& work,const RangeVisitor& visitor);
+      const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,std::uint64_t& work,const RangeVisitor& visitor,
+      bool allow_current_readers=false);
   /// Advance the same inspection on the underlying paged writer.
   /// @param[in] writer Ordinary mirrored store writer on its serialized owner.
-  /// @param[in] active The only image owner outside the writer state and lease.
+  /// @param[in] active Managed alias shared by the writer and session.
   /// @param[in,out] cursor Non-owning continuation of this checkpoint's walk.
   /// @param[in,out] work Remaining work for root probes, pages, records and replica segments.
   /// @param[in] visitor Receives protected segments without modifying the writer.
+  /// @param[in] allow_current_readers Admit accounted readers of this exact checkpoint.
   /// @return Complete layout, or a status indicating suspension or invalidation.
   static MetadataStep advance_paired_metadata(const PagedObjectStoreWriter& writer,
-      const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,std::uint64_t& work,const RangeVisitor& visitor);
+      const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,std::uint64_t& work,const RangeVisitor& visitor,
+      bool allow_current_readers=false);
   /// Confirm a completed walk before publishing a combined advisory estimate.
   /// @param[in] writer Ordinary indexed writer on its serialized owner.
   /// @param[in] active Managed image alias owned by that session.
   /// @param[in] cursor Completed metadata continuation to confirm.
   /// @param[in,out] work Remaining allowance for both roots and their top metadata page.
+  /// @param[in] allow_current_readers Admit accounted readers of this exact checkpoint.
   /// @return Complete for a confirmed binding, pending for insufficient work, or unavailable for a stale or degraded source.
   static MetadataProgress confirm_paired_metadata(const NativeFilesystemWriter& writer,
-      const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,std::uint64_t& work);
+      const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,std::uint64_t& work,bool allow_current_readers);
   /// @return Fixed allowance required to confirm a paired metadata checkpoint.
   static std::uint64_t paired_confirmation_work() noexcept;
   /// Observe accounted snapshot readers without reading the backing.
@@ -125,11 +130,11 @@ class PagedPhysicalInspection final {
   static void visit_record_ranges(const PagedPhysicalRecord& record,const RangeVisitor& visitor);
  private:
   static MetadataProgress confirm_paired_metadata(const PagedObjectStoreWriter& writer,
-      const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,std::uint64_t& work);
+      const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,std::uint64_t& work,bool allow_current_readers);
   static std::optional<PagedReaderOwnership> reader_ownership(const PagedObjectStoreWriter& writer,
       const std::shared_ptr<StoreByteIo>& active);
   static bool matches_managed_image(const PagedObjectStoreWriter&,const std::shared_ptr<StoreByteIo>&) noexcept;
-  static bool owns_paired_metadata(const PagedObjectStoreWriter&,const std::shared_ptr<StoreByteIo>&) noexcept;
+  static bool owns_paired_metadata(const PagedObjectStoreWriter&,const std::shared_ptr<StoreByteIo>&,bool allow_current_readers);
 };
 
 } // namespace detail

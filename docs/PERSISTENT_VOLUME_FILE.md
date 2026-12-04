@@ -554,7 +554,8 @@ sets a work allowance and a live interval limit for each turn. The scan
 coalesces protected windows, then charges each coalesced interval as it forms
 the ordered candidate gaps. It retains neither the active image nor the
 allocator. Stale source identity, a changed epoch, a replacement image owner,
-an additional reader or a lower workspace limit can discard partial progress.
+a reader outside the chosen policy or a lower workspace limit can discard
+partial progress.
 
 Pending turns expose progress only. Completion reprices the current map and
 confirms both paged root slots and both outer selectors in the same turn.
@@ -569,6 +570,14 @@ do not explain. This observation reads no backing data. A reader of an
 image previously selected by another epoch continues to hold that image
 through the existing inactive-range ownership contract.
 [Dense ownership evidence](evidence/cloud-dense-reader-ownership-2026-12-04.json)
+
+The bounded quote accepts an explicit `current_checkpoint` reader policy.
+The quote may continue when every reader of the selected image is registered
+to the full paged checkpoint it is inspecting. A new reader of that same
+checkpoint may join between turns. Earlier readers and unexplained aliases
+defer the scan before backing I/O. Both root checks still apply at completion.
+The one-call quote and the WinFsp adapter use reader-free admission.
+[Reader-aware quote evidence](evidence/cloud-dense-current-reader-quote-2026-12-04.json)
 
 Ordinary indexed namespace and file mutations that extend the append floor
 return `NativeFsCommit::indexed_append`. Its `image` identifies the image

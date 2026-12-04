@@ -1526,6 +1526,15 @@ converting it to a registered reader. Capture `dense_reader_ownership` and
 `dense_untracked_reader`.
 [Reader ownership evidence](evidence/cloud-dense-reader-ownership-2026-12-04.json)
 
+Use the same dense fixture for the explicit `current_checkpoint` policy.
+Hold one reader from the first turn and admit a second immediately before
+the final root confirmation. Compare the returned bytes and work with the
+reader-free quote. Publish between turns in a separate run and require the
+reader of the earlier checkpoint to defer before backing I/O. Check the
+same refusal with an independently opened alias. Capture
+`dense_reader_aware_quote` and `dense_untracked_reader` in both builds.
+[Reader-aware quote evidence](evidence/cloud-dense-current-reader-quote-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

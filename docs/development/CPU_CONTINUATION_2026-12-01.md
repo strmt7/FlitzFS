@@ -728,9 +728,9 @@ The allocator-side quote for coalesced ranges matches the complete packing
 floor in the controlled replays.
 [Allocator quote evidence](../evidence/cloud-dense-interior-quote-2026-12-04.json)
 
-The serialized live quote now requires the known writer and active image
+The serialized live quote requires the known writer and active image
 owners, paired selectors and roots, and one shared metadata and allocation
-budget. It refuses an additional retained reader before any backing reads.
+budget. The reader-free policy refuses a retained reader before backing I/O.
 It matched a closed-image census and actual retirement at both failure units.
 The paged metadata cursor can now resume between turns and rejects stale
 generations, replacement writers and additional readers before reads. The
@@ -752,12 +752,12 @@ Before enabling automatic retirement, implement these steps.
    choosing a storage action. Keep the one-call quote as an independent
    comparison for fragmented replays. Measure repeat work and callback wait
    time under ongoing foreground edits on the installed client.
-3. Use the selected image's registered current and older reader counts
-   when designing the explicit reachability guard. Keep unexplained aliases
-   as a reason to defer. Hold the guard across the interval between candidate
-   selection and the allocation fence. Confirm both recovery roots and
-   account for newly admitted readers against the same source. Use the
-   complete census as an oracle before any reuse.
+3. Use the exact-checkpoint read-only policy with the registered current
+   and older reader counts as the admission control for the next prototype.
+   Keep unexplained aliases as a reason to defer. Hold the guard across the
+   interval between candidate selection and the allocation fence. Confirm
+   both recovery roots and account for newly admitted readers against the
+   same source. Use the complete census as an oracle before any reuse.
 4. Retain the close and resume oracle for each batch. Run the prior
    interruption traces with old snapshots retained and newer writes admitted.
    Add controls for unfinished scans, stale quotes and selection changes.
@@ -771,6 +771,9 @@ Before enabling automatic retirement, implement these steps.
 [Resumable live quote evidence](../evidence/cloud-live-resumable-quote-2026-12-04.json)
 [Idle quote evidence](../evidence/cloud-idle-dense-interior-2026-12-04.json)
 [Reader ownership evidence](../evidence/cloud-dense-reader-ownership-2026-12-04.json)
+[Reader-aware quote evidence](../evidence/cloud-dense-current-reader-quote-2026-12-04.json)
+
+#### Matched compression experiments
 
 1. Freeze input hashes and extent order for held-out related, unrelated,
    revision-heavy and short-fragment families. Include 4 KiB and 64 KiB

@@ -560,6 +560,25 @@ Candidate reuse still needs a guard that binds the reported ownership to
 the exact recovery roots and keeps new admissions safe through each batch.
 [Reader ownership evidence](../evidence/cloud-dense-reader-ownership-2026-12-04.json)
 
+The explicit read-only comparison allows registered readers of the exact
+paged checkpoint. A reader may join between turns while both copies of the
+same selector and paged root remain authoritative. Registration uses the
+full checked paged key, including root, end and layout. The experiment
+continues to defer for older roots and additional owners before reading.
+[Reader-aware quote evidence](../evidence/cloud-dense-current-reader-quote-2026-12-04.json)
+
+SQLite's WAL records a read boundary per active reader. WiredTiger also
+includes an active checkpoint when reporting the oldest pinned read bound.
+OpenZFS explains the physical cost of snapshots in terms of blocks that
+only earlier roots still reference. For FlitzFS the direct implication is
+to measure pin duration alongside completed work. If older readers cause
+material starvation, compare a bounded census of their protected units with
+whole-image rotation under the same retention schedule. Charge its metadata
+and workspace costs before expanding the admission rule.
+[SQLite WAL checkpointing](https://www.sqlite.org/wal.html#concurrency) ·
+[WiredTiger timestamp state](https://source.wiredtiger.com/develop/timestamp_global_api.html) ·
+[OpenZFS snapshots](https://openzfs.github.io/openzfs-docs/Basic%20Concepts/Datasets/Snapshots%20and%20Clones.html)
+
 Start the next prototype with one allocation batch on the serialized volume
 owner. Bind its proposed ranges to the writer, both selector copies, the paired
 paged checkpoint and the settled allocation revision. Exclude both root

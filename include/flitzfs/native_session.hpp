@@ -233,6 +233,7 @@ struct NativeDenseInteriorEstimate {
   bool operator==(const NativeDenseInteriorEstimate&) const = default;
 };
 enum class NativeDenseInteriorProgress {unavailable,pending,complete};
+enum class NativeDenseInteriorReaderPolicy {no_readers,current_checkpoint};
 struct NativeDenseInteriorStep {
   NativeDenseInteriorProgress progress=NativeDenseInteriorProgress::unavailable;
   std::uint64_t work_used=0;
@@ -505,10 +506,12 @@ class NativeFileSession final {
   /// @param[in] maximum_work Work allowance for this turn. Final root verification needs at least nine units in one turn.
   /// @param[in] maximum_intervals Bound on retained protected intervals and candidate ranges. Zero discards the scan.
   /// @param[in] expected Optional prior source. A mismatch discards the scan before backing I/O.
+  /// @param[in] readers Allow only exact current-checkpoint readers in the opt-in policy. Earlier and unexplained owners still defer inspection.
   /// @return Progress, work consumed and a complete estimate when mapped candidates exist.
   /// @throws std::bad_alloc If the inspection workspace could not be allocated.
   NativeDenseInteriorStep advance_dense_interior_reclaim(NativeDenseInteriorScan& scan,std::uint64_t maximum_work,
-      std::size_t maximum_intervals,std::optional<NativeDenseInteriorSource> expected={}) const;
+      std::size_t maximum_intervals,std::optional<NativeDenseInteriorSource> expected={},
+      NativeDenseInteriorReaderPolicy readers=NativeDenseInteriorReaderPolicy::no_readers) const;
   /// Observe selected image readers on the serialized session owner without backing I/O.
   /// The counts describe an ordinary dense image and confer no reuse authority.
   /// @return Checkpoint-bound current and older readers, or empty when the selected writer is unavailable.

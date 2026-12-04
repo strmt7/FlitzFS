@@ -2994,6 +2994,8 @@ void dense_reclaim_capacity() {
 
 void dense_live_interior_reclaim() {
   using Interior=NativeDenseInteriorProgress;
+  using ReaderPolicy=NativeDenseInteriorReaderPolicy;
+  constexpr auto current=ReaderPolicy::current_checkpoint;
   constexpr auto window=kStoreCommitUnit;
   constexpr std::uint64_t work=4096;
   constexpr std::size_t intervals=64;
@@ -3027,10 +3029,10 @@ void dense_live_interior_reclaim() {
     require(!session.estimate_dense_interior_reclaim(work,other_epoch) && file->bytes.read_calls==epoch_reads,
         "stale selector epoch reached the advisory walk");
 
-    const auto pause_before_confirmation=[&](NativeDenseInteriorScan& scan) {
+    const auto pause_before_confirmation=[&](NativeDenseInteriorScan& scan,ReaderPolicy readers=ReaderPolicy::no_readers) {
       for(unsigned turn=1;turn<512;++turn) {
         const auto before=file->bytes.read_calls;
-        const auto step=session.advance_dense_interior_reclaim(scan,8,intervals,quote->source);
+        const auto step=session.advance_dense_interior_reclaim(scan,8,intervals,quote->source,readers);
         require(step.progress==Interior::pending && !step.estimate && step.work_used<=8 &&
             file->bytes.read_calls-before<=2*step.work_used,"resumable volume quote exceeded its turn or exposed partial output");
         if(!step.work_used)return turn;
@@ -3129,13 +3131,27 @@ void dense_live_interior_reclaim() {
           session.advance_dense_interior_reclaim(pinned,work,intervals).progress==Interior::unavailable &&
           file->bytes.read_calls==held_reads,
           "same-generation retained reader reached the advisory walk");
+      NativeDenseInteriorScan shared;
+      const auto shared_turns=pause_before_confirmation(shared,current);
+      {
+        const auto another=session.snapshot();
+        const auto shared_quote=session.advance_dense_interior_reclaim(shared,9,intervals,quote->source,current);
+        require(shared_turns==turns && shared_quote.progress==Interior::complete && shared_quote.estimate==quote &&
+            shared_quote.work_used==finished.work_used && file->bytes.calls==writes && file->admission_calls()==admissions &&
+            session.observe_dense_reader_ownership()==NativeDenseReaderOwnership{quote->source,2,0,false} &&
+            another.read("payload",0,50000)==previous,"current readers changed the complete read-only estimate");
+      }
+      require(session.advance_dense_interior_reclaim(shared,12,intervals,quote->source,current).progress==Interior::pending,
+          "reader-aware invalidation control failed to pause");
       update(session,next);
       const auto older_reads=file->bytes.read_calls;
       const auto historical=session.observe_dense_reader_ownership();
       require(historical && historical->source.generation>quote->source.generation &&
           *historical==NativeDenseReaderOwnership{historical->source,0,1,false},
           "dense ownership counted a retained earlier checkpoint as current");
-      require(!session.estimate_dense_interior_reclaim(work) && file->bytes.read_calls==older_reads &&
+      require(!session.estimate_dense_interior_reclaim(work) &&
+          session.advance_dense_interior_reclaim(shared,work,intervals,{},current).progress==Interior::unavailable &&
+          file->bytes.read_calls==older_reads &&
           reader.read("payload",0,50000)==previous,"retained older reader lost its pin or admitted the walk");
       const auto latest=session.snapshot();
       require(session.observe_dense_reader_ownership()==NativeDenseReaderOwnership{historical->source,1,1,false} &&
@@ -3157,6 +3173,8 @@ void dense_live_interior_reclaim() {
         <<" confirmation_work="<<finished.work_used<<" exact=1 cap_refusal=1 stale_before_io=1 reopened_refusal=1"
         <<" inner_fault_refusal=1\n";
     std::cout<<"dense_reader_ownership unit="<<unit<<" current_and_superseded=1 exact_release=1 provider_calls=0\n";
+    std::cout<<"dense_reader_aware_quote unit="<<unit<<" same_work_and_bytes=1 new_current_at_confirmation=1"
+        <<" superseded_before_io=1\n";
   }
 }
 
@@ -3180,13 +3198,20 @@ void dense_untracked_reader_ownership() {
     {
       const auto independent=PagedObjectStoreSnapshot::open(active,limits);
       report(1,true);
+      PagedPhysicalInspection::MetadataCursor cursor;
+      std::uint64_t work=1024;
+      const auto reads=file->bytes.read_calls;
+      const auto declined=PagedPhysicalInspection::advance_paired_metadata(writer,active,cursor,work,
+          [](std::uint64_t,std::uint64_t){throw std::runtime_error("untracked owner reached the range visitor");},true);
+      require(declined.progress==PagedPhysicalInspection::MetadataProgress::unavailable && work==1024 &&
+          file->bytes.read_calls==reads,"untracked owner reached the reader-aware quote");
       require(independent.info().generation==registered.storage_info().generation,
           "independent ownership fixture selected a different generation");
     }
     report(1,false);
   }
   report(0,false);
-  std::cout<<"dense_untracked_reader detected=1 released=1 provider_calls=0\n";
+  std::cout<<"dense_untracked_reader detected=1 released=1 provider_calls=0 opt_in_refused=1\n";
 }
 
 void dense_fragmented_reclaim() {

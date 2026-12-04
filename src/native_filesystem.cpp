@@ -2880,18 +2880,18 @@ std::uint64_t NativeFilesystemWriter::indexed_append_floor() const noexcept {
 }
 detail::PagedPhysicalInspection::MetadataStep detail::PagedPhysicalInspection::advance_paired_metadata(
     const NativeFilesystemWriter& writer,const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,
-    std::uint64_t& work,const RangeVisitor& visitor) {
+    std::uint64_t& work,const RangeVisitor& visitor,bool allow_current_readers) {
   if(writer.poisoned() || !writer.impl_->indexed) {
     cursor={};
     return {};
   }
-  return advance_paired_metadata(*writer.impl_->objects.paged_if(),active,cursor,work,visitor);
+  return advance_paired_metadata(*writer.impl_->objects.paged_if(),active,cursor,work,visitor,allow_current_readers);
 }
 detail::PagedPhysicalInspection::MetadataProgress detail::PagedPhysicalInspection::confirm_paired_metadata(
     const NativeFilesystemWriter& writer,const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,
-    std::uint64_t& work) {
+    std::uint64_t& work,bool allow_current_readers) {
   if(writer.poisoned() || !writer.impl_->indexed)return MetadataProgress::unavailable;
-  return confirm_paired_metadata(*writer.impl_->objects.paged_if(),active,cursor,work);
+  return confirm_paired_metadata(*writer.impl_->objects.paged_if(),active,cursor,work,allow_current_readers);
 }
 std::optional<detail::PagedReaderOwnership> detail::PagedPhysicalInspection::reader_ownership(
     const NativeFilesystemWriter& writer,const std::shared_ptr<StoreByteIo>& active) {
