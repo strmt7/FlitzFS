@@ -832,6 +832,14 @@ retry. The `dense_append_demand` rows verify the same evidence through
 the ordinary indexed file-session write.
 [Refused append and retry evidence](evidence/cloud-refused-append-demand-2026-12-04.json)
 
+Use `dense_refused_append` to pair a real modeled refusal with the in-place
+estimate and a retry capped at its predicted backing end. Across each
+failure unit, compare the admitted end, check the stale receipt after
+reopen or publication and verify no provider calls during estimation.
+The capacity-pressure rows include an inactive image pinned by a reader.
+The automatic codec control uses the exact plan returned in each build.
+[In-place estimate cases](evidence/cloud-dense-refused-append-2026-12-04.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite

@@ -332,6 +332,14 @@ std::optional<NativeDenseReclaimEstimate> NativeVolumeFileReclaimer::estimate_de
   return dense->estimate_reclaim({active_->offset,active_->capacity},append_end,copy_end_bound,protected_growth,
       maximum_run_visits);
 }
+std::optional<NativeDenseAppendEstimate> NativeVolumeFileReclaimer::estimate_dense_append(
+    const PagedStoreAppendDemand& demand,std::uint64_t maximum_run_visits) const {
+  const auto* dense=active_->owner->dense_file;
+  if(!dense || phase_==Phase::failed || phase_==Phase::uncertain)return {};
+  const auto current=active_->extent();
+  if(current>demand.append_floor)return {};
+  return dense->estimate_append({active_->offset,active_->capacity},current,demand.required_end,maximum_run_visits);
+}
 bool NativeVolumeFileReclaimer::dense_work_pending(const NativeFileSession& session,NativeVolumeReclaimMode mode) const {
   const auto* dense=active_->owner->dense_file;
   if(mode==NativeVolumeReclaimMode::logical_only || mode==NativeVolumeReclaimMode::pack_short_inodes ||

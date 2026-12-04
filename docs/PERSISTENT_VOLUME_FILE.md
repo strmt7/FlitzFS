@@ -549,6 +549,16 @@ In the 4 KiB RAM replay, reopen advanced the floor by 32 KiB at the same
 checkpoint. Use the reported end as evidence for the exact attempt.
 [Refused append and retry evidence](evidence/cloud-refused-append-demand-2026-12-04.json)
 
+`NativeFileSession::estimate_refused_dense_append` prices that evidence
+against the current settled dense map. It checks the image, storage
+generation and append floor before counting runs from the region's
+current end through the planned end. The estimate reports whether the
+configured image can fit it and, if the configured backing can fit it,
+the resulting file-end bound. The query makes no provider calls and can
+price the active image while another image is pinned. Compare its bound
+with a separate provider observation when deciding whether retry can fit.
+[In-place refusal estimate evidence](evidence/cloud-dense-refused-append-2026-12-04.json)
+
 A subsequent signed-driver guest trace mounted each backing for three
 cycles with two files totaling 725,104 logical bytes after every burst.
 Each cycle wrote and flushed 16 revisions. The later cycles deleted and

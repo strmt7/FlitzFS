@@ -457,6 +457,25 @@ struct DenseVolumeBacking::Impl {
   bool tail_settled() const noexcept {
     return writable && !fenced && file && physical->contract().isolated_tail_truncation && dirty_groups.empty();
   }
+  bool append_accounting_ready() const noexcept {
+    return writable && !fenced && !anchor.move && !physical_writes_pending && !pending_release && dirty_groups.empty();
+  }
+  std::optional<std::uint64_t> file_end_bound(std::uint64_t occupied,std::uint64_t additional) const {
+    const auto capacity=count_slots(geometry.physical_limit);
+    if(additional>capacity-occupied)return {};
+    return (std::max)(physical_end,slot_end(occupied+additional));
+  }
+  std::optional<NativeDenseAppendEstimate> price_append(DenseLogicalRange source,std::uint64_t current_end,
+      std::uint64_t required_end,std::uint64_t* run_visits) const {
+    NativeDenseAppendEstimate result{physical_end,geometry.physical_limit,required_end<=source.bytes};
+    if(!result.image_fits)return result;
+    const auto begin=source.offset+current_end,end=source.offset+required_end;
+    const auto covered=begin!=end?(end-1)/unit+1-begin/unit:0;
+    const auto mapped=mapped_slots(begin,end,run_visits);
+    if(!mapped)return {};
+    result.file_end_bound=file_end_bound(used_slots,covered-*mapped);
+    return result;
+  }
 
   std::optional<std::uint64_t> shorten_to(std::uint64_t budget) const noexcept {
     const auto retained = retained_end();
@@ -1286,18 +1305,12 @@ std::optional<NativeDenseReclaimEstimate> DenseVolumeBacking::estimate_reclaim(D
   if(maximum_run_visits==0)return {};
   const std::shared_lock lock(state_->mutex);
   const auto limit=state_->geometry.logical_limit;
-  if(!state_->writable || state_->fenced || state_->anchor.move || state_->physical_writes_pending ||
-      state_->pending_release || !state_->dirty_groups.empty() || source.offset>limit ||
+  if(!state_->append_accounting_ready() || source.offset>limit ||
       source.bytes>limit-source.offset || source.offset%unit || source.bytes%unit ||
       !copy_end_bound || copy_end_bound>=append_end || append_end>source.bytes)return {};
 
   const auto used=state_->used_slots;
   const auto file_limit=state_->geometry.physical_limit;
-  const auto capacity=count_slots(file_limit);
-  const auto file_end_bound=[&](std::uint64_t occupied,std::uint64_t additional)->std::optional<std::uint64_t> {
-    if(additional>capacity-occupied)return {};
-    return (std::max)(state_->physical_end,slot_end(occupied+additional));
-  };
   auto* run_visits=maximum_run_visits?&*maximum_run_visits:nullptr;
   const auto source_slots=state_->mapped_slots(source.offset,source.offset+source.bytes,run_visits);
   if(!source_slots || !*source_slots)return {};
@@ -1305,21 +1318,29 @@ std::optional<NativeDenseReclaimEstimate> DenseVolumeBacking::estimate_reclaim(D
   result.deferred_image_fits=protected_growth<=source.bytes-append_end;
   result.early_image_fits=protected_growth<=source.bytes-copy_end_bound;
   if(result.deferred_image_fits) {
-    const auto begin=source.offset+append_end;
-    const auto end=begin+protected_growth;
-    const auto covered=protected_growth?(end-1)/unit+1-begin/unit:0;
-    const auto mapped=state_->mapped_slots(begin,end,run_visits);
-    if(!mapped)return {};
-    result.deferred_file_end_bound=file_end_bound(used,covered-*mapped);
+    const auto append=state_->price_append(source,append_end,append_end+protected_growth,run_visits);
+    if(!append)return {};
+    result.deferred_file_end_bound=append->file_end_bound;
   }
   if(result.early_image_fits) {
     const auto full_slots=1+(copy_end_bound+protected_growth-1)/unit;
-    result.early_file_end_bound=file_end_bound(used,full_slots);
-    const auto copy_peak=file_end_bound(used,1+(copy_end_bound-1)/unit);
-    const auto append_peak=file_end_bound(used-*source_slots,full_slots);
+    result.early_file_end_bound=state_->file_end_bound(used,full_slots);
+    const auto copy_peak=state_->file_end_bound(used,1+(copy_end_bound-1)/unit);
+    const auto append_peak=state_->file_end_bound(used-*source_slots,full_slots);
     if(copy_peak && append_peak)result.early_file_end_after_release_bound=(std::max)(*copy_peak,*append_peak);
   }
   return result;
+}
+
+std::optional<NativeDenseAppendEstimate> DenseVolumeBacking::estimate_append(DenseLogicalRange source,
+    std::uint64_t current_end,std::uint64_t required_end,std::uint64_t maximum_run_visits) const {
+  if(!maximum_run_visits)return {};
+  const std::shared_lock lock(state_->mutex);
+  const auto limit=state_->geometry.logical_limit;
+  if(!state_->append_accounting_ready() || source.offset>limit || source.bytes>limit-source.offset ||
+      !source.bytes || source.offset%unit || source.bytes%unit || current_end>source.bytes || required_end<current_end)
+    return {};
+  return state_->price_append(source,current_end,required_end,&maximum_run_visits);
 }
 
 std::uint64_t DenseVolumeBacking::trailing_run_start(std::uint64_t begin, std::uint64_t end) const {

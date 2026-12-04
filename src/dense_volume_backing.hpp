@@ -59,6 +59,14 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo {
   /// @return Complete estimates, or empty for unsettled input, unsupported geometry or exhausted work.
   std::optional<NativeDenseReclaimEstimate> estimate_reclaim(DenseLogicalRange source,std::uint64_t append_end,
       std::uint64_t copy_end_bound,std::uint64_t protected_growth,std::optional<std::uint64_t> maximum_run_visits={}) const;
+  /// Price the same logical interval used by the active region's write admission.
+  /// @param[in] source Aligned extent reserved for the active image.
+  /// @param[in] current_end Current image-region extent relative to its start.
+  /// @param[in] required_end Planned image end relative to its start.
+  /// @param[in] maximum_run_visits Budget for counting overlapping allocation runs.
+  /// @return In-place estimate, or empty for an unsettled or unavailable map.
+  std::optional<NativeDenseAppendEstimate> estimate_append(DenseLogicalRange source,std::uint64_t current_end,
+      std::uint64_t required_end,std::uint64_t maximum_run_visits) const;
   // A contiguous suffix contained in one mapped run and physical directory.
   std::uint64_t trailing_run_start(std::uint64_t begin, std::uint64_t end) const;
   void admit_range_write(std::uint64_t projected, std::uint64_t additional) override;

@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 161,419 lines with no pending
+coverage. The current inventory has 501 files and 161,563 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -815,6 +815,13 @@ original baseline.
 | [Indexed capacity translation](../../src/native_indexed_volume.cpp) | `dabf3afaf9107e39e1dc45ff37989eae12fecfa9` | 1–3,699 | Forward complete demand through a recoverable failure and retain the terminal writer check. |
 | [Refusal demand controls](../../tests/test_paged_store.cpp) | `0aaa31416ed9d346928b2fd4e96fad3b444e1aab` | 1–989 | Distinguish early and complete image limits, write budgets and encoded provider refusals without altering durable data. |
 | [File-session demand replay](../../tests/test_native_volume_file.cpp) | `85023013ce750cf9ec38ab9852028c861594ce3e` | 1–5,381 | Observe the floor at reopen, then match the provider refusal and retry on the same writer. |
+| [Dense in-place append contract](../../include/flitzfs/native_session.hpp) | `d319a6cb32360d6aa2fd53331bf38959707f3e13` | 1–756 | Report configured image and backing capacity for a bound refusal observation. |
+| [Dense append range contract](../../src/dense_volume_backing.hpp) | `796e513c3917942e62472dbf2c2e887ed1eb9664` | 1–88 | Price the active region interval within the supplied run budget. |
+| [Shared dense append accounting](../../src/dense_volume_backing.cpp) | `87089e14890d1672de8435b21c1845e3b2f1ddde` | 1–1,409 | Check settled ownership and count mapped slots for both in-place query routes. Preserve the copy and retained-reader estimates. |
+| [Native refusal checkpoint binding](../../src/native_session.cpp) | `d889d4bf0453f3315920e156cfbadba8ac9fdcf0` | 1–2,304 | Compare the source image, generation and floor before reading the allocator map. |
+| [In-place reclaimer route](../../src/native_volume_file_reclaimer.hpp) | `f85cfd4a75d66beffd96ee75a630c70c1c5bb14d` | 1–90 | Forward complete demand to the current active image range. |
+| [In-place region pricing](../../src/native_volume_file.cpp) | `fc7ef753bc1f4ee0543023112fd3ca163d8db457` | 1–982 | Use the active extent for the allocation count while preserving pinned ranges. |
+| [Bound in-place refusal controls](../../tests/test_native_volume_file.cpp) | `2d4fdca0c770f70aabe8ce6c8d9102366e540bfc` | 1–5,463 | Replay exact bounds and pressure limits with stale floor, image and generation controls and separate codec builds. |
 | [Shadow opportunity SDK fixture](../../tests/test_winfsp_controller.cpp) | `7ad0691b6d4454e7f9800aa9859279d8bb17850a` | 1–5,824 | Check stale and foreground refusal, attach a fresh observation and replay the existing compaction and reopen. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |

@@ -865,6 +865,15 @@ std::optional<NativeDenseReclaimEstimate> NativeFileSession::estimate_dense_recl
   return impl_->persistent_reclaimer->estimate_dense_reclaim(impl_->writer.indexed_append_floor(),
       impl_->writer.indexed_compacted_end_bound(),foreground->layout.isolation_unit,protected_growth,maximum_run_visits);
 }
+std::optional<NativeDenseAppendEstimate> NativeFileSession::estimate_refused_dense_append(
+    const PagedStoreAppendDemand& demand,std::uint64_t maximum_run_visits) const {
+  if(poisoned() || !maximum_run_visits || !impl_->persistent_reclaimer || !impl_->volume || !impl_->volume->head ||
+      impl_->volume->head->info().selection.sealed_range || demand.required_end<=demand.append_floor)return {};
+  const auto [image,generation]=read_ahead_checkpoint();
+  if(!generation || demand.image!=image || demand.source_generation!=generation ||
+      !demand.append_floor || demand.append_floor!=impl_->writer.indexed_append_floor())return {};
+  return impl_->persistent_reclaimer->estimate_dense_append(demand,maximum_run_visits);
+}
 NativeDenseReclaimAdvice NativeFileSession::advise_dense_reclaim(const NativeDenseReclaimQuery& query) const {
   if(!query.provider_file_end || query.growth_before_release>query.protected_growth)return {};
   const bool early_release=query.growth_before_release && *query.growth_before_release<query.protected_growth;

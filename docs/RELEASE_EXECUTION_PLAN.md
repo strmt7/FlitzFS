@@ -552,6 +552,18 @@ refusal and retry. A copy-first comparison needs a growth estimate for the
 new image.
 [Exact refusal and retry evidence](evidence/cloud-refused-append-demand-2026-12-04.json)
 
+The in-place query now filters exact refusal evidence by image, generation
+and append floor, then prices the current allocation map within a run
+budget. The two raw RAM retries matched the modeled backing end exactly.
+Retaining the prior image after a switch left the active estimate
+available. The fixture distinguished an external provider refusal from
+the dense backing's configured limit. For the automatic-policy control,
+a 256 KiB payload consumed 640 KiB of protected space with codec-free
+fallback and 128 KiB with Zstandard. Both retries matched their predicted
+backing ends. Measure provider headroom from the opened file before
+applying these results on a mounted trace.
+[In-place refusal and provider-capacity replay](evidence/cloud-dense-refused-append-2026-12-04.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

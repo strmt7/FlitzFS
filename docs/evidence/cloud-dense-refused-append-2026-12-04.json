@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T00:27:57+00:00",
+  "base_commit": "c8f516dd7caffc4e46f7f7bed3858db8b2b6b783",
+  "base_tree": "f8874564f511bfb6617bd0cd2dff990f1b6a2448",
+  "source_blobs": {
+    "include/flitzfs/native_session.hpp": "d319a6cb32360d6aa2fd53331bf38959707f3e13",
+    "src/dense_volume_backing.cpp": "87089e14890d1672de8435b21c1845e3b2f1ddde",
+    "src/dense_volume_backing.hpp": "796e513c3917942e62472dbf2c2e887ed1eb9664",
+    "src/native_session.cpp": "d889d4bf0453f3315920e156cfbadba8ac9fdcf0",
+    "src/native_volume_file.cpp": "fc7ef753bc1f4ee0543023112fd3ca163d8db457",
+    "src/native_volume_file_reclaimer.hpp": "f85cfd4a75d66beffd96ee75a630c70c1c5bb14d",
+    "tests/test_native_volume_file.cpp": "2d4fdca0c770f70aabe8ce6c8d9102366e540bfc"
+  },
+  "scope": "Linux x64 Release dense backing RAM at 4 KiB and 64 KiB failure units. Raw and codec-enabled builds, and Windows x64 cross syntax.",
+  "method": "Take the complete demand from an actual modeled provider refusal and price the active logical interval without provider calls. Verify the configured image and backing limit controls and replay the refused operation with the provider allowed exactly to the predicted backing end. Check the same-generation floor change after reopen, an unrelated image, a zero run budget, and the generation change after retry. Also exercise the recently published image with its prior reader pinned and an automatic-codec foreground policy.",
+  "boundary": "The result prices in-place allocation at the current map. It has no estimate for a different image or independent observation of the provider's available space. The provider admits the retry.",
+  "measurements": {
+    "raw_retry": [
+      {
+        "unit": 4096,
+        "floor": 589824,
+        "current_end": 1114112,
+        "projected_end": 1572864,
+        "admitted_end": 1572864,
+        "live_receipt_current": 0
+      },
+      {
+        "unit": 65536,
+        "floor": 1835008,
+        "current_end": 2359296,
+        "projected_end": 2883584,
+        "admitted_end": 2883584,
+        "live_receipt_current": 1
+      }
+    ],
+    "pinned_reader_capacity_controls": [
+      {
+        "unit": 4096,
+        "pressure": "provider_ceiling",
+        "early": 1,
+        "image_fits": 1,
+        "projected_end": 1376256,
+        "provider_ceiling": 1310720
+      },
+      {
+        "unit": 4096,
+        "pressure": "configured_backing_limit",
+        "early": 1,
+        "image_fits": 1,
+        "projected_end": 0,
+        "provider_ceiling": 1310720
+      },
+      {
+        "unit": 65536,
+        "pressure": "provider_ceiling",
+        "early": 1,
+        "image_fits": 1,
+        "projected_end": 3145728,
+        "provider_ceiling": 3014656
+      },
+      {
+        "unit": 65536,
+        "pressure": "configured_backing_limit",
+        "early": 1,
+        "image_fits": 1,
+        "projected_end": 0,
+        "provider_ceiling": 3014656
+      }
+    ],
+    "automatic_codec_policy": {
+      "raw_build": {
+        "zstd": 0,
+        "payload": 262144,
+        "image_growth": 655360,
+        "projected_end": 1703936,
+        "admitted_end": 1703936
+      },
+      "codec_enabled_build": {
+        "zstd": 1,
+        "payload": 262144,
+        "image_growth": 131072,
+        "projected_end": 1179648,
+        "admitted_end": 1179648
+      }
+    }
+  },
+  "prior_forecast_rows_matched": 16,
+  "prior_demand_rows_matched": 2,
+  "linux_compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "linux_ctest_names": [
+    "bounded_native_filesystem",
+    "bounded_paged_object_store",
+    "bounded_paged_compact_roots",
+    "bounded_native_name_index",
+    "bounded_native_indexed_volume",
+    "bounded_native_indexed_reopen_replicas",
+    "bounded_native_indexed_inline_files",
+    "bounded_native_indexed_packed_inodes",
+    "bounded_native_indexed_ownership_shadow",
+    "bounded_native_volume_file",
+    "bounded_native_volume_file_selected_recovery",
+    "bounded_native_volume_file_repair_recovery",
+    "bounded_native_volume_file_range_publication_cuts",
+    "bounded_native_volume_file_packed_range",
+    "bounded_native_volume_file_dense_allocation",
+    "bounded_native_volume_file_dense_session",
+    "bounded_native_volume_file_dense_session_cuts",
+    "bounded_native_volume_file_dense_tail",
+    "bounded_native_volume_file_dense_cross_group",
+    "bounded_native_volume_file_catalog_ranges",
+    "bounded_native_volume_file_near_full_seal",
+    "bounded_native_volume_file_private_seal_credit",
+    "bounded_native_volume_file_sealed_ranges",
+    "bounded_native_volume_file_overwrite_rename_cuts"
+  ],
+  "linux_raw": {
+    "passed": 24,
+    "test_binary_sha256": "73c0239c3a177f4c576ce23b5e1253716ca0df4421f18c1f9aea8e89d8f54ba4",
+    "logs_sha256": {
+      "raw-ctest.log": "18f5cc49ddb00c3339c953d7920565e84c05edf8798253ff983cde8c0ea0416f",
+      "raw-final-build.log": "4bad558b52efadeaf3d549809849bf6780c4d815b440dac7202ab35b59568fca",
+      "raw-build.log": "6ab6c7bb1c4100ffefdd8f70d26981eb9e23ad95fd87e313187c8f902f58d08b"
+    }
+  },
+  "linux_codecs": {
+    "passed": 24,
+    "test_binary_sha256": "8d551f02a03affa374de30fb8a7fcbcd3e36c38ac4c06680418a96d40a7fd332",
+    "logs_sha256": {
+      "codecs-ctest.log": "6e4efa8f5d93a13dad32713ee8a88e9b066fc6993aa762999558c361a2a7be2d",
+      "codecs-final-build.log": "6ab6c7bb1c4100ffefdd8f70d26981eb9e23ad95fd87e313187c8f902f58d08b"
+    },
+    "codec_source_commits": {
+      "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+      "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    }
+  },
+  "windows_syntax": {
+    "compiler": [
+      "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+      "Target: x86_64-w64-windows-gnu",
+      "Thread model: posix"
+    ],
+    "translation_units": [
+      "src/dense_volume_backing.cpp",
+      "src/native_volume_file.cpp",
+      "src/native_session.cpp",
+      "tests/test_native_volume_file.cpp"
+    ],
+    "mode": "Windows x64 C++20, _WIN32_WINNT=0x0A00, documentation diagnostics as errors and normalized warning parity with the parent source",
+    "unchanged_baseline_warnings": 22,
+    "logs_sha256": {
+      "windows-syntax.log": "247dca2c7f348b3f68ba2b3738c3e35cbbc8a5df9be962f7bf45f63434dcf9ee",
+      "windows-baseline-syntax.log": "d9b54ba595ea31bce5e6bb809f6873f2f40e780ca7bfc69f514626b87055d291"
+    }
+  }
+}

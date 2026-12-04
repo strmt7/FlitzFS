@@ -2866,6 +2866,19 @@ void dense_reclaim_capacity() {
             (image_shortfall==0 && std::string_view(error.what())==expected),"foreground write hit the wrong capacity constraint");
         require(!session.poisoned() && backing->bytes.calls==calls && session.snapshot().sequence()==sequence &&
             session.read(file,0,kNativeExtentBytes)==current(acknowledged),"capacity refusal changed the live acknowledged state");
+        if(const auto& demand=error.append_demand()) {
+          const auto queries=backing->bytes.read_calls,admissions=backing->admission_calls();
+          const auto in_place=session.estimate_refused_dense_append(*demand,64);
+          require(in_place && backing->bytes.read_calls==queries && backing->admission_calls()==admissions &&
+              backing->bytes.calls==calls,"refused append estimate used provider I/O or lost its checkpoint");
+          require(in_place->image_fits==(pressure!=Pressure::image) &&
+              in_place->file_end_bound.has_value()==(pressure==Pressure::backing) &&
+              (pressure!=Pressure::backing || *in_place->file_end_bound>backing_limit),
+              "refused append estimate did not distinguish the three capacity limits");
+          std::cout<<"dense_refusal_pressure unit="<<unit<<" pressure="<<static_cast<unsigned>(pressure)<<" early="<<early
+              <<" image_fits="<<in_place->image_fits<<" projected_end="<<in_place->file_end_bound.value_or(0)
+              <<" provider_ceiling="<<backing_limit<<'\n';
+        }
         verify_replay(current(acknowledged));
         break;
       }
@@ -3140,6 +3153,18 @@ void dense_reclaim_growth_history() {
         backing->bytes.calls==calls,"a no-op write reported protected append growth");
     {
       const auto oversized=data(3*kNativeExtentBytes,1121);
+      const auto original_capacity=backing->bytes.capacity;
+      backing->bytes.capacity=backing->extent();
+      std::optional<PagedStoreAppendDemand> live_demand;
+      try {
+        (void)session.write(handle,0,oversized);
+        throw std::runtime_error("live demand fixture did not reach provider refusal");
+      }catch(const NativeFsError& error) {
+        live_demand=error.append_demand();
+        require(error.code()==NativeFsErrorCode::limit && live_demand && backing->bytes.calls==calls &&
+            live_demand->append_floor==before_noop,"live provider refusal lost its append floor");
+      }
+      backing->bytes.capacity=original_capacity;
       auto copy=DenseTailRam::replay(*backing);
       auto control=NativeVolumeFile::resume(copy,id(81),raw);
       const auto file=control.open("payload",{true,true,false});
@@ -3147,6 +3172,8 @@ void dense_reclaim_growth_history() {
       require(generation==session.snapshot().storage_info().generation,"demand control changed the source checkpoint");
       const auto space=control.indexed_volume_space();
       const auto floor=space.total_bytes-space.free_bytes;
+      const auto live_estimate=control.estimate_refused_dense_append(*live_demand,64);
+      require(live_estimate.has_value()==(floor==before_noop),"same-generation reopen accepted a stale floor");
       const auto prior_calls=copy->bytes.calls;
       const auto capacity=copy->bytes.capacity;
       copy->bytes.capacity=copy->extent();
@@ -3161,14 +3188,34 @@ void dense_reclaim_growth_history() {
             copy->bytes.calls==prior_calls && control.indexed_volume_space().free_bytes==space.free_bytes &&
             control.read(file,0,kNativeMaxReadBytes)==expected,"provider refusal changed the acknowledged state or lost its demand");
       }
-      copy->bytes.capacity=capacity;
+      const auto reads=copy->bytes.read_calls,admissions=copy->admission_calls();
+      const auto in_place=control.estimate_refused_dense_append(*demand,64);
+      require(in_place && in_place->image_fits && in_place->file_end_bound &&
+          in_place->file_end==copy->extent() && *in_place->file_end_bound>copy->extent() &&
+          *in_place->file_end_bound<=capacity && copy->bytes.read_calls==reads &&
+          copy->admission_calls()==admissions && copy->bytes.calls==prior_calls,
+          "exact refusal did not price current allocation without provider I/O");
+      auto stale=*demand;
+      stale.image=id(84);
+      require(!control.estimate_refused_dense_append(stale,64) && !control.estimate_refused_dense_append(*demand,0),
+          "in-place refusal estimate accepted an unrelated image or an empty budget");
+      auto oversized_plan=*demand;
+      oversized_plan.required_end=space.total_bytes+unit;
+      const auto overflow=control.estimate_refused_dense_append(oversized_plan,64);
+      require(overflow && !overflow->image_fits && !overflow->file_end_bound,
+          "in-place refusal estimate ignored the configured image limit");
+      copy->bytes.capacity=*in_place->file_end_bound;
       const auto written=control.write(file,0,oversized);
       require(written.bytes==oversized.size() && written.transaction.storage.physical_end==demand->required_end &&
-          control.read(file,0,kNativeMaxReadBytes)==oversized,"retry disagrees with the refused encoded plan");
+          control.read(file,0,kNativeMaxReadBytes)==oversized && copy->peak_admitted_end()==*in_place->file_end_bound &&
+          !control.estimate_refused_dense_append(*demand,64),"retry disagrees with the estimate or retained stale advice");
       control.cleanup(file,false);
       control.close(file);
       std::cout<<"dense_append_demand unit="<<unit<<" live_floor="<<before_noop<<" reopened_floor="<<floor
           <<" source_generation="<<generation<<" required_end="<<demand->required_end<<'\n';
+      std::cout<<"dense_refused_append unit="<<unit<<" floor="<<floor<<" current_end="<<in_place->file_end
+          <<" projected_end="<<*in_place->file_end_bound<<" admitted_end="<<copy->peak_admitted_end()
+          <<" live_receipt_current="<<live_estimate.has_value()<<'\n';
     }
 
     const auto expanded=write(kNativeExtentBytes-80,data(80,1122),with_storage);
@@ -3202,6 +3249,40 @@ void dense_reclaim_growth_history() {
         <<" metadata_only="<<witness.indexed_append->protected_bytes
         <<" refused_preserved=1 noop_empty=1 image_reset=1\n";
   }
+}
+
+void dense_automatic_refusal_estimate() {
+  const auto backing=std::make_shared<DenseTailRam>();
+  constexpr StoreCompressionOptions automatic{StoreCompressionMode::automatic,3,false};
+  auto session=NativeVolumeFile::create_dense(backing,backing->bytes.capacity,id(81),id(82),limits,automatic);
+  session.create_entry("payload");
+  const auto handle=session.open("payload",{true,true,false});
+  const Bytes payload(4*kNativeExtentBytes,std::byte{0x68});
+  backing->bytes.capacity=0;
+  std::optional<PagedStoreAppendDemand> demand;
+  try {
+    (void)session.write(handle,0,payload);
+    throw std::runtime_error("compressed refusal fixture admitted an exhausted provider");
+  }catch(const NativeFsError& error) {
+    demand=error.append_demand();
+    require(error.code()==NativeFsErrorCode::limit && demand,"automatic refusal fixture lost the completed plan");
+  }
+  const auto reads=backing->bytes.read_calls,admissions=backing->admission_calls();
+  const auto calls=backing->bytes.calls;
+  const auto estimate=session.estimate_refused_dense_append(*demand,64);
+  require(estimate && estimate->image_fits && estimate->file_end_bound && backing->bytes.read_calls==reads &&
+      backing->bytes.calls==calls && backing->admission_calls()==admissions,"exact encoded demand was not priced in place");
+  const auto image_growth=demand->required_end-demand->append_floor;
+  if(store_zstd_available())require(image_growth<payload.size(),"codec build did not produce the expected compressed extent");
+  backing->bytes.capacity=*estimate->file_end_bound;
+  const auto written=session.write(handle,0,payload);
+  require(written.transaction.storage.physical_end==demand->required_end &&
+      backing->peak_admitted_end()==*estimate->file_end_bound && session.read(handle,0,kNativeMaxReadBytes)==payload,
+      "compressed retry disagrees with the settled allocation forecast");
+  session.cleanup(handle,false);
+  session.close(handle);
+  std::cout<<"dense_refused_append_codec zstd="<<store_zstd_available()<<" payload="<<payload.size()<<" image_growth="<<image_growth
+      <<" projected_end="<<*estimate->file_end_bound<<" admitted_end="<<backing->peak_admitted_end()<<'\n';
 }
 
 void dense_reclaim_growth_forecast() {
@@ -5233,6 +5314,7 @@ int main(int argc,char** argv){
       dense_reclaim_capacity();
       dense_fragmented_reclaim();
       dense_reclaim_growth_history();
+      dense_automatic_refusal_estimate();
       dense_reclaim_growth_forecast();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";

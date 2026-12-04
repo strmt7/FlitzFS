@@ -150,6 +150,13 @@ struct NativeDenseSealFootprint {
   std::optional<std::uint64_t> sealed_fully_packed_bound, sealed_with_advice_fully_packed_bound;
   std::optional<std::uint64_t> staging_file_bound, staging_with_advice_file_bound;
 };
+/// In-place append capacity in the settled dense allocation map.
+struct NativeDenseAppendEstimate {
+  std::uint64_t file_end=0,file_limit=0;
+  bool image_fits=false;
+  /// Empty when the configured image or backing limit cannot fund the append.
+  std::optional<std::uint64_t> file_end_bound{};
+};
 /// Current byte budgets for a preserved-encoding dense image copy.
 struct NativeDenseReclaimEstimate {
   std::uint64_t source_append_end=0,source_mapped_bytes=0,copy_end_bound=0;
@@ -368,6 +375,13 @@ class NativeFileSession final {
   /// @param[in] maximum_run_visits Shared budget for allocation run counts, in addition to fixed tree lookups and boundary probes.
   /// @return Complete estimate, or empty when unavailable or the budget is zero or exhausted.
   std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim(std::uint64_t protected_growth,
+      std::uint64_t maximum_run_visits) const;
+  /// Price an exact refused append in place on the serialized session owner.
+  /// Uses the settled map without provider I/O or write admission.
+  /// @param[in] demand Completed encoded plan reported by a capacity refusal.
+  /// @param[in] maximum_run_visits Budget for counting the append's allocation runs.
+  /// @return Configured-capacity estimate, or empty for a stale plan or unavailable accounting.
+  std::optional<NativeDenseAppendEstimate> estimate_refused_dense_append(const PagedStoreAppendDemand& demand,
       std::uint64_t maximum_run_visits) const;
   /// Price a dense append opportunity on the serialized session owner.
   /// This consumes a supplied observation and makes no provider calls.
