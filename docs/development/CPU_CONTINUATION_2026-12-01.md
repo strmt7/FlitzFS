@@ -607,11 +607,12 @@ execution and mounted client behavior in the Windows hardware run.
    the mounted client, then check a new write after reopening. Use the paired
    evidence to choose a mounted policy and repeat on the proposed supported
    backing before accepting S3.
-   The initial read-only trace now records 128 scheduled uncached requests
-   per arm. Its verifier binds source and client receipts, distinguishes
-   late issuance from `ReadFile` time and counts observed overlap with each
-   maintenance turn. Check the first hosted receipts before extending the
-   trace to alternating read/write bursts and repeated allocation cycles.
+   The initial read-only trace passed all 128 scheduled uncached requests
+   per arm. Independent replay of its receipts found two overlapping reads
+   for single-unit retirement and one for grouped retirement. Increase
+   exposure with multiple fresh epochs and alternating read/write bursts.
+   Record the overlap counts alongside the ordinary latency samples and
+   follow repeated allocation cycles through fresh writable reopen.
    [Scheduled read protocol](../BENCHMARK_PROTOCOL.md#replay-scheduled-reads-during-interior-reclamation) ·
    [Source and local checks](../evidence/cloud-mounted-retirement-load-2026-12-04.json)
 
@@ -1239,6 +1240,14 @@ Before enabling automatic retirement, implement these steps.
    respectively. Repeat the selector and fence trace on the supported client
    and confirm the provider reports the expected writes and flushes.
    [Indexed handoff comparison](../BENCHMARK_PROTOCOL.md#measure-indexed-compaction-handoff)
+7. Reopen each compatibility case through the ordinary writer on a private
+   RAM copy. Keep the historical writer's packed refusal at zero writes and
+   fences. For supported images, confirm the selected image and logical
+   sequence after attach, verify the held reader and independently recover
+   the newly acknowledged edit. Record repairs to the pre-final-fence cuts
+   before counting mutation costs. Carry the same acceptance and refusal
+   trace into installed Windows qualification.
+   [Writable compatibility evidence](../evidence/cloud-packed-inode-writable-reopen-2026-12-04.json)
 
 ### E10 · Candidate materials and delivery
 

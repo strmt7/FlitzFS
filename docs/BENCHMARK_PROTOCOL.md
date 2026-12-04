@@ -1702,12 +1702,23 @@ boundaries, counts the requests whose `ReadFile` interval overlaps an owner
 turn, and confirms exact payload agreement and mount cleanup. The earlier
 aligned probe measures callback queue timing.
 
-The scheduled trace covers short read-only foreground demand on one guest.
-Check the overlap count before interpreting any latency change. Repeated
-comparisons, mixed reads and writes, longer-lived pins, occupied capacity under
-churn and fresh writable reopen on a supported installed backing advance the
-release gate.
-[Scheduled read evidence contract](evidence/cloud-mounted-retirement-load-2026-12-04.json)
+The first hosted run reconciled the three binary records from each arm and
+verified all 384 reads. Both retirement arms released 128 KiB and recovered the
+same payload as the foreground control. The longest `ReadFile` in each
+retirement arm overlapped a retirement turn.
+
+| Observed arm | Overlapping reads | `ReadFile` maximum | Scheduled-to-completion p95 | Backing flushes |
+| --- | ---: | ---: | ---: | ---: |
+| Foreground only | 0 | 300.4 μs | 827.6 μs | 0 |
+| Single-unit retirement | 2 | 763.2 μs | 869.3 μs | 4 |
+| Grouped retirement | 1 | 858.9 μs | 787.6 μs | 2 |
+
+The three overlaps describe one short read-only trace on a disposable guest.
+Repeat the arms in alternating order across multiple independent epochs,
+record the overlap count and extend to mixed reads and writes. Carry the
+same held-reader, occupied-capacity and fresh writable reopen checks to the
+supported installed backing.
+[Scheduled read results and binary receipts](evidence/cloud-mounted-retirement-load-2026-12-04.json)
 
 ### Compare reclamation decision work
 

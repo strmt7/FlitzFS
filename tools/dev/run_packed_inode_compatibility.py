@@ -24,7 +24,7 @@ def free_fixture_bytes(root):
     return space.f_bavail * space.f_frsize, space.f_frsize
 
 
-def run_matrix(programs, root, progress=None, *, check_range=False):
+def run_matrix(programs, root, progress=None, *, check_range=False, check_writable=False):
     progress = {} if progress is None else progress
     progress["completed_cases"] = 0
     initial_free, _ = free_fixture_bytes(root)
@@ -65,6 +65,13 @@ def run_matrix(programs, root, progress=None, *, check_range=False):
             raise RuntimeError(f"{reader} {args} exited {result.returncode}: {result.stderr.decode()}")
         return result
 
+    def observe(reader, action, unit, path, refusal):
+        expected = "refuse" if refusal else "accept"
+        result = execute(reader, [action, unit, path, expected]).stdout.decode().strip()
+        status, *fields = result.split()
+        counts = {key: int(value) for key, value in (field.split("=", 1) for field in fields)}
+        return {"status": status, **counts}
+
     def inspect_both(name, unit, activation):
         progress["fixture"] = name
         path = root / name
@@ -72,14 +79,12 @@ def run_matrix(programs, root, progress=None, *, check_range=False):
         observations = {}
         for reader in ("prepacked", "current"):
             refusal = activation == "packed" and reader == "prepacked"
-            expected = "refuse" if refusal else "accept"
-            result = execute(reader, ["inspect", unit, path, expected]).stdout.decode().strip()
-            status, *fields = result.split()
-            counts = {key: int(value) for key, value in (field.split("=", 1) for field in fields)}
+            observed = observe(reader, "inspect", unit, path, refusal)
             expected_status = "unsupported_indexed_root" if refusal else "exact"
-            if status != expected_status or counts.get("writes") != 0 or counts.get("fences") != 0 or digest(path) != initial:
-                raise RuntimeError(f"{reader} returned a different recovery result for {name}: {result}")
-            observations[reader] = {"status": status, **counts}
+            if (observed["status"] != expected_status or observed.get("writes") != 0 or
+                    observed.get("fences") != 0 or digest(path) != initial):
+                raise RuntimeError(f"{reader} returned a different recovery result for {name}: {observed}")
+            observations[reader] = observed
         if activation == "inline" and observations["prepacked"] != observations["current"]:
             raise RuntimeError(f"Readers selected different inline checkpoints for {name}")
         leaf = name + ".export"
@@ -91,6 +96,27 @@ def run_matrix(programs, root, progress=None, *, check_range=False):
         discard(leaf)
         record = {"file": name, "sha256": initial, "physical_bytes": path.stat().st_size,
                   "activation": activation, "readers": observations, "cli_export_sha256": export_digest}
+        if check_writable:
+            writers = {}
+            for reader, inspected in observations.items():
+                refusal = inspected["status"] == "unsupported_indexed_root"
+                observed = observe(reader, "writable", unit, path, refusal)
+                expected = "unsupported_indexed_root" if refusal else "writable_exact"
+                if observed["status"] != expected or digest(path) != initial:
+                    raise RuntimeError(f"{reader} returned an inconsistent writable result for {name}: {observed}")
+                if refusal:
+                    valid = all(observed.get(key) == 0 for key in
+                                ("attach_writes", "attach_fences", "mutation_writes", "mutation_fences"))
+                else:
+                    valid = (observed["attach_checkpoint"] >= inspected["checkpoint"] and
+                             (observed["attach_writes"] == 0 or observed["degraded_input"] == 1) and
+                             observed["mutation_writes"] > 0 and observed["mutation_fences"] > 0 and
+                             observed["checkpoint"] > observed["attach_checkpoint"] and
+                             observed["sequence"] > inspected["sequence"])
+                if not valid:
+                    raise RuntimeError(f"{reader} did not confirm the writable compatibility result for {name}: {observed}")
+                writers[reader] = observed
+            record["writable_readers"] = writers
         if check_range:
             offset, length = 2 * 65536 - 30, 96
             leaf = name + ".range"
@@ -186,6 +212,7 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--ram-root", type=Path, default=Path("/dev/shm"), help="parent directory on Linux tmpfs")
     parser.add_argument("--check-range", action="store_true", help="check the current CLI's selected range recovery")
+    parser.add_argument("--check-writable", action="store_true", help="check writable reopen, refusal and an acknowledged edit on a RAM copy")
     args = parser.parse_args()
     if args.report.exists():
         raise FileExistsError(args.report)
@@ -206,7 +233,7 @@ def main():
     root = Path(tempfile.mkdtemp(prefix="flitzfs-packed-inode-compat-", dir=ram))
     progress = {"phase": "running_matrix"}
     try:
-        rows = run_matrix(programs, root, progress, check_range=args.check_range)
+        rows = run_matrix(programs, root, progress, check_range=args.check_range, check_writable=args.check_writable)
         progress["phase"] = "checking_executables"
         if {name: digest(path) for name, path in programs.items()} != executables:
             raise RuntimeError("An executable changed during the compatibility run")

@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 166,615 lines with no pending
+coverage. The current inventory has 504 files and 166,712 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1545,6 +1545,13 @@ for the full product criteria.
 | [Packing admission](../../src/native_maintenance.cpp) | `9d4a897632351a7bd1f276c4c5091d1e37562a42` | 1–1,804 | Choose the existing bound by geometry while preserving its checkpoint-scoped refusal and preparation path. |
 | [Matched corpus profile](../../tests/profile_dense_rewrite.cpp) | `ef07f90ee340dcd7847817412ec8574f52a2eb7c` | 1–824 | Compare explicit and automatic admission and report the full durable image digest after recovery. |
 | [Packing-floor controls](../../tests/test_native_group_maintenance.cpp) | `7fc36a8c607a415f380b946261a06371d68e7331` | 1–5,826 | Check the explicit unscreened path, the ordinary controller's refusal and a profitable pack at 64 KiB. |
+
+### Historical writable reopen and acknowledged recovery
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Compatibility fixture](../../tools/dev/packed_inode_compatibility.cpp) | `2ef92872e54d976e398033fb5e65b8ff331e9c97` | 1–276 | Compare old and current writable admission, degraded checkpoint repair, a held snapshot and independent recovery of the new edit. |
+| [Compatibility runner](../../tools/dev/run_packed_inode_compatibility.py) | `a599cf2d7b96f46abd72fff1111fec19779bd8d9` | 1–252 | Preserve read-only results and optionally bind writable outcomes to the same image, checkpoint and independently verified export. |
 
 ### Verification after review
 

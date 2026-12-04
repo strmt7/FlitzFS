@@ -10,20 +10,217 @@
   "arrival_trace": {
     "requests_per_arm": 128,
     "request_bytes": 4096,
-    "alternating_offsets": [0, 4096],
+    "alternating_offsets": [
+      0,
+      4096
+    ],
     "scheduled_interval_microseconds": 1000,
     "outstanding_client_requests": 1,
-    "arms": ["foreground only", "two single-unit retirements", "one grouped retirement"],
+    "arms": [
+      "foreground only",
+      "two single-unit retirements",
+      "one grouped retirement"
+    ],
     "reclaimed_bytes_each_retirement_arm": 131072,
     "clock": "Same machine QueryPerformanceCounter, with independent absolute timestamps from the client and owner.",
-    "distributions": ["issue lateness", "ReadFile duration", "scheduled-to-completion latency"],
-    "owner_observations": ["admitted scan turns and work", "busy offers", "owner turn and flush intervals", "read overlap with an owner turn"]
+    "distributions": [
+      "issue lateness",
+      "ReadFile duration",
+      "scheduled-to-completion latency"
+    ],
+    "owner_observations": [
+      "admitted scan turns and work",
+      "busy offers",
+      "owner turn and flush intervals",
+      "read overlap with an owner turn"
+    ]
   },
   "local_validation": {
     "report_controls_passed": 16,
-    "new_controls": ["late issuance and ReadFile distributions", "same-read overlap and owner flush durations", "invalid schedule/turn/read order", "truncated binary receipt", "missing foreground control"],
+    "new_controls": [
+      "late issuance and ReadFile distributions",
+      "same-read overlap and owner flush durations",
+      "invalid schedule/turn/read order",
+      "truncated binary receipt",
+      "missing foreground control"
+    ],
     "windows_source": "Windows x64 syntax and documentation checks passed with LLVM-MinGW 20261202 and compile-only declarations for MSVC SDK compatibility.",
     "workflow": "The existing disposable basic job runs all three arms and archives client, owner and schedule records. The writable job matrix stays at seven profiles."
   },
-  "scope": "Fixture-controlled admission and one short read-only arrival sequence. The exact hosted run supplies observations of mounted scheduling and its overlap count. Repeated mixed churn and installed provider qualification remain separate release work."
+  "scope": "Fixture-controlled admission and one short read-only arrival sequence. The exact hosted run supplies observations of mounted scheduling and its overlap count. Repeated mixed churn and installed provider qualification remain separate release work.",
+  "hosted_windows": {
+    "source_commit": "45c4ebd47a96aaa07671589507376296225674d3",
+    "run": 47356165345,
+    "native_callback_job": 145121145527,
+    "read_only_mount_job": 145133914541,
+    "writable_basic_job": 145138509648,
+    "writable_guest_profiles_passed": 7,
+    "conclusion": "success",
+    "artifact_id": 15854571484,
+    "artifact_sha256": "138afc2d4bde6528edf1915cc655dc489a27bbde60b6e12319bea40b27bb608c",
+    "complete": true,
+    "arms": [
+      {
+        "busy_turns": 0,
+        "client_process": 5428,
+        "counter_frequency": 10000000,
+        "fences": 0,
+        "flush_total_ns": 0,
+        "image_bytes": 2883584,
+        "issue_lateness": {
+          "max_ns": 796000,
+          "p50_ns": 430500,
+          "p95_ns": 688500,
+          "p99_ns": 794300
+        },
+        "overlapping_reads": 0,
+        "owner_total_ns": 0,
+        "payload_digest": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421",
+        "read_file": {
+          "max_ns": 300400,
+          "p50_ns": 128300,
+          "p95_ns": 174400,
+          "p99_ns": 252500
+        },
+        "requests": 128,
+        "retired_bytes": 0,
+        "scan_turns": 0,
+        "scan_work": 0,
+        "scheduled_to_completion": {
+          "max_ns": 971100,
+          "p50_ns": 584500,
+          "p95_ns": 827600,
+          "p99_ns": 929200
+        },
+        "source_process": 5712,
+        "units_per_batch": 0
+      },
+      {
+        "busy_turns": 4,
+        "client_process": 5428,
+        "counter_frequency": 10000000,
+        "fences": 4,
+        "flush_total_ns": 1543500,
+        "image_bytes": 2883584,
+        "issue_lateness": {
+          "max_ns": 733400,
+          "p50_ns": 452300,
+          "p95_ns": 699400,
+          "p99_ns": 732300
+        },
+        "overlapping_reads": 2,
+        "owner_total_ns": 2258500,
+        "payload_digest": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421",
+        "read_file": {
+          "max_ns": 763200,
+          "p50_ns": 129000,
+          "p95_ns": 249400,
+          "p99_ns": 307000
+        },
+        "requests": 128,
+        "retired_bytes": 131072,
+        "scan_turns": 16,
+        "scan_work": 88,
+        "scheduled_to_completion": {
+          "max_ns": 1097000,
+          "p50_ns": 592200,
+          "p95_ns": 869300,
+          "p99_ns": 981200
+        },
+        "source_process": 1960,
+        "units_per_batch": 1
+      },
+      {
+        "busy_turns": 1,
+        "client_process": 5428,
+        "counter_frequency": 10000000,
+        "fences": 2,
+        "flush_total_ns": 722100,
+        "image_bytes": 2883584,
+        "issue_lateness": {
+          "max_ns": 794700,
+          "p50_ns": 425700,
+          "p95_ns": 660200,
+          "p99_ns": 777200
+        },
+        "overlapping_reads": 1,
+        "owner_total_ns": 1095800,
+        "payload_digest": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421",
+        "read_file": {
+          "max_ns": 858900,
+          "p50_ns": 103900,
+          "p95_ns": 136200,
+          "p99_ns": 240900
+        },
+        "requests": 128,
+        "retired_bytes": 131072,
+        "scan_turns": 8,
+        "scan_work": 44,
+        "scheduled_to_completion": {
+          "max_ns": 945900,
+          "p50_ns": 539600,
+          "p95_ns": 787600,
+          "p99_ns": 900400
+        },
+        "source_process": 8356,
+        "units_per_batch": 2
+      }
+    ],
+    "receipts": [
+      {
+        "source_process": 5712,
+        "receipt_sha256": {
+          "owner": "70c7174f0fc0bde65e59c79f7702fb8e09f7d25edcee0eae81f3270a62f255f6",
+          "client": "212598f89a4b5b36690e80a8464b96da02c510e491245495a92bb2983e5a8c40",
+          "schedule": "01b7befd1f8e525cb689adced91b69b19d42cf1bfd67f1a3cecf9d3b33e0cc1e"
+        },
+        "overlapped": []
+      },
+      {
+        "source_process": 1960,
+        "receipt_sha256": {
+          "owner": "7fa9adb34c39910789ecb72c6b623e9f4ba38d2d773bfac4b44dd2d5c6dd9e42",
+          "client": "73b7293d6335249530460ef24cef70df1a6c7d6a41b42990bd0694929ff17f8b",
+          "schedule": "787f817b0bfab5d408d87dc83287273293c8512149acd82647a7e65723347e38"
+        },
+        "overlapped": [
+          {
+            "read_index": 9,
+            "owner_turns": [
+              0
+            ],
+            "read_file_ns": 763200,
+            "scheduled_to_completion_ns": 1097000
+          },
+          {
+            "read_index": 27,
+            "owner_turns": [
+              1
+            ],
+            "read_file_ns": 268600,
+            "scheduled_to_completion_ns": 925300
+          }
+        ]
+      },
+      {
+        "source_process": 8356,
+        "receipt_sha256": {
+          "owner": "c4f590be956497e860f3781840140005bfb4bbbf5011808119cda559a94ba2c0",
+          "client": "df0ff7bb9dc7c828eb50b827fe50fcd7385cf09a1f09df96663f867bad755cce",
+          "schedule": "a1cb67b2b52c4eefae4e9d86b94822a00f6c86403c5d26a4c5b36cbf682d324c"
+        },
+        "overlapped": [
+          {
+            "read_index": 3,
+            "owner_turns": [
+              0
+            ],
+            "read_file_ns": 858900,
+            "scheduled_to_completion_ns": 945900
+          }
+        ]
+      }
+    ],
+    "scope": "One disposable mounted guest replayed 128 requests in each of three arms. Independent replay of the archived binaries reproduced the timing distributions and overlap counts. The hosted verifier also checked live backing-file size and mount cleanup. Only three read intervals overlapped an owner turn."
+  }
 }

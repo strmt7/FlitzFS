@@ -2,8 +2,10 @@
 #include "flitzfs/native_volume_file.hpp"
 #include "flitzfs/read_only_file.hpp"
 #include "native_fs_fixture.hpp"
+#include <array>
 #include <charconv>
 #include <iostream>
+#include <optional>
 #include <string_view>
 
 namespace {
@@ -44,7 +46,7 @@ Bytes sparse_file() {
   result.insert(result.end(),contents.begin(),contents.end());
   return result;
 }
-void verify(const NativeFilesystemSnapshot& view) {
+void verify(const NativeFilesystemSnapshot& view,bool edited=false) {
   view.verify_all();
   const auto listed=view.list("Data");
   require(listed.size()==files+1 && view.stat("Data").directory && view.stat("Data").inode==2,
@@ -60,7 +62,8 @@ void verify(const NativeFilesystemSnapshot& view) {
   const auto& sparse=listed.back();
   require(sparse.path=="Data/sparse" && sparse.inode==3+files && view.basic_metadata(sparse.inode)==basic,
       "sparse-file identity or metadata differs");
-  const auto expected=sparse_file();
+  auto expected=sparse_file();
+  if(edited)expected.back()^=std::byte{1};
   require(sparse.logical_bytes==expected.size() && view.read(sparse.path,0,512*1024)==expected,
       "sparse payload or hole differs");
 }
@@ -105,6 +108,10 @@ void make(unsigned unit,std::string_view layout) {
   }
   emit(*backing);
 }
+bool unsupported_indexed_root(const NativeFsError& error) {
+  return error.code()==NativeFsErrorCode::corrupt &&
+      std::string_view{error.what()}=="unsupported indexed native volume root";
+}
 void inspect(unsigned unit,std::string_view fixture,bool refuse) {
   const auto backing=load(fixture,unit);
   try {
@@ -115,12 +122,74 @@ void inspect(unsigned unit,std::string_view fixture,bool refuse) {
     std::cout<<"exact generation="<<storage.generation<<" checkpoint="<<storage.checkpoint_generation
         <<" sequence="<<view.filesystem().sequence()<<" files="<<files+1;
   }catch(const NativeFsError& error) {
-    if(!refuse || error.code()!=NativeFsErrorCode::corrupt ||
-        std::string_view{error.what()}!="unsupported indexed native volume root")throw;
+    if(!refuse || !unsupported_indexed_root(error))throw;
     std::cout<<"unsupported_indexed_root";
   }
   require(!backing->calls && backing->live==backing->stable,"independent read changed its fixture");
   std::cout<<" writes="<<backing->writes<<" fences="<<backing->flushes<<'\n';
+}
+void writable(unsigned unit,std::string_view fixture,bool refuse) {
+  const auto backing=load(fixture,unit);
+  const auto unmodified=backing->stable;
+  NativeVolumeSelection before_selection{};
+  std::uint64_t before_checkpoint=0,before_sequence=0;
+  bool degraded=false;
+  if(!refuse) {
+    const auto before=NativeVolumeFile::inspect(backing,volume_id());
+    const auto storage=before.filesystem().storage_info();
+    before_checkpoint=storage.checkpoint_generation;
+    before_sequence=before.filesystem().sequence();
+    before_selection=before.info().selection;
+    degraded=storage.degraded_checkpoint || before.info().degraded;
+    require(!backing->calls,"writable reference inspection changed its fixture");
+  }
+  std::optional<NativeFileSession> session;
+  try {
+    session.emplace(NativeVolumeFile::resume(backing,volume_id(),raw));
+  }catch(const NativeFsError& error) {
+    if(!refuse || !unsupported_indexed_root(error))throw;
+  }
+  require(static_cast<bool>(session)!=refuse,"writable attach returned an unexpected activation result");
+  const auto attach_writes=backing->writes,attach_fences=backing->flushes;
+  if(!session) {
+    require(!attach_writes && !attach_fences && backing->live==unmodified && backing->stable==unmodified,
+        "refused writable attach changed its fixture");
+    std::cout<<"unsupported_indexed_root attach_writes=0 attach_fences=0 mutation_writes=0 mutation_fences=0\n";
+    return;
+  }
+  require(backing->live==backing->stable && (attach_writes?degraded:backing->stable==unmodified),
+      "writable attach changed a healthy fixture");
+  const auto held=session->snapshot();
+  verify(held);
+  const auto storage=held.storage_info();
+  const auto prior_checkpoint=storage.checkpoint_generation;
+  const auto prior_sequence=held.sequence();
+  const auto attached=session->volume_info();
+  require(attached.selection.epoch==before_selection.epoch &&
+      attached.selection.image_identity==before_selection.image_identity &&
+      prior_checkpoint>=before_checkpoint && prior_sequence==before_sequence &&
+      !attached.degraded && !storage.degraded_checkpoint,"writable attach changed its acknowledged selection or left it degraded");
+  const auto handle=session->open("Data/sparse",{true,true,false});
+  const auto tail=sparse_tail();
+  const std::array change{tail.back()^std::byte{1}};
+  require(session->write(handle,sparse_offset+tail.size()-1,change).bytes==change.size(),
+      "writable compatibility check did not acknowledge the edit");
+  session->flush(handle);
+  session->cleanup(handle,false);
+  session->close(handle);
+  verify(held);
+  session.reset();
+  const auto durable=native_fixture::image(backing->stable,unit);
+  const auto view=NativeVolumeFile::inspect(durable,volume_id());
+  verify(view.filesystem(),true);
+  const auto checkpoint=view.filesystem().storage_info().checkpoint_generation;
+  const auto sequence=view.filesystem().sequence();
+  require(!durable->calls && checkpoint>prior_checkpoint && sequence>prior_sequence &&
+      backing->writes>attach_writes && backing->flushes>attach_fences,"writable edit was not independently recovered");
+  std::cout<<"writable_exact attach_writes="<<attach_writes<<" attach_fences="<<attach_fences
+      <<" attach_checkpoint="<<prior_checkpoint<<" degraded_input="<<degraded
+      <<" mutation_writes="<<backing->writes-attach_writes<<" mutation_fences="<<backing->flushes-attach_fences
+      <<" checkpoint="<<checkpoint<<" sequence="<<sequence<<'\n';
 }
 #ifdef FLITZFS_COMPAT_MIGRATE
 void migrate(unsigned unit,std::string_view fixture,std::string_view stop) {
@@ -193,10 +262,11 @@ int main(int argc,char** argv) {
     const auto unit=integer(argv[2]);
     require(unit==4096 || unit==65536,"invalid failure unit");
     if(action=="make" && argc==4)make(unit,argv[3]);
-    else if(action=="inspect" && argc==5) {
+    else if((action=="inspect" || action=="writable") && argc==5) {
       const std::string_view expected=argv[4];
       require(expected=="accept" || expected=="refuse","invalid expected compatibility result");
-      inspect(unit,argv[3],expected=="refuse");
+      if(action=="inspect")inspect(unit,argv[3],expected=="refuse");
+      else writable(unit,argv[3],expected=="refuse");
     }
 #ifdef FLITZFS_COMPAT_MIGRATE
     else if(action=="migrate" && argc==5)migrate(unit,argv[3],argv[4]);

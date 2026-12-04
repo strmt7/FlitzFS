@@ -1,0 +1,399 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "scope": "Historical and current Linux x86-64 CPU writers on private RAM volume fixtures. The ordinary source files are read-only inputs. These observations cover modeled publication interruptions. Installed Windows upgrade and rollback remain separate.",
+  "historical_source": {
+    "commit": "566026560a3bb804d758539866a9972a2695da70",
+    "tree": "0625d4795a1f43ce33718beae87adce62feb3cac",
+    "gcc_portability_patch": "6ea1b1c63b1b1e31571bb645b53e41732df7f8f6",
+    "core_library_sha256": "6959f9b202fe77d8cd13398d50e3192613f3efae3f24cc4a29db7d64940cd105"
+  },
+  "current_source": {
+    "base_commit": "1948cd8c9a11e3b9607debb7bed02ecf86fcda8a",
+    "base_tree": "5e4789cdfdf2b14d0725a96490ef22ac134cda0f",
+    "candidate_git_blobs": {
+      "tools/dev/packed_inode_compatibility.cpp": "2ef92872e54d976e398033fb5e65b8ff331e9c97",
+      "tools/dev/run_packed_inode_compatibility.py": "a599cf2d7b96f46abd72fff1111fec19779bd8d9"
+    },
+    "core_library_sha256": "3e48cbd5874a989342c5738c6986e212e1256f55819b11135079b455ff86690b"
+  },
+  "executables_sha256": {
+    "prepacked": "328dcf6ed2d17e9b3ea8e6c9ec3e4bba5a46af7f1baeb800fec3dcb3668078a1",
+    "current": "23c8dc3bde301c50f4315a80c6fea6d26672f2c061c7509cdc1db106157948ff",
+    "cli": "4d8dd9163253e8cccf734782c8634c98e4877f53ff23da4c7e79e7af5f3f0965"
+  },
+  "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "method": "Run --check-range and --check-writable together. Verify the same initial durable selection, a held pre-write view and a fresh independent open after the acknowledged single-byte edit. On refusal require the unsupported native root response, zero writes and zero fences. Reopen degraded supported checkpoints before issuing the edit and record repair I/O separately.",
+  "source_cases": 32,
+  "outcomes": {
+    "writable_exact": 44,
+    "unsupported_indexed_root": 20,
+    "repaired_before_edit": 4
+  },
+  "full_report_sha256": "df89851b7f9207e1bfd347e7aaadcd660bac0748d806bdcf9d4060638c23011e",
+  "unchanged_range_report_sha256": "7e120bd785a44dae0c85e4024bb8c15b3ea27a612538177a3ae6cb5285f3a18e",
+  "validation": "The range-only mode produced the exact previous runner output from the same binaries. Removing the optional writable observations from the extended result reproduced that same report.",
+  "first_attempt": {
+    "fixture": "linear-4096-pre-final-cut",
+    "fixture_sha256": "1dcde5d69154e316143d871c5b4e96a873251780bd9d9cbd50c3042268fe2148",
+    "failure_receipt_sha256": "6b074f9997583e4d3046368b7ea5fb13705790172b3e5b4d854e0dc81d4515f3",
+    "reason": "The initial fixture assertion expected a write-free attach across every case. The confirmed pre-final-fence checkpoint has a degraded root pair. The final fixture explicitly verifies that recovery repairs the selected root without changing its namespace before the new write."
+  },
+  "writer_columns": [
+    "status",
+    "attach_writes",
+    "attach_fences",
+    "attach_checkpoint",
+    "degraded_input",
+    "mutation_writes",
+    "mutation_fences",
+    "checkpoint",
+    "sequence"
+  ],
+  "layouts": [
+    {
+      "backing_layout": "linear",
+      "failure_unit": 4096,
+      "cases": {
+        "prepacked_producer": {
+          "activation": "inline",
+          "source_sha256": "6f40f804943a3a5d9fa920366be0c8a16bbfee1b57940b28f1e0a9cb98d30742",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 3, 105, 0, 8, 4, 107, 53],
+            "current": ["writable_exact", 0, 3, 105, 0, 8, 4, 107, 53]
+          }
+        },
+        "current_inline_producer": {
+          "activation": "inline",
+          "source_sha256": "6f40f804943a3a5d9fa920366be0c8a16bbfee1b57940b28f1e0a9cb98d30742",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 3, 105, 0, 8, 4, 107, 53],
+            "current": ["writable_exact", 0, 3, 105, 0, 8, 4, 107, 53]
+          }
+        },
+        "partial": {
+          "activation": "packed",
+          "source_sha256": "d2ae79da0c674177ba01f582e8717a9854664f336cf7adbd2d62b6da7d278a2d",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 3, 107, 0, 8, 4, 109, 53]
+          }
+        },
+        "resumed": {
+          "activation": "packed",
+          "source_sha256": "3a54a3514c9812e905298a39e61a02a6314ae9f7a7ef96649352c286ab3eaa61",
+          "source_checkpoint": 113,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 3, 113, 0, 8, 4, 115, 53]
+          }
+        },
+        "continuous": {
+          "activation": "packed",
+          "source_sha256": "3a54a3514c9812e905298a39e61a02a6314ae9f7a7ef96649352c286ab3eaa61",
+          "source_checkpoint": 113,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 3, 113, 0, 8, 4, 115, 53]
+          }
+        },
+        "cut_at_first_write": {
+          "activation": "inline",
+          "source_sha256": "6f40f804943a3a5d9fa920366be0c8a16bbfee1b57940b28f1e0a9cb98d30742",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 3, 105, 0, 8, 4, 107, 53],
+            "current": ["writable_exact", 0, 3, 105, 0, 8, 4, 107, 53]
+          }
+        },
+        "cut_before_final_fence": {
+          "activation": "packed",
+          "source_sha256": "1dcde5d69154e316143d871c5b4e96a873251780bd9d9cbd50c3042268fe2148",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 2, 8, 108, 1, 8, 4, 110, 53]
+          }
+        },
+        "cut_after_final_fence": {
+          "activation": "packed",
+          "source_sha256": "d2ae79da0c674177ba01f582e8717a9854664f336cf7adbd2d62b6da7d278a2d",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 3, 107, 0, 8, 4, 109, 53]
+          }
+        }
+      }
+    },
+    {
+      "backing_layout": "packed",
+      "failure_unit": 4096,
+      "cases": {
+        "prepacked_producer": {
+          "activation": "inline",
+          "source_sha256": "6c4cff06fb2cd94e076d1353b327f9ebeeaa1c64c304b90ccf4ac322604a0885",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 4, 105, 0, 10, 6, 107, 53],
+            "current": ["writable_exact", 0, 4, 105, 0, 10, 6, 107, 53]
+          }
+        },
+        "current_inline_producer": {
+          "activation": "inline",
+          "source_sha256": "6c4cff06fb2cd94e076d1353b327f9ebeeaa1c64c304b90ccf4ac322604a0885",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 4, 105, 0, 10, 6, 107, 53],
+            "current": ["writable_exact", 0, 4, 105, 0, 10, 6, 107, 53]
+          }
+        },
+        "partial": {
+          "activation": "packed",
+          "source_sha256": "17eff034f753851c965b8c7de1d39acc679aaec1bdc59045c2ad263d877f1464",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 4, 107, 0, 10, 6, 109, 53]
+          }
+        },
+        "resumed": {
+          "activation": "packed",
+          "source_sha256": "9d5de8caa872bd77d5be7eb69066682ac80bbe4c8adcc2e24e8a72a6b81d368a",
+          "source_checkpoint": 113,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 4, 113, 0, 10, 6, 115, 53]
+          }
+        },
+        "continuous": {
+          "activation": "packed",
+          "source_sha256": "b2c6fa8734787871694c49823ee5e67aa438b18cf17c78b0c83a674dc2c6840a",
+          "source_checkpoint": 113,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 4, 113, 0, 10, 6, 115, 53]
+          }
+        },
+        "cut_at_first_write": {
+          "activation": "inline",
+          "source_sha256": "6c4cff06fb2cd94e076d1353b327f9ebeeaa1c64c304b90ccf4ac322604a0885",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 4, 105, 0, 10, 6, 107, 53],
+            "current": ["writable_exact", 0, 4, 105, 0, 10, 6, 107, 53]
+          }
+        },
+        "cut_before_final_fence": {
+          "activation": "packed",
+          "source_sha256": "6d81f0718ba9e073c242aaa97a179a9bc1500b34e6fd77878b1a298d47e3ad05",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 2, 9, 108, 1, 10, 6, 110, 53]
+          }
+        },
+        "cut_after_final_fence": {
+          "activation": "packed",
+          "source_sha256": "17eff034f753851c965b8c7de1d39acc679aaec1bdc59045c2ad263d877f1464",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 4, 107, 0, 10, 6, 109, 53]
+          }
+        }
+      }
+    },
+    {
+      "backing_layout": "linear",
+      "failure_unit": 65536,
+      "cases": {
+        "prepacked_producer": {
+          "activation": "inline",
+          "source_sha256": "58524d9cc2ad36658d58d1b26323ecd863de67addc582f4add74b166b6c6374b",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 3, 105, 0, 36, 4, 107, 53],
+            "current": ["writable_exact", 0, 3, 105, 0, 36, 4, 107, 53]
+          }
+        },
+        "current_inline_producer": {
+          "activation": "inline",
+          "source_sha256": "58524d9cc2ad36658d58d1b26323ecd863de67addc582f4add74b166b6c6374b",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 3, 105, 0, 36, 4, 107, 53],
+            "current": ["writable_exact", 0, 3, 105, 0, 36, 4, 107, 53]
+          }
+        },
+        "partial": {
+          "activation": "packed",
+          "source_sha256": "e26018b1a9a2af6c80a373255b289d8ee2594a1629cba9cf0585a7c9bab31ce8",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 3, 107, 0, 36, 4, 109, 53]
+          }
+        },
+        "resumed": {
+          "activation": "packed",
+          "source_sha256": "eaa6c6a872e913733b41ed75b66cc1a0be50efbd6bd1a7c3a3e984691699f8ba",
+          "source_checkpoint": 113,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 3, 113, 0, 36, 4, 115, 53]
+          }
+        },
+        "continuous": {
+          "activation": "packed",
+          "source_sha256": "eaa6c6a872e913733b41ed75b66cc1a0be50efbd6bd1a7c3a3e984691699f8ba",
+          "source_checkpoint": 113,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 3, 113, 0, 36, 4, 115, 53]
+          }
+        },
+        "cut_at_first_write": {
+          "activation": "inline",
+          "source_sha256": "58524d9cc2ad36658d58d1b26323ecd863de67addc582f4add74b166b6c6374b",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 3, 105, 0, 36, 4, 107, 53],
+            "current": ["writable_exact", 0, 3, 105, 0, 36, 4, 107, 53]
+          }
+        },
+        "cut_before_final_fence": {
+          "activation": "packed",
+          "source_sha256": "7f1d2a2cdb499b479ae9da0e33ae2345c21e1ef6903984e5ef858763cccfdf2b",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 2, 8, 108, 1, 36, 4, 110, 53]
+          }
+        },
+        "cut_after_final_fence": {
+          "activation": "packed",
+          "source_sha256": "e26018b1a9a2af6c80a373255b289d8ee2594a1629cba9cf0585a7c9bab31ce8",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 3, 107, 0, 36, 4, 109, 53]
+          }
+        }
+      }
+    },
+    {
+      "backing_layout": "packed",
+      "failure_unit": 65536,
+      "cases": {
+        "prepacked_producer": {
+          "activation": "inline",
+          "source_sha256": "c3d8e8a8f361e73b0ca442e88a90d76755862736128b0b70839c563ae9ca10b1",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 4, 105, 0, 38, 6, 107, 53],
+            "current": ["writable_exact", 0, 4, 105, 0, 38, 6, 107, 53]
+          }
+        },
+        "current_inline_producer": {
+          "activation": "inline",
+          "source_sha256": "c3d8e8a8f361e73b0ca442e88a90d76755862736128b0b70839c563ae9ca10b1",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 4, 105, 0, 38, 6, 107, 53],
+            "current": ["writable_exact", 0, 4, 105, 0, 38, 6, 107, 53]
+          }
+        },
+        "partial": {
+          "activation": "packed",
+          "source_sha256": "d157710949d0f9cff4aadb097b6b2cf43f1fed839d93e8ffba38ee37d1c37280",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 4, 107, 0, 38, 6, 109, 53]
+          }
+        },
+        "resumed": {
+          "activation": "packed",
+          "source_sha256": "288e5b0a7b88f202ddb776383801ae7850ed123617a271c60c8bff4d550042db",
+          "source_checkpoint": 113,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 4, 113, 0, 38, 6, 115, 53]
+          }
+        },
+        "continuous": {
+          "activation": "packed",
+          "source_sha256": "288e5b0a7b88f202ddb776383801ae7850ed123617a271c60c8bff4d550042db",
+          "source_checkpoint": 113,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 4, 113, 0, 38, 6, 115, 53]
+          }
+        },
+        "cut_at_first_write": {
+          "activation": "inline",
+          "source_sha256": "c3d8e8a8f361e73b0ca442e88a90d76755862736128b0b70839c563ae9ca10b1",
+          "source_checkpoint": 105,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["writable_exact", 0, 4, 105, 0, 38, 6, 107, 53],
+            "current": ["writable_exact", 0, 4, 105, 0, 38, 6, 107, 53]
+          }
+        },
+        "cut_before_final_fence": {
+          "activation": "packed",
+          "source_sha256": "0fc586ecd1731823f66fdd0c159ac4015bcbca328c97894f6c5e3c49bc10b684",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 2, 9, 108, 1, 38, 6, 110, 53]
+          }
+        },
+        "cut_after_final_fence": {
+          "activation": "packed",
+          "source_sha256": "d157710949d0f9cff4aadb097b6b2cf43f1fed839d93e8ffba38ee37d1c37280",
+          "source_checkpoint": 107,
+          "source_namespace_sequence": 52,
+          "writers": {
+            "prepacked": ["unsupported_indexed_root", 0, 0, null, null, 0, 0, null, null],
+            "current": ["writable_exact", 0, 4, 107, 0, 38, 6, 109, 53]
+          }
+        }
+      }
+    }
+  ]
+}

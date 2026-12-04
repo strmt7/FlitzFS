@@ -275,14 +275,21 @@ uses private RAM volume images at both failure units. It checks the selected
 payload checkpoint across activation cuts, then extracts the sparse fixture
 through the ordinary-file CPU command. Add `--check-range` to also recover
 a 96-byte slice across the boundary between the sparse hole and written
-data. The report records each source digest, reader outcome and export
-digest. When a case fails, the runner prints the retained RAM directory and
+data. Add `--check-writable` to exercise both writers after each activation
+cut. Each supported writer acknowledges an edit on a private RAM copy,
+keeps the previous snapshot exact and delivers the new bytes to an
+independent reopen. The runner records writes and fences for degraded
+checkpoint repair separately from the edit. The historical writer's refusal
+requires zero writes and fences. All ordinary input files retain their
+original digests. The report records each source digest, reader outcome and
+export digest. When a case fails, the runner prints the retained RAM directory and
 writes `compatibility-failure.json` there. The receipt records the executable
 digests, failing fixture, last invocation and retained files. Copy the
 receipt out before the tmpfs is cleared. Repeat the trace on the installed
 Windows client when qualifying supported upgrade and rollback.
 [Compatibility evidence](../evidence/cloud-packed-inode-reader-compatibility-2026-12-02.json) ·
-[Range and failure receipt evidence](../evidence/cloud-packed-inode-range-receipts-2026-12-04.json)
+[Range and failure receipt evidence](../evidence/cloud-packed-inode-range-receipts-2026-12-04.json) ·
+[Writable reopen and refusal evidence](../evidence/cloud-packed-inode-writable-reopen-2026-12-04.json)
 
 For the restart comparison, create one inline image with the historical
 producer. Give the current `advance_packed_inode_migration` calls a 2 MiB
