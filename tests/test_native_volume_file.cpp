@@ -4147,30 +4147,44 @@ void dense_write_and_cleanup_capacity() {
   constexpr auto unit=kStoreCommitUnit;
   constexpr std::uint64_t stamp=133700000000000011ULL;
   constexpr std::string_view path="payload.bin";
+  constexpr std::string_view sibling="peer/other.bin";
   const auto volume=id(90);
   const auto security=native_security_fixture::descriptor();
   const NativeVolumeRootMetadata root{{stamp,stamp,stamp,stamp,0x10},security};
-  for(const auto retired_units:{2U,4U,6U}) {
+  struct Contexts {bool distinct;unsigned neighbors;};
+  constexpr std::array cases{Contexts{false,0},Contexts{true,0},Contexts{true,48}};
+  for(const auto [distinct,neighbors]:cases)for(const auto retired_units:{2U,4U,6U}) {
     auto backing=std::make_shared<DenseTailRam>();
     backing->bytes.failure_unit=unit;
-    auto session=NativeVolumeFile::create_dense(backing,backing->bytes.capacity,volume,id(1),limits,raw,
+    const auto image_limits=distinct?PagedStoreLimits{16ULL*1024*1024}:limits;
+    auto session=NativeVolumeFile::create_dense(backing,backing->bytes.capacity,volume,id(1),image_limits,raw,
         NativeDispositionPolicy::windows_global,root);
     NativePreparedCreateOptions options;
     options.access={true,true,false};
     const auto first=session.create_prepared_storage(path,false,{stamp,stamp,stamp,stamp,0x20},security,0,options).handle;
     session.adopt_prepared(first);
-    const auto second=session.open(path,{true,true,false});
+    NativeFileHandle second;
+    if(distinct) {
+      session.create_entry("peer",true);
+      second=session.create_prepared_storage(sibling,false,{stamp,stamp,stamp,stamp,0x20},security,0,options).handle;
+      session.adopt_prepared(second);
+      for(unsigned entry=0;entry<neighbors;++entry)session.create_entry("peer/other-"+std::to_string(entry));
+    } else second=session.open(path,{true,true,false});
     const auto write=[&](const NativeFileHandle& handle,std::uint64_t offset,std::span<const std::byte> bytes) {
       require(session.write(handle,offset,bytes).bytes==bytes.size(),"combined reserve write was incomplete");
       session.flush(handle);
     };
+    auto peer_data=distinct?data(8192,220):Bytes{};
+    if(distinct)write(second,0,peer_data);
     for(unsigned edit=221;edit<233;++edit)write(first,0,data(8192,edit));
     auto retained=std::optional{session.snapshot()};
     auto expected=data(8192,232);
     const auto primer=data(4096,233);
     write(second,4096,primer);
     require(retained->read(path,0,8192)==expected,"combined reserve primer changed the earlier reader");
-    std::ranges::copy(primer,expected.begin()+4096);
+    if(distinct)require(retained->read(sibling,0,8192)==peer_data,"combined reserve primer changed the earlier peer");
+    auto& primed=distinct?peer_data:expected;
+    std::ranges::copy(primer,primed.begin()+4096);
     const auto ceiling=backing->extent();
     backing->bytes.capacity=ceiling;
     const auto input=data(4096,234);
@@ -4223,13 +4237,23 @@ void dense_write_and_cleanup_capacity() {
     const auto& view=recovered.filesystem();
     view.verify_all();
     const auto current=view.basic_metadata(inode),older=after_data.basic_metadata(inode);
-    const auto expected_stamp=completed?stamp+30+completed:stamp;
+    const auto updates=distinct?(std::min)(completed,1U):completed;
+    const auto expected_stamp=updates?stamp+30+updates:stamp;
     require(current && older && current->last_write_time==expected_stamp && current->change_time==expected_stamp &&
         older->last_write_time==stamp && older->change_time==stamp && view.read(path,0,8192)==expected &&
         after_data.read(path,0,8192)==expected && backing->extent()==ceiling &&
         view.sequence()==after_data.sequence()+completed,"combined reserve recovery changed acknowledged data or times");
+    if(distinct) {
+      const auto peer=view.basic_metadata(view.stat(sibling).inode);
+      const auto peer_stamp=completed==2?stamp+32:stamp;
+      require(peer && peer->last_write_time==peer_stamp && peer->change_time==peer_stamp &&
+          view.read(sibling,0,8192)==peer_data && after_data.read(sibling,0,8192)==peer_data,
+          "combined reserve recovery changed a separate inode's data or times");
+    }
     std::cout<<"dense_write_cleanup_reserve retired_units="<<retired_units<<" ceiling="<<ceiling
-        <<" cleanups="<<completed<<" remaining_cleanup_bytes="<<remaining<<" exact=1\n";
+        <<" cleanups="<<completed<<" remaining_cleanup_bytes="<<remaining<<" exact=1";
+    if(distinct)std::cout<<" distinct_inodes=1 neighbors="<<neighbors;
+    std::cout<<'\n';
   }
 }
 

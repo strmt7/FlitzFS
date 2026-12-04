@@ -669,21 +669,23 @@ execution and mounted client behavior in the Windows hardware run.
    checks. Compare a pinned reader, one retirement unit and two units
    against the same refused append and ceiling. Restore provider room
    after the measured retry so handle cleanup has its ordinary admission.
-   The first hosted mount exposed the ordinary file's writer-lease check.
-   Bind the fixture ceiling inside the file's existing observer, so the
-   admitted owner itself supplies the provider ceiling.
-   Reconcile both processes, capacity, refusals, fences and independent
-   writable recovery in CI before considering any default scheduler action.
+   The corrected hosted run bound the ceiling inside the admitted ordinary
+   file owner and reconciled all three owner/client receipt pairs. The pinned
+   and one-unit retries returned zero bytes and error 1450. The two-unit
+   retry published and flushed 4 KiB at the same ceiling, with an exact
+   independent writable reopen. Carry the cap through Cleanup in the funded
+   control before testing automatic scheduling.
    [Mounted capacity control](../evidence/cloud-mounted-retirement-pressure-2026-12-04.json)
    Account separately for metadata needed when the client closes a handle.
    The CPU model priced six prepublication Cleanup refusals at one or two
    allocation units. It recovered each request at the original ceiling
    once those units retired. The WinFsp Cleanup callback returns void.
-   Two writable contexts on the same file owed separate updates. One
-   retirement funded the retried data write plus zero, one or two updates
-   at two, four or six units respectively in the 64 KiB control. Track
-   outstanding context-level obligations and compare a mounted reserve
-   with and without a later reader. Include deletion and allocation trim.
+   Two writable contexts owed separate updates on the same file and on
+   different files, including a holdout with 48 additional names in the
+   second directory. A single retirement funded the retried data write
+   plus zero, one or two updates at two, four or six units respectively
+   in the 64 KiB controls. Compare a mounted reserve with and without a
+   later reader. Include outstanding access-time, trim and unlink work.
    [Cleanup capacity controls](../evidence/cloud-dense-cleanup-pressure-2026-12-04.json)
    · [Two-context reserve](../evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json)
    Compare a protected pool of reusable units inside EOF with bounded

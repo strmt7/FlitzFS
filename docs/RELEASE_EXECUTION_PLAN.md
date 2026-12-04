@@ -584,10 +584,12 @@ reserve check and admitted end to the exact SDK write. A separate Win32
 client checks WriteFile, FlushFileBuffers and mounted readback. The
 supervisor then checks final EOF and independently reopens the image on
 CPU. This checkpoint compiles the probe and replays its geometry on RAM.
-The matched mounted pressure fixture holds an earlier reader across a
-flushed primer, then compares pinned, one-unit and two-unit retirement at
-one ceiling. Its write-only measurement restores ordinary headroom for
-Cleanup. In the CPU replay a single retirement of two, four or six units
+The matched mounted pressure fixture held an earlier reader across a
+flushed primer. The pinned and one-unit arms refused the retry with zero
+bytes transferred. Two retired units funded the 4 KiB write at the same
+ceiling. All three receipt pairs matched independent writable reopen.
+The measured write phase restored ordinary headroom for Cleanup afterward.
+In the CPU replay a single retirement of two, four or six units
 funded the retried write and zero, one or two Cleanup updates at the same
 ceiling. The 16-case lifetime replay also covered reservation trim,
 delete-on-close and independent recovery. Its reactive control published

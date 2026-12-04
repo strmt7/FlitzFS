@@ -22,5 +22,16 @@
     "raw_codec_and_asan_ubsan_reports_match": true,
     "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202."
   },
-  "scope": "The measured reserve applies to two non-deleting contexts on one inode in a bounded RAM model. The result motivates context-level accounting before operations acknowledge work. The installed WinFsp reserve, other metadata shapes, and a default scheduling rule need separate evidence."
+  "distinct_inode_holdout": {
+    "base_commit": "eab89aad6375f59c21fe9086dd4569e27f14c64f",
+    "candidate_test_git_blob": "ec40f390de0636d71fef188a52be37433c7575e4",
+    "method": "Transfer the same two-context write and Cleanup stream to files in separate directories. Repeat with 48 additional names in the second directory. Use a 16 MiB image cap to keep configured image exhaustion out of the provider experiment. Independently verify each inode's data and metadata after the same bounded retirement.",
+    "columns": ["additional_names", "provider_ceiling_bytes", "retired_units", "cleanups"],
+    "rows": [[0, 3276800, 2, 0], [0, 3276800, 4, 1], [0, 3276800, 6, 2], [48, 9568256, 2, 0], [48, 9568256, 4, 1], [48, 9568256, 6, 2]],
+    "matched_same_inode_controls": 3,
+    "raw_codec_and_asan_ubsan_reports_match": true,
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202.",
+    "comparison_report_sha256": "8f81e36f6c60ce4656a92e1cb56937e97ad0c25a5aaf4def3072e35d3b68b69e"
+  },
+  "scope": "The measured reserve covers two non-deleting contexts on one or two inodes in a bounded RAM model. The installed WinFsp reserve, other metadata shapes, and a default scheduling rule need separate evidence."
 }

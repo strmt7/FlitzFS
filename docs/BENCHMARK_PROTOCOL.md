@@ -1966,10 +1966,13 @@ Refuse the same 4 KiB write in all arms and price its 128 KiB shortfall.
 Keep the reader pinned in one arm. Offer one quiet retirement unit in the
 second arm and two in the third. The portable calibration preserved the
 original bytes in both refused retries and accepted the last arm under the
-same ceiling. The mounted verifier checks the actor receipts, the explicit
-flush, and the separate writable reopen. The fixture restores room for
-close-time metadata after measuring the retry.
-[Mounted fixture and portable calibration](evidence/cloud-mounted-retirement-pressure-2026-12-04.json)
+same ceiling. The mounted guest reported Win32 error 1450 and zero bytes
+for the pinned and one-unit retries. The two-unit retry acknowledged and
+flushed all 4 KiB within the same 3,014,656-byte ceiling. The hosted verifier
+confirmed all three actor receipt pairs and fresh writable reopens. The
+fixture restores room for close-time metadata after measuring the retry.
+[Mounted receipt and calibration](evidence/cloud-mounted-retirement-pressure-2026-12-04.json) ·
+[Hosted mounted job](https://github.com/strmt7/FlitzFS/actions/runs/47405524649/job/145307995356)
 
 ### Measure Cleanup allocation at a full provider ceiling
 
@@ -1983,11 +1986,13 @@ recovered the requested metadata and file contents independently.
 [Cleanup capacity controls](evidence/cloud-dense-cleanup-pressure-2026-12-04.json)
 
 The two-context control caps the 64 KiB provider after a flushed primer
-from a second writable handle. A single early retirement of two, four or
-six units lets the same 4 KiB data retry succeed in every arm. The arms can
-then publish zero, one or two Cleanup updates, respectively. The first
-unfunded update leaves the acknowledged data and prior timestamp intact.
-Independent recovery verifies both effects at the original ceiling.
+from a second writable handle. Compare both handles on one inode with
+handles in separate directories, and repeat the latter with 48 additional
+names. A single early retirement of two, four or six units lets the same
+4 KiB data retry succeed in every arm and permits zero, one or two Cleanup
+updates respectively. The first unfunded update leaves the acknowledged
+data and prior timestamp intact. Independent recovery verifies each inode
+and the original ceiling.
 [Combined write and close capacity controls](evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json)
 
 ### Compare early and reactive funding for a full handle lifetime

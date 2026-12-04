@@ -43,7 +43,39 @@
       "tests/winfsp_write_probe.cpp": "93d519ff55b6ff4ed8ae154a0ad7300712a5358c"
     },
     "method": "Use the ordinary provider itself as the writer-owned object. Put the fixture ceiling and I/O counters in its existing compile-time-selected test observer. Compare headroom with no owner, with the active owner, and at the fixture ceiling. Keep the native reserve check on admitted operations. Report missing provider space separately from a missing shortfall or an unexpected data call.",
-    "scope": "Windows AMD64 cross-syntax checked both provider variants and the writable probe. The installed-backing result requires the exact hosted rerun."
+    "scope": "Windows AMD64 cross-syntax checked both provider variants and the writable probe."
   },
-  "scope": "The calibration exercises the production CPU volume session on a RAM provider. The corrected disposable Windows job must execute the matched Win32 campaign and retain its receipts. The ceiling applies through the measured writes and retirement, with ordinary room restored for close-time metadata. Sustained mounted workload, installed backing and default scheduling remain later qualification steps."
+  "mounted_qualification": {
+    "commit": "8f3ed421d58f6c1870bda6ae9a06a1ad0a4d2cbc",
+    "workflow_run_id": 47405524649,
+    "jobs_passed": 13,
+    "job_id": 145307995356,
+    "artifact_id": 15881808856,
+    "artifact_sha256": "96bb4d958e7e886756b04b177e31fc69d83b3d46df06900b0c3132e843fb2b9f",
+    "artifact_entries": 63,
+    "binary_receipt_pairs_match_hosted_reconciliation": 3,
+    "client_process": 3480,
+    "provider_ceiling_bytes": 3014656,
+    "initial_shortfall_bytes": 131072,
+    "initial_win32_error": 1450,
+    "columns": ["retirement_units", "source_process", "retirement_fences", "provider_refusals", "retry_win32_error", "retry_acknowledged_bytes", "remaining_shortfall_bytes", "flush_callbacks", "reopened_eof_bytes", "recovered_checkpoint", "recovered_sequence"],
+    "rows": [
+      [0, 5472, 0, 2, 1450, 0, 131072, 1, 3145728, 37, 18],
+      [1, 7636, 2, 2, 1450, 0, 65536, 1, 3080192, 37, 18],
+      [2, 8100, 2, 1, 0, 4096, 0, 2, 3145728, 39, 19]
+    ],
+    "recovered_payload_digests": {
+      "refused": "ba464b935e9a4a8e9f005cec646370b7c04c20997782fbe33cf48b2bb6008d59",
+      "admitted": "29ab635dd1fbf9726420efdc4a6f4c0999be25d7f8eb06c04cf2d45f8a635383"
+    },
+    "record_sha256": {
+      "5472_client": "ad0a63d20117e274923617fc816b72129d0b89c0a04a161862381bdf6251ce5f",
+      "5472_owner": "c103a51c88e954caeb0e09a0ecd90dad99d007caa45badedaa5d4354705bdc46",
+      "7636_client": "598546f9cdfe46fab479cb623f95f72f3ad32a67890348b1be335942706b757c",
+      "7636_owner": "dae04ba42b005e851618c87f181d8f5e7b59ca30779c0a28badbbef5733b4fe5",
+      "8100_client": "58d9e31af713584e5b8dac857b537b5de47b05a0237e78fad59c7715c30576a6",
+      "8100_owner": "10ba91a8bd8bd9303960d7b9bbf043c73f4b71d8adcad5bbd916c1fa5aa28f4a"
+    }
+  },
+  "scope": "The disposable Windows provider held the same absolute EOF ceiling across the measured writes and retirement. It restored ordinary room for close-time metadata before independent writable reopen. Sustained pressure, full handle lifetimes at the same ceiling, supported client backing and default scheduling remain later qualification steps."
 }
