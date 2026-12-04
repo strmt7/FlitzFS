@@ -22,6 +22,8 @@ struct NativeMaintenanceObservation {
   const NativeDenseInteriorOpportunity* dense_interior_opportunity=nullptr;
   /// Optional shared run budget to sample an outstanding refused dense append.
   std::uint64_t dense_refused_append_runs=0;
+  /// When nonzero, sample a refused reaper append and inspect at most this many queued inodes.
+  std::size_t dense_reaper_backlog_inodes=0;
 };
 struct NativeMaintenancePolicy {
   std::uint32_t maximum_age_ms=250,memory_share_divisor=64,maximum_cpu_window_ms=2000;

@@ -128,6 +128,7 @@
   "cloud_dense_reaper_backlog": "docs/evidence/cloud-dense-reaper-backlog-2026-12-04.json",
   "cloud_checked_reaper_backlog": "docs/evidence/cloud-checked-reaper-backlog-2026-12-04.json",
   "cloud_owner_reaper_backlog": "docs/evidence/cloud-owner-reaper-backlog-2026-12-04.json",
+  "cloud_winfsp_reaper_quote": "docs/evidence/cloud-winfsp-reaper-quote-2026-12-04.json",
   "cloud_explorer_source_binding": "docs/evidence/cloud-explorer-source-binding-2026-12-04.json",
   "cloud_explorer_build_inputs": "docs/evidence/cloud-explorer-build-inputs-2026-12-04.json",
   "cloud_settled_tail_edit_locality": "docs/evidence/cloud-settled-tail-edit-locality-2026-12-04.json",
@@ -135,11 +136,12 @@
   "cloud_cold_seal_held_reader": "docs/evidence/cloud-cold-seal-held-reader-2026-12-04.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "8f93570aa00199c8e4f9b7159d7920c39ed300c1",
-    "published_tree": "2f1a67dac17d04bd944be9de9b495eee41117f77",
+    "published_through": "e5753138a90b5bcec5ac6f850f839fc19d578288",
+    "published_tree": "688ef021b52ace80e35f7a6c0e373b676235d386",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
+      "e5753138a90b5bcec5ac6f850f839fc19d578288": "docs/evidence/cloud-owner-reaper-backlog-2026-12-04.json",
       "8f93570aa00199c8e4f9b7159d7920c39ed300c1": "docs/evidence/cloud-checked-reaper-backlog-2026-12-04.json",
       "481fd5bec50a479e8ef1573e0a8fd0619727e863": "docs/evidence/cloud-dense-reaper-backlog-2026-12-04.json",
       "94e803a2d37c9267eaecbcc2781b9e92850319d4": "docs/evidence/cloud-explorer-build-inputs-2026-12-04.json",

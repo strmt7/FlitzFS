@@ -731,6 +731,12 @@ execution and mounted client behavior in the Windows hardware run.
    [Multiple-inode reserve evidence](../evidence/cloud-dense-reaper-backlog-2026-12-04.json)
    · [Checked backlog estimate](../evidence/cloud-checked-reaper-backlog-2026-12-04.json)
    · [Serialized quote comparison](../evidence/cloud-owner-reaper-backlog-2026-12-04.json)
+   The opted-in WinFsp observer now pairs the exact refused background
+   append with the current provider ceiling and the checked backlog.
+   The 65-extent replay uses this quote to offer four units. Check the
+   same sizing in the SDK fixture, then collect quote time and callback
+   wait on the mounted multi-inode trace.
+   [Reaper quote controls](../evidence/cloud-winfsp-reaper-quote-2026-12-04.json)
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh

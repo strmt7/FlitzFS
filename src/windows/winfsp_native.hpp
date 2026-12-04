@@ -99,6 +99,7 @@ struct WinFspMaintenanceResult {
   std::optional<NativeDenseInteriorRetirementStep> dense_interior_retirement{};
   /// Refused append repriced under the provider ceiling sampled in this opportunity.
   std::optional<NativeDenseAppendEstimate> dense_refused_append{};
+  std::optional<NativeRetirementBacklog> dense_reaper_backlog{};
 };
 class WinFspNativeWritable final {
  public:

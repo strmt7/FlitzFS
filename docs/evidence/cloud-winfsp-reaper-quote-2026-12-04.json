@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "e5753138a90b5bcec5ac6f850f839fc19d578288",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_maintenance.hpp": "1807c8244096261b345bd6c2590fc75255613639",
+    "src/windows/winfsp_native.cpp": "7d63ef3658f0a5ba594ef95b6e91a29ec0c9974c",
+    "src/windows/winfsp_native.hpp": "ae982bcc96b5437e5748092e64809bfdd80d7ba6",
+    "tests/test_winfsp_controller.cpp": "3554b322c6e3e6a8a86ac5042df27d2b09587d09"
+  },
+  "method": "Keep the refused background plan bound to its selected image and storage generation. Under an explicit idle observation, validate the plan, observe ordinary provider space once and count the pending reaper batches. In the 65-extent fixture, use the quote to size the subsequent retirement and retry the reaper.",
+  "portable_calibration": {
+    "queued_inodes": 1,
+    "remaining_batches": 2,
+    "provider_ceiling_bytes": 10354688,
+    "next_append_shortfall_bytes": 131072,
+    "retired_mapped_bytes": 262144,
+    "retirement_fences": 2,
+    "completed_reaper_batches": 2,
+    "exact_recovery": true,
+    "receipt_sha256": "00f39b77308907a344d1a360747d4e855d4e950ae7909b9fe59df8a85db62dcd"
+  },
+  "validation": {
+    "native_raw_funding_tests_passed": 2,
+    "windows_amd64_sdk_syntax": "The extracted changed adapter branch and full updated pressure fixture passed LLVM-MinGW 20261202.",
+    "hosted_execution": "The revised SDK fixture needs exact-source hosted execution."
+  }
+}

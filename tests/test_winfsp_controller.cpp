@@ -1636,6 +1636,7 @@ void background_inode_retirement_pressure() {
     const auto backing=DenseTailRam::replay(*seed);
     Provider provider;Provider::active=&provider;
     auto adapter=WinFspNativeWritable::resume_file_volume(backing,volume,raw);
+    if(assisted)require(adapter->enable_dense_append_observation(),"reaper fixture refused dense append observations");
     const auto* view=adapter.get();
     WinFspNativeSession session(std::move(adapter),provider.api());
     require(session.start(plan())==STATUS_SUCCESS,"retirement pressure fixture did not resume");
@@ -1647,6 +1648,20 @@ void background_inode_retirement_pressure() {
     };
     NativeDenseInteriorScan scan;
     NativeDenseInteriorOpportunity offer{scan,4096,512,{},4};
+    const auto ask_for_reaper_quote=[&] {
+      observed.dense_refused_append_runs=128;
+      observed.dense_reaper_backlog_inodes=2;
+      auto result=turn();
+      observed.dense_refused_append_runs=0;
+      observed.dense_reaper_backlog_inodes=0;
+      return result;
+    };
+    const auto reject_stale_reaper_quote=[&] {
+      const auto reads=backing->bytes.read_calls,admissions=backing->admission_calls();
+      require(ask_for_reaper_quote().state==WinFspMaintenanceState::unchanged &&
+          backing->bytes.read_calls==reads && backing->admission_calls()==admissions,
+          "unrefused reaper admitted an idle backlog quote");
+    };
     const auto ask_for_interior=[&] {
       observed.dense_interior_opportunity=&offer;
       const auto result=turn();
@@ -1660,7 +1675,10 @@ void background_inode_retirement_pressure() {
     };
     const auto ceiling=backing->extent(),before=view->snapshot().sequence();
     backing->bytes.capacity=ceiling;
-    if(assisted)reject_unfunded_offer();
+    if(assisted) {
+      reject_unfunded_offer();
+      reject_stale_reaper_quote();
+    }
     const auto writes=backing->bytes.calls,admissions=backing->admission_calls();
     const auto refused=turn();
     require(refused.state==WinFspMaintenanceState::advanced && refused.progress.phase==NativeMaintenancePhase::deferred &&
@@ -1679,12 +1697,24 @@ void background_inode_retirement_pressure() {
         received==bytes.size() && bytes==expected,"capacity deferral changed foreground readback");
     callback_cleanup_close(provider,context);
     if(assisted) {
+      const auto writes=backing->bytes.calls,admissions=backing->admission_calls(),samples=backing->growth_samples();
+      const auto priced=ask_for_reaper_quote();
+      require(priced.state==WinFspMaintenanceState::advanced &&
+          priced.dense_provider_space && priced.dense_provider_space->provider_file_end==ceiling &&
+          priced.dense_refused_append && priced.dense_refused_append->minimum_retirement_bytes==2*kStoreCommitUnit &&
+          priced.dense_reaper_backlog==NativeRetirementBacklog{1,1,2} &&
+          backing->bytes.calls==writes && backing->admission_calls()==admissions &&
+          backing->growth_samples()==samples+1 && view->snapshot().sequence()==before,
+          "reaper capacity quote changed the checkpoint or missed required work");
+      offer.maximum_retired_units=priced.dense_reaper_backlog->minimum_batches*
+          (*priced.dense_refused_append->minimum_retirement_bytes/kStoreCommitUnit);
       const auto fences=backing->bytes.flushes;
       const auto funded=ask_for_interior().dense_interior_retirement;
       require(funded && funded->progress==NativeDenseInteriorRetirementProgress::complete &&
           funded->retired_mapped_bytes==4*kStoreCommitUnit && backing->bytes.flushes==fences+2 &&
           view->snapshot().sequence()==before && backing->extent()==ceiling,"explicit interior retirement did not fund the reaper");
       reject_unfunded_offer();
+      reject_stale_reaper_quote();
     } else backing->bytes.capacity=room;
     const auto resumed=turn();
     const auto drained=turn();

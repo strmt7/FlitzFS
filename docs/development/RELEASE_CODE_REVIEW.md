@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 169,620 lines with no pending
+coverage. The current inventory has 504 files and 169,663 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1699,6 +1699,10 @@ for the full product criteria.
 | [Local decoded rank pages](../../src/native_indexed_volume.cpp) | `1f51ef699cabb2f5bf9c342fa45e8528d08bb38b` | 1–3,781 | Share decoded pages across extent counts within the quote, scoped to a local index copy. |
 | [Live session dispatch](../../src/native_session.cpp) | `15c3fb56151fc6c561e270734d771dafeb3fe75b` | 1–2,436 | Admit the quote through the serialized session and preserve unavailable-state handling. |
 | [Matched live backlog controls](../../tests/test_native_volume_file.cpp) | `56dd8ba04c18196a31275e5e1ea830636cab3599` | 1–7,088 | Compare live and immutable quotes and measure read bytes over the unchanged recovery trace. |
+| [Reaper quote allowance](../../include/flitzfs/native_maintenance.hpp) | `1807c8244096261b345bd6c2590fc75255613639` | 1–108 | Expose the bounded, opt-in estimate through the existing idle observation inputs. |
+| [Refused reaper quote](../../src/windows/winfsp_native.cpp) | `7d63ef3658f0a5ba594ef95b6e91a29ec0c9974c` | 1–2,294 | Retain the typed plan until its checkpoint or offer changes and pair the provider quote with the checked queue size. |
+| [Reaper estimate receipt](../../src/windows/winfsp_native.hpp) | `ae982bcc96b5437e5748092e64809bfdd80d7ba6` | 1–291 | Include a checked backlog in the synchronous diagnostic result. |
+| [Quote-driven SDK funding case](../../tests/test_winfsp_controller.cpp) | `3554b322c6e3e6a8a86ac5042df27d2b09587d09` | 1–6,415 | Price the refused reaper before offering units. Verify zero I/O for unqualified observations and unchanged provider admission through the diagnostic turn. |
 
 ### Verification after review
 

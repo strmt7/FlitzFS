@@ -398,7 +398,11 @@ struct WinFspNativeWritable::Impl {
   std::optional<detail::VolumeFileProfile> file_profile;
   std::optional<PagedStoreAppendDemand> refused_append_demand;
   bool capture_dense_append_refusals=false;
-  std::optional<std::pair<StoreIdentity,std::uint64_t>> reaper_capacity_checkpoint;
+  struct ReaperCapacity {
+    std::pair<StoreIdentity,std::uint64_t> checkpoint;
+    PagedStoreAppendDemand demand;
+  };
+  std::optional<ReaperCapacity> reaper_capacity;
   std::uint64_t last_indexed_observation=0,last_indexed_capture=0;
   std::uint64_t range_retirement_capture=0,packed_tail_retirement_capture=0;
   std::optional<std::uint64_t> refused_private_seal_input;
@@ -579,30 +583,37 @@ struct WinFspNativeWritable::Impl {
       return defer(Deferral::memory);
     }
   }
+  bool current_reaper_refusal() const noexcept {
+    return reaper_capacity && session.retirement_pending() &&
+        reaper_capacity->checkpoint==session.read_ahead_checkpoint();
+  }
   WinFspMaintenanceResult observe_refused_dense_append(const NativeMaintenanceObservation& observed,std::uint64_t now) {
     using State=WinFspMaintenanceState;
     using Phase=NativeMaintenancePhase;
     using Deferral=NativeMaintenanceDeferral;
+    const bool reaper=observed.dense_reaper_backlog_inodes!=0;
     if(!capture_dense_append_refusals || observed.dense_refused_append_runs<2)return {State::unavailable};
-    if(!refused_append_demand)return {State::unchanged};
+    if(reaper ? !current_reaper_refusal() : !refused_append_demand)return {State::unchanged};
     const auto admission=admit_indexed_opportunity(observed,now);
     if(admission.deferral!=Deferral::none)return {State::advanced,{Phase::deferred,admission.deferral}};
     if(foreground.load(std::memory_order_acquire))return {State::advanced,{Phase::deferred,Deferral::foreground}};
     const auto runs=observed.dense_refused_append_runs/2;
-    const auto demand=std::exchange(refused_append_demand,{});
+    const auto demand=reaper?std::optional{reaper_capacity->demand}:std::exchange(refused_append_demand,{});
     WinFspMaintenanceResult result{State::advanced,{Phase::idle}};
     try {
       // Check the encoded plan before sampling disk and share the allowance across both estimates.
       if(!session.estimate_refused_dense_append(*demand,runs))return result;
       if(foreground.load(std::memory_order_acquire)) {
-        refused_append_demand=demand;
+        if(!reaper)refused_append_demand=demand;
         return {State::advanced,{Phase::deferred,Deferral::foreground}};
       }
       result.dense_provider_space=session.observe_dense_provider_space();
       if(result.dense_provider_space)
         result.dense_refused_append=session.estimate_refused_dense_append(*demand,runs,result.dense_provider_space);
+      if(reaper && result.dense_refused_append && !foreground.load(std::memory_order_acquire))
+        result.dense_reaper_backlog=session.retirement_backlog(observed.dense_reaper_backlog_inodes);
     }catch(const std::exception&) {
-      // This advisory observation leaves storage errors to ordinary I/O.
+      // The observation can return without a complete forecast.
     }
     return result;
   }
@@ -701,13 +712,13 @@ struct WinFspNativeWritable::Impl {
         return result;
       }
       if(reap) {
-        reaper_capacity_checkpoint.reset();
+        reaper_capacity.reset();
         try {
           if(!session.reclaim_retired_inode())return {State::unchanged};
         }catch(const NativeFsError& error) {
           if(!session.poisoned() && error.code()==NativeFsErrorCode::limit && error.append_demand() &&
               !error.append_shortfall_bytes()) {
-            reaper_capacity_checkpoint=session.read_ahead_checkpoint();
+            reaper_capacity=ReaperCapacity{session.read_ahead_checkpoint(),*error.append_demand()};
             return defer(Deferral::capacity);
           }
           throw;
@@ -1774,7 +1785,7 @@ void WinFspNativeWritable::cancel_background_maintenance() {
   impl_->maintenance_cancelled=true;
   impl_->capture_dense_append_refusals=false;
   impl_->refused_append_demand.reset();
-  impl_->reaper_capacity_checkpoint.reset();
+  impl_->reaper_capacity.reset();
   impl_->read_ahead.reset();
   impl_->read_ahead_sample_target.reset();
   impl_->recovery_demand_sample.reset();
@@ -1801,7 +1812,7 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
   const bool indexed=impl_->info_policy==indexed_file_info;
   const auto* interior=observed.dense_interior_opportunity;
   const bool retire_interior=interior && interior->maximum_retired_units.has_value();
-  if(observed.dense_refused_append_runs) {
+  if(observed.dense_refused_append_runs || observed.dense_reaper_backlog_inodes) {
     if(observed.continued || continuation!=WinFspMaintenanceContinuation::none || interior ||
         observed.dense_reclaim_query || search.collect_batch || search.reply || !search.replies.empty() ||
         !search.pending_prefix.empty())return {WinFspMaintenanceState::unavailable};
@@ -1823,8 +1834,7 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
   if(interior && !observed.continued) {
     const bool reaping=impl_->session.retirement_pending();
     // A classified refusal lets one explicit offer fund work at the same checkpoint.
-    const bool funding_reaper=reaping && retire_interior &&
-        impl_->reaper_capacity_checkpoint==impl_->session.read_ahead_checkpoint();
+    const bool funding_reaper=retire_interior && impl_->current_reaper_refusal();
     if(indexed && !impl_->memory_backing && !repair && !scrub && (!reaping || funding_reaper) &&
         !impl_->session.inactive_image_retirement_ready() &&
         !impl_->session.idle_compaction_preparation_pending() && !impl_->session.idle_compaction_progress() &&
@@ -1834,7 +1844,7 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
       auto result=impl_->advance_dense_interior_observation(observed,now,*interior);
       if(funding_reaper && result.dense_interior_retirement &&
           result.dense_interior_retirement->progress!=NativeDenseInteriorRetirementProgress::pending)
-        impl_->reaper_capacity_checkpoint.reset();
+        impl_->reaper_capacity.reset();
       return result;
     }
     interior->scan={};
