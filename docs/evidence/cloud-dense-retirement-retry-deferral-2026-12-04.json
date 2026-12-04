@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "200c4312c41ce2f121dc9c36237027850743b9cf",
+  "candidate_source_git_blobs": {
+    "tests/test_native_volume_file.cpp": "74274d8a38a7e70dc47e1eaee271cd3906c2b76c"
+  },
+  "command": "flitzfs_native_volume_file_tests --dense-session",
+  "method": "Keep a snapshot of the previous checkpoint and cap backing growth at the current EOF. Attempt a 256 KiB overwrite. Verify zero mutation during the provider refusal and zero backing I/O when the earlier reader prevents retirement. Release the reader, retire one 64 KiB allocation unit through both fences and reprice the same encoded append. Retry once at the original ceiling and verify the acknowledged bytes, namespace sequence and unrelated file through independent recovery and fresh writable open.",
+  "controls": {
+    "provider_refusals_before_foreground_publication": 4,
+    "pinned_retirement_offers_declined_without_backing_io": 2,
+    "directory_fences_per_retirement": 2,
+    "writable_reopens_under_original_ceiling": 2,
+    "deferral_report_sha256": "d9957657d5d550a28deb129385d26c6cf3aa70781be7520496defbea560ce0e7"
+  },
+  "result_columns": ["failure_unit_bytes", "provider_ceiling_bytes", "required_retirement_bytes", "retired_bytes", "remaining_retirement_bytes"],
+  "result_rows": [
+    [4096, 1179648, 524288, 65536, 458752],
+    [65536, 2228224, 655360, 65536, 589824]
+  ],
+  "validation": {
+    "dense_session_and_interruption_cases_passed_in_each_build": 2,
+    "raw_codec_and_asan_ubsan_deferral_reports_match": true,
+    "earlier_successful_pressure_retry_report_matches": true,
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202."
+  },
+  "scope": "A bounded negative control in the dense RAM file provider. It verifies both prepublication refusals and continued independent access to the prior checkpoint at the same ceiling. Replay the pinned and insufficient-retirement cases with the disposable mounted provider before considering any foreground retry behavior."
+}

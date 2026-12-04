@@ -3384,7 +3384,7 @@ void dense_live_interior_retirement_batches() {
 
     auto changed=DenseTailRam::replay(*seed);
     auto session=NativeVolumeFile::resume(changed,id(81),raw);
-    const auto older=session.snapshot();
+    auto older=std::optional{session.snapshot()};
     NativeDenseInteriorScan scan;
     require(session.advance_dense_interior_retirement(scan,12,intervals,{},sample_units).progress==Progress::pending,
         "unit limit control did not start an interior scan");
@@ -3395,12 +3395,77 @@ void dense_live_interior_retirement_batches() {
         "changed or zero unit limit consumed a pending retirement scan");
     require(session.advance_dense_interior_retirement(scan,12,intervals).progress==Progress::pending,
         "foreground invalidation control did not start an interior scan");
-    update(session,data(expected.size(),494));
+    const auto acknowledged=data(expected.size(),494);
+    update(session,acknowledged);
     const auto calls=changed->bytes.calls,reads=changed->bytes.read_calls;
     const auto refused=session.advance_dense_interior_retirement(scan,4096,intervals);
     require(refused.progress==Progress::unavailable && !refused.work_used && changed->bytes.calls==calls &&
-        changed->bytes.read_calls==reads && older.read("payload",0,50000)==expected,
+        changed->bytes.read_calls==reads && older->read("payload",0,50000)==expected,
         "superseded reader reached allocation retirement after foreground publication");
+
+    // Keep the current backing extent as the ceiling for both attempts.
+    const auto ceiling=changed->extent();
+    changed->bytes.capacity=ceiling;
+    const auto handle=session.open("payload",{true,true,false});
+    const auto large=data(4*kNativeExtentBytes,497);
+    const auto sequence=session.snapshot().sequence();
+    const auto expect_provider_refusal=[&] {
+      const auto prior_calls=changed->bytes.calls;
+      try {
+        (void)session.write(handle,0,large);
+      } catch(const NativeFsError& error) {
+        require(error.code()==NativeFsErrorCode::limit && !error.append_shortfall_bytes() && error.append_demand() &&
+            !session.poisoned() && changed->bytes.calls==prior_calls && changed->extent()==ceiling &&
+            session.snapshot().sequence()==sequence && session.read(handle,0,kNativeMaxReadBytes)==acknowledged,
+            "provider refusal published a partial operation or used the wrong limit");
+        return *error.append_demand();
+      }
+      throw std::runtime_error("oversized pressure retry passed the provider ceiling");
+    };
+    const auto demand=expect_provider_refusal();
+    const auto provider=session.observe_dense_provider_space();
+    const auto quote=session.estimate_refused_dense_append(demand,64,provider);
+    require(provider && provider->provider_file_end==ceiling && quote && quote->minimum_retirement_bytes,
+        "pressure fixture did not produce a priced retirement shortfall");
+    require(*quote->minimum_retirement_bytes>window,"pressured operation could fit after one retirement unit");
+    const auto pinned_reads=changed->bytes.read_calls,pinned_calls=changed->bytes.calls;
+    const auto pinned_admissions=changed->admission_calls();
+    const auto pinned=session.advance_dense_interior_retirement(scan,4096,intervals);
+    require(pinned.progress==Progress::unavailable && !pinned.work_used && !pinned.retired_mapped_bytes &&
+        changed->bytes.read_calls==pinned_reads && changed->bytes.calls==pinned_calls &&
+        changed->admission_calls()==pinned_admissions && older->read("payload",0,50000)==expected,
+        "pressured retirement reached backing I/O while a superseded snapshot remained");
+    older.reset();
+
+    const auto retirement_fences=changed->bytes.flushes;
+    const auto limited=session.advance_dense_interior_retirement(scan,4096,intervals);
+    require(limited.progress==Progress::complete && limited.retired_mapped_bytes==window &&
+        changed->bytes.flushes==retirement_fences+2 && changed->extent()==ceiling,
+        "one-unit pressure control did not retire one mapped unit");
+    const auto after=session.estimate_refused_dense_append(demand,64,provider);
+    require(after && after->minimum_retirement_bytes==*quote->minimum_retirement_bytes-window &&
+        expect_provider_refusal()==demand,"partial retirement changed the request or admitted its remaining shortfall");
+    session.cleanup(handle,false);
+    session.close(handle);
+    auto durable=DenseTailRam::replay(*changed);
+    {
+      const auto view=NativeVolumeFile::inspect(durable,id(81));
+      view.filesystem().verify_all();
+      require(view.filesystem().sequence()==sequence &&
+          view.filesystem().read("payload",0,kNativeMaxReadBytes)==acknowledged &&
+          view.filesystem().read("witness",0,1000)==witness_bytes,
+          "bounded retry changed the independently recovered checkpoint");
+    }
+    auto reopened=NativeVolumeFile::resume(durable,id(81),raw);
+    const auto reopened_handle=reopened.open("payload",{true,true,false});
+    require(reopened.read(reopened_handle,0,kNativeMaxReadBytes)==acknowledged &&
+        durable->extent()==ceiling && durable->bytes.capacity==ceiling,
+        "provider refusal prevented a writable reopen at the same ceiling");
+    reopened.cleanup(reopened_handle,false);
+    reopened.close(reopened_handle);
+    std::cout<<"dense_retirement_retry_deferral unit="<<failure_unit<<" ceiling="<<ceiling
+        <<" required="<<*quote->minimum_retirement_bytes<<" retired="<<limited.retired_mapped_bytes
+        <<" remaining="<<*after->minimum_retirement_bytes<<" pinned_before_io=1 writable_exact=1\n";
     std::cout<<"dense_grouped_retirement unit="<<failure_unit<<" reclaimed_bytes="<<sample_units*window
         <<" scalar_write_bytes="<<scalar.write_bytes<<" batch_write_bytes="<<batch.write_bytes
         <<" scalar_read_bytes="<<scalar.read_bytes<<" batch_read_bytes="<<batch.read_bytes

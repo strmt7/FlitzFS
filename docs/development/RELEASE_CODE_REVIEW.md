@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 167,661 lines with no pending
+coverage. The current inventory has 504 files and 167,726 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1615,6 +1615,7 @@ for the full product criteria.
 | [Active-region quote](../../src/native_volume_file.cpp) | `ca7ce44c504fded44fa5ca38aee8f4dffc50178c` | 1–1,269 | Pass the optional sample only through the existing guarded dense quote. |
 | [Reclaimer quote contract](../../src/native_volume_file_reclaimer.hpp) | `543ba7fe2ec4959b3f867c0ebaefd6565c467eaa` | 1–120 | Document the prevalidated plan, run allowance and sample for the active region. |
 | [Shortfall and retry controls](../../tests/test_native_volume_file.cpp) | `d6ab66b02e3c21b8945f90920d0b58212f74abec` | 1–6,418 | Check geometry exhaustion and invalid samples, straddle an exact provider threshold by one byte and reprice after every early retirement without backing I/O. |
+| [Pinned retirement and second refusal](../../tests/test_native_volume_file.cpp) | `74274d8a38a7e70dc47e1eaee271cd3906c2b76c` | 1–6,483 | Verify no backing access while a superseded checkpoint blocks retirement. Retire one unit after release, check the unchanged request and remaining shortfall, then reopen writable at the same ceiling. |
 
 ### Verification after review
 

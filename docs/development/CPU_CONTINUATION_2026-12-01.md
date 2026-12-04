@@ -650,8 +650,12 @@ execution and mounted client behavior in the Windows hardware run.
    write sizes and the duration of held snapshots. Compare an early-offer
    recovery with a proactive offer driven by measured append headroom.
    Keep the first-attempt refusal, acknowledged bytes, peak EOF, fences
-   and scanned bytes visible. Test unavailable retirement and a second
-   refusal before considering any foreground retry in the mounted path.
+   and scanned bytes visible. Replay the pinned-reader and second-refusal
+   controls on the disposable mounted provider. Preserve the Win32 failure
+   and zero transferred bytes when retirement cannot fund an append. Carry
+   only the refused plan into a fresh idle observation and confirm the same
+   image, generation and append floor before pricing it. A later client
+   retry remains subject to ordinary admission.
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh
@@ -664,7 +668,9 @@ execution and mounted client behavior in the Windows hardware run.
    [Sustained CPU replay](../evidence/cloud-dense-retirement-sustained-2026-12-04.json) ·
    [Cadence controls](../evidence/cloud-dense-retirement-cadence-2026-12-04.json) ·
    [Provider ceiling controls](../evidence/cloud-dense-retirement-provider-pressure-2026-12-04.json) ·
-   [Early retirement replay](../evidence/cloud-dense-retirement-provider-pressure-retry-2026-12-04.json)
+   [Early retirement replay](../evidence/cloud-dense-retirement-provider-pressure-retry-2026-12-04.json) ·
+   [Shortfall estimate](../evidence/cloud-dense-retirement-shortfall-2026-12-04.json) ·
+   [Pinned retirement and second-refusal controls](../evidence/cloud-dense-retirement-retry-deferral-2026-12-04.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 

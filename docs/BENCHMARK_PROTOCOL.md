@@ -1880,6 +1880,17 @@ comparing policies. The final extra write by a fresh owner is a separate
 recovery control after restoring provider room.
 [Early retirement replay and per-arm results](evidence/cloud-dense-retirement-provider-pressure-retry-2026-12-04.json)
 
+Run `--dense-session` for the second-refusal control. Hold a snapshot of the
+previous checkpoint and cap backing growth at the current EOF. Attempt a
+256 KiB overwrite and verify the provider refusal. An interior retirement
+offer while the earlier snapshot is held should perform no backing I/O.
+Release the snapshot and retire one allocation unit, then retry the same
+overwrite with the remaining shortfall and unchanged ceiling. Verify the
+acknowledged checkpoint and an independent writable reopen after both
+refusals. After freeing 64 KiB, the shortfall was 448 KiB at a 4 KiB
+failure unit and 576 KiB at a 64 KiB failure unit.
+[Second-refusal results](evidence/cloud-dense-retirement-retry-deferral-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,
