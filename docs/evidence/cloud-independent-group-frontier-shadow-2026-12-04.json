@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T09:46:57+00:00",
+  "scope": "Read-only estimates beside the retained packed-size comparator in private CPU RAM replays. The experiment ran the complete original grouping path for every decision.",
+  "source": {
+    "base_commit": "2567458dd0f673745de27ce04b38743747d02547",
+    "base_tree": "21e3eb531371b0353350c937b010065a02749cd9",
+    "private_replay_patch_sha256": "95929819903d57a684aba64caec8cc8e970a088ea6191682dcc217b7483e0852"
+  },
+  "method": [
+    "Price only newly allocated shared bases and independent members. Require the new reference parent to sort after the maximum existing name-index key.",
+    "Assign zero encoded bytes to proposed members, the new base, and the name-index root. Charge the native root rebound length. Ignore the cost of new name-index pages.",
+    "For the first bound, drop every old rightmost-path page. For the second, retain each record header and give its payload zero bytes after a check that insertion keeps existing pages.",
+    "Refuse in shadow only when the optimistic packed size equals or exceeds the checked incumbent lower bound. Keep all normal decisions and compare both estimates with the normal reported after bound."
+  ],
+  "result_fields": [
+    "complete_decisions",
+    "published",
+    "eligible",
+    "refused_with_frontier_erasure",
+    "refused_with_preserved_page_count"
+  ],
+  "total": [254, 69, 248, 155, 155],
+  "false_refusals": 0,
+  "lower_bounds_above_comparator_after_bound": 0,
+  "by_failure_unit_and_mode": [
+    {
+      "failure_unit": 4096,
+      "mode": "pack",
+      "results": [22, 3, 22, 8, 8]
+    },
+    {
+      "failure_unit": 4096,
+      "mode": "compare",
+      "results": [79, 60, 74, 7, 7]
+    },
+    {
+      "failure_unit": 65536,
+      "mode": "pack",
+      "results": [59, 0, 59, 59, 59]
+    },
+    {
+      "failure_unit": 65536,
+      "mode": "compare",
+      "results": [94, 6, 93, 81, 81]
+    }
+  ],
+  "cases": [
+    {
+      "workload": "go.4096.all",
+      "results": [23, 12, 23, 4, 4],
+      "max_frontier_pages": 1,
+      "shadow_log_sha256": "e274068426f23f1ae9bbf19f28b86c41a7c0ea61dece3d0d93e2f6211be0667f",
+      "control_trace_sha256": "fe65e793c186b1a501a302291ff5fc841b1d6db201e410ca578dacf6b88d8557",
+      "final_durable_blake3": "c235eeff5cc9669285555dcc651e4db25f4876a1d0eb61c16f2e0e8c1d43e58c",
+      "discovery_reads_added_by_shadow_bytes": 1161721
+    },
+    {
+      "workload": "go.4096.expire",
+      "results": [23, 12, 23, 4, 4],
+      "max_frontier_pages": 1,
+      "shadow_log_sha256": "e274068426f23f1ae9bbf19f28b86c41a7c0ea61dece3d0d93e2f6211be0667f",
+      "control_trace_sha256": "92f0be859b64ffa8941a3ad3f07a0e96a18f182d9f2f84393c8d44836cb2c3b0",
+      "final_durable_blake3": "3688566b027ab88a502da69895350862617928142f90c170249bb620baf78775",
+      "discovery_reads_added_by_shadow_bytes": 1161721
+    },
+    {
+      "workload": "go.4096.keep",
+      "results": [23, 12, 23, 4, 4],
+      "max_frontier_pages": 1,
+      "shadow_log_sha256": "e274068426f23f1ae9bbf19f28b86c41a7c0ea61dece3d0d93e2f6211be0667f",
+      "control_trace_sha256": "c545191e080df84ec620a6972aa48e25b031878189b91f39f70eac0a085b5679",
+      "final_durable_blake3": "b09f998503d9d7223447bcd19d06aae03221419a9f1ef8fca8a7e9559f97bdef",
+      "discovery_reads_added_by_shadow_bytes": 1161721
+    },
+    {
+      "workload": "go.65536.all",
+      "results": [33, 0, 33, 32, 32],
+      "max_frontier_pages": 1,
+      "shadow_log_sha256": "b602dbc882633e1c831c83729af3d44da75ea484f53343e86a4b0bd20993b621",
+      "control_trace_sha256": "04e54fed905baee46d00b82cd9c88dd005098a54f5b554f30a21c38729ce6971",
+      "final_durable_blake3": "0a62c0105ede437ea1f07fecbdd3d65fe17a3f2447325c92717896ec8ffc0efb",
+      "discovery_reads_added_by_shadow_bytes": 1662903
+    },
+    {
+      "workload": "go.65536.expire",
+      "results": [33, 0, 33, 32, 32],
+      "max_frontier_pages": 1,
+      "shadow_log_sha256": "b602dbc882633e1c831c83729af3d44da75ea484f53343e86a4b0bd20993b621",
+      "control_trace_sha256": "956685c4ca846590964124a42e3dec93064dc0ed04a75051abd18951992fcdb0",
+      "final_durable_blake3": "0820d0660e7963c660f0148c839d4c54071e17a3c1c754049d67ded658c23f84",
+      "discovery_reads_added_by_shadow_bytes": 1662903
+    },
+    {
+      "workload": "go.65536.keep",
+      "results": [33, 0, 33, 32, 32],
+      "max_frontier_pages": 1,
+      "shadow_log_sha256": "b602dbc882633e1c831c83729af3d44da75ea484f53343e86a4b0bd20993b621",
+      "control_trace_sha256": "f053ac92329e5c8b2160a9db82ff9fbd035c28749889191fe5fae843be9e0bbf",
+      "final_durable_blake3": "a16ce0fd8325a73488c79d5f9866e7977cd03199802e1f7c7b4f42393825f5aa",
+      "discovery_reads_added_by_shadow_bytes": 1662903
+    },
+    {
+      "workload": "indexed-changes",
+      "results": [4, 4, 3, 0, 0],
+      "max_frontier_pages": 2,
+      "shadow_log_sha256": "522f11182b9fa86f1e5d898361f936ee2c7bc054b17f8b92eb2600acae287eda"
+    },
+    {
+      "workload": "indexed",
+      "results": [15, 11, 10, 4, 4],
+      "max_frontier_pages": 2,
+      "shadow_log_sha256": "afe0b15f481ec3c935c36b7555a7bde1b69312fe6de88328ef87fe1a9f1993a7"
+    },
+    {
+      "workload": "postgres.4096",
+      "results": [8, 7, 8, 0, 0],
+      "max_frontier_pages": 1,
+      "shadow_log_sha256": "a6d89193a75bb87d939b70ac496e48aa6b14f7d50b9fe6439b7e5e6a00a7cac0",
+      "control_trace_sha256": "445c2b72084d6cf41b8fc047fab3fcb1278090ced186231271317c89abb80328",
+      "final_durable_blake3": "4e401afa89f1e25c642ddbabf5aa26c17577ff891e37138801dbeb7c6c4d6513",
+      "discovery_reads_added_by_shadow_bytes": 137178
+    },
+    {
+      "workload": "postgres.65536",
+      "results": [14, 2, 14, 11, 11],
+      "max_frontier_pages": 1,
+      "shadow_log_sha256": "14d3bf852be5a1de231a29b15a56114cf59721b8cb2c46def930e9590c6568bb",
+      "control_trace_sha256": "6925a7f2e18bae16a4dda03437d26fc54efa513ee230f7ede7c8061baf2b2619",
+      "final_durable_blake3": "f0da1aaa964d62870be7ce1f95574e97d851488a678d72c06ad965ef27d5fa91",
+      "discovery_reads_added_by_shadow_bytes": 239687
+    },
+    {
+      "workload": "sqlite.4096",
+      "results": [13, 9, 13, 3, 3],
+      "max_frontier_pages": 1,
+      "shadow_log_sha256": "39672d42a695d3a66becc6a4ecabb5ccb14065d913399b34ecf9f3b2bc2cc8fe",
+      "control_trace_sha256": "2798cbc95d1fb216c11320ec42e9215e41e7f027d8ab1246fa9696b28b14f38e",
+      "final_durable_blake3": "5e949bfe9e6bcb2ab4d4af30b65671fbcf318db61efb176bb99dda6b305d6ce6",
+      "discovery_reads_added_by_shadow_bytes": 486194
+    },
+    {
+      "workload": "sqlite.65536",
+      "results": [32, 0, 32, 29, 29],
+      "max_frontier_pages": 1,
+      "shadow_log_sha256": "00558efe8acf129148624b80d11c268402ad04bdc00beeb28949268411575ffa",
+      "control_trace_sha256": "2a8aedc6335f40402f4ddcd8650450225ea01da306aa74461f38d3e6264df80c",
+      "final_durable_blake3": "805196027738e287130e8526e34154983c9a353e32e8ccaa1c1a3640bb3a8a84",
+      "discovery_reads_added_by_shadow_bytes": 548512
+    }
+  ],
+  "geometry": [
+    {
+      "unit": 4096,
+      "cases": 84,
+      "splits": 22,
+      "multi_page": 44,
+      "interior_refused": 21
+    },
+    {
+      "unit": 65536,
+      "cases": 84,
+      "splits": 22,
+      "multi_page": 44,
+      "interior_refused": 21
+    }
+  ],
+  "next_implementation": "Start with opt-in independent short-extent packing and one erase-frontier estimate per checked nomination. Bind any memoized refusal to the exact image and checkpoint. Compare preparation reads, quote reads, CPU time, and selected outputs before enabling it in ordinary maintenance."
+}

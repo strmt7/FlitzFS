@@ -1,0 +1,181 @@
+--- a/src/native_name_index.cpp
++++ b/src/native_name_index.cpp
+@@ -533,0 +534,17 @@
++std::pair<std::vector<std::uint64_t>,bool> shadow_append_frontier(const PagedObjectStoreSnapshot& source,
++    const NativeNameKey& appended) {
++  const auto root=read_root(source);
++  auto reference=root_reference(root);
++  bool preserves=true;
++  std::vector<std::uint64_t> pages;
++  while(reference.id) {
++    const auto page=read_page(source,root,reference);
++    if(!(page.rows.back().key<appended))return {{},false};
++    if(reference.height==root.height && root.height)preserves=page.rows.size()>1;
++    pages.push_back(page.id);
++    if(!reference.height)break;
++    reference=child_reference(page,reference,page.rows.size()-1);
++  }
++  return {std::move(pages),preserves};
++}
++
+--- a/src/native_indexed_volume.cpp
++++ b/src/native_indexed_volume.cpp
+@@ -0,0 +1 @@
++#include <iostream>
+@@ -2445,0 +2447,3 @@
++std::pair<std::vector<std::uint64_t>,bool> shadow_append_frontier(const PagedObjectStoreSnapshot&,
++    const NativeNameKey&);
++
+@@ -2480,0 +2485,26 @@
++  std::optional<PagedCompactedSizes> loose_bound,retained_bound;
++  std::size_t old_frontier=0;
++  if(new_anchor && std::ranges::all_of(members_,[](const Member& member) {
++      return member.object && !member.previous_base;
++    })) {
++    // Give every proposed member, the fresh base and all mutable index
++    // records zero encoded bytes. The namespace still must rebind.
++    const auto parent=native_group_reference_key(anchor,members_.front().object).parent;
++    const auto [pages,preserves]=shadow_append_frontier(source,{parent,{}});
++    if(!pages.empty()) {
++      old_frontier=pages.size();
++      std::vector<StoreMutation> bounds;
++      for(const auto& member:members_)bounds.push_back({member.object,false,{}});
++      bounds.push_back({anchor,false,{}});
++      bounds.push_back({namespace_object,false,Bytes(root_size)});
++      bounds.push_back({kNativeNameIndexObject,false,{}});
++      const auto frontier_first=bounds.size();
++      for(const auto page:pages)bounds.push_back({page,true,{}});
++      loose_bound=source.rebuilt_size_after(bounds,namespace_object);
++      if(preserves) {
++        for(auto i=frontier_first;i<bounds.size();++i)bounds[i].erase=false;
++        retained_bound=source.rebuilt_size_after(bounds,namespace_object);
++      }
++    }
++  }
++
+@@ -2601,0 +2632,8 @@
++    std::clog<<"frontier unit="<<source.isolation_unit()<<" members="<<members_.size()
++        <<" pages="<<old_frontier<<" before="<<sizes.before<<" after="<<sizes.after_upper
++        <<" selected="<<static_cast<unsigned>(bool(published))<<" packed="<<packed_only_
++        <<" packed_pair="<<compare_packed_pair_<<" subset="<<allow_subset_
++        <<" loose="<<(loose_bound?loose_bound->after_upper:0)
++        <<" retained="<<(retained_bound?retained_bound->after_upper:0)<<'\n';
++    if((loose_bound && loose_bound->before!=sizes.before) || (retained_bound && retained_bound->before!=sizes.before))
++      fail(Code::corrupt,"shadow estimate did not bind the same incumbent");
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -0,0 +1 @@
++#include "record_digest.hpp"
+@@ -364 +365 @@
+-NativeMaintenanceProgress discover_groups(NativeFileSession& session,bool* settled=nullptr,bool floor_screen=false) {
++NativeMaintenanceProgress discover_groups(NativeFileSession& session,bool* settled=nullptr,bool floor_screen=false,const DenseTailRam* trace=nullptr) {
+@@ -380 +381,14 @@
+-    require(groups.advance(resources,resources.captured_ms).phase!=NativeMaintenancePhase::failed,"group maintenance failed");
++    const auto previous=groups.progress();
++    const auto read_calls=trace?trace->bytes.read_calls:0;
++    const auto read_bytes=trace?trace->bytes.read_bytes:0;
++    const auto written=trace?trace->bytes.write_bytes:0;
++    const auto next=groups.advance(resources,resources.captured_ms);
++    require(next.phase!=NativeMaintenancePhase::failed,"group maintenance failed");
++    if(trace)std::cerr<<"turn "<<turn<<" before="<<static_cast<unsigned>(previous.phase)
++        <<" after="<<static_cast<unsigned>(next.phase)<<" samples="
++        <<next.sampled_extents-previous.sampled_extents+next.reused_features-previous.reused_features
++        <<" nominated="<<next.attempted_groups-previous.attempted_groups
++        <<" published="<<next.published_groups-previous.published_groups
++        <<" declined="<<next.declined_groups-previous.declined_groups
++        <<" bytes="<<trace->bytes.read_bytes-read_bytes<<" reads="<<trace->bytes.read_calls-read_calls
++        <<" writes="<<trace->bytes.write_bytes-written<<'\n';
+@@ -665 +679 @@
+-    const auto groups=grouping?discover_groups(session,nullptr,trace.floor_screen):NativeMaintenanceProgress{};
++    const auto groups=grouping?discover_groups(session,nullptr,trace.floor_screen,backing.get()):NativeMaintenanceProgress{};
+@@ -727,0 +742,7 @@
++  std::cout<<"durable_blake3=";
++  constexpr std::string_view durable_hex="0123456789abcdef";
++  for(const auto byte:detail::record_digest(final_file->bytes.stable)) {
++    const auto value=std::to_integer<unsigned>(byte);
++    std::cout<<durable_hex[value>>4]<<durable_hex[value&15];
++  }
++  std::cout<<'\n';
+--- /dev/null
++++ b/tests/group_frontier_geometry_shadow.cpp
+@@ -0,0 +1,80 @@
++#include "native_fs_fixture.hpp"
++#include "native_name_index.hpp"
++#include <array>
++#include <iostream>
++#include <stdexcept>
++
++namespace flitzfs::detail {
++std::pair<std::vector<std::uint64_t>,bool> shadow_append_frontier(const PagedObjectStoreSnapshot&,
++    const NativeNameKey&);
++}
++namespace {
++using namespace flitzfs;
++using namespace flitzfs::detail;
++using namespace native_fixture;
++void require(bool ok,const char* why) {if(!ok)throw std::runtime_error(why);}
++std::string leaf(unsigned ordinal,unsigned width) {
++  auto key=std::to_string(100000+ordinal);
++  key.append(width,'r');
++  return key;
++}
++struct Cases {
++  unsigned bounds=0,split=0,interior_refused=0,multipage=0;
++};
++Cases measure(std::uint32_t unit) {
++  Cases cases;
++  for(const auto seed_count:{9U,21U,35U,47U,93U,180U,350U}) {
++    for(const auto width:{0U,63U,130U}) {
++      auto backing=image({},unit);
++      auto writer=PagedObjectStoreWriter::create_mirrored(backing,identity(),{kStoreMaxPhysicalBytes},
++          {StoreCompressionMode::automatic,3,false});
++      NativeNameIndex::initialize(writer,{},NativeIndexKind::names_extents_and_references);
++      for(unsigned first=0;first<seed_count;first+=32) {
++        std::vector<NativeNameEdit> seed;
++        for(unsigned i=first;i<(std::min)(first+32,seed_count);++i)
++          seed.push_back({{1,leaf(i,width)},std::nullopt,2+i});
++        NativeNameIndex::commit(writer,seed);
++      }
++      const auto original=writer.snapshot();
++      require(shadow_append_frontier(original,{1,leaf(0,width)}).first.empty(),"an interior key passed the append guard");
++      ++cases.interior_refused;
++      for(const auto new_members:{2U,9U,37U,99U}) {
++        const auto anchor=kNativeIndexedDataObject+4096;
++        std::vector<NativeNameEdit> edits;
++        for(unsigned i=0;i<new_members;++i) {
++          const auto object=kNativeIndexedDataObject+128+i;
++          edits.push_back({native_group_reference_key(anchor,object),std::nullopt,object});
++        }
++        const auto [pages,preserves]=shadow_append_frontier(original,edits.front().key);
++        require(!pages.empty(),"an append missed its frontier");
++        const auto mutations=NativeNameIndex::prepare_commit(original,edits,{});
++        unsigned added=0;
++        for(const auto& record:mutations) {
++          if(record.id==kNativeNameIndexObject)continue;
++          if(original.stat(record.id)) {
++            require(std::ranges::find(pages,record.id)!=pages.end(),"append changed a page outside the frontier");
++            if(preserves)require(!record.erase,"canonical insertion dropped an old page");
++          } else {
++            require(!record.erase,"append erased an absent record");
++            ++added;
++          }
++        }
++        ++cases.bounds;
++        cases.split+=added>0;
++        cases.multipage+=pages.size()>1;
++      }
++    }
++  }
++  require(cases.split && cases.multipage,"frontier test missed split or multilevel fixtures");
++  return cases;
++}
++}
++int main() {
++  try {
++    for(const auto unit:{4096U,65536U}) {
++      const auto result=measure(unit);
++      std::cout<<"geometry unit="<<unit<<" cases="<<result.bounds<<" splits="<<result.split
++          <<" multi_page="<<result.multipage<<" interior_refused="<<result.interior_refused<<'\n';
++    }
++  } catch(const std::exception& failure) {std::cerr<<failure.what()<<'\n';return 1;}
++}

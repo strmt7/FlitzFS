@@ -1314,6 +1314,35 @@ partial-retirement replay, final refusals used 842 backing reads at 64 KiB,
 down from 908. At 4 KiB, publication and refusal together used 46 fewer
 reads. The saving was 270,336 and 188,416 backing bytes respectively.
 [Size decision I/O](evidence/cloud-group-pricing-root-2026-12-04.json)
+
+### Price independent groups before preparing them
+
+Use the private replay patch at `2567458`. Apply it with
+`git apply --unidiff-zero` inside a scratch archive of that revision. Build
+the dense rewrite profile and native group tests with the pinned CPU codecs.
+Run the mixed Go retirement arms, the PostgreSQL and SQLite deferred-seal
+arms, and the `--indexed` and `--indexed-changes` controls. The patch also
+supplies `tests/group_frontier_geometry_shadow.cpp`. Link it against the
+same CPU core and codec libraries to check rightmost reference insertion
+against the actual name-tree editor.
+[Private replay patch](evidence/cloud-independent-group-frontier-shadow-2026-12-04.patch)
+
+For a fresh base whose members are independent extents, require its new
+reference parent to sort after every existing name-index key. Record the
+old rightmost path. Price the proposed members, new base and name-index
+root at zero encoded bytes, charge the mandatory native root rebound
+length, and allow all old pages on that path to disappear. Extra reference
+pages cost zero in the estimate. The complete comparison continues to
+decide each trial. Compare the estimate with its reported after bound and
+check every actual winner against the proposed refusal.
+
+The shadow estimate ruled out 155 of 254 completed decisions. It covered
+all 59 direct packing decisions at 64 KiB, and all 69 published groups
+survived the screen. The geometry fixture covered 168 plans, including
+44 with page splits and 88 with multi-page rightmost paths. The replays
+used the full existing preparation path, so their provider traffic includes
+the extra shadow reads.
+[Matched estimates and geometry](evidence/cloud-independent-group-frontier-shadow-2026-12-04.json)
 [Group encoding floor evidence](evidence/cloud-group-encoding-floor-2026-12-04.json)
 
 ### Compare reclamation decision work

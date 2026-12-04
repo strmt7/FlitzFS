@@ -377,6 +377,16 @@ split. Price a conservative footprint, including any page that could retire,
 and shadow it against the full packed comparator before applying a refusal.
 [Size decision I/O](../evidence/cloud-group-pricing-root-2026-12-04.json)
 
+An independent group with a fresh base inserts its references after the
+existing keys. The shadow estimate gave the changed data records no
+encoded payload cost and allowed the old rightmost name-index pages to
+retire. It ruled out 155 of 254 decisions while preserving all 69 winners
+in the comparison. The first implementation experiment should target
+direct short-extent packing and bind each refusal to one checkpoint. Meter
+the quote against the private preparation it would avoid, including the
+cost added to each profitable proposal.
+[Independent group bound](../evidence/cloud-independent-group-frontier-shadow-2026-12-04.json)
+
 Compare cumulative occupied bytes with peak capacity, writes, reopen
 traffic and the amount of useful work that finishes within a quiet period.
 Qualify the bounded lookup change with the installed host's foreground

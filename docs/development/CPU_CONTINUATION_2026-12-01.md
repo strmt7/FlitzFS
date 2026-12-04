@@ -646,6 +646,27 @@ execution and mounted client behavior in the Windows hardware run.
    all 33 refusals at 64 KiB and all 12 publications at 4 KiB.
    [Encoding floor comparison](../BENCHMARK_PROTOCOL.md#measure-group-encoding-after-the-membership-check) ·
    [Size decision I/O](../evidence/cloud-group-pricing-root-2026-12-04.json)
+6. Prototype the append-only bound first for independent short-extent
+   packing. The shadow arms ruled out 155 completed decisions across the
+   Go, PostgreSQL, SQLite and targeted controls. All 69 profitable groups
+   reached the full comparator. The variant that allowed every old
+   rightmost page to retire reached the same decisions as the tighter
+   variant that retained the old record count.
+   - Revalidate sampled extent identities and revisions on the selected
+     checkpoint. Check that the selected records are independent and the
+     fresh base's reference parent follows the existing name tree.
+   - Quote the conservative packed floor through the existing paged size
+     function. Allow the affected old pages to retire and charge the
+     mandatory native root rebound length. Continue through the existing
+     preparation when the quote is inconclusive.
+   - Start with a separate opt-in control and exact image and checkpoint
+     identity for any retained refusal. Re-evaluate the proof when a new
+     checkpoint changes the quoted inputs. Keep each opportunity bounded
+     and compare group allocation, fences and recovery with the reference.
+   - Price the quote and preparation separately. Replay known profitable
+     64 KiB groups, an existing shared base, a split at the right edge, and
+     a foreground change between observations before considering defaults.
+   [Independent group comparison](../BENCHMARK_PROTOCOL.md#price-independent-groups-before-preparing-them)
 
 ### E05 · Complete-size compression comparison
 
