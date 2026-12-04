@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-04",
+  "base_commit": "47049586c4b0bcb3e2a8413451dbc7bf60c8a0eb",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/paged_store.hpp": "6a9f0dd34e677bcfe3156663901d05085fec0730",
+    "src/paged_store.cpp": "a8f38b94d37eae05ac8371816b35736c82da7bb0",
+    "src/native_indexed_volume.cpp": "69fb7db794801b95b87e1f9a8a2fa20d625e2f68",
+    "tests/test_native_indexed_volume.cpp": "34337b8c3b4d1e5b77e40554f744ef13865b048e"
+  },
+  "environment": "Cloud Linux AMD64 raw Release core, GCC 14.2 and RAM-backed image and selector models.",
+  "memory_accounting": "The audit first reserves the existing extent-owner table. A quarter of the remaining scratch funds checked object-tree lookup pages in a packed namespace. If that cache is unavailable, the inode frame cache keeps the original allowance.",
+  "verification_contract": "Only checked object lookup metadata is reused during the namespace walk. Packed frames still participate in the separate full replica inventory. Neither cache survives a fence or becomes a source for the post-selector stored replica check.",
+  "pilot_columns": [
+    "lookup_divisor_or_zero",
+    "before_image_fence_bytes",
+    "image_read_calls",
+    "pre_fence_object_tree_bytes",
+    "pre_fence_inode_frame_bytes"
+  ],
+  "pilot_32768_shuffled_4096": [
+    [
+      0,
+      124437905,
+      53272,
+      103817216,
+      17089557
+    ],
+    [
+      16,
+      68196569,
+      43108,
+      45465600,
+      19199837
+    ],
+    [
+      8,
+      44930121,
+      40840,
+      20193280,
+      21205709
+    ],
+    [
+      4,
+      35092097,
+      45595,
+      6144000,
+      25416965
+    ],
+    [
+      2,
+      43088897,
+      61068,
+      6144000,
+      33413765
+    ]
+  ],
+  "matrix_executions": 59,
+  "matched_shape_groups": 21,
+  "matrix_measure_columns": [
+    "lookup_divisor_or_zero",
+    "before_image_fence_bytes",
+    "image_read_calls",
+    "median_model_cpu_ticks",
+    "pre_fence_object_tree_bytes",
+    "pre_fence_inode_frame_bytes"
+  ],
+  "matrix_case_columns": [
+    "files",
+    "layout",
+    "failure_unit_bytes",
+    "order",
+    "profile_mode"
+  ],
+  "matrix_cases": [
+    {"case": [1024, "packed", 4096, "ordered", "metered"], "measures": [[0, 770544, 888, 2938, "172032", "467164"], [8, 770544, 888, 2077, "172032", "467164"], [4, 770544, 888, 2067, "172032", "467164"]], "same_selection": ["6924703832b17b5c0beae0589211908b4fc00b71ede7754c82b046940fb31925", "edcf1d56432cfa6c39429d7b3bf9248c623b943ffabaa5718aa0580ec8435d8a"], "same_after_image_fence_bytes": 558476},
+    {"case": [1024, "packed", 4096, "shuffled", "metered"], "measures": [[0, 903049, 840, 2206, "311296", "462718"], [8, 903049, 840, 2146, "311296", "462718"], [4, 903049, 840, 2263, "311296", "462718"]], "same_selection": ["11d21e9edd44ae2542eaa6bf3517cfb4644bb3b3fd377a4803baae450beaf255", "edcf1d56432cfa6c39429d7b3bf9248c623b943ffabaa5718aa0580ec8435d8a"], "same_after_image_fence_bytes": 557270},
+    {"case": [1024, "packed", 65536, "ordered", "metered"], "measures": [[0, 770544, 697, 2290, "172032", "467164"], [8, 770544, 697, 2576, "172032", "467164"], [4, 770544, 697, 2447, "172032", "467164"]], "same_selection": ["55481122ffa3fb1b0562b9898f65da0785933bfc4f2c52b3ceb16a666b138346", "edcf1d56432cfa6c39429d7b3bf9248c623b943ffabaa5718aa0580ec8435d8a"], "same_after_image_fence_bytes": 558476},
+    {"case": [1024, "packed", 65536, "shuffled", "metered"], "measures": [[0, 903049, 604, 2111, "311296", "462718"], [8, 903049, 604, 2126, "311296", "462718"], [4, 903049, 604, 2284, "311296", "462718"]], "same_selection": ["cd1e035a3c4c8ef3603c38ed24ea6b2202a07bcee565bbbdf920160b2980415c", "edcf1d56432cfa6c39429d7b3bf9248c623b943ffabaa5718aa0580ec8435d8a"], "same_after_image_fence_bytes": 557270},
+    {"case": [8192, "extents", 4096, "shuffled", "metered"], "measures": [[0, 18011307, 19860, 49287, "7520256", "5884603"], [4, 18011307, 19860, 49408, "7520256", "5884603"]], "same_selection": ["21faec11214414e6fe552bd044b1c85c1f2e0bc3aaa77e855d75b0876e6a61a0", "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"], "same_after_image_fence_bytes": 12267558},
+    {"case": [8192, "extents", 65536, "shuffled", "metered"], "measures": [[0, 18011307, 15843, 44054, "7520256", "5884603"], [4, 18011307, 15843, 43247, "7520256", "5884603"]], "same_selection": ["2ec32b1e2544a44ad7cef49ff7d654d1f6327ed7984769e452b125c002bcae2a", "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"], "same_after_image_fence_bytes": 12267558},
+    {"case": [8192, "packed", 4096, "ordered", "metered"], "measures": [[0, 6552059, 6599, 17104, "2007040", "3628252"], [8, 5364219, 6309, 12958, "819200", "3628252"], [4, 5364219, 6309, 12900, "819200", "3628252"]], "same_selection": ["3a56af145fd35891681f53ee47aa34cae2e579235b4e514b7271370d4ee33575", "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"], "same_after_image_fence_bytes": 3412302},
+    {"case": [8192, "packed", 4096, "shuffled", "metered"], "measures": [[0, 17242193, 8849, 24503, "12722176", "3624067"], [8, 5322833, 5939, 13811, "802816", "3624067"], [4, 5322833, 5939, 12723, "802816", "3624067"]], "same_selection": ["638b4dbb2b3a4c50567a1b1eb01e7fb8db7f88157ed116bf9a795e18af037171", "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"], "same_after_image_fence_bytes": 3393256},
+    {"case": [8192, "packed", 65536, "ordered", "metered"], "measures": [[0, 6552059, 4756, 18111, "2007040", "3628252"], [8, 5364219, 4466, 14464, "819200", "3628252"], [4, 5364219, 4466, 15623, "819200", "3628252"]], "same_selection": ["c8182229a0b0f0e13ff7b2b73b7ffe35f0dc5f0a49f1034f34a513c0fb43ca70", "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"], "same_after_image_fence_bytes": 3412302},
+    {"case": [8192, "packed", 65536, "shuffled", "metered"], "measures": [[0, 17242193, 7113, 24048, "12722176", "3624067"], [8, 5322833, 4203, 14404, "802816", "3624067"], [4, 5322833, 4203, 16618, "802816", "3624067"]], "same_selection": ["bbdbd02adab39e6d1a3437d23d54e62a6399a25cc277f803aefc24472b783d00", "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"], "same_after_image_fence_bytes": 3393256},
+    {"case": [8192, "standalone", 4096, "shuffled", "metered"], "measures": [[0, 11802249, 14424, 29291, "4603904", "6302395"], [4, 11802249, 14424, 28721, "4603904", "6302395"]], "same_selection": ["5e5017a648b43c97bc7253e45bee52afd498933c885bf290d1406b611e10186d", "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"], "same_after_image_fence_bytes": 7079352},
+    {"case": [8192, "standalone", 65536, "shuffled", "metered"], "measures": [[0, 11802249, 11650, 29644, "4603904", "6302395"], [4, 11802249, 11650, 26899, "4603904", "6302395"]], "same_selection": ["2ae768984a95cbd77addd4885131b82a3ea82350703ead632c50cd664b013d1c", "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899"], "same_after_image_fence_bytes": 7079352},
+    {"case": [32768, "packed", 4096, "ordered", "metered"], "measures": [[0, 27545774, 26642, 54664, "9453568", "14466268"], [8, 21124038, 25075, 53387, "3031040", "14467060"], [4, 21124038, 25075, 49613, "3031040", "14467060"]], "same_selection": ["2cf33881f6897e8dcb2d98f00707db24f9f8e87f1f6b0d6a9ce80d97e2d217b1", "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"], "same_after_image_fence_bytes": 13031048},
+    {"case": [32768, "packed", 4096, "shuffled", "metered"], "measures": [[0, 124437905, 53272, 150304, "103817216", "17089557"], [8, 44930121, 40840, 81606, "20193280", "21205709"], [4, 35092097, 45595, 79581, "6144000", "25416965"]], "same_selection": ["f19f0bf4eef40b827cb1359432800bcf8946fd0ee28a909376753f5181e4b91d", "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"], "same_after_image_fence_bytes": 12950844},
+    {"case": [32768, "packed", 4096, "shuffled", "unmetered"], "measures": [[0, 124437905, 53272, 145357, null, null], [8, 44930121, 40840, 81302, null, null], [4, 35092097, 45595, 75849, null, null]], "same_selection": ["f19f0bf4eef40b827cb1359432800bcf8946fd0ee28a909376753f5181e4b91d", "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"], "same_after_image_fence_bytes": 12950844},
+    {"case": [32768, "packed", 65536, "ordered", "metered"], "measures": [[0, 27545774, 18959, 56504, "9453568", "14466268"], [8, 21124038, 17392, 47493, "3031040", "14467060"], [4, 21124038, 17392, 48167, "3031040", "14467060"]], "same_selection": ["4770d7356e80785a78589436d6729577b744898f59fc2bea381967e28119ee36", "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"], "same_after_image_fence_bytes": 13031048},
+    {"case": [32768, "packed", 65536, "shuffled", "metered"], "measures": [[0, 124437905, 45559, 147091, "103817216", "17089557"], [8, 44930121, 32162, 87431, "20193280", "21205709"], [4, 35092097, 35906, 79947, "6144000", "25416965"]], "same_selection": ["ea7fcc671a389e1216f3dbe6f7628c2331d8e3cb5ff2ff5a86b76017f8a83953", "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"], "same_after_image_fence_bytes": 12950844},
+    {"case": [32768, "packed", 65536, "shuffled", "unmetered"], "measures": [[0, 124437905, 45559, 148163, null, null], [8, 44930121, 32162, 79618, null, null], [4, 35092097, 35906, 77161, null, null]], "same_selection": ["ea7fcc671a389e1216f3dbe6f7628c2331d8e3cb5ff2ff5a86b76017f8a83953", "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2"], "same_after_image_fence_bytes": 12950844},
+    {"case": [65536, "packed", 4096, "shuffled", "metered"], "measures": [[0, 731066261, 279629, 798389, "657031168", "67006997"], [8, 314639693, 185052, 434977, "236412928", "71198669"], [4, 168670021, 156364, 423068, "86335488", "75306437"]], "same_selection": ["d48eb35f9966ca2c506656103ee4b2a2efc376be0ddadd151efec44ae9ae33bb", "cb0f6d322c63235957e86c00a66ee0019e43144a6f6732ebfe65d7468a8b42eb"], "same_after_image_fence_bytes": 25684864},
+    {"case": [65536, "packed", 65536, "shuffled", "metered"], "measures": [[0, 731066261, 256943, 1317549, "657031168", "67006997"], [8, 314639693, 161412, 552582, "236412928", "71198669"], [4, 168670021, 131789, 318657, "86335488", "75306437"]], "same_selection": ["1ee3d656d1ed9a4df45a18dca000e1ec7ec6f0c0b1abc59b27cb036b5d9ebddc", "cb0f6d322c63235957e86c00a66ee0019e43144a6f6732ebfe65d7468a8b42eb"], "same_after_image_fence_bytes": 25684864},
+    {"case": [131072, "packed", 4096, "shuffled", "metered"], "measures": [[0, 1979963126, 742987, 2982982, "1798840320", "167026418"], [8, 999337782, 510649, 1242640, "814047232", "171194162"], [4, 824683014, 474927, 1150585, "635330560", "175256066"]], "same_selection": ["077705252dce16357836b9817fb6e0cc7f40f6b6d80ba8b3326a5d6f18e15954", "972ec356b503c4a205bb325f7c235e4b64e0bed0757f3eb85c67ebaea85862b6"], "same_after_image_fence_bytes": 51239718}
+  ],
+  "timing_scope": "Only the unmetered controls compare CPU time. Metered CPU ticks include classifier overhead.",
+  "matrix_log_manifest_sha256": "6183c482138591bbd684e5fd7f189740ea4c3f1a7cec41ee907889666a896a23",
+  "exact_source_replays": [
+    {
+      "files": 8192,
+      "before_image_fence_bytes": [
+        17242193,
+        5322833
+      ],
+      "image_read_calls": [
+        8849,
+        5939
+      ],
+      "stable_image_digest": "638b4dbb2b3a4c50567a1b1eb01e7fb8db7f88157ed116bf9a795e18af037171",
+      "stable_selector_digest": "c236c7354a1a81252261ea139f250b1f4a99634888e947841702970784696899",
+      "log_sha256": "34d00e9c12bc0d8752f76b8abb55b170b029be9ca6b57d50475b5b5cb5c106b5"
+    },
+    {
+      "files": 32768,
+      "before_image_fence_bytes": [
+        124437905,
+        35092097
+      ],
+      "image_read_calls": [
+        53272,
+        45595
+      ],
+      "stable_image_digest": "f19f0bf4eef40b827cb1359432800bcf8946fd0ee28a909376753f5181e4b91d",
+      "stable_selector_digest": "5d7b198e81788df9d702d4b2a110fde12b19a78c7028ad410fafcf09147fd8b2",
+      "log_sha256": "d20671249fa14e44059b50a9f378211e64da7aa46c902e8b98c1e0bef38faa73"
+    },
+    {
+      "files": 131072,
+      "before_image_fence_bytes": [
+        1979963126,
+        824683014
+      ],
+      "image_read_calls": [
+        742987,
+        474927
+      ],
+      "stable_image_digest": "077705252dce16357836b9817fb6e0cc7f40f6b6d80ba8b3326a5d6f18e15954",
+      "stable_selector_digest": "972ec356b503c4a205bb325f7c235e4b64e0bed0757f3eb85c67ebaea85862b6",
+      "log_sha256": "42b8c7ffe7d1aa28294c3402055c03d2d5c74dd5fb80d7a1a657b948b0b74b3d"
+    }
+  ],
+  "mixed_inline_and_extent_control": {
+    "input": "Every eighth ingest ordinal uses a 513-byte payload, extending the 17-byte fixture with 0x5a bytes. Other files retain their 17-byte payload.",
+    "comparison": "Original codec-enabled build in raw mode versus the exact raw-only candidate, for provider traffic. Every file and both durable hashes matched in every shape.",
+    "profile_source_sha256": "5f954793f6dc3c1e0bfbce555c2a9b9a64a632e792ebaec17a0ba91e44ef7015",
+    "results": [
+      {
+        "files": 8192,
+        "failure_unit_bytes": 4096,
+        "pre_fence_bytes": [
+          32485654,
+          9466134
+        ],
+        "read_calls": [
+          17836,
+          12216
+        ],
+        "pre_fence_extent_frame_bytes": [
+          1361920,
+          1361920
+        ],
+        "pre_fence_object_tree_bytes": [
+          25075712,
+          2056192
+        ],
+        "image_digest": "36f8143313c46b95969ee897400d69b9ddc9646ecd8a2f323aac753dc14df8ca",
+        "log_sha256": [
+          "be9b58a9883a88522804a260c68794a58065796eb7749a505970b36230f4818b",
+          "adc8c524df41ba1b2226526c8d5f5fa6569c2ce740a2e8a243ea693c6c80c379"
+        ]
+      },
+      {
+        "files": 8192,
+        "failure_unit_bytes": 65536,
+        "pre_fence_bytes": [
+          32485654,
+          9466134
+        ],
+        "read_calls": [
+          15672,
+          10052
+        ],
+        "pre_fence_extent_frame_bytes": [
+          1361920,
+          1361920
+        ],
+        "pre_fence_object_tree_bytes": [
+          25075712,
+          2056192
+        ],
+        "image_digest": "350cfc16a514eeb40b24fddf89e0ec25f77407cd8d12ca2f2714d6218067442a",
+        "log_sha256": [
+          "f664e191066c1245175e13fee1d783eb87a2a01b2cb0ae960aff8c0ee7e61414",
+          "e151c1a9db5904b6868074641a1acbdb6318631ef225e50e8feffe7af53de705"
+        ]
+      },
+      {
+        "files": 32768,
+        "failure_unit_bytes": 4096,
+        "pre_fence_bytes": [
+          168031733,
+          61534605
+        ],
+        "read_calls": [
+          81106,
+          69421
+        ],
+        "pre_fence_extent_frame_bytes": [
+          5447680,
+          5447680
+        ],
+        "pre_fence_object_tree_bytes": [
+          138452992,
+          24461312
+        ],
+        "image_digest": "f334c749d758b4410db5404f4ea5d8af65c3895be088525fdf75cd00378320b9",
+        "log_sha256": [
+          "23f5f2b53549a4b61085ba36ed0c04f0571ad1f02daf3c83c12a6594fa5c115f",
+          "bd9104b20788cbc42c31c32aea8a12f04c5ae15f3be84aaa9fd243fc430d8e51"
+        ]
+      },
+      {
+        "files": 32768,
+        "failure_unit_bytes": 65536,
+        "pre_fence_bytes": [
+          168031733,
+          61534605
+        ],
+        "read_calls": [
+          72340,
+          58829
+        ],
+        "pre_fence_extent_frame_bytes": [
+          5447680,
+          5447680
+        ],
+        "pre_fence_object_tree_bytes": [
+          138452992,
+          24461312
+        ],
+        "image_digest": "3ff8dc97a7663a289c1a05c9291daa3429582fd707309e588fa16e903bd45d36",
+        "log_sha256": [
+          "8f5d0a53a95b5a3afa68cc4fac1ec421239bb2325adfd54db8ceeb1b6d703d20",
+          "4d4fa99c2b7590b5eba003941e952c111e77729fb4f40058d54b43b672644ead"
+        ]
+      }
+    ]
+  },
+  "compressed_named_control": {
+    "input_receipt": "cloud-cmake-held-out-packing-2026-12-04.json",
+    "fixture_sha256": "cb56f88db466ca7557c5423a9acb14d20f143b9f317e7c4258090a1750ccbc0f",
+    "codec_enabled_asan_ubsan": true,
+    "layouts": [
+      "inline",
+      "packed"
+    ],
+    "files": 22,
+    "log_sha256": "218aead8ccf4aedada3eaa732c49e93166b68c0e85dbba8ff0afa59265711462"
+  },
+  "validation": {
+    "raw": {
+      "tests_passed": 6,
+      "ctest_log_sha256": "1fe040e5e064de861ee4fe0ffdf21ada0dd0bd8a74647e8cac492b32962eab26",
+      "last_test_log_sha256": "ab3a5101c70a14e0d54bc5d37d7a367692974f43720612440d243723eeb5dd06"
+    },
+    "sanitizers-exact": {
+      "tests_passed": 6,
+      "ctest_log_sha256": "48f964860379c3a49b13d80a289872f9eb3b7edcd225a473974e43a1327575c5",
+      "last_test_log_sha256": "3e75fd677a5246a18e784ded6f0f04dc622d680d0ff7536e9dd3d26b1b341ada"
+    },
+    "windows_x64_syntax": "LLVM-MinGW 20261202, three full affected translation units.",
+    "packed_replica_controls": "A transient peer change surfaced in read-only verification and in the independent post-selector audit. Neither control changed durable bytes.",
+    "setup_note": "The first sanitizer selection lacked the mirrored-payload executable. Building that target and rerunning all six checks completed the selection.",
+    "incomplete_sanitizer_log_sha256": "5ca5544520c3e73b1e1ccae0bc677c0a416b01f7f90125c8605c7c4cd6700e98"
+  }
+}

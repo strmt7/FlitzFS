@@ -611,6 +611,38 @@ matched writable attaches reproduced the same provider traffic and
 both durable digests as their unmetered controls.
 [Matched attach role measurements](evidence/cloud-indexed-attach-read-roles-2026-12-04.json)
 
+### Share packed audit scratch between frames and object-tree pages
+
+Compare the original frame cache with one eighth and one quarter of the
+remaining scratch assigned to object-tree lookups. The shared allowance
+also covers the extent-owner table. Reserve the lookup share after
+accounting for that table. Return the share to inode frames if the
+lookup cache is unavailable. Destroy the lookup cache after the
+namespace walk and verify both copies in the independent inventory.
+
+| Shuffled packed image | Before first fence, original | Before first fence, quarter share | Image read calls, original | Image read calls, quarter share |
+| --- | ---: | ---: | ---: | ---: |
+| 8,192 files, 16 directories | 17.24 MB | 5.32 MB | 8,849 | 5,939 |
+| 32,768 files, 16 directories | 124.44 MB | 35.09 MB | 53,272 | 45,595 |
+| 131,072 files, 64 directories | 1.98 GB | 824.68 MB | 742,987 | 474,927 |
+
+The table uses 4 KiB failure units. The high-scale case uses a second
+permutation seed. The 32,768-file unmetered model took 145.4 ms of median
+CPU time in the original arm and 75.8 ms with the quarter share.
+The quarter share reread some inode frames more often and delivered the
+smallest total byte count across the tested splits. The standalone and
+external-extent controls kept their original traffic. The exact
+implementation reproduced the table, preserved both fences and durable
+digests, and detected a transient packed peer change in both the
+independent inventory and the post-selector checks.
+
+A held-out mix uses 513-byte files for every eighth ingest ordinal
+and the original 17-byte files for the rest. In the 32,768-file shape,
+pre-fence reads fell from 168.03 MB to 61.53 MB at both failure units.
+Data-extent traffic stayed at 5.45 MB. Both arms used raw encoding and
+recovered every file through the independent reader.
+[Audit scratch split evidence](evidence/cloud-packed-attach-audit-split-2026-12-04.json)
+
 ### Measure indexed compaction handoff
 
 Run `flitzfs_volume_head_tests --indexed-handoff`. The fixture builds an
@@ -2096,9 +2128,14 @@ verifies the final image and reopens it writable. Reconcile both process
 receipts with `tools/ci/verify_windows_write_probe.py --profile dense-reaper-pressure`.
 
 The matching CPU model used a 38,273,024-byte ceiling and retired
-917,504 bytes to fund the seven commits. The modeled provider and
-the disposable ordinary-file backing have separate evidence.
-[Mounted probe design and CPU calibration](evidence/cloud-mounted-reaper-probe-2026-12-04.json)
+917,504 bytes to fund the seven commits. The disposable mounted job
+reclaimed the same amount in two fences at a 38,797,312-byte ceiling.
+The first explicit retirement offer deferred while the older reader
+was held. Both provider refusals left the reaper retryable. The
+independent CPU and fresh writable reopens agreed on sequence 297,
+checkpoint 595 and the same EOF.
+[Mounted and modeled receipts](evidence/cloud-mounted-reaper-probe-2026-12-04.json) ·
+[Exact hosted job](https://github.com/strmt7/FlitzFS/actions/runs/47433906898/job/145403398263)
 
 ### Measure Cleanup allocation at a full provider ceiling
 

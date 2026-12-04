@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 170,159 lines with no pending
+coverage. The current inventory has 504 files and 170,240 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1719,6 +1719,10 @@ for the full product criteria.
 | [Mounted reaper report reconciliation](../../tools/ci/verify_windows_write_probe.py) | `8f55d91f647ef0c222abe2fb87a29d1b04674c0d` | 1–634 | Reconcile process identity, cap, pinned deferral, queue counts and independent recovery using bounded existing report readers. |
 | [Mounted reaper report controls](../../tools/ci/test_windows_write_probe.py) | `bb57a50f698763ec4e840da22dae9fbc9a5daee6` | 1–623 | Reject a mismatched queue, append quote, recovered file extent and selected namespace sequence. |
 | [Indexed attach provider accounting](../../tests/test_native_indexed_volume.cpp) | `a2f2973c92547837164b5177b3a06b0b265b6435` | 1–3,669 | Map physical record roles before the attach, partition each successful request by image and selector fences, and reconcile counted bytes with the unmetered writable and independent readback paths. |
+| [Audit-scoped frame lookup](../../include/flitzfs/paged_store.hpp) | `6a9f0dd34e677bcfe3156663901d05085fec0730` | 1–613 | Keep the checked lookup route internal and leave replica verification to the complete inventory. |
+| [Scoped object index reuse](../../src/paged_store.cpp) | `a8f38b94d37eae05ac8371816b35736c82da7bb0` | 1–4,062 | Bind lookup scratch to its audited snapshot and read the frame through the existing checked object path. |
+| [Packed audit memory sharing](../../src/native_indexed_volume.cpp) | `69fb7db794801b95b87e1f9a8a2fa20d625e2f68` | 1–3,794 | Reserve a measured share of existing scratch for lookup pages and preserve the full frame allowance when the lookup cache is unavailable. |
+| [Packed peer verification controls](../../tests/test_native_indexed_volume.cpp) | `34337b8c3b4d1e5b77e40554f744ef13865b048e` | 1–3,729 | Check the retained payload and refuse a post-selector peer change before admitting writable use. |
 
 ### Verification after review
 

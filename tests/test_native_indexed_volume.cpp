@@ -2010,6 +2010,65 @@ void indexed_inode_page_inventory() {
       "reclaiming an inode page changed a pinned view");
 }
 
+void indexed_packed_audit_keeps_replica_checks() {
+  constexpr unsigned files=4096,batch=32;
+  constexpr PagedStoreLimits audit_limits{128ULL*1024*1024};
+  auto backing=std::make_shared<Ram>(Ram::FlushMode::written_ranges),head=empty();
+  backing->failure_unit=head->failure_unit=4096;
+  const auto volume=identity_for(90),image_id=identity();
+  const auto source=[&] {
+    auto writer=NativeFilesystemWriter::initialize_indexed(
+        PagedObjectStoreWriter::create_mirrored(backing,image_id,audit_limits,raw),
+        NativeIndexedDataLayout::packed_small_file_inodes);
+    file_apply(writer,file_create("Data",true));
+    for(unsigned begin=0;begin<files;begin+=batch) {
+      std::vector<NativeFileMutation> edits;
+      edits.reserve(2*batch);
+      for(unsigned i=begin;i<begin+batch;++i) {
+        const auto name="Data/"+file(i*257%files);
+        edits.push_back(file_create(name));
+        edits.push_back(file_write(name,0,payload(i)));
+      }
+      writer.apply(edits);
+    }
+    return writer.snapshot();
+  }();
+  {auto owner=NativeVolumeHeadWriter::create(head,volume,source);}
+  std::optional<PagedPhysicalRecord> packed_frame;
+  PagedPhysicalInspection::visit(source,[&](const auto& record) {
+    if(record.object_id==(kIndexedInodePageObject|1))packed_frame=record;
+  });
+  require(packed_frame && packed_frame->peer,"packed audit fixture lacks a mirrored inode frame");
+  const auto unchanged=backing->write_bytes+head->write_bytes;
+  const auto expected=payload(0);
+  backing->corrupt_read_offset=packed_frame->peer;
+  backing->corrupt_read_number=1;
+  {
+    const auto checked=NativeFilesystemSnapshot::open_image(backing,source.image_storage());
+    checked.verify_all();
+    require(checked.storage_info().degraded_checkpoint && backing->matching_reads &&
+        checked.read("Data/"+file(0),0,static_cast<std::uint32_t>(expected.size()))==expected,
+        "packed audit missed an independently checked replica or changed surviving data");
+  }
+  require(backing->write_bytes+head->write_bytes==unchanged,"read-only packed audit wrote to the backing");
+
+  const auto resolve=[&](const auto& id)->std::shared_ptr<StoreByteIo> {return id==image_id?backing:nullptr;};
+  const auto image_fences=backing->flushes,head_fences=head->flushes;
+  backing->matching_reads=0;
+  backing->read_fault_fence_backing=head.get();
+  backing->read_fault_after_flush=head_fences+1;
+  refuses(NativeFsErrorCode::invalid_operation,[&] {
+    (void)NativeFileSession::resume_closed_indexed_volume(head,volume,1,resolve,raw);
+  });
+  require(backing->matching_reads && backing->flushes==image_fences+1 && head->flushes==head_fences+1 &&
+      backing->write_bytes+head->write_bytes==unchanged,"packed reopen missed a post-fence replica change");
+  backing->corrupt_read_offset=Ram::no_read_fault;
+  const auto reopened=NativeFileSession::resume_closed_indexed_volume(head,volume,1,resolve,raw);
+  require(reopened.snapshot().sequence()==source.sequence() &&
+      reopened.snapshot().read("Data/"+file(0),0,static_cast<std::uint32_t>(expected.size()))==expected,
+      "fresh packed reopen did not retain the checked checkpoint");
+}
+
 void indexed_packed_inode_migration() {
   using Error=NativeFsErrorCode;
   constexpr auto standalone=1ULL<<63;
@@ -3521,6 +3580,7 @@ int main(int argc,char** argv) {
       indexed_session_lifetimes(layout);
       indexed_inline_transitions(layout);
       indexed_inode_page_inventory();
+      indexed_packed_audit_keeps_replica_checks();
       indexed_packed_inode_migration();
       indexed_managed_packed_reclaim(48);
       indexed_managed_packed_reclaim(1);

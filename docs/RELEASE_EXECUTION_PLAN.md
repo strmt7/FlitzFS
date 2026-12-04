@@ -197,14 +197,17 @@ its roots. Saved advisory progress can resume the scan. An attach authority
 still needs the native namespace, allocator and provider proofs in this
 section. [Bounded replica verification](evidence/indexed-scrub-checkpoint-2026-11-23.json)
 
-The CPU attach profile now assigns provider bytes to persisted record
-roles across the image and selector fences. The measured packed paths
-showed that randomized name order can increase object-tree traffic
-while inode-frame traffic and separate barrier costs stay close. Use
-the attributable reads to assess a bounded lookup-cache change against
-all layouts before changing writable admission. Measure dirty attach,
-retained generations, and installed Windows separately.
-[Attach read attribution protocol](BENCHMARK_PROTOCOL.md#attribute-writable-attach-reads-by-record-and-fence)
+The CPU attach profile assigns provider bytes to persisted record roles
+across the image and selector fences. Reallocating a quarter of the
+packed audit's remaining scratch to checked object-tree pages cut
+pre-fence reads from 1.98 GB to 824.68 MB on the 131,072-file shuffled
+holdout. A mixed inline and external-data replay also reduced reads,
+and the separate replica checks still detected a changed packed peer.
+Use the same role trace to measure smaller cached branch projections,
+many sparse extents per inode, dirty attach and installed Windows
+before choosing any faster admission mechanism.
+[Attach read attribution](BENCHMARK_PROTOCOL.md#attribute-writable-attach-reads-by-record-and-fence) ·
+[Audit scratch comparison](BENCHMARK_PROTOCOL.md#share-packed-audit-scratch-between-frames-and-object-tree-pages)
 
 The current reference audits the full inventory before either fence and
 checks replica continuity after both fences. The owned memory store can
@@ -640,12 +643,13 @@ current and retained bytes through retirement and restart.
 [Serialized quote comparison](evidence/cloud-owner-reaper-backlog-2026-12-04.json)
 
 The hosted WinFsp SDK test used an exact quote to recover two reaper
-commits at a 10,354,688-byte ceiling. The mounted probe now queues
-three deferred inodes through Win32 and reads the surviving file
-after the first provider refusal. Require the retained reader to block
-the initial retirement offer, then recover all seven commits at the
-original EOF. After hosted validation, move the foreground read between
-provider sampling and the backlog walk. Record the checked
+commits at a 10,354,688-byte ceiling. The mounted probe queued
+three deferred inodes through Win32 and verified the surviving file
+after the first provider refusal. The retained reader blocked the first
+retirement offer. After release, seven commits completed at the original
+38,797,312-byte EOF and the independent file reopened writable. Move
+the next foreground read between provider sampling and the backlog
+walk. Record the checked
 prefix, avoided reads, callback wait and any additional provider
 samples. Retry at the same selected checkpoint when it remains current.
 Compare per-append, replenished and early reserve strategies with

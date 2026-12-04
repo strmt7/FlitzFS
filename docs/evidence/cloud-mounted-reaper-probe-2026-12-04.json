@@ -40,5 +40,34 @@
     "portable_report_tests_passed": 24,
     "workflow": "safe CPU writable basic profile dispatches the live fixture and separately reconciles the source-bound owner and client records."
   },
-  "qualification_status": "Modeled controls and cross-frontend checks complete. Await the exact mounted disposable guest result. Installed Windows client and physical backing qualification remain open."
+  "hosted_mounted": {
+    "commit": "1aeebe8a5ba91f46fe62f135ad804a3a5d3fc3b3",
+    "tree": "7acf7b63d5d727bce4f69eddedc277aaeb86e859",
+    "run": 47433906898,
+    "job": 145403398263,
+    "archive_id": 15894497481,
+    "archive_entries": 69,
+    "archive_bytes": 31737,
+    "archive_sha256": "e097ea9f44f29bfb783dca99bae0f2d867bace2d4d6a018ac256d9c42a688f57",
+    "owner_receipt_sha256": "54fbe56cf7ecb46242f12aee678d0ea1ed911f63c0831dc28ccee0bcb7279357",
+    "client_receipt_sha256": "ace921cac0348b3da9777c6c2a0452d6e1a2bbab14da5ee42bcf12911da87f62",
+    "receipt": {
+      "source_process": 6728,
+      "client_process": 4688,
+      "provider_ceiling": 38797312,
+      "independently_reopened_eof": 38797312,
+      "queued_inodes": 3,
+      "completed_reaper_batches": 7,
+      "required_next_append_bytes": 131072,
+      "retired_allocation_bytes": 917504,
+      "retirement_fences": 2,
+      "pinned_reader_deferrals": 1,
+      "provider_refusals": 2,
+      "recovered_sequence": 297,
+      "recovered_checkpoint": 595,
+      "payload_digest": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421"
+    },
+    "scope": "The independent Win32 client created, flushed and deleted the three files. The ordinary capped file preserved foreground readback and the old sparse tails. The owner and independent recovery receipts agree after a fresh writable reopen at the original EOF."
+  },
+  "qualification_status": "Exact-source disposable mounted validation passed. Installed Windows client and physical backing qualification remain open."
 }

@@ -270,6 +270,9 @@ class PagedObjectStoreSnapshot final {
       AuditMetadataReads* audited=nullptr) const;
   std::optional<std::vector<std::byte>> read_audit_metadata(AuditMetadataReads&,std::uint64_t id,
       std::uint64_t last_id,std::size_t maximum_decoded_bytes,bool& verified) const;
+  // Reuse checked lookup pages for one frame. The independent inventory still verifies both copies.
+  std::optional<std::vector<std::byte>> read_audit_frame(const AuditMetadataReads&,std::uint64_t id,
+      std::size_t maximum_decoded_bytes) const;
   // For an already decoded and audited checkpoint under the same backing
   // lease. Both stored replicas still receive fresh reads and digest checks.
   void recheck_verified_mirrors(const PagedObjectStoreSnapshot& audited) const;
@@ -321,7 +324,8 @@ class PagedObjectStoreSnapshot final {
   std::shared_ptr<StoreByteIo> backing_for_volume_head() const;
   bool same_checkpoint(const PagedObjectStoreSnapshot&) const noexcept;
   std::optional<std::vector<std::byte>> read_matching(std::uint64_t id,std::size_t maximum_decoded_bytes,
-      std::optional<std::uint64_t> expected_generation,detail::NativeLz4ReadRoute* route=nullptr) const;
+      std::optional<std::uint64_t> expected_generation,detail::NativeLz4ReadRoute* route=nullptr,
+      const AuditMetadataReads* audited=nullptr) const;
   bool capture_native_lz4(std::uint64_t object,std::size_t maximum_decoded,std::size_t maximum_encoded,
       detail::NativeLz4CapturedFrame&,std::optional<std::size_t> remaining_frame_bytes={}) const;
   bool capture_group_read_record(std::uint64_t object,std::size_t maximum_decoded,

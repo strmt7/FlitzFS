@@ -741,12 +741,11 @@ execution and mounted client behavior in the Windows hardware run.
    Collect quote time and callback wait on the mounted multi-inode
    trace and distinguish full quotes from cooperative yields.
    [Reaper quote controls](../evidence/cloud-winfsp-reaper-quote-2026-12-04.json)
-   The staged mounted probe creates three sparse files through an
-   independent Win32 client and checks the retained selection after
-   delete and close. Its first quote must fund seven commits once the
-   old reader releases. Confirm the same EOF through independent CPU
-   and fresh writable open in the disposable hosted job. Then add an
-   arrival while the provider sample is active and compare the full
+   The mounted probe created three sparse files through an independent
+   Win32 client and checked the retained selection after delete and
+   close. Its quote funded seven commits after the old reader released.
+   Independent CPU and fresh writable open confirmed the same EOF.
+   Add an arrival while the provider sample is active and compare the full
    quote with the yielded prefix and subsequent retry.
    [Mounted probe and calibration](../evidence/cloud-mounted-reaper-probe-2026-12-04.json)
    A later short scheduled replay aborted one read. Keep failed client I/O

@@ -2682,9 +2682,11 @@ struct IndexedVolumeView::InodePageCache {
   Slot* newest=nullptr;
   std::size_t slot_count=0;
   std::size_t page_budget=0,retained_bytes=0;
+  const PagedObjectStoreSnapshot::AuditMetadataReads* audit_reads=nullptr;
 
   InodePageCache()=default;
-  InodePageCache(const IndexedVolumeRoot& root,std::size_t scratch_bytes) {
+  InodePageCache(const IndexedVolumeRoot& root,std::size_t scratch_bytes,
+      const PagedObjectStoreSnapshot::AuditMetadataReads* reads=nullptr):audit_reads(reads) {
     if(!root.packed_inodes)return;
     const auto possible_pages=1+(root.next_inode-1)/inode_page_slots;
     if(scratch_bytes<=maximum_inode_page_bytes)return;
@@ -2736,7 +2738,13 @@ struct IndexedVolumeView::InodePageCache {
       return packed_inode_row(root,inode,slot->bytes);
     }
     if(single.object==key)return packed_inode_row(root,inode,single.bytes);
-    Slot loaded{key,fetch(store,key,maximum_inode_page_bytes)};
+    const auto fetch_page=[&] {
+      if(!audit_reads)return fetch(store,key,maximum_inode_page_bytes);
+      try{return store.read_audit_frame(*audit_reads,key,maximum_inode_page_bytes);}
+      catch(const std::bad_alloc&){throw;}
+      catch(const std::exception&){fail(Code::storage_failure,"indexed object integrity or read failure");}
+    };
+    Slot loaded{key,fetch_page()};
     const auto charge=loaded.charge();
     if(slot && charge<=page_budget) {
       if(slot->object)evict(*slot);
@@ -3404,7 +3412,8 @@ void IndexedVolumeView::verify_inventory(bool published,const IndexedReopenAdmis
   // Assign namespace cache memory to the selected inode representation.
   const auto scratch=kNativeMaxReadBytes-(std::min<std::size_t>)(kNativeMaxReadBytes,
       namespace_owners.capacity()*sizeof(IndexedExtentOwner));
-  PagedObjectStoreSnapshot::AuditMetadataReads reads{store_,root_.packed_inodes?0:scratch};
+  const auto packed_lookup=root_.packed_inodes?scratch/4:0;
+  PagedObjectStoreSnapshot::AuditMetadataReads reads{store_,root_.packed_inodes?packed_lookup:scratch};
   const auto verified_limit=(std::min)(root_.inodes,std::uint64_t{kNativeMaxReadBytes/sizeof(std::uint64_t)});
   try{reads.verified_ids.reserve(static_cast<std::size_t>(verified_limit));}catch(const std::bad_alloc&){}
   const auto visit=[&](const IndexedInodeInput& entry,bool verified,bool has_inline_data) {
@@ -3417,8 +3426,9 @@ void IndexedVolumeView::verify_inventory(bool published,const IndexedReopenAdmis
   visit(root_inode,false,false);
   {
     // A renamed namespace can visit the same packed pages out of inode order.
-    // Share the existing audit scratch allowance with the extent-owner list.
-    InodePageCache pages(root_,scratch);
+    // Share the fixed audit allowance with the object lookup pages and extent-owner list.
+    const bool split=packed_lookup && reads.lookup;
+    InodePageCache pages(root_,scratch-(split?packed_lookup:0),split?&reads:nullptr);
     if(verify_namespace(root_inode,0,0,reads,pages,visit)!=root_.inodes-root_.detached_inodes)
       fail(Code::corrupt,"indexed namespace has unreachable inodes");
   }

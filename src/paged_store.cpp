@@ -2709,11 +2709,18 @@ std::optional<Bytes> PagedObjectStoreSnapshot::read_if_generation(std::uint64_t 
     std::size_t maximum_decoded_bytes) const {
   return read_matching(id,maximum_decoded_bytes,generation);
 }
+std::optional<Bytes> PagedObjectStoreSnapshot::read_audit_frame(const AuditMetadataReads& audited,std::uint64_t id,
+    std::size_t maximum_decoded_bytes) const {
+  return read_matching(id,maximum_decoded_bytes,std::nullopt,nullptr,&audited);
+}
 std::optional<Bytes> PagedObjectStoreSnapshot::read_matching(std::uint64_t id,std::size_t maximum_decoded_bytes,
-    std::optional<std::uint64_t> expected_generation,detail::NativeLz4ReadRoute* route) const {
+    std::optional<std::uint64_t> expected_generation,detail::NativeLz4ReadRoute* route,
+    const AuditMetadataReads* audited) const {
   if(!impl_)fail("moved-from snapshot");
-  auto e=lookup(impl_->state,id,impl_->lookup_pages?&*impl_->lookup_pages:nullptr,
-      impl_->retained_root?&*impl_->retained_root:nullptr);
+  if(audited && &audited->owner!=this)fail("invalid audit snapshot");
+  auto* pages=impl_->lookup_pages?&*impl_->lookup_pages:nullptr;
+  if(audited && audited->lookup)pages=&audited->lookup->pages;
+  const auto e=lookup(impl_->state,id,pages,impl_->retained_root?&*impl_->retained_root:nullptr);
   if(!e || (expected_generation && e->generation!=*expected_generation))return {};
   if(e->logical>maximum_decoded_bytes)fail("object exceeds decoded read budget");
   const auto& state=impl_->state;
