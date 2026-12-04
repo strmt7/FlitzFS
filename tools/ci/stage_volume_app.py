@@ -8,10 +8,11 @@ from pathlib import Path
 import tempfile
 
 from bind_installed_amd_package import bind, bounded_file
-from check_portable_cpu import WINDOWS_OS_IMPORTS, number, pe_import_names, require
+from check_portable_cpu import WINDOWS_OS_IMPORTS, audit_windows_cpu, number, pe_import_names, require
 
 
 APP = "flitzfs_volume_app.exe"
+RECOVERY = "flitzfs.exe"
 WINFSP = "winfsp-x64.dll"
 AMD_MANIFEST = "qualification-manifest.json"
 SYSTEM_IMPORTS = WINDOWS_OS_IMPORTS | {
@@ -33,7 +34,7 @@ def inspect_binary(data, expected_delayed):
     return sorted(set(imports))
 
 
-def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sha256=None):
+def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sha256=None, *, recovery=None):
     require(os.name == "nt", "Native Windows bundle required")
     require((winfsp is None) == (winfsp_sha256 is None), "WinFsp DLL and build digest must be supplied together")
     require((amd_package is None) == (amd_sha256 is None), "AMD package and approved digest must be supplied together")
@@ -51,6 +52,13 @@ def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sh
         sdk = bounded_file(winfsp, 8 * 1024**2)
         require(digest(sdk) == winfsp_sha256, "WinFsp DLL differs from the helper's bound runtime")
         sdk_imports = inspect_binary(sdk, [])
+
+    recovery_bytes = None
+    if recovery is not None:
+        recovery_bytes = bounded_file(recovery, 32 * 1024**2)
+        recovery_audit = audit_windows_cpu(recovery_bytes)
+        recovery_header = number(recovery_bytes, 0x3c, "<I") + 24
+        require(number(recovery_bytes, recovery_header + 68, "<H") == 3, "Expected Windows console recovery executable")
 
     amd_names = []
     amd_manifest = None
@@ -72,6 +80,8 @@ def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sh
     stage_file(APP, application)
     if sdk is not None:
         stage_file(WINFSP, sdk)
+    if recovery_bytes is not None:
+        stage_file(RECOVERY, recovery_bytes)
     if amd_package:
         inventory = {item["path"]: item for item in json.loads(amd_manifest)["files"]}
         inventory[AMD_MANIFEST] = {"bytes": len(amd_manifest), "sha256": amd_sha256}
@@ -93,6 +103,9 @@ def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sh
         "approved_amd_manifest_sha256": amd_sha256,
         "files": records,
     }
+    if recovery_bytes is not None:
+        manifest["recovery_entry_point"] = RECOVERY
+        manifest["recovery_os_imports"] = recovery_audit["os_imports"]
     with (root / "bundle.json").open("x", encoding="utf-8", newline="\n") as report:
         json.dump(manifest, report, indent=2)
         report.write("\n")
@@ -103,13 +116,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app", type=Path, required=True)
     parser.add_argument("--parent", type=Path, required=True)
+    parser.add_argument("--recovery", type=Path)
     parser.add_argument("--winfsp", type=Path)
     parser.add_argument("--winfsp-sha256")
     parser.add_argument("--amd-package", type=Path)
     parser.add_argument("--amd-manifest-sha256")
     args = parser.parse_args()
     output = stage(args.app, args.parent, args.winfsp, args.winfsp_sha256,
-                   args.amd_package, args.amd_manifest_sha256)
+                   args.amd_package, args.amd_manifest_sha256, recovery=args.recovery)
     print(f"Volume helper bundle: {output}")
 
 

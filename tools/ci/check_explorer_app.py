@@ -12,12 +12,13 @@ import sys
 import tempfile
 
 from bind_installed_amd_package import bounded_file, unique_object
-from check_portable_cpu import require
-from stage_volume_app import APP, WINFSP, digest
+from check_portable_cpu import audit_windows_cpu, check_native_salvage_prefix, check_native_volume_recovery, require
+from stage_volume_app import APP, RECOVERY, WINFSP, digest
 
 
 TOOLS = Path(__file__).resolve().parents[1]
 ATTACHMENTS = "flitzfs_volume_attachment_tests.exe"
+RECOVERY_FIXTURES = "flitzfs_native_volume_file_tests.exe"
 
 
 def owned_directory(path):
@@ -41,18 +42,21 @@ def capture_stage(build, provenance, source_commit):
     require(manifest["schema"] == 1 and manifest["development_artifact"] is True
             and manifest["architecture"] == "AMD64" and manifest["entry_point"] == APP
             and manifest["application_delay_imports"] == [WINFSP]
+            and manifest["recovery_entry_point"] == RECOVERY
             and manifest["approved_amd_manifest_sha256"] is None,
-            "Expected CPU-only Explorer stage with a private WinFsp delay import")
-    require({path.name for path in bundle.iterdir()} == {APP, WINFSP, "bundle.json"},
+            "Expected CPU-only Explorer stage with a private WinFsp runtime and recovery executable")
+    require({path.name for path in bundle.iterdir()} == {APP, WINFSP, RECOVERY, "bundle.json"},
             "Unexpected files in the Explorer bundle")
-    application = bounded_file(bundle / APP, 32 * 1024**2)
-    sdk = bounded_file(bundle / WINFSP, 8 * 1024**2)
+    maximum = {APP: 32 * 1024**2, WINFSP: 8 * 1024**2, RECOVERY: 32 * 1024**2}
+    payloads = {name: bounded_file(bundle / name, limit) for name, limit in maximum.items()}
     require(manifest["files"] == [
-        dict(path=APP, bytes=len(application), sha256=digest(application)),
-        dict(path=WINFSP, bytes=len(sdk), sha256=digest(sdk)),
+        dict(path=name, bytes=len(data), sha256=digest(data)) for name, data in payloads.items()
     ], "Explorer bundle bytes differ from the manifest")
-    require(application == bounded_file(build / "Release" / APP, 32 * 1024**2),
-            "Staged application differs from the selected build")
+    for name in (APP, RECOVERY):
+        require(payloads[name] == bounded_file(build / "Release" / name, maximum[name]),
+                f"Staged {name} differs from the selected build")
+    require(audit_windows_cpu(payloads[RECOVERY])["os_imports"] == manifest["recovery_os_imports"],
+            "Staged recovery imports differ from the bundle manifest")
 
     sdk_record = json.loads(provenance, object_pairs_hook=unique_object)
     lock = json.loads(bounded_file(TOOLS / "winfsp-sdk-lock.json", 16 * 1024))
@@ -61,9 +65,9 @@ def capture_stage(build, provenance, source_commit):
             and all(sdk_record[key] is False for key in ("driver_evidence", "driver_installed", "driver_loaded")),
             "WinFsp provenance differs from the exact-source user-mode SDK profile")
     require([row for row in sdk_record["payloads"] if row["path"] == f"bin/{WINFSP}"] == [
-        dict(path=f"bin/{WINFSP}", bytes=len(sdk), sha256=digest(sdk)),
+        dict(path=f"bin/{WINFSP}", bytes=len(payloads[WINFSP]), sha256=digest(payloads[WINFSP])),
     ], "Staged WinFsp runtime differs from the pinned SDK payload")
-    return manifest_data, application, sdk
+    return manifest_data, payloads
 
 
 def run_case(evidence, label, directory, executable, arguments, expected, marker=None):
@@ -94,6 +98,33 @@ def run_case(evidence, label, directory, executable, arguments, expected, marker
                 receipt=f"{run.name}/result.json")
 
 
+def check_bundled_recovery(owned, evidence, staged, generator):
+    """Run the exact packaged recovery executable in a private directory by itself."""
+    recovery_dir = owned / "Standalone recovery"
+    recovery_dir.mkdir()
+    recovery = recovery_dir / RECOVERY
+    recovery_bytes = bounded_file(staged, 32 * 1024**2)
+    write_new(recovery, recovery_bytes)
+    require(bounded_file(recovery, 32 * 1024**2) == recovery_bytes and list(recovery_dir.iterdir()) == [recovery],
+            "Recovery-only relocation differs from the bundled bytes")
+    generator_digest = digest(bounded_file(generator, 32 * 1024**2))
+    work = owned / "Recovery inputs and outputs"
+    work.mkdir()
+    cases = [run_case(evidence, "emit recovery fixtures", work, generator, ["--emit-cpu-recovery-fixtures"], 0)]
+
+    def call(arguments, expected=0, *, stderr_marker=None):
+        case = run_case(evidence, arguments[0], work, recovery, [str(value) for value in arguments], expected)
+        cases.append(case)
+        log = (evidence / case["receipt"]).with_name("output.log")
+        output = bounded_file(log, 16 * 1024) if log.stat().st_size else b""
+        require(stderr_marker is None or stderr_marker in output, "Missing recovery failure detail")
+        return output
+
+    return dict(binary_sha256=digest(recovery_bytes), fixture_generator_sha256=generator_digest,
+                fixtures=check_native_volume_recovery(work, call),
+                damaged_chunk_prefixes=check_native_salvage_prefix(work, call), cases=cases)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, required=True)
@@ -103,7 +134,7 @@ def main():
     require(re.fullmatch(r"[a-f0-9]{40}", source_commit), "Exact source commit is required")
     build = owned_directory(args.build_dir.absolute()).resolve(strict=True)
     sdk_provenance = bounded_file(Path(os.environ["FLITZFS_WINFSP_PROVENANCE"]), 64 * 1024)
-    manifest, application, sdk = capture_stage(build, sdk_provenance, source_commit)
+    manifest, payloads = capture_stage(build, sdk_provenance, source_commit)
     harness = build / "Release" / ATTACHMENTS
     harness_digest = digest(bounded_file(harness, 32 * 1024**2))
 
@@ -121,25 +152,27 @@ def main():
     ]
     matching = owned / "Relocated Explorer helper"
     matching.mkdir()
-    write_new(matching / APP, application)
-    write_new(matching / WINFSP, sdk)
+    for name, data in payloads.items():
+        write_new(matching / name, data)
     write_new(matching / "bundle.json", manifest)
     cases.append(run_case(evidence, "matching private DLL", owned, matching / APP, ["--check-installation"], 0))
 
     # Keep a verified runtime in the working directory. Only the executable's
     # private directory can supply the bound runtime.
+    sdk = payloads[WINFSP]
     for label, contents in (("missing", None), ("changed", sdk[:-1] + bytes([sdk[-1] ^ 1]))):
         negative = owned / label
         negative.mkdir()
-        write_new(negative / APP, application)
+        write_new(negative / APP, payloads[APP])
         if contents is not None:
             write_new(negative / WINFSP, contents)
         cases.append(run_case(evidence, f"{label} private DLL", matching, negative / APP,
                               ["--check-installation"], 5))
 
-    receipt = dict(source_commit=source_commit, profile="Explorer helper, in-memory callbacks and ordinary directory retirement",
+    recovery = check_bundled_recovery(owned, evidence, matching / RECOVERY, build / "Release" / RECOVERY_FIXTURES)
+    receipt = dict(source_commit=source_commit, profile="Explorer helper, callbacks, directory retirement and CPU recovery",
                    bundle_sha256=digest(manifest), sdk_provenance_sha256=digest(sdk_provenance),
-                   attachment_harness_sha256=harness_digest, cases=cases)
+                   attachment_harness_sha256=harness_digest, cases=cases, recovery=recovery)
     write_new(evidence / "explorer-qualification.json", (json.dumps(receipt, indent=2) + "\n").encode("utf-8"))
     print(json.dumps(receipt, sort_keys=True), flush=True)
 

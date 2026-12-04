@@ -60,6 +60,10 @@ def audit_binary(data):
         require(1 in kinds and not ({2,3}&set(kinds)),"ELF has a dynamic loader or dynamic dependencies")
         return {"format":"ELF64","architecture":"x86_64","dynamic_loader":False,"program_headers":count}
     require(sys.platform=="win32","unsupported portability platform")
+    return audit_windows_cpu(data)
+
+def audit_windows_cpu(data):
+    """Return the bounded Windows CPU executable's loader dependencies."""
     names, delayed = pe_import_names(data)
     require(bool(names) and set(names) <= WINDOWS_OS_IMPORTS and not delayed,
             "portable PE imports a non-admitted dependency: "+repr(names))
@@ -320,9 +324,13 @@ def check_native_volume_recovery(work, call):
                 file.write(original)
             before = digest(peer_loss)
             verified = call(["volume-verify", peer_loss.name]).splitlines()
+            recovered = work / "one packed directory peer extracted.bin"
+            call(["volume-extract", peer_loss.name, virtual_path, recovered.name])
             require(b"Packed allocation recovery pending" in verified and
-                    b"Selected protection healthy" in verified and digest(peer_loss) == before,
-                    "read-only recovery failed to report the missing packed directory peer")
+                    b"Selected protection healthy" in verified and digest(peer_loss) == before and
+                    recovered.read_bytes() == expected,
+                    "read-only recovery failed to extract through the missing packed directory peer")
+            recovered.unlink()
             arms[-1]["packed_allocation_recovery_reported"] = True
     return arms
 

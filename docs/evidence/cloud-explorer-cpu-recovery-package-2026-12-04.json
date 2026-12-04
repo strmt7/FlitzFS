@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T06:52:35+00:00",
+  "base_commit": "8ae96092f8b166913cee3e8b451243adf3206151",
+  "base_tree": "d7c3100e1e26296119856e08efbbf5220e9c5080",
+  "source_blobs": {
+    ".github/workflows/volume-app.yml": "42b9f4e6434e8cd4dc795a4160d91299e8a90f61",
+    "CMakeLists.txt": "ebb85d87b5f510769c8561ec109f24fed69c429d",
+    "tools/ci/build_windows_native.ps1": "39279aca8b8e4c312ce345780b740f1937ee8a0f",
+    "tools/ci/check_explorer_app.py": "c070ce5a0093e464e3a28ff00ef5cbfb8877f2fe",
+    "tools/ci/check_portable_cpu.py": "a9532e6ed79a951a9ef13a731ef2dd59b20a72a2",
+    "tools/ci/stage_volume_app.py": "b307fd144bb0431c6563f210de9038f957bae70f",
+    "tools/ci/test_stage_volume_app.py": "e1bf872c47a8056cf73ca7cce12c37c6351b7db1"
+  },
+  "native_codec_pins": {
+    "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+    "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+  },
+  "native_codec_library_sha256": {
+    "zstd": "f93e0a6631f4eb9f9989e49c0808fd9a6f5f20f90e38f511ce21e12cba704d93",
+    "lz4": "fb842ab8652a22b4eeb7172be7eb8c97ecd59567340875c61a317c0fb9c39dbb"
+  },
+  "windows_stage_model": {
+    "unit_tests": 3,
+    "refusal_controls": ["GUI binary in console slot", "wrong PE architecture", "unbundled dependency", "WinFsp delay import in recovery PE", "recovery bytes changed in build"],
+    "scope": "PE fixture model using the actual loader parser, stage and Explorer capture.",
+    "log_sha256": "34a65adaa247e8c1b92cbb4f14669d43a7888c4bc4766abe70baee54600376eb"
+  },
+  "portable_linux": {
+    "raw": {
+      "commands": 74,
+      "executable_bytes": 5098448,
+      "executable_sha256": "68d4583cd135dfc51f831366937a748d5006502d74f7436595425363f647fb31",
+      "fixture_generator_sha256": "2cec16f2922f5e44ace0793beacf9e533cfe9c9a8fa03d35a0af70f03f366055",
+      "portable_receipt_sha256": "c37b1388abc472aa7e5baa619abb4fff195f720919f8c0b43ec05d75d478f76e",
+      "companion_model_commands": 31,
+      "companion_model_receipt_sha256": "94fcc348803e169233ee64835b690afa1104af597f25f2a7fea5ddbc6014d670",
+      "companion_model_scope": "Checks and process dispatch with native Linux executables and the Windows recovery comparison branch. Process tree retirement remains a native Windows workflow observation.",
+      "layouts": [
+        {
+          "layout": "linear",
+          "volume_bytes": 655360,
+          "volume_sha256": "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "degraded_selector_reported": true
+        },
+        {
+          "layout": "dense",
+          "volume_bytes": 917504,
+          "volume_sha256": "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "packed_allocation_recovery_reported": true
+        }
+      ],
+      "salvage_prefixes": [
+        {
+          "first_unreadable_extent": 0,
+          "retained_bytes": 0,
+          "retained_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        },
+        {
+          "first_unreadable_extent": 3,
+          "retained_bytes": 196608,
+          "retained_sha256": "a2bcd265a02ea64b1cd33b049d4850821cd318c5ecdd098d262ad815c5925e41",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        },
+        {
+          "first_unreadable_extent": 4,
+          "retained_bytes": 262144,
+          "retained_sha256": "97175c8b7d8632230878f6e5427c1862cb3d7ed9980272a3343de961c2a2c40f",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        }
+      ]
+    },
+    "native": {
+      "commands": 74,
+      "executable_bytes": 6125720,
+      "executable_sha256": "e8855e70e0639a6051e0a2389377e4b27a2390bacddfabda7d0f1e5b6fc30de2",
+      "fixture_generator_sha256": "fc09dc86910e71b34dba23bda7ee87e0d33cc259cf347282042866b047d12dc7",
+      "portable_receipt_sha256": "7d9d819ff1a6a8177a755a868711d3a0f9e78c2ddc6abd4718d9712b100e3fd9",
+      "companion_model_commands": 31,
+      "companion_model_receipt_sha256": "dd01726dafc303c153ebcb99878f20b5f438109fb02a25a42e48fb857149aff6",
+      "companion_model_scope": "Checks and process dispatch with native Linux executables and the Windows recovery comparison branch. Process tree retirement remains a native Windows workflow observation.",
+      "layouts": [
+        {
+          "layout": "linear",
+          "volume_bytes": 499712,
+          "volume_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "degraded_selector_reported": true
+        },
+        {
+          "layout": "dense",
+          "volume_bytes": 786432,
+          "volume_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+          "extracted_bytes": 141402,
+          "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+          "packed_allocation_recovery_reported": true
+        }
+      ],
+      "salvage_prefixes": [
+        {
+          "first_unreadable_extent": 0,
+          "retained_bytes": 0,
+          "retained_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        },
+        {
+          "first_unreadable_extent": 3,
+          "retained_bytes": 196608,
+          "retained_sha256": "a2bcd265a02ea64b1cd33b049d4850821cd318c5ecdd098d262ad815c5925e41",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        },
+        {
+          "first_unreadable_extent": 4,
+          "retained_bytes": 262144,
+          "retained_sha256": "97175c8b7d8632230878f6e5427c1862cb3d7ed9980272a3343de961c2a2c40f",
+          "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+        }
+      ]
+    }
+  },
+  "windows_job": "Explorer workflow stages the MSVC-build companion and repeats recovery in its own directory. Windows runtime qualification is separately recorded by that job."
+}

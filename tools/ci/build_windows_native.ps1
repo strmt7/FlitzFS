@@ -80,7 +80,7 @@ if ($LASTEXITCODE) { throw 'Native configure failed' }
 # The gated mount job launches only this executable and its own children.
 # Ordinary/native qualification still builds/tests ALL targets separately.
 if ($ExplorerApp) {
-    cmake --build $buildDirectory --config Release --target flitzfs_stage_volume_app flitzfs_volume_attachment_tests --parallel 2 -- /nr:false
+    cmake --build $buildDirectory --config Release --target flitzfs_stage_volume_app flitzfs_volume_attachment_tests flitzfs_native_volume_file_tests --parallel 2 -- /nr:false
 } elseif ($VolumeApp) {
     cmake --build $buildDirectory --config Release --target flitzfs_volume_app flitzfs_volume_app_tests --parallel 2 -- /nr:false
 } elseif ($RamHostProbe) {

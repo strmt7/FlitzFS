@@ -995,6 +995,15 @@ execution and mounted client behavior in the Windows hardware run.
    after relocation, including runtime absence, changed bytes, wrong
    architecture and package provenance failures. Retain the separate CPU
    and driver-free paths as qualified components.
+   The portable Windows staging target now includes the `flitzfs.exe`
+   recovery CLI alongside the helper. The Explorer qualification compares
+   the bundled copy with the exact build, then moves that executable into
+   its own directory. It verifies and extracts healthy linear and packed
+   volumes, checks degraded selectors and allocator peers, and verifies
+   the prefix salvaged from a damaged extent. The receipt records the
+   companion and fixture generator digests plus each retired process.
+   [Explorer qualification](../../tools/ci/check_explorer_app.py) ·
+   [PE stage models and isolated CPU recovery](../evidence/cloud-explorer-cpu-recovery-package-2026-12-04.json)
 3. Bind signing, exact install, update and removal inputs to the owner
    candidate. S1 and S10 require complete source, materials, image formats,
    dependencies, signatures, support tuples and clean and offline

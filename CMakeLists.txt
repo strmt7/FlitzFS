@@ -1470,8 +1470,9 @@ if(FLITZFS_BUILD_VOLUME_APP)
       add_custom_target(flitzfs_stage_volume_app
         COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci/stage_volume_app.py"
           --app "$<TARGET_FILE:flitzfs_volume_app>" --parent "${CMAKE_CURRENT_BINARY_DIR}"
+          --recovery "$<TARGET_FILE:flitzfs>"
           ${flitzfs_volume_bundle_args}
-        DEPENDS flitzfs_volume_app VERBATIM)
+        DEPENDS flitzfs_volume_app flitzfs VERBATIM)
     endif()
   endif()
   if(FLITZFS_BUILD_TESTS)

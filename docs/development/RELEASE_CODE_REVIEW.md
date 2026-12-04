@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 162,194 lines with no pending
+coverage. The current inventory has 502 files and 162,353 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -747,6 +747,13 @@ original baseline.
 | [Damaged-chunk salvage](../../src/cli.cpp) | `e11e809a2c3e9424bd6c92fa5f7ee6adcd5cfc06` | 1–363 | Use bounded extent probes, retain their verified contiguous bytes after a source recheck, and preserve the failed-export status. |
 | [Damaged-chunk recovery fixture](../../tests/test_native_volume_file.cpp) | `02fc0b90ecd1a86c954dd68a93261874f08e21ba` | 1–4,277 | Build a compact RAM fixture with mirrored faults at the first, interior and final extents. |
 | [Portable salvage prefix qualification](../../tools/ci/check_portable_cpu.py) | `db69aa189374a6f25ad9c1816e7f58734a2a4768` | 1–547 | Check exact prefixes, whole-image refusal, source preservation and a destination write failure within the fallback. |
+| [Windows CPU loader and degraded recovery checks](../../tools/ci/check_portable_cpu.py) | `a9532e6ed79a951a9ef13a731ef2dd59b20a72a2` | 1–555 | Reuse the portable Windows dependency inspection for staging. Verify exact extraction with one unreadable packed directory peer and release the verified temporary output. |
+| [Recovery companion staging](../../tools/ci/stage_volume_app.py) | `b307fd144bb0431c6563f210de9038f957bae70f` | 1–131 | Accept the optional console executable, validate CPU dependencies and preserve its exact staged bytes and manifest entry. |
+| [Same-build recovery target](../../CMakeLists.txt) | `ebb85d87b5f510769c8561ec109f24fed69c429d` | 1–1,509 | Build the portable CLI before staging the Windows GUI bundle and pass the exact target file to the stager. |
+| [Build recovery fixtures with Explorer](../../tools/ci/build_windows_native.ps1) | `39279aca8b8e4c312ce345780b740f1937ee8a0f` | 1–95 | Build the recovery fixture generator alongside the helper and callback harness. |
+| [Standalone recovery qualification](../../tools/ci/check_explorer_app.py) | `c070ce5a0093e464e3a28ff00ef5cbfb8877f2fe` | 1–181 | Recheck companion manifest rows and build bytes, then isolate the recovery executable and retain process and exact export evidence. |
+| [Stage and build-binding models](../../tools/ci/test_stage_volume_app.py) | `e1bf872c47a8056cf73ca7cce12c37c6351b7db1` | 1–100 | Check the old standalone stager form, companion role and dependency refusals, exact bundle contents and build mismatch. |
+| [Explorer companion qualification workflow](../../.github/workflows/volume-app.yml) | `42b9f4e6434e8cd4dc795a4160d91299e8a90f61` | 1–201 | Include the recovery stage tests in the existing CPU Explorer build and qualification. |
 | [Indexed inode frame decoder](../../src/native_filesystem.cpp) | `8f7e445ec69385de1d63ca23de7e1313668340c7` | 1–3,156 | Validate inline data in its original frame and materialize owned bytes for normal readers and edits. |
 | [Packed inode audit input](../../src/native_indexed_volume.hpp) | `a5c9be00bb892ed6013a486f06c5668ac01c21fc` | 1–356 | Bind borrowed inline data to the caller's frame and carry explicit inline membership into audit accounting. |
 | [Packed inode audit accounting](../../src/native_indexed_volume.cpp) | `3c9b8870d10a7b56ec6ba3083f3b459878900661` | 1–3,686 | Validate packed rows during namespace and replica walks, and account for each inline file without an owning copy. |
