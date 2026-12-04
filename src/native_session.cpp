@@ -945,9 +945,9 @@ std::optional<NativeDenseReclaimEstimate> NativeFileSession::estimate_dense_recl
   return impl_->persistent_reclaimer->estimate_dense_reclaim(impl_->writer.indexed_append_floor(),
       impl_->writer.indexed_compacted_end_bound(),foreground->layout.isolation_unit,protected_growth,maximum_run_visits);
 }
-std::optional<NativeDenseInteriorEstimate> NativeFileSession::estimate_dense_interior_reclaim(std::uint64_t maximum_work,
+std::optional<NativeDenseInteriorSource> NativeFileSession::dense_interior_source(
     std::optional<NativeDenseInteriorSource> expected) const {
-  if(!maximum_work || !idle_compaction_context_ready() || !impl_->persistent_reclaimer || impl_->recompression ||
+  if(!idle_compaction_context_ready() || !impl_->persistent_reclaimer || impl_->recompression ||
       impl_->volume->pending || indexed_payload_repair_pending() || indexed_capacity_repair_generation())return {};
   const auto& volume=*impl_->volume;
   const auto& head=volume.head->info();
@@ -955,7 +955,26 @@ std::optional<NativeDenseInteriorEstimate> NativeFileSession::estimate_dense_int
   const NativeDenseInteriorSource source{image,head.selection.epoch,generation};
   if(head.degraded || head.selection.sealed_range || image!=head.selection.image_identity ||
       !generation || (expected && *expected!=source))return {};
-  return impl_->persistent_reclaimer->estimate_dense_interior_reclaim(impl_->writer,head,volume.active_io,source,maximum_work);
+  return source;
+}
+std::optional<NativeDenseInteriorEstimate> NativeFileSession::estimate_dense_interior_reclaim(std::uint64_t maximum_work,
+    std::optional<NativeDenseInteriorSource> expected) const {
+  const auto source=maximum_work?dense_interior_source(expected):std::nullopt;
+  if(!source)return {};
+  const auto& volume=*impl_->volume;
+  return impl_->persistent_reclaimer->estimate_dense_interior_reclaim(impl_->writer,volume.head->info(),
+      volume.active_io,*source,maximum_work);
+}
+NativeDenseInteriorStep NativeFileSession::advance_dense_interior_reclaim(NativeDenseInteriorScan& scan,
+    std::uint64_t maximum_work,std::size_t maximum_intervals,std::optional<NativeDenseInteriorSource> expected) const {
+  const auto source=maximum_intervals?dense_interior_source(expected):std::nullopt;
+  if(!source) {
+    scan={};
+    return {};
+  }
+  const auto& volume=*impl_->volume;
+  return impl_->persistent_reclaimer->advance_dense_interior_reclaim(impl_->writer,volume.head->info(),volume.active_io,
+      *source,scan,maximum_work,maximum_intervals);
 }
 std::optional<NativeDenseAppendEstimate> NativeFileSession::estimate_refused_dense_append(
     const PagedStoreAppendDemand& demand,std::uint64_t maximum_run_visits) const {

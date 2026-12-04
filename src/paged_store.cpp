@@ -2766,6 +2766,12 @@ struct PhysicalRecordRanges {
     return Range{address,length};
   }
 };
+constexpr auto paired_load_work=2+std::bit_width(kStoreCommitUnit/page_bytes);
+bool check_paired_roots(const State& source,std::uint64_t& work,Node* root=nullptr) {
+  work-=paired_load_work;
+  const auto checked=load(source.image,source.limits,nullptr,root);
+  return same(source,checked) && !checked.degraded_roots && !checked.degraded_metadata;
+}
 }
 
 struct detail::PagedPhysicalInspection::MetadataCursor::Impl {
@@ -2776,7 +2782,7 @@ struct detail::PagedPhysicalInspection::MetadataCursor::Impl {
   std::vector<Frame> path;
   std::optional<PhysicalRecordRanges> record;
   std::optional<PhysicalRecordRanges::Range> segment;
-  bool record_charged=false;
+  bool record_charged=false,complete=false;
 
   Impl(const State& state,const std::shared_ptr<const void>& owner,Node root)
       :checkpoint(state),image(state.image),writer(owner) {
@@ -2790,6 +2796,10 @@ struct detail::PagedPhysicalInspection::MetadataCursor::Impl {
   void begin_page(const State& state,const Ref& ref,Node node) {
     path.push_back({std::move(node)});
     begin_record(physical_page(state,ref));
+  }
+  bool matches(const State& source,const std::shared_ptr<const void>& owner) const noexcept {
+    return checkpoint.matches(source) && !image.owner_before(source.image) && !source.image.owner_before(image) &&
+        !writer.owner_before(owner) && !owner.owner_before(writer);
   }
 };
 detail::PagedPhysicalInspection::MetadataCursor::MetadataCursor() noexcept=default;
@@ -2825,39 +2835,36 @@ void detail::PagedPhysicalInspection::visit_published_roots(const PagedObjectSto
       bool(alternate)!=bool(rechecked_alternate) ||
       (alternate && !same(*alternate,*rechecked_alternate)))fail("published roots changed during inspection");
 }
-detail::PagedPhysicalInspection::MetadataStep detail::PagedPhysicalInspection::advance_paired_metadata(
-    const PagedObjectStoreWriter& writer,const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,
-    std::uint64_t& work,const RangeVisitor& visitor) {
-  auto progress=std::move(cursor.impl_);
-  if(writer.poisoned() || !active)return {};
+bool detail::PagedPhysicalInspection::owns_paired_metadata(const PagedObjectStoreWriter& writer,
+    const std::shared_ptr<StoreByteIo>& active) noexcept {
+  if(writer.poisoned() || !active || active.use_count()!=3)return false;
   const auto& source=writer.impl_->state;
   const auto shares_pin=[&](const auto& alias) {
     return alias==active && !alias.owner_before(active) && !active.owner_before(alias);
   };
   // The writer's state and lease and the session's active image are the only
   // admitted pins. Any extra owner defers this advisory walk.
-  if(!source.mirrored || source.degraded_roots || source.degraded_metadata ||
-      source.degraded_payloads || source.image->backing_degraded() || !shares_pin(source.image) ||
-      !shares_pin(writer.impl_->lease.image) || active.use_count()!=3)return {};
+  return source.mirrored && !source.degraded_roots && !source.degraded_metadata && !source.degraded_payloads &&
+      shares_pin(source.image) && shares_pin(writer.impl_->lease.image) && !source.image->backing_degraded();
+}
+detail::PagedPhysicalInspection::MetadataStep detail::PagedPhysicalInspection::advance_paired_metadata(
+    const PagedObjectStoreWriter& writer,const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,
+    std::uint64_t& work,const RangeVisitor& visitor) {
+  auto progress=std::move(cursor.impl_);
+  if(!owns_paired_metadata(writer,active))return {};
+  const auto& source=writer.impl_->state;
+  if(progress && progress->complete)progress.reset();
   const bool resumed=bool(progress);
   const auto& owner=writer.impl_->owner;
-  if(resumed && (!progress->checkpoint.matches(source) || progress->image.owner_before(active) ||
-      active.owner_before(progress->image) || progress->writer.owner_before(owner) || owner.owner_before(progress->writer)))
-    return {};
+  if(resumed && !progress->matches(source,owner))return {};
   const auto pending=[&]() -> MetadataStep {
     cursor.impl_=std::move(progress);
     return {MetadataProgress::pending,{}};
   };
-  constexpr auto load_work=2+std::bit_width(kStoreCommitUnit/page_bytes);
-  const auto check_roots=[&](Node* root) {
-    work-=load_work;
-    const auto checked=load(source.image,source.limits,nullptr,root);
-    return same(source,checked) && !checked.degraded_roots && !checked.degraded_metadata;
-  };
   if(!resumed) {
-    if(work<load_work)return pending();
+    if(work<paired_load_work)return pending();
     Node root;
-    if(!check_roots(&root))return {};
+    if(!check_paired_roots(source,work,&root))return {};
     progress=std::make_unique<MetadataCursor::Impl>(source,owner,std::move(root));
   }
   auto checked=source;
@@ -2895,11 +2902,22 @@ detail::PagedPhysicalInspection::MetadataStep detail::PagedPhysicalInspection::a
     }
   }
   if(resumed) {
-    if(work<load_work)return pending();
-    if(!check_roots(nullptr))return {};
+    if(work<paired_load_work)return pending();
+    if(!check_paired_roots(source,work))return {};
   }
+  progress->complete=true;
+  cursor.impl_=std::move(progress);
   return {MetadataProgress::complete,PagedPhysicalLayout{source.data_start(),source.end}};
 }
+detail::PagedPhysicalInspection::MetadataProgress detail::PagedPhysicalInspection::confirm_paired_metadata(
+    const PagedObjectStoreWriter& writer,const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,
+    std::uint64_t& work) {
+  if(!owns_paired_metadata(writer,active) || !cursor.impl_ || !cursor.impl_->complete ||
+      !cursor.impl_->matches(writer.impl_->state,writer.impl_->owner))return MetadataProgress::unavailable;
+  if(work<paired_load_work)return MetadataProgress::pending;
+  return check_paired_roots(writer.impl_->state,work)?MetadataProgress::complete:MetadataProgress::unavailable;
+}
+std::uint64_t detail::PagedPhysicalInspection::paired_confirmation_work() noexcept {return paired_load_work;}
 void detail::PagedPhysicalInspection::visit_record_ranges(const PagedPhysicalRecord& record,
     const RangeVisitor& visitor) {
   PhysicalRecordRanges ranges{record};

@@ -1499,6 +1499,15 @@ allocator reopen, an uncommitted map and physical tail shortening. Verify
 that reading each estimate issues no backing operation.
 [Resumable allocator evidence](evidence/cloud-resumable-dense-quote-2026-12-04.json)
 
+Run the same 18 corpus replays with the live resumable patch applied after
+the live quote patch. Compare three per-turn budgets against the one-call
+quote and the independently retired ranges. Capture `resumable_volume_quote`
+rows, provider traffic and any repeated work. For the live fault controls
+run `bounded_native_volume_file_dense_session` with the eight-work scan and
+nine-work final confirmation at both failure units.
+[Resumable live quote instrumentation](evidence/cloud-live-resumable-quote-profile-2026-12-04.patch) ·
+[Resumable live quote evidence](evidence/cloud-live-resumable-quote-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

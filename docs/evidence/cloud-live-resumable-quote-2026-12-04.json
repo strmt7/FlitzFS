@@ -1,0 +1,264 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "46e5f36a565f26c5451b337c03ef5ea2a64f9d75",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_session.hpp": "96eb5847ceb5beb14c43fb2369d9bcb755b2eeea",
+    "src/native_filesystem.cpp": "b03aa95b8831917cc54b18baecc0830b7c6e6c93",
+    "src/native_session.cpp": "8baa654ff45fd3968b4e7dc7712bcb60ee961887",
+    "src/native_volume_file.cpp": "d6c11aa7012661a2c1553cfd7fcbb2d9f8aae3c0",
+    "src/native_volume_file_reclaimer.hpp": "bb6858f34ab70f9878fa8719e71e14d1e1887c7e",
+    "src/paged_physical_inspection.hpp": "d1725e7ce635aa3eb2e31c3df66d4ac4fa8edf7c",
+    "src/paged_store.cpp": "9442bfb892c69a1ef05b4ade5300f44b72330be6",
+    "tests/test_native_volume_file.cpp": "7c5ef850ba94be5aa6cde96dffbf2272be6f0d6a"
+  },
+  "tests": {
+    "codec_enabled_passed": 6,
+    "raw_passed": 6,
+    "windows_amd64_mingw_syntax_and_documentation": "passed",
+    "failure_units_bytes": [4096, 65536],
+    "eight_work_turns": 9,
+    "confirmation_work": 9,
+    "controls": [
+      "zero work",
+      "caller interval exhaustion",
+      "retained reader",
+      "stale generation",
+      "replacement session",
+      "unreadable paged root during confirmation",
+      "unreadable outer selector during confirmation"
+    ]
+  },
+  "replay": {
+    "baseline": "cloud-dense-live-interior-quote-2026-12-04.json",
+    "instrumentation": "docs/evidence/cloud-live-resumable-quote-profile-2026-12-04.patch",
+    "instrumentation_sha256": "c8af4c9cc37e4891372c8039550d975d5ceb2883025fb02e5e29de825af51e43",
+    "maximum_intervals": 256,
+    "per_turn_budgets": [9, 32, 128],
+    "sample_fields": [
+      "turns",
+      "total_work",
+      "read_calls",
+      "read_bytes"
+    ],
+    "verification": "Every quote matched the one-call comparison and actual retired bytes and packed EOF on a durable RAM copy. No advisory call wrote, flushed or requested provider capacity. The original held and final recovery replay outputs were unchanged.",
+    "cases": [
+      {
+        "case": "go.4096.all.grouped",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [64, 566, 21, 212992],
+          [18, 566, 21, 212992],
+          [5, 566, 21, 212992]
+        ],
+        "retired_mapped_bytes": 3276800,
+        "minimum_packed_file_bytes": 2424832
+      },
+      {
+        "case": "go.4096.expire.grouped",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [68, 599, 21, 212992],
+          [19, 599, 21, 212992],
+          [5, 599, 21, 212992]
+        ],
+        "retired_mapped_bytes": 2883584,
+        "minimum_packed_file_bytes": 2097152
+      },
+      {
+        "case": "go.4096.keep.grouped",
+        "reference_read_calls": 11,
+        "reference_read_bytes": 172032,
+        "samples": [
+          [72, 638, 19, 204800],
+          [20, 638, 19, 204800],
+          [5, 638, 19, 204800]
+        ],
+        "retired_mapped_bytes": 2424832,
+        "minimum_packed_file_bytes": 1769472
+      },
+      {
+        "case": "go.65536.all.grouped",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [39, 347, 21, 212992],
+          [11, 347, 21, 212992],
+          [3, 347, 21, 212992]
+        ],
+        "retired_mapped_bytes": 7340032,
+        "minimum_packed_file_bytes": 3538944
+      },
+      {
+        "case": "go.65536.expire.grouped",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [42, 371, 21, 212992],
+          [12, 371, 21, 212992],
+          [3, 371, 21, 212992]
+        ],
+        "retired_mapped_bytes": 5636096,
+        "minimum_packed_file_bytes": 2883584
+      },
+      {
+        "case": "go.65536.keep.grouped",
+        "reference_read_calls": 11,
+        "reference_read_bytes": 172032,
+        "samples": [
+          [45, 396, 19, 204800],
+          [13, 396, 19, 204800],
+          [4, 396, 19, 204800]
+        ],
+        "retired_mapped_bytes": 4063232,
+        "minimum_packed_file_bytes": 2097152
+      },
+      {
+        "case": "postgres.4096",
+        "reference_read_calls": 5,
+        "reference_read_bytes": 147456,
+        "samples": [
+          [32, 286, 13, 180224],
+          [9, 286, 13, 180224],
+          [3, 286, 13, 180224]
+        ],
+        "retired_mapped_bytes": 3080192,
+        "minimum_packed_file_bytes": 1441792
+      },
+      {
+        "case": "postgres.65536",
+        "reference_read_calls": 5,
+        "reference_read_bytes": 147456,
+        "samples": [
+          [17, 152, 13, 180224],
+          [5, 152, 13, 180224],
+          [2, 145, 9, 163840]
+        ],
+        "retired_mapped_bytes": 5111808,
+        "minimum_packed_file_bytes": 1835008
+      },
+      {
+        "case": "spread-pilot.4096.earlier.local",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [64, 566, 21, 212992],
+          [18, 566, 21, 212992],
+          [5, 566, 21, 212992]
+        ],
+        "retired_mapped_bytes": 3276800,
+        "minimum_packed_file_bytes": 2424832
+      },
+      {
+        "case": "spread-pilot.4096.earlier.spread",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [64, 562, 21, 212992],
+          [18, 562, 21, 212992],
+          [5, 562, 21, 212992]
+        ],
+        "retired_mapped_bytes": 3538944,
+        "minimum_packed_file_bytes": 2555904
+      },
+      {
+        "case": "spread-pilot.4096.expire.local",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [68, 599, 21, 212992],
+          [19, 599, 21, 212992],
+          [5, 599, 21, 212992]
+        ],
+        "retired_mapped_bytes": 2883584,
+        "minimum_packed_file_bytes": 2097152
+      },
+      {
+        "case": "spread-pilot.4096.expire.spread",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [69, 609, 21, 212992],
+          [20, 609, 21, 212992],
+          [5, 609, 21, 212992]
+        ],
+        "retired_mapped_bytes": 3080192,
+        "minimum_packed_file_bytes": 2228224
+      },
+      {
+        "case": "spread-pilot.65536.earlier.local",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [39, 347, 21, 212992],
+          [11, 347, 21, 212992],
+          [3, 347, 21, 212992]
+        ],
+        "retired_mapped_bytes": 7340032,
+        "minimum_packed_file_bytes": 3538944
+      },
+      {
+        "case": "spread-pilot.65536.earlier.spread",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [39, 345, 21, 212992],
+          [11, 345, 21, 212992],
+          [3, 345, 21, 212992]
+        ],
+        "retired_mapped_bytes": 7077888,
+        "minimum_packed_file_bytes": 3801088
+      },
+      {
+        "case": "spread-pilot.65536.expire.local",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [42, 371, 21, 212992],
+          [12, 371, 21, 212992],
+          [3, 371, 21, 212992]
+        ],
+        "retired_mapped_bytes": 5636096,
+        "minimum_packed_file_bytes": 2883584
+      },
+      {
+        "case": "spread-pilot.65536.expire.spread",
+        "reference_read_calls": 13,
+        "reference_read_bytes": 180224,
+        "samples": [
+          [42, 369, 21, 212992],
+          [12, 369, 21, 212992],
+          [3, 369, 21, 212992]
+        ],
+        "retired_mapped_bytes": 5373952,
+        "minimum_packed_file_bytes": 3145728
+      },
+      {
+        "case": "sqlite.4096",
+        "reference_read_calls": 11,
+        "reference_read_bytes": 172032,
+        "samples": [
+          [35, 313, 19, 204800],
+          [10, 313, 19, 204800],
+          [3, 313, 19, 204800]
+        ],
+        "retired_mapped_bytes": 3604480,
+        "minimum_packed_file_bytes": 1376256
+      },
+      {
+        "case": "sqlite.65536",
+        "reference_read_calls": 5,
+        "reference_read_bytes": 147456,
+        "samples": [
+          [19, 160, 13, 180224],
+          [5, 160, 13, 180224],
+          [2, 160, 13, 180224]
+        ],
+        "retired_mapped_bytes": 5373952,
+        "minimum_packed_file_bytes": 1572864
+      }
+    ]
+  },
+  "scope": "Read-only ordinary paired dense volumes on the serialized CPU owner. Windows mounted behavior, automatic maintenance policy and writable retirement authorization remain open."
+}

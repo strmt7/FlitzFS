@@ -81,7 +81,8 @@ class PagedPhysicalInspection final {
   /// @param[in] visitor Receives each protected segment once across successful turns. Keep the writer serialized throughout the call.
   /// @return Pending with the cursor retained, complete with the layout, or unavailable with the cursor cleared.
   /// @throws std::exception On failed metadata inspection or visitor failure. Clear accumulated observations on failure.
-  /// Completion and invalidation clear the cursor. Payloads are not read and the result grants no reuse authority.
+  /// A completed cursor retains its binding for confirmation. Advancing it starts a new walk.
+  /// Payloads are not read and the result grants no reuse authority.
   static MetadataStep advance_paired_metadata(const NativeFilesystemWriter& writer,
       const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,std::uint64_t& work,const RangeVisitor& visitor);
   /// Advance the same inspection on the underlying paged writer.
@@ -93,6 +94,16 @@ class PagedPhysicalInspection final {
   /// @return Complete layout, or a status indicating suspension or invalidation.
   static MetadataStep advance_paired_metadata(const PagedObjectStoreWriter& writer,
       const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,std::uint64_t& work,const RangeVisitor& visitor);
+  /// Confirm a completed walk before publishing a combined advisory estimate.
+  /// @param[in] writer Ordinary indexed writer on its serialized owner.
+  /// @param[in] active Managed image alias owned by that session.
+  /// @param[in] cursor Completed metadata continuation to confirm.
+  /// @param[in,out] work Remaining allowance for both roots and their top metadata page.
+  /// @return Complete for a confirmed binding, pending for insufficient work, or unavailable for a stale or degraded source.
+  static MetadataProgress confirm_paired_metadata(const NativeFilesystemWriter& writer,
+      const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,std::uint64_t& work);
+  /// @return Fixed allowance required to confirm a paired metadata checkpoint.
+  static std::uint64_t paired_confirmation_work() noexcept;
   /// Verify both outer selectors and the published paged roots of their ordinary dense images.
   /// @param[in] backing Closed dense file backing retained under a read inspection lease.
   /// @param[in] visitor Receives each checked record with its enclosing selector and image offset.
@@ -102,6 +113,10 @@ class PagedPhysicalInspection final {
   /// @param[in] record Record received from a physical inspection visitor.
   /// @param[in] visitor Receives the start and length of each contiguous segment.
   static void visit_record_ranges(const PagedPhysicalRecord& record,const RangeVisitor& visitor);
+ private:
+  static MetadataProgress confirm_paired_metadata(const PagedObjectStoreWriter& writer,
+      const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,std::uint64_t& work);
+  static bool owns_paired_metadata(const PagedObjectStoreWriter&,const std::shared_ptr<StoreByteIo>&) noexcept;
 };
 
 } // namespace detail

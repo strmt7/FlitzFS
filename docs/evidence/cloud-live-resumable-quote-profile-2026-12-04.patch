@@ -1,0 +1,45 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -942,6 +942,7 @@
+       auto isolated=NativeVolumeFile::resume(current_durable,id(10),codec);
+       const auto version=isolated.volume_info().selection;
+       require(version==session.volume_info().selection,"current quote clone selected different image");
++      std::optional<NativeDenseInteriorEstimate> reference;
+       for(const auto budget:work_limits) {
+         const Io before(*current_durable);
+         const auto admissions=current_durable->admission_calls();
+@@ -953,6 +954,34 @@
+             <<" read_bytes="<<current_durable->bytes.read_bytes-before.read
+             <<" retired_bytes="<<(quote?quote->retired_mapped_bytes:0)
+             <<" packed_end="<<(quote?quote->minimum_packed_file_bytes:0)<<" held_deferral=1\n";
++        if(budget==work_limits.back())reference=quote;
++      }
++      require(reference.has_value(),"resumable quote control lacks a complete one-call quote");
++      NativeDenseInteriorScan pinned;
++      require(session.advance_dense_interior_reclaim(pinned,128,256).progress==NativeDenseInteriorProgress::unavailable &&
++          pinned_io.read_calls==backing->bytes.read_calls,"held snapshot reached resumable volume quote I/O");
++      for(const std::uint64_t budget:{9U,32U,128U}) {
++        NativeDenseInteriorScan scan;
++        const Io before(*current_durable);
++        const auto admissions=current_durable->admission_calls();
++        std::uint64_t total_work=0;
++        unsigned turns=0;
++        NativeDenseInteriorStep step;
++        do {
++          require(++turns<=4096,"resumable quote missed its bounded control");
++          step=isolated.advance_dense_interior_reclaim(scan,budget,256,reference->source);
++          require(step.work_used<=budget && (step.progress!=NativeDenseInteriorProgress::pending ||
++              (step.work_used && !step.estimate)),"resumable quote exceeded its work limit or stalled");
++          total_work+=step.work_used;
++        } while(step.progress==NativeDenseInteriorProgress::pending);
++        require(step.progress==NativeDenseInteriorProgress::complete && step.estimate==reference &&
++            before.written==current_durable->bytes.write_bytes && before.barriers==current_durable->bytes.flushes &&
++            admissions==current_durable->admission_calls(),"resumable quote failed exact read-only parity");
++        std::cerr<<"resumable_volume_quote budget="<<budget<<" turns="<<turns<<" total_work="<<total_work
++            <<" read_calls="<<current_durable->bytes.read_calls-before.read_calls
++            <<" read_bytes="<<current_durable->bytes.read_bytes-before.read
++            <<" retired_bytes="<<step.estimate->retired_mapped_bytes<<" packed_end="<<step.estimate->minimum_packed_file_bytes
++            <<" exact=1 held_deferral=1\n";
+       }
+       constexpr auto window=kStoreCommitUnit;
+       const auto probe=DenseTailRam::replay(*backing);

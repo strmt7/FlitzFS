@@ -175,6 +175,13 @@ that the new root still references by the exact same address and digest.
 Check the entire renewed coverage against a cold census before using it.
 [SQLite 3.54.1 B-tree cursor source](https://github.com/sqlite/sqlite/blob/57520227c95396ce39ba6ecaac8d475b78dd3964/src/btree.c)
 
+Btrfs queues freed extents for asynchronous discard and batches requests
+under independent I/O throttles. FlitzFS can apply the batching principle
+after it establishes recovery and reader ownership. Compare contiguous
+retirement batches at matched foreground latency and backing bytes. Count
+directory publication and data movement separately from the work units used
+by the read-only census. [Btrfs asynchronous discard](https://btrfs.readthedocs.io/en/stable/Trim.html)
+
 ## Path authority during mutation
 
 Linux 7.3.7 documents two pathname walks. The cached RCU walk checks the

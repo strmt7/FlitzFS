@@ -2993,8 +2993,10 @@ void dense_reclaim_capacity() {
 }
 
 void dense_live_interior_reclaim() {
+  using Interior=NativeDenseInteriorProgress;
   constexpr auto window=kStoreCommitUnit;
   constexpr std::uint64_t work=4096;
+  constexpr std::size_t intervals=64;
   for(const auto unit:{4096U,65536U}) {
     auto file=std::make_shared<DenseTailRam>();
     file->bytes.failure_unit=unit;
@@ -3020,16 +3022,54 @@ void dense_live_interior_reclaim() {
     const auto epoch_reads=file->bytes.read_calls;
     require(!session.estimate_dense_interior_reclaim(work,other_epoch) && file->bytes.read_calls==epoch_reads,
         "stale selector epoch reached the advisory walk");
+
+    const auto pause_before_confirmation=[&](NativeDenseInteriorScan& scan) {
+      for(unsigned turn=1;turn<512;++turn) {
+        const auto before=file->bytes.read_calls;
+        const auto step=session.advance_dense_interior_reclaim(scan,8,intervals,quote->source);
+        require(step.progress==Interior::pending && !step.estimate && step.work_used<=8 &&
+            file->bytes.read_calls-before<=2*step.work_used,"resumable volume quote exceeded its turn or exposed partial output");
+        if(!step.work_used)return turn;
+      }
+      throw std::runtime_error("resumable volume quote did not reach confirmation");
+    };
+    NativeDenseInteriorScan scan;
+    require(session.advance_dense_interior_reclaim(scan,0,intervals).progress==Interior::pending &&
+        file->bytes.read_calls==epoch_reads,"zero-work volume scan read the backing");
+    const auto turns=pause_before_confirmation(scan);
+    const auto finished=session.advance_dense_interior_reclaim(scan,9,intervals,quote->source);
+    require(finished.progress==Interior::complete && finished.estimate==quote && finished.work_used==9 &&
+        file->bytes.calls==writes && file->admission_calls()==admissions,
+        "resumable volume quote did not match the one-call estimate without writes");
+    NativeDenseInteriorScan constrained;
+    const auto declined=session.advance_dense_interior_reclaim(constrained,work,1,quote->source);
+    require(declined.progress==Interior::unavailable && !declined.estimate,
+        "one retained interval improperly admitted a complete scan of the fragmented volume");
+    require(session.advance_dense_interior_reclaim(constrained,work,intervals,quote->source).estimate==quote,
+        "workspace refusal did not discard the unfinished scan");
+
+    NativeDenseInteriorScan fault;
+    (void)pause_before_confirmation(fault);
     file->bytes.maximum_read_bytes=4096;
     require(!session.estimate_dense_interior_reclaim(work,quote->source) && !session.poisoned(),
         "unreadable selector pair returned a quote or poisoned the writer");
+    const auto failed=session.advance_dense_interior_reclaim(fault,9,intervals,quote->source);
+    require(failed.progress==Interior::unavailable && !failed.estimate && !session.poisoned(),
+        "selector failure after allocation accounting exposed a resumable quote");
     file->bytes.maximum_read_bytes=(std::numeric_limits<std::size_t>::max)();
 
+    NativeDenseInteriorScan stale,foreign,pinned;
+    for(auto* cursor:{&stale,&foreign,&pinned})
+      require(session.advance_dense_interior_reclaim(*cursor,12,intervals,quote->source).progress==Interior::pending,
+          "lifetime control failed to pause the volume scan");
     auto verification=DenseTailRam::replay(*file);
     {
       auto resumed=NativeVolumeFile::resume(verification,id(81),raw);
       require(resumed.estimate_dense_interior_reclaim(work,quote->source)==quote,
           "writable resume changed the interior quote at the same checkpoint");
+      const auto before=verification->bytes.read_calls;
+      require(resumed.advance_dense_interior_reclaim(foreign,work,intervals,quote->source).progress==Interior::unavailable &&
+          verification->bytes.read_calls==before,"a reopened volume accepted its predecessor's partial scan");
     }
     std::set<std::uint64_t> reachable;
     std::uint64_t start=0,end=0;
@@ -3045,6 +3085,20 @@ void dense_live_interior_reclaim() {
       protect(end-1,1);
       PagedPhysicalInspection::visit_record_ranges(record,protect);
     });
+    std::array<std::byte,4096> root_bytes{};
+    {
+      const auto backing=detail::DenseVolumeBacking::open(verification,false);
+      backing->read_exact(start,root_bytes);
+    }
+    const auto physical_root=std::search(file->bytes.stable.begin(),file->bytes.stable.end(),root_bytes.begin(),root_bytes.end());
+    require(physical_root!=file->bytes.stable.end(),"final inner-root control could not locate the published page");
+    NativeDenseInteriorScan inner_fault;
+    (void)pause_before_confirmation(inner_fault);
+    file->bytes.unreadable_offsets[0]=static_cast<std::uint64_t>(physical_root-file->bytes.stable.begin());
+    const auto failed_root=session.advance_dense_interior_reclaim(inner_fault,9,intervals,quote->source);
+    require(failed_root.progress==Interior::unavailable && !failed_root.estimate && !session.poisoned(),
+        "paged root failure after allocation accounting exposed a resumable quote");
+    file->bytes.unreadable_offsets[0]=Ram::no_read_fault;
     {
       auto backing=detail::DenseVolumeBacking::open(verification,true);
       const auto prior=backing->file_space();
@@ -3063,17 +3117,21 @@ void dense_live_interior_reclaim() {
 
     const auto next=data(previous.size(),203);
     {
-      const auto pinned=session.snapshot();
+      const auto reader=session.snapshot();
       const auto held_reads=file->bytes.read_calls;
-      require(!session.estimate_dense_interior_reclaim(work,quote->source) && file->bytes.read_calls==held_reads,
+      require(!session.estimate_dense_interior_reclaim(work,quote->source) &&
+          session.advance_dense_interior_reclaim(pinned,work,intervals).progress==Interior::unavailable &&
+          file->bytes.read_calls==held_reads,
           "same-generation retained reader reached the advisory walk");
       update(session,next);
       const auto older_reads=file->bytes.read_calls;
       require(!session.estimate_dense_interior_reclaim(work) && file->bytes.read_calls==older_reads &&
-          pinned.read("payload",0,50000)==previous,"retained older reader lost its pin or admitted the walk");
+          reader.read("payload",0,50000)==previous,"retained older reader lost its pin or admitted the walk");
     }
     const auto stale_reads=file->bytes.read_calls;
-    require(!session.estimate_dense_interior_reclaim(work,quote->source) && file->bytes.read_calls==stale_reads,
+    require(!session.estimate_dense_interior_reclaim(work,quote->source) &&
+        session.advance_dense_interior_reclaim(stale,work,intervals).progress==Interior::unavailable &&
+        file->bytes.read_calls==stale_reads,
         "stale generation reached the advisory walk");
     const auto updated=session.estimate_dense_interior_reclaim(work);
     require(updated && updated->source.generation>quote->source.generation &&
@@ -3081,6 +3139,9 @@ void dense_live_interior_reclaim() {
     std::cout<<"dense_live_interior_reclaim unit="<<unit<<" eof="<<quote->current_file_bytes
         <<" retired="<<quote->retired_mapped_bytes<<" packed="<<quote->minimum_packed_file_bytes
         <<" selector_refusal=1 exact_reopen=1 pin_deferrals=2 stale_before_io=1\n";
+    std::cout<<"dense_resumable_volume_quote unit="<<unit<<" eight_work_turns="<<turns
+        <<" confirmation_work="<<finished.work_used<<" exact=1 cap_refusal=1 stale_before_io=1 reopened_refusal=1"
+        <<" inner_fault_refusal=1\n";
   }
 }
 

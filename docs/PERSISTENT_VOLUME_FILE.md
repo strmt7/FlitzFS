@@ -548,6 +548,20 @@ physical tail truncation can change that field while the logical count
 remains valid. The allocator walk issues no provider I/O.
 [Resumable allocator evidence](evidence/cloud-resumable-dense-quote-2026-12-04.json)
 
+`advance_dense_interior_reclaim` combines the checked metadata and allocator
+cursors on the serialized volume owner. The caller retains a movable scan and
+sets a work allowance and a live interval limit for each turn. The scan
+coalesces protected windows, then charges each coalesced interval as it forms
+the ordered candidate gaps. It retains neither the active image nor the
+allocator. Stale source identity, a changed epoch, a replacement image owner,
+an additional reader or a lower workspace limit can discard partial progress.
+
+Pending turns expose progress only. Completion reprices the current map and
+confirms both paged root slots and both outer selectors in the same turn.
+That final check needs nine work units. A completed scan with no mapped gaps
+has an empty estimate. The synchronous one-call quote remains available.
+[Resumable live quote evidence](evidence/cloud-live-resumable-quote-2026-12-04.json)
+
 Ordinary indexed namespace and file mutations that extend the append floor
 return `NativeFsCommit::indexed_append`. Its `image` identifies the image
 that committed the mutation. `protected_bytes` is the published end minus

@@ -47,7 +47,48 @@ PairedFileGeometry paired_file_geometry(std::uint64_t bytes,bool catalog,Error c
 std::uint64_t image_start(const NativeVolumeSelection& selected) noexcept {
   return image_offset+((selected.epoch%2==0)?selected.storage.maximum_physical_bytes:0);
 }
+using DenseWindowCoverage=std::map<std::uint64_t,std::uint64_t>;
+constexpr auto dense_selector_work=kVolumeHeadBytes/kStoreCommitUnit;
+void protect_dense_windows(DenseWindowCoverage& windows,std::uint64_t offset,std::uint64_t bytes) {
+  constexpr auto unit=kStoreCommitUnit;
+  const auto begin=offset/unit,end=(offset+bytes-1)/unit+1;
+  auto next=windows.upper_bound(begin);
+  auto merged=windows.end();
+  if(next!=windows.begin()) {
+    const auto previous=std::prev(next);
+    if(previous->second>=begin)merged=previous;
+  }
+  if(merged==windows.end())merged=windows.emplace_hint(next,begin,end);
+  merged->second=(std::max)(merged->second,end);
+  while(next!=windows.end() && next->first<=merged->second) {
+    merged->second=(std::max)(merged->second,next->second);
+    next=windows.erase(next);
+  }
 }
+struct DenseInteriorWorkspaceLimit {};
+}
+
+struct NativeDenseInteriorScan::Impl {
+  NativeDenseInteriorSource source;
+  NativeVolumeSelection selection;
+  std::weak_ptr<StoreByteIo> image;
+  detail::PagedPhysicalInspection::MetadataCursor metadata;
+  std::optional<detail::PagedPhysicalLayout> layout;
+  DenseWindowCoverage protected_windows;
+  std::vector<detail::DenseLogicalRange> candidates;
+  std::optional<detail::DenseInteriorReclaimCursor> allocator;
+  std::uint64_t protected_end=0;
+  std::size_t allocation_ranges=0;
+  bool protected_boundaries=false;
+
+  Impl(NativeDenseInteriorSource from,const NativeVolumeSelection& selected,const std::shared_ptr<StoreByteIo>& backing)
+      :source(from),selection(selected),image(backing) {}
+  std::size_t intervals() const noexcept {return protected_windows.size()+candidates.size()+allocation_ranges;}
+};
+NativeDenseInteriorScan::NativeDenseInteriorScan() noexcept=default;
+NativeDenseInteriorScan::~NativeDenseInteriorScan()=default;
+NativeDenseInteriorScan::NativeDenseInteriorScan(NativeDenseInteriorScan&&) noexcept=default;
+NativeDenseInteriorScan& NativeDenseInteriorScan::operator=(NativeDenseInteriorScan&&) noexcept=default;
 
 std::optional<PagedStoreLimits> NativeVolumeFile::paired_image_limits(std::uint64_t backing_bytes,bool packed) {
   backing_bytes=(std::min)(backing_bytes,maximum_file_bytes);
@@ -364,27 +405,12 @@ std::optional<NativeDenseInteriorEstimate> NativeVolumeFileReclaimer::estimate_d
     NativeDenseInteriorSource source,std::uint64_t work) const {
   const auto* dense=active_->owner->dense_file;
   constexpr auto unit=kStoreCommitUnit;
-  constexpr auto selector_work=kVolumeHeadBytes/unit;
-  // The reclaimer and the session's managed pin must be the only Region owners.
-  if(!dense || work<=selector_work || !cold_target_available() || spare_->allocation_extent() ||
-      active_.use_count()!=2 || image.get()!=active_.get() || active_->extent()!=writer.indexed_append_floor())return {};
-  work-=selector_work;
+  if(work<=dense_selector_work || !dense_interior_source_ready(writer,image))return {};
+  work-=dense_selector_work;
   try {
-    std::map<std::uint64_t,std::uint64_t> protected_windows;
+    DenseWindowCoverage protected_windows;
     const auto protect=[&](std::uint64_t offset,std::uint64_t bytes) {
-      const auto begin=offset/unit,end=(offset+bytes-1)/unit+1;
-      auto next=protected_windows.upper_bound(begin);
-      auto merged=protected_windows.end();
-      if(next!=protected_windows.begin()) {
-        const auto previous=std::prev(next);
-        if(previous->second>=begin)merged=previous;
-      }
-      if(merged==protected_windows.end())merged=protected_windows.emplace_hint(next,begin,end);
-      merged->second=(std::max)(merged->second,end);
-      while(next!=protected_windows.end() && next->first<=merged->second) {
-        merged->second=(std::max)(merged->second,next->second);
-        next=protected_windows.erase(next);
-      }
+      protect_dense_windows(protected_windows,offset,bytes);
     };
     PagedPhysicalInspection::MetadataCursor cursor;
     const auto layout=PagedPhysicalInspection::advance_paired_metadata(writer,image,cursor,work,protect).layout;
@@ -406,6 +432,87 @@ std::optional<NativeDenseInteriorEstimate> NativeVolumeFileReclaimer::estimate_d
         quote->minimum_packed_file_bytes};
   } catch(const std::runtime_error&) {
     return {};
+  }
+}
+bool NativeVolumeFileReclaimer::dense_interior_source_ready(const NativeFilesystemWriter& writer,
+    const std::shared_ptr<StoreByteIo>& image) const {
+  // The reclaimer and the session's managed pin must be the only Region owners.
+  return active_->owner->dense_file && cold_target_available() && !spare_->allocation_extent() &&
+      active_.use_count()==2 && image.get()==active_.get() && active_->extent()==writer.indexed_append_floor();
+}
+NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclaim(const NativeFilesystemWriter& writer,
+    const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,NativeDenseInteriorSource source,
+    NativeDenseInteriorScan& scan,std::uint64_t maximum_work,std::size_t maximum_intervals) const {
+  using Result=NativeDenseInteriorProgress;
+  using Metadata=PagedPhysicalInspection::MetadataProgress;
+  constexpr auto unit=kStoreCommitUnit;
+  auto state=std::move(scan.impl_);
+  auto work=maximum_work;
+  const auto pending=[&]() -> NativeDenseInteriorStep {
+    scan.impl_=std::move(state);
+    return {Result::pending,maximum_work-work,{}};
+  };
+  const auto unavailable=[&]() -> NativeDenseInteriorStep {return {Result::unavailable,maximum_work-work,{}};};
+  try {
+    if(!maximum_intervals || image.use_count()!=3 || !dense_interior_source_ready(writer,image))return unavailable();
+    if(state && (state->source!=source || state->selection!=head.selection || state->image.owner_before(image) ||
+        image.owner_before(state->image) || state->intervals()>maximum_intervals))return unavailable();
+    if(!work)return pending();
+    if(!state)state=std::make_unique<NativeDenseInteriorScan::Impl>(source,head.selection,image);
+    const auto protect=[&](std::uint64_t offset,std::uint64_t bytes) {
+      protect_dense_windows(state->protected_windows,offset,bytes);
+      if(state->intervals()>maximum_intervals)throw DenseInteriorWorkspaceLimit{};
+    };
+    if(!state->layout) {
+      const auto step=PagedPhysicalInspection::advance_paired_metadata(writer,image,state->metadata,work,protect);
+      if(step.progress==Metadata::pending)return pending();
+      if(!step.layout || step.layout->end>active_->extent())return unavailable();
+      state->layout=step.layout;
+    }
+    if(!state->protected_boundaries) {
+      if(work<2)return pending();
+      work-=2;
+      protect(0,state->layout->root_region_bytes);
+      protect(state->layout->end-1,1);
+      state->candidates.reserve(state->protected_windows.size());
+      state->protected_boundaries=true;
+    }
+    if(!state->allocator) {
+      auto& windows=state->protected_windows;
+      while(!windows.empty() && work) {
+        --work;
+        const auto first=windows.begin();
+        const auto [begin,end]=*first;
+        if(begin>state->protected_end)
+          state->candidates.push_back({active_->offset+state->protected_end*unit,(begin-state->protected_end)*unit});
+        state->protected_end=end;
+        windows.erase(first);
+      }
+      if(!windows.empty())return pending();
+      state->allocation_ranges=state->candidates.size();
+      state->allocator.emplace(std::exchange(state->candidates,{}));
+    }
+
+    std::optional<NativeDenseInteriorEstimate> estimate;
+    if(state->allocation_ranges) {
+      const auto step=active_->owner->dense_file->advance_interior_reclaim(*state->allocator,work);
+      if(step.progress==DenseInteriorReclaimProgress::pending)return pending();
+      if(!step.quote)return unavailable();
+      const auto& quote=*step.quote;
+      if(quote.retired_mapped_bytes)
+        estimate=NativeDenseInteriorEstimate{source,quote.current_file_bytes,quote.retired_mapped_bytes,
+            quote.minimum_packed_file_bytes};
+    }
+    if(work<dense_selector_work+PagedPhysicalInspection::paired_confirmation_work())return pending();
+    const auto confirmed=PagedPhysicalInspection::confirm_paired_metadata(writer,image,state->metadata,work);
+    if(confirmed!=Metadata::complete)return unavailable();
+    work-=dense_selector_work;
+    check_inactive(head);
+    return {Result::complete,maximum_work-work,estimate};
+  } catch(const DenseInteriorWorkspaceLimit&) {
+    return unavailable();
+  } catch(const std::runtime_error&) {
+    return unavailable();
   }
 }
 bool NativeVolumeFileReclaimer::dense_work_pending(const NativeFileSession& session,NativeVolumeReclaimMode mode) const {

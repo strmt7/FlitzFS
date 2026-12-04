@@ -2887,6 +2887,12 @@ detail::PagedPhysicalInspection::MetadataStep detail::PagedPhysicalInspection::a
   }
   return advance_paired_metadata(*writer.impl_->objects.paged_if(),active,cursor,work,visitor);
 }
+detail::PagedPhysicalInspection::MetadataProgress detail::PagedPhysicalInspection::confirm_paired_metadata(
+    const NativeFilesystemWriter& writer,const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,
+    std::uint64_t& work) {
+  if(writer.poisoned() || !writer.impl_->indexed)return MetadataProgress::unavailable;
+  return confirm_paired_metadata(*writer.impl_->objects.paged_if(),active,cursor,work);
+}
 std::uint64_t NativeFilesystemWriter::indexed_compacted_end_bound() const noexcept {
   if(poisoned() || !impl_->indexed)return 0;
   const auto& store=*impl_->objects.paged_if();

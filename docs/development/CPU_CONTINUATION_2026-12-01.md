@@ -737,25 +737,19 @@ generations, replacement writers and additional readers before reads. The
 one-call volume quote merges window coverage as the cursor emits it.
 The allocator cursor also resumes under a per-turn budget, with partial
 counts invalidated by changes to logical membership or allocator ownership.
+The session now connects them and checks both durable root levels when it
+completes a quote. A caller supplies the live interval and turn limits.
 Before enabling automatic retirement, implement these steps.
 
 1. Measure completed, pinned and budget-exhausted quotes on the same
    protected append traces used to compare whole-image rotation. Record
    metadata read bytes, map run visits, peak file size and settled EOF.
-2. Carry both cursors and coalesced coverage through the serialized
-   volume reclaimer in `src/native_volume_file.cpp`. Bind the retained work
-   to the active image and outer selector epoch as well as the paged cursor's
-   checkpoint. On a change, discard the cursor and count the abandoned work.
-   Charge retained intervals to the owner's maintenance memory budget and
-   discard the scan when that workspace cannot be retained.
-   After the metadata cursor finishes, move its ordered gaps into the
-   allocator cursor. Recheck the outer and paged root slots before returning
-   the complete quote. Discard stalled allocator work when its membership
-   revision changes between turns.
-   Replay a fragmented image with small turns and compare all three byte
-   fields with the one-call quote. Change the epoch, acquire a reader, and
-   alter reachable allocation during separate pauses. Require the previous
-   partial result to be discarded and measure the work restarted.
+2. Wire an advisory scan into the serialized idle maintenance controller.
+   Charge retained intervals to the owner's memory budget and throw away
+   partial scans under pressure. Count abandoned work on publication and
+   compare the full quote with rotation before choosing a storage action.
+   Keep the one-call quote as an independent comparison for fragmented
+   replays. Measure repeat work and latency under ongoing foreground edits.
 3. Give the session reclaimer an explicit reachability guard that accounts
    for publication, retained readers and new reader admission while a batch
    owns candidate windows. Bind it to the allocator state after recovery
@@ -770,6 +764,7 @@ Before enabling automatic retirement, implement these steps.
 [Live quote and retirement replay](../evidence/cloud-dense-live-interior-quote-2026-12-04.json)
 [Bounded metadata census evidence](../evidence/cloud-resumable-metadata-census-2026-12-04.json)
 [Resumable allocator evidence](../evidence/cloud-resumable-dense-quote-2026-12-04.json)
+[Resumable live quote evidence](../evidence/cloud-live-resumable-quote-2026-12-04.json)
 
 1. Freeze input hashes and extent order for held-out related, unrelated,
    revision-heavy and short-fragment families. Include 4 KiB and 64 KiB

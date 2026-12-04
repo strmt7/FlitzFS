@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 164,512 lines with no pending
+coverage. The current inventory has 503 files and 164,772 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1410,6 +1410,19 @@ for the full product criteria.
 | [Owned allocation quote cursor](../../src/dense_volume_backing.hpp) | `010096c9986fa4e1d2a3e31d9ed2d3916ddd675b` | 1–143 | Document the logical range and work contracts, weak owner binding and completed-only result. |
 | [Resumable mapped-run accounting](../../src/dense_volume_backing.cpp) | `da7bdc7badd2fc8df52c86900f7fe84d754fd9d4` | 1–1,524 | Charge ranges and overlaps, remember the next logical slot, invalidate changed membership or backing and price against the current EOF. |
 | [Allocator cursor parity and invalidation](../../tests/test_native_volume_file.cpp) | `6053aa911ceada4ad38c95a8865fb27c96ef02cd` | 1–5,831 | Match the one-call quote, exercise equal-cardinality remapping, complete the barrier after an in-place write, refresh a shortened EOF and reject reuse after reopen. |
+
+### Combined live interior quote
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Live resumable quote interface](../../include/flitzfs/native_session.hpp) | `96eb5847ceb5beb14c43fb2369d9bcb755b2eeea` | 1–882 | Document movable scan ownership, per-turn work and interval limits, and completed-only results. |
+| [Indexed confirmation bridge](../../src/native_filesystem.cpp) | `b03aa95b8831917cc54b18baecc0830b7c6e6c93` | 1–3,210 | Confirm the exact completed paged walk on an ordinary indexed writer. |
+| [Live scan admission](../../src/native_session.cpp) | `8baa654ff45fd3968b4e7dc7712bcb60ee961887` | 1–2,408 | Share the serialized session and exact expected checkpoint gates with the one-call estimate. |
+| [Combined volume continuation](../../src/native_volume_file.cpp) | `d6c11aa7012661a2c1553cfd7fcbb2d9f8aae3c0` | 1–1,224 | Coalesce coverage, bound interval conversion, advance the settled map and confirm both durable root levels before returning bytes. |
+| [Volume maintenance handoff](../../src/native_volume_file_reclaimer.hpp) | `bb6858f34ab70f9878fa8719e71e14d1e1887c7e` | 1–106 | Declare combined scan advancement and reuse the exact active-region eligibility gate. |
+| [Completed inspector binding](../../src/paged_physical_inspection.hpp) | `d1725e7ce635aa3eb2e31c3df66d4ac4fa8edf7c` | 1–123 | Document explicit confirmation and the fixed paired-root allowance. |
+| [Paired metadata confirmation](../../src/paged_store.cpp) | `9442bfb892c69a1ef05b4ade5300f44b72330be6` | 1–3,949 | Use the same exact owner and root checks whenever a later stage confirms a completed scan. |
+| [Resumable volume quote parity](../../tests/test_native_volume_file.cpp) | `7c5ef850ba94be5aa6cde96dffbf2272be6f0d6a` | 1–5,892 | Check split budgets, live interval limits, weak ownership, stale publication and final root loss against the one-call estimate. |
 
 ### Verification after review
 

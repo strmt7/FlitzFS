@@ -535,6 +535,15 @@ The final step samples fresh EOF. With one work unit per turn, the modeled
 run matched the full estimate in seven turns without provider reads.
 [Resumable allocator evidence](../evidence/cloud-resumable-dense-quote-2026-12-04.json)
 
+The live session now connects both cursors. It rejects a stale image or
+reader before backing I/O, coalesces protected windows under a caller
+workspace limit, and confirms both root levels after allocator accounting.
+All 18 corpus quotes matched the independently retired ranges and packed
+EOF at each of three turn sizes. With 32 work units per turn they completed
+in 5–20 turns and used 13–21 backing reads. The read-only path is ready for
+the idle scheduler to evaluate alongside rotation.
+[Resumable live quote evidence](../evidence/cloud-live-resumable-quote-2026-12-04.json)
+
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while
 the existing rotation is still affordable. Before scheduling reuse, bind each

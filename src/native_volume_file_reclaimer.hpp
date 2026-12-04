@@ -44,6 +44,9 @@ class NativeVolumeFileReclaimer final {
       std::uint64_t maximum_run_visits) const;
   std::optional<NativeDenseInteriorEstimate> estimate_dense_interior_reclaim(const NativeFilesystemWriter&,
       const NativeVolumeHeadInfo&,const std::shared_ptr<StoreByteIo>&,NativeDenseInteriorSource,std::uint64_t work) const;
+  NativeDenseInteriorStep advance_dense_interior_reclaim(const NativeFilesystemWriter&,const NativeVolumeHeadInfo&,
+      const std::shared_ptr<StoreByteIo>&,NativeDenseInteriorSource,NativeDenseInteriorScan&,
+      std::uint64_t maximum_work,std::size_t maximum_intervals) const;
   bool seal_preparation_pending(const NativeFileSession&) const noexcept;
   std::uint64_t projected_seal_writes(const NativeVolumeSelection&,const NativeFilesystemWriter&) const noexcept;
   bool cold_target_available() const noexcept {return phase_==Phase::idle && spare_.use_count()==1;}
@@ -73,6 +76,7 @@ class NativeVolumeFileReclaimer final {
   };
   ImageWork image_work(const NativeFileSession&,bool allow_cold,std::uint64_t private_workspace_bytes=0) const;
   bool dense_work_pending(const NativeFileSession&,NativeVolumeReclaimMode) const;
+  bool dense_interior_source_ready(const NativeFilesystemWriter&,const std::shared_ptr<StoreByteIo>&) const;
   std::optional<SealPlan> seal_plan(const NativeVolumeSelection&,std::uint64_t packed_end_bound,
       std::uint64_t private_workspace_bytes=0) const noexcept;
   SealPlans seal_plans(const NativeFileSession&,bool include_file,std::uint64_t private_workspace_bytes) const;

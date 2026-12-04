@@ -92,7 +92,8 @@ segments. Its cursor retains the checked path and the next range using
 weak references to the original backing and writer. The serialized owner
 checks the exact in-memory checkpoint and image ownership before resuming.
 The first turn checks both durable paged slots. After a yield, completion
-checks them again before reporting the layout. A changed checkpoint,
+checks them again before reporting the layout. A completed cursor can
+confirm the same binding after a separate allocator step. A changed checkpoint,
 replacement writer or additional image owner clears the cursor. Discard
 the ranges collected from an invalidated walk.
 

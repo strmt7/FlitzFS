@@ -224,6 +224,13 @@ struct NativeDenseInteriorEstimate {
   std::uint64_t minimum_packed_file_bytes=0;
   bool operator==(const NativeDenseInteriorEstimate&) const = default;
 };
+enum class NativeDenseInteriorProgress {unavailable,pending,complete};
+struct NativeDenseInteriorStep {
+  NativeDenseInteriorProgress progress=NativeDenseInteriorProgress::unavailable;
+  std::uint64_t work_used=0;
+  /// Complete quotes only. Empty completion means there are no mapped candidate windows.
+  std::optional<NativeDenseInteriorEstimate> estimate;
+};
 struct NativeDenseReclaimQuery {
   std::uint64_t protected_growth=0,maximum_run_visits=0;
   // Current provider ceiling expressed as an absolute file end.
@@ -251,6 +258,19 @@ namespace detail {
 class NativeVolumeFileReclaimer;
 class NativeVolumeRangeWake;
 }
+
+/// Own a resumable, read-only dense volume inspection without pinning its backing.
+class NativeDenseInteriorScan final {
+ public:
+  NativeDenseInteriorScan() noexcept;
+  ~NativeDenseInteriorScan();
+  NativeDenseInteriorScan(NativeDenseInteriorScan&&) noexcept;
+  NativeDenseInteriorScan& operator=(NativeDenseInteriorScan&&) noexcept;
+ private:
+  friend class detail::NativeVolumeFileReclaimer;
+  struct Impl;
+  std::unique_ptr<Impl> impl_;
+};
 
 class NativeFileSession final {
  public:
@@ -461,6 +481,15 @@ class NativeFileSession final {
   /// @throws std::bad_alloc If the inspection workspace could not be allocated.
   std::optional<NativeDenseInteriorEstimate> estimate_dense_interior_reclaim(std::uint64_t maximum_work,
       std::optional<NativeDenseInteriorSource> expected={}) const;
+  /// Advance a read-only interior estimate on the serialized session owner.
+  /// @param[in,out] scan Owned continuation. Invalidation and completion release its workspace.
+  /// @param[in] maximum_work Work allowance for this turn. Final root verification needs at least nine units in one turn.
+  /// @param[in] maximum_intervals Bound on retained protected intervals and candidate ranges. Zero discards the scan.
+  /// @param[in] expected Optional prior source. A mismatch discards the scan before backing I/O.
+  /// @return Progress, work consumed and a complete estimate when mapped candidates exist.
+  /// @throws std::bad_alloc If the inspection workspace could not be allocated.
+  NativeDenseInteriorStep advance_dense_interior_reclaim(NativeDenseInteriorScan& scan,std::uint64_t maximum_work,
+      std::size_t maximum_intervals,std::optional<NativeDenseInteriorSource> expected={}) const;
   /// Price an exact refused append in place on the serialized session owner.
   /// Uses the settled map without provider I/O or write admission.
   /// @param[in] demand Completed encoded plan reported by a capacity refusal.
@@ -807,6 +836,7 @@ class NativeFileSession final {
   friend class WinFspNativeWritable;
   // Cached identity and generation for work captured under the Windows owner.
   std::pair<StoreIdentity,std::uint64_t> read_ahead_checkpoint() const noexcept;
+  std::optional<NativeDenseInteriorSource> dense_interior_source(std::optional<NativeDenseInteriorSource>) const;
   std::unique_ptr<detail::NativeWriteCaptureLease> lease_committed_write_capture() const;
   void bind_persistent_reclamation(std::shared_ptr<detail::NativeVolumeFileReclaimer>);
   void bind_memory_idle_compaction() noexcept;
