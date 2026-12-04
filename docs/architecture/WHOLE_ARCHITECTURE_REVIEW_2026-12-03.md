@@ -210,6 +210,15 @@ same fixed layout therefore sees different grouping returns as file
 lifetimes change.
 [Go source size and retirement comparison](../BENCHMARK_PROTOCOL.md#go-source-size-and-retirement-comparison)
 
+The repeated Go replay separates the cost of the first seal from the
+cost of later offers. The same size lead survives with zero or one edit
+per reopen. Eight edits per reopen return both failure units to mirror
+storage within three cycles. Additional offers preserved the same I/O
+and publication counts as sealing once. Price the expected read lifetime
+and complete write work alongside the layout bound before deciding when
+to seal automatically.
+[One-time and recurring seal controls](../BENCHMARK_PROTOCOL.md#compare-a-single-seal-with-recurring-offers)
+
 Together, the compact selector and unmapped advice range cut 192 KiB
 from the small 4 KiB trials. In the revision replays, journal creation
 cost the same two dense slots that sealing saved at 4 KiB. Leaving advice

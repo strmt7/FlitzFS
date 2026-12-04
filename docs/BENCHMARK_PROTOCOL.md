@@ -924,10 +924,12 @@ EOFs, the admission peak and the acknowledged byte count.
 
 Append an edit count and a reopen cycle count to the dense rewrite
 command. Each cycle closes the writer, opens the selected volume,
-checks the same file ranges, edits the same extent boundary and settles
-reclamation. It verifies the retained view and opens a fresh CPU reader
-to check the complete selected contents after every close. The
-`grouped-deferred-cold` arm also offers cold work after each cycle.
+checks the same file ranges, applies the requested number of edits at
+the same extent boundary and settles reclamation. A zero count issues
+no foreground write. Each cycle verifies the retained view and uses a
+fresh CPU reader to verify the complete selected contents. The deferred
+cold arms can offer cold work after each cycle. `independent-seal-once`
+offers it only after the initial retirement phase.
 
 ```bash
 flitzfs_dense_rewrite_profile "$fixture" "$target" "$unit" grouped-deferred-cold "$retired" 1 4
@@ -978,6 +980,45 @@ patch adds the unchanged-byte writes when `FLITZFS_SHADOW_FUND_CATALOG=1`.
 [Policy patch](evidence/cloud-quiet-lifetime-policy-shadow.patch) ·
 [Funding patch](evidence/cloud-quiet-lifetime-funding-shadow.patch) ·
 [Lifetime replay evidence](evidence/cloud-quiet-lifetime-2026-12-03.json)
+
+### Compare a single seal with recurring offers
+
+Use the expanded Go fixture and retire the earlier files. Compare the
+mirror, a single seal and recurring seal offers at both failure units.
+`lifetime_baseline` records settled size before the first reopen.
+`lifetime_selected` records final size, sealed state and independent CPU
+read traffic alongside the owner reads, writes and fences for that cycle.
+
+```sh
+for unit in 4096 65536; do
+  for edits in 0 1 8; do
+    for arm in independent independent-seal-once independent-deferred-cold; do
+      flitzfs_dense_rewrite_profile "$fixture" current/go/parser/parser.go "$unit" "$arm" prior/ "$edits" 4
+    done
+  done
+done
+```
+
+| Failure unit | Edits per reopen | Space saved after four reopens | Additional seal-path writes |
+| --- | ---: | ---: | ---: |
+| 4 KiB | 0 | 448 KiB | 4,592,215 bytes |
+| 4 KiB | 1 | 448 KiB | 4,608,727 bytes |
+| 4 KiB | 8 | 0 KiB | 4,789,335 bytes |
+| 64 KiB | 0 | 64 KiB | 4,650,231 bytes |
+| 64 KiB | 1 | 64 KiB | 4,650,359 bytes |
+| 64 KiB | 8 | 0 KiB | 4,650,233 bytes |
+
+The recurring offers produced zero additional publications and matched
+the one-time seal's provider bytes and fences. With eight edits per
+cycle, the seal gave way to a mirror in the third 4 KiB cycle and the
+second 64 KiB cycle. In the eight-cycle no-edit extension, each 64 KiB
+sealed cycle read 4,212,192 fewer owner bytes. Giving a read and write
+byte equal weight, cumulative owner traffic crossed below the mirror
+in the fifth 64 KiB cycle. The 4 KiB seal still used 867,164 more owner
+bytes after the eighth cycle. Independent CPU verification traffic is
+reported separately. Installed latency and write endurance require
+device-specific measurements.
+[Go seal lifetime and traffic evidence](evidence/cloud-go-seal-lifetime-2026-12-04.json)
 
 ### Measure catalog lookups in a quiet window
 

@@ -737,9 +737,14 @@ execution and mounted client behavior in the Windows hardware run.
     file revisions live. Grouping saves 192 KiB after sealing when the
     earlier files remain at 4 KiB. The savings disappear after earlier-file
     deletion and reader drain. At expanded scale, the deferred seal after
-    retirement needs about 4.6 MB of added writes. Measure the time to
-    recover that cost under a series of matched quiet and edit intervals.
+    retirement needs about 4.6 MB of added writes. Zero or one edit per
+    reopen preserved the size lead for four cycles. Eight edits per
+    reopen erased it at both failure units. The eight-cycle idle trace
+    found an equal-byte owner traffic crossover at the fifth 64 KiB
+    reopen. Use installed read and write weights to judge that crossover
+    and compare it with forecast seal lifetimes from foreground activity.
     [Go phase and footprint comparison](../BENCHMARK_PROTOCOL.md#go-source-size-and-retirement-comparison)
+    · [Repeated Go seal and reopen comparison](../BENCHMARK_PROTOCOL.md#compare-a-single-seal-with-recurring-offers)
 
 ### E06 · Protected representation and evolution
 

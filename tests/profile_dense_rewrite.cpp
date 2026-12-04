@@ -325,8 +325,11 @@ void trace_scrub(NativeFileSession& session,const DenseTailRam& backing,unsigned
 }
 
 void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,std::size_t edited,
-    std::string_view retired_prefix,bool deferred_cold,const ReopenTrace& trace,
+    std::string_view retired_prefix,bool repeat_seal,const ReopenTrace& trace,
     Bytes& expected,unsigned& identity,const std::shared_ptr<DenseTailRam>& backing) {
+  if(trace.cycles>1)
+    std::cout<<"lifetime_baseline file_bytes="<<backing->extent()<<" written_bytes="<<backing->bytes.write_bytes
+        <<" fences="<<backing->bytes.flushes<<'\n';
   for(unsigned cycle=0;cycle<trace.cycles;++cycle) {
     const Io before_resume(*backing);
     {
@@ -347,15 +350,17 @@ void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,st
       const auto previous=expected;
       {
         const auto retained=session.snapshot();
-        const auto handle=session.open(target,{true,true,false});
         const Io before(*backing);
-        for(unsigned trial=0;trial<trace.writes;++trial) {
-          const auto changed=data(change_bytes,153701+cycle*later_writes+trial);
-          require(session.write(handle,change_offset,changed).bytes==changed.size(),"resumed write length");
-          std::ranges::copy(changed,expected.begin()+change_offset);
+        if(trace.writes) {
+          const auto handle=session.open(target,{true,true,false});
+          for(unsigned trial=0;trial<trace.writes;++trial) {
+            const auto changed=data(change_bytes,153701+cycle*later_writes+trial);
+            require(session.write(handle,change_offset,changed).bytes==changed.size(),"resumed write length");
+            std::ranges::copy(changed,expected.begin()+change_offset);
+          }
+          session.cleanup(handle,false);
+          session.close(handle);
         }
-        session.cleanup(handle,false);
-        session.close(handle);
         std::cout<<"resumed_writes count="<<trace.writes<<" file_bytes="<<backing->extent();
         before.report(*backing);std::cout<<'\n';
         check_exact(corpus,retained,edited,previous,retired_prefix);
@@ -382,7 +387,7 @@ void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,st
         print_settlement(learned_settlement,"lifetime_group_settlement",before_retire,*backing);
         require(learned_settlement.phase_owned && !learned_settlement.pinned,"lifetime grouping did not settle");
       }
-      if(trace.cycles>1 && deferred_cold)
+      if(trace.cycles>1 && repeat_seal)
         settle_cold(session,identity,backing,"lifetime_quiet_settlement");
       if(trace.learning)trace_scrub(session,*backing,cycle+1,false);
     }
@@ -393,7 +398,9 @@ void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,st
       require(!reopened->bytes.calls,"independent cycle inspection wrote");
       std::cout<<"lifetime_selected cycle="<<cycle+1<<" file_bytes="<<reopened->extent()
           <<" sealed="<<checked.info().selection.sealed_range.has_value()
-          <<" read_bytes="<<reopened->bytes.read_bytes<<'\n';
+          <<" read_bytes="<<reopened->bytes.read_bytes<<" owner_read_bytes="<<backing->bytes.read_bytes-before_resume.read
+          <<" owner_written_bytes="<<backing->bytes.write_bytes-before_resume.written
+          <<" owner_fences="<<backing->bytes.flushes-before_resume.barriers<<'\n';
     }
   }
 }
@@ -401,7 +408,8 @@ void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,st
 void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,std::string_view arm,
     std::string_view retired_prefix,const ReopenTrace& trace) {
   const bool grouping=arm.starts_with("grouped");
-  const bool deferred_cold=arm.ends_with("-deferred-cold");
+  const bool repeat_seal=arm.ends_with("-deferred-cold");
+  const bool initial_seal=repeat_seal || arm=="independent-seal-once";
   const auto files=corpus.files();
   const auto selected=std::ranges::find(files,target,&NamedCorpusFixture::File::path);
   require(selected!=files.end(),"requested corpus target missing");
@@ -479,7 +487,7 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     print_settlement(released,"released_settlement",before_release,*backing);
     require(released.phase_owned && !released.pinned && (!held.published || released.retiring) &&
         !session.persistent_reclamation_pending(Mode::release_backing),"post-selection write did not settle");
-    if(deferred_cold)
+    if(initial_seal)
       settle_cold(session,identity,backing,"quiescent_settlement");
     const Io after_ranges(*backing);
     check_ranges(corpus,session.snapshot(),edited,expected,retired_prefix);
@@ -487,7 +495,7 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     after_ranges.report(*backing);
     std::cout<<'\n';
   }
-  replay_lifetime(corpus,target,edited,retired_prefix,deferred_cold,trace,expected,identity,backing);
+  replay_lifetime(corpus,target,edited,retired_prefix,repeat_seal,trace,expected,identity,backing);
   const auto final_file=DenseTailRam::replay(*backing);
   const auto final=NativeVolumeFile::inspect(final_file,id(10));
   check_exact(corpus,final.filesystem(),edited,expected,retired_prefix);
@@ -514,15 +522,15 @@ int main(int argc,char** argv) {
     const auto unit=std::string_view(argv[3]);
     const auto arm=std::string_view(argv[4]);
     require(unit=="4096" || unit=="65536","invalid failure unit");
-    require(arm=="independent" || arm=="independent-deferred-cold" || arm=="grouped" || arm=="grouped-cold" ||
-        arm=="grouped-deferred-cold",
+    require(arm=="independent" || arm=="independent-deferred-cold" || arm=="independent-seal-once" ||
+        arm=="grouped" || arm=="grouped-cold" || arm=="grouped-deferred-cold",
         "unknown comparison arm");
     ReopenTrace trace;
     if(argc>=7) {
       const std::string_view text(argv[6]);
       const auto [end,error]=std::from_chars(text.data(),text.data()+text.size(),trace.writes);
-      require(error==std::errc{} && end==text.data()+text.size() && trace.writes && trace.writes<=later_writes,
-          "resumed write count must be between 1 and 32");
+      require(error==std::errc{} && end==text.data()+text.size() && trace.writes<=later_writes,
+          "resumed write count must be between 0 and 32");
       trace.cycles=1;
     }
     if(argc>=8) {

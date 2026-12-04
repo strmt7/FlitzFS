@@ -706,6 +706,15 @@ counts and complete read, write and image bytes for the mounted trace.
    the lifetime before the next foreground rewrite. Carry both the peak
    footprint and final read cost into any change to automatic admission.
    [Go size and retirement comparison](BENCHMARK_PROTOCOL.md#go-source-size-and-retirement-comparison)
+
+   The expanded Go lifetime replay kept those size reductions through
+   four reopens with zero or one edit per reopen. With eight edits per
+   reopen, the seal reverted to a mirror and ended at the same size.
+   Recurring seal offers added no publications. Zero-edit reads offset
+   the initial extra byte traffic in the fifth 64 KiB reopen under
+   equal read and write weights. Installed qualification needs distinct
+   read latency, write latency and endurance measurement for this choice.
+   [Matched seal lifetime comparison](BENCHMARK_PROTOCOL.md#compare-a-single-seal-with-recurring-offers)
 5. Compare a calibrated hand-tuned policy against a compact offline ranker
    and adaptive selection on chronological observations. Use predicted net
    full-volume size first, subject to a tested range-read envelope and
