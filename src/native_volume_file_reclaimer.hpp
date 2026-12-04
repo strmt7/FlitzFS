@@ -62,7 +62,14 @@ class NativeVolumeFileReclaimer final {
     std::optional<SealPlan> file,private_memory;
     bool available() const noexcept {return file || private_memory;}
   };
-  bool image_work_pending(const NativeFileSession&,bool allow_cold,std::uint64_t private_workspace_bytes=0) const;
+  enum class ImageWorkKind {none,ongoing,reclaim,cold};
+  struct ImageWork {
+    ImageWorkKind kind=ImageWorkKind::none;
+    std::uint64_t repair_generation=0,obsolete_bytes=0;
+    bool cold_copy_funded=false;
+    SealPlans seal{};
+  };
+  ImageWork image_work(const NativeFileSession&,bool allow_cold,std::uint64_t private_workspace_bytes=0) const;
   bool dense_work_pending(const NativeFileSession&,NativeVolumeReclaimMode) const;
   std::optional<SealPlan> seal_plan(const NativeVolumeSelection&,std::uint64_t packed_end_bound,
       std::uint64_t private_workspace_bytes=0) const noexcept;

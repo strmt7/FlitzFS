@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 502 files and 162,562 lines with no pending
+coverage. The current inventory has 502 files and 162,581 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -831,6 +831,8 @@ original baseline.
 | [Shared seal plan construction](../../src/native_volume_file_reclaimer.hpp) | `2cb284685d8243eaec00c02232a81db488d22af9` | 1–93 | Declare one geometry planner for read-only quotes and funded admission. |
 | [Bind each workspace quote to its funding](../../src/native_volume_file.cpp) | `e054a86baaacdc6ec5ffe29d96883196e80fb9ff` | 1–1,002 | Reuse plan geometry across the comparison and admission, and retain the established funding and workspace rules. |
 | [Paired quote parity and budget controls](../../tests/test_native_volume_file.cpp) | `3c3b5e42fcc47adacc17afbb301893584a49c762` | 1–5,590 | Match each individual quote and require both geometries to fit within the exact two-visit allowance. |
+| [Reclamation step classification](../../src/native_volume_file_reclaimer.hpp) | `082e57796da79b6737fe8d06f6a9977d814a8be1` | 1–100 | Carry the current repair generation, obsolete bytes or funded workspace geometry within one serialized advance. |
+| [Reuse the current reclamation decision](../../src/native_volume_file.cpp) | `895b2fe0a77bf79427a234f155e7f8e4edba3e24` | 1–1,014 | Check image work once per advance and preserve catalog precedence, tail packing, repair, scratch admission, funding and selection checks. |
 | [Dense allocation query visit accounting](../../src/dense_volume_backing.cpp) | `6b27f9c6f22a665c3c69f08f684c0e3d1a5c01f0` | 1–1,388 | Charge probe and fallback scans against one limit, round the deferred append range and preserve full estimates. |
 | [Budgeted reclamation query tests and profile](../../tests/test_native_volume_file.cpp) | `0243d72d14e5deda737c4e807f155c6cc0fceff4` | 1–5,100 | Match all fields when a budget fits. Check exact exhaustion, shared append budget and large fragmented maps. |
 | [Dense shadow opportunity input](../../include/flitzfs/native_maintenance.hpp) | `f698a3e71cbb1ecea92e41bbcd0813cd056f348f` | 1–89 | Carry an optional borrowed shadow query on a synchronous maintenance opportunity. |

@@ -894,6 +894,12 @@ execution and mounted client behavior in the Windows hardware run.
    correct file behavior across advice loss and sampling drift.
    [Maintenance controller](../../src/native_maintenance.cpp) ·
    [Windows pacing](../../src/windows/winfsp_controller.cpp)
+4. Reuse the image-work decision within each serialized reclamation
+   advance. Keep repair priority, tail packing, scratch admission, actual
+   funding and checked publication in the matched replay. Compare the
+   remaining context and space query counts with mounted callback costs
+   before changing how the controller schedules successive opportunities.
+   [Reclamation decision replay](../BENCHMARK_PROTOCOL.md#compare-reclamation-decision-work)
 
 ### E08 · Explorer, Win32 semantics and lifecycle
 

@@ -1137,6 +1137,33 @@ the paired call. Both arms returned the same complete quotes. The single
 paired allowance was sufficient at 32,801 visits.
 [Paired workspace quote evidence](evidence/cloud-paired-seal-quotes-2026-12-04.json)
 
+### Compare reclamation decision work
+
+Use the expanded Go fixture at both failure units. Compare the ordinary,
+file seal and private memory seal arms with eight edits on the first
+reopen and three subsequent idle reopens. Retire the earlier files and
+verify both the selected namespace and the held snapshot.
+
+```sh
+for unit in 4096 65536; do
+  for arm in independent independent-seal-once independent-memory-seal-at-1; do
+    flitzfs_dense_rewrite_profile "$fixture" current/go/parser/parser.go "$unit" \
+      "$arm" prior/ 8,0,0,0 4 repeat
+  done
+done
+```
+
+In the Linux Release comparison, link the same counter wrappers around
+the session's handoff readiness and indexed space queries and the hybrid
+workspace capacity calculation in both builds. Compare the full profile
+output byte for byte. It includes action counts, reads, writes, fences,
+peak and settled sizes and independent CPU readback. The wrapper counts
+cover calls across translation units. Across six matched replays,
+indexed space queries fell from 365 to 304 and handoff readiness queries
+fell by 61. The file seal used three workspace capacity calculations per
+replay, down from four. All profile outputs matched byte for byte.
+[Reclamation decision evidence](evidence/cloud-reclamation-step-decision-2026-12-04.json)
+
 ### Measure dense reclamation estimate cost
 
 Build the Release test executable `flitzfs_native_volume_file_tests` and

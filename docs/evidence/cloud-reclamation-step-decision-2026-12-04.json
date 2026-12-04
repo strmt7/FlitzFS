@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T07:40:49+00:00",
+  "base_commit": "55c47319cb2256b9ad36b616510ae2b98bfbf732",
+  "base_tree": "3f1a5276faf46e47b00a2d93768b900cb0dcb629",
+  "source_blobs": {
+    "src/native_volume_file.cpp": "895b2fe0a77bf79427a234f155e7f8e4edba3e24",
+    "src/native_volume_file_reclaimer.hpp": "082e57796da79b6737fe8d06f6a9977d814a8be1"
+  },
+  "profile": "GCC Release and serial dense Go replay on Linux with RAM backing and linked call counters.",
+  "fixture_sha256": "e81fbb61ba57ea6a8607846925e1d3d5e4ca572ece648b6f5a496e9a561254c5",
+  "trace": {
+    "retired_prefix": "prior/",
+    "edit_target": "current/go/parser/parser.go",
+    "edits_per_reopen": [
+      8,
+      0,
+      0,
+      0
+    ],
+    "placement": "repeat"
+  },
+  "counter_probe_sha256": "0bd182f1104561be35d66ec4bf92dfe6bc7afba9f7af958ae9400a55b459d99c",
+  "whole_replay_controls": [
+    {
+      "failure_unit_bytes": 4096,
+      "arm": "independent",
+      "parent": {
+        "handoff_context_queries": 562,
+        "indexed_space_queries": 47,
+        "hybrid_workspace_capacity_calls": 0
+      },
+      "candidate": {
+        "handoff_context_queries": 554,
+        "indexed_space_queries": 39,
+        "hybrid_workspace_capacity_calls": 0
+      },
+      "matched_output_sha256": "8bedd97c70f9c0fd8ecc367063a7323040fc65b9b06092d7e6c399bc28da2561"
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "arm": "independent-seal-once",
+      "parent": {
+        "handoff_context_queries": 593,
+        "indexed_space_queries": 62,
+        "hybrid_workspace_capacity_calls": 4
+      },
+      "candidate": {
+        "handoff_context_queries": 582,
+        "indexed_space_queries": 51,
+        "hybrid_workspace_capacity_calls": 3
+      },
+      "matched_output_sha256": "3c90348865a7bdffaabbaa1604fb2d53b1ed9896021348d1c663f5b530cb8661"
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "arm": "independent-memory-seal-at-1",
+      "parent": {
+        "handoff_context_queries": 594,
+        "indexed_space_queries": 62,
+        "hybrid_workspace_capacity_calls": 3
+      },
+      "candidate": {
+        "handoff_context_queries": 583,
+        "indexed_space_queries": 51,
+        "hybrid_workspace_capacity_calls": 3
+      },
+      "matched_output_sha256": "a85a3f6ad118fed144737793bd1753ca7c2a5356bafabcf73475754adfc67697"
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "arm": "independent",
+      "parent": {
+        "handoff_context_queries": 574,
+        "indexed_space_queries": 53,
+        "hybrid_workspace_capacity_calls": 0
+      },
+      "candidate": {
+        "handoff_context_queries": 566,
+        "indexed_space_queries": 45,
+        "hybrid_workspace_capacity_calls": 0
+      },
+      "matched_output_sha256": "bf2a4831d3b8ba652eebdde0fd333c206403735455810373bbb83efbedb7946f"
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "arm": "independent-seal-once",
+      "parent": {
+        "handoff_context_queries": 615,
+        "indexed_space_queries": 73,
+        "hybrid_workspace_capacity_calls": 4
+      },
+      "candidate": {
+        "handoff_context_queries": 603,
+        "indexed_space_queries": 61,
+        "hybrid_workspace_capacity_calls": 3
+      },
+      "matched_output_sha256": "2a3bea803e8c317ca58bf6f7af0accaa826caef20623e0c523f747adfab5eea3"
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "arm": "independent-memory-seal-at-1",
+      "parent": {
+        "handoff_context_queries": 606,
+        "indexed_space_queries": 68,
+        "hybrid_workspace_capacity_calls": 3
+      },
+      "candidate": {
+        "handoff_context_queries": 595,
+        "indexed_space_queries": 57,
+        "hybrid_workspace_capacity_calls": 3
+      },
+      "matched_output_sha256": "ec40a9ad0c02a782a12690754f2173848ff76e9466ecd8b30298571319334c04"
+    }
+  ],
+  "ctest": {
+    "raw": {
+      "passed": 29,
+      "log_sha256": "0bf07c07eebf903c8812d5a1d4b3e4c49242d8be338df3a4169d12f23d45d31e"
+    },
+    "codecs": {
+      "passed": 29,
+      "log_sha256": "372a0b8a5cd6cb2627c1fa8a53585fc4c60cb4d412aa41a0448c4b8379c0c258"
+    }
+  },
+  "windows_syntax": {
+    "compiler": "LLVM MinGW Clang 23.1.7 x86_64 UCRT",
+    "warning_count": 22,
+    "baseline_warning_messages_match": true
+  },
+  "qualification": "Counter wrappers measure external calls across translation units. Installed latency, hardware and package qualification are separate."
+}

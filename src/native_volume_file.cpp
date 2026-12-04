@@ -300,7 +300,7 @@ NativeVolumeFileReclaimer::NativeVolumeFileReclaimer(std::shared_ptr<StoreByteIo
 bool NativeVolumeFileReclaimer::pending(const NativeFileSession& session,NativeVolumeReclaimMode mode,
     std::uint64_t private_workspace_bytes) const {
   if(mode==NativeVolumeReclaimMode::shorten_packed_tail)return dense_work_pending(session,mode);
-  if(image_work_pending(session,mode==NativeVolumeReclaimMode::include_cold,private_workspace_bytes) ||
+  if(image_work(session,mode==NativeVolumeReclaimMode::include_cold,private_workspace_bytes).kind!=ImageWorkKind::none ||
       dense_work_pending(session,mode))return true;
   if(!catalog_)return false;
   std::optional<OptimizationCatalogSelection> selected;
@@ -361,24 +361,33 @@ bool NativeVolumeFileReclaimer::dense_work_pending(const NativeFileSession& sess
   if(mode==NativeVolumeReclaimMode::logical_only || mode==NativeVolumeReclaimMode::pack_short_inodes ||
       !dense || phase_!=Phase::idle || !session.idle_compaction_context_ready())return false;
   if(mode==NativeVolumeReclaimMode::shorten_packed_tail)
-    return dense->tail_shorten_pending(retirement_quantum) && !image_work_pending(session,false);
+    return dense->tail_shorten_pending(retirement_quantum) && image_work(session,false).kind==ImageWorkKind::none;
   return dense->tail_work_pending(retirement_quantum);
 }
-bool NativeVolumeFileReclaimer::image_work_pending(const NativeFileSession& session,bool allow_cold,
+NativeVolumeFileReclaimer::ImageWork NativeVolumeFileReclaimer::image_work(const NativeFileSession& session,bool allow_cold,
     std::uint64_t private_workspace_bytes) const {
-  if(phase_==Phase::retiring)
-    return scratch_ || spare_.use_count()==1 || active_->owner->load_reclamation_wake().expired();
-  if(phase_==Phase::uncertain || phase_==Phase::failed)return false;
-  if(seal_)return true;
-  if(!session.idle_compaction_context_ready())return false;
-  if(phase_!=Phase::idle)return true;
-  if(const auto repair=session.indexed_capacity_repair_generation())return repair!=attempted_repair_;
+  if(phase_==Phase::retiring) {
+    if(scratch_ || spare_.use_count()==1 || active_->owner->load_reclamation_wake().expired())
+      return {ImageWorkKind::ongoing};
+    return {};
+  }
+  if(phase_==Phase::uncertain || phase_==Phase::failed)return {};
+  if(seal_)return {ImageWorkKind::ongoing};
+  if(!session.idle_compaction_context_ready())return {};
+  if(phase_!=Phase::idle)return {ImageWorkKind::ongoing};
+  if(const auto repair=session.indexed_capacity_repair_generation()) {
+    if(repair!=attempted_repair_)return {ImageWorkKind::reclaim,repair};
+    return {};
+  }
   const auto space=session.indexed_volume_space();
   const auto obsolete=space.obsolete_bytes;
-  return (obsolete>attempted_obsolete_ && obsolete-attempted_obsolete_>=abandoned_bytes_ &&
-      space.reclamation_worthwhile()) ||
-      (allow_cold && (session.idle_cold_compaction_pending() || funded_seal_plans(
-          session,private_workspace_bytes).available()));
+  if(obsolete>attempted_obsolete_ && obsolete-attempted_obsolete_>=abandoned_bytes_ && space.reclamation_worthwhile())
+    return {.kind=ImageWorkKind::reclaim,.obsolete_bytes=obsolete};
+  if(!allow_cold)return {};
+  if(session.idle_cold_compaction_pending())return {.kind=ImageWorkKind::cold,.cold_copy_funded=true};
+  auto plans=funded_seal_plans(session,private_workspace_bytes);
+  if(!plans.available())return {};
+  return {.kind=ImageWorkKind::cold,.seal=std::move(plans)};
 }
 bool NativeVolumeFileReclaimer::seal_preparation_pending(const NativeFileSession& session) const noexcept {
   return seal_ && seal_->source_current(session) && seal_->can_continue_preparation();
@@ -621,7 +630,10 @@ NativeVolumeReclaimStep NativeVolumeFileReclaimer::advance(NativeFileSession& se
         NativeVolumeReclaimStep{};
   const auto allow_cold=mode==NativeVolumeReclaimMode::include_cold;
   const auto workspace=scratch.create?scratch.bytes:0;
-  const bool image_pending=image_work_pending(session,allow_cold,workspace);
+  // Use one decision within this advance. Publication and scratch
+  // admission still perform their own live storage and funding checks.
+  const auto image=image_work(session,allow_cold,workspace);
+  const bool image_pending=image.kind!=ImageWorkKind::none;
   if(catalog_ && (!image_pending || (phase_==Phase::idle && !identity) ||
       (phase_==Phase::retiring && spare_.use_count()!=1))) {
     std::optional<OptimizationCatalogSelection> selected;
@@ -640,30 +652,30 @@ NativeVolumeReclaimStep NativeVolumeFileReclaimer::advance(NativeFileSession& se
     catch(const std::exception&){phase_=Phase::failed;return {Progress::failed,action};}
   }
   const bool release_only=mode==NativeVolumeReclaimMode::release_backing && !identity;
-  if(dense_work_pending(session,mode) && (release_only || !image_work_pending(session,false)))
+  if((release_only || !image_pending || image.kind==ImageWorkKind::cold) && dense_work_pending(session,mode))
     return {advance_dense(session.volume_info()),Action::pack_tail};
   if(phase_==Phase::idle && !identity)return {};
   if(!image_pending)return {};
   try {
     if(seal_)return advance_seal(session);
     if(phase_==Phase::idle) {
-      const bool reclaim=image_work_pending(session,false);
+      const bool reclaim=image.kind==ImageWorkKind::reclaim;
       if(reclaim) {
-        attempted_repair_=session.indexed_capacity_repair_generation();
-        attempted_obsolete_=session.indexed_volume_space().obsolete_bytes;
+        attempted_repair_=image.repair_generation;
+        attempted_obsolete_=attempted_repair_?session.indexed_volume_space().obsolete_bytes:image.obsolete_bytes;
         abandoned_bytes_=0;
       }
       if(spare_.use_count()!=1 || spare_->allocation_extent())
         fail(Error::invalid_operation,"inactive volume range is unavailable");
-      if(!reclaim && allow_cold) {
-        const auto cold_pending=session.idle_cold_compaction_pending();
+      if(image.kind==ImageWorkKind::cold) {
         const auto foreground=session.managed_foreground();
         const bool fuse=foreground && foreground->compression.experimental_cold_byte_planes;
-        if(fuse || !cold_pending) {
-          const auto plans=funded_seal_plans(session,workspace);
+        if(fuse || !image.cold_copy_funded) {
+          // A funded ordinary cold copy delays seal pricing until fusion needs it.
+          const auto plans=image.cold_copy_funded?funded_seal_plans(session,workspace):image.seal;
           const auto sealed=begin_seal(session,identity,plans,scratch,
               fuse?foreground->compression:StoreCompressionOptions{});
-          if(sealed!=Progress::idle || !cold_pending)return {sealed,Action::prepare_image};
+          if(sealed!=Progress::idle || !image.cold_copy_funded)return {sealed,Action::prepare_image};
         }
       }
       auto rewrite=reclaim?PagedRewriteMode::reconcile_foreground:PagedRewriteMode::cold_compression;
