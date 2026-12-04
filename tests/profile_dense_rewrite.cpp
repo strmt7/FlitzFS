@@ -295,6 +295,43 @@ void check_ranges(const NamedCorpusFixture& corpus,const NativeFilesystemSnapsho
         std::span(payload).subspan(start,length)),"changed fixed range");
   }
 }
+void measure_handle_ranges(const NamedCorpusFixture& corpus,NativeFileSession& session,
+    std::span<const EditedFile> edits,std::string_view retired_prefix,const DenseTailRam& backing,unsigned cycle) {
+  struct Traffic {std::uint64_t bytes=0,calls=0;};
+  Traffic open,first,warm;
+  unsigned files=0;
+  const auto measure=[&](Traffic& traffic,const auto& operation) {
+    const Io before(backing);
+    auto result=operation();
+    require(backing.bytes.write_bytes==before.written && backing.bytes.flushes==before.barriers,
+        "read-only handle operation changed the backing");
+    traffic.bytes+=backing.bytes.read_bytes-before.read;
+    traffic.calls+=backing.bytes.read_calls-before.read_calls;
+    return result;
+  };
+  for(std::size_t item=0;item<corpus.files().size();++item) {
+    const auto& file=corpus.files()[item];
+    if(!retired_prefix.empty() && file.path.starts_with(retired_prefix))continue;
+    const auto payload=expected_payload(corpus,item,edits);
+    const auto length=(std::min)(std::size_t{128},payload.size());
+    const auto start=(std::min)(payload.size()-length,static_cast<std::size_t>(change_offset));
+    const auto expected=std::span(payload).subspan(start,length);
+    const auto handle=measure(open,[&]{return session.open(file.path);});
+    const auto fetch=[&]{return session.read(handle,start,static_cast<std::uint32_t>(length));};
+    require(std::ranges::equal(measure(first,fetch),expected),"changed first handle range");
+    require(std::ranges::equal(measure(warm,fetch),expected),"changed warm handle range");
+    const Io before_close(backing);
+    session.cleanup(handle,false);
+    session.close(handle);
+    require(backing.bytes.write_bytes==before_close.written && backing.bytes.flushes==before_close.barriers,
+        "read-only handle cleanup changed the backing");
+    ++files;
+  }
+  std::cout<<"lifetime_handle_ranges cycle="<<cycle<<" files="<<files
+      <<" open_bytes="<<open.bytes<<" open_calls="<<open.calls
+      <<" first_bytes="<<first.bytes<<" first_calls="<<first.calls
+      <<" warm_bytes="<<warm.bytes<<" warm_calls="<<warm.calls<<'\n';
+}
 void retire_sources(NativeFileSession& session,const NamedCorpusFixture& corpus,std::string_view prefix,
     const DenseTailRam& backing) {
   const Io before(backing);
@@ -422,7 +459,7 @@ struct ReopenTrace {
   unsigned cycles=0;
   std::optional<unsigned> memory_seal_cycle;
   std::vector<std::string_view> spread_files;
-  bool sequenced=false,learning=false,report_locality=false;
+  bool sequenced=false,learning=false,report_locality=false,handle_ranges=false;
 };
 
 ReopenTrace reopen_trace(std::string_view edits) {
@@ -488,7 +525,8 @@ void replay_lifetime(const NamedCorpusFixture& corpus,
           <<" sealed="<<session.volume_info().selection.sealed_range.has_value();
       before_resume.report(*backing);std::cout<<'\n';
       if(trace.learning)trace_scrub(session,*backing,cycle+1,true);
-      if(trace.cycles>1) {
+      if(trace.handle_ranges)measure_handle_ranges(corpus,session,expected,retired_prefix,*backing,cycle+1);
+      else if(trace.cycles>1) {
         const auto snapshot=session.snapshot();
         const Io before(*backing);
         check_ranges(corpus,snapshot,expected,retired_prefix);
@@ -718,11 +756,14 @@ int main(int argc,char** argv) {
     require(store_zstd_available(),"corpus profile requires pinned CPU codecs");
     const auto unit=std::string_view(argv[3]);
     const auto arm=std::string_view(argv[4]);
-    constexpr std::string_view timed_seal_prefix="independent-memory-seal-at-";
+    constexpr std::string_view independent_timed="independent-memory-seal-at-";
+    constexpr std::string_view grouped_timed="grouped-memory-seal-at-";
+    const auto timed_seal_prefix=arm.starts_with(independent_timed)?independent_timed:
+        arm.starts_with(grouped_timed)?grouped_timed:std::string_view{};
     require(unit=="4096" || unit=="65536","invalid failure unit");
     require(arm=="independent" || arm=="independent-deferred-cold" || arm=="independent-seal-once" ||
         arm=="independent-memory-seal-once" || arm=="independent-memory-seal-after-reopen" ||
-        arm.starts_with(timed_seal_prefix) || arm=="grouped" || arm=="grouped-cold" || arm=="grouped-deferred-cold",
+        !timed_seal_prefix.empty() || arm=="grouped" || arm=="grouped-cold" || arm=="grouped-deferred-cold",
         "unknown comparison arm");
     auto trace=argc>=7?reopen_trace(argv[6]):ReopenTrace{};
     if(argc>=8) {
@@ -737,7 +778,7 @@ int main(int argc,char** argv) {
     require(arm!="independent-memory-seal-after-reopen" || trace.cycles>=2,
         "delayed sealing requires at least two reopens");
     if(arm=="independent-memory-seal-after-reopen")trace.memory_seal_cycle=1;
-    if(arm.starts_with(timed_seal_prefix)) {
+    if(!timed_seal_prefix.empty()) {
       const auto text=arm.substr(timed_seal_prefix.size());
       unsigned cycle=0;
       const auto [end,error]=std::from_chars(text.data(),text.data()+text.size(),cycle);
@@ -751,9 +792,11 @@ int main(int argc,char** argv) {
       if(option=="spread") {
         require(trace.sequenced && argc>9,"spread requires an edit sequence and at least one additional file");
         trace.spread_files.assign(argv+9,argv+argc);
-      }else require(argc==9 && (option=="learning" || option=="repeat"),"invalid reopen trace option");
+      }else require(argc==9 && (option=="learning" || option=="repeat" || option=="first-warm"),
+          "invalid reopen trace option");
       trace.learning=option=="learning";
       trace.report_locality=!trace.learning;
+      trace.handle_ranges=option=="first-warm";
     }
     run(NamedCorpusFixture(argv[1]),argv[2],unit=="4096"?4096:65536,arm,argc>=6?argv[5]:"",trace);
     return 0;

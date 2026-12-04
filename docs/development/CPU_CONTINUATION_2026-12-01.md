@@ -838,6 +838,13 @@ execution and mounted client behavior in the Windows hardware run.
     the decision. Measure actual reserved memory and backing writes
     through publication and tail retirement before promoting a policy.
     [Workspace comparison](../BENCHMARK_PROTOCOL.md#compare-both-seal-workspaces-under-one-allowance)
+27. Replay recent long and short Go revisions with precompressed images
+    and incompressible controls on the same volume. Keep, partially retire,
+    and fully retire the earlier revision. Cross grouping with a private
+    seal at the first reopen and measure the same first and warm handle
+    ranges across six reopens. Use the retained-cohort size benefit and
+    measured write and access costs as inputs to a lifetime-aware screen.
+    [Mixed revision replay](../BENCHMARK_PROTOCOL.md#compare-grouping-and-sealing-after-partial-retirement)
 
 ### E06 · Protected representation and evolution
 

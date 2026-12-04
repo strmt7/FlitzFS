@@ -1178,6 +1178,48 @@ the paired call. Both arms returned the same complete quotes. The single
 paired allowance was sufficient at 32,801 visits.
 [Paired workspace quote evidence](evidence/cloud-paired-seal-quotes-2026-12-04.json)
 
+### Compare grouping and sealing after partial retirement
+
+The mixed fixture interleaves Go 1.26.11 and 1.27.4 source files from
+both release branches. Twelve files per revision include long source
+and short support files. Four upstream GIF, JPEG and PNG files and two
+deterministic incompressible files remain live in every arm.
+[Official Go release inputs](https://go.dev/dl/)
+
+```sh
+python3 -B tools/dev/stage_mixed_go_corpus.py \
+  docs/evidence/cloud-mixed-go-retirement-2026-12-04.json "$fixture"
+for unit in 4096 65536; do
+  for retired in '' earlier/expire/ earlier/; do
+    for arm in independent grouped independent-memory-seal-at-1 grouped-memory-seal-at-1; do
+      flitzfs_dense_rewrite_profile "$fixture" current/go/parser/parser.go "$unit" \
+        "$arm" "$retired" 8,0,0,0,1,0 6 first-warm
+    done
+  done
+done
+```
+
+The middle arm retires six earlier files totaling 197,488 bytes.
+Both memory-seal arms offer the same 16 MiB ceiling after the first
+reopen's edits. Each reopen reads the same range twice on one newly
+opened handle per retained file, near the first native extent boundary
+or the end of a shorter file. Record open, first and repeated read traffic
+independently. Compare fully settled file extent and peak staging with
+the total backing reads, writes and fences. Verify the held view and
+every selected file on each independent reopen.
+At 4 KiB, grouping before the seal settled at 1,408 KiB in all three
+retirement arms. The seal without grouping settled at 1,536, 1,472 and
+1,408 KiB respectively. Grouping added 172,534, 401,869 and 1,013,490
+backing write bytes over the matched seal-only arms. At 64 KiB all four
+policies settled at the same extent within each retirement arm. Group
+discovery read an additional 6,211,973 bytes in each matched replay.
+
+On the second reopen of the 4 KiB partial-retirement trace, grouping
+plus sealing used 428 backing requests and 1,753,088 bytes to open
+handles and read the measured ranges twice. Grouping alone used 832
+requests and 1,294,162 bytes. The two counts give different rankings.
+[Mixed Go retirement evidence](evidence/cloud-mixed-go-retirement-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

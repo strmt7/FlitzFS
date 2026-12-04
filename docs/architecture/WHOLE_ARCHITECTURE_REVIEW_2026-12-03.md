@@ -335,6 +335,18 @@ proven misses in the same opportunity while retaining one possible
 provider lookup. All matched windows reached idle with the same
 completed storage traffic and grouping results.
 
+The mixed Go release replay adds a 4 KiB retention gradient. With the
+same memory seal, grouped images save 128 KiB when the earlier revision
+stays, 64 KiB when six earlier files retire and zero when all earlier
+files retire. At 64 KiB, discovery reads about 6.2 MB in each arm and
+selects zero groups. Price the avoided allocation units and retained
+members before starting full discovery. Shadow any early refusal against
+the existing checked search, including fixtures with a known 64 KiB
+positive result. Meter bytes and requests separately in the predicted
+read cost. Sealing reduced the modeled request count while raising read
+bytes in the matched 4 KiB partial-retirement read pass.
+[Mixed Go lifetime replay](../BENCHMARK_PROTOCOL.md#compare-grouping-and-sealing-after-partial-retirement)
+
 Compare cumulative occupied bytes with peak capacity, writes, reopen
 traffic and the amount of useful work that finishes within a quiet period.
 Qualify the bounded lookup change with the installed host's foreground
