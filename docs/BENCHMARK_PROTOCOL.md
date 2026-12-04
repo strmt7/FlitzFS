@@ -824,6 +824,14 @@ Compare projected page counts, physical end and provider calls before
 using the bound on a second workload.
 [Staged append projection evidence](evidence/cloud-paged-append-projection-2026-12-03.json)
 
+Use `paged_append_demand` to distinguish a refusal during record placement
+from an image limit reached after the full plan. Compare the latter with
+the successful commit from the same image and generation. The compressed
+control compares a raw projection with the exact provider refusal and
+retry. The `dense_append_demand` rows verify the same evidence through
+the ordinary indexed file-session write.
+[Refused append and retry evidence](evidence/cloud-refused-append-demand-2026-12-04.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite

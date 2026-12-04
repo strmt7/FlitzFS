@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 161,327 lines with no pending
+coverage. The current inventory has 501 files and 161,419 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -809,6 +809,12 @@ original baseline.
 | [Bounded paged projection](../../src/paged_store.cpp) | `a7bf83896b5c6c7623d0940e722d0e018a84e84d` | 1–3,713 | Reuse mutation admission and index rewriting without materializing new pages. Check the visit limit before each old page. |
 | [Projection capacity and split controls](../../tests/test_paged_store.cpp) | `6dc3f39c7568a7e246a4ba32e87528fc79787fe7` | 1–936 | Compare raw ends, retained tails, exact visit limits, compression and invalid changes. Verify compact-root and degraded-source behavior. |
 | [Projected native dependency edits](../../tests/test_native_name_index.cpp) | `4e07914acfeadd8179bc33ad85dd4e8411ca1cb9` | 1–346 | Project the staged reference removal and match real paged placement and counts through an independent reopen. |
+| [Paged append refusal evidence](../../include/flitzfs/paged_store.hpp) | `51aecc77f15c35d484ccf4f8b1d7803f696ddd0d` | 1–585 | Carry the original image, generation, floor and exact planned end only when available. |
+| [Native append refusal contract](../../include/flitzfs/native_filesystem.hpp) | `444093885f778bda653c1220751715df31905c86` | 1–921 | Preserve optional complete planning evidence on the ordinary indexed capacity error. |
+| [Paged admission boundaries](../../src/paged_store.cpp) | `a5bc6106535e084aef590c2c273f331c3975e8b9` | 1–3,717 | Complete geometry separately from capacity, preserve checks at each writing entry point and attach the existing plan to refusals. |
+| [Indexed capacity translation](../../src/native_indexed_volume.cpp) | `dabf3afaf9107e39e1dc45ff37989eae12fecfa9` | 1–3,699 | Forward complete demand through a recoverable failure and retain the terminal writer check. |
+| [Refusal demand controls](../../tests/test_paged_store.cpp) | `0aaa31416ed9d346928b2fd4e96fad3b444e1aab` | 1–989 | Distinguish early and complete image limits, write budgets and encoded provider refusals without altering durable data. |
+| [File-session demand replay](../../tests/test_native_volume_file.cpp) | `85023013ce750cf9ec38ab9852028c861594ce3e` | 1–5,381 | Observe the floor at reopen, then match the provider refusal and retry on the same writer. |
 | [Shadow opportunity SDK fixture](../../tests/test_winfsp_controller.cpp) | `7ad0691b6d4454e7f9800aa9859279d8bb17850a` | 1–5,824 | Check stale and foreground refusal, attach a fresh observation and replay the existing compaction and reopen. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |

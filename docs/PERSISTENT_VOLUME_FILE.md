@@ -537,6 +537,18 @@ before reusing the result. A compressed write can fit even when the
 raw upper bound exceeds configured capacity.
 [Staged append projection evidence](evidence/cloud-paged-append-projection-2026-12-03.json)
 
+When image capacity or provider admission refuses a fully planned append,
+the indexed write error carries `append_demand()`. It reports the source
+image, storage generation, append floor and exact encoded image end for
+that attempt. The floor and end are offsets inside the selected image.
+When capacity fails during record placement, the existing
+shortfall is a lower bound and the demand field is empty. A provider can
+refuse the planned image end for reasons unrelated to its byte limit.
+Check the append floor even when the image and generation still match.
+In the 4 KiB RAM replay, reopen advanced the floor by 32 KiB at the same
+checkpoint. Use the reported end as evidence for the exact attempt.
+[Refused append and retry evidence](evidence/cloud-refused-append-demand-2026-12-04.json)
+
 A subsequent signed-driver guest trace mounted each backing for three
 cycles with two files totaling 725,104 logical bytes after every burst.
 Each cycle wrote and flushed 16 revisions. The later cycles deleted and

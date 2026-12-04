@@ -42,18 +42,27 @@ inline constexpr std::uint64_t kPagedStoreCheckpointWriteBytes=8192;
 struct PagedStoreLimits {
   std::uint64_t maximum_physical_bytes=0; // Required; capacity, not current RAM use.
 };
+struct PagedStoreAppendDemand {
+  StoreIdentity image{};
+  std::uint64_t source_generation=0,append_floor=0,required_end=0;
+  bool operator==(const PagedStoreAppendDemand&) const=default;
+};
 // Resource or capacity rejection during nonmutating transaction preparation.
 class PagedStoreCapacityError final:public std::runtime_error {
  public:
   using std::runtime_error::runtime_error;
-  PagedStoreCapacityError(const char* message,bool physical_space,std::uint64_t append_shortfall=0)
-      :std::runtime_error(message),physical_space_(physical_space),append_shortfall_(append_shortfall){}
+  PagedStoreCapacityError(const char* message,bool physical_space,std::uint64_t append_shortfall=0,
+      std::optional<PagedStoreAppendDemand> demand={})
+      :std::runtime_error(message),physical_space_(physical_space),append_shortfall_(append_shortfall),demand_(demand){}
   bool physical_space_exhausted() const noexcept {return physical_space_;}
   // Planning can stop at the first refused record. This is then a lower bound.
   std::uint64_t append_shortfall_bytes() const noexcept {return append_shortfall_;}
+  // Exact encoded image end when a complete plan reached a capacity check.
+  const std::optional<PagedStoreAppendDemand>& append_demand() const noexcept {return demand_;}
  private:
   bool physical_space_=false;
   std::uint64_t append_shortfall_=0;
+  std::optional<PagedStoreAppendDemand> demand_{};
 };
 struct PagedStoreInfo {
   // Stored payload total includes both copies in capability 2. Individual

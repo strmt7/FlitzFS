@@ -438,12 +438,28 @@ void append_projection_controls() {
     const auto projected=prior.project_append(changes,floor,1);
     require(projected && projected->physical_end_upper_bound>tight.maximum_physical_bytes,
         "projection refused or hid a raw bound beyond configured capacity");
+    std::optional<PagedStoreAppendDemand> demand;
+    const auto before_calls=ram->calls;
+    ram->refuse=true;
+    try {
+      (void)writer.commit(changes);
+      throw std::runtime_error("provider accepted a blocked compressed commit");
+    }catch(const PagedStoreCapacityError& error) {
+      demand=error.append_demand();
+      require(demand && !error.physical_space_exhausted() && !error.append_shortfall_bytes() &&
+          ram->calls==before_calls && !writer.poisoned(),"provider refusal lost its checked compressed plan");
+    }
+    ram->refuse=false;
     const auto committed=writer.commit(changes);
     require(committed.physical_end<=tight.maximum_physical_bytes &&
         committed.physical_end<projected->physical_end_upper_bound && writer.snapshot().read(1)==changes.front().bytes,
         "compressible control did not fit below the raw projection");
+    require(demand==PagedStoreAppendDemand{prior.identity(),prior.info().generation,floor,committed.physical_end},
+        "compressed provider demand disagrees with the exact retry");
     std::cout<<"paged_append_projection_compressed projected_end="<<projected->physical_end_upper_bound
         <<" committed_end="<<committed.physical_end<<" configured_end="<<tight.maximum_physical_bytes<<'\n';
+    std::cout<<"paged_append_demand_codec floor="<<demand->append_floor<<" encoded_end="<<demand->required_end
+        <<" raw_end="<<projected->physical_end_upper_bound<<'\n';
   }
   {
     constexpr auto unit=4096U;
@@ -477,6 +493,43 @@ void append_projection_controls() {
         "projection or commit rewrote the retained tail");
     std::cout<<"paged_append_projection_empty floor="<<floor<<" projected_end="<<projected->physical_end_upper_bound
         <<" committed_end="<<committed.physical_end<<" written_pages="<<projected->written_index_pages<<'\n';
+  }
+}
+
+void append_demand_boundaries() {
+  constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
+  for(const auto unit:{4096U,65536U}) {
+    auto seed=std::make_shared<Ram>();seed->unit=unit;
+    auto writer=PagedObjectStoreWriter::create_mirrored(seed,identity(),limits,raw,PagedStoreBankLayout::shared);
+    const auto prior=writer.snapshot();
+    const auto starting_bytes=seed->stable;
+    const auto floor=prior.info().physical_end;
+    const auto generation=prior.info().generation;
+    const std::array batch{StoreMutation{1,false,Bytes(unit-128,std::byte{0x59})}};
+    const auto committed=writer.commit(batch);
+    const PagedStoreAppendDemand expected{prior.identity(),generation,floor,committed.physical_end};
+    auto early=image(starting_bytes,unit),final=image(starting_bytes,unit),budget=image(starting_bytes,unit);
+    const auto check=[&](const char* stage,const std::shared_ptr<Ram>& backing,PagedStoreLimits room,
+        std::uint64_t write_budget,std::uint64_t shortfall,bool complete) {
+      auto candidate=PagedObjectStoreWriter::resume(backing,identity(),generation,room,raw);
+      const auto observed_calls=backing->calls,admissions=backing->admissions;
+      try {
+        (void)candidate.commit_with_write_budget(batch,write_budget);
+        throw std::runtime_error("demand fixture did not reach its capacity refusal");
+      }catch(const PagedStoreCapacityError& error) {
+        require(error.physical_space_exhausted()==(shortfall>0) && error.append_shortfall_bytes()==shortfall &&
+            (complete?error.append_demand()==expected:!error.append_demand()),"capacity refusal has the wrong demand evidence");
+        require(!candidate.poisoned() && backing->calls==observed_calls && backing->admissions==admissions &&
+            backing->stable==starting_bytes && candidate.snapshot().info().generation==generation,
+            "capacity refusal touched the prior image");
+        std::cout<<"paged_append_demand unit="<<unit<<" stage="<<stage<<" floor="<<floor
+            <<" shortfall="<<shortfall<<" complete="<<complete
+            <<" required_end="<<(complete?expected.required_end:0)<<'\n';
+      }
+    };
+    check("early_image",early,{floor+unit},UINT64_MAX,unit,false);
+    check("complete_image",final,{expected.required_end-1},UINT64_MAX,1,true);
+    check("write_budget",budget,limits,0,0,false);
   }
 }
 
@@ -922,7 +975,7 @@ int main(int argc,char** argv) {
       failure_matrix(65536,true,PagedStoreBankLayout::shared);
     }
     else if(argc==1) {append_write_accounting();append_write_accounting(PagedStoreBankLayout::shared);
-      append_projection_controls();
+      append_projection_controls();append_demand_boundaries();
       failure_matrix(65536,true,PagedStoreBankLayout::shared);paged_coherence_catalog();
       coherence_projection_transition(false);coherence_projection_transition(true);
       basic_and_oracle();remove_all_keys();

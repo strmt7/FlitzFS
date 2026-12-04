@@ -1,0 +1,168 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T00:16:41+00:00",
+  "base_commit": "1c1bfe6802e11161fef6bfb6ad41bccf3ad95214",
+  "base_tree": "258259c56ed50e4ff3fd9dca48465a11913d984c",
+  "source_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "444093885f778bda653c1220751715df31905c86",
+    "include/flitzfs/paged_store.hpp": "51aecc77f15c35d484ccf4f8b1d7803f696ddd0d",
+    "src/native_indexed_volume.cpp": "dabf3afaf9107e39e1dc45ff37989eae12fecfa9",
+    "src/paged_store.cpp": "a5bc6106535e084aef590c2c273f331c3975e8b9",
+    "tests/test_paged_store.cpp": "0aaa31416ed9d346928b2fd4e96fad3b444e1aab",
+    "tests/test_native_volume_file.cpp": "85023013ce750cf9ec38ab9852028c861594ce3e"
+  },
+  "scope": "Memory-backed paged and indexed file-session writes in Linux x64 Release builds with raw and codec-enabled capabilities. Windows x64 cross syntax.",
+  "method": "Compare the completed plan with the exact commit on the same starting checkpoint. Force an early image refusal during record placement, a one-byte image limit at the complete end, a write-budget rejection and a synthetic provider refusal after encoding. For ordinary dense file-session writes, reopen the durable image, capture the append floor, cap the provider at its current extent, verify its prior data and then retry on that same writer. Verify no further writes or fences during refusal, and match the reported end to successful publication.",
+  "reopen_control": "The first dense comparison paired an unreopened refusal with a reopened control. The storage generation stayed at 26 and the 4 KiB append floor advanced by 32 KiB. The corrected comparison observes the reopened floor and performs both the refusal and retry there. The stored descriptor identifies the exact attempted append, including the floor.",
+  "first_comparison_diagnostic_sha256": "cfe18d61410ef4e3d51004d81c099ef535c107fddceb084a709d2d34b7e41e55",
+  "measurements": {
+    "paged": [
+      {
+        "unit": 4096,
+        "stage": "early_image",
+        "floor": 139264,
+        "shortfall": 4096,
+        "complete": 0,
+        "required_end": 0
+      },
+      {
+        "unit": 4096,
+        "stage": "complete_image",
+        "floor": 139264,
+        "shortfall": 1,
+        "complete": 1,
+        "required_end": 155648
+      },
+      {
+        "unit": 4096,
+        "stage": "write_budget",
+        "floor": 139264,
+        "shortfall": 0,
+        "complete": 0,
+        "required_end": 0
+      },
+      {
+        "unit": 65536,
+        "stage": "early_image",
+        "floor": 262144,
+        "shortfall": 65536,
+        "complete": 0,
+        "required_end": 0
+      },
+      {
+        "unit": 65536,
+        "stage": "complete_image",
+        "floor": 262144,
+        "shortfall": 1,
+        "complete": 1,
+        "required_end": 524288
+      },
+      {
+        "unit": 65536,
+        "stage": "write_budget",
+        "floor": 262144,
+        "shortfall": 0,
+        "complete": 0,
+        "required_end": 0
+      }
+    ],
+    "compressed_provider": {
+      "floor": 262144,
+      "encoded_end": 393216,
+      "raw_end": 655360
+    },
+    "dense_provider": [
+      {
+        "unit": 4096,
+        "live_floor": 557056,
+        "reopened_floor": 589824,
+        "source_generation": 26,
+        "required_end": 999424
+      },
+      {
+        "unit": 65536,
+        "live_floor": 1835008,
+        "reopened_floor": 1835008,
+        "source_generation": 26,
+        "required_end": 2359296
+      }
+    ]
+  },
+  "prior_raw_projection_rows_matched": 12,
+  "prior_dense_forecast_rows_matched": 16,
+  "linux_compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "linux_ctest_names": [
+    "bounded_native_filesystem",
+    "bounded_paged_object_store",
+    "bounded_paged_compact_roots",
+    "bounded_native_name_index",
+    "bounded_native_indexed_volume",
+    "bounded_native_indexed_reopen_replicas",
+    "bounded_native_indexed_inline_files",
+    "bounded_native_indexed_packed_inodes",
+    "bounded_native_indexed_ownership_shadow",
+    "bounded_native_volume_file",
+    "bounded_native_volume_file_selected_recovery",
+    "bounded_native_volume_file_repair_recovery",
+    "bounded_native_volume_file_range_publication_cuts",
+    "bounded_native_volume_file_packed_range",
+    "bounded_native_volume_file_dense_allocation",
+    "bounded_native_volume_file_dense_session",
+    "bounded_native_volume_file_dense_session_cuts",
+    "bounded_native_volume_file_dense_tail",
+    "bounded_native_volume_file_dense_cross_group",
+    "bounded_native_volume_file_catalog_ranges",
+    "bounded_native_volume_file_near_full_seal",
+    "bounded_native_volume_file_private_seal_credit",
+    "bounded_native_volume_file_sealed_ranges",
+    "bounded_native_volume_file_overwrite_rename_cuts"
+  ],
+  "linux_raw": {
+    "passed": 24,
+    "binary_sha256": {
+      "flitzfs_paged_store_tests": "f279142d878346d080436be48dae3fdd64c4270180fb931ed7d8e3b551c9f1d5",
+      "flitzfs_native_volume_file_tests": "4f78a25894d5dc183263dad9fe447137e97d1178d22eeaaec917ab5d3cf97a03"
+    },
+    "logs_sha256": {
+      "raw-ctest.log": "dfe0abf9f79d1cb161ab4c2d9ff4650ceb8e300a1f40f8f32639ac4ebc4ad81a",
+      "raw-build.log": "376a4106bab576d47636dcda88d2880654dde9374de89d0cd1a78766b2b13548",
+      "raw-final-build.log": "4bad558b52efadeaf3d549809849bf6780c4d815b440dac7202ab35b59568fca"
+    }
+  },
+  "linux_codecs": {
+    "passed": 24,
+    "binary_sha256": {
+      "flitzfs_paged_store_tests": "f15cefec795f26bda1949206c1c202a3b5962ed07e049bf89f7cfd6a5b8fb16d",
+      "flitzfs_native_volume_file_tests": "d7378d823ea40f2a622eae9c5dc38541fb22e703003a59714b004bbfe2d3c5c4"
+    },
+    "logs_sha256": {
+      "codecs-ctest.log": "8c4a8b02be938d9fdc401bab08b4a82da0c7787a70bdcc569dd5d6ee51984b05",
+      "codecs-build.log": "376a4106bab576d47636dcda88d2880654dde9374de89d0cd1a78766b2b13548"
+    },
+    "codec_source_commits": {
+      "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+      "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    }
+  },
+  "windows_syntax": {
+    "compiler": [
+      "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+      "Target: x86_64-w64-windows-gnu",
+      "Thread model: posix"
+    ],
+    "translation_units": [
+      "src/paged_store.cpp",
+      "src/native_indexed_volume.cpp",
+      "src/native_filesystem.cpp",
+      "src/native_session.cpp",
+      "tests/test_paged_store.cpp",
+      "tests/test_native_volume_file.cpp"
+    ],
+    "mode": "Windows x64 C++20, _WIN32_WINNT=0x0A00, documentation diagnostics as errors and normalized warning parity with the parent source",
+    "unchanged_baseline_warnings": 23,
+    "logs_sha256": {
+      "windows-syntax.log": "ac157fc6e74046814bd35a49367141ce0fce0b991d224087fb9f178a2e464ed9",
+      "windows-baseline-syntax.log": "24cd9f961e474f2aa58a15e8feb90001e03185d71ec2891323addfe44aded89e"
+    }
+  }
+}

@@ -348,6 +348,11 @@ execution and mounted client behavior in the Windows hardware run.
    batch at a reclamation opportunity and how much extra index work the
    query adds. Price unseen shapes with a conservative bound or make the
    advisory choice unavailable.
+   A fully planned refusal now carries the exact encoded end without a
+   second planning pass. Bind it to the failed operation and retained
+   checkpoint. Compare the successful in-place retry and the independently
+   measured copy-first replay, and record partial placement refusals as
+   lower bounds. Keep the provider's current capacity observation separate.
    Compare demand misses, copy cost and peak space with measured reader releases.
    Sample the provider reserve from the opened file before the opportunity
    and check client acknowledgement in the separate mounted trace.
@@ -373,6 +378,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Forecast transfer holdouts](../evidence/cloud-indexed-append-forecast-transfer-2026-12-03.json)
    [Index paths and dependency attribution](../evidence/cloud-indexed-append-paths-2026-12-03.json)
    [Staged append projection](../evidence/cloud-paged-append-projection-2026-12-03.json)
+   [Exact refused append demand](../evidence/cloud-refused-append-demand-2026-12-04.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

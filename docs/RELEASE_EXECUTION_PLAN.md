@@ -542,6 +542,16 @@ raw projection. Use the projection for known batches on the bound
 checkpoint and compare its cost with the mounted foreground budget.
 [Staged projection and capacity controls](evidence/cloud-paged-append-projection-2026-12-03.json)
 
+The ordinary indexed write now carries exact encoded demand when a complete
+plan reaches an image-capacity or provider refusal. It uses the existing
+publication plan and preserves the lower-bound shortfall from any earlier
+record-placement refusal. Replay the failed operation from the same image,
+generation and append floor to compare the demand with a successful commit.
+The 4 KiB RAM replay advanced the floor by 32 KiB on reopen before the
+refusal and retry. A copy-first comparison needs a growth estimate for the
+new image.
+[Exact refusal and retry evidence](evidence/cloud-refused-append-demand-2026-12-04.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

@@ -940,7 +940,7 @@ class IndexedVolumeTransaction final {
     }catch(const NativeFsError&){throw;}
     catch(const PagedStoreCapacityError& error) {
       if(writer.poisoned())fail(Code::storage_failure,"indexed publication failed after admission");
-      throw NativeFsError(Code::limit,error.what(),error.append_shortfall_bytes());
+      throw NativeFsError(Code::limit,error.what(),error.append_shortfall_bytes(),error.append_demand());
     }catch(const std::bad_alloc&) {
       if(writer.poisoned())fail(Code::storage_failure,"indexed publication failed after admission");
       throw;

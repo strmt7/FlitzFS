@@ -3138,16 +3138,38 @@ void dense_reclaim_growth_history() {
     const auto ignored=session.write(handle,kNativeExtentBytes,data(16,1120),{false,true});
     require(!ignored.bytes && !ignored.transaction.indexed_append && append_floor()==before_noop &&
         backing->bytes.calls==calls,"a no-op write reported protected append growth");
-    const auto capacity=backing->bytes.capacity;
-    backing->bytes.capacity=backing->extent();
-    try {
-      (void)session.write(handle,0,data(3*kNativeExtentBytes,1121));
-      throw std::runtime_error("growth fixture failed to reproduce a refused append");
-    }catch(const NativeFsError& error) {
-      require(error.code()==NativeFsErrorCode::limit && backing->bytes.calls==calls && append_floor()==before_noop &&
-          session.read(handle,0,kNativeMaxReadBytes)==expected,"a refused write changed the acknowledged boundary");
+    {
+      const auto oversized=data(3*kNativeExtentBytes,1121);
+      auto copy=DenseTailRam::replay(*backing);
+      auto control=NativeVolumeFile::resume(copy,id(81),raw);
+      const auto file=control.open("payload",{true,true,false});
+      const auto generation=control.snapshot().storage_info().generation;
+      require(generation==session.snapshot().storage_info().generation,"demand control changed the source checkpoint");
+      const auto space=control.indexed_volume_space();
+      const auto floor=space.total_bytes-space.free_bytes;
+      const auto prior_calls=copy->bytes.calls;
+      const auto capacity=copy->bytes.capacity;
+      copy->bytes.capacity=copy->extent();
+      std::optional<PagedStoreAppendDemand> demand;
+      try {
+        (void)control.write(file,0,oversized);
+        throw std::runtime_error("growth fixture failed to reproduce a refused append");
+      }catch(const NativeFsError& error) {
+        demand=error.append_demand();
+        require(error.code()==NativeFsErrorCode::limit && !error.append_shortfall_bytes() && demand &&
+            demand->image==id(82) && demand->source_generation==generation && demand->append_floor==floor &&
+            copy->bytes.calls==prior_calls && control.indexed_volume_space().free_bytes==space.free_bytes &&
+            control.read(file,0,kNativeMaxReadBytes)==expected,"provider refusal changed the acknowledged state or lost its demand");
+      }
+      copy->bytes.capacity=capacity;
+      const auto written=control.write(file,0,oversized);
+      require(written.bytes==oversized.size() && written.transaction.storage.physical_end==demand->required_end &&
+          control.read(file,0,kNativeMaxReadBytes)==oversized,"retry disagrees with the refused encoded plan");
+      control.cleanup(file,false);
+      control.close(file);
+      std::cout<<"dense_append_demand unit="<<unit<<" live_floor="<<before_noop<<" reopened_floor="<<floor
+          <<" source_generation="<<generation<<" required_end="<<demand->required_end<<'\n';
     }
-    backing->bytes.capacity=capacity;
 
     const auto expanded=write(kNativeExtentBytes-80,data(80,1122),with_storage);
     const auto crossed=write(kNativeExtentBytes-64,data(81,1123),with_storage);

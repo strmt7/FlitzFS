@@ -1335,8 +1335,6 @@ struct Plan {
       next.root=roots.front();
     }
     next.end=add(page_start-page_start%next.unit,paired_bank_bytes(index_end_in_stream(),next.unit));
-    // The complete paired layout supplies the shortfall for reclamation.
-    if(!projection_visit_budget)check_physical_capacity(next.end,next.limits.maximum_physical_bytes);
   }
   void write_pages(std::uint64_t data_end) {
     // Initialize only padding. Each complete metadata page initializes its
@@ -2181,6 +2179,7 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
       plan.page_start=allocation.start_pages(plan.next,cursor);
       plan.changed_keys=changes.size();
       plan.finish(plan.rewrite(build.next,build.next.root,changes));
+      check_physical_capacity(plan.next.end,plan.next.limits.maximum_physical_bytes);
       if(plan.next.end>=work.source.end)capacity("reconciled rebuild cannot reduce occupied bytes");
       auto frames=reserve_prepared_frames(plan.next,objects,false);
       plan.next.image->admit_write(plan.next.end);
@@ -2960,6 +2959,7 @@ PagedObjectStoreWriter PagedObjectStoreWriter::create_impl(std::shared_ptr<Store
     objects.push_back(std::move(record));
   }
   Plan plan;plan.next=s;plan.page_start=allocation.start_pages(s,cursor);plan.finish(plan.leaves(entries));
+  check_physical_capacity(plan.next.end,plan.next.limits.maximum_physical_bytes);
   const auto write_bound=add(plan.next.end,2*page_bytes);
   if(write_bound>maximum_write_bytes)capacity("initial transaction write budget");
   image->admit_write(plan.next.end);
@@ -3337,6 +3337,9 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
   catch(...){p.poisoned=true;throw;}
   if(old.degraded_metadata) {p.poisoned=true;fail("metadata replica lost during staging");}
   plan.finish(std::move(roots));
+  const PagedStoreAppendDemand demand{old.id,old.generation,p.append_floor,plan.next.end};
+  if(plan.next.end>old.limits.maximum_physical_bytes)
+    throw PagedStoreCapacityError("physical capacity",true,plan.next.end-old.limits.maximum_physical_bytes,demand);
   const auto obsolete=add(p.obsolete_bytes,plan.obsolete_bytes);
   if(obsolete>plan.next.end-plan.next.data_start())fail("obsolete byte accounting exceeds committed history");
   const auto write_bound=add(plan.next.end-old.end,2*page_bytes);
@@ -3364,7 +3367,7 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
   }
   auto frames=reserve_prepared_frames(plan.next,objects,true);
   try{old.image->admit_write(plan.next.end);}
-  catch(const std::runtime_error& error){capacity(error.what());}
+  catch(const std::runtime_error& error){throw PagedStoreCapacityError(error.what(),false,0,demand);}
   // The reserved catalog is independent of its credit journal. A failed
   // settlement leaves this catalog's bytes and checkpoint untouched.
   if(reserve_writes && !reserve_writes(write_bound))capacity("transaction write reservation declined");
@@ -3598,6 +3601,7 @@ PagedPayloadRepairProgress PagedObjectStoreWriter::repair_payload() {
     plan.page_start=allocation.start_pages(plan.next,cursor);
     const Change change{replacement.id,false,replacement};
     plan.finish(plan.rewrite(source,source.root,std::span(&change,1)));
+    check_physical_capacity(plan.next.end,plan.next.limits.maximum_physical_bytes);
     if(source.degraded_metadata || plan.next.root.count!=source.root.count ||
         plan.next.root.logical!=source.root.logical || plan.next.root.stored!=source.root.stored)
       fail("payload repair inventory or metadata changed");

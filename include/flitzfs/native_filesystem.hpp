@@ -58,18 +58,22 @@ struct NativePackedInodeMigrationStep {
 class NativeFsError final:public std::runtime_error {
  public:
   enum class MissingPath {name,parent};
-  NativeFsError(NativeFsErrorCode code,const char* message,std::uint64_t append_shortfall=0)
-      :std::runtime_error(message),code_(code),append_shortfall_(append_shortfall){}
+  NativeFsError(NativeFsErrorCode code,const char* message,std::uint64_t append_shortfall=0,
+      std::optional<PagedStoreAppendDemand> demand={})
+      :std::runtime_error(message),code_(code),append_shortfall_(append_shortfall),demand_(demand){}
   NativeFsError(MissingPath missing,const char* message)
       :std::runtime_error(message),code_(NativeFsErrorCode::not_found),missing_parent_(missing==MissingPath::parent),
        append_shortfall_(0){}
   NativeFsErrorCode code() const noexcept{return code_;}
   bool missing_parent() const noexcept{return missing_parent_;}
   std::uint64_t append_shortfall_bytes() const noexcept{return append_shortfall_;}
+  // The refused plan belongs to its original image, generation and append floor.
+  const std::optional<PagedStoreAppendDemand>& append_demand() const noexcept{return demand_;}
  private:
   NativeFsErrorCode code_;
   bool missing_parent_=false;
   std::uint64_t append_shortfall_;
+  std::optional<PagedStoreAppendDemand> demand_{};
 };
 // Borrowed complete LZ4 block for one final native extent. The call must remain
 // serialized and both this span and its bytes immutable until return.
