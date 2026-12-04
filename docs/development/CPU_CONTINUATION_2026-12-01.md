@@ -609,12 +609,17 @@ execution and mounted client behavior in the Windows hardware run.
    backing before accepting S3.
    The initial read-only trace passed all 128 scheduled uncached requests
    per arm. Independent replay of its receipts found two overlapping reads
-   for single-unit retirement and one for grouped retirement. Increase
-   exposure with multiple fresh epochs and alternating read/write bursts.
-   Record the overlap counts alongside the ordinary latency samples and
-   follow repeated allocation cycles through fresh writable reopen.
+   for single-unit retirement and one for grouped retirement. The follow-up
+   probe rotates the three arms over three fresh epochs, inserts two flushed
+   writes after the first 64 reads and the owner turn, then checks the exact
+   bytes through a fresh writable reopen. All nine portable CPU controls
+   passed. Reconcile the exact hosted run and record overlap alongside the
+   ordinary read and write latency samples. Follow with sustained allocation
+   cycles and independently scheduled writes that can overlap retirement on
+   the installed backing.
    [Scheduled read protocol](../BENCHMARK_PROTOCOL.md#replay-scheduled-reads-during-interior-reclamation) ·
-   [Source and local checks](../evidence/cloud-mounted-retirement-load-2026-12-04.json)
+   [Hosted scheduled read evidence](../evidence/cloud-mounted-retirement-load-2026-12-04.json) ·
+   [Mixed replay source and local checks](../evidence/cloud-mounted-retirement-mixed-2026-12-04.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 

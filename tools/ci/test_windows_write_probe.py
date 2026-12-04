@@ -11,7 +11,8 @@ import unittest
 from unittest.mock import patch
 from verify_windows_write_probe import (read_report, read_restart_records, validate_pair,
                                         validate_continuation, validate_ram_report, unique_object,
-                                        validate_retirement_pair, read_retirement_pair, read_retirement_load)
+                                        validate_retirement_pair, read_retirement_pair, read_retirement_load,
+                                        read_retirement_mixed)
 
 COMMIT = "a" * 40
 def reports(profile):
@@ -44,14 +45,18 @@ def retirement_reports():
     grouped.update(source_process=52, units_per_batch=2, fences=2, turns=one["turns"][:1])
     return [one, deepcopy(grouped)]
 
-def retirement_load_fixtures(root):
-    for units in range(3):
-        source, client, size = 51 + units, 43, 2752512
-        fixture = root / f"flitzfs-retirement-load-{source}"
+def retirement_load_fixtures(root, *, mixed=False):
+    kind = "mixed" if mixed else "load"
+    for arm in range(9 if mixed else 3):
+        epoch, position = divmod(arm, 3)
+        units = (epoch + position) % 3
+        source, client, size = 51 + arm, 43, 2752512
+        fixture = root / f"flitzfs-retirement-{kind}-{source}"
         fixture.mkdir()
+        observed_size = size + (65536 * (2 - units) if mixed else 0)
         with (fixture / "dense-retirement.flfs").open("xb") as image:
-            image.truncate(size)
-        origin, frequency = 331000 + units * 200000, 1000000
+            image.truncate(observed_size)
+        origin, frequency = 331000 + arm * 200000, 1000000
         values = [1, source, client, units, 2 * 65536 if units else 0, size,
                   2 if units else 0, 7 if units else 0, 1 if units else 0, origin, frequency]
         windows = []
@@ -60,16 +65,58 @@ def retirement_load_fixtures(root):
             windows.extend((start, start + 40, start + 8, start + 12, start + 20, start + 30))
         reads = []
         for i in range(128):
-            issued = origin + i * 1000 + (101 if i == 127 else 7)
+            delay = 101 if i == 127 else 7
+            if mixed and i == 64:delay = 173
+            issued = origin + i * 1000 + delay
             reads.extend(((i % 2) * 4096, issued, issued + 20))
         (fixture / "retirement-load-schedule.bin").write_bytes(struct.pack("<2Q", origin, frequency))
         (fixture / "retirement-load-owner.bin").write_bytes(
             struct.pack("<40s23Q", COMMIT.encode(), *values, *windows, *([0] * (12 - len(windows)))))
         (fixture / "retirement-load-client.bin").write_bytes(
-            struct.pack("<40s64s391Q", COMMIT.encode(), b"2" * 64, 1, source, client, units, size,
+            struct.pack("<40s64s391Q", COMMIT.encode(), str(2+epoch).encode() * 64, 1, source, client, units, observed_size,
                         origin, frequency, *reads))
+        if mixed:
+            due = origin + 64000
+            (fixture / "retirement-mixed-client.bin").write_bytes(struct.pack(
+                "<15Q", 1, epoch, position, 131, 79, 0, due + 10, due + 40, due + 45, due + 60,
+                4096, due + 70, due + 100, due + 105, due + 150))
 
 class Evidence(unittest.TestCase):
+    def test_retirement_mixed_checks_rotated_arms_and_write_burst_latency(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            retirement_load_fixtures(root, mixed=True)
+            result = read_retirement_mixed(root, COMMIT)
+            self.assertTrue(result["complete"])
+            arms = result["arms"]
+            self.assertEqual([arm["units_per_batch"] for arm in arms], [0, 1, 2, 1, 2, 0, 2, 0, 1])
+            self.assertEqual(sum(arm["requests"] for arm in arms), 1152)
+            for arm in arms:
+                self.assertEqual(arm["write_burst_scheduled_to_completion_ns"], 150000)
+                self.assertEqual(arm["scheduled_to_completion"]["max_ns"], 193000)
+                self.assertEqual([write["flush_ns"] for write in arm["writes"]], [15000, 45000])
+                self.assertEqual(arm["recovered_sequence"], 79)
+                self.assertEqual(arm["image_bytes"] - arm["image_bytes_before_writes"],
+                                 65536 * (2 - arm["units_per_batch"]))
+
+    def test_retirement_mixed_refuses_unmatched_epochs_and_write_order(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            retirement_load_fixtures(root, mixed=True)
+            fixture = root / "flitzfs-retirement-mixed-52"
+            receipt = fixture / "retirement-mixed-client.bin"
+            original = receipt.read_bytes()
+            for field, value, reason in ((1, 1, "load order"), (3, 0, "fresh writable recovery"),
+                                         (6, 331002, "scheduled or acknowledged phase"),
+                                         (14, 595180, "resumed before")):
+                receipt.write_bytes(original[:field*8] + struct.pack("<Q", value) + original[(field+1)*8:])
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, reason):
+                    read_retirement_mixed(root, COMMIT)
+                receipt.write_bytes(original)
+            (root / "flitzfs-retirement-mixed-51").rename(root / "omitted-mixed-baseline")
+            with self.assertRaisesRegex(ValueError, "three mounted mixed load arms per epoch"):
+                read_retirement_mixed(root, COMMIT)
+
     def test_retirement_load_preserves_scheduled_lateness_and_overlap(self):
         with TemporaryDirectory() as parent:
             root = Path(parent).resolve()

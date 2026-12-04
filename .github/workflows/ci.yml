@@ -616,7 +616,7 @@ jobs:
           }
           $trials = @($mode)
           if ($mode -eq '--run-disposable-ci') {
-            $trials += @('--run-dense-retirement-timing-ci', '--run-dense-retirement-load-ci')
+            $trials += @('--run-dense-retirement-timing-ci', '--run-dense-retirement-load-ci', '--run-dense-retirement-mixed-ci')
           }
           foreach ($trial in $trials) {
             $start = [Diagnostics.ProcessStartInfo]::new()
@@ -672,6 +672,10 @@ jobs:
         if: matrix.profile == 'basic'
         run: python tools/ci/verify_windows_write_probe.py --profile dense-retirement-load
 
+      - name: Reconcile the repeated mounted retirement mixed trace
+        if: matrix.profile == 'basic'
+        run: python tools/ci/verify_windows_write_probe.py --profile dense-retirement-mixed
+
       - name: Retain source-bound writable fixture observations
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -688,5 +692,6 @@ jobs:
             ${{ runner.temp }}/flitzfs-retirement-load-*/retirement-load-schedule.bin
             ${{ runner.temp }}/flitzfs-retirement-load-*/retirement-load-owner.bin
             ${{ runner.temp }}/flitzfs-retirement-load-*/retirement-load-client.bin
+            ${{ runner.temp }}/flitzfs-retirement-mixed-*/retirement-*.bin
           if-no-files-found: warn
           retention-days: 14

@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 166,712 lines with no pending
+coverage. The current inventory has 504 files and 166,902 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1552,6 +1552,15 @@ for the full product criteria.
 | --- | --- | ---: | --- |
 | [Compatibility fixture](../../tools/dev/packed_inode_compatibility.cpp) | `2ef92872e54d976e398033fb5e65b8ff331e9c97` | 1–276 | Compare old and current writable admission, degraded checkpoint repair, a held snapshot and independent recovery of the new edit. |
 | [Compatibility runner](../../tools/dev/run_packed_inode_compatibility.py) | `a599cf2d7b96f46abd72fff1111fec19779bd8d9` | 1–252 | Preserve read-only results and optionally bind writable outcomes to the same image, checkpoint and independently verified export. |
+
+### Repeated mixed retirement trace
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Windows mixed trace workflow](../../.github/workflows/ci.yml) | `f542655101e79b6a43554276a192d680d15c0393` | 1–697 | Use the existing basic job and retain each mixed arm’s four binary receipts. |
+| [Mixed mounted client and owner](../../tests/winfsp_write_probe.cpp) | `5e27d56a7ddc7ac500f8ded90f182ae497e210eb` | 1–3,038 | Rotate the matched trials, record acknowledged writes against the read schedule, and verify both a held snapshot and a fresh writer. |
+| [Mixed trace reconciliation](../../tools/ci/verify_windows_write_probe.py) | `bef9fb070a4d8d559f9b41eac4fec04a7fb8f03e` | 1–464 | Check write and flush intervals, observed arm order, within-epoch agreement and distinct epoch payloads. |
+| [Mixed trace controls](../../tools/ci/test_windows_write_probe.py) | `7126a2eca0d6928e03a1db63a18900c6581cb2f5` | 1–451 | Validate a complete rotated replay and reject invalid position, missing writable recovery and phase inversions. |
 
 ### Verification after review
 

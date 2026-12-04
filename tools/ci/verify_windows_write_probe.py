@@ -210,6 +210,9 @@ RETIREMENT_LOAD_READS = 128
 RETIREMENT_LOAD_SCHEDULE = struct.Struct("<2Q")
 RETIREMENT_LOAD_OWNER = struct.Struct("<40s23Q")
 RETIREMENT_LOAD_CLIENT = struct.Struct(f"<40s64s{7 + 3 * RETIREMENT_LOAD_READS}Q")
+RETIREMENT_MIXED_CLIENT = struct.Struct("<15Q")
+RETIREMENT_MIXED_EPOCHS = 3
+RETIREMENT_MIXED_READ_SPLIT = RETIREMENT_LOAD_READS // 2
 
 def retirement_record(path: Path, layout: struct.Struct) -> tuple:
     require(regular(path).st_size == layout.size, "retirement source receipt size")
@@ -289,7 +292,7 @@ def retirement_percentiles(samples: list[int], frequency: int) -> dict:
     result["max_ns"] = ordered[-1] * 10**9 // frequency
     return result
 
-def read_retirement_load_arm(root: Path, fixture: Path, commit: str) -> dict:
+def read_retirement_load_arm(root: Path, fixture: Path, commit: str, *, mixed: bool = False) -> dict:
     owned_fixture(root, fixture)
     (owner_commit, schema, source, client, units, retired, image_bytes, scan_turns, scan_work,
      busy_turns, origin, frequency, *owner) = retirement_record(fixture / "retirement-load-owner.bin", RETIREMENT_LOAD_OWNER)
@@ -299,10 +302,12 @@ def read_retirement_load_arm(root: Path, fixture: Path, commit: str) -> dict:
             "mounted load source identity or schema mismatch")
     require(0 < source < 2**32 and 0 < client < 2**32 and source != client and
             (client_source, observer, client_units) == (source, client, units), "mounted load client identity mismatch")
-    require(fixture.name == f"flitzfs-retirement-load-{source}", "mounted load fixture process binding")
+    kind = "mixed" if mixed else "load"
+    require(fixture.name == f"flitzfs-retirement-{kind}-{source}", "mounted load fixture process binding")
     require(units in (0, 1, 2) and retired == (2 * 65536 if units else 0), "mounted load retirement capacity mismatch")
-    require(image_bytes == observed_size and 0 < image_bytes <= CAP, "mounted load image extent mismatch")
-    retired_fixture(fixture, image_bytes)
+    require(0 < image_bytes <= CAP and 0 < observed_size <= CAP and (mixed or image_bytes == observed_size),
+            "mounted load image extent mismatch")
+    retired_fixture(fixture, observed_size)
     digest = digest.decode("ascii")
     require(HEX.fullmatch(digest) is not None and digest != "0" * 64, "mounted load recovered payload digest")
     schedule = retirement_record(fixture / "retirement-load-schedule.bin", RETIREMENT_LOAD_SCHEDULE)
@@ -323,6 +328,30 @@ def read_retirement_load_arm(root: Path, fixture: Path, commit: str) -> dict:
         fences.extend((first_end - first, second_end - second))
         previous_turn = end
 
+    write_summary = {}
+    if mixed:
+        version, epoch, position, checkpoint, sequence, *writes = retirement_record(
+            fixture / "retirement-mixed-client.bin", RETIREMENT_MIXED_CLIENT)
+        require(version == 1 and epoch < RETIREMENT_MIXED_EPOCHS and position < 3 and units == (epoch + position) % 3,
+                "mounted mixed load order mismatch")
+        require(0 < checkpoint < 2**63 and 0 < sequence < 2**63, "missing fresh writable recovery")
+        write_due = origin + RETIREMENT_MIXED_READ_SPLIT * (frequency // 1000)
+        boundary = RETIREMENT_MIXED_READ_SPLIT * 3
+        previous = max(write_due, previous_turn, reads[boundary - 1])
+        write_intervals = []
+        for i in range(2):
+            offset, begin, end, flush, flush_end = writes[5*i:5*(i+1)]
+            require(offset == i * 4096 and previous <= begin < end <= flush < flush_end,
+                    "mounted mixed write missed its scheduled or acknowledged phase")
+            previous = flush_end
+            write_intervals.append({"offset": offset, "write_file_ns": (end - begin) * 10**9 // frequency,
+                                    "flush_ns": (flush_end - flush) * 10**9 // frequency})
+        require(previous <= reads[boundary + 1], "mounted mixed read resumed before the write burst flushed")
+        write_summary = {"epoch": epoch, "position": position, "image_bytes_before_writes": image_bytes,
+                         "writes": write_intervals, "recovered_checkpoint": checkpoint,
+                         "recovered_sequence": sequence, "scheduled_origin_tick": origin,
+                         "write_burst_scheduled_to_completion_ns": (previous - write_due) * 10**9 // frequency}
+
     queue, io, response = [], [], []
     overlapping_reads = 0
     previous_read = origin
@@ -336,16 +365,18 @@ def read_retirement_load_arm(root: Path, fixture: Path, commit: str) -> dict:
         response.append(completed - due)
         overlapping_reads += any(issued < end and completed > begin for begin, end in windows)
         previous_read = completed
+    if mixed:
+        write_summary["last_read_completion_tick"] = previous_read
 
     return {"source_process": source, "client_process": client, "units_per_batch": units,
-            "retired_bytes": retired, "image_bytes": image_bytes, "payload_digest": digest,
+            "retired_bytes": retired, "image_bytes": observed_size, "payload_digest": digest,
             "counter_frequency": frequency, "requests": RETIREMENT_LOAD_READS,
             "overlapping_reads": overlapping_reads, "scan_turns": scan_turns, "scan_work": scan_work,
             "busy_turns": busy_turns, "fences": len(fences), "flush_total_ns": sum(fences)*10**9//frequency,
             "owner_total_ns": sum(end - begin for begin, end in windows)*10**9//frequency,
             "issue_lateness": retirement_percentiles(queue, frequency),
             "read_file": retirement_percentiles(io, frequency),
-            "scheduled_to_completion": retirement_percentiles(response, frequency)}
+            "scheduled_to_completion": retirement_percentiles(response, frequency), **write_summary}
 
 def read_retirement_load(root: Path, commit: str) -> dict:
     require(SHA.fullmatch(commit) is not None, "invalid mounted load source")
@@ -358,12 +389,39 @@ def read_retirement_load(root: Path, commit: str) -> dict:
                 ("client_process", "image_bytes", "payload_digest", "counter_frequency")), "mounted load arms differ")
     return {"schema": 1, "commit": commit, "profile": "dense-retirement-load", "complete": True, "arms": arms}
 
+def read_retirement_mixed(root: Path, commit: str) -> dict:
+    require(SHA.fullmatch(commit) is not None, "invalid mounted mixed load source")
+    fixtures = sorted(root.glob("flitzfs-retirement-mixed-*"))
+    require(len(fixtures) == 3 * RETIREMENT_MIXED_EPOCHS, "exactly three mounted mixed load arms per epoch required")
+    arms = sorted((read_retirement_load_arm(root, fixture, commit, mixed=True) for fixture in fixtures),
+                  key=lambda arm: (arm["epoch"], arm["position"]))
+    require([(arm["epoch"], arm["position"]) for arm in arms] ==
+            [(epoch, position) for epoch in range(RETIREMENT_MIXED_EPOCHS) for position in range(3)],
+            "missing mounted mixed load position")
+    require(len({arm["client_process"] for arm in arms}) == 1, "mounted mixed load arms used different clients")
+    require(len({arm["counter_frequency"] for arm in arms}) == 1 and
+            all(before["last_read_completion_tick"] < after["scheduled_origin_tick"]
+                for before, after in zip(arms, arms[1:])), "mounted mixed arms did not follow the observed order")
+    require(len({arms[start]["payload_digest"] for start in range(0, len(arms), 3)}) == RETIREMENT_MIXED_EPOCHS,
+            "mounted mixed epochs reused the final payload")
+    for start in range(0, len(arms), 3):
+        group = arms[start:start+3]
+        require(all(len({arm[key] for arm in group}) == 1 for key in
+                    ("image_bytes_before_writes", "payload_digest", "recovered_sequence")),
+                "mounted mixed load arms differ")
+    return {"schema": 1, "commit": commit, "profile": "dense-retirement-mixed", "complete": True, "arms": arms}
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--profile", choices=sorted(PROFILES | {"ram-handoff", "dense-retirement", "dense-retirement-load"}), required=True)
+    parser.add_argument("--profile", choices=sorted(PROFILES | {"ram-handoff", "dense-retirement", "dense-retirement-load",
+                                                               "dense-retirement-mixed"}), required=True)
     args = parser.parse_args()
     require(os.name == "nt", "native Windows support required")
     root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    if args.profile == "dense-retirement-mixed":
+        result = read_retirement_mixed(root, os.environ["GITHUB_SHA"])
+        print("Windows dense retirement mixed reconciliation: " + json.dumps(result, sort_keys=True))
+        return
     if args.profile == "dense-retirement-load":
         result = read_retirement_load(root, os.environ["GITHUB_SHA"])
         print("Windows dense retirement load reconciliation: " + json.dumps(result, sort_keys=True))

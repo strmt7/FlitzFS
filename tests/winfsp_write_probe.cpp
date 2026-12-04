@@ -67,7 +67,7 @@ void require_hosted_opt_in() {
 }
 // Pin each existing ancestor without delete sharing and reject reparse points.
 // Only a trusted qualified fixture directory is accepted, not arbitrary paths.
-enum class FixtureKind {ordinary,dense_retirement,dense_retirement_load};
+enum class FixtureKind {ordinary,dense_retirement,dense_retirement_load,dense_retirement_mixed};
 struct Fixture {
   fs::path root;
   std::vector<Handle> pins;
@@ -99,6 +99,7 @@ struct Fixture {
     auto prefix=L"flitzfs-write-probe-";
     if(kind==FixtureKind::dense_retirement)prefix=L"flitzfs-retirement-probe-";
     if(kind==FixtureKind::dense_retirement_load)prefix=L"flitzfs-retirement-load-";
+    if(kind==FixtureKind::dense_retirement_mixed)prefix=L"flitzfs-retirement-mixed-";
     root = fs::path(base) / (prefix +
         std::to_wstring(previous_process ? previous_process : GetCurrentProcessId()));
     require(flitzfs::valid_mount_plan({(root / L"mount").native(), 15, true}), "fixture path too long");
@@ -1269,6 +1270,9 @@ constexpr std::size_t retirement_load_reads=128;
 constexpr auto retirement_load_schedule=L"retirement-load-schedule.bin";
 constexpr auto retirement_load_owner=L"retirement-load-owner.bin";
 constexpr auto retirement_load_client=L"retirement-load-client.bin";
+constexpr auto retirement_mixed_client=L"retirement-mixed-client.bin";
+constexpr unsigned retirement_mixed_epochs=3;
+constexpr std::size_t retirement_mixed_read_split=retirement_load_reads/2;
 std::uint64_t retirement_ns(RetirementClock::time_point begin,RetirementClock::time_point end=RetirementClock::now()) {
   return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(end-begin).count());
 }
@@ -1327,11 +1331,21 @@ struct RetirementLoadClientReceipt {
   RetirementLoadSchedule schedule;
   std::array<RetirementLoadRead,retirement_load_reads> reads{};
 };
+struct RetirementLoadWrite {
+  std::uint64_t offset=0;
+  RetirementLoadInterval write,flush;
+};
+struct RetirementMixedReceipt {
+  std::uint64_t schema=1,epoch=0,position=0,recovered_checkpoint=0,recovered_sequence=0;
+  std::array<RetirementLoadWrite,2> writes{};
+};
 static_assert(sizeof(RetirementLoadOwnerReceipt)==40+23*sizeof(std::uint64_t));
 static_assert(sizeof(RetirementLoadClientReceipt)==104+(7+3*retirement_load_reads)*sizeof(std::uint64_t));
 static_assert(std::has_unique_object_representations_v<RetirementLoadSchedule>);
 static_assert(std::has_unique_object_representations_v<RetirementLoadOwnerReceipt>);
 static_assert(std::has_unique_object_representations_v<RetirementLoadClientReceipt>);
+static_assert(sizeof(RetirementMixedReceipt)==15*sizeof(std::uint64_t));
+static_assert(std::has_unique_object_representations_v<RetirementMixedReceipt>);
 
 template<class Record> void write_retirement_record(const fs::path& path,const Record& receipt) {
   const auto bytes=std::as_bytes(std::span(&receipt,1));
@@ -1447,10 +1461,12 @@ struct MountedRetirementReceipt {
 };
 static_assert(sizeof(MountedRetirementReceipt)==12*sizeof(std::uint64_t));
 static_assert(std::has_unique_object_representations_v<MountedRetirementReceipt>);
-void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t client,unsigned units,bool scheduled) {
+void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t client,unsigned units,FixtureKind kind) {
   require_probe_job();
   stage=111;
-  const Fixture fixture(0,scheduled?FixtureKind::dense_retirement_load:FixtureKind::dense_retirement);
+  const bool scheduled=kind!=FixtureKind::dense_retirement;
+  const bool mixed=kind==FixtureKind::dense_retirement_mixed;
+  const Fixture fixture(0,kind);
   const auto mount=fixture.root/L"mount",path=fixture.root/L"dense-retirement.flfs";
   prepare_external_actor(client);
   source_fixture::Events protocol(false,std::wstring(token));
@@ -1542,12 +1558,17 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
     receipt.fences+=timed.count;
     receipt.turns[batch]={timed.flush_ns,elapsed,timed.wait_lower_bound_ns};
   }
+  require(backing->extent()==initial_end,"mounted retirement changed the provider EOF");
+  const auto pre_edit_flushes=source_guard.flush_succeeded.load(std::memory_order_acquire);
+  if(mixed)protocol.signal(source_fixture::Phase::ack);
   if(scheduled)reads.wait_for_acknowledgement();
   external_origin_proof(session);
+  if(mixed)require(source_guard.flush_succeeded.load(std::memory_order_acquire)-pre_edit_flushes>=2,
+      "mounted retirement write burst missed its flush callbacks");
   require(retained->read("payload.bin",0,cut_bytes+1)==cut_data(retirement_seed_salt+retirement_seed_writes-1),
       "mounted retirement changed a retained reader's bytes");
   retained.reset();
-  require(backing->extent()==initial_end,"mounted retirement changed the provider EOF");
+  if(!mixed)require(backing->extent()==initial_end,"mounted retirement client changed the provider EOF");
   stage=115;
   finish_session(session,mount);
   if(scheduled) {
@@ -1652,63 +1673,118 @@ void run_dense_retirement_mounted(const fs::path& executable) {
   }
 }
 
-void run_dense_retirement_load(const fs::path& executable) {
+void run_dense_retirement_load_arm(const fs::path& executable,unsigned units,RetirementMixedReceipt* mixed=nullptr) {
   const RetirementLoadTimer timer;
-  const auto expected=cut_data(retirement_seed_salt+retirement_seed_writes-1);
+  auto expected=cut_data(retirement_seed_salt+retirement_seed_writes-1);
   constexpr auto read_bytes=cut_bytes/2;
-  for(const auto units:{0U,1U,retirement_total_units}) {
-    source_fixture::Events protocol(true);
-    const RetirementReadExchange exchange(true,protocol.token());
-    const auto client=GetCurrentProcessId();
-    source_fixture::Child source(executable,{
-        L"--dense-retirement-load-child",protocol.token(),std::to_wstring(client),std::to_wstring(units)},
-        flitzfs::ProcessBudget{128,2000,30000});
-    source.await(protocol,source_fixture::Phase::ready);
-    const auto process=source.process_id();
-    require(process&&process!=client,"mounted retirement load source/client alias");
-    const Fixture fixture(process,FixtureKind::dense_retirement_load);
-    const auto mount=fixture.root/L"mount",path=mount/L"payload.bin";
-    mounted_identity(mount);
-    seed_mounted_retirement(path);
-    Handle file(CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_FLAG_NO_BUFFERING,nullptr));
-    checked(file.value!=INVALID_HANDLE_VALUE,"open uncached mounted retirement load reader");
-    RetirementLoadClientReceipt receipt{};
-    std::ranges::copy(commit(),receipt.source_commit.begin());
-    receipt.source=process;receipt.client=client;receipt.units=units;
-    receipt.schedule={retirement_tick()+timer.frequency()/20,timer.frequency()};
-    write_retirement_record(fixture.root/retirement_load_schedule,receipt.schedule);
-    protocol.signal(source_fixture::Phase::written);
-    alignas(4096) std::array<std::byte,read_bytes> output{};
-    for(std::size_t i=0;i<receipt.reads.size();++i) {
-      auto& sample=receipt.reads[i];
-      sample.offset=(i%2)*read_bytes;
-      timer.wait_until(receipt.schedule.origin+i*(timer.frequency()/1000));
-      LARGE_INTEGER start{};start.QuadPart=static_cast<LONGLONG>(sample.offset);
-      checked(SetFilePointerEx(file.value,start,nullptr,FILE_BEGIN),"seek scheduled mounted read");
-      DWORD transferred=0;
-      sample.read.begin=retirement_tick();
-      checked(ReadFile(file.value,output.data(),read_bytes,&transferred,nullptr),"scheduled mounted ReadFile");
-      sample.read.end=retirement_tick();
-      require(transferred==output.size()&&std::ranges::equal(output,std::span(expected).subspan(sample.offset,read_bytes)),
-          "scheduled mounted read changed requested bytes");
+  source_fixture::Events protocol(true);
+  const RetirementReadExchange exchange(true,protocol.token());
+  const auto client=GetCurrentProcessId();
+  source_fixture::Child source(executable,{
+      mixed?L"--dense-retirement-mixed-child":L"--dense-retirement-load-child",
+      protocol.token(),std::to_wstring(client),std::to_wstring(units)},
+      flitzfs::ProcessBudget{128,2000,30000});
+  source.await(protocol,source_fixture::Phase::ready);
+  const auto process=source.process_id();
+  require(process&&process!=client,"mounted retirement load source/client alias");
+  const Fixture fixture(process,mixed?FixtureKind::dense_retirement_mixed:FixtureKind::dense_retirement_load);
+  const auto mount=fixture.root/L"mount",path=mount/L"payload.bin";
+  mounted_identity(mount);
+  seed_mounted_retirement(path);
+  const DWORD access=GENERIC_READ|(mixed?GENERIC_WRITE:0);
+  const DWORD flags=FILE_FLAG_NO_BUFFERING|(mixed?FILE_FLAG_WRITE_THROUGH:0);
+  Handle file(CreateFileW(path.c_str(),access,FILE_SHARE_READ,nullptr,OPEN_EXISTING,flags,nullptr));
+  checked(file.value!=INVALID_HANDLE_VALUE,"open uncached mounted retirement load reader");
+  RetirementLoadClientReceipt receipt{};
+  std::ranges::copy(commit(),receipt.source_commit.begin());
+  receipt.source=process;receipt.client=client;receipt.units=units;
+  receipt.schedule={retirement_tick()+timer.frequency()/20,timer.frequency()};
+  write_retirement_record(fixture.root/retirement_load_schedule,receipt.schedule);
+  protocol.signal(source_fixture::Phase::written);
+  alignas(4096) std::array<std::byte,read_bytes> output{};
+  for(std::size_t i=0;i<receipt.reads.size();++i) {
+    auto& sample=receipt.reads[i];
+    sample.offset=(i%2)*read_bytes;
+    timer.wait_until(receipt.schedule.origin+i*(timer.frequency()/1000));
+    if(mixed && i==retirement_mixed_read_split) {
+      // The owner signals after its committed turns. Later reads keep their
+      // planned times, so a delayed write burst stays visible as backlog.
+      source.await(protocol,source_fixture::Phase::ack);
+      expected=cut_data(retirement_seed_salt+retirement_seed_writes+static_cast<unsigned>(mixed->epoch));
+      for(std::size_t j=0;j<mixed->writes.size();++j) {
+        auto& write=mixed->writes[j];
+        write.offset=j*read_bytes;
+        LARGE_INTEGER target{};target.QuadPart=static_cast<LONGLONG>(write.offset);
+        checked(SetFilePointerEx(file.value,target,nullptr,FILE_BEGIN),"seek scheduled mounted write");
+        std::ranges::copy(std::span(expected).subspan(write.offset,read_bytes),output.begin());
+        DWORD transferred=0;
+        write.write.begin=retirement_tick();
+        checked(WriteFile(file.value,output.data(),read_bytes,&transferred,nullptr),"scheduled mounted WriteFile");
+        write.write.end=retirement_tick();
+        require(transferred==read_bytes,"short scheduled mounted write");
+        write.flush.begin=retirement_tick();
+        checked(FlushFileBuffers(file.value),"scheduled mounted write flush");
+        write.flush.end=retirement_tick();
+      }
     }
-    file.reset();
-    exchange.acknowledge();
-    const auto ended=source.result();
-    require(ended.process_id==process&&ended.exit_confirmed&&!ended.timed_out&&!ended.cancelled&&!ended.exit_code&&
-        source.retirement_confirmed()&&source_fixture::cleanup_ok.load(),"mounted retirement load source failed to retire");
-    require_removed(mount);
-    const auto image=fixture.root/L"dense-retirement.flfs";
-    receipt.image_end=fs::file_size(image);
-    const auto recovered=flitzfs::NativeVolumeFile::inspect(image,cut_volume_identity(process));
+    LARGE_INTEGER start{};start.QuadPart=static_cast<LONGLONG>(sample.offset);
+    checked(SetFilePointerEx(file.value,start,nullptr,FILE_BEGIN),"seek scheduled mounted read");
+    DWORD transferred=0;
+    sample.read.begin=retirement_tick();
+    checked(ReadFile(file.value,output.data(),read_bytes,&transferred,nullptr),"scheduled mounted ReadFile");
+    sample.read.end=retirement_tick();
+    require(transferred==output.size()&&std::ranges::equal(output,std::span(expected).subspan(sample.offset,read_bytes)),
+        "scheduled mounted read changed requested bytes");
+  }
+  file.reset();
+  exchange.acknowledge();
+  const auto ended=source.result();
+  require(ended.process_id==process&&ended.exit_confirmed&&!ended.timed_out&&!ended.cancelled&&!ended.exit_code&&
+      source.retirement_confirmed()&&source_fixture::cleanup_ok.load(),"mounted retirement load source failed to retire");
+  require_removed(mount);
+  const auto image=fixture.root/L"dense-retirement.flfs";
+  receipt.image_end=fs::file_size(image);
+  const auto identity=cut_volume_identity(process);
+  {
+    const auto recovered=flitzfs::NativeVolumeFile::inspect(image,identity);
     const auto& view=recovered.filesystem();
     view.verify_all();
     const auto verified=view.read("payload.bin",0,cut_bytes+1);
     require(view.list().size()==1&&verified==expected,"independent CPU reopen changed scheduled mounted payload");
     std::ranges::copy(hex_digest(verified),receipt.payload_digest.begin());
-    write_retirement_record(fixture.root/retirement_load_client,receipt);
-    std::cout<<"mounted_dense_retirement_load source="<<process<<" client="<<client<<" units="<<units
-        <<" scheduled_reads="<<receipt.reads.size()<<" independent_cpu=exact retired=1\n";
+    if(mixed) {
+      mixed->recovered_checkpoint=view.storage_info().checkpoint_generation;
+      mixed->recovered_sequence=view.sequence();
+    }
+  }
+  if(mixed) {
+    {
+      const auto reopened=flitzfs::NativeVolumeFile::resume(image,cut_contract,identity,cut_compression);
+      const auto view=reopened.snapshot();
+      require(view.storage_info().checkpoint_generation==mixed->recovered_checkpoint &&
+          view.sequence()==mixed->recovered_sequence && view.read("payload.bin",0,cut_bytes+1)==expected,
+          "fresh writable reopen changed the flushed mixed load");
+    }
+    require(fs::file_size(image)==receipt.image_end,"fresh writable reopen changed the mixed load extent");
+    write_retirement_record(fixture.root/retirement_mixed_client,*mixed);
+  }
+  write_retirement_record(fixture.root/retirement_load_client,receipt);
+  std::cout<<(mixed?"mounted_dense_retirement_mixed":"mounted_dense_retirement_load")
+      <<" source="<<process<<" client="<<client<<" units="<<units
+      <<" scheduled_reads="<<receipt.reads.size()<<" independent_cpu=exact retired=1\n";
+}
+void run_dense_retirement_load(const fs::path& executable,bool mixed) {
+  constexpr auto arms=retirement_total_units+1;
+  if(mixed) {
+    for(unsigned epoch=0;epoch<retirement_mixed_epochs;++epoch)
+      for(unsigned position=0;position<arms;++position) {
+        RetirementMixedReceipt receipt;
+        receipt.epoch=epoch;
+        receipt.position=position;
+        run_dense_retirement_load_arm(executable,(epoch+position)%arms,&receipt);
+      }
+  } else {
+    for(unsigned units=0;units<arms;++units)run_dense_retirement_load_arm(executable,units);
   }
 }
 
@@ -2788,23 +2864,27 @@ void run_attached_file_profile() {
 int wmain(int argc,wchar_t** argv) {try {
   require_hosted_opt_in();require(argc>=2&&argc<=5,"explicit writable probe mode required");
   const std::wstring_view mode(argv[1]);
-  if(mode==L"--run-dense-retirement-timing-ci"||mode==L"--run-dense-retirement-load-ci") {
+  if(mode==L"--run-dense-retirement-timing-ci"||mode==L"--run-dense-retirement-load-ci"||
+      mode==L"--run-dense-retirement-mixed-ci") {
     require(argc==2,"mounted retirement fixture arguments");
     (void)commit();
     const source_fixture::ControllerBudget controller_budget;
     wchar_t path[512]{};const auto n=GetModuleFileNameW(nullptr,path,512);
     require(n && n<512,"mounted retirement executable identity");
     const fs::path executable(std::wstring(path,n));
-    if(mode==L"--run-dense-retirement-load-ci")run_dense_retirement_load(executable);
-    else run_dense_retirement_mounted(executable);
+    if(mode==L"--run-dense-retirement-timing-ci")run_dense_retirement_mounted(executable);
+    else run_dense_retirement_load(executable,mode==L"--run-dense-retirement-mixed-ci");
     return 0;
   }
-  if(mode==L"--dense-retirement-timing-child"||mode==L"--dense-retirement-load-child") {
+  if(mode==L"--dense-retirement-timing-child"||mode==L"--dense-retirement-load-child"||mode==L"--dense-retirement-mixed-child") {
     require(argc==5,"mounted retirement source arguments");
-    const bool scheduled=mode==L"--dense-retirement-load-child";
+    auto kind=FixtureKind::dense_retirement;
+    if(mode==L"--dense-retirement-load-child")kind=FixtureKind::dense_retirement_load;
+    if(mode==L"--dense-retirement-mixed-child")kind=FixtureKind::dense_retirement_mixed;
+    const bool scheduled=kind!=FixtureKind::dense_retirement;
     const auto units=(scheduled&&std::wstring_view(argv[4])==L"0")?0:process_number(argv[4]);
     require((scheduled&&!units)||units==1||units==retirement_total_units,"mounted retirement batch limit");
-    dense_retirement_mounted_source(argv[2],process_number(argv[3]),units,scheduled);
+    dense_retirement_mounted_source(argv[2],process_number(argv[3]),units,kind);
     return 0;
   }
   if(mode==L"--run-dense-admission-sandbox") {

@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "6626f971604747c780584e7e1064c27427ddbaf4",
+  "candidate_source_git_blobs": {
+    ".github/workflows/ci.yml": "f542655101e79b6a43554276a192d680d15c0393",
+    "tests/winfsp_write_probe.cpp": "5e27d56a7ddc7ac500f8ded90f182ae497e210eb",
+    "tools/ci/test_windows_write_probe.py": "7126a2eca0d6928e03a1db63a18900c6581cb2f5",
+    "tools/ci/verify_windows_write_probe.py": "bef9fb070a4d8d559f9b41eac4fec04a7fb8f03e"
+  },
+  "mounted_trace_design": {
+    "epochs": 3,
+    "fresh_mounted_sources": 9,
+    "retirement_units_per_turn_by_epoch": [[0, 1, 2], [1, 2, 0], [2, 0, 1]],
+    "units_released_in_each_retirement_arm": 2,
+    "released_bytes": 131072,
+    "reads_per_arm": 128,
+    "scheduled_read_interval_microseconds": 1000,
+    "total_reads": 1152,
+    "read_and_write_request_bytes": 4096,
+    "writes_per_arm": 2,
+    "total_writes": 18,
+    "write_offsets": [0, 4096],
+    "write_phase": "Begin after the first 64 reads, the next scheduled arrival and owner completion. Flush each aligned write before resuming the original read schedule.",
+    "recovery": "Check original bytes through the held snapshot and new bytes through an independent read and a separate ordinary-file writable reopen."
+  },
+  "local_validation": {
+    "report_controls_passed": 18,
+    "prior_hosted_read_only_replay": {
+      "run": 47356165345,
+      "archived_binary_receipts": 9,
+      "exact_read_observations_reconciled": 384
+    },
+    "windows_source": "Windows AMD64 syntax and documentation checks passed using LLVM-MinGW 20261202 with compile-only compatibility declarations for the WinFsp and MSVC SDK headers.",
+    "portable_raw_cpu_replay": {
+      "arms_passed": 9,
+      "same_seed_and_write_offsets_as_mounted_trace": true,
+      "all_held_snapshots_preserved_original_bytes": true,
+      "all_independent_reads_matched_new_bytes": true,
+      "all_fresh_writable_reopens_matched_new_bytes": true,
+      "namespace_sequence_in_every_arm": 17,
+      "image_bytes_before_writes_in_every_arm": 2752512,
+      "image_bytes_after_writes_foreground_only": 3014656,
+      "image_bytes_after_writes_single_unit": 2883584,
+      "image_bytes_after_writes_grouped": 2883584
+    }
+  },
+  "scope": "The portable replay exercises native file state on Linux. Exact mounted timing, flush callbacks and fresh recovery are pending the candidate's disposable Windows run. The writes begin after owner completion. Later trials must measure sustained overlap and repeat on installed backing."
+}

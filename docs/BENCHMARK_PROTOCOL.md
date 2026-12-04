@@ -1714,11 +1714,33 @@ retirement arm overlapped a retirement turn.
 | Grouped retirement | 1 | 858.9 μs | 787.6 μs | 2 |
 
 The three overlaps describe one short read-only trace on a disposable guest.
-Repeat the arms in alternating order across multiple independent epochs,
-record the overlap count and extend to mixed reads and writes. Carry the
-same held-reader, occupied-capacity and fresh writable reopen checks to the
-supported installed backing.
 [Scheduled read results and binary receipts](evidence/cloud-mounted-retirement-load-2026-12-04.json)
+
+### Replay mixed traffic across retirement epochs
+
+Run `--run-dense-retirement-mixed-ci` in the same disposable basic job.
+Run three fresh fixtures per epoch and rotate foreground-only, single-unit
+and grouped retirement through each execution position across three epochs.
+Use the same 128 scheduled uncached 4 KiB reads and release the same 128 KiB
+in both retirement arms. Check the same image extent within an epoch before
+the write burst.
+
+At the 65th scheduled arrival, wait for the owner to finish, write two
+4 KiB sectors at offsets zero and 4 KiB, and flush each write. Use a distinct
+payload per epoch and keep the original schedule for the remaining 64 reads
+so their response times include delays caused by the burst. Check the original
+bytes through the held snapshot and the new bytes through an independent read
+and a fresh writable reopen. Record the post-write extent, selected checkpoint,
+namespace sequence, read overlap, write and flush durations, and burst latency.
+Run `--profile dense-retirement-mixed` in the Python verifier to reconcile the
+nine source receipts and their measured execution order.
+
+The portable CPU control passed the retained-snapshot, independent-read and
+writable-reopen checks for all nine arms. The hosted run supplies mounted
+timings and callbacks. The current write burst begins after retirement. A
+sustained overlap trial needs writes whose scheduled arrivals can fall inside an
+owner turn, plus a replay on supported installed backing.
+[Mixed replay setup and local evidence](evidence/cloud-mounted-retirement-mixed-2026-12-04.json)
 
 ### Compare reclamation decision work
 
