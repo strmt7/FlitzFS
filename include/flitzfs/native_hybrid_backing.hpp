@@ -61,9 +61,13 @@ class NativeHybridBacking final : public StoreByteIo {
   static Build prepare_impl(const NativeFileSession&,std::shared_ptr<StoreByteIo>,StoreIoContract,
       StoreIdentity,std::uint64_t candidate_limit,std::uint64_t staging_limit,StoreCompressionOptions,
       bool owned_file_target,NativeHybridControls);
+  // Project the sealed base and its empty writable tail for a folded workspace.
+  // The base limit bounds the stripe image. The result includes the tail controls.
+  static std::uint64_t projected_sealed_bytes(StoreIdentity,StoreIoContract,
+      std::uint64_t folded_workspace_bytes,std::uint64_t base_limit,NativeHybridControls);
   static std::uint64_t workspace_capacity(StoreIdentity,StoreIoContract,
       std::uint64_t packed_end_bound,std::uint64_t staging_bytes,std::uint64_t private_workspace_bytes,
-      NativeHybridControls=NativeHybridControls::compact);
+      NativeHybridControls);
   NativePairedSealedRange sealed_range() const noexcept;
   std::array<std::shared_ptr<StoreByteIo>,2> components() const noexcept;
   void verify_prepared_binding() const;

@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 170,409 lines with no pending
+coverage. The current inventory has 504 files and 170,416 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1728,6 +1728,9 @@ for the full product criteria.
 | [Reaper clock and prefix controls](../../tools/ci/test_windows_write_probe.py) | `334f704b5e3e657f9090163562b7f18fa8502b1b` | 1–645 | Reject missing timing receipts, a checked inode after the yield, and conflicting intervals or counter frequencies. |
 | [Decoded audit lookup page accounting](../../src/paged_store.cpp) | `5c47ddbbb0ea11e9e9fb8beb91767ba62d20502d` | 1–4,064 | Charge decoded vectors and table allowance before retaining a checked page. Carry an already read node into the ordinary fallback when the audit allowance is unavailable. |
 | [Frozen revision-cohort composition](../../tools/dev/build_frozen_corpus.py) | `73e011b05134b05bb50c94a9abce3fc019da2f2f` | 1–160 | Verify pinned publisher inputs and preserve order and bytes when rebasing distinct prior and current source cohorts. Reject invalid layout combinations before publishing a fixture. |
+| [Sealed layout projection](../../include/flitzfs/native_hybrid_backing.hpp) | `b79f015faf62a8e998ce4267968416ad0bc804e9` | 1–113 | Make the layout choice explicit in workspace sizing and document the folded input and protected base-plus-tail result. |
+| [Protected base and tail projection](../../src/native_hybrid_backing.cpp) | `4ea82d17e4347bf05b82b63dd569ac0e6b00285c` | 1–712 | Run staging admission and mirror profitability through the same checked projection, preserving the private workspace and partial stripe bounds. |
+| [File-backed seal layout](../../src/native_volume_file.cpp) | `30bca2f81c1e822a545515fc28cf82b1728db789` | 1–1,266 | Use one layout choice for candidate fitting, rounded workspace admission and preparation of the staged seal. |
 
 ### Verification after review
 

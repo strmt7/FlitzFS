@@ -273,33 +273,39 @@ struct NativeHybridBacking::Impl {
 NativeHybridBacking::NativeHybridBacking(std::unique_ptr<Impl> state) noexcept:impl_(std::move(state)) {}
 NativeHybridBacking::~NativeHybridBacking()=default;
 
+std::uint64_t NativeHybridBacking::projected_sealed_bytes(StoreIdentity identity,StoreIoContract storage,
+    std::uint64_t folded_workspace_bytes,std::uint64_t base_limit,NativeHybridControls controls) {
+  const auto alignment=(std::max<std::uint64_t>)(root_size,storage.write_failure_unit_bytes);
+  const auto slot=slot_bytes(alignment,controls);
+  const auto base=ProtectedStripeImage::projected_occupied(identity,folded_workspace_bytes,
+      storage.write_failure_unit_bytes,base_limit,stripe_format(controls,slot));
+  return base+4*slot;
+}
+
 std::uint64_t NativeHybridBacking::workspace_capacity(StoreIdentity identity,StoreIoContract storage,
     std::uint64_t packed_end_bound,std::uint64_t staging_bytes,std::uint64_t private_workspace_bytes,
     NativeHybridControls controls) {
   if(!valid_store_io_contract(storage) || packed_end_bound<=roots || packed_end_bound>maximum_io ||
       staging_bytes>maximum_io)return 0;
   const auto alignment=(std::max<std::uint64_t>)(root_size,storage.write_failure_unit_bytes);
-  const auto slot=slot_bytes(alignment,controls);
-  const auto format=stripe_format(controls,slot);
-  const auto tail_prefix=4*slot;
+  const auto tail_prefix=4*slot_bytes(alignment,controls);
   if(staging_bytes<=tail_prefix)return 0;
-  const auto budget=staging_bytes-tail_prefix;
   // A file workspace overlaps its candidate's allocation budget. A
   // separately owned workspace can use its own admitted capacity.
-  const auto workspace_limit=private_workspace_bytes?private_workspace_bytes:budget/2;
+  const auto workspace_limit=private_workspace_bytes?private_workspace_bytes:(staging_bytes-tail_prefix)/2;
   std::uint64_t low=0,high=(std::min)(detail::folded_mirror_extent(packed_end_bound),workspace_limit)/alignment;
-  const auto base_bytes=[&](std::uint64_t workspace) {
-    return ProtectedStripeImage::projected_occupied(identity,workspace,storage.write_failure_unit_bytes,maximum_io,format);
+  const auto sealed_bytes=[&](std::uint64_t workspace) {
+    return projected_sealed_bytes(identity,storage,workspace,maximum_io,controls);
   };
   while(low<high) {
     const auto middle=low+(high-low+1)/2;
     const auto workspace=middle*alignment;
-    const auto available=private_workspace_bytes?budget:budget-workspace;
-    if(base_bytes(workspace)<=available)low=middle;
+    const auto available=private_workspace_bytes?staging_bytes:staging_bytes-workspace;
+    if(sealed_bytes(workspace)<=available)low=middle;
     else high=middle-1;
   }
   const auto profitable=[&](std::uint64_t workspace) {
-    return workspace>roots && base_bytes(workspace)+tail_prefix<roots+2*(workspace-roots);
+    return workspace>roots && sealed_bytes(workspace)<roots+2*(workspace-roots);
   };
   if(profitable(low*alignment))return low*alignment;
   if(!low)return 0;

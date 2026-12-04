@@ -256,6 +256,13 @@ contexts stay bound to the same inodes across the switch. Provisional and
 deletion-pending contexts defer selection.
 
 Selection compares occupied bytes of both the active and prepared images.
+The file-backed owner passes one layout choice to workspace fitting, the
+base-plus-tail price, and staged preparation. The shared projection counts
+the stripe image and its four tail records. A workspace in the backing file
+uses the same staging budget as the candidate. A private-memory workspace
+has its own admitted capacity.
+[Matched quote and preparation checks](evidence/cloud-seal-layout-authority-2026-12-04.json)
+
 Once the folded workspace verifies, the memory and persistent allocators
 compare its priced base and empty tail with the selected image. They retire
 the workspace before reserving those components when it cannot reduce the

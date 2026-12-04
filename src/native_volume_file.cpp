@@ -4,7 +4,6 @@
 #include "store_file.hpp"
 #include "native_volume_file_reclaimer.hpp"
 #include "paged_physical_inspection.hpp"
-#include "protected_stripe_image.hpp"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -19,6 +18,7 @@ namespace {
 constexpr auto image_offset=kNativeVolumeFileImageOffset;
 constexpr auto maximum_file_bytes=static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)());
 constexpr std::uint64_t retirement_quantum=4*1024*1024;
+constexpr auto dense_seal_controls=NativeHybridControls::compact;
 static_assert(image_offset%kStoreCommitUnit==0);
 using Error=NativeFsErrorCode;
 [[noreturn]] void fail(Error code,const char* message){throw NativeFsError(code,message);}
@@ -610,15 +610,12 @@ std::optional<NativeVolumeFileReclaimer::SealPlan> NativeVolumeFileReclaimer::se
     const auto allowance=private_workspace_bytes/kStoreCommitUnit*kStoreCommitUnit;
     if(private_workspace_bytes && !allowance)return {};
     const auto fitted=NativeHybridBacking::workspace_capacity(
-        selected.volume_identity,contract,packed_end_bound,spare_->capacity,allowance);
+        selected.volume_identity,contract,packed_end_bound,spare_->capacity,allowance,dense_seal_controls);
     if(fitted<=kVolumeHeadBytes)return {};
     // Reserve the whole unit that contains the last fitted workspace byte.
     const auto workspace=(1+(fitted-1)/kStoreCommitUnit)*kStoreCommitUnit;
-    constexpr auto root_unit=static_cast<std::uint32_t>(detail::kPagedStoreCheckpointWriteBytes/2);
-    const auto tail_prefix=4ULL*(std::max)(root_unit,contract.write_failure_unit_bytes);
-    const auto base=ProtectedStripeImage::projected_occupied(selected.volume_identity,workspace,
-        contract.write_failure_unit_bytes,spare_->capacity,ProtectedStripeFormat::compact_roots);
-    const auto sealed=base+tail_prefix;
+    const auto sealed=NativeHybridBacking::projected_sealed_bytes(
+        selected.volume_identity,contract,workspace,spare_->capacity,dense_seal_controls);
     const auto staging=workspace+sealed;
     const auto backing=allowance?sealed:staging;
     if(backing>spare_->capacity)return {};
@@ -762,7 +759,7 @@ Progress NativeVolumeFileReclaimer::begin_seal(NativeFileSession& session,const 
     scratch_bytes_=plan->workspace;
   }else workspace_=NativeVolumeFile::Region::slice(spare_,spare_->capacity-plan->workspace,plan->workspace,0);
   seal_.emplace(NativeHybridBacking::prepare_impl(session,scratch_?scratch_->store():workspace_,destination,identity,
-      spare_->capacity,plan->staging,compression,true,NativeHybridControls::compact));
+      spare_->capacity,plan->staging,compression,true,dense_seal_controls));
   return Progress::copying;
 }
 NativeVolumeReclaimStep NativeVolumeFileReclaimer::advance_seal(NativeFileSession& session) {

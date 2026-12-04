@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-04",
+  "base_commit": "a4d896cf8bd74ff9f562a5c31f0e76229af21443",
+  "base_tree": "9536fb578213ad384c23bd0049bc873c65d760ff",
+  "candidate_source_blobs": {
+    "include/flitzfs/native_hybrid_backing.hpp": "b79f015faf62a8e998ce4267968416ad0bc804e9",
+    "src/native_hybrid_backing.cpp": "4ea82d17e4347bf05b82b63dd569ac0e6b00285c",
+    "src/native_volume_file.cpp": "30bca2f81c1e822a545515fc28cf82b1728db789"
+  },
+  "fixture_receipt": "cloud-seal-cohort-geometry-2026-12-04.json",
+  "projected_bytes": "The same hybrid layout supplies the stripe-format projection and four tail records for admission and the rounded staging estimate.",
+  "admission": {
+    "file_workspace": "The workspace and the sealed result share the staging limit.",
+    "private_memory_workspace": "The separately owned workspace follows its own cap while the candidate consumes the staging limit.",
+    "profitability": "Require a strict reduction over the equivalent protected mirror. Keep the previous complete stripe as the second candidate when the last partial stripe is unfavorable."
+  },
+  "experimental_packed_layout": {
+    "workload": "Retained PostgreSQL and SQLite revisions, 64 KiB, an offer after the fourth reopen.",
+    "selection": "A scratch source copy changed the single dense seal layout choice to packed descriptors.",
+    "scratch_source_sha256": "6ec1a1f82ad3a4c96d04eda617fce09277a3d96f00cb84f329aa5ca97e677805",
+    "matching_previous_trial_stdout_sha256": "578c2da6b0cef978519fe2c6ab0beea29eb47d5071c0668a25697de25d90d227"
+  },
+  "verification": {
+    "environment": "Cloud Linux x86-64 raw Release and pinned Zstandard/LZ4 Release and Clang 23.1.7 AddressSanitizer and UndefinedBehaviorSanitizer binaries. Windows x64 syntax with LLVM-MinGW 20261202 and the pinned WinFsp SDK.",
+    "raw_tests": 7,
+    "raw_test_log_sha256": "58635c84fad04535b18e4d049bc6abb2fcb1c8ffcb54c03bd5379b5318dec284",
+    "sanitizer_tests": 7,
+    "sanitizer_test_log_sha256": "665f5bae2be72ae1c031146dc815d6dabec6850eb48cc457098b7a684504e405",
+    "windows_translation_units": 3,
+    "windows_frontend_log_sha256": "b260aa0f3c2636982fce51852d79ea606082b890401d35ea4aed629c0914bb6f",
+    "baseline_binary_source_commit": "33bdd7fab621842ade7792afd6094298e8bd2926",
+    "baseline_source_equivalence": "The base commit shares the recorded binary source tree under CMakeLists.txt, include, src, tests and third_party.",
+    "baseline_executable_sha256": "1c7c094daf4e7f587e046601e473e2156d1b05566517f3d29efa7d05aa805520",
+    "candidate_executable_sha256": "abc653169fa9d412fc163e47c5a278efed521e7a01bbfc252023aaddf36431af",
+    "matched_product_lifetimes": 10,
+    "identical_product_outputs_sha256": {
+      "cmake-postgresql-sqlite.4096.retained.independent-memory-seal-at-4": "8d345cbd006aaf69254c3f3e4df0ae1e25a9b8090d8be08aca9d492d7051a436",
+      "cmake-postgresql-sqlite.4096.retained.independent-seal-once": "de0da1a0ae0f0940cb0ddf598174ac7c513b3d70f5e2b34e5823504a26c99d0c",
+      "cmake-postgresql-sqlite.4096.retired.independent-memory-seal-at-4": "576ae55aed68bd2c8bf371f9b693489aa7988930ba2bde02c2d48bf2bc80027e",
+      "cmake-postgresql-sqlite.65536.retained.independent-memory-seal-at-4": "b83b1b09f9ec04a982eb55ad79b1b968b1c7279f41fcf7506e5ff938a18f4294",
+      "cmake-postgresql-sqlite.65536.retained.independent-seal-once": "4386ead67d2add65f592a01f01b03ed23a8f1c829317eb4f71bb95691eac9381",
+      "cmake-postgresql-sqlite.65536.retired.independent-memory-seal-at-4": "d81f118d75dad11b3a824a56378f791e2a8edbfae6314ee5dceeeeb4c022a487",
+      "go-cmake-postgresql-sqlite.65536.retained.independent-memory-seal-at-4": "10bdefd23b0ebc95aa44eaa38db9362326e1778a1002ada2d254c13191364159",
+      "go-cmake-postgresql-sqlite.65536.retired.independent-memory-seal-at-4": "f1a4053cbd38d9d93dbda79302ea50c90207af93814e2ac11c766f3865ef4212",
+      "postgresql-sqlite.4096.retained.independent-memory-seal-at-4": "e6c15089910d0daa4e501f4fa1590b450aaae4294f87bb7e95eb22dd2546e20a",
+      "postgresql-sqlite.65536.retained.independent-memory-seal-at-4": "1ae6c7caae839ab9e74749c022fce86aab568584859bca22f2e1589dab4d69d4"
+    },
+    "properties": "Matched private and file-backed arms kept the same quote and funding, settled EOF, provider reads, writes and fences, and durable selected image digest. Every retained view matched and independent inspections issued zero writes."
+  }
+}
