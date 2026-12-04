@@ -304,6 +304,17 @@ extents and measure the cost of retaining cold extents alongside active
 updates before using the bound to predict lifetime benefit.
 [Quiet-window replay](../BENCHMARK_PROTOCOL.md#compare-quiet-window-rules-with-every-seal-opportunity)
 
+The next replays keep the committed input fixed and change the files it
+touches. The best tested seal moved one reopen later in two Go traces
+and one reopen earlier in two SQLite traces when edits spread to other
+files. In another trace, the summed footprint fell
+while the final extent grew. A policy candidate can observe changed
+extents, current append headroom and obsolete bytes in a bounded window.
+Test whether those signals predict both sustained savings and end-of-trace
+capacity before choosing a cutoff. The evaluation should include a long
+tail after the last edit and a control that continues rewriting.
+[Edit locality comparison](../BENCHMARK_PROTOCOL.md#hold-edit-bytes-constant-while-changing-file-locality)
+
 Test warm files and stable cohorts with the same protected encoding candidates.
 Replay early and deferred sealing through reopen, one edit, eight edits,
 retirement and a subsequent restart. The two tested 4 KiB revision corpora

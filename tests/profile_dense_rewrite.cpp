@@ -19,6 +19,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string_view>
+#include <vector>
 
 namespace {
 using namespace flitzfs;
@@ -242,8 +243,16 @@ void print_selected_footprint(std::string_view phase,const std::shared_ptr<Dense
       <<" allocator_controls="<<packed.file_end-packed.owned_payload_bytes-packed.interior_reusable_bytes-packed.retired_tail_bytes
       <<" reusable="<<packed.interior_reusable_bytes<<" retired_tail="<<packed.retired_tail_bytes<<'\n';
 }
+struct EditedFile {
+  std::size_t index;
+  Bytes payload;
+};
+Bytes expected_payload(const NamedCorpusFixture& corpus,std::size_t index,std::span<const EditedFile> edits) {
+  const auto found=std::ranges::find(edits,index,&EditedFile::index);
+  return found==edits.end()?corpus.read(corpus.files()[index]):found->payload;
+}
 void check_exact(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot& snapshot,
-    std::size_t edited,std::span<const std::byte> replacement,std::string_view retired_prefix={}) {
+    std::span<const EditedFile> edits,std::string_view retired_prefix={}) {
   snapshot.verify_all();
   std::map<std::string,std::map<std::string,bool>> expected;
   expected.try_emplace("");
@@ -269,17 +278,17 @@ void check_exact(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot
   for(std::size_t item=0;item<corpus.files().size();++item) {
     const auto& file=corpus.files()[item];
     if(!retired_prefix.empty() && file.path.starts_with(retired_prefix))continue;
-    const auto payload=item==edited?Bytes(replacement.begin(),replacement.end()):corpus.read(file);
+    const auto payload=expected_payload(corpus,item,edits);
     const auto actual=snapshot.read(file.path,0,static_cast<std::uint32_t>(payload.size()));
     require(actual==payload && snapshot.stat(file.path).logical_bytes==payload.size(),"changed selected bytes");
   }
 }
 void check_ranges(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot& snapshot,
-    std::size_t edited,std::span<const std::byte> replacement,std::string_view retired_prefix={}) {
+    std::span<const EditedFile> edits,std::string_view retired_prefix={}) {
   for(std::size_t item=0;item<corpus.files().size();++item) {
     const auto& file=corpus.files()[item];
     if(!retired_prefix.empty() && file.path.starts_with(retired_prefix))continue;
-    const auto payload=item==edited?Bytes(replacement.begin(),replacement.end()):corpus.read(file);
+    const auto payload=expected_payload(corpus,item,edits);
     const auto length=(std::min)(std::size_t{128},payload.size());
     const auto start=(payload.size()-length)/2;
     require(std::ranges::equal(snapshot.read(file.path,start,static_cast<std::uint32_t>(length)),
@@ -412,7 +421,8 @@ struct ReopenTrace {
   std::array<unsigned,8> writes{};
   unsigned cycles=0;
   std::optional<unsigned> memory_seal_cycle;
-  bool sequenced=false,learning=false;
+  std::vector<std::string_view> spread_files;
+  bool sequenced=false,learning=false,report_locality=false;
 };
 
 ReopenTrace reopen_trace(std::string_view edits) {
@@ -461,9 +471,9 @@ void trace_scrub(NativeFileSession& session,const DenseTailRam& backing,unsigned
   std::cout<<'\n';
 }
 
-void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,std::size_t edited,
+void replay_lifetime(const NamedCorpusFixture& corpus,
     std::string_view retired_prefix,bool recurring_file_seal,const ReopenTrace& trace,
-    Bytes& expected,unsigned& identity,const std::shared_ptr<DenseTailRam>& backing) {
+    std::span<EditedFile> expected,unsigned& identity,const std::shared_ptr<DenseTailRam>& backing) {
   if(trace.cycles>1)
     std::cout<<"lifetime_baseline file_bytes="<<backing->extent()<<" written_bytes="<<backing->bytes.write_bytes
         <<" fences="<<backing->bytes.flushes<<'\n';
@@ -481,30 +491,47 @@ void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,st
       if(trace.cycles>1) {
         const auto snapshot=session.snapshot();
         const Io before(*backing);
-        check_ranges(corpus,snapshot,edited,expected,retired_prefix);
+        check_ranges(corpus,snapshot,expected,retired_prefix);
         std::cout<<"lifetime_ranges cycle="<<cycle+1;
         before.report(*backing);
         std::cout<<'\n';
       }
-      const auto previous=expected;
+      const std::vector<EditedFile> previous(expected.begin(),expected.end());
       {
         const auto retained=session.snapshot();
+        const auto before_input=trace.report_locality?session.workload_info().committed_input_bytes:0;
         const Io before(*backing);
         if(writes) {
-          const auto handle=session.open(target,{true,true,false});
+          std::vector<std::optional<NativeFileHandle>> handles(expected.size());
           const auto edit_base=trace.sequenced?completed_writes:cycle*later_writes;
           for(unsigned trial=0;trial<writes;++trial) {
+            const auto index=(completed_writes+trial)%expected.size();
+            auto& handle=handles[index];
+            auto& file=expected[index];
+            if(!handle)handle=session.open(corpus.files()[file.index].path,{true,true,false});
             const auto changed=data(change_bytes,153701+edit_base+trial);
-            require(session.write(handle,change_offset,changed).bytes==changed.size(),"resumed write length");
-            std::ranges::copy(changed,expected.begin()+change_offset);
+            require(session.write(*handle,change_offset,changed).bytes==changed.size(),"resumed write length");
+            std::ranges::copy(changed,file.payload.begin()+change_offset);
           }
-          session.cleanup(handle,false);
-          session.close(handle);
+          for(const auto& handle:handles)if(handle) {
+            session.cleanup(*handle,false);
+            session.close(*handle);
+          }
         }
         completed_writes+=writes;
         std::cout<<"resumed_writes count="<<writes<<" file_bytes="<<backing->extent();
         before.report(*backing);std::cout<<'\n';
-        check_exact(corpus,retained,edited,previous,retired_prefix);
+        if(trace.report_locality) {
+          const auto after_input=session.workload_info().committed_input_bytes;
+          const auto space=session.indexed_volume_space();
+          const auto touched=(std::min)(std::size_t{writes},expected.size());
+          require(after_input>=before_input && after_input-before_input==writes*change_bytes,
+              "committed input differed from the edit schedule");
+          std::cout<<"edit_locality cycle="<<cycle+1<<" files="<<touched<<" extents="<<2*touched
+              <<" committed_input="<<after_input-before_input<<" obsolete_bytes="<<space.obsolete_bytes
+              <<" image_free_bytes="<<space.free_bytes<<'\n';
+        }
+        check_exact(corpus,retained,previous,retired_prefix);
       }
       const Io before_settlement(*backing);
       const auto resumed=settle(session,Mode::release_backing,identity,*backing);
@@ -537,7 +564,7 @@ void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,st
     if(trace.cycles>1) {
       auto reopened=DenseTailRam::replay(*backing);
       const auto checked=NativeVolumeFile::inspect(reopened,id(10));
-      check_exact(corpus,checked.filesystem(),edited,expected,retired_prefix);
+      check_exact(corpus,checked.filesystem(),expected,retired_prefix);
       require(!reopened->bytes.calls,"independent cycle inspection wrote");
       std::cout<<"lifetime_selected cycle="<<cycle+1<<" file_bytes="<<reopened->extent()
           <<" sealed="<<checked.info().selection.sealed_range.has_value()
@@ -563,14 +590,25 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
         "retired prefix must select a directory of source files outside the write target");
   }
   const auto edited=static_cast<std::size_t>(selected-files.begin());
-  const auto original=corpus.read(*selected);
-  require(original.size()>=change_offset+change_bytes,"chosen edit crosses the native extent boundary and fits");
+  std::vector<EditedFile> original{{edited,corpus.read(*selected)}};
+  for(const auto path:trace.spread_files) {
+    const auto found=std::ranges::find(files,path,&NamedCorpusFixture::File::path);
+    require(found!=files.end() && (retired_prefix.empty() || !path.starts_with(retired_prefix)),
+        "spread file must exist in the retained corpus");
+    const auto index=static_cast<std::size_t>(found-files.begin());
+    require(std::ranges::find(original,index,&EditedFile::index)==original.end(),"spread file is repeated");
+    original.push_back({index,corpus.read(*found)});
+  }
+  for(const auto& file:original)
+    require(file.payload.size()>=change_offset+change_bytes,"chosen edit crosses the native extent boundary and fits");
   auto expected=original;
   auto backing=std::make_shared<DenseTailRam>();
   backing->bytes.failure_unit=unit;
   backing->bytes.capacity=capacity;
   unsigned identity=14;
   std::cout<<"case arm="<<arm<<" failure_unit="<<unit<<" files="<<files.size()<<" target="<<target<<'\n';
+  if(trace.report_locality)for(const auto& file:original)
+    std::cout<<"edit_target path="<<files[file.index].path<<'\n';
   {
     auto session=NativeVolumeFile::create_dense(backing,capacity,id(10),id(11),limits,codec);
     for(const auto& directory:corpus.directories())session.create_entry(directory,true);
@@ -582,8 +620,8 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
       session.cleanup(handle,false);
       session.close(handle);
     }
-    write_history(session,target,expected,true,history_writes);
-    require(expected==original,"sizing history changed frozen contents");
+    write_history(session,target,expected.front().payload,true,history_writes);
+    require(expected.front().payload==original.front().payload,"sizing history changed frozen contents");
     const Io before_groups(*backing);
     const auto groups=grouping?discover_groups(session):NativeMaintenanceProgress{};
     std::cout<<"initial_groups samples="<<groups.sampled_extents<<" selected="<<groups.published_groups
@@ -600,7 +638,7 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
   {
     const auto file=DenseTailRam::replay(*backing);
     const auto first=NativeVolumeFile::inspect(file,id(10));
-    check_exact(corpus,first.filesystem(),edited,original);
+    check_exact(corpus,first.filesystem(),original);
     print_selected_footprint("initial_selected_footprint",file,first);
     require(!file->bytes.writes && !file->bytes.flushes,"independent initial inspection wrote");
   }
@@ -608,12 +646,12 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     auto session=NativeVolumeFile::resume(backing,id(10),codec);
     std::optional<NativeFilesystemSnapshot> retained(session.snapshot());
     const Io before_ranges(*backing);
-    check_ranges(corpus,*retained,edited,original);
+    check_ranges(corpus,*retained,original);
     std::cout<<"before_ranges";
     before_ranges.report(*backing);
     std::cout<<'\n';
     const Io before_writes(*backing);
-    write_history(session,target,expected,false,later_writes);
+    write_history(session,target,expected.front().payload,false,later_writes);
     const auto after_writes=session.dense_file_space().value();
     std::cout<<"foreground bytes="<<later_writes*change_bytes<<" file_bytes="<<after_writes.file_end
         <<" owned="<<after_writes.owned_payload_bytes;
@@ -624,7 +662,7 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     print_settlement(held,"held_settlement",before_held,*backing);
     require((trace.learning && !held.published) || (held.published && held.pinned),
         "post-selection write did not preserve the held image during settlement");
-    check_exact(corpus,*retained,edited,original);
+    check_exact(corpus,*retained,original);
     retained.reset();
     const Io before_release(*backing);
     const auto released=settle(session,Mode::release_backing,identity,*backing);
@@ -637,15 +675,15 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     if(trace.memory_seal_cycle==0)
       settle_cold(session,identity,backing,"quiescent_settlement",SealWorkspace::trial_memory);
     const Io after_ranges(*backing);
-    check_ranges(corpus,session.snapshot(),edited,expected,retired_prefix);
+    check_ranges(corpus,session.snapshot(),expected,retired_prefix);
     std::cout<<"after_ranges";
     after_ranges.report(*backing);
     std::cout<<'\n';
   }
-  replay_lifetime(corpus,target,edited,retired_prefix,repeat_seal,trace,expected,identity,backing);
+  replay_lifetime(corpus,retired_prefix,repeat_seal,trace,expected,identity,backing);
   const auto final_file=DenseTailRam::replay(*backing);
   const auto final=NativeVolumeFile::inspect(final_file,id(10));
-  check_exact(corpus,final.filesystem(),edited,expected,retired_prefix);
+  check_exact(corpus,final.filesystem(),expected,retired_prefix);
   require(!final_file->bytes.writes && !final_file->bytes.flushes,"independent selected inspection wrote");
   std::cout<<"independent_reopen read_bytes="<<final_file->bytes.read_bytes<<'\n';
   print_selected_footprint("selected_footprint",final_file,final);
@@ -661,9 +699,12 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
   if(trace.sequenced) {
     constexpr std::string_view hex="0123456789abcdef";
     std::cout<<"lifetime_edited_file_digest=";
-    for(const auto byte:detail::record_digest(expected)) {
-      const auto value=std::to_integer<unsigned>(byte);
-      std::cout<<hex[value>>4]<<hex[value&15];
+    for(const auto& file:expected) {
+      if(&file!=&expected.front())std::cout<<',';
+      for(const auto byte:detail::record_digest(file.payload)) {
+        const auto value=std::to_integer<unsigned>(byte);
+        std::cout<<hex[value>>4]<<hex[value&15];
+      }
     }
     std::cout<<'\n';
   }
@@ -672,8 +713,8 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
 }
 int main(int argc,char** argv) {
   try {
-    require(argc>=5 && argc<=9,
-        "expected fixture, target, failure unit, arm, optional retired prefix, edit count or sequence, cycles and learning flag");
+    require(argc>=5 && argc<=12,
+        "expected fixture, target, failure unit, arm, optional retired prefix, edit schedule, cycles and trace option");
     require(store_zstd_available(),"corpus profile requires pinned CPU codecs");
     const auto unit=std::string_view(argv[3]);
     const auto arm=std::string_view(argv[4]);
@@ -704,10 +745,15 @@ int main(int argc,char** argv) {
           "seal opportunity must be between zero and the number of reopens");
       trace.memory_seal_cycle=cycle;
     }
-    if(argc==9) {
-      require(std::string_view(argv[8])=="learning" && trace.cycles>1,
-          "learning observations require multiple reopen cycles");
-      trace.learning=true;
+    if(argc>=9) {
+      const auto option=std::string_view(argv[8]);
+      require(trace.cycles>1,"trace options require multiple reopen cycles");
+      if(option=="spread") {
+        require(trace.sequenced && argc>9,"spread requires an edit sequence and at least one additional file");
+        trace.spread_files.assign(argv+9,argv+argc);
+      }else require(argc==9 && (option=="learning" || option=="repeat"),"invalid reopen trace option");
+      trace.learning=option=="learning";
+      trace.report_locality=!trace.learning;
     }
     run(NamedCorpusFixture(argv[1]),argv[2],unit=="4096"?4096:65536,arm,argc>=6?argv[5]:"",trace);
     return 0;

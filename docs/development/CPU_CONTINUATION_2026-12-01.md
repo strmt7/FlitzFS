@@ -805,6 +805,14 @@ execution and mounted client behavior in the Windows hardware run.
     reference and verify that each candidate can price an offer from the
     information available at that point.
     [Quiet-window and footprint comparison](../BENCHMARK_PROTOCOL.md#compare-quiet-window-rules-with-every-seal-opportunity)
+24. Keep the matched locality arms when testing a bounded history of
+    distinct edited extents. At 4 KiB, spreading eight edits per reopen
+    across the Go targets reduced the sum of four size samples by 128 KiB
+    under the tested best timing and increased final size by 768 KiB.
+    Qualify both outcomes against the same normal reclamation settle and
+    independent reader. Extend the trace until final size settles across
+    several more quiet reopens or ordinary writes continue to change it.
+    [Per-reopen locality and backing work](../BENCHMARK_PROTOCOL.md#hold-edit-bytes-constant-while-changing-file-locality)
 
 ### E06 · Protected representation and evolution
 
