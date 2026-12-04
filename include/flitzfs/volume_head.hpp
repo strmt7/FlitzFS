@@ -2,6 +2,7 @@
 #include "flitzfs/native_filesystem.hpp"
 #include <functional>
 namespace flitzfs {
+namespace detail { class NativeVolumeFileReclaimer; }
 // Experimental custom-backend control record. No path/mount/worker/deletion API.
 inline constexpr std::uint64_t kVolumeHeadBytes=2*kStoreCommitUnit;
 enum class NativeVolumeHeadLayout {legacy,compact};
@@ -76,9 +77,12 @@ class NativeVolumeHeadView final {
   friend class NativeFileSession;
   friend class NativeVolumeHeadWriter;
   friend class NativeVolumeFile;
+  friend class detail::NativeVolumeFileReclaimer;
   void admit_writable_provider(const StoreByteIo&) const;
   static NativeVolumeHeadInfo inspect_selector_impl(const StoreByteIo&,std::optional<StoreIdentity>,
       bool allow_unreadable_peer);
+  // Reclamation requires both complete slots to match the retained selection.
+  static void verify_paired_file_selection(const StoreByteIo&,const NativeVolumeSelection&);
   static NativeFilesystemSnapshot open_bound_image(const NativeVolumeSelection&,std::shared_ptr<StoreByteIo>,
       bool indexed_recovery,std::uint64_t* revision=nullptr);
   static NativeVolumeHeadView open_impl(std::shared_ptr<StoreByteIo>,StoreIdentity,

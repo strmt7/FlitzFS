@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T01:50:38+00:00",
+  "base_commit": "b5a94d6327c696723db6c399bb93a23f14e95753",
+  "base_tree": "ccb6a1686d4560b84685ac9e52a6575b29d3a20e",
+  "source_blobs": {
+    "include/flitzfs/volume_head.hpp": "90f8b6474301d90fda4cf2662e8e040e6dac763d",
+    "src/volume_head.cpp": "b84dde440d8d3e420dea76ce0dc67d6e88aefc4e",
+    "src/native_volume_file.cpp": "84031a69ab62a92ac38d2859ab8f093a6822a28c",
+    "src/dense_volume_backing.cpp": "f05f5099be78aeaba6292a730e24345de54f0e49",
+    "tests/test_native_volume_file.cpp": "472bd4e41d5c9e7c9ea90a3ff494c2319375a455",
+    "tests/profile_dense_rewrite.cpp": "550871aa0a5d045f42409e55dfc6905074347e53"
+  },
+  "scope": "Linux x64 Release, both codec profiles, dense RAM at 4 and 64 KiB failure units and Windows cross syntax.",
+  "method": "Verify both complete paired file selectors in one range read before reclamation. Read each known extended anchor as a single record when checking an existing allocation fence. Compile the parent implementations of the three affected storage files and link them with the same instrumented benchmark and test objects for matched controls.",
+  "boundary": "The strict paired retirement check can issue one provider read on contiguous selector slots. General read-only inspection continues to read peers independently. The cross-group control compares the same fault matrix and byte verification. The measurements count model requests and do not establish mounted device latency.",
+  "go_action_columns": [
+    "parent_read_calls",
+    "batched_read_calls",
+    "read_bytes",
+    "written_bytes",
+    "fences"
+  ],
+  "go_profiles": {
+    "4096": {
+      "quiescent_actions": {
+        "prepare_image": [2372, 2371, 8698000, 3411575, 15],
+        "retire_workspace": [6, 5, 131488, 256, 2],
+        "publish_image": [61, 61, 456280, 131072, 3],
+        "retire_inactive_image": [6, 5, 131456, 224, 2],
+        "pack_tail": [22, 18, 2622528, 1049088, 8]
+      },
+      "logs_sha256": {
+        "revisions-expanded.4096.parent.log": "7c939fb0be1b692d8284897ed3eeee1a6ae69548716f6e93b862a91d5568a8c0",
+        "revisions-expanded.4096.candidate.log": "8a70e9f3e5202ae99a2b6b74be3bf417a22d2cca10115b3241d0cefb5f2ecd4f"
+      }
+    },
+    "65536": {
+      "quiescent_actions": {
+        "prepare_image": [692, 691, 9628240, 3010455, 17],
+        "retire_workspace": [6, 5, 131488, 256, 2],
+        "publish_image": [57, 57, 624216, 131072, 3],
+        "retire_inactive_image": [6, 5, 131488, 256, 2],
+        "pack_tail": [33, 27, 3802864, 1508192, 12]
+      },
+      "logs_sha256": {
+        "revisions-expanded.65536.parent.log": "82b40699c363c11f4ec6e38e4729aa14a32a873aca0a811a5bad0dddff78f400",
+        "revisions-expanded.65536.candidate.log": "74410fca427aff1e8e73508474b0d163f266e8ac91cfa90d473fac300507575a"
+      }
+    }
+  },
+  "cross_group_control": {
+    "parent": [
+      {
+        "failure_unit": 4096,
+        "flushes": 11,
+        "read_bytes": 463824,
+        "read_calls": 46
+      },
+      {
+        "failure_unit": 65536,
+        "flushes": 11,
+        "read_bytes": 463824,
+        "read_calls": 46
+      }
+    ],
+    "batched": [
+      {
+        "failure_unit": 4096,
+        "flushes": 11,
+        "read_bytes": 463824,
+        "read_calls": 44
+      },
+      {
+        "failure_unit": 65536,
+        "flushes": 11,
+        "read_bytes": 463824,
+        "read_calls": 44
+      }
+    ],
+    "parent_log_sha256": "f98c4c9647ec4f1a6a1140fee145fdee76a41797384451aa3ffb2f504edb2fbd"
+  },
+  "selector_refusal": {
+    "cases": 4,
+    "faults": [
+      "damaged second-slot padding",
+      "unreadable second-slot byte"
+    ],
+    "read_calls_per_refusal": 1,
+    "backing_writes_before_refusal": 0,
+    "verified_cpu_reopen": true
+  },
+  "linux_ctest_names": [
+    "bounded_native_filesystem",
+    "bounded_paged_object_store",
+    "bounded_paged_compact_roots",
+    "bounded_native_name_index",
+    "bounded_native_indexed_volume",
+    "bounded_native_indexed_reopen_replicas",
+    "bounded_native_indexed_inline_files",
+    "bounded_native_indexed_packed_inodes",
+    "bounded_native_indexed_ownership_shadow",
+    "bounded_volume_head_invariants",
+    "bounded_volume_head_create",
+    "bounded_volume_head_publish",
+    "bounded_volume_head_repair",
+    "bounded_volume_head_compact-head",
+    "bounded_native_volume_file",
+    "bounded_native_volume_file_selected_recovery",
+    "bounded_native_volume_file_repair_recovery",
+    "bounded_native_volume_file_range_publication_cuts",
+    "bounded_native_volume_file_packed_range",
+    "bounded_native_volume_file_dense_allocation",
+    "bounded_native_volume_file_dense_session",
+    "bounded_native_volume_file_dense_session_cuts",
+    "bounded_native_volume_file_dense_tail",
+    "bounded_native_volume_file_dense_cross_group",
+    "bounded_native_volume_file_catalog_ranges",
+    "bounded_native_volume_file_near_full_seal",
+    "bounded_native_volume_file_private_seal_credit",
+    "bounded_native_volume_file_sealed_ranges",
+    "bounded_native_volume_file_overwrite_rename_cuts"
+  ],
+  "linux_logs_sha256": {
+    "raw-build.log": "83d536f7d147842e198a3f55cd9fc89f675b0c3f8b2ccfcd725c353d9c7514d1",
+    "raw-tests.log": "5684a3af264c7c6559d481f3e21ca3d4e91a6c16dfe42fd74c5edf5c329f3f31",
+    "codecs-build.log": "a2e65de0120eae28a6d52b28eaf6a1d30ef5caa3a08c3af3337696f9c86ce2a3",
+    "codecs-tests.log": "6252b6f7cde843feb2c3d41ecdebf7f673571e2b47bf445be025f8fa2f50fe2e"
+  },
+  "pinned_codecs": {
+    "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+    "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+  },
+  "windows_cross_syntax": {
+    "compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "translation_units": [
+      "src/volume_head.cpp",
+      "src/native_volume_file.cpp",
+      "src/dense_volume_backing.cpp",
+      "tests/test_native_volume_file.cpp",
+      "tests/profile_dense_rewrite.cpp"
+    ],
+    "unchanged_parent_warnings": 24,
+    "logs_sha256": {
+      "windows-syntax.log": "620b4f397bc5d70585bc55622a76bcb3a72112f9a59d2f56be30aad617b9e81b",
+      "windows-parent-syntax.log": "896f67bdfea293e737df610b26aaba52689c552aa5307fb00bb0d441163db21e"
+    }
+  }
+}

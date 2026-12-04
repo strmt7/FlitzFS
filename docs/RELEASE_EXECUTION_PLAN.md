@@ -728,6 +728,14 @@ counts and complete read, write and image bytes for the mounted trace.
    bytes in either replay. Compare changes to preparation write traffic
    and the tail relocation schedule against the same verified image.
    [Seal write attribution](BENCHMARK_PROTOCOL.md#attribute-seal-writes-by-action)
+
+   Batching the full selector proof reduced tail-packing reads from 22
+   to 18 calls at 4 KiB and from 33 to 27 calls at 64 KiB. Reading a
+   known extended anchor as one record per peer removed two calls in
+   the cross-group control. The modeled recoveries verify the same
+   durable publication and tail bounds. Repeat with installed backend
+   timings while comparing preparation and relocation write costs.
+   [Batched retirement readback](BENCHMARK_PROTOCOL.md#measure-batched-retirement-readback)
 5. Compare a calibrated hand-tuned policy against a compact offline ranker
    and adaptive selection on chronological observations. Use predicted net
    full-volume size first, subject to a tested range-read envelope and

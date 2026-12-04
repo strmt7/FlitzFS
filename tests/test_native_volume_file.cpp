@@ -1363,7 +1363,7 @@ class DenseStrideRam final:public StoreByteIo,public detail::DenseFileTailIo {
   unsigned failure=0;
   bool hit=false;
   std::size_t flushes=0;
-  mutable std::uint64_t read_bytes=0;
+  mutable std::uint64_t read_bytes=0,read_calls=0;
   std::optional<DenseTailRam::FlushDamage> flush_damage;
   std::uint64_t extent() const override {return live_.extent;}
   StoreIoContract contract() const noexcept override {return {failure_unit,true,false,true};}
@@ -1418,6 +1418,7 @@ class DenseStrideRam final:public StoreByteIo,public detail::DenseFileTailIo {
   void read_exact(std::uint64_t offset,std::span<std::byte> output) const override {
     if(offset>extent() || output.size()>extent()-offset)throw std::runtime_error("stride fixture read");
     read_bytes+=output.size();
+    ++read_calls;
     while(!output.empty()) {
       const auto slot=offset/kStoreCommitUnit;
       const auto start=offset%kStoreCommitUnit;
@@ -1822,7 +1823,7 @@ void dense_cross_group_moves() {
     require(pair(control),"cross-group control failed");
     const auto boundaries=control->calls;
     std::cout<<"dense_cross_group_control failure_unit="<<unit_bytes<<" flushes="<<control->flushes
-        <<" read_bytes="<<control->read_bytes<<'\n';
+        <<" read_bytes="<<control->read_bytes<<" read_calls="<<control->read_calls<<'\n';
     require(boundaries==21,"cross-group control missed a data, anchor, directory or length boundary");
     {
       auto repeated=control->replay();
@@ -2371,6 +2372,34 @@ void inspect_packed_allocation_health() {
   }
   std::cout<<"cpu_packed_allocation_health settled=10 recovery_pending=8 unpacked=4 writable_repairs=8"
       <<" inspection_writes=0 inspection_flushes=0 exact_readback=1\n";
+}
+
+void paired_retirement_requires_both_selectors() {
+  constexpr auto damaged_byte=kVolumeHeadBytes-33;
+  for(const auto unit:{4096U,65536U})for(const bool unreadable:{false,true}) {
+    auto file=std::make_shared<SparseVolumeRam>(unit);
+    auto& io=file->io;
+    Bytes expected;
+    {
+      auto session=NativeVolumeFile::create(file,id(90),id(91),limits,raw);
+      expected=establish_history(session);
+      require(stage_compaction(session)==Reclaim::ready &&
+          session.advance_persistent_reclamation({})==Reclaim::published && session.inactive_image_retirement_ready(),
+          "paired selector fixture did not leave an inactive range");
+      if(unreadable)io.unreadable_offsets[0]=damaged_byte;
+      else io.live.at(damaged_byte)^=std::byte{1};
+      const auto reads=io.read_calls,writes=io.calls;
+      const auto step=session.advance_persistent_reclamation_step({},NativeVolumeReclaimMode::release_backing);
+      require(step.progress==Reclaim::failed && step.action==NativeVolumeReclaimAction::retire_inactive_image &&
+          io.read_calls==reads+1 && io.calls==writes,"batched selector verification allowed an unconfirmed retirement");
+      if(unreadable)io.unreadable_offsets[0]=Ram::no_read_fault;
+      else io.live.at(damaged_byte)^=std::byte{1};
+    }
+    const auto recovered=NativeVolumeFile::inspect(file,id(90));
+    require(recovered.info().selection.epoch==2 && recovered.filesystem().read("payload",0,50000)==expected,
+        "retirement refusal altered acknowledged bytes");
+  }
+  std::cout<<"paired_retirement_selector_readback cases=4 reads_per_refusal=1 exact_cpu=1\n";
 }
 
 void dense_retirement_fences() {
@@ -5351,6 +5380,7 @@ int main(int argc,char** argv){
     if(argc==2 && std::string_view(argv[1])=="--dense-session") {
       dense_reopen_allocation_fences();
       inspect_packed_allocation_health();
+      paired_retirement_requires_both_selectors();
       dense_retirement_fences();
       dense_session_reuse();
       dense_compaction_admits_exact_target();

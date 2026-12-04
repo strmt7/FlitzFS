@@ -207,6 +207,17 @@ NativeVolumeHeadInfo NativeVolumeHeadView::inspect_selector_impl(const StoreByte
   catch(const NativeFsError&){throw;}
   catch(const std::exception&){fail(Code::storage_failure,"volume selector read failed");}
 }
+void NativeVolumeHeadView::verify_paired_file_selection(const StoreByteIo& head,const NativeVolumeSelection& expected) {
+  if(head.extent()!=kVolumeHeadBytes || !paired_volume_file(expected.placement))
+    fail(Code::corrupt,"unsupported paired file selector extent");
+  Bytes pair(kVolumeHeadBytes);
+  head.read_exact(0,pair);
+  for(unsigned slot=0;slot<2;++slot) {
+    const auto bytes=std::span<const std::byte>(pair).subspan(slot*kStoreCommitUnit,kStoreCommitUnit);
+    if(decoded(bytes,slot,expected.volume_identity)!=expected)
+      fail(Code::corrupt,"unconfirmed volume selection prevents range reclamation");
+  }
+}
 NativeVolumeHeadView NativeVolumeHeadView::open(std::shared_ptr<StoreByteIo> head,StoreIdentity volume,
     const NativeVolumeImageResolver& resolve) {
   return open_impl(std::move(head),volume,resolve,false,true);

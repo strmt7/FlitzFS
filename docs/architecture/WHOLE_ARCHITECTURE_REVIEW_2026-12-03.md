@@ -235,6 +235,15 @@ phase. Include both costs in any layout comparison before changing the
 funding rule.
 [Seal write attribution](../BENCHMARK_PROTOCOL.md#attribute-seal-writes-by-action)
 
+Reclamation can collect the adjacent selector slots together because
+destructive range work requires both complete proofs. A normal recovery
+still benefits from independently readable slots. The matched Go tail
+controls measured four and six fewer provider reads at 4 KiB and 64 KiB.
+An extended allocator anchor can combine its known header and extension
+within each peer after open. These changes reduce request overhead inside
+the current durability model.
+[Retirement metadata request counts](../BENCHMARK_PROTOCOL.md#measure-batched-retirement-readback)
+
 Together, the compact selector and unmapped advice range cut 192 KiB
 from the small 4 KiB trials. In the revision replays, journal creation
 cost the same two dense slots that sealing saved at 4 KiB. Leaving advice

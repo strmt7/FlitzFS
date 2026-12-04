@@ -42,8 +42,9 @@ StoreIdentity id(unsigned value) {
   return key;
 }
 struct Io {
-  std::uint64_t read,written,barriers;
-  explicit Io(const DenseTailRam& file):read(file.bytes.read_bytes),written(file.bytes.write_bytes),barriers(file.bytes.flushes){}
+  std::uint64_t read,read_calls,written,barriers;
+  explicit Io(const DenseTailRam& file):read(file.bytes.read_bytes),read_calls(file.bytes.read_calls),
+      written(file.bytes.write_bytes),barriers(file.bytes.flushes){}
   void report(const DenseTailRam& file) const {
     std::cout<<" read_bytes="<<file.bytes.read_bytes-read<<" written_bytes="<<file.bytes.write_bytes-written
         <<" fences="<<file.bytes.flushes-barriers;
@@ -54,7 +55,7 @@ constexpr std::array action_names{"none","prepare_image","retire_workspace","pub
 static_assert(action_names.size()==static_cast<std::size_t>(Action::pack_tail)+1);
 struct ReclaimIo {
   unsigned steps=0;
-  std::uint64_t read_bytes=0,written_bytes=0,fences=0;
+  std::uint64_t read_bytes=0,read_calls=0,written_bytes=0,fences=0;
 };
 struct Settlement {
   unsigned copy_steps=0,published=0,retiring=0,pinned=0,accounting_deferred=0;
@@ -98,6 +99,7 @@ Settlement settle(NativeFileSession& session,Mode mode,unsigned& identity,const 
     auto& work=result.backing_work[static_cast<std::size_t>(action)];
     ++work.steps;
     work.read_bytes+=file.bytes.read_bytes-before.read;
+    work.read_calls+=file.bytes.read_calls-before.read_calls;
     work.written_bytes+=file.bytes.write_bytes-before.written;
     work.fences+=file.bytes.flushes-before.barriers;
     observe();
@@ -129,12 +131,15 @@ void print_settlement(const Settlement& result,std::string_view phase,const Io& 
     const auto& work=result.backing_work[index];
     if(!work.steps)continue;
     total.read_bytes+=work.read_bytes;
+    total.read_calls+=work.read_calls;
     total.written_bytes+=work.written_bytes;
     total.fences+=work.fences;
     std::cout<<"settlement_action phase="<<phase<<" action="<<action_names[index]<<" steps="<<work.steps
-        <<" read_bytes="<<work.read_bytes<<" written_bytes="<<work.written_bytes<<" fences="<<work.fences<<'\n';
+        <<" read_bytes="<<work.read_bytes<<" read_calls="<<work.read_calls
+        <<" written_bytes="<<work.written_bytes<<" fences="<<work.fences<<'\n';
   }
-  require(total.read_bytes==file.bytes.read_bytes-before.read && total.written_bytes==file.bytes.write_bytes-before.written &&
+  require(total.read_bytes==file.bytes.read_bytes-before.read && total.read_calls==file.bytes.read_calls-before.read_calls &&
+      total.written_bytes==file.bytes.write_bytes-before.written &&
       total.fences==file.bytes.flushes-before.barriers,"reclamation action I/O differed from the provider totals");
 }
 

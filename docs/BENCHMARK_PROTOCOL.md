@@ -850,6 +850,32 @@ quiescent work. All four replays matched the prior whole-phase results
 and verified the retained and selected bytes through CPU readback.
 [Seal write attribution evidence](evidence/cloud-reclamation-action-io-2026-12-04.json)
 
+### Measure batched retirement readback
+
+Every `settlement_action` row also reports the provider read call count.
+Use the expanded Go fixture with `independent-deferred-cold prior/ 8 4`
+and compare the quiescent action rows at both failure units. Hold the
+same profiling binary logic, corpus, proof, and durable write schedule
+across the parent and candidate. Compare checked bytes, provider read
+calls, writes and fences. Run `flitzfs_native_volume_file_tests
+--dense-cross-group` for extended allocator anchors. Its moves and
+interruption replay verify the original and relocated data before
+compaction reuses the previous location.
+
+| Checked operation | Parent read calls | Batched read calls | Bytes read in each arm |
+| --- | ---: | ---: | ---: |
+| Expanded Go tail packing, 4 KiB | 22 | 18 | 2,622,528 |
+| Expanded Go tail packing, 64 KiB | 33 | 27 | 3,802,864 |
+| Cross-group move control, either failure unit | 46 | 44 | 463,824 |
+
+Each Go replay verified the same selected contents and matched the
+settlement extent, writes and fences. In the paired retirement control,
+both a damaged selector padding byte and an unreadable second slot
+caused refusal after one read and before any backing writes. These call
+counts come from the RAM provider. Installed Windows latency still
+needs the same experiment.
+[Retirement read batching evidence](evidence/cloud-dense-tail-read-batching-2026-12-04.json)
+
 ### Measure dense reclamation estimate cost
 
 Build the Release test executable `flitzfs_native_volume_file_tests` and

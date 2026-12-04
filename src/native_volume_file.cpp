@@ -426,12 +426,11 @@ void NativeVolumeFileReclaimer::bind_wake(const std::shared_ptr<NativeVolumeRang
 }
 
 void NativeVolumeFileReclaimer::check_inactive(const NativeVolumeHeadInfo& current) const {
-  // Revalidate both replicas immediately before changing any allocation.
-  const auto durable=NativeVolumeHeadView::inspect_selector(*head_,current.selection.volume_identity);
-  if(current.degraded || durable.degraded || durable.selection!=current.selection ||
-      !paired_volume_file(durable.selection.placement) ||
-      image_start(durable.selection)!=active_->offset || active_->offset==spare_->offset)
+  if(current.degraded || !paired_volume_file(current.selection.placement) ||
+      image_start(current.selection)!=active_->offset || active_->offset==spare_->offset)
     fail(Error::corrupt,"unconfirmed volume selection prevents range reclamation");
+  // Capture both replicas immediately before changing allocation ownership.
+  NativeVolumeHeadView::verify_paired_file_selection(*head_,current.selection);
 }
 Progress NativeVolumeFileReclaimer::retire(const NativeVolumeHeadInfo& current) {
   if(spare_.use_count()!=1)return Progress::pinned;

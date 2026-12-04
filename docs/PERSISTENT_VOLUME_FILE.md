@@ -673,6 +673,15 @@ to its returned action. Callers that only need progress can continue to
 use `advance_persistent_reclamation`.
 [Action-level settlement profiling](BENCHMARK_PROTOCOL.md#attribute-seal-writes-by-action)
 
+Before a paired file releases an allocation, reclamation now requests both
+complete selector slots in one read and checks each slot's digest, framing
+and retained selection. Both slots must match. Independent recovery still
+reads the slots separately so a surviving selector can select a verified
+image. The dense allocator reads the header and extension together when
+revalidating an already observed extended anchor. It verifies each peer
+independently and keeps the established fence checks.
+[Paired metadata read measurements](BENCHMARK_PROTOCOL.md#measure-batched-retirement-readback)
+
 The file workspace starts at the high end of the inactive range and the
 base starts at its beginning. The planner bounds the packed candidate
 from the checked live object count and stored bytes and allows for the

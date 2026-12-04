@@ -757,6 +757,12 @@ execution and mounted client behavior in the Windows hardware run.
     proof when comparing changes, and verify provider reads, byte writes,
     fences and settled size against the matched CPU control.
     [Action-level seal traffic](../BENCHMARK_PROTOCOL.md#attribute-seal-writes-by-action)
+19. Batched selector verification reduces modeled provider requests
+    during tail packing and refuses retirement if either full slot
+    differs or cannot be read. Known extended anchor verification
+    reduces requests across the relocation fence. Keep those controls
+    when measuring mounted request cost or changing preparation writes.
+    [Batched metadata read evidence](../BENCHMARK_PROTOCOL.md#measure-batched-retirement-readback)
 
 ### E06 · Protected representation and evolution
 

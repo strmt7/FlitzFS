@@ -258,9 +258,13 @@ bool try_read(const StoreByteIo& io, std::uint64_t end, std::uint64_t at, std::s
   }
 }
 
-std::optional<OpenAnchor> read_anchor(const StoreByteIo& io, std::uint64_t end, unsigned slot) {
-  std::array<std::byte, header_bytes> bytes;
-  if (!try_read(io, end, slot * unit, bytes) || !verified(bytes)) return {};
+std::optional<OpenAnchor> read_anchor(const StoreByteIo& io, std::uint64_t end, unsigned slot, bool known_extended = false) {
+  std::array<std::byte, anchor_v2_bytes> storage;
+  const auto buffer = std::span(storage);
+  const auto bytes = buffer.first(header_bytes);
+  // Initial opens can see either version. Revalidation of a known extended
+  // peer can read its header and extension together, keeping peers independent.
+  if (!try_read(io, end, slot * unit, known_extended ? buffer : bytes) || !verified(bytes)) return {};
   const auto version = get(bytes, 8, 4), extension_bytes = get(bytes, 12, 4);
   if (std::memcmp(bytes.data(), anchor_magic, 8) ||
       !((version == 1 && !extension_bytes) || (version == 2 && extension_bytes == anchor_extension_bytes)))
@@ -270,9 +274,9 @@ std::optional<OpenAnchor> read_anchor(const StoreByteIo& io, std::uint64_t end, 
   if (end > geometry.physical_limit)
     fail(Code::corrupt, "dense backing exceeds its physical extent limit");
   if (version == 1) return OpenAnchor{geometry, {}};
-  std::array<std::byte, anchor_extension_bytes> extension;
-  if (!try_read(io, end, slot * unit + header_bytes, extension) ||
-      record_digest(bytes, std::span(extension).first(intent_digest_at)) != digest_at_offset(extension, intent_digest_at))
+  const auto extension = buffer.subspan(header_bytes);
+  if ((!known_extended && !try_read(io, end, slot * unit + header_bytes, extension)) ||
+      record_digest(bytes, extension.first(intent_digest_at)) != digest_at_offset(extension, intent_digest_at))
     return {};
   const auto sequence = get(extension, 0);
   if (!sequence || sequence == maximum_sequence) fail(Code::corrupt, "invalid dense anchor generation");
@@ -651,8 +655,8 @@ struct DenseVolumeBacking::Impl {
 
   void verify_open_allocation(const AllocationObservation& observed) const {
     if (physical->extent() != physical_end ||
-        read_anchor(*physical, physical_end, 0) != observed.first ||
-        read_anchor(*physical, physical_end, 1) != observed.second)
+        read_anchor(*physical, physical_end, 0, observed.first && observed.first->anchor.sequence) != observed.first ||
+        read_anchor(*physical, physical_end, 1, observed.second && observed.second->anchor.sequence) != observed.second)
       fail(Code::storage_failure, "dense allocation anchors changed since open");
     Digest directories{};
     for (std::size_t index = 0; index < groups.size(); ++index)
@@ -663,8 +667,9 @@ struct DenseVolumeBacking::Impl {
 
   void verify_allocation_anchors() const {
     const OpenAnchor expected{geometry, anchor};
-    if (physical->extent() != physical_end || read_anchor(*physical, physical_end, 0) != expected ||
-        read_anchor(*physical, physical_end, 1) != expected)
+    const bool extended = anchor.sequence != 0;
+    if (physical->extent() != physical_end || read_anchor(*physical, physical_end, 0, extended) != expected ||
+        read_anchor(*physical, physical_end, 1, extended) != expected)
       fail(Code::storage_failure, "dense allocation anchor pair differs at a fence");
   }
 
