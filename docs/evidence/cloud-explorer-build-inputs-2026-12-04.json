@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "be2d6a29d4147c991305a9b0e0079d0aa4a7d851",
+  "candidate_source_git_blobs": {
+    "CMakeLists.txt": "005ba6df9a06c502baab8f2f73262c5841397050",
+    "tools/ci/stage_volume_app.py": "c9d5bcf01cfc04b38fe7014e60cda42deb2d6893",
+    "tools/ci/check_explorer_app.py": "a9041899f806c2c1bc2421a5bce9f0bb5283e5b4",
+    "tools/ci/test_stage_volume_app.py": "163c20f3668377b7567e94d567f3a2ad6e8a1960"
+  },
+  "python_controls": {
+    "command": "python3 -B tools/ci/test_stage_volume_app.py -v",
+    "passed": 5,
+    "report_sha256": "1c8b8cbe891e26e5a7c1f34aad9ace93b1d1544f8beff05fe8a1c6caef81742b"
+  },
+  "cmake_generated_call": {
+    "build_configuration": "Release",
+    "extra_stage_after_changed_input": false,
+    "generator": "Unix Makefiles",
+    "input_roles": [
+      "cmake",
+      "cxx",
+      "linker",
+      "lz4_header",
+      "lz4_library",
+      "winfsp_fsctl_header",
+      "winfsp_header",
+      "winfsp_library",
+      "zstd_errors_header",
+      "zstd_header",
+      "zstd_library"
+    ],
+    "manifest_sha256": "b9f58eb4831b8cefbb039b04b6adcafa787f77ed8d764b9af930a7cadf789a54",
+    "result": "passed",
+    "staged_files": 3,
+    "cmake_version": "4.5.1",
+    "coverage": "Use the exact staged argument block with a real Linux CMake configure, compiler and linker, an owned Git checkout in a space-containing path, and bounded Windows PE and selected package input models. Re-run the generated command after changing the selected Zstandard archive.",
+    "configured_input_change": "Configured build input changed: zstd_library",
+    "expected_failure_log_sha256": "b88f1b63ec334ca7137b5e502f5bae0fdb77d553911ef92f28a6330be26ef6bf"
+  },
+  "scope": "The Linux check covers input selection, exact hashing, CLI transport, staging and refusal. The source-bound Windows Explorer job will verify the native MSVC input identities and installed SDK payload records."
+}

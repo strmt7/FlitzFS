@@ -33,8 +33,14 @@ relocation check matches both values, compares the staged executables
 with the fresh build, and rechecks the WinFsp DLL against the pinned SDK
 receipt. It also re-reads the three binaries' import lists before
 launching the staged helper and the independent recovery executable.
+The source-bound target records the selected Release configuration,
+generator, compiler version and hashes of the CMake executable, compiler,
+linker, codec archives and headers, and WinFsp import library and headers.
+It checks those input bytes again before creating the bundle. The Explorer
+check matches the three WinFsp build inputs to the pinned SDK payloads.
 [Bundle staging](../tools/ci/stage_volume_app.py) ·
-[Explorer qualification](../tools/ci/check_explorer_app.py)
+[Explorer qualification](../tools/ci/check_explorer_app.py) ·
+[CMake linker selection](https://cmake.org/cmake/help/v4.5/variable/CMAKE_LANG_COMPILER_LINKER.html)
 
 Run `flitzfs_volume_app.exe --check-installation` for an unattended
 loader check. The Explorer executable checks the packaged WinFsp

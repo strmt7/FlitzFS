@@ -21,5 +21,36 @@
     ]
   },
   "powershell_parse": "PowerShell 7.7.0 parsed the named option inside the Explorer branch",
-  "qualification_next": "Run the exact-source Explorer workflow on Windows and confirm the archived relocation receipt and bundle record the same Git tree. Compiler and linked codec material receipts and signed installation remain separate tasks."
+  "hosted_validation": {
+    "commit": "5e2904772b5d5cf84609365727515adaad211845",
+    "tree": "bbec26c6cf037344ccb78f82e096df809c325010",
+    "workflow_run_id": 47418875788,
+    "job_id": 145341807220,
+    "artifact_id": 15886306623,
+    "artifact_bytes": 58601,
+    "archive_sha256": "2351527b3691965153d69c93176280ce96826d8df29d6b3e3610abdde587a174",
+    "archive_entries": 97,
+    "bundle_sha256": "df131f006068c8600f9a43628a3e45e5b0e61cc6daa4ff25e24864e2230d7b7d",
+    "qualification_receipt_sha256": "5bcecd4ab79a2484c837e83b6648f8b702da45b5118949dd0c6f9023a2a9c6d3",
+    "staged_files": [
+      {
+        "path": "flitzfs_volume_app.exe",
+        "bytes": 2734592,
+        "sha256": "704ee42dc68f8f6e066a91ece0878fea1656463d5ac8b9d6587fecbd5892d9c7"
+      },
+      {
+        "path": "winfsp-x64.dll",
+        "bytes": 200816,
+        "sha256": "91d033a687cfa43504c2a8d399e241929f754856668842ded8815fad2e3b00d7"
+      },
+      {
+        "path": "flitzfs.exe",
+        "bytes": 1262080,
+        "sha256": "2307355951963f2c959d5176250dd49263c4f0a6b8e4a32943ff700720e3bcb5"
+      }
+    ],
+    "attachment_commands": 6,
+    "standalone_recovery_commands": 40,
+    "all_command_trees_retired_with_no_children": true
+  }
 }

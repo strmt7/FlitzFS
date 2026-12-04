@@ -1386,10 +1386,17 @@ Before enabling automatic retirement, implement these steps.
    The Explorer build now binds its clean checkout commit and tree to the
    staged manifest. Requalification checks the exact helper, recovery
    executable, WinFsp SDK payload and all three import inventories.
+   The archived `5e29047` bundle carried its exact Git tree and matched
+   the qualification receipt. All 46 attachment and recovery commands
+   retired with no residual children.
    [Explorer source binding controls](../evidence/cloud-explorer-source-binding-2026-12-04.json)
-   Capture the remaining compiler and linker identities and the codec
-   archives and selected headers. Reconcile them with CMake's selected
-   inputs on both build targets.
+   CMake records its selected compiler, linker, codec archives and
+   headers, and WinFsp import library and headers. Staging checks the
+   configured bytes before writing the bundle, and the Explorer check
+   matches the WinFsp material to the pinned SDK. Compare the archived
+   manifest with the native Windows build and retain its configuration
+   alongside the eventual signing and installation records.
+   [Configured material checks](../evidence/cloud-explorer-build-inputs-2026-12-04.json)
    Keep the Linux dependency inventory tied to the publisher release,
    verified archive, and extracted compiler identity. Carry the same
    pinned tools through the relocated CPU build.

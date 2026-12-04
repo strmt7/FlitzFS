@@ -55,14 +55,36 @@ def checkout_binding(root, expected_commit):
     return dict(commit=commit, tree=tree)
 
 
+def build_binding(configuration, generator, compiler_version, inputs):
+    """Recheck the named CMake inputs and describe their bytes in the bundle."""
+    if not inputs and configuration is None and generator is None and compiler_version is None:
+        return None
+    require(all((configuration, generator, compiler_version, inputs)), "Incomplete configured build inputs")
+    files = {}
+    for role, filename, expected in inputs:
+        require(role not in files and re.fullmatch(r"[a-z0-9_]+", role), "Duplicate or invalid build input role")
+        path = Path(filename)
+        checked = hashlib.sha256()
+        size = 0
+        with path.open("rb") as material:
+            for block in iter(lambda: material.read(1024 * 1024), b""):
+                checked.update(block)
+                size += len(block)
+        require(size and checked.hexdigest() == expected, f"Configured build input changed: {role}")
+        files[role] = dict(name=path.name, bytes=size, sha256=expected)
+    require({"cmake", "cxx", "linker"} <= files.keys(), "Missing configured compiler or linker input")
+    return dict(configuration=configuration, generator=generator, compiler_version=compiler_version, inputs=files)
+
+
 def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sha256=None, *,
-          recovery=None, source_root=None, source_commit=None):
+          recovery=None, source_root=None, source_commit=None, build=None):
     require(os.name == "nt", "Native Windows bundle required")
     require((winfsp is None) == (winfsp_sha256 is None), "WinFsp DLL and build digest must be supplied together")
     require((amd_package is None) == (amd_sha256 is None), "AMD package and approved digest must be supplied together")
     require(amd_package is None or winfsp is not None, "Installed AMD routing requires the Explorer helper")
     require((source_root is None) == (source_commit is None), "Source root and commit must be supplied together")
     source = checkout_binding(source_root, source_commit) if source_root is not None else None
+    require(build is None or source is not None, "Build inputs require a source binding")
 
     application = bounded_file(app, 32 * 1024**2)
     expected_delayed = [WINFSP] if winfsp else []
@@ -132,6 +154,8 @@ def stage(app, parent, winfsp=None, winfsp_sha256=None, amd_package=None, amd_sh
         manifest["recovery_os_imports"] = recovery_audit["os_imports"]
     if source is not None:
         manifest["source"] = source
+    if build is not None:
+        manifest["build"] = build
     with (root / "bundle.json").open("x", encoding="utf-8", newline="\n") as report:
         json.dump(manifest, report, indent=2)
         report.write("\n")
@@ -149,10 +173,15 @@ def main():
     parser.add_argument("--amd-manifest-sha256")
     parser.add_argument("--source-root", type=Path)
     parser.add_argument("--source-commit")
+    parser.add_argument("--configuration")
+    parser.add_argument("--generator")
+    parser.add_argument("--compiler-version")
+    parser.add_argument("--build-input", nargs=3, action="append", metavar=("ROLE", "FILE", "SHA256"))
     args = parser.parse_args()
     output = stage(args.app, args.parent, args.winfsp, args.winfsp_sha256,
                    args.amd_package, args.amd_manifest_sha256, recovery=args.recovery,
-                   source_root=args.source_root, source_commit=args.source_commit)
+                   source_root=args.source_root, source_commit=args.source_commit,
+                   build=build_binding(args.configuration, args.generator, args.compiler_version, args.build_input))
     print(f"Volume helper bundle: {output}")
 
 

@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import stage_volume_app as bundle
-from check_explorer_app import TOOLS, capture_stage
+from check_explorer_app import BUILD_INPUTS, SDK_BUILD_INPUTS, TOOLS, capture_stage
 
 
 def pe_fixture(subsystem, *, machine=0x8664, dependency=b"KERNEL32.dll", winfsp=False):
@@ -69,6 +69,16 @@ class RecoveryStageTests(unittest.TestCase):
             "commit", "--quiet", "-m", "Create owned source fixture")
         return root, dict(commit=git("rev-parse", "HEAD"), tree=git("rev-parse", "HEAD^{tree}"))
 
+    def build_inputs(self):
+        directory = self.root / "configured material inputs"
+        directory.mkdir()
+        for role in sorted(BUILD_INPUTS):
+            name = Path(SDK_BUILD_INPUTS.get(role, role)).name
+            path = directory / name
+            data = f"configured {role}\n".encode()
+            path.write_bytes(data)
+            yield role, path, bundle.digest(data)
+
     def test_existing_stage_without_recovery(self):
         self.app.write_bytes(pe_fixture(2))
         output = bundle.stage(self.app, self.root)
@@ -76,6 +86,7 @@ class RecoveryStageTests(unittest.TestCase):
         self.assertEqual({path.name for path in output.iterdir()}, {bundle.APP, "bundle.json"})
         self.assertNotIn("recovery_entry_point", manifest)
         self.assertNotIn("source", manifest)
+        self.assertNotIn("build", manifest)
 
     def test_source_binding_rejects_stale_or_modified_checkout_before_staging(self):
         root, source = self.checkout()
@@ -95,6 +106,23 @@ class RecoveryStageTests(unittest.TestCase):
         (root / "tracked.txt").write_text("changed candidate input\n", encoding="utf-8")
         with self.assertRaisesRegex(RuntimeError, "unmodified tracked source"):
             bundle.stage(self.app, self.root, source_root=root, source_commit=source["commit"])
+        self.assertEqual(list(self.root.glob("flitzfs-volume-*")), [])
+
+    def test_configured_build_input_changes_and_incomplete_inputs_refuse(self):
+        inputs = list(self.build_inputs())
+        build = bundle.build_binding("Release", "Visual Studio 18 2026", "19.50.35618", inputs)
+        self.assertEqual(set(build["inputs"]), BUILD_INPUTS)
+        with self.assertRaisesRegex(RuntimeError, "Missing configured compiler or linker"):
+            bundle.build_binding("Release", "Visual Studio 18 2026", "19.50.35618",
+                                 [row for row in inputs if row[0] != "linker"])
+        with self.assertRaisesRegex(RuntimeError, "Duplicate or invalid build input role"):
+            bundle.build_binding("Release", "Visual Studio 18 2026", "19.50.35618", inputs + inputs[:1])
+        with self.assertRaisesRegex(RuntimeError, "Incomplete configured build inputs"):
+            bundle.build_binding("Release", None, "19.50.35618", inputs)
+        _, codec, _ = next(row for row in inputs if row[0] == "zstd_library")
+        codec.write_bytes(b"different Zstandard library")
+        with self.assertRaisesRegex(RuntimeError, "Configured build input changed: zstd_library"):
+            bundle.build_binding("Release", "Visual Studio 18 2026", "19.50.35618", inputs)
         self.assertEqual(list(self.root.glob("flitzfs-volume-*")), [])
 
     def test_recovery_refusals_leave_no_stage(self):
@@ -118,18 +146,25 @@ class RecoveryStageTests(unittest.TestCase):
         sdk.write_bytes(pe_fixture(2))
         runtime = sdk.read_bytes()
         sdk_digest = bundle.digest(runtime)
+        inputs = list(self.build_inputs())
+        binding = bundle.build_binding("Release", "Visual Studio 18 2026", "19.50.35618", inputs)
         output = bundle.stage(self.app, self.root, sdk, sdk_digest, recovery=self.recovery,
-                              source_root=root, source_commit=source["commit"])
+                              source_root=root, source_commit=source["commit"], build=binding)
         lock = json.loads((TOOLS / "winfsp-sdk-lock.json").read_bytes())
+        sdk_payloads = [dict(path=f"bin/{sdk.name}", bytes=len(runtime), sha256=sdk_digest)]
+        for role, path, sha256 in inputs:
+            if role in SDK_BUILD_INPUTS:
+                sdk_payloads.append(dict(path=SDK_BUILD_INPUTS[role], bytes=path.stat().st_size, sha256=sha256))
         provenance = dict(commit=source["commit"], profile="Stable", dependency=lock, msi_bytes=lock["bytes"],
                           driver_evidence=False, driver_installed=False, driver_loaded=False,
-                          payloads=[dict(path=f"bin/{sdk.name}", bytes=len(runtime), sha256=sdk_digest)])
+                          payloads=sdk_payloads)
         provenance_bytes = json.dumps(provenance).encode()
         manifest, payloads = capture_stage(self.root, provenance_bytes, source)
         self.assertEqual(payloads[bundle.RECOVERY], self.recovery.read_bytes())
         manifest_path = output / "bundle.json"
         parsed = json.loads(manifest)
         self.assertEqual(parsed["source"], source)
+        self.assertEqual(parsed["build"], binding)
         self.assertEqual(parsed["recovery_os_imports"], ["kernel32.dll"])
         with self.assertRaisesRegex(RuntimeError, "checkout revision"):
             capture_stage(self.root, provenance_bytes, dict(source, tree="0" * 40))
@@ -139,6 +174,10 @@ class RecoveryStageTests(unittest.TestCase):
                 manifest_path.write_text(json.dumps(dict(parsed, **{field: []})), encoding="utf-8")
                 with self.assertRaisesRegex(RuntimeError, "imports differ"):
                     capture_stage(self.root, provenance_bytes, source)
+        sdk_inputs = dict(binding["inputs"], winfsp_library=dict(binding["inputs"]["winfsp_library"], sha256="0" * 64))
+        manifest_path.write_text(json.dumps(dict(parsed, build=dict(binding, inputs=sdk_inputs))), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "Configured WinFsp input differs.*winfsp_library"):
+            capture_stage(self.root, provenance_bytes, source)
         manifest_path.write_bytes(manifest)
 
         self.recovery.write_bytes(self.recovery.read_bytes() + b"other build")

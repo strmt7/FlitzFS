@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import subprocess
 import sys
@@ -18,6 +19,14 @@ from stage_volume_app import APP, RECOVERY, WINFSP, checkout_binding, digest, in
 TOOLS = Path(__file__).resolve().parents[1]
 ATTACHMENTS = "flitzfs_volume_attachment_tests.exe"
 RECOVERY_FIXTURES = "flitzfs_native_volume_file_tests.exe"
+SDK_BUILD_INPUTS = {
+    "winfsp_header": "include/winfsp/winfsp.h",
+    "winfsp_fsctl_header": "include/winfsp/fsctl.h",
+    "winfsp_library": "lib/winfsp-x64.lib",
+}
+BUILD_INPUTS = {
+    "cmake", "cxx", "linker", "lz4_library", "lz4_header", "zstd_library", "zstd_header", "zstd_errors_header",
+} | SDK_BUILD_INPUTS.keys()
 
 
 def owned_directory(path):
@@ -30,6 +39,22 @@ def owned_directory(path):
 def write_new(path, data):
     with path.open("xb") as output:
         output.write(data)
+
+
+def check_build_inputs(record, sdk_payloads):
+    require(record["configuration"] == "Release" and record["generator"].startswith("Visual Studio ")
+            and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", record["compiler_version"]),
+            "Expected the configured Visual Studio Release toolchain")
+    inputs = record["inputs"]
+    require(inputs.keys() == BUILD_INPUTS, "Incomplete Explorer build input inventory")
+    for role, file in inputs.items():
+        require(file["name"] and type(file["bytes"]) is int and file["bytes"] > 0
+                and re.fullmatch(r"[0-9a-f]{64}", file["sha256"]), f"Incomplete build input identity: {role}")
+    for role, path in SDK_BUILD_INPUTS.items():
+        selected = inputs[role]
+        require(selected["name"] == Path(path).name and [row for row in sdk_payloads if row["path"] == path] == [
+            dict(path=path, bytes=selected["bytes"], sha256=selected["sha256"]),
+        ], f"Configured WinFsp input differs from the SDK payload: {role}")
 
 
 def capture_stage(build, provenance, source):
@@ -70,6 +95,7 @@ def capture_stage(build, provenance, source):
     require([row for row in sdk_record["payloads"] if row["path"] == f"bin/{WINFSP}"] == [
         dict(path=f"bin/{WINFSP}", bytes=len(payloads[WINFSP]), sha256=digest(payloads[WINFSP])),
     ], "Staged WinFsp runtime differs from the pinned SDK payload")
+    check_build_inputs(manifest["build"], sdk_record["payloads"])
     return manifest_data, payloads
 
 
