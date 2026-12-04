@@ -1545,6 +1545,26 @@ foreground publication controls. Count the released allocation, directory
 write bytes and EOF as distinct observations.
 [Live retirement batch evidence](evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
 
+For grouped retirement, freeze the selected checkpoint and identify a prefix
+of the mapped gaps that contains two disjoint intervals. Release exactly
+that prefix using repeated one-unit transactions and one same-directory
+transaction. Use the same scan work per turn. Exclude fixture setup, reader
+creation and verification outside the operation when summing backing reads.
+Compare directory write bytes, total scan reads, turns and fences. Recover
+all four grouped write and fence cuts with the same three interruption modes.
+Compare the recovered mappings against the full prefix and require either
+all or none of the proposed units to have retired. Include a candidate that
+crosses a physical directory boundary and verify the later group stays live.
+[Grouped retirement evidence](evidence/cloud-dense-grouped-retirement-2026-12-04.json)
+
+For mounted timing, feed each arm the same timestamped foreground requests
+and start from a durable copy of the same volume. Record arrival-to-owner
+wait, owner hold time, provider fence time and acknowledged completion for
+each operation. Report p50, p95, p99 and the maximum with sample counts.
+Include periods with a long-held reader and record cancelled or abandoned
+scan work. Compare releases at equal reclaimed capacity and verify the final
+namespace through the independent CPU reader after each run.
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

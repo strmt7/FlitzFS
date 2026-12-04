@@ -756,11 +756,11 @@ Before enabling automatic retirement, implement these steps.
    the full recovery and reader bindings and confirms the allocator revision
    within the same owner turn. Keep the independent complete-census oracle
    when testing any change to how many units a batch can retire.
-4. Compare one-unit retirement with several disjoint gaps in the same
-   physical directory group. Charge each touched directory and both fences
-   before expanding the batch. Retain interruption trials at each write and
-   fence. Include a current reader held through publication, a superseded
-   reader, an unexplained alias and a changed selector between turns.
+4. The same-directory batch reduces directory writes and scan reads at
+   matched capacity in the CPU model. Use both the batch and the single-unit
+   control when measuring installed callback wait. Preserve the directory
+   cut oracle, stable current readers, prior-reader refusal and sparse
+   ownership across a physical directory boundary.
 5. Compare matched workloads and require a reduction in total work at the
    same capacity and foreground service targets before enabling dispatch.
    Keep whole-image rotation in the comparison and in the recovery plan.
@@ -773,6 +773,7 @@ Before enabling automatic retirement, implement these steps.
 [Reader ownership evidence](../evidence/cloud-dense-reader-ownership-2026-12-04.json)
 [Reader-aware quote evidence](../evidence/cloud-dense-current-reader-quote-2026-12-04.json)
 [One-unit retirement evidence](../evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
+[Grouped retirement evidence](../evidence/cloud-dense-grouped-retirement-2026-12-04.json)
 
 #### Matched compression experiments
 

@@ -1348,13 +1348,13 @@ to be measured.
 [Cross-group evidence](evidence/dense-cross-group-2026-11-23.json) ·
 [Mounted retirement](evidence/windows-mounted-packed-retirement-2026-11-23.json)
 
-An explicit live interior operation now retires one proved gap unit in a
-single directory publication. It rechecks current readers and both root
-levels and fences the session after an uncertain allocation update. The
-CPU model verifies the durable maps and continued writes after each cut.
-Next compare several gaps in one directory with the one-unit baseline and
-include installed callback wait time in the decision to schedule writes.
-[Live retirement batch evidence](evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
+The explicit live interior operation can now retire disjoint proved gaps in
+one directory publication. It rechecks current readers and both root levels
+and fences the session after an uncertain allocation update. The CPU model
+compares equal released capacity, durable maps and continued writes at each
+cut. Next measure installed callback wait across caller unit limits before
+the scheduler offers this write operation.
+[Live retirement batch evidence](evidence/cloud-dense-grouped-retirement-2026-12-04.json)
 
 **Missing:** pageable recovery at scale, durable progress across longer
 maintenance jobs and persistent-provider qualification.

@@ -517,16 +517,18 @@ class NativeFileSession final {
   NativeDenseInteriorStep advance_dense_interior_reclaim(NativeDenseInteriorScan& scan,std::uint64_t maximum_work,
       std::size_t maximum_intervals,std::optional<NativeDenseInteriorSource> expected={},
       NativeDenseInteriorReaderPolicy readers=NativeDenseInteriorReaderPolicy::no_readers) const;
-  /// Retire at most one mapped allocation unit on the serialized session owner.
+  /// Retire mapped allocation units from one directory on the serialized session owner.
   /// Account for current readers and confirm both selector and paged root pairs before updating allocation.
   /// @param[in,out] scan Owned continuation. Invalidation and completion release its workspace.
   /// @param[in] maximum_work Work allowance for this turn's inspection. A final confirmation needs nine units.
   /// @param[in] maximum_intervals Bound on retained intervals. Zero discards the scan.
   /// @param[in] expected Optional prior source. A mismatch discards the scan before backing I/O.
-  /// @return Pending inspection, complete with zero or one unit retired, unavailable, or failed with the session fenced.
+  /// @param[in] maximum_retired_units Maximum 64 KiB units to retire. Zero or a changed limit discards the scan.
+  /// @return Pending inspection, complete with the bytes retired, unavailable, or failed with the session fenced.
   /// @throws std::bad_alloc If the inspection workspace could not be allocated before any update.
   NativeDenseInteriorRetirementStep advance_dense_interior_retirement(NativeDenseInteriorScan& scan,
-      std::uint64_t maximum_work,std::size_t maximum_intervals,std::optional<NativeDenseInteriorSource> expected={});
+      std::uint64_t maximum_work,std::size_t maximum_intervals,std::optional<NativeDenseInteriorSource> expected={},
+      std::uint64_t maximum_retired_units=1);
   /// Observe selected image readers on the serialized session owner without backing I/O.
   /// The counts describe an ordinary dense image and confer no reuse authority.
   /// @return Checkpoint-bound current and older readers, or empty when the selected writer is unavailable.

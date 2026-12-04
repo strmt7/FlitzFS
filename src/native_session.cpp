@@ -978,15 +978,16 @@ NativeDenseInteriorStep NativeFileSession::advance_dense_interior_reclaim(Native
       *source,scan,maximum_work,maximum_intervals,readers==NativeDenseInteriorReaderPolicy::current_checkpoint);
 }
 NativeDenseInteriorRetirementStep NativeFileSession::advance_dense_interior_retirement(NativeDenseInteriorScan& scan,
-    std::uint64_t maximum_work,std::size_t maximum_intervals,std::optional<NativeDenseInteriorSource> expected) {
-  const auto source=maximum_intervals?dense_interior_source(expected):std::nullopt;
+    std::uint64_t maximum_work,std::size_t maximum_intervals,std::optional<NativeDenseInteriorSource> expected,
+    std::uint64_t maximum_retired_units) {
+  const auto source=maximum_intervals && maximum_retired_units?dense_interior_source(expected):std::nullopt;
   if(!source) {
     scan={};
     return {};
   }
   const auto& volume=*impl_->volume;
   const auto step=impl_->persistent_reclaimer->advance_dense_interior_retirement(impl_->writer,volume.head->info(),
-      volume.active_io,*source,scan,maximum_work,maximum_intervals);
+      volume.active_io,*source,scan,maximum_work,maximum_intervals,maximum_retired_units);
   if(step.progress==NativeDenseInteriorRetirementProgress::failed)fence();
   return step;
 }

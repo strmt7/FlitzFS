@@ -594,18 +594,22 @@ and a subsequent independent write. The successful batch releases one
 run under three modeled failure modes for each unit.
 [Live retirement batch evidence](../evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
 
-The allocator writes directory records per group, so measure whether
-retiring multiple verified gaps in one group amortizes the fences. Compare
-against the one-unit batch at matched reclaimed bytes and interruption
-coverage. Track retained scan bytes, maximum lock hold, allocation reads,
-fences and file EOF. The installed client checks whether a longer group
-update meets the foreground wait target before the scheduler can use it.
-During the count, assign candidate slices to the physical directory that
-contains the first mapped gap. Charge each inspected run and retain at most
-the caller's proposed number of units. Compare that single-group batch with
-repeated one-unit turns, which each need a fresh census after the allocator
-revision changes. Count actual directory bytes and the write barriers at the
-same number of units made reusable.
+The explicit batch now groups disjoint gaps from the first mapped gap's
+physical directory. It charges every inspected run and caps retained units
+and ranges. At matched capacity, the modeled batch used two fences in place
+of six at 4 KiB and eighteen at 64 KiB. Total backing reads fell from
+543,264 and 1,629,728 bytes respectively to 181,088 bytes in each model.
+The batch retained both current readers and recovered either the whole
+directory update or its predecessor across all four interruption boundaries.
+[Grouped retirement evidence](../evidence/cloud-dense-grouped-retirement-2026-12-04.json)
+
+Measure several caller limits under the same installed foreground workload.
+Record maximum lock hold, callback wait time, confirmed bytes released and
+provider latency separately. Compare the explicit single-directory batch,
+the one-unit control and whole-image rotation at the same capacity target.
+Use the results to decide whether a bounded WinFsp write opportunity pays
+for its interference, and whether physical directory selection should
+consider useful mapped gaps beyond the first group.
 
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while

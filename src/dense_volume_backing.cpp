@@ -1409,8 +1409,8 @@ std::optional<DenseInteriorReclaimQuote> DenseVolumeBacking::estimate_interior_r
 }
 
 DenseInteriorReclaimStep DenseVolumeBacking::advance_interior_reclaim(DenseInteriorReclaimCursor& cursor,
-    std::uint64_t& work) const {
-  if(cursor.ranges_.empty())return {};
+    std::uint64_t& work,std::size_t maximum_additional_ranges) const {
+  if(cursor.ranges_.empty() || cursor.additional_retirement_.size()>maximum_additional_ranges)return {};
   const std::shared_lock lock(state_->mutex);
   const auto revision=state_->membership_revision;
   if(!state_->append_accounting_ready() || revision==maximum_sequence)return {};
@@ -1424,6 +1424,7 @@ DenseInteriorReclaimStep DenseVolumeBacking::advance_interior_reclaim(DenseInter
 
   constexpr DenseInteriorReclaimStep pending{DenseInteriorReclaimProgress::pending,{}};
   const auto& logical=state_->logical;
+  const auto retirement_limit=(std::min)(cursor.maximum_retirement_slots_,slots_per_group);
   while(cursor.next_range_<cursor.ranges_.size()) {
     if(!cursor.next_slot_) {
       if(!work)return pending;
@@ -1441,7 +1442,21 @@ DenseInteriorReclaimStep DenseVolumeBacking::advance_interior_reclaim(DenseInter
       --work;
       const auto end=(std::min)(last,end_of(run));
       const auto begin=(std::max)(run->first,*cursor.next_slot_);
-      if(!cursor.first_mapped_slot_)cursor.first_mapped_slot_=begin;
+      if(cursor.retirement_slots_<retirement_limit) {
+        const auto group=group_at(run->second.target+begin-run->first);
+        if(!cursor.retirement_group_ || *cursor.retirement_group_==group) {
+          const auto count=(std::min)(end-begin,retirement_limit-cursor.retirement_slots_);
+          const DenseLogicalRange range{begin*unit,count*unit};
+          if(!cursor.retirement_group_) {
+            cursor.retirement_group_=group;
+            cursor.first_retirement_=range;
+          } else {
+            if(cursor.additional_retirement_.size()==maximum_additional_ranges)return {};
+            cursor.additional_retirement_.push_back(range);
+          }
+          cursor.retirement_slots_+=count;
+        }
+      }
       cursor.retired_slots_+=end-begin;
       cursor.next_slot_=end;
     }
@@ -1451,42 +1466,46 @@ DenseInteriorReclaimStep DenseVolumeBacking::advance_interior_reclaim(DenseInter
   return {DenseInteriorReclaimProgress::complete,state_->price_interior_slots(cursor.retired_slots_)};
 }
 
-NativeDenseInteriorRetirementProgress DenseVolumeBacking::retire_first_interior_slot(const DenseInteriorReclaimCursor& cursor) {
+NativeDenseInteriorRetirementStep DenseVolumeBacking::retire_interior_batch(const DenseInteriorReclaimCursor& cursor) {
   using Progress=NativeDenseInteriorRetirementProgress;
   const std::unique_lock lock(state_->mutex);
   const auto owner=weak_from_this();
   if(!state_->append_accounting_ready() || state_->open_allocation || state_->verify_reopen_fences ||
       state_->membership_revision==maximum_sequence || cursor.revision_!=state_->membership_revision ||
       cursor.owner_.owner_before(owner) || owner.owner_before(cursor.owner_) ||
-      cursor.next_range_!=cursor.ranges_.size() || cursor.next_slot_ || !cursor.first_mapped_slot_)return Progress::unavailable;
-  const auto slot=*cursor.first_mapped_slot_;
-  const auto next=state_->logical.upper_bound(slot);
-  if(next==state_->logical.begin())return Progress::unavailable;
-  const auto run=std::prev(next);
-  if(slot>=end_of(run))return Progress::unavailable;
-  const auto index=static_cast<std::size_t>(group_at(run->second.target+slot-run->first));
+      cursor.next_range_!=cursor.ranges_.size() || cursor.next_slot_ || !cursor.retirement_group_)return {};
+  const auto index=static_cast<std::size_t>(*cursor.retirement_group_);
   const auto& directory=state_->groups[index].directory;
-  if(!directory.sequence || directory.sequence==maximum_sequence)return Progress::unavailable;
+  if(!directory.sequence || directory.sequence==maximum_sequence)return {};
   // Avoid a variable-length walk over empty groups in the allocation update.
-  if(index && index+1==state_->occupied_groups && directory.physical.size()==1 &&
-      directory.physical.begin()->second.units==1 && state_->groups[index-1].directory.physical.empty())
-    return Progress::unavailable;
+  if(index && index+1==state_->occupied_groups && state_->groups[index-1].directory.physical.empty()) {
+    std::uint64_t owned=0;
+    for(const auto& [start,run]:directory.physical) {
+      owned+=run.units;
+      if(owned>cursor.retirement_slots_)break;
+    }
+    if(owned==cursor.retirement_slots_)return {};
+  }
   try {
     state_->verify_allocation_anchors();
     state_->verify_directory_pair(index,directory.sequence);
     const auto directory_end=payload_start(index)*unit;
     if(directory_end>state_->admitted_end)state_->admit(directory_end);
   } catch(const std::runtime_error&) {
-    return Progress::unavailable;
+    return {};
   }
   try {
-    state_->remove(slot,slot+1);
+    const auto retire=[&](DenseLogicalRange range) {
+      state_->remove(range.offset/unit,(range.offset+range.bytes)/unit);
+    };
+    retire(cursor.first_retirement_);
+    for(const auto range:cursor.additional_retirement_)retire(range);
     state_->publish();
   } catch(...) {
     state_->fenced=true;
-    return Progress::failed;
+    return {Progress::failed,0,0};
   }
-  return Progress::complete;
+  return {Progress::complete,0,cursor.retirement_slots_*unit};
 }
 
 std::uint64_t DenseVolumeBacking::trailing_run_start(std::uint64_t begin, std::uint64_t end) const {

@@ -17,16 +17,23 @@ class DenseInteriorReclaimCursor final {
  public:
   /// Own candidate ranges for a resumable allocation count.
   /// @param[in] ranges Ordered, disjoint, aligned logical ranges to price.
-  explicit DenseInteriorReclaimCursor(std::vector<DenseLogicalRange> ranges) noexcept : ranges_(std::move(ranges)) {}
+  /// @param[in] maximum_retirement_slots Units to retain from one directory for retirement. Zero collects only an estimate.
+  explicit DenseInteriorReclaimCursor(std::vector<DenseLogicalRange> ranges,std::uint64_t maximum_retirement_slots=0) noexcept
+      :ranges_(std::move(ranges)),maximum_retirement_slots_(maximum_retirement_slots) {}
   DenseInteriorReclaimCursor(DenseInteriorReclaimCursor&&) noexcept=default;
   DenseInteriorReclaimCursor& operator=(DenseInteriorReclaimCursor&&) noexcept=default;
+  /// @return Number of retained retirement intervals besides the inline first interval.
+  std::size_t additional_retirement_ranges() const noexcept {return additional_retirement_.size();}
  private:
   friend class DenseVolumeBacking;
   std::vector<DenseLogicalRange> ranges_;
   std::weak_ptr<const DenseVolumeBacking> owner_;
-  std::optional<std::uint64_t> revision_,next_slot_,first_mapped_slot_;
+  std::optional<std::uint64_t> revision_,next_slot_,retirement_group_;
+  DenseLogicalRange first_retirement_{};
+  std::vector<DenseLogicalRange> additional_retirement_;
   std::size_t next_range_=0;
   std::uint64_t previous_end_=0,retired_slots_=0;
+  std::uint64_t maximum_retirement_slots_,retirement_slots_=0;
 };
 enum class DenseInteriorReclaimProgress {unavailable,pending,complete};
 struct DenseInteriorReclaimStep {
@@ -118,13 +125,15 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo, public std::enable_
   /// Count candidate mappings in bounded steps without reading the provider.
   /// @param[in,out] cursor Owns ordered, disjoint, aligned ranges and their partial count.
   /// @param[in,out] work Remaining allowance for candidate ranges and overlapping mapping runs.
+  /// @param[in] maximum_additional_ranges Workspace after charging the original candidate ranges.
   /// @return Complete quote, pending work, or unavailable for stale ownership, unsettled state or invalid ranges.
   /// Discard an unavailable cursor. A pending cursor holds no lock or strong backing reference.
-  DenseInteriorReclaimStep advance_interior_reclaim(DenseInteriorReclaimCursor& cursor,std::uint64_t& work) const;
-  /// Commit one mapped unit from a completed and still-current interior census.
+  DenseInteriorReclaimStep advance_interior_reclaim(DenseInteriorReclaimCursor& cursor,std::uint64_t& work,
+      std::size_t maximum_additional_ranges=0) const;
+  /// Commit the mapped ranges of one directory from a completed and still-current interior census.
   /// @param[in] cursor Checked census belonging to this allocator. The serialized owner must confirm live and durable roots in this turn.
-  /// @return Complete after two directory fences, unavailable before any write, or failed with the backing fenced.
-  NativeDenseInteriorRetirementProgress retire_first_interior_slot(const DenseInteriorReclaimCursor& cursor);
+  /// @return Released bytes after two directory fences, unavailable before any write, or failed with the backing fenced.
+  NativeDenseInteriorRetirementStep retire_interior_batch(const DenseInteriorReclaimCursor& cursor);
   // A contiguous suffix contained in one mapped run and physical directory.
   std::uint64_t trailing_run_start(std::uint64_t begin, std::uint64_t end) const;
   void admit_range_write(std::uint64_t projected, std::uint64_t additional) override;

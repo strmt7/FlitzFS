@@ -17,11 +17,11 @@ reclamation cost under foreground demand.
 The live session resumes its metadata and allocation quote across bounded
 turns. The WinFsp adapter accepts caller-supplied read-only turns under its
 idle admission rules. An automatic policy still needs to compare live cost
-and space pressure. The explicit CPU batch verifies ownership and frees one
-mapped unit across two directory fences. Mounted latency and sustained
-settlement remain open.
+and space pressure. The explicit CPU batch verifies ownership and can free
+disjoint units in one directory across two fences. Mounted latency and
+sustained settlement remain open.
 [WinFsp quote admission](WINFSP_OWNED_CONTROLLER.md#content-events-and-bounded-work) ·
-[Interior retirement evidence](evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
+[Interior retirement evidence](evidence/cloud-dense-grouped-retirement-2026-12-04.json)
 
 The cloud indexed comparison checks changed ownership and leaf bindings
 against the full CPU recovery oracle. The next attach work needs a

@@ -584,19 +584,23 @@ uses the same bounded scan and exact-checkpoint reader policy. In its final
 turn, the serialized owner confirms both selector copies and both paged root
 copies, then passes the completed census directly to the allocator. The
 allocator checks ownership revision, both allocation anchors and the affected
-directory pair under its exclusive lock. It can retire the first mapped unit
-in a protected-window gap and verifies both directory copies after their
-separate write fences. A successful turn releases at most 64 KiB of mapped
-allocation and leaves physical EOF in place. Subsequent tail work can shorten
-the file separately. If the allocator needs a fresh write grant, it requests
-the existing EOF during preflight. The first-gap batch defers a removal that
-would traverse multiple empty trailing directories.
+directory pair under its exclusive lock. With the default limit it retires
+the first mapped unit in a protected-window gap. With an explicit unit
+limit it can include further gaps from the same physical directory. The
+caller bounds retained ranges, and a changed unit limit discards partial
+work. The allocator verifies both directory copies after their separate
+write fences. A completed batch makes measured bytes reusable at existing
+EOF. Subsequent tail work can shorten the file separately. If the allocator
+needs a fresh write grant, it requests the existing EOF during preflight.
+The batch defers a removal that would traverse multiple empty trailing
+directories.
 
 An old or untracked reader, a stale census, an unsettled map or a failed
 preflight defers the update. Failure after the update starts fences the
 session for independent recovery. The explicit batch admits readers of the
 exact current checkpoint. WinFsp continues to expose the read-only quote.
 [Live retirement batch evidence](evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
+[Same-directory comparison](evidence/cloud-dense-grouped-retirement-2026-12-04.json)
 
 Ordinary indexed namespace and file mutations that extend the append floor
 return `NativeFsCommit::indexed_append`. Its `image` identifies the image

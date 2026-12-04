@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "e0d2a6e910ebfb5f00d39a477c49f11d1b98955c",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_session.hpp": "7784492eecf04316ce584b18b8f5087849d03ced",
+    "src/dense_volume_backing.cpp": "7168243ed74f258c4d5dbaf59e82d6899b8f28b9",
+    "src/dense_volume_backing.hpp": "8ceaf517e8931186910624f8495cb3420eed6520",
+    "src/native_session.cpp": "fab75bc4179c06abf4d28de417148d519d150e72",
+    "src/native_volume_file.cpp": "333c6e467014b1c9e948a669ba7b5ab117068241",
+    "src/native_volume_file_reclaimer.hpp": "b15025b3bf87cc79ad371fc86b67eb01f31229b4",
+    "tests/test_native_volume_file.cpp": "ce4012db3e10bd2140eb3708378866d1139f5202"
+  },
+  "matched_capacity": [
+    {
+      "failure_unit_bytes": 4096,
+      "reclaimed_bytes": 196608,
+      "one_unit_transactions": {"read_bytes": 543264, "directory_write_bytes": 832, "fences": 6, "turns": 28},
+      "single_directory_transaction": {"read_bytes": 181088, "directory_write_bytes": 288, "fences": 2, "turns": 10}
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "reclaimed_bytes": 589824,
+      "one_unit_transactions": {"read_bytes": 1629728, "directory_write_bytes": 2432, "fences": 18, "turns": 89},
+      "single_directory_transaction": {"read_bytes": 181088, "directory_write_bytes": 288, "fences": 2, "turns": 10}
+    }
+  ],
+  "measurement": "An independent durable census matched the first mapped gaps through a disjoint interval. Repeated one-unit and grouped arms retained two current readers and reclaimed exactly that prefix. An eight-work pending turn and nine-work confirmation were common to both arms. Read bytes cover scan and confirmation while excluding fixture work, snapshot creation and the subsequent payload checks. Reclaimed bytes and physical EOF were measured separately.",
+  "portable_tests": {
+    "raw_native_volume_and_mirrored_payloads_passed": 16,
+    "codec_enabled_native_volume_and_mirrored_payloads_passed": 16,
+    "dense_session_checks": {"raw": 2533, "codec_enabled": 3527},
+    "matched_observations_in_both_builds": true
+  },
+  "windows_cross_syntax": {"status": "passed", "toolchain": "llvm-mingw 20261202 x86_64 UCRT", "translation_units": 4},
+  "linux_sanitizers": {
+    "compiler": "Clang 23.1.7",
+    "instrumentation": ["address", "undefined behavior", "leak detection"],
+    "suites_passed": 3,
+    "dense_session_checks": 3527,
+    "matched_observations": true
+  },
+  "recovery": {
+    "failure_units_bytes": [4096, 65536],
+    "interrupted_operations": ["first directory write", "first fence", "second directory write", "second fence"],
+    "failure_modes": 3,
+    "unique_cuts": 24,
+    "allocation_outcomes": "Each cut recovered the entire proposed batch or its predecessor, with every noncandidate mapping unchanged.",
+    "controls": ["retained current readers", "foreground write through the same successful session", "independent writable reopen", "unreadable directory before and after the fences", "zero and changed unit limits", "superseded reader", "additional workspace exhaustion", "cross-directory exclusion"]
+  },
+  "scope": "Modeled ordinary dense volume with an explicit retirement request. Installed callback wait, allocation lock hold and sustained mounted settlement remain hardware qualification."
+}

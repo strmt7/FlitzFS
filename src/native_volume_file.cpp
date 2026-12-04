@@ -80,10 +80,15 @@ struct NativeDenseInteriorScan::Impl {
   std::uint64_t protected_end=0;
   std::size_t allocation_ranges=0;
   bool protected_boundaries=false;
+  const std::uint64_t maximum_retired_units;
 
-  Impl(NativeDenseInteriorSource from,const NativeVolumeSelection& selected,const std::shared_ptr<StoreByteIo>& backing)
-      :source(from),selection(selected),image(backing) {}
-  std::size_t intervals() const noexcept {return protected_windows.size()+candidates.size()+allocation_ranges;}
+  Impl(NativeDenseInteriorSource from,const NativeVolumeSelection& selected,const std::shared_ptr<StoreByteIo>& backing,
+      std::uint64_t retired_units)
+      :source(from),selection(selected),image(backing),maximum_retired_units(retired_units) {}
+  std::size_t intervals() const noexcept {
+    const auto additional=allocator?allocator->additional_retirement_ranges():0;
+    return protected_windows.size()+candidates.size()+allocation_ranges+additional;
+  }
 };
 NativeDenseInteriorScan::NativeDenseInteriorScan() noexcept=default;
 NativeDenseInteriorScan::~NativeDenseInteriorScan()=default;
@@ -449,8 +454,13 @@ std::optional<NativeDenseReaderOwnership> NativeVolumeFileReclaimer::observe_den
 }
 NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclaim(const NativeFilesystemWriter& writer,
     const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,NativeDenseInteriorSource source,
+    NativeDenseInteriorScan& scan,std::uint64_t maximum_work,std::size_t maximum_intervals,bool allow_current_readers) const {
+  return advance_dense_interior_scan(writer,head,image,source,scan,maximum_work,maximum_intervals,allow_current_readers,0,nullptr);
+}
+NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_scan(const NativeFilesystemWriter& writer,
+    const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,NativeDenseInteriorSource source,
     NativeDenseInteriorScan& scan,std::uint64_t maximum_work,std::size_t maximum_intervals,bool allow_current_readers,
-    NativeDenseInteriorScan* confirmed_scan) const {
+    std::uint64_t maximum_retired_units,NativeDenseInteriorScan* confirmed_scan) const {
   using Result=NativeDenseInteriorProgress;
   using Metadata=PagedPhysicalInspection::MetadataProgress;
   constexpr auto unit=kStoreCommitUnit;
@@ -469,9 +479,10 @@ NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclai
     } else if(image.use_count()!=3)return unavailable();
     if(!dense_interior_source_ready(writer,image))return unavailable();
     if(state && (state->source!=source || state->selection!=head.selection || state->image.owner_before(image) ||
-        image.owner_before(state->image) || state->intervals()>maximum_intervals))return unavailable();
+        image.owner_before(state->image) || state->intervals()>maximum_intervals ||
+        state->maximum_retired_units!=maximum_retired_units))return unavailable();
     if(!work)return pending();
-    if(!state)state=std::make_unique<NativeDenseInteriorScan::Impl>(source,head.selection,image);
+    if(!state)state=std::make_unique<NativeDenseInteriorScan::Impl>(source,head.selection,image,maximum_retired_units);
     const auto protect=[&](std::uint64_t offset,std::uint64_t bytes) {
       protect_dense_windows(state->protected_windows,offset,bytes);
       if(state->intervals()>maximum_intervals)throw DenseInteriorWorkspaceLimit{};
@@ -504,12 +515,13 @@ NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclai
       }
       if(!windows.empty())return pending();
       state->allocation_ranges=state->candidates.size();
-      state->allocator.emplace(std::exchange(state->candidates,{}));
+      state->allocator.emplace(std::exchange(state->candidates,{}),maximum_retired_units);
     }
 
     std::optional<NativeDenseInteriorEstimate> estimate;
     if(state->allocation_ranges) {
-      const auto step=active_->owner->dense_file->advance_interior_reclaim(*state->allocator,work);
+      const auto step=active_->owner->dense_file->advance_interior_reclaim(*state->allocator,work,
+          maximum_intervals-state->allocation_ranges);
       if(step.progress==DenseInteriorReclaimProgress::pending)return pending();
       if(!step.quote)return unavailable();
       const auto& quote=*step.quote;
@@ -533,16 +545,18 @@ NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclai
 NativeDenseInteriorRetirementStep NativeVolumeFileReclaimer::advance_dense_interior_retirement(
     const NativeFilesystemWriter& writer,const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,
     NativeDenseInteriorSource source,NativeDenseInteriorScan& scan,std::uint64_t maximum_work,
-    std::size_t maximum_intervals) const {
+    std::size_t maximum_intervals,std::uint64_t maximum_retired_units) const {
   using Scan=NativeDenseInteriorProgress;
   using Result=NativeDenseInteriorRetirementProgress;
   NativeDenseInteriorScan confirmed;
-  const auto step=advance_dense_interior_reclaim(writer,head,image,source,scan,maximum_work,maximum_intervals,true,&confirmed);
+  const auto step=advance_dense_interior_scan(writer,head,image,source,scan,maximum_work,maximum_intervals,true,
+      maximum_retired_units,&confirmed);
   if(step.progress==Scan::unavailable)return {Result::unavailable,step.work_used,0};
   if(step.progress==Scan::pending)return {Result::pending,step.work_used,0};
   if(!confirmed.impl_)return {Result::complete,step.work_used,0};
-  const auto retired=active_->owner->dense_file->retire_first_interior_slot(*confirmed.impl_->allocator);
-  return {retired,step.work_used,retired==Result::complete?kStoreCommitUnit:0};
+  auto retired=active_->owner->dense_file->retire_interior_batch(*confirmed.impl_->allocator);
+  retired.work_used=step.work_used;
+  return retired;
 }
 bool NativeVolumeFileReclaimer::dense_work_pending(const NativeFileSession& session,NativeVolumeReclaimMode mode) const {
   const auto* dense=active_->owner->dense_file;
