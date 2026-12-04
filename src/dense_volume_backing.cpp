@@ -484,14 +484,22 @@ struct DenseVolumeBacking::Impl {
     return (std::max)(physical_end,slot_end(occupied+additional));
   }
   std::optional<NativeDenseAppendEstimate> price_append(DenseLogicalRange source,std::uint64_t current_end,
-      std::uint64_t required_end,std::uint64_t* run_visits) const {
+      std::uint64_t required_end,std::uint64_t* run_visits,std::optional<NativeDenseProviderSpace> provider_space={}) const {
     NativeDenseAppendEstimate result{physical_end,geometry.physical_limit,required_end<=source.bytes};
     if(!result.image_fits)return result;
     const auto begin=source.offset+current_end,end=source.offset+required_end;
     const auto covered=begin!=end?(end-1)/unit+1-begin/unit:0;
     const auto mapped=mapped_slots(begin,end,run_visits);
     if(!mapped)return {};
-    result.file_end_bound=file_end_bound(used_slots,covered-*mapped);
+    const auto additional=covered-*mapped;
+    result.file_end_bound=file_end_bound(used_slots,additional);
+    if(provider_space && provider_space->file_end==physical_end && provider_space->provider_file_end>=physical_end) {
+      const auto slots=count_slots((std::min)(geometry.physical_limit,provider_space->provider_file_end));
+      if(additional<=slots) {
+        const auto room_for_existing=slots-additional;
+        result.minimum_retirement_bytes=(used_slots-(std::min)(used_slots,room_for_existing))*unit;
+      }
+    }
     return result;
   }
 
@@ -1380,14 +1388,15 @@ std::optional<NativeDenseReclaimEstimate> DenseVolumeBacking::estimate_reclaim(D
 }
 
 std::optional<NativeDenseAppendEstimate> DenseVolumeBacking::estimate_append(DenseLogicalRange source,
-    std::uint64_t current_end,std::uint64_t required_end,std::uint64_t maximum_run_visits) const {
+    std::uint64_t current_end,std::uint64_t required_end,std::uint64_t maximum_run_visits,
+    std::optional<NativeDenseProviderSpace> provider_space) const {
   if(!maximum_run_visits)return {};
   const std::shared_lock lock(state_->mutex);
   const auto limit=state_->geometry.logical_limit;
   if(!state_->append_accounting_ready() || source.offset>limit || source.bytes>limit-source.offset ||
       !source.bytes || source.offset%unit || source.bytes%unit || current_end>source.bytes || required_end<current_end)
     return {};
-  return state_->price_append(source,current_end,required_end,&maximum_run_visits);
+  return state_->price_append(source,current_end,required_end,&maximum_run_visits,provider_space);
 }
 
 std::optional<DenseInteriorReclaimQuote> DenseVolumeBacking::estimate_interior_reclaim(

@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 167,602 lines with no pending
+coverage. The current inventory has 504 files and 167,661 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1603,6 +1603,18 @@ for the full product criteria.
 | [Retirement cadence controls](../../tests/test_native_volume_file.cpp) | `8dc75b33783cb45a769e92c8fcb25c8008fadae4` | 1–6,293 | Use the same write trace and retirement allowance across four opportunity intervals, preserving the original per-write controls. |
 | [Retirement provider pressure](../../tests/test_native_volume_file.cpp) | `086cf70221b6439b11a3f64bc1178574ca807f07` | 1–6,344 | Apply independent provider ceilings after seeding, check the refused append without backing I/O, and recover the last acknowledged state before retrying with room restored. |
 | [Early retirement under provider pressure](../../tests/test_native_volume_file.cpp) | `2fb9e9bb93381a56b04a18469cd75be515486185` | 1–6,382 | Spend the existing allowance early after a refusal, retry the identical write once, preserve the provider ceiling and independently reopen each acknowledgement. |
+
+### Retirement shortfall for a refused append
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Refused append contract](../../include/flitzfs/native_session.hpp) | `308cb92aeb7afa72b17d1e1ada87891e35cae839` | 1–931 | Define an optional provider observation and publish its retirement lower bound alongside the existing configured-capacity estimate. |
+| [Settled allocator shortfall](../../src/dense_volume_backing.cpp) | `b2371f79eee41e841b6f48e0d640597cc3eceafe` | 1–1,592 | Reuse the counted append runs and price occupied slots against the smaller ceiling while checking the sampled EOF. |
+| [Allocator quote contract](../../src/dense_volume_backing.hpp) | `4eafd8f37056e9e78897d30c7620644a07101249` | 1–158 | Document the additional optional sample and the lower-bound result. |
+| [Session forwarding](../../src/native_session.cpp) | `4d9317a882acb9b760ebb631422db6f3cc8b28f3` | 1–2,433 | Preserve the writer, plan and append floor checks before using the sample. |
+| [Active-region quote](../../src/native_volume_file.cpp) | `ca7ce44c504fded44fa5ca38aee8f4dffc50178c` | 1–1,269 | Pass the optional sample only through the existing guarded dense quote. |
+| [Reclaimer quote contract](../../src/native_volume_file_reclaimer.hpp) | `543ba7fe2ec4959b3f867c0ebaefd6565c467eaa` | 1–120 | Document the prevalidated plan, run allowance and sample for the active region. |
+| [Shortfall and retry controls](../../tests/test_native_volume_file.cpp) | `d6ab66b02e3c21b8945f90920d0b58212f74abec` | 1–6,418 | Check geometry exhaustion and invalid samples, straddle an exact provider threshold by one byte and reprice after every early retirement without backing I/O. |
 
 ### Verification after review
 

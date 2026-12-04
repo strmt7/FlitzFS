@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "fc7f5e1459461b2a1190af0ac05b3babf0baa8d4",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_session.hpp": "308cb92aeb7afa72b17d1e1ada87891e35cae839",
+    "src/dense_volume_backing.cpp": "b2371f79eee41e841b6f48e0d640597cc3eceafe",
+    "src/dense_volume_backing.hpp": "4eafd8f37056e9e78897d30c7620644a07101249",
+    "src/native_session.cpp": "4d9317a882acb9b760ebb631422db6f3cc8b28f3",
+    "src/native_volume_file.cpp": "ca7ce44c504fded44fa5ca38aee8f4dffc50178c",
+    "src/native_volume_file_reclaimer.hpp": "543ba7fe2ec4959b3f867c0ebaefd6565c467eaa",
+    "tests/test_native_volume_file.cpp": "d6ab66b02e3c21b8945f90920d0b58212f74abec"
+  },
+  "method": "Count the additional allocation slots from the same run visits as the in-place quote. Compare the resulting slot count with the smaller of the configured and observed file-end ceilings, after verifying the sampled EOF. The mapped-byte deficit gives the minimum retirement without reading the backing.",
+  "controls": {
+    "failure_units_bytes": [4096, 65536],
+    "one_byte_below_exact_provider_threshold_requires_bytes": 65536,
+    "at_exact_provider_threshold_requires_bytes": 0,
+    "invalid_controls": [
+      "Missing observation or mismatched EOF",
+      "Reported provider ceiling below EOF",
+      "Request larger than the configured image",
+      "Request larger than the available slots even after full retirement"
+    ],
+    "pressure_arms": 16,
+    "exact_acknowledged_writes": 384,
+    "refusals_repriced_after_retirement_without_backing_io": 94,
+    "repriced_retries_with_zero_remaining_shortfall": 94,
+    "replayed_time_series_sha256": "fa4522f963412c63f9a4f8ebb55b02df1b8facdc734d7019ae5707d65d3f9c54"
+  },
+  "validation": {
+    "dense_allocation_and_session_cases_passed_in_each_build": 2,
+    "raw_codec_and_sanitized_pressure_reports_match": true,
+    "sanitizers": "AddressSanitizer, leak detection and UndefinedBehaviorSanitizer.",
+    "windows_amd64_syntax_and_documentation_check": "Passed for the changed implementation and test translation units with LLVM-MinGW 20261202."
+  },
+  "scope": "A point-in-time allocator estimate for an encoded refusal. It determines the number of mapped bytes needed under that ceiling. The allocator still needs eligible ranges and may be unable to retire the required units within the available work. Normal provider admission and recovery remain authoritative."
+}

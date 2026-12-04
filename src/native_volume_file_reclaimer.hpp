@@ -40,8 +40,13 @@ class NativeVolumeFileReclaimer final {
   std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim(std::uint64_t append_end,
       std::uint64_t copy_end_bound,std::uint32_t source_unit,std::uint64_t protected_growth,
       std::optional<std::uint64_t> maximum_run_visits) const;
+  /// Price a checkpoint-validated append in the active dense region without provider I/O.
+  /// @param[in] demand Refused append plan for the current writer.
+  /// @param[in] maximum_run_visits Budget for counting allocation runs.
+  /// @param[in] provider_space Optional ceiling and its associated physical EOF.
+  /// @return Configured-capacity estimate and optional retirement lower bound, or empty when the active map cannot be priced.
   std::optional<NativeDenseAppendEstimate> estimate_dense_append(const PagedStoreAppendDemand& demand,
-      std::uint64_t maximum_run_visits) const;
+      std::uint64_t maximum_run_visits,std::optional<NativeDenseProviderSpace> provider_space) const;
   std::optional<NativeDenseInteriorEstimate> estimate_dense_interior_reclaim(const NativeFilesystemWriter&,
       const NativeVolumeHeadInfo&,const std::shared_ptr<StoreByteIo>&,NativeDenseInteriorSource,std::uint64_t work) const;
   NativeDenseInteriorStep advance_dense_interior_reclaim(const NativeFilesystemWriter&,const NativeVolumeHeadInfo&,

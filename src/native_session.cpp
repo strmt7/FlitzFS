@@ -1001,13 +1001,14 @@ std::optional<NativeDenseReaderOwnership> NativeFileSession::observe_dense_reade
       {image,head.selection.epoch,generation});
 }
 std::optional<NativeDenseAppendEstimate> NativeFileSession::estimate_refused_dense_append(
-    const PagedStoreAppendDemand& demand,std::uint64_t maximum_run_visits) const {
+    const PagedStoreAppendDemand& demand,std::uint64_t maximum_run_visits,
+    std::optional<NativeDenseProviderSpace> provider_space) const {
   if(poisoned() || !maximum_run_visits || !impl_->persistent_reclaimer || !impl_->volume || !impl_->volume->head ||
       impl_->volume->head->info().selection.sealed_range || demand.required_end<=demand.append_floor)return {};
   const auto [image,generation]=read_ahead_checkpoint();
   if(!generation || demand.image!=image || demand.source_generation!=generation ||
       !demand.append_floor || demand.append_floor!=impl_->writer.indexed_append_floor())return {};
-  return impl_->persistent_reclaimer->estimate_dense_append(demand,maximum_run_visits);
+  return impl_->persistent_reclaimer->estimate_dense_append(demand,maximum_run_visits,provider_space);
 }
 NativeDenseReclaimAdvice NativeFileSession::advise_dense_reclaim(const NativeDenseReclaimQuery& query) const {
   if(!query.provider_file_end || query.growth_before_release>query.protected_growth)return {};

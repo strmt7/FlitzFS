@@ -1248,6 +1248,13 @@ void dense_allocation() {
     const auto occupied=io->extent();
     require(occupied==8*unit && dense->extent()==remote+unit,
         "logical gaps grew the ordinary backing");
+    const auto quote=dense->estimate_append({remote,4*unit},unit,2*unit,8,
+        NativeDenseProviderSpace{occupied,occupied+2*unit});
+    const auto too_many=dense->estimate_append({5*unit,6*unit},0,5*unit,8,
+        NativeDenseProviderSpace{occupied,occupied+2*unit});
+    require(quote && quote->image_fits && !quote->file_end_bound && quote->minimum_retirement_bytes==unit &&
+        too_many && too_many->image_fits && !too_many->file_end_bound && !too_many->minimum_retirement_bytes,
+        "retirement shortfall ignored configured backing slots or an impossible append");
     require(dense->trailing_run_start(0,3*unit)==0 &&
         dense->trailing_run_start(unit,3*unit)==unit &&
         dense->trailing_run_start(3*unit,4*unit)==4*unit,
@@ -3507,9 +3514,10 @@ void profile_dense_retirement_churn(std::uint32_t failure_unit,bool compare_cade
               trial->bytes.calls==initial_calls && trial->extent()==before_write,
               "retirement pressure changed the selected bytes or hit the wrong limit");
           const auto queries=trial->bytes.read_calls,admissions=trial->admission_calls();
-          const auto estimate=session.estimate_refused_dense_append(*error->append_demand(),64);
           const auto observed=session.observe_dense_provider_space();
+          const auto estimate=session.estimate_refused_dense_append(*error->append_demand(),64,observed);
           require(estimate && observed && estimate->image_fits && estimate->file_end_bound &&
+              estimate->minimum_retirement_bytes && *estimate->minimum_retirement_bytes>0 &&
               *estimate->file_end_bound>*provider_ceiling && observed->file_end==before_write &&
               observed->provider_file_end==*provider_ceiling && trial->bytes.read_calls==queries &&
               trial->admission_calls()==admissions && trial->bytes.calls==initial_calls,
@@ -3530,8 +3538,16 @@ void profile_dense_retirement_churn(std::uint32_t failure_unit,bool compare_cade
             ++pressure_retries;
             // Spend only the allowance from writes acknowledged since the last offer.
             const auto work=retire(units_per_write*writes_since_opportunity);
+            const auto retry_reads=trial->bytes.read_calls,retry_admissions=trial->admission_calls();
             const auto retry_calls=trial->bytes.calls;
+            const auto repriced=session.estimate_refused_dense_append(*error->append_demand(),64,observed);
+            const auto required=*estimate->minimum_retirement_bytes;
+            require(repriced && repriced->minimum_retirement_bytes==required-(std::min)(required,work.retired) &&
+                trial->bytes.calls==retry_calls && trial->bytes.read_calls==retry_reads &&
+                trial->admission_calls()==retry_admissions,"retirement did not reduce the append shortfall without I/O");
             recovered=work.retired && !attempt_write(offset,input);
+            require(recovered==(!*repriced->minimum_retirement_bytes && work.retired>0),
+                "provider result disagrees with the settled retirement shortfall");
             require(recovered || (!session.poisoned() && trial->bytes.calls==retry_calls &&
                 session.snapshot().sequence()==sequence && session.read(file,0,payload_bytes+1)==old),
                 "a second provider refusal changed the acknowledged state");
@@ -3859,6 +3875,19 @@ void dense_reclaim_growth_history() {
       const auto without_growth=control.observe_dense_provider_space();
       require(without_growth && without_growth->file_end==in_place->file_end &&
           without_growth->provider_file_end==without_growth->file_end,"zero provider growth lost the verified EOF");
+      const auto unfunded=control.estimate_refused_dense_append(*demand,64,without_growth);
+      require(unfunded && unfunded->file_end_bound==in_place->file_end_bound &&
+          unfunded->minimum_retirement_bytes && *unfunded->minimum_retirement_bytes>0 &&
+          *unfunded->minimum_retirement_bytes%kStoreCommitUnit==0 && !in_place->minimum_retirement_bytes,
+          "refused append lost its aligned retirement shortfall");
+      const auto stale_sample=control.estimate_refused_dense_append(*demand,64,
+          NativeDenseProviderSpace{without_growth->file_end-1,without_growth->provider_file_end});
+      const auto too_small=control.estimate_refused_dense_append(*demand,64,
+          NativeDenseProviderSpace{without_growth->file_end,without_growth->file_end-1});
+      const auto no_image_room=control.estimate_refused_dense_append(oversized_plan,64,without_growth);
+      require(stale_sample && too_small && no_image_room && !stale_sample->minimum_retirement_bytes &&
+          !too_small->minimum_retirement_bytes && !no_image_room->minimum_retirement_bytes,
+          "unusable capacity reported a retirement shortfall");
       copy->bytes.capacity=without_growth->file_end-1;
       require(!control.observe_dense_provider_space(),"unavailable reserve reported a provider ceiling");
       copy->bytes.capacity=*in_place->file_end_bound;
@@ -3868,6 +3897,13 @@ void dense_reclaim_growth_history() {
           restored->provider_file_end==*in_place->file_end_bound && copy->growth_samples()==samples+4 &&
           copy->bytes.read_calls==reads && copy->admission_calls()==admissions && copy->bytes.calls==prior_calls,
           "provider observations attempted admission, read payload data or missed the changed capacity");
+      const auto funded=control.estimate_refused_dense_append(*demand,64,restored);
+      const auto just_below=control.estimate_refused_dense_append(*demand,64,
+          NativeDenseProviderSpace{restored->file_end,restored->provider_file_end-1});
+      require(funded && funded->minimum_retirement_bytes==0 && just_below &&
+          just_below->minimum_retirement_bytes==kStoreCommitUnit && copy->bytes.read_calls==reads &&
+          copy->admission_calls()==admissions && copy->bytes.calls==prior_calls,
+          "retirement shortfall disagrees with the byte below the provider threshold");
       const auto written=control.write(file,0,oversized);
       require(written.bytes==oversized.size() && written.transaction.storage.physical_end==demand->required_end &&
           control.read(file,0,kNativeMaxReadBytes)==oversized && copy->peak_admitted_end()==*in_place->file_end_bound &&

@@ -186,6 +186,9 @@ struct NativeDenseAppendEstimate {
   bool image_fits=false;
   /// Empty when the configured image or backing limit cannot fund the append.
   std::optional<std::uint64_t> file_end_bound{};
+  /// Mapped bytes that would have to be retired to fit the supplied provider ceiling.
+  /// Empty without a matching sample, or if even an empty map cannot fit the append.
+  std::optional<std::uint64_t> minimum_retirement_bytes{};
 };
 /// Point-in-time ordinary-file capacity after the provider's disk reserve.
 struct NativeDenseProviderSpace {
@@ -539,9 +542,10 @@ class NativeFileSession final {
   /// Uses the settled map without provider I/O or write admission.
   /// @param[in] demand Completed encoded plan reported by a capacity refusal.
   /// @param[in] maximum_run_visits Budget for counting the append's allocation runs.
-  /// @return Configured-capacity estimate, or empty for a stale plan or unavailable accounting.
+  /// @param[in] provider_space Optional ceiling with the same physical EOF as the settled map.
+  /// @return Configured-capacity estimate and optional retirement lower bound, or empty for a stale plan or unavailable accounting.
   std::optional<NativeDenseAppendEstimate> estimate_refused_dense_append(const PagedStoreAppendDemand& demand,
-      std::uint64_t maximum_run_visits) const;
+      std::uint64_t maximum_run_visits,std::optional<NativeDenseProviderSpace> provider_space={}) const;
   /// Price a dense append opportunity on the serialized session owner.
   /// This consumes a supplied observation and makes no provider calls.
   /// @param[in] query Protected append budget, current provider ceiling and optional reader release point.

@@ -1352,9 +1352,17 @@ The explicit live interior operation can now retire disjoint proved gaps in
 one directory publication. It rechecks current readers and both root levels
 and fences the session after an uncertain allocation update. The CPU model
 compares equal released capacity, durable maps and continued writes at each
-cut. Next measure installed callback wait across caller unit limits before
-the scheduler offers this write operation.
-[Live retirement batch evidence](evidence/cloud-dense-grouped-retirement-2026-12-04.json)
+cut. Disposable mounted probes have measured a queued foreground write at
+both fences. The refused-append estimate can now price retirement against a
+supplied provider ceiling before a candidate walk. Compare that requirement
+with work earned since the last offer. Preserve normal write admission,
+and defer if pinned snapshots, workload contention or an insufficient
+allowance prevent useful retirement. Qualify sustained mixed operations,
+bounded second refusals and installed callback latency before enabling a
+scheduled offer by default.
+[Live retirement batch evidence](evidence/cloud-dense-grouped-retirement-2026-12-04.json) ·
+[Mounted write replay](evidence/cloud-mounted-retirement-aligned-write-2026-12-04.json) ·
+[Early retirement replay](evidence/cloud-dense-retirement-provider-pressure-retry-2026-12-04.json)
 
 **Missing:** pageable recovery at scale, durable progress across longer
 maintenance jobs and persistent-provider qualification.

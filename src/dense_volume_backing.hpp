@@ -112,9 +112,11 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo, public std::enable_
   /// @param[in] current_end Current image-region extent relative to its start.
   /// @param[in] required_end Planned image end relative to its start.
   /// @param[in] maximum_run_visits Budget for counting overlapping allocation runs.
-  /// @return In-place estimate, or empty for an unsettled or unavailable map.
+  /// @param[in] provider_space Optional absolute file-end ceiling sampled at the current EOF.
+  /// @return In-place estimate with the retirement lower bound when available, or empty for an unsettled or unavailable map.
   std::optional<NativeDenseAppendEstimate> estimate_append(DenseLogicalRange source,std::uint64_t current_end,
-      std::uint64_t required_end,std::uint64_t maximum_run_visits) const;
+      std::uint64_t required_end,std::uint64_t maximum_run_visits,
+      std::optional<NativeDenseProviderSpace> provider_space={}) const;
   /// Price interior retirement using the current settled allocator map without provider I/O.
   /// @param[in] ranges Ordered, disjoint, aligned logical ranges supplied by the owning filesystem.
   /// @param[in] maximum_work Shared budget for inspecting input ranges and visiting allocation runs.

@@ -654,9 +654,18 @@ generation and append floor before counting runs from the region's
 current end through the planned end. The estimate reports whether the
 configured image can fit it and, if the configured backing can fit it,
 the resulting file-end bound. The query makes no provider calls and can
-price the active image while another image is pinned. Compare its bound
-with a separate provider observation when deciding whether retry can fit.
-[In-place refusal estimate evidence](evidence/cloud-dense-refused-append-2026-12-04.json)
+price the active image while another image is pinned. A caller can pass a
+separately obtained provider observation to price the minimum mapped bytes
+that would need to retire. Compare that amount with the funded allowance
+before offering a scan. The result uses the smaller of the configured
+backing limit and the sampled ceiling, accounting for directory units and
+any partial allocation unit. Zero means the modeled append fits already.
+An unmatched EOF or an append that would exceed the available slots even
+after full retirement yields an empty retirement estimate. This calculation
+grants no reclamation or write authority. Reader ownership, actual eligible
+units and fresh provider admission still govern the operation.
+[In-place refusal estimate evidence](evidence/cloud-dense-refused-append-2026-12-04.json) ·
+[Retirement shortfall evidence](evidence/cloud-dense-retirement-shortfall-2026-12-04.json)
 
 `NativeFileSession::observe_dense_provider_space` samples disk headroom
 separately on the serialized session owner. The Windows ordinary-file
