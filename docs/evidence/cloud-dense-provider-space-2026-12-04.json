@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T00:39:02+00:00",
+  "base_commit": "91229522546c501f8f287f094a39e3517ce2a4be",
+  "base_tree": "de980e24bbd5d6cc36b92ee86f789f0ecf01de0f",
+  "source_blobs": {
+    "include/flitzfs/native_session.hpp": "9a413a3b445b5acd8d27254e16330f3e6b46fc80",
+    "src/dense_volume_backing.cpp": "a0d02fe516123ee6e0a197865b9a20a71f730221",
+    "src/dense_volume_backing.hpp": "0fe98d6794d89aee9a2e197b6c8cebcdf2711aee",
+    "src/native_session.cpp": "174449df23b16fe1fe91d40084a187a0e4670f20",
+    "src/native_volume_file.cpp": "6b6bc44062c166f8126638c923863d512ffb38d9",
+    "src/native_volume_file_reclaimer.hpp": "4aebe55d852b52c63048c194a36d806f66e31083",
+    "src/store_file.cpp": "e983baae04849a3b83b9d51805d32cfebcbda1b0",
+    "src/store_file.hpp": "f2a827e6d745bf694f6a8c8db32782a6e723598d",
+    "tests/dense_file_fixture.hpp": "86c7242309daed9eb92fe5d71be43ede63894b8a",
+    "tests/test_native_volume_file.cpp": "02cf97553147d83fbf5ad70bbddd4a57c6cfe1e1"
+  },
+  "scope": "Linux x64 Release RAM replay at 4 KiB and 64 KiB failure units, with and without Zstandard and LZ4. Windows x64 cross syntax for the ordinary-file adapter and all affected layers.",
+  "method": "Refuse an append at current EOF, compare the in-place estimate and separately sampled provider ceiling, observe insufficient reserve, reject a stale EOF, set capacity exactly to the estimated end and retry. Check that sampling issues no data I/O or admission, and repeat capacity controls with a prior reader pinned.",
+  "boundary": "The Windows implementation uses the same caller-available disk reserve as ordinary admission. Successful telemetry is point-in-time and leaves the retry to normal provider admission, which also checks memory. Installed Windows, live provider quotas and mounted client acknowledgement remain unmeasured here.",
+  "measurements": {
+    "raw": [
+      {
+        "unit": 4096,
+        "zero_growth_end": 1114112,
+        "restored_end": 1572864,
+        "actual_retry_end": 1572864
+      },
+      {
+        "unit": 65536,
+        "zero_growth_end": 2359296,
+        "restored_end": 2883584,
+        "actual_retry_end": 2883584
+      }
+    ],
+    "codecs": [
+      {
+        "unit": 4096,
+        "zero_growth_end": 1114112,
+        "restored_end": 1572864,
+        "actual_retry_end": 1572864
+      },
+      {
+        "unit": 65536,
+        "zero_growth_end": 2359296,
+        "restored_end": 2883584,
+        "actual_retry_end": 2883584
+      }
+    ]
+  },
+  "primary_sources": [
+    {
+      "published_source": "https://raw.githubusercontent.com/MicrosoftDocs/sdk-api/656e9656bfaef34dd29cd7ee9e1146aec17e924c/sdk-api-src/content/fileapi/nf-fileapi-getdiskfreespaceexw.md",
+      "sha256": "667d4350791fde6d2e26b992c7f4d04463a712d0a5cec7a4408110b8a6d08263",
+      "checked_contract": "Both free bytes available and total bytes available are relative to the calling user and can reflect per-user quotas."
+    },
+    {
+      "published_source": "https://raw.githubusercontent.com/MicrosoftDocs/sdk-api/656e9656bfaef34dd29cd7ee9e1146aec17e924c/sdk-api-src/content/winbase/ns-winbase-file_standard_info.md",
+      "sha256": "89eeff1db5614695b29965e6be0e1e270b2e22f3cb5f10df507a743c87e3588b",
+      "checked_contract": "File standard information distinguishes EOF from allocation size and supplies file type, delete state and link count."
+    }
+  ],
+  "linux_compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "linux_ctest_names": [
+    "bounded_native_filesystem",
+    "bounded_paged_object_store",
+    "bounded_paged_compact_roots",
+    "bounded_native_name_index",
+    "bounded_native_indexed_volume",
+    "bounded_native_indexed_reopen_replicas",
+    "bounded_native_indexed_inline_files",
+    "bounded_native_indexed_packed_inodes",
+    "bounded_native_indexed_ownership_shadow",
+    "bounded_native_volume_file",
+    "bounded_native_volume_file_selected_recovery",
+    "bounded_native_volume_file_repair_recovery",
+    "bounded_native_volume_file_range_publication_cuts",
+    "bounded_native_volume_file_packed_range",
+    "bounded_native_volume_file_dense_allocation",
+    "bounded_native_volume_file_dense_session",
+    "bounded_native_volume_file_dense_session_cuts",
+    "bounded_native_volume_file_dense_tail",
+    "bounded_native_volume_file_dense_cross_group",
+    "bounded_native_volume_file_catalog_ranges",
+    "bounded_native_volume_file_near_full_seal",
+    "bounded_native_volume_file_private_seal_credit",
+    "bounded_native_volume_file_sealed_ranges",
+    "bounded_native_volume_file_overwrite_rename_cuts"
+  ],
+  "linux_codecs": {
+    "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+    "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+  },
+  "linux_logs_sha256": {
+    "raw": {
+      "raw-build.log": "a8c0fb28f1311615e4f020178069117fdf03c28f805c0bc52293146848faf288",
+      "raw-tests.log": "f87dfa69d655ec021de210a5589c22a7dd4048c12db7326f4993aa3c0f60b33b"
+    },
+    "codecs": {
+      "codecs-build.log": "4b512e36dac322d217a1f85e5039ec6478e40a92fe99154acc3264a4eb5cd2e8",
+      "codecs-tests.log": "845f86b2f80341793930ff5793edc152f48f5376bebaf6c487054de4c2657adf"
+    }
+  },
+  "windows_cross_syntax": {
+    "compiler": "llvm-mingw 20261202 UCRT x86_64, clang 23.1.7",
+    "mode": "Windows x64 C++20, _WIN32_WINNT=0x0A00, documentation diagnostics as errors and normalized warning parity with the parent source",
+    "translation_units": [
+      "src/store_file.cpp",
+      "src/dense_volume_backing.cpp",
+      "src/native_volume_file.cpp",
+      "src/native_session.cpp",
+      "tests/test_native_volume_file.cpp"
+    ],
+    "unchanged_baseline_warnings": 23,
+    "logs_sha256": {
+      "windows-syntax.log": "112423c7d7cb40942efdf1f28be03a2d27ea506c86a443b6b8fd2af8f0c82dab",
+      "windows-baseline-syntax.log": "7de0203352ddd89df39a985567689c67456ebe6d005a8b7bd5d80185446b7f1b"
+    }
+  }
+}

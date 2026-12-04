@@ -840,6 +840,16 @@ The capacity-pressure rows include an inactive image pinned by a reader.
 The automatic codec control uses the exact plan returned in each build.
 [In-place estimate cases](evidence/cloud-dense-refused-append-2026-12-04.json)
 
+Read `dense_provider_space` from the same volume-file replay to compare
+the original EOF, the restored provider ceiling and the actual EOF after
+retry. At both failure units, the fixture samples zero growth, removes
+the available reserve, checks a mismatched EOF and restores just enough
+capacity for retry. On a qualified Windows file, record the sample and
+estimate under the same serialized owner, then record admission and
+acknowledgement separately. Repeat across provider-space changes with
+the admitted failure-unit and filesystem geometry recorded.
+[Ordinary-file headroom controls](evidence/cloud-dense-provider-space-2026-12-04.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite

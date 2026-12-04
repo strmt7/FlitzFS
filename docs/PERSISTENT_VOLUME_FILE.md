@@ -559,6 +559,25 @@ price the active image while another image is pinned. Compare its bound
 with a separate provider observation when deciding whether retry can fit.
 [In-place refusal estimate evidence](evidence/cloud-dense-refused-append-2026-12-04.json)
 
+`NativeFileSession::observe_dense_provider_space` samples disk headroom
+separately on the serialized session owner. The Windows ordinary-file
+provider checks EOF on its exclusive handle, queries free bytes available
+to the caller on its pinned volume, subtracts the same reserve used at
+write admission and caps the result at the provider's file limit. An
+unavailable sample is empty when the reserve is already short, the EOF
+differs or the backing lacks the capability. A sample with equal EOF and
+provider ceiling means the provider's reported growth is zero. Volume
+query failures and disconnected handles can raise an I/O error.
+
+When comparing with `estimate_refused_dense_append`, confirm both results
+refer to the same EOF and use the same serialized session state. A bound
+above the observed ceiling identifies disk pressure. A bound within the
+ceiling still needs write admission because free bytes and memory can
+change before the retry. The sample makes no changes to the backing or
+published checkpoint.
+[Provider headroom replay](evidence/cloud-dense-provider-space-2026-12-04.json) ·
+[Microsoft free space API](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getdiskfreespaceexw)
+
 A subsequent signed-driver guest trace mounted each backing for three
 cycles with two files totaling 725,104 logical bytes after every burst.
 Each cycle wrote and flushed 16 revisions. The later cycles deleted and

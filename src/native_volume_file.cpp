@@ -310,6 +310,11 @@ std::optional<NativeDenseFileSpace> NativeVolumeFileReclaimer::dense_file_space(
   const auto* dense=active_->owner->dense_file;
   return dense?std::optional{dense->file_space()}:std::nullopt;
 }
+std::optional<NativeDenseProviderSpace> NativeVolumeFileReclaimer::observe_dense_provider_space() const {
+  const auto* dense=active_->owner->dense_file;
+  if(!dense || phase_==Phase::failed || phase_==Phase::uncertain)return {};
+  return dense->observe_provider_space();
+}
 std::optional<NativeDenseSealFootprint> NativeVolumeFileReclaimer::estimate_dense_seal_footprint(
     const NativeFileSession& session) const {
   const auto* dense=active_->owner->dense_file;

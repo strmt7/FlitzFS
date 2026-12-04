@@ -157,6 +157,13 @@ struct NativeDenseAppendEstimate {
   /// Empty when the configured image or backing limit cannot fund the append.
   std::optional<std::uint64_t> file_end_bound{};
 };
+/// Point-in-time ordinary-file capacity after the provider's disk reserve.
+struct NativeDenseProviderSpace {
+  /// Verified physical EOF in bytes.
+  std::uint64_t file_end=0;
+  /// Sampled absolute file end, equal to EOF when the provider has zero growth headroom.
+  std::uint64_t provider_file_end=0;
+};
 /// Current byte budgets for a preserved-encoding dense image copy.
 struct NativeDenseReclaimEstimate {
   std::uint64_t source_append_end=0,source_mapped_bytes=0,copy_end_bound=0;
@@ -172,7 +179,7 @@ struct NativeDenseReclaimEstimate {
 };
 struct NativeDenseReclaimQuery {
   std::uint64_t protected_growth=0,maximum_run_visits=0;
-  // Current provider ceiling expressed as an absolute admitted file end.
+  // Current provider ceiling expressed as an absolute file end.
   std::optional<std::uint64_t> provider_file_end{};
   // Empty retains the source through the burst. Otherwise this prices
   // the protected append completed before the source range retires.
@@ -356,6 +363,12 @@ class NativeFileSession final {
   NativeVolumeSpace indexed_volume_space() const;
   // Reports the packed backing independently of the mounted namespace usage.
   std::optional<NativeDenseFileSpace> dense_file_space() const;
+  /// Sample ordinary-file disk headroom on the serialized session owner.
+  /// The provider verifies the current EOF and applies its volume reserve and file limit.
+  /// The sample leaves admission to the next write, including checks for live memory and disk space.
+  /// @return Current EOF and sampled maximum file end, or empty when unavailable.
+  /// @throws std::runtime_error If the provider cannot query the opened volume or its lifetime ends.
+  std::optional<NativeDenseProviderSpace> observe_dense_provider_space() const;
   /// Estimate the file-backed seal from the current allocation and rewrite plan.
   /// Call on the serialized session owner. This issues no provider I/O or admission.
   /// @return Settled dense footprint estimate, or an empty value if no seal can be priced.

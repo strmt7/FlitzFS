@@ -560,9 +560,16 @@ available. The fixture distinguished an external provider refusal from
 the dense backing's configured limit. For the automatic-policy control,
 a 256 KiB payload consumed 640 KiB of protected space with codec-free
 fallback and 128 KiB with Zstandard. Both retries matched their predicted
-backing ends. Measure provider headroom from the opened file before
-applying these results on a mounted trace.
+backing ends.
 [In-place refusal and provider-capacity replay](evidence/cloud-dense-refused-append-2026-12-04.json)
+
+The provider query now pairs the opened file's EOF with the disk ceiling
+after reserve. Both RAM geometries matched that ceiling after capacity
+expanded to the predicted retry end. They also distinguished zero growth
+from insufficient reserve and verified that the sample made no write
+admission. The installed trace still needs to compare observed headroom,
+admission and acknowledged writes on the same qualified file and client.
+[Ordinary-file provider headroom](evidence/cloud-dense-provider-space-2026-12-04.json)
 
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call

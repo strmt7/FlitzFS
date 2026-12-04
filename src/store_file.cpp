@@ -116,7 +116,8 @@ std::wstring volume_root_from_path(std::wstring_view actual) {
 bool local_volume_drive(UINT type) noexcept {
   return type==DRIVE_FIXED || type==DRIVE_REMOVABLE;
 }
-std::uint64_t available_volume_growth(const std::wstring& volume,const VolumeFileLifetime* lifetime=nullptr) {
+std::optional<std::uint64_t> available_volume_growth(const std::wstring& volume,
+    const VolumeFileLifetime* lifetime=nullptr) {
   if(lifetime)lifetime->check();
   ULARGE_INTEGER available{},capacity{};
   const auto queried=GetDiskFreeSpaceExW(volume.c_str(),&available,&capacity,nullptr);
@@ -126,11 +127,12 @@ std::uint64_t available_volume_growth(const std::wstring& volume,const VolumeFil
   // Small removable media need a reserve related to their capacity. Protect
   // larger volumes with the same reserve used by the file adapter.
   const auto reserve=(std::min)(kReserve,capacity.QuadPart/16+(capacity.QuadPart%16!=0));
-  if(available.QuadPart<reserve)fail("insufficient verified volume reserve");
+  if(available.QuadPart<reserve)return {};
   return available.QuadPart-reserve;
 }
 void admit_volume_space(const std::wstring& volume,std::uint64_t growth,const VolumeFileLifetime& lifetime) {
-  if(growth>available_volume_growth(volume,&lifetime))fail("insufficient verified volume reserve");
+  const auto available=available_volume_growth(volume,&lifetime);
+  if(!available || growth>*available)fail("insufficient verified volume reserve");
 }
 void pin_volume_directory(PinnedDirectory& pinned,std::filesystem::path file) {
   file.make_preferred();
@@ -443,6 +445,15 @@ class Output final:public NativeVolumeRangeIo
     std::lock_guard lock(mutex_);
     return ordinary_file_allocation(expected);
   }
+  std::optional<std::uint64_t> observe_growth_end(std::uint64_t expected) const override {
+    std::lock_guard lock(mutex_);
+    if(!has_writer() || expected>capacity_ || !ordinary_file_allocation(expected))return {};
+    MaintenanceBackingCall observed(MaintenanceBackingOperation::control);
+    const auto growth=available_volume_growth(parent_pin_.volume_root,&volume_lifetime_);
+    observed.complete();
+    if(!growth)return {};
+    return expected+(std::min)(*growth,capacity_-expected);
+  }
   void shorten_file(std::uint64_t expected,std::uint64_t retained) override {
     std::lock_guard lock(mutex_);
     if(!has_writer() || !contract_.isolated_tail_truncation || retained<kStoreCommitUnit ||
@@ -720,8 +731,9 @@ VolumeFileDestination volume_file_destination(const std::filesystem::path& path)
   PinnedDirectory pinned;
   pin_volume_directory(pinned,path);
   const auto available=available_volume_growth(pinned.volume_root);
+  if(!available)fail("insufficient verified volume reserve");
   const auto geometry=query_volume_file_geometry(pinned.handle,pinned.volume_root);
-  return {std::move(pinned.volume_root),available,geometry};
+  return {std::move(pinned.volume_root),*available,geometry};
 }
 std::shared_ptr<StoreByteIo> new_volume_file(const std::filesystem::path& path,StoreIoContract c,std::uint64_t limit,
     std::wstring_view expected_volume) {

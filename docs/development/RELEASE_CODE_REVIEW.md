@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 161,563 lines with no pending
+coverage. The current inventory has 501 files and 161,645 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -822,6 +822,16 @@ original baseline.
 | [In-place reclaimer route](../../src/native_volume_file_reclaimer.hpp) | `f85cfd4a75d66beffd96ee75a630c70c1c5bb14d` | 1–90 | Forward complete demand to the current active image range. |
 | [In-place region pricing](../../src/native_volume_file.cpp) | `fc7ef753bc1f4ee0543023112fd3ca163d8db457` | 1–982 | Use the active extent for the allocation count while preserving pinned ranges. |
 | [Bound in-place refusal controls](../../tests/test_native_volume_file.cpp) | `2d4fdca0c770f70aabe8ce6c8d9102366e540bfc` | 1–5,463 | Replay exact bounds and pressure limits with stale floor, image and generation controls and separate codec builds. |
+| [Dense provider observation contract](../../include/flitzfs/native_session.hpp) | `9a413a3b445b5acd8d27254e16330f3e6b46fc80` | 1–769 | Express point-in-time ordinary-file growth as an absolute end separately from configured-capacity estimates. |
+| [Dense provider observation](../../src/dense_volume_backing.cpp) | `a0d02fe516123ee6e0a197865b9a20a71f730221` | 1–1,418 | Check settled ownership under the allocation map lock and match the provider observation to the current physical EOF. |
+| [Dense provider observation route](../../src/dense_volume_backing.hpp) | `0fe98d6794d89aee9a2e197b6c8cebcdf2711aee` | 1–89 | Keep provider telemetry separate from allocation map pricing. |
+| [Session provider observation](../../src/native_session.cpp) | `174449df23b16fe1fe91d40084a187a0e4670f20` | 1–2,308 | Sample only from a managed session that can use persistent reclamation. |
+| [Reclaimer provider observation](../../src/native_volume_file.cpp) | `6b6bc44062c166f8126638c923863d512ffb38d9` | 1–987 | Reject failed or uncertain handoffs and retain the pinned reader while sampling the active backing. |
+| [Reclaimer provider observation route](../../src/native_volume_file_reclaimer.hpp) | `4aebe55d852b52c63048c194a36d806f66e31083` | 1–91 | Forward the optional whole-file observation to the dense backing. |
+| [Ordinary provider growth observation](../../src/store_file.cpp) | `e983baae04849a3b83b9d51805d32cfebcbda1b0` | 1–755 | Match the exclusive opened EOF, reuse admission reserve on the pinned volume and bound the absolute end without admitting a write. |
+| [Optional provider growth capability](../../src/store_file.hpp) | `f2a827e6d745bf694f6a8c8db32782a6e723598d` | 1–81 | Report an absolute ceiling for a matching EOF, with no observation by default. |
+| [RAM provider observations](../../tests/dense_file_fixture.hpp) | `86c7242309daed9eb92fe5d71be43ede63894b8a` | 1–100 | Sample the current provider ceiling under the fixture lock and count these calls independently of admission. |
+| [Provider space replay](../../tests/test_native_volume_file.cpp) | `02cf97553147d83fbf5ad70bbddd4a57c6cfe1e1` | 1–5,483 | Compare zero growth, short reserve and mismatched EOF, then admit the retry at the newly observed ceiling. Cover both failure units and pinned readers. |
 | [Shadow opportunity SDK fixture](../../tests/test_winfsp_controller.cpp) | `7ad0691b6d4454e7f9800aa9859279d8bb17850a` | 1–5,824 | Check stale and foreground refusal, attach a fresh observation and replay the existing compaction and reopen. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |

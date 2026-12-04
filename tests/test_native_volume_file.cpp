@@ -2875,6 +2875,10 @@ void dense_reclaim_capacity() {
               in_place->file_end_bound.has_value()==(pressure==Pressure::backing) &&
               (pressure!=Pressure::backing || *in_place->file_end_bound>backing_limit),
               "refused append estimate did not distinguish the three capacity limits");
+          const auto provider=session.observe_dense_provider_space();
+          require(provider && provider->file_end==in_place->file_end && provider->provider_file_end==backing->bytes.capacity &&
+              backing->bytes.read_calls==queries && backing->admission_calls()==admissions && backing->bytes.calls==calls,
+              "provider observation lost the current EOF or attempted admission while a prior reader was pinned");
           std::cout<<"dense_refusal_pressure unit="<<unit<<" pressure="<<static_cast<unsigned>(pressure)<<" early="<<early
               <<" image_fits="<<in_place->image_fits<<" projected_end="<<in_place->file_end_bound.value_or(0)
               <<" provider_ceiling="<<backing_limit<<'\n';
@@ -3188,12 +3192,12 @@ void dense_reclaim_growth_history() {
             copy->bytes.calls==prior_calls && control.indexed_volume_space().free_bytes==space.free_bytes &&
             control.read(file,0,kNativeMaxReadBytes)==expected,"provider refusal changed the acknowledged state or lost its demand");
       }
-      const auto reads=copy->bytes.read_calls,admissions=copy->admission_calls();
+      const auto reads=copy->bytes.read_calls,admissions=copy->admission_calls(),samples=copy->growth_samples();
       const auto in_place=control.estimate_refused_dense_append(*demand,64);
       require(in_place && in_place->image_fits && in_place->file_end_bound &&
           in_place->file_end==copy->extent() && *in_place->file_end_bound>copy->extent() &&
           *in_place->file_end_bound<=capacity && copy->bytes.read_calls==reads &&
-          copy->admission_calls()==admissions && copy->bytes.calls==prior_calls,
+          copy->admission_calls()==admissions && copy->growth_samples()==samples && copy->bytes.calls==prior_calls,
           "exact refusal did not price current allocation without provider I/O");
       auto stale=*demand;
       stale.image=id(84);
@@ -3204,11 +3208,25 @@ void dense_reclaim_growth_history() {
       const auto overflow=control.estimate_refused_dense_append(oversized_plan,64);
       require(overflow && !overflow->image_fits && !overflow->file_end_bound,
           "in-place refusal estimate ignored the configured image limit");
+      const auto without_growth=control.observe_dense_provider_space();
+      require(without_growth && without_growth->file_end==in_place->file_end &&
+          without_growth->provider_file_end==without_growth->file_end,"zero provider growth lost the verified EOF");
+      copy->bytes.capacity=without_growth->file_end-1;
+      require(!control.observe_dense_provider_space(),"unavailable reserve reported a provider ceiling");
       copy->bytes.capacity=*in_place->file_end_bound;
+      require(!copy->observe_growth_end(without_growth->file_end-1),"provider sampled against a stale EOF");
+      const auto restored=control.observe_dense_provider_space();
+      require(restored && restored->file_end==without_growth->file_end &&
+          restored->provider_file_end==*in_place->file_end_bound && copy->growth_samples()==samples+4 &&
+          copy->bytes.read_calls==reads && copy->admission_calls()==admissions && copy->bytes.calls==prior_calls,
+          "provider observations attempted admission, read payload data or missed the changed capacity");
       const auto written=control.write(file,0,oversized);
       require(written.bytes==oversized.size() && written.transaction.storage.physical_end==demand->required_end &&
           control.read(file,0,kNativeMaxReadBytes)==oversized && copy->peak_admitted_end()==*in_place->file_end_bound &&
           !control.estimate_refused_dense_append(*demand,64),"retry disagrees with the estimate or retained stale advice");
+      const auto after_retry=control.observe_dense_provider_space();
+      require(after_retry && after_retry->file_end==restored->provider_file_end &&
+          after_retry->provider_file_end==after_retry->file_end,"provider did not observe the new EOF after retry");
       control.cleanup(file,false);
       control.close(file);
       std::cout<<"dense_append_demand unit="<<unit<<" live_floor="<<before_noop<<" reopened_floor="<<floor
@@ -3216,6 +3234,8 @@ void dense_reclaim_growth_history() {
       std::cout<<"dense_refused_append unit="<<unit<<" floor="<<floor<<" current_end="<<in_place->file_end
           <<" projected_end="<<*in_place->file_end_bound<<" admitted_end="<<copy->peak_admitted_end()
           <<" live_receipt_current="<<live_estimate.has_value()<<'\n';
+      std::cout<<"dense_provider_space unit="<<unit<<" zero_growth_end="<<without_growth->provider_file_end
+          <<" restored_end="<<restored->provider_file_end<<" actual_retry_end="<<after_retry->file_end<<'\n';
     }
 
     const auto expanded=write(kNativeExtentBytes-80,data(80,1122),with_storage);

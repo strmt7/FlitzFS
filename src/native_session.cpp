@@ -843,6 +843,10 @@ std::optional<NativeDenseFileSpace> NativeFileSession::dense_file_space() const 
   const auto& self=ready();
   return self.persistent_reclaimer?self.persistent_reclaimer->dense_file_space():std::nullopt;
 }
+std::optional<NativeDenseProviderSpace> NativeFileSession::observe_dense_provider_space() const {
+  if(poisoned() || !impl_->persistent_reclaimer)return {};
+  return impl_->persistent_reclaimer->observe_dense_provider_space();
+}
 std::optional<NativeDenseSealFootprint> NativeFileSession::estimate_dense_seal_footprint() const {
   if(poisoned() || !impl_->persistent_reclaimer)return {};
   return impl_->persistent_reclaimer->estimate_dense_seal_footprint(*this);

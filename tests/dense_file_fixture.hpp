@@ -33,6 +33,10 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
     const std::lock_guard lock(mutex_);
     return admission_calls_;
   }
+  std::uint64_t growth_samples() const {
+    const std::lock_guard lock(mutex_);
+    return growth_samples_;
+  }
   void read_exact(std::uint64_t offset,std::span<std::byte> out) const override {
     const std::lock_guard lock(mutex_);
     bytes.read_exact(offset,out);
@@ -53,6 +57,12 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   }
   std::optional<std::uint64_t> allocated_file_bytes(std::uint64_t expected) const override {
     return expected==extent()?std::optional{expected}:std::nullopt;
+  }
+  std::optional<std::uint64_t> observe_growth_end(std::uint64_t expected) const override {
+    const std::lock_guard lock(mutex_);
+    ++growth_samples_;
+    if(expected!=bytes.extent() || bytes.capacity<expected)return {};
+    return bytes.capacity;
   }
   void shorten_file(std::uint64_t expected,std::uint64_t retained) override {
     const std::lock_guard lock(mutex_);
@@ -83,6 +93,7 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   std::uint64_t admitted_end_=0;
   std::uint64_t peak_admitted_end_=0;
   std::uint64_t admission_calls_=0;
+  mutable std::uint64_t growth_samples_=0;
   mutable std::mutex mutex_;
 };
 

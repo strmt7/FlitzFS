@@ -1380,6 +1380,15 @@ NativeDenseFileSpace DenseVolumeBacking::file_space() const {
       state_->file ? state_->file->allocated_file_bytes(state_->physical_end) : std::nullopt};
 }
 
+std::optional<NativeDenseProviderSpace> DenseVolumeBacking::observe_provider_space() const {
+  const std::shared_lock lock(state_->mutex);
+  if(!state_->append_accounting_ready() || !state_->file)return {};
+  const auto current_end=state_->physical_end;
+  const auto provider_end=state_->file->observe_growth_end(current_end);
+  if(!provider_end || *provider_end<current_end)return {};
+  return NativeDenseProviderSpace{current_end,*provider_end};
+}
+
 bool DenseVolumeBacking::tail_work_pending(std::uint64_t budget) const {
   return state_->tail_settled() &&
       (state_->anchor.move || state_->shorten_to(budget).has_value() || state_->tail_move(budget).has_value());

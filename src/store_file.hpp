@@ -17,6 +17,12 @@ class DenseFileTailIo {
  public:
   virtual ~DenseFileTailIo()=default;
   virtual std::optional<std::uint64_t> allocated_file_bytes(std::uint64_t expected_end) const=0;
+  // Return an absolute file end after the provider reserve, for matching EOF.
+  // This observation neither admits growth nor changes the file.
+  virtual std::optional<std::uint64_t> observe_growth_end(std::uint64_t expected_end) const {
+    (void)expected_end;
+    return {};
+  }
   virtual void shorten_file(std::uint64_t expected_end,std::uint64_t retained_end)=0;
 };
 std::shared_ptr<StoreByteIo> new_store_file(const std::filesystem::path&,StoreIoContract);
