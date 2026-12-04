@@ -238,6 +238,13 @@ execution and mounted client behavior in the Windows hardware run.
    15% fewer backing calls at the same byte count and retains the full audit
    before and after the provider's fences.
    [Paired stripe and reopen evidence](../evidence/cloud-paired-stripe-audit-2026-12-03.json)
+   Keep both read paths in the sealing comparison. The private probe pairs
+   adjacent target reads and falls back to one unit per read when necessary.
+   Every unit still has its own checksum, zero-tail and exact source-byte
+   comparisons. In 48 matched Linux RAM cases, new-seal verification reduced
+   aggregate target reads from 5,322 to 3,234. Keep the one-unit control, the
+   two-unit read refusal, and the changed target and source readback cases.
+   [Paired sealing verification](../evidence/cloud-paired-seal-verification-2026-12-04.json)
    Native open contexts now address their slots directly and retain a serial
    for each issuance. Verify stale aliases after reuse, provisional adoption
    and Close after a failed retirement. Compare mounted callback costs with

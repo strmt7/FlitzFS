@@ -1,6 +1,7 @@
 #include "protected_stripe_image.hpp"
 #include "store_read_scope.hpp"
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <limits>
 #include <new>
@@ -168,6 +169,9 @@ struct Stripe {
     return packs_descriptors(layout) && (index+1==stripes(layout) || (index+1)%descriptors_per_unit(layout)==0);
   }
   std::uint64_t logical_at(std::uint64_t slot) const noexcept {return (first_data()+slot)*layout.unit;}
+  std::uint64_t logical_size(std::uint64_t slot) const noexcept {
+    return (std::min)(layout.unit,layout.logical_bytes-logical_at(slot));
+  }
 };
 
 void initialize_descriptor(std::span<std::byte> descriptor,const Stripe& stripe) {
@@ -225,35 +229,59 @@ struct StripeBuffers {
   Bytes descriptor,payload,parity;
 };
 
-bool verify_stripe(const StoreByteIo& stored,const Stripe& stripe,StripeBuffers& buffers,
-    const StoreByteIo* clean_source) {
+// Verify a newly written stripe against its source before publishing any root.
+void verify_new_stripe(const StoreByteIo& stored,const Stripe& stripe,StripeBuffers& buffers,
+    const StoreByteIo& source) {
+  auto& [descriptor,payload,parity]=buffers;
+  const auto unit=stripe.layout.unit;
+  if(read_descriptor(stored,stripe,descriptor,std::span(payload).first(unit)))
+    fail("damaged descriptor in newly sealed image");
+  std::ranges::copy(descriptor,parity.begin());
+  // Retain the checked digests so the descriptor buffer can hold each source unit.
+  std::array<Digest,kProtectedStripeDataUnits> checksums;
+  for(std::uint64_t slot=0;slot<stripe.count();++slot)checksums[slot]=data_digest(descriptor,slot);
+  for(std::uint64_t i=0;i<stripe.count();) {
+    const auto units=(std::min)(std::uint64_t{2},stripe.count()-i);
+    const auto records=std::span(payload).first(units*unit);
+    const bool paired=units==2 && read_copy(stored,stripe.data_at(i),records);
+    for(std::uint64_t at=0;at<units;++at) {
+      const auto slot=i+at;
+      const auto data=records.subspan(at*unit,unit);
+      if((!paired && !read_copy(stored,stripe.data_at(slot),data)) || record_digest(data)!=checksums[slot])
+        fail("damaged data in protected image verification");
+      const auto length=stripe.logical_size(slot);
+      if(!zero(data.subspan(length)))fail("protected image nonzero tail");
+      auto source_bytes=std::span(descriptor).first(length);
+      source.read_exact(stripe.logical_at(slot),source_bytes);
+      if(!std::ranges::equal(source_bytes,data.first(length)))fail("new protected image differs from the source");
+      merge_xor(parity,data);
+    }
+    i+=units;
+  }
+  if(!read_copy(stored,stripe.parity_at(),descriptor) || !std::ranges::equal(descriptor,parity))
+    fail("damaged parity in protected image verification");
+}
+
+bool verify_stripe(const StoreByteIo& stored,const Stripe& stripe,StripeBuffers& buffers) {
   auto& [descriptor,payload,parity]=buffers;
   auto data=std::span(payload).first(stripe.layout.unit);
   auto scratch=std::span(payload).last(stripe.layout.unit);
   bool damaged=read_descriptor(stored,stripe,descriptor,scratch);
-  if(damaged && clean_source)fail("damaged descriptor in newly sealed image");
   std::ranges::copy(descriptor,parity.begin());
   const auto account=[&](std::uint64_t slot,std::span<const std::byte> bytes) {
-    const auto offset=stripe.logical_at(slot);
-    const auto length=(std::min)(stripe.layout.unit,stripe.layout.logical_bytes-offset);
-    if(!zero(bytes.subspan(length)))fail("protected image nonzero tail");
-    if(clean_source) {
-      clean_source->read_exact(offset,scratch.first(length));
-      if(!std::ranges::equal(scratch.first(length),bytes.first(length)))
-        fail("new protected image differs from the source");
-    }
+    if(!zero(bytes.subspan(stripe.logical_size(slot))))fail("protected image nonzero tail");
     merge_xor(parity,bytes);
   };
   const auto audit_one=[&](std::uint64_t slot) {
     if(!read_copy(stored,stripe.data_at(slot),data) || !check_data(data,descriptor,slot)) {
-      if(damaged || clean_source)fail("damaged data in protected image verification");
+      if(damaged)fail("damaged data in protected image verification");
       recover_data(stored,stripe,slot,descriptor,data,scratch);
       damaged=true;
     }
     account(slot,data);
   };
   for(std::uint64_t i=0;i<stripe.count();) {
-    if(clean_source || i+1==stripe.count()) {
+    if(i+1==stripe.count()) {
       audit_one(i);
       ++i;
       continue;
@@ -284,7 +312,7 @@ bool verify_stripe(const StoreByteIo& stored,const Stripe& stripe,StripeBuffers&
     i+=2;
   }
   if(!read_copy(stored,stripe.parity_at(),scratch) || !std::ranges::equal(scratch,parity)) {
-    if(damaged || clean_source)fail("damaged parity in protected image verification");
+    if(damaged)fail("damaged parity in protected image verification");
     damaged=true;
   }
   return damaged;
@@ -394,7 +422,7 @@ struct ProtectedStripeImage::SealWork::Impl {
         phase=Phase::verify;
         break;
       case Phase::verify:
-        (void)verify_stripe(*output,{layout,next_stripe++},buffers,input.get());
+        verify_new_stripe(*output,{layout,next_stripe++},buffers,*input);
         if(next_stripe==stripes(layout))phase=Phase::first_root;
         break;
       case Phase::first_root:
@@ -532,7 +560,7 @@ void ProtectedStripeImage::read_exact(std::uint64_t offset,std::span<std::byte> 
 void ProtectedStripeImage::verify_stripes() const {
   StripeBuffers buffers(layout_.unit);
   for(std::uint64_t n=0;n<stripes(layout_);++n) {
-    if(verify_stripe(*backing_,{layout_,n},buffers,nullptr))degraded_.store(true,std::memory_order_release);
+    if(verify_stripe(*backing_,{layout_,n},buffers))degraded_.store(true,std::memory_order_release);
   }
 }
 void ProtectedStripeImage::verify_all() const {

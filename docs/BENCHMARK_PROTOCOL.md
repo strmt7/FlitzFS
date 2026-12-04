@@ -412,6 +412,13 @@ offers the existing cold maintenance mode. The `quiescent_settlement` row
 reports the added copy, publication and physical retirement. The profile
 checks fixed ranges through the new selection and audits the durable image.
 
+When comparing new-seal verification, use the `prepare_image` action's
+read count within `quiescent_settlement`. Compare backing bytes, writes,
+fences and independent readback alongside it. On the 4 KiB RAM replay,
+the read count fell from 1,148 to 1,099 for PostgreSQL and from 1,128 to 1,081
+for SQLite. Both 64 KiB volume offers declined and serve as controls.
+[Matched sealing evidence](evidence/cloud-paired-seal-verification-2026-12-04.json)
+
 | Source family, earlier revision removed | Failure unit | Ordinary grouping | Sealed after the last edit | Added seal writes | Final range reads, ordinary and sealed |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | PostgreSQL | 4 KiB | 1,245,184 B | 1,114,112 B | 2,750,899 B | 272,241 B and 290,816 B |

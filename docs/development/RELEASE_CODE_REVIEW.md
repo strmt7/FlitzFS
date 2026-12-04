@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 163,235 lines with no pending
+coverage. The current inventory has 503 files and 163,291 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -673,6 +673,8 @@ original baseline.
 | [Resumed cold-image edit profile](../../tests/profile_dense_rewrite.cpp) | `292391871a35bbe17b62b581bf4e94f2ce7a93d2` | 1–355 | Reopen the selected image, apply bounded edits through an ordinary handle, and compare retained and final durable bytes. Preserve legacy command forms. [Reopen and write evidence](../evidence/cloud-cold-seal-reopen-writes-2026-12-03.json) |
 | [Protected stripe audit](../../src/protected_stripe_image.cpp) | `4ec921d3637a9d89c6d7d3fb9ebf31f4293a0750` | 1–554 | Pair independent data reads, verify both units, recover a single damaged member, and preserve the source comparison during sealing. |
 | [Protected stripe audit fixture](../../tests/test_protected_indexed_image.cpp) | `8780a225333810b7fe2573010518b9c3e1eb556c` | 1–1,357 | Bound healthy audit reads and require exact CPU recovery and degraded reporting after a corrupted paired read. [Matched reopen and fallback evidence](../evidence/cloud-paired-stripe-audit-2026-12-03.json) |
+| [Private seal verification](../../src/protected_stripe_image.cpp) | `1307f9c013742a442c2230adbc3bdcddcac48142` | 1–582 | Pair target units within one stripe, retain independent exact comparisons with the source, and keep recovery and new-seal publication decisions separate. [Matched sealing evidence](../evidence/cloud-paired-seal-verification-2026-12-04.json) |
+| [Private seal verification fixture](../../tests/test_protected_indexed_image.cpp) | `14188012b6432a8c5280cdb79d50c0d7e3fca1d2` | 1–1,383 | Count target reads before root publication, keep single-unit read compatibility, and refuse a changed target or source without selecting a root. |
 | [Native snapshot inspection access](../../include/flitzfs/native_filesystem.hpp) | `f35066e7d1fb299921047f95c038b2b8c65c9946` | 1–900 | Give the internal footprint observer access to the already reopened indexed snapshot. |
 | [Paged snapshot inspection access](../../include/flitzfs/paged_store.hpp) | `b765cc2432e05a6d157399a357e68b115a41cac9` | 1–541 | Declare the private observer access at the paged format boundary. |
 | [Paged physical inspection contract](../../src/paged_physical_inspection.hpp) | `5bf7b5842fb2379bc6a4b6183f8897bfd2a8e5ec` | 1–31 | Report primary and peer addresses and the record byte extents for accounting. |
@@ -801,6 +803,7 @@ original baseline.
 | [Healthy source and degraded repair proofs](../../src/native_filesystem.cpp) | `5e06ab0a762eb47012e51738a079150cff28f2b2` | 1–3,167 | Verify stored replicas for an exact healthy audited checkpoint and fully audit degraded and other paged images. |
 | [Fenced source recheck](../../src/volume_head.cpp) | `1d68ecb5e11ece712aef161b41cd123e471e3c48` | 1–517 | Reopen the source after the target fence, prove its protection and match the bound source before selector writes. |
 | [Cross-backing fence fault fixture](../../tests/native_fs_fixture.hpp) | `24fb4be0c06fec79732a47be721175385ca99dfb` | 1–263 | Enable source faults at the target's selected fence count. |
+| [Read size ceiling fixture](../../tests/native_fs_fixture.hpp) | `dbd7256526075454c2c5a0cda7bc5709e91f3356` | 1–265 | Model a provider that accepts single-unit reads and refuses the wider pair. |
 | [Fenced source, target and repair witnesses](../../tests/test_volume_head.cpp) | `6431e7f32df4a149147bd3b0e05524286d42c4aa` | 1–615 | Refuse late source or target loss, preserve the earlier selection and publish a verified replacement for an already degraded source. |
 | [Compaction publication source counters](../../tests/test_native_indexed_volume.cpp) | `134d75312b952c27bdb7063027f44a6db6ddb4ed` | 1–3,296 | Record source reads independently of target and selector traffic during the existing publication profile. |
 | [Reopened compaction checkpoint contract](../../include/flitzfs/native_filesystem.hpp) | `0ade6e7cd1400f90e015370a2095ae9e6733fa10` | 1–904 | Recheck a newly opened compaction checkpoint using the matching native inventory audit. |

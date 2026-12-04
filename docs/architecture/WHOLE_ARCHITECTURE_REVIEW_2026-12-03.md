@@ -134,6 +134,16 @@ parity audit. Sealed reopen calls fell from 661 to 563 for PostgreSQL and from
 readback. This isolates backing-call overhead within the existing proof.
 [Reopen pilot evidence](../evidence/cloud-paired-stripe-audit-2026-12-03.json)
 
+New seals now pair target reads during verification before root publication.
+Each unit retains its own digest, tail and byte-for-byte source checks.
+The paired verification kept the original buffers and used a fixed array
+of eight digests to reuse the descriptor storage for source reads. At
+4 KiB, the full PostgreSQL volume replay used 49 fewer backing reads during
+settlement and the SQLite replay used 47 fewer. Both had identical backing
+byte counts, barriers and independent readback. Measure the same phases on
+the declared provider when qualifying installed performance.
+[Sealing verification evidence](../evidence/cloud-paired-seal-verification-2026-12-04.json)
+
 ### 3. Group by similarity and expected time together
 
 Test whether extents that are likely to remain live together make better

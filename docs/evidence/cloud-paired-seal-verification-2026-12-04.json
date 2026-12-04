@@ -1,0 +1,263 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T09:12:49+00:00",
+  "scope": "CPU-only verification before protected stripe root publication. Matched RAM provider observations and Windows AMD64 syntax compilation.",
+  "source": {
+    "base_commit": "094bceff5908d24c22ca3ed2feaff24f55413bf3",
+    "base_tree": "21ba882f9b02c98d83e8635a6747700e4ff9b8ca",
+    "candidate_blobs": {
+      "src/protected_stripe_image.cpp": "1307f9c013742a442c2230adbc3bdcddcac48142",
+      "tests/native_fs_fixture.hpp": "dbd7256526075454c2c5a0cda7bc5709e91f3356",
+      "tests/test_protected_indexed_image.cpp": "14188012b6432a8c5280cdb79d50c0d7e3fca1d2"
+    },
+    "matched_integrated_harness_blob": "704733d2069d2d397a7fe82b90f870768ec4383d",
+    "direct_probe_source_sha256": "50ed65e708b072d5cb6941faa6644dabd2f74c4db581c4322604711dbd527ee9"
+  },
+  "method": [
+    "Compare from the first data fence through all private verification steps. Verify all bytes after opening the newly published image independently.",
+    "Use 4 KiB and 64 KiB failure units and request legacy, compact-root and packed-descriptor formats. The compact-root request uses legacy roots at 64 KiB.",
+    "Use a partial one-unit control, a full stripe followed by a five-unit stripe with a partial tail, and both frozen revision corpus byte streams.",
+    "Link both integrated arms against the same CPU codec build. Use grouped-deferred-cold and one resumed write with the earlier revision retired."
+  ],
+  "frozen_corpus_sha256": {
+    "postgresql": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+    "sqlite": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9"
+  },
+  "direct_verification_profiles": {
+    "raw": {
+      "matched_cases": 24,
+      "reduced_cases": 18,
+      "aggregate_target_reads": [
+        2661,
+        1617
+      ],
+      "raw_observations_sha256": {
+        "parent": "1951fecd441e8f67a394f957beb793adaed9cc49f471c4a3f90202ad79eeb4c5",
+        "candidate": "535e965f773947bf1f0723ff309e8924b5b1a647d9af011b65b85458decc1068"
+      }
+    },
+    "codecs": {
+      "matched_cases": 24,
+      "reduced_cases": 18,
+      "aggregate_target_reads": [
+        2661,
+        1617
+      ],
+      "raw_observations_sha256": {
+        "parent": "1951fecd441e8f67a394f957beb793adaed9cc49f471c4a3f90202ad79eeb4c5",
+        "candidate": "535e965f773947bf1f0723ff309e8924b5b1a647d9af011b65b85458decc1068"
+      }
+    },
+    "raw_and_codecs_match": true
+  },
+  "target_read_count_order": [
+    "parent",
+    "candidate"
+  ],
+  "packed_descriptor_examples": [
+    {
+      "fixture": "one-partial-unit",
+      "failure_unit": 4096,
+      "logical_bytes": 4065,
+      "verified_target_calls": [
+        3,
+        3
+      ],
+      "verified_target_bytes": 8544,
+      "verified_source_calls": 1,
+      "sealed_bytes": 20480,
+      "target_writes": 7,
+      "target_fences": 3,
+      "source_blake3": "c5f7bd4abc5c52c15b2456b45ae849d4d7ec96aa9f0fe139b9b7ddac2d52f24a",
+      "sealed_blake3": "710105a0c9c332738e945ec471db17dda89b82c4f4b10639c985f9fd55a71a11"
+    },
+    {
+      "fixture": "full-and-partial-stripe",
+      "failure_unit": 4096,
+      "logical_bytes": 53217,
+      "verified_target_calls": [
+        17,
+        11
+      ],
+      "verified_target_bytes": 62144,
+      "verified_source_calls": 13,
+      "sealed_bytes": 73728,
+      "target_writes": 14,
+      "target_fences": 3,
+      "source_blake3": "e965c08823cac1b77d68dee5482426f5639b20ba200616e632dd58a9fde2d485",
+      "sealed_blake3": "7b8d7134bf3819667a14fc7933381e9b5b9605ab74ce1be0d642d4e30a3dc50c"
+    },
+    {
+      "fixture": "held-out-postgres",
+      "failure_unit": 4096,
+      "logical_bytes": 1322159,
+      "verified_target_calls": [
+        405,
+        244
+      ],
+      "verified_target_bytes": 1505376,
+      "verified_source_calls": 323,
+      "sealed_bytes": 1515520,
+      "target_writes": 211,
+      "target_fences": 3,
+      "source_blake3": "cd3577dd49555036941d573d55522a2e211933e0f4f29f5713e9957da449dd34",
+      "sealed_blake3": "e656f477a29c59fc0fa2220c2493963a9030853e1ba14037e422d7abd636588b"
+    },
+    {
+      "fixture": "held-out-sqlite",
+      "failure_unit": 4096,
+      "logical_bytes": 1270596,
+      "verified_target_calls": [
+        389,
+        234
+      ],
+      "verified_target_bytes": 1447328,
+      "verified_source_calls": 311,
+      "sealed_bytes": 1458176,
+      "target_writes": 203,
+      "target_fences": 3,
+      "source_blake3": "61c3d3437b8ed57b6de61dde5f8300eaeb033f387d67011c44bc75cc47c5fff7",
+      "sealed_blake3": "95086671573cce3a5f31fea7725030217637a4a37d3df65d03302336563fd416"
+    },
+    {
+      "fixture": "one-partial-unit",
+      "failure_unit": 65536,
+      "logical_bytes": 65505,
+      "verified_target_calls": [
+        3,
+        3
+      ],
+      "verified_target_bytes": 131424,
+      "verified_source_calls": 1,
+      "sealed_bytes": 327680,
+      "target_writes": 7,
+      "target_fences": 3,
+      "source_blake3": "708444f6f3713fb2954d1292386674d47c0b009f5df5e5ae8e27b674b13324b0",
+      "sealed_blake3": "5772e3fc151ccd685f31c5ab617399b7a8bf78b6b1d0996d6aeea3daa5fe3cb0"
+    },
+    {
+      "fixture": "full-and-partial-stripe",
+      "failure_unit": 65536,
+      "logical_bytes": 851937,
+      "verified_target_calls": [
+        17,
+        11
+      ],
+      "verified_target_bytes": 983744,
+      "verified_source_calls": 13,
+      "sealed_bytes": 1179648,
+      "target_writes": 14,
+      "target_fences": 3,
+      "source_blake3": "95ba1cb920367a4d600a3b601faf2195b2d50db75f07f1e9138cb9da86b6ec83",
+      "sealed_blake3": "f1dbfaa50ab01e7b64f55a7213b681267f35d9630ec44aba2f1395f3afd502b1"
+    },
+    {
+      "fixture": "held-out-postgres",
+      "failure_unit": 65536,
+      "logical_bytes": 1322159,
+      "verified_target_calls": [
+        27,
+        17
+      ],
+      "verified_target_bytes": 1573920,
+      "verified_source_calls": 21,
+      "sealed_bytes": 1769472,
+      "target_writes": 19,
+      "target_fences": 3,
+      "source_blake3": "cd3577dd49555036941d573d55522a2e211933e0f4f29f5713e9957da449dd34",
+      "sealed_blake3": "98af3d78013188852e9a7db6ce38bfcf848c21aba9f230ca20139c9808139a8f"
+    },
+    {
+      "fixture": "held-out-sqlite",
+      "failure_unit": 65536,
+      "logical_bytes": 1270596,
+      "verified_target_calls": [
+        26,
+        16
+      ],
+      "verified_target_bytes": 1508384,
+      "verified_source_calls": 20,
+      "sealed_bytes": 1703936,
+      "target_writes": 18,
+      "target_fences": 3,
+      "source_blake3": "61c3d3437b8ed57b6de61dde5f8300eaeb033f387d67011c44bc75cc47c5fff7",
+      "sealed_blake3": "631b5fad9fc55b2702b987ec7be9237439fd0571a7d8f4e8c80620e4e26c0825"
+    }
+  ],
+  "integrated_volume_reuse": [
+    {
+      "fixture": "postgres",
+      "failure_unit": 4096,
+      "seal_published": true,
+      "prepare_image_read_calls": [
+        1148,
+        1099
+      ],
+      "settlement_read_bytes": 6777384,
+      "settlement_written_bytes": 2750899,
+      "settlement_fences": 36,
+      "file_bytes": 1114112,
+      "log_sha256": {
+        "parent": "86eabdee47c5b9413f99248bed8e3e83fc702c2f97996358e88c72967d90eae1",
+        "candidate": "99a89b76f03e6df907de036d6cb46691c49ea5ebe1898aa6df0f7506952a776e"
+      }
+    },
+    {
+      "fixture": "postgres",
+      "failure_unit": 65536,
+      "seal_published": false,
+      "prepare_image_read_calls": [
+        0,
+        0
+      ],
+      "settlement_read_bytes": 0,
+      "settlement_written_bytes": 0,
+      "settlement_fences": 0,
+      "file_bytes": 1441792,
+      "log_sha256": {
+        "parent": "dd9c2e3e0bf095165a57a079a219eaa13a508c1edd09049180b6c9bbf3c12f86",
+        "candidate": "dd9c2e3e0bf095165a57a079a219eaa13a508c1edd09049180b6c9bbf3c12f86"
+      }
+    },
+    {
+      "fixture": "sqlite",
+      "failure_unit": 4096,
+      "seal_published": true,
+      "prepare_image_read_calls": [
+        1128,
+        1081
+      ],
+      "settlement_read_bytes": 6187720,
+      "settlement_written_bytes": 2512493,
+      "settlement_fences": 30,
+      "file_bytes": 1048576,
+      "log_sha256": {
+        "parent": "a772e6a0abb16d61329f4f5a923288b5464d2a91cb6ba70ae9d282edae1c6db8",
+        "candidate": "3f75e996036852a2c1059d39b002611f75d76da81c642009e03f4acd49757e31"
+      }
+    },
+    {
+      "fixture": "sqlite",
+      "failure_unit": 65536,
+      "seal_published": false,
+      "prepare_image_read_calls": [
+        0,
+        0
+      ],
+      "settlement_read_bytes": 0,
+      "settlement_written_bytes": 0,
+      "settlement_fences": 0,
+      "file_bytes": 1310720,
+      "log_sha256": {
+        "parent": "d32eb345a4e345632fdef4b4ce77c47867faf3e904b0f083d099374749fb39e5",
+        "candidate": "d32eb345a4e345632fdef4b4ce77c47867faf3e904b0f083d099374749fb39e5"
+      }
+    }
+  ],
+  "qualification": {
+    "linux_tests_passed_per_profile": 8,
+    "windows_amd64_syntax": "passed",
+    "compared_fields": "The direct arms matched source reads and read bytes, target read bytes, write calls and bytes, fences, source bytes, sealed bytes and independent recovery.",
+    "fault_controls": "A provider limited to single-unit reads produced the same durable image. A changed target unit and a changed source unit each failed before a selectable root."
+  }
+}

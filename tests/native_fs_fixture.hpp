@@ -82,6 +82,7 @@ class Ram final:public StoreByteIo {
   std::uint64_t read_bytes_at_flush=0;
   std::uint64_t write_bytes=0;std::size_t flushes=0;
   std::uint64_t capacity=kStoreMaxPhysicalBytes;
+  std::size_t maximum_read_bytes=(std::numeric_limits<std::size_t>::max)();
   static constexpr auto no_read_fault=(std::numeric_limits<std::uint64_t>::max)();
   std::array<std::uint64_t,2> unreadable_offsets{no_read_fault,no_read_fault};
   mutable std::uint64_t corrupt_read_offset=no_read_fault,corrupt_read_number=0,corrupt_followup_offset=no_read_fault;
@@ -96,6 +97,7 @@ class Ram final:public StoreByteIo {
   void read_exact(std::uint64_t at,std::span<std::byte> out) const override{
     if(at>live.size() || out.size()>live.size()-at)throw std::runtime_error("RAM read");
     read_bytes+=out.size();++read_calls;
+    if(out.size()>maximum_read_bytes)throw std::runtime_error("modeled read size limit");
     const auto fence_count=read_fault_fence_backing?read_fault_fence_backing->flushes:flushes;
     const bool inject_fault=fence_count>=read_fault_after_flush;
     if(inject_fault)for(const auto offset:unreadable_offsets)

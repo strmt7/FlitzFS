@@ -239,6 +239,12 @@ void paired_stripe_copy(std::uint32_t unit) {
   }
   require(source->read_calls==data_groups && target->writes==2+data_groups+2+1,
       "private stripe copies did not combine adjacent data units");
+  const auto before_verify=target->read_calls;
+  for(unsigned stripes=0;stripes<2;++stripes)
+    require(!work.advance() && target->flushes==1,"private verification published a root before comparing all stripes");
+  const auto verified_reads=target->read_calls-before_verify;
+  require(verified_reads==data_groups+4 && source->read_calls==data_groups+full+tail,
+      "private verification did not pair target reads and compare each source unit");
   for(unsigned steps=0;!work.advance();++steps)
     require(steps<12,"paired stripe copy did not publish its roots");
   const auto sealed=work.finish();
@@ -256,6 +262,12 @@ void paired_stripe_copy(std::uint32_t unit) {
   require(recovered==bytes && sealed->occupied()==target->extent() && target->flushes==3,
       "paired stripe copy changed the verified stream or barriers");
 
+  auto limited=empty(unit);
+  limited->maximum_read_bytes=unit;
+  (void)ProtectedStripeImage::seal(source,limited,id(2),limits.maximum_physical_bytes,format);
+  require(limited->stable==target->stable && limited->flushes==3,
+      "single-unit fallback changed the sealed image or barriers");
+
   auto transient=image(target->stable,unit);
   transient->corrupt_read_offset=3*unit+17;
   transient->corrupt_read_number=1;
@@ -271,12 +283,26 @@ void paired_stripe_copy(std::uint32_t unit) {
   broken->corrupt_read_number=1;
   rejects([&]{(void)ProtectedStripeImage::seal(source,broken,id(2),limits.maximum_physical_bytes,format);},
       "paired stripe verification accepted altered readback");
-  require(broken->corrupted_read_start==3*unit && broken->flushes==1 && !source->writes &&
+  require(broken->corrupted_read_start==2*unit && broken->flushes==1 && !source->writes &&
       source->stable==bytes,"paired stripe failure reached a root or changed source bytes");
   rejects([&]{(void)ProtectedStripeImage::open(image(broken->stable,unit),limits.maximum_physical_bytes);},
       "failed stripe readback left a selectable root");
+
+  auto changed_source=image(bytes,unit);
+  auto mismatched=empty(unit);
+  changed_source->read_fault_fence_backing=mismatched.get();
+  changed_source->read_fault_after_flush=1;
+  changed_source->corrupt_read_offset=unit+17;
+  changed_source->corrupt_read_number=1;
+  rejects([&]{(void)ProtectedStripeImage::seal(changed_source,mismatched,id(2),limits.maximum_physical_bytes,format);},
+      "paired stripe verification accepted altered source readback");
+  require(changed_source->corrupted_read_start==unit && mismatched->flushes==1 &&
+      changed_source->stable==bytes,"different source bytes reached publication");
+  rejects([&]{(void)ProtectedStripeImage::open(image(mismatched->stable,unit),limits.maximum_physical_bytes);},
+      "source comparison failure left a selectable root");
   std::cout<<"paired_stripe_copy unit="<<unit<<" data_groups="<<data_groups
-      <<" protected_writes="<<target->writes<<" verified_cpu=1 bad_second_unit_refused=1\n";
+      <<" protected_writes="<<target->writes<<" verified_target_reads="<<verified_reads
+      <<" verified_cpu=1 bad_second_unit_refused=1 single_unit_fallback=1 different_source_refused=1\n";
 }
 
 void interrupted_seal(ProtectedStripeFormat format=ProtectedStripeFormat::legacy) {
