@@ -285,15 +285,22 @@ struct NativeGroupMaintenance::Impl {
   Digest prospective_key{};
   std::vector<std::uint64_t> work_ids;
   std::uint64_t last_observation=0,last_capture=0,tokens=1000000,debt=0,predicted=1000000;
+  std::uint64_t floor_generation=0;
   explicit Impl(const std::shared_ptr<detail::NativeMaintenanceSource>& s,NativeMaintenancePolicy p)
       :source(s),policy(p),automatic_compression(s->automatic_compression){}
   ~Impl(){cancel_coherence_work();}
   void cancel_coherence_work() noexcept {
     if(const auto owner=source.lock())owner->cancel_coherence_work();
   }
+  bool can_skip_at_floor(const detail::NativeMaintenanceSource& owner) const noexcept {
+    return policy.skip_groups_at_compacted_floor && phase==Phase::idle && !active_group() &&
+        !owner.coherence && !owner.coherence_writer && !owner.coherence_storage && !owner.scan_funded();
+  }
   bool discovery_pending(const NativeFilesystemWriter& writer,const detail::NativeMaintenanceSource& owner,
       StoreIdentity image_id) const noexcept {
-    if(owner.group_append_shortfall(image_id,writer.recompression_generation()))return false;
+    const auto generation=writer.recompression_generation();
+    if(owner.group_append_shortfall(image_id,generation))return false;
+    if(image==image_id && floor_generation && floor_generation==generation && can_skip_at_floor(owner))return false;
     return active_group() || (checkpoint_due && owner.scan_funded()) || phase!=Phase::idle ||
         (writer.maintenance_has_candidates() &&
         (image!=image_id || completed_sequence!=writer.maintenance_content_sequence() || new_coherence(owner,image_id)));
@@ -305,6 +312,7 @@ struct NativeGroupMaintenance::Impl {
     work_sampled_retry=false;work_sampled_key.reset();group_trial={};
     features.clear();buckets.clear();attempted.clear();attempted_order.clear();candidate_order.clear();
     candidate_index=band_offset=0;completed_sequence=0;phase=Phase::idle;state.owned_payload_bytes=0;pending_history=0;work_ids.clear();
+    floor_generation=0;
     relocated_samples.clear();
     if(keep_relocated_samples)relocated_samples.swap(representatives);
     else representatives.clear();
@@ -1717,6 +1725,10 @@ NativeMaintenanceProgress NativeGroupMaintenance::advance(const NativeMaintenanc
       if(source->coherence_compactions!=previous && !p.representatives.empty())p.checkpoint_due=true;
       p.prefer_coherence=false;
       p.state.phase=source->coherence_pending()?Phase::preparing:p.phase;
+    }else if(discovering && indexed && p.can_skip_at_floor(*source) && writer.maintenance_group_floor_reached()) {
+      p.floor_generation=writer.recompression_generation();
+      ++p.state.group_floor_refusals;
+      p.state.phase=Phase::idle;
     }else {
       if(new_catalog) {
         p.coherence_binding=source->coherence_binding;

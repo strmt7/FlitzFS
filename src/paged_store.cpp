@@ -3658,6 +3658,20 @@ std::uint64_t PagedObjectStoreWriter::compaction_savings_lower_bound(std::uint64
     return 0; // Arithmetic outside the admitted packed layout cannot justify a rewrite.
   }
 }
+bool PagedObjectStoreWriter::compacted_at_record_floor(std::uint64_t minimum_records) const noexcept {
+  if(poisoned())return false;
+  const auto& state=impl_->state;
+  if(!minimum_records || minimum_records>state.root.count || !can_reuse_query(state))return false;
+  try {
+    // The full stored length is an upper bound on the checked pre-group
+    // price. The immutable record count with zero payload is a lower
+    // bound on every post-group price under this checkpoint geometry.
+    return packed_rebuild_size(state,state.root.count,state.root.stored)==
+        packed_rebuild_size(state,minimum_records,0);
+  }catch(const std::exception&) {
+    return false;
+  }
+}
 std::uint64_t PagedObjectStoreWriter::append_floor_for_staging() const noexcept {
   return poisoned()?0:impl_->append_floor;
 }

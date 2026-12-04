@@ -603,10 +603,12 @@ execution and mounted client behavior in the Windows hardware run.
    admission, primary-only credit, schema promotion and refusal. Require
    every pinned and independently reopened binding to match its expected
    state. [Catalog publication evidence](../evidence/cloud-coherence-publish-buffers-2026-12-02.json)
-2. Build a checkpoint-bound profitability screen using the exact geometry
-   floor. Compare every decline with the existing checked oracle and
-   include a 64 KiB positive case above the floor. Re-evaluate the screen
-   on the verified generation after a content change.
+2. The opt-in profitability screen uses the exact compacted geometry and
+   expires on a different image or generation. The 64 KiB control at the
+   floor matched checked refusal with zero provider access. A later write
+   raised the same image above the floor and one profitable group published.
+   Keep the mixed Go trace as a control for geometry with room to improve.
+   [Checkpoint floor screen](../BENCHMARK_PROTOCOL.md#check-the-compacted-floor-before-group-discovery)
 3. Compare common anchors, individual extent candidates and cross-window
    groups on a held-out named tree. Advance the narrow screen through
    ordinary maintenance after exact selection, resource and retirement

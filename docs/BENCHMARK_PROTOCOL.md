@@ -1220,6 +1220,32 @@ handles and read the measured ranges twice. Grouping alone used 832
 requests and 1,294,162 bytes. The two counts give different rankings.
 [Mixed Go retirement evidence](evidence/cloud-mixed-go-retirement-2026-12-04.json)
 
+### Check the compacted floor before group discovery
+
+The opt-in screen compares the full current packed image against the
+same geometry with only the required native records and zero payload
+bytes. Group publication retains one record for each extent and the
+namespace record. Equality proves that even an ideal candidate cannot
+pass the existing strict compacted-size comparison. The proof applies
+to one image generation. Foreground deferral and active or funded advice
+retain their normal scheduling.
+
+Run `flitzfs_native_group_maintenance_tests --indexed` to compare the
+ordinary controller and the floor screen with two tiny files at 64 KiB.
+Check the proof again after a namespace update. Add a related family
+above the floor, require a published group and verify the held and selected
+bytes independently. The ordinary controller read 115,338 backing bytes
+at the floor in the codec-enabled build and 73,326 in the raw-only build.
+The screen read and wrote zero in both.
+
+Use `first-warm-floor` in the mixed Go profile to compare the screen
+with ordinary discovery at both failure units. The four partial-retirement
+replays stayed above the floor. They matched the prior grouping traffic,
+settled size and selected bytes. A tighter candidate-specific bound
+needs to price the affected records, including any anchors and index
+records a group could retire.
+[Checkpoint floor evidence](evidence/cloud-group-geometry-screen-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

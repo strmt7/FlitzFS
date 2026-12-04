@@ -833,6 +833,7 @@ class NativeFilesystemWriter final {
   std::optional<std::size_t> maintenance_changes_since(std::uint64_t,std::span<NativeExtentSelection>) const noexcept;
   bool maintenance_indexed() const noexcept;
   bool maintenance_has_candidates() const noexcept;
+  bool maintenance_group_floor_reached() const noexcept;
   std::uint64_t maintenance_sequence() const noexcept;
   StoreIdentity maintenance_identity() const noexcept;
   std::uint64_t maintenance_physical_end() const noexcept;

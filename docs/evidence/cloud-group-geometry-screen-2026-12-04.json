@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T08:18:30+00:00",
+  "base_commit": "08ea21187e252b41dcdb0d7e2a398e5a697e5a22",
+  "base_tree": "3cca86b8970ffdceb11c31a253e1aa7c9ef88871",
+  "source_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "1efec5e1546e1018b94e3c3fd0e1a4c47a90b8f4",
+    "include/flitzfs/native_maintenance.hpp": "8d63a53932fd24e1972db308067814ceaf0882c9",
+    "include/flitzfs/paged_store.hpp": "a5eac1573bc25e7b2df99be3a47858d82f403b0b",
+    "src/native_filesystem.cpp": "9220929ed54483205adf6c819abf78ce1cc523a6",
+    "src/native_maintenance.cpp": "0636f4288b8d0900a20cc28cac1d62259f91ccf0",
+    "src/paged_store.cpp": "b7da6064278931fadd38bd6c03a744438275e49c",
+    "tests/profile_dense_rewrite.cpp": "704733d2069d2d397a7fe82b90f870768ec4383d",
+    "tests/test_native_group_maintenance.cpp": "f8984fd600650a77fc3052f1b793d00993d91e4e"
+  },
+  "profile": "GCC Release and serialized checkpoint-scoped group admission on RAM-backed indexed volumes.",
+  "admission": "Optional proof requires a healthy paged checkpoint and no active or funded advice work. It expires on a different writer image or generation.",
+  "floor_tests": {
+    "codecs": {
+      "observations": {
+        "ordinary_read_bytes": 115338,
+        "screened_read_bytes": 0,
+        "geometry_refusals": 2,
+        "new_groups": 1,
+        "cpu_exact": 1,
+        "pinned_exact": 1
+      },
+      "ctest_passed": 18,
+      "log_sha256": "27e257d4a8add0489ba0a8486b827614cd39914d3527d331523e1568336cb6d1"
+    },
+    "raw": {
+      "observations": {
+        "ordinary_read_bytes": 73326,
+        "screened_read_bytes": 0,
+        "geometry_refusals": 2,
+        "new_groups": 1,
+        "cpu_exact": 1,
+        "pinned_exact": 1
+      },
+      "ctest_passed": 14,
+      "log_sha256": "0f14864f549243ebd9aaaf689b03a9b0d156fdf10fcfab222fa228cb38aa601f"
+    }
+  },
+  "mixed_go_control_commit": "08ea21187e252b41dcdb0d7e2a398e5a697e5a22",
+  "mixed_go_controls": {
+    "expire.4096.grouped": {
+      "geometry_refusals": 0,
+      "groups": 12,
+      "grouping_read_bytes": 6232234,
+      "grouping_write_bytes": 1533053,
+      "matched_log_sha256": "45f65e9aaafb38cab96f31def331b8fc3b7e8517f5d26676f2bfcb7d9206fd47"
+    },
+    "expire.4096.grouped-memory-seal-at-1": {
+      "geometry_refusals": 0,
+      "groups": 12,
+      "grouping_read_bytes": 6232234,
+      "grouping_write_bytes": 1533053,
+      "matched_log_sha256": "8358ae503d1da7a21120a991ea6c7851dafa1a08c1e802445135003eb792bc04"
+    },
+    "expire.65536.grouped": {
+      "geometry_refusals": 0,
+      "groups": 0,
+      "grouping_read_bytes": 6211973,
+      "grouping_write_bytes": 0,
+      "matched_log_sha256": "7beda180cb2040fa958a37cb4eface963c10455e59956480470e272e332e36e3"
+    },
+    "expire.65536.grouped-memory-seal-at-1": {
+      "geometry_refusals": 0,
+      "groups": 0,
+      "grouping_read_bytes": 6211973,
+      "grouping_write_bytes": 0,
+      "matched_log_sha256": "222bf39b642fa2cd445573793e81457aea331659f84921dc68a5fcdf640d378a"
+    }
+  },
+  "windows_syntax": {
+    "compiler": "LLVM MinGW Clang 23.1.7 x86_64 UCRT",
+    "warning_count": 47,
+    "baseline_warning_messages_match": true
+  },
+  "qualification": "The proof prevents an impossible strict size improvement at the floor. Published policy remains opt-in, with mixed above-floor cases continuing through checked discovery.",
+  "superseded_raw_fixture": {
+    "cause": "The first test fixture required Zstandard.",
+    "log_sha256": "4b46be22be9836d5e4255da831fbd6e1beb78ca4a40fba783b9750fc8d6780c2"
+  }
+}

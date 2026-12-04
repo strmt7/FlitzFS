@@ -1462,6 +1462,11 @@ bool NativeFilesystemWriter::maintenance_indexed() const noexcept{return !poison
 bool NativeFilesystemWriter::maintenance_has_candidates() const noexcept {
   return !poisoned() && (!impl_->indexed || impl_->indexed->extents>=2);
 }
+bool NativeFilesystemWriter::maintenance_group_floor_reached() const noexcept {
+  if(!maintenance_indexed() || impl_->indexed->extents==(std::numeric_limits<std::uint64_t>::max)())return false;
+  // Group publication keeps one record per extent and the namespace record.
+  return impl_->objects.paged_if()->compacted_at_record_floor(impl_->indexed->extents+1);
+}
 std::uint64_t NativeFilesystemWriter::maintenance_sequence() const noexcept {
   if(poisoned())return 0;
   return impl_->indexed?impl_->indexed->sequence:impl_->model.sequence;

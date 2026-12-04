@@ -63,6 +63,58 @@ struct Fixture {
     require(snapshot.read("f"+std::to_string(i),0,kNativeExtentBytes)==family(i),"automatic grouping changed bytes");snapshot.verify_all();}
 };
 
+void indexed_group_geometry_floor() {
+  constexpr std::uint32_t unit=65536;
+  constexpr StoreCompressionOptions encoding{StoreCompressionMode::automatic,3,false};
+  Fixture f(unit,0,true,encoding);
+  const Bytes tiny(143,std::byte{29});
+  put(*f.session,"small-a",tiny);
+  put(*f.session,"small-b",tiny);
+  const auto pinned=f.session->snapshot();
+  const auto reads_before=f.image->read_bytes;
+  const auto writes=f.image->calls+f.head->calls;
+  {
+    NativeGroupMaintenance ordinary(*f.session);
+    const auto checked=f.finish(ordinary);
+    require(checked.sampled_extents==2 && !checked.published_groups &&
+        f.image->calls+f.head->calls==writes,"ordinary floor control did not reach a checked refusal");
+  }
+  const auto ordinary_reads=f.image->read_bytes-reads_before;
+  NativeMaintenancePolicy policy;
+  policy.skip_groups_at_compacted_floor=true;
+  NativeGroupMaintenance screened(*f.session,policy);
+  const auto image_reads=f.image->read_calls,head_reads=f.head->read_calls;
+  auto deferred=f.clock.next();deferred.foreground_pending=true;
+  require(screened.advance(deferred,f.clock.now).deferral==NativeMaintenanceDeferral::foreground &&
+      screened.pending(),"foreground deferral consumed a floor check");
+  const auto cleared=f.finish(screened);
+  require(cleared.group_floor_refusals==1 && !cleared.sampled_extents && !screened.pending() &&
+      f.image->read_calls==image_reads && f.head->read_calls==head_reads &&
+      f.image->calls+f.head->calls==writes,"floor proof performed backing work or stayed pending");
+  f.session->create_entry("empty");
+  require(screened.pending() && f.finish(screened).group_floor_refusals==2,
+      "floor refusal survived a different checkpoint without rechecking");
+  for(unsigned i=0;i<4;++i)put(*f.session,"large-"+std::to_string(i),family(i));
+  require(screened.pending(),"new payload above the floor did not reopen discovery");
+  const auto raised=f.finish(screened);
+  require(raised.group_floor_refusals==2 && raised.sampled_extents>=4 && raised.published_groups,
+      "floor screen refused a profitable 64 KiB group");
+  auto independent_image=image(f.image->stable,unit);
+  auto independent_head=image(f.head->stable,unit);
+  const auto checked=NativeVolumeHeadView::open(independent_head,id(90),
+      [&](const auto& key)->std::shared_ptr<StoreByteIo>{return key==id(1)?independent_image:nullptr;});
+  checked.filesystem().verify_all();
+  pinned.verify_all();
+  require(pinned.read("small-a",0,143)==tiny && checked.filesystem().read("small-b",0,143)==tiny,
+      "floor screen changed the selected or held bytes");
+  for(unsigned i=0;i<4;++i)
+    require(checked.filesystem().read("large-"+std::to_string(i),0,kNativeExtentBytes)==family(i),
+        "above-floor grouping changed independently recovered payload");
+  std::cout<<"group_geometry_floor ordinary_read_bytes="<<ordinary_reads
+      <<" screened_read_bytes=0 geometry_refusals="<<raised.group_floor_refusals
+      <<" new_groups="<<raised.published_groups<<" cpu_exact=1 pinned_exact=1\n";
+}
+
 void indexed_cold_batch_copy() {
   if(!store_zstd_available()) {
     std::cout<<"indexed_cold_copy skipped=zstd_unavailable\n";
@@ -5634,6 +5686,7 @@ int main(int argc,char** argv){try{
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-batch-capacity") {
     indexed_batch_reclaims_append_space();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed") {
+    indexed_group_geometry_floor();
     for(auto unit:{4096U,65536U})automatic_and_extension(unit,true);
     indexed_scan_windows();indexed_stale_binding_and_padding();
     indexed_relocation_reuses_samples();
