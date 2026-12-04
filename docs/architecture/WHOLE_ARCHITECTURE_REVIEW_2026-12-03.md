@@ -28,11 +28,12 @@ The December 4 hosted native callback suite passed all 259 tests with
 the corrected dense reclamation fixture. The fixture prepares the metadata
 required for writable WinFsp restart. The independent CPU model verified
 the corrected metadata and exact bytes through compaction and reopen.
-The dependent disposable mount job also passed its four probes. The exact
-installed Windows 11 package and physical backing remain separate release
-gates.
+The dependent disposable mount job passed its four probes, and the seven
+writable jobs reconciled on one probe artifact. The exact installed
+Windows 11 package and physical backing remain release gates.
 [Callback qualification](../evidence/cloud-winfsp-shadow-reopen-2026-12-04.json) ·
-[Disposable mount qualification](../evidence/cloud-cpu-continuation-qualification-2026-12-04.json)
+[Disposable mount qualification](../evidence/cloud-cpu-continuation-qualification-2026-12-04.json) ·
+[Writable mount qualification](../evidence/hosted-winfsp-writable-mounts-2026-12-04.json)
 
 | Decision boundary | What exists | Evidence that advances the release |
 | --- | --- | --- |
@@ -452,6 +453,16 @@ fence verifies both inventories and reconstructs each physical replica at
 4 KiB and 64 KiB. The census covers an ordinary paged image. Outer selectors,
 retained images, sealed stripes and the physical allocator retain their own
 reachability and ownership checks. [Published root census](../evidence/cloud-published-range-census-2026-12-04.json)
+
+The dense allocation census reconciled those frame windows with the
+outer map in all 18 replays. Before rotation, 37–112 mapped 64 KiB windows
+had no reference from the two observed roots. That was 62.4–80.9% of the
+active image's mapped windows. On rotation, the old range kept its full
+allocation while the reader held its pin. Closing that reader released
+the entire old range and left the selected image's logical windows intact.
+The shadow placement experiment can use these measured ownership and
+lifetime costs when comparing local retirement with whole-image rotation.
+[Mapped ownership census](../evidence/cloud-retirement-map-census-2026-12-04.json)
 
 Run the next experiment without adding a format capability. Record the
 protected size and reachability interval of each copied record and the

@@ -49,8 +49,11 @@ Explorer jobs also passed after the fixture correction.
 The dependent disposable Windows mount job passed on the same source.
 It checked sparse and mapped reads, passed a termination and same-path
 remount, and verified sealed reads and writable indexed operations with
-independent CPU reopen. The seven dedicated writable mount scenarios
-remain in the workflow. [Hosted mount job](https://github.com/strmt7/FlitzFS/actions/runs/47313263732/job/144987222135)
+independent CPU reopen. All seven dedicated writable scenarios also
+passed, including process termination, restart and RAM handoff. Their
+reconciliation receipts use the same source-bound probe.
+[Hosted mount job](https://github.com/strmt7/FlitzFS/actions/runs/47313263732/job/144987222135) ·
+[Writable scenario receipts](../evidence/hosted-winfsp-writable-mounts-2026-12-04.json)
 
 Three hosted Windows runs on `92fac87`, `c07da30` and `9924f40` passed 258
 of 259 native callback tests. `bounded_winfsp_volume_file` reached the dense
@@ -714,6 +717,7 @@ region slack or cross-region dependencies use the recovered capacity.
 [Record census](../evidence/cloud-retirement-record-census-2026-12-04.json) ·
 [Spread-edit control](../evidence/cloud-retirement-spread-2026-12-04.json) ·
 [Published root census](../evidence/cloud-published-range-census-2026-12-04.json) ·
+[Mapped ownership census](../evidence/cloud-retirement-map-census-2026-12-04.json) ·
 [Architecture experiment](../architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#5-measure-independently-reclaimable-regions-in-the-existing-trace)
 
 1. Freeze input hashes and extent order for held-out related, unrelated,

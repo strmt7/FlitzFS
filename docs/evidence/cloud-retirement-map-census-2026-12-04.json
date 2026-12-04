@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-04",
+  "source_commit": "6dafe9954d8967ffb229c0b2745dc120d63e02b0",
+  "paired_frame_census": "cloud-published-range-census-2026-12-04.json",
+  "instrumentation": "docs/evidence/cloud-retirement-map-census-profile-2026-12-04.patch",
+  "instrumentation_sha256": "536d804782638f0c94025f96b60cba655d2569655b0237152d9a1ad3af4626dc",
+  "slot_bytes": 65536,
+  "scope": "Ordinary dense RAM-backed volumes with paired outer selectors in all observed states. The three observations are before rotation, after publication with an old reader held, and after the reader releases. The extra verification reads operate on independent durable copies.",
+  "verification": "Every observed frame window is mapped in the corresponding checked ordinary image. The old mapping remains fully present while the reader is pinned. After release the old range is unmapped, replacement mapped positions are unchanged and file EOF falls by the old allocated size. The baseline settlement I/O totals and durable digests match.",
+  "interpretation": "The before-rotation count without observed references measures the union of the verified retained and selected inner roots on the active image. It supplies input to shadow region placement. A physical release proof also needs the complete failure-cut recovery set and a checked allocator transition.",
+  "columns": [
+    "source_mapped_slots",
+    "source_slots_without_observed_references",
+    "inactive_slots_after_publish_with_pin",
+    "inactive_slots_after_pin_release",
+    "replacement_slots_after_publish",
+    "outer_file_bytes_before_rotation",
+    "outer_file_bytes_held_after_rotation",
+    "outer_file_bytes_after_release"
+  ],
+  "cases": [
+    {
+      "case": "go.4096.all.grouped",
+      "allocation_and_root_trace_sha256": "5df99fec39d0e57baa81aea891c647178136ac576494f1bbf0f06e45d6cbefc1",
+      "counts": [79, 50, 79, 0, 16, 5701632, 6750208, 1572864]
+    },
+    {
+      "case": "go.4096.expire.grouped",
+      "allocation_and_root_trace_sha256": "74e4674bd0dc10e6ccd23c2a4983bf335b76d37af9e712cb40b8f1282d61dd73",
+      "counts": [68, 44, 68, 0, 16, 4980736, 6029312, 1572864]
+    },
+    {
+      "case": "go.4096.keep.grouped",
+      "allocation_and_root_trace_sha256": "c621256f0e504214940769fac4b3e3f72a42e3515773609eabced34500bab673",
+      "counts": [56, 37, 56, 0, 17, 4194304, 5308416, 1638400]
+    },
+    {
+      "case": "go.65536.all.grouped",
+      "allocation_and_root_trace_sha256": "3adbc60fca182ccda5e0bfbb4f3d436d9a9d0a92dd936aa3dca09bdd392492c7",
+      "counts": [158, 112, 158, 0, 18, 10878976, 12058624, 1703936]
+    },
+    {
+      "case": "go.65536.expire.grouped",
+      "allocation_and_root_trace_sha256": "485174abd82351e9b3f16ee41c141c6d1679e8ede8c621e6920013c415cef595",
+      "counts": [122, 86, 122, 0, 20, 8519680, 9830400, 1835008]
+    },
+    {
+      "case": "go.65536.keep.grouped",
+      "allocation_and_root_trace_sha256": "9590945f47670a95da564a1cf93f02985c9f2e2d202193a40e90115e8bde2cd1",
+      "counts": [86, 62, 86, 0, 22, 6160384, 7602176, 1966080]
+    },
+    {
+      "case": "postgres.4096",
+      "allocation_and_root_trace_sha256": "44c33a5f4d182fb8106ccb6b15e9e34538a251f2869e2cc7c8824523366b9d7b",
+      "counts": [61, 47, 61, 0, 11, 4521984, 5242880, 1245184]
+    },
+    {
+      "case": "postgres.65536",
+      "allocation_and_root_trace_sha256": "d26789bf4af83944176877fac5bdfcca262a5c31556d569f2853faa418f7bdf7",
+      "counts": [98, 76, 98, 0, 14, 6946816, 7864320, 1441792]
+    },
+    {
+      "case": "spread-pilot.4096.earlier.local",
+      "allocation_and_root_trace_sha256": "5df99fec39d0e57baa81aea891c647178136ac576494f1bbf0f06e45d6cbefc1",
+      "counts": [79, 50, 79, 0, 16, 5701632, 6750208, 1572864]
+    },
+    {
+      "case": "spread-pilot.4096.earlier.spread",
+      "allocation_and_root_trace_sha256": "adc5a4443459081c9d6ea4e121143fd229bbda2daf885059723498cf44227fe7",
+      "counts": [85, 53, 85, 0, 16, 6094848, 7143424, 1572864]
+    },
+    {
+      "case": "spread-pilot.4096.expire.local",
+      "allocation_and_root_trace_sha256": "74e4674bd0dc10e6ccd23c2a4983bf335b76d37af9e712cb40b8f1282d61dd73",
+      "counts": [68, 44, 68, 0, 16, 4980736, 6029312, 1572864]
+    },
+    {
+      "case": "spread-pilot.4096.expire.spread",
+      "allocation_and_root_trace_sha256": "c1b0d2a46627121993b52bea1573182cfff8c8d631c0a7482623b22aa0b82603",
+      "counts": [73, 47, 73, 0, 17, 5308416, 6422528, 1638400]
+    },
+    {
+      "case": "spread-pilot.65536.earlier.local",
+      "allocation_and_root_trace_sha256": "3adbc60fca182ccda5e0bfbb4f3d436d9a9d0a92dd936aa3dca09bdd392492c7",
+      "counts": [158, 112, 158, 0, 18, 10878976, 12058624, 1703936]
+    },
+    {
+      "case": "spread-pilot.65536.earlier.spread",
+      "allocation_and_root_trace_sha256": "8b443374fe09088d0b732f402b084024014cfa2b486134cfbfc0c31ff7003d43",
+      "counts": [158, 108, 158, 0, 18, 10878976, 12058624, 1703936]
+    },
+    {
+      "case": "spread-pilot.65536.expire.local",
+      "allocation_and_root_trace_sha256": "485174abd82351e9b3f16ee41c141c6d1679e8ede8c621e6920013c415cef595",
+      "counts": [122, 86, 122, 0, 20, 8519680, 9830400, 1835008]
+    },
+    {
+      "case": "spread-pilot.65536.expire.spread",
+      "allocation_and_root_trace_sha256": "83a32cf35da8785508da4b9973bb170f38e088b0b2696ac239ee04919b3f5ffb",
+      "counts": [122, 82, 122, 0, 20, 8519680, 9830400, 1835008]
+    },
+    {
+      "case": "sqlite.4096",
+      "allocation_and_root_trace_sha256": "10b8545e6d9d7700d72eb41b794d1c822e992d86eb39c4d6a178d5ecedfbc6d7",
+      "counts": [68, 55, 68, 0, 10, 4980736, 5636096, 1179648]
+    },
+    {
+      "case": "sqlite.65536",
+      "allocation_and_root_trace_sha256": "f8a51f2a5312a4e326b43b70d420e10cc2e170f20265f2ec750b17fd8d29dfe0",
+      "counts": [98, 76, 98, 0, 12, 6946816, 7733248, 1310720]
+    }
+  ]
+}

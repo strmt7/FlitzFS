@@ -1407,6 +1407,16 @@ selector and physical allocation map have been reconciled.
 [Published root instrumentation](evidence/cloud-published-range-census-profile-2026-12-04.patch) ·
 [Published root evidence](evidence/cloud-published-range-census-2026-12-04.json)
 
+For the outer ownership census, apply the allocation-map patch after the
+published-root patch. Read each map from an independent durable copy before
+rotation, after publication with an old reader held, and after the reader
+releases. Require the paired outer selector to select the expected image.
+Match all inner frame windows to mapped slots. Confirm the held reader's
+inactive range stays allocated, its final release retires it, and the new
+range preserves its logical mapping. Compare the same replays and their
+durable digests. [Allocation-map instrumentation](evidence/cloud-retirement-map-census-profile-2026-12-04.patch) ·
+[Mapped ownership evidence](evidence/cloud-retirement-map-census-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

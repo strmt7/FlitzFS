@@ -1,0 +1,40 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -270,0 +271,31 @@
++void print_dense_placement(std::string_view stage,const DenseTailRam& live,
++    const NativeVolumeHeadInfo& expected) {
++  const auto backing=DenseTailRam::replay(live);
++  const auto reopened=NativeVolumeFile::inspect(backing,expected.selection.volume_identity);
++  const auto selection=reopened.info();
++  require(!selection.degraded && selection.selection==expected.selection,
++      "allocation census did not reopen the same paired selector");
++  const auto dense=detail::DenseVolumeBacking::open(backing,false,true);
++  dense->verify_read_allocation();
++  const auto capacity=selection.selection.storage.maximum_physical_bytes;
++  require(capacity%kStoreCommitUnit==0 && !selection.selection.sealed_range,
++      "allocation census requires ordinary regions");
++  const auto active=(selection.selection.epoch%2?0U:1U);
++  for(unsigned range=0;range<2;++range) {
++    const auto start=kNativeVolumeFileImageOffset+range*capacity;
++    const auto extent=dense->allocated_extent(start,capacity);
++    const auto mapped=dense->mapped_bytes(start,capacity);
++    std::cerr<<"map phase="<<stage<<" epoch="<<selection.selection.epoch<<" active="<<(active==range)
++        <<" slot="<<range<<" extent="<<extent<<" mapped="<<mapped<<" file_bytes="<<backing->extent()<<'\n';
++    std::uint64_t total=0;
++    for(std::uint64_t offset=0;offset<extent;offset+=kStoreCommitUnit) {
++      const auto bytes=dense->mapped_bytes(start+offset,kStoreCommitUnit);
++      if(!bytes)continue;
++      require(bytes==kStoreCommitUnit,"dense allocation census found a partial window");
++      total+=bytes;
++      std::cerr<<"mapped phase="<<stage<<" slot="<<range<<" offset="<<offset<<'\n';
++    }
++    require(total==mapped,"dense map census differs from the checked total");
++  }
++  require(!backing->bytes.writes && !backing->bytes.flushes,"allocation census wrote to the backing");
++}
+@@ -744,0 +776 @@
++    print_dense_placement("before",*backing,session.volume_info());
+@@ -750,0 +783 @@
++    print_dense_placement("held",*backing,session.volume_info());
+@@ -755,0 +789 @@
++    print_dense_placement("released",*backing,session.volume_info());

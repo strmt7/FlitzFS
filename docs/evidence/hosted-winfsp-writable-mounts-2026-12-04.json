@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-04",
+  "source_commit": "fa35b92f2fd0bf5a6f5ea7b1e48855ace89d3a06",
+  "run_id": 47313263732,
+  "native_build_job_id": 144973749838,
+  "mount_job_id": 144987222135,
+  "write_probe_receipt_sha256": "ed51678746b3850978d8463d872c41e0ceb3b2f1f60b22d3a6f5df51c9fb132e",
+  "status": "passed",
+  "cases": [
+    {
+      "profile": "delete",
+      "job_id": 144993608787,
+      "artifact_id": 15831089527,
+      "generation": 20,
+      "namespace_sequence": 10,
+      "image_bytes": 2162688,
+      "user_bytes": 37
+    },
+    {
+      "profile": "ram-handoff",
+      "job_id": 144993608817,
+      "artifact_id": 15832975575,
+      "generation": 16,
+      "user_bytes": 65609,
+      "epoch": 2,
+      "cpu_verified": true,
+      "client_flush_callback_observed": true,
+      "contexts": 0,
+      "locked_after": 0,
+      "locked_peak": 17301504,
+      "stale_candidate_rejected": true,
+      "recovered_capacity_failure": true,
+      "unmounted": true
+    },
+    {
+      "profile": "crash",
+      "job_id": 144993608844,
+      "artifact_id": 15831628910,
+      "generation": 8,
+      "namespace_sequence": 4,
+      "image_bytes": 983040,
+      "user_bytes": 7001
+    },
+    {
+      "profile": "basic",
+      "job_id": 144993608852,
+      "artifact_id": 15831813403,
+      "generation": 10,
+      "namespace_sequence": 5,
+      "image_bytes": 1179648,
+      "user_bytes": 7001
+    },
+    {
+      "profile": "restart",
+      "job_id": 144993608886,
+      "artifact_id": 15833110524,
+      "generation": 16,
+      "namespace_sequence": 8,
+      "image_bytes": 1769472,
+      "user_bytes": 7001
+    },
+    {
+      "profile": "mutations",
+      "job_id": 144993608931,
+      "artifact_id": 15831623830,
+      "generation": 22,
+      "namespace_sequence": 11,
+      "image_bytes": 2359296,
+      "user_bytes": 89
+    },
+    {
+      "profile": "crash-restart",
+      "job_id": 144993609015,
+      "artifact_id": 15833365193,
+      "generation": 14,
+      "namespace_sequence": 7,
+      "image_bytes": 1572864,
+      "user_bytes": 7001
+    }
+  ],
+  "scope": "Seven disposable hosted Windows writable mount scenarios. Reconciliation and artifact identities are taken from the exact per-job outputs. The shared probe receipt binds each scenario to the callback-qualified source."
+}
