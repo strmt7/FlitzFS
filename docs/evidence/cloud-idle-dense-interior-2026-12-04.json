@@ -28,5 +28,13 @@
     "preinclude_sha256": "c4eb8e998d3d6c801f993c705c5f339195ed720fef756c0bda5d0608a14ba02b"
   },
   "windows_runtime_fixture": "bounded_winfsp_volume_file",
-  "scope": "Opt-in read-only adapter scheduling. The Linux proof checks the workload and estimator. Exact-source Windows SDK runtime and installed-client interference remain separate evidence."
+  "hosted_windows_sdk": {
+    "source_commit": "7d2d01082701b35563548603f76f75b6b63fa3da",
+    "workflow_run": 47335265409,
+    "workflow_job": 145048895205,
+    "native_tests_passed": 259,
+    "volume_file_fixture_seconds": 8.54,
+    "result": "success"
+  },
+  "scope": "Opt-in read-only adapter scheduling. The Linux proof checks the workload and estimator. The hosted runner checks actual SDK callbacks without a mount. Installed-client interference remains separate qualification."
 }

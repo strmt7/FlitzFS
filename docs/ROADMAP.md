@@ -7,7 +7,7 @@ priorities, the [detailed implementation tickets](IMPLEMENTATION_PLAN.md#next-im
 for source-level handoffs, and the [current review receipt](evidence/release-plan-refresh-2026-11-23.json)
 for scope and evidence. The entries below retain implementation history.
 
-The live dense allocator quote measures the mapped windows eligible for
+The one-call dense allocator quote measures the mapped windows eligible for
 retirement under the current paired roots, with no retained image owner.
 It supplies a packed size floor for evaluating local reclamation. Dispatch
 requires explicit proof of reader and range ownership plus a comparison of
@@ -17,8 +17,11 @@ reclamation cost under foreground demand.
 The live session resumes its metadata and allocation quote across bounded
 turns. The WinFsp adapter accepts caller-supplied read-only turns under its
 idle admission rules. An automatic policy still needs to compare live cost
-and space pressure. Retirement requires explicit reader and recovery ownership.
-[WinFsp quote admission](WINFSP_OWNED_CONTROLLER.md#content-events-and-bounded-work)
+and space pressure. The explicit CPU batch verifies ownership and frees one
+mapped unit across two directory fences. Mounted latency and sustained
+settlement remain open.
+[WinFsp quote admission](WINFSP_OWNED_CONTROLLER.md#content-events-and-bounded-work) ·
+[Interior retirement evidence](evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
 
 The cloud indexed comparison checks changed ownership and leaf bindings
 against the full CPU recovery oracle. The next attach work needs a

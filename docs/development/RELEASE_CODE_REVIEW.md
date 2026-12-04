@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 165,126 lines with no pending
+coverage. The current inventory has 503 files and 165,359 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1459,6 +1459,18 @@ for the full product criteria.
 | [Paged census admission](../../src/paged_physical_inspection.hpp) | `7efa5033903f798e371be348219b191bc60c404d` | 1–141 | Document exact-checkpoint registration and the default reader-free census. |
 | [Exact checkpoint registration](../../src/paged_store.cpp) | `e2d4466a5cb457a87f600a7135b048711093ac01` | 1–4,015 | Match the full paged key, distinguish previous registrations, and apply the same ownership gate at final confirmation. |
 | [Held reader quote controls](../../tests/test_native_volume_file.cpp) | `6bb12bed2fb195a949e3f0de1f4f3307d09b9dda` | 1–5,962 | Compare work and bytes, admit a new current reader between turns and reject older or untracked readers before I/O. |
+
+### One-unit live interior retirement
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Explicit retirement contract](../../include/flitzfs/native_session.hpp) | `ee2d0223af1f4cb09a31b1b857018685a65526cc` | 1–923 | Define a bounded caller-owned scan, progress, retired bytes and fenced failure. |
+| [Allocator fence](../../src/dense_volume_backing.cpp) | `2575ca7eacd5af4c7d69855d8d2d23219d39b739` | 1–1,564 | Verify the census revision and affected directory, preflight within EOF, retire one slot and publish both peers under the allocator lock. |
+| [Completed allocator census](../../src/dense_volume_backing.hpp) | `3db520bdf3be677e64051f4f09abe586b5ea0f54` | 1–147 | Bind the first mapped candidate to the counted ranges and the serialized owner contract. |
+| [Session retirement and fencing](../../src/native_session.cpp) | `c1dcd05be9ce23bd2f59cc7f182458937bb39559` | 1–2,431 | Reuse exact selection admission and fence the session after uncertain allocator publication. |
+| [Confirmed live handoff](../../src/native_volume_file.cpp) | `8c77f558db779ecc159a14cfc291a9410933b7f4` | 1–1,253 | Carry the fully confirmed scan directly into mutation while the serialized owner still holds the exact selection. |
+| [Reclaimer batch entry point](../../src/native_volume_file_reclaimer.hpp) | `bb9c447356268f07195524dd38b7c785ab25f4b5` | 1–112 | Keep the explicit mutation separate from the advisory return path. |
+| [Live directory interruption](../../tests/test_native_volume_file.cpp) | `5f7f8795f1e982705c92cb7d336783522a4fead5` | 1–6,103 | Compare the allocation oracle and held readers, interrupt four write and fence operations, and resume with a subsequent independent write. |
 
 ### Verification after review
 

@@ -33,11 +33,22 @@ of roots before reporting gaps in a settled map. The observation grants no
 reuse authority. Reuse requires independent proof that the current and
 recoverable roots and reader leases cannot reference the affected windows
 while the batch retires them.
+
+The explicit one-unit retirement batch confirms the paired selectors and
+paged roots on the serialized owner. Registered current readers reach the
+checked checkpoint. Older and unexplained owners defer the batch before
+backing I/O. The allocator verifies the settled revision and the affected
+durable directory pair before touching allocation ownership. Its exclusive
+lock spans the directory updates and both fences. Failure after the update
+starts fences the session. Reader-held interruption tests recover from the
+durable bytes and verify a subsequent independent write at both failure units.
+[Interior retirement evidence](evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
 [Live interior quote](PERSISTENT_VOLUME_FILE.md#data-image-compaction-and-retirement)
 
 A paused paged metadata census retains weak ownership and an exact
-checkpoint binding. A different writer, opened reader or changed checkpoint
-invalidates the partial observations before reading the backing again.
+checkpoint binding. A different writer, a reader outside the chosen policy
+or a changed checkpoint invalidates the partial observations before reading
+the backing again.
 [Cursor contract](PAGED_OBJECT_STORE.md#resumable-physical-metadata-inspection)
 
 Registered current and earlier reader counts give the serialized owner an

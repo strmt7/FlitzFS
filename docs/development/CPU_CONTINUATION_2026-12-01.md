@@ -752,15 +752,15 @@ Before enabling automatic retirement, implement these steps.
    choosing a storage action. Keep the one-call quote as an independent
    comparison for fragmented replays. Measure repeat work and callback wait
    time under ongoing foreground edits on the installed client.
-3. Use the exact-checkpoint read-only policy with the registered current
-   and older reader counts as the admission control for the next prototype.
-   Keep unexplained aliases as a reason to defer. Hold the guard across the
-   interval between candidate selection and the allocation fence. Confirm
-   both recovery roots and account for newly admitted readers against the
-   same source. Use the complete census as an oracle before any reuse.
-4. Retain the close and resume oracle for each batch. Run the prior
-   interruption traces with old snapshots retained and newer writes admitted.
-   Add controls for unfinished scans, stale quotes and selection changes.
+3. Use the explicit one-unit batch as the durability control. It checks
+   the full recovery and reader bindings and confirms the allocator revision
+   within the same owner turn. Keep the independent complete-census oracle
+   when testing any change to how many units a batch can retire.
+4. Compare one-unit retirement with several disjoint gaps in the same
+   physical directory group. Charge each touched directory and both fences
+   before expanding the batch. Retain interruption trials at each write and
+   fence. Include a current reader held through publication, a superseded
+   reader, an unexplained alias and a changed selector between turns.
 5. Compare matched workloads and require a reduction in total work at the
    same capacity and foreground service targets before enabling dispatch.
    Keep whole-image rotation in the comparison and in the recovery plan.
@@ -772,6 +772,7 @@ Before enabling automatic retirement, implement these steps.
 [Idle quote evidence](../evidence/cloud-idle-dense-interior-2026-12-04.json)
 [Reader ownership evidence](../evidence/cloud-dense-reader-ownership-2026-12-04.json)
 [Reader-aware quote evidence](../evidence/cloud-dense-current-reader-quote-2026-12-04.json)
+[One-unit retirement evidence](../evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
 
 #### Matched compression experiments
 

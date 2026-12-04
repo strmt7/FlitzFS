@@ -3214,6 +3214,142 @@ void dense_untracked_reader_ownership() {
   std::cout<<"dense_untracked_reader detected=1 released=1 provider_calls=0 opt_in_refused=1\n";
 }
 
+void dense_live_interior_retirement_batches() {
+  using detail::DenseVolumeBacking;
+  using detail::PagedPhysicalInspection;
+  using Progress=NativeDenseInteriorRetirementProgress;
+  constexpr auto window=kStoreCommitUnit;
+  constexpr std::size_t intervals=64;
+  for(const auto failure_unit:{4096U,65536U}) {
+    auto seed=std::make_shared<DenseTailRam>();
+    seed->bytes.failure_unit=failure_unit;
+    Bytes expected;
+    {
+      auto session=NativeVolumeFile::create_dense(seed,limits.maximum_physical_bytes,id(81),id(82),limits,raw);
+      expected=establish_history(session);
+      for(unsigned edit=0;edit<5;++edit) {
+        expected=data(expected.size(),187+edit);
+        update(session,expected);
+      }
+    }
+    std::set<std::uint64_t> protected_units;
+    std::uint64_t begin=0,end=0;
+    PagedPhysicalInspection::visit_dense_volume_roots(seed,[&](const auto& observed,const auto& root,const auto& record) {
+      require(observed.selected && root.selected,"retirement oracle found an alternate checkpoint");
+      begin=observed.logical_begin;
+      end=begin+root.layout.end;
+      const auto protect=[&](auto offset,auto bytes) {
+        for(auto at=(begin+offset)/window;at<=(begin+offset+bytes-1)/window;++at)protected_units.insert(at*window);
+      };
+      protect(0,root.layout.root_region_bytes);
+      protect(root.layout.end-1,1);
+      PagedPhysicalInspection::visit_record_ranges(record,protect);
+    });
+    const auto prior=DenseVolumeBacking::open(seed,false);
+    std::optional<std::uint64_t> first_gap;
+    for(auto at=begin;at<end;at+=window) {
+      if(!protected_units.contains(at) && prior->mapped_bytes(at,window)) {
+        first_gap=at;
+        break;
+      }
+    }
+    require(first_gap.has_value(),"retirement oracle found no mapped interior gap");
+
+    enum class DirectoryFault {none,preflight,readback};
+    std::uint64_t batch_write_bytes=0,batch_read_bytes=0;
+    const auto run=[&](std::optional<std::size_t> cut,unsigned failure,DirectoryFault fault=DirectoryFault::none) {
+      auto trial=DenseTailRam::replay(*seed);
+      {
+        auto session=NativeVolumeFile::resume(trial,id(81),raw);
+        const auto reader=session.snapshot();
+        NativeDenseInteriorScan scan;
+        const auto writes=trial->bytes.calls;
+        for(unsigned turn=0;;++turn) {
+          const auto step=session.advance_dense_interior_retirement(scan,8,intervals);
+          require(turn<64 && step.progress==Progress::pending && step.work_used<=8 && !step.retired_mapped_bytes &&
+              trial->bytes.calls==writes,"unconfirmed interior retirement wrote to the backing");
+          if(!step.work_used)break;
+        }
+        const auto new_reader=session.snapshot();
+        const auto flushed=trial->bytes.flushes,bytes=trial->bytes.write_bytes,admissions=trial->admission_calls();
+        const auto read_bytes=trial->bytes.read_bytes;
+        if(cut) {
+          trial->bytes.fail_at=writes+*cut;
+          trial->bytes.failure=failure;
+        }
+        // This fixture fits in the first physical directory group.
+        if(fault!=DirectoryFault::none)trial->bytes.unreadable_offsets[0]=2*window;
+        if(fault==DirectoryFault::readback)trial->bytes.read_fault_after_flush=flushed+2;
+        const auto step=session.advance_dense_interior_retirement(scan,9,intervals);
+        trial->bytes.unreadable_offsets[0]=Ram::no_read_fault;
+        const auto checked_bytes=trial->bytes.read_bytes-read_bytes;
+        require(step.work_used==9 && trial->admission_calls()-admissions<=1 && trial->extent()==seed->extent() &&
+            reader.read("payload",0,50000)==expected && new_reader.read("witness",0,1000)==witness_bytes,
+            "one allocation batch changed the file extent, admission or a retained reader");
+        if(cut) {
+          require(step.progress==Progress::failed && !step.retired_mapped_bytes && session.poisoned() &&
+              trial->bytes.calls==writes+*cut+1,"allocation interruption did not fence the session at the selected operation");
+        } else if(fault==DirectoryFault::preflight) {
+          require(step.progress==Progress::unavailable && !step.retired_mapped_bytes && !session.poisoned() &&
+              trial->bytes.calls==writes && trial->admission_calls()==admissions,
+              "allocation peer refusal wrote or fenced before the first update");
+        } else if(fault==DirectoryFault::readback) {
+          require(step.progress==Progress::failed && !step.retired_mapped_bytes && session.poisoned() &&
+              trial->bytes.calls-writes==4,"allocation readback failure did not fence the session after both writes");
+        } else {
+          batch_write_bytes=trial->bytes.write_bytes-bytes;
+          batch_read_bytes=checked_bytes;
+          require(step.progress==Progress::complete && step.retired_mapped_bytes==window && !session.poisoned() &&
+              trial->bytes.calls-writes==4 && trial->bytes.flushes-flushed==2 && batch_write_bytes && batch_write_bytes<=2*window,
+              "interior batch exceeded one allocation unit and two directory fences");
+        }
+      }
+      auto durable=DenseTailRam::replay(*trial);
+      {
+        const auto after=DenseVolumeBacking::open(durable,false);
+        for(auto at=begin;at<end;at+=window) {
+          const auto original=prior->mapped_bytes(at,window),recovered=after->mapped_bytes(at,window);
+          if(at!=first_gap || fault==DirectoryFault::preflight)
+            require(original==recovered,"retirement changed a different logical mapping");
+          else if(!cut)require(original==window && !recovered,"retirement did not free the first oracle candidate");
+          else require(original==window && (recovered==0 || recovered==window),"interrupted retirement left partial ownership");
+        }
+        const auto view=NativeVolumeFile::inspect(durable,id(81));
+        require(view.filesystem().read("payload",0,50000)==expected && view.filesystem().read("witness",0,1000)==witness_bytes,
+            "independent inspection lost acknowledged bytes after interior retirement");
+      }
+      auto resumed=NativeVolumeFile::resume(durable,id(81),raw);
+      const auto replacement=data(expected.size(),493);
+      update(resumed,replacement);
+      resumed.flush();
+      const auto view=resumed.snapshot();
+      require(view.read("payload",0,50000)==replacement && view.read("witness",0,1000)==witness_bytes,
+          "writable recovery did not continue after interior retirement");
+    };
+    run({},0);
+    run({},0,DirectoryFault::preflight);
+    run({},0,DirectoryFault::readback);
+    for(unsigned failure=0;failure<3;++failure)
+      for(std::size_t cut=0;cut<4;++cut)run(cut,failure);
+
+    auto changed=DenseTailRam::replay(*seed);
+    auto session=NativeVolumeFile::resume(changed,id(81),raw);
+    const auto older=session.snapshot();
+    NativeDenseInteriorScan scan;
+    require(session.advance_dense_interior_retirement(scan,12,intervals).progress==Progress::pending,
+        "foreground invalidation control did not start an interior scan");
+    update(session,data(expected.size(),494));
+    const auto calls=changed->bytes.calls,reads=changed->bytes.read_calls;
+    const auto refused=session.advance_dense_interior_retirement(scan,4096,intervals);
+    require(refused.progress==Progress::unavailable && !refused.work_used && changed->bytes.calls==calls &&
+        changed->bytes.read_calls==reads && older.read("payload",0,50000)==expected,
+        "superseded reader reached allocation retirement after foreground publication");
+    std::cout<<"dense_live_retirement_batch unit="<<failure_unit<<" retired="<<window<<" directory_writes=2 barriers=2"
+        <<" write_bytes="<<batch_write_bytes<<" verification_read_bytes="<<batch_read_bytes
+        <<" interrupted=12 current_readers=2 preflight_refusal=1 readback_fence=1 superseded_refusal=1\n";
+  }
+}
+
 void dense_fragmented_reclaim() {
   const auto initial=data(12289,6792);
   constexpr std::array<std::size_t,7> lengths{12537,18913,32117,kNativeExtentBytes+11,kNativeExtentBytes+6551,
@@ -4384,6 +4520,10 @@ void dense_resumable_interior_reclaim() {
   dense->flush();
   require(dense->file_space().owned_payload_bytes==owned && run(changed,32).progress==Progress::unavailable,
       "equal-cardinality allocation change reused a stale count");
+  const auto stale_calls=file->bytes.calls,stale_reads=file->bytes.read_calls;
+  require(dense->retire_first_interior_slot(cursor)==NativeDenseInteriorRetirementProgress::unavailable &&
+      file->bytes.calls==stale_calls && file->bytes.read_calls==stale_reads,
+      "completed allocation cursor survived a same-cardinality membership change");
   DenseInteriorReclaimCursor current(ranges);
   const auto observed=run(current,32).quote;
   require(observed==dense->estimate_interior_reclaim(ranges,64) && observed && observed->retired_mapped_bytes==4*unit,
@@ -5810,6 +5950,7 @@ int main(int argc,char** argv){
       dense_reclaim_capacity();
       dense_live_interior_reclaim();
       dense_untracked_reader_ownership();
+      dense_live_interior_retirement_batches();
       dense_fragmented_reclaim();
       dense_reclaim_growth_history();
       dense_automatic_refusal_estimate();

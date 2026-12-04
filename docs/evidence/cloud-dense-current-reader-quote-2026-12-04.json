@@ -29,6 +29,15 @@
     "untracked": "An independently opened paged snapshot held the same managed alias outside writer registration. The opt-in paged census refused without consuming its work budget or reading the provider."
   },
   "windows_cross_syntax": {"status": "passed", "toolchain": "llvm-mingw 20261202 x86_64 UCRT", "translation_units": 5},
+  "hosted_windows_sdk": {
+    "source_commit": "1873f50744c7ae492df1301ccd5970b0eed5c922",
+    "workflow_run": 47338752528,
+    "workflow_job": 145060790517,
+    "native_tests_passed": 259,
+    "dense_session_seconds": 2.96,
+    "winfsp_volume_file_seconds": 11.75,
+    "result": "success"
+  },
   "related_primary_sources": {
     "sqlite_read_boundaries": "https://www.sqlite.org/wal.html#concurrency",
     "wiredtiger_pinned_checkpoints": "https://source.wiredtiger.com/develop/timestamp_global_api.html",

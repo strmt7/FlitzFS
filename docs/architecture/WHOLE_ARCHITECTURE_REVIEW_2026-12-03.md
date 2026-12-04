@@ -579,25 +579,33 @@ and workspace costs before expanding the admission rule.
 [WiredTiger timestamp state](https://source.wiredtiger.com/develop/timestamp_global_api.html) ·
 [OpenZFS snapshots](https://openzfs.github.io/openzfs-docs/Basic%20Concepts/Datasets/Snapshots%20and%20Clones.html)
 
-Start the next prototype with one allocation batch on the serialized volume
-owner. Bind its proposed ranges to the writer, both selector copies, the paired
-paged checkpoint and the settled allocation revision. Exclude both root
-regions and the final live allocation unit from the candidate set. Defer on
-superseded readers and unexplained aliases. A current reader is eligible for
-the experiment once the batch proves that its immutable checkpoint reaches
-only protected units. Confirm the binding immediately before the allocator
-update and keep admission serialized through the allocation fence. Invalidate
-the proof if a foreground write publishes, a paired root degrades, the selected
-region changes, or the allocator revision changes before the batch begins.
+The explicit one-unit batch binds candidate space to the writer, both
+selector copies, the paired paged checkpoint and the settled allocation
+revision. It excludes both root regions and the final live allocation unit.
+The final owner turn confirms both root levels and the allocator holds its
+exclusive lock through the affected directory pair's update and fences.
+Two current readers retain their checkpoint through the update. A foreground
+publication makes the earlier reader and continuation ineligible.
 
-Use the complete closed census as the independent oracle. Compare an idle
-uncontended run, a current reader held across the fence, a superseded reader,
-and a reader request at the next owner turn. At both failure units, interrupt
-every allocation write and fence. Reopen from the durable bytes and check the
-namespace, both working readers, and an independent subsequent write. Record
-logical bytes made reusable and physical EOF separately, together with writes,
-fences, verification reads and maximum callback wait. Keep the prototype
-behind an explicit maintenance request while those results are collected.
+The closed census independently identifies the first mapped gap. Replay at
+both failure units compares the recovered allocation maps, retained bytes
+and a subsequent independent write. The successful batch releases one
+64 KiB unit at existing EOF. The four allocation write and fence boundaries
+run under three modeled failure modes for each unit.
+[Live retirement batch evidence](../evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
+
+The allocator writes directory records per group, so measure whether
+retiring multiple verified gaps in one group amortizes the fences. Compare
+against the one-unit batch at matched reclaimed bytes and interruption
+coverage. Track retained scan bytes, maximum lock hold, allocation reads,
+fences and file EOF. The installed client checks whether a longer group
+update meets the foreground wait target before the scheduler can use it.
+During the count, assign candidate slices to the physical directory that
+contains the first mapped gap. Charge each inspected run and retain at most
+the caller's proposed number of units. Compare that single-group batch with
+repeated one-unit turns, which each need a fresh census after the allocator
+revision changes. Count actual directory bytes and the write barriers at the
+same number of units made reusable.
 
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while

@@ -24,7 +24,7 @@ class DenseInteriorReclaimCursor final {
   friend class DenseVolumeBacking;
   std::vector<DenseLogicalRange> ranges_;
   std::weak_ptr<const DenseVolumeBacking> owner_;
-  std::optional<std::uint64_t> revision_,next_slot_;
+  std::optional<std::uint64_t> revision_,next_slot_,first_mapped_slot_;
   std::size_t next_range_=0;
   std::uint64_t previous_end_=0,retired_slots_=0;
 };
@@ -121,6 +121,10 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo, public std::enable_
   /// @return Complete quote, pending work, or unavailable for stale ownership, unsettled state or invalid ranges.
   /// Discard an unavailable cursor. A pending cursor holds no lock or strong backing reference.
   DenseInteriorReclaimStep advance_interior_reclaim(DenseInteriorReclaimCursor& cursor,std::uint64_t& work) const;
+  /// Commit one mapped unit from a completed and still-current interior census.
+  /// @param[in] cursor Checked census belonging to this allocator. The serialized owner must confirm live and durable roots in this turn.
+  /// @return Complete after two directory fences, unavailable before any write, or failed with the backing fenced.
+  NativeDenseInteriorRetirementProgress retire_first_interior_slot(const DenseInteriorReclaimCursor& cursor);
   // A contiguous suffix contained in one mapped run and physical directory.
   std::uint64_t trailing_run_start(std::uint64_t begin, std::uint64_t end) const;
   void admit_range_write(std::uint64_t projected, std::uint64_t additional) override;

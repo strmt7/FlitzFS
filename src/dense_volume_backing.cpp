@@ -1440,13 +1440,53 @@ DenseInteriorReclaimStep DenseVolumeBacking::advance_interior_reclaim(DenseInter
       if(!work)return pending;
       --work;
       const auto end=(std::min)(last,end_of(run));
-      cursor.retired_slots_+=end-(std::max)(run->first,*cursor.next_slot_);
+      const auto begin=(std::max)(run->first,*cursor.next_slot_);
+      if(!cursor.first_mapped_slot_)cursor.first_mapped_slot_=begin;
+      cursor.retired_slots_+=end-begin;
       cursor.next_slot_=end;
     }
     cursor.next_slot_.reset();
     ++cursor.next_range_;
   }
   return {DenseInteriorReclaimProgress::complete,state_->price_interior_slots(cursor.retired_slots_)};
+}
+
+NativeDenseInteriorRetirementProgress DenseVolumeBacking::retire_first_interior_slot(const DenseInteriorReclaimCursor& cursor) {
+  using Progress=NativeDenseInteriorRetirementProgress;
+  const std::unique_lock lock(state_->mutex);
+  const auto owner=weak_from_this();
+  if(!state_->append_accounting_ready() || state_->open_allocation || state_->verify_reopen_fences ||
+      state_->membership_revision==maximum_sequence || cursor.revision_!=state_->membership_revision ||
+      cursor.owner_.owner_before(owner) || owner.owner_before(cursor.owner_) ||
+      cursor.next_range_!=cursor.ranges_.size() || cursor.next_slot_ || !cursor.first_mapped_slot_)return Progress::unavailable;
+  const auto slot=*cursor.first_mapped_slot_;
+  const auto next=state_->logical.upper_bound(slot);
+  if(next==state_->logical.begin())return Progress::unavailable;
+  const auto run=std::prev(next);
+  if(slot>=end_of(run))return Progress::unavailable;
+  const auto index=static_cast<std::size_t>(group_at(run->second.target+slot-run->first));
+  const auto& directory=state_->groups[index].directory;
+  if(!directory.sequence || directory.sequence==maximum_sequence)return Progress::unavailable;
+  // Avoid a variable-length walk over empty groups in the allocation update.
+  if(index && index+1==state_->occupied_groups && directory.physical.size()==1 &&
+      directory.physical.begin()->second.units==1 && state_->groups[index-1].directory.physical.empty())
+    return Progress::unavailable;
+  try {
+    state_->verify_allocation_anchors();
+    state_->verify_directory_pair(index,directory.sequence);
+    const auto directory_end=payload_start(index)*unit;
+    if(directory_end>state_->admitted_end)state_->admit(directory_end);
+  } catch(const std::runtime_error&) {
+    return Progress::unavailable;
+  }
+  try {
+    state_->remove(slot,slot+1);
+    state_->publish();
+  } catch(...) {
+    state_->fenced=true;
+    return Progress::failed;
+  }
+  return Progress::complete;
 }
 
 std::uint64_t DenseVolumeBacking::trailing_run_start(std::uint64_t begin, std::uint64_t end) const {

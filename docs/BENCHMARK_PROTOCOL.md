@@ -1535,6 +1535,16 @@ same refusal with an independently opened alias. Capture
 `dense_reader_aware_quote` and `dense_untracked_reader` in both builds.
 [Reader-aware quote evidence](evidence/cloud-dense-current-reader-quote-2026-12-04.json)
 
+Run the one-unit retirement batch on the same established dense history.
+Derive the first mapped gap independently by walking the durable selectors,
+paged roots and allocator. Compare every selected-image mapping after the
+batch, then verify both held readers and a subsequent write through writable
+reopen. At each failure unit, interrupt both directory writes and both
+fences under all three modeled failure modes. Keep unreadable directory and
+foreground publication controls. Count the released allocation, directory
+write bytes and EOF as distinct observations.
+[Live retirement batch evidence](evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

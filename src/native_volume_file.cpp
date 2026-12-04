@@ -449,7 +449,8 @@ std::optional<NativeDenseReaderOwnership> NativeVolumeFileReclaimer::observe_den
 }
 NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclaim(const NativeFilesystemWriter& writer,
     const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,NativeDenseInteriorSource source,
-    NativeDenseInteriorScan& scan,std::uint64_t maximum_work,std::size_t maximum_intervals,bool allow_current_readers) const {
+    NativeDenseInteriorScan& scan,std::uint64_t maximum_work,std::size_t maximum_intervals,bool allow_current_readers,
+    NativeDenseInteriorScan* confirmed_scan) const {
   using Result=NativeDenseInteriorProgress;
   using Metadata=PagedPhysicalInspection::MetadataProgress;
   constexpr auto unit=kStoreCommitUnit;
@@ -521,12 +522,27 @@ NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclai
     if(confirmed!=Metadata::complete)return unavailable();
     work-=dense_selector_work;
     check_inactive(head);
+    if(confirmed_scan && estimate)confirmed_scan->impl_=std::move(state);
     return {Result::complete,maximum_work-work,estimate};
   } catch(const DenseInteriorWorkspaceLimit&) {
     return unavailable();
   } catch(const std::runtime_error&) {
     return unavailable();
   }
+}
+NativeDenseInteriorRetirementStep NativeVolumeFileReclaimer::advance_dense_interior_retirement(
+    const NativeFilesystemWriter& writer,const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,
+    NativeDenseInteriorSource source,NativeDenseInteriorScan& scan,std::uint64_t maximum_work,
+    std::size_t maximum_intervals) const {
+  using Scan=NativeDenseInteriorProgress;
+  using Result=NativeDenseInteriorRetirementProgress;
+  NativeDenseInteriorScan confirmed;
+  const auto step=advance_dense_interior_reclaim(writer,head,image,source,scan,maximum_work,maximum_intervals,true,&confirmed);
+  if(step.progress==Scan::unavailable)return {Result::unavailable,step.work_used,0};
+  if(step.progress==Scan::pending)return {Result::pending,step.work_used,0};
+  if(!confirmed.impl_)return {Result::complete,step.work_used,0};
+  const auto retired=active_->owner->dense_file->retire_first_interior_slot(*confirmed.impl_->allocator);
+  return {retired,step.work_used,retired==Result::complete?kStoreCommitUnit:0};
 }
 bool NativeVolumeFileReclaimer::dense_work_pending(const NativeFileSession& session,NativeVolumeReclaimMode mode) const {
   const auto* dense=active_->owner->dense_file;

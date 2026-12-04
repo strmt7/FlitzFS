@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "1873f50744c7ae492df1301ccd5970b0eed5c922",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_session.hpp": "ee2d0223af1f4cb09a31b1b857018685a65526cc",
+    "src/dense_volume_backing.cpp": "2575ca7eacd5af4c7d69855d8d2d23219d39b739",
+    "src/dense_volume_backing.hpp": "3db520bdf3be677e64051f4f09abe586b5ea0f54",
+    "src/native_session.cpp": "c1dcd05be9ce23bd2f59cc7f182458937bb39559",
+    "src/native_volume_file.cpp": "8c77f558db779ecc159a14cfc291a9410933b7f4",
+    "src/native_volume_file_reclaimer.hpp": "bb9c447356268f07195524dd38b7c785ab25f4b5",
+    "tests/test_native_volume_file.cpp": "5f7f8795f1e982705c92cb7d336783522a4fead5"
+  },
+  "observations": [
+    {"failure_unit_bytes": 4096, "retired_mapped_bytes": 65536, "directory_write_bytes": 256, "final_verification_read_bytes": 148288},
+    {"failure_unit_bytes": 65536, "retired_mapped_bytes": 65536, "directory_write_bytes": 288, "final_verification_read_bytes": 148320}
+  ],
+  "batch_geometry": {"directory_writes": 2, "allocation_fences": 2, "physical_eof_change_bytes": 0},
+  "portable_tests": {
+    "raw_native_volume_and_mirrored_payloads_passed": 16,
+    "codec_enabled_native_volume_and_mirrored_payloads_passed": 16,
+    "dense_session_checks": {"raw": 2517, "codec_enabled": 3511},
+    "matched_observations_in_both_builds": true
+  },
+  "windows_cross_syntax": {"status": "passed", "toolchain": "llvm-mingw 20261202 x86_64 UCRT", "translation_units": 4},
+  "linux_sanitizers": {
+    "source": "Fresh configure from the candidate worktree",
+    "compiler": "Clang 23.1.7",
+    "instrumentation": ["address", "undefined behavior", "leak detection"],
+    "suites_passed": 2,
+    "dense_session_checks": 3511,
+    "retirement_observations_matched": true
+  },
+  "crash_matrix": {
+    "operations": ["first directory write", "first fence", "second directory write", "second fence"],
+    "failure_modes": 3,
+    "cases_per_failure_unit": 12,
+    "controls": ["unreadable directory before mutation", "unreadable directory after both fences", "superseded reader after foreground publication", "completed allocator census after equal-cardinality membership change"],
+    "oracle": "Walk the closed paired roots and allocator, compare every mapping in the selected image, read exact bytes through both current readers and after recovery, then reopen writable and publish an independent write."
+  },
+  "corrections": "The first test expected two full allocation-unit writes. Directory records are variable-length within fixed slots. The corrected test measures actual bytes, verifies two separate fences and checks the durable allocation map.",
+  "scope": "Explicit serialized CPU operation on a modeled ordinary dense image. Read bytes measure the final confirmation turn, in addition to earlier bounded scan work. Installed callback interference and automatic dispatch remain separate qualification."
+}
