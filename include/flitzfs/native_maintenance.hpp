@@ -23,6 +23,8 @@ struct NativeMaintenancePolicy {
   bool fragment_nominations=true;
   /// Skip discovery at the current compacted size floor when no advice work needs it.
   bool skip_groups_at_compacted_floor=false;
+  /// Screen independent short-extent packing at the selected checkpoint's packed size floor.
+  bool skip_independent_packs_at_compacted_floor=false;
 };
 enum class NativeMaintenancePhase {idle,scanning,candidates,preparing,publishing,deferred,failed};
 enum class NativeMaintenanceDeferral {none,observation,foreground,cpu,memory,duty,other_maintenance,capacity};
@@ -50,6 +52,8 @@ struct NativeMaintenanceProgress {
   std::uint64_t packed_pair_comparisons=0;
   /// Checkpoints whose allocation geometry ruled out any group saving.
   std::uint64_t group_floor_refusals=0;
+  /// Direct packing proposals ruled out before preparing member payloads.
+  std::uint64_t pack_floor_refusals=0;
   bool search_window_ready=false; // Newly staged by this opportunity.
   bool search_batch_ready=false;
 };

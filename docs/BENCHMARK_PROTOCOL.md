@@ -1343,6 +1343,28 @@ survived the screen. The geometry fixture covered 168 plans, including
 used the full existing preparation path, so their provider traffic includes
 the extra shadow reads.
 [Matched estimates and geometry](evidence/cloud-independent-group-frontier-shadow-2026-12-04.json)
+
+Run the live CPU comparison by replacing `first-warm` with
+`first-warm-pack-floor` in the same profile command. The new mode enables
+`skip_independent_packs_at_compacted_floor` for initial discovery. Count
+`pack_floor_refusals` and record discovery reads before comparing selected
+groups and the six-reopen Go results. Apply the profile patch with
+`git apply --unidiff-zero` to a scratch copy of the tested sources to record
+per-turn I/O and the final durable image digest.
+[Profile instrumentation](evidence/cloud-independent-pack-floor-profile-2026-12-04.patch)
+
+| Source family | 4 KiB reads saved | 4 KiB bytes saved | 64 KiB reads saved | 64 KiB bytes saved |
+| --- | ---: | ---: | ---: | ---: |
+| Mixed Go | −13 | 2,069 | 541 | 1,387,075 |
+| PostgreSQL | −9 | −9,957 | 37 | 95,031 |
+| SQLite | 32 | 97,825 | 125 | 280,547 |
+
+All 16 matched volume replays kept the same selected groups, writes,
+fences and final durable image bytes. The dedicated profitable 64 KiB
+pack saved 131,072 compacted bytes with the screen enabled. An unrelated
+write changed the size decision for two extents with the same object IDs
+and revisions. The option remains off by default.
+[Live packing comparison](evidence/cloud-independent-pack-floor-2026-12-04.json)
 [Group encoding floor evidence](evidence/cloud-group-encoding-floor-2026-12-04.json)
 
 ### Compare reclamation decision work

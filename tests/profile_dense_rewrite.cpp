@@ -361,10 +361,12 @@ void write_history(NativeFileSession& session,std::string_view path,Bytes& bytes
   session.cleanup(handle,false);
   session.close(handle);
 }
-NativeMaintenanceProgress discover_groups(NativeFileSession& session,bool* settled=nullptr,bool floor_screen=false) {
+NativeMaintenanceProgress discover_groups(NativeFileSession& session,bool* settled=nullptr,bool floor_screen=false,
+    bool pack_floor_screen=false) {
   NativeMaintenancePolicy policy;
   policy.work_share_ppm=50000;
   policy.skip_groups_at_compacted_floor=floor_screen;
+  policy.skip_independent_packs_at_compacted_floor=pack_floor_screen;
   NativeGroupMaintenance groups(session,policy);
   NativeMaintenanceObservation resources{};
   resources.physical_total=16ULL<<30;
@@ -460,7 +462,7 @@ struct ReopenTrace {
   unsigned cycles=0;
   std::optional<unsigned> memory_seal_cycle;
   std::vector<std::string_view> spread_files;
-  bool sequenced=false,learning=false,report_locality=false,handle_ranges=false,floor_screen=false;
+  bool sequenced=false,learning=false,report_locality=false,handle_ranges=false,floor_screen=false,pack_floor_screen=false;
 };
 
 ReopenTrace reopen_trace(std::string_view edits) {
@@ -662,11 +664,12 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     write_history(session,target,expected.front().payload,true,history_writes);
     require(expected.front().payload==original.front().payload,"sizing history changed frozen contents");
     const Io before_groups(*backing);
-    const auto groups=grouping?discover_groups(session,nullptr,trace.floor_screen):NativeMaintenanceProgress{};
+    const auto groups=grouping?discover_groups(session,nullptr,trace.floor_screen,trace.pack_floor_screen):NativeMaintenanceProgress{};
     std::cout<<"initial_groups samples="<<groups.sampled_extents<<" selected="<<groups.published_groups
         <<" minimum_compacted_bytes_saved="<<groups.minimum_compacted_bytes_saved
         <<" file_bytes="<<backing->extent();
     if(trace.floor_screen)std::cout<<" geometry_refusals="<<groups.group_floor_refusals;
+    if(trace.pack_floor_screen)std::cout<<" pack_floor_refusals="<<groups.pack_floor_refusals;
     before_groups.report(*backing);
     std::cout<<'\n';
     const Io before(*backing);
@@ -795,12 +798,13 @@ int main(int argc,char** argv) {
         require(trace.sequenced && argc>9,"spread requires an edit sequence and at least one additional file");
         trace.spread_files.assign(argv+9,argv+argc);
       }else require(argc==9 && (option=="learning" || option=="repeat" || option=="first-warm" ||
-          option=="first-warm-floor"),
+          option=="first-warm-floor" || option=="first-warm-pack-floor"),
           "invalid reopen trace option");
       trace.learning=option=="learning";
       trace.report_locality=!trace.learning;
       trace.floor_screen=option=="first-warm-floor";
-      trace.handle_ranges=trace.floor_screen || option=="first-warm";
+      trace.pack_floor_screen=option=="first-warm-pack-floor";
+      trace.handle_ranges=trace.floor_screen || trace.pack_floor_screen || option=="first-warm";
     }
     run(NamedCorpusFixture(argv[1]),argv[2],unit=="4096"?4096:65536,arm,argc>=6?argv[5]:"",trace);
     return 0;

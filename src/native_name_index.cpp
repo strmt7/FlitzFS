@@ -546,6 +546,22 @@ std::optional<std::uint64_t> NativeNameIndex::find(const NativeNameKey& key) con
   return {};
 }
 
+std::optional<std::vector<std::uint64_t>> NativeNameIndex::append_frontier(std::uint64_t parent) const {
+  const NativeNameKey first{parent,{}};
+  auto reference=root_reference(root_);
+  const QueryReader load(*this);
+  Page scratch{};
+  std::vector<std::uint64_t> pages;
+  while(reference.id) {
+    const auto& page=load(reference,scratch);
+    if(!(page.rows.back().key<first))return {};
+    pages.push_back(page.id);
+    if(!reference.height)break;
+    reference=child_reference(page,reference,page.rows.size()-1);
+  }
+  return pages;
+}
+
 std::vector<NativeNameEntry> NativeNameIndex::list(std::uint64_t parent, std::string_view after,
     std::size_t maximum,bool* more) const {
   if (!parent_valid(root_.kind,parent) || after.size()>maximum_name_bytes)

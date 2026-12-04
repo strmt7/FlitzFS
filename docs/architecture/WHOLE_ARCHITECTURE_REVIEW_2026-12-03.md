@@ -387,6 +387,14 @@ the quote against the private preparation it would avoid, including the
 cost added to each profitable proposal.
 [Independent group bound](../evidence/cloud-independent-group-frontier-shadow-2026-12-04.json)
 
+The opt-in direct packing path now checks that bound before preparing
+member payloads. At 64 KiB the mixed Go replay avoided 16 preparations
+and saved 1.39 MB of discovery reads. SQLite and PostgreSQL also saved
+reads at that failure unit. At 4 KiB the PostgreSQL quote added 9,957
+bytes of reads and screened no candidate. Use those differences when
+measuring the installed scheduler's maintenance window.
+[Live packing comparison](../evidence/cloud-independent-pack-floor-2026-12-04.json)
+
 Compare cumulative occupied bytes with peak capacity, writes, reopen
 traffic and the amount of useful work that finishes within a quiet period.
 Qualify the bounded lookup change with the installed host's foreground

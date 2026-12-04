@@ -1057,7 +1057,7 @@ struct NativeGroupMaintenance::Impl {
   }
   bool begin_packed_group(NativeFilesystemWriter& writer,std::span<const NativeContentToken> expected) {
     std::vector<std::byte> key;
-    key.reserve(8+16*expected.size());
+    key.reserve(16+16*expected.size());
     append(key,5);
     for(const auto& token:expected) {
       append(key,token.object);
@@ -1065,6 +1065,20 @@ struct NativeGroupMaintenance::Impl {
     }
     work_key=detail::record_digest(key);
     if(attempted.contains(work_key))return false;
+    if(policy.skip_independent_packs_at_compacted_floor) {
+      // Unlike an actual preparation, a price-only refusal expires when the
+      // committed layout changes, even if none of its members were edited.
+      append(key,writer.recompression_generation());
+      const auto refusal=detail::record_digest(key);
+      if(attempted.contains(refusal))return false;
+      if(writer.maintenance_pack_floor_reached(expected)) {
+        remember(refusal);
+        ++state.attempted_groups;
+        ++state.declined_groups;
+        ++state.pack_floor_refusals;
+        return true;
+      }
+    }
     std::vector<NativeExtentSelection> selected;
     selected.reserve(expected.size());
     work_ids.clear();

@@ -289,6 +289,7 @@ class IndexedVolumeView final {
   std::optional<NativeContentToken> content_at(NativeExtentSelection) const;
   std::optional<IndexedContentSample> sample_content(NativeExtentSelection,IndexedContentLookup,
       const std::function<bool(const NativeContentToken&)>& read_payload) const;
+  bool independent_pack_floor_reached(std::span<const NativeContentToken>) const;
   void verify_all(const IndexedReopenAdmission& admission={}) const;
   void verify_equivalent(const IndexedVolumeView& target) const;
   // Shadow comparison between protected generations of one backing. The

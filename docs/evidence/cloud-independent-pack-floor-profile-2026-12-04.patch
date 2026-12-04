@@ -1,0 +1,35 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -0,0 +1 @@
++#include "record_digest.hpp"
+@@ -365 +366 @@
+-    bool pack_floor_screen=false) {
++    bool pack_floor_screen=false,const DenseTailRam* trace=nullptr) {
+@@ -382 +383,15 @@
+-    require(groups.advance(resources,resources.captured_ms).phase!=NativeMaintenancePhase::failed,"group maintenance failed");
++    const auto previous=groups.progress();
++    const auto read_calls=trace?trace->bytes.read_calls:0;
++    const auto read_bytes=trace?trace->bytes.read_bytes:0;
++    const auto written=trace?trace->bytes.write_bytes:0;
++    const auto next=groups.advance(resources,resources.captured_ms);
++    require(next.phase!=NativeMaintenancePhase::failed,"group maintenance failed");
++    if(trace)std::cerr<<"turn "<<turn<<" before="<<static_cast<unsigned>(previous.phase)
++        <<" after="<<static_cast<unsigned>(next.phase)<<" samples="
++        <<next.sampled_extents-previous.sampled_extents+next.reused_features-previous.reused_features
++        <<" nominated="<<next.attempted_groups-previous.attempted_groups
++        <<" published="<<next.published_groups-previous.published_groups
++        <<" declined="<<next.declined_groups-previous.declined_groups
++        <<" screened="<<next.pack_floor_refusals-previous.pack_floor_refusals
++        <<" bytes="<<trace->bytes.read_bytes-read_bytes<<" reads="<<trace->bytes.read_calls-read_calls
++        <<" writes="<<trace->bytes.write_bytes-written<<'\n';
+@@ -667 +682 @@
+-    const auto groups=grouping?discover_groups(session,nullptr,trace.floor_screen,trace.pack_floor_screen):NativeMaintenanceProgress{};
++    const auto groups=grouping?discover_groups(session,nullptr,trace.floor_screen,trace.pack_floor_screen,backing.get()):NativeMaintenanceProgress{};
+@@ -730,0 +746,7 @@
++  std::cout<<"durable_blake3=";
++  constexpr std::string_view durable_hex="0123456789abcdef";
++  for(const auto byte:detail::record_digest(final_file->bytes.stable)) {
++    const auto value=std::to_integer<unsigned>(byte);
++    std::cout<<durable_hex[value>>4]<<durable_hex[value&15];
++  }
++  std::cout<<'\n';

@@ -1,0 +1,206 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "e7c57fef727bb62b140b617371a0399c9d816980",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "eeff8ae6489c4c949bd3401c01febbb2eaa96b4b",
+    "include/flitzfs/native_maintenance.hpp": "1ce51e8a1153a1d49ffd9632fab316297649d948",
+    "src/native_filesystem.cpp": "be136ca2e55c34894f4cb027b3e69bdd5e20832f",
+    "src/native_indexed_volume.cpp": "0906f61d911fd58f64f65a967deb275f883c5bbb",
+    "src/native_indexed_volume.hpp": "514b8aafbe8acca6ecf24d46fe872076e9fff2fa",
+    "src/native_maintenance.cpp": "ac6b03e52956238d97c8cf3a41f4d2daae3684b1",
+    "src/native_name_index.cpp": "9b6488d4d601bc26f22dd8f248dee84dd6f36e23",
+    "src/native_name_index.hpp": "659b94f67bcf932389842257d0eae4e34f707dc3",
+    "src/paged_store.cpp": "a65b6abcd150be11ea35508a23f05a1f9c13a36b",
+    "tests/profile_dense_rewrite.cpp": "b84ada5ee0dac419104f19a7e3aaf898dd88b348",
+    "tests/test_native_group_maintenance.cpp": "86989ca41c230f7027f3c3dac25cfcdd3ad6306f"
+  },
+  "policy": {
+    "name": "skip_independent_packs_at_compacted_floor",
+    "default": false,
+    "scope": "Direct independent short-extent packing under a checked indexed snapshot.",
+    "refusal": "The compacted lower bound with zero candidate stored payload is at least the existing compacted size.",
+    "cache_lifetime": "Original member keys and exact index image generation.",
+    "uncertain_geometry": "Run full candidate preparation and exact size comparison."
+  },
+  "profile": {
+    "instrumentation": "docs/evidence/cloud-independent-pack-floor-profile-2026-12-04.patch",
+    "instrumentation_sha256": "7342460db480aad6dc7acb85cfe4bb6b9dabc87a05584859f415975227c82fee",
+    "counter_columns": [
+      "nominated",
+      "published",
+      "declined",
+      "screened",
+      "reads",
+      "bytes",
+      "writes"
+    ],
+    "counter_scope": "Initial discovery turns, including checked lookup and size-quote overhead. Bytes are provider read and write bytes.",
+    "replay_end": "The profiler read all retained files back and computed the same durable BLAKE3 for each baseline and opt-in pair.",
+    "fixture_sha256": {
+      "go": "8e808979094fa8fb6a5b183b6e8b691751af73bcfac4b2e30666f90bb4c06aee",
+      "postgres": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+      "sqlite": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9"
+    },
+    "pairs": [
+      {
+        "workload": "go",
+        "failure_unit_bytes": 4096,
+        "retention": "all",
+        "packing": "grouped-memory-seal-at-1",
+        "durable_blake3": "4a8421db4fb7d5722105f881472f3d410531b99b81a06529e84f990e0382b62e",
+        "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+      },
+      {
+        "workload": "go",
+        "failure_unit_bytes": 4096,
+        "retention": "all",
+        "packing": "grouped",
+        "durable_blake3": "c235eeff5cc9669285555dcc651e4db25f4876a1d0eb61c16f2e0e8c1d43e58c",
+        "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+      },
+      {
+        "workload": "go",
+        "failure_unit_bytes": 4096,
+        "retention": "expire",
+        "packing": "grouped-memory-seal-at-1",
+        "durable_blake3": "838d6677a3764ec1d900ffeae75d0d4c694974f44fb1bc550afc50d237652bf5",
+        "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+      },
+      {
+        "workload": "go",
+        "failure_unit_bytes": 4096,
+        "retention": "expire",
+        "packing": "grouped",
+        "durable_blake3": "3688566b027ab88a502da69895350862617928142f90c170249bb620baf78775",
+        "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+      },
+      {
+        "workload": "go",
+        "failure_unit_bytes": 4096,
+        "retention": "keep",
+        "packing": "grouped-memory-seal-at-1",
+        "durable_blake3": "cee10bbc6d9db5d4ec75ae86ee3f010a74b2da8ba781493e52dd01768e5360ed",
+        "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+      },
+      {
+        "workload": "go",
+        "failure_unit_bytes": 4096,
+        "retention": "keep",
+        "packing": "grouped",
+        "durable_blake3": "b09f998503d9d7223447bcd19d06aae03221419a9f1ef8fca8a7e9559f97bdef",
+        "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+      },
+      {
+        "workload": "go",
+        "failure_unit_bytes": 65536,
+        "retention": "all",
+        "packing": "grouped-memory-seal-at-1",
+        "durable_blake3": "0a62c0105ede437ea1f07fecbdd3d65fe17a3f2447325c92717896ec8ffc0efb",
+        "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+      },
+      {
+        "workload": "go",
+        "failure_unit_bytes": 65536,
+        "retention": "all",
+        "packing": "grouped",
+        "durable_blake3": "0a62c0105ede437ea1f07fecbdd3d65fe17a3f2447325c92717896ec8ffc0efb",
+        "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+      },
+      {
+        "workload": "go",
+        "failure_unit_bytes": 65536,
+        "retention": "expire",
+        "packing": "grouped-memory-seal-at-1",
+        "durable_blake3": "0820d0660e7963c660f0148c839d4c54071e17a3c1c754049d67ded658c23f84",
+        "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+      },
+      {
+        "workload": "go",
+        "failure_unit_bytes": 65536,
+        "retention": "expire",
+        "packing": "grouped",
+        "durable_blake3": "0820d0660e7963c660f0148c839d4c54071e17a3c1c754049d67ded658c23f84",
+        "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+      },
+      {
+        "workload": "go",
+        "failure_unit_bytes": 65536,
+        "retention": "keep",
+        "packing": "grouped-memory-seal-at-1",
+        "durable_blake3": "a16ce0fd8325a73488c79d5f9866e7977cd03199802e1f7c7b4f42393825f5aa",
+        "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+      },
+      {
+        "workload": "go",
+        "failure_unit_bytes": 65536,
+        "retention": "keep",
+        "packing": "grouped",
+        "durable_blake3": "a16ce0fd8325a73488c79d5f9866e7977cd03199802e1f7c7b4f42393825f5aa",
+        "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+      },
+      {
+        "workload": "postgres",
+        "failure_unit_bytes": 4096,
+        "retention": "keep",
+        "packing": "grouped",
+        "durable_blake3": "4e401afa89f1e25c642ddbabf5aa26c17577ff891e37138801dbeb7c6c4d6513",
+        "baseline": [8, 7, 1, 0, 790, 1682350, 726349],
+        "screen": [8, 7, 1, 0, 799, 1692307, 726349]
+      },
+      {
+        "workload": "postgres",
+        "failure_unit_bytes": 65536,
+        "retention": "keep",
+        "packing": "grouped",
+        "durable_blake3": "f0da1aaa964d62870be7ce1f95574e97d851488a678d72c06ad965ef27d5fa91",
+        "baseline": [14, 2, 12, 0, 576, 1757432, 452448],
+        "screen": [14, 2, 12, 2, 539, 1662401, 452448]
+      },
+      {
+        "workload": "sqlite",
+        "failure_unit_bytes": 4096,
+        "retention": "keep",
+        "packing": "grouped",
+        "durable_blake3": "e0502b9bd8735084f2eec6827ba0507e0517de4da3ade1db87c641101ac8c3f8",
+        "baseline": [13, 9, 4, 0, 1100, 2521600, 1091584],
+        "screen": [13, 9, 4, 2, 1068, 2423775, 1091584]
+      },
+      {
+        "workload": "sqlite",
+        "failure_unit_bytes": 65536,
+        "retention": "keep",
+        "packing": "grouped",
+        "durable_blake3": "805196027738e287130e8526e34154983c9a353e32e8ccaa1c1a3640bb3a8a84",
+        "baseline": [32, 0, 32, 0, 991, 2666976, 0],
+        "screen": [32, 0, 32, 7, 866, 2386429, 0]
+      }
+    ]
+  },
+  "verification": {
+    "linux_focused_codec_enabled_passed": 18,
+    "linux_focused_raw_passed": 14,
+    "windows_mingw_amd64_syntax": "passed",
+    "floor_refusal_writes": 0,
+    "same_member_keys_after_unrelated_write_repriced": true,
+    "selected_member_revision_change_rejected": true,
+    "profitable_64_kib_compacted_bytes_saved": 131072,
+    "profitable_64_kib_cpu_readback_exact": true
+  },
+  "limits": [
+    "The 4 KiB Go screen used 13 extra read calls and read 2069 fewer bytes.",
+    "The 4 KiB PostgreSQL screen used nine extra reads and 9957 additional bytes with zero refusals.",
+    "These in-memory provider counters measure discovery I/O. They do not measure installed filesystem latency."
+  ]
+}

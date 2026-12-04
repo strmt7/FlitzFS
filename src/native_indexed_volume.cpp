@@ -3229,6 +3229,32 @@ std::optional<NativeContentToken> IndexedVolumeView::content_at(NativeExtentSele
   if(const auto checked=locate_content(extent,IndexedContentLookup::exact))return checked->token;
   return {};
 }
+bool IndexedVolumeView::independent_pack_floor_reached(std::span<const NativeContentToken> members) const {
+  if(members.size()<2 || root_.next_extent==kNativeIndexedInodeLimit ||
+      std::ranges::any_of(members,[](const auto& token) {
+        return !token.object || !token.revision || token.grouped || !token.standalone_bytes;
+      }))return false;
+  const auto anchor=kNativeIndexedDataObject|root_.next_extent;
+  if(store_.stat(anchor))return false;
+  const auto pages=index_.append_frontier(native_group_reference_key(anchor,members.front().object).parent);
+  if(!pages || members.size()+pages->size()+3>kStoreMaxObjects)return false;
+  std::vector<StoreMutation> changes;
+  changes.reserve(members.size()+pages->size()+3);
+  for(const auto& token:members) {
+    const auto checked=content_at(token.extent);
+    if(!checked || checked->object!=token.object || checked->revision!=token.revision)return false;
+    changes.push_back({token.object,false,{}});
+  }
+  // Treat every terminal path page as retired and price changed payloads at
+  // zero. The native namespace record still has its mandatory rebound size.
+  for(const auto page:*pages)changes.push_back({page,true,{}});
+  changes.push_back({kNativeNameIndexObject,false,{}});
+  changes.push_back({anchor,false,{}});
+  changes.push_back({namespace_object,false,Bytes(root_size)});
+  const auto floor=store_.rebuilt_size_after(changes,namespace_object);
+  (void)check_group_storage(store_);
+  return floor.after_upper>=floor.before;
+}
 std::optional<IndexedContentSample> IndexedVolumeView::sample_content(NativeExtentSelection extent,
     IndexedContentLookup lookup,const std::function<bool(const NativeContentToken&)>& read_payload) const {
   const auto checked=locate_content(extent,lookup);

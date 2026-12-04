@@ -835,6 +835,7 @@ class NativeFilesystemWriter final {
   bool maintenance_indexed() const noexcept;
   bool maintenance_has_candidates() const noexcept;
   bool maintenance_group_floor_reached() const noexcept;
+  bool maintenance_pack_floor_reached(std::span<const NativeContentToken>);
   std::uint64_t maintenance_sequence() const noexcept;
   StoreIdentity maintenance_identity() const noexcept;
   std::uint64_t maintenance_physical_end() const noexcept;

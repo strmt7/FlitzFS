@@ -115,6 +115,65 @@ void indexed_group_geometry_floor() {
       <<" new_groups="<<raised.published_groups<<" cpu_exact=1 pinned_exact=1\n";
 }
 
+void indexed_independent_pack_floor() {
+  constexpr std::uint32_t unit=65536;
+  constexpr StoreCompressionOptions encoding{StoreCompressionMode::automatic,3,false};
+  Fixture f(unit,0,true,encoding);
+  const std::array originals{data(143,90011),data(149,90029)};
+  put(*f.session,"a",originals[0]);
+  put(*f.session,"b",originals[1]);
+  const auto sample_tokens=[&] {
+    auto pages=PagedObjectStoreSnapshot::open(f.image,{kStoreMaxPhysicalBytes});
+    const detail::IndexedVolumeView view(pages,pages.read(1));
+    std::array<NativeContentToken,2> selected;
+    for(std::size_t i=0;i<selected.size();++i) {
+      const auto sample=view.sample_content({view.resolve(i==0?"a":"b").inode,0},detail::IndexedContentLookup::exact,{});
+      require(sample && sample->payload && !sample->token.grouped,"packing floor requires checked independent extents");
+      selected[i]=sample->token;
+    }
+    return selected;
+  };
+  const auto tokens=sample_tokens();
+  const auto reached=[&] {
+    auto pages=PagedObjectStoreSnapshot::open(f.image,{kStoreMaxPhysicalBytes});
+    const detail::IndexedVolumeView view(pages,pages.read(1));
+    return view.independent_pack_floor_reached(tokens);
+  };
+  const auto durable=f.image->stable;
+  require(reached(),"independent pack missed the compacted floor");
+  if(store_zstd_available()) {
+    NativeMaintenancePolicy policy;
+    policy.skip_independent_packs_at_compacted_floor=true;
+    NativeGroupMaintenance controller(*f.session,policy);
+    const auto checked=f.finish(controller);
+    require(checked.pack_floor_refusals && !checked.published_groups && f.image->stable==durable,
+        "packing floor did not avoid private preparation cleanly");
+    put(*f.session,"filler",data(63584,671901));
+    const auto fresh=sample_tokens();
+    for(std::size_t i=0;i<tokens.size();++i)
+      require(fresh[i].object==tokens[i].object && fresh[i].revision==tokens[i].revision,
+          "unrelated write changed an independent pack member");
+    require(!reached(),"independent pack refusal survived a changed allocation boundary");
+    const auto filler=f.session->open("filler",{false,false,true});
+    f.session->set_delete(filler,true);
+    f.session->cleanup(filler,true);
+    f.session->close(filler);
+    require(reached(),"retired data did not restore the checked allocation boundary");
+    std::cout<<"independent_pack_floor refusals="<<checked.pack_floor_refusals<<" durable_exact=1\n";
+  }
+  const auto handle=f.session->open("a",{true,true,false});
+  const std::array edited{originals[0].front()^std::byte{1}};
+  f.session->write(handle,0,edited);
+  f.session->cleanup(handle,false);
+  f.session->close(handle);
+  require(!reached(),"independent pack floor reused a changed member revision");
+  const auto reopened=NativeFilesystemSnapshot::open_image(image(f.image->stable,unit),
+      {NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes});
+  reopened.verify_all();
+  require(reopened.read("a",0,1).front()==edited.front() && reopened.read("b",0,149)==originals[1],
+      "independent pack floor changed the acknowledged files");
+}
+
 void indexed_cold_batch_copy() {
   if(!store_zstd_available()) {
     std::cout<<"indexed_cold_copy skipped=zstd_unavailable\n";
@@ -898,8 +957,8 @@ void indexed_batched_prefix() {
       <<" ordinary_after_pressure="<<limited<<" independent_cpu_readback=true\n";
 }
 
-Bytes uneven_short_pack_file(unsigned i,unsigned pairs) {
-  constexpr std::size_t phrases=256,phrase_bytes=72;
+Bytes uneven_short_pack_file(unsigned i,unsigned pairs,std::size_t phrase_bytes=72) {
+  constexpr std::size_t phrases=256;
   const bool small=i>=pairs;
   const auto dictionary=data(phrases*phrase_bytes,20151+29*(i%pairs));
   auto bytes=data((small?24:40)*1024,185311+307*i);
@@ -911,6 +970,28 @@ Bytes uneven_short_pack_file(unsigned i,unsigned pairs) {
   }
   bytes.back()=std::byte{0x67};
   return bytes;
+}
+
+void indexed_profitable_pack_with_floor() {
+  if(!store_zstd_available())return;
+  constexpr auto unit=65536U;
+  constexpr StoreCompressionOptions encoding{StoreCompressionMode::automatic,3,false};
+  Fixture f(unit,0,true,encoding);
+  const std::array originals{uneven_short_pack_file(0,1,32),uneven_short_pack_file(1,1,32)};
+  put(*f.session,"a",originals[0]);
+  put(*f.session,"b",originals[1]);
+  NativeMaintenancePolicy policy;
+  policy.skip_independent_packs_at_compacted_floor=true;
+  NativeGroupMaintenance controller(*f.session,policy);
+  const auto progress=f.finish(controller);
+  require(progress.packed_reference_groups==1 && progress.minimum_compacted_bytes_saved && !progress.pack_floor_refusals,
+      "independent pack screen lost a profitable 64 KiB direct pack");
+  const auto reopened=NativeFilesystemSnapshot::open_image(image(f.image->stable,unit),
+      {NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes});
+  reopened.verify_all();
+  require(reopened.read("a",0,kNativeExtentBytes)==originals[0] && reopened.read("b",0,kNativeExtentBytes)==originals[1],
+      "above-floor direct packing changed the acknowledged files");
+  std::cout<<"independent_pack_floor_positive compacted_saved="<<progress.minimum_compacted_bytes_saved<<" cpu_exact=1\n";
 }
 
 void indexed_uneven_short_packs(bool regression) {
@@ -5716,6 +5797,8 @@ int main(int argc,char** argv){try{
     indexed_batch_reclaims_append_space();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed") {
     indexed_group_geometry_floor();
+    indexed_independent_pack_floor();
+    indexed_profitable_pack_with_floor();
     for(auto unit:{4096U,65536U})automatic_and_extension(unit,true);
     indexed_scan_windows();indexed_stale_binding_and_padding();
     indexed_relocation_reuses_samples();

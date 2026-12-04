@@ -78,6 +78,8 @@ class NativeNameIndex final {
   std::optional<NativeNameEntry> next_extent(const std::optional<NativeNameKey>& after) const;
   std::uint64_t extent_count(std::uint64_t inode) const;
   std::uint64_t group_reference_count(std::uint64_t base) const;
+  // Return old pages an insertion after all existing parents may replace.
+  std::optional<std::vector<std::uint64_t>> append_frontier(std::uint64_t parent) const;
   std::uint64_t size() const noexcept { return root_.entries; }
   NativeIndexKind kind() const noexcept { return root_.kind; }
   // Verify the reachable tree, then account for each stored page during a

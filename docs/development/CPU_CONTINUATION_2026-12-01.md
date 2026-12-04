@@ -646,7 +646,7 @@ execution and mounted client behavior in the Windows hardware run.
    all 33 refusals at 64 KiB and all 12 publications at 4 KiB.
    [Encoding floor comparison](../BENCHMARK_PROTOCOL.md#measure-group-encoding-after-the-membership-check) ·
    [Size decision I/O](../evidence/cloud-group-pricing-root-2026-12-04.json)
-6. Prototype the append-only bound first for independent short-extent
+6. Apply the append-only bound first for independent short-extent
    packing. The shadow arms ruled out 155 completed decisions across the
    Go, PostgreSQL, SQLite and targeted controls. All 69 profitable groups
    reached the full comparator. The variant that allowed every old
@@ -659,14 +659,17 @@ execution and mounted client behavior in the Windows hardware run.
      function. Allow the affected old pages to retire and charge the
      mandatory native root rebound length. Continue through the existing
      preparation when the quote is inconclusive.
-   - Start with a separate opt-in control and exact image and checkpoint
-     identity for any retained refusal. Re-evaluate the proof when a new
-     checkpoint changes the quoted inputs. Keep each opportunity bounded
-     and compare group allocation, fences and recovery with the reference.
-   - Price the quote and preparation separately. Replay known profitable
-     64 KiB groups, an existing shared base, a split at the right edge, and
-     a foreground change between observations before considering defaults.
-   [Independent group comparison](../BENCHMARK_PROTOCOL.md#price-independent-groups-before-preparing-them)
+   - Use `first-warm-pack-floor` to enable the live opt-in comparison.
+     Memoize refusals only for the selected image and checkpoint. Keep the
+     unrelated-write regression that changes the floor with the same member
+     revisions, and the profitable 64 KiB direct pack.
+   - Measure the quote and preparation separately on the installed client
+     before considering defaults. At 64 KiB, the mixed Go trace saved
+     1,387,075 discovery bytes. At 4 KiB, PostgreSQL read an extra 9,957
+     bytes. Use both cases to evaluate whether the cost fits a given
+     maintenance window.
+   [Independent group comparison](../BENCHMARK_PROTOCOL.md#price-independent-groups-before-preparing-them) ·
+   [Live packing comparison](../evidence/cloud-independent-pack-floor-2026-12-04.json)
 
 ### E05 · Complete-size compression comparison
 

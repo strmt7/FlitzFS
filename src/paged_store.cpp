@@ -2543,8 +2543,10 @@ PagedCompactedSizes PagedObjectStoreSnapshot::rebuilt_size_after(std::span<const
   std::ranges::sort(ordered,{},&Change::id);
   if(std::ranges::adjacent_find(ordered,{},&Change::id)!=ordered.end())
     fail("duplicate compacted record change");
-  LookupPages scoped;
-  const auto inventory=compacted_inventory(impl_->state,ordered,rebound_object,scoped);
+  LookupPages local;
+  auto& scoped=impl_->lookup_pages?*impl_->lookup_pages:local;
+  const auto inventory=compacted_inventory(impl_->state,ordered,rebound_object,scoped,
+      impl_->retained_root?&*impl_->retained_root:nullptr);
   return compacted_sizes_after(impl_->state,inventory,ordered,rebound_object);
 }
 std::optional<PagedStoreAppendProjection> PagedObjectStoreSnapshot::project_append(
