@@ -130,9 +130,10 @@ std::optional<std::uint64_t> available_volume_growth(const std::wstring& volume,
   if(available.QuadPart<reserve)return {};
   return available.QuadPart-reserve;
 }
-void admit_volume_space(const std::wstring& volume,std::uint64_t growth,const VolumeFileLifetime& lifetime) {
+std::uint64_t admit_volume_space(const std::wstring& volume,std::uint64_t growth,const VolumeFileLifetime& lifetime) {
   const auto available=available_volume_growth(volume,&lifetime);
   if(!available || growth>*available)fail("insufficient verified volume reserve");
+  return *available;
 }
 void pin_volume_directory(PinnedDirectory& pinned,std::filesystem::path file) {
   file.make_preferred();
@@ -272,8 +273,11 @@ class Output final:public NativeVolumeRangeIo
     memory_headroom();
     if(volume_file_) {
       MaintenanceBackingCall observed(MaintenanceBackingOperation::control);
-      admit_volume_space(parent_pin_.volume_root,growth,volume_lifetime_);
+      [[maybe_unused]] const auto available=admit_volume_space(parent_pin_.volume_root,growth,volume_lifetime_);
       observed.complete();
+#ifdef FLITZFS_OBSERVE_VOLUME_PUBLICATION
+      if(!sparse_ && volume_observer_)volume_observer_->after_growth_admission({extent_,projected,available});
+#endif
     }else {
       std::error_code ec;const auto free=std::filesystem::space(parent_path_,ec);
       if(ec || free.available==static_cast<std::uintmax_t>(-1) || free.available<kReserve || growth>free.available-kReserve)

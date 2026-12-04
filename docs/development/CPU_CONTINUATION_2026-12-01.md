@@ -383,6 +383,7 @@ execution and mounted client behavior in the Windows hardware run.
    [Bound in-place refusal estimates](../evidence/cloud-dense-refused-append-2026-12-04.json)
    [Ordinary-file provider observations](../evidence/cloud-dense-provider-space-2026-12-04.json)
    [WinFsp shadow query and detached checkpoint](../evidence/cloud-winfsp-provider-space-2026-12-04.json)
+   [Exact mounted write admission probe and calibration](../evidence/cloud-mounted-dense-admission-2026-12-04.json)
 3. Keep the one-buffer model and the existing full-buffer model as a
    matched pair at 8,192 and 100,000 names. Compare live and durable bytes
    after sparse appends, overlapping writes and intercepted fences. The

@@ -861,6 +861,19 @@ checkpoint. Capture attached provider admission and acknowledgement
 separately when comparing a refusal and retry.
 [WinFsp callback and mounted checkpoint coverage](evidence/cloud-winfsp-provider-space-2026-12-04.json)
 
+In the qualified Windows Sandbox, run the exact-source writable probe
+with `--run-dense-admission-sandbox`. It uses the existing disposable
+fixture and supervision contract. The separate Win32 client sends one
+8 KiB unbuffered write with write-through enabled, flushes the file, and
+checks the bytes through a fresh mounted handle. The source binds the
+ordinary provider's EOF, available growth after reserve and admitted end
+to the callback with the same offset, length and payload. After the
+exact source retires, the supervisor checks the physical EOF and reopens
+the selected image on CPU before emitting `mounted_dense_admission`.
+The row identifies the commit, both processes, the admission and final
+EOFs, the admission peak and the acknowledged byte count.
+[Mounted admission probe and RAM calibration](evidence/cloud-mounted-dense-admission-2026-12-04.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite

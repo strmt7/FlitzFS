@@ -576,10 +576,17 @@ before the ordinary reclamation step. The SDK fixture contrasts that
 sample with a supplied tight ceiling, then admits a write through the
 normal SDK callback and verifies the result after reopen. The populated
 Windows fixture records the provider ceiling and EOF at its detached
-checkpoint. Installed qualification still has to correlate an attached
-sample, actual provider admission and independent Win32 acknowledgement
-for the same operation.
+checkpoint.
 [WinFsp headroom trace preparation](evidence/cloud-winfsp-provider-space-2026-12-04.json)
+
+The disposable guest probe now binds the pinned ordinary provider's
+reserve check and admitted end to the exact SDK write. A separate Win32
+client checks WriteFile, FlushFileBuffers and mounted readback. The
+supervisor then checks final EOF and independently reopens the image on
+CPU. This checkpoint compiles the probe and replays its geometry on RAM.
+Run the successful case on the installed guest before timing or adding
+matched refusal and retry cases.
+[Mounted admission probe and calibration](evidence/cloud-mounted-dense-admission-2026-12-04.json)
 
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call

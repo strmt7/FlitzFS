@@ -165,6 +165,7 @@ std::vector<std::byte> read_all(const fs::path& path, std::size_t expected) {
 struct SourceGuard {
   const FSP_FILE_SYSTEM_INTERFACE* original=nullptr;
   FSP_FILE_SYSTEM_INTERFACE callbacks{};
+  decltype(FSP_FILE_SYSTEM_INTERFACE::Write) write_hook=nullptr;
   std::atomic<DWORD> expected{0},observed{0},self_denied{0},flush_succeeded{0};
   std::atomic<bool> armed{false};
 } source_guard;
@@ -202,10 +203,12 @@ NTSTATUS source_flush(FSP_FILE_SYSTEM* fs,PVOID context,FSP_FSCTL_FILE_INFO* inf
 NTSTATUS create_source_filesystem(PWSTR device,const FSP_FSCTL_VOLUME_PARAMS* params,
     const FSP_FILE_SYSTEM_INTERFACE* callbacks,FSP_FILE_SYSTEM** output) noexcept {
   if(source_guard.original||!callbacks||!callbacks->Create||!callbacks->Open||
-      !callbacks->Flush||callbacks->CreateEx||!source_guard.expected.load())return STATUS_INVALID_PARAMETER;
+      !callbacks->Flush||callbacks->CreateEx||!source_guard.expected.load()||
+      (source_guard.write_hook && !callbacks->Write))return STATUS_INVALID_PARAMETER;
   source_guard.original=callbacks;source_guard.callbacks=*callbacks;
   source_guard.callbacks.Create=source_create;source_guard.callbacks.Open=source_open;
   source_guard.callbacks.Flush=source_flush;
+  if(source_guard.write_hook)source_guard.callbacks.Write=source_guard.write_hook;
   return FspFileSystemCreate(device,params,&source_guard.callbacks,output);
 }
 flitzfs::WinFspSessionApi source_api() {
@@ -938,15 +941,17 @@ struct ExternalRam {
         <<" copy_reads="<<channel.copy_rounds()<<" exit_confirmed="<<result.exit_confirmed<<"\n";
   }
 };
+void dense_admission_client(const fs::path& mount);
 struct ExternalOrderedSource {
   source_fixture::Events protocol{true};
   std::unique_ptr<source_fixture::Child> child;
   flitzfs::ProcessResult written;
   ExternalOrderedSource(const fs::path& executable,std::string_view profile) {
-    require(profile=="basic"||profile=="mutations"||profile=="delete"||profile=="restart","ordered external profile");
+    require(profile=="basic"||profile=="mutations"||profile=="delete"||profile=="restart"||
+        profile=="dense-admission","ordered external profile");
     const auto client=GetCurrentProcessId();
     const auto mode=profile=="basic"?L"--write-child":profile=="delete"?L"--delete-child":
-        profile=="restart"?L"--restart-source-child":L"--mutations-child";
+        profile=="restart"?L"--restart-source-child":profile=="dense-admission"?L"--dense-admission-child":L"--mutations-child";
     child=std::make_unique<source_fixture::Child>(executable,
         std::vector<std::wstring>{mode,protocol.token(),std::to_wstring(client)},
         flitzfs::ProcessBudget{128,2000,30000});
@@ -955,6 +960,7 @@ struct ExternalOrderedSource {
     Fixture fixture(child->process_id());const auto mount=fixture.root/L"mount";
     if(profile=="basic")basic_client(mount);
     else if(profile=="restart")restart_client(mount);
+    else if(profile=="dense-admission")dense_admission_client(mount);
     else namespace_client(mount,profile=="delete");
     // All actual client handles are closed before authorizing ordered stop.
     protocol.signal(source_fixture::Phase::written);
@@ -1124,6 +1130,129 @@ flitzfs::StoreIdentity cut_volume_identity(DWORD owner) {
   auto volume=identity();
   for(unsigned i=0;i<4;++i)volume[4+i]=static_cast<std::byte>((owner>>(8*i))&0xffU);
   return volume;
+}
+
+constexpr unsigned dense_admission_salt=205;
+using GrowthAdmission=flitzfs::detail::VolumeFileGrowthAdmission;
+using DenseAdmissionRecord=std::array<std::uint64_t,3>;
+
+// Attribute admissions to the exact Write callback. Other requests can admit
+// growth on the same backing even during an isolated client trace.
+class DenseAdmissionObserver final:public flitzfs::detail::VolumeFileObserver {
+ public:
+  static thread_local DenseAdmissionObserver* active;
+  bool matches(PVOID data,UINT64 offset,ULONG bytes,BOOLEAN append,BOOLEAN constrained) const noexcept {
+    return !offset && !append && !constrained && data && bytes==expected_.size() &&
+        std::ranges::equal(expected_,std::span(static_cast<const std::byte*>(data),bytes));
+  }
+  bool claim() noexcept {return !claimed_.exchange(true,std::memory_order_acq_rel);}
+  void after_growth_admission(GrowthAdmission value) noexcept override {
+    if(active==this && (!peak_ || value.admitted_end>peak_->admitted_end))peak_=value;
+  }
+  void before_write(std::uint64_t,std::size_t) override {}
+  void after_flush() override {}
+  void before_reclaim(std::uint64_t,std::uint64_t) override {}
+  void complete(NTSTATUS status,const ULONG* written) noexcept {
+    completed_.store(status==STATUS_SUCCESS && written && *written==expected_.size(),std::memory_order_release);
+  }
+  std::optional<GrowthAdmission> acknowledged() const noexcept {
+    return completed_.load(std::memory_order_acquire)?peak_:std::nullopt;
+  }
+ private:
+  const std::vector<std::byte> expected_=cut_data(dense_admission_salt);
+  std::atomic<bool> claimed_{false},completed_{false};
+  std::optional<GrowthAdmission> peak_;
+};
+thread_local DenseAdmissionObserver* DenseAdmissionObserver::active=nullptr;
+DenseAdmissionObserver* dense_admission_observer=nullptr;
+
+NTSTATUS dense_admission_write(FSP_FILE_SYSTEM* fs,PVOID context,PVOID buffer,UINT64 offset,ULONG length,
+    BOOLEAN append,BOOLEAN constrained,PULONG written,FSP_FSCTL_FILE_INFO* info) noexcept {
+  const auto write=source_guard.original->Write;
+  auto& observed=*dense_admission_observer;
+  if(!observed.matches(buffer,offset,length,append,constrained))
+    return write(fs,context,buffer,offset,length,append,constrained,written,info);
+  if(!observed.claim())return STATUS_INVALID_DEVICE_STATE;
+  DenseAdmissionObserver::active=&observed;
+  const auto status=write(fs,context,buffer,offset,length,append,constrained,written,info);
+  DenseAdmissionObserver::active=nullptr;
+  observed.complete(status,written);
+  return status;
+}
+
+void dense_admission_source(std::wstring_view token,std::uint32_t client) {
+  require_probe_job();
+  Fixture fixture;
+  const auto mount=fixture.root/L"mount",path=fixture.root/L"dense-admission.flfs";
+  prepare_external_actor(client);
+  source_fixture::Events protocol(false,std::wstring(token));
+  const auto capture=std::make_shared<DenseAdmissionObserver>();
+  dense_admission_observer=capture.get();
+  source_guard.write_hook=dense_admission_write;
+  const auto volume=cut_volume_identity(GetCurrentProcessId());
+  auto image=volume;
+  image.back()^=std::byte{1};
+  auto backing=flitzfs::detail::new_observed_volume_file(path,cut_contract,image_cap,capture);
+  auto adapter=flitzfs::WinFspNativeWritable::create_file_volume(std::move(backing),volume,image,cut_write_limits,
+      cut_compression,image_cap);
+  const auto* view=adapter.get();
+  flitzfs::WinFspNativeSession session(std::move(adapter),source_api());
+  require(session.start({mount.native(),true,true})==STATUS_SUCCESS,"Dense admission fixture mount");
+  self_open_probe(session,view,mount);
+  protocol.signal(source_fixture::Phase::ready);
+  protocol.wait_written();
+  external_origin_proof(session);
+  finish_session(session,mount);
+  const auto admitted=capture->acknowledged();
+  require(admitted.has_value(),"No provider admission for the acknowledged Write callback");
+  const DenseAdmissionRecord receipt{admitted->current_end,admitted->admitted_end,admitted->available_growth};
+  const auto bytes=std::as_bytes(std::span(receipt));
+  write_new(fixture.root/L"dense-admission.bin",{bytes.begin(),bytes.end()});
+}
+
+void dense_admission_client(const fs::path& mount) {
+  mounted_identity(mount);
+  const auto expected=cut_data(dense_admission_salt);
+  const auto target=mount/L"payload.bin";
+  {
+    Handle file(CreateFileW(target.c_str(),GENERIC_WRITE,FILE_SHARE_READ,nullptr,CREATE_NEW,
+        FILE_FLAG_NO_BUFFERING|FILE_FLAG_WRITE_THROUGH,nullptr));
+    checked(file.value!=INVALID_HANDLE_VALUE,"Create unbuffered dense admission payload");
+    alignas(4096) std::array<std::byte,cut_bytes> bytes{};
+    std::ranges::copy(expected,bytes.begin());
+    DWORD accepted=0;
+    checked(WriteFile(file.value,bytes.data(),static_cast<DWORD>(bytes.size()),&accepted,nullptr),"Dense admission WriteFile");
+    require(accepted==bytes.size(),"Dense admission client acknowledgement length");
+    checked(FlushFileBuffers(file.value),"Dense admission client FlushFileBuffers");
+  }
+  require(read_all(target,expected.size())==expected,"Acknowledged dense admission payload differed on client reopen");
+}
+
+void run_dense_admission(const fs::path& executable) {
+  const ExternalOrderedSource source(executable,"dense-admission");
+  const auto process=source.written.process_id;
+  const Fixture fixture(process);
+  const auto receipt=open_owned_report(fixture.root/L"dense-admission.bin");
+  DenseAdmissionRecord record{};
+  require(owned_report_size(receipt.value)==sizeof(record),"Unexpected dense admission report size");
+  DWORD transferred=0;
+  checked(ReadFile(receipt.value,record.data(),static_cast<DWORD>(sizeof(record)),&transferred,nullptr),"Read dense admission report");
+  require(transferred==sizeof(record),"Incomplete dense admission report");
+  const auto [file_end,admitted_end,growth]=record;
+  require(file_end<admitted_end && admitted_end<=image_cap && admitted_end-file_end<=growth,
+      "Acknowledged write disagreed with provider reserve or fixture capacity");
+  const auto path=fixture.root/L"dense-admission.flfs";
+  require_removed(fixture.root/L"mount");
+  const auto final_end=fs::file_size(path);
+  require(file_end<final_end && final_end<=admitted_end,"Retired file EOF disagreed with the observed admission peak");
+  const auto independent=flitzfs::NativeVolumeFile::inspect(path,cut_volume_identity(process));
+  const auto& reader=independent.filesystem();
+  reader.verify_all();
+  require(reader.list().size()==1 && reader.read("payload.bin",0,cut_bytes+1)==cut_data(dense_admission_salt),
+      "Independent CPU reopen changed the acknowledged dense payload");
+  std::cout<<"mounted_dense_admission commit="<<commit()<<" source="<<process<<" client="<<GetCurrentProcessId()
+      <<" admission_eof="<<file_end<<" admitted_end="<<admitted_end<<" final_eof="<<final_end<<" available_growth="<<growth
+      <<" acknowledged_bytes="<<cut_bytes<<" flush=1 independent_cpu=exact retired=1\n";
 }
 
 [[noreturn]] void park_publication(const source_fixture::Events& protocol) {
@@ -2202,6 +2331,20 @@ void run_attached_file_profile() {
 int wmain(int argc,wchar_t** argv) {try {
   require_hosted_opt_in();require(argc>=2&&argc<=5,"explicit writable probe mode required");
   const std::wstring_view mode(argv[1]);
+  if(mode==L"--run-dense-admission-sandbox") {
+    require_cut_guest();require(argc==2,"Dense admission fixture arguments");
+    (void)commit();
+    const source_fixture::ControllerBudget controller_budget;
+    wchar_t path[512]{};const auto n=GetModuleFileNameW(nullptr,path,512);
+    require(n && n<512,"Dense admission executable identity");
+    run_dense_admission(fs::path(std::wstring(path,n)));
+    return 0;
+  }
+  if(mode==L"--dense-admission-child") {
+    require_cut_guest();require(argc==4,"Dense admission source arguments");
+    dense_admission_source(argv[2],process_number(argv[3]));
+    return 0;
+  }
   if(mode==L"--run-attached-file-profile") {
     require_cut_guest();require(argc==2,"Attached backing profile fixture arguments");
     run_attached_file_profile();

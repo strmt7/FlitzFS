@@ -61,11 +61,16 @@ std::shared_ptr<StoreByteIo> new_volume_file(const std::filesystem::path&,StoreI
 std::shared_ptr<StoreByteIo> reopen_volume_file(const std::filesystem::path&,StoreIoContract,std::uint64_t limit,
     std::wstring_view expected_volume={});
 #ifdef FLITZFS_OBSERVE_VOLUME_PUBLICATION
+// Captured from the ordinary file's actual growth admission under its I/O lock.
+struct VolumeFileGrowthAdmission {
+  std::uint64_t current_end,admitted_end,available_growth;
+};
 // The disposable mounted probe observes one fully qualified backing. Callbacks
 // run inside its I/O lock and cannot perform additional I/O through that backing.
 class VolumeFileObserver {
  public:
   virtual ~VolumeFileObserver()=default;
+  virtual void after_growth_admission(VolumeFileGrowthAdmission) noexcept {}
   virtual void before_write(std::uint64_t offset,std::size_t bytes)=0;
   virtual void before_flush() {}
   virtual void after_flush()=0;

@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T01:00:13+00:00",
+  "base_commit": "fe50b038cbac183ef040d3cdb3cba925e292ed68",
+  "base_tree": "2aa70d419c2b838ea44d02bfa161164900631af5",
+  "source_blobs": {
+    "src/store_file.cpp": "16bef733fe6b31d99d354e00dffc2b272959b47b",
+    "src/store_file.hpp": "94a8e9fd38edb8ccf93768857d3134e80880cfe0",
+    "tests/winfsp_write_probe.cpp": "bb2cf737770e9ab1472b10b449a1bac176897310"
+  },
+  "scope": "Windows x64 cross syntax for the ordinary provider both with and without its mounted observer, and the complete writable probe in its observed build. Linux x64 Release RAM tests and calibration.",
+  "fixture": "The disposable Windows Sandbox mode matches one 8 KiB unbuffered Win32 write to its data-bearing SDK callback. The optional provider hook records the EOF, actual projected admission and pinned-volume growth after reserve. The external client checks full acknowledgement and explicitly flushes before exact retirement. The supervisor checks the final EOF and independently verifies the dense image on CPU.",
+  "boundary": "The 64 KiB RAM calibration matched the raw fixture size and replayed the byte pattern and operation sequence. A cross syntax check cannot establish installed WinFsp callback granularity or actual Windows provider and client outcomes. The mounted probe remains to be run in a qualified disposable guest.",
+  "ram_calibration": {
+    "physical_limit": 4194304,
+    "logical_image_limit": 8388608,
+    "failure_unit": 65536,
+    "mode": "Raw indexed file, one new file, write, flush, close, and CPU verify after durable RAM replay",
+    "source_sha256": "f92fa8e549ab855b056644e7b92ca6cf607e8d4d7652d65f5ff018c6d23c4abf",
+    "log_sha256": "856a6d3ad474ff75818a7cb8efc39b15ff976c88e692909662080003b331a1ae",
+    "measurements": {
+      "before_eof": 1048576,
+      "admitted_end": 1179648,
+      "final_eof": 1179648,
+      "acknowledged_bytes": 8192
+    }
+  },
+  "linux_ctest": {
+    "passed": 24,
+    "tests": [
+      "bounded_native_filesystem",
+      "bounded_paged_object_store",
+      "bounded_paged_compact_roots",
+      "bounded_native_name_index",
+      "bounded_native_indexed_volume",
+      "bounded_native_indexed_reopen_replicas",
+      "bounded_native_indexed_inline_files",
+      "bounded_native_indexed_packed_inodes",
+      "bounded_native_indexed_ownership_shadow",
+      "bounded_native_volume_file",
+      "bounded_native_volume_file_selected_recovery",
+      "bounded_native_volume_file_repair_recovery",
+      "bounded_native_volume_file_range_publication_cuts",
+      "bounded_native_volume_file_packed_range",
+      "bounded_native_volume_file_dense_allocation",
+      "bounded_native_volume_file_dense_session",
+      "bounded_native_volume_file_dense_session_cuts",
+      "bounded_native_volume_file_dense_tail",
+      "bounded_native_volume_file_dense_cross_group",
+      "bounded_native_volume_file_catalog_ranges",
+      "bounded_native_volume_file_near_full_seal",
+      "bounded_native_volume_file_private_seal_credit",
+      "bounded_native_volume_file_sealed_ranges",
+      "bounded_native_volume_file_overwrite_rename_cuts"
+    ],
+    "logs_sha256": {
+      "raw-build.log": "ea3b1ef147c028fe423426d62516c9264e21ce7ab1c255e08e504711976ba20a",
+      "raw-tests.log": "d96a4c4c7055e2bd2ee90725e9ef92783c47dcf89ee737281a66ba8661d73c32"
+    }
+  },
+  "windows_cross_syntax": {
+    "compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+    "configured_observer": "C++20, Unicode, NTDDI_WIN10_FE, FLITZFS_OBSERVE_VOLUME_PUBLICATION, documentation errors enabled",
+    "translation_units": [
+      "src/store_file.cpp",
+      "tests/winfsp_write_probe.cpp"
+    ],
+    "winfsp_header_sha256": "b8e5c3320bfb58d086ee622dd13370eb38a49e1142877c9d8af827515f916540",
+    "fsctl_compatibility_copy_sha256": "640bb8b16f743a224dedc72ba9a6de11698a657c7a4c46c1d3f8f6435db0c19e",
+    "observer_warning_count": 0,
+    "normal_provider_unchanged_warnings": 1,
+    "logs_sha256": {
+      "sdk-initial-gcc-syntax.log": "50cdd712088a7e02401119df8558a1c6d8fff9ba6ee961d63c17751e353ace12",
+      "sdk-final-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sdk-parent-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "windows-provider-normal-syntax.log": "a4ff225da7785cc8e53753b05232aa11e4cfeeb156b88c8d5c4371419cb5d4f6",
+      "windows-provider-normal-parent-syntax.log": "4391fb5675755885ae993069ec83dca764e5c26869c45dfa1f151819db0399de"
+    }
+  }
+}

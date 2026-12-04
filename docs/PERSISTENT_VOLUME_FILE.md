@@ -589,6 +589,14 @@ sampled ceiling after the helper retires and the packed file reopens
 under exclusive ownership.
 [WinFsp headroom trace preparation](evidence/cloud-winfsp-provider-space-2026-12-04.json)
 
+The disposable writable probe can observe the reserve applied by the
+ordinary provider inside one admitted Write callback. It binds the sample
+to the exact request payload and checks the external client's WriteFile
+and FlushFileBuffers results before independent CPU reopen. The runtime
+trace requires the qualified Windows Sandbox. The fixture hook is built
+only with the writable publication observer.
+[Attached admission probe](evidence/cloud-mounted-dense-admission-2026-12-04.json)
+
 A subsequent signed-driver guest trace mounted each backing for three
 cycles with two files totaling 725,104 logical bytes after every burst.
 Each cycle wrote and flushed 16 revisions. The later cycles deleted and

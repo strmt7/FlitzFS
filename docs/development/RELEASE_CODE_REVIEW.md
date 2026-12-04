@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 161,694 lines with no pending
+coverage. The current inventory has 501 files and 161,846 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -838,6 +838,9 @@ original baseline.
 | [WinFsp provider sample result](../../src/windows/winfsp_native.hpp) | `2d21999516d57ca87892e6fd661c97e75f0a453c` | 1–281 | Expose optional live provider bytes with the shadow advice for the same opportunity. |
 | [WinFsp provider observation controls](../../tests/test_winfsp_controller.cpp) | `1522f33531318b2a6e5d47791be177da0221fe66` | 1–5,850 | Compare explicit and sampled ceilings, gate foreground and stale requests, avoid resampling during a copy, admit and acknowledge an SDK write, and check CPU reopen. |
 | [Provider checkpoint in the populated Windows trace](../../tests/windows_volume_app_tests.cpp) | `c8b61eeb6b05ff1695aa4bfc0d3eac7c749e0f84` | 1–2,621 | Sample the exclusively reopened packed writer following client acknowledgement and independent recovery checks. Match EOF to the detached file. |
+| [Observe ordinary admission](../../src/store_file.cpp) | `16bef733fe6b31d99d354e00dffc2b272959b47b` | 1–759 | Report pinned-volume growth after reserve from the existing successful admission check. Keep the observer off sparse and unobserved backings. |
+| [Ordinary growth admission observation](../../src/store_file.hpp) | `94a8e9fd38edb8ccf93768857d3134e80880cfe0` | 1–86 | Pass EOF, successful projected end and caller-available growth to the optional mounted observer under the backing lock. |
+| [Bounded mounted dense admission probe](../../tests/winfsp_write_probe.cpp) | `bb2cf737770e9ab1472b10b449a1bac176897310` | 1–2,482 | Bind provider observations to the exact SDK Write callback, require external client write and flush acknowledgement, retire the source and verify EOF and contents on independent CPU reopen. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |
