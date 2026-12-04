@@ -1093,11 +1093,15 @@ Before enabling automatic retirement, implement these steps.
     The eight-cycle replay retained the 768 KiB difference on the quiet
     tail when using the four-cycle choice. A later offer removed the
     difference in that Go case and improved the eight-sample size sum.
-    Compare per-cycle size and write cost against the actual remaining
-    lifetime when testing a predictive admission rule. Match early and
-    late offsets with closing and retained readers on a separate trace.
+    The offers at reopens 4 and 5 gave the same final sealed sizes in
+    the three quiet Go tails. None improved the eight-sample size sum
+    against the best early offer when edits continued. Use the observed
+    locality and measured owner write cost with any quiet-period trigger.
+    Match early and late offsets with closing and retained readers on
+    a separate trace.
     [Per-reopen locality and backing work](../BENCHMARK_PROTOCOL.md#hold-edit-bytes-constant-while-changing-file-locality)
     · [Eight-cycle results](../evidence/cloud-settled-tail-edit-locality-2026-12-04.json)
+    · [Later offer results](../evidence/cloud-late-seal-offer-2026-12-04.json)
 25. Use bounded seal footprint quotes in future timing trials when the
     caller owns a limited opportunity. Apply one visit allowance to the
     source and advice counts. Record when a quote cannot finish and

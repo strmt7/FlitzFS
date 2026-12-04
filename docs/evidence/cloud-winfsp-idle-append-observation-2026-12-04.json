@@ -32,5 +32,17 @@
     "correction": "Keep a linear control that declines capture and pass the modeled provider limit for the dense paired control.",
     "local_verification": "The raw Linux core selected neither paired placement nor provider sampling for the linear control and selected both for the dense control. Windows AMD64 syntax and documentation checks passed with LLVM-MinGW 20261202."
   },
+  "corrected_hosted_validation": {
+    "commit": "ebfc1086aa4ed4b4a5155501f636496c0cf6eef5",
+    "run_id": 47397498709,
+    "job_id": 145266823054,
+    "case": "bounded_winfsp_volume_file",
+    "native_windows_cases_passed": 259,
+    "controller_fixture_checks": 3795,
+    "controller_fixture_seconds": 11.62,
+    "artifact_id": 15877830455,
+    "artifact_sha256": "33f0eaaabad8b7b7bdb5e8d42519d5d59d1adc00a5dff3b5adaf9b1994bd03a9",
+    "archived_ctest_log_sha256": "3f73688ccace2865ba6b5f2f24d81b6827c53cfb4f63133aea8cac7732d94b59"
+  },
   "scope": "The caller opts in before binding. An admitted observation consumes one receipt and reports advice. Foreground, stale resource and underfunded opportunities preserve the pending receipt. The Windows SDK fixture also exercises a separate client retry and independent recovery. Automatic scheduling and installed backing are later qualification steps."
 }

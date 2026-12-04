@@ -1234,6 +1234,24 @@ owner write bytes than the earlier offer. Keep per-cycle size, final EOF,
 and owner traffic visible when comparing timing.
 [Eight-cycle locality results](evidence/cloud-settled-tail-edit-locality-2026-12-04.json)
 
+### Compare a later offer before and after the first quiet reopen
+
+Extend the three Go cases whose preferred timing changed. Offer a single
+private-memory seal at position 4, after the four shared edit cycles,
+and at position 5, after observing the first quiet or busy cycle.
+Compare both positions with the same early offers and mirror control.
+All 12 additional runs recovered the held and selected bytes exactly.
+
+Position 4 won on the sum of the eight size samples in all three quiet
+tails. Waiting until position 5 kept the same final extents, 1,536 KiB in
+both 4 KiB cases and 1,984 KiB in the 64 KiB case. Under continued edits
+the later offers gave no reduction in the eight-sample size sum against
+the best early offer. Staying on the mirror when edits continued saved
+owner writes for repeated 4 KiB edits and used more writes for spread
+4 KiB and repeated 64 KiB edits. Keep file locality and remaining
+workload uncertainty in the next admission comparison.
+[Later offer results](evidence/cloud-late-seal-offer-2026-12-04.json)
+
 ### Check the work limit for a dense seal quote
 
 Call `estimate_dense_seal_footprint(workspace_bytes, maximum_run_visits)`

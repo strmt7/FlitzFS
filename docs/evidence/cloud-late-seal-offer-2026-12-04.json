@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "f7045a38ddbb3bfc53a0a54ed2d90d2b494950a9",
+  "source_git_blobs": {
+    "tests/profile_dense_rewrite.cpp": "ef07f90ee340dcd7847817412ec8574f52a2eb7c",
+    "tools/dev/build_frozen_corpus.py": "ddea5355bfbed3c4042e94de424e46f740ab3948"
+  },
+  "go_fixture_sha256": "e81fbb61ba57ea6a8607846925e1d3d5e4ca572ece648b6f5a496e9a561254c5",
+  "prior_replay": "cloud-settled-tail-edit-locality-2026-12-04.json",
+  "method": "Keep the exact eight-cycle Go traces. Compare a single private-memory offer after the fourth reopen or after the fifth reopen against the previously tested mirror and early positions. Rank by the sum of the eight settled EOFs, then owner writes, fences and reads.",
+  "controls": {
+    "runs_with_exact_retained_and_selected_bytes": 12,
+    "quiet_cases_preferring_position_4": 3,
+    "quiet_cases_with_same_final_extent_at_positions_4_and_5": 3,
+    "continued_edit_cases_with_smaller_summed_extent_from_later_offers": 0
+  },
+  "columns": [
+    "failure_unit_bytes",
+    "locality",
+    "tail",
+    "earlier_winner",
+    "all_positions_winner",
+    "mirror_or_position_5_after_observing_tail"
+  ],
+  "late_arms": [
+    "seal_4",
+    "seal_5"
+  ],
+  "arm_columns": [
+    "settled_extents_bytes",
+    "totals",
+    "sealed_cycles"
+  ],
+  "total_columns": [
+    "sum_settled_eof_bytes",
+    "owner_written_bytes",
+    "owner_fences",
+    "owner_read_bytes",
+    "independent_verification_read_bytes"
+  ],
+  "late_log_hash_manifest_sha256": "71fbdb5c706bea0b44a5c00ad93ba483ac29e6ea8ba62b63e1c0390c8c6543dd",
+  "scope": "CPU RAM backing with a single explicit seal. The first four cycles are identical in each quiet and continued-edit pair. The eight-sample ranking weights each reopen equally. The experiment measures storage work and bytes without an installed workload or a default scheduler policy.",
+  "rows": [
+    [[4096, "repeat", "quiet_tail", "seal_1", "seal_4", "seal_5"], [[2686976, 3342336, 2031616, 1572864, 1572864, 1572864, 1572864, 1572864], [15925248, 13188631, 232, 127011464, 69727035], [4, 5, 6, 7, 8]], [[2686976, 3342336, 2031616, 2686976, 1572864, 1572864, 1572864, 1572864], [17039360, 13188631, 232, 129011157, 72740387], [5, 6, 7, 8]]],
+    [[4096, "spread", "quiet_tail", "seal_2", "seal_4", "seal_5"], [[2818048, 2031616, 2818048, 1572864, 1572864, 1572864, 1572864, 1572864], [15532032, 18556994, 249, 140765520, 70244907], [4, 5, 6, 7, 8]], [[2818048, 2031616, 2818048, 2031616, 1572864, 1572864, 1572864, 1572864], [15990784, 18556994, 249, 142733131, 73226899], [5, 6, 7, 8]]],
+    [[4096, "repeat", "continued_edits", "seal_2", "seal_4", "mirror"], [[2686976, 3342336, 2031616, 1572864, 2293760, 3014656, 2031616, 2686976], [19660800, 23299634, 409, 157404808, 86497005], [4, 5, 6]], [[2686976, 3342336, 2031616, 2686976, 1572864, 2293760, 3014656, 2031616], [19660800, 23299634, 409, 157431105, 86497020], [5, 6, 7]]],
+    [[4096, "spread", "continued_edits", "seal_1", "seal_1", "mirror"], [[2818048, 2031616, 2818048, 1572864, 2359296, 2031616, 2818048, 2031616], [18481152, 33839785, 443, 180631380, 84639967], [4, 5]], [[2818048, 2031616, 2818048, 2031616, 1572864, 2359296, 2031616, 2818048], [18481152, 29287048, 426, 168827959, 84639645], [5, 6]]],
+    [[65536, "repeat", "quiet_tail", "seal_2", "seal_4", "seal_5"], [[3145728, 2097152, 3145728, 2031616, 2031616, 2031616, 2031616, 2031616], [18546688, 18678106, 251, 131831631, 61002747], [4, 5, 6, 7, 8]], [[3145728, 2097152, 3145728, 2097152, 2031616, 2031616, 2031616, 2031616], [18612224, 18678106, 251, 136044038, 65746234], [5, 6, 7, 8]]],
+    [[65536, "repeat", "continued_edits", "seal_1", "seal_1", "mirror"], [[3145728, 2097152, 3145728, 2031616, 3080192, 2097152, 3145728, 2097152], [20840448, 34077752, 445, 174876780, 81659073], [4, 5]], [[3145728, 2097152, 3145728, 2097152, 2031616, 3080192, 2097152, 3145728], [20840448, 29893560, 428, 163126023, 81659031], [5, 6]]]
+  ]
+}
