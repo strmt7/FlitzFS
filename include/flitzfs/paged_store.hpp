@@ -125,7 +125,12 @@ namespace detail {
 struct PagedObjectDifference {
   PagedPayloadCheckpointObservation baseline,current;
   std::size_t steps=0,changed_objects=0;
-  std::uint64_t object_work_bytes=0;
+  std::uint64_t object_work_bytes=0,backing_read_bytes=0;
+};
+struct PagedBackingReadBudget {
+  std::uint64_t maximum_bytes;
+  std::uint64_t bytes=0;
+  bool exhausted=false;
 };
 }
 struct PagedPayloadScrubResult {
@@ -276,6 +281,23 @@ class PagedObjectStoreSnapshot final {
       const std::function<void(std::uint64_t,const std::optional<std::vector<std::byte>>&,
           const std::optional<std::vector<std::byte>>&)>& visit) const;
   struct Impl;
+  class ReadBudgetScope {
+   public:
+    ReadBudgetScope(const ReadBudgetScope&)=delete;
+    ReadBudgetScope& operator=(const ReadBudgetScope&)=delete;
+    ~ReadBudgetScope();
+    std::uint64_t bytes() const noexcept {return budget_.bytes;}
+    bool exhausted() const noexcept {return budget_.exhausted;}
+   private:
+    friend class PagedObjectStoreSnapshot;
+    ReadBudgetScope(Impl&,Impl&,std::uint64_t maximum_bytes);
+    Impl& source_;
+    Impl& baseline_;
+    detail::PagedBackingReadBudget budget_;
+  };
+  // Charge exact requests from both serialized snapshots to one allowance.
+  ReadBudgetScope scoped_read_budget(const PagedObjectStoreSnapshot& baseline,
+      std::uint64_t maximum_bytes) const;
   class QueryScope {
    public:
     QueryScope(const QueryScope&)=delete;

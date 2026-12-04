@@ -1760,12 +1760,15 @@ namespace sequence, read overlap, write and flush durations, and burst latency.
 Run `--profile dense-retirement-mixed` in the Python verifier to reconcile the
 nine source receipts and their measured execution order.
 
-The portable CPU control passed the retained-snapshot, independent-read and
-writable-reopen checks for all nine arms. The hosted run supplies mounted
-timings and callbacks. The current write burst begins after retirement. A
-sustained overlap trial needs writes whose scheduled arrivals can fall inside an
-owner turn, plus a replay on supported installed backing.
-[Mixed replay setup and local evidence](evidence/cloud-mounted-retirement-mixed-2026-12-04.json)
+The portable CPU control and revised hosted probe passed the snapshot and
+fresh-reopen checks for all nine arms. The hosted receipts cover 1,152 reads
+and 18 flushed writes. At equal reclaimed capacity, six reads overlapped a
+single-unit turn and two overlapped a grouped turn. Both retirement arms
+ended 128 KiB below the foreground-only file extent after the write burst
+in every epoch. The burst begins after retirement. A sustained overlap trial
+needs independently scheduled writes that can arrive during an owner turn,
+followed by a replay on supported installed backing.
+[Mixed replay setup and hosted receipts](evidence/cloud-mounted-retirement-mixed-2026-12-04.json)
 
 ### Compare reclamation decision work
 

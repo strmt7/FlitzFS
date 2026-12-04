@@ -292,13 +292,21 @@ class IndexedVolumeView final {
   bool independent_pack_floor_reached(std::span<const NativeContentToken>) const;
   void verify_all(const IndexedReopenAdmission& admission={}) const;
   void verify_equivalent(const IndexedVolumeView& target) const;
-  // Shadow comparison between protected generations of one backing. The
-  // caller first independently audits the baseline. This observes changed
-  // ownership, leaf bindings and root accounting. Reopen still runs verify_all.
+  struct OwnershipBudget {
+    std::size_t maximum_steps;
+    std::uint64_t maximum_object_work_bytes,maximum_backing_read_bytes;
+  };
+  /// Compare protected generations of one backing on the serialized owner.
+  /// @param[in] baseline Independently audited earlier generation.
+  /// @param[in] budget Tree steps, changed-record work and combined backing requests.
+  /// @return Complete shadow observation or no result if the proof cannot finish.
+  /// Writable reopen continues to use verify_all.
   std::optional<PagedObjectDifference> compare_ownership(const IndexedVolumeView& baseline,
-      std::size_t maximum_steps,std::uint64_t maximum_object_work_bytes) const;
+      OwnershipBudget budget) const;
 
  private:
+  std::optional<PagedObjectDifference> compare_ownership_impl(const IndexedVolumeView& baseline,
+      const OwnershipBudget& budget) const;
   friend class IndexedVolumeBuilder;
   IndexedVolumeView(const PagedObjectStoreSnapshot&,IndexedVolumeRoot root);
   enum class InodeReference {live,directory,allow_retiring};

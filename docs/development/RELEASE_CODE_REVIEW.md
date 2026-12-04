@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 166,997 lines with no pending
+coverage. The current inventory has 504 files and 167,103 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1575,6 +1575,16 @@ for the full product criteria.
 | --- | --- | ---: | --- |
 | [Mounted retirement probe](../../tests/winfsp_write_probe.cpp) | `cb6c6febefa008e517bb1874aa75cf97504b373c` | 1–3,067 | Rebuild a cleared census within one bounded batch and preserve the original read error with the source exit stage. |
 | [WinFsp callback control](../../tests/test_winfsp_controller.cpp) | `4c1d44cf46828ab6433efd36bf26d03832fbaa31` | 1–6,119 | Defer a prepared retirement before backing I/O, require renewed census work, and recheck both fences and the queued read. |
+
+### Backing read allowance for indexed ownership comparison
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Paged comparison budget contract](../../include/flitzfs/paged_store.hpp) | `40f5b3746d75b9518d2e0b089d04fafba12e8d29` | 1–609 | Bind both serialized views to one scoped allowance and report the backing requests alongside existing work. |
+| [Paged read accounting](../../src/paged_store.cpp) | `484234a98e33b9a18149edc97acd491c83b07b99` | 1–4,055 | Charge before requesting metadata and records, propagate a budget refusal across replica fallback, and restore both views on exit. |
+| [Indexed comparison contract](../../src/native_indexed_volume.hpp) | `854d909afdbe5061cafb5368f40d332cdc185367` | 1–363 | Require independently audited input and separate limits for tree steps, record work and backing bytes. |
+| [Indexed ownership scope](../../src/native_indexed_volume.cpp) | `da268d76a31260bb2100610809dc80954162f998` | 1–3,742 | Cover changed-object verification and subsequent namespace accounting. Return a complete comparison only after successful validation under the allowance. |
+| [Indexed ownership controls](../../tests/test_native_indexed_volume.cpp) | `5fc12d64887ea83300514a621e40bef103fe10a5` | 1–3,557 | Compare independently observed reads with the budget, exercise exact and shorter allowances, and repeat the existing recovery and link controls. |
 
 ### Verification after review
 

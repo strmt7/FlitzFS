@@ -3449,7 +3449,22 @@ void IndexedVolumeView::verify_inventory(bool published,const IndexedReopenAdmis
 void IndexedVolumeView::verify_all(const IndexedReopenAdmission& admission) const {verify_inventory(true,admission);}
 
 std::optional<PagedObjectDifference> IndexedVolumeView::compare_ownership(const IndexedVolumeView& baseline,
-    std::size_t maximum_steps,std::uint64_t maximum_object_work_bytes) const {
+    OwnershipBudget budget) const {
+  const auto backing=store_.scoped_read_budget(baseline.store_,budget.maximum_backing_read_bytes);
+  try {
+    auto observed=compare_ownership_impl(baseline,budget);
+    if(backing.exhausted())return {};
+    if(observed)observed->backing_read_bytes=backing.bytes();
+    return observed;
+  }catch(const std::bad_alloc&){throw;}
+  catch(const std::exception&) {
+    if(backing.exhausted())return {};
+    throw;
+  }
+}
+
+std::optional<PagedObjectDifference> IndexedVolumeView::compare_ownership_impl(const IndexedVolumeView& baseline,
+    const OwnershipBudget& budget) const {
   const auto& prior=baseline.root_;
   if(prior.name_profile!=root_.name_profile)return {};
   if(root_.sequence<prior.sequence || root_.next_inode<prior.next_inode || root_.next_extent<prior.next_extent)
@@ -3544,7 +3559,7 @@ std::optional<PagedObjectDifference> IndexedVolumeView::compare_ownership(const 
   const auto old_names=baseline.index_.scoped_audit(),new_names=index_.scoped_audit();
   const auto compare=[&] {
     try {
-      return store_.visit_changed_objects(baseline.store_,maximum_steps,maximum_object_work_bytes,
+      return store_.visit_changed_objects(baseline.store_,budget.maximum_steps,budget.maximum_object_work_bytes,
           [&](std::uint64_t id,const std::optional<Bytes>& before,const std::optional<Bytes>& after) {
         if(before)account(baseline,removed,id,*before,-1);
         if(after)account(*this,added,id,*after,1);

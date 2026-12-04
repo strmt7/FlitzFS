@@ -516,10 +516,16 @@ execution and mounted client behavior in the Windows hardware run.
    CPU time. The startup path still checks the full inventory. The next
    admission prototype must bind its authority to the selected generation
    and continue comparing against that complete audit.
+   Bound that comparison independently by tree steps, changed-record work
+   and combined backing requests from the two opened views. Exercise the
+   exact read allowance and an allowance one byte lower. Include selector
+   and open reads separately in startup figures. Keep the full audit as the
+   oracle while adding allocator and provider observations to the comparison.
    [Indexed implementation plan](../IMPLEMENTATION_PLAN.md#4-e01--scalable-native-inode-name-and-extent-storage) ·
    [Namespace code](../../src/native_indexed_volume.cpp) ·
    [Writable admission](../../src/volume_head.cpp) ·
-   [Matched directory audit measurements](../evidence/cloud-indexed-directory-audit-scratch-2026-12-04.json)
+   [Matched directory audit measurements](../evidence/cloud-indexed-directory-audit-scratch-2026-12-04.json) ·
+   [Ownership budget controls](../evidence/cloud-indexed-ownership-read-budget-2026-12-04.json)
 
 ### E02 · Reclamation and dependency ownership
 
@@ -619,11 +625,11 @@ execution and mounted client behavior in the Windows hardware run.
    for single-unit retirement and one for grouped retirement. The follow-up
    probe rotates the three arms over three fresh epochs, inserts two flushed
    writes after the first 64 reads and the owner turn, then checks the exact
-   bytes through a fresh writable reopen. All nine portable CPU controls
-   passed. Reconcile the exact hosted run and record overlap alongside the
-   ordinary read and write latency samples. Follow with sustained allocation
-   cycles and independently scheduled writes that can overlap retirement on
-   the installed backing.
+   bytes through a fresh writable reopen. All nine portable and revised
+   hosted arms passed. The hosted receipts bind 1,152 reads, 18 flushed
+   writes and eight overlapping reads to the exact source. Follow with
+   sustained allocation cycles and independently scheduled writes that can
+   overlap retirement on installed backing.
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh

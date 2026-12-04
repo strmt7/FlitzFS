@@ -183,6 +183,7 @@ Entry decode_entry(std::span<const std::byte> b,std::size_t at,bool mirrored) {
   return {get64(b,at),get64(b,at+8),get64(b,at+16),get32(b,at+24),get32(b,at+28),field<32>(b,at+32),
       mirrored?get64(b,at+64):0};
 }
+class PagedReadBudgetExhausted final : public std::exception {};
 struct State {
   std::shared_ptr<StoreByteIo> image;
   PagedStoreLimits limits;
@@ -199,9 +200,26 @@ struct State {
   mutable bool degraded_payloads=false;
   std::shared_ptr<detail::StoreCodecDecoder> decoder=std::make_shared<detail::StoreCodecDecoder>();
   std::shared_ptr<PayloadRepairQueue> payload_repairs;
+  detail::PagedBackingReadBudget* read_budget=nullptr;
 
   std::uint64_t root_slot_bytes() const noexcept {return compact_roots?unit:kStoreCommitUnit;}
   std::uint64_t data_start() const noexcept {return 2*root_slot_bytes();}
+  void charge_read(std::size_t bytes) const {
+    if(!read_budget)return;
+    if(read_budget->exhausted || bytes>read_budget->maximum_bytes-read_budget->bytes) {
+      read_budget->exhausted=true;
+      throw PagedReadBudgetExhausted{};
+    }
+    read_budget->bytes+=bytes;
+  }
+  void read_exact(std::uint64_t offset,std::span<std::byte> output) const {
+    charge_read(output.size());
+    image->read_exact(offset,output);
+  }
+  void read_record_exact(std::uint64_t at,std::uint64_t offset,std::span<std::byte> output) const {
+    charge_read(output.size());
+    read_record_bytes(*image,at,offset,output,mirrored?unit:0);
+  }
 };
 bool healthy_lz4_index(const State& s) noexcept {
   return !s.degraded_roots && !s.degraded_metadata && !s.degraded_payloads && !s.image->backing_degraded();
@@ -292,8 +310,9 @@ Node read_node(const State& s,const Ref& r) {
   std::array<std::byte,page_bytes> a{},b{};
   const auto signature=metadata_digest_at(s);
   auto read=[&](std::uint64_t at,std::span<std::byte> bytes) {
-    try{s.image->read_exact(at,bytes);}
+    try{s.read_exact(at,bytes);}
     catch(const std::bad_alloc&){throw;}
+    catch(const PagedReadBudgetExhausted&){throw;}
     catch(const detail::StoreCaptureInterrupted&){throw;}
     catch(const std::exception&){return false;}
     return true;
@@ -532,7 +551,7 @@ std::span<const std::byte> checked_frame_payload(const State& s,const Entry& e,
 std::span<const std::byte> read_frame(const State& s,const Entry& e,std::uint64_t offset,
     std::span<std::byte> scratch) {
   const auto frame=scratch.first(record_header_bytes+e.stored);
-  read_record_bytes(*s.image,offset,0,frame,s.mirrored?s.unit:0);
+  s.read_record_exact(offset,0,frame);
   return frame;
 }
 ObjectRecord checked_frame_record(const State& s,const Entry& e,std::span<const std::byte> frame) {
@@ -542,7 +561,7 @@ ObjectRecord checked_frame_record(const State& s,const Entry& e,std::span<const 
 void read_record_payload(const State& s,const Entry& e,std::uint64_t offset,ObjectRecord& record) {
   auto& payload=record.payload;
   payload.resize(e.stored);
-  if(!payload.empty())read_record_bytes(*s.image,offset,record_header_bytes,payload,s.mirrored?s.unit:0);
+  if(!payload.empty())s.read_record_exact(offset,record_header_bytes,payload);
   verify_stored_digest(e,record.header,payload);
 }
 ObjectRecord read_record_at(const State& s,const Entry& e,std::uint64_t offset) {
@@ -553,7 +572,7 @@ ObjectRecord read_record_at(const State& s,const Entry& e,std::uint64_t offset) 
     return checked_frame_record(s,e,read_frame(s,e,offset,scratch));
   }
   ObjectRecord record;
-  read_record_bytes(*s.image,offset,0,record.header,s.mirrored?s.unit:0);
+  s.read_record_exact(offset,0,record.header);
   verify_record_header(s,e,record.header);
   read_record_payload(s,e,offset,record);
   return record;
@@ -561,6 +580,7 @@ ObjectRecord read_record_at(const State& s,const Entry& e,std::uint64_t offset) 
 ObjectRecord read_record(const State& s,const Entry& e,std::span<const std::byte> primary={}) {
   try{return primary.empty()?read_record_at(s,e,e.offset):checked_frame_record(s,e,primary);}
   catch(const std::bad_alloc&){throw;}
+  catch(const PagedReadBudgetExhausted&){throw;}
   catch(const detail::StoreCaptureInterrupted&){throw;}
   catch(const std::exception&) {
     if(!s.mirrored)throw;
@@ -631,6 +651,7 @@ unsigned verify_payload_copies(const State& s,const Entry& e,Bytes* payload=null
       ++verified;
     }
     catch(const std::bad_alloc&){throw;}
+    catch(const PagedReadBudgetExhausted&){throw;}
     catch(const std::exception&){s.degraded_payloads=true;}
   }
   return verified;
@@ -690,8 +711,9 @@ std::span<const std::byte> try_read_primary_run(const State& s,const Entry& firs
     std::size_t length,Bytes& scratch) {
   if(scratch.size()<length)scratch.resize(length);
   const auto frames=std::span(scratch).first(length);
-  try{read_record_bytes(*s.image,first.offset,0,frames,s.unit);}
+  try{s.read_record_exact(first.offset,0,frames);}
   catch(const std::bad_alloc&){throw;}
+  catch(const PagedReadBudgetExhausted&){throw;}
   catch(const detail::StoreCaptureInterrupted&){throw;}
   catch(const std::exception&) {
     // Retry individual records to recover a readable source after a failed
@@ -725,8 +747,8 @@ bool verify_stored_run(const State& s,std::span<Record> records,std::size_t leng
   const auto peer=std::span(scratch).subspan(length,length);
   const auto& first=std::invoke(entry_of,records.front());
   try {
-    read_record_bytes(*s.image,first.offset,0,primary,s.unit);
-    read_record_bytes(*s.image,first.peer,0,peer,s.unit);
+    s.read_record_exact(first.offset,0,primary);
+    s.read_record_exact(first.peer,0,peer);
     // Both banks must return the exact frame bytes. Full equality lets the
     // peer share the framing and digest checks on those identical bytes.
     if(std::memcmp(primary.data(),peer.data(),length)!=0)fail("stored replica bytes disagree");
@@ -740,6 +762,7 @@ bool verify_stored_run(const State& s,std::span<Record> records,std::size_t leng
     return true;
   }
   catch(const std::bad_alloc&){throw;}
+  catch(const PagedReadBudgetExhausted&){throw;}
   catch(const detail::StoreCaptureInterrupted&){throw;}
   catch(const std::exception&) {
     // Inspect each replica individually for diagnosis, while keeping even a
@@ -2488,6 +2511,21 @@ PagedObjectStoreSnapshot::PagedObjectStoreSnapshot(std::unique_ptr<Impl> p) noex
 PagedObjectStoreSnapshot::PagedObjectStoreSnapshot(PagedObjectStoreSnapshot&&) noexcept=default;
 PagedObjectStoreSnapshot& PagedObjectStoreSnapshot::operator=(PagedObjectStoreSnapshot&&) noexcept=default;
 PagedObjectStoreSnapshot::~PagedObjectStoreSnapshot()=default;
+PagedObjectStoreSnapshot::ReadBudgetScope::ReadBudgetScope(Impl& source,Impl& baseline,std::uint64_t maximum_bytes)
+    :source_(source),baseline_(baseline),budget_{maximum_bytes} {
+  if(source_.state.read_budget || baseline_.state.read_budget)fail("paged read budget is already active");
+  source_.state.read_budget=&budget_;
+  baseline_.state.read_budget=&budget_;
+}
+PagedObjectStoreSnapshot::ReadBudgetScope::~ReadBudgetScope() {
+  source_.state.read_budget=nullptr;
+  baseline_.state.read_budget=nullptr;
+}
+PagedObjectStoreSnapshot::ReadBudgetScope PagedObjectStoreSnapshot::scoped_read_budget(
+    const PagedObjectStoreSnapshot& baseline,std::uint64_t maximum_bytes) const {
+  if(!impl_ || !baseline.impl_)fail("moved-from paged read budget snapshot");
+  return ReadBudgetScope(*impl_,*baseline.impl_,maximum_bytes);
+}
 PagedObjectStoreSnapshot::QueryScope::QueryScope(Impl& impl,detail::PagedReadMetadata* offered) noexcept {
   if(impl.query_metadata)return;
   owner_=&impl;
@@ -3071,7 +3109,7 @@ std::optional<Bytes> PagedObjectStoreSnapshot::read_audit_metadata(AuditMetadata
     if(pair)checked=verify_stored_run(state,records,run.bytes,window.frames);
     else {
       window.frames.resize(run.bytes);
-      read_record_bytes(*state.image,entry->offset,0,window.frames,state.unit);
+      state.read_record_exact(entry->offset,0,window.frames);
     }
     if(checked) {
       std::size_t offset=0;
@@ -3084,6 +3122,8 @@ std::optional<Bytes> PagedObjectStoreSnapshot::read_audit_metadata(AuditMetadata
     }
   }catch(const std::bad_alloc&) {
     window.records.clear();
+  }catch(const PagedReadBudgetExhausted&) {
+    throw;
   }catch(const detail::StoreCaptureInterrupted&) {
     throw;
   }catch(const std::exception&) {

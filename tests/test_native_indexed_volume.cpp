@@ -2703,9 +2703,8 @@ void indexed_staged_directory_bindings() {
 IndexedVolumeView ownership_view(const PagedObjectStoreSnapshot& store) {
   return IndexedVolumeView(store,store.read(1,kIndexedVolumeRootMaximumBytes));
 }
+constexpr IndexedVolumeView::OwnershipBudget ownership_budget{4096,kNativeMaxReadBytes,kNativeMaxReadBytes};
 void indexed_ownership_shadow() {
-  constexpr std::size_t steps=4096;
-  constexpr auto work=kNativeMaxReadBytes;
   const auto backing=empty();
   auto writer=NativeFilesystemWriter::initialize_indexed(
       PagedObjectStoreWriter::create_mirrored(backing,identity(),limits,raw,PagedStoreBankLayout::compact),
@@ -2727,17 +2726,40 @@ void indexed_ownership_shadow() {
     change();
     const auto new_store=PagedObjectStoreSnapshot::open(backing,limits);
     const auto after=ownership_view(new_store);
-    require(!after.compare_ownership(before,1,work) && !after.compare_ownership(before,steps,1),
+    auto limited=ownership_budget;
+    limited.maximum_steps=1;
+    require(!after.compare_ownership(before,limited),"indexed ownership comparison escaped its tree-step budget");
+    limited=ownership_budget;
+    limited.maximum_object_work_bytes=1;
+    require(!after.compare_ownership(before,limited),
         "indexed ownership comparison escaped its budget");
     const auto writes=backing->write_bytes;
     const auto reads=backing->read_bytes;
-    const auto result=after.compare_ownership(before,steps,work);
+    const auto result=after.compare_ownership(before,ownership_budget);
     const auto shadow_bytes=backing->read_bytes-reads;
-    require(result && result->changed_objects && result->steps<=steps && result->object_work_bytes<=work,
+    require(result && result->changed_objects && result->steps<=ownership_budget.maximum_steps &&
+        result->object_work_bytes<=ownership_budget.maximum_object_work_bytes && result->backing_read_bytes==shadow_bytes,
         "indexed ownership comparison did not cover a healthy change");
     require(result->baseline.image==old_store.identity() && result->current.image==new_store.identity() &&
         result->baseline.generation==old_store.info().generation && result->current.generation==new_store.info().generation &&
         result->baseline.roots!=result->current.roots,"indexed ownership observation lost its root binding");
+    limited=ownership_budget;
+    for(const auto cap:{std::uint64_t{0},std::uint64_t{1},shadow_bytes/2,shadow_bytes-1}) {
+      limited.maximum_backing_read_bytes=cap;
+      const auto read_start=backing->read_bytes;
+      require(!after.compare_ownership(before,limited) && backing->read_bytes-read_start<=cap,
+          "indexed ownership comparison exceeded its backing read allowance");
+    }
+    limited.maximum_backing_read_bytes=0;
+    const auto identical=before.compare_ownership(before,limited);
+    require(identical && !identical->changed_objects && !identical->backing_read_bytes,
+        "same checkpoint required backing reads in the ownership comparison");
+    limited.maximum_backing_read_bytes=shadow_bytes;
+    const auto exact_start=backing->read_bytes;
+    const auto exact=after.compare_ownership(before,limited);
+    require(exact && exact->backing_read_bytes==shadow_bytes && backing->read_bytes-exact_start==shadow_bytes &&
+        exact->changed_objects==result->changed_objects && exact->current.roots==result->current.roots,
+        "indexed ownership comparison changed after a backing read deferral");
     const auto opened=NativeFilesystemSnapshot::open_image(backing,indexed);
     const auto full_start=backing->read_bytes;
     opened.verify_all();
@@ -2745,7 +2767,8 @@ void indexed_ownership_shadow() {
     require(backing->write_bytes==writes && shadow_bytes<full_bytes,
         "indexed ownership comparison wrote backing or did more I/O than the full audit");
     std::cout<<"indexed_ownership operation="<<operation<<" changed_objects="<<result->changed_objects
-        <<" steps="<<result->steps<<" shadow_read_bytes="<<shadow_bytes<<" full_read_bytes="<<full_bytes<<'\n';
+        <<" steps="<<result->steps<<" shadow_read_bytes="<<shadow_bytes<<" full_read_bytes="<<full_bytes
+        <<" charged_object_work_bytes="<<result->object_work_bytes<<" backing_read_bounds=exact\n";
   };
   const auto first=payload(281),second=payload(282);
   std::uint64_t inode=0;
@@ -2813,12 +2836,12 @@ void indexed_ownership_shadow() {
     const auto orphaned=editor.snapshot();
     const auto orphaned_view=ownership_view(orphaned);
     refuses(NativeFsErrorCode::corrupt,[&]{orphaned_view.verify_all();});
-    refuses(NativeFsErrorCode::corrupt,[&]{(void)orphaned_view.compare_ownership(prior_view,steps,work);});
+    refuses(NativeFsErrorCode::corrupt,[&]{(void)orphaned_view.compare_ownership(prior_view,ownership_budget);});
     editor.commit({&removal,1});
     const auto settled=editor.snapshot();
     const auto settled_view=ownership_view(settled);
     settled_view.verify_all();
-    require(settled_view.compare_ownership(prior_view,steps,work).has_value(),
+    require(settled_view.compare_ownership(prior_view,ownership_budget).has_value(),
         "shadow refused a rerouted name root after retiring its former branch");
   }
   {
@@ -2827,7 +2850,7 @@ void indexed_ownership_shadow() {
   }
   const auto new_store=PagedObjectStoreSnapshot::open(backing,limits);
   const auto after=ownership_view(new_store);
-  refuses(NativeFsErrorCode::corrupt,[&]{(void)after.compare_ownership(before,steps,work);});
+  refuses(NativeFsErrorCode::corrupt,[&]{(void)after.compare_ownership(before,ownership_budget);});
   refuses(NativeFsErrorCode::storage_failure,[&]{after.verify_all();});
   std::cout<<"indexed_ownership_links missing_referenced_branch_refused=1"
       " orphaned_branch_refused=1 retired_branch_accepted=1\n";
@@ -2835,8 +2858,6 @@ void indexed_ownership_shadow() {
 
 void indexed_ownership_recovery() {
   using Error=NativeFsErrorCode;
-  constexpr std::size_t steps=4096;
-  constexpr auto work=kNativeMaxReadBytes;
   const auto seed=empty();
   const auto keep=payload(881),edit=payload(882);
   const auto seeded=[&] {
@@ -2868,7 +2889,7 @@ void indexed_ownership_recovery() {
     backing->live=backing->stable;
     const auto current=PagedObjectStoreSnapshot::open(backing,limits);
     const auto after=ownership_view(current);
-    const auto result=after.compare_ownership(before,steps,work);
+    const auto result=after.compare_ownership(before,ownership_budget);
     const auto reopened=NativeFilesystemSnapshot::open_image(backing,indexed);
     const bool committed=after.root().sequence!=before.root().sequence;
     reopened.verify_all();
@@ -2891,7 +2912,7 @@ void indexed_ownership_recovery() {
   const auto before=ownership_view(baseline);
   before.verify_all();
   const auto foreign=PagedObjectStoreSnapshot::open(image(seed->stable,4096),limits);
-  require(!ownership_view(foreign).compare_ownership(before,steps,work),"shadow accepted a different backing");
+  require(!ownership_view(foreign).compare_ownership(before,ownership_budget),"shadow accepted a different backing");
   {
     auto writer=PagedObjectStoreWriter::resume(seed,identity(),seeded.storage.generation,limits,raw);
     const NativeNameEdit inconsistent{{1,"edit"},seeded.created_inodes[1],seeded.created_inodes[0]};
@@ -2899,7 +2920,7 @@ void indexed_ownership_recovery() {
   }
   const auto current=PagedObjectStoreSnapshot::open(seed,limits);
   const auto after=ownership_view(current);
-  refuses(Error::corrupt,[&]{(void)after.compare_ownership(before,steps,work);});
+  refuses(Error::corrupt,[&]{(void)after.compare_ownership(before,ownership_budget);});
   refuses(Error::corrupt,[&]{after.verify_all();});
   std::cout<<"indexed_ownership_recovery cuts="<<old+complete<<" previous="<<old<<" committed="<<complete
       <<" degraded_deferred="<<deferred<<" inconsistent_name_refused=1\n";

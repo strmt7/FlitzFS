@@ -1,0 +1,136 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "2480ee440e8a96a5d08eba45451e9156e7d79da9",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/paged_store.hpp": "40f5b3746d75b9518d2e0b089d04fafba12e8d29",
+    "src/native_indexed_volume.cpp": "da268d76a31260bb2100610809dc80954162f998",
+    "src/native_indexed_volume.hpp": "854d909afdbe5061cafb5368f40d332cdc185367",
+    "src/paged_store.cpp": "484234a98e33b9a18149edc97acd491c83b07b99",
+    "tests/test_native_indexed_volume.cpp": "5fc12d64887ea83300514a621e40bef103fe10a5"
+  },
+  "method": "Linux AMD64 raw Release. Use two already opened views of the same serialized backing. Independently audit the earlier view and replay eleven checked native changes. Record the bytes requested at the modeled backing and perform a full independent audit after every comparison.",
+  "baseline_limits": {
+    "backing_bytes_before_one_step_refusal": 8192,
+    "backing_bytes_before_one_object_work_byte_refusal": 49152
+  },
+  "budget_controls": {
+    "per_operation_backing_byte_limits_refused": [
+      "zero",
+      "one",
+      "half the measured comparison",
+      "one below the measured comparison"
+    ],
+    "backing_requests_remained_within_each_allowance": true,
+    "exact_backing_allowance_reproduced_observation": true,
+    "same_checkpoint_finished_with_zero_backing_reads": true,
+    "baseline_and_candidate_complete_read_counts_match": true,
+    "backing_writes_in_comparison": 0
+  },
+  "matched_operations": [
+    {
+      "operation": "create",
+      "changed_objects": 6,
+      "steps": 139,
+      "shadow_read_bytes": 286063,
+      "full_read_bytes": 2933403,
+      "charged_object_work_bytes": 42628
+    },
+    {
+      "operation": "promote",
+      "changed_objects": 8,
+      "steps": 142,
+      "shadow_read_bytes": 324566,
+      "full_read_bytes": 2935036,
+      "charged_object_work_bytes": 43512
+    },
+    {
+      "operation": "rename",
+      "changed_objects": 10,
+      "steps": 143,
+      "shadow_read_bytes": 307832,
+      "full_read_bytes": 2935052,
+      "charged_object_work_bytes": 48016
+    },
+    {
+      "operation": "reserve",
+      "changed_objects": 2,
+      "steps": 142,
+      "shadow_read_bytes": 172150,
+      "full_read_bytes": 2935052,
+      "charged_object_work_bytes": 2856
+    },
+    {
+      "operation": "truncate",
+      "changed_objects": 8,
+      "steps": 142,
+      "shadow_read_bytes": 324555,
+      "full_read_bytes": 2933413,
+      "charged_object_work_bytes": 43472
+    },
+    {
+      "operation": "pending",
+      "changed_objects": 3,
+      "steps": 140,
+      "shadow_read_bytes": 193409,
+      "full_read_bytes": 2958888,
+      "charged_object_work_bytes": 3252
+    },
+    {
+      "operation": "detach",
+      "changed_objects": 8,
+      "steps": 140,
+      "shadow_read_bytes": 339309,
+      "full_read_bytes": 2958374,
+      "charged_object_work_bytes": 45448
+    },
+    {
+      "operation": "retire",
+      "changed_objects": 3,
+      "steps": 140,
+      "shadow_read_bytes": 141897,
+      "full_read_bytes": 2932535,
+      "charged_object_work_bytes": 2472
+    },
+    {
+      "operation": "migrate",
+      "changed_objects": 6,
+      "steps": 139,
+      "shadow_read_bytes": 181680,
+      "full_read_bytes": 25591191,
+      "charged_object_work_bytes": 6944
+    },
+    {
+      "operation": "group",
+      "changed_objects": 7,
+      "steps": 76,
+      "shadow_read_bytes": 836556,
+      "full_read_bytes": 25833200,
+      "charged_object_work_bytes": 814140
+    },
+    {
+      "operation": "drop-base",
+      "changed_objects": 14,
+      "steps": 141,
+      "shadow_read_bytes": 746496,
+      "full_read_bytes": 25583031,
+      "charged_object_work_bytes": 334612
+    }
+  ],
+  "recovery_controls": {
+    "interruption_boundaries": 33,
+    "previous_checkpoint": 25,
+    "committed_checkpoint": 8,
+    "degraded_deferred": 8,
+    "inconsistent_name_refused": true,
+    "unreachable_and_missing_branches_refused": true,
+    "valid_retirement_accepted": true
+  },
+  "local_validation": {
+    "raw_indexed_and_name_cases_passed": 27,
+    "raw_codec_required_case_skipped": 1,
+    "codec_enabled_indexed_and_name_cases_passed": 6,
+    "ownership_shadow_address_and_undefined_behavior_sanitizers": "Passed with leak detection enabled on Linux AMD64.",
+    "windows_amd64_syntax_and_documentation_check": "Passed for the paged store, indexed implementation and fixture with LLVM-MinGW 20261202."
+  },
+  "scope": "The allowance bounds modeled requests made during the shadow comparison. Selector and initial view construction occur before it. The result remains a comparison against the full audit, and writable admission keeps its existing verification."
+}

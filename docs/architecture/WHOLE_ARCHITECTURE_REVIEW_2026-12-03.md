@@ -155,6 +155,15 @@ byte counts, barriers and independent readback. Measure the same phases on
 the declared provider when qualifying installed performance.
 [Sealing verification evidence](../evidence/cloud-paired-seal-verification-2026-12-04.json)
 
+The indexed ownership comparison now bounds requested backing bytes across
+both already opened views. That allowance covers tree pages, decoded-record
+reads and the follow-up name, inode and extent lookups. Keep the tree-step
+and changed-record limits as separate controls. Match the complete result
+at the observed allowance and require deferral one byte below it. Include
+the initial selector, open and root reads separately when pricing the full
+startup decision. The published writable path still uses the complete audit.
+[Ownership budget controls](../evidence/cloud-indexed-ownership-read-budget-2026-12-04.json)
+
 ### 3. Group by similarity and expected time together
 
 Test whether extents that are likely to remain live together make better

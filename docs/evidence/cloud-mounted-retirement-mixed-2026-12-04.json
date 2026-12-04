@@ -10,7 +10,23 @@
   "mounted_trace_design": {
     "epochs": 3,
     "fresh_mounted_sources": 9,
-    "retirement_units_per_turn_by_epoch": [[0, 1, 2], [1, 2, 0], [2, 0, 1]],
+    "retirement_units_per_turn_by_epoch": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        1,
+        2,
+        0
+      ],
+      [
+        2,
+        0,
+        1
+      ]
+    ],
     "units_released_in_each_retirement_arm": 2,
     "released_bytes": 131072,
     "reads_per_arm": 128,
@@ -19,7 +35,10 @@
     "read_and_write_request_bytes": 4096,
     "writes_per_arm": 2,
     "total_writes": 18,
-    "write_offsets": [0, 4096],
+    "write_offsets": [
+      0,
+      4096
+    ],
     "write_phase": "Begin after the first 64 reads, the next scheduled arrival and owner completion. Flush each aligned write before resuming the original read schedule.",
     "recovery": "Check original bytes through the held snapshot and new bytes through an independent read and a separate ordinary-file writable reopen."
   },
@@ -44,5 +63,105 @@
       "image_bytes_after_writes_grouped": 2883584
     }
   },
-  "scope": "The portable replay exercises native file state on Linux. Exact mounted timing, flush callbacks and fresh recovery are pending the candidate's disposable Windows run. The writes begin after owner completion. Later trials must measure sustained overlap and repeat on installed backing."
+  "hosted_initial_attempts": {
+    "source_commit": "e190d3238101a7c96904978a428db2dfa9e59390",
+    "workflow_run": 47364805022,
+    "attempts": [
+      {
+        "attempt": 1,
+        "writable_basic_job": 145169767903,
+        "completed_read_only_arms": 3,
+        "completed_mixed_arms": 2
+      },
+      {
+        "attempt": 2,
+        "writable_basic_job": 145171594441,
+        "completed_read_only_arms": 3,
+        "completed_mixed_arms": 1
+      }
+    ],
+    "result": "Both attempts aborted a ReadFile in the first mixed epoch. The logs recorded the Win32 failure and had no source exit stage. The complete nine-arm trace still needs the revised probe."
+  },
+  "scope": "The hosted result covers three short epochs on a disposable Windows guest. The writes begin after owner completion. Later trials must measure sustained overlap and repeat on installed backing.",
+  "hosted_revised_probe": {
+    "source_commit": "2480ee440e8a96a5d08eba45451e9156e7d79da9",
+    "workflow_run": 47368217334,
+    "writable_basic_job": 145175878318,
+    "artifact_id": 15859642882,
+    "artifact_sha256": "01523100eb6169f1bb63a96953e11db0ec89d76b89746ef07e2315f2e8014d0b",
+    "verified_binary_receipts": 36,
+    "read_observations": 1152,
+    "flushed_write_observations": 18,
+    "all_held_snapshots_and_fresh_writable_reopens_verified": true,
+    "read_overlap_by_units_per_turn": {
+      "0": 0,
+      "1": 6,
+      "2": 2
+    },
+    "arm_columns": [
+      "epoch",
+      "position",
+      "units_per_batch",
+      "overlapping_reads",
+      "busy_turns",
+      "fences",
+      "image_bytes_before_writes",
+      "image_bytes",
+      "recovered_checkpoint",
+      "recovered_sequence",
+      "payload_digest",
+      "write_burst_scheduled_to_completion_ns",
+      "read_file_p99_ns",
+      "scheduled_read_p99_ns"
+    ],
+    "arm_rows": [
+      [0, 0, 0, 0, 0, 0, 2883584, 3276800, 39, 19, "0378dba83bf8f9effd92ebd7d036f7c3394c2a6ec63cef6e17f997ecc209b05d", 5258500, 206200, 4513600],
+      [0, 1, 1, 2, 2, 4, 2883584, 3145728, 39, 19, "0378dba83bf8f9effd92ebd7d036f7c3394c2a6ec63cef6e17f997ecc209b05d", 5296900, 554800, 4564100],
+      [0, 2, 2, 1, 2, 2, 2883584, 3145728, 39, 19, "0378dba83bf8f9effd92ebd7d036f7c3394c2a6ec63cef6e17f997ecc209b05d", 6001900, 260900, 5221400],
+      [1, 0, 1, 2, 3, 4, 2883584, 3145728, 39, 19, "12845ed01f3d5cdff8af46202a9b2c4e44def40c38b1c6214e582dd79bba6b5f", 5460400, 301300, 4681300],
+      [1, 1, 2, 0, 2, 2, 2883584, 3145728, 39, 19, "12845ed01f3d5cdff8af46202a9b2c4e44def40c38b1c6214e582dd79bba6b5f", 5907300, 253700, 5168600],
+      [1, 2, 0, 0, 0, 0, 2883584, 3276800, 39, 19, "12845ed01f3d5cdff8af46202a9b2c4e44def40c38b1c6214e582dd79bba6b5f", 5872300, 162000, 5094200],
+      [2, 0, 2, 1, 3, 2, 2883584, 3145728, 39, 19, "a6bb75ebb6bf3bd573c027c8800238792de7294c55619763a9cb45a45987289f", 8203400, 241400, 7424100],
+      [2, 1, 0, 0, 0, 0, 2883584, 3276800, 39, 19, "a6bb75ebb6bf3bd573c027c8800238792de7294c55619763a9cb45a45987289f", 5967900, 193100, 5192000],
+      [2, 2, 1, 2, 2, 4, 2883584, 3145728, 39, 19, "a6bb75ebb6bf3bd573c027c8800238792de7294c55619763a9cb45a45987289f", 5712000, 516600, 4931900]
+    ],
+    "receipt_sha256": {
+      "flitzfs-retirement-mixed-3316/retirement-load-client.bin": "d419a52c8dc68c9847b893c2a15b33c83f704d402bd623a34eddfe3039d596fd",
+      "flitzfs-retirement-mixed-3316/retirement-load-owner.bin": "f67ec3f23db0e5ffe58a4db85b929676c31daff987668d7b84c7b282104c9afd",
+      "flitzfs-retirement-mixed-3316/retirement-load-schedule.bin": "a358ff25ad27a5fd615c44ddedd8d0b2861d067b2fd7f92461d37e205bf88bb2",
+      "flitzfs-retirement-mixed-3316/retirement-mixed-client.bin": "e5e0e37658e6f1141f921daf74ce434039f52e96b6962ada4a04b3ced625553f",
+      "flitzfs-retirement-mixed-3496/retirement-load-client.bin": "a84bae12a77d8904da54f39b1615df8e6d246956f523257a13ae5b3f7b12ea75",
+      "flitzfs-retirement-mixed-3496/retirement-load-owner.bin": "9d750aa53fc72bf44017138a0067f4e4eece253516ca76ecadc147b6a71c513e",
+      "flitzfs-retirement-mixed-3496/retirement-load-schedule.bin": "9bdac39dfe618e9fbf72b2cac5a97cdbcea948738c39073533b9b7722c44a264",
+      "flitzfs-retirement-mixed-3496/retirement-mixed-client.bin": "d6e565d62b006e01e837f6dc750e46cc723d5b5d82cdfeba31fae43ddc451124",
+      "flitzfs-retirement-mixed-4724/retirement-load-client.bin": "b348f6c3299c26c2dab52909abd363712018fc748fcc5fa9bb85686848001ed3",
+      "flitzfs-retirement-mixed-4724/retirement-load-owner.bin": "e901ea5d4cee212476011f1b6415d47e27fa9be8c2b34effbb4d955a784def23",
+      "flitzfs-retirement-mixed-4724/retirement-load-schedule.bin": "2ebdc4978fc1ce8f175446e03093e3aeaa94608395f9966884842a7d7bad1d20",
+      "flitzfs-retirement-mixed-4724/retirement-mixed-client.bin": "5e3db99d9315addad45aa1a64e64a3dfc6a24f8b67de556cfd295d41d3d89cda",
+      "flitzfs-retirement-mixed-5028/retirement-load-client.bin": "030ca8a949b163d31aac9ca036c54f3754563676ff2aca10f29c1235da513b5f",
+      "flitzfs-retirement-mixed-5028/retirement-load-owner.bin": "828f488785c737e0b509289c6be7499f7ed07554454a635fe0934c1446f65626",
+      "flitzfs-retirement-mixed-5028/retirement-load-schedule.bin": "3d0ecad0e89f331a9bdce3ea84f99bf41538fa5b886d46de4e18f8739d3339cc",
+      "flitzfs-retirement-mixed-5028/retirement-mixed-client.bin": "6eddc1b50d74f19c9377d03cc09450e7243458e8bb277e5fbfae26523926aade",
+      "flitzfs-retirement-mixed-5360/retirement-load-client.bin": "b2921828469882315ce27edc2d3caf8de5b49f1dea0d8b9da736e303037e4231",
+      "flitzfs-retirement-mixed-5360/retirement-load-owner.bin": "3729d0ab9eca1f99d3e94e323b60dd0151cfb9204ed2bd1315a43bf178939fc2",
+      "flitzfs-retirement-mixed-5360/retirement-load-schedule.bin": "c679a437fa8b5beaf04b156f7f216e247e4033c8153af42a1e0be8010063d2db",
+      "flitzfs-retirement-mixed-5360/retirement-mixed-client.bin": "6ddf67cc0ced21243172642dc6e3aafd669a269220eeb94d3029a0f1231dd341",
+      "flitzfs-retirement-mixed-7344/retirement-load-client.bin": "373214aa1dfba5f5c3a2b43a6454d267f880c2f19fbb1c62a07d6084bb6b95f1",
+      "flitzfs-retirement-mixed-7344/retirement-load-owner.bin": "853aae4fee88ad07d6eb9fd9849bb8a91ccf204b3e5f31e3069bfa2ca7c50f66",
+      "flitzfs-retirement-mixed-7344/retirement-load-schedule.bin": "ae1dde9218b2206c17d8f5c11ec1e76dcf50832b71529ab064dc6a3f7efc9ae1",
+      "flitzfs-retirement-mixed-7344/retirement-mixed-client.bin": "a28fee1b10dc181e07fb26a294d97e57f0d15a1060042b6998529609ad2c0791",
+      "flitzfs-retirement-mixed-7400/retirement-load-client.bin": "cb48a892245f66c9571e448c2ea5bf5aa5094780dd78b20ad0cd5064afec66e0",
+      "flitzfs-retirement-mixed-7400/retirement-load-owner.bin": "f5c29cdf11cae748f0d5e2232ebb7fabdf53a984885ed78358bec163dff15383",
+      "flitzfs-retirement-mixed-7400/retirement-load-schedule.bin": "ad2105442290f3e1c8d851bed907ab086caa1d3d775a5e484a3c119d8039717c",
+      "flitzfs-retirement-mixed-7400/retirement-mixed-client.bin": "bd606fb1963b2ee9c674f08de1eb9c8552597f73f6a6cc59699f1b2000782ec5",
+      "flitzfs-retirement-mixed-7744/retirement-load-client.bin": "fac4e79f14da5576afef590e59d79de40c9bf7629d46f0aeddaf185befd5d1c1",
+      "flitzfs-retirement-mixed-7744/retirement-load-owner.bin": "2bdb512516aa50f2b0cb6e3b9a64182fb499c07dc8d66daa83f6a92977042315",
+      "flitzfs-retirement-mixed-7744/retirement-load-schedule.bin": "3a26d5839b2e9725c26a89bb5f77d48d562d23bdcee71c0d8f4ae163a3c46f12",
+      "flitzfs-retirement-mixed-7744/retirement-mixed-client.bin": "51d9eae493de62b1e342bba637f2944965cde71cc26339f33b367e6599d08c80",
+      "flitzfs-retirement-mixed-9124/retirement-load-client.bin": "838f57a65a43069d2ff32c386092af6bbb04d968ad6cc3abbe1314e3168021e0",
+      "flitzfs-retirement-mixed-9124/retirement-load-owner.bin": "c287c3199238c2903a30438b6d9bc2ae48d505e81d3c2fa15eaf4d6692232628",
+      "flitzfs-retirement-mixed-9124/retirement-load-schedule.bin": "59fdffce4117c6c6b5a6ecde1d6c21b33704038f1b452c2f765535f5b8622929",
+      "flitzfs-retirement-mixed-9124/retirement-mixed-client.bin": "01e2f2c03cb48b4e824ae62ce48f0439854dd21b9f89391729fa752d24f81d4c"
+    }
+  }
 }

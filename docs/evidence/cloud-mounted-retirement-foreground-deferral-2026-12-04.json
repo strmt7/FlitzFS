@@ -11,9 +11,34 @@
     "attempt": 1,
     "writable_basic_job": 145152648394,
     "result": "Both aligned timing arms completed. The scheduled foreground-only arm completed all 128 reads. The next arm failed in ReadFile with an aborted operation.",
-    "observed_detail": "The parent log preserved its own error and omitted the source exit stage. The aborted operation therefore has no confirmed source cause.",
-    "retry": "Requested a retry of the failed job on the original source."
+    "observed_detail": "The parent log preserved its own error and omitted the source exit stage. The aborted operation therefore has no confirmed source cause."
   },
+  "hosted_read_only_retries": [
+    {
+      "source_commit": "1948cd8c9a11e3b9607debb7bed02ecf86fcda8a",
+      "workflow_run": 47360444556,
+      "attempt": 2,
+      "writable_basic_job": 145160099576,
+      "artifact_id": 15857656918,
+      "artifact_sha256": "1e960903e747bccc29067799aa297b2d5af2543c09022c24536df030ee8c7b9b",
+      "binary_receipts_reconciled": 9,
+      "exact_read_observations": 384,
+      "overlapping_single_unit_reads": 2,
+      "overlapping_grouped_reads": 1
+    },
+    {
+      "source_commit": "6626f971604747c780584e7e1064c27427ddbaf4",
+      "workflow_run": 47362526099,
+      "attempt": 2,
+      "writable_basic_job": 145164353066,
+      "artifact_id": 15857801802,
+      "artifact_sha256": "3f876f839e690a4a40f3065c960d3641321ba5a428308e7c6da090e135c29726",
+      "binary_receipts_reconciled": 9,
+      "exact_read_observations": 384,
+      "overlapping_single_unit_reads": 1,
+      "overlapping_grouped_reads": 0
+    }
+  ],
   "examined_code_path": {
     "controller": "A read can enter before the controller's second foreground check. An explicit foreground deferral clears the caller's census and returns without committing a batch.",
     "probe": "The earlier scheduled fixture retried a busy lock and treated a foreground deferral as a missing result. The revised fixture records both kinds of offers and rebuilds the census under the same deadline.",
@@ -27,5 +52,15 @@
     "portable_arms_with_prepared_census_reset": 6,
     "portable_exact_checks": "Discarding the prepared census issued zero I/O. It then restarted with positive work and recovered the same batch, held snapshot and flushed data through an independent read and writable reopen."
   },
-  "scope": "The Linux control exercises native storage census state. Windows callbacks, real foreground deferrals and mixed Win32 timings require the exact candidate's hosted run."
+  "hosted_callback_validation": {
+    "source_commit": "2480ee440e8a96a5d08eba45451e9156e7d79da9",
+    "workflow_run": 47368217334,
+    "native_callback_job": 145163730578,
+    "native_cases_passed": 259,
+    "arms": [
+      {"units_per_batch": 1, "retired_bytes": 131072, "fences": 4, "queued_reads": 2, "foreground_restart": true},
+      {"units_per_batch": 2, "retired_bytes": 131072, "fences": 2, "queued_reads": 1, "foreground_restart": true}
+    ]
+  },
+  "scope": "The Linux control exercises native storage census state. The hosted callback run verifies a prepared-census deferral under controlled foreground demand. The revised source also passed the full disposable mounted trace. Its receipts count lock-busy and foreground-deferred offers together."
 }
