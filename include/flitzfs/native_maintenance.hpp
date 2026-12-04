@@ -3,6 +3,7 @@
 namespace flitzfs {
 class NativeFileSession;
 struct NativeDenseReclaimQuery;
+struct NativeDenseInteriorOpportunity;
 // Trusted host collector input, not authentication or a memory reservation.
 // CPU fields describe one real observation window in the same counter domain.
 struct NativeMaintenanceObservation {
@@ -16,6 +17,8 @@ struct NativeMaintenanceObservation {
   // Optional borrowed query for this synchronous WinFsp opportunity. Leaving
   // its provider ceiling empty samples the selected ordinary file when eligible.
   const NativeDenseReclaimQuery* dense_reclaim_query=nullptr;
+  // Optional borrowed scan for one fresh, read-only WinFsp opportunity.
+  const NativeDenseInteriorOpportunity* dense_interior_opportunity=nullptr;
 };
 struct NativeMaintenancePolicy {
   std::uint32_t maximum_age_ms=250,memory_share_divisor=64,maximum_cpu_window_ms=2000;

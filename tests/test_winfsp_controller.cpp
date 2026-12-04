@@ -1440,6 +1440,84 @@ void volume_file_callbacks() {
       cpu.filesystem().read("f0",0,static_cast<std::uint32_t>(payload.size()))==payload,
       "fresh CPU model reopen lost original or subsequent callback bytes");
 }
+void dense_interior_idle_opportunities(WinFspNativeSession& session,WinFspNativeWritable& view,Provider& provider,
+    DenseTailRam& backing,NativeMaintenanceObservation& observed,const NativeDenseInteriorEstimate& reference,Bytes& expected) {
+  using Progress=NativeDenseInteriorProgress;
+  using Deferral=NativeMaintenanceDeferral;
+  NativeDenseInteriorScan scan;
+  NativeDenseInteriorOpportunity offer{scan,32,256};
+  observed.dense_interior_opportunity=&offer;
+  const auto turn=[&](std::uint64_t age=0) {
+    ++observed.sequence;
+    observed.captured_ms+=1000;
+    return session.advance_background_maintenance(observed,observed.captured_ms+age);
+  };
+  const auto writes=backing.bytes.calls,reads=backing.bytes.read_calls,admissions=backing.admission_calls();
+  require(turn().progress.deferral==Deferral::foreground,"interior scan ignored foreground admission");
+  observed.foreground_pending=false;
+  require(turn(1000).progress.deferral==Deferral::observation,"interior scan used a stale capture");
+  observed.cpu_busy_ticks=500;
+  require(turn().progress.deferral==Deferral::cpu,"interior scan used busy CPU telemetry");
+  observed.cpu_busy_ticks=0;
+  const auto available=observed.physical_available;
+  observed.physical_available=2ULL<<30;
+  require(turn().progress.deferral==Deferral::memory,"interior scan ignored reduced memory headroom");
+  observed.physical_available=available;
+  observed.continued=true;
+  require(session.advance_background_maintenance(observed,observed.captured_ms).state==WinFspMaintenanceState::busy,
+      "interior scan reused an already spent CPU capture");
+  observed.continued=false;
+  require(backing.bytes.read_calls==reads && backing.bytes.calls==writes && backing.admission_calls()==admissions,
+      "declined interior scan issued backing I/O");
+
+  auto result=turn();
+  require(result.dense_interior_quote && result.dense_interior_quote->progress==Progress::pending,
+      "fresh interior opportunity did not start a scan");
+  {
+    const auto reader=view.snapshot();
+    const auto before=backing.bytes.read_calls;
+    result=turn();
+    require(result.dense_interior_quote && result.dense_interior_quote->progress==Progress::unavailable &&
+        backing.bytes.read_calls==before,"a retained reader reached idle scan I/O");
+    require(reader.read("payload",0,kNativeExtentBytes)==expected,"rejected scan changed the retained bytes");
+  }
+  unsigned turns=0;
+  do {
+    require(++turns<128,"idle interior quote did not complete in bounded turns");
+    result=turn();
+    require(result.dense_interior_quote && result.dense_interior_quote->work_used<=offer.maximum_work &&
+        result.continuation==WinFspMaintenanceContinuation::none &&
+        result.file_reclamation==NativeVolumeReclaimProgress::idle,"interior turn advanced another kind of maintenance");
+  } while(result.dense_interior_quote->progress==Progress::pending);
+  require(result.dense_interior_quote->progress==Progress::complete && result.dense_interior_quote->estimate==reference &&
+      turns>1 && backing.bytes.calls==writes && backing.admission_calls()==admissions,
+      "idle quote differed from the one-call estimate or changed the backing");
+
+  result=turn();
+  require(result.dense_interior_quote && result.dense_interior_quote->progress==Progress::pending,
+      "foreground invalidation control failed to pause the scan");
+  auto* fs=&provider.fs;
+  wchar_t name[]=L"\\payload";
+  PVOID file=nullptr;
+  FSP_FSCTL_FILE_INFO info{};
+  require(fs->Interface->Open(fs,name,FILE_NON_DIRECTORY_FILE|(1U<<24),FILE_READ_DATA|FILE_WRITE_DATA,&file,&info)==STATUS_SUCCESS &&
+      file,"interior invalidation could not open the foreground file");
+  expected=data(expected.size(),4970);
+  const auto requested=static_cast<ULONG>(expected.size());
+  ULONG acknowledged=0;
+  require(fs->Interface->Write(fs,file,expected.data(),0,requested,FALSE,FALSE,&acknowledged,&info)==STATUS_SUCCESS &&
+      acknowledged==requested,"foreground update failed during the paused interior scan");
+  callback_cleanup_close(provider,file);
+  const auto after=backing.bytes.read_calls;
+  result=turn();
+  require(result.dense_interior_quote && result.dense_interior_quote->progress==Progress::unavailable &&
+      backing.bytes.read_calls==after,"a stale idle quote read metadata after foreground publication");
+  observed.dense_interior_opportunity=nullptr;
+  observed.foreground_pending=true;
+  std::cout<<"winfsp_dense_interior_idle turns="<<turns<<" matched=1 deferred_resources=4 continued_refusal=1 retained_refusal=1"
+      <<" stale_before_io=1 observed_writes=0\n";
+}
+
 void dense_file_reclaim_shadow(bool measure_provider) {
   constexpr PagedStoreLimits room{8ULL*1024*1024};
   constexpr auto capacity=2*room.maximum_physical_bytes;
@@ -1449,6 +1527,7 @@ void dense_file_reclaim_shadow(bool measure_provider) {
   backing->bytes.failure_unit=4096;
   backing->bytes.capacity=capacity;
   Bytes expected;
+  std::optional<NativeDenseInteriorEstimate> interior;
   constexpr std::uint64_t stamp=133700000000000011ULL;
   const auto security=native_security_fixture::descriptor();
   const NativeVolumeRootMetadata root{{stamp,stamp,stamp,stamp,FILE_ATTRIBUTE_DIRECTORY},security};
@@ -1467,15 +1546,22 @@ void dense_file_reclaim_shadow(bool measure_provider) {
     writer.cleanup(file,false);
     writer.close(file);
     require(writer.persistent_reclamation_pending(),"dense shadow history did not admit compaction");
+    if(!measure_provider)interior=writer.estimate_dense_interior_reclaim(4096);
   }
   Provider provider;Provider::active=&provider;
   auto adapter=WinFspNativeWritable::resume_file_volume(backing,volume,raw);
   auto* view=adapter.get();
   WinFspNativeSession session(std::move(adapter),provider.api());
   require(session.start(plan())==STATUS_SUCCESS,"dense shadow session did not start");
+  NativeMaintenanceObservation observed{1,1000,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true,true};
+  if(!measure_provider) {
+    require(interior.has_value(),"dense shadow fixture did not produce an interior quote");
+    dense_interior_idle_opportunities(session,*view,provider,*backing,observed,*interior,expected);
+    ++observed.sequence;
+    observed.captured_ms+=1000;
+  }
   std::optional<NativeFilesystemSnapshot> source(view->snapshot());
   const NativeDenseReclaimQuery query{0,64,measure_provider?std::nullopt:std::optional<std::uint64_t>{0}};
-  NativeMaintenanceObservation observed{1,1000,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true,true};
   observed.dense_reclaim_query=&query;
   const auto calls=backing->bytes.calls,reads=backing->bytes.read_calls,admissions=backing->admission_calls();
   const auto growth_samples=backing->growth_samples(),file_end=backing->extent();
@@ -1504,6 +1590,19 @@ void dense_file_reclaim_shadow(bool measure_provider) {
   require(advice && advice->choice==expected_choice && advice->source_image==source->identity() &&
       advice->source_generation==source->storage_info().generation && result.file_reclamation==NativeVolumeReclaimProgress::copying,
       "shadow choice changed the ordinary compaction step or lost its source");
+  if(!measure_provider) {
+    NativeDenseInteriorScan scan;
+    const NativeDenseInteriorOpportunity offer{scan,32,256};
+    observed.dense_interior_opportunity=&offer;
+    observed.dense_reclaim_query=nullptr;
+    ++observed.sequence;
+    observed.captured_ms+=1000;
+    result=session.advance_background_maintenance(observed,observed.captured_ms);
+    require(!result.dense_interior_quote && result.file_reclamation!=NativeVolumeReclaimProgress::idle &&
+        !result.compaction_failed,"interior advice interrupted an already staged copy");
+    observed.dense_interior_opportunity=nullptr;
+    observed.dense_reclaim_query=&query;
+  }
   for(unsigned step=0;!result.compacted;++step) {
     require(step<128,"dense shadow control did not publish");
     ++observed.sequence;

@@ -14,10 +14,11 @@ requires explicit proof of reader and range ownership plus a comparison of
 reclamation cost under foreground demand.
 [Live quote and next steps](development/CPU_CONTINUATION_2026-12-01.md#e05--complete-size-compression-comparison)
 
-The live session can now resume its metadata and allocation quote across
-bounded turns. Automatic policy still needs to schedule those turns, and
-retirement requires explicit reader and recovery ownership.
-[Resumable live quote evidence](evidence/cloud-live-resumable-quote-2026-12-04.json)
+The live session resumes its metadata and allocation quote across bounded
+turns. The WinFsp adapter accepts caller-supplied read-only turns under its
+idle admission rules. An automatic policy still needs to compare live cost
+and space pressure. Retirement requires explicit reader and recovery ownership.
+[WinFsp quote admission](WINFSP_OWNED_CONTROLLER.md#content-events-and-bounded-work)
 
 The cloud indexed comparison checks changed ownership and leaf bindings
 against the full CPU recovery oracle. The next attach work needs a

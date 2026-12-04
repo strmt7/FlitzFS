@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 164,772 lines with no pending
+coverage. The current inventory has 503 files and 164,927 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1423,6 +1423,16 @@ for the full product criteria.
 | [Completed inspector binding](../../src/paged_physical_inspection.hpp) | `d1725e7ce635aa3eb2e31c3df66d4ac4fa8edf7c` | 1–123 | Document explicit confirmation and the fixed paired-root allowance. |
 | [Paired metadata confirmation](../../src/paged_store.cpp) | `9442bfb892c69a1ef05b4ade5300f44b72330be6` | 1–3,949 | Use the same exact owner and root checks whenever a later stage confirms a completed scan. |
 | [Resumable volume quote parity](../../tests/test_native_volume_file.cpp) | `7c5ef850ba94be5aa6cde96dffbf2272be6f0d6a` | 1–5,892 | Check split budgets, live interval limits, weak ownership, stale publication and final root loss against the one-call estimate. |
+
+### Idle WinFsp interior quote
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Borrowed idle quote request](../../include/flitzfs/native_maintenance.hpp) | `8cb587f2abf002aa96c0836cf97a41de3f9392f0` | 1–101 | Carry an optional read-only interior offer for one synchronous fresh observation. |
+| [Caller-controlled quote workspace](../../include/flitzfs/native_session.hpp) | `23b2178a8a14322a910378d1a71f4b0e87c57693` | 1–893 | Carry the owned scan, work budget, retained interval limit and expected source into the idle adapter. |
+| [Idle file quote admission](../../src/windows/winfsp_native.cpp) | `ffd404c2ef95a18386e52008f3864d07a3415ce7` | 1–2,198 | Reuse the indexed resource and foreground checks, give competing maintenance priority and expose one read-only result. |
+| [Read-only maintenance result](../../src/windows/winfsp_native.hpp) | `75ce7fd12b86ad98832d99e42d997dcc387354ba` | 1–283 | Carry optional scan progress independently of mutation and compaction status. |
+| [Idle quote callback controls](../../tests/test_winfsp_controller.cpp) | `e8e540f62576c6a8a288bde65fa92502f985a192` | 1–5,957 | Check fresh admission, CPU, memory, capture and reader refusal, foreground invalidation and priority for a staged copy. |
 
 ### Verification after review
 

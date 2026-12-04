@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "c04bee92be36e814e7506bfef6fd453892d430f1",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_maintenance.hpp": "8cb587f2abf002aa96c0836cf97a41de3f9392f0",
+    "include/flitzfs/native_session.hpp": "23b2178a8a14322a910378d1a71f4b0e87c57693",
+    "src/windows/winfsp_native.cpp": "ffd404c2ef95a18386e52008f3864d07a3415ce7",
+    "src/windows/winfsp_native.hpp": "75ce7fd12b86ad98832d99e42d997dcc387354ba",
+    "tests/test_winfsp_controller.cpp": "e8e540f62576c6a8a288bde65fa92502f985a192"
+  },
+  "portable_tests": {
+    "raw_passed": 6,
+    "codec_enabled_passed": 6,
+    "matched_seed": {
+      "turns_at_32_work": 2,
+      "read_calls": 13,
+      "retired_mapped_bytes": 327680,
+      "minimum_packed_file_bytes": 917504
+    },
+    "seed_scope": "The same 4 KiB dense history and root metadata used by the SDK fixture were exercised through the portable native session. The one-call and resumed quotes matched. No advisory call wrote, flushed or admitted provider capacity."
+  },
+  "windows_cross_syntax": {
+    "status": "passed with compile-only compatibility preinclude",
+    "inherited_toolchain_limits": [
+      "WinFsp SDK barrier declaration conflicts with the MinGW intrinsic macro.",
+      "Target libc++ does not implement atomic shared-pointer specialization."
+    ],
+    "preinclude_sha256": "c4eb8e998d3d6c801f993c705c5f339195ed720fef756c0bda5d0608a14ba02b"
+  },
+  "windows_runtime_fixture": "bounded_winfsp_volume_file",
+  "scope": "Opt-in read-only adapter scheduling. The Linux proof checks the workload and estimator. Exact-source Windows SDK runtime and installed-client interference remain separate evidence."
+}

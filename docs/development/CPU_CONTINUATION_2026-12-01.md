@@ -744,12 +744,14 @@ Before enabling automatic retirement, implement these steps.
 1. Measure completed, pinned and budget-exhausted quotes on the same
    protected append traces used to compare whole-image rotation. Record
    metadata read bytes, map run visits, peak file size and settled EOF.
-2. Wire an advisory scan into the serialized idle maintenance controller.
-   Charge retained intervals to the owner's memory budget and throw away
-   partial scans under pressure. Count abandoned work on publication and
-   compare the full quote with rotation before choosing a storage action.
-   Keep the one-call quote as an independent comparison for fragmented
-   replays. Measure repeat work and latency under ongoing foreground edits.
+2. The WinFsp adapter admits an explicit read-only quote turn under its
+   existing callback and idle resource checks. Retained intervals count
+   against available memory, and admission deferrals release the scan.
+   Use this entry point for a matched scheduler experiment. Count abandoned
+   work on publication and compare the full quote with rotation before
+   choosing a storage action. Keep the one-call quote as an independent
+   comparison for fragmented replays. Measure repeat work and callback wait
+   time under ongoing foreground edits on the installed client.
 3. Give the session reclaimer an explicit reachability guard that accounts
    for publication, retained readers and new reader admission while a batch
    owns candidate windows. Bind it to the allocator state after recovery
@@ -765,6 +767,7 @@ Before enabling automatic retirement, implement these steps.
 [Bounded metadata census evidence](../evidence/cloud-resumable-metadata-census-2026-12-04.json)
 [Resumable allocator evidence](../evidence/cloud-resumable-dense-quote-2026-12-04.json)
 [Resumable live quote evidence](../evidence/cloud-live-resumable-quote-2026-12-04.json)
+[Idle quote evidence](../evidence/cloud-idle-dense-interior-2026-12-04.json)
 
 1. Freeze input hashes and extent order for held-out related, unrelated,
    revision-heavy and short-fragment families. Include 4 KiB and 64 KiB

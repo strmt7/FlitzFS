@@ -271,6 +271,17 @@ class NativeDenseInteriorScan final {
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
+/// A caller-owned observation offered to the idle maintenance controller.
+struct NativeDenseInteriorOpportunity {
+  /// Scan owned by the caller for the duration of this synchronous opportunity.
+  NativeDenseInteriorScan& scan;
+  /// Maximum charged work in this turn.
+  std::uint64_t maximum_work=0;
+  /// Maximum retained intervals, subject to current idle memory allowance.
+  std::size_t maximum_intervals=0;
+  /// Source required by the caller, when supplied.
+  std::optional<NativeDenseInteriorSource> expected{};
+};
 
 class NativeFileSession final {
  public:

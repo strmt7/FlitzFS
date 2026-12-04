@@ -535,6 +535,35 @@ struct WinFspNativeWritable::Impl {
     if(resources->cpu_busy)return {Deferral::cpu,memory};
     return {memory<indexed_transaction_scratch?Deferral::memory:Deferral::none,memory};
   }
+  WinFspMaintenanceResult advance_dense_interior_observation(const NativeMaintenanceObservation& observed,
+      std::uint64_t now,const NativeDenseInteriorOpportunity& opportunity) {
+    using State=WinFspMaintenanceState;
+    using Phase=NativeMaintenancePhase;
+    using Deferral=NativeMaintenanceDeferral;
+    const auto defer=[&](Deferral reason) -> WinFspMaintenanceResult {
+      opportunity.scan={};
+      return {State::advanced,{Phase::deferred,reason}};
+    };
+    const auto admission=admit_indexed_opportunity(observed,now);
+    if(admission.deferral!=Deferral::none)return defer(admission.deferral);
+    if(foreground.load(std::memory_order_acquire))return defer(Deferral::foreground);
+    // Charge a conservative allowance for each protected tree node and its
+    // candidate vector entry after reserving the existing indexed scratch.
+    constexpr std::uint64_t bytes_per_interval=128;
+    const auto intervals=(std::min<std::uint64_t>)(opportunity.maximum_intervals,
+        (*admission.memory-indexed_transaction_scratch)/bytes_per_interval);
+    if(opportunity.maximum_intervals && !intervals)return defer(Deferral::memory);
+    try {
+      WinFspMaintenanceResult result{State::advanced,{Phase::idle}};
+      result.dense_interior_quote=session.advance_dense_interior_reclaim(opportunity.scan,opportunity.maximum_work,
+          static_cast<std::size_t>(intervals),opportunity.expected);
+      if(result.dense_interior_quote->progress==NativeDenseInteriorProgress::pending)
+        result.progress.phase=Phase::scanning;
+      return result;
+    } catch(const std::bad_alloc&) {
+      return defer(Deferral::memory);
+    }
+  }
   WinFspMaintenanceResult advance_payload_scrub(const NativeMaintenanceObservation& observed,std::uint64_t now) {
     using S=PagedPayloadScrubState;
     using Phase=NativeMaintenancePhase;
@@ -1702,6 +1731,7 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
       impl_->maintenance_cancelled || requires_offline() || dispatcher_stopped() || impl_->session.poisoned()) {
     impl_->maintenance_cancelled=true;
     impl_->groups.reset();
+    if(observed.dense_interior_opportunity)observed.dense_interior_opportunity->scan={};
     return {WinFspMaintenanceState::unavailable};
   }
   const bool indexed=impl_->info_policy==indexed_file_info;
@@ -1714,6 +1744,16 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
     return impl_->advance_groups(observed,now,search);
   }
   const bool scrub=scrub_due && indexed && impl_->session.indexed_payload_scrub_eligible();
+  if(const auto* offer=observed.dense_interior_opportunity;offer && !observed.continued) {
+    if(indexed && !impl_->memory_backing && !repair && !scrub && !impl_->session.retirement_pending() &&
+        !impl_->session.inactive_image_retirement_ready() &&
+        !impl_->session.idle_compaction_preparation_pending() && !impl_->session.idle_compaction_progress() &&
+        !impl_->session.persistent_reclamation_pending(NativeVolumeReclaimMode::shorten_packed_tail) &&
+        (!impl_->groups || !impl_->groups->active_group()) && !search.collect_batch && !search.reply &&
+        search.replies.empty() && !observed.dense_reclaim_query)
+      return impl_->advance_dense_interior_observation(observed,now,*offer);
+    offer->scan={};
+  }
   if(observed.continued) {
     if(continuation==WinFspMaintenanceContinuation::payload_scrub && scrub && !repair && !impl_->session.retirement_pending())
       return impl_->advance_payload_scrub(observed,now);

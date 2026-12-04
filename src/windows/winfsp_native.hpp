@@ -93,6 +93,8 @@ struct WinFspMaintenanceResult {
   std::optional<NativeDenseReclaimAdvice> dense_reclaim_advice{};
   // Provider sample taken under the callback lock for this optional advice.
   std::optional<NativeDenseProviderSpace> dense_provider_space{};
+  /// Present when the adapter answered a read-only interior scan request.
+  std::optional<NativeDenseInteriorStep> dense_interior_quote{};
 };
 class WinFspNativeWritable final {
  public:

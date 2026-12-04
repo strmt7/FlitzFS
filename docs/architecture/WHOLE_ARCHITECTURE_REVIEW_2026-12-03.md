@@ -544,6 +544,15 @@ in 5–20 turns and used 13–21 backing reads. The read-only path is ready for
 the idle scheduler to evaluate alongside rotation.
 [Resumable live quote evidence](../evidence/cloud-live-resumable-quote-2026-12-04.json)
 
+WinFsp can now accept an explicit quote turn with the same fresh resource
+checks used for indexed maintenance. The caller retains the scan. The result
+carries no decision to rotate the image or release ranges. Measure real
+callback wait time before scheduling automatic quote work on installed
+volumes. Background priority does not limit the time a waiting callback
+can spend behind a synchronous read that holds its control lock.
+[WinFsp admission contract](../WINFSP_OWNED_CONTROLLER.md#content-events-and-bounded-work) ·
+[Windows priority inversion](https://learn.microsoft.com/en-us/windows/win32/procthread/priority-inversion)
+
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while
 the existing rotation is still affordable. Before scheduling reuse, bind each

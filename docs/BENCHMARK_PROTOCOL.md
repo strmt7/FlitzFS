@@ -1508,6 +1508,15 @@ nine-work final confirmation at both failure units.
 [Resumable live quote instrumentation](evidence/cloud-live-resumable-quote-profile-2026-12-04.patch) ·
 [Resumable live quote evidence](evidence/cloud-live-resumable-quote-2026-12-04.json)
 
+Run `bounded_winfsp_volume_file` for the supplied-observation SDK control.
+Record `winfsp_dense_interior_idle`, compare the complete quote with the
+serialized session estimate, then invalidate a paused scan through a
+foreground callback write. Include fresh, stale, busy, low-memory and
+reused-capture controls and hold a reader across a turn. Require zero
+provider writes or admission during the read-only turns, then allow the
+ordinary copy to finish and reopen the selected payload independently.
+[Idle quote evidence](evidence/cloud-idle-dense-interior-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

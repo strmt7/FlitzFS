@@ -178,6 +178,20 @@ fresh resource admission still precede reclamation.
 [Persistent range ownership](PERSISTENT_VOLUME_FILE.md#paired-sparse-image-ranges) ·
 [Windows auto-reset events](https://learn.microsoft.com/en-us/windows/win32/sync/event-objects)
 
+A caller can offer a read-only dense interior quote on an indexed file
+volume. It owns the scan and supplies a work allowance and interval cap.
+Each accepted turn uses a fresh CPU and memory observation and the existing
+callback lock and foreground checks. The adapter limits retained intervals
+to the idle memory allowance after indexed scratch. It drops a scan when
+admission fails or an active repair, retirement, copy or group operation
+takes priority. A continued observation cannot start another scan turn.
+The result reports progress and an estimate only after both root levels pass
+the final check. The offer does not create an automatic wakeup or a reclaim
+decision. Its caller paces later fresh turns. A synchronous read may still
+delay a waiting foreground operation until that turn returns.
+[Live quote contract](PERSISTENT_VOLUME_FILE.md#data-image-compaction-and-retirement) ·
+[Idle quote evidence](evidence/cloud-idle-dense-interior-2026-12-04.json)
+
 ## AMD shared-base search
 
 A configured indexed controller can supply a qualified shared-base worker
