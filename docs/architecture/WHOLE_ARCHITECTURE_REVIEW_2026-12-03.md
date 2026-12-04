@@ -489,6 +489,24 @@ Price allocation directory work, verification, boundary padding and the
 physical position of the holes on the same operation trace.
 [Region width comparison](../evidence/cloud-dense-retirement-region-quotes-2026-12-04.json)
 
+The allocator prototype retired those windows and packed the tail on
+disposable RAM copies. All 18 cases reopened byte-exact. Compared with
+whole-image rotation, local retirement wrote 46.4–96.6% fewer bytes and
+left settled files 128 KiB to 2 MiB larger. Two representative traces
+survived all 438 modeled allocation and truncation interruptions. Each
+durable copy reopened and accepted a fresh write. A separate two-case
+control kept both native snapshots on one allocator through successive
+retirement batches and checked both readers after every batch.
+[Interior retirement and restart results](../evidence/cloud-retirement-interior-replay-2026-12-04.json)
+
+Test a bounded quote in the serialized writer before changing automatic
+reclamation. It should combine the full set of durable roots and tracked
+reader pins with current allocator ownership. Compare the local EOF bound
+to the next foreground reserve and keep whole-image rotation available
+when reclaiming the remaining space justifies its write cost. Exercise an
+unknown pin, a changed checkpoint and an interrupted map before considering
+admission of a live candidate.
+
 Run the next experiment without adding a format capability. Record the
 protected size and reachability interval of each copied record and the
 last retained checkpoint to reference it. Include a shared base once per

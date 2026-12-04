@@ -1,0 +1,201 @@
+{
+  "date": "2026-12-04",
+  "source_commit": "a72bfc8fe5a86122c245dbb9f6cef252863eb2ae",
+  "base_window_proof": "cloud-retirement-window-shadow-2026-12-04.json",
+  "instrumentation": "docs/evidence/cloud-retirement-interior-replay-profile-2026-12-04.patch",
+  "instrumentation_sha256": "07abd59c86dffc281bb01cddedb6096b668c092dce29824c560bfa6cc41d626e",
+  "interruption_instrumentation": "docs/evidence/cloud-retirement-interior-cuts-profile-2026-12-04.patch",
+  "interruption_instrumentation_sha256": "1c53324656abc2f13f2dddf023beea0a8c6880aeb09c7dc03915bbaeecc40831",
+  "scope": "Disposable independent dense RAM copies. Reclaim only mapped windows denied by the prior two-root shadow, group contiguous windows and flush allocation metadata before bounded tail packing. Whole-image metrics cover preparation, publication and retirement from the unmodified measured replay. Local counters cover group retirement and tail packing on the current copy.",
+  "whole_image_columns": [
+    "final_file_bytes",
+    "settlement_write_bytes",
+    "settlement_fences"
+  ],
+  "local_columns": [
+    "retired_bytes",
+    "ranges",
+    "file_before",
+    "file_detached",
+    "file_packed",
+    "detach_writes",
+    "detach_fences",
+    "pack_writes",
+    "pack_fences",
+    "pack_steps"
+  ],
+  "cases": [
+    {
+      "case": "go.4096.all.grouped",
+      "allocation_trace_sha256": "81d5e2f808137be42a9f7fe09820c4199b21b2740f6afc8b739056da64e9cb61",
+      "whole_image": [1572864, 3198473, 20],
+      "local_current": [3276800, 10, 5701632, 5701632, 2424832, 576, 3, 857728, 40, 20],
+      "local_retained": [0, 0, 1572864, 1572864, 1572864, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "go.4096.expire.grouped",
+      "allocation_trace_sha256": "9c5846d66f34da9723f35881fef957b0464bc1da9998cab5f45e8f6aeeea5852",
+      "whole_image": [1572864, 3204095, 20],
+      "local_current": [2883584, 6, 4980736, 4980736, 2097152, 448, 3, 526976, 24, 12],
+      "local_retained": [0, 0, 1572864, 1572864, 1572864, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "go.4096.keep.grouped",
+      "allocation_trace_sha256": "12dd699afbe84fe33cf3c4c099ffb965d94dad765fc26243eeae23147d0e389b",
+      "whole_image": [1638400, 3379935, 17],
+      "local_current": [2424832, 1, 4194304, 4194304, 1769472, 320, 3, 131392, 4, 2],
+      "local_retained": [0, 0, 1572864, 1572864, 1572864, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "go.65536.all.grouped",
+      "allocation_trace_sha256": "c28eaec6955099ba4de12a5f10f3273a2c220624c73216c07bf1e2f0f1f2438a",
+      "whole_image": [1703936, 3495054, 21],
+      "local_current": [7340032, 11, 10878976, 10878976, 3538944, 608, 3, 1579552, 44, 22],
+      "local_retained": [0, 0, 1966080, 1966080, 1966080, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "go.65536.expire.grouped",
+      "allocation_trace_sha256": "ede729282cbaded962b95a4f85e251b0e3deb8efb0809827f92feba55d16a1a4",
+      "whole_image": [1835008, 3935302, 20],
+      "local_current": [5636096, 6, 8519680, 8519680, 2883584, 448, 3, 920192, 24, 12],
+      "local_retained": [0, 0, 1966080, 1966080, 1966080, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "go.65536.keep.grouped",
+      "allocation_trace_sha256": "879764a2cc24bc72543c091ff65181305c2f4f47c9a3e52c9f2d6bbd5092cbe2",
+      "whole_image": [1966080, 3909428, 20],
+      "local_current": [4063232, 1, 6160384, 6160384, 2097152, 288, 3, 131360, 4, 2],
+      "local_retained": [0, 0, 1966080, 1966080, 1966080, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "postgres.4096",
+      "allocation_trace_sha256": "abc8760620f2b9aa8921ad9547d6da908bc13269181c5f299e3c19eb653a14d5",
+      "whole_image": [1245184, 2220333, 17],
+      "local_current": [3080192, 2, 4521984, 4521984, 1441792, 320, 3, 262784, 8, 4],
+      "local_retained": [0, 0, 1179648, 1179648, 1179648, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "postgres.65536",
+      "allocation_trace_sha256": "7c9f2cb52df0a7b38885a0f60b6f65caed3bb5c73b904611784f3f9b4adf6e7b",
+      "whole_image": [1441792, 2816800, 20],
+      "local_current": [4980736, 2, 6946816, 6946816, 1966080, 320, 3, 393856, 8, 4],
+      "local_retained": [0, 0, 1572864, 1572864, 1572864, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "spread-pilot.4096.earlier.local",
+      "allocation_trace_sha256": "81d5e2f808137be42a9f7fe09820c4199b21b2740f6afc8b739056da64e9cb61",
+      "whole_image": [1572864, 3198473, 20],
+      "local_current": [3276800, 10, 5701632, 5701632, 2424832, 576, 3, 857728, 40, 20],
+      "local_retained": [0, 0, 1572864, 1572864, 1572864, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "spread-pilot.4096.earlier.spread",
+      "allocation_trace_sha256": "9776f89ceff80f3ef17824a2f2e42fd62269dfe32b7d3049079c079f118976e2",
+      "whole_image": [1572864, 3195739, 20],
+      "local_current": [3473408, 11, 6094848, 6094848, 2621440, 608, 3, 1055264, 44, 22],
+      "local_retained": [0, 0, 1572864, 1572864, 1572864, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "spread-pilot.4096.expire.local",
+      "allocation_trace_sha256": "9c5846d66f34da9723f35881fef957b0464bc1da9998cab5f45e8f6aeeea5852",
+      "whole_image": [1572864, 3204095, 20],
+      "local_current": [2883584, 6, 4980736, 4980736, 2097152, 448, 3, 526976, 24, 12],
+      "local_retained": [0, 0, 1572864, 1572864, 1572864, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "spread-pilot.4096.expire.spread",
+      "allocation_trace_sha256": "07cd768f12c8c3b0add784f70c28a564b5adb409c6a50657f2cb66f2932b3a43",
+      "whole_image": [1638400, 3388219, 20],
+      "local_current": [3080192, 6, 5308416, 5308416, 2228224, 448, 3, 658048, 24, 12],
+      "local_retained": [0, 0, 1572864, 1572864, 1572864, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "spread-pilot.65536.earlier.local",
+      "allocation_trace_sha256": "c28eaec6955099ba4de12a5f10f3273a2c220624c73216c07bf1e2f0f1f2438a",
+      "whole_image": [1703936, 3495054, 21],
+      "local_current": [7340032, 11, 10878976, 10878976, 3538944, 608, 3, 1579552, 44, 22],
+      "local_retained": [0, 0, 1966080, 1966080, 1966080, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "spread-pilot.65536.earlier.spread",
+      "allocation_trace_sha256": "7ad513028e922a469c78c15e9609de80e86ab73a5ff07ec7f392690a92fdbee1",
+      "whole_image": [1703936, 3435164, 21],
+      "local_current": [7077888, 11, 10878976, 10878976, 3801088, 608, 3, 1841696, 44, 22],
+      "local_retained": [0, 0, 1966080, 1966080, 1966080, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "spread-pilot.65536.expire.local",
+      "allocation_trace_sha256": "ede729282cbaded962b95a4f85e251b0e3deb8efb0809827f92feba55d16a1a4",
+      "whole_image": [1835008, 3935302, 20],
+      "local_current": [5636096, 6, 8519680, 8519680, 2883584, 448, 3, 920192, 24, 12],
+      "local_retained": [0, 0, 1966080, 1966080, 1966080, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "spread-pilot.65536.expire.spread",
+      "allocation_trace_sha256": "6d2e6ea853a8e8c8e675456b2a25c8d92e07e2ce1e2f8a442d9fb9094b16b29e",
+      "whole_image": [1835008, 3869982, 20],
+      "local_current": [5373952, 6, 8519680, 8519680, 3145728, 448, 3, 1182336, 24, 12],
+      "local_retained": [0, 0, 1966080, 1966080, 1966080, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "sqlite.4096",
+      "allocation_trace_sha256": "332de6d52f2e7d5dcf663e5a8877c58f99669cd8e83758ae863873fc8431a197",
+      "whole_image": [1179648, 2053970, 20],
+      "local_current": [3604480, 2, 4980736, 4980736, 1376256, 320, 3, 262784, 8, 4],
+      "local_retained": [0, 0, 1114112, 1114112, 1114112, 0, 0, 0, 0, 0]
+    },
+    {
+      "case": "sqlite.65536",
+      "allocation_trace_sha256": "3b04222adbdfcac4db635ad637aaae4d50fbb6e6eac0299c883a76c13ba3393f",
+      "whole_image": [1310720, 2448612, 20],
+      "local_current": [4980736, 2, 6946816, 6946816, 1966080, 320, 3, 393856, 8, 4],
+      "local_retained": [0, 0, 1572864, 1572864, 1572864, 0, 0, 0, 0, 0]
+    }
+  ],
+  "interruption_total": 438,
+  "interruption_cases": [
+    {
+      "case": "go.4096.expire.grouped",
+      "boundaries": 53,
+      "modes": 3,
+      "coverage_trace_sha256": "2bdadf2e8697357155ec5e5c03024aa1ea725c82b64a155bd2bd4763a56f2f0a"
+    },
+    {
+      "case": "spread-pilot.65536.earlier.spread",
+      "boundaries": 93,
+      "modes": 3,
+      "coverage_trace_sha256": "d803398d02c0a1f50d659f713dd920fd2ca60825b43f74b7426ad6442f33c5f1"
+    }
+  ],
+  "interruption_verification": "For every modeled cut, independently reopen the durable backing and verify all current bytes, then acquire a fresh writable owner, acknowledge one new write and verify all bytes again.",
+  "limitations": "The allocator operates on isolated ordinary-file RAM clones without a concurrent writer or retained runtime view. The experiment leaves production layout, stored image selection and background policy unchanged. Complete owner and checkpoint admission is still required for a live path.",
+  "shared_pin": {
+    "instrumentation": "docs/evidence/cloud-retirement-shared-pin-profile-2026-12-04.patch",
+    "instrumentation_sha256": "5d2bc7ffd06df2a59627ab692563aea18c5e7f84f0a55af5ba536e7388eb309e",
+    "procedure": "Open both native snapshots on one writable dense RAM clone. Bootstrap the retained snapshot with its captured paged root controls, then discard the bootstrap bytes. Both snapshots read the shared allocator during two successive batches of interior retirement and tail packing.",
+    "cases": [
+      {
+        "case": "go.4096.expire.grouped",
+        "ranges": 6,
+        "slots": 44,
+        "first_pack_steps": 6,
+        "second_pack_steps": 6,
+        "file_end": 2097152,
+        "old_and_current_exact_after_both_batches": 1,
+        "independent_restart_exact": 1,
+        "trace_sha256": "b7fe914f41896feb84a90c8b12fc6855c75267175fed5198863f8a9742458741"
+      },
+      {
+        "case": "spread-pilot.65536.earlier.spread",
+        "ranges": 11,
+        "slots": 108,
+        "first_pack_steps": 10,
+        "second_pack_steps": 16,
+        "file_end": 3801088,
+        "old_and_current_exact_after_both_batches": 1,
+        "independent_restart_exact": 1,
+        "trace_sha256": "a7cd2ff22c2ac48ce8b9bf5291705528607e179ea95b4990dc5da46f6969fe6e"
+      }
+    ]
+  }
+}

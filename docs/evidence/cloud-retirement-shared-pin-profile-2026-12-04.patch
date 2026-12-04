@@ -1,0 +1,89 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -484,0 +485,83 @@
++class ShadowPinnedRange final:public StoreByteIo {
++ public:
++  ShadowPinnedRange(std::shared_ptr<detail::DenseVolumeBacking> owner,std::uint64_t begin,
++      std::uint64_t extent,Bytes bootstrap={})
++      :owner_(std::move(owner)),begin_(begin),extent_(extent),bootstrap_(std::move(bootstrap)) {}
++  std::uint64_t extent() const override{return extent_;}
++  StoreIoContract contract() const noexcept override{return owner_->contract();}
++  void verify_backing() const override{owner_->verify_backing();}
++  void read_exact(std::uint64_t at,std::span<std::byte> bytes) const override {
++    require(at<=extent_ && bytes.size()<=extent_-at,"shared-pin read exceeds its checkpoint");
++    if(at<bootstrap_.size()) {
++      const auto count=(std::min<std::uint64_t>)(bytes.size(),bootstrap_.size()-at);
++      std::ranges::copy(std::span(bootstrap_).subspan(at,count),bytes.begin());
++      bytes=bytes.subspan(count);
++      at+=count;
++    }
++    if(!bytes.empty())owner_->read_exact(begin_+at,bytes);
++  }
++  void finish_bootstrap(){bootstrap_.clear();}
++  void write_exact(std::uint64_t,std::span<const std::byte>) override{refuse_writes();}
++  void admit_write(std::uint64_t) override{refuse_writes();}
++  void flush() override{refuse_writes();}
++ protected:
++  bool allows_writer() const noexcept override{return false;}
++ private:
++  [[noreturn]] static void refuse_writes(){throw std::runtime_error("shared-pin range is read only");}
++  std::shared_ptr<detail::DenseVolumeBacking> owner_;
++  std::uint64_t begin_,extent_;
++  Bytes bootstrap_;
++};
++
++void check_shared_pin_retirement(const NamedCorpusFixture& corpus,const NativeVolumeHeadInfo& head,
++    const NativeFilesystemSnapshot& pinned,const NativeFilesystemSnapshot& current,
++    const std::shared_ptr<DenseTailRam>& before,const DenseTailRam& after,
++    std::span<const EditedFile> initial,std::span<const EditedFile> expected,std::string_view retired_prefix,
++    const std::set<std::uint64_t>& vacant) {
++  const auto start=kNativeVolumeFileImageOffset+
++      (head.selection.epoch%2?0:head.selection.storage.maximum_physical_bytes);
++  const auto old_dense=detail::DenseVolumeBacking::open(before,false,true);
++  old_dense->verify_read_allocation();
++  const auto layout=detail::PagedPhysicalInspection::visit(pinned,[](const auto&){});
++  Bytes old_slots(layout.root_region_bytes);
++  old_dense->read_exact(start,old_slots);
++  auto backing=DenseTailRam::replay(after);
++  auto dense=detail::DenseVolumeBacking::open(backing,true);
++  auto shared_old=std::make_shared<ShadowPinnedRange>(dense,start,pinned.storage_info().physical_end,std::move(old_slots));
++  auto shared_current=std::make_shared<ShadowPinnedRange>(dense,start,current.storage_info().physical_end);
++  auto older=NativeFilesystemSnapshot::open_image(shared_old,pinned.image_storage());
++  shared_old->finish_bootstrap();
++  auto newer=NativeFilesystemSnapshot::open_image(shared_current,current.image_storage());
++  require(older.storage_info().generation==pinned.storage_info().generation &&
++      newer.storage_info().generation==current.storage_info().generation,"shared pin chose different source generations");
++  std::vector<std::pair<std::uint64_t,std::uint64_t>> ranges;
++  for(const auto window:vacant) {
++    const auto at=window*kStoreCommitUnit;
++    if(!ranges.empty() && ranges.back().first+ranges.back().second==at)ranges.back().second+=kStoreCommitUnit;
++    else ranges.emplace_back(at,kStoreCommitUnit);
++  }
++  require(ranges.size()>=2,"shared-pin experiment requires two retirement batches");
++  const auto middle=ranges.size()/2;
++  const auto run=[&](std::span<const std::pair<std::uint64_t,std::uint64_t>> batch) {
++    for(const auto& [offset,bytes]:batch)dense->reclaim_range(offset,bytes);
++    dense->flush();
++    unsigned steps=0;
++    while(dense->advance_tail(4ULL*1024*1024)){
++      require(++steps<256,"shared-pin allocator exceeded its retirement budget");
++    }
++    older.verify_all();
++    newer.verify_all();
++    check_exact(corpus,older,initial);
++    check_exact(corpus,newer,expected,retired_prefix);
++    return steps;
++  };
++  const auto first=run(std::span(ranges).first(middle));
++  const auto second=run(std::span(ranges).subspan(middle));
++  const auto reopened=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),head.selection.volume_identity);
++  require(reopened.info().selection==head.selection,"shared-pin restart changed the published selection");
++  check_exact(corpus,reopened.filesystem(),expected,retired_prefix);
++  std::cerr<<"shared_pin ranges="<<ranges.size()<<" slots="<<vacant.size()<<" first_pack_steps="<<first
++      <<" second_pack_steps="<<second<<" file_end="<<backing->extent()
++      <<" old_and_current_exact_after_both_batches=1 independent_restart_exact=1\n";
++}
++
+@@ -541,0 +625,2 @@
++  check_shared_pin_retirement(corpus,head,pinned,current,before,after,initial,expected,retired_prefix,blocked);
++

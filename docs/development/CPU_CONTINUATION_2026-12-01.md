@@ -721,7 +721,16 @@ region slack or cross-region dependencies use the recovered capacity.
 [Read-denial shadow](../evidence/cloud-retirement-window-shadow-2026-12-04.json) ·
 [Interrupted dense census](../evidence/cloud-dense-selector-census-2026-12-04.json) ·
 [Region width comparison](../evidence/cloud-dense-retirement-region-quotes-2026-12-04.json) ·
+[Interior retirement and restart](../evidence/cloud-retirement-interior-replay-2026-12-04.json) ·
 [Architecture experiment](../architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#5-measure-independently-reclaimable-regions-in-the-existing-trace)
+
+Prototype a read-only quote for coalesced interior ranges under the existing
+maintenance opportunity. Put the complete root and pin set, current image
+generation and allocator authority in the quote. Stop issuing candidates when
+the scan budget is exhausted or the owner cannot account for every retained
+reader. Compare the predicted EOF and write cost to the controlled allocator
+replay, then stale the quote by writing or changing the selector. Test that
+the next opportunity can obtain a fresh quote before proposing a live path.
 
 1. Freeze input hashes and extent order for held-out related, unrelated,
    revision-heavy and short-fragment families. Include 4 KiB and 64 KiB

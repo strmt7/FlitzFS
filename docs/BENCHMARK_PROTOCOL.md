@@ -1446,6 +1446,22 @@ The quote measures logical coverage. Cost the allocation transitions and
 provider traffic before choosing a reclaim schedule.
 [Region width comparison](evidence/cloud-dense-retirement-region-quotes-2026-12-04.json)
 
+For the local retirement prototype, apply its patch after the read-denial
+patch. Use the same 18 replays. On a disposable dense copy, merge present
+denied windows into ranges, flush the allocation changes, pack the tail and
+check independent payload reads. Record retirement and packing provider
+writes and EOF separately, then compare them with the ordinary held and
+released settlement phases. To repeat the interruption and shared-pin
+controls, apply each additional patch separately to that prototype. Run the
+4 KiB Go partial-retirement trace and the 64 KiB three-file full-retirement
+trace. At each interruption verify exact bytes before and after the fresh
+writable reopen. For the shared-pin control verify both readers after both
+retirement batches and run the independent CPU reopen.
+[Interior retirement patch](evidence/cloud-retirement-interior-replay-profile-2026-12-04.patch) ·
+[Interruption patch](evidence/cloud-retirement-interior-cuts-profile-2026-12-04.patch) ·
+[Shared-pin patch](evidence/cloud-retirement-shared-pin-profile-2026-12-04.patch) ·
+[Prototype evidence](evidence/cloud-retirement-interior-replay-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

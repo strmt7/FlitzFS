@@ -1,0 +1,54 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -423 +423 @@
+-void replay_interior_retirement(std::string_view stage,const NamedCorpusFixture& corpus,
++std::size_t replay_interior_retirement(std::string_view stage,const NamedCorpusFixture& corpus,
+@@ -425 +425,2 @@
+-    std::span<const EditedFile> expected,std::string_view retired_prefix,const std::set<std::uint64_t>& vacant) {
++    std::span<const EditedFile> expected,std::string_view retired_prefix,const std::set<std::uint64_t>& vacant,
++    std::optional<std::size_t> cut={},unsigned failure=0) {
+@@ -426,0 +428,4 @@
++  if(cut) {
++    backing->bytes.fail_at=*cut;
++    backing->bytes.failure=failure;
++  }
+@@ -433 +438 @@
+-  {
++  try {
+@@ -471,0 +477,26 @@
++  }catch(const std::runtime_error&) {
++    if(!cut || backing->bytes.calls<=*cut)throw;
++  }
++  if(cut) {
++    require(backing->bytes.calls>*cut,"interior retirement did not reach the requested cut");
++    const auto durable=DenseTailRam::replay(*backing);
++    {
++      const auto inspected=NativeVolumeFile::inspect(durable,head.selection.volume_identity);
++      require(inspected.info().selection==head.selection,"interior cut changed the outer selection");
++      check_exact(corpus,inspected.filesystem(),expected,retired_prefix);
++    }
++    std::vector<EditedFile> rewritten(expected.begin(),expected.end());
++    require(!rewritten.empty() && !rewritten.front().payload.empty(),"interior restart witness missing");
++    rewritten.front().payload.front()^=std::byte{1};
++    {
++      auto resumed=NativeVolumeFile::resume(durable,head.selection.volume_identity,codec);
++      const auto handle=resumed.open(corpus.files()[rewritten.front().index].path,{true,true,false});
++      require(resumed.write(handle,0,std::span(rewritten.front().payload).first(1)).bytes==1,
++          "interior restart did not commit a new write");
++      resumed.cleanup(handle,false);
++      resumed.close(handle);
++      resumed.flush();
++    }
++    const auto reopened=NativeVolumeFile::inspect(DenseTailRam::replay(*durable),head.selection.volume_identity);
++    check_exact(corpus,reopened.filesystem(),rewritten,retired_prefix);
++    return backing->bytes.calls;
+@@ -482,0 +514 @@
++  return backing->bytes.calls;
+@@ -541 +573,6 @@
+-  replay_interior_retirement("current",corpus,after,head,current,expected,retired_prefix,blocked);
++  const auto operations=replay_interior_retirement("current",corpus,after,head,current,expected,retired_prefix,blocked);
++  require(operations && operations<512,"interior cut matrix exceeded its operation limit");
++  for(unsigned failure=0;failure<3;++failure)
++    for(std::size_t at=0;at<operations;++at)
++      (void)replay_interior_retirement("current",corpus,after,head,current,expected,retired_prefix,blocked,at,failure);
++  std::cerr<<"interior_cuts boundaries="<<operations<<" modes=3 exact_before_and_after_write=1\n";

@@ -1,0 +1,69 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -422,0 +423,62 @@
++void replay_interior_retirement(std::string_view stage,const NamedCorpusFixture& corpus,
++    const DenseTailRam& source,const NativeVolumeHeadInfo& head,const NativeFilesystemSnapshot& view,
++    std::span<const EditedFile> expected,std::string_view retired_prefix,const std::set<std::uint64_t>& vacant) {
++  const auto backing=DenseTailRam::replay(source);
++  const auto offset=kNativeVolumeFileImageOffset+
++      (head.selection.epoch%2?0:head.selection.storage.maximum_physical_bytes);
++  const auto capacity=head.selection.storage.maximum_physical_bytes;
++  NativeDenseFileSpace before,detached,packed;
++  std::uint64_t retired=0,writes_after_detach=0,fences_after_detach=0;
++  unsigned ranges=0,steps=0;
++  {
++    auto dense=detail::DenseVolumeBacking::open(backing,true);
++    before=dense->file_space();
++    const auto mapped_before=dense->mapped_bytes(offset,capacity);
++    std::optional<std::uint64_t> begin;
++    std::uint64_t end=0;
++    const auto retire_run=[&] {
++      if(!begin)return;
++      dense->reclaim_range(*begin,end-*begin);
++      ++ranges;
++      begin.reset();
++    };
++    // Collect only mapped slots from this independently reopened copy.
++    std::vector<std::uint64_t> present;
++    for(const auto window:vacant)
++      if(dense->mapped_bytes(window*kStoreCommitUnit,kStoreCommitUnit))present.push_back(window);
++    retired=present.size()*kStoreCommitUnit;
++    for(const auto window:present) {
++      const auto at=window*kStoreCommitUnit;
++      if(begin && at!=end)retire_run();
++      if(!begin)begin=at;
++      end=at+kStoreCommitUnit;
++    }
++    retire_run();
++    if(ranges)dense->flush();
++    detached=dense->file_space();
++    require(dense->mapped_bytes(offset,capacity)+retired==mapped_before &&
++        detached.owned_payload_bytes+retired==before.owned_payload_bytes,
++        "interior retirement removed an unexpected allocation");
++    writes_after_detach=backing->bytes.write_bytes;
++    fences_after_detach=backing->bytes.flushes;
++    if(retired) {
++      while(dense->advance_tail(4ULL*1024*1024)) {
++        require(++steps<256,"interior retirement tail packing exceeded its step bound");
++      }
++    }
++    packed=dense->file_space();
++    require(packed.owned_payload_bytes==detached.owned_payload_bytes && packed.file_end<=before.file_end,
++        "tail packing changed the settled allocation or increased EOF");
++  }
++  const auto inspected=NativeVolumeFile::inspect(backing,head.selection.volume_identity);
++  require(!inspected.info().degraded && inspected.info().selection==head.selection &&
++      inspected.filesystem().storage_info().generation==view.storage_info().generation,
++      "interior retirement changed the selected roots");
++  check_exact(corpus,inspected.filesystem(),expected,retired_prefix);
++  std::cerr<<"interior phase="<<stage<<" retired_bytes="<<retired<<" ranges="<<ranges
++      <<" file_before="<<before.file_end<<" file_detached="<<detached.file_end<<" file_packed="<<packed.file_end
++      <<" detach_writes="<<writes_after_detach<<" detach_fences="<<fences_after_detach
++      <<" pack_writes="<<backing->bytes.write_bytes-writes_after_detach
++      <<" pack_fences="<<backing->bytes.flushes-fences_after_detach<<" pack_steps="<<steps<<" exact=1\n";
++}
++
+@@ -477,0 +540,3 @@
++  replay_interior_retirement("retained",corpus,*before,head,pinned,initial,{},blocked);
++  replay_interior_retirement("current",corpus,after,head,current,expected,retired_prefix,blocked);
++
