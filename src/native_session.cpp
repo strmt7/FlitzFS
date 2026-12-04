@@ -945,6 +945,18 @@ std::optional<NativeDenseReclaimEstimate> NativeFileSession::estimate_dense_recl
   return impl_->persistent_reclaimer->estimate_dense_reclaim(impl_->writer.indexed_append_floor(),
       impl_->writer.indexed_compacted_end_bound(),foreground->layout.isolation_unit,protected_growth,maximum_run_visits);
 }
+std::optional<NativeDenseInteriorEstimate> NativeFileSession::estimate_dense_interior_reclaim(std::uint64_t maximum_work,
+    std::optional<NativeDenseInteriorSource> expected) const {
+  if(!maximum_work || !idle_compaction_context_ready() || !impl_->persistent_reclaimer || impl_->recompression ||
+      impl_->volume->pending || indexed_payload_repair_pending() || indexed_capacity_repair_generation())return {};
+  const auto& volume=*impl_->volume;
+  const auto& head=volume.head->info();
+  const auto [image,generation]=read_ahead_checkpoint();
+  const NativeDenseInteriorSource source{image,head.selection.epoch,generation};
+  if(head.degraded || head.selection.sealed_range || image!=head.selection.image_identity ||
+      !generation || (expected && *expected!=source))return {};
+  return impl_->persistent_reclaimer->estimate_dense_interior_reclaim(impl_->writer,head,volume.active_io,source,maximum_work);
+}
 std::optional<NativeDenseAppendEstimate> NativeFileSession::estimate_refused_dense_append(
     const PagedStoreAppendDemand& demand,std::uint64_t maximum_run_visits) const {
   if(poisoned() || !maximum_run_visits || !impl_->persistent_reclaimer || !impl_->volume || !impl_->volume->head ||

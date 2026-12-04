@@ -1470,6 +1470,20 @@ the settled map and the packed EOF floor to the measured EOF after tail
 packing completes. [Quote instrumentation](evidence/cloud-dense-interior-quote-profile-2026-12-04.patch) ·
 [Interior quote evidence](evidence/cloud-dense-interior-quote-2026-12-04.json)
 
+Run `flitzfs_native_volume_file_tests --dense-session` to reproduce the live
+quote comparison at 4 KiB and 64 KiB. It obtains the quote from the current
+writer, then independently verifies the closed RAM copy and retires its gaps
+before packing to EOF. It compares mapped bytes, packed EOF and selected file
+contents, and checks selector read failure, exhaustion, retained readers and
+stale generation. Capture the `dense_live_interior_reclaim` rows.
+Apply the live quote patch after the allocator quote patch for the corpus
+comparison. Keep the original retained reader in place while sampling the
+live session for read-free deferral. Resume a durable copy of the exact
+selected checkpoint and record four work budgets before any rotation.
+Match each complete quote against the actual retirement and settled EOF.
+[Live quote instrumentation](evidence/cloud-dense-live-interior-quote-profile-2026-12-04.patch) ·
+[Live quote evidence](evidence/cloud-dense-live-interior-quote-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

@@ -144,6 +144,28 @@ whole-file provider traffic separately from device writes. [Replay design](WHOLE
 
 [Exact source bytes and version receipt](../evidence/cloud-block-cloning-and-maintenance-2026-12-02.json)
 
+### Tracking readers for interior retirement
+
+Btrfs stores extent references and backreferences and retires a removed tree
+in recoverable steps. Its Linux 6.13 notes also describe switching the delayed
+reference tracker to a more compact structure. Use per-window accounting as
+the exactness control, and count the bookkeeping and publication costs of
+maintaining it. [Btrfs on-disk format](https://btrfs.readthedocs.io/en/stable/dev/On-disk-format.html) ·
+[Btrfs kernel changes](https://btrfs.readthedocs.io/en/latest/Kernel-by-version.html#jan-2025)
+
+MDB compares the reader table's oldest transaction with retirement records
+before reusing pages. Try a related conservative boundary for FlitzFS using
+its serialized session, paired roots and append-only logical coordinates.
+Record an explicit checkpoint when each reader lease starts. Associate a
+coalesced candidate window with the last publication that could reach it. A
+candidate advances only after the remaining reader leases and both durable
+roots have passed that publication. A still-live neighbor in the same 64 KiB
+window keeps the window owned. Compare the candidate set after every fence
+against the complete root census, including a newer reader held throughout
+retirement and an older reader that delays it.
+[MDB transaction and reader design](https://www.openldap.org/pub/hyc/20111010LDAPCon-MDB.html) ·
+[FlitzFS live interior quote](../PERSISTENT_VOLUME_FILE.md#data-image-compaction-and-retirement)
+
 ## Path authority during mutation
 
 Linux 7.3.7 documents two pathname walks. The cached RCU walk checks the

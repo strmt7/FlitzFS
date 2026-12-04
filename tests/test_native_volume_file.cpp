@@ -2992,6 +2992,98 @@ void dense_reclaim_capacity() {
   }
 }
 
+void dense_live_interior_reclaim() {
+  constexpr auto window=kStoreCommitUnit;
+  constexpr std::uint64_t work=4096;
+  for(const auto unit:{4096U,65536U}) {
+    auto file=std::make_shared<DenseTailRam>();
+    file->bytes.failure_unit=unit;
+    auto session=NativeVolumeFile::create_dense(file,limits.maximum_physical_bytes,id(81),id(82),limits,raw);
+    auto previous=establish_history(session);
+    for(unsigned edit=0;edit<5;++edit) {
+      previous=data(previous.size(),187+edit);
+      update(session,previous);
+    }
+    const auto writes=file->bytes.calls,admissions=file->admission_calls();
+    const auto reads=file->bytes.read_calls;
+    require(!session.estimate_dense_interior_reclaim(0) && !session.estimate_dense_interior_reclaim(8) &&
+        !session.estimate_dense_interior_reclaim(work,NativeDenseInteriorSource{}) && file->bytes.read_calls==reads,
+        "dense interior preflight read past its budget or stale identity");
+    require(!session.estimate_dense_interior_reclaim(10),"incomplete dense metadata walk returned a quote");
+    const auto quote=session.estimate_dense_interior_reclaim(work);
+    require(quote && quote->source.epoch==session.volume_info().selection.epoch && quote->source.image==id(82) &&
+        quote->retired_mapped_bytes>0 && quote->minimum_packed_file_bytes<quote->current_file_bytes &&
+        quote->current_file_bytes==file->extent() && file->bytes.calls==writes && file->admission_calls()==admissions,
+        "settled dense image did not yield a read-only interior quote");
+    auto other_epoch=quote->source;
+    ++other_epoch.epoch;
+    const auto epoch_reads=file->bytes.read_calls;
+    require(!session.estimate_dense_interior_reclaim(work,other_epoch) && file->bytes.read_calls==epoch_reads,
+        "stale selector epoch reached the advisory walk");
+    file->bytes.maximum_read_bytes=4096;
+    require(!session.estimate_dense_interior_reclaim(work,quote->source) && !session.poisoned(),
+        "unreadable selector pair returned a quote or poisoned the writer");
+    file->bytes.maximum_read_bytes=(std::numeric_limits<std::size_t>::max)();
+
+    auto verification=DenseTailRam::replay(*file);
+    {
+      auto resumed=NativeVolumeFile::resume(verification,id(81),raw);
+      require(resumed.estimate_dense_interior_reclaim(work,quote->source)==quote,
+          "writable resume changed the interior quote at the same checkpoint");
+    }
+    std::set<std::uint64_t> reachable;
+    std::uint64_t start=0,end=0;
+    const auto protect=[&](auto offset,auto length) {
+      for(auto at=offset/window;at<=(offset+length-1)/window;++at)reachable.insert(at);
+    };
+    using detail::PagedPhysicalInspection;
+    PagedPhysicalInspection::visit_dense_volume_roots(verification,[&](const auto& observed,const auto& root,const auto& record) {
+      require(observed.selected && root.selected,"interior quote control observed an unpaired image");
+      start=observed.logical_begin;
+      end=root.layout.end;
+      protect(0,root.layout.root_region_bytes);
+      protect(end-1,1);
+      PagedPhysicalInspection::visit_record_ranges(record,protect);
+    });
+    {
+      auto backing=detail::DenseVolumeBacking::open(verification,true);
+      const auto prior=backing->file_space();
+      for(std::uint64_t at=0;at*window<end;++at)
+        if(!reachable.contains(at))backing->reclaim_range(start+at*window,window);
+      backing->flush();
+      require(prior.owned_payload_bytes-backing->file_space().owned_payload_bytes==quote->retired_mapped_bytes,
+          "live mapped quote disagreed with the observed retirement");
+      unsigned turns=0;
+      while(backing->advance_tail(4*window))require(++turns<256,"interior quote control failed to settle");
+      require(verification->extent()==quote->minimum_packed_file_bytes,"packed live quote disagreed with realized EOF");
+    }
+    const auto reopened=NativeVolumeFile::inspect(verification,id(81));
+    require(reopened.filesystem().read("payload",0,50000)==previous &&
+        reopened.filesystem().read("witness",0,1000)==witness_bytes,"interior quote control lost reachable bytes");
+
+    const auto next=data(previous.size(),203);
+    {
+      const auto pinned=session.snapshot();
+      const auto held_reads=file->bytes.read_calls;
+      require(!session.estimate_dense_interior_reclaim(work,quote->source) && file->bytes.read_calls==held_reads,
+          "same-generation retained reader reached the advisory walk");
+      update(session,next);
+      const auto older_reads=file->bytes.read_calls;
+      require(!session.estimate_dense_interior_reclaim(work) && file->bytes.read_calls==older_reads &&
+          pinned.read("payload",0,50000)==previous,"retained older reader lost its pin or admitted the walk");
+    }
+    const auto stale_reads=file->bytes.read_calls;
+    require(!session.estimate_dense_interior_reclaim(work,quote->source) && file->bytes.read_calls==stale_reads,
+        "stale generation reached the advisory walk");
+    const auto updated=session.estimate_dense_interior_reclaim(work);
+    require(updated && updated->source.generation>quote->source.generation &&
+        session.snapshot().read("payload",0,50000)==next,"quote did not recover after the last reader left");
+    std::cout<<"dense_live_interior_reclaim unit="<<unit<<" eof="<<quote->current_file_bytes
+        <<" retired="<<quote->retired_mapped_bytes<<" packed="<<quote->minimum_packed_file_bytes
+        <<" selector_refusal=1 exact_reopen=1 pin_deferrals=2 stale_before_io=1\n";
+  }
+}
+
 void dense_fragmented_reclaim() {
   const auto initial=data(12289,6792);
   constexpr std::array<std::size_t,7> lengths{12537,18913,32117,kNativeExtentBytes+11,kNativeExtentBytes+6551,
@@ -5510,6 +5602,7 @@ int main(int argc,char** argv){
       dense_mixed_reuse();
       dense_reclaim_timing();
       dense_reclaim_capacity();
+      dense_live_interior_reclaim();
       dense_fragmented_reclaim();
       dense_reclaim_growth_history();
       dense_automatic_refusal_estimate();

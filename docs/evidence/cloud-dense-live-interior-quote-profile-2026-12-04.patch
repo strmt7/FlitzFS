@@ -1,0 +1,54 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -933,6 +933,51 @@
+         <<" owned="<<after_writes.owned_payload_bytes;
+     before_writes.report(*backing);std::cout<<'\n';
+     if(!retired_prefix.empty())retire_sources(session,corpus,retired_prefix,*backing);
++    {
++      constexpr std::array<std::uint64_t,4> work_limits{128,512,2048,8192};
++      const Io pinned_io(*backing);
++      require(!session.estimate_dense_interior_reclaim(work_limits.back()) &&
++          pinned_io.read_calls==backing->bytes.read_calls,"held snapshot reached live census I/O");
++      auto current_durable=DenseTailRam::replay(*backing);
++      auto isolated=NativeVolumeFile::resume(current_durable,id(10),codec);
++      const auto version=isolated.volume_info().selection;
++      require(version==session.volume_info().selection,"current quote clone selected different image");
++      for(const auto budget:work_limits) {
++        const Io before(*current_durable);
++        const auto admissions=current_durable->admission_calls();
++        const auto quote=isolated.estimate_dense_interior_reclaim(budget);
++        require(before.written==current_durable->bytes.write_bytes && before.barriers==current_durable->bytes.flushes &&
++            admissions==current_durable->admission_calls(),"live census issued write, barrier or admission");
++        std::cerr<<"live_interior_quote budget="<<budget<<" complete="<<bool(quote)
++            <<" read_calls="<<current_durable->bytes.read_calls-before.read_calls
++            <<" read_bytes="<<current_durable->bytes.read_bytes-before.read
++            <<" retired_bytes="<<(quote?quote->retired_mapped_bytes:0)
++            <<" packed_end="<<(quote?quote->minimum_packed_file_bytes:0)<<" held_deferral=1\n";
++      }
++      constexpr auto window=kStoreCommitUnit;
++      const auto probe=DenseTailRam::replay(*backing);
++      std::set<std::uint64_t> reachable,candidates;
++      std::uint64_t start=0,end=0;
++      const auto protect=[&](auto offset,auto length) {
++        for(auto index=(start+offset)/window;index<=(start+offset+length-1)/window;++index)
++          reachable.insert(index);
++      };
++      using detail::PagedPhysicalInspection;
++      PagedPhysicalInspection::visit_dense_volume_roots(probe,[&](const auto& observed,const auto& root,const auto& record) {
++        require(observed.selected && root.selected,"current-only retirement control is unpaired");
++        start=observed.logical_begin;
++        end=root.layout.end;
++        protect(0,root.layout.root_region_bytes);
++        protect(end-1,1);
++        PagedPhysicalInspection::visit_record_ranges(record,protect);
++      });
++      require(end!=0,"current-only retirement control found no published end");
++      for(auto offset=0ULL;offset<end;offset+=window)
++        if(!reachable.contains((start+offset)/window))candidates.insert((start+offset)/window);
++      const auto verified=NativeVolumeFile::inspect(probe,version.volume_identity);
++      replay_interior_retirement("current_unpinned",corpus,*probe,verified.info(),verified.filesystem(),
++          expected,retired_prefix,candidates);
++    }
+     print_retirement_records("pinned",*retained);
+     print_retirement_records("current",session.snapshot());
+     print_dense_placement("before",*backing,session.volume_info());

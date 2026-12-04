@@ -357,6 +357,44 @@ std::optional<NativeDenseAppendEstimate> NativeVolumeFileReclaimer::estimate_den
   if(current>demand.append_floor)return {};
   return dense->estimate_append({active_->offset,active_->capacity},current,demand.required_end,maximum_run_visits);
 }
+std::optional<NativeDenseInteriorEstimate> NativeVolumeFileReclaimer::estimate_dense_interior_reclaim(
+    const NativeFilesystemWriter& writer,const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,
+    NativeDenseInteriorSource source,std::uint64_t work) const {
+  const auto* dense=active_->owner->dense_file;
+  constexpr auto unit=kStoreCommitUnit;
+  constexpr auto selector_work=kVolumeHeadBytes/unit;
+  // The reclaimer and the session's managed pin must be the only Region owners.
+  if(!dense || work<=selector_work || !cold_target_available() || spare_->allocation_extent() ||
+      active_.use_count()!=2 || image.get()!=active_.get() || active_->extent()!=writer.indexed_append_floor())return {};
+  work-=selector_work;
+  try {
+    std::vector<std::pair<std::uint64_t,std::uint64_t>> protected_windows;
+    const auto protect=[&](std::uint64_t offset,std::uint64_t bytes) {
+      protected_windows.emplace_back(offset/unit,(offset+bytes-1)/unit+1);
+      return true;
+    };
+    const auto layout=PagedPhysicalInspection::visit_paired_metadata(writer,image,work,protect);
+    // A resumed writer can retain allocation beyond the paired checkpoint.
+    // Only measure interior windows inside the published end.
+    if(!layout || layout->end>active_->extent() || !work)return {};
+    protect(0,layout->root_region_bytes);
+    protect(layout->end-1,1);
+    std::ranges::sort(protected_windows);
+    std::vector<DenseLogicalRange> candidates;
+    std::uint64_t protected_end=0;
+    for(const auto& [begin,end]:protected_windows) {
+      if(begin>protected_end)candidates.push_back({active_->offset+protected_end*unit,(begin-protected_end)*unit});
+      protected_end=(std::max)(protected_end,end);
+    }
+    const auto quote=dense->estimate_interior_reclaim(candidates,work);
+    if(!quote || !quote->retired_mapped_bytes)return {};
+    check_inactive(head);
+    return NativeDenseInteriorEstimate{source,quote->current_file_bytes,quote->retired_mapped_bytes,
+        quote->minimum_packed_file_bytes};
+  } catch(const std::runtime_error&) {
+    return {};
+  }
+}
 bool NativeVolumeFileReclaimer::dense_work_pending(const NativeFileSession& session,NativeVolumeReclaimMode mode) const {
   const auto* dense=active_->owner->dense_file;
   if(mode==NativeVolumeReclaimMode::logical_only || mode==NativeVolumeReclaimMode::pack_short_inodes ||

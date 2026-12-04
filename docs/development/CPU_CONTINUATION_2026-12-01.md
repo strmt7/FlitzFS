@@ -724,14 +724,36 @@ region slack or cross-region dependencies use the recovered capacity.
 [Interior retirement and restart](../evidence/cloud-retirement-interior-replay-2026-12-04.json) ·
 [Architecture experiment](../architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#5-measure-independently-reclaimable-regions-in-the-existing-trace)
 
-The allocator-side quote for coalesced ranges now matches the complete
-packing floor in the controlled replays. Next, connect it to a read-only
-maintenance opportunity. Capture the complete root and pin set with the
-current image generation and allocator authority. Stop issuing candidates
-when the scan budget is exhausted or the owner cannot account for every
-retained reader. Stale the quote by writing or changing the selector and
-require a fresh quote before proposing a live path.
-[Interior quote evidence](../evidence/cloud-dense-interior-quote-2026-12-04.json)
+The allocator-side quote for coalesced ranges matches the complete packing
+floor in the controlled replays.
+[Allocator quote evidence](../evidence/cloud-dense-interior-quote-2026-12-04.json)
+
+The serialized live quote now requires the known writer and active image
+owners, paired selectors and roots, and one shared metadata and allocation
+budget. It refuses an additional retained reader before any backing reads.
+It matched a closed-image census and actual retirement at both failure units.
+Before enabling automatic retirement, implement these steps.
+
+1. Measure completed, pinned and budget-exhausted quotes on the same
+   protected append traces used to compare whole-image rotation. Record
+   metadata read bytes, map run visits, peak file size and settled EOF.
+2. Prototype an interruptible census in `src/paged_store.cpp`. Retain a
+   bounded page cursor and coalesced coverage across turns. Check the source
+   identity, outer epoch and inner generation before the next page. If any
+   change, discard the cursor and count the abandoned work. Price the settled
+   allocation only when the cursor finishes and confirm both selector slots.
+3. Give the session reclaimer an explicit reachability guard that accounts
+   for publication, retained readers and new reader admission while a batch
+   owns candidate windows. Bind it to the allocator state after recovery
+   fences. Use the complete census as an oracle before any reuse.
+4. Retain the close and resume oracle for each batch. Run the prior
+   interruption traces with old snapshots retained and newer writes admitted.
+   Add controls for unfinished scans, stale quotes and selection changes.
+5. Compare matched workloads and require a reduction in total work at the
+   same capacity and foreground service targets before enabling dispatch.
+   Keep whole-image rotation in the comparison and in the recovery plan.
+
+[Live quote and retirement replay](../evidence/cloud-dense-live-interior-quote-2026-12-04.json)
 
 1. Freeze input hashes and extent order for held-out related, unrelated,
    revision-heavy and short-fragment families. Include 4 KiB and 64 KiB

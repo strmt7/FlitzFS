@@ -423,6 +423,7 @@ class PagedObjectStoreWriter final {
   friend class NativeFilesystemWriter;
   friend class detail::IndexedSharedBasePreparation;
   friend class detail::NativeNameIndex;
+  friend class detail::PagedPhysicalInspection;
   std::optional<PagedStoreMirroredLayout> mirrored_write_layout() const noexcept;
   std::uint64_t packed_folded_end_bound(std::uint32_t failure_unit,std::size_t rebound_bytes) const noexcept;
   bool compacted_at_record_floor(std::uint64_t minimum_records) const noexcept;

@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 163,820 lines with no pending
+coverage. The current inventory has 503 files and 164,051 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1370,6 +1370,21 @@ for the full product criteria.
 | [Current writable mount probe](../../tests/winfsp_write_probe.cpp) | `07bd1662055c906c1da2e3b0a1bcec722a115197` | 1–2,339 | Four receipt paths share one admission and read contract, and selector preparation stops issuing work when the deadline expires. [Compile and replay evidence](../evidence/cloud-writable-probe-source-review-2026-12-03.json) |
 | [Baseline WinFsp controller fixture](../../tests/test_winfsp_controller.cpp) | `35a67895957fbea42f8a2ff230792b679cc6e89e` | 1–5,720 | SDK setup and callback ownership, backing and reclamation, retained handles, independent reopen, installed worker fixtures and explicit dispatch |
 | [Current WinFsp controller fixture](../../tests/test_winfsp_controller.cpp) | `11333e3c155673aff9f14cf2a9de264cdab0f0a4` | 1–5,756 | Check event close, bound catalog retirement, validate callback telemetry and require the decoder for explicit replay. [Final fixture evidence](../evidence/cloud-winfsp-controller-final-review-2026-12-03.json) |
+
+### Live dense interior quote
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Native writer inspection access](../../include/flitzfs/native_filesystem.hpp) | `fc65160f3dd49393f870f5b7c1228b4bc9d32315` | 1–925 | Keep the checked metadata bridge internal and limit access to the existing inspector. |
+| [Live interior quote API](../../include/flitzfs/native_session.hpp) | `ef7d941a8089849967e94dda9b660b0fef0618b3` | 1–852 | Document source identity, epoch, generation, work and the modeled EOF floor. |
+| [Paged writer inspection access](../../include/flitzfs/paged_store.hpp) | `33f3dd4223d3c88eba71b0559d4b3e93d4b88f7a` | 1–587 | Limit access to the existing physical inspector. |
+| [Indexed writer bridge](../../src/native_filesystem.cpp) | `9ca6c8db60749609a2d1ae976ea9708e414680f8` | 1–3,201 | Reject terminal and non-indexed sources before accessing the paged writer. |
+| [Live quote source and dispatch](../../src/native_session.cpp) | `d8f802e3c51f369116ccd50c5ac4943cdce1bc77` | 1–2,389 | Check the serialized session, incomplete maintenance, repair and expected checkpoint before provider reads. |
+| [Active image and gap accounting](../../src/native_volume_file.cpp) | `0f208fdc9cd1cce52727dd4b42f1b8262927d39d` | 1–1,104 | Check region ownership and extent, round protected ranges to windows, and reconcile gaps with settled allocation and both selectors. |
+| [Reclaimer quote route](../../src/native_volume_file_reclaimer.hpp) | `c0b5cdf23924a23f048e9947087c859655adfd9f` | 1–102 | Pass the live writer, managed image, selector and shared budget without owning another image alias. |
+| [Bounded metadata inspection contract](../../src/paged_physical_inspection.hpp) | `b7993f46518bcbfc75d85827eaeef0c0f33696b2` | 1–85 | Expose complete-only observations and propagate early visitor stop. |
+| [Paired metadata census](../../src/paged_store.cpp) | `bca57eb8dde9178bca35843e3b38b431ab927ff0` | 1–3,850 | Check exact root and pin bindings, both metadata mirrors, and stop before spending work outside the budget. |
+| [Live quote parity and deferral](../../tests/test_native_volume_file.cpp) | `7c57dd692fb0380e876db22fe2391a8d65b32845` | 1–5,754 | Match an independent closed-image census and actual packed EOF, then exercise pinned, stale and unreadable inputs. |
 
 ### Verification after review
 

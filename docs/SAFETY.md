@@ -28,6 +28,13 @@ reader count before reclaiming allocation. A reader retained after shutdown
 can still read its held image and release it safely.
 [Paired range reader release](evidence/paired-range-reader-wake-2026-11-20.json)
 
+The live dense interior quote checks the known image owners and both pairs
+of roots before reporting gaps in a settled map. The observation grants no
+reuse authority. Reuse requires independent proof that the current and
+recoverable roots and reader leases cannot reference the affected windows
+while the batch retires them.
+[Live interior quote](PERSISTENT_VOLUME_FILE.md#data-image-compaction-and-retirement)
+
 Relocation can reuse the decoded bytes of an indexed data object to try a
 smaller encoding. The tentative frame must round-trip on CPU. The existing
 mirrored target verification and reconciliation still precede selector

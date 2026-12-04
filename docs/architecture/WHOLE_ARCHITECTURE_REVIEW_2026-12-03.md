@@ -506,12 +506,24 @@ matched the retired slots and final packed EOF in all 18 cases. Repeating
 the quote after the retirement fence charged zero mapped bytes for those
 ranges. [Interior quote evidence](../evidence/cloud-dense-interior-quote-2026-12-04.json)
 
-Test the quote in the serialized writer with the full set of durable roots
-and tracked reader pins before changing automatic reclamation. Compare its
-local EOF floor to the next foreground reserve. Keep whole-image rotation
-available when reclaiming the remaining space justifies its write cost. Exercise an
-unknown pin, a changed checkpoint and an interrupted map before considering
-admission of a live candidate.
+The serialized writer now produces the quote from paired selectors, a paired
+paged checkpoint and checked metadata under a shared work budget. It defers
+with an additional image owner and rejects a stale generation before reading.
+An independent closed-image census and actual retirement on RAM copies matched
+the mapped bytes and packed EOF at both failure units. Across 18 corpus replays,
+11 finished at 512 work units and all 18 finished at 2,048. Three current-only
+checkpoints released 1, 2 and 6 additional windows compared with their earlier
+reader-retained controls. The original held readers deferred before backing I/O.
+[Live quote contract](../PERSISTENT_VOLUME_FILE.md#data-image-compaction-and-retirement) ·
+[Live quote evidence](../evidence/cloud-dense-live-interior-quote-2026-12-04.json)
+
+Compare the local EOF floor with the next foreground reserve and the work of
+whole-image rotation. Measure how often live metadata reaches the budget while
+the existing rotation is still affordable. Before scheduling reuse, bind each
+range to explicit reader and recovery ownership, including new admissions during
+a maintenance turn. Exercise unpaired checkpoints and an interrupted allocator
+at the live boundary. Preserve rotation when its additional space savings
+justify its write cost.
 
 Run the next experiment without adding a format capability. Record the
 protected size and reachability interval of each copied record and the

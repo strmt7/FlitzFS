@@ -1,0 +1,272 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "dc559fb487cbdaee4961e7cb66c3920ab0222ec3",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "fc65160f3dd49393f870f5b7c1228b4bc9d32315",
+    "include/flitzfs/native_session.hpp": "ef7d941a8089849967e94dda9b660b0fef0618b3",
+    "include/flitzfs/paged_store.hpp": "33f3dd4223d3c88eba71b0559d4b3e93d4b88f7a",
+    "src/native_filesystem.cpp": "9ca6c8db60749609a2d1ae976ea9708e414680f8",
+    "src/native_session.cpp": "d8f802e3c51f369116ccd50c5ac4943cdce1bc77",
+    "src/native_volume_file.cpp": "0f208fdc9cd1cce52727dd4b42f1b8262927d39d",
+    "src/native_volume_file_reclaimer.hpp": "c0b5cdf23924a23f048e9947087c859655adfd9f",
+    "src/paged_physical_inspection.hpp": "b7993f46518bcbfc75d85827eaeef0c0f33696b2",
+    "src/paged_store.cpp": "bca57eb8dde9178bca35843e3b38b431ab927ff0",
+    "tests/test_native_volume_file.cpp": "7c57dd692fb0380e876db22fe2391a8d65b32845"
+  },
+  "instrumentation": "docs/evidence/cloud-dense-live-interior-quote-profile-2026-12-04.patch",
+  "instrumentation_sha256": "d29aff4c7dbcd29d084623fec170cc41c6d94fce4a8541ca40424661c736a9a3",
+  "baseline_replay": "cloud-dense-interior-quote-2026-12-04.json",
+  "method": "Repeat the prior eighteen replays. With the original reader held, require deferral before I/O. Open a separate durable copy with the same selected image and replay the quote at four work budgets. Check for no writes, fences or provider admission, and match the prior held-reader replay stdout. Independently census the current-only roots on a durable copy, retire its gaps and require the live quote to match actual mapped retirement and packed EOF.",
+  "scope": "RAM models with 4 KiB and 64 KiB write failure units, both paired selector slots and both paged root slots. The quote reads index metadata and selectors. Physical Windows provider work, automatic scheduling and writable retirement authorization are outside the evidence.",
+  "tests": {
+    "codec_enabled_passed": 6,
+    "raw_passed": 6,
+    "windows_amd64_mingw_syntax_and_documentation": "passed",
+    "exact_live_retirement": [
+      {
+        "failure_unit_bytes": 4096,
+        "current_file_bytes": 1114112,
+        "retired_mapped_bytes": 327680,
+        "minimum_packed_file_bytes": 786432
+      },
+      {
+        "failure_unit_bytes": 65536,
+        "current_file_bytes": 2097152,
+        "retired_mapped_bytes": 1048576,
+        "minimum_packed_file_bytes": 1048576
+      }
+    ]
+  },
+  "work_budget_completions": {
+    "128": 0,
+    "512": 11,
+    "2048": 18,
+    "8192": 18
+  },
+  "sample_budgets": [128, 512, 2048, 8192],
+  "sample_fields": [
+    "complete",
+    "read_calls",
+    "read_bytes",
+    "retired_mapped_bytes",
+    "minimum_packed_file_bytes"
+  ],
+  "cases": [
+    {
+      "case": "go.4096.all.grouped",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [0, 14, 57344, 0, 0],
+        [1, 15, 188416, 3276800, 2424832],
+        [1, 15, 188416, 3276800, 2424832]
+      ]
+    },
+    {
+      "case": "go.4096.expire.grouped",
+      "first_guard_completed_at_8192": false,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [0, 12, 49152, 0, 0],
+        [1, 15, 188416, 2883584, 2097152],
+        [1, 15, 188416, 2883584, 2097152]
+      ]
+    },
+    {
+      "case": "go.4096.keep.grouped",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 8, 32768, 0, 0],
+        [0, 10, 40960, 0, 0],
+        [1, 13, 180224, 2424832, 1769472],
+        [1, 13, 180224, 2424832, 1769472]
+      ]
+    },
+    {
+      "case": "go.65536.all.grouped",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [1, 15, 188416, 7340032, 3538944],
+        [1, 15, 188416, 7340032, 3538944],
+        [1, 15, 188416, 7340032, 3538944]
+      ]
+    },
+    {
+      "case": "go.65536.expire.grouped",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [1, 15, 188416, 5636096, 2883584],
+        [1, 15, 188416, 5636096, 2883584],
+        [1, 15, 188416, 5636096, 2883584]
+      ]
+    },
+    {
+      "case": "go.65536.keep.grouped",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 8, 32768, 0, 0],
+        [1, 13, 180224, 4063232, 2097152],
+        [1, 13, 180224, 4063232, 2097152],
+        [1, 13, 180224, 4063232, 2097152]
+      ]
+    },
+    {
+      "case": "postgres.4096",
+      "first_guard_completed_at_8192": false,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 6, 24576, 0, 0],
+        [1, 7, 155648, 3080192, 1441792],
+        [1, 7, 155648, 3080192, 1441792],
+        [1, 7, 155648, 3080192, 1441792]
+      ]
+    },
+    {
+      "case": "postgres.65536",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 131072,
+      "samples": [
+        [0, 6, 24576, 0, 0],
+        [1, 7, 155648, 5111808, 1835008],
+        [1, 7, 155648, 5111808, 1835008],
+        [1, 7, 155648, 5111808, 1835008]
+      ]
+    },
+    {
+      "case": "spread-pilot.4096.earlier.local",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [0, 14, 57344, 0, 0],
+        [1, 15, 188416, 3276800, 2424832],
+        [1, 15, 188416, 3276800, 2424832]
+      ]
+    },
+    {
+      "case": "spread-pilot.4096.earlier.spread",
+      "first_guard_completed_at_8192": false,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 65536,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [0, 14, 57344, 0, 0],
+        [1, 15, 188416, 3538944, 2555904],
+        [1, 15, 188416, 3538944, 2555904]
+      ]
+    },
+    {
+      "case": "spread-pilot.4096.expire.local",
+      "first_guard_completed_at_8192": false,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [0, 12, 49152, 0, 0],
+        [1, 15, 188416, 2883584, 2097152],
+        [1, 15, 188416, 2883584, 2097152]
+      ]
+    },
+    {
+      "case": "spread-pilot.4096.expire.spread",
+      "first_guard_completed_at_8192": false,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [0, 12, 49152, 0, 0],
+        [1, 15, 188416, 3080192, 2228224],
+        [1, 15, 188416, 3080192, 2228224]
+      ]
+    },
+    {
+      "case": "spread-pilot.65536.earlier.local",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [1, 15, 188416, 7340032, 3538944],
+        [1, 15, 188416, 7340032, 3538944],
+        [1, 15, 188416, 7340032, 3538944]
+      ]
+    },
+    {
+      "case": "spread-pilot.65536.earlier.spread",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [1, 15, 188416, 7077888, 3801088],
+        [1, 15, 188416, 7077888, 3801088],
+        [1, 15, 188416, 7077888, 3801088]
+      ]
+    },
+    {
+      "case": "spread-pilot.65536.expire.local",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [1, 15, 188416, 5636096, 2883584],
+        [1, 15, 188416, 5636096, 2883584],
+        [1, 15, 188416, 5636096, 2883584]
+      ]
+    },
+    {
+      "case": "spread-pilot.65536.expire.spread",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 10, 40960, 0, 0],
+        [1, 15, 188416, 5373952, 3145728],
+        [1, 15, 188416, 5373952, 3145728],
+        [1, 15, 188416, 5373952, 3145728]
+      ]
+    },
+    {
+      "case": "sqlite.4096",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 0,
+      "samples": [
+        [0, 8, 32768, 0, 0],
+        [1, 13, 180224, 3604480, 1376256],
+        [1, 13, 180224, 3604480, 1376256],
+        [1, 13, 180224, 3604480, 1376256]
+      ]
+    },
+    {
+      "case": "sqlite.65536",
+      "first_guard_completed_at_8192": true,
+      "held_reader_refused_before_read": true,
+      "extra_mapped_retirement_without_reader": 393216,
+      "samples": [
+        [0, 6, 24576, 0, 0],
+        [1, 7, 155648, 5373952, 1572864],
+        [1, 7, 155648, 5373952, 1572864],
+        [1, 7, 155648, 5373952, 1572864]
+      ]
+    }
+  ]
+}

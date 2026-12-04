@@ -207,6 +207,23 @@ struct NativeDenseReclaimEstimate {
   std::optional<std::uint64_t> early_file_end_after_release_bound{};
   bool operator==(const NativeDenseReclaimEstimate&) const = default;
 };
+/// Source of an advisory interior-space quote.
+struct NativeDenseInteriorSource {
+  StoreIdentity image{};
+  std::uint64_t epoch=0,generation=0;
+  bool operator==(const NativeDenseInteriorSource&) const = default;
+};
+/// Bytes observed or modeled for an ordinary paired image.
+struct NativeDenseInteriorEstimate {
+  NativeDenseInteriorSource source;
+  /// Current backing-file EOF.
+  std::uint64_t current_file_bytes=0;
+  /// Mapped bytes in gaps between protected logical windows.
+  std::uint64_t retired_mapped_bytes=0;
+  /// Modeled minimum backing-file EOF after full retirement and packing.
+  std::uint64_t minimum_packed_file_bytes=0;
+  bool operator==(const NativeDenseInteriorEstimate&) const = default;
+};
 struct NativeDenseReclaimQuery {
   std::uint64_t protected_growth=0,maximum_run_visits=0;
   // Current provider ceiling expressed as an absolute file end.
@@ -436,6 +453,14 @@ class NativeFileSession final {
   /// @return Complete estimate, or empty when unavailable or the budget is zero or exhausted.
   std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim(std::uint64_t protected_growth,
       std::uint64_t maximum_run_visits) const;
+  /// Estimate reclaimable mapped windows and the fully packed file size on the serialized session owner.
+  /// Reads selectors and index metadata. A complete estimate grants no allocation or write authority.
+  /// @param[in] maximum_work Shared budget for selectors, pages, records, replica segments and allocation runs.
+  /// @param[in] expected Optional prior source. A mismatch returns empty before inspecting the backing.
+  /// @return Fresh estimate, or empty when no candidate exists or work, ownership or checkpoint state defers inspection.
+  /// @throws std::bad_alloc If the inspection workspace could not be allocated.
+  std::optional<NativeDenseInteriorEstimate> estimate_dense_interior_reclaim(std::uint64_t maximum_work,
+      std::optional<NativeDenseInteriorSource> expected={}) const;
   /// Price an exact refused append in place on the serialized session owner.
   /// Uses the settled map without provider I/O or write admission.
   /// @param[in] demand Completed encoded plan reported by a capacity refusal.

@@ -7,6 +7,13 @@ priorities, the [detailed implementation tickets](IMPLEMENTATION_PLAN.md#next-im
 for source-level handoffs, and the [current review receipt](evidence/release-plan-refresh-2026-11-23.json)
 for scope and evidence. The entries below retain implementation history.
 
+The live dense allocator quote measures the mapped windows eligible for
+retirement under the current paired roots, with no retained image owner.
+It supplies a packed size floor for evaluating local reclamation. Dispatch
+requires explicit proof of reader and range ownership plus a comparison of
+reclamation cost under foreground demand.
+[Live quote and next steps](development/CPU_CONTINUATION_2026-12-01.md#e05--complete-size-compression-comparison)
+
 The cloud indexed comparison checks changed ownership and leaf bindings
 against the full CPU recovery oracle. The next attach work needs a
 persistent summary that binds branch reachability, allocation and

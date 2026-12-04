@@ -515,6 +515,27 @@ selects copying when only that schedule fits, and reports pressure when
 neither modeled bound fits. The provider admits the actual write.
 [Shadow reclamation decisions and replay](evidence/cloud-dense-reclaim-shadow-2026-12-03.json)
 
+`estimate_dense_interior_reclaim` is a read-only comparison point for a
+settled, ordinary mirrored dense image. It runs on the serialized session
+owner and binds each observation to the image identity, outer selector epoch
+and paged generation. A supplied old source is checked before backing reads.
+The walk requires paired selectors and roots, an empty spare image and the
+known session and writer image owners. A retained current or older snapshot
+defers the walk before metadata reads.
+
+The query inventories checked index pages and the addresses of their encoded
+records. It protects both replica streams, both paged root slots and the
+last window needed to preserve the published image extent. It excludes any
+trailing allocation left beyond that end after reopen. Its shared budget
+covers root and selector checks, visited pages, records, replica segments,
+candidate ranges and allocation runs. An incomplete walk yields no estimate.
+It reads metadata without decoding payloads or querying free disk capacity.
+It reports current EOF, mapped bytes in candidate gaps and the modeled
+minimum EOF after retiring those gaps and fully packing the remaining map.
+The estimate grants no write authority. A later call resamples the map even
+when the source identifiers still match.
+[Live quote and retirement replay](evidence/cloud-dense-live-interior-quote-2026-12-04.json)
+
 Ordinary indexed namespace and file mutations that extend the append floor
 return `NativeFsCommit::indexed_append`. Its `image` identifies the image
 that committed the mutation. `protected_bytes` is the published end minus

@@ -42,6 +42,8 @@ class NativeVolumeFileReclaimer final {
       std::optional<std::uint64_t> maximum_run_visits) const;
   std::optional<NativeDenseAppendEstimate> estimate_dense_append(const PagedStoreAppendDemand& demand,
       std::uint64_t maximum_run_visits) const;
+  std::optional<NativeDenseInteriorEstimate> estimate_dense_interior_reclaim(const NativeFilesystemWriter&,
+      const NativeVolumeHeadInfo&,const std::shared_ptr<StoreByteIo>&,NativeDenseInteriorSource,std::uint64_t work) const;
   bool seal_preparation_pending(const NativeFileSession&) const noexcept;
   std::uint64_t projected_seal_writes(const NativeVolumeSelection&,const NativeFilesystemWriter&) const noexcept;
   bool cold_target_available() const noexcept {return phase_==Phase::idle && spare_.use_count()==1;}

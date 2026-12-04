@@ -808,6 +808,7 @@ class NativeFilesystemWriter final {
   friend class NativeHybridBacking;
   friend class NativeVolumeHeadWriter;
   friend class detail::NativeVolumeFileReclaimer;
+  friend class detail::PagedPhysicalInspection;
   bool supports_leased_lz4_capture() const noexcept;
   std::unique_ptr<detail::NativeLz4CaptureLease> lease_native_lz4_capture(
       std::uint64_t inode,std::uint64_t offset,std::size_t maximum_encoded) const;
