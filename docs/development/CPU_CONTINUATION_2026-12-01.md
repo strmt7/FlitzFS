@@ -586,6 +586,27 @@ execution and mounted client behavior in the Windows hardware run.
    Preserve the source and readback refusal tests when measuring the effect
    on installed CPU time and foreground latency.
    [Tail scratch and interruption evidence](../evidence/cloud-tail-copy-scratch-2026-12-04.json)
+8. Reconcile one mounted pilot before increasing load. The single-unit arm
+   retires two units in two turns, and the grouped arm retires the same units
+   in one turn. Check the client identity and source-bound artifacts for both
+   arms. For each read, compare its Win32 completion with the controller
+   hold, queued wait lower bound and both provider flushes. Require matched
+   recovered bytes and selected image size. Preserve the modeled interruption
+   controls for allocator publication and retain the failing operation if the
+   mounted observations diverge.
+   [Mounted receipt reconciliation](../evidence/cloud-mounted-retirement-reconciliation-2026-12-04.json) ·
+   [Mounted comparison protocol](../BENCHMARK_PROTOCOL.md#measure-dense-interior-reclamation)
+9. Extend the external client to replay a frozen arrival trace from the same
+   durable seed with three schedules. Run foreground requests alone, with
+   explicit single-unit retirement, and with explicit grouped retirement.
+   Use identical request IDs, offsets, client concurrency and held-reader
+   lifetimes. End the retirement arms at equal reclaimed capacity. Publish
+   ordinary completion distributions and sample counts alongside maintenance
+   time, yields, incomplete scans and the occupied-space curve. Verify each
+   acknowledged name and byte through the independent reader after closing
+   the mounted client, then check a new write after reopening. Use the paired
+   evidence to choose a mounted policy and repeat on the proposed supported
+   backing before accepting S3.
 
 ### E03 · Ordinary AMD work and CPU continuity
 

@@ -73,17 +73,17 @@ result sets the direction. Re-estimate where the table identifies new evidence.
 All twelve gates are open for a stable candidate. Existing results satisfy
 particular test cases within a gate. A gate closes when its exit evidence
 covers the exact candidate and advertised support matrix.
-The source review has complete baseline coverage across 490 files and
-153,975 lines. Use the evidence ledger to distinguish modeled interruption,
-hosted WinFsp behavior and installed-device qualification when judging any
-gate. [Source review](development/RELEASE_CODE_REVIEW.md) ·
+The source review tracks exact baseline and current coverage. Use the
+evidence ledger to distinguish modeled interruption, hosted WinFsp behavior
+and installed-device qualification when judging any gate.
+[Source review](development/RELEASE_CODE_REVIEW.md) ·
 [CPU implementation steps](development/CPU_CONTINUATION_2026-12-01.md)
 
 | Gate | Packages | Exit evidence |
 | --- | --- | --- |
 | S1 · Candidate identity | E10–E11 | Frozen source, build inputs, signed binaries, package/runtime digests, decoder registry, qualified hardware/OS/backing tuples and reproducible test inventory. |
 | S2 · Native scale | E01 | Indexed namespace and writable attach match the reference operation log and CPU readback. Mounted growth curves identify the costs of live pages, touched extents and churn. Held-out feasible tiers support reported projections. CPU controls attribute overwrite I/O and allocations with an earlier reader held through publication. [Read attribution](evidence/cloud-indexed-mixed-overwrite-2026-12-03.json) · [Frame reuse](evidence/cloud-indexed-overwrite-frame-reuse-2026-12-03.json) |
-| S3 · Space reuse | E02 | Repeated mounted churn settles at stable or decreasing occupied bytes for a constant live set and protection policy. Allocator space and pinned generations reconcile after pressure, cancellation and interruption. The model compares grouped and single-unit updates at matched capacity and recovers interrupted directory publication. The disposable mounted pilot defines the flush and callback timing checks before sustained-load qualification. [Grouped retirement evidence](evidence/cloud-dense-grouped-retirement-2026-12-04.json) · [Mounted timing pilot](evidence/cloud-mounted-dense-retirement-timing-2026-12-04.json) |
+| S3 · Space reuse | E02 | Repeated mounted churn settles at stable or decreasing occupied bytes for a constant live set and protection policy. Allocator space and pinned generations reconcile after pressure, cancellation and interruption. The model compares grouped and single-unit updates at matched capacity and recovers interrupted directory publication. The disposable mounted pilot pairs each client request with its controller and backing flush observations. [Grouped retirement evidence](evidence/cloud-dense-grouped-retirement-2026-12-04.json) · [Mounted timing reconciliation](evidence/cloud-mounted-retirement-reconciliation-2026-12-04.json) |
 | S4 · AMD and CPU continuity | E03 | Automatic useful AMD work is consumed and verified through mounted read, write and collective paths on declared tuples. Device loss and refusal preserve correct CPU I/O and CPU readability of every stored method. |
 | S5 · Complete compression | E04–E06 | Settled protected bytes, including every required dependency, improve held-out results. Independently decoded restart units meet the declared access envelope with truncation and corruption tests. The mixed Go replay measures how partial retirement changes complete size, backing traffic and fixed-range reads. [Mixed cohort comparison](BENCHMARK_PROTOCOL.md#compare-grouping-and-sealing-after-partial-retirement) |
 | S6 · Adaptive maintenance | E07 | Mounted maintenance measures actual savings and interference, yields promptly and resumes bounded work after restart. Advice loss, workload drift and medium changes preserve the recovery contract. CPU replays cover foreground deferral at rebinding and nomination reuse after funded publication. [Rebinding](evidence/cloud-catalog-foreground-transition-2026-12-03.json) · [Funded publication](evidence/cloud-catalog-funded-generation-2026-12-03.json) |

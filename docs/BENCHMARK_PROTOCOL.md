@@ -1557,6 +1557,8 @@ all or none of the proposed units to have retired. Include a candidate that
 crosses a physical directory boundary and verify the later group stays live.
 [Grouped retirement evidence](evidence/cloud-dense-grouped-retirement-2026-12-04.json)
 
+### Measure dense interior reclamation
+
 Run the Windows SDK preflight from `bounded_winfsp_volume_file`. Compare two
 one-unit retirements with one two-unit retirement at the same reclaimed
 capacity. Confirm a real SDK read callback is waiting at the first fence,

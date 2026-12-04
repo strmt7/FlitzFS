@@ -1,30 +1,33 @@
 # Release readiness
 
-FlitzFS is in development qualification. Staged packing reduced
-the named CPython result by 12.5% at 64 KiB failure geometry.
-An owned-range model passed pinned retirement and CPU restart
-after selector interruptions. Previous live Radeon and signed
-mounted Windows fixtures demonstrated finite device delivery and
-acknowledged recovery. Stable release still needs useful automatic
-AMD operation, scalable attach and reuse, held-out compression wins,
-backing-specific recovery and an exact supported package. The
-owner makes the release decision.
-[Current reconciliation](RELEASE_RECONCILIATION_2026-11-25.md#reconciliation-after-owned-range-packing) ·
-[Current source and measurements](evidence/windows-owned-packed-reclaim-2026-11-25.json) ·
-[Mounted recovery](evidence/windows-mounted-mixed-flush-recovery-2026-11-23.json)
+FlitzFS is in development qualification. All twelve stable release gates
+require exact-candidate evidence. The owner makes the release decision.
+The execution plan estimates **59–127 person-weeks** for the current scope
+at low confidence. It identifies the evidence that can narrow that range.
+[Current gate ledger](RELEASE_EXECUTION_PLAN.md#current-gate-ledger) ·
+[Engineering estimate](RELEASE_EXECUTION_PLAN.md#remaining-engineering-effort) ·
+[Whole architecture and release distance](architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md)
 
-Use the [current gate ledger](RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
-for status and acceptance. The [December architecture review](architecture/REVIEW_2026-12-01.md)
-records current design decisions and their evidence. The
-[detailed implementation plan](IMPLEMENTATION_PLAN.md) gives the work packages.
+## Current CPU and Windows checkpoint
 
-The release plan estimates **60–130 person-weeks** at low confidence.
-Re-estimate after mounted scale and reclamation, ordinary AMD and CPU
-continuity, the first physical recovery campaign and the first held-out
-compression comparison. Compression research beyond that measured frontier
-has no defensible end date yet.
+| Area | Demonstrated coverage |
+| --- | --- |
+| Writable Windows path | A previous exact checkout passed the read-only smoke tests and seven writable profiles on disposable Windows guests, including acknowledged recovery after interruption and a fresh writable restart. [Hosted writable mount evidence](evidence/hosted-winfsp-writable-mounts-2026-12-04.json) |
+| Allocation retirement | The RAM model recovered the same bytes across interrupted directory publication. A hosted Windows SDK fixture with a modeled provider released the same 128 KiB using four fences in two single-unit turns and two fences in one grouped turn. Both arms preserved waiting reads and CPU recovery. [Grouped retirement evidence](evidence/cloud-dense-grouped-retirement-2026-12-04.json) · [Hosted SDK timings](evidence/cloud-winfsp-interior-retirement-timing-2026-12-04.json) |
+| Mounted timing | The disposable pilot measures each queued client `ReadFile`, both backing flushes and its owner turn. CI reconciles both arms with the independent CPU recovery digest and exact image extent. Sustained contention distributions and the installed Windows 11 result remain open. [Mounted reconciliation contract](evidence/cloud-mounted-retirement-reconciliation-2026-12-04.json) |
+| Compression and reopen | The paired CPU experiments attribute complete protected footprint, reopen I/O, pins and writes across different retirement and edit schedules. The results guide candidate selection. Comparative claims require held-out complete-size, access and write-cost measurements. [Compression and layout decisions](architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#3-group-by-similarity-and-expected-time-together) |
 
-## Historical checkpoint of 15 November 2026
+The next integration milestone uses one supported Windows 11 and backing
+tuple for an exact package, a populated Win32/Explorer trace through churn,
+and independent recovery of acknowledged operations followed by fresh writable
+reopen. The CPU implementation steps track the verification and comparison work
+that can proceed before that tuple is available. The release plan also carries
+the remaining hardware-dependent gates.
+[CPU implementation steps](development/CPU_CONTINUATION_2026-12-01.md#work-packages-and-acceptance) ·
+[Implementation work packages](IMPLEMENTATION_PLAN.md) ·
+[Release critical path](RELEASE_EXECUTION_PLAN.md#critical-path)
+
+## Historical checkpoints from November 2026
 
 This assessment separates implemented mechanisms, executed qualification and
 unmet product goals. A passing fixture or large assertion count is not a
