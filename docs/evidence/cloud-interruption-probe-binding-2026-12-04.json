@@ -45,5 +45,132 @@
     "parent_report_sha256": "44df7af93a58607ce837c5925541dc88c577b7fe87f4f244d8f5240045c46ada",
     "candidate_report_sha256": "41b33994cb5f864eb34f2311609eaf56f0de41a78f494c5d64ec84a565e96a37"
   },
-  "remaining_qualification": "The cloud mount namespace refused a new ordinary-path tmpfs mount. The available /dev/shm path reached the product admission refusal, and the ordinary-path system tmpfs had insufficient declared reserve. Observe native campaigns in their supported disposable hosted environment, and observe physical durability separately."
+  "remaining_qualification": "Run the signed candidate on its supported installed client and declared physical backing. Process termination and logical recovery are separate from physical interruption and durability evidence.",
+  "cloud_admission_limit": "The cloud mount namespace refused a new ordinary-path tmpfs mount. The available /dev/shm path reached the product admission refusal, and the ordinary-path system tmpfs had insufficient declared reserve.",
+  "hosted_native_qualification": {
+    "observed_utc": "2026-12-04T09:24:00+00:00",
+    "workflow_source": "094bceff5908d24c22ca3ed2feaff24f55413bf3",
+    "tree": "21ba882f9b02c98d83e8635a6747700e4ff9b8ca",
+    "campaigns": [
+      {
+        "campaign": "basic",
+        "run": 47303162157,
+        "artifact": 15826106509,
+        "archive_sha256": "6b12f13fbf137c2b22922980334f1901dc6545ee9dd4e7f40502f3ebf4531d42",
+        "binding": {
+          "checkout_tree": "21ba882f9b02c98d83e8635a6747700e4ff9b8ca",
+          "executable": {
+            "bytes": 1256448,
+            "sha256": "2535d0ae34084bbaf9e5bc0822d80f88fbebece033a0d51d96c86df2a8f08d3f"
+          }
+        },
+        "cases": 712,
+        "partitions": 2,
+        "reports": [
+          {
+            "file": "native-basic-interruptions-0.json",
+            "cases": 356,
+            "sha256": "4a3da7fb79eff7adf35151787b4aab8bdf4fa1a2072f672c6f8d3c453bb9e0ad"
+          },
+          {
+            "file": "native-basic-interruptions-1.json",
+            "cases": 356,
+            "sha256": "e9544ae51ea1b03fe274a67e581598ee8993915df1e96a1782342d17282ef8bd"
+          },
+          {
+            "file": "native-basic-interruptions.json",
+            "cases": 712,
+            "sha256": "fc2597ddec5a4375ef0f566a897d580e602ae8aa195a999e01f37dd5541656c9"
+          }
+        ]
+      },
+      {
+        "campaign": "compact",
+        "run": 47303162225,
+        "artifact": 15826695445,
+        "archive_sha256": "3b3ebd719e5f158d9a371907379fa676b0b0036bc029957f115bc018d01afdae",
+        "binding": {
+          "checkout_tree": "21ba882f9b02c98d83e8635a6747700e4ff9b8ca",
+          "executable": {
+            "bytes": 1256448,
+            "sha256": "8af96c912d3931367f48470afc78a2ca8c3be64e8888362e4f897346698c642f"
+          }
+        },
+        "cases": 172,
+        "partitions": 2,
+        "reports": [
+          {
+            "file": "native-compact-interruptions-0.json",
+            "cases": 86,
+            "sha256": "0f5654c3754447e8901a882db53c0015afabf2e6dc6858a098be5dd70298c1df"
+          },
+          {
+            "file": "native-compact-interruptions-1.json",
+            "cases": 86,
+            "sha256": "515ace89ef7b9173df8de2be6e26da156d26d27e74ee0f18568be91c4e87a5c0"
+          },
+          {
+            "file": "native-compact-interruptions.json",
+            "cases": 172,
+            "sha256": "9709aecce0ff99740a023993ba437d41c7d0f0ddf09013c571b4d6df7002cc3c"
+          }
+        ]
+      },
+      {
+        "campaign": "legacy-windows",
+        "run": 47303162281,
+        "artifact": 15826970457,
+        "archive_sha256": "fdd7017bac17d7195a319be3439e436d4441cd8b7b85cff5dcc9bafba9b2ac00",
+        "binding": {
+          "checkout_tree": "21ba882f9b02c98d83e8635a6747700e4ff9b8ca",
+          "executable": {
+            "bytes": 1256448,
+            "sha256": "393a18db5740109bc73a8b8d8515d37ebfd14726060901abf8b6de58cdf7932d"
+          }
+        },
+        "cases": 976,
+        "partitions": 2,
+        "reports": [
+          {
+            "file": "native-store-interruptions-0.json",
+            "cases": 488,
+            "sha256": "beffd47d6bf05a5a3099dc0e741d0e70f4c4d53ef09388528b0e2397264be1cc"
+          },
+          {
+            "file": "native-store-interruptions-1.json",
+            "cases": 488,
+            "sha256": "c4a7b1dd31a13b57b82f0489b3c181abc1967ba572a1cf353b2303bd2e28912e"
+          },
+          {
+            "file": "native-store-interruptions.json",
+            "cases": 976,
+            "sha256": "c9c22dd7c89b9e8bce0fa745576f205bd241b3d9ce9290c6afd17d4d87b7ef4c"
+          }
+        ]
+      },
+      {
+        "campaign": "legacy-linux",
+        "run": 47303162281,
+        "artifact": 15824948244,
+        "archive_sha256": "d58111a077ffa5be1159e84ef9541ec2946709b6b1b5bc6234db44ad7f58ebb3",
+        "binding": {
+          "checkout_tree": "21ba882f9b02c98d83e8635a6747700e4ff9b8ca",
+          "executable": {
+            "bytes": 2364048,
+            "sha256": "4be47ffcbf67273561478b33bad9ba7b3dd1a9f6f612d21baa5c9f1e2ed93b81"
+          }
+        },
+        "cases": 976,
+        "partitions": 1,
+        "reports": [
+          {
+            "file": "native-store-interruptions.json",
+            "cases": 976,
+            "sha256": "6d68548be7e7f527423d48663997c11d49241135375725a50d3cd3eef6496b9f"
+          }
+        ]
+      }
+    ],
+    "verification": "Recomputed each Windows partition union and compared it with the published merged report. Checked every Linux case ordinal, forced exit, acknowledged generation and writable continuation."
+  }
 }

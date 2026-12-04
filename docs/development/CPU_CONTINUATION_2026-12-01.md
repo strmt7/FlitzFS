@@ -1134,6 +1134,12 @@ execution and mounted client behavior in the Windows hardware run.
    separate build materials receipt when binding the executable to source.
    Earlier reports without the field still merge when both are from the
    earlier format.
+   At `094bcef`, the archived Windows reports covered 976 legacy, 712
+   basic metadata and 172 compact-root cuts. The independently recomputed
+   partition unions matched the archived results and their probe bindings.
+   The Linux legacy campaign verified all 976 cuts with writable
+   continuation. Use these receipts for ordinary-file process recovery in
+   the declared hosted profiles.
    [Interruption fixture evidence](../evidence/cloud-interruption-fixture-retention-2026-12-03.json) ·
    [Probe binding evidence](../evidence/cloud-interruption-probe-binding-2026-12-04.json)
 2. Keep whole-image verification as the reference. The two export modes
