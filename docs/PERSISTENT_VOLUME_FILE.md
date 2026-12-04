@@ -537,6 +537,17 @@ The estimate grants no write authority. A later call resamples the map even
 when the source identifiers still match.
 [Live quote and retirement replay](evidence/cloud-dense-live-interior-quote-2026-12-04.json)
 
+The allocator can also count ordered, disjoint candidate ranges across
+multiple turns. The cursor owns the ranges and records its next logical
+address, with one work unit per range and overlapping map run. It holds no
+backing reference that extends ownership. The suspended count is bound to
+the current allocator instance and its in-memory membership revision. A
+settled removal or claim invalidates it even when the total number of
+mapped slots is unchanged. The final estimate reads current EOF, so a
+physical tail truncation can change that field while the logical count
+remains valid. The allocator walk issues no provider I/O.
+[Resumable allocator evidence](evidence/cloud-resumable-dense-quote-2026-12-04.json)
+
 Ordinary indexed namespace and file mutations that extend the append floor
 return `NativeFsCommit::indexed_append`. Its `image` identifies the image
 that committed the mutation. `protected_bytes` is the published end minus

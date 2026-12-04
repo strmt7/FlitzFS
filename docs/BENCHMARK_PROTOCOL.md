@@ -1492,6 +1492,13 @@ root, reader and stale-checkpoint controls. Repeat the 18 live volume
 replays with the same corpus and controls to cross-check the streamed range
 merging. [Resumable census evidence](evidence/cloud-resumable-metadata-census-2026-12-04.json)
 
+Run `bounded_native_volume_file_dense_tail` to compare incremental mapped
+counts with the one-call allocator quote. Use one work unit per turn and
+match all three byte fields. Exercise an equal-cardinality map change,
+allocator reopen, an uncommitted map and physical tail shortening. Verify
+that reading each estimate issues no backing operation.
+[Resumable allocator evidence](evidence/cloud-resumable-dense-quote-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

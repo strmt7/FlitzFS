@@ -1,6 +1,7 @@
 #pragma once
 
 #include "flitzfs/native_volume_file.hpp"
+#include <utility>
 
 namespace flitzfs::detail {
 
@@ -11,6 +12,27 @@ struct DenseInteriorReclaimQuote {
   std::uint64_t current_file_bytes, retired_mapped_bytes, minimum_packed_file_bytes;
   bool operator==(const DenseInteriorReclaimQuote&) const = default;
 };
+class DenseVolumeBacking;
+class DenseInteriorReclaimCursor final {
+ public:
+  /// Own candidate ranges for a resumable allocation count.
+  /// @param[in] ranges Ordered, disjoint, aligned logical ranges to price.
+  explicit DenseInteriorReclaimCursor(std::vector<DenseLogicalRange> ranges) noexcept : ranges_(std::move(ranges)) {}
+  DenseInteriorReclaimCursor(DenseInteriorReclaimCursor&&) noexcept=default;
+  DenseInteriorReclaimCursor& operator=(DenseInteriorReclaimCursor&&) noexcept=default;
+ private:
+  friend class DenseVolumeBacking;
+  std::vector<DenseLogicalRange> ranges_;
+  std::weak_ptr<const DenseVolumeBacking> owner_;
+  std::optional<std::uint64_t> revision_,next_slot_;
+  std::size_t next_range_=0;
+  std::uint64_t previous_end_=0,retired_slots_=0;
+};
+enum class DenseInteriorReclaimProgress {unavailable,pending,complete};
+struct DenseInteriorReclaimStep {
+  DenseInteriorReclaimProgress progress=DenseInteriorReclaimProgress::unavailable;
+  std::optional<DenseInteriorReclaimQuote> quote;
+};
 struct DenseSealCandidate {
   std::uint64_t sealed_bytes,staging_bytes;
 };
@@ -18,7 +40,7 @@ struct DenseSealCandidate {
 // Run-mapped virtual stream over an exclusively owned ordinary file. The
 // owner of the inner filesystem remains responsible for retiring logical
 // ranges and preventing reads through any checkpoint that still uses them.
-class DenseVolumeBacking final : public NativeVolumeRangeIo {
+class DenseVolumeBacking final : public NativeVolumeRangeIo, public std::enable_shared_from_this<DenseVolumeBacking> {
  public:
   static std::uint64_t payload_capacity(std::uint64_t backing_bytes) noexcept;
   static bool recognizes(const StoreByteIo&);
@@ -93,6 +115,12 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo {
   /// The owner must independently establish reachability and revalidate the state before any write.
   std::optional<DenseInteriorReclaimQuote> estimate_interior_reclaim(std::span<const DenseLogicalRange> ranges,
       std::uint64_t maximum_work) const;
+  /// Count candidate mappings in bounded steps without reading the provider.
+  /// @param[in,out] cursor Owns ordered, disjoint, aligned ranges and their partial count.
+  /// @param[in,out] work Remaining allowance for candidate ranges and overlapping mapping runs.
+  /// @return Complete quote, pending work, or unavailable for stale ownership, unsettled state or invalid ranges.
+  /// Discard an unavailable cursor. A pending cursor holds no lock or strong backing reference.
+  DenseInteriorReclaimStep advance_interior_reclaim(DenseInteriorReclaimCursor& cursor,std::uint64_t& work) const;
   // A contiguous suffix contained in one mapped run and physical directory.
   std::uint64_t trailing_run_start(std::uint64_t begin, std::uint64_t end) const;
   void admit_range_write(std::uint64_t projected, std::uint64_t additional) override;

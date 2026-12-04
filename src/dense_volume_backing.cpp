@@ -30,6 +30,10 @@ constexpr auto maximum_sequence = (std::numeric_limits<std::uint64_t>::max)();
 constexpr char anchor_magic[] = "FLTDENS1", directory_magic[] = "FLTDIR01";
 
 [[noreturn]] void fail(Code code, const char* message) { throw NativeFsError(code, message); }
+bool valid_interior_range(DenseLogicalRange range,std::uint64_t previous_end,std::uint64_t limit) noexcept {
+  return range.bytes && range.offset>=previous_end && range.offset<=limit && range.bytes<=limit-range.offset &&
+      range.offset%unit==0 && range.bytes%unit==0;
+}
 
 struct Run {
   std::uint64_t target, units;
@@ -431,6 +435,7 @@ struct DenseVolumeBacking::Impl {
   const Geometry geometry;
   const bool writable;
   std::uint64_t physical_end, admitted_end = 0, used_slots = 0;
+  std::uint64_t membership_revision = 0;
   bool fenced = false, pending_release = false;
   bool physical_writes_pending = false;
   bool verify_reopen_fences = false;
@@ -464,6 +469,14 @@ struct DenseVolumeBacking::Impl {
   }
   bool append_accounting_ready() const noexcept {
     return writable && !fenced && !anchor.move && !physical_writes_pending && !pending_release && dirty_groups.empty();
+  }
+  DenseInteriorReclaimQuote price_interior_slots(std::uint64_t retired) const noexcept {
+    const auto remaining=used_slots-retired;
+    const auto packed=remaining?slot_end(remaining):unit+(anchor.sequence?anchor_v2_bytes:header_bytes);
+    return {physical_end,retired*unit,packed};
+  }
+  void update_membership_revision() noexcept {
+    if(membership_revision!=maximum_sequence)++membership_revision;
   }
   std::optional<std::uint64_t> file_end_bound(std::uint64_t occupied,std::uint64_t additional) const {
     const auto capacity=count_slots(geometry.physical_limit);
@@ -878,6 +891,7 @@ struct DenseVolumeBacking::Impl {
     dirty_groups.insert(index);
     insert(group.directory.physical, at, {logical_at, taken});
     insert(logical, logical_at, {at, taken});
+    update_membership_revision();
     occupied_groups = (std::max)(occupied_groups, static_cast<std::size_t>(index) + 1);
     used_slots += taken;
     group.available = first_free(group.directory.physical, at);
@@ -886,6 +900,7 @@ struct DenseVolumeBacking::Impl {
   }
 
   void remove(std::uint64_t first, std::uint64_t end) {
+    const auto before=used_slots;
     while (first < end) {
       const auto next = logical.upper_bound(first);
       auto current = next;
@@ -906,6 +921,7 @@ struct DenseVolumeBacking::Impl {
       used_slots -= until - first;
       first = until;
     }
+    if(used_slots!=before)update_membership_revision();
     while (occupied_groups && groups[occupied_groups - 1].directory.physical.empty()) --occupied_groups;
   }
 
@@ -1383,16 +1399,54 @@ std::optional<DenseInteriorReclaimQuote> DenseVolumeBacking::estimate_interior_r
   const auto limit=state_->geometry.logical_limit;
   std::uint64_t previous_end=0,retired=0;
   for(const auto range:ranges) {
-    if(!range.bytes || range.offset<previous_end || range.offset>limit || range.bytes>limit-range.offset ||
-        range.offset%unit || range.bytes%unit)return {};
+    if(!valid_interior_range(range,previous_end,limit))return {};
     previous_end=range.offset+range.bytes;
     const auto mapped=state_->mapped_slots(range.offset,previous_end,&run_visits);
     if(!mapped)return {};
     retired+=*mapped;
   }
-  const auto remaining=state_->used_slots-retired;
-  const auto packed=remaining?slot_end(remaining):unit+(state_->anchor.sequence?anchor_v2_bytes:header_bytes);
-  return DenseInteriorReclaimQuote{state_->physical_end,retired*unit,packed};
+  return state_->price_interior_slots(retired);
+}
+
+DenseInteriorReclaimStep DenseVolumeBacking::advance_interior_reclaim(DenseInteriorReclaimCursor& cursor,
+    std::uint64_t& work) const {
+  if(cursor.ranges_.empty())return {};
+  const std::shared_lock lock(state_->mutex);
+  const auto revision=state_->membership_revision;
+  if(!state_->append_accounting_ready() || revision==maximum_sequence)return {};
+  const auto owner=weak_from_this();
+  if(!cursor.revision_) {
+    cursor.revision_=revision;
+    cursor.owner_=owner;
+  } else if(*cursor.revision_!=revision || cursor.owner_.owner_before(owner) || owner.owner_before(cursor.owner_)) {
+    return {};
+  }
+
+  constexpr DenseInteriorReclaimStep pending{DenseInteriorReclaimProgress::pending,{}};
+  const auto& logical=state_->logical;
+  while(cursor.next_range_<cursor.ranges_.size()) {
+    if(!cursor.next_slot_) {
+      if(!work)return pending;
+      --work;
+      const auto range=cursor.ranges_[cursor.next_range_];
+      if(!valid_interior_range(range,cursor.previous_end_,state_->geometry.logical_limit))return {};
+      cursor.previous_end_=range.offset+range.bytes;
+      cursor.next_slot_=range.offset/unit;
+    }
+    const auto last=cursor.previous_end_/unit;
+    auto run=logical.upper_bound(*cursor.next_slot_);
+    if(run!=logical.begin() && end_of(std::prev(run))>*cursor.next_slot_)--run;
+    for(;run!=logical.end() && run->first<last;++run) {
+      if(!work)return pending;
+      --work;
+      const auto end=(std::min)(last,end_of(run));
+      cursor.retired_slots_+=end-(std::max)(run->first,*cursor.next_slot_);
+      cursor.next_slot_=end;
+    }
+    cursor.next_slot_.reset();
+    ++cursor.next_range_;
+  }
+  return {DenseInteriorReclaimProgress::complete,state_->price_interior_slots(cursor.retired_slots_)};
 }
 
 std::uint64_t DenseVolumeBacking::trailing_run_start(std::uint64_t begin, std::uint64_t end) const {

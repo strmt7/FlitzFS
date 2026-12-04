@@ -4205,6 +4205,82 @@ void dense_session_cuts() {
   std::cout<<"dense_session_interruption_cases "<<interrupted<<'\n';
 }
 
+void dense_resumable_interior_reclaim() {
+  using detail::DenseInteriorReclaimCursor;
+  using Progress=detail::DenseInteriorReclaimProgress;
+  constexpr auto unit=kStoreCommitUnit;
+  const auto volume=id(214);
+  auto file=std::make_shared<DenseTailRam>();
+  file->bytes.failure_unit=4096;
+  auto dense=detail::DenseVolumeBacking::create(file,volume,32*unit,32*unit);
+  const auto bytes=data(unit,9031);
+  for(const auto window:{2U,4U,6U,9U,10U,20U})dense->write_exact(window*unit,bytes);
+  dense->flush();
+  const std::vector<detail::DenseLogicalRange> ranges{{0,8*unit},{9*unit,2*unit},{18*unit,unit}};
+  const auto reference=dense->estimate_interior_reclaim(ranges,64);
+  require(reference && reference->retired_mapped_bytes==5*unit,"cursor fixture mapped retirement differs");
+  const auto run=[&](DenseInteriorReclaimCursor& cursor,std::uint64_t work) {
+    const auto reads=file->bytes.read_calls,calls=file->bytes.calls,admissions=file->admission_calls();
+    const auto step=dense->advance_interior_reclaim(cursor,work);
+    require(file->bytes.read_calls==reads && file->bytes.calls==calls && file->admission_calls()==admissions,
+        "allocation cursor issued provider I/O");
+    return step;
+  };
+  DenseInteriorReclaimCursor cursor(ranges);
+  require(run(cursor,0).progress==Progress::pending,"zero work produced a partial allocation quote");
+  unsigned turns=1;
+  auto step=run(cursor,1);
+  while(step.progress==Progress::pending) {
+    require(++turns<32,"allocation cursor did not finish in one-work turns");
+    step=run(cursor,1);
+  }
+  require(step.progress==Progress::complete && step.quote==reference && turns==7,
+      "resumed allocation count skipped, duplicated or mispriced a candidate run");
+
+  DenseInteriorReclaimCursor overwrite(ranges);
+  require(run(overwrite,2).progress==Progress::pending,"overwrite control did not start a cursor");
+  dense->write_exact(2*unit,std::span(bytes).first(13));
+  DenseInteriorReclaimCursor unsettled(ranges);
+  require(run(unsettled,32).progress==Progress::unavailable,"unfenced write produced an allocation quote");
+  dense->flush();
+  require(run(overwrite,32).quote==reference,"in-place write altered the mapped count");
+
+  DenseInteriorReclaimCursor changed(ranges);
+  require(run(changed,2).progress==Progress::pending,"membership control did not start a cursor");
+  const auto owned=dense->file_space().owned_payload_bytes;
+  dense->reclaim_range(2*unit,unit);
+  dense->flush();
+  dense->write_exact(8*unit,bytes);
+  dense->flush();
+  require(dense->file_space().owned_payload_bytes==owned && run(changed,32).progress==Progress::unavailable,
+      "equal-cardinality allocation change reused a stale count");
+  DenseInteriorReclaimCursor current(ranges);
+  const auto observed=run(current,32).quote;
+  require(observed==dense->estimate_interior_reclaim(ranges,64) && observed && observed->retired_mapped_bytes==4*unit,
+      "restarted cursor did not match the settled allocation");
+
+  dense->reclaim_range(20*unit,unit);
+  dense->flush();
+  DenseInteriorReclaimCursor shortened(ranges);
+  require(run(shortened,2).progress==Progress::pending,"tail control did not start a cursor");
+  const auto before_tail=file->extent();
+  require(dense->advance_tail(unit) && file->extent()==before_tail-unit,"cursor fixture did not shorten the free tail");
+  const auto after_tail=run(shortened,32).quote;
+  require(after_tail && after_tail->current_file_bytes==file->extent() && after_tail->retired_mapped_bytes==4*unit &&
+      after_tail==dense->estimate_interior_reclaim(ranges,64),"physical tail shortening changed logical cursor pricing");
+
+  DenseInteriorReclaimCursor reopened(ranges);
+  require(run(reopened,2).progress==Progress::pending,"reopen control did not start a cursor");
+  dense.reset();
+  dense=detail::DenseVolumeBacking::open(file,true);
+  require(run(reopened,32).progress==Progress::unavailable,"new allocator instance accepted a retired cursor");
+  DenseInteriorReclaimCursor overlap({{0,8*unit},{6*unit,unit}});
+  require(run(overlap,32).progress==Progress::unavailable,"resumable allocation count accepted overlapping ranges");
+  std::cout<<"dense_resumable_interior_reclaim turns="<<turns<<" work_per_turn=1 mapped_before="
+      <<reference->retired_mapped_bytes<<" mapped_after="<<observed->retired_mapped_bytes
+      <<" stale_membership=1 refreshed_eof=1 reopened_refusal=1 provider_calls=0\n";
+}
+
 void dense_tail_retirement() {
   constexpr auto unit=kStoreCommitUnit;
   const auto live=data(6*unit,401),witness=data(unit,402);
@@ -5622,6 +5698,7 @@ int main(int argc,char** argv){
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-tail") {
+      dense_resumable_interior_reclaim();
       dense_tail_retirement();
       std::cout<<"PASS: "<<checks<<" dense tail checks\n";
       return 0;

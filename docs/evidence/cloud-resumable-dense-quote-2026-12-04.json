@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "08a491d2cdf35a0cea1db34af83bc54859979815",
+  "candidate_source_git_blobs": {
+    "src/dense_volume_backing.hpp": "010096c9986fa4e1d2a3e31d9ed2d3916ddd675b",
+    "src/dense_volume_backing.cpp": "da7bdc7badd2fc8df52c86900f7fe84d754fd9d4",
+    "tests/test_native_volume_file.cpp": "6053aa911ceada4ad38c95a8865fb27c96ef02cd"
+  },
+  "tests": {
+    "codec_enabled_passed": 5,
+    "raw_passed": 5,
+    "windows_amd64_mingw_syntax_and_documentation": "passed"
+  },
+  "run": {
+    "turns": 7,
+    "work_per_turn": 1,
+    "retired_mapped_bytes_initial": 327680,
+    "retired_mapped_bytes_after_membership_change": 262144
+  },
+  "controls": [
+    "Atomic quote matched after single-work turns.",
+    "An uncommitted map returned no quote.",
+    "A fenced in-place write preserved the logical count.",
+    "A remove and fresh claim at equal cardinality invalidated the partial count.",
+    "Physical tail shortening updated EOF while preserving logical pricing.",
+    "Reopening the same provider invalidated its previous allocator cursor.",
+    "Overlapping input ranges were refused.",
+    "No estimate issued a provider read, write, fence or admission."
+  ],
+  "scope": "RAM CPU validation of the allocator continuation. Integration into the live volume maintenance cursor and physical Windows qualification remain open."
+}

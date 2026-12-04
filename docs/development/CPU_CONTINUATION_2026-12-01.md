@@ -735,20 +735,27 @@ It matched a closed-image census and actual retirement at both failure units.
 The paged metadata cursor can now resume between turns and rejects stale
 generations, replacement writers and additional readers before reads. The
 one-call volume quote merges window coverage as the cursor emits it.
+The allocator cursor also resumes under a per-turn budget, with partial
+counts invalidated by changes to logical membership or allocator ownership.
 Before enabling automatic retirement, implement these steps.
 
 1. Measure completed, pinned and budget-exhausted quotes on the same
    protected append traces used to compare whole-image rotation. Record
    metadata read bytes, map run visits, peak file size and settled EOF.
-2. Carry the paged cursor and coalesced coverage through the serialized
+2. Carry both cursors and coalesced coverage through the serialized
    volume reclaimer in `src/native_volume_file.cpp`. Bind the retained work
    to the active image and outer selector epoch as well as the paged cursor's
    checkpoint. On a change, discard the cursor and count the abandoned work.
    Charge retained intervals to the owner's maintenance memory budget and
    discard the scan when that workspace cannot be retained.
-   Resume ordered allocation-run accounting against one settled map revision
-   and confirm both selector slots before returning a quote. Invalidate the
-   accumulated count when allocation membership changes between turns.
+   After the metadata cursor finishes, move its ordered gaps into the
+   allocator cursor. Recheck the outer and paged root slots before returning
+   the complete quote. Discard stalled allocator work when its membership
+   revision changes between turns.
+   Replay a fragmented image with small turns and compare all three byte
+   fields with the one-call quote. Change the epoch, acquire a reader, and
+   alter reachable allocation during separate pauses. Require the previous
+   partial result to be discarded and measure the work restarted.
 3. Give the session reclaimer an explicit reachability guard that accounts
    for publication, retained readers and new reader admission while a batch
    owns candidate windows. Bind it to the allocator state after recovery
@@ -762,6 +769,7 @@ Before enabling automatic retirement, implement these steps.
 
 [Live quote and retirement replay](../evidence/cloud-dense-live-interior-quote-2026-12-04.json)
 [Bounded metadata census evidence](../evidence/cloud-resumable-metadata-census-2026-12-04.json)
+[Resumable allocator evidence](../evidence/cloud-resumable-dense-quote-2026-12-04.json)
 
 1. Freeze input hashes and extent order for held-out related, unrelated,
    revision-heavy and short-fragment families. Include 4 KiB and 64 KiB

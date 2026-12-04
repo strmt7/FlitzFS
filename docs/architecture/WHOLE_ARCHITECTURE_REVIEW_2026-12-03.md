@@ -528,6 +528,13 @@ mapped bytes and packed EOF as the earlier implementation.
 [Cursor contract](../PAGED_OBJECT_STORE.md#resumable-physical-metadata-inspection) ·
 [Cursor evidence](../evidence/cloud-resumable-metadata-census-2026-12-04.json)
 
+The allocator now resumes the mapped-slot count by logical coordinate.
+It uses an allocation membership revision to reject a partial count when
+slots have changed owners, even if the total owned byte count matches.
+The final step samples fresh EOF. With one work unit per turn, the modeled
+run matched the full estimate in seven turns without provider reads.
+[Resumable allocator evidence](../evidence/cloud-resumable-dense-quote-2026-12-04.json)
+
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while
 the existing rotation is still affordable. Before scheduling reuse, bind each

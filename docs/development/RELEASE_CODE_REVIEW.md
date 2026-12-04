@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 164,353 lines with no pending
+coverage. The current inventory has 503 files and 164,512 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1402,6 +1402,14 @@ for the full product criteria.
 | --- | --- | ---: | --- |
 | [Retry a partial semantic index](../../tools/ci/hosted_semantic.py) | `621aadecdd44c78104bf0616981e92ecfbc5cfed` | 1–627 | Require new task refusals, retain the first failure, confirm private daemon retirement and apply the existing complete-index and source checks. |
 | [Semantic index recovery controls](../../tools/ci/test_hosted_semantic.py) | `61778df16cbe6a07653fa34a10684831e74535b8` | 1–485 | Exercise recovery, repeat failure, missing or unchanged counters and unconfirmed retirement before allowing searches. |
+
+### Resumable dense allocator quote
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Owned allocation quote cursor](../../src/dense_volume_backing.hpp) | `010096c9986fa4e1d2a3e31d9ed2d3916ddd675b` | 1–143 | Document the logical range and work contracts, weak owner binding and completed-only result. |
+| [Resumable mapped-run accounting](../../src/dense_volume_backing.cpp) | `da7bdc7badd2fc8df52c86900f7fe84d754fd9d4` | 1–1,524 | Charge ranges and overlaps, remember the next logical slot, invalidate changed membership or backing and price against the current EOF. |
+| [Allocator cursor parity and invalidation](../../tests/test_native_volume_file.cpp) | `6053aa911ceada4ad38c95a8865fb27c96ef02cd` | 1–5,831 | Match the one-call quote, exercise equal-cardinality remapping, complete the barrier after an in-place write, refresh a shortened EOF and reject reuse after reopen. |
 
 ### Verification after review
 
