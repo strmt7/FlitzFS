@@ -413,6 +413,32 @@ retirement saves before introducing a format capability.
 [Bounded catalog lookup](../BENCHMARK_PROTOCOL.md#measure-catalog-lookups-in-a-quiet-window) ·
 [Provider space accounting](TARGET.md#measure-physical-release-independently-of-cold-convergence)
 
+### 5. Measure independently reclaimable regions in the existing trace
+
+In ten grouped Go, PostgreSQL and SQLite replays, the two settlements
+around snapshot release wrote 2.05–3.94 MB each. Preparing the image and
+packing the tail accounted for 93.6–96.7% of those provider writes. These
+phases include protection, copy and verification. Use their counters to
+identify which bytes a placement change might avoid. [Phase totals](../evidence/cloud-local-retirement-copy-attribution-2026-12-04.json)
+
+Run the next experiment without adding a format capability. Record the
+protected size and reachability interval of each copied record and the
+last retained checkpoint to reference it. Include a shared base once per
+physical copy, with its lifetime ending after the last member and pinned
+snapshot release. Simulate region placement over the same records with
+three controls. Use the actual write order, classify by observed edit
+recency, and sort by final release time in a control with future knowledge.
+Charge each layout for live copy, sealed region slack, mapping and
+verification, and account separately for reusable interior bytes and
+physical EOF reduction. Keep groups and codecs fixed during this pilot.
+
+Advance to a checked prototype if the predictor reduces copies on held-out
+traces at matched peak capacity and read cost. Hold a snapshot of a
+grouped base across two retirements and a restart cut. Require the exact
+selected and retained bytes and a lower cumulative write cost after all
+pins release. Run whole-image rotation as the control at both failure
+units. [Placement research and acceptance](CPU_FILESYSTEM_RESEARCH_2026-12-02.md#lifetime-aware-placement)
+
 ## Use the same comparison rules across the experiments
 
 1. Freeze input hashes, operation order, edit seeds, access offsets and the

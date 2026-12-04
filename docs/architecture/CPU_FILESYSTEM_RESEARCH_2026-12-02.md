@@ -33,6 +33,27 @@ representations need independent complete-size and read-work measurements.
 [Catalog implementation](../../src/indexed_coherence.cpp) ·
 [CPU comparison steps](../development/CPU_CONTINUATION_2026-12-01.md#e05--complete-size-compression-comparison)
 
+## Lifetime-aware placement
+
+Song and colleagues measured Flexible Data Placement across SSDs and
+found that separating writes by lifetime could reduce device copy work.
+Mixing objects with different invalidation times and interference between
+reclaim units could erase those gains. Wang and colleagues used
+retrospective invalidation times as an oracle for log-structured storage
+and compared it with a predictor using recent write history. Allison and
+colleagues tested placement against production CacheLib traces. Their
+device and cache results motivate a comparison inside the FlitzFS backing
+file, where release also depends on the selected checkpoint, shared
+compression references and reader pins. [WARP, FAST 2026](https://www.usenix.org/conference/fast26/presentation/song) ·
+[SepBIT, FAST 2022](https://www.usenix.org/conference/fast22/presentation/wang) ·
+[CacheLib, EuroSys 2025](https://doi.org/10.1145/3689031.3696091)
+
+Compare logical invalidation, the last pin release and actual allocator
+reuse as distinct events. Give the predictor only histories available at
+write time and apply a held-out edit trace. Replay at 4 KiB and 64 KiB
+with the same protection, group membership and read requests. Report
+whole-file provider traffic separately from device writes. [Replay design](WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#5-measure-independently-reclaimable-regions-in-the-existing-trace)
+
 ## Durable ownership
 
 - Microsoft documents the file-cache boundary of `FlushFileBuffers` and
