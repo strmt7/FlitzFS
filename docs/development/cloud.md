@@ -270,12 +270,19 @@ python3 tools/dev/run_packed_inode_compatibility.py "$compat_dir/prepacked" \
   "$compat_dir/current" "$compat_dir/current-build/flitzfs" "$compat_dir/report.json"
 ```
 
-The runner uses private RAM volume images at both failure units. It checks
-the selected payload checkpoint across activation cuts, then extracts the
-sparse fixture through the ordinary-file CPU command. The report retains
-each source digest, reader outcome and export digest. Repeat the trace on
-the installed Windows client when qualifying supported upgrade and rollback.
-[Compatibility evidence](../evidence/cloud-packed-inode-reader-compatibility-2026-12-02.json)
+Build both fixture executables from the same harness revision. The runner
+uses private RAM volume images at both failure units. It checks the selected
+payload checkpoint across activation cuts, then extracts the sparse fixture
+through the ordinary-file CPU command. Add `--check-range` to also recover
+a 96-byte slice across the boundary between the sparse hole and written
+data. The report records each source digest, reader outcome and export
+digest. When a case fails, the runner prints the retained RAM directory and
+writes `compatibility-failure.json` there. The receipt records the executable
+digests, failing fixture, last invocation and retained files. Copy the
+receipt out before the tmpfs is cleared. Repeat the trace on the installed
+Windows client when qualifying supported upgrade and rollback.
+[Compatibility evidence](../evidence/cloud-packed-inode-reader-compatibility-2026-12-02.json) ·
+[Range and failure receipt evidence](../evidence/cloud-packed-inode-range-receipts-2026-12-04.json)
 
 For the restart comparison, create one inline image with the historical
 producer. Give the current `advance_packed_inode_migration` calls a 2 MiB

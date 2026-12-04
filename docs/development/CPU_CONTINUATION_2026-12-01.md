@@ -991,7 +991,13 @@ execution and mounted client behavior in the Windows hardware run.
    report was byte-identical with 64 MiB of modeled available tmpfs and
    peaked at 22.88 MiB of real tmpfs allocation across four files. The
    insufficient-space control retained its partial image for diagnosis.
-   [Compatibility fixture resource evidence](../evidence/cloud-packed-inode-ram-budget-2026-12-03.json)
+   Build both fixture executables from the same harness revision and repeat
+   with `--check-range` to exercise a sparse hole and written bytes in one
+   96-byte export. Keep the report and its executable hashes. When a run
+   fails, save `compatibility-failure.json` from the printed tmpfs directory
+   with the partial images needed to reproduce the case.
+   [Compatibility fixture resource evidence](../evidence/cloud-packed-inode-ram-budget-2026-12-03.json) ·
+   [Range and failure receipt evidence](../evidence/cloud-packed-inode-range-receipts-2026-12-04.json)
 2. Keep the first write and both sides of the final fence as activation
    cuts. The first cut recovered the inline checkpoint and both final
    fence cuts recovered the packed checkpoint. The checkpoint sequence

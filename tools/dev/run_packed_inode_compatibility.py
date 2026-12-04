@@ -24,7 +24,9 @@ def free_fixture_bytes(root):
     return space.f_bavail * space.f_frsize, space.f_frsize
 
 
-def run_matrix(programs, root):
+def run_matrix(programs, root, progress=None, *, check_range=False):
+    progress = {} if progress is None else progress
+    progress["completed_cases"] = 0
     initial_free, _ = free_fixture_bytes(root)
     budget = initial_free // 2
     reserve = initial_free - budget
@@ -36,6 +38,8 @@ def run_matrix(programs, root):
 
     def execute(reader, args, output=None):
         command = [str(programs[reader]), *map(str, args)]
+        invocation = {"reader": reader, "arguments": command[1:], "output": output, "phase": "admitting"}
+        progress["invocation"] = invocation
         free, block = free_fixture_bytes(root)
         retained = sum(path.stat().st_blocks * 512 for path in root.iterdir())
         # Bound the next file before the child writes it, including CLI exports.
@@ -43,10 +47,12 @@ def run_matrix(programs, root):
         soft, hard = original_limits
         if soft != resource.RLIM_INFINITY:
             limit = min(limit, soft)
+        invocation["file_limit_bytes"] = limit
         if limit <= 0:
             raise RuntimeError(f"Insufficient free RAM fixture space for {reader} {args}")
         resource.setrlimit(resource.RLIMIT_FSIZE, (limit, hard))
         try:
+            invocation["phase"] = "running"
             if output is None:
                 result = subprocess.run(command, cwd=root, capture_output=True, timeout=60)
             else:
@@ -54,11 +60,13 @@ def run_matrix(programs, root):
                     result = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.PIPE, timeout=60)
         finally:
             resource.setrlimit(resource.RLIMIT_FSIZE, original_limits)
+        invocation.update(phase="exited", returncode=result.returncode)
         if result.returncode:
             raise RuntimeError(f"{reader} {args} exited {result.returncode}: {result.stderr.decode()}")
         return result
 
     def inspect_both(name, unit, activation):
+        progress["fixture"] = name
         path = root / name
         initial = digest(path)
         observations = {}
@@ -81,10 +89,22 @@ def run_matrix(programs, root):
             raise RuntimeError(f"CPU extraction changed the fixture or exported different sparse bytes for {name}")
         export_digest = digest(exported)
         discard(leaf)
-        return {"file": name, "sha256": initial, "physical_bytes": path.stat().st_size,
-                "activation": activation, "readers": observations, "cli_export_sha256": export_digest}
+        record = {"file": name, "sha256": initial, "physical_bytes": path.stat().st_size,
+                  "activation": activation, "readers": observations, "cli_export_sha256": export_digest}
+        if check_range:
+            offset, length = 2 * 65536 - 30, 96
+            leaf = name + ".range"
+            execute("cli", ["volume-salvage", path, "Data/sparse", leaf, "--range", offset, length])
+            exported = root / leaf
+            if exported.read_bytes() != SPARSE[offset:offset + length] or digest(path) != initial:
+                raise RuntimeError(f"CPU range recovery changed the fixture or exported different sparse bytes for {name}")
+            record["cli_range_export_sha256"] = digest(exported)
+            discard(leaf)
+        progress["completed_cases"] += 1
+        return record
 
     def migrate(unit, source, name, stop):
+        progress["fixture"] = name
         path = root / source
         initial = digest(path)
         message = execute("current", ["migrate", unit, path, stop], name).stderr.decode().strip()
@@ -100,10 +120,13 @@ def run_matrix(programs, root):
     rows = []
     for unit in (4096, 65536):
         for layout in ("linear", "packed"):
+            progress.update(failure_unit=unit, backing_layout=layout)
             stem = f"{layout}-{unit}"
             old = f"{stem}-old.inline"
             new = f"{stem}-current.inline"
+            progress["fixture"] = old
             execute("prepacked", ["make", unit, layout], old)
+            progress["fixture"] = new
             execute("current", ["make", unit, layout], new)
             cases = {"prepacked_producer": inspect_both(old, unit, "inline"),
                      "current_inline_producer": inspect_both(new, unit, "inline")}
@@ -140,11 +163,29 @@ def run_matrix(programs, root):
     return rows
 
 
+def write_failure_receipt(root, executables, progress, error):
+    failure = {"type": type(error).__name__, "message": str(error)[:2000]}
+    if isinstance(error, subprocess.TimeoutExpired):
+        failure["timeout_seconds"] = error.timeout
+    receipt = root / "compatibility-failure.json"
+    try:
+        retained = [{"name": path.name, "bytes": path.lstat().st_size} for path in sorted(root.iterdir())]
+        with receipt.open("x", encoding="utf-8") as output:
+            json.dump({"schema": 1, "executables_sha256": executables, "progress": progress,
+                       "error": failure, "retained_files": retained}, output, indent=2)
+            output.write("\n")
+    except OSError as write_error:
+        print(f"Could not write compatibility failure receipt: {write_error}", flush=True)
+    else:
+        print(f"Compatibility failure receipt {receipt}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("prepacked", "current", "cli", "report"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--ram-root", type=Path, default=Path("/dev/shm"), help="parent directory on Linux tmpfs")
+    parser.add_argument("--check-range", action="store_true", help="check the current CLI's selected range recovery")
     args = parser.parse_args()
     if args.report.exists():
         raise FileExistsError(args.report)
@@ -163,15 +204,19 @@ def main():
     resource.setrlimit(resource.RLIMIT_AS, (min(limits), hard))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     root = Path(tempfile.mkdtemp(prefix="flitzfs-packed-inode-compat-", dir=ram))
+    progress = {"phase": "running_matrix"}
     try:
-        rows = run_matrix(programs, root)
+        rows = run_matrix(programs, root, progress, check_range=args.check_range)
+        progress["phase"] = "checking_executables"
         if {name: digest(path) for name, path in programs.items()} != executables:
             raise RuntimeError("An executable changed during the compatibility run")
+        progress["phase"] = "writing_report"
         with args.report.open("x", encoding="utf-8") as report:
             json.dump({"schema": 1, "executables_sha256": executables, "layouts": rows}, report, indent=2)
             report.write("\n")
-    except Exception:
+    except Exception as error:
         print(f"Retained fixture directory {root}", flush=True)
+        write_failure_receipt(root, executables, progress, error)
         raise
     root.rmdir()
 

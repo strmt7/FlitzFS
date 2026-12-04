@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 163,003 lines with no pending
+coverage. The current inventory has 503 files and 163,048 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -644,6 +644,7 @@ original baseline.
 | [Indexed extent retirement](../../src/native_indexed_volume.cpp) | `5a93abe7124f3305b0f1acfe9ff4dbfea71f927a` | 1–3,593 | Carry checked extent bindings from enumeration into staged clear and bounded retirement, with independent commit checks |
 | [Indexed inline payload transfer](../../src/native_indexed_volume.cpp) | `f872ac03573a7b11ef3083d88c0daed65aeda387` | 1–3,602 | Transfer bounded staging allocations into inline inodes, release large truncated buffers and account for each moved extent once |
 | [Packed inode compatibility runner](../../tools/dev/run_packed_inode_compatibility.py) | `348645a558559cc4a653b1567999f251213df844` | 1–180 | Bound each child output against live tmpfs headroom, release verified intermediates and retain the failing output |
+| [Packed inode range and failure receipts](../../tools/dev/run_packed_inode_compatibility.py) | `4ae3f877299f7e8c069f51d54af203fdaec8daa9` | 1–225 | Verify selected sparse bytes across historical and migrated images, and record executable identities and partial fixtures when a run fails. [Matched evidence](../evidence/cloud-packed-inode-range-receipts-2026-12-04.json) |
 | [Resolved inode edit staging](../../src/native_indexed_volume.cpp) | `5af5d9bb8920a54788e399e5357a57789b5c9736` | 1–3,607 | Seed data and metadata edits with the checked inode from the same immutable transaction and prefer staged state |
 | [Retired extent payload staging](../../src/native_indexed_volume.cpp) | `c37af2089e295039245701bf92cceae4aa51997b` | 1–3,616 | Verify removed records and preserve dependencies while avoiding payload compaction for enumerated removals |
 | [Indexed overwrite frame ownership](../../src/native_indexed_volume.cpp) | `2f750359b5750136ef6195b0d82d2da7267ce004` | 1–3,641 | Carry the checked plain frame through staging and commit for its original key. Retain the old allocation budget on growth and the normal encoder for decoded shared members and new extents. |

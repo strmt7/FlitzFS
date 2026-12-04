@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T08:53:27+00:00",
+  "scope": "Driver-free Linux raw CPU historical compatibility, sparse range recovery and failure receipts. Installed Windows upgrade and rollback are separate qualification.",
+  "source": {
+    "historical_commit": "566026560a3bb804d758539866a9972a2695da70",
+    "historical_tree": "0625d4795a1f43ce33718beae87adce62feb3cac",
+    "historical_linux_compile_patch": "6ea1b1c63b1b1e31571bb645b53e41732df7f8f6",
+    "current_commit": "92fac878f49fa58410b0b1d15b02de014b2c02f8",
+    "current_tree": "d52ef575e7b07650d45981e6fed99ad2fc9718a2",
+    "shared_harness_git_blob": "023c4c6109b96070c673cd8cdee1b76fb98fdbc6",
+    "runner_git_blob": "4ae3f877299f7e8c069f51d54af203fdaec8daa9"
+  },
+  "executables_sha256": {
+    "prepacked": "1c15c4c179094fa747b0a52186c7a66766e80ba03aeef6c964d2eed9a3a6bae5",
+    "current": "6255bc9d1d7e3f8f58361f108606622861719f65a1c6607a7f7991ac13baf202",
+    "cli": "b756e6bcf5dea6f5221eac8c01bee349c469b604380bffdb07acbbfeeff3761c"
+  },
+  "reproduction": "Build both fixture executables from the same C++ harness revision. A cached earlier fixture producer failed the sparse comparison even with the parent runner. Relinking with the common harness made the parent and updated default reports byte-identical.",
+  "default_report_sha256": "58d861b72b765093325c760a39bf21a7f349cc138091b7df25d8e16a860f5a60",
+  "range_report_sha256": "2e6a36dc0a78d4a4147246bbfbdb371f50f83f03c4bef450fee8e66b610f849b",
+  "range": {
+    "offset": 131042,
+    "length": 96,
+    "hole_bytes": 11,
+    "written_bytes": 85,
+    "sha256": "abb2ef9e82f92bc6a8f64d4a6d8d3d95693745fe7732e6de49938ac8094a31e9",
+    "all_source_images_unchanged": true,
+    "observations": [
+      {
+        "failure_unit": 4096,
+        "backing_layout": "linear",
+        "inline_cases": 3,
+        "packed_cases": 5
+      },
+      {
+        "failure_unit": 4096,
+        "backing_layout": "packed",
+        "inline_cases": 3,
+        "packed_cases": 5
+      },
+      {
+        "failure_unit": 65536,
+        "backing_layout": "linear",
+        "inline_cases": 3,
+        "packed_cases": 5
+      },
+      {
+        "failure_unit": 65536,
+        "backing_layout": "packed",
+        "inline_cases": 3,
+        "packed_cases": 5
+      }
+    ]
+  },
+  "modeled_tmpfs_available_bytes": 67108864,
+  "modeled_range_report_sha256": "2e6a36dc0a78d4a4147246bbfbdb371f50f83f03c4bef450fee8e66b610f849b",
+  "failure_controls": [
+    {
+      "case": "child_exit",
+      "phase": "exited",
+      "completed_cases": 0,
+      "child_returncode": 23,
+      "error": "RuntimeError",
+      "retained_files": [
+        {
+          "name": "linear-4096-old.inline",
+          "bytes": 13
+        }
+      ],
+      "receipt_sha256": "043e6ecad4b4a6b3314a0a54dd2e23c40610a6d6128e86a360346faee201a6a3"
+    },
+    {
+      "case": "comparison",
+      "phase": "exited",
+      "completed_cases": 1,
+      "child_returncode": 0,
+      "error": "RuntimeError",
+      "retained_files": [
+        {
+          "name": "linear-4096-current.inline",
+          "bytes": 1384448
+        },
+        {
+          "name": "linear-4096-current.inline.export",
+          "bytes": 5
+        },
+        {
+          "name": "linear-4096-old.inline",
+          "bytes": 1384448
+        }
+      ],
+      "receipt_sha256": "884917c029a7a2830772c42ac45921994ffd6c7adc9e398cb80faa5b497f8e51"
+    },
+    {
+      "case": "admission",
+      "phase": "admitting",
+      "completed_cases": 0,
+      "child_returncode": null,
+      "error": "RuntimeError",
+      "retained_files": [],
+      "receipt_sha256": "f1d00a531a87cb000aed2c3ca672b694a4abea4512a23c018212c0d2659d80dc"
+    },
+    {
+      "case": "timeout",
+      "phase": "running",
+      "completed_cases": 0,
+      "child_returncode": null,
+      "error": "TimeoutExpired",
+      "retained_files": [
+        {
+          "name": "linear-4096-old.inline",
+          "bytes": 0
+        }
+      ],
+      "receipt_sha256": "4350b21b415bf8afb6f3747998100b8eb0a2d738f8d22187973822def47e8239"
+    }
+  ]
+}
