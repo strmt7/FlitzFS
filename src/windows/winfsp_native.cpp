@@ -396,6 +396,8 @@ struct WinFspNativeWritable::Impl {
   NativeMaintenancePolicy group_policy;
   MemoryVolumeBacking* memory_backing=nullptr;
   std::optional<detail::VolumeFileProfile> file_profile;
+  std::optional<PagedStoreAppendDemand> refused_append_demand;
+  bool capture_dense_append_refusals=false;
   std::uint64_t last_indexed_observation=0,last_indexed_capture=0;
   std::uint64_t range_retirement_capture=0,packed_tail_retirement_capture=0;
   std::optional<std::uint64_t> refused_private_seal_input;
@@ -575,6 +577,33 @@ struct WinFspNativeWritable::Impl {
     } catch(const std::bad_alloc&) {
       return defer(Deferral::memory);
     }
+  }
+  WinFspMaintenanceResult observe_refused_dense_append(const NativeMaintenanceObservation& observed,std::uint64_t now) {
+    using State=WinFspMaintenanceState;
+    using Phase=NativeMaintenancePhase;
+    using Deferral=NativeMaintenanceDeferral;
+    if(!capture_dense_append_refusals || observed.dense_refused_append_runs<2)return {State::unavailable};
+    if(!refused_append_demand)return {State::unchanged};
+    const auto admission=admit_indexed_opportunity(observed,now);
+    if(admission.deferral!=Deferral::none)return {State::advanced,{Phase::deferred,admission.deferral}};
+    if(foreground.load(std::memory_order_acquire))return {State::advanced,{Phase::deferred,Deferral::foreground}};
+    const auto runs=observed.dense_refused_append_runs/2;
+    const auto demand=std::exchange(refused_append_demand,{});
+    WinFspMaintenanceResult result{State::advanced,{Phase::idle}};
+    try {
+      // Check the encoded plan before sampling disk and share the allowance across both estimates.
+      if(!session.estimate_refused_dense_append(*demand,runs))return result;
+      if(foreground.load(std::memory_order_acquire)) {
+        refused_append_demand=demand;
+        return {State::advanced,{Phase::deferred,Deferral::foreground}};
+      }
+      result.dense_provider_space=session.observe_dense_provider_space();
+      if(result.dense_provider_space)
+        result.dense_refused_append=session.estimate_refused_dense_append(*demand,runs,result.dense_provider_space);
+    }catch(const std::exception&) {
+      // This advisory observation leaves storage errors to ordinary I/O.
+    }
+    return result;
   }
   WinFspMaintenanceResult advance_payload_scrub(const NativeMaintenanceObservation& observed,std::uint64_t now) {
     using S=PagedPayloadScrubState;
@@ -1136,11 +1165,14 @@ struct WinFspNativeWritable::Impl {
       auto& slot=s.adopt(context);
       if(s.read_ahead_enabled)s.invalidate_read_ahead(slot);
       if(s.deferred && s.deferred->enqueue_locked(fs,slot.handle,
-          {static_cast<const std::byte*>(buffer),length},offset,append!=FALSE,constrained!=FALSE))
+          {static_cast<const std::byte*>(buffer),length},offset,append!=FALSE,constrained!=FALSE)) {
+        s.refused_append_demand.reset();
         return NativeWindowsIoOutcome{STATUS_PENDING,false};
+      }
       const auto write_cpu=[&](NativeInodeCommitInfo* receipt=nullptr) {
         return dispatch_native_write(s.session,slot.handle,buffer,offset,length,
-            append!=FALSE,constrained!=FALSE,{},s.info_policy,count,info,receipt);
+            append!=FALSE,constrained!=FALSE,{},s.info_policy,count,info,receipt,
+            s.capture_dense_append_refusals?&s.refused_append_demand:nullptr);
       };
       const bool measure=s.amd_write_demand &&
           native_amd_write_geometry(s.info_policy,offset,length,append!=FALSE,constrained!=FALSE);
@@ -1528,6 +1560,12 @@ void WinFspNativeWritable::configure_memory_maintenance(MemoryVolumeBacking& bac
 void WinFspNativeWritable::enable_paired_seal_memory() noexcept {
   if(!impl_->callbacks_bound)impl_->paired_seal_memory=true;
 }
+bool WinFspNativeWritable::enable_dense_append_observation() {
+  if(impl_->callbacks_bound || impl_->info_policy!=indexed_file_info || impl_->memory_backing ||
+      !paired_volume_file(impl_->session.volume_info().selection.placement))return false;
+  impl_->capture_dense_append_refusals=true;
+  return true;
+}
 bool WinFspNativeWritable::background_maintenance_pending(bool scrub_due) const {
   std::unique_lock guard(impl_->control,std::try_to_lock);
   // A busy control is not proof of quiescence. This query performs no storage
@@ -1723,6 +1761,8 @@ std::vector<std::byte> WinFspNativeWritable::capture_amd_write_source(
 void WinFspNativeWritable::cancel_background_maintenance() {
   std::lock_guard guard(impl_->control);
   impl_->maintenance_cancelled=true;
+  impl_->capture_dense_append_refusals=false;
+  impl_->refused_append_demand.reset();
   impl_->read_ahead.reset();
   impl_->read_ahead_sample_target.reset();
   impl_->recovery_demand_sample.reset();
@@ -1749,6 +1789,12 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
   const bool indexed=impl_->info_policy==indexed_file_info;
   const auto* interior=observed.dense_interior_opportunity;
   const bool retire_interior=interior && interior->maximum_retired_units.has_value();
+  if(observed.dense_refused_append_runs) {
+    if(observed.continued || continuation!=WinFspMaintenanceContinuation::none || interior ||
+        observed.dense_reclaim_query || search.collect_batch || search.reply || !search.replies.empty() ||
+        !search.pending_prefix.empty())return {WinFspMaintenanceState::unavailable};
+    return impl_->observe_refused_dense_append(observed,now);
+  }
   if(retire_interior && (observed.continued || !search.pending_prefix.empty())) {
     interior->scan={};
     return {WinFspMaintenanceState::unavailable};

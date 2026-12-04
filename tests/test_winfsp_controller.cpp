@@ -1441,6 +1441,89 @@ void volume_file_callbacks() {
       cpu.filesystem().read("f0",0,static_cast<std::uint32_t>(payload.size()))==payload,
       "fresh CPU model reopen lost original or subsequent callback bytes");
 }
+void dense_refused_append_observation() {
+  constexpr PagedStoreLimits limits{8ULL*1024*1024};
+  constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
+  auto backing=std::make_shared<DenseTailRam>();
+  const auto backing_limit=backing->bytes.capacity;
+  backing->bytes.failure_unit=4096;
+  Provider provider;Provider::active=&provider;
+  auto adapter=WinFspNativeWritable::create_file_volume(backing,id(90),id(1),limits,raw);
+  require(adapter->enable_dense_append_observation(),"paired provider refused append observation");
+  WinFspNativeSession session(std::move(adapter),provider.api());
+  require(session.start(plan())==STATUS_SUCCESS,"provider refusal fixture did not start");
+  const auto initial=data(4096,637),replacement=data(2*kNativeExtentBytes,638);
+  callback_file(provider,0,initial);
+  auto* fs=&provider.fs;
+  wchar_t name[]=L"\\f0";
+  PVOID handle=nullptr;
+  FSP_FSCTL_FILE_INFO info{};
+  require(fs->Interface->Open(fs,name,FILE_NON_DIRECTORY_FILE|(1U<<24),
+      FILE_READ_DATA|FILE_WRITE_DATA|FILE_WRITE_ATTRIBUTES,&handle,&info)==STATUS_SUCCESS && handle,
+      "provider refusal fixture could not reopen its file");
+  const auto refuse=[&] {
+    backing->bytes.capacity=backing->extent();
+    const auto calls=backing->bytes.calls;
+    ULONG count=99;
+    require(fs->Interface->Write(fs,handle,const_cast<std::byte*>(replacement.data()),0,
+        static_cast<ULONG>(replacement.size()),FALSE,FALSE,&count,&info)==STATUS_INSUFFICIENT_RESOURCES &&
+        !count && backing->bytes.calls==calls,"provider refusal changed callback authority");
+  };
+  NativeMaintenanceObservation observed{
+      .physical_total=16ULL<<30,.physical_available=12ULL<<30,.commit_limit=32ULL<<30,.commit_available=24ULL<<30,
+      .cpu_total_ticks=1000,.cpu_window_ms=1000,.valid=true,.dense_refused_append_runs=128};
+  const auto turn=[&](std::uint64_t age=0) {
+    ++observed.sequence;
+    observed.captured_ms+=1000;
+    return session.advance_background_maintenance(observed,observed.captured_ms+age);
+  };
+  refuse();
+  const auto samples=backing->growth_samples(),reads=backing->bytes.read_calls,calls=backing->bytes.calls;
+  observed.foreground_pending=true;
+  require(turn().progress.deferral==NativeMaintenanceDeferral::foreground &&
+      backing->growth_samples()==samples,"foreground deferral consumed a pressure sample");
+  observed.foreground_pending=false;
+  require(turn(1000).progress.deferral==NativeMaintenanceDeferral::observation &&
+      backing->growth_samples()==samples,"stale idle observation consumed a pressure sample");
+  observed.dense_refused_append_runs=1;
+  require(turn().state==WinFspMaintenanceState::unavailable && backing->growth_samples()==samples,
+      "unfunded idle observation consumed a pressure sample");
+  observed.dense_refused_append_runs=128;
+  observed.continued=true;
+  require(turn().state==WinFspMaintenanceState::unavailable && backing->growth_samples()==samples,
+      "continued observation consumed a pressure sample");
+  observed.continued=false;
+  const auto priced=turn();
+  require(priced.dense_provider_space && priced.dense_provider_space->provider_file_end==backing->bytes.capacity &&
+      priced.dense_refused_append && priced.dense_refused_append->file_end_bound &&
+      *priced.dense_refused_append->file_end_bound>backing->bytes.capacity &&
+      backing->growth_samples()==samples+1 && backing->bytes.read_calls==reads && backing->bytes.calls==calls,
+      "idle owner did not price the current refused append with one provider sample and no data I/O");
+  require(turn().state==WinFspMaintenanceState::unchanged && backing->growth_samples()==samples+1,
+      "idle owner retained an already consumed pressure receipt");
+  refuse();
+  backing->bytes.capacity=backing_limit;
+  require(fs->Interface->SetBasicInfo(fs,handle,FILE_ATTRIBUTE_HIDDEN,0,0,0,0,&info)==STATUS_SUCCESS,
+      "metadata mutation did not invalidate the refused append checkpoint");
+  const auto stale=turn();
+  require(stale.state==WinFspMaintenanceState::advanced && !stale.dense_provider_space && !stale.dense_refused_append &&
+      backing->growth_samples()==samples+1,"stale plan reached the provider after metadata publication");
+  refuse();
+  backing->bytes.capacity=backing_limit;
+  ULONG count=0;
+  require(fs->Interface->Write(fs,handle,const_cast<std::byte*>(replacement.data()),0,
+      static_cast<ULONG>(replacement.size()),FALSE,FALSE,&count,&info)==STATUS_SUCCESS &&
+      count==replacement.size(),"ordinary client retry failed with provider room restored");
+  require(turn().state==WinFspMaintenanceState::unchanged && backing->growth_samples()==samples+1,
+      "a successful write left an older pressure receipt pending");
+  callback_cleanup_close(provider,handle);
+  session.stop();
+  require(session.write_restart_ready(),"provider refusal fixture did not retire its writer");
+  const auto view=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),id(90));
+  view.filesystem().verify_all();
+  require(view.filesystem().read("f0",0,kNativeMaxReadBytes)==replacement,
+      "independent recovery lost the explicitly retried bytes");
+}
 void dense_interior_idle_opportunities(WinFspNativeSession& session,WinFspNativeWritable& view,Provider& provider,
     DenseTailRam& backing,NativeMaintenanceObservation& observed,const NativeDenseInteriorEstimate& reference,Bytes& expected) {
   using Progress=NativeDenseInteriorProgress;
@@ -6057,6 +6140,7 @@ int main(int argc,char** argv){try {
     (void)indexed_windows_reopen_profile();
   }else if(volume_file) {
     volume_file_callbacks();
+    dense_refused_append_observation();
     dense_file_reclaim_shadow(true);
     dense_file_reclaim_shadow(false);
     dense_file_retirement_with_due_scrub();

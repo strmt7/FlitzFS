@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "26f800db707b95cce356c026ea10712c335eb1e3",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_maintenance.hpp": "121ee51eb9457cd5987b7294e527dba77716d183",
+    "src/windows/winfsp_native.cpp": "910508d5bcd2521494d11b1bcdc2dfc4212388f9",
+    "src/windows/winfsp_native.hpp": "d6ec65991ffa285aea932d1a8e3cfa0dcbf053ea",
+    "tests/test_winfsp_controller.cpp": "d5638fffbc4e1453b77a44f8546d05c2ea2766a4"
+  },
+  "method": "Capture a synchronous provider refusal on paired file callbacks. Admit an explicit fresh idle observation with a shared allocation-run budget. Recheck the plan before sampling provider room and spend the remaining run allowance on the quote. Compare stale and already consumed receipts with the backed observation.",
+  "portable_results": {
+    "current_plan_provider_samples": 1,
+    "stale_plan_provider_samples": 0,
+    "payload_io_calls_during_the_admitted_observation": 0,
+    "consumed_receipt_seen_again": false
+  },
+  "validation": {
+    "raw_dense_session_and_interruption_cases_passed": 2,
+    "portable_replay": "Passed using the exact admission and quote functions, the write bridge and a real raw Linux session under the RAM provider.",
+    "portable_sanitized_replay_matches": true,
+    "windows_amd64_syntax_and_documentation_check": "Passed for the adapter, session, controller and SDK test with LLVM-MinGW 20261202.",
+    "native_windows_sdk_case_pending_at_publication": "bounded_winfsp_volume_file"
+  },
+  "scope": "The caller opts in before binding. An admitted observation consumes one receipt and reports advice. Foreground, stale resource and underfunded opportunities preserve the pending receipt. The Windows SDK fixture also exercises a separate client retry and independent recovery. Automatic scheduling and installed backing are later qualification steps."
+}

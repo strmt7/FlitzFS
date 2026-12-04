@@ -97,6 +97,8 @@ struct WinFspMaintenanceResult {
   std::optional<NativeDenseInteriorStep> dense_interior_quote{};
   /// Present when the adapter advanced an explicit interior retirement request.
   std::optional<NativeDenseInteriorRetirementStep> dense_interior_retirement{};
+  /// Refused append repriced under the provider ceiling sampled in this opportunity.
+  std::optional<NativeDenseAppendEstimate> dense_refused_append{};
 };
 class WinFspNativeWritable final {
  public:
@@ -161,6 +163,9 @@ class WinFspNativeWritable final {
       bool scrub_due=false);
   bool background_maintenance_pending(bool scrub_due=false) const;
   void cancel_background_maintenance();
+  /// Enable scalar provider-refusal capture before binding paired file callbacks.
+  /// @return Whether the attachment can capture refused write plans for explicit idle observations.
+  bool enable_dense_append_observation();
   // Before callback binding only. Duplicate a same-process event with signal
   // rights, without inheritance. The caller retains its own wait handle.
   void set_maintenance_event(HANDLE);

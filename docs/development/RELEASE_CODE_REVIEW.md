@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 167,806 lines with no pending
+coverage. The current inventory has 504 files and 167,943 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1625,6 +1625,15 @@ for the full product criteria.
 | [Write bridge contract](../../src/windows/native_file_info.hpp) | `bf31b0c8d6c803b5107c719778ff7f0871c9b135` | 1–56 | Describe the borrowed input, output ownership and optional prepublication receipt with existing callers using the default. |
 | [Windows exception boundary](../../src/windows/native_windows_boundary.hpp) | `15cfbefce77bbb607449f720d01ffbd065ede211` | 1–43 | Copy the supplied encoded demand only for an unfenced provider limit and preserve the original status mapping. |
 | [WinFsp write controls](../../tests/test_native_file_info_sdk.cpp) | `b85df6903081cb3a92b275906e7ed0c545c9e1dc` | 1–515 | Distinguish provider refusal from image capacity, clear the previous receipt on invalid input and verify a separately recovered successful retry. |
+
+### WinFsp idle append observation
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Idle observation allowance](../../include/flitzfs/native_maintenance.hpp) | `121ee51eb9457cd5987b7294e527dba77716d183` | 1–105 | Make the new explicit run allowance optional on the existing fresh CPU capture. |
+| [WinFsp capture and pricing](../../src/windows/winfsp_native.cpp) | `910508d5bcd2521494d11b1bcdc2dfc4212388f9` | 1–2,263 | Hold one scalar refusal, apply the existing idle gates and reject stale plans before sampling once with split work. |
+| [WinFsp observation contract](../../src/windows/winfsp_native.hpp) | `d6ec65991ffa285aea932d1a8e3cfa0dcbf053ea` | 1–290 | Expose the prebinding opt-in and pair a priced append with its provider sample. |
+| [WinFsp scheduler controls](../../tests/test_winfsp_controller.cpp) | `d5638fffbc4e1453b77a44f8546d05c2ea2766a4` | 1–6,203 | Check deferral, single consumption, stale checkpoint rejection and a successful independent reopen through the writable callback fixture. |
 
 ### Verification after review
 

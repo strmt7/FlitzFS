@@ -210,6 +210,17 @@ failures, including configured image exhaustion. The SDK test exercises
 capture, invalidation and an independently recovered client retry.
 [Write bridge controls](evidence/cloud-winfsp-refused-append-bridge-2026-12-04.json)
 
+A paired file attachment can opt into this receipt before binding callbacks.
+It retains one encoded plan from the synchronous write path. An admitted
+idle observation can spend a caller-supplied run budget to validate the
+plan, sample provider room once and price the retirement shortfall.
+The adapter divides the allowance between validation and repricing. A
+stale plan is discarded before sampling. The existing foreground, CPU
+and memory gates apply, and a successful write clears the prior receipt.
+The observation gives the caller advice and consumes its receipt. A client
+retry proceeds through ordinary write admission.
+[Idle refusal observation controls](evidence/cloud-winfsp-idle-append-observation-2026-12-04.json)
+
 The SDK fixture compares two one-unit turns with one two-unit turn using
 the same durable seed. It releases a foreground read at the first directory
 fence and confirms that the adapter sees it queued while the maintenance
