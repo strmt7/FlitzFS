@@ -12,7 +12,7 @@ from unittest.mock import patch
 from verify_windows_write_probe import (read_report, read_restart_records, validate_pair,
                                         validate_continuation, validate_ram_report, unique_object,
                                         validate_retirement_pair, read_retirement_pair, read_retirement_load,
-                                        read_retirement_mixed, read_retirement_write)
+                                        read_retirement_mixed, read_retirement_write, read_retirement_pressure)
 
 COMMIT = "a" * 40
 def reports(profile):
@@ -99,7 +99,56 @@ def retirement_write_fixtures(root):
             "<40s64s14Q", COMMIT.encode(), b"2" * 64, 1, source, client, units, frequency, extent,
             94, 19, 0, 4096, start + 7, start + 79, start + 80, start + 95))
 
+def retirement_pressure_fixtures(root):
+    for units in range(3):
+        source, client, ceiling = 51 + units, 43, 2883584
+        fixture = root / f"flitzfs-retirement-pressure-{source}"
+        fixture.mkdir()
+        eof, sequence = ceiling + 65536, 19 + (units == 2)
+        with (fixture / "dense-retirement.flfs").open("xb") as image:
+            image.truncate(eof)
+        (fixture / "retirement-pressure-owner.bin").write_bytes(struct.pack(
+            "<40s11Q", COMMIT.encode(), source, client, units, ceiling, 131072, units * 65536, 2 if units else 0,
+            (2 - units) * 65536, 1 if units == 2 else 2, sequence, 2 if units == 2 else 1))
+        (fixture / "retirement-pressure-client.bin").write_bytes(struct.pack(
+            "<40s64s9Q", COMMIT.encode(), (b"3" if units == 2 else b"2") * 64, source, client, units,
+            eof, 94, sequence, 1450, 0 if units == 2 else 1450, 4096 if units == 2 else 0))
+
 class Evidence(unittest.TestCase):
+    def test_retirement_pressure_binds_the_refused_and_acknowledged_retries(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            retirement_pressure_fixtures(root)
+            arms = read_retirement_pressure(root, COMMIT)["arms"]
+            self.assertEqual([arm["refusals"] for arm in arms], [2, 2, 1])
+            self.assertEqual([arm["remaining_shortfall"] for arm in arms], [131072, 65536, 0])
+            self.assertEqual([arm["acknowledged_bytes"] for arm in arms], [0, 0, 4096])
+            self.assertEqual([arm["retirement_fences"] for arm in arms], [0, 2, 2])
+
+    def test_retirement_pressure_refuses_mismatched_ceiling_retry_and_recovery(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            retirement_pressure_fixtures(root)
+            fixture = root / "flitzfs-retirement-pressure-52"
+            cases = (
+                ("owner", 40, 3, 2818048, "initial control"),
+                ("owner", 40, 6, 1, "retirement capacity"),
+                ("client", 104, 7, 0, "refusal and acknowledgement"),
+                ("client", 104, 5, 25, "flush or recovery"),
+                ("client", 104, 0, 53, "actor mismatch"),
+            )
+            for kind, prefix, field, value, reason in cases:
+                receipt = fixture / f"retirement-pressure-{kind}.bin"
+                original = receipt.read_bytes()
+                at = prefix + 8 * field
+                receipt.write_bytes(original[:at] + struct.pack("<Q", value) + original[at+8:])
+                with self.subTest(kind=kind, field=field), self.assertRaisesRegex(ValueError, reason):
+                    read_retirement_pressure(root, COMMIT)
+                receipt.write_bytes(original)
+            (root / "flitzfs-retirement-pressure-51").rename(root / "omitted-pinned-reader")
+            with self.assertRaisesRegex(ValueError, "three mounted pressure fixtures"):
+                read_retirement_pressure(root, COMMIT)
+
     def test_retirement_write_binds_the_write_to_both_provider_fences(self):
         with TemporaryDirectory() as parent:
             root = Path(parent).resolve()

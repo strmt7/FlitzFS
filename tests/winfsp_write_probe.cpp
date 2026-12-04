@@ -67,7 +67,9 @@ void require_hosted_opt_in() {
 }
 // Pin each existing ancestor without delete sharing and reject reparse points.
 // Only a trusted qualified fixture directory is accepted, not arbitrary paths.
-enum class FixtureKind {ordinary,dense_retirement,dense_retirement_load,dense_retirement_mixed,dense_retirement_write};
+enum class FixtureKind {
+  ordinary,dense_retirement,dense_retirement_load,dense_retirement_mixed,dense_retirement_write,dense_retirement_pressure
+};
 struct Fixture {
   fs::path root;
   std::vector<Handle> pins;
@@ -101,6 +103,7 @@ struct Fixture {
     if(kind==FixtureKind::dense_retirement_load)prefix=L"flitzfs-retirement-load-";
     if(kind==FixtureKind::dense_retirement_mixed)prefix=L"flitzfs-retirement-mixed-";
     if(kind==FixtureKind::dense_retirement_write)prefix=L"flitzfs-retirement-write-";
+    if(kind==FixtureKind::dense_retirement_pressure)prefix=L"flitzfs-retirement-pressure-";
     root = fs::path(base) / (prefix +
         std::to_wstring(previous_process ? previous_process : GetCurrentProcessId()));
     require(flitzfs::valid_mount_plan({(root / L"mount").native(), 15, true}), "fixture path too long");
@@ -1274,6 +1277,8 @@ constexpr auto retirement_load_client=L"retirement-load-client.bin";
 constexpr auto retirement_mixed_client=L"retirement-mixed-client.bin";
 constexpr auto retirement_write_owner=L"retirement-write-owner.bin";
 constexpr auto retirement_write_client=L"retirement-write-client.bin";
+constexpr auto retirement_pressure_owner=L"retirement-pressure-owner.bin";
+constexpr auto retirement_pressure_client=L"retirement-pressure-client.bin";
 constexpr unsigned retirement_mixed_epochs=3;
 constexpr std::size_t retirement_mixed_read_split=retirement_load_reads/2;
 constexpr std::size_t retirement_write_bytes=cut_bytes/2;
@@ -1411,6 +1416,89 @@ class RetirementExchange final {
  private:
   std::array<source_fixture::Handle,2> events_;
 };
+
+class MountedPressureBacking final:public flitzfs::StoreByteIo,public flitzfs::detail::DenseFileTailIo {
+ public:
+  struct Calls {
+    std::uint64_t reads=0,writes=0,admissions=0,fences=0,refusals=0;
+    bool operator==(const Calls&) const=default;
+  };
+  explicit MountedPressureBacking(std::shared_ptr<flitzfs::StoreByteIo> file)
+      :file_(std::move(file)),tail_(dynamic_cast<flitzfs::detail::DenseFileTailIo*>(file_.get())) {
+    require(tail_!=nullptr,"pressure fixture requires an ordinary dense file provider");
+  }
+  std::uint64_t extent() const override {return file_->extent();}
+  flitzfs::StoreIoContract contract() const noexcept override {return file_->contract();}
+  bool concurrent_reads_supported() const noexcept override {return file_->concurrent_reads_supported();}
+  std::uint64_t content_revision() const override {return file_->content_revision();}
+  bool backing_degraded() const noexcept override {return file_->backing_degraded();}
+  void verify_backing() const override {file_->verify_backing();}
+  std::uint64_t cap_growth_at_eof() {
+    const auto end=file_->extent();
+    std::uint64_t open=UINT64_MAX;
+    require(end && cap_.compare_exchange_strong(open,end),"pressure ceiling was already applied");
+    return end;
+  }
+  void restore_growth() {
+    require(cap_.exchange(UINT64_MAX)!=UINT64_MAX,"pressure ceiling was never applied");
+  }
+  Calls calls() const noexcept {
+    return {reads_.load(),writes_.load(),admissions_.load(),fences_.load(),refusals_.load()};
+  }
+  void read_exact(std::uint64_t offset,std::span<std::byte> bytes) const override {
+    ++reads_;
+    file_->read_exact(offset,bytes);
+  }
+  void write_exact(std::uint64_t offset,std::span<const std::byte> bytes) override {
+    const auto cap=cap_.load();
+    require(offset<=cap && bytes.size()<=cap-offset,"write exceeded the mounted fixture ceiling");
+    ++writes_;
+    file_->write_exact(offset,bytes);
+  }
+  void admit_write(std::uint64_t end) override {
+    ++admissions_;
+    if(end>cap_.load()) {
+      ++refusals_;
+      throw std::runtime_error("mounted fixture provider ceiling");
+    }
+    file_->admit_write(end);
+  }
+  void flush() override {
+    file_->flush();
+    ++fences_;
+  }
+  std::optional<std::uint64_t> allocated_file_bytes(std::uint64_t expected_end) const override {
+    return tail_->allocated_file_bytes(expected_end);
+  }
+  std::optional<std::uint64_t> observe_growth_end(std::uint64_t expected_end) const override {
+    const auto real_ceiling=tail_->observe_growth_end(expected_end);
+    if(!real_ceiling)return {};
+    return (std::min)(*real_ceiling,cap_.load());
+  }
+  void shorten_file(std::uint64_t expected_end,std::uint64_t retained_end) override {
+    tail_->shorten_file(expected_end,retained_end);
+  }
+ private:
+  const std::shared_ptr<flitzfs::StoreByteIo> file_;
+  flitzfs::detail::DenseFileTailIo* const tail_;
+  std::atomic<std::uint64_t> cap_{UINT64_MAX},writes_{0},admissions_{0},fences_{0},refusals_{0};
+  mutable std::atomic<std::uint64_t> reads_{0};
+};
+
+struct MountedPressureOwnerReceipt {
+  std::array<char,40> commit{};
+  std::uint64_t source=0,client=0,units=0,ceiling=0,before=0,retired=0,fences=0,remaining=0,
+      refusals=0,sequence=0,flush_callbacks=0;
+};
+struct MountedPressureClientReceipt {
+  std::array<char,40> commit{};
+  std::array<char,64> digest{};
+  std::uint64_t source=0,client=0,units=0,eof=0,checkpoint=0,sequence=0,first_error=0,second_error=0,acknowledged=0;
+};
+static_assert(sizeof(MountedPressureOwnerReceipt)==40+11*sizeof(std::uint64_t));
+static_assert(sizeof(MountedPressureClientReceipt)==104+9*sizeof(std::uint64_t));
+static_assert(std::has_unique_object_representations_v<MountedPressureOwnerReceipt>);
+static_assert(std::has_unique_object_representations_v<MountedPressureClientReceipt>);
 
 enum class RetirementAlignment {none,read,write};
 class MountedRetirementFences final:public flitzfs::detail::VolumeFileObserver {
@@ -1875,6 +1963,190 @@ void run_dense_retirement_write(const fs::path& executable) {
     write_retirement_record(fixture.root/retirement_write_client,receipt);
     std::cout<<"mounted_dense_retirement_write source="<<process<<" client="<<client<<" units="<<units
         <<" independent_cpu=exact writable_reopen=exact retired=1\n";
+  }
+}
+
+void dense_retirement_pressure_source(std::wstring_view token,std::uint32_t client,unsigned units) {
+  require_probe_job();
+  stage=120;
+  const Fixture fixture(0,FixtureKind::dense_retirement_pressure);
+  const auto mount=fixture.root/L"mount",path=fixture.root/L"dense-retirement.flfs";
+  prepare_external_actor(client);
+  source_fixture::Events protocol(false,std::wstring(token));
+  const RetirementExchange exchange(false,token);
+  const auto volume=cut_volume_identity(GetCurrentProcessId());
+  auto image=volume;
+  image.back()^=std::byte{1};
+  auto backing=std::make_shared<MountedPressureBacking>(flitzfs::detail::new_volume_file(path,cut_contract,image_cap));
+  auto adapter=flitzfs::WinFspNativeWritable::create_file_volume(backing,volume,image,cut_write_limits,
+      cut_compression,image_cap);
+  require(adapter->enable_dense_append_observation(),"mounted pressure observation opt-in");
+  const auto* view=adapter.get();
+  flitzfs::WinFspNativeSession session(std::move(adapter),source_api());
+  require(session.start({mount.native(),true,true})==STATUS_SUCCESS,"mounted pressure fixture start");
+  self_open_probe(session,view,mount);
+  protocol.signal(source_fixture::Phase::ready);
+  protocol.wait_written();
+  external_origin_proof(session);
+  auto retained=std::optional{view->snapshot()};
+  const auto seed=cut_data(retirement_seed_salt+retirement_seed_writes-1);
+  const auto primer=cut_data(retirement_seed_salt+retirement_seed_writes);
+  const auto input=cut_data(retirement_seed_salt+retirement_seed_writes+1);
+  auto expected=seed;
+  std::ranges::copy(std::span(primer).first(retirement_write_bytes),expected.begin()+retirement_write_bytes);
+  const auto initial_flushes=source_guard.flush_succeeded.load(std::memory_order_acquire);
+  exchange.request();
+  exchange.wait_for_acknowledgement();
+  const auto sequence=view->snapshot().sequence();
+  require(sequence>retained->sequence() && view->snapshot().read("payload.bin",0,cut_bytes+1)==expected,
+      "mounted pressure primer did not supersede the retained snapshot");
+  const auto ceiling=backing->cap_growth_at_eof();
+  stage=121;
+  exchange.request();
+  exchange.wait_for_acknowledgement();
+  constexpr auto unit=flitzfs::kStoreCommitUnit;
+  flitzfs::NativeMaintenanceObservation observed{1,1000,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true,false};
+  const auto advance=[&] {
+    const auto deadline=RetirementClock::now()+std::chrono::seconds(2);
+    for(;;) {
+      ++observed.sequence;
+      observed.captured_ms+=1000;
+      auto result=session.advance_background_maintenance(observed,observed.captured_ms);
+      if(result.state!=flitzfs::WinFspMaintenanceState::busy &&
+          result.progress.deferral!=flitzfs::NativeMaintenanceDeferral::foreground)return result;
+      require(RetirementClock::now()<deadline,"mounted pressure idle admission deadline");
+      Sleep(1);
+    }
+  };
+  const auto price=[&](std::uint64_t minimum) {
+    observed.dense_refused_append_runs=128;
+    const auto prior=backing->calls();
+    const auto result=advance();
+    observed.dense_refused_append_runs=0;
+    require(result.dense_provider_space && result.dense_provider_space->file_end==ceiling &&
+        result.dense_provider_space->provider_file_end==ceiling && result.dense_refused_append &&
+        result.dense_refused_append->minimum_retirement_bytes==minimum && backing->calls()==prior,
+        "mounted provider refusal did not match the expected shortfall without data I/O");
+  };
+  price(2*unit);
+  require(backing->calls().refusals==1 && view->snapshot().sequence()==sequence &&
+      retained->read("payload.bin",0,cut_bytes+1)==seed,"first mounted refusal changed acknowledged bytes");
+  if(units)retained.reset();
+  flitzfs::NativeDenseInteriorScan scan;
+  flitzfs::NativeDenseInteriorOpportunity offer{scan,4096,256,{},units?units:2};
+  observed.dense_interior_opportunity=&offer;
+  const auto prior=backing->calls();
+  stage=122;
+  const auto result=advance();
+  const auto after=backing->calls();
+  observed.dense_interior_opportunity=nullptr;
+  using Progress=flitzfs::NativeDenseInteriorRetirementProgress;
+  require(result.dense_interior_retirement && result.dense_interior_retirement->retired_mapped_bytes==units*unit &&
+      (units?(result.dense_interior_retirement->progress==Progress::complete && after.fences-prior.fences==2):
+          (result.dense_interior_retirement->progress==Progress::unavailable && after==prior)) &&
+      backing->extent()==ceiling,"mounted retirement did not respect the pinned or funded control");
+  stage=123;
+  exchange.request();
+  exchange.wait_for_acknowledgement();
+  if(units==2)std::ranges::copy(std::span(input).first(retirement_write_bytes),expected.begin());
+  else price((2-units)*unit);
+  {
+    const auto final=view->snapshot();
+    require(final.sequence()==sequence+(units==2) && final.read("payload.bin",0,cut_bytes+1)==expected &&
+        backing->calls().refusals==(units==2?1U:2U) && backing->extent()==ceiling,
+        "mounted pressure retry changed authority or exceeded its original ceiling");
+  }
+  const auto flush_callbacks=source_guard.flush_succeeded.load(std::memory_order_acquire)-initial_flushes;
+  require(flush_callbacks>=(units==2?2U:1U),"mounted pressure primer or retry missed explicit flush");
+  if(retained)require(retained->read("payload.bin",0,cut_bytes+1)==seed,"mounted pressure changed the held reader");
+  retained.reset();
+  // The failed and retried writes share the ceiling. Give handle cleanup its
+  // ordinary provider room for the independent close and reopen control.
+  backing->restore_growth();
+  exchange.request();
+  exchange.wait_for_acknowledgement();
+  const auto closed_sequence=view->snapshot().sequence();
+  external_origin_proof(session);
+  finish_session(session,mount);
+  MountedPressureOwnerReceipt receipt{};
+  std::ranges::copy(commit(),receipt.commit.begin());
+  receipt.source=GetCurrentProcessId();receipt.client=client;receipt.units=units;receipt.ceiling=ceiling;
+  receipt.before=2*unit;receipt.retired=units*unit;receipt.fences=after.fences-prior.fences;
+  receipt.remaining=(2-units)*unit;receipt.refusals=backing->calls().refusals;
+  receipt.sequence=closed_sequence;receipt.flush_callbacks=flush_callbacks;
+  write_retirement_record(fixture.root/retirement_pressure_owner,receipt);
+}
+
+void run_dense_retirement_pressure(const fs::path& executable) {
+  alignas(4096) std::array<std::byte,retirement_write_bytes> input{};
+  const auto primer=cut_data(retirement_seed_salt+retirement_seed_writes);
+  const auto retry=cut_data(retirement_seed_salt+retirement_seed_writes+1);
+  for(unsigned units=0;units<=retirement_total_units;++units) {
+    source_fixture::Events protocol(true);
+    const RetirementExchange exchange(true,protocol.token());
+    const auto client=GetCurrentProcessId();
+    source_fixture::Child source(executable,{
+        L"--dense-retirement-pressure-child",protocol.token(),std::to_wstring(client),std::to_wstring(units)},
+        flitzfs::ProcessBudget{128,2000,30000});
+    source.await(protocol,source_fixture::Phase::ready);
+    const auto process=source.process_id();
+    require(process&&process!=client,"mounted pressure source/client alias");
+    const Fixture fixture(process,FixtureKind::dense_retirement_pressure);
+    const auto mount=fixture.root/L"mount",path=mount/L"payload.bin";
+    mounted_identity(mount);
+    seed_mounted_retirement(path);
+    Handle file(CreateFileW(path.c_str(),GENERIC_WRITE,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
+        FILE_FLAG_NO_BUFFERING|FILE_FLAG_WRITE_THROUGH,nullptr));
+    checked(file.value!=INVALID_HANDLE_VALUE,"open uncached mounted pressure writer");
+    const auto request=[&](std::uint64_t offset) {
+      exchange.wait_for_request(source);
+      LARGE_INTEGER position{};
+      position.QuadPart=static_cast<LONGLONG>(offset);
+      checked(SetFilePointerEx(file.value,position,nullptr,FILE_BEGIN),"seek mounted pressure write");
+    };
+    const auto refused=[&] {
+      DWORD written=99;
+      SetLastError(ERROR_SUCCESS);
+      const auto accepted=WriteFile(file.value,input.data(),static_cast<DWORD>(input.size()),&written,nullptr);
+      const auto error=GetLastError();
+      require(!accepted && !written && error!=ERROR_SUCCESS,"mounted pressure write did not report a zero-byte refusal");
+      return error;
+    };
+    protocol.signal(source_fixture::Phase::written);
+    request(retirement_write_bytes);
+    std::ranges::copy(std::span(primer).first(input.size()),input.begin());
+    (void)flush_mounted_retirement_write(file,source,units,retirement_write_bytes,input);
+    exchange.acknowledge();
+    request(0);
+    std::ranges::copy(std::span(retry).first(input.size()),input.begin());
+    const auto first=refused();
+    exchange.acknowledge();
+    request(0);
+    DWORD second=ERROR_SUCCESS;
+    if(units==2)(void)flush_mounted_retirement_write(file,source,units,0,input);
+    else second=refused();
+    exchange.acknowledge();
+    exchange.wait_for_request(source);
+    file.reset();
+    exchange.acknowledge();
+    const auto ended=source.result();
+    require(ended.process_id==process&&ended.exit_confirmed&&!ended.timed_out&&!ended.cancelled&&!ended.exit_code&&
+        source.retirement_confirmed()&&source_fixture::cleanup_ok.load(),"mounted pressure source failed to retire");
+    require_removed(mount);
+    auto expected=cut_data(retirement_seed_salt+retirement_seed_writes-1);
+    std::ranges::copy(std::span(primer).first(input.size()),expected.begin()+input.size());
+    if(units==2)std::ranges::copy(input,expected.begin());
+    const auto verified=verify_retirement_reopen(fixture.root/L"dense-retirement.flfs",process,expected,true);
+    MountedPressureClientReceipt receipt{};
+    std::ranges::copy(commit(),receipt.commit.begin());
+    std::ranges::copy(verified.digest,receipt.digest.begin());
+    receipt.source=process;receipt.client=client;receipt.units=units;receipt.eof=verified.image_end;
+    receipt.checkpoint=verified.checkpoint;receipt.sequence=verified.sequence;receipt.first_error=first;
+    receipt.second_error=second;receipt.acknowledged=units==2?input.size():0;
+    write_retirement_record(fixture.root/retirement_pressure_client,receipt);
+    std::cout<<"mounted_dense_retirement_pressure source="<<process<<" units="<<units
+        <<" reopened_eof="<<verified.image_end<<" first_error="<<first<<" second_error="<<second
+        <<" acknowledged="<<receipt.acknowledged<<" independent_cpu=exact writable_reopen=exact retired=1\n";
   }
 }
 
@@ -3048,7 +3320,8 @@ int wmain(int argc,wchar_t** argv) {try {
   require_hosted_opt_in();require(argc>=2&&argc<=5,"explicit writable probe mode required");
   const std::wstring_view mode(argv[1]);
   if(mode==L"--run-dense-retirement-timing-ci"||mode==L"--run-dense-retirement-load-ci"||
-      mode==L"--run-dense-retirement-mixed-ci"||mode==L"--run-dense-retirement-write-ci") {
+      mode==L"--run-dense-retirement-mixed-ci"||mode==L"--run-dense-retirement-write-ci"||
+      mode==L"--run-dense-retirement-pressure-ci") {
     require(argc==2,"mounted retirement fixture arguments");
     (void)commit();
     const source_fixture::ControllerBudget controller_budget;
@@ -3057,20 +3330,23 @@ int wmain(int argc,wchar_t** argv) {try {
     const fs::path executable(std::wstring(path,n));
     if(mode==L"--run-dense-retirement-timing-ci")run_dense_retirement_mounted(executable);
     else if(mode==L"--run-dense-retirement-write-ci")run_dense_retirement_write(executable);
+    else if(mode==L"--run-dense-retirement-pressure-ci")run_dense_retirement_pressure(executable);
     else run_dense_retirement_load(executable,mode==L"--run-dense-retirement-mixed-ci");
     return 0;
   }
   if(mode==L"--dense-retirement-timing-child"||mode==L"--dense-retirement-load-child"||mode==L"--dense-retirement-mixed-child"||
-      mode==L"--dense-retirement-write-child") {
+      mode==L"--dense-retirement-write-child"||mode==L"--dense-retirement-pressure-child") {
     require(argc==5,"mounted retirement source arguments");
     auto kind=FixtureKind::dense_retirement;
     if(mode==L"--dense-retirement-load-child")kind=FixtureKind::dense_retirement_load;
     if(mode==L"--dense-retirement-mixed-child")kind=FixtureKind::dense_retirement_mixed;
     if(mode==L"--dense-retirement-write-child")kind=FixtureKind::dense_retirement_write;
+    if(mode==L"--dense-retirement-pressure-child")kind=FixtureKind::dense_retirement_pressure;
     const bool control_allowed=kind!=FixtureKind::dense_retirement;
     const auto units=(control_allowed&&std::wstring_view(argv[4])==L"0")?0:process_number(argv[4]);
     require((control_allowed&&!units)||units==1||units==retirement_total_units,"mounted retirement batch limit");
-    dense_retirement_mounted_source(argv[2],process_number(argv[3]),units,kind);
+    if(kind==FixtureKind::dense_retirement_pressure)dense_retirement_pressure_source(argv[2],process_number(argv[3]),units);
+    else dense_retirement_mounted_source(argv[2],process_number(argv[3]),units,kind);
     return 0;
   }
   if(mode==L"--run-dense-admission-sandbox") {

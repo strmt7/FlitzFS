@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 167,956 lines with no pending
+coverage. The current inventory has 504 files and 168,334 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1641,6 +1641,15 @@ for the full product criteria.
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
 | [Directory boundary control](../../tests/test_native_volume_file.cpp) | `0d11015cf23de6ae7d9c99518ce4824718b81e9a` | 1–6,494 | Compare a complete directory pair, a partial payload slot and a complete slot. Require the exact lower bound without backing I/O and independently reopen the subsequent allocation. |
+
+### Mounted retirement with a fixed provider ceiling
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Disposable Windows workflow](../../.github/workflows/ci.yml) | `5218e4b4ceba5045a24002ba2a62dcf398b04a84` | 1–707 | Run and reconcile the three new controls in the existing writable fixture and retain the actor receipts. |
+| [Mounted capacity control](../../tests/winfsp_write_probe.cpp) | `ac120e1ea26c02fc44e42e2a09efeab9c0670eb7` | 1–3,500 | Bound admitted growth while retaining the real provider, then compare pinned, partially funded and fully funded retries under the same ceiling. |
+| [Mounted pressure receipt verifier](../../tools/ci/verify_windows_write_probe.py) | `e0705c0d90bba8da05449259ac11cf639840862c` | 1–572 | Reconcile both actors, errors, retired bytes, fences and independent recovery across all arms. |
+| [Mounted pressure receipt controls](../../tools/ci/test_windows_write_probe.py) | `29c8b2d6ebd9a893c85b4088817f9a0579400e37` | 1–554 | Exercise the complete comparison and reject mismatched capacity, actor or recovery records. |
 
 ### Verification after review
 

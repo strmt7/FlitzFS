@@ -213,6 +213,8 @@ RETIREMENT_LOAD_CLIENT = struct.Struct(f"<40s64s{7 + 3 * RETIREMENT_LOAD_READS}Q
 RETIREMENT_MIXED_CLIENT = struct.Struct("<15Q")
 RETIREMENT_WRITE_OWNER = struct.Struct("<40s19Q")
 RETIREMENT_WRITE_CLIENT = struct.Struct("<40s64s14Q")
+RETIREMENT_PRESSURE_OWNER = struct.Struct("<40s11Q")
+RETIREMENT_PRESSURE_CLIENT = struct.Struct("<40s64s9Q")
 RETIREMENT_MIXED_EPOCHS = 3
 RETIREMENT_MIXED_READ_SPLIT = RETIREMENT_LOAD_READS // 2
 
@@ -467,13 +469,59 @@ def read_retirement_write(root: Path, commit: str) -> dict:
             "mounted aligned write arms differ or ran out of order")
     return {"schema": 1, "commit": commit, "profile": "dense-retirement-write", "complete": True, "arms": arms}
 
+def read_retirement_pressure_arm(root: Path, fixture: Path, commit: str) -> dict:
+    owned_fixture(root, fixture)
+    (owner_commit, source, client, units, ceiling, before, retired, fences, remaining, refusals, sequence,
+     callbacks) = retirement_record(fixture / "retirement-pressure-owner.bin", RETIREMENT_PRESSURE_OWNER)
+    (client_commit, digest, actor, observer, client_units, eof, checkpoint, recovered, first_error, second_error,
+     acknowledged) = retirement_record(fixture / "retirement-pressure-client.bin", RETIREMENT_PRESSURE_CLIENT)
+    require(owner_commit == client_commit == commit.encode("ascii"), "mounted pressure commit mismatch")
+    require((actor, observer, client_units) == (source, client, units) and source != client and
+            0 < source < 2**32 and 0 < client < 2**32 and fixture.name == f"flitzfs-retirement-pressure-{source}",
+            "mounted pressure actor mismatch")
+    require(units in (0, 1, 2) and 0 < ceiling <= eof <= CAP and ceiling % 65536 == 0 and
+            before == 131072 and retired == units * 65536 and remaining == before - retired and
+            fences == (2 if units else 0), "mounted pressure retirement capacity mismatch")
+    funded = units == 2
+    require(0 < first_error < 2**32 and second_error == (0 if funded else first_error) and
+            acknowledged == (4096 if funded else 0) and refusals == (1 if funded else 2),
+            "mounted pressure refusal and acknowledgement mismatch")
+    require(sequence == recovered and 0 < recovered < 2**63 and 0 < checkpoint < 2**63 and
+            callbacks >= (2 if funded else 1), "mounted pressure flush or recovery mismatch")
+    digest = digest.decode("ascii")
+    require(HEX.fullmatch(digest) is not None and digest != "0" * 64, "mounted pressure payload digest")
+    retired_fixture(fixture, eof)
+    return {"source_process": source, "client_process": client, "units": units, "provider_ceiling": ceiling,
+            "initial_shortfall": before, "retired_bytes": retired, "retirement_fences": fences,
+            "remaining_shortfall": remaining, "refusals": refusals, "first_error": first_error,
+            "second_error": second_error, "acknowledged_bytes": acknowledged, "reopened_eof": eof,
+            "recovered_checkpoint": checkpoint, "recovered_sequence": recovered, "payload_digest": digest,
+            "flush_callbacks": callbacks}
+
+def read_retirement_pressure(root: Path, commit: str) -> dict:
+    require(SHA.fullmatch(commit) is not None, "invalid mounted pressure source")
+    fixtures = sorted(root.glob("flitzfs-retirement-pressure-*"))
+    require(len(fixtures) == 3, "exactly three mounted pressure fixtures required")
+    arms = sorted((read_retirement_pressure_arm(root, fixture, commit) for fixture in fixtures), key=lambda arm: arm["units"])
+    require([arm["units"] for arm in arms] == [0, 1, 2] and
+            all(len({arm[key] for arm in arms}) == 1 for key in ("client_process", "provider_ceiling", "first_error")),
+            "mounted pressure arms do not share their initial control")
+    require(arms[0]["payload_digest"] == arms[1]["payload_digest"] != arms[2]["payload_digest"],
+            "mounted pressure arms recovered inconsistent payloads")
+    return {"schema": 1, "commit": commit, "profile": "dense-retirement-pressure", "complete": True, "arms": arms}
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", choices=sorted(PROFILES | {"ram-handoff", "dense-retirement", "dense-retirement-load",
-                                                               "dense-retirement-mixed", "dense-retirement-write"}), required=True)
+                                                               "dense-retirement-mixed", "dense-retirement-write",
+                                                               "dense-retirement-pressure"}), required=True)
     args = parser.parse_args()
     require(os.name == "nt", "native Windows support required")
     root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    if args.profile == "dense-retirement-pressure":
+        result = read_retirement_pressure(root, os.environ["GITHUB_SHA"])
+        print("Windows dense retirement pressure reconciliation: " + json.dumps(result, sort_keys=True))
+        return
     if args.profile == "dense-retirement-write":
         result = read_retirement_write(root, os.environ["GITHUB_SHA"])
         print("Windows dense retirement aligned write reconciliation: " + json.dumps(result, sort_keys=True))

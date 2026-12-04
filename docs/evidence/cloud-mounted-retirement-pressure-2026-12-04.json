@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "ebfc1086aa4ed4b4a5155501f636496c0cf6eef5",
+  "candidate_source_git_blobs": {
+    ".github/workflows/ci.yml": "5218e4b4ceba5045a24002ba2a62dcf398b04a84",
+    "tests/winfsp_write_probe.cpp": "ac120e1ea26c02fc44e42e2a09efeab9c0670eb7",
+    "tools/ci/test_windows_write_probe.py": "29c8b2d6ebd9a893c85b4088817f9a0579400e37",
+    "tools/ci/verify_windows_write_probe.py": "e0705c0d90bba8da05449259ac11cf639840862c"
+  },
+  "mounted_method": "Use three disposable ordinary-file mounts and one external Win32 client. Seed 12 writes, hold the last snapshot and explicitly flush a 4 KiB primer in the second sector. Freeze the test provider ceiling at the resulting EOF while retaining the ordinary provider's checks. Attempt a 4 KiB overwrite of the first sector, price its refused append and offer retirement with the earlier snapshot pinned, one unit funded or two units funded. Retry the same write under the same ceiling. Restore ordinary provider room for handle cleanup and independently reopen each payload before reconciling the source and client receipts.",
+  "portable_calibration": {
+    "failure_unit_bytes": 65536,
+    "provider_ceiling_bytes": 2883584,
+    "initial_shortfall_bytes": 131072,
+    "columns": ["funded_units_after_reader_release", "retired_bytes", "remaining_shortfall_bytes", "retry_refused"],
+    "rows": [[0, 0, 131072, true], [1, 65536, 65536, true], [2, 131072, 0, false]],
+    "independent_exact_recovery_arms": 3,
+    "raw_and_sanitized_reports_match": true,
+    "mounted_cap_wrapper_reports_match": true,
+    "report_sha256": "3000d17645211e2cfb5d85e3e2f755136bf0d89977543a3c20b9ac9da6aae7ab"
+  },
+  "local_validation": {
+    "python_receipt_controls_passed": 22,
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202.",
+    "filesystem_scope_check": "Passed."
+  },
+  "scope": "The calibration exercises the production CPU volume session on a RAM provider. A disposable Windows job must execute the matched Win32 campaign and retain its receipts. The provider ceiling applies through the measured writes and retirement, with ordinary room restored for close-time metadata. Sustained mounted workload, installed backing and default scheduling remain later qualification steps."
+}

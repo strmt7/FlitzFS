@@ -1891,6 +1891,22 @@ refusals. After freeing 64 KiB, the shortfall was 448 KiB at a 4 KiB
 failure unit and 576 KiB at a 64 KiB failure unit.
 [Second-refusal results](evidence/cloud-dense-retirement-retry-deferral-2026-12-04.json)
 
+### Exercise a fixed ceiling through mounted Win32 retries
+
+Run `--run-dense-retirement-pressure-ci` in the disposable writable job.
+The external client seeds each mount and flushes a second-sector primer
+while the owner holds the earlier reader. Cap the fixture provider at the
+observed EOF, leaving the ordinary provider admission checks active.
+Refuse the same 4 KiB write in all arms and price its 128 KiB shortfall.
+
+Keep the reader pinned in one arm. Offer one quiet retirement unit in the
+second arm and two in the third. The portable calibration preserved the
+original bytes in both refused retries and accepted the last arm under the
+same ceiling. The mounted verifier checks the actor receipts, the explicit
+flush, and the separate writable reopen. The fixture restores room for
+close-time metadata after measuring the retry.
+[Mounted fixture and portable calibration](evidence/cloud-mounted-retirement-pressure-2026-12-04.json)
+
 ### Compare pressure signals for proactive retirement
 
 Replay the pressure-retry time series. Train the maximum allocated slots
