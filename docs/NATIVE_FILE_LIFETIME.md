@@ -84,6 +84,12 @@ previous or complete new state. Earlier snapshots retain their immutable
 records, and independent CPU inspection can report unresolved lifetimes before
 a writable restart. [Indexed restart semantics](INDEXED_NATIVE_VOLUME.md#indexed-file-lifetimes)
 
+Once Close queues an already-retired inode, background reclamation can defer
+on a prepublication provider capacity refusal. The volume stays available,
+and a later admitted turn can retry when the provider has room. The selected
+checkpoint and outstanding work survive the refusal.
+[Background retirement capacity](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
+
 ## Internal namespace capability and compatibility
 
 The ordinary format remains FLTXNS01 with format field 1 and zero flags.

@@ -700,7 +700,13 @@ struct WinFspNativeWritable::Impl {
         return result;
       }
       if(reap) {
-        if(!session.reclaim_retired_inode())return {State::unchanged};
+        try {
+          if(!session.reclaim_retired_inode())return {State::unchanged};
+        }catch(const NativeFsError& error) {
+          if(!session.poisoned() && error.code()==NativeFsErrorCode::limit && error.append_demand() &&
+              !error.append_shortfall_bytes())return defer(Deferral::capacity);
+          throw;
+        }
         return {State::advanced,{session.retirement_pending()?Phase::publishing:Phase::idle},true};
       }
       if(discard_catalog) {

@@ -697,6 +697,10 @@ execution and mounted client behavior in the Windows hardware run.
    retirement in the Windows qualification trace.
    [Full lifetime capacity](../evidence/cloud-dense-lifecycle-reserve-2026-12-04.json) ·
    [Admission design](../NATIVE_CLEANUP_METADATA.md#funding-a-full-handle-lifetime)
+   The background reaper now treats a prepublication provider refusal as
+   a capacity deferral. Keep a foreground read between the refused and
+   admitted reaper turns, and check the published inode counters after
+   the provider can admit the remaining work.
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh

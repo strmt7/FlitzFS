@@ -66,7 +66,30 @@
       "exact_recoveries": 2,
       "report_sha256": "b4a81a505800c0fac053f477de3b46b52d7180c13753479aad610d1598da3dfe"
     },
-    "local_scope": "LLVM-MinGW 20261202 checked the exact changed fixture and shared SDK callback setup. The whole controller translation unit also includes a pre-existing std::atomic<shared_ptr> specialization unavailable in this MinGW standard library. The exact hosted MSVC run must execute the fixture."
+    "local_scope": "LLVM-MinGW 20261202 checked the exact changed fixture and shared SDK callback setup. The whole controller translation unit also includes a pre-existing std::atomic<shared_ptr> specialization unavailable in this MinGW standard library.",
+    "hosted_validation": {
+      "commit": "eab89aad6375f59c21fe9086dd4569e27f14c64f",
+      "workflow_run_id": 47409546966,
+      "job_id": 145309056034,
+      "native_ctest_passed": 259,
+      "volume_file_case_seconds": 4.92,
+      "artifact_id": 15881908841,
+      "artifact_sha256": "46fc20f4193f9a306e63eec475897fa87c0a1490012ffeb946831f71a8affc57",
+      "ctest_log_sha256": "3088b0b8ac8fd135ea5459e66e7c4f14a59fe506edb59b6bcf986b780d5c3dd9",
+      "columns": ["funded", "provider_ceiling_bytes", "sdk_success", "requires_offline", "restored_exact"],
+      "rows": [[false, 2883584, true, true, true], [true, 2883584, true, false, true]]
+    }
+  },
+  "background_retirement_capacity": {
+    "base_commit": "a5e9946f11e34fcc946890740923462437e9e3d9",
+    "source_git_blobs": {
+      "src/windows/winfsp_native.cpp": "e527823919b5dd73bec29147243d6fe365fd3ab1",
+      "tests/test_winfsp_controller.cpp": "c17206c0024ad88f1ac406f7966306b0652d69b7"
+    },
+    "method": "Queue a 65-extent retired inode, close and reopen writable, and cap the dense provider at EOF. Check that a prepublication provider refusal preserves the selected sequence and makes no backing writes. Allow foreground I/O during the capacity deferral, restore provider room and drain the queued inode in two turns. Independently reopen the surviving file.",
+    "portable_provider_ceiling_bytes": 10354688,
+    "raw_and_asan_ubsan_report_sha256": "867e50b63e6f624ebb06619ae8f8fe7259645d0b1bd8bcabb9c699acf16f06c3",
+    "local_scope": "The native storage calibration exercised the retry and the exact surviving state. LLVM-MinGW checked the extracted changed branch, fixture and shared SDK setup. The whole translation units require the supported Windows standard library. Hosted runtime qualification is pending."
   },
   "scope": "The modeled early allowance was selected using the matched operation trace. Installed-provider admission, multi-inode debt and automatic selection remain open. The native replay can observe refusal directly. The WinFsp bridge fences on a failed void Cleanup or Close."
 }

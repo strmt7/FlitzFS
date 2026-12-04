@@ -121,10 +121,12 @@ The modeled detached restart needed two additional units, so a deferred
 retirement design also needs a funded restart path.
 [Full handle lifetime capacity](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
 
-The driver-free SDK fixture checks the funded and unfunded paths at the same
-ceiling. It reconciles the dispatcher's success with the session's offline
-result, confirms teardown, and verifies the acknowledged bytes and timestamps
-after independent CPU reopen. [SDK bridge fixture](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
+The hosted driver-free SDK fixture passed both paths at the same ceiling.
+The SDK returned success in both cases. The unfunded session went offline
+and retained its prior timestamps. The funded session closed normally and
+recovered the new timestamps with the same acknowledged data.
+[SDK bridge evidence](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json) ·
+[Hosted native job](https://github.com/strmt7/FlitzFS/actions/runs/47409546966/job/145309056034)
 
 ## Bounded qualification
 
