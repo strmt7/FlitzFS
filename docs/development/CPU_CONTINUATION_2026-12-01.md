@@ -718,6 +718,7 @@ region slack or cross-region dependencies use the recovered capacity.
 [Spread-edit control](../evidence/cloud-retirement-spread-2026-12-04.json) ·
 [Published root census](../evidence/cloud-published-range-census-2026-12-04.json) ·
 [Mapped ownership census](../evidence/cloud-retirement-map-census-2026-12-04.json) ·
+[Read-denial shadow](../evidence/cloud-retirement-window-shadow-2026-12-04.json) ·
 [Architecture experiment](../architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#5-measure-independently-reclaimable-regions-in-the-existing-trace)
 
 1. Freeze input hashes and extent order for held-out related, unrelated,

@@ -1417,6 +1417,17 @@ range preserves its logical mapping. Compare the same replays and their
 durable digests. [Allocation-map instrumentation](evidence/cloud-retirement-map-census-profile-2026-12-04.patch) ·
 [Mapped ownership evidence](evidence/cloud-retirement-map-census-2026-12-04.json)
 
+For the read-denial shadow, apply its patch after the allocation-map patch
+and repeat the same 18 runs. For each run, reopen independent retained and
+current backing copies through a read-only provider. Refuse reads that
+intersect mapped windows outside the two frame inventories. Require
+zero refusals on both exact readbacks and a refusal on the control that
+hides the current paged root controls. Match the baseline settlement
+counters and final durable digest. This fixture covers steady paired
+roots. Interrupted selectors and allocation transitions need separate
+cuts. [Read-denial instrumentation](evidence/cloud-retirement-window-shadow-profile-2026-12-04.patch) ·
+[Read-denial evidence](evidence/cloud-retirement-window-shadow-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

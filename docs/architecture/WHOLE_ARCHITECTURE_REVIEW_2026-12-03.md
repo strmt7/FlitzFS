@@ -464,6 +464,15 @@ The shadow placement experiment can use these measured ownership and
 lifetime costs when comparing local retirement with whole-image rotation.
 [Mapped ownership census](../evidence/cloud-retirement-map-census-2026-12-04.json)
 
+The read-denial shadow made those 37–112 windows unavailable on each of
+two independent RAM copies. Both the retained and current snapshots
+reopened and returned exact bytes in all 18 replays. Denying the required
+root windows refused reopen in every control. The allocator state stayed
+fixed during the shadow. Before considering a writable change, repeat
+the denial test across interrupted root and outer-selector transitions,
+and account for unretired ranges in the allocation map.
+[Read-denial shadow](../evidence/cloud-retirement-window-shadow-2026-12-04.json)
+
 Run the next experiment without adding a format capability. Record the
 protected size and reachability interval of each copied record and the
 last retained checkpoint to reference it. Include a shared base once per

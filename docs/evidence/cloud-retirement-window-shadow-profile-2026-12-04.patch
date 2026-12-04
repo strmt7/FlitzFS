@@ -1,0 +1,98 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -0,0 +1 @@
++#include <set>
+@@ -390,0 +392,88 @@
++class ShadowUnavailableWindows final:public StoreByteIo {
++ public:
++  ShadowUnavailableWindows(std::shared_ptr<StoreByteIo> image,std::set<std::uint64_t> windows)
++      :image_(std::move(image)),windows_(std::move(windows)) {}
++  std::uint64_t extent() const override{return image_->extent();}
++  StoreIoContract contract() const noexcept override{return image_->contract();}
++  void verify_backing() const override{image_->verify_backing();}
++  void read_exact(std::uint64_t at,std::span<std::byte> bytes) const override {
++    if(at>extent() || bytes.size()>extent()-at)throw std::runtime_error("shadow read exceeds its backing");
++    if(!bytes.empty()) {
++      const auto blocked=windows_.lower_bound(at/kStoreCommitUnit);
++      if(blocked!=windows_.end() && *blocked<=(at+bytes.size()-1)/kStoreCommitUnit) {
++        ++refused_reads_;
++        throw std::runtime_error("shadow window is unavailable");
++      }
++    }
++    image_->read_exact(at,bytes);
++  }
++  std::uint64_t refused_reads() const noexcept{return refused_reads_;}
++  void write_exact(std::uint64_t,std::span<const std::byte>) override{refuse_writes();}
++  void admit_write(std::uint64_t) override{refuse_writes();}
++  void flush() override{refuse_writes();}
++ protected:
++  bool allows_writer() const noexcept override{return false;}
++ private:
++  [[noreturn]] static void refuse_writes(){throw std::runtime_error("shadow backing is read only");}
++  std::shared_ptr<StoreByteIo> image_;
++  std::set<std::uint64_t> windows_;
++  mutable std::uint64_t refused_reads_=0;
++};
++
++void check_unavailable_windows(const NamedCorpusFixture& corpus,const NativeVolumeHeadInfo& head,
++    const NativeFilesystemSnapshot& pinned,const NativeFilesystemSnapshot& current,
++    const std::shared_ptr<DenseTailRam>& before,const DenseTailRam& after,
++    std::span<const EditedFile> initial,std::span<const EditedFile> expected,std::string_view retired_prefix) {
++  require(!head.degraded && !pinned.storage_info().degraded_root && !current.storage_info().degraded_root,
++      "window shadow requires paired outer and inner roots");
++  const auto capacity=head.selection.storage.maximum_physical_bytes;
++  const auto start=kNativeVolumeFileImageOffset+(head.selection.epoch%2?0:capacity);
++  std::set<std::uint64_t> reachable;
++  const auto include=[&](std::uint64_t offset,std::uint64_t bytes) {
++    for(auto window=(start+offset)/kStoreCommitUnit;window<=(start+offset+bytes-1)/kStoreCommitUnit;++window)
++      reachable.insert(window);
++  };
++  const auto add=[&](const auto& snapshot) {
++    const auto layout=detail::PagedPhysicalInspection::visit(snapshot,[&](const auto& record) {
++      detail::PagedPhysicalInspection::visit_record_ranges(record,include);
++    });
++    include(0,layout.root_region_bytes);
++    return layout.root_region_bytes;
++  };
++  add(pinned);
++  const auto root_bytes=add(current);
++  const auto copy=DenseTailRam::replay(after);
++  const auto old_dense=detail::DenseVolumeBacking::open(before,false,true);
++  const auto current_dense=detail::DenseVolumeBacking::open(copy,false,true);
++  old_dense->verify_read_allocation();
++  current_dense->verify_read_allocation();
++  std::set<std::uint64_t> blocked;
++  for(std::uint64_t offset=0;offset<current_dense->allocated_extent(start,capacity);offset+=kStoreCommitUnit) {
++    const auto window=(start+offset)/kStoreCommitUnit;
++    if(!reachable.contains(window) && current_dense->mapped_bytes(start+offset,kStoreCommitUnit))
++      blocked.insert(window);
++  }
++  require(!blocked.empty(),"window shadow found no mapped historical windows");
++  auto unavailable_old=std::make_shared<ShadowUnavailableWindows>(old_dense,blocked);
++  const auto independent_old=NativeVolumeFile::inspect(unavailable_old,head.selection.volume_identity);
++  require(independent_old.filesystem().storage_info().generation==pinned.storage_info().generation,
++      "window shadow reopened a different retained checkpoint");
++  check_exact(corpus,independent_old.filesystem(),initial);
++  auto unavailable_current=std::make_shared<ShadowUnavailableWindows>(current_dense,blocked);
++  const auto independent_current=NativeVolumeFile::inspect(unavailable_current,head.selection.volume_identity);
++  require(independent_current.filesystem().storage_info().generation==current.storage_info().generation,
++      "window shadow reopened a different current checkpoint");
++  check_exact(corpus,independent_current.filesystem(),expected,retired_prefix);
++  require(!unavailable_old->refused_reads() && !unavailable_current->refused_reads(),
++      "byte-exact CPU reopen attempted to read a denied historical window");
++  std::set<std::uint64_t> controls;
++  for(std::uint64_t offset=0;offset<root_bytes;offset+=kStoreCommitUnit)
++    controls.insert((start+offset)/kStoreCommitUnit);
++  auto invalid=std::make_shared<ShadowUnavailableWindows>(current_dense,std::move(controls));
++  bool failed=false;
++  try{(void)NativeVolumeFile::inspect(invalid,head.selection.volume_identity);}
++  catch(const NativeFsError&){failed=true;}
++  require(failed && invalid->refused_reads(),"required root windows did not exercise the shadow filter");
++  std::cerr<<"shadow deny_windows="<<blocked.size()<<" retained_exact=1 current_exact=1 required_control_refused=1\n";
++}
++
+@@ -746,0 +836 @@
++    const auto retained_durable=DenseTailRam::replay(*backing);
+@@ -776,0 +867,2 @@
++    check_unavailable_windows(corpus,session.volume_info(),*retained,session.snapshot(),retained_durable,
++        *backing,original,expected,retired_prefix);

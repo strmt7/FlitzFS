@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-04",
+  "source_commit": "c3918c8305ad9441d233abdf7a0032c59c11de6f",
+  "map_receipt": "cloud-retirement-map-census-2026-12-04.json",
+  "instrumentation": "docs/evidence/cloud-retirement-window-shadow-profile-2026-12-04.patch",
+  "instrumentation_sha256": "83ce166b05207ab4a1431424160d81105ed6428b8323d169d5da389e7b8b8592",
+  "counterfactual": "A read-only provider over each independent RAM copy throws on any read intersecting a denied virtual window. The deny set contains mapped windows that the current and retained frame walks do not reference.",
+  "result": "Both snapshots reopen and reproduce their expected bytes with zero denied reads. Deliberately denying the required current paged root controls provokes a refused read and prevents reopen in every case. The ordinary publication measurements and final durable digests match the unfiltered controls.",
+  "scope": "Steady paired outer and paged roots. The shadow changes neither allocation state nor writes on the joined backing. Independent fault-cut selection and allocation tests remain necessary before using a window census for reclamation.",
+  "cases": [
+    {
+      "case": "go.4096.all.grouped",
+      "denied_64_kib_windows": 50,
+      "durable_blake3": "c235eeff5cc9669285555dcc651e4db25f4876a1d0eb61c16f2e0e8c1d43e58c"
+    },
+    {
+      "case": "go.4096.expire.grouped",
+      "denied_64_kib_windows": 44,
+      "durable_blake3": "3688566b027ab88a502da69895350862617928142f90c170249bb620baf78775"
+    },
+    {
+      "case": "go.4096.keep.grouped",
+      "denied_64_kib_windows": 37,
+      "durable_blake3": "b09f998503d9d7223447bcd19d06aae03221419a9f1ef8fca8a7e9559f97bdef"
+    },
+    {
+      "case": "go.65536.all.grouped",
+      "denied_64_kib_windows": 112,
+      "durable_blake3": "0a62c0105ede437ea1f07fecbdd3d65fe17a3f2447325c92717896ec8ffc0efb"
+    },
+    {
+      "case": "go.65536.expire.grouped",
+      "denied_64_kib_windows": 86,
+      "durable_blake3": "0820d0660e7963c660f0148c839d4c54071e17a3c1c754049d67ded658c23f84"
+    },
+    {
+      "case": "go.65536.keep.grouped",
+      "denied_64_kib_windows": 62,
+      "durable_blake3": "a16ce0fd8325a73488c79d5f9866e7977cd03199802e1f7c7b4f42393825f5aa"
+    },
+    {
+      "case": "postgres.4096",
+      "denied_64_kib_windows": 47,
+      "durable_blake3": "4e401afa89f1e25c642ddbabf5aa26c17577ff891e37138801dbeb7c6c4d6513"
+    },
+    {
+      "case": "postgres.65536",
+      "denied_64_kib_windows": 76,
+      "durable_blake3": "f0da1aaa964d62870be7ce1f95574e97d851488a678d72c06ad965ef27d5fa91"
+    },
+    {
+      "case": "spread-pilot.4096.earlier.local",
+      "denied_64_kib_windows": 50,
+      "durable_blake3": "4bc0c22e449bafe1d93037584dfeff1abc684f8f527dbf871ef6f67d1145e417"
+    },
+    {
+      "case": "spread-pilot.4096.earlier.spread",
+      "denied_64_kib_windows": 53,
+      "durable_blake3": "a057a2fb371fe41004e946edb4b921516317bc372d16511ad666a81d0ec76be9"
+    },
+    {
+      "case": "spread-pilot.4096.expire.local",
+      "denied_64_kib_windows": 44,
+      "durable_blake3": "51b4e98161156007f716b3e47834728c73483ee87044f4568666fa86812945e1"
+    },
+    {
+      "case": "spread-pilot.4096.expire.spread",
+      "denied_64_kib_windows": 47,
+      "durable_blake3": "9d3ea8b70ec84123c0b86ffcb0360d2b560eb92f37153e67f1f86cf4d908e36e"
+    },
+    {
+      "case": "spread-pilot.65536.earlier.local",
+      "denied_64_kib_windows": 112,
+      "durable_blake3": "f30b473d2ca4309fef03e3bc611f660882b6ea15bf919a3e6e4703b017f8a0d4"
+    },
+    {
+      "case": "spread-pilot.65536.earlier.spread",
+      "denied_64_kib_windows": 108,
+      "durable_blake3": "73ce2df7e3d8ed7ac22d7f7d765722b21baf8253d39560a8c1d548ef13d39e3f"
+    },
+    {
+      "case": "spread-pilot.65536.expire.local",
+      "denied_64_kib_windows": 86,
+      "durable_blake3": "5bf14d3137f08fab591b0fb8f43eed0c87455e2f617de81ee5497d96e5b70c80"
+    },
+    {
+      "case": "spread-pilot.65536.expire.spread",
+      "denied_64_kib_windows": 82,
+      "durable_blake3": "859c96be9f1d4fe1dd3acbb295cdade8ece3e2f396a45d346477a57c06300b4d"
+    },
+    {
+      "case": "sqlite.4096",
+      "denied_64_kib_windows": 55,
+      "durable_blake3": "e0502b9bd8735084f2eec6827ba0507e0517de4da3ade1db87c641101ac8c3f8"
+    },
+    {
+      "case": "sqlite.65536",
+      "denied_64_kib_windows": 76,
+      "durable_blake3": "805196027738e287130e8526e34154983c9a353e32e8ccaa1c1a3640bb3a8a84"
+    }
+  ]
+}
