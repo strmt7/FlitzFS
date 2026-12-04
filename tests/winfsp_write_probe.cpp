@@ -1510,8 +1510,7 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
         (load.schedule.origin>=now||now-load.schedule.origin<=timer.frequency()),"mounted retirement schedule binding");
     timer.wait_until(load.schedule.origin);
   }
-  const auto advance=[&](RetirementLoadInterval* window=nullptr) {
-    const auto deadline=RetirementClock::now()+std::chrono::seconds(2);
+  const auto advance=[&](RetirementClock::time_point deadline,RetirementLoadInterval* window=nullptr) {
     for(;;) {
       ++observed.sequence;
       observed.captured_ms+=1000;
@@ -1527,36 +1526,55 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
       Sleep(1);
     }
   };
+  const auto foreground_deferred=[&](const flitzfs::WinFspMaintenanceResult& result) {
+    if(!scheduled || result.progress.deferral!=flitzfs::NativeMaintenanceDeferral::foreground)return false;
+    ++load.busy_turns;
+    Sleep(1);
+    return true;
+  };
   const auto batches=units?retirement_total_units/units:0;
   for(unsigned batch=0;batch<batches;++batch) {
     using Progress=flitzfs::NativeDenseInteriorRetirementProgress;
-    offer.maximum_work=8;
-    for(unsigned turn=0;;++turn) {
-      require(turn<64,"mounted retirement census turn limit");
-      const auto step=advance().first.dense_interior_retirement;
-      require(step && step->progress==Progress::pending,"mounted retirement census was refused");
+    const auto deadline=RetirementClock::now()+std::chrono::seconds(2);
+    bool committed=false;
+    for(unsigned turn=0;turn<64 && RetirementClock::now()<deadline;++turn) {
+      stage=112;
+      offer.maximum_work=8;
+      const auto census=advance(deadline).first;
+      if(foreground_deferred(census))continue;
+      const auto& scanned=census.dense_interior_retirement;
+      require(scanned && scanned->progress==Progress::pending,"mounted retirement census was refused");
       ++load.scan_turns;
-      load.scan_work+=step->work_used;
-      if(!step->work_used)break;
+      load.scan_work+=scanned->work_used;
+      if(scanned->work_used)continue;
+      offer.maximum_work=9;
+      stage=113;
+      observer->start(*view);
+      std::pair<flitzfs::WinFspMaintenanceResult,std::uint64_t> outcome;
+      try {outcome=advance(deadline,scheduled?&load.turns[batch].turn:nullptr);}
+      catch(...) {observer->finish();throw;}
+      const auto& [result,elapsed]=outcome;
+      const auto timed=observer->finish();
+      if(foreground_deferred(result)) {
+        // Admission can observe a read after taking the owner lock. It
+        // clears the census, so the next offer must start the census afresh.
+        require(!timed.count,"foreground retirement deferral followed a provider fence");
+        continue;
+      }
+      const auto& step=result.dense_interior_retirement;
+      require(step && step->progress==Progress::complete && step->retired_mapped_bytes==units*flitzfs::kStoreCommitUnit &&
+          timed.count==2 && timed.flush_ns[0] && timed.flush_ns[1],
+          "mounted retirement did not publish its matched directory batch");
+      stage=114;
+      if(scheduled)load.turns[batch].flushes=timed.flush_windows;
+      else reads.wait_for_acknowledgement();
+      receipt.retired+=step->retired_mapped_bytes;
+      receipt.fences+=timed.count;
+      receipt.turns[batch]={timed.flush_ns,elapsed,timed.wait_lower_bound_ns};
+      committed=true;
+      break;
     }
-    offer.maximum_work=9;
-    stage=113;
-    observer->start(*view);
-    std::pair<flitzfs::WinFspMaintenanceResult,std::uint64_t> outcome;
-    try {outcome=advance(scheduled?&load.turns[batch].turn:nullptr);}
-    catch(...) {observer->finish();throw;}
-    const auto& [result,elapsed]=outcome;
-    const auto timed=observer->finish();
-    const auto step=result.dense_interior_retirement;
-    require(step && step->progress==Progress::complete && step->retired_mapped_bytes==units*flitzfs::kStoreCommitUnit &&
-        timed.count==2 && timed.flush_ns[0] && timed.flush_ns[1],
-        "mounted retirement did not publish its matched directory batch");
-    stage=114;
-    if(scheduled)load.turns[batch].flushes=timed.flush_windows;
-    else reads.wait_for_acknowledgement();
-    receipt.retired+=step->retired_mapped_bytes;
-    receipt.fences+=timed.count;
-    receipt.turns[batch]={timed.flush_ns,elapsed,timed.wait_lower_bound_ns};
+    require(committed,"mounted retirement batch census or admission deadline");
   }
   require(backing->extent()==initial_end,"mounted retirement changed the provider EOF");
   const auto pre_edit_flushes=source_guard.flush_succeeded.load(std::memory_order_acquire);
@@ -1731,7 +1749,18 @@ void run_dense_retirement_load_arm(const fs::path& executable,unsigned units,Ret
     checked(SetFilePointerEx(file.value,start,nullptr,FILE_BEGIN),"seek scheduled mounted read");
     DWORD transferred=0;
     sample.read.begin=retirement_tick();
-    checked(ReadFile(file.value,output.data(),read_bytes,&transferred,nullptr),"scheduled mounted ReadFile");
+    if(!ReadFile(file.value,output.data(),read_bytes,&transferred,nullptr)) {
+      const auto error=GetLastError();
+      file.reset();
+      const auto source_wait=WaitForSingleObject(source.result_event(),100);
+      if(source_wait!=WAIT_OBJECT_0)source.request_cancel();
+      const auto ended=source.result();
+      throw std::system_error(static_cast<int>(error),std::system_category(),
+          "scheduled mounted ReadFile index="+std::to_string(i)+" units="+std::to_string(units)+
+          " source_wait="+std::to_string(source_wait)+" source_stage="+std::to_string(ended.exit_code>>16U)+
+          " source_detail="+std::to_string(ended.exit_code&0xffffU)+
+          " source_confirmed="+std::to_string(ended.exit_confirmed));
+    }
     sample.read.end=retirement_tick();
     require(transferred==output.size()&&std::ranges::equal(output,std::span(expected).subspan(sample.offset,read_bytes)),
         "scheduled mounted read changed requested bytes");

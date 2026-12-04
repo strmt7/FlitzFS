@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "11ff51cfab2c0a73811afde8354e11046767079e",
+  "candidate_source_git_blobs": {
+    "tests/test_winfsp_controller.cpp": "4c1d44cf46828ab6433efd36bf26d03832fbaa31",
+    "tests/winfsp_write_probe.cpp": "cb6c6febefa008e517bb1874aa75cf97504b373c"
+  },
+  "observed_failure": {
+    "source_commit": "1948cd8c9a11e3b9607debb7bed02ecf86fcda8a",
+    "workflow_run": 47360444556,
+    "attempt": 1,
+    "writable_basic_job": 145152648394,
+    "result": "Both aligned timing arms completed. The scheduled foreground-only arm completed all 128 reads. The next arm failed in ReadFile with an aborted operation.",
+    "observed_detail": "The parent log preserved its own error and omitted the source exit stage. The aborted operation therefore has no confirmed source cause.",
+    "retry": "Requested a retry of the failed job on the original source."
+  },
+  "examined_code_path": {
+    "controller": "A read can enter before the controller's second foreground check. An explicit foreground deferral clears the caller's census and returns without committing a batch.",
+    "probe": "The earlier scheduled fixture retried a busy lock and treated a foreground deferral as a missing result. The revised fixture records both kinds of offers and rebuilds the census under the same deadline.",
+    "publication": "The callback fixture defers a fully prepared offer, checks zero backing reads and writes at that offer, and requires positive work from the restarted census before the two publication fences.",
+    "diagnostics": "A failed client read closes its handle and records the request index, arm, original Win32 error and supervised source exit. It leaves the trial failed."
+  },
+  "local_validation": {
+    "windows_source": "Both changed fixtures passed AMD64 syntax and documentation checks with LLVM-MinGW 20261202 and the same compile-only SDK declarations as the preceding mixed replay.",
+    "python_verifier_cases_passed": 18,
+    "portable_raw_arms_passed": 9,
+    "portable_arms_with_prepared_census_reset": 6,
+    "portable_exact_checks": "Discarding the prepared census issued zero I/O. It then restarted with positive work and recovered the same batch, held snapshot and flushed data through an independent read and writable reopen."
+  },
+  "scope": "The Linux control exercises native storage census state. Windows callbacks, real foreground deferrals and mixed Win32 timings require the exact candidate's hosted run."
+}

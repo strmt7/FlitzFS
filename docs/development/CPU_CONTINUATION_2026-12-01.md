@@ -624,9 +624,14 @@ execution and mounted client behavior in the Windows hardware run.
    ordinary read and write latency samples. Follow with sustained allocation
    cycles and independently scheduled writes that can overlap retirement on
    the installed backing.
+   A later short scheduled replay aborted one read. Keep failed client I/O
+   visible and capture the source exit. Recheck that a foreground deferral
+   discards the prepared census before any backing I/O and that a fresh
+   census can publish the same retirement batch within its deadline.
    [Scheduled read protocol](../BENCHMARK_PROTOCOL.md#replay-scheduled-reads-during-interior-reclamation) ·
    [Hosted scheduled read evidence](../evidence/cloud-mounted-retirement-load-2026-12-04.json) ·
-   [Mixed replay source and local checks](../evidence/cloud-mounted-retirement-mixed-2026-12-04.json)
+   [Mixed replay source and local checks](../evidence/cloud-mounted-retirement-mixed-2026-12-04.json) ·
+   [Foreground deferral controls](../evidence/cloud-mounted-retirement-foreground-deferral-2026-12-04.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 

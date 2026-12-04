@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 166,949 lines with no pending
+coverage. The current inventory has 504 files and 166,997 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1568,6 +1568,13 @@ for the full product criteria.
 | --- | --- | ---: | --- |
 | [Indexed name audit](../../src/native_name_index.cpp) | `94ac9b3ecb9f071feb8f9a851e5fd0e4063a96df` | 1–819 | Reuse the initial directory batch within the audit scope and lend a distinct batch to each nested walk. Keep the existing lookahead, ordered traversal and consecutive inode read windows. |
 | [Name audit controls](../../tests/test_native_name_index.cpp) | `6b4e64856efd8556aaef02348b4464eece5f3cb3` | 1–381 | Read a multi-page sibling from the first outer callback and verify the outer name, order and read window after returning. |
+
+### Foreground deferral during mounted retirement
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Mounted retirement probe](../../tests/winfsp_write_probe.cpp) | `cb6c6febefa008e517bb1874aa75cf97504b373c` | 1–3,067 | Rebuild a cleared census within one bounded batch and preserve the original read error with the source exit stage. |
+| [WinFsp callback control](../../tests/test_winfsp_controller.cpp) | `4c1d44cf46828ab6433efd36bf26d03832fbaa31` | 1–6,119 | Defer a prepared retirement before backing I/O, require renewed census work, and recheck both fences and the queued read. |
 
 ### Verification after review
 

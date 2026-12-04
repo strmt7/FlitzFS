@@ -1720,6 +1720,13 @@ boundaries, counts the requests whose `ReadFile` interval overlaps an owner
 turn, and confirms exact payload agreement and mount cleanup. The earlier
 aligned probe measures callback queue timing.
 
+A foreground read can arrive after the owner lock is taken and defer the
+retirement offer. Count these offers with lock-busy offers. Start a fresh
+census within the same batch deadline when a foreground deferral clears it.
+Keep the original arrival schedule. A failed read still fails the trial and
+records its request index and the supervised source exit.
+[Aborted read and admission controls](evidence/cloud-mounted-retirement-foreground-deferral-2026-12-04.json)
+
 The first hosted run reconciled the three binary records from each arm and
 verified all 384 reads. Both retirement arms released 128 KiB and recovered the
 same payload as the foreground control. The longest `ReadFile` in each

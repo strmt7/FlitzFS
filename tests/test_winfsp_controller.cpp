@@ -1572,10 +1572,7 @@ void dense_retirement_callback_timing(const DenseTailRam& seed,StoreIdentity vol
         backing->bytes.read_calls==original_reads,"continued retirement observation reached backing I/O");
     observed.continued=false;
 
-    const auto flushes=backing->bytes.flushes;
-    unsigned queued=0;
-    std::int64_t longest_read_ns=0,longest_turn_ns=0,wait_lower_bound_ns=0;
-    for(unsigned transaction=0;transaction<goal_units/units;++transaction) {
+    const auto prepare_census=[&] {
       offer.maximum_work=8;
       for(unsigned turn=0;;++turn) {
         require(turn<64,"retirement timing scan did not reach its confirmation turn");
@@ -1583,6 +1580,27 @@ void dense_retirement_callback_timing(const DenseTailRam& seed,StoreIdentity vol
         require(step.dense_interior_retirement && !step.dense_interior_quote &&
             step.dense_interior_retirement->progress==Progress::pending,"retirement scan did not suspend before its fences");
         if(!step.dense_interior_retirement->work_used)break;
+      }
+    };
+    const auto flushes=backing->bytes.flushes;
+    unsigned queued=0;
+    std::int64_t longest_read_ns=0,longest_turn_ns=0,wait_lower_bound_ns=0;
+    for(unsigned transaction=0;transaction<goal_units/units;++transaction) {
+      prepare_census();
+      if(!transaction) {
+        const auto writes=backing->bytes.calls,reads=backing->bytes.read_calls;
+        offer.maximum_work=9;
+        observed.foreground_pending=true;
+        const auto deferred_publish=advance();
+        require(deferred_publish.progress.deferral==NativeMaintenanceDeferral::foreground &&
+            !deferred_publish.dense_interior_retirement && backing->bytes.calls==writes && backing->bytes.read_calls==reads,
+            "foreground offer crossed the prepared retirement boundary");
+        observed.foreground_pending=false;
+        offer.maximum_work=8;
+        const auto restarted=advance().dense_interior_retirement;
+        require(restarted && restarted->progress==Progress::pending && restarted->work_used,
+            "deferred publication retained a stale retirement census");
+        prepare_census();
       }
       std::promise<void> start_read;
       auto ready=start_read.get_future();
@@ -1649,7 +1667,8 @@ void dense_retirement_callback_timing(const DenseTailRam& seed,StoreIdentity vol
         <<" retired_bytes="<<goal_units*kStoreCommitUnit
         <<" fences="<<fences<<" queued_reads="<<queued<<" uncontended_read_ns="<<idle_read_ns
         <<" maximum_callback_ns="<<longest_read_ns<<" maximum_turn_ns="<<longest_turn_ns
-        <<" wait_lower_bound_ns="<<wait_lower_bound_ns<<" terminal_failure_control="<<(units==goal_units)<<" exact=1\n";
+        <<" wait_lower_bound_ns="<<wait_lower_bound_ns<<" foreground_restart=1"
+        <<" terminal_failure_control="<<(units==goal_units)<<" exact=1\n";
   }
 }
 void dense_file_reclaim_shadow(bool measure_provider) {
