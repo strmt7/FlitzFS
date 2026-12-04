@@ -1417,27 +1417,15 @@ class RetirementExchange final {
   std::array<source_fixture::Handle,2> events_;
 };
 
-class MountedPressureBacking final:public flitzfs::StoreByteIo,public flitzfs::detail::DenseFileTailIo {
+class MountedPressureObserver final:public flitzfs::detail::VolumeFileObserver {
  public:
   struct Calls {
     std::uint64_t reads=0,writes=0,admissions=0,fences=0,refusals=0;
     bool operator==(const Calls&) const=default;
   };
-  explicit MountedPressureBacking(std::shared_ptr<flitzfs::StoreByteIo> file)
-      :file_(std::move(file)),tail_(dynamic_cast<flitzfs::detail::DenseFileTailIo*>(file_.get())) {
-    require(tail_!=nullptr,"pressure fixture requires an ordinary dense file provider");
-  }
-  std::uint64_t extent() const override {return file_->extent();}
-  flitzfs::StoreIoContract contract() const noexcept override {return file_->contract();}
-  bool concurrent_reads_supported() const noexcept override {return file_->concurrent_reads_supported();}
-  std::uint64_t content_revision() const override {return file_->content_revision();}
-  bool backing_degraded() const noexcept override {return file_->backing_degraded();}
-  void verify_backing() const override {file_->verify_backing();}
-  std::uint64_t cap_growth_at_eof() {
-    const auto end=file_->extent();
+  void cap_growth(std::uint64_t end) {
     std::uint64_t open=UINT64_MAX;
     require(end && cap_.compare_exchange_strong(open,end),"pressure ceiling was already applied");
-    return end;
   }
   void restore_growth() {
     require(cap_.exchange(UINT64_MAX)!=UINT64_MAX,"pressure ceiling was never applied");
@@ -1445,44 +1433,25 @@ class MountedPressureBacking final:public flitzfs::StoreByteIo,public flitzfs::d
   Calls calls() const noexcept {
     return {reads_.load(),writes_.load(),admissions_.load(),fences_.load(),refusals_.load()};
   }
-  void read_exact(std::uint64_t offset,std::span<std::byte> bytes) const override {
-    ++reads_;
-    file_->read_exact(offset,bytes);
-  }
-  void write_exact(std::uint64_t offset,std::span<const std::byte> bytes) override {
+  std::optional<std::uint64_t> growth_ceiling() const noexcept override {
     const auto cap=cap_.load();
-    require(offset<=cap && bytes.size()<=cap-offset,"write exceeded the mounted fixture ceiling");
-    ++writes_;
-    file_->write_exact(offset,bytes);
+    if(cap==UINT64_MAX)return {};
+    return cap;
   }
-  void admit_write(std::uint64_t end) override {
+  void before_growth_admission(bool refused) noexcept override {
     ++admissions_;
-    if(end>cap_.load()) {
-      ++refusals_;
-      throw std::runtime_error("mounted fixture provider ceiling");
-    }
-    file_->admit_write(end);
+    if(refused)++refusals_;
   }
-  void flush() override {
-    file_->flush();
-    ++fences_;
+  void before_read() noexcept override {++reads_;}
+  void before_write(std::uint64_t offset,std::size_t bytes) override {
+    const auto cap=cap_.load();
+    require(offset<=cap && bytes<=cap-offset,"write exceeded the mounted fixture ceiling");
+    ++writes_;
   }
-  std::optional<std::uint64_t> allocated_file_bytes(std::uint64_t expected_end) const override {
-    return tail_->allocated_file_bytes(expected_end);
-  }
-  std::optional<std::uint64_t> observe_growth_end(std::uint64_t expected_end) const override {
-    const auto real_ceiling=tail_->observe_growth_end(expected_end);
-    if(!real_ceiling)return {};
-    return (std::min)(*real_ceiling,cap_.load());
-  }
-  void shorten_file(std::uint64_t expected_end,std::uint64_t retained_end) override {
-    tail_->shorten_file(expected_end,retained_end);
-  }
+  void after_flush() noexcept override {++fences_;}
+  void before_reclaim(std::uint64_t,std::uint64_t) override {throw std::runtime_error("unexpected sparse reclamation");}
  private:
-  const std::shared_ptr<flitzfs::StoreByteIo> file_;
-  flitzfs::detail::DenseFileTailIo* const tail_;
-  std::atomic<std::uint64_t> cap_{UINT64_MAX},writes_{0},admissions_{0},fences_{0},refusals_{0};
-  mutable std::atomic<std::uint64_t> reads_{0};
+  std::atomic<std::uint64_t> cap_{UINT64_MAX},reads_{0},writes_{0},admissions_{0},fences_{0},refusals_{0};
 };
 
 struct MountedPressureOwnerReceipt {
@@ -1977,7 +1946,10 @@ void dense_retirement_pressure_source(std::wstring_view token,std::uint32_t clie
   const auto volume=cut_volume_identity(GetCurrentProcessId());
   auto image=volume;
   image.back()^=std::byte{1};
-  auto backing=std::make_shared<MountedPressureBacking>(flitzfs::detail::new_volume_file(path,cut_contract,image_cap));
+  const auto observer=std::make_shared<MountedPressureObserver>();
+  auto backing=flitzfs::detail::new_observed_volume_file(path,cut_contract,image_cap,observer);
+  auto* tail=dynamic_cast<flitzfs::detail::DenseFileTailIo*>(backing.get());
+  require(tail && !tail->observe_growth_end(backing->extent()),"pressure observation requires an active file owner");
   auto adapter=flitzfs::WinFspNativeWritable::create_file_volume(backing,volume,image,cut_write_limits,
       cut_compression,image_cap);
   require(adapter->enable_dense_append_observation(),"mounted pressure observation opt-in");
@@ -2000,7 +1972,12 @@ void dense_retirement_pressure_source(std::wstring_view token,std::uint32_t clie
   const auto sequence=view->snapshot().sequence();
   require(sequence>retained->sequence() && view->snapshot().read("payload.bin",0,cut_bytes+1)==expected,
       "mounted pressure primer did not supersede the retained snapshot");
-  const auto ceiling=backing->cap_growth_at_eof();
+  stage=124;
+  const auto ceiling=backing->extent();
+  const auto available=tail->observe_growth_end(ceiling);
+  require(available && *available>=ceiling+2*flitzfs::kStoreCommitUnit,"original provider must fund the measured append");
+  observer->cap_growth(ceiling);
+  require(tail->observe_growth_end(ceiling)==ceiling,"active ordinary provider did not report its fixture ceiling");
   stage=121;
   exchange.request();
   exchange.wait_for_acknowledgement();
@@ -2020,25 +1997,29 @@ void dense_retirement_pressure_source(std::wstring_view token,std::uint32_t clie
   };
   const auto price=[&](std::uint64_t minimum) {
     observed.dense_refused_append_runs=128;
-    const auto prior=backing->calls();
+    const auto prior=observer->calls();
     const auto result=advance();
     observed.dense_refused_append_runs=0;
+    const auto request_stage=stage;
+    stage=125;
     require(result.dense_provider_space && result.dense_provider_space->file_end==ceiling &&
-        result.dense_provider_space->provider_file_end==ceiling && result.dense_refused_append &&
-        result.dense_refused_append->minimum_retirement_bytes==minimum && backing->calls()==prior,
-        "mounted provider refusal did not match the expected shortfall without data I/O");
+        result.dense_provider_space->provider_file_end==ceiling,"mounted pressure observation lost its provider ceiling");
+    stage=126;
+    require(result.dense_refused_append && result.dense_refused_append->minimum_retirement_bytes==minimum &&
+        observer->calls()==prior,"mounted pressure observation did not match the expected shortfall without data I/O");
+    stage=request_stage;
   };
   price(2*unit);
-  require(backing->calls().refusals==1 && view->snapshot().sequence()==sequence &&
+  require(observer->calls().refusals==1 && view->snapshot().sequence()==sequence &&
       retained->read("payload.bin",0,cut_bytes+1)==seed,"first mounted refusal changed acknowledged bytes");
   if(units)retained.reset();
   flitzfs::NativeDenseInteriorScan scan;
   flitzfs::NativeDenseInteriorOpportunity offer{scan,4096,256,{},units?units:2};
   observed.dense_interior_opportunity=&offer;
-  const auto prior=backing->calls();
+  const auto prior=observer->calls();
   stage=122;
   const auto result=advance();
-  const auto after=backing->calls();
+  const auto after=observer->calls();
   observed.dense_interior_opportunity=nullptr;
   using Progress=flitzfs::NativeDenseInteriorRetirementProgress;
   require(result.dense_interior_retirement && result.dense_interior_retirement->retired_mapped_bytes==units*unit &&
@@ -2053,7 +2034,7 @@ void dense_retirement_pressure_source(std::wstring_view token,std::uint32_t clie
   {
     const auto final=view->snapshot();
     require(final.sequence()==sequence+(units==2) && final.read("payload.bin",0,cut_bytes+1)==expected &&
-        backing->calls().refusals==(units==2?1U:2U) && backing->extent()==ceiling,
+        observer->calls().refusals==(units==2?1U:2U) && backing->extent()==ceiling,
         "mounted pressure retry changed authority or exceeded its original ceiling");
   }
   const auto flush_callbacks=source_guard.flush_succeeded.load(std::memory_order_acquire)-initial_flushes;
@@ -2062,7 +2043,7 @@ void dense_retirement_pressure_source(std::wstring_view token,std::uint32_t clie
   retained.reset();
   // The failed and retried writes share the ceiling. Give handle cleanup its
   // ordinary provider room for the independent close and reopen control.
-  backing->restore_growth();
+  observer->restore_growth();
   exchange.request();
   exchange.wait_for_acknowledgement();
   const auto closed_sequence=view->snapshot().sequence();
@@ -2072,7 +2053,7 @@ void dense_retirement_pressure_source(std::wstring_view token,std::uint32_t clie
   std::ranges::copy(commit(),receipt.commit.begin());
   receipt.source=GetCurrentProcessId();receipt.client=client;receipt.units=units;receipt.ceiling=ceiling;
   receipt.before=2*unit;receipt.retired=units*unit;receipt.fences=after.fences-prior.fences;
-  receipt.remaining=(2-units)*unit;receipt.refusals=backing->calls().refusals;
+  receipt.remaining=(2-units)*unit;receipt.refusals=observer->calls().refusals;
   receipt.sequence=closed_sequence;receipt.flush_callbacks=flush_callbacks;
   write_retirement_record(fixture.root/retirement_pressure_owner,receipt);
 }

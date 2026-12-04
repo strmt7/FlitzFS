@@ -65,12 +65,17 @@ std::shared_ptr<StoreByteIo> reopen_volume_file(const std::filesystem::path&,Sto
 struct VolumeFileGrowthAdmission {
   std::uint64_t current_end,admitted_end,available_growth;
 };
-// The disposable mounted probe observes one fully qualified backing. Callbacks
-// run inside its I/O lock and cannot perform additional I/O through that backing.
+// The disposable mounted probes observe a qualified backing. Callbacks cannot
+// enter the backing again. Read notifications can arrive on a capture thread.
 class VolumeFileObserver {
  public:
   virtual ~VolumeFileObserver()=default;
+  // Optionally tighten growth on an ordinary file without replacing its owner.
+  virtual std::optional<std::uint64_t> growth_ceiling() const noexcept {return {};}
+  // True means the observer's ceiling refused this attempt before native admission.
+  virtual void before_growth_admission(bool) noexcept {}
   virtual void after_growth_admission(VolumeFileGrowthAdmission) noexcept {}
+  virtual void before_read() noexcept {}
   virtual void before_write(std::uint64_t offset,std::size_t bytes)=0;
   virtual void before_flush() {}
   virtual void after_flush()=0;

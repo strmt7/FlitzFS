@@ -669,6 +669,9 @@ execution and mounted client behavior in the Windows hardware run.
    checks. Compare a pinned reader, one retirement unit and two units
    against the same refused append and ceiling. Restore provider room
    after the measured retry so handle cleanup has its ordinary admission.
+   The first hosted mount exposed the ordinary file's writer-lease check.
+   Bind the fixture ceiling inside the file's existing observer, so the
+   admitted owner itself supplies the provider ceiling.
    Reconcile both processes, capacity, refusals, fences and independent
    writable recovery in CI before considering any default scheduler action.
    [Mounted capacity control](../evidence/cloud-mounted-retirement-pressure-2026-12-04.json)

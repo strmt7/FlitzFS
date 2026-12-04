@@ -24,5 +24,26 @@
     "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202.",
     "filesystem_scope_check": "Passed."
   },
-  "scope": "The calibration exercises the production CPU volume session on a RAM provider. A disposable Windows job must execute the matched Win32 campaign and retain its receipts. The provider ceiling applies through the measured writes and retirement, with ordinary room restored for close-time metadata. Sustained mounted workload, installed backing and default scheduling remain later qualification steps."
+  "first_mounted_attempt": {
+    "commit": "94f0e1f45ebfd22db7de5910d3afd9eb43d8bbd4",
+    "workflow_run_id": 47399376927,
+    "job_id": 145289889914,
+    "failed_source_stage": 121,
+    "source_exit_code": 7929857,
+    "artifact_id": 15879451339,
+    "artifact_sha256": "7e05b1709776b8f329b5e7b2466f1652eabb570bfb568ff72abb5d490dc19ae1",
+    "pressure_receipts": 0,
+    "cause": "The fixture placed an outer StoreByteIo in the volume owner. The wrapper held the writer lease. The inner ordinary provider checks its own writer lease before reporting headroom and therefore returned no observation."
+  },
+  "mounted_owner_correction": {
+    "base_commit": "263d85f5dc68d2ffb34ec3c3d8faf009250e3a28",
+    "source_git_blobs": {
+      "src/store_file.cpp": "1c8df67fa4813d7e607bdb89a8b8b9143cad779a",
+      "src/store_file.hpp": "c15fd60a9527af61843a83022dee2960160548b3",
+      "tests/winfsp_write_probe.cpp": "93d519ff55b6ff4ed8ae154a0ad7300712a5358c"
+    },
+    "method": "Use the ordinary provider itself as the writer-owned object. Put the fixture ceiling and I/O counters in its existing compile-time-selected test observer. Compare headroom with no owner, with the active owner, and at the fixture ceiling. Keep the native reserve check on admitted operations. Report missing provider space separately from a missing shortfall or an unexpected data call.",
+    "scope": "Windows AMD64 cross-syntax checked both provider variants and the writable probe. The installed-backing result requires the exact hosted rerun."
+  },
+  "scope": "The calibration exercises the production CPU volume session on a RAM provider. The corrected disposable Windows job must execute the matched Win32 campaign and retain its receipts. The ceiling applies through the measured writes and retirement, with ordinary room restored for close-time metadata. Sustained mounted workload, installed backing and default scheduling remain later qualification steps."
 }

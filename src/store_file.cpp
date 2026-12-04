@@ -249,6 +249,9 @@ class Output final:public NativeVolumeRangeIo
       const PositionedFileIo& request,const StoreCaptureReadScope* capture=nullptr) const {
     if(at>extent || out.size()>extent-at)fail("read outside backing extent");
     volume_lifetime_.check();
+#ifdef FLITZFS_OBSERVE_VOLUME_PUBLICATION
+    if(volume_observer_ && !out.empty())volume_observer_->before_read();
+#endif
     MaintenanceBackingCall observed(MaintenanceBackingOperation::read,out.size(),!out.empty());
     while(!out.empty()) {
       const auto bytes=static_cast<DWORD>((std::min)(out.size(),std::size_t{0x7ffff000}));
@@ -270,6 +273,14 @@ class Output final:public NativeVolumeRangeIo
   }
   void admit_windows_growth(std::uint64_t projected,std::uint64_t growth) {
     if(projected<extent_ || projected>capacity_ || growth>capacity_)fail("projected extent outside budget");
+#ifdef FLITZFS_OBSERVE_VOLUME_PUBLICATION
+    if(!sparse_ && volume_observer_) {
+      const auto ceiling=volume_observer_->growth_ceiling();
+      const bool refused=ceiling && projected>*ceiling;
+      volume_observer_->before_growth_admission(refused);
+      if(refused)fail("mounted fixture provider ceiling");
+    }
+#endif
     memory_headroom();
     if(volume_file_) {
       MaintenanceBackingCall observed(MaintenanceBackingOperation::control);
@@ -456,7 +467,16 @@ class Output final:public NativeVolumeRangeIo
     const auto growth=available_volume_growth(parent_pin_.volume_root,&volume_lifetime_);
     observed.complete();
     if(!growth)return {};
-    return expected+(std::min)(*growth,capacity_-expected);
+    const auto physical_ceiling=expected+(std::min)(*growth,capacity_-expected);
+#ifdef FLITZFS_OBSERVE_VOLUME_PUBLICATION
+    if(volume_observer_) {
+      if(const auto ceiling=volume_observer_->growth_ceiling()) {
+        if(*ceiling<expected)return {};
+        return (std::min)(*ceiling,physical_ceiling);
+      }
+    }
+#endif
+    return physical_ceiling;
   }
   void shorten_file(std::uint64_t expected,std::uint64_t retained) override {
     std::lock_guard lock(mutex_);
