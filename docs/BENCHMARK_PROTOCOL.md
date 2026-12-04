@@ -1208,6 +1208,32 @@ for spread edits in three. All 96 runs verified exact retained and
 selected bytes.
 [Matched edit locality evidence](evidence/cloud-tail-edit-locality-2026-12-04.json)
 
+### Check whether a quiet tail changes seal timing
+
+Extend the eight-edits-per-reopen locality comparison to eight cycles.
+Use the same Go and SQLite inputs. Compare the mirror and the single
+private-memory offers at positions 1 and 2 with the same first four
+cycles in every case. Follow them with four quiet reopens or four more
+eight-edit reopens.
+
+All 36 replays matched the previous four-cycle measurements and verified
+the held and selected data. In all 18 quiet-tail replays, the file extent
+stayed constant across the last four samples. On the quiet Go traces the
+later offer won at two failure-unit and locality combinations.
+
+| Go quiet-tail case | Final EOF with the four-cycle choice | Final EOF with the eight-cycle choice | Reduction in the sum of eight samples |
+| --- | ---: | ---: | ---: |
+| 4 KiB, spread edits | 2,752 KiB | 1,984 KiB | 3,072 KiB |
+| 64 KiB, repeated edits | 3,072 KiB | 2,048 KiB | 4,096 KiB |
+
+The later offer used about 3.3 MB more backing writes than the mirror in
+both cases and tied the mirror's final EOF. A third timing change, on the
+4 KiB repeated-edit Go trace with continued writes, tied on the sum of
+the eight size samples. The later offer ended 640 KiB smaller and used 253 fewer
+owner write bytes than the earlier offer. Keep per-cycle size, final EOF,
+and owner traffic visible when comparing timing.
+[Eight-cycle locality results](evidence/cloud-settled-tail-edit-locality-2026-12-04.json)
+
 ### Check the work limit for a dense seal quote
 
 Call `estimate_dense_seal_footprint(workspace_bytes, maximum_run_visits)`

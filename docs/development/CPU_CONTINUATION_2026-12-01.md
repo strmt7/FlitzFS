@@ -1090,10 +1090,14 @@ Before enabling automatic retirement, implement these steps.
     distinct edited extents. At 4 KiB, spreading eight edits per reopen
     across the Go targets reduced the sum of four size samples by 128 KiB
     under the tested best timing and increased final size by 768 KiB.
-    Qualify both outcomes against the same normal reclamation settle and
-    independent reader. Extend the trace until final size settles across
-    several more quiet reopens or ordinary writes continue to change it.
+    The eight-cycle replay retained the 768 KiB difference on the quiet
+    tail when using the four-cycle choice. A later offer removed the
+    difference in that Go case and improved the eight-sample size sum.
+    Compare per-cycle size and write cost against the actual remaining
+    lifetime when testing a predictive admission rule. Match early and
+    late offsets with closing and retained readers on a separate trace.
     [Per-reopen locality and backing work](../BENCHMARK_PROTOCOL.md#hold-edit-bytes-constant-while-changing-file-locality)
+    · [Eight-cycle results](../evidence/cloud-settled-tail-edit-locality-2026-12-04.json)
 25. Use bounded seal footprint quotes in future timing trials when the
     caller owns a limited opportunity. Apply one visit allowance to the
     source and advice counts. Record when a quote cannot finish and
