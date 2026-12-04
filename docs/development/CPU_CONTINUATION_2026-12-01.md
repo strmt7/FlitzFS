@@ -745,9 +745,13 @@ execution and mounted client behavior in the Windows hardware run.
    Win32 client and checked the retained selection after delete and
    close. Its quote funded seven commits after the old reader released.
    Independent CPU and fresh writable open confirmed the same EOF.
-   Add an arrival while the provider sample is active and compare the full
-   quote with the yielded prefix and subsequent retry.
-   [Mounted probe and calibration](../evidence/cloud-mounted-reaper-probe-2026-12-04.json)
+   The foreground-arrival variant releases the read from inside the
+   provider sample. Its receipts bind the queued callback, deferred
+   prefix, full retry and independent recovery to the same source.
+   Confirm the exact disposable execution before extending the
+   comparison to repeated reads and writes at the same ceiling.
+   [Mounted recovery](../evidence/cloud-mounted-reaper-probe-2026-12-04.json) ·
+   [Foreground-arrival probe](../evidence/cloud-mounted-reaper-arrival-2026-12-04.json)
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh

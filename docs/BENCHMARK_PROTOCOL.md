@@ -2137,6 +2137,18 @@ checkpoint 595 and the same EOF.
 [Mounted and modeled receipts](evidence/cloud-mounted-reaper-probe-2026-12-04.json) ·
 [Exact hosted job](https://github.com/strmt7/FlitzFS/actions/runs/47433906898/job/145403398263)
 
+The foreground-arrival arm releases the client read from inside the
+ordinary provider sample. Require the WinFsp callback to queue while
+that sample holds the serialized owner. The interrupted estimate should
+return three queued inodes, zero inspected inodes and a lower bound of
+three batches. Once the client has verified the same payload, obtain a
+complete estimate and recover all seven commits through the original EOF.
+Reconcile both process clocks and the exact owner and client identities.
+The read interval must include the queued observation and the end of the
+provider sample. These timestamps establish overlap on the disposable
+guest and support a later latency comparison with matched arrival schedules.
+[Foreground-arrival probe](evidence/cloud-mounted-reaper-arrival-2026-12-04.json)
+
 ### Measure Cleanup allocation at a full provider ceiling
 
 Run `--dense-session` to cap the provider at the acknowledged EOF after

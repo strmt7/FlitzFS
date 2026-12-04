@@ -19,6 +19,7 @@
 #include <array>
 #include <chrono>
 #include <filesystem>
+#include <functional>
 #include <iostream>
 #include <locale>
 #include <memory>
@@ -1386,6 +1387,16 @@ template<class Record> void write_retirement_record(const fs::path& path,const R
   const auto bytes=std::as_bytes(std::span(&receipt,1));
   write_new(path,{bytes.begin(),bytes.end()});
 }
+template<class Record> Record read_retirement_record(const fs::path& path) {
+  Record receipt{};
+  const auto file=open_owned_report(path);
+  require(owned_report_size(file.value)==sizeof(receipt),"mounted retirement receipt size");
+  DWORD received=0;
+  checked(ReadFile(file.value,&receipt,static_cast<DWORD>(sizeof(receipt)),&received,nullptr),
+      "read mounted retirement receipt");
+  require(received==sizeof(receipt),"incomplete mounted retirement receipt");
+  return receipt;
+}
 class RetirementExchange final {
  public:
   RetirementExchange(bool client,std::wstring_view base) {
@@ -1431,6 +1442,8 @@ class MountedPressureObserver final:public flitzfs::detail::VolumeFileObserver {
     std::uint64_t reads=0,writes=0,admissions=0,fences=0,refusals=0;
     bool operator==(const Calls&) const=default;
   };
+  explicit MountedPressureObserver(std::function<void()> before_ceiling={})
+      :before_ceiling_(std::move(before_ceiling)){}
   void cap_growth(std::uint64_t end) {
     std::uint64_t open=UINT64_MAX;
     require(end && cap_.compare_exchange_strong(open,end),"pressure ceiling was already applied");
@@ -1442,6 +1455,7 @@ class MountedPressureObserver final:public flitzfs::detail::VolumeFileObserver {
     return {reads_.load(),writes_.load(),admissions_.load(),fences_.load(),refusals_.load()};
   }
   std::optional<std::uint64_t> growth_ceiling() const noexcept override {
+    if(before_ceiling_)before_ceiling_();
     const auto cap=cap_.load();
     if(cap==UINT64_MAX)return {};
     return cap;
@@ -1459,6 +1473,7 @@ class MountedPressureObserver final:public flitzfs::detail::VolumeFileObserver {
   void after_flush() noexcept override {++fences_;}
   void before_reclaim(std::uint64_t,std::uint64_t) override {throw std::runtime_error("unexpected sparse reclamation");}
  private:
+  const std::function<void()> before_ceiling_;
   std::atomic<std::uint64_t> cap_{UINT64_MAX},reads_{0},writes_{0},admissions_{0},fences_{0},refusals_{0};
 };
 
@@ -1497,10 +1512,24 @@ struct MountedReaperClientReceipt {
   std::array<char,64> payload_digest{};
   std::uint64_t source=0,client=0,file_end=0,checkpoint=0,sequence=0;
 };
+struct MountedReaperArrivalOwnerReceipt {
+  std::array<char,40> source_commit{};
+  std::uint64_t source=0,client=0,frequency=0,released=0,queued=0,sample_end=0,quote_return=0,
+      queued_inodes=0,inspected_inodes=0,minimum_batches=0;
+};
+struct MountedReaperArrivalClientReceipt {
+  std::array<char,40> source_commit{};
+  std::uint64_t source=0,client=0,frequency=0;
+  RetirementLoadInterval read;
+};
 static_assert(sizeof(MountedReaperReceipt)==40+11*sizeof(std::uint64_t));
 static_assert(std::has_unique_object_representations_v<MountedReaperReceipt>);
 static_assert(sizeof(MountedReaperClientReceipt)==104+5*sizeof(std::uint64_t));
 static_assert(std::has_unique_object_representations_v<MountedReaperClientReceipt>);
+static_assert(sizeof(MountedReaperArrivalOwnerReceipt)==40+10*sizeof(std::uint64_t));
+static_assert(std::has_unique_object_representations_v<MountedReaperArrivalOwnerReceipt>);
+static_assert(sizeof(MountedReaperArrivalClientReceipt)==40+5*sizeof(std::uint64_t));
+static_assert(std::has_unique_object_representations_v<MountedReaperArrivalClientReceipt>);
 static_assert(sizeof(MountedPressureOwnerReceipt)==40+11*sizeof(std::uint64_t));
 static_assert(sizeof(MountedPressureClientReceipt)==104+9*sizeof(std::uint64_t));
 static_assert(std::has_unique_object_representations_v<MountedPressureOwnerReceipt>);
@@ -1988,14 +2017,14 @@ void run_dense_retirement_write(const fs::path& executable) {
 }
 
 flitzfs::WinFspMaintenanceResult advance_mounted_pressure(flitzfs::WinFspNativeSession& session,
-    flitzfs::NativeMaintenanceObservation& observed) {
+    flitzfs::NativeMaintenanceObservation& observed,bool report_foreground=false) {
   const auto deadline=RetirementClock::now()+std::chrono::seconds(2);
   for(;;) {
     ++observed.sequence;
     observed.captured_ms+=1000;
     auto result=session.advance_background_maintenance(observed,observed.captured_ms);
     if(result.state!=flitzfs::WinFspMaintenanceState::busy &&
-        result.progress.deferral!=flitzfs::NativeMaintenanceDeferral::foreground)return result;
+        (report_foreground || result.progress.deferral!=flitzfs::NativeMaintenanceDeferral::foreground))return result;
     require(RetirementClock::now()<deadline,"mounted pressure idle admission deadline");
     Sleep(1);
   }
@@ -2241,12 +2270,30 @@ void dense_reaper_pressure_source(std::wstring_view token,std::uint32_t client) 
   const auto volume=cut_volume_identity(GetCurrentProcessId());
   auto image=volume;
   image.back()^=std::byte{1};
-  const auto observer=std::make_shared<MountedPressureObserver>();
+  MountedReaperArrivalOwnerReceipt arrival{};
+  arrival.frequency=retirement_frequency();
+  const flitzfs::WinFspNativeWritable* view=nullptr;
+  std::atomic<bool> arm_arrival=false,captured_arrival=false;
+  const auto observer=std::make_shared<MountedPressureObserver>([&]() noexcept {
+    if(!arm_arrival.exchange(false,std::memory_order_acq_rel))return;
+    try {
+      arrival.released=retirement_tick();
+      exchange.request();
+      const auto deadline=RetirementClock::now()+std::chrono::seconds(2);
+      while(!view->foreground_pending() && RetirementClock::now()<deadline)Sleep(1);
+      if(!view->foreground_pending())return;
+      arrival.queued=retirement_tick();
+      arrival.sample_end=retirement_tick();
+      captured_arrival.store(true,std::memory_order_release);
+    }catch(const std::exception&) {
+      // The owner rejects an incomplete observation after the provider releases its lock.
+    }
+  });
   const auto backing=flitzfs::detail::new_observed_volume_file(path,cut_contract,reaper_image_cap,observer);
   auto adapter=flitzfs::WinFspNativeWritable::create_file_volume(backing,volume,image,{reaper_image_cap},
       cut_compression,reaper_image_cap);
   require(adapter->enable_dense_append_observation(),"mounted reaper observation opt-in");
-  const auto* view=adapter.get();
+  view=adapter.get();
   flitzfs::WinFspNativeSession session(std::move(adapter),source_api());
   require(session.start({mount.native(),true,true})==STATUS_SUCCESS,"mounted reaper fixture start");
   self_open_probe(session,view,mount);
@@ -2288,14 +2335,12 @@ void dense_reaper_pressure_source(std::wstring_view token,std::uint32_t client) 
   require(declined.progress.deferral==flitzfs::NativeMaintenanceDeferral::capacity &&
       refused.refusals==prior.refusals+1 && refused.writes==prior.writes && refused.fences==prior.fences &&
       backing->extent()==ceiling && !session.requires_offline(),"mounted reaper did not preserve its refused checkpoint");
-  exchange.request();
-  exchange.wait_for_acknowledgement();
-
-  const auto price=[&] {
+  const auto quote=[&](bool arrange_arrival) {
     observed.dense_refused_append_runs=256;
     observed.dense_reaper_backlog_inodes=mounted_reaper_names.size();
     const auto before=observer->calls();
-    const auto result=advance();
+    if(arrange_arrival)arm_arrival.store(true,std::memory_order_release);
+    const auto result=advance_mounted_pressure(session,observed,arrange_arrival);
     observed.dense_refused_append_runs=0;
     observed.dense_reaper_backlog_inodes=0;
     const auto after=observer->calls();
@@ -2303,13 +2348,33 @@ void dense_reaper_pressure_source(std::wstring_view token,std::uint32_t client) 
         result.dense_refused_append && result.dense_refused_append->minimum_retirement_bytes &&
         *result.dense_refused_append->minimum_retirement_bytes &&
         *result.dense_refused_append->minimum_retirement_bytes%flitzfs::kStoreCommitUnit==0 &&
-        result.dense_reaper_backlog==
-            flitzfs::NativeRetirementBacklog{mounted_reaper_names.size(),mounted_reaper_names.size(),mounted_reaper_batches} &&
         before.writes==after.writes && before.fences==after.fences && before.admissions==after.admissions,
-        "mounted reaper quote changed provider state or mispriced the queue");
+        "mounted reaper quote changed provider state or missed the pressure");
+    return result;
+  };
+  const auto interrupted=quote(true);
+  arrival.quote_return=retirement_tick();
+  require(captured_arrival.load(std::memory_order_acquire) && arrival.released<=arrival.queued &&
+      arrival.queued<=arrival.sample_end && arrival.sample_end<=arrival.quote_return &&
+      interrupted.progress.phase==flitzfs::NativeMaintenancePhase::deferred &&
+      interrupted.progress.deferral==flitzfs::NativeMaintenanceDeferral::foreground &&
+      interrupted.dense_reaper_backlog==
+          flitzfs::NativeRetirementBacklog{mounted_reaper_names.size(),0,mounted_reaper_names.size()},
+      "mounted quote did not yield to the client queued during provider sampling");
+  arrival.queued_inodes=interrupted.dense_reaper_backlog->queued_inodes;
+  arrival.inspected_inodes=interrupted.dense_reaper_backlog->inspected_inodes;
+  arrival.minimum_batches=interrupted.dense_reaper_backlog->minimum_batches;
+  exchange.wait_for_acknowledgement();
+  const auto price=[&] {
+    const auto result=quote(false);
+    require(result.dense_reaper_backlog==
+        flitzfs::NativeRetirementBacklog{mounted_reaper_names.size(),mounted_reaper_names.size(),mounted_reaper_batches},
+        "mounted reaper full quote mispriced the queue");
     return *result.dense_refused_append->minimum_retirement_bytes;
   };
   const auto shortfall=price();
+  require(shortfall==*interrupted.dense_refused_append->minimum_retirement_bytes,
+      "mounted foreground turn changed the refused reaper append");
   const auto after_quote=observer->calls();
   const auto units=(shortfall/flitzfs::kStoreCommitUnit)*mounted_reaper_batches;
   flitzfs::NativeDenseInteriorScan scan;
@@ -2363,6 +2428,8 @@ void dense_reaper_pressure_source(std::wstring_view token,std::uint32_t client) 
   receipt.retired=funded->retired_mapped_bytes;receipt.retirement_fences=retirement_fences;
   receipt.pinned_refusal=1;receipt.provider_refusals=observer->calls().refusals;receipt.sequence=sequence;
   write_retirement_record(fixture.root/L"reaper-pressure-owner.bin",receipt);
+  arrival.source_commit=receipt.source_commit;arrival.source=receipt.source;arrival.client=receipt.client;
+  write_retirement_record(fixture.root/L"reaper-pressure-arrival-owner.bin",arrival);
 }
 
 void run_dense_reaper_pressure(const fs::path& executable) {
@@ -2397,20 +2464,18 @@ void run_dense_reaper_pressure(const fs::path& executable) {
   exchange.acknowledge();
   exchange.wait_for_request(source);
   const auto expected=cut_data(retirement_seed_salt+retirement_seed_writes-1);
+  const auto frequency=retirement_frequency();
+  const auto read_begin=retirement_tick();
   require(read_all(path,expected.size())==expected,"mounted reaper refusal changed the foreground payload");
+  const auto read_end=retirement_tick();
   exchange.acknowledge();
   const auto ended=source.result();
   require(ended.process_id==process && ended.exit_confirmed && !ended.timed_out && !ended.cancelled && !ended.exit_code &&
       source.retirement_confirmed() && source_fixture::cleanup_ok.load(),"mounted reaper source failed to retire");
   require_removed(mount);
   const auto verified=verify_retirement_reopen(fixture.root/L"dense-retirement.flfs",process,expected,true);
-  MountedReaperReceipt receipt{};
-  const auto owner_report=open_owned_report(fixture.root/L"reaper-pressure-owner.bin");
-  require(owned_report_size(owner_report.value)==sizeof(receipt),"mounted reaper owner report size");
-  DWORD received=0;
-  checked(ReadFile(owner_report.value,&receipt,static_cast<DWORD>(sizeof(receipt)),&received,nullptr),
-      "read mounted reaper owner report");
-  require(received==sizeof(receipt) && std::string_view(receipt.source_commit.data(),receipt.source_commit.size())==commit() &&
+  const auto receipt=read_retirement_record<MountedReaperReceipt>(fixture.root/L"reaper-pressure-owner.bin");
+  require(std::string_view(receipt.source_commit.data(),receipt.source_commit.size())==commit() &&
       receipt.source==process && receipt.client==client && receipt.ceiling==verified.image_end &&
       receipt.sequence==verified.sequence && receipt.queued==mounted_reaper_names.size() &&
       receipt.batches==mounted_reaper_batches && receipt.retired==receipt.initial_shortfall*receipt.batches &&
@@ -2420,10 +2485,20 @@ void run_dense_reaper_pressure(const fs::path& executable) {
       verified.checkpoint,verified.sequence};
   std::ranges::copy(verified.digest,client_report.payload_digest.begin());
   write_retirement_record(fixture.root/L"reaper-pressure-client.bin",client_report);
+  const auto arrival=read_retirement_record<MountedReaperArrivalOwnerReceipt>(
+      fixture.root/L"reaper-pressure-arrival-owner.bin");
+  require(arrival.source_commit==receipt.source_commit && arrival.source==process && arrival.client==client &&
+      arrival.frequency==frequency && arrival.released<=read_begin && read_begin<=arrival.queued &&
+      arrival.queued<=arrival.sample_end && arrival.sample_end<=read_end && arrival.sample_end<=arrival.quote_return &&
+      arrival.queued_inodes==receipt.queued && !arrival.inspected_inodes && arrival.minimum_batches==receipt.queued,
+      "mounted foreground interval did not overlap the yielded reaper quote");
+  const MountedReaperArrivalClientReceipt client_arrival{receipt.source_commit,process,client,frequency,{read_begin,read_end}};
+  write_retirement_record(fixture.root/L"reaper-pressure-arrival-client.bin",client_arrival);
   std::cout<<"mounted_dense_reaper_pressure source="<<process<<" client="<<client<<" ceiling="<<receipt.ceiling
       <<" queued="<<receipt.queued<<" batches="<<receipt.batches<<" retired="<<receipt.retired
       <<" retirement_fences="<<receipt.retirement_fences<<" checkpoint="<<verified.checkpoint
-      <<" sequence="<<verified.sequence<<" digest="<<verified.digest<<" foreground_exact=1 writable_reopen=1\n";
+      <<" sequence="<<verified.sequence<<" digest="<<verified.digest
+      <<" queued_during_sample=1 checked_after_yield=0 foreground_exact=1 writable_reopen=1\n";
 }
 
 void run_dense_retirement_load_arm(const fs::path& executable,unsigned units,RetirementMixedReceipt* mixed=nullptr) {

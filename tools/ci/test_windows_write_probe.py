@@ -138,6 +138,8 @@ class Evidence(unittest.TestCase):
             result = read_reaper_pressure(root, COMMIT)
             self.assertEqual((result["queued_inodes"], result["reaped_batches"], result["recovered_sequence"]),
                              (3, 7, 87))
+            with self.assertRaisesRegex(ValueError, "arrival receipts missing"):
+                read_reaper_pressure(root, COMMIT, require_arrival=True)
             for path, at, value, reason in (
                 (owner, 40 + 8 * 5, shortfall // 2, "capacity mismatch"),
                 (owner, 40 + 8 * 3, 2, "work mismatch"),
@@ -148,6 +150,26 @@ class Evidence(unittest.TestCase):
                 path.write_bytes(original[:at] + struct.pack("<Q", value) + original[at+8:])
                 with self.subTest(path=path.name, at=at), self.assertRaisesRegex(ValueError, reason):
                     read_reaper_pressure(root, COMMIT)
+                path.write_bytes(original)
+            arrival_owner = fixture / "reaper-pressure-arrival-owner.bin"
+            arrival_client = fixture / "reaper-pressure-arrival-client.bin"
+            arrival_owner.write_bytes(struct.pack("<40s10Q", COMMIT.encode(), 51, 43, 10**7, 1000, 1110,
+                                                  1120, 1190, 3, 0, 3))
+            arrival_client.write_bytes(struct.pack("<40s5Q", COMMIT.encode(), 51, 43, 10**7, 1100, 1230))
+            result = read_reaper_pressure(root, COMMIT, require_arrival=True)
+            self.assertEqual(result["schema"], 2)
+            self.assertEqual(result["foreground"]["remaining_batches_lower_bound"], 3)
+            for path, field, value, reason in (
+                (arrival_owner, 8, 1, "quote did not yield"),
+                (arrival_owner, 4, 1090, "foreground interval"),
+                (arrival_client, 2, 10**6, "foreground interval"),
+                (arrival_client, 4, 1119, "foreground interval"),
+            ):
+                original = path.read_bytes()
+                at = 40 + 8 * field
+                path.write_bytes(original[:at] + struct.pack("<Q", value) + original[at+8:])
+                with self.subTest(path=path.name, field=field), self.assertRaisesRegex(ValueError, reason):
+                    read_reaper_pressure(root, COMMIT, require_arrival=True)
                 path.write_bytes(original)
 
     def test_retirement_pressure_binds_the_refused_and_acknowledged_retries(self):

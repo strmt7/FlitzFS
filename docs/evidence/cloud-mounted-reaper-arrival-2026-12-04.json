@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-04",
+  "base_commit": "854b213d6fb2f8374d0affabe52cebdb39a664c8",
+  "candidate_source_git_blobs": {
+    "tests/winfsp_write_probe.cpp": "59cde24977eb22c1c201e258019b9f346c1baba8",
+    "tools/ci/test_windows_write_probe.py": "334f704b5e3e657f9090163562b7f18fa8502b1b",
+    "tools/ci/verify_windows_write_probe.py": "2c11af65f851687ab0130342a4209c3ae1e6f695"
+  },
+  "previous_mounted_fixture": "cloud-mounted-reaper-probe-2026-12-04.json",
+  "previous_cooperative_sdk_fixture": "cloud-winfsp-reaper-yield-2026-12-04.json",
+  "arrival_contract": {
+    "callback": "An external Win32 open and read begins when the ordinary provider sample releases the client event.",
+    "queued_lower_bound": {
+      "queued_inodes": 3,
+      "inspected_inodes": 0,
+      "minimum_reaper_batches": 3
+    },
+    "settled_quote": {
+      "queued_inodes": 3,
+      "inspected_inodes": 3,
+      "exact_reaper_batches": 7
+    },
+    "clock_order": [
+      "event_release",
+      "client_read_begin",
+      "callback_observed_queued",
+      "provider_sample_end",
+      "client_read_end"
+    ],
+    "recovery": "A fresh estimate on the same checkpoint matches the initial append shortfall. After releasing the old reader, seven reaper commits and independent CPU and writable reopens keep the observed EOF."
+  },
+  "local_checks": {
+    "windows_frontend": "LLVM-MinGW 20261202, pinned WinFsp headers, full mounted probe source.",
+    "report_tests_passed": 24,
+    "report_tests_log_sha256": "847d9f4346befa0d45c9ccbd9b175eb460329a98df10a681845f2ca02062ada8",
+    "negative_controls": [
+      "missing source or client arrival receipt",
+      "checked inode after foreground deferral",
+      "client starts after observed queue entry",
+      "different performance counter frequency",
+      "client finishes before provider sample ends"
+    ]
+  },
+  "qualification_status": "Windows frontend and independent report tests passed. Await the exact-source hosted mounted execution of this arrival variant."
+}

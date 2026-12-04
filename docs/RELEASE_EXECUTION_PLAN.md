@@ -647,17 +647,18 @@ commits at a 10,354,688-byte ceiling. The mounted probe queued
 three deferred inodes through Win32 and verified the surviving file
 after the first provider refusal. The retained reader blocked the first
 retirement offer. After release, seven commits completed at the original
-38,797,312-byte EOF and the independent file reopened writable. Move
-the next foreground read between provider sampling and the backlog
-walk. Record the checked
-prefix, avoided reads, callback wait and any additional provider
-samples. Retry at the same selected checkpoint when it remains current.
+38,797,312-byte EOF and the independent file reopened writable. The
+foreground-arrival probe now moves the read between provider sampling
+and the backlog walk. Require the returned prefix, matching process
+clock observations and a complete retry at the same checkpoint. Then
+measure the additional samples and callback wait under repeated arrivals.
 Compare per-append, replenished and early reserve strategies with
 timestamp work still owed by foreground handles. Carry the ceiling
 through close, and verify the retained reader and the fresh writable
 reopen before crediting retirement.
 [SDK sizing and hosted mount coverage](evidence/cloud-winfsp-reaper-quote-2026-12-04.json) ·
-[Multi-inode mounted probe](BENCHMARK_PROTOCOL.md#reap-three-detached-inodes-at-a-fixed-mounted-eof)
+[Multi-inode mounted probe](BENCHMARK_PROTOCOL.md#reap-three-detached-inodes-at-a-fixed-mounted-eof) ·
+[Foreground-arrival evidence](evidence/cloud-mounted-reaper-arrival-2026-12-04.json)
 
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call

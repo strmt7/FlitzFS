@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 170,240 lines with no pending
+coverage. The current inventory has 504 files and 170,359 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1723,6 +1723,9 @@ for the full product criteria.
 | [Scoped object index reuse](../../src/paged_store.cpp) | `a8f38b94d37eae05ac8371816b35736c82da7bb0` | 1–4,062 | Bind lookup scratch to its audited snapshot and read the frame through the existing checked object path. |
 | [Packed audit memory sharing](../../src/native_indexed_volume.cpp) | `69fb7db794801b95b87e1f9a8a2fa20d625e2f68` | 1–3,794 | Reserve a measured share of existing scratch for lookup pages and preserve the full frame allowance when the lookup cache is unavailable. |
 | [Packed peer verification controls](../../tests/test_native_indexed_volume.cpp) | `34337b8c3b4d1e5b77e40554f744ef13865b048e` | 1–3,729 | Check the retained payload and refuse a post-selector peer change before admitting writable use. |
+| [Mounted provider-sample arrival](../../tests/winfsp_write_probe.cpp) | `59cde24977eb22c1c201e258019b9f346c1baba8` | 1–3,858 | Release the independent foreground read only during the provider sample and verify the yielded prefix, full quote and both retained and recovered contents. |
+| [Mounted reaper arrival reconciliation](../../tools/ci/verify_windows_write_probe.py) | `2c11af65f851687ab0130342a4209c3ae1e6f695` | 1–656 | Bind both process clocks and identities, require the client interval to contain the provider sample, and keep the earlier pressure-only receipt readable. |
+| [Reaper clock and prefix controls](../../tools/ci/test_windows_write_probe.py) | `334f704b5e3e657f9090163562b7f18fa8502b1b` | 1–645 | Reject missing timing receipts, a checked inode after the yield, and conflicting intervals or counter frequencies. |
 
 ### Verification after review
 
