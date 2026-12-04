@@ -30,6 +30,7 @@
 #include <chrono>
 #include <charconv>
 #include <cstring>
+#include <future>
 #ifdef FLITZFS_INDEXED_HIP_FIXTURE
 #include "../src/windows/native_anchor_launch.hpp"
 #include "../src/windows/gpu_budget.hpp"
@@ -1518,6 +1519,139 @@ void dense_interior_idle_opportunities(WinFspNativeSession& session,WinFspNative
       <<" stale_before_io=1 observed_writes=0\n";
 }
 
+void dense_retirement_callback_timing(const DenseTailRam& seed,StoreIdentity volume,const Bytes& expected) {
+  using Clock=std::chrono::steady_clock;
+  using Progress=NativeDenseInteriorRetirementProgress;
+  constexpr auto raw=StoreCompressionOptions{StoreCompressionMode::raw,1,false};
+  constexpr auto goal_units=2U;
+  const auto elapsed=[](Clock::time_point start) -> std::int64_t {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-start).count();
+  };
+  for(const auto units:{1U,goal_units}) {
+    auto backing=DenseTailRam::replay(seed);
+    Provider provider;Provider::active=&provider;
+    auto adapter=WinFspNativeWritable::resume_file_volume(backing,volume,raw);
+    auto* view=adapter.get();
+    WinFspNativeSession session(std::move(adapter),provider.api());
+    require(session.start(plan())==STATUS_SUCCESS,"retirement timing provider did not start");
+    const auto reader=view->snapshot();
+    auto* fs=&provider.fs;
+    wchar_t name[]=L"\\payload";
+    PVOID handle=nullptr;
+    FSP_FSCTL_FILE_INFO info{};
+    require(fs->Interface->Open(fs,name,FILE_NON_DIRECTORY_FILE|(1U<<24),FILE_READ_DATA,&handle,&info)==STATUS_SUCCESS &&
+        handle,"retirement timing fixture could not open the foreground file");
+    const auto foreground_read=[&]() {
+      Bytes output(expected.size());
+      ULONG transferred=0;
+      const auto begin=Clock::now();
+      const auto status=fs->Interface->Read(fs,handle,output.data(),0,static_cast<ULONG>(output.size()),&transferred);
+      const auto ns=elapsed(begin);
+      return status==STATUS_SUCCESS && transferred==output.size() && output==expected?ns:0;
+    };
+    const auto idle_read_ns=foreground_read();
+    require(idle_read_ns>0,"uncontended foreground read lost the seeded bytes");
+
+    NativeMaintenanceObservation observed{1,1000,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true,true};
+    NativeDenseInteriorScan scan;
+    NativeDenseInteriorOpportunity offer{scan,8,256,{},units};
+    observed.dense_interior_opportunity=&offer;
+    const auto advance=[&] {
+      ++observed.sequence;
+      observed.captured_ms+=1000;
+      return session.advance_background_maintenance(observed,observed.captured_ms);
+    };
+    const auto original_calls=backing->bytes.calls,original_reads=backing->bytes.read_calls;
+    const auto deferred=advance();
+    require(deferred.progress.deferral==NativeMaintenanceDeferral::foreground && !deferred.dense_interior_retirement &&
+        backing->bytes.calls==original_calls && backing->bytes.read_calls==original_reads,
+        "explicit retirement bypassed foreground admission");
+    observed.foreground_pending=false;
+    observed.continued=true;
+    require(advance().state==WinFspMaintenanceState::unavailable && backing->bytes.calls==original_calls &&
+        backing->bytes.read_calls==original_reads,"continued retirement observation reached backing I/O");
+    observed.continued=false;
+
+    const auto flushes=backing->bytes.flushes;
+    unsigned queued=0;
+    std::int64_t longest_read_ns=0,longest_turn_ns=0,wait_lower_bound_ns=0;
+    for(unsigned transaction=0;transaction<goal_units/units;++transaction) {
+      offer.maximum_work=8;
+      for(unsigned turn=0;;++turn) {
+        require(turn<64,"retirement timing scan did not reach its confirmation turn");
+        const auto step=advance();
+        require(step.dense_interior_retirement && !step.dense_interior_quote &&
+            step.dense_interior_retirement->progress==Progress::pending,"retirement scan did not suspend before its fences");
+        if(!step.dense_interior_retirement->work_used)break;
+      }
+      std::promise<void> start_read;
+      auto ready=start_read.get_future();
+      std::atomic<bool> completed=false;
+      auto waiting=std::async(std::launch::async,[&] {
+        if(ready.wait_for(std::chrono::seconds(2))!=std::future_status::ready)return std::int64_t{0};
+        const auto ns=foreground_read();
+        completed.store(true,std::memory_order_release);
+        return ns;
+      });
+      bool first_flush=false,blocked=false;
+      Clock::time_point queued_at,second_fence;
+      backing->before_flush=[&] {
+        if(first_flush) {
+          second_fence=Clock::now();
+          return;
+        }
+        first_flush=true;
+        start_read.set_value();
+        const auto deadline=Clock::now()+std::chrono::seconds(2);
+        while(!view->foreground_pending() && Clock::now()<deadline)std::this_thread::yield();
+        blocked=view->foreground_pending() && !completed.load(std::memory_order_acquire);
+        queued_at=Clock::now();
+      };
+      offer.maximum_work=9;
+      const auto begin=Clock::now();
+      WinFspMaintenanceResult result;
+      try {result=advance();}
+      catch(...) {backing->before_flush={};throw;}
+      longest_turn_ns=(std::max)(longest_turn_ns,elapsed(begin));
+      backing->before_flush={};
+      const auto read_ns=waiting.get();
+      const auto waited=std::chrono::duration_cast<std::chrono::nanoseconds>(second_fence-queued_at).count();
+      require(blocked && waited>=0 && read_ns>0 && read_ns>=waited &&
+          result.dense_interior_retirement && !result.dense_interior_quote &&
+          result.dense_interior_retirement->progress==Progress::complete &&
+          result.dense_interior_retirement->retired_mapped_bytes==units*kStoreCommitUnit,
+          "foreground callback did not queue behind a successful retirement fence");
+      ++queued;
+      longest_read_ns=(std::max)(longest_read_ns,read_ns);
+      wait_lower_bound_ns=(std::max<std::int64_t>)(wait_lower_bound_ns,waited);
+    }
+    const auto fences=backing->bytes.flushes-flushes;
+    require(fences==2*goal_units/units && reader.read("payload",0,kNativeExtentBytes)==expected &&
+        backing->extent()==seed.extent(),"retirement timing changed the held checkpoint or the number of fences");
+    callback_cleanup_close(provider,handle);
+    if(units==goal_units) {
+      offer.maximum_work=4096;
+      offer.maximum_retired_units=1;
+      const auto boundary=backing->bytes.calls;
+      backing->bytes.fail_at=boundary;
+      const auto failed=advance();
+      require(failed.dense_interior_retirement && failed.dense_interior_retirement->progress==Progress::failed &&
+          session.requires_offline() && backing->bytes.calls==boundary+1,
+          "uncertain interior retirement did not fence the adapter");
+    }
+    session.stop();
+    require(session.dispatcher_stopped() && provider.fs.UserContext==nullptr,
+        "retirement timing provider did not retire");
+    const auto reopened=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),volume);
+    require(reopened.filesystem().read("payload",0,kNativeExtentBytes)==expected,
+        "independent inspection lost the retirement timing payload");
+    std::cout<<"Native volume-session evidence: winfsp_dense_retirement_callbacks units_per_batch="<<units
+        <<" retired_bytes="<<goal_units*kStoreCommitUnit
+        <<" fences="<<fences<<" queued_reads="<<queued<<" uncontended_read_ns="<<idle_read_ns
+        <<" maximum_callback_ns="<<longest_read_ns<<" maximum_turn_ns="<<longest_turn_ns
+        <<" wait_lower_bound_ns="<<wait_lower_bound_ns<<" terminal_failure_control="<<(units==goal_units)<<" exact=1\n";
+  }
+}
 void dense_file_reclaim_shadow(bool measure_provider) {
   constexpr PagedStoreLimits room{8ULL*1024*1024};
   constexpr auto capacity=2*room.maximum_physical_bytes;
@@ -1548,6 +1682,7 @@ void dense_file_reclaim_shadow(bool measure_provider) {
     require(writer.persistent_reclamation_pending(),"dense shadow history did not admit compaction");
     if(!measure_provider)interior=writer.estimate_dense_interior_reclaim(4096);
   }
+  if(!measure_provider)dense_retirement_callback_timing(*backing,volume,expected);
   Provider provider;Provider::active=&provider;
   auto adapter=WinFspNativeWritable::resume_file_volume(backing,volume,raw);
   auto* view=adapter.get();
@@ -1592,9 +1727,17 @@ void dense_file_reclaim_shadow(bool measure_provider) {
       "shadow choice changed the ordinary compaction step or lost its source");
   if(!measure_provider) {
     NativeDenseInteriorScan scan;
-    const NativeDenseInteriorOpportunity offer{scan,32,256};
+    NativeDenseInteriorOpportunity offer{scan,32,256,{},2};
     observed.dense_interior_opportunity=&offer;
     observed.dense_reclaim_query=nullptr;
+    ++observed.sequence;
+    observed.captured_ms+=1000;
+    const auto copy_calls=backing->bytes.calls,copy_reads=backing->bytes.read_calls;
+    const auto refused_retirement=session.advance_background_maintenance(observed,observed.captured_ms);
+    require(refused_retirement.state==WinFspMaintenanceState::unavailable && !refused_retirement.dense_interior_retirement &&
+        backing->bytes.calls==copy_calls && backing->bytes.read_calls==copy_reads,
+        "explicit retirement consumed or interrupted an already staged copy");
+    offer.maximum_retired_units.reset();
     ++observed.sequence;
     observed.captured_ms+=1000;
     result=session.advance_background_maintenance(observed,observed.captured_ms);

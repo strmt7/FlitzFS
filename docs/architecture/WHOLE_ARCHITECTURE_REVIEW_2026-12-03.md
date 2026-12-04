@@ -611,6 +611,15 @@ Use the results to decide whether a bounded WinFsp write opportunity pays
 for its interference, and whether physical directory selection should
 consider useful mapped gaps beyond the first group.
 
+The explicit SDK timing fixture first validates callback overlap with a
+known directory fence. It uses the same durable seed for one-unit and
+two-unit retirement, releases a foreground read at fence entry, and checks
+that the read waits for the serialized controller. Separate the SDK
+callback sample from mounted Win32 latency. Use an external client on a
+disposable Windows guest for the latter and collect the actual provider
+fence durations as a separate sample.
+[WinFsp timing preflight](../evidence/cloud-winfsp-interior-retirement-timing-2026-12-04.json)
+
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while
 the existing rotation is still affordable. Before scheduling reuse, bind each

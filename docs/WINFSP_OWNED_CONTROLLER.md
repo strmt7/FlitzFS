@@ -192,6 +192,23 @@ delay a waiting foreground operation until that turn returns.
 [Live quote contract](PERSISTENT_VOLUME_FILE.md#data-image-compaction-and-retirement) ·
 [Idle quote evidence](evidence/cloud-idle-dense-interior-2026-12-04.json)
 
+A diagnostic caller can set the offer's explicit retirement unit limit to
+exercise the same admission path with a mutating turn. The offer uses the
+same source and workspace checks. A continued capture or an incompatible
+concurrent maintenance request declines that retirement. An uncertain
+directory update fences the volume and signals the owner. The normal idle
+controller supplies no retirement offer.
+
+The SDK fixture compares two one-unit turns with one two-unit turn using
+the same durable seed. It releases a foreground read at the first directory
+fence and confirms that the adapter sees it queued while the maintenance
+call holds the control lock. The reported wait lower bound runs from that
+observation until entry into the second fence. Callback and controller
+elapsed times include their remaining work. The fixture uses an in-memory
+provider with a controlled interleaving. The mounted experiment must time
+real Win32 requests, provider fences and callback ownership separately.
+[Timing fixture evidence](evidence/cloud-winfsp-interior-retirement-timing-2026-12-04.json)
+
 ## AMD shared-base search
 
 A configured indexed controller can supply a qualified shared-base worker

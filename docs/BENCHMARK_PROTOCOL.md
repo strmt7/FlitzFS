@@ -1557,6 +1557,15 @@ all or none of the proposed units to have retired. Include a candidate that
 crosses a physical directory boundary and verify the later group stays live.
 [Grouped retirement evidence](evidence/cloud-dense-grouped-retirement-2026-12-04.json)
 
+Run the Windows SDK preflight from `bounded_winfsp_volume_file`. Compare two
+one-unit retirements with one two-unit retirement at the same reclaimed
+capacity. Confirm a real SDK read callback is waiting at the first fence,
+record the elapsed callback and controller turn and the wait lower bound
+through entry into the second fence. Report the uncontended read sample and
+the number of queued reads. These samples verify the timing boundary in a
+controlled model. Use the mounted protocol below to qualify latency.
+[WinFsp callback timing evidence](evidence/cloud-winfsp-interior-retirement-timing-2026-12-04.json)
+
 For mounted timing, feed each arm the same timestamped foreground requests
 and start from a durable copy of the same volume. Record arrival-to-owner
 wait, owner hold time, provider fence time and acknowledged completion for

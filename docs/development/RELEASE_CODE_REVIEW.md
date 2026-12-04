@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 165,463 lines with no pending
+coverage. The current inventory has 503 files and 165,632 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1483,6 +1483,17 @@ for the full product criteria.
 | [Bounded volume confirmation](../../src/native_volume_file.cpp) | `333c6e467014b1c9e948a669ba7b5ab117068241` | 1–1,267 | Bind the unit limit to the continuation and account for retained slices before final confirmation. |
 | [Private completed scan handoff](../../src/native_volume_file_reclaimer.hpp) | `b15025b3bf87cc79ad371fc86b67eb01f31229b4` | 1–115 | Keep confirmed retirement work private while sharing the read-only scanner. |
 | [Matched capacity and atomic recovery](../../tests/test_native_volume_file.cpp) | `ce4012db3e10bd2140eb3708378866d1139f5202` | 1–6,159 | Compare repeated one-unit and grouped updates, reject exhausted workspace, and test cross-directory and interrupted recovery. |
+
+### WinFsp interior retirement timing preflight
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Borrowed idle observation](../../include/flitzfs/native_maintenance.hpp) | `29d516a88db3124872873c29f0ee4251a7fde70f` | 1–101 | Bind the synchronous interior offer to the fresh resource observation. |
+| [Explicit retirement request](../../include/flitzfs/native_session.hpp) | `7d302a4de7144da35de50fd9b474cd933c657074` | 1–927 | Keep the read-only default and expose a caller-supplied retirement bound. |
+| [WinFsp controller handoff](../../src/windows/winfsp_native.cpp) | `c21e4c2686934ce6fd2e54c985717bf77e9640ca` | 1–2,217 | Apply resource, foreground and maintenance priority checks, report the retirement result, and signal a fenced session. |
+| [Retirement result](../../src/windows/winfsp_native.hpp) | `c4ebe4012546e4052e4291b73abdfcba1762a3a2` | 1–285 | Report the explicit operation separately from a quote or copy. |
+| [Memory fence hook](../../tests/dense_file_fixture.hpp) | `87c023ff6f49e4b3dcaa572cfc2cc900bf9a53b6` | 1–103 | Let the owner release a waiting callback before the modeled fence. |
+| [SDK timing fixture](../../tests/test_winfsp_controller.cpp) | `3b971422f8938552c58bb9047a8098f1ee7ceb5d` | 1–6,100 | Match capacity, prove foreground overlap, preserve declined offers, and verify offline fencing and independent bytes. |
 
 ### Verification after review
 

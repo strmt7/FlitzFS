@@ -17,7 +17,7 @@ struct NativeMaintenanceObservation {
   // Optional borrowed query for this synchronous WinFsp opportunity. Leaving
   // its provider ceiling empty samples the selected ordinary file when eligible.
   const NativeDenseReclaimQuery* dense_reclaim_query=nullptr;
-  // Optional borrowed scan for one fresh, read-only WinFsp opportunity.
+  // Optional borrowed interior request for one fresh WinFsp opportunity.
   const NativeDenseInteriorOpportunity* dense_interior_opportunity=nullptr;
 };
 struct NativeMaintenancePolicy {

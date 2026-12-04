@@ -2,6 +2,7 @@
 
 #include "native_fs_fixture.hpp"
 #include "../src/store_file.hpp"
+#include <functional>
 
 namespace native_fixture {
 
@@ -11,6 +12,7 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   Ram bytes;
   bool truncate_qualified=true;
   std::optional<FlushDamage> flush_damage;
+  std::function<void()> before_flush;
   std::uint64_t extent() const override {
     const std::lock_guard lock(mutex_);
     return bytes.extent();
@@ -49,6 +51,7 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   }
   void flush() override {
     const std::lock_guard lock(mutex_);
+    if(before_flush)before_flush();
     bytes.flush();
     if(flush_damage && bytes.flushes==flush_damage->after) {
       bytes.live.at(flush_damage->offset)^=std::byte{1};

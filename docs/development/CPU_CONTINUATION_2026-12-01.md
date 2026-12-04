@@ -764,6 +764,11 @@ Before enabling automatic retirement, implement these steps.
 5. Compare matched workloads and require a reduction in total work at the
    same capacity and foreground service targets before enabling dispatch.
    Keep whole-image rotation in the comparison and in the recovery plan.
+   Use the explicit SDK timing preflight to validate the overlap boundary
+   before measuring a mounted run. Stage the callback and backing fence
+   markers in the existing disposable Windows provider, drive reads through
+   the independent Win32 actor and verify its acknowledged namespace after
+   owner retirement.
 
 [Live quote and retirement replay](../evidence/cloud-dense-live-interior-quote-2026-12-04.json)
 [Bounded metadata census evidence](../evidence/cloud-resumable-metadata-census-2026-12-04.json)
@@ -774,6 +779,7 @@ Before enabling automatic retirement, implement these steps.
 [Reader-aware quote evidence](../evidence/cloud-dense-current-reader-quote-2026-12-04.json)
 [One-unit retirement evidence](../evidence/cloud-dense-live-retirement-batch-2026-12-04.json)
 [Grouped retirement evidence](../evidence/cloud-dense-grouped-retirement-2026-12-04.json)
+[Callback timing preflight](../evidence/cloud-winfsp-interior-retirement-timing-2026-12-04.json)
 
 #### Matched compression experiments
 

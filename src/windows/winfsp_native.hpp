@@ -95,6 +95,8 @@ struct WinFspMaintenanceResult {
   std::optional<NativeDenseProviderSpace> dense_provider_space{};
   /// Present when the adapter answered a read-only interior scan request.
   std::optional<NativeDenseInteriorStep> dense_interior_quote{};
+  /// Present when the adapter advanced an explicit interior retirement request.
+  std::optional<NativeDenseInteriorRetirementStep> dense_interior_retirement{};
 };
 class WinFspNativeWritable final {
  public:

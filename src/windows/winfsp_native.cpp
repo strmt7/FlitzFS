@@ -555,6 +555,18 @@ struct WinFspNativeWritable::Impl {
     if(opportunity.maximum_intervals && !intervals)return defer(Deferral::memory);
     try {
       WinFspMaintenanceResult result{State::advanced,{Phase::idle}};
+      if(opportunity.maximum_retired_units) {
+        using Retirement=NativeDenseInteriorRetirementProgress;
+        const auto retired=session.advance_dense_interior_retirement(opportunity.scan,opportunity.maximum_work,
+            static_cast<std::size_t>(intervals),opportunity.expected,*opportunity.maximum_retired_units);
+        result.dense_interior_retirement=retired;
+        if(retired.progress==Retirement::pending)result.progress.phase=Phase::scanning;
+        if(retired.progress==Retirement::failed) {
+          offline.store(true,std::memory_order_release);
+          signal_maintenance();
+        }
+        return result;
+      }
       result.dense_interior_quote=session.advance_dense_interior_reclaim(opportunity.scan,opportunity.maximum_work,
           static_cast<std::size_t>(intervals),opportunity.expected);
       if(result.dense_interior_quote->progress==NativeDenseInteriorProgress::pending)
@@ -1735,6 +1747,12 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
     return {WinFspMaintenanceState::unavailable};
   }
   const bool indexed=impl_->info_policy==indexed_file_info;
+  const auto* interior=observed.dense_interior_opportunity;
+  const bool retire_interior=interior && interior->maximum_retired_units.has_value();
+  if(retire_interior && (observed.continued || !search.pending_prefix.empty())) {
+    interior->scan={};
+    return {WinFspMaintenanceState::unavailable};
+  }
   const bool rotation=indexed && impl_->capacity_repair_pending();
   const bool repair=indexed && (rotation || impl_->session.indexed_payload_repair_pending());
   if(!search.pending_prefix.empty()) {
@@ -1744,15 +1762,16 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
     return impl_->advance_groups(observed,now,search);
   }
   const bool scrub=scrub_due && indexed && impl_->session.indexed_payload_scrub_eligible();
-  if(const auto* offer=observed.dense_interior_opportunity;offer && !observed.continued) {
+  if(interior && !observed.continued) {
     if(indexed && !impl_->memory_backing && !repair && !scrub && !impl_->session.retirement_pending() &&
         !impl_->session.inactive_image_retirement_ready() &&
         !impl_->session.idle_compaction_preparation_pending() && !impl_->session.idle_compaction_progress() &&
         !impl_->session.persistent_reclamation_pending(NativeVolumeReclaimMode::shorten_packed_tail) &&
         (!impl_->groups || !impl_->groups->active_group()) && !search.collect_batch && !search.reply &&
         search.replies.empty() && !observed.dense_reclaim_query)
-      return impl_->advance_dense_interior_observation(observed,now,*offer);
-    offer->scan={};
+      return impl_->advance_dense_interior_observation(observed,now,*interior);
+    interior->scan={};
+    if(retire_interior)return {WinFspMaintenanceState::unavailable};
   }
   if(observed.continued) {
     if(continuation==WinFspMaintenanceContinuation::payload_scrub && scrub && !repair && !impl_->session.retirement_pending())

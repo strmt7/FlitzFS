@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "0b88049cee1f195a96d26d71129ad57c219808d8",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_maintenance.hpp": "29d516a88db3124872873c29f0ee4251a7fde70f",
+    "include/flitzfs/native_session.hpp": "7d302a4de7144da35de50fd9b474cd933c657074",
+    "src/windows/winfsp_native.cpp": "c21e4c2686934ce6fd2e54c985717bf77e9640ca",
+    "src/windows/winfsp_native.hpp": "c4ebe4012546e4052e4291b73abdfcba1762a3a2",
+    "tests/dense_file_fixture.hpp": "87c023ff6f49e4b3dcaa572cfc2cc900bf9a53b6",
+    "tests/test_winfsp_controller.cpp": "3b971422f8938552c58bb9047a8098f1ee7ceb5d"
+  },
+  "portable_tests": {"raw_dense_suites_passed": 3, "codec_enabled_dense_suites_passed": 3},
+  "portable_seed": {
+    "reclaimed_bytes_per_arm": 131072,
+    "one_unit_fences": 4,
+    "two_unit_fences": 2,
+    "retained_bytes_exact": true,
+    "independent_reopen_exact": true,
+    "failed_write_fences_session": true
+  },
+  "windows_cross_syntax": {
+    "status": "passed with compile-only compatibility preinclude",
+    "translation_units": 3,
+    "compatibility_preinclude_sha256": "c4eb8e998d3d6c801f993c705c5f339195ed720fef756c0bda5d0608a14ba02b"
+  },
+  "hosted_fixture": {
+    "ctest": "bounded_winfsp_volume_file",
+    "report_prefix": "Native volume-session evidence: winfsp_dense_retirement_callbacks",
+    "overlap_boundary": "The first modeled directory fence releases the reader. A published foreground count establishes that the callback is queued while the controller owns the lock. The interval until second fence entry is a wait lower bound."
+  },
+  "scope": "Explicit idle-controller request. The portable seed verifies capacity and recovery. The SDK fixture observes actual callbacks with a model provider and requires its own Windows run. A mounted external client and real provider fence timing remain a separate qualification."
+}

@@ -285,7 +285,7 @@ class NativeDenseInteriorScan final {
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
-/// A caller-owned observation offered to the idle maintenance controller.
+/// A caller-owned interior inspection or retirement request for one idle maintenance turn.
 struct NativeDenseInteriorOpportunity {
   /// Scan owned by the caller for the duration of this synchronous opportunity.
   NativeDenseInteriorScan& scan;
@@ -295,6 +295,8 @@ struct NativeDenseInteriorOpportunity {
   std::size_t maximum_intervals=0;
   /// Source required by the caller, when supplied.
   std::optional<NativeDenseInteriorSource> expected{};
+  /// Explicit retirement limit in 64 KiB units. Empty requests a read-only estimate.
+  std::optional<std::uint64_t> maximum_retired_units{};
 };
 
 class NativeFileSession final {
