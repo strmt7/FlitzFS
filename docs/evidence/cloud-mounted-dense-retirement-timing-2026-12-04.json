@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "39c6eeb9e3f36beb72208c83f7bea33df46d69a5",
+  "candidate_source_git_blobs": {
+    ".github/workflows/ci.yml": "a1e965ac1b3b2bfabd677111899ff1f0b835f78f",
+    "tests/winfsp_write_probe.cpp": "43c4b5c89625674fc27b4914c1ecaa2692ecca26"
+  },
+  "portable_seed": {
+    "failure_unit_bytes": 65536,
+    "overwrite_payload_bytes": 8192,
+    "overwrite_count": 12,
+    "matched_seed_eof_bytes": 2752512,
+    "reclaimed_bytes_per_arm": 131072,
+    "one_unit_fences": 4,
+    "two_unit_fences": 2,
+    "retained_checkpoint_and_reopen_exact": true
+  },
+  "local_validation": {
+    "windows_probe_syntax": "passed with the same compile-only WinFsp preinclude as the SDK timing fixture",
+    "existing_report_validation_cases_passed": 10,
+    "workflow": "The basic profile adds a second bounded process and uses the existing seven-job matrix. The per-trial outer deadline remains 100 seconds."
+  },
+  "planned_hosted_output": {
+    "workflow_job": "windows-write-mount (basic)",
+    "line_prefix": "mounted_dense_retirement",
+    "binary_receipt": "flitzfs-retirement-probe-*/dense-retirement.bin",
+    "metrics": ["provider flush nanoseconds", "maximum controller turn nanoseconds", "callback wait lower bound", "maximum queued Win32 read nanoseconds", "uncontended Win32 read nanoseconds"],
+    "invariants": ["exact distinct source and client", "matched reclaimed capacity and file EOF", "uncached read callback observed before first flush", "retained snapshot bytes", "independent CPU reopen after confirmed source retirement"]
+  },
+  "scope": "The seed and exact source were checked locally. Mounted measurements require the source-bound disposable Windows run. The pilot controls admission and aligns client arrival with a fence to prove attribution before measuring sustained workload latency."
+}

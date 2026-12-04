@@ -620,6 +620,15 @@ disposable Windows guest for the latter and collect the actual provider
 fence durations as a separate sample.
 [WinFsp timing preflight](../evidence/cloud-winfsp-interior-retirement-timing-2026-12-04.json)
 
+The disposable mounted pilot uses separate processes for the WinFsp owner
+and Win32 client. Its first fence releases an uncached read over a retained
+handle. It verifies the SDK read arrives before measuring the flush and
+records the actual Win32 call duration in the client. The pilot matches
+128 KiB of reclaimed capacity and checks independent recovery after owner
+retirement. Its controlled request schedule establishes a timing boundary
+for larger samples of foreground pressure.
+[Mounted timing pilot](../evidence/cloud-mounted-dense-retirement-timing-2026-12-04.json)
+
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while
 the existing rotation is still affordable. Before scheduling reuse, bind each

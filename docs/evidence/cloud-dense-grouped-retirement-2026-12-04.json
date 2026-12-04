@@ -32,6 +32,15 @@
     "matched_observations_in_both_builds": true
   },
   "windows_cross_syntax": {"status": "passed", "toolchain": "llvm-mingw 20261202 x86_64 UCRT", "translation_units": 4},
+  "hosted_windows_sdk": {
+    "source_commit": "0b88049cee1f195a96d26d71129ad57c219808d8",
+    "workflow_run": 47344771202,
+    "workflow_job": 145081479304,
+    "native_tests_passed": 259,
+    "dense_session_seconds": 2.17,
+    "winfsp_volume_file_seconds": 6.87,
+    "result": "success"
+  },
   "linux_sanitizers": {
     "compiler": "Clang 23.1.7",
     "instrumentation": ["address", "undefined behavior", "leak detection"],

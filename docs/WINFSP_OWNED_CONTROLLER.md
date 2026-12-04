@@ -209,6 +209,17 @@ provider with a controlled interleaving. The mounted experiment must time
 real Win32 requests, provider fences and callback ownership separately.
 [Timing fixture evidence](evidence/cloud-winfsp-interior-retirement-timing-2026-12-04.json)
 
+The disposable writable profile can run the same matched retirement with an
+independent Win32 client. It keeps an uncached read handle open while the
+source releases that client's request at the first directory flush. A read
+callback marker and the foreground count confirm that the request has
+reached the adapter. The provider records time spent inside the two actual
+flushes separately from the controller turn and client `ReadFile` time.
+The profile verifies a retained snapshot, the exact source's retirement and
+the namespace using a separate CPU reader. It uses fixture-controlled idle
+observations and a deliberately aligned request schedule.
+[Mounted fixture contract](evidence/cloud-mounted-dense-retirement-timing-2026-12-04.json)
+
 ## AMD shared-base search
 
 A configured indexed controller can supply a qualified shared-base worker

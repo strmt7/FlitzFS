@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 165,632 lines with no pending
+coverage. The current inventory has 503 files and 165,914 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1494,6 +1494,13 @@ for the full product criteria.
 | [Retirement result](../../src/windows/winfsp_native.hpp) | `c4ebe4012546e4052e4291b73abdfcba1762a3a2` | 1–285 | Report the explicit operation separately from a quote or copy. |
 | [Memory fence hook](../../tests/dense_file_fixture.hpp) | `87c023ff6f49e4b3dcaa572cfc2cc900bf9a53b6` | 1–103 | Let the owner release a waiting callback before the modeled fence. |
 | [SDK timing fixture](../../tests/test_winfsp_controller.cpp) | `3b971422f8938552c58bb9047a8098f1ee7ceb5d` | 1–6,100 | Match capacity, prove foreground overlap, preserve declined offers, and verify offline fencing and independent bytes. |
+
+### Mounted retirement timing pilot
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Disposable writable workflow](../../.github/workflows/ci.yml) | `a1e965ac1b3b2bfabd677111899ff1f0b835f78f` | 1–663 | Invoke the matched pilot in the existing basic job with the same per-trial deadlines, and retain its isolated reports. |
+| [Mounted retirement probe](../../tests/winfsp_write_probe.cpp) | `43c4b5c89625674fc27b4914c1ecaa2692ecca26` | 1–2,759 | Bind the source and client processes, align an uncached read with the first real flush, and independently verify the durable namespace. |
 
 ### Verification after review
 

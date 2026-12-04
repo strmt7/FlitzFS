@@ -1574,6 +1574,16 @@ Include periods with a long-held reader and record cancelled or abandoned
 scan work. Compare releases at equal reclaimed capacity and verify the final
 namespace through the independent CPU reader after each run.
 
+The disposable writable CI profile starts with a two-unit pilot. Each arm
+generates the same overwrite history on a fresh fixture and submits its
+uncached read at the first provider fence. The source checks the actual SDK
+read callback before beginning the fence, records provider flush durations,
+and waits for the client acknowledgement before the next request. The client
+records `ReadFile` time and checks the lower bound reported by the source.
+Use the pilot to validate attribution before collecting distributions from
+sustained foreground arrival traces.
+[Mounted pilot fixture](evidence/cloud-mounted-dense-retirement-timing-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,
