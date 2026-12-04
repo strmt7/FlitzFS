@@ -21,5 +21,16 @@
     "windows_amd64_syntax_and_documentation_check": "Passed for the adapter, session, controller and SDK test with LLVM-MinGW 20261202.",
     "native_windows_sdk_case_pending_at_publication": "bounded_winfsp_volume_file"
   },
+  "hosted_fixture_correction": {
+    "tested_commit": "22fa48c171118748f5372a8548c5b9b13dadb822",
+    "run_id": 47386895835,
+    "job_id": 145229507973,
+    "failed_case": "bounded_winfsp_volume_file",
+    "passed_cases": 258,
+    "failure": "The fixture selected a linear volume by leaving the outer dense limit empty. The adapter refused the paired-file opt-in before the fixture mounted or wrote its payload.",
+    "corrected_test_git_blob": "4b34eb2e085477f8a25673550937fa39c67eb6e0",
+    "correction": "Keep a linear control that declines capture and pass the modeled provider limit for the dense paired control.",
+    "local_verification": "The raw Linux core selected neither paired placement nor provider sampling for the linear control and selected both for the dense control. Windows AMD64 syntax and documentation checks passed with LLVM-MinGW 20261202."
+  },
   "scope": "The caller opts in before binding. An admitted observation consumes one receipt and reports advice. Foreground, stale resource and underfunded opportunities preserve the pending receipt. The Windows SDK fixture also exercises a separate client retry and independent recovery. Automatic scheduling and installed backing are later qualification steps."
 }

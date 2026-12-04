@@ -1405,7 +1405,9 @@ void volume_file_callbacks() {
   const auto payload=data(16712,431),another=data(3948,393);
   {
     Provider initial;Provider::active=&initial;
-    WinFspNativeSession mounted(WinFspNativeWritable::create_file_volume(first,id(90),id(1),limits,raw),initial.api());
+    auto adapter=WinFspNativeWritable::create_file_volume(first,id(90),id(1),limits,raw);
+    require(!adapter->enable_dense_append_observation(),"linear provider accepted paired append observation");
+    WinFspNativeSession mounted(std::move(adapter),initial.api());
     require(mounted.start(plan())==STATUS_SUCCESS,"volume-file callback provider start");
     callback_file(initial,0,payload);
     mounted.stop();
@@ -1448,7 +1450,7 @@ void dense_refused_append_observation() {
   const auto backing_limit=backing->bytes.capacity;
   backing->bytes.failure_unit=4096;
   Provider provider;Provider::active=&provider;
-  auto adapter=WinFspNativeWritable::create_file_volume(backing,id(90),id(1),limits,raw);
+  auto adapter=WinFspNativeWritable::create_file_volume(backing,id(90),id(1),limits,raw,backing_limit);
   require(adapter->enable_dense_append_observation(),"paired provider refused append observation");
   WinFspNativeSession session(std::move(adapter),provider.api());
   require(session.start(plan())==STATUS_SUCCESS,"provider refusal fixture did not start");

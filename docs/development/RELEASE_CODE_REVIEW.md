@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 167,954 lines with no pending
+coverage. The current inventory has 504 files and 167,956 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1634,6 +1634,7 @@ for the full product criteria.
 | [WinFsp capture and pricing](../../src/windows/winfsp_native.cpp) | `910508d5bcd2521494d11b1bcdc2dfc4212388f9` | 1–2,263 | Hold one scalar refusal, apply the existing idle gates and reject stale plans before sampling once with split work. |
 | [WinFsp observation contract](../../src/windows/winfsp_native.hpp) | `d6ec65991ffa285aea932d1a8e3cfa0dcbf053ea` | 1–290 | Expose the prebinding opt-in and pair a priced append with its provider sample. |
 | [WinFsp scheduler controls](../../tests/test_winfsp_controller.cpp) | `d5638fffbc4e1453b77a44f8546d05c2ea2766a4` | 1–6,203 | Check deferral, single consumption, stale checkpoint rejection and a successful independent reopen through the writable callback fixture. |
+| [Paired fixture selection](../../tests/test_winfsp_controller.cpp) | `4b34eb2e085477f8a25673550937fa39c67eb6e0` | 1–6,205 | Assert that a linear file declines the pressure observer and supply the outer backing limit when creating the dense paired positive control. |
 
 ### Append shortfall across allocation directories
 
