@@ -296,7 +296,7 @@ jobs:
       - name: Check that WinFsp SDK selection follows reconfiguration
         shell: pwsh
         run: |
-          $python = (Get-Command python -CommandType Application).Source
+          $python = (Get-Command python -CommandType Application -TotalCount 1).Source
           $script = (Resolve-Path tools/ci/test_winfsp_sdk_selection.py).Path
           $cmake = (Resolve-Path (Join-Path $env:FLITZFS_CMAKE_ROOT 'bin/cmake.exe')).Path
           $report = & $python -B tools/dev/windows_run.py --output-root $env:RUNNER_TEMP --timeout 240 -- $python -B $script --cmake $cmake

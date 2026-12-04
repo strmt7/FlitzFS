@@ -179,6 +179,16 @@
     },
     "deadlines_seconds": {"compiler_discovery_and_first_configure": 90, "each_reconfigure": 45, "entire_supervised_step": 240},
     "local_validation": "All eight SDK selection controls passed with CMake 4.5.1 under Linux cross-configuration. A simulated cold timeout verified both captured streams and the active phase. The Windows workflow and artifact paths were checked statically.",
-    "scope": "Build tool supervision and fixture diagnostics. Hosted Windows execution of the supervised step requires its push run."
+    "scope": "Build tool supervision and fixture diagnostics.",
+    "interpreter_selection_followup": {
+      "failed_checkout": "f6ee4278ad4bada5606e5ff47b1ac99e0120af17",
+      "failed_run": 47352947759,
+      "failed_job": 145109897897,
+      "observed_failure": "PowerShell returned three Python application paths. The invocation rejected the combined command before the supervisor started.",
+      "candidate_workflow_git_blob": "366acde1b1066d9407030cbf3df65d88db81b797",
+      "local_validation": "PowerShell 7.7.0 on Linux selected the first of multiple executable matches. The extracted workflow step passed all expected arguments, including paths with spaces, to the launcher fixture and printed child output for both success and failure.",
+      "powershell_archive_sha256": "c89d9c682d2c403dfe726f3df948e359675235a5bd6fab535776de69729ca0cb",
+      "scope": "PowerShell selection and invocation used a local launcher fixture. The Windows job object and actual Windows configure require the hosted push run."
+    }
   }
 }

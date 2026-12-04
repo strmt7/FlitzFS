@@ -1515,7 +1515,8 @@ for the full product criteria.
 
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
-| [Windows SDK preflight](../../.github/workflows/ci.yml) | `c2cd3ffd75ac4ca01ef342ff9a0139a888b4133a` | 1–683 | Invoke the pinned tools through the Windows process supervisor and retain its output and retirement receipt with the existing evidence. |
+| [Windows SDK supervision](../../.github/workflows/ci.yml) | `c2cd3ffd75ac4ca01ef342ff9a0139a888b4133a` | 1–683 | Invoke the pinned tools through the Windows process supervisor and retain its output and retirement receipt with the existing evidence. |
+| [Windows SDK preflight](../../.github/workflows/ci.yml) | `366acde1b1066d9407030cbf3df65d88db81b797` | 1–683 | Select the first interpreter through PowerShell command discovery, invoke the pinned tools through the supervisor and retain its output and retirement receipt. |
 | [SDK configuration fixture](../../tools/ci/test_winfsp_sdk_selection.py) | `2eb2639941bbc2eb6a32fa8750746cdcbf9316bd` | 1–90 | Budget first-time toolchain discovery separately and preserve the current configuration phase and partial output on timeout. |
 
 ### Verification after review
