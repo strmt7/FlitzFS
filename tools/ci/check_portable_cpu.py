@@ -367,36 +367,25 @@ def check_native_salvage_prefix(work, call):
                     "output failure during salvage changed the verified prefix or source")
     return outcomes
 
-def main():
-    require(sys.platform in ("linux","win32") and platform.machine().lower() in ("x86_64","amd64"),
-            "unqualified OS/architecture")
-    parser=argparse.ArgumentParser()
-    parser.add_argument("binary",type=Path)
-    parser.add_argument("--codecs",choices=("raw","native"),required=True)
-    parser.add_argument("--native-fixture-generator",type=Path)
-    parser.add_argument("--codec-build-receipt",type=Path,
-                        help="bind a Linux native Release build to its pinned codec materials")
-    args=parser.parse_args()
-    commit=os.environ.get("GITHUB_SHA") or subprocess.run(
-        ["git","-C",str(Path(__file__).resolve().parents[2]),"rev-parse","HEAD"],
-        check=True,capture_output=True,text=True,timeout=10).stdout.strip()
-    require(len(commit)==40 and all(c in "0123456789abcdef" for c in commit),"exact source commit required")
-    source=args.binary.resolve(strict=True)
-    require(source.is_file() and not source.is_symlink(),"input executable must be an ordinary owned build artifact")
-    require(source.stat().st_size<=32*MIB,"executable exceeds budget")
-    original=source.read_bytes()
-    audit=audit_binary(original)
-    provenance = None
-    if args.codec_build_receipt:
-        require(sys.platform == "linux" and args.codecs == "native",
-                "codec materials require a Linux native build")
-        from build_linux_codecs import portable_build_provenance, verify_codec_materials
-        provenance = portable_build_provenance(source, args.codec_build_receipt.resolve(strict=True))
-        require(provenance["materials_commit"] == commit, "codec materials source commit differs")
-    contain()
-    parent=Path(os.environ.get("RUNNER_TEMP",tempfile.gettempdir())).resolve(strict=True)
-    require(shutil.disk_usage(parent).free>=2*1024**3,"qualification requires 2 GiB free headroom")
-    fixture=Path(tempfile.mkdtemp(prefix="flitzfs-portable-",dir=parent))
+def output_excerpt(data):
+    return (data or b"")[:512].decode("utf-8", "replace")
+
+
+def retain_failure(fixture, progress, error):
+    details = dict(type=type(error).__name__, message=str(error)[:2000])
+    if isinstance(error, subprocess.TimeoutExpired):
+        details.update(timeout_seconds=error.timeout, stdout_excerpt=output_excerpt(error.stdout),
+                       stderr_excerpt=output_excerpt(error.stderr))
+    if isinstance(error, OSError):
+        details.update(errno=error.errno, winerror=getattr(error, "winerror", None))
+    receipt = fixture / "portability-failure.json"
+    with receipt.open("x", encoding="utf-8") as file:
+        json.dump({**progress, "error": details, "retained_fixture_directory": str(fixture)}, file, indent=2)
+        file.write("\n")
+    print(json.dumps({"portable_failure_receipt": str(receipt)}), flush=True)
+
+
+def qualify_fixture(fixture, args, commit, original, audit, provenance, progress):
     stage=fixture/"package staging"
     stage.mkdir()
     name="flitzfs.exe" if sys.platform=="win32" else "flitzfs"
@@ -408,8 +397,9 @@ def main():
     relocated=fixture/"relocated \u0394 \u4e2d \U0001f680 package"
     stage.rename(relocated) # Both paths are inside this newly owned VM fixture.
     binary=relocated/name
-    require(not stage.exists() and digest(binary)==hashlib.sha256(original).hexdigest(),"relocation changed executable")
+    require(not stage.exists() and digest(binary)==progress["binary_sha256"],"relocation changed executable")
     require(list(relocated.iterdir())==[binary],"package must contain exactly the executable")
+    progress["relocated_binary"] = str(binary.relative_to(fixture))
     work=fixture/"unrelated \u039b working directory"
     work.mkdir()
     ram_output_leaves=sys.platform=="linux" and work.is_relative_to(Path("/dev/shm"))
@@ -427,36 +417,53 @@ def main():
         require(bool(os.environ.get("SystemRoot")),"Windows OS root identity unavailable")
         env["SystemRoot"]=os.environ["SystemRoot"]
         env["WINDIR"]=os.environ["SystemRoot"]
-    checks=[];job_observations=[]
+    checks=progress["commands"]
+    job_observations=progress["windows_job_admission"]
     def call(arguments,expected=0,*,executable=None,file_size_limit=None,stderr_marker=None,
              stdout_path=None,read_only_stdout=False):
+        command = [str(argument) for argument in arguments]
+        last = dict(ordinal=len(checks)+1, arguments=command, expected_returncode=expected,
+                    executable="fixture generator" if executable else "relocated CLI", phase="admission")
+        progress["last_command"] = last
+        if stdout_path is not None:
+            last.update(stdout_path=str(stdout_path.relative_to(fixture)), stdout_read_only=read_only_stdout)
+        if file_size_limit is not None:
+            last["output_file_size_limit"] = file_size_limit
         options={"preexec_fn":lambda: child_limits(file_size_limit)} if sys.platform=="linux" else {}
         before=wait_for_job_slot()
+        last["job_before"] = before
         require(len(job_observations)<64,"job observation report budget")
         try:
             mode = "rb" if read_only_stdout else "xb"
             with stdout_path.open(mode) if stdout_path is not None else nullcontext(subprocess.PIPE) as output:
-                result=subprocess.run([str(executable or binary),*[str(a) for a in arguments]],cwd=work,env=env,
+                last["phase"] = "running"
+                result=subprocess.run([str(executable or binary),*command],cwd=work,env=env,
                     stdout=output,stderr=subprocess.PIPE,timeout=10,**options)
         except OSError as error:
             try:
                 state=_JOB_QUERY() if _JOB_QUERY is not None else None
             except Exception as query_error:
                 state={"query_error":type(query_error).__name__+": "+str(query_error)[:400]}
+            last["job_after"] = state
             print(json.dumps(dict(portable_launch_failed=True,command=str(arguments[0]),
                 winerror=getattr(error,"winerror",None),before=before,after=state,
                 launch_retried=False)),flush=True)
             raise
+        last.update(phase="checking output", returncode=result.returncode,
+                    stderr_excerpt=output_excerpt(result.stderr))
         after=wait_for_job_slot()
+        last["job_after"] = after
         if before is not None:
             job_observations.append(dict(command=str(arguments[0]),before=before,after=after))
         stdout=stdout_path.read_bytes() if stdout_path is not None else result.stdout
+        last["stdout_excerpt"] = output_excerpt(stdout)
         require(len(stdout)+len(result.stderr)<=16384,"diagnostic output exceeded budget")
         require(result.returncode==expected,
                 "relocated command failed: "+repr(arguments)+": "+result.stderr.decode("utf-8","replace"))
         require(stderr_marker is None or stderr_marker in result.stderr,
                 "relocated command missed its output failure detail: "+result.stderr.decode("utf-8","replace"))
         checks.append({"command":str(arguments[0]),"returncode":result.returncode})
+        last["phase"] = "completed"
         return stdout
     help_output = call(["--help"])
     require(b"filesystem" in help_output,"help output not recognized")
@@ -524,6 +531,7 @@ def main():
         require(generator.is_file() and 0 < generator.stat().st_size <= 32 * MIB,
                 "native recovery fixture generator extent")
         generator_digest = digest(generator)
+        progress["fixture_generator_sha256"] = generator_digest
         call(["--emit-cpu-recovery-fixtures"], executable=generator)
         native_recovery = dict(generator_sha256=generator_digest,
                                fixtures=check_native_volume_recovery(work, call),
@@ -540,6 +548,7 @@ def main():
     if native_recovery:
         report["native_volume_recovery"] = native_recovery
     if provenance:
+        from build_linux_codecs import verify_codec_materials
         verify_codec_materials(provenance["codecs"])
     total=sum(p.stat().st_size for p in fixture.rglob("*") if p.is_file() and p!=binary)
     require(total<=8*MIB,"synthetic fixture exceeded aggregate budget")
@@ -551,5 +560,50 @@ def main():
     if provenance:
         report["qualification_receipt"] = str(receipt)
     print(json.dumps(report,ensure_ascii=True))
+
+
+def main():
+    require(sys.platform in ("linux","win32") and platform.machine().lower() in ("x86_64","amd64"),
+            "unqualified OS/architecture")
+    parser=argparse.ArgumentParser()
+    parser.add_argument("binary",type=Path)
+    parser.add_argument("--codecs",choices=("raw","native"),required=True)
+    parser.add_argument("--native-fixture-generator",type=Path)
+    parser.add_argument("--codec-build-receipt",type=Path,
+                        help="bind a Linux native Release build to its pinned codec materials")
+    args=parser.parse_args()
+    commit=os.environ.get("GITHUB_SHA") or subprocess.run(
+        ["git","-C",str(Path(__file__).resolve().parents[2]),"rev-parse","HEAD"],
+        check=True,capture_output=True,text=True,timeout=10).stdout.strip()
+    require(len(commit)==40 and all(c in "0123456789abcdef" for c in commit),"exact source commit required")
+    source=args.binary.resolve(strict=True)
+    require(source.is_file() and not source.is_symlink(),"input executable must be an ordinary owned build artifact")
+    require(source.stat().st_size<=32*MIB,"executable exceeds budget")
+    original=source.read_bytes()
+    audit=audit_binary(original)
+    provenance = None
+    if args.codec_build_receipt:
+        require(sys.platform == "linux" and args.codecs == "native",
+                "codec materials require a Linux native build")
+        from build_linux_codecs import portable_build_provenance
+        provenance = portable_build_provenance(source, args.codec_build_receipt.resolve(strict=True))
+        require(provenance["materials_commit"] == commit, "codec materials source commit differs")
+    contain()
+    parent=Path(os.environ.get("RUNNER_TEMP",tempfile.gettempdir())).resolve(strict=True)
+    require(shutil.disk_usage(parent).free>=2*1024**3,"qualification requires 2 GiB free headroom")
+    fixture=Path(tempfile.mkdtemp(prefix="flitzfs-portable-",dir=parent))
+    progress = dict(experimental=True, commit=commit, platform=sys.platform, codecs=args.codecs,
+                    binary_sha256=hashlib.sha256(original).hexdigest(), binary_bytes=len(original),
+                    commands=[], windows_job_admission=[], launch_retries=0)
+    try:
+        qualify_fixture(fixture, args, commit, original, audit, provenance, progress)
+    except Exception as error:
+        try:
+            retain_failure(fixture, progress, error)
+        except Exception as receipt_error:
+            print(f"Could not retain portable qualification receipt: {receipt_error}", file=sys.stderr)
+        raise
+
+
 if __name__=="__main__":
     main()

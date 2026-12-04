@@ -68,6 +68,15 @@ RUNNER_TEMP=/dev/shm python3 tools/ci/check_portable_cpu.py \
 The check also covers linear and packed native volume recovery, sparse
 files and Unicode paths. [Static raw and native codec results](../evidence/cloud-ram-portable-cli-2026-12-01.json)
 
+After the portable runner creates its private fixture, a failed check
+prints the path to `portability-failure.json`. The receipt identifies the
+staged binary digest, retained fixture directory, completed commands and
+the last invocation. Check its phase and reported exit before replaying
+the failure. A command in the completed phase can still be followed by
+a failed fixture comparison. The hosted workflow retains this receipt
+alongside the normal success report.
+[Failure receipt controls](../evidence/cloud-portable-failure-receipts-2026-12-04.json)
+
 For the full Linux CTest suite, set `TMPDIR` to an owned RAM-backed
 fixture directory with an ordinary absolute path. A private alias from
 task scratch to a fresh `/dev/shm` directory supplies that path. Verify

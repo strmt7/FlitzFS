@@ -106,6 +106,7 @@ jobs:
           name: portable-cpu-${{ runner.os }}-${{ github.sha }}
           path: |
             ${{ runner.temp }}/flitzfs-portable-*/portability.json
+            ${{ runner.temp }}/flitzfs-portable-*/portability-failure.json
             ${{ runner.temp }}/flitzfs-*-provision.json
             ${{ runner.temp }}/flitzfs-linux-codec-materials.json
             build-portable/Testing/Temporary/LastTest.log

@@ -128,5 +128,63 @@
       ]
     }
   },
-  "windows_job": "Explorer workflow stages the MSVC-build companion and repeats recovery in its own directory. Windows runtime qualification is separately recorded by that job."
+  "windows_job": {
+    "source_commit": "126d276e2c12ba345bb127b6a82cfb6690cd155e",
+    "run_id": 47284933851,
+    "job_id": 144879208418,
+    "url": "https://github.com/strmt7/FlitzFS/actions/runs/47284933851/job/144879208418",
+    "outcome": "success",
+    "portable_application_job": {"job_id": 144879208732, "outcome": "success"},
+    "bundle_sha256": "29f38315760378bd19e34258febc49dc9f05a8b298165c270eb08895dbd4b968",
+    "sdk_provenance_sha256": "34412f565a4d9ea2a94de8fda13307a5fb53435035170b48585425eef956dd98",
+    "recovery_binary_sha256": "6e32e068fba51110fbda47d323bb91886903b8cc5514fbc75e02773a2db76a43",
+    "fixture_generator_sha256": "4a9758bf6f6baab3bf8781b220a5a215a080eee87c36b10f6af16bfde912f0cc",
+    "recovered_layouts": [
+      {
+        "degraded_selector_reported": true,
+        "extracted_bytes": 141402,
+        "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+        "layout": "linear",
+        "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+        "volume_bytes": 499712,
+        "volume_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487"
+      },
+      {
+        "extracted_bytes": 141402,
+        "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+        "layout": "dense",
+        "packed_allocation_recovery_reported": true,
+        "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+        "volume_bytes": 786432,
+        "volume_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e"
+      }
+    ],
+    "damaged_chunk_prefixes": [
+      {
+        "first_unreadable_extent": 0,
+        "retained_bytes": 0,
+        "retained_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+      },
+      {
+        "first_unreadable_extent": 3,
+        "retained_bytes": 196608,
+        "retained_sha256": "a2bcd265a02ea64b1cd33b049d4850821cd318c5ecdd098d262ad815c5925e41",
+        "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+      },
+      {
+        "first_unreadable_extent": 4,
+        "retained_bytes": 262144,
+        "retained_sha256": "97175c8b7d8632230878f6e5427c1862cb3d7ed9980272a3343de961c2a2c40f",
+        "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+      }
+    ],
+    "scoped_recovery_commands": 31,
+    "explorer_cases": 6,
+    "retired_process_trees": 37,
+    "observed_winfsp_drivers_before_and_after": [
+      [],
+      []
+    ]
+  }
 }

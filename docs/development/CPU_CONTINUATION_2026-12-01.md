@@ -1002,6 +1002,8 @@ execution and mounted client behavior in the Windows hardware run.
    volumes, checks degraded selectors and allocator peers, and verifies
    the prefix salvaged from a damaged extent. The receipt records the
    companion and fixture generator digests plus each retired process.
+   On `126d276`, the hosted Explorer job passed all 31 recovery commands
+   and confirmed retirement for all 37 process trees in the complete job.
    [Explorer qualification](../../tools/ci/check_explorer_app.py) ·
    [PE stage models and isolated CPU recovery](../evidence/cloud-explorer-cpu-recovery-package-2026-12-04.json)
 3. Bind signing, exact install, update and removal inputs to the owner
@@ -1010,6 +1012,12 @@ execution and mounted client behavior in the Windows hardware run.
    installation evidence.
    [Bundle staging](../../tools/ci/stage_volume_app.py) ·
    [Portable qualification](../../.github/workflows/portable-cpu.yml)
+4. Preserve portable qualification failures as separate receipts bound
+   to the staged executable. Use the retained fixture and last command
+   phase to distinguish launch refusal, timeout, unexpected exit and a
+   failed comparison after successful execution. Keep the existing
+   failure status and verify each retry against the exact artifact.
+   [Portable failure evidence](../evidence/cloud-portable-failure-receipts-2026-12-04.json)
 
 ### E11 · Durability, repair and independent recovery
 

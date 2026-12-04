@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T07:00:39+00:00",
+  "base_commit": "126d276e2c12ba345bb127b6a82cfb6690cd155e",
+  "base_tree": "db8fcfc84935b40977ca5715640ba03465375073",
+  "source_blobs": {
+    "tools/ci/check_portable_cpu.py": "b8e3a24d25d1f34ca41c98fb727edc1b72bfd044",
+    ".github/workflows/portable-cpu.yml": "a679fc010a2ce7f193dd4da4cf11d50fdb8ef6d1"
+  },
+  "success_matches": {
+    "raw": {
+      "commands": 74,
+      "binary_sha256": "68d4583cd135dfc51f831366937a748d5006502d74f7436595425363f647fb31",
+      "receipt_sha256": "6df9e192bf8f53e6c600de969536cc3808966d7708e8bc06378f2c2f771be7cc"
+    },
+    "native": {
+      "commands": 74,
+      "binary_sha256": "e8855e70e0639a6051e0a2389377e4b27a2390bacddfabda7d0f1e5b6fc30de2",
+      "receipt_sha256": "85d1993a4218f73970ebb5565f74424eacf138cc86c8c59e03c401eb50c84950"
+    }
+  },
+  "failure_cases": {
+    "child_exit": {
+      "command": "--help",
+      "phase": "checking output",
+      "expected_returncode": 0,
+      "observed_returncode": 17,
+      "error_type": "RuntimeError",
+      "completed_commands": 0,
+      "staged_sha256": "c8987beb29c70a2bf28600be9b1d1c177641fb514f117c5fd200b12d98456bba",
+      "retained_receipt_sha256": "6d725a9e39b51f1edde73e72635f9228e8849b9619f75c3827903e4585a30041"
+    },
+    "timeout": {
+      "command": "--help",
+      "phase": "running",
+      "expected_returncode": 0,
+      "observed_returncode": null,
+      "error_type": "TimeoutExpired",
+      "completed_commands": 0,
+      "staged_sha256": "f11bd7aee16d12c84d84696341290c0d452c88d080de9783347f0f6b62f58b67",
+      "retained_receipt_sha256": "f08cb3f52930e1bf82e9283b4ae90e8677247152e4f8afc18d42bdfdb876b5e4"
+    },
+    "wrong_codec": {
+      "command": "pack",
+      "phase": "completed",
+      "expected_returncode": 0,
+      "observed_returncode": 0,
+      "error_type": "RuntimeError",
+      "completed_commands": 3,
+      "staged_sha256": "68d4583cd135dfc51f831366937a748d5006502d74f7436595425363f647fb31",
+      "retained_receipt_sha256": "a3fb47b441972e9dc6ba40145cd72229ade4fd72c229f95895860a087158ab45"
+    },
+    "generator_launch": {
+      "command": "--emit-cpu-recovery-fixtures",
+      "phase": "running",
+      "expected_returncode": 0,
+      "observed_returncode": null,
+      "error_type": "PermissionError",
+      "completed_commands": 34,
+      "staged_sha256": "68d4583cd135dfc51f831366937a748d5006502d74f7436595425363f647fb31",
+      "retained_receipt_sha256": "3f420322cf8f7b4c15886fbc59b0de98262a7266a28704a5bc2f70db922289e0"
+    }
+  },
+  "controls": ["existing receipt preserved and original error retained", "native non-UTF-8 argument round-tripped through receipt"],
+  "qualification": "Actual static Linux child processes, existing portable CLI fixture tests, and an injected receipt open refusal. Native Windows coverage is separately qualified."
+}
