@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-04",
+  "source_commit": "fc7f5e1459461b2a1190af0ac05b3babf0baa8d4",
+  "time_series_report_sha256": "fa4522f963412c63f9a4f8ebb55b02df1b8facdc734d7019ae5707d65d3f9c54",
+  "method": "Use the same 24-write time series as the provider-pressure retry replay. Exclude the first write in each arm because the trace has no prior measured state. Train the maximum allocated slots per write on the one-write cadence at the roomier ceiling for each failure unit. Hold out the other seven arms at each failure unit. Define positives from observed first-attempt provider refusals.",
+  "slot_accounting": "All modeled file ceilings are inside the first allocation directory group. Subtract two anchor units and two directory units from each ceiling, then subtract the mapped slots after the previous retirement opportunity. Derive added write slots from the change in mapped slots plus the slots retired before and after that write. This reconciles all 368 transitions with the observed provider result.",
+  "training": [
+    {"failure_unit_bytes": 4096, "ceiling_bytes": 1245184, "writes": 23, "maximum_added_slots": 1},
+    {"failure_unit_bytes": 65536, "ceiling_bytes": 3014656, "writes": 23, "maximum_added_slots": 2}
+  ],
+  "result_columns": ["failure_unit_bytes", "signal", "true_positive", "false_positive", "false_negative", "true_negative"],
+  "result_rows": [
+    [4096, "eof_at_ceiling", 3, 131, 0, 27],
+    [4096, "free_slots_below_trained_maximum", 3, 6, 0, 152],
+    [65536, "eof_at_ceiling", 91, 67, 0, 3],
+    [65536, "free_slots_below_trained_maximum", 91, 0, 0, 70]
+  ],
+  "scope": "The held-out arms vary cadence and ceiling while retaining the same fixed 4 KiB overwrite stream, seed and RAM provider. Reconcile this signal with mixed write sizes, namespace changes and settled maps spanning more than one directory group before relying on it in the controller."
+}

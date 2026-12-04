@@ -1891,6 +1891,24 @@ refusals. After freeing 64 KiB, the shortfall was 448 KiB at a 4 KiB
 failure unit and 576 KiB at a 64 KiB failure unit.
 [Second-refusal results](evidence/cloud-dense-retirement-retry-deferral-2026-12-04.json)
 
+### Compare pressure signals for proactive retirement
+
+Replay the pressure-retry time series. Train the maximum allocated slots
+per write separately at each failure unit using the one-write cadence at
+the roomier ceiling. Score the other seven arms at each failure unit.
+Exclude the first write in each arm because it has no prior sample.
+
+Compare two decisions. The first flags a write when the previous EOF
+equals the provider ceiling. The second flags a write when the available
+allocation slots under the ceiling are fewer than the trained write
+maximum. Count mapped slots after scheduled maintenance and use actual
+first-attempt refusals as the reference. Both decisions detected all
+94 refusals among the 322 held-out writes. The EOF rule flagged 198
+writes that fit. The allocation rule flagged six, all at the 4 KiB
+failure unit. Recheck on varied operations and additional directory
+groups before using the trained maximum for scheduling.
+[Pressure signal comparison](evidence/cloud-dense-retirement-headroom-signal-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

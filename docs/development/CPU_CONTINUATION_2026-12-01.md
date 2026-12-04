@@ -647,8 +647,12 @@ execution and mounted client behavior in the Windows hardware run.
    replay completed 384 writes within the original ceilings, of which
    94 required one bounded retry. The tight 64 KiB case still needed an
    early offer before 23 of 24 writes at cadences above one. Next vary the
-   write sizes and the duration of held snapshots. Compare an early-offer
-   recovery with a proactive offer driven by measured append headroom.
+   write sizes and the duration of held snapshots. For proactive offers,
+   count allocator slots within the provider ceiling and include an
+   allowance for the planned write. On 322 held-out fixture writes, both
+   this signal and EOF alone caught 94 refusals, with six and 198 false
+   alerts respectively. Compare proactive offers and the early-offer
+   recovery on matched operation streams and larger allocation maps.
    Keep the first-attempt refusal, acknowledged bytes, peak EOF, fences
    and scanned bytes visible. Replay the pinned-reader and second-refusal
    controls on the disposable mounted provider. Preserve the Win32 failure
@@ -672,7 +676,8 @@ execution and mounted client behavior in the Windows hardware run.
    [Provider ceiling controls](../evidence/cloud-dense-retirement-provider-pressure-2026-12-04.json) ·
    [Early retirement replay](../evidence/cloud-dense-retirement-provider-pressure-retry-2026-12-04.json) ·
    [Shortfall estimate](../evidence/cloud-dense-retirement-shortfall-2026-12-04.json) ·
-   [Pinned retirement and second-refusal controls](../evidence/cloud-dense-retirement-retry-deferral-2026-12-04.json)
+   [Pinned retirement and second-refusal controls](../evidence/cloud-dense-retirement-retry-deferral-2026-12-04.json) ·
+   [Pressure signal comparison](../evidence/cloud-dense-retirement-headroom-signal-2026-12-04.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 
