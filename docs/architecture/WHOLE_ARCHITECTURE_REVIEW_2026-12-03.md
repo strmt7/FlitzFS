@@ -365,6 +365,28 @@ read cost. Include observations where a funded offer later expands and
 where geometry provides no candidate.
 [CMake retention and timing controls](../BENCHMARK_PROTOCOL.md#check-quiet-sealing-against-a-later-burst-and-a-retained-reader)
 
+Make the protected candidate cross the actual size boundary before estimating
+its lifetime. At 64 KiB the current descriptor layout needs a folded workspace
+of at least 832 KiB to beat an equivalent mirror. Packing existing stripe
+descriptors lowers the geometric floor to 768 KiB. A joint image can spread
+its fixed protection and selector costs across several independent source
+trees. It also ties their retirement together for as long as the selected or
+pinned image depends on them. Compare a joint image with separate volumes and
+with the mirror of the same joint image. Keep the dependency lifetime and
+the maximum bytes and ranges read for repair in the comparison. Reprice after
+retirement and batch only live cold data with a similar expected lifetime.
+[Matched cohort replay](../BENCHMARK_PROTOCOL.md#find-the-smallest-cohort-that-repays-seal-protection)
+
+ACOS batches multiple objects into large replicated containers, seals a
+closed set with parity, and recomputes parity when compaction rewrites the
+surviving contents. LESS measures both bytes and disjoint reads during
+repair. Apply those accounting dimensions to independently retirable
+FlitzFS regions on the same backing file. The papers study different fault
+domains. Derive each FlitzFS recovery claim from its own failure units and
+publication fences.
+[ACOS, FAST 2026](https://www.usenix.org/system/files/fast26-baron-updated.pdf) ·
+[LESS, FAST 2026](https://www.usenix.org/system/files/fast26-cheng.pdf)
+
 Test warm files and stable cohorts with the same protected encoding candidates.
 Replay early and deferred sealing through reopen, one edit, eight edits,
 retirement and a subsequent restart. The two tested 4 KiB revision corpora

@@ -1309,6 +1309,77 @@ through every cycle. The observations describe a modeled backing and
 logical EOF. [Frozen corpus](#cmake-module-evolution-and-protection-geometry) ·
 [Quotes, matched history and byte totals](evidence/cloud-cmake-seal-lifetime-2026-12-04.json)
 
+### Find the smallest cohort that repays seal protection
+
+Rebuild the ordered publisher revisions under `prior/<project>/` and
+`current/<project>/`. The `revision-cohorts` layout keeps the original bytes
+and per-project file order. It omits unrelated files and generated controls.
+Use the same recipe for individual and combined runs so each individual
+tree contains exactly the same publisher files as its part of the mix.
+
+```sh
+python3 tools/dev/build_frozen_corpus.py cmake revision-cohorts "$fixture" \
+  --with-corpus postgresql --with-corpus sqlite
+target='current/cmake/Modules/FindPython/Support.cmake'
+for unit in 4096 65536; do
+  for prefix in '' 'prior/'; do
+    for arm in independent independent-memory-seal-at-4; do
+      flitzfs_dense_rewrite_profile "$fixture" "$target" "$unit" "$arm" "$prefix" 0,0,0,0,0,0,0,0 8 repeat
+    done
+  done
+done
+```
+
+The offer occurs after the fourth reopen, after the sampled range pass.
+Require identical pre-offer observations and exact recovery of the selected
+files. Record packed image and settled backing sizes separately. Compare
+each offer with its own mirror before comparing the combined tree with
+the sum of separate volumes. That second comparison also captures the
+effect of sharing selectors, auxiliary ranges, and allocations. Interpret the
+difference as whole-volume capacity and compare encoded data separately
+before attributing any of it to compression.
+
+With sufficient staging capacity, the current file-backed seal first
+beats the equivalent mirror at these protected image sizes. The folded
+workspace retains both native roots. The sealed candidate adds two base
+roots and four tail records. Each eight-unit data stripe adds parity and
+a descriptor. Packing descriptors keeps them separate from parity and
+changes how many allocation units they occupy.
+
+| Failure unit | Descriptor layout | Folded workspace | Equivalent mirror | Sealed base plus empty tail |
+| --- | --- | ---: | ---: | ---: |
+| 4 KiB | Separate | 212 KiB | 296 KiB | 292 KiB |
+| 4 KiB | Packed | 184 KiB | 240 KiB | 236 KiB |
+| 64 KiB | Separate | 832 KiB | 1,536 KiB | 1,472 KiB |
+| 64 KiB | Packed | 768 KiB | 1,408 KiB | 1,344 KiB |
+
+The current file-backed layout uses separate descriptors. On the combined
+CMake, PostgreSQL and SQLite tree it produced these settled results.
+
+| Failure unit | Earlier revisions | Mirror EOF | Offer EOF | Extra owner writes | Change in sampled range reads after the offer |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 4 KiB | Retained | 2,112 KiB | 1,664 KiB | 3,622,624 bytes | +460,196 bytes |
+| 4 KiB | Retired | 1,472 KiB | 1,216 KiB | 2,328,032 bytes | +203,028 bytes |
+| 64 KiB | Retained | 2,304 KiB | 2,112 KiB | 3,540,704 bytes | −2,095,708 bytes |
+| 64 KiB | Retired | 1,536 KiB | 1,536 KiB | 0 bytes | 0 bytes |
+
+With earlier revisions retained at 64 KiB, the three separate volumes totaled
+4,096 KiB and none qualified for a seal. The combined mirror consumed 2,304 KiB
+before the seal saved its next 192 KiB. The combined PostgreSQL and SQLite
+geometry tied its equivalent mirror and the current file-backed offer skipped
+it. The Go and SQLite holdout also fell below the 64 KiB floor. These controls
+show why the planner needs actual protected geometry and the surviving live set.
+
+The scratch packed-descriptor trial priced and prepared the same file-backed
+seal with the existing packed format. At 64 KiB with earlier revisions retained,
+PostgreSQL plus SQLite crossed the boundary and ended 64 KiB smaller, with
+3,016,416 extra owner write bytes and 6,224,333 extra read bytes. On the
+three-project image, packing descriptors saved another 64 KiB and reduced
+owner writes by 131,072 bytes and reads by 4,172,480 bytes relative to its
+separate-descriptor seal. Both trials recovered exact contents. Keep the
+packed case in the protection and lifetime comparison before choosing a
+file-backed default. [Matched results and publisher inputs](evidence/cloud-seal-cohort-geometry-2026-12-04.json)
+
 ### Hold edit bytes constant while changing file locality
 
 Use the expanded Go fixture at both failure units and the ordered SQLite

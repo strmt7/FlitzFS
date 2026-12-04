@@ -814,6 +814,18 @@ counts and complete read, write and image bytes for the mounted trace.
    before selecting an automatic timing rule.
    [Matched CMake burst and reader replay](BENCHMARK_PROTOCOL.md#check-quiet-sealing-against-a-later-burst-and-a-retained-reader)
 
+   Check the minimum favorable geometry using the existing file-backed
+   protection rules. Compare a joint image with its mirror and the sum of
+   separate volumes. Repeat after retiring a revision and after moving one
+   project to the held-out set. Record peak and settled file extent,
+   staging writes, provider fences and sampled range reads. Check the packed
+   descriptor alternative with the same quoting, funding and staged
+   recovery path. Before making it the file-backed default, verify older
+   readable layouts, insertion during a seal, every partial publication
+   state and owner-device repair reads. Apply any cohort lifetime policy
+   only after its decisions pay back on unseen chronological traces.
+   [Cohort geometry and replay](BENCHMARK_PROTOCOL.md#find-the-smallest-cohort-that-repays-seal-protection)
+
    The expanded Go seal at 4 KiB wrote 3.41 MB in preparation and 1.05 MB
    in tail packing. At 64 KiB those costs were 3.01 MB and 1.51 MB.
    Workspace and inactive-image retirement together wrote at most 512

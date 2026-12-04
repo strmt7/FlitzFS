@@ -18,6 +18,12 @@ CORPORA = {
     "sqlite": ("cloud-sqlite-held-out-packing-2026-12-02.json", "corpus", {"sqlite/sqlite", "Kitware/CMake"}),
 }
 LAYOUTS = ("revisions-ordered", "revisions-expanded", "revisions-shuffled", "short-records-ordered")
+REVISION_PREFIXES = {
+    "cmake": ("prior/", "current/"),
+    "go": ("prior/", "current/"),
+    "postgresql": ("postgres/v18.6/", "postgres/v18.7/"),
+    "sqlite": ("sqlite/v3.54.0/", "sqlite/v3.54.1/"),
+}
 MAX_RECORD_BYTES = 1024 * 1024
 MAX_FIXTURE_BYTES = 2 * 1024 * 1024
 BLOB_URL = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/blob/([0-9a-f]{40})/([\w./-]+)")
@@ -26,6 +32,21 @@ BLOB_URL = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/blob/([0-9a-f]{40}
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def manifest_for(corpus):
+    receipt_name, section, published = CORPORA[corpus]
+    receipt = ROOT / "docs" / "evidence" / receipt_name
+    return json.loads(receipt.read_text(encoding="utf-8"))[section], published
+
+
+def append_record(output, name, payload, limit):
+    path = name.encode("utf-8")
+    require(0 < len(path) <= 1024 and len(output) + 8 + len(path) + len(payload) <= limit,
+            "named fixture record exceeds its budget")
+    output.extend(struct.pack("<II", len(path), len(payload)))
+    output.extend(path)
+    output.extend(payload)
 
 
 def publisher_bytes(record, published, expected_bytes):
@@ -75,32 +96,59 @@ def encode_fixture(manifest, layout, published):
 
     encoded = bytearray(b"FLSTREE1" + struct.pack("<I", len(names)))
     for name in names:
-        path = name.encode("utf-8")
-        data = read_record(name)
-        require(0 < len(path) <= 1024 and len(encoded) + 8 + len(path) + len(data) <= MAX_FIXTURE_BYTES,
-                "named fixture record exceeds its budget")
-        encoded.extend(struct.pack("<II", len(path), len(data)))
-        encoded.extend(path)
-        encoded.extend(data)
+        append_record(encoded, name, read_record(name), MAX_FIXTURE_BYTES)
     require(len(encoded) == fixture["fixture_bytes"] and hashlib.sha256(encoded).hexdigest() == fixture["fixture_sha256"],
             "rebuilt fixture size or SHA-256 differs")
     return encoded, fixture["fixture_sha256"]
 
 
+def compose_revisions(corpora):
+    """Return a normalized fixture and digest for distinct ordered source cohorts."""
+    require(corpora and len(corpora) == len(set(corpora)), "source cohorts must be distinct")
+    layout = "revisions-ordered"
+    encoded = bytearray(b"FLSTREE1" + bytes(4))
+    count = 0
+    for corpus in corpora:
+        manifest, published = manifest_for(corpus)
+        source, _ = encode_fixture(manifest, layout, published)
+        prior, current = REVISION_PREFIXES[corpus]
+        found = set()
+        offset = 12
+        for name in manifest["fixtures"][layout]["files"]:
+            path_bytes, payload_bytes = struct.unpack_from("<II", source, offset)
+            start = offset + 8 + path_bytes
+            offset = start + payload_bytes
+            for source_prefix, revision in ((prior, "prior"), (current, "current")):
+                if name.startswith(source_prefix):
+                    require("git_blob" in manifest["records"][name], "expected a publisher revision file")
+                    path = f"{revision}/{corpus}/{name[len(source_prefix):]}"
+                    append_record(encoded, path, source[start:offset], len(CORPORA) * MAX_FIXTURE_BYTES)
+                    found.add(revision)
+                    count += 1
+                    break
+        require(found == {"prior", "current"}, f"{corpus} needs both publisher revisions")
+    struct.pack_into("<I", encoded, 8, count)
+    return encoded, hashlib.sha256(encoded).hexdigest()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("corpus", choices=CORPORA)
-    parser.add_argument("layout", choices=LAYOUTS)
+    parser.add_argument("layout", choices=(*LAYOUTS, "revision-cohorts"))
     parser.add_argument("output", type=Path, help="new .flstree file")
+    parser.add_argument("--with-corpus", action="append", default=[], choices=CORPORA,
+                        help="append a distinct source cohort in revision-cohorts layout")
     args = parser.parse_args()
     try:
         if args.output.exists():
             raise FileExistsError(args.output)
-        receipt_name, section, published = CORPORA[args.corpus]
-        receipt = ROOT / "docs" / "evidence" / receipt_name
-        manifest = json.loads(receipt.read_text(encoding="utf-8"))[section]
-        require(args.layout in manifest["fixtures"], f"{args.corpus} does not define {args.layout}")
-        data, digest = encode_fixture(manifest, args.layout, published)
+        if args.layout == "revision-cohorts":
+            data, digest = compose_revisions([args.corpus, *args.with_corpus])
+        else:
+            require(not args.with_corpus, "--with-corpus needs the revision-cohorts layout")
+            manifest, published = manifest_for(args.corpus)
+            require(args.layout in manifest["fixtures"], f"{args.corpus} does not define {args.layout}")
+            data, digest = encode_fixture(manifest, args.layout, published)
         with args.output.open("xb") as output:
             output.write(data)
         print(f"{digest}  {args.output}")

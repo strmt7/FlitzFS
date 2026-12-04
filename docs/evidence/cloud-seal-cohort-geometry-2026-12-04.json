@@ -1,0 +1,330 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-04",
+  "base_commit": "33bdd7fab621842ade7792afd6094298e8bd2926",
+  "base_tree": "ecebb1ff3a21855cc2648e0cf112f1049a335cbc",
+  "source_blobs": {
+    "src/native_volume_file.cpp": "ca7ce44c504fded44fa5ca38aee8f4dffc50178c",
+    "src/native_hybrid_backing.cpp": "ed02751c4363e5c7f2c5399b91f9834f0736d697",
+    "src/protected_stripe_image.cpp": "1307f9c013742a442c2230adbc3bdcddcac48142",
+    "src/paged_store.cpp": "5c47ddbbb0ea11e9e9fb8beb91767ba62d20502d",
+    "tests/profile_dense_rewrite.cpp": "cda406a44d667cf0e6cb35656d29732580ea061a"
+  },
+  "fixture_sources": {
+    "cmake": {
+      "original_sha256": "cb56f88db466ca7557c5423a9acb14d20f143b9f317e7c4258090a1750ccbc0f",
+      "excluded": [
+        "noise/00.bin",
+        "noise/01.bin"
+      ]
+    },
+    "go": {
+      "original_sha256": "c12116e343ff51d69b4ecebd072160643ff9429313d1362a71dea7b9594e483b",
+      "excluded": [
+        "noise-small/00.bin",
+        "noise-small/01.bin"
+      ]
+    },
+    "postgresql": {
+      "original_sha256": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+      "excluded": [
+        "controls/long-noise.bin",
+        "controls/shifted-heapam.c",
+        "controls/short-noise.bin"
+      ]
+    },
+    "sqlite": {
+      "original_sha256": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9",
+      "excluded": [
+        "cmake/docs/find_file.rst",
+        "cmake/docs/find_library.rst",
+        "cmake/docs/find_path.rst",
+        "controls/long-noise.bin",
+        "controls/shifted-json.c",
+        "controls/short-noise.bin"
+      ]
+    }
+  },
+  "scope": {
+    "cmake": {
+      "projects": [
+        "cmake"
+      ],
+      "files": 20,
+      "fixture_sha256": "c8128afcc50878d960f4282e025f0b851ad4570faf611995cfa1925c8cb33d3a",
+      "file_bytes": 988832,
+      "current_bytes": 498386,
+      "target": "current/cmake/Modules/FindPython/Support.cmake"
+    },
+    "postgresql": {
+      "projects": [
+        "postgresql"
+      ],
+      "files": 8,
+      "fixture_sha256": "d347a5ccd01a489007c3bd7151a71586eff90262886b38429047282fdcd1672c",
+      "file_bytes": 942355,
+      "current_bytes": 543059,
+      "target": "current/postgresql/heapam.c"
+    },
+    "sqlite": {
+      "projects": [
+        "sqlite"
+      ],
+      "files": 6,
+      "fixture_sha256": "6368bb426c451d224986e82847d29664ceaa5503d8cc726e80b8155dccfff4f1",
+      "file_bytes": 1007019,
+      "current_bytes": 503567,
+      "target": "current/sqlite/src/json.c"
+    },
+    "go": {
+      "projects": [
+        "go"
+      ],
+      "files": 8,
+      "fixture_sha256": "5d33d19757672946df67ec24e3975a10bbae642a2534c7b6b2525fe1fc8aa765",
+      "file_bytes": 327272,
+      "current_bytes": 162412,
+      "target": "current/go/go/parser/parser.go"
+    },
+    "cmake-sqlite": {
+      "projects": [
+        "cmake",
+        "sqlite"
+      ],
+      "files": 26,
+      "fixture_sha256": "bda09af5765a6f66719ddfce1b50707711363721dd1b70aa02e3dc7a3dcd798d",
+      "file_bytes": 1995851,
+      "current_bytes": 1001953,
+      "target": "current/cmake/Modules/FindPython/Support.cmake"
+    },
+    "cmake-postgresql": {
+      "projects": [
+        "cmake",
+        "postgresql"
+      ],
+      "files": 28,
+      "fixture_sha256": "c96f0c84f9bd5db7b488ae4a5f76f901a8922e0e75e96cb12ed62be199ad6639",
+      "file_bytes": 1931187,
+      "current_bytes": 1041445,
+      "target": "current/cmake/Modules/FindPython/Support.cmake"
+    },
+    "postgresql-sqlite": {
+      "projects": [
+        "postgresql",
+        "sqlite"
+      ],
+      "files": 14,
+      "fixture_sha256": "44a8309c8bb56eb8802fb7e9e3cb0380bf74b04b11a758b34d18c2f083f0672d",
+      "file_bytes": 1949374,
+      "current_bytes": 1046626,
+      "target": "current/postgresql/heapam.c"
+    },
+    "cmake-postgresql-sqlite": {
+      "projects": [
+        "cmake",
+        "postgresql",
+        "sqlite"
+      ],
+      "files": 34,
+      "fixture_sha256": "117192023eeef823176596a6c8c6c4bb332effa1bf39a4a572aff253c44d15d5",
+      "file_bytes": 2938206,
+      "current_bytes": 1545012,
+      "target": "current/cmake/Modules/FindPython/Support.cmake"
+    },
+    "go-sqlite": {
+      "projects": [
+        "go",
+        "sqlite"
+      ],
+      "files": 14,
+      "fixture_sha256": "ee874f6ee478080126807d62ca2dec335762f655880eae0de91de73d3c274e3d",
+      "file_bytes": 1334291,
+      "current_bytes": 665979,
+      "target": "current/go/go/parser/parser.go"
+    },
+    "go-cmake-postgresql-sqlite": {
+      "projects": [
+        "go",
+        "cmake",
+        "postgresql",
+        "sqlite"
+      ],
+      "files": 42,
+      "fixture_sha256": "f259283a649bbe2051d73fafaa7fc4a680ef20f9b6308fe898506c472988f2fd",
+      "file_bytes": 3265478,
+      "current_bytes": 1707424,
+      "target": "current/go/go/parser/parser.go"
+    }
+  },
+  "environment": {
+    "platform": "Cloud Linux x86_64, serial Release harness with modeled RAM ordinary-file backing",
+    "cmake": "4.5.1",
+    "gcc": "14.2.0",
+    "Zstandard": "916e8e70b33317d469a41ee837e47317807815c8",
+    "LZ4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+  },
+  "measurement": [
+    "One independent arm and one late memory seal offer in each of 40 matched shapes. Eight zero-edit reopens follow the existing prepared mutation history. The offer follows the fourth settled reopen.",
+    "All views and selected bytes independently verified. All nonpublished arms preserve final image digest and every recorded capacity and traffic observation.",
+    "Normalization uses only commit-pinned publisher files under each prior/current revision prefix. The complete frozen source fixture is verified before rebasing paths. Unrelated and generated inputs are excluded.",
+    "The joint/separate difference includes shared selectors and range overhead as well as different placement. It is a whole-volume comparison. The owner traffic includes all preparation and range reads, so sampled range reads are not added twice.",
+    "Range pass samples a checked range of up to 128 bytes per retained file. No performance timing, physical allocation or installed durability claim.",
+    "The compact geometry tracer records the selected workspace and price of its largest fitting geometry. Both the observed 64 KiB tie and the funded three-project case are cross-checked with exact uninstrumented product binaries.",
+    "The packed layout variant changes a private scratch build only. It uses packed descriptors in workspace capacity, in the plan's protected-base price and in staged seal preparation. No change was made to the shipping file-backed layout."
+  ],
+  "break_even_columns": [
+    "failure_unit",
+    "layout",
+    "folded_workspace",
+    "equivalent_mirror",
+    "sealed_base_plus_empty_tail",
+    "sealed_at_preceding_workspace"
+  ],
+  "break_even": [
+    [4096, "separate", 217088, 303104, 299008, 294912],
+    [4096, "packed", 188416, 245760, 241664, 237568],
+    [65536, "separate", 851968, 1572864, 1507328, 1441792],
+    [65536, "packed", 786432, 1441792, 1376256, 1310720]
+  ],
+  "columns": [
+    "shape",
+    "failure_unit",
+    "prior_revisions",
+    "maximum_folded_workspace",
+    "projected_sealed_base_tail",
+    "equivalent_protected_mirror",
+    "fitted_workspace",
+    "available_quote",
+    "funded_quote",
+    "published",
+    "mirror_final_eof",
+    "offer_final_eof",
+    "offer_minus_mirror_sum_of_settled_eof_samples",
+    "offer_minus_mirror_owner_writes",
+    "offer_minus_mirror_owner_reads",
+    "offer_minus_mirror_owner_fences",
+    "offer_minus_mirror_sampled_range_reads_reopens_5_to_8",
+    "separate_best_eof",
+    "joint_best_minus_separate_best_eof",
+    "mirror_durable_blake3",
+    "offer_durable_blake3"
+  ],
+  "pairs": [
+    ["cmake", 4096, "retained", 344064, 458752, 557056, 344064, 1, 1, 1, 1114112, 983040, -655360, 1590752, -6215461, 23, 185544, null, null, "48e89822fe6c2c9d5fb62b0e4fdbd0625a1f97456ca6b42c66c3357b4d8d6810", "d6789c631f6433d3f4a22dcd61142749b1d9f3a5e9c80b53f15ca72b0da570fb"],
+    ["cmake", 4096, "retired", 241664, 331776, 352256, 241664, 1, 1, 1, 917504, 917504, 0, 1341152, 1293536, 25, -212184, null, null, "90481ec5407c98536bd3806f886d34a06fbd03ad4198dc0d2ab4486a6e2d6cfd", "8e5fba098ed33a95309cf8a48965784f31b75b40518f6f48fbd594a0b8a54b08"],
+    ["cmake", 65536, "retained", 458752, 983040, 786432, 0, 0, 0, 0, 1310720, 1310720, 0, 0, 0, 0, 0, null, null, "f4145da2857a49f4a09f43bca84788d2ee63642a6adcae8bea0e63bf44a80055", "f4145da2857a49f4a09f43bca84788d2ee63642a6adcae8bea0e63bf44a80055"],
+    ["cmake", 65536, "retired", 327680, 851968, 524288, 0, 0, 0, 0, 1048576, 1048576, 0, 0, 0, 0, 0, null, null, "f2a04baa868c73898acd9e4d879ab408e6cbec2e13b49ca4be9567aeee0dd64c", "f2a04baa868c73898acd9e4d879ab408e6cbec2e13b49ca4be9567aeee0dd64c"],
+    ["postgresql", 4096, "retained", 405504, 536576, 679936, 405504, 1, 1, 1, 1245184, 1114112, -655360, 1918688, 9148531, 25, 228412, null, null, "0d5875a11750038a350faec8f21b0ad04efe2bf3649b6088edaa7537c6234e0b", "b8cdb457aff08540ab026bf3a61f055928bf0ac3a10709532aa263fe44663c2e"],
+    ["postgresql", 4096, "retired", 294912, 393216, 458752, 294912, 1, 1, 1, 983040, 917504, -327680, 1402336, 6319730, 23, 87044, null, null, "ad936ceb65b8fd5a09a7ef2b5bc71813060c52964b08f899e673ea7f1196f39a", "183e7810c3defd56e7379fdf2d07299b68329c9a81504e4e350b32a8d304d800"],
+    ["postgresql", 65536, "retained", 524288, 1048576, 917504, 0, 0, 0, 0, 1441792, 1441792, 0, 0, 0, 0, 0, null, null, "9e4116ed96af9e16d47f29baa6d0f99ecf28a9e0a44ef258d8a9ad0123810871", "9e4116ed96af9e16d47f29baa6d0f99ecf28a9e0a44ef258d8a9ad0123810871"],
+    ["postgresql", 65536, "retired", 393216, 917504, 655360, 0, 0, 0, 0, 1179648, 1179648, 0, 0, 0, 0, 0, null, null, "acb2e70b3a17e5fb40030a7428f7d6ce72f27210fc2dda5d2175617802cff42f", "acb2e70b3a17e5fb40030a7428f7d6ce72f27210fc2dda5d2175617802cff42f"],
+    ["sqlite", 4096, "retained", 409600, 540672, 688128, 409600, 1, 1, 1, 1245184, 1114112, -655360, 1918688, 8681618, 25, 218456, null, null, "6698934a2418437a90f2a266d111afcb75cae6ecebacd37a84c9077059a6c201", "efaf9aaf83ca55afca3999c89d8b2c6a27d0e5bc1f5ec9372c1c82306a561abe"],
+    ["sqlite", 4096, "retired", 274432, 372736, 417792, 274432, 1, 1, 1, 983040, 917504, -327680, 1381856, 5251123, 23, 30068, null, null, "1b7187ed413d64f5b1f46d106e4be614b151aa19e24960fa78a58bec9914a019", "a73208fe0bf2a6ba948f6d22e4af98313ae162c8d9420af22636bcc979f9f6cb"],
+    ["sqlite", 65536, "retained", 524288, 1048576, 917504, 0, 0, 0, 0, 1441792, 1441792, 0, 0, 0, 0, 0, null, null, "596dea36f3cc826e756139bfb85f6309c112c731ae3328f2dd5f260115db849d", "596dea36f3cc826e756139bfb85f6309c112c731ae3328f2dd5f260115db849d"],
+    ["sqlite", 65536, "retired", 393216, 917504, 655360, 0, 0, 0, 0, 1179648, 1179648, 0, 0, 0, 0, 0, null, null, "d60d6f4e7297864a33eb4d6ad11ae50ec6c4c8421446dd869bb141923b810646", "d60d6f4e7297864a33eb4d6ad11ae50ec6c4c8421446dd869bb141923b810646"],
+    ["go", 4096, "retained", 237568, 327680, 344064, 237568, 1, 1, 1, 917504, 851968, -327680, 1209824, -304913, 23, 24720, null, null, "eaef691b6713b9503477a129eac2d7d17bafe08b3230b2f8297dbe89880e462d", "6cb366c7a1b29ed72c9f90fa7ca8fc183105fff0061029353e25fa8bddd29bf9"],
+    ["go", 4096, "retired", 192512, 266240, 253952, 0, 0, 0, 0, 786432, 786432, 0, 0, 0, 0, 0, null, null, "f58e32cdafd41443f8d4b27811443c7949ffdfdd0817c85d8c98bb027a30c23d", "f58e32cdafd41443f8d4b27811443c7949ffdfdd0817c85d8c98bb027a30c23d"],
+    ["go", 65536, "retained", 327680, 851968, 524288, 0, 0, 0, 0, 1048576, 1048576, 0, 0, 0, 0, 0, null, null, "9176d7483dfb20217e8f77e121178fd1fd145fcb7fa401fb62ef31a82f66d026", "9176d7483dfb20217e8f77e121178fd1fd145fcb7fa401fb62ef31a82f66d026"],
+    ["go", 65536, "retired", 262144, 786432, 393216, 0, 0, 0, 0, 917504, 917504, 0, 0, 0, 0, 0, null, null, "d58b321a95d555da1f6330e3fd057d687e91c5dd613b32278d253e83d189898a", "d58b321a95d555da1f6330e3fd057d687e91c5dd613b32278d253e83d189898a"],
+    ["cmake-sqlite", 4096, "retained", 610304, 790528, 1089536, 610304, 1, 1, 1, 1638400, 1376256, -1310720, 2668256, 39947, 25, 239256, 2097152, -720896, "1cc83eab34ee1bf313d08cbd23929bf53feaf2ffc0bdb4ae5bbeef46b01c59b9", "b513e60fc95840ed80e1c89229552976901bd251a1d1b8b5f6795bde4c8f3af5"],
+    ["cmake-sqlite", 4096, "retired", 372736, 495616, 614400, 372736, 1, 1, 1, 1179648, 1048576, -655360, 1750496, 3486508, 23, 132300, 1835008, -786432, "ce8fc167a00d33d8894430c7082cdd255a8c1d4f20f16b062846f59434da2e5c", "8fa3b20c9f85ab443248fe76c337c516e1a5826be59b8fb2074480d9c552c385"],
+    ["cmake-sqlite", 65536, "retained", 720896, 1376256, 1310720, 0, 0, 0, 0, 1835008, 1835008, 0, 0, 0, 0, 0, 2752512, -917504, "2b37eb05a4628d98523af0a9572f24b2edc0df8e30608203aa69a8030856c11d", "2b37eb05a4628d98523af0a9572f24b2edc0df8e30608203aa69a8030856c11d"],
+    ["cmake-sqlite", 65536, "retired", 458752, 983040, 786432, 0, 0, 0, 0, 1310720, 1310720, 0, 0, 0, 0, 0, 2228224, -917504, "2899750e5579b4025196e5fb7a477f8924deceaafe0c2532906fc69138a326ba", "2899750e5579b4025196e5fb7a477f8924deceaafe0c2532906fc69138a326ba"],
+    ["cmake-postgresql", 4096, "retained", 606208, 786432, 1081344, 606208, 1, 1, 1, 1638400, 1310720, -1638400, 2536928, -655873, 23, 154112, 2097152, -786432, "6c2f98822067c7405afa0b1e55e57bad410499a3b865797553917da9eef2b7ea", "82a0a9cd2c9542780f211953c78a59b39b9c81cff5d7c76bee2e6df286d16a3c"],
+    ["cmake-postgresql", 4096, "retired", 393216, 516096, 655360, 393216, 1, 1, 1, 1179648, 1048576, -655360, 1770976, 4086936, 23, 75508, 1835008, -786432, "a45649096dc918d8a4322de3e528e10726344c7b2d6f0878f1b120bbb5bf137d", "a0a75d9e6efe0a6f82e5e2271c576acc4f994989da51622d13a4b97b8393a595"],
+    ["cmake-postgresql", 65536, "retained", 720896, 1376256, 1310720, 0, 0, 0, 0, 1835008, 1835008, 0, 0, 0, 0, 0, 2752512, -917504, "04b59126160e812845e66b71fdc07b4d245e356c95eaecae87461390481e612d", "04b59126160e812845e66b71fdc07b4d245e356c95eaecae87461390481e612d"],
+    ["cmake-postgresql", 65536, "retired", 458752, 983040, 786432, 0, 0, 0, 0, 1310720, 1310720, 0, 0, 0, 0, 0, 2228224, -917504, "a096aee5a65fc23ad026fa1e2da9a60275dd5df7bfa01f47f5c834f5831ade60", "a096aee5a65fc23ad026fa1e2da9a60275dd5df7bfa01f47f5c834f5831ade60"],
+    ["postgresql-sqlite", 4096, "retained", 684032, 880640, 1236992, 684032, 1, 1, 1, 1769472, 1441792, -1638400, 2880992, 8516333, 23, 283420, 2228224, -786432, "3758113b8f8b0da74c85b9b11d6f566ea924dd3fa0f88a2bbbae00322f9b0a61", "ab32cf349d8883e4a18410117fe93da6e52236f82f09086f20d847abffe75b78"],
+    ["postgresql-sqlite", 4096, "retired", 430080, 569344, 729088, 430080, 1, 1, 1, 1310720, 1114112, -983040, 1947104, 8649871, 23, 239988, 1835008, -720896, "23f686dd354dbfd3c2f753b0fe0c87e08cc96216710c2749ebcf2df3263b2dda", "805df3c5268aee8721f5f2f4ba4a33474c841823900b9be5950ec8100ea51413"],
+    ["postgresql-sqlite", 65536, "retained", 786432, 1441792, 1441792, 0, 0, 0, 0, 1966080, 1966080, 0, 0, 0, 0, 0, 2883584, -917504, "1d24b046805a2445aeeb338aafb5b23911afc8353e0526e57a487d34843ddb32", "1d24b046805a2445aeeb338aafb5b23911afc8353e0526e57a487d34843ddb32"],
+    ["postgresql-sqlite", 65536, "retired", 524288, 1048576, 917504, 0, 0, 0, 0, 1441792, 1441792, 0, 0, 0, 0, 0, 2359296, -917504, "d325d7d89465bd184cffa5824a6d6a3424f48f608e229de1afd621597ef62ec4", "d325d7d89465bd184cffa5824a6d6a3424f48f608e229de1afd621597ef62ec4"],
+    ["cmake-postgresql-sqlite", 4096, "retained", 880640, 1126400, 1630208, 880640, 1, 1, 1, 2162688, 1703936, -2293760, 3622624, 15167, 25, 460196, 3211264, -1507328, "361e933270c97730400a2716826b774d1cc13aec2fb16b8e6788062530122dd0", "e3b83cd69f689424201009561b46f93d7a05d40b8adb8c3b66f70b3ffd69f02c"],
+    ["cmake-postgresql-sqlite", 4096, "retired", 536576, 700416, 942080, 536576, 1, 1, 1, 1507328, 1245184, -1310720, 2328032, -891439, 23, 203028, 2752512, -1507328, "eae1eef3e7270f77a44ca13ab9443630f90e6495773b9ec96cca886c03f0b5b4", "cf95e0f7c3693f26b0032476ef648c94df41123ae418434548ce8a7babb7b9ea"],
+    ["cmake-postgresql-sqlite", 65536, "retained", 983040, 1638400, 1835008, 983040, 1, 1, 1, 2359296, 2162688, -983040, 3540704, -6264001, 25, -2095708, 4194304, -2031616, "db8496c0e07c80511fb699b82c586183065fba4ddae66954dcb79506d300165a", "111111b8a2dc1f14dbe581bdea639a4660e6a11812d97430fc82aadb02eb6b45"],
+    ["cmake-postgresql-sqlite", 65536, "retired", 589824, 1245184, 1048576, 0, 0, 0, 0, 1572864, 1572864, 0, 0, 0, 0, 0, 3407872, -1835008, "639a90fd5aca3a221949f9c9a01743245a657606e69b4edb6f76c35c23dea02d", "639a90fd5aca3a221949f9c9a01743245a657606e69b4edb6f76c35c23dea02d"],
+    ["go-sqlite", 4096, "retained", 516096, 671744, 901120, 516096, 1, 1, 1, 1441792, 1245184, -983040, 2295520, -3387504, 25, 275328, 1966080, -720896, "cad5304cffa60cb3ca09d73f0251bec7670fb9ce8d4b8b5f88ee16de2ae84670", "bddd4bb6ea89af4d98313edebdcc8573dd179ef6ad7007000f3f9a521db05ddd"],
+    ["go-sqlite", 4096, "retired", 323584, 430080, 516096, 323584, 1, 1, 1, 1048576, 983040, -327680, 1562080, 1744414, 23, 150528, 1703936, -720896, "17d7506833c855ecce7caaaa375e9d4a0858787d6f3c54a181d943c19b361c59", "192e6c52693ffef19da8fbb9d0ca8f003edf911b970558db1d974503584a231b"],
+    ["go-sqlite", 65536, "retained", 589824, 1245184, 1048576, 0, 0, 0, 0, 1572864, 1572864, 0, 0, 0, 0, 0, 2490368, -917504, "ef8ab7227c2f63d5186448e9b6ad006722b9c99867a37dcda904bee66b00892f", "ef8ab7227c2f63d5186448e9b6ad006722b9c99867a37dcda904bee66b00892f"],
+    ["go-sqlite", 65536, "retired", 393216, 917504, 655360, 0, 0, 0, 0, 1179648, 1179648, 0, 0, 0, 0, 0, 2097152, -917504, "28a8b5182536ca3ece2081f80047049b5d835b55330e916a54a267b5325283ba", "28a8b5182536ca3ece2081f80047049b5d835b55330e916a54a267b5325283ba"],
+    ["go-cmake-postgresql-sqlite", 4096, "retained", 978944, 1249280, 1826816, 978944, 1, 1, 1, 2359296, 1835008, -2621440, 3991264, -6666071, 25, 224688, 4063232, -2228224, "3cd9bf26bbcd00fd0a40a01c18f7757c43723b23f29ca33985a82495c0420538", "917f0e3ab822b39ddbc4de529c6c760a517f2060d038d801e1774fc7135172b1"],
+    ["go-cmake-postgresql-sqlite", 4096, "retired", 585728, 757760, 1040384, 585728, 1, 1, 1, 1572864, 1310720, -1310720, 2508256, -5925376, 23, 321600, 3538944, -2228224, "11a31c39cdb74fa653b3a2ba74ff0045cb1e9a8b9f7496176f64c7f2b29a2703", "f6ae8dbdf6b2a304cdebb538ff0a25c14034b477cfa886af5c28f9c08bfd6533"],
+    ["go-cmake-postgresql-sqlite", 65536, "retained", 1048576, 1703936, 1966080, 1048576, 1, 1, 1, 2490368, 2228224, -1310720, 3671776, -26404695, 25, -4215376, 5242880, -3014656, "73691797ed3f8818904abc3265cd98f850caa0686b7bcb4aa48f95e76e224772", "002ea061af2734516d2f1664effe88e08e535f52601f0463e9270cfbe9930ec0"],
+    ["go-cmake-postgresql-sqlite", 65536, "retired", 655360, 1310720, 1179648, 0, 0, 0, 0, 1703936, 1703936, 0, 0, 0, 0, 0, 4325376, -2621440, "37eedd416896d32d9fe6d4ad822e829d2e76ca7c7b2e2cacce6d5fe37fc3c05b", "37eedd416896d32d9fe6d4ad822e829d2e76ca7c7b2e2cacce6d5fe37fc3c05b"]
+  ],
+  "packed_columns": [
+    "shape",
+    "failure_unit",
+    "prior_revisions",
+    "maximum_folded_workspace",
+    "projected_sealed_base_tail",
+    "equivalent_protected_mirror",
+    "fitted_workspace",
+    "published",
+    "mirror_final_eof",
+    "compact_offer_final_eof",
+    "packed_offer_final_eof",
+    "packed_minus_compact_owner_writes",
+    "packed_minus_compact_owner_reads",
+    "packed_minus_compact_fences",
+    "packed_minus_compact_sampled_range_reads_reopens_5_to_8",
+    "packed_durable_blake3"
+  ],
+  "packed_trials": [
+    ["cmake-postgresql-sqlite", 4096, "retired", 536576, 638976, 942080, 536576, 1, 1507328, 1245184, 1179648, -167936, -2654528, 0, -149760, "6c8ac5d02b2dab61e9863ff9d2c4b9d5eb11a030f4ad03a51f8f1cdb41bcafab"],
+    ["cmake-postgresql-sqlite", 65536, "retained", 983040, 1572864, 1835008, 983040, 1, 2359296, 2162688, 2097152, -131072, -4172480, 0, 0, "45a0627ac05d93151ead3f20a1a2398d349a1f6b92d0e0db8807fd6827074f7e"],
+    ["cmake-postgresql-sqlite", 65536, "retired", 589824, 1179648, 1048576, 0, 0, 1572864, 1572864, 1572864, 0, 0, 0, 0, "639a90fd5aca3a221949f9c9a01743245a657606e69b4edb6f76c35c23dea02d"],
+    ["cmake", 4096, "retired", 241664, 303104, 352256, 241664, 1, 917504, 917504, 851968, -139520, -899008, -2, 0, "4c2d12c5d4d9ff9c128342e0fc38a85c5b1645b397608ae61cc50e4526c48332"],
+    ["go-cmake-postgresql-sqlite", 65536, "retained", 1048576, 1638400, 1966080, 1048576, 1, 2490368, 2228224, 2162688, -131072, -4172480, 0, 0, "fdf679744be77b22872c6bd3061e4d0aa5c0d032e1cbbb07721c65e66cc20b99"],
+    ["go-cmake-postgresql-sqlite", 65536, "retired", 655360, 1245184, 1179648, 0, 0, 1703936, 1703936, 1703936, 0, 0, 0, 0, "37eedd416896d32d9fe6d4ad822e829d2e76ca7c7b2e2cacce6d5fe37fc3c05b"],
+    ["go-sqlite", 65536, "retained", 589824, 1179648, 1048576, 0, 0, 1572864, 1572864, 1572864, 0, 0, 0, 0, "ef8ab7227c2f63d5186448e9b6ad006722b9c99867a37dcda904bee66b00892f"],
+    ["go-sqlite", 65536, "retired", 393216, 917504, 655360, 0, 0, 1179648, 1179648, 1179648, 0, 0, 0, 0, "28a8b5182536ca3ece2081f80047049b5d835b55330e916a54a267b5325283ba"],
+    ["postgresql-sqlite", 65536, "retained", 786432, 1376256, 1441792, 786432, 1, 1966080, 1966080, 1900544, 3016416, 6224333, 25, -142564, "6f3b568e843933e8d755f76a26efd1dd00ad056fcd893050c10b4cc897b6b7c2"],
+    ["postgresql-sqlite", 65536, "retired", 524288, 1048576, 917504, 0, 0, 1441792, 1441792, 1441792, 0, 0, 0, 0, "d325d7d89465bd184cffa5824a6d6a3424f48f608e229de1afd621597ef62ec4"]
+  ],
+  "source_publications": {
+    "observed_utc": "2026-12-04T22:57:25.471682+00:00",
+    "robots_url": "https://www.usenix.org/robots.txt",
+    "robots_sha256": "5c58976a23d656923dff36dd9c8a7d01e5fea16f57d5abf506a1292d9c354e18",
+    "papers": {
+      "fast26-baron": {
+        "url": "https://www.usenix.org/system/files/fast26-baron-updated.pdf",
+        "http_status": 200,
+        "bytes": 832991,
+        "sha256": "f8bbc2ac3629a585cae5999648406162a73fc719c03b8f1c5c1e75ade9561133",
+        "content_type": "application/pdf",
+        "reviewed": "Section 3.2, replicated writable containers, closed-cluster parity and parity recomputation after delete compaction."
+      },
+      "osdi25-gao": {
+        "url": "https://www.usenix.org/system/files/osdi25-gao.pdf",
+        "http_status": 200,
+        "bytes": 1557612,
+        "sha256": "0054a6de0c62f3a0391f0fe1cfac60ccee96c60e87d3d26283516e54f12420e8",
+        "content_type": "application/pdf",
+        "reviewed": "Sections 4\u20136, in-memory protocol and failure model, studied as a distinct design."
+      },
+      "fast26-cheng": {
+        "url": "https://www.usenix.org/system/files/fast26-cheng.pdf",
+        "http_status": 200,
+        "bytes": 2889856,
+        "sha256": "c35aff0f0f26072ca1fd11042e9341ddf91f617a8cf41077a31287be229a4f9f",
+        "content_type": "application/pdf",
+        "reviewed": "Abstract and sections 1\u20132, separating repair bytes and disjoint I/O requests."
+      }
+    }
+  },
+  "instrumented_sources_sha256": {
+    "native_hybrid_backing.cpp": "17d89f9b78fa045eace910b72d0430060bb47978437bc31a5921edefd4453ec7",
+    "native_volume_file.cpp": "7e769d3ff83bd7fcbb60215c21a1cf2f1c87b1e22e4bc130e393efd2356d9e56",
+    "native_volume_file_packed.cpp": "25a4e96024521087f211ea6560a835e097abef074e298a38a700648c05fe5690"
+  },
+  "unaltered_product_sha256": "1c7c094daf4e7f587e046601e473e2156d1b05566517f3d29efa7d05aa805520",
+  "unaltered_product_matching_logs_sha256": {
+    "cmake-postgresql-sqlite.65536.retained.independent-memory-seal-at-4.log": "b83b1b09f9ec04a982eb55ad79b1b968b1c7279f41fcf7506e5ff938a18f4294",
+    "postgresql-sqlite.65536.retained.independent-memory-seal-at-4.log": "1ae6c7caae839ab9e74749c022fce86aab568584859bca22f2e1589dab4d69d4"
+  },
+  "log_manifest_sha256": "b781583bcec701624cfa5ec37eda32aa1753e22a65b70dd6303d4331b9058af6",
+  "fixture_validation": [
+    "The normalized three-project input and ordered Go plus SQLite input were each independently downloaded from their publisher manifests and compared byte-for-byte.",
+    "The original CMake layout rebuilt to its existing frozen digest. Repeated cohorts, incompatible layout options and pre-existing output paths were refused."
+  ]
+}

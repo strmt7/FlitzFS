@@ -1921,6 +1921,15 @@ frontier.
 [Zstandard 1.6.0](https://github.com/facebook/zstd/releases/tag/v1.6.0) ·
 [2026 restart-layout preprint](https://arxiv.org/abs/2609.16731)
 
+Run the publisher revision-cohort comparison before changing file-backed
+seal admission. Rebuild every input from its frozen manifest, retain or remove
+the earlier revision, and price the live mirror and each seal at the same
+checkpoint. Include a separate-volume control to identify savings from sharing
+selectors and protection. Keep the selected representation readable during
+staging and through an independent reopen. Use retired regions and resumed edits
+to measure when the common protection costs are recovered and when sharing makes
+a surviving reference keep more bytes alive. [Cohort replay and recovery checks](BENCHMARK_PROTOCOL.md#find-the-smallest-cohort-that-repays-seal-protection)
+
 RubikFS's 2026 similarity/hotness grouping provides a relevant read-only comparison.
 ZipLLM and Invariant Bit Packing motivate specialized family/bit-structure
 candidates; they are not evidence of arbitrary-file or AMD gains. The November
