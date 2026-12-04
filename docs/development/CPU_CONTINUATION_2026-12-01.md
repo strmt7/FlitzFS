@@ -37,9 +37,18 @@ also needs the installed Windows 11 client and device matrix, backed-media
 interruption evidence, matched real-host comparisons, and the owner's
 release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
 
+For the current checkpoint, start with the exact hosted mount results, the
+packed attach read counts, the cohort seal comparisons and the descriptor
+loss recovery measurements. The signed installed candidate runs the same
+acknowledged trace through Explorer, Win32, interruption, independent recovery
+and a fresh writable reopen on one declared backing. Use the release plan's
+ordered checks to prepare the candidate and collect the evidence.
+[Current readiness](../RELEASE_READINESS.md#current-cpu-and-windows-checkpoint) ·
+[Integrated qualification steps](../RELEASE_EXECUTION_PLAN.md#next-integrated-qualification)
+
 ## Verified status
 
-The latest Linux CPU sweep passed 186 raw tests and 191 codec-enabled
+A December 4 Linux CPU sweep passed 186 raw tests and 191 codec-enabled
 tests. The raw configuration skipped the expected Zstandard-dependent
 cold-copy test. Seven raw harness reruns recovered two test-launch failures
 and five temporary-path refusals. The hosted Windows application and
@@ -67,7 +76,7 @@ all 259 tests in the hosted Windows native callback job. The volume-file test
 passed in 7.02 seconds with the pinned WinFsp 2.2 SDK.
 [Failure and qualification receipts](../evidence/cloud-winfsp-shadow-reopen-2026-12-04.json)
 
-| Area | Latest evidence |
+| Area | Verification receipts |
 | --- | --- |
 | Source and tooling | The December 1 archive matched 1,267 canonical Git blobs. All 63 first-party Python files compiled and 594 JSON documents parsed without duplicate keys. The navigation tool starts with a 463-byte summary. The hosted push index used 2,071 chunks and completed the same eight questions as the full-scope baseline, whose successful run used 5,124 chunks. [Exact archive receipt](../evidence/cloud-cpu-exact-checkpoint-2026-12-01.json) · [Focused routing](../evidence/cloud-semantic-focused-push-2026-12-01.json) |
 | Local CPU tests | Fresh Release builds passed 204 raw Linux tests with the expected Zstandard-dependent skip and all 209 tests with pinned codecs. The outer deadline stopped the codec command after 142 passes. A second invocation ran cases 143–209 and passed all 67. The combined test names exactly match the registered suite. The 22 developer-tool tests passed with CMake staging enabled. [Fresh CPU evidence](../evidence/cloud-dec03-cpu-source-closeout-2026-12-03.json) · [Earlier timing evidence](../evidence/cloud-paged-copy-buffers-2026-12-02.json) |
