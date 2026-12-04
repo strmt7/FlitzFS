@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-04",
+  "base_commit": "8553a48c5835bb798cc3e9fb7d7848a05549fa06",
+  "base_tree": "92f856c1f153feef7feea3edbeb519b8ca87fb70",
+  "candidate_test_blob": "7070f171aebecab9a7fbbc646202dd5272a0f8ad",
+  "layout_source_blob": "30bca2f81c1e822a545515fc28cf82b1728db789",
+  "alternate_layout_source_sha256": "6ec1a1f82ad3a4c96d04eda617fce09277a3d96f00cb84f329aa5ca97e677805",
+  "alternate_layout_diff_sha256": "d99c8ab10e61b999487fa6d5fc814160e8994aaaa801d4f616d99f327ab787dc",
+  "diagnostic_profile_source_sha256": "7eca4af61d2eb40975ccb4254fa9b38c4be7eec21d91673afed8e7e351c8e7d8",
+  "environment": "Cloud Linux x86-64 raw Release artifact tests, Clang 23.1.7 AddressSanitizer and UndefinedBehaviorSanitizer, modeled ordinary-file allocation providers. Windows x64 frontend for the changed fixture.",
+  "scope": [
+    "A scratch file-volume implementation selects packed descriptors in place of separate descriptors. The normal file-backed configuration uses separate descriptors.",
+    "The standard paired-file fixture verifies live handles and pinned views, independent extraction, restart repair, a mirrored successor and both possible durable selections. It applies three modeled interruption modes at five publication operations for each of two failure units and two workspace types.",
+    "The measured descriptor-loss profile removes one whole descriptor failure unit after selection. It projects and checks the physical descriptor position before removal. The recorded reads include the normal attach or repair path. The read-only observations perform no writes.",
+    "The retained repository fixture exercises both the existing data-loss case and the whole descriptor-loss case. The scratch variant exercises the same fixture with packed descriptors."
+  ],
+  "baseline_recovery": {
+    "compact": [
+      {
+        "unit": 4096,
+        "original_bytes": 6291456,
+        "settled_bytes": 4063232,
+        "old_selector": 7,
+        "new_selector": 8,
+        "original_handle": 1,
+        "cpu_reopen": 1,
+        "tail_write": 1,
+        "previous_snapshot_pinned": 1,
+        "mirror_successor": 1,
+        "damaged_base_repaired": 1,
+        "stale_workspace_retired": 1,
+        "volatile_workspace": 0,
+        "attempted_backing_write_bytes": 10080768
+      },
+      {
+        "unit": 65536,
+        "original_bytes": 7077888,
+        "settled_bytes": 4521984,
+        "old_selector": 7,
+        "new_selector": 8,
+        "original_handle": 1,
+        "cpu_reopen": 1,
+        "tail_write": 1,
+        "previous_snapshot_pinned": 1,
+        "mirror_successor": 1,
+        "damaged_base_repaired": 1,
+        "stale_workspace_retired": 1,
+        "volatile_workspace": 0,
+        "attempted_backing_write_bytes": 10691072
+      },
+      {
+        "unit": 4096,
+        "original_bytes": 6291456,
+        "settled_bytes": 4063232,
+        "old_selector": 7,
+        "new_selector": 8,
+        "original_handle": 1,
+        "cpu_reopen": 1,
+        "tail_write": 1,
+        "previous_snapshot_pinned": 1,
+        "mirror_successor": 1,
+        "damaged_base_repaired": 1,
+        "stale_workspace_retired": 1,
+        "volatile_workspace": 1,
+        "attempted_backing_write_bytes": 4051456
+      },
+      {
+        "unit": 65536,
+        "original_bytes": 7077888,
+        "settled_bytes": 4521984,
+        "old_selector": 7,
+        "new_selector": 8,
+        "original_handle": 1,
+        "cpu_reopen": 1,
+        "tail_write": 1,
+        "previous_snapshot_pinned": 1,
+        "mirror_successor": 1,
+        "damaged_base_repaired": 1,
+        "stale_workspace_retired": 1,
+        "volatile_workspace": 1,
+        "attempted_backing_write_bytes": 4522496
+      }
+    ],
+    "packed": [
+      {
+        "unit": 4096,
+        "original_bytes": 6291456,
+        "settled_bytes": 3735552,
+        "old_selector": 7,
+        "new_selector": 8,
+        "original_handle": 1,
+        "cpu_reopen": 1,
+        "tail_write": 1,
+        "previous_snapshot_pinned": 1,
+        "mirror_successor": 1,
+        "damaged_base_repaired": 1,
+        "stale_workspace_retired": 1,
+        "volatile_workspace": 0,
+        "attempted_backing_write_bytes": 9740800
+      },
+      {
+        "unit": 65536,
+        "original_bytes": 7077888,
+        "settled_bytes": 4194304,
+        "old_selector": 7,
+        "new_selector": 8,
+        "original_handle": 1,
+        "cpu_reopen": 1,
+        "tail_write": 1,
+        "previous_snapshot_pinned": 1,
+        "mirror_successor": 1,
+        "damaged_base_repaired": 1,
+        "stale_workspace_retired": 1,
+        "volatile_workspace": 0,
+        "attempted_backing_write_bytes": 10363392
+      },
+      {
+        "unit": 4096,
+        "original_bytes": 6291456,
+        "settled_bytes": 3735552,
+        "old_selector": 7,
+        "new_selector": 8,
+        "original_handle": 1,
+        "cpu_reopen": 1,
+        "tail_write": 1,
+        "previous_snapshot_pinned": 1,
+        "mirror_successor": 1,
+        "damaged_base_repaired": 1,
+        "stale_workspace_retired": 1,
+        "volatile_workspace": 1,
+        "attempted_backing_write_bytes": 3711488
+      },
+      {
+        "unit": 65536,
+        "original_bytes": 7077888,
+        "settled_bytes": 4194304,
+        "old_selector": 7,
+        "new_selector": 8,
+        "original_handle": 1,
+        "cpu_reopen": 1,
+        "tail_write": 1,
+        "previous_snapshot_pinned": 1,
+        "mirror_successor": 1,
+        "damaged_base_repaired": 1,
+        "stale_workspace_retired": 1,
+        "volatile_workspace": 1,
+        "attempted_backing_write_bytes": 4194816
+      }
+    ]
+  },
+  "descriptor_loss_read_cost": {
+    "compact": {
+      "read_only": [
+        {
+          "layout": "separate",
+          "unit": 4096,
+          "volatile_workspace": 0,
+          "affected_stripes": 1,
+          "independent_read_bytes": 13730832,
+          "independent_read_calls": 2935,
+          "selected_read_bytes": 3650576,
+          "selected_read_calls": 841
+        },
+        {
+          "layout": "separate",
+          "unit": 65536,
+          "volatile_workspace": 0,
+          "affected_stripes": 1,
+          "independent_read_bytes": 13837328,
+          "independent_read_calls": 200,
+          "selected_read_bytes": 5522448,
+          "selected_read_calls": 98
+        },
+        {
+          "layout": "separate",
+          "unit": 4096,
+          "volatile_workspace": 1,
+          "affected_stripes": 1,
+          "independent_read_bytes": 13730832,
+          "independent_read_calls": 2935,
+          "selected_read_bytes": 3650576,
+          "selected_read_calls": 841
+        },
+        {
+          "layout": "separate",
+          "unit": 65536,
+          "volatile_workspace": 1,
+          "affected_stripes": 1,
+          "independent_read_bytes": 13837328,
+          "independent_read_calls": 200,
+          "selected_read_bytes": 5522448,
+          "selected_read_calls": 98
+        }
+      ],
+      "writable_repairs": [
+        {
+          "layout": "separate",
+          "unit": 4096,
+          "volatile_workspace": 0,
+          "read_bytes": 155799960,
+          "written_bytes": 9830400
+        },
+        {
+          "layout": "separate",
+          "unit": 65536,
+          "volatile_workspace": 0,
+          "read_bytes": 146735512,
+          "written_bytes": 10428416
+        },
+        {
+          "layout": "separate",
+          "unit": 4096,
+          "volatile_workspace": 1,
+          "read_bytes": 155799960,
+          "written_bytes": 9818112
+        },
+        {
+          "layout": "separate",
+          "unit": 65536,
+          "volatile_workspace": 1,
+          "read_bytes": 146735512,
+          "written_bytes": 10428416
+        }
+      ],
+      "stdout_sha256": "a9013a13205a5ea1c489ef66e01e2ff6983e0e182c0b2173150b2f3b0cd25c52"
+    },
+    "packed": {
+      "read_only": [
+        {
+          "layout": "packed",
+          "unit": 4096,
+          "volatile_workspace": 0,
+          "affected_stripes": 11,
+          "independent_read_bytes": 13696560,
+          "independent_read_calls": 3178,
+          "selected_read_bytes": 3663536,
+          "selected_read_calls": 931
+        },
+        {
+          "layout": "packed",
+          "unit": 65536,
+          "volatile_workspace": 0,
+          "affected_stripes": 6,
+          "independent_read_bytes": 22167792,
+          "independent_read_calls": 348,
+          "selected_read_bytes": 8867952,
+          "selected_read_calls": 158
+        },
+        {
+          "layout": "packed",
+          "unit": 4096,
+          "volatile_workspace": 1,
+          "affected_stripes": 11,
+          "independent_read_bytes": 13696560,
+          "independent_read_calls": 3178,
+          "selected_read_bytes": 3663536,
+          "selected_read_calls": 931
+        },
+        {
+          "layout": "packed",
+          "unit": 65536,
+          "volatile_workspace": 1,
+          "affected_stripes": 6,
+          "independent_read_bytes": 22167792,
+          "independent_read_calls": 348,
+          "selected_read_bytes": 8867952,
+          "selected_read_calls": 158
+        }
+      ],
+      "writable_repairs": [
+        {
+          "layout": "packed",
+          "unit": 4096,
+          "volatile_workspace": 0,
+          "read_bytes": 155665464,
+          "written_bytes": 9502720
+        },
+        {
+          "layout": "packed",
+          "unit": 65536,
+          "volatile_workspace": 0,
+          "read_bytes": 206098040,
+          "written_bytes": 10100736
+        },
+        {
+          "layout": "packed",
+          "unit": 4096,
+          "volatile_workspace": 1,
+          "read_bytes": 155665464,
+          "written_bytes": 9478144
+        },
+        {
+          "layout": "packed",
+          "unit": 65536,
+          "volatile_workspace": 1,
+          "read_bytes": 206098040,
+          "written_bytes": 10100736
+        }
+      ],
+      "stdout_sha256": "e5b8237165abf26dab0a9bb05ad3abf91fc086622e6b7feae7c50e1d244cb187"
+    }
+  },
+  "regression_tests": {
+    "raw-compact": {
+      "assertions": 20684,
+      "stdout_sha256": "a978ac12220558801326e705082370802046a9fbc1d006bd65ab70809343753f"
+    },
+    "asan-compact": {
+      "assertions": 20684,
+      "stdout_sha256": "a978ac12220558801326e705082370802046a9fbc1d006bd65ab70809343753f"
+    },
+    "raw-packed": {
+      "assertions": 20640,
+      "stdout_sha256": "185795383fa8f698c965008862db1b7babf995934f259f55e51d2ea3205c0bac"
+    },
+    "asan-packed": {
+      "assertions": 20640,
+      "stdout_sha256": "185795383fa8f698c965008862db1b7babf995934f259f55e51d2ea3205c0bac"
+    }
+  },
+  "windows_frontend_stdout_sha256": "0a9d4ea2d49c5fabc839f3038a0bc35f83decec0cca7205385ebdf3f1373ce7b"
+}

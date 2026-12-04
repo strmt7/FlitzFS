@@ -5967,38 +5967,71 @@ void sealed_ranges(bool volatile_workspace) {
         "an independently valid selector disagreed with the sealed tail binding");
     require(!mismatched->io.writes,"placement verification changed the backing");
 
-    auto damaged=io->replay();
-    const auto stripe=static_cast<std::size_t>(newer+kVolumeHeadBytes);
-    damaged->io.stable.at(stripe)^=std::byte{0x80};
-    damaged->io.live=damaged->io.stable;
-    {
-      const auto recovered=NativeVolumeFile::inspect(damaged->replay(),volume);
-      require(recovered.info().selection.sealed_range &&
-          recovered.filesystem().read("payload",0,size)==payload,"sealed parity did not recover the read-only view");
-      const auto selected_file=NativeVolumeFile::open_recovery_file(damaged->replay(),"payload",
-          NativeRecoveryScope::selected_file,volume);
-      require(selected_file.read(0,size)==payload,"selected recovery did not use surviving sealed parity");
-      selected_file.verify_source();
-      auto refused=damaged->replay();
-      rejects([&]{(void)NativeVolumeFile::resume(refused,volume,raw);},
-          "degraded sealed layout acquired a writer without a repair range");
-      require(!refused->io.writes && !refused->range_reclaims,"refused repair changed the source");
+    for(bool lose_descriptor:{false,true}) {
+      auto damaged=io->replay();
+      if(lose_descriptor) {
+        // Derive the first descriptor allocation from the selected base geometry.
+        const auto range=*read_only.info().selection.sealed_range;
+        auto file=std::span(damaged->io.stable);
+        require(newer<=file.size() && range.base_bytes>=8 && range.base_bytes<=file.size()-newer,
+            "selected sealed base lies outside the file");
+        auto base=file.subspan(static_cast<std::size_t>(newer),static_cast<std::size_t>(range.base_bytes));
+        const auto magic=[](std::span<const std::byte> unit_bytes) {
+          return std::string_view(reinterpret_cast<const char*>(unit_bytes.data()),8);
+        };
+        const bool packed=magic(base)=="FLTXSP03";
+        require(packed || magic(base)=="FLTXSP02" || magic(base)=="FLTXSP01","unexpected sealed base format");
+        constexpr auto stripe_blocks=detail::kProtectedStripeDataUnits;
+        constexpr auto descriptor_bytes=352U;
+        const auto folded=detail::folded_mirror_extent(range.indexed_end);
+        const auto blocks=1+(folded-1)/unit;
+        const auto stripes=1+(blocks-1)/stripe_blocks;
+        const auto first_group=packed?(std::min<std::uint64_t>)(stripes,unit/descriptor_bytes):1;
+        const auto data_units=(std::min)(blocks,first_group*stripe_blocks);
+        const auto descriptor_offset=(2+data_units+(packed?first_group:0))*unit;
+        require(descriptor_offset<=base.size() && unit<=base.size()-descriptor_offset,
+            "sealed descriptor allocation lies outside the base");
+        auto descriptor=base.subspan(static_cast<std::size_t>(descriptor_offset),unit);
+        require(magic(descriptor)=="FLTXSD01","sealed descriptor allocation differs");
+        std::ranges::fill(descriptor,std::byte{});
+      }else {
+        const auto stripe=static_cast<std::size_t>(newer+kVolumeHeadBytes);
+        damaged->io.stable.at(stripe)^=std::byte{0x80};
+      }
+      damaged->io.live=damaged->io.stable;
+      {
+        const auto reader=damaged->replay();
+        const auto recovered=NativeVolumeFile::inspect(reader,volume);
+        require(recovered.info().selection.sealed_range &&
+            recovered.filesystem().read("payload",0,size)==payload,"sealed parity did not recover the read-only view");
+        const auto extractor=damaged->replay();
+        const auto selected_file=NativeVolumeFile::open_recovery_file(extractor,"payload",
+            NativeRecoveryScope::selected_file,volume);
+        require(selected_file.read(0,size)==payload,"selected recovery did not use surviving sealed parity");
+        selected_file.verify_source();
+        require(!reader->io.writes && !reader->io.flushes && !extractor->io.writes && !extractor->io.flushes,
+            "read-only sealed recovery wrote to the source");
+        auto refused=damaged->replay();
+        rejects([&]{(void)NativeVolumeFile::resume(refused,volume,raw);},
+            "degraded sealed layout acquired a writer without a repair range");
+        require(!refused->io.writes && !refused->range_reclaims,"refused repair changed the source");
+      }
+      {
+        const auto old_span=std::span(damaged->io.stable).subspan(newer,
+            static_cast<std::size_t>((std::min)(slot,damaged->io.extent()-newer)));
+        const Bytes damaged_source(old_span.begin(),old_span.end());
+        auto restored=NativeVolumeFile::resume(damaged,volume,raw,NativeDispositionPolicy::aggregate,[]{return id(74);});
+        require(restored.volume_info().selection.epoch==3 && restored.volume_info().selection.image_identity==id(74) &&
+            !restored.volume_info().selection.sealed_range &&
+            restored.snapshot().read("payload",0,size)==payload &&
+            std::ranges::equal(damaged_source,std::span(damaged->io.stable).subspan(newer,damaged_source.size())),
+            "sealed startup repair modified the source or lost reconstructed bytes");
+        release_inactive(restored);
+        require(!damaged->allocated_extent(newer,slot),"repaired volume kept the damaged range allocated");
+      }
+      require(NativeVolumeFile::inspect(damaged->replay(),volume).filesystem().read("payload",0,size)==payload,
+          "independent reader could not reopen the repaired mirror");
     }
-    {
-      const auto old_span=std::span(damaged->io.stable).subspan(newer,
-          static_cast<std::size_t>((std::min)(slot,damaged->io.extent()-newer)));
-      const Bytes damaged_source(old_span.begin(),old_span.end());
-      auto restored=NativeVolumeFile::resume(damaged,volume,raw,NativeDispositionPolicy::aggregate,[]{return id(74);});
-      require(restored.volume_info().selection.epoch==3 && restored.volume_info().selection.image_identity==id(74) &&
-          !restored.volume_info().selection.sealed_range &&
-          restored.snapshot().read("payload",0,size)==payload &&
-          std::ranges::equal(damaged_source,std::span(damaged->io.stable).subspan(newer,damaged_source.size())),
-          "sealed startup repair modified the source or lost reconstructed bytes");
-      release_inactive(restored);
-      require(!damaged->allocated_extent(newer,slot),"repaired volume kept the damaged range allocated");
-    }
-    require(NativeVolumeFile::inspect(damaged->replay(),volume).filesystem().read("payload",0,size)==payload,
-        "independent reader could not reopen the repaired mirror");
 
     auto obsolete=seed->replay();
     {

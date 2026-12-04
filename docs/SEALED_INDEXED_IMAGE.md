@@ -95,6 +95,31 @@ root. The owned Windows memory factory selects version 3 during ordinary
 cold sealing. The detached copy and paired file creation paths retain their
 existing format choices while persistent-provider qualification proceeds.
 
+### Descriptor recovery in a paired file
+
+In the same modeled file fixture, the experimental packed layout saved
+320 KiB at each failure unit with either a file or private-memory workspace.
+Both layouts recovered the acknowledged selection through 60 modeled
+interruptions across five publication steps. Each also preserved the old
+reader, recovered a degraded base, and reopened the writable successor.
+
+Removing one complete descriptor allocation unit produced these backing
+reads in the same file-workspace comparison. Both workspace modes agreed on
+the read bytes. MB here means one million bytes.
+
+| Failure unit | Descriptors | Affected stripes | Independent inspect | Selected extraction | Writable repair |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 4 KiB | Separate | 1 | 13.73 MB | 3.65 MB | 155.80 MB |
+| 4 KiB | Packed | 11 | 13.70 MB | 3.66 MB | 155.67 MB |
+| 64 KiB | Separate | 1 | 13.84 MB | 5.52 MB | 146.74 MB |
+| 64 KiB | Packed | 6 | 22.17 MB | 8.87 MB | 206.10 MB |
+
+At 4 KiB packed descriptors added 243 read calls during independent inspection
+despite similar byte totals. At 64 KiB the same failure forced six stripes to
+reconstruct descriptors. Count backing calls, total bytes read and the number
+of stripes sharing one descriptor allocation when choosing a layout.
+[Paired-file recovery and read evidence](evidence/cloud-packed-file-seal-recovery-2026-12-04.json)
+
 ## Publication and restoration
 
 1. Open the closed mirrored checkpoint. Admit a new identity and two separate

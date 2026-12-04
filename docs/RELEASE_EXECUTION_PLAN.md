@@ -826,6 +826,15 @@ counts and complete read, write and image bytes for the mounted trace.
    only after its decisions pay back on unseen chronological traces.
    [Cohort geometry and replay](BENCHMARK_PROTOCOL.md#find-the-smallest-cohort-that-repays-seal-protection)
 
+   Price shared descriptor recovery separately from healthy space and access.
+   At 64 KiB, a single lost descriptor allocation affected six stripes in the
+   packed paired-file model and increased writable repair reads by 59.36 MB.
+   Compare a smaller descriptor group or sealed region with full packing.
+   Count extra protected roots and descriptor allocations as well as the
+   largest recovery read burst. Confirm the same acknowledged state through
+   independent read-only extraction and a writable restart on the declared
+   backing. [Paired descriptor recovery](SEALED_INDEXED_IMAGE.md#descriptor-recovery-in-a-paired-file)
+
    The expanded Go seal at 4 KiB wrote 3.41 MB in preparation and 1.05 MB
    in tail packing. At 64 KiB those costs were 3.01 MB and 1.51 MB.
    Workspace and inactive-image retirement together wrote at most 512
