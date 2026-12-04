@@ -4,11 +4,14 @@ from copy import deepcopy
 from io import BytesIO
 import json
 from pathlib import Path
+import struct
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from verify_windows_write_probe import (read_report, read_restart_records, validate_pair,
-                                        validate_continuation, validate_ram_report, unique_object)
+                                        validate_continuation, validate_ram_report, unique_object,
+                                        validate_retirement_pair, read_retirement_pair)
 
 COMMIT = "a" * 40
 def reports(profile):
@@ -29,7 +32,76 @@ def reports(profile):
                              explicit_flush_observed=False, dispatcher_stopped=False)
     return a, b
 
+def retirement_reports():
+    one = dict(schema=1, commit=COMMIT, source_process=51, client_process=43, units_per_batch=1,
+               retired_bytes=131072, fences=4, image_bytes=2752512, uncontended_client_read_ns=700,
+               admission="fixture", cpu_verified=True, source_retired=True, payload_digest="2" * 64,
+               turns=[dict(first_flush_ns=100, second_flush_ns=120, owner_turn_ns=900,
+                           wait_lower_bound_ns=350, client_read_ns=480),
+                      dict(first_flush_ns=110, second_flush_ns=140, owner_turn_ns=1000,
+                           wait_lower_bound_ns=500, client_read_ns=950)])
+    grouped = deepcopy(one)
+    grouped.update(source_process=52, units_per_batch=2, fences=2, turns=one["turns"][:1])
+    return [one, deepcopy(grouped)]
+
 class Evidence(unittest.TestCase):
+    def test_retirement_pair_requires_both_exact_arms(self):
+        reports = retirement_reports()
+        accepted = validate_retirement_pair(reports[::-1], COMMIT)
+        self.assertTrue(accepted["complete"])
+        self.assertEqual(accepted["arms"], reports)
+        with self.assertRaises(ValueError):
+            validate_retirement_pair(reports[:1], COMMIT)
+        for key, value in (("commit", "b" * 40), ("source_process", 51), ("client_process", 54),
+                           ("units_per_batch", 1), ("fences", 4), ("retired_bytes", 65536),
+                           ("image_bytes", 2752513), ("turns", []), ("admission", "live"),
+                           ("cpu_verified", False), ("source_retired", 1), ("payload_digest", "3" * 64),
+                           ("payload_digest", "0" * 64)):
+            wrong = deepcopy(reports)
+            wrong[1][key] = value
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                validate_retirement_pair(wrong, COMMIT)
+        wrong = deepcopy(reports)
+        wrong[0]["client_process"] = wrong[1]["client_process"] = 52
+        with self.assertRaisesRegex(ValueError, "actor mismatch"):
+            validate_retirement_pair(wrong, COMMIT)
+
+    def test_retirement_timings_are_paired_by_turn(self):
+        for key, value in (("client_read_ns", 349), ("owner_turn_ns", 469),
+                           ("first_flush_ns", 351), ("second_flush_ns", 0), ("wait_lower_bound_ns", True)):
+            reports = retirement_reports()
+            reports[0]["turns"][0][key] = value
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                validate_retirement_pair(reports, COMMIT)
+
+    def test_retirement_artifacts_match_the_raw_source_receipts(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            reports = retirement_reports()
+            for report in reports:
+                fixture = root / f"flitzfs-retirement-probe-{report['source_process']}"
+                fixture.mkdir()
+                (fixture / "dense-retirement.json").write_text(json.dumps(report), encoding="utf-8")
+                with (fixture / "dense-retirement.flfs").open("wb") as image:
+                    image.truncate(report["image_bytes"])
+                header = (report["units_per_batch"], report["retired_bytes"], report["fences"], report["image_bytes"])
+                timing = tuple(turn[key] for turn in report["turns"] for key in
+                               ("first_flush_ns", "second_flush_ns", "owner_turn_ns", "wait_lower_bound_ns"))
+                (fixture / "dense-retirement.bin").write_bytes(struct.pack("<12Q", *header, *timing, *([0] * (8 - len(timing)))))
+            self.assertTrue(read_retirement_pair(root, COMMIT)["complete"])
+            binary = fixture / "dense-retirement.bin"
+            original = binary.read_bytes()
+            binary.write_bytes(original + b"\x00")
+            with self.assertRaisesRegex(ValueError, "receipt size"):
+                read_retirement_pair(root, COMMIT)
+            binary.write_bytes(original[:-1] + b"\x01")
+            with self.assertRaisesRegex(ValueError, "source receipt"):
+                read_retirement_pair(root, COMMIT)
+            binary.write_bytes(original)
+            (fixture / "mount").mkdir()
+            with self.assertRaisesRegex(ValueError, "mount cleanup"):
+                read_retirement_pair(root, COMMIT)
+
     def test_complete_profiles(self):
         for profile in ("basic", "mutations", "delete", "crash"):
             with self.subTest(profile=profile):

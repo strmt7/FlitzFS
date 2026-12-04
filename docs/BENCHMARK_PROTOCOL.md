@@ -1579,10 +1579,13 @@ generates the same overwrite history on a fresh fixture and submits its
 uncached read at the first provider fence. The source checks the actual SDK
 read callback before beginning the fence, records provider flush durations,
 and waits for the client acknowledgement before the next request. The client
-records `ReadFile` time and checks the lower bound reported by the source.
+records `ReadFile` time and checks the lower bound for that same turn. CI
+reconciles both structured arms against the provider receipts and verifies
+matched reclaimed bytes, EOF and independently recovered payload digests.
 Use the pilot to validate attribution before collecting distributions from
 sustained foreground arrival traces.
 [Mounted pilot fixture](evidence/cloud-mounted-dense-retirement-timing-2026-12-04.json)
+[Retirement report checks](evidence/cloud-mounted-retirement-reconciliation-2026-12-04.json)
 
 ### Compare reclamation decision work
 

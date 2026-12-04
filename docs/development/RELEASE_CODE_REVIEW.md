@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 165,914 lines with no pending
+coverage. The current inventory has 503 files and 166,100 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1501,6 +1501,15 @@ for the full product criteria.
 | --- | --- | ---: | --- |
 | [Disposable writable workflow](../../.github/workflows/ci.yml) | `a1e965ac1b3b2bfabd677111899ff1f0b835f78f` | 1–663 | Invoke the matched pilot in the existing basic job with the same per-trial deadlines, and retain its isolated reports. |
 | [Mounted retirement probe](../../tests/winfsp_write_probe.cpp) | `43c4b5c89625674fc27b4914c1ecaa2692ecca26` | 1–2,759 | Bind the source and client processes, align an uncached read with the first real flush, and independently verify the durable namespace. |
+
+### Per-turn mounted retirement evidence
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Hosted reconciliation](../../.github/workflows/ci.yml) | `aa2be8481b8129cc0f76f8220dac6c179b0fccbb` | 1–668 | Require both timing arms in the disposable basic job and retain each JSON and source receipt. |
+| [Mounted retirement receipts](../../tests/winfsp_write_probe.cpp) | `b5e1d4850a05f32720f7ed0b2172eec8b53d00d0` | 1–2,788 | Bind each client read to the corresponding owner turn and two provider fences, and hash the independently verified payload. |
+| [Reconciliation controls](../../tools/ci/test_windows_write_probe.py) | `412d612972b0d4f1f7c0a54cc62e5cb60298de31` | 1–337 | Exercise missing arms, actor/source mismatch, mispaired timing, binary mismatch and incomplete mount cleanup. |
+| [Paired retirement validator](../../tools/ci/verify_windows_write_probe.py) | `09ca6f373015ac21953cfa993a0ae9b3ac8f1813` | 1–316 | Check per-turn timing bounds and the exact binary and JSON receipts against the two owned fixture extents. |
 
 ### Verification after review
 

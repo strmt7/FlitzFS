@@ -217,8 +217,11 @@ reached the adapter. The provider records time spent inside the two actual
 flushes separately from the controller turn and client `ReadFile` time.
 The profile verifies a retained snapshot, the exact source's retirement and
 the namespace using a separate CPU reader. It uses fixture-controlled idle
-observations and a deliberately aligned request schedule.
+observations and a deliberately aligned request schedule. Each queued read
+is paired with its own provider and controller timing. The CI verifier
+requires both arms and reconciles each timing with the binary source receipt.
 [Mounted fixture contract](evidence/cloud-mounted-dense-retirement-timing-2026-12-04.json)
+[Mounted receipt reconciliation](evidence/cloud-mounted-retirement-reconciliation-2026-12-04.json)
 
 ## AMD shared-base search
 

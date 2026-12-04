@@ -647,6 +647,10 @@ jobs:
       - name: Reconcile exact acknowledged writable state and source identity
         run: python tools/ci/verify_windows_write_probe.py --profile ${{ matrix.profile }}
 
+      - name: Reconcile the mounted retirement timing comparison
+        if: matrix.profile == 'basic'
+        run: python tools/ci/verify_windows_write_probe.py --profile dense-retirement
+
       - name: Retain source-bound writable fixture observations
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -659,5 +663,6 @@ jobs:
             ${{ runner.temp }}/flitzfs-write-probe-*/state-verify.json
             ${{ runner.temp }}/flitzfs-write-probe-*/ram-handoff.json
             ${{ runner.temp }}/flitzfs-retirement-probe-*/dense-retirement.bin
+            ${{ runner.temp }}/flitzfs-retirement-probe-*/dense-retirement.json
           if-no-files-found: warn
           retention-days: 14

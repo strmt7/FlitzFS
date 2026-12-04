@@ -28,5 +28,18 @@
     "report_prefix": "Native volume-session evidence: winfsp_dense_retirement_callbacks",
     "overlap_boundary": "The first modeled directory fence releases the reader. A published foreground count establishes that the callback is queued while the controller owns the lock. The interval until second fence entry is a wait lower bound."
   },
-  "scope": "Explicit idle-controller request. The portable seed verifies capacity and recovery. The SDK fixture observes actual callbacks with a model provider and requires its own Windows run. A mounted external client and real provider fence timing remain a separate qualification."
+  "hosted_windows_sdk": {
+    "source_commit": "39c6eeb9e3f36beb72208c83f7bea33df46d69a5",
+    "workflow_run": 47346682133,
+    "workflow_job": 145088104559,
+    "native_tests_passed": 259,
+    "volume_file_fixture_seconds": 8.68,
+    "reclaimed_bytes_per_arm": 131072,
+    "observations": [
+      {"units_per_batch": 1, "fences": 4, "queued_reads": 2, "uncontended_read_ns": 24800, "maximum_callback_ns": 218000, "maximum_turn_ns": 415600, "wait_lower_bound_ns": 77400},
+      {"units_per_batch": 2, "fences": 2, "queued_reads": 1, "uncontended_read_ns": 23300, "maximum_callback_ns": 192300, "maximum_turn_ns": 340900, "wait_lower_bound_ns": 78200}
+    ],
+    "terminal_failure_control": "passed in grouped arm"
+  },
+  "scope": "Explicit idle-controller request. The portable seed verifies capacity and recovery. The hosted Windows SDK fixture confirms actual callbacks with a model provider and controlled interleaving. A mounted external client and real provider fence timing remain a separate qualification."
 }

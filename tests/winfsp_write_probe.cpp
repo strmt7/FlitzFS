@@ -26,6 +26,7 @@
 #include <string_view>
 #include <system_error>
 #include <thread>
+#include <type_traits>
 #include <utility>
 #include <vector>
 namespace {
@@ -1306,7 +1307,10 @@ class RetirementReadExchange final {
 
 class MountedRetirementFences final:public flitzfs::detail::VolumeFileObserver {
  public:
-  struct Sample {std::uint64_t count=0,time_ns=0,wait_lower_bound_ns=0;};
+  struct Sample {
+    std::array<std::uint64_t,2> flush_ns{};
+    std::uint64_t count=0,wait_lower_bound_ns=0;
+  };
   explicit MountedRetirementFences(const RetirementReadExchange& exchange):exchange_(exchange) {}
   void start(const flitzfs::WinFspNativeWritable& view) noexcept {
     sample_={};view_=&view;
@@ -1333,7 +1337,8 @@ class MountedRetirementFences final:public flitzfs::detail::VolumeFileObserver {
   }
   void after_flush() override {
     if(GetCurrentThreadId()!=owner_ || !view_)return;
-    sample_.time_ns+=retirement_ns(flush_started_);
+    require(sample_.count<sample_.flush_ns.size(),"retirement issued an extra provider flush");
+    sample_.flush_ns[static_cast<std::size_t>(sample_.count)]=retirement_ns(flush_started_);
     ++sample_.count;
   }
  private:
@@ -1352,7 +1357,16 @@ NTSTATUS retirement_read_hook(FSP_FILE_SYSTEM* fs,PVOID context,PVOID buffer,UIN
   return source_guard.original->Read(fs,context,buffer,offset,length,transferred);
 }
 
-using MountedRetirementReceipt=std::array<std::uint64_t,7>;
+struct MountedRetirementTurn {
+  std::array<std::uint64_t,2> flush_ns{};
+  std::uint64_t owner_turn_ns=0,wait_lower_bound_ns=0;
+};
+struct MountedRetirementReceipt {
+  std::uint64_t units=0,retired=0,fences=0,file_end=0;
+  std::array<MountedRetirementTurn,retirement_total_units> turns{};
+};
+static_assert(sizeof(MountedRetirementReceipt)==12*sizeof(std::uint64_t));
+static_assert(std::has_unique_object_representations_v<MountedRetirementReceipt>);
 void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t client,unsigned units) {
   require_probe_job();
   stage=111;
@@ -1384,7 +1398,7 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
   flitzfs::NativeDenseInteriorScan scan;
   flitzfs::NativeDenseInteriorOpportunity offer{scan,8,256,{},units};
   observed.dense_interior_opportunity=&offer;
-  std::uint64_t retired=0,fences=0,provider_ns=0,turn_max_ns=0,wait_lower_bound_ns=0;
+  MountedRetirementReceipt receipt{units,0,0,initial_end,{}};
   const auto advance=[&] {
     const auto deadline=RetirementClock::now()+std::chrono::seconds(2);
     for(;;) {
@@ -1416,14 +1430,13 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
     const auto timed=observer->finish();
     const auto step=result.dense_interior_retirement;
     require(step && step->progress==Progress::complete && step->retired_mapped_bytes==units*flitzfs::kStoreCommitUnit &&
-        timed.count==2 && timed.time_ns>0,"mounted retirement did not publish its matched directory batch");
+        timed.count==2 && timed.flush_ns[0] && timed.flush_ns[1],
+        "mounted retirement did not publish its matched directory batch");
     stage=114;
     reads.wait_for_acknowledgement();
-    retired+=step->retired_mapped_bytes;
-    fences+=timed.count;
-    provider_ns+=timed.time_ns;
-    turn_max_ns=(std::max)(turn_max_ns,elapsed);
-    wait_lower_bound_ns=(std::max)(wait_lower_bound_ns,timed.wait_lower_bound_ns);
+    receipt.retired+=step->retired_mapped_bytes;
+    receipt.fences+=timed.count;
+    receipt.turns[batch]={timed.flush_ns,elapsed,timed.wait_lower_bound_ns};
   }
   external_origin_proof(session);
   require(retained->read("payload.bin",0,cut_bytes+1)==cut_data(retirement_seed_salt+retirement_seed_writes-1),
@@ -1432,8 +1445,7 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
   require(backing->extent()==initial_end,"mounted retirement changed the provider EOF");
   stage=115;
   finish_session(session,mount);
-  const MountedRetirementReceipt receipt{units,retired,fences,provider_ns,turn_max_ns,wait_lower_bound_ns,initial_end};
-  const auto bytes=std::as_bytes(std::span(receipt));
+  const auto bytes=std::as_bytes(std::span(&receipt,1));
   write_new(fixture.root/L"dense-retirement.bin",{bytes.begin(),bytes.end()});
 }
 void run_dense_retirement_mounted(const fs::path& executable) {
@@ -1479,10 +1491,10 @@ void run_dense_retirement_mounted(const fs::path& executable) {
     };
     const auto uncontended_ns=read();
     protocol.signal(source_fixture::Phase::written);
-    std::uint64_t longest_queued_ns=0;
+    std::array<std::uint64_t,retirement_total_units> client_read_ns{};
     for(unsigned batch=0;batch<retirement_total_units/units;++batch) {
       reads.wait_for_read(source);
-      longest_queued_ns=(std::max)(longest_queued_ns,read());
+      client_read_ns[batch]=read();
       if(batch+1==retirement_total_units/units)file.reset();
       reads.acknowledge();
     }
@@ -1494,25 +1506,42 @@ void run_dense_retirement_mounted(const fs::path& executable) {
     MountedRetirementReceipt receipt{};
     require(owned_report_size(report.value)==sizeof(receipt),"mounted retirement receipt size");
     DWORD transferred=0;
-    checked(ReadFile(report.value,receipt.data(),static_cast<DWORD>(sizeof(receipt)),&transferred,nullptr),
+    checked(ReadFile(report.value,&receipt,static_cast<DWORD>(sizeof(receipt)),&transferred,nullptr),
         "read mounted retirement receipt");
-    const auto [recorded_units,retired,fences,provider_ns,owner_ns,wait_lower_bound_ns,file_end]=receipt;
     const auto image=fixture.root/L"dense-retirement.flfs";
-    require(transferred==sizeof(receipt)&&recorded_units==units&&retired==retirement_total_units*flitzfs::kStoreCommitUnit&&
-        fences==2*retirement_total_units/units&&provider_ns>0&&owner_ns>0&&wait_lower_bound_ns<=longest_queued_ns&&
-        file_end<=image_cap&&fs::file_size(image)==file_end&&(!seed_end||*seed_end==file_end),
-        "mounted retirement capacity, latency or directory fences did not reconcile");
-    seed_end=file_end;
+    require(transferred==sizeof(receipt)&&receipt.units==units&&receipt.retired==retirement_total_units*flitzfs::kStoreCommitUnit&&
+        receipt.fences==2*retirement_total_units/units&&receipt.file_end<=image_cap&&
+        fs::file_size(image)==receipt.file_end&&(!seed_end||*seed_end==receipt.file_end),
+        "mounted retirement capacity or directory fences did not reconcile");
+    seed_end=receipt.file_end;
     const auto recovered=flitzfs::NativeVolumeFile::inspect(image,cut_volume_identity(process));
     const auto& view=recovered.filesystem();
     view.verify_all();
-    require(view.list().size()==1&&view.read("payload.bin",0,cut_bytes+1)==expected,
+    const auto verified_payload=view.read("payload.bin",0,cut_bytes+1);
+    require(view.list().size()==1&&verified_payload==expected,
         "independent CPU reopen changed the mounted retirement payload");
-    std::cout<<"mounted_dense_retirement commit="<<commit()<<" source="<<process<<" client="<<client
-        <<" units_per_batch="<<units<<" retired_bytes="<<retired<<" fences="<<fences<<" file_end="<<file_end
-        <<" provider_flush_ns="<<provider_ns<<" maximum_owner_turn_ns="<<owner_ns
-        <<" wait_lower_bound_ns="<<wait_lower_bound_ns<<" maximum_client_read_ns="<<longest_queued_ns
-        <<" uncontended_client_read_ns="<<uncontended_ns<<" admission=fixture independent_cpu=exact retired=1\n";
+    std::ostringstream result;result.imbue(std::locale::classic());
+    result<<"{\"schema\":1,\"commit\":\""<<commit()<<"\",\"source_process\":"<<process<<",\"client_process\":"<<client
+        <<",\"units_per_batch\":"<<units<<",\"retired_bytes\":"<<receipt.retired<<",\"fences\":"<<receipt.fences
+        <<",\"image_bytes\":"<<receipt.file_end<<",\"uncontended_client_read_ns\":"<<uncontended_ns
+        <<",\"payload_digest\":\""<<hex_digest(verified_payload)<<'"'
+        <<",\"admission\":\"fixture\",\"cpu_verified\":true,\"source_retired\":true,\"turns\":[";
+    for(unsigned batch=0;batch<retirement_total_units/units;++batch) {
+      const auto& turn=receipt.turns[batch];
+      require(turn.flush_ns[0] && turn.flush_ns[1] && turn.wait_lower_bound_ns>=turn.flush_ns[0] &&
+          turn.wait_lower_bound_ns<=client_read_ns[batch] && turn.wait_lower_bound_ns<=turn.owner_turn_ns,
+          "mounted retirement callback did not reconcile with its directory fences");
+      if(batch)result<<',';
+      result<<"{\"first_flush_ns\":"<<turn.flush_ns[0]<<",\"second_flush_ns\":"<<turn.flush_ns[1]
+          <<",\"owner_turn_ns\":"<<turn.owner_turn_ns<<",\"wait_lower_bound_ns\":"<<turn.wait_lower_bound_ns
+          <<",\"client_read_ns\":"<<client_read_ns[batch]<<'}';
+    }
+    result<<"]}";
+    const auto text=result.str();
+    require(text.size()<=report_cap,"mounted retirement report budget");
+    const auto* start=reinterpret_cast<const std::byte*>(text.data());
+    write_new(fixture.root/L"dense-retirement.json",{start,start+text.size()});
+    std::cout<<"mounted_dense_retirement "<<text<<'\n';
   }
 }
 

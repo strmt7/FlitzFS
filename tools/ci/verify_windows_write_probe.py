@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import struct
 
 CAP = 4 * 1024 * 1024
 REPORT_CAP = 2048
@@ -139,6 +140,11 @@ def regular(path: Path) -> os.stat_result:
             and not (getattr(result, "st_file_attributes", 0) & 0x400), "unsafe report/image type")
     return result
 
+def owned_fixture(root: Path, fixture: Path) -> None:
+    meta = fixture.lstat()
+    require(stat.S_ISDIR(meta.st_mode) and not (getattr(meta, "st_file_attributes", 0) & 0x400)
+            and fixture.resolve(strict=True).parent == root, "unsafe fixture")
+
 def unique_object(pairs: list[tuple[str, object]]) -> dict:
     result = {}
     for key, value in pairs:
@@ -194,18 +200,92 @@ def validate_ram_report(report: dict, commit: str, *, require_external: bool = F
     integer(report, "generation", 1, 2**63 - 1)
     return report
 
+RETIREMENT_FIELDS = {"schema", "commit", "source_process", "client_process", "units_per_batch", "retired_bytes",
+                     "fences", "image_bytes", "uncontended_client_read_ns", "admission", "cpu_verified",
+                     "source_retired", "payload_digest", "turns"}
+SOURCE_TIMING_FIELDS = ("first_flush_ns", "second_flush_ns", "owner_turn_ns", "wait_lower_bound_ns")
+RETIREMENT_TURN_FIELDS = {*SOURCE_TIMING_FIELDS, "client_read_ns"}
+RETIREMENT_RECEIPT = struct.Struct("<12Q")
+
+def validate_retirement_pair(reports: list[dict], commit: str) -> dict:
+    require(SHA.fullmatch(commit) is not None and len(reports) == 2, "expected two source-bound retirement arms")
+    for report in reports:
+        require(type(report) is dict and set(report) == RETIREMENT_FIELDS, "incomplete retirement report")
+        integer(report, "schema", 1, 1)
+        require(report["commit"] == commit and report["admission"] == "fixture", "wrong retirement source or admission")
+        require(report["cpu_verified"] is True and report["source_retired"] is True,
+                "unverified retirement bytes or source exit")
+        digest = report["payload_digest"]
+        require(type(digest) is str and HEX.fullmatch(digest) is not None and digest != "0" * 64,
+                "invalid retirement payload digest")
+        for key in ("source_process", "client_process"):
+            integer(report, key, 1, 2**32 - 1)
+        integer(report, "units_per_batch", 1, 2)
+        integer(report, "retired_bytes", 2 * 65536, 2 * 65536)
+        integer(report, "image_bytes", report["retired_bytes"], CAP)
+        integer(report, "uncontended_client_read_ns", 1, 2**63 - 1)
+        count = 2 // report["units_per_batch"]
+        integer(report, "fences", 2 * count, 2 * count)
+        turns = report["turns"]
+        require(type(turns) is list and len(turns) == count, "partial retirement turns")
+        for turn in turns:
+            require(type(turn) is dict and set(turn) == RETIREMENT_TURN_FIELDS,
+                    "incomplete retirement timing")
+            for key in turn:
+                integer(turn, key, 1, 2**63 - 1)
+            first, second, owner, wait = (turn[key] for key in SOURCE_TIMING_FIELDS)
+            require(first <= wait <= turn["client_read_ns"] and wait + second <= owner,
+                    "retirement timing does not fit its own callback and fences")
+    one, grouped = sorted(reports, key=lambda report: report["units_per_batch"])
+    require(one["units_per_batch"] == 1 and grouped["units_per_batch"] == 2, "missing one-unit or grouped arm")
+    require(one["source_process"] != grouped["source_process"] and
+            one["client_process"] == grouped["client_process"] and
+            one["client_process"] not in (one["source_process"], grouped["source_process"]), "retirement actor mismatch")
+    require(one["image_bytes"] == grouped["image_bytes"], "retirement arms used different file extents")
+    require(one["payload_digest"] == grouped["payload_digest"], "retirement arms used different payload bytes")
+    return {"schema": 1, "commit": commit, "profile": "dense-retirement", "complete": True, "arms": [one, grouped]}
+
+def read_retirement_pair(root: Path, commit: str) -> dict:
+    fixtures = sorted(root.glob("flitzfs-retirement-probe-*"))
+    require(len(fixtures) == 2, "exactly two mounted retirement fixtures required")
+    for fixture in fixtures:
+        owned_fixture(root, fixture)
+    reports = [read_report(fixture / "dense-retirement.json") for fixture in fixtures]
+    result = validate_retirement_pair(reports, commit)
+    for fixture, report in zip(fixtures, reports, strict=True):
+        require(fixture.name == f"flitzfs-retirement-probe-{report['source_process']}", "retirement fixture process binding")
+        require(regular(fixture / "dense-retirement.flfs").st_size == report["image_bytes"], "retirement file extent changed")
+        try:
+            (fixture / "mount").lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            raise ValueError("retirement mount cleanup incomplete")
+        receipt = fixture / "dense-retirement.bin"
+        require(regular(receipt).st_size == RETIREMENT_RECEIPT.size, "retirement source receipt size")
+        with receipt.open("rb") as stream:
+            data = stream.read(RETIREMENT_RECEIPT.size + 1)
+        require(len(data) == RETIREMENT_RECEIPT.size, "retirement source receipt changed")
+        timing = tuple(turn[key] for turn in report["turns"] for key in SOURCE_TIMING_FIELDS)
+        header = (report["units_per_batch"], report["retired_bytes"], report["fences"], report["image_bytes"])
+        expected = header + timing + (0,) * (8 - len(timing))
+        require(RETIREMENT_RECEIPT.unpack(data) == expected, "retirement timing differs from its source receipt")
+    return result
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--profile", choices=sorted(PROFILES | {"ram-handoff"}), required=True)
+    parser.add_argument("--profile", choices=sorted(PROFILES | {"ram-handoff", "dense-retirement"}), required=True)
     args = parser.parse_args()
     require(os.name == "nt", "native Windows support required")
     root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    if args.profile == "dense-retirement":
+        result = read_retirement_pair(root, os.environ["GITHUB_SHA"])
+        print("Windows dense retirement reconciliation: " + json.dumps(result, sort_keys=True))
+        return
     fixtures = list(root.glob("flitzfs-write-probe-*"))
     require(len(fixtures) == 1, "exactly one owned writable fixture required")
     fixture = fixtures[0]
-    meta = fixture.lstat()
-    require(stat.S_ISDIR(meta.st_mode) and not (getattr(meta, "st_file_attributes", 0) & 0x400)
-            and fixture.resolve(strict=True).parent == root, "unsafe fixture")
+    owned_fixture(root, fixture)
     if args.profile == "ram-handoff":
         require({entry.name for entry in fixture.iterdir()} == {"ram-handoff.json"},
                 "RAM fixture contains an image, mount or unexpected output")

@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "f8733214af62566ff344676762d99fdcd756e71d",
+  "candidate_source_git_blobs": {
+    ".github/workflows/ci.yml": "aa2be8481b8129cc0f76f8220dac6c179b0fccbb",
+    "tests/winfsp_write_probe.cpp": "b5e1d4850a05f32720f7ed0b2172eec8b53d00d0",
+    "tools/ci/test_windows_write_probe.py": "412d612972b0d4f1f7c0a54cc62e5cb60298de31",
+    "tools/ci/verify_windows_write_probe.py": "09ca6f373015ac21953cfa993a0ae9b3ac8f1813"
+  },
+  "local_validation": {
+    "report_validation_tests_passed": 13,
+    "new_controls": ["missing or mismatched arms", "client and source identity", "per-turn wait and fence bounds", "incomplete binary and JSON pairing", "mount cleanup"],
+    "windows_probe_syntax": "passed with the same compile-only WinFsp preinclude as the SDK timing fixture",
+    "workflow": "Only the disposable basic profile runs mounted comparison reconciliation. It archives the client JSON and owner binary receipts."
+  },
+  "timing_contract": {
+    "per_turn": ["first provider flush", "second provider flush", "owner turn", "callback wait lower bound", "client ReadFile"],
+    "pair_checks": ["four fences in two one-unit turns", "two fences in one grouped turn", "128 KiB released per arm", "same image extent and independently recovered payload digest"],
+    "source_receipt": "96 bytes, little-endian 64-bit counters; the grouped arm has an empty second timing record"
+  },
+  "scope": "Independent report reconciliation for the existing disposable pilot. Local checks exercise synthesized artifacts and exact-source Windows syntax. Mounted timing values and sustained-load distributions require the hosted Windows run."
+}
