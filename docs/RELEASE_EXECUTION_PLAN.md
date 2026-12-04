@@ -622,11 +622,13 @@ The three-inode model completes seven reaper commits at the original
 ceiling. Repricing the remaining queue after progress uses four
 retirement fences at 4 KiB and two at 64 KiB. A bounded count from the
 checked retirement markers and extent index now reproduces those
-results without access to future operations. Compare the measured
-quote cost with a cached view before testing mounted foreground
-interference. Verify current and retained bytes through that trace.
+results without access to future operations. The serialized owner
+reuses checked metadata and reduced the measured quote reads by 90%.
+Measure foreground interference on the mounted trace and verify its
+current and retained bytes through retirement and restart.
 [Multiple-inode reserve evidence](evidence/cloud-dense-reaper-backlog-2026-12-04.json) ·
-[Checked backlog estimate](evidence/cloud-checked-reaper-backlog-2026-12-04.json)
+[Checked backlog estimate](evidence/cloud-checked-reaper-backlog-2026-12-04.json) ·
+[Serialized quote comparison](evidence/cloud-owner-reaper-backlog-2026-12-04.json)
 
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call

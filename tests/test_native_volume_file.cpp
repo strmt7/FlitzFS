@@ -4578,10 +4578,13 @@ void dense_reaper_multi_inode_reserve(std::uint32_t failure_unit,bool large_firs
       const auto selected=session.snapshot();
       const auto initial_reads=backing->bytes.read_calls;
       require(selected.retirement_backlog(0)==NativeRetirementBacklog{3,0,3} &&
+          session.retirement_backlog(0)==NativeRetirementBacklog{3,0,3} &&
           backing->bytes.read_calls==initial_reads,"cached backlog performed a backing read");
-      require(selected.retirement_backlog(1)==NativeRetirementBacklog{3,1,large_first?5U:4U},
+      const auto prefix=selected.retirement_backlog(1);
+      require(prefix==NativeRetirementBacklog{3,1,large_first?5U:4U} && session.retirement_backlog(1)==prefix,
           "bounded backlog did not start with the first queued inode");
-      require(selected.retirement_backlog(names.size())==NativeRetirementBacklog{3,3,expected},
+      const auto backlog=selected.retirement_backlog(names.size());
+      require(backlog==NativeRetirementBacklog{3,3,expected} && session.retirement_backlog(names.size())==backlog,
           "checked backlog differed from the independent extent counts");
     }
     unsigned reaped=0,refusals=0,offers=0;
@@ -4599,7 +4602,7 @@ void dense_reaper_multi_inode_reserve(std::uint32_t failure_unit,bool large_firs
           *quote->minimum_retirement_bytes>0,"quote did not identify exhausted provider space");
       if(funding=="single" && offers)break;
       const auto backlog_reads=backing->bytes.read_bytes;
-      const auto backlog=session.snapshot().retirement_backlog(names.size());
+      const auto backlog=session.retirement_backlog(names.size());
       const auto inspected_bytes=backing->bytes.read_bytes-backlog_reads;
       require(backlog && backlog->inspected_inodes==backlog->queued_inodes &&
           backlog->minimum_batches==expected-reaped && inspected_bytes,"current backlog differed from reaper progress");

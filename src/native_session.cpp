@@ -2390,6 +2390,9 @@ NativeFsCommit NativeFileSession::flush(const NativeFileHandle& handle) {
 bool NativeFileSession::retirement_pending() const noexcept {
   return !poisoned() && impl_->writer.retirement_pending();
 }
+std::optional<NativeRetirementBacklog> NativeFileSession::retirement_backlog(std::size_t maximum_inodes) const {
+  return poisoned()?std::nullopt:ready().writer.retirement_backlog(maximum_inodes);
+}
 bool NativeFileSession::reclaim_retired_inode() {
   return ready().writer.reclaim_retired_inode();
 }

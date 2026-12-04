@@ -171,6 +171,12 @@
       ]
     }
   },
+  "full_hosted_run_after_fixture_correction": {
+    "commit": "3f3bb1ff86e105cebd07e3f59a79756bf7025dd3",
+    "workflow_run_id": 47420319831,
+    "windows_native_job_id": 145346813981,
+    "jobs_passed": 13
+  },
   "exact_linux_checkpoint": {
     "commit": "f9e471c4efef92326c306d7507479d14016d260a",
     "tree": "b32c4c08d8b014bf2ff206695d6de212555b3d86",

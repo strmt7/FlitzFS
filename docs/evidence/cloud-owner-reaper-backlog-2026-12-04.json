@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "8f93570aa00199c8e4f9b7159d7920c39ed300c1",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "2b54f20153027e4d6cb33571a141c2d7580f16c1",
+    "include/flitzfs/native_session.hpp": "09712e615da68a16840a8e481c98347f5f5d0c09",
+    "src/native_filesystem.cpp": "9b03555d135f37f9cf498b927a04849f5919d87f",
+    "src/native_indexed_volume.cpp": "1f51ef699cabb2f5bf9c342fa45e8528d08bb38b",
+    "src/native_session.cpp": "15c3fb56151fc6c561e270734d771dafeb3fe75b",
+    "tests/test_native_volume_file.cpp": "56dd8ba04c18196a31275e5e1ea830636cab3599"
+  },
+  "method": "Keep the 24 reaper traces and their 67 capacity quotes matched. Compare opening a fresh snapshot, a fresh snapshot with a private decoded name-page scope, and the serialized owner's verified query scope using the same decoded name-page reuse. The intermediate variant used an isolated raw build linked with just the new index object.",
+  "columns": [
+    "query_path",
+    "offers_quoted",
+    "minimum_backing_read_bytes",
+    "maximum_backing_read_bytes",
+    "aggregate_backing_read_bytes"
+  ],
+  "rows": [
+    [
+      "fresh_snapshot",
+      67,
+      149065,
+      423245,
+      20701340
+    ],
+    [
+      "snapshot_scoped_name_cache",
+      67,
+      132465,
+      279707,
+      14652372
+    ],
+    [
+      "serialized_owner",
+      67,
+      25969,
+      33947,
+      2028500
+    ]
+  ],
+  "equivalent_quotes_and_retirement_results": true,
+  "independent_writable_restart_cases": 24,
+  "portable_ctest_cases_passed_per_profile": 4,
+  "runtime_profiles": [
+    "raw",
+    "codecs",
+    "sanitizers"
+  ],
+  "command": "ctest -R '^bounded_native_volume_file_dense_(reaper_(reserve|backlog)|session(_cuts)?)$' --output-on-failure",
+  "runtime_receipt_sha256": "474c7a7600ee825e4041f097edf9618139eb27174b6044849870098fa996d2e8",
+  "raw_snapshot_cache_trial_sha256": "8c14f87f4c0dc371395646f8181105636b72e39eadf73eaae70c993859fb9994",
+  "windows_amd64_syntax": "Changed native filesystem, session, indexed volume, and full native volume fixture translation units passed LLVM-MinGW 20261202."
+}

@@ -724,11 +724,13 @@ execution and mounted client behavior in the Windows hardware run.
    five turns that fund only the next append. The snapshot now supplies
    the exact remaining batches from the checked marker and extent state
    when the scan covers the queue, or a lower bound after a partial scan.
-   Reuse the serialized metadata scope to reduce the measured quote
-   cost. Repeat the mounted trace across a restart and charge both the
+   The serialized owner now reuses checked metadata within each quote.
+   The 67 matched quotes read 2.03 MB compared with 20.70 MB through
+   fresh snapshots. Repeat the mounted trace across a restart and charge both the
    time spent in retirement and the extra space reused inside EOF.
    [Multiple-inode reserve evidence](../evidence/cloud-dense-reaper-backlog-2026-12-04.json)
    · [Checked backlog estimate](../evidence/cloud-checked-reaper-backlog-2026-12-04.json)
+   · [Serialized quote comparison](../evidence/cloud-owner-reaper-backlog-2026-12-04.json)
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh

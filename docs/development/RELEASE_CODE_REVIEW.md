@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 169,599 lines with no pending
+coverage. The current inventory has 504 files and 169,620 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1693,6 +1693,12 @@ for the full product criteria.
 | [Indexed backlog view](../../src/native_indexed_volume.hpp) | `0f8417c5216a16ab57fcc0652d40d6c679241a6f` | 1–364 | Expose the bounded quote on the checked indexed view. |
 | [Retired inode and extent census](../../src/native_indexed_volume.cpp) | `afc89bbeae9176ca08e9571ec2c647300e4a652f` | 1–3,779 | Verify each marker and inode, count remaining reaper batches and reconcile the marker boundary when the caller covers the queue. |
 | [Checked backlog replays](../../tests/test_native_volume_file.cpp) | `5f333ed18f878ff4a9715d5e62df56b90f830ca5` | 1–7,085 | Compare cached, prefix and complete quotes with the independent extent and transaction counts. Fund the next offer using the live checkpoint estimate. |
+| [Owner backlog query on the writer](../../include/flitzfs/native_filesystem.hpp) | `2b54f20153027e4d6cb33571a141c2d7580f16c1` | 1–941 | Declare the session's private query on the checked writer. |
+| [Serialized backlog query contract](../../include/flitzfs/native_session.hpp) | `09712e615da68a16840a8e481c98347f5f5d0c09` | 1–966 | Describe the bounded live quote and its unsupported and failed results. |
+| [Owner query scope](../../src/native_filesystem.cpp) | `9b03555d135f37f9cf498b927a04849f5919d87f` | 1–3,231 | Reuse the verified namespace metadata scope and return cached queue counts without reopening the image. |
+| [Local decoded rank pages](../../src/native_indexed_volume.cpp) | `1f51ef699cabb2f5bf9c342fa45e8528d08bb38b` | 1–3,781 | Share decoded pages across extent counts within the quote, scoped to a local index copy. |
+| [Live session dispatch](../../src/native_session.cpp) | `15c3fb56151fc6c561e270734d771dafeb3fe75b` | 1–2,436 | Admit the quote through the serialized session and preserve unavailable-state handling. |
+| [Matched live backlog controls](../../tests/test_native_volume_file.cpp) | `56dd8ba04c18196a31275e5e1ea830636cab3599` | 1–7,088 | Compare live and immutable quotes and measure read bytes over the unchanged recovery trace. |
 
 ### Verification after review
 

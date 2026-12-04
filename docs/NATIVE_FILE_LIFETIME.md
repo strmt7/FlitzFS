@@ -101,8 +101,10 @@ larger request reads up to the supplied number of retirement markers
 and counts their indexed extents. If the request covers the queue, the
 estimate is the number of remaining commits. A partial request gives a
 lower bound by counting at least one required commit per uninspected
-inode.
-[Checked backlog estimate](evidence/cloud-checked-reaper-backlog-2026-12-04.json)
+inode. The serialized file session offers the same estimate for its
+active checkpoint and shares checked metadata reads within the quote.
+[Checked backlog estimate](evidence/cloud-checked-reaper-backlog-2026-12-04.json) ·
+[Serialized quote comparison](evidence/cloud-owner-reaper-backlog-2026-12-04.json)
 
 ## Internal namespace capability and compatibility
 

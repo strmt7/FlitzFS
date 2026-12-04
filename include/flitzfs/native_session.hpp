@@ -859,6 +859,11 @@ class NativeFileSession final {
   NativeFsCommit flush(const NativeFileHandle& handle);
   /// @return Whether a closed indexed inode has queued retirement work.
   bool retirement_pending() const noexcept;
+  /// Estimate retirement work at the current checkpoint on the serialized owner.
+  /// @param[in] maximum_inodes Maximum queued inodes to inspect. Zero uses the cached count.
+  /// @return The indexed backlog estimate, or an empty result when an indexed owner is unavailable.
+  /// @throws NativeFsError If required metadata cannot be verified.
+  std::optional<NativeRetirementBacklog> retirement_backlog(std::size_t maximum_inodes) const;
   /// Reclaim one bounded prefix of a closed inode's indexed extents on the serialized owner.
   /// @return Whether one retirement transaction committed.
   /// @throws NativeFsError With limit if prepublication capacity prevents the step. The queued retirement remains retryable.

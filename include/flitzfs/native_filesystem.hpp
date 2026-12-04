@@ -829,6 +829,7 @@ class NativeFilesystemWriter final {
       std::uint64_t inode,std::uint64_t offset) const;
   std::unique_ptr<detail::NativeWriteCaptureLease> lease_committed_write_capture() const;
   NativeInodeAllocationInfo inspect_allocation(std::uint64_t inode,bool verify_ancestry) const;
+  std::optional<NativeRetirementBacklog> retirement_backlog(std::size_t maximum_inodes) const;
   PagedObjectStoreWriter::Rewrite prepare_folded_recompression(std::shared_ptr<StoreByteIo>,StoreIdentity,
       StoreCompressionOptions,std::function<void(std::uint64_t)> admission) const;
   bool advance_folded_recompression(PagedObjectStoreWriter::Rewrite&,detail::FoldedCheckpoint&) const;
