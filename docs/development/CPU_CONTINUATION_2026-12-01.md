@@ -622,6 +622,14 @@ execution and mounted client behavior in the Windows hardware run.
    and price candidate-specific rejection before preparation against
    the full publication comparator.
    [Group decision traffic](../BENCHMARK_PROTOCOL.md#attribute-group-discovery-traffic)
+5. After the candidate's record membership is known, compare the current
+   packed bound with zero bytes for encodable replacements and the
+   smallest mandatory rebound length. The 64 KiB mixed trace ruled out
+   32 of 33 decisions before store encoding. Keep the 4 KiB publications
+   and above-floor refusals in the same replay. The remaining work is
+   to determine which proposals can be refused before membership is
+   materialized, including every record they might retire.
+   [Encoding floor comparison](../BENCHMARK_PROTOCOL.md#measure-group-encoding-after-the-membership-check)
 
 ### E05 · Complete-size compression comparison
 

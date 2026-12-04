@@ -1268,6 +1268,31 @@ bytes fell by 53,550. At 4 KiB, publication and refusal together used
 and held bytes, writes and fences matched across the twelve replays.
 [Group decision evidence](evidence/cloud-group-decision-traffic-2026-12-04.json)
 
+### Measure group encoding after the membership check
+
+Run the grouped partial-retirement trace at both failure units.
+Record the comparator's checked current and final packed bounds and
+its proposed record membership. The lower bound charges unchanged
+records, headers, index geometry and the smallest mandatory native
+root length among alternatives. Give encodable replacements zero
+payload bytes. Equality rules out a strict saving.
+
+On Linux Release, link counters around compacted admission and the
+store encoder. Repeat five paired runs with alternating order.
+Compare each refusal against the original complete encoder comparison.
+Check the full replay output, including provider traffic, settled
+size, group selections and independent readback. The refused path
+reports the original batch's conservative raw upper bound. Candidates
+that reach encoding continue to report the selected encoded bound.
+
+At 64 KiB, the proof avoided store encoding in 32 of 33 decisions.
+Codec calls fell from 224 to 6 and median combined admission CPU
+time fell from 9.985 ms to 1.940 ms. At 4 KiB, codec calls fell from
+160 to 136. Refusal time fell from 2.223 ms to 1.705 ms at the median,
+while total time across accepted and refused cases varied across the
+five pairs. All ten paired replays matched byte for byte.
+[Group encoding floor evidence](evidence/cloud-group-encoding-floor-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

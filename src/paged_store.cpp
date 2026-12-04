@@ -13,6 +13,7 @@
 #include <cstring>
 #include <functional>
 #include <limits>
+#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -1174,7 +1175,7 @@ std::vector<const StoreMutation*> ordered_mutations(std::span<const StoreMutatio
 struct CompactedInventory {
   std::uint64_t before=0,after_count=0,retained_bytes=0;
 };
-CompactedInventory compacted_inventory(const State& state,std::span<const Change> changes,
+CompactedInventory compacted_inventory(const State& state,const auto& changes,
     std::uint64_t rebound_object) {
   LookupPages scoped;
   std::uint64_t removed=0,removed_bytes=0,inserted=0;
@@ -3244,6 +3245,38 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
     try{e=lookup(old,m->id);}catch(...){p.poisoned=true;throw;}
     if(!e)fail("erase missing object");
   }
+  CompactedInventory inventory;
+  if(compacted) {
+    try {
+      // The alternatives preserve membership. Price the shared inventory
+      // before constructing any encoded frame.
+      const auto shape=sorted|std::views::transform([](const StoreMutation* mutation) {
+        return Change{mutation->id,mutation->erase,{}};
+      });
+      inventory=compacted_inventory(old,shape,compacted->rebound_object);
+      if(old.degraded_metadata)fail("metadata replica lost during compacted size admission");
+      const auto rebound_length=[&](const auto& batch) {
+        const auto rebound=std::ranges::lower_bound(batch,compacted->rebound_object,{},
+            [](const StoreMutation* mutation){return mutation->id;});
+        return rebound!=batch.end() && (*rebound)->id==compacted->rebound_object && !(*rebound)->erase?
+            (*rebound)->bytes.size():std::size_t{0};
+      };
+      auto minimum_rebound=rebound_length(sorted);
+      for(const auto& alternate:alternatives)if(!alternate.empty())
+        minimum_rebound=(std::min)(minimum_rebound,rebound_length(alternate));
+      const auto best_possible=packed_rebuild_size(old,inventory.after_count,
+          add(inventory.retained_bytes,minimum_rebound));
+      if(best_possible>=inventory.before) {
+        // Even empty encoded replacements cannot win. Return the original
+        // legal batch's raw upper bound without producing frames.
+        auto raw=inventory.retained_bytes;
+        for(const auto* mutation:sorted)if(!mutation->erase)raw=add(raw,mutation->bytes.size());
+        compacted->sizes={inventory.before,packed_rebuild_size(old,inventory.after_count,raw)};
+        return {flitzfs::info(old),0};
+      }
+    }catch(const std::bad_alloc&){throw;}
+    catch(...){p.poisoned=true;throw;}
+  }
   Plan plan;plan.next=old;plan.next.checkpoint=old.generation+1;plan.next.generation=old.generation+2;
   plan.changed_keys=mutations.size();
   plan.next.degraded_roots=false;plan.next.degraded_metadata=false;
@@ -3293,9 +3326,6 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
   auto [objects,changes,stored,has_pending_lz4]=prepare(sorted,owned);
   if(compacted) {
     try {
-      // Alternatives have the same object IDs and erasures. Their old
-      // footprint comes from one checked inventory of this checkpoint.
-      const auto inventory=compacted_inventory(old,changes,compacted->rebound_object);
       compacted->sizes=compacted_sizes_after(old,inventory,changes,compacted->rebound_object);
       std::span<const StoreMutation* const> incumbent=sorted;
       for(std::size_t i=0;i<alternatives.size();++i) {

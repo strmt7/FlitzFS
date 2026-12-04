@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T08:36:32+00:00",
+  "base_commit": "6c8fb4af7e61466714f4b8b49fa2e966bb4e8bff",
+  "base_tree": "87abd2294ecd7875dbb41472e03b1eec0abef6c4",
+  "source_blobs": {
+    "src/paged_store.cpp": "07fb3dc40c1dbceb9e0d0a585c20a6dd1e2d3b16"
+  },
+  "profile": "GCC Release and serial dense Go replay on Linux with RAM backing and linked admission and encoder counters.",
+  "fixture_sha256": "8e808979094fa8fb6a5b183b6e8b691751af73bcfac4b2e30666f90bb4c06aee",
+  "tracing_source_sha256": "f10ee0a38bb704d528e86b3a89ca0def92ca7a1b5a72dcfeb3e677e960f81aae",
+  "floor_oracle_source_sha256": "5850e1768d14f26d09a3b093caebf1adcddc8985ded53da2c61afc7d16a26c00",
+  "trial_orders": ["parent-first", "candidate-first", "parent-first", "candidate-first", "parent-first"],
+  "clock_ticks_per_second": 1000000,
+  "per_failure_unit": {
+    "4096": {
+      "admissions": 23,
+      "published": 12,
+      "pre_encoding_proofs": 4,
+      "floor_oracle_log_sha256": "8f3b4bcca331fff606ef329a3117b3abf1ac2920287ddd3fe49b4b215e620248",
+      "matched_replay_sha256": "67f75dda9f7e2c525f0a18cc86ea75ae8a9e7b279cd63861dc16beab54800ad9",
+      "trials": {
+        "parent": {
+          "codec_calls": 160,
+          "codec_input_bytes": 1694512,
+          "admission_ticks": [63567, 70078, 57432, 64226, 71026],
+          "accepted_ticks": [61344, 67615, 55354, 62182, 68773],
+          "refused_ticks": [2223, 2463, 2078, 2044, 2253],
+          "log_sha256": ["ecd5015b3af257df011782fc7db93bdf511c189132568abc4c0f71d7d3ac9ea1", "a10ec2739aae432d01fe762e15e57770123ff9174760ffa883db643893aac47d", "b9367c4d5bb82f10b0bac679a44d1c6e0cec47a33cde13c9609b6759a9be252c", "84fcbc3a6d2c12cefed68b816720b00755bb158dc97d334fe38725046db9c325", "318f1bbfa2bc62da69a6f2350e53b8e8f2c46967d53b330057cb2192023d36a3"]
+        },
+        "candidate": {
+          "codec_calls": 136,
+          "codec_input_bytes": 1416920,
+          "admission_ticks": [59722, 73633, 56903, 70843, 69011],
+          "accepted_ticks": [57966, 71737, 55327, 69138, 67388],
+          "refused_ticks": [1756, 1896, 1576, 1705, 1623],
+          "log_sha256": ["f511ce33a52b030c5cafae4b3358b6d01e203ca31cb3e5550d6bce0ca3f657f7", "cc170549921e098c6ad69bd447e15e46fb64bc68ab2ceb4752f63fc2608571de", "e2c3f29dacb6922434b243b9b239e939d7f7fb40f094ab0084928235b6f873f8", "ec7eaf47c9146f35f7fec3c1eb659a08edb2a1aa0f50cf8fb99f970ae6a35bfe", "db696f92d270cf19cdfdf3f3f2875a163dd533dde8a452192b7b1eb4f4cc09a9"]
+        }
+      }
+    },
+    "65536": {
+      "admissions": 33,
+      "published": 0,
+      "pre_encoding_proofs": 32,
+      "floor_oracle_log_sha256": "76dfd755ebe45fd2383daaa5a24f193408af76d3b10d9fb8bc51ee88bf112c88",
+      "matched_replay_sha256": "149b57e2385828211e8475cfdc516d15ace2cdff95a0204b454a3af55aee5618",
+      "trials": {
+        "parent": {
+          "codec_calls": 224,
+          "codec_input_bytes": 2372492,
+          "admission_ticks": [9985, 12642, 10258, 9918, 9785],
+          "accepted_ticks": [0, 0, 0, 0, 0],
+          "refused_ticks": [9985, 12642, 10258, 9918, 9785],
+          "log_sha256": ["0367752974369997fb5f5d943f046535449444ea86020c8b935a007a82a34c3d", "f6ea13b66d8dedcf5c223cc209aab74145fe74d0b397f46f958a5b8424ac8647", "fc2c1afd9fc204e7831798dc233d0644e1b7dde11def2f6088eeb3ede86a9d2d", "6ec1e6de74f68a28c3710666686e439311efe07dcbcbf0c32b6c932839322875", "5203709214c45db55ca310b44ee4e613c8231fd0e9e324efc9893eb4e921201b"]
+        },
+        "candidate": {
+          "codec_calls": 6,
+          "codec_input_bytes": 75623,
+          "admission_ticks": [1766, 2274, 1872, 1940, 2330],
+          "accepted_ticks": [0, 0, 0, 0, 0],
+          "refused_ticks": [1766, 2274, 1872, 1940, 2330],
+          "log_sha256": ["354d0d2113f9c2675105cfd9cfc41aa2b8ef5a9703d8a6e34683e58c7dd10068", "2792ed50f9c6e8c105c4f6e6562a666b3340b05370acacf63c668339bb83da6c", "304c79814df20b5d57c84e48cef781e36b52472ff0574d73815c9442dc48c492", "cbbd79140c4c89653648e18ccc5582b3d880012b32285f6cbdf9c619f8032d96", "be33b2c387ac2ef2e8410304dc64808a87792b8a5d46e12d480da936051d0119"]
+        }
+      }
+    }
+  },
+  "ctest": {
+    "codecs": {
+      "passed": 24,
+      "log_sha256": "26b6b0c40eaef25083f75f7cf0204c41b198ada387c72bbb5360aa97f72c7ab3"
+    },
+    "raw": {
+      "passed": 20,
+      "log_sha256": "a01a853f3efb21b8fb6dc85e8237cc93f8527c78b244e0c563fb845353d3fbbe"
+    }
+  },
+  "windows_syntax": {
+    "compiler": "LLVM MinGW Clang 23.1.7 x86_64 UCRT",
+    "warning_count": 0,
+    "baseline_warning_messages_match": true
+  },
+  "qualification": "Timing uses process CPU time inside compacted admission. Full foreground and mounted latency are separate."
+}
