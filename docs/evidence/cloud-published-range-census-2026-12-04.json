@@ -1,0 +1,154 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "cfa17f085c9629c527e792241aa76bee2a1406b7",
+  "candidate_source_git_blobs": {
+    "src/native_filesystem.cpp": "f28947a2724b5ac6ee770d83dab7cd76c4037e31",
+    "src/paged_physical_inspection.hpp": "7c14012712c87a0a15b0de4421c1d8a20c52ea75",
+    "src/paged_store.cpp": "057a568add2da8843833d0bbf9f8e1c74d3c5683",
+    "tests/test_mirrored_payloads.cpp": "c1bfb55010fdf907f8b1bd743a718a68f808da23"
+  },
+  "instrumentation": "docs/evidence/cloud-published-range-census-profile-2026-12-04.patch",
+  "instrumentation_sha256": "873f103a3ac5edb2648869244334767a7ea6110053dbff02922b5a82f6cd0b9e",
+  "previous_record_and_spread_inputs": [
+    "cloud-retirement-record-census-2026-12-04.json",
+    "cloud-retirement-spread-2026-12-04.json"
+  ],
+  "window_bytes": 65536,
+  "scope": "Exact frame segments and reserved root space relative to the ordinary paged image. The replays preserve the settlement counters and durable BLAKE3. Only the modeled publication interruption has a distinct alternate paged root. Outer selector alternatives, sealed stripes and the physical allocator are outside the census.",
+  "columns": [
+    "virtual_windows_through_current_end",
+    "windows_referenced_by_both_snapshots",
+    "windows_referenced_by_current_only",
+    "windows_referenced_by_pinned_only",
+    "windows_referenced_by_neither_snapshot",
+    "windows_only_referenced_by_distinct_published_alternate",
+    "distinct_published_alternate_roots",
+    "virtual_windows_through_rebuilt_end"
+  ],
+  "cases": [
+    {
+      "case": "go.4096.all.grouped",
+      "accepted_ranges_sha256": "201d80d4de2ef0e6adb7afa9f6df5557586fb45fe43ff7969e4dfc56baf08145",
+      "counts": [79, 16, 13, 0, 50, 0, 0, 16]
+    },
+    {
+      "case": "go.4096.expire.grouped",
+      "accepted_ranges_sha256": "0d11e5da5bd2e315e29304e89ea1413f12759a5805cb44e01bc16d4fb90b8377",
+      "counts": [68, 16, 8, 0, 44, 0, 0, 16]
+    },
+    {
+      "case": "go.4096.keep.grouped",
+      "accepted_ranges_sha256": "a8d4107ab41350a1496ed0b0ad8bdd42e64656674285a1b6bd9da220e51d71a2",
+      "counts": [56, 16, 3, 0, 37, 0, 0, 17]
+    },
+    {
+      "case": "go.65536.all.grouped",
+      "accepted_ranges_sha256": "bee1baa98b6dc631df729d99ccba5b8f2e9c14c2278ee643b81aab040756f146",
+      "counts": [158, 22, 24, 0, 112, 0, 0, 18]
+    },
+    {
+      "case": "go.65536.expire.grouped",
+      "accepted_ranges_sha256": "2ac5ab62ea30475fcdf51654950eac3d2c131ba2e418f59d86b0450d8dff2970",
+      "counts": [122, 22, 14, 0, 86, 0, 0, 20]
+    },
+    {
+      "case": "go.65536.keep.grouped",
+      "accepted_ranges_sha256": "3ba37d14a65cfb0bbec58391512de0a3bbe7707adf736d3a80be68e4aaafade1",
+      "counts": [86, 22, 2, 0, 62, 0, 0, 22]
+    },
+    {
+      "case": "postgres.4096",
+      "accepted_ranges_sha256": "3b2ea3e78a76870221c2c84f2b784950ffae36d7a4f6ab8bea233db0a74ff005",
+      "counts": [61, 10, 4, 0, 47, 0, 0, 11]
+    },
+    {
+      "case": "postgres.65536",
+      "accepted_ranges_sha256": "ea443d985c0b4b238802b5273eb32cbf8f16929ed4f587b0630e63c72f477a89",
+      "counts": [98, 14, 6, 2, 76, 0, 0, 14]
+    },
+    {
+      "case": "spread-pilot.4096.earlier.local",
+      "accepted_ranges_sha256": "201d80d4de2ef0e6adb7afa9f6df5557586fb45fe43ff7969e4dfc56baf08145",
+      "counts": [79, 16, 13, 0, 50, 0, 0, 16]
+    },
+    {
+      "case": "spread-pilot.4096.earlier.spread",
+      "accepted_ranges_sha256": "b7ba07bdc9f212a6726ae1e7a374e122c0408980646c3909ef2cf9a98d11bc27",
+      "counts": [85, 15, 16, 1, 53, 0, 0, 16]
+    },
+    {
+      "case": "spread-pilot.4096.expire.local",
+      "accepted_ranges_sha256": "0d11e5da5bd2e315e29304e89ea1413f12759a5805cb44e01bc16d4fb90b8377",
+      "counts": [68, 16, 8, 0, 44, 0, 0, 16]
+    },
+    {
+      "case": "spread-pilot.4096.expire.spread",
+      "accepted_ranges_sha256": "141529f847c10c4952a39d3d2045fd529fb11e442936bea899c1ede4c08d534f",
+      "counts": [73, 16, 10, 0, 47, 0, 0, 17]
+    },
+    {
+      "case": "spread-pilot.65536.earlier.local",
+      "accepted_ranges_sha256": "bee1baa98b6dc631df729d99ccba5b8f2e9c14c2278ee643b81aab040756f146",
+      "counts": [158, 22, 24, 0, 112, 0, 0, 18]
+    },
+    {
+      "case": "spread-pilot.65536.earlier.spread",
+      "accepted_ranges_sha256": "cc7927e453ef142b2841f471b62d023816a84fc49b0fa1102a73db9010e05196",
+      "counts": [158, 22, 28, 0, 108, 0, 0, 18]
+    },
+    {
+      "case": "spread-pilot.65536.expire.local",
+      "accepted_ranges_sha256": "2ac5ab62ea30475fcdf51654950eac3d2c131ba2e418f59d86b0450d8dff2970",
+      "counts": [122, 22, 14, 0, 86, 0, 0, 20]
+    },
+    {
+      "case": "spread-pilot.65536.expire.spread",
+      "accepted_ranges_sha256": "ed44e19edda7e407ab827cdb65e1a90a2dc22a1646b26c176cb90e3087b59937",
+      "counts": [122, 22, 18, 0, 82, 0, 0, 20]
+    },
+    {
+      "case": "sqlite.4096",
+      "accepted_ranges_sha256": "ae77937aa0c43ce58dccb86a33ec76b530534c6faa5a7bd280780776f946656e",
+      "counts": [68, 9, 4, 0, 55, 0, 0, 10]
+    },
+    {
+      "case": "sqlite.65536",
+      "accepted_ranges_sha256": "30e56c9f0d7569f245563b011e5329786dec7da898a18db7fdc7bd4a340d7879",
+      "counts": [98, 10, 6, 6, 76, 0, 0, 12]
+    }
+  ],
+  "prior_contiguous_assumption_correction": [
+    {
+      "case": "spread-pilot.4096.earlier.spread",
+      "observations": {
+        "windows_referenced_by_both_snapshots": [14, 15],
+        "windows_referenced_by_pinned_only": [2, 1]
+      }
+    }
+  ],
+  "first_root_fence": {
+    "failure_unit_and_slot_bytes": [
+      [4096, 4096],
+      [4096, 65536],
+      [65536, 65536]
+    ],
+    "distinct_roots": 2,
+    "deleted_record_in_published_alternate": true,
+    "exact_cpu_fallback": true,
+    "exact_mirror_segments": true,
+    "writes": 0
+  },
+  "qualification": {
+    "codecs": {
+      "focused_tests_passed": 28,
+      "initial_suite_sha256": "b73e0a9d06f50c9179d8cee192649132bddfb19cf27687d7565b84b43d84fb4c",
+      "final_mirrored_target_sha256": "b0910fb55d5d836bea86261160507ce4144871d60a5af8de75fc8c65b705601a"
+    },
+    "raw": {
+      "focused_tests_passed": 28,
+      "initial_suite_sha256": "30f93190368128775f7a93b5551887f9d770c1449596d99593971022a46702f3",
+      "final_mirrored_target_sha256": "f3ba4956c263b9885c891c9d5672237fe07ce597e0679491da22b75cda930d1f"
+    },
+    "windows_amd64_mingw_syntax": "passed"
+  }
+}

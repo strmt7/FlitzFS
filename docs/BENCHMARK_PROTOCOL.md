@@ -1395,6 +1395,18 @@ The final durable bytes are verified against each run's own edit trace.
 [Spread instrumentation](evidence/cloud-retirement-spread-profile-2026-12-04.patch) ·
 [Spread results](evidence/cloud-retirement-spread-2026-12-04.json)
 
+For byte-accurate occupancy, apply the published-root patch after the two
+record and spread patches. It uses the checked paged layout to emit each
+mirror's contiguous segments and any distinct alternate published root.
+Count the reserved root region and the checked addresses relative to the
+paged image. Compare the same 18 runs with their earlier settlement
+counters and durable digests. The mirrored-payload target also tests a
+first-root publication cut, where the old durable root still references a
+deleted record. Keep the results scoped to the paged image until the outer
+selector and physical allocation map have been reconciled.
+[Published root instrumentation](evidence/cloud-published-range-census-profile-2026-12-04.patch) ·
+[Published root evidence](evidence/cloud-published-range-census-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

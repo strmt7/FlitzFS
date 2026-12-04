@@ -10,7 +10,7 @@
     "current/cmd/compile/internal/ssa/prove.go",
     "current/cmd/compile/internal/ssa/regalloc.go"
   ],
-  "window_census": "Count virtual 64 KiB windows overlapped by root controls or checked frames in each of two source snapshots. This includes metadata frames and both record copies. It does not audit all recovery candidates, allocator ownership or possible alignment reserves.",
+  "window_census": "Count virtual 64 KiB windows overlapped by root controls or checked frames in each of two source snapshots. This includes metadata frames and the exact alternating segments of both record copies. These two snapshots do not establish all recovery candidates, allocator ownership or alignment reserves.",
   "cases": [
     {
       "failure_unit_bytes": 4096,
@@ -92,9 +92,9 @@
         "census_sha256": "d6508198445d92dbf50f0fd29206ea3f188a414dc62bc4c774da54bf2ea2a928",
         "virtual_64_kib_windows": {
           "virtual_windows_through_current_end": 85,
-          "windows_referenced_by_both_snapshots": 14,
+          "windows_referenced_by_both_snapshots": 15,
           "windows_referenced_by_current_only": 16,
-          "windows_referenced_by_pinned_only": 2,
+          "windows_referenced_by_pinned_only": 1,
           "windows_referenced_by_neither_snapshot": 53,
           "virtual_windows_through_rebuilt_end": 16
         }
@@ -188,5 +188,6 @@
         }
       }
     }
-  ]
+  ],
+  "window_census_correction": "cloud-published-range-census-2026-12-04.json"
 }

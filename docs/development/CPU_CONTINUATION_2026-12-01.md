@@ -46,6 +46,12 @@ and five temporary-path refusals. The hosted Windows application and
 Explorer jobs also passed after the fixture correction.
 [Exact qualification receipt](../evidence/cloud-cpu-continuation-qualification-2026-12-04.json)
 
+The dependent disposable Windows mount job passed on the same source.
+It checked sparse and mapped reads, passed a termination and same-path
+remount, and verified sealed reads and writable indexed operations with
+independent CPU reopen. The seven dedicated writable mount scenarios
+remain in the workflow. [Hosted mount job](https://github.com/strmt7/FlitzFS/actions/runs/47313263732/job/144987222135)
+
 Three hosted Windows runs on `92fac87`, `c07da30` and `9924f40` passed 258
 of 259 native callback tests. `bounded_winfsp_volume_file` reached the dense
 reclamation shadow fixture and refused its restart metadata. The fixture's
@@ -693,10 +699,12 @@ execution and mounted client behavior in the Windows hardware run.
 ### E05 · Complete-size compression comparison
 
 The first dense profile census now records exact object addresses for
-the retained, current and replacement checkpoints. Extend it to emit
-record class, protected bytes, image and generation, and the checkpoint
-interval that retains each physical copy. Join those records to operation
-IDs and keep foreground writes, selector and allocator controls, and
+the retained, current and replacement checkpoints. The published-root walk
+adds exact replica intervals and includes a distinct paged root left after
+the first publication fence. Bind those intervals to the enclosing selector,
+all reachable image ranges, and the checkpoint interval that retains each
+physical copy. Join those records to operation IDs and keep foreground
+writes, selector and allocator controls, and
 copy traffic in the phase totals. Validate that the observed-order
 simulation reproduces peak backing space, reusable bytes and copied bytes
 before testing placement by edit recency. Carry one deliberately long-held
@@ -705,6 +713,7 @@ traces. Compare results by failure unit, and stop before format work if
 region slack or cross-region dependencies use the recovered capacity.
 [Record census](../evidence/cloud-retirement-record-census-2026-12-04.json) ·
 [Spread-edit control](../evidence/cloud-retirement-spread-2026-12-04.json) ·
+[Published root census](../evidence/cloud-published-range-census-2026-12-04.json) ·
 [Architecture experiment](../architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#5-measure-independently-reclaimable-regions-in-the-existing-trace)
 
 1. Freeze input hashes and extent order for held-out related, unrelated,

@@ -1673,6 +1673,12 @@ detail::PagedPhysicalLayout detail::PagedPhysicalInspection::visit(const NativeF
     fail(Code::invalid_operation,"footprint inspection requires an indexed snapshot");
   return visit(*snapshot.impl_->objects.paged_if(),visitor);
 }
+void detail::PagedPhysicalInspection::visit_published_roots(const NativeFilesystemSnapshot& snapshot,
+    const RootVisitor& visitor) {
+  if(!snapshot.impl_ || !snapshot.impl_->indexed || snapshot.impl_->sealed)
+    fail(Code::invalid_operation,"root inspection requires an ordinary indexed snapshot");
+  visit_published_roots(*snapshot.impl_->objects.paged_if(),visitor);
+}
 detail::FoldedCheckpoint NativeFilesystemSnapshot::build_folded_workspace(std::shared_ptr<StoreByteIo> target,
     StoreIdentity id,StoreCompressionOptions compression) const {
   if(!impl_ || !impl_->indexed || impl_->sealed || needs_session_recovery())

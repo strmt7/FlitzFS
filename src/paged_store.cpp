@@ -828,7 +828,7 @@ detail::FoldedCheckpoint folded_checkpoint(const State& state) {
   return {state.end,state.generation,state.unit,detail::record_digest(even,odd)};
 }
 State load(std::shared_ptr<StoreByteIo> image,PagedStoreLimits limits,LookupPages* query_pages=nullptr,
-    Node* retain_tree_root=nullptr) {
+    Node* retain_tree_root=nullptr,std::optional<State>* distinct_alternate=nullptr) {
   admit_limits(limits);if(!image)fail("missing backend");
   const auto extent=image->extent();
   if(extent<4*page_bytes || extent>limits.maximum_physical_bytes)fail("physical capacity/truncation");
@@ -897,6 +897,7 @@ State load(std::shared_ptr<StoreByteIo> image,PagedStoreLimits limits,LookupPage
     auto root=read_node(s,s.root);
     if(retain_tree_root)*retain_tree_root=std::move(root);
   }
+  if(distinct_alternate)*distinct_alternate=paired?std::nullopt:other;
   return s;
 }
 bool same(const State& a,const State& b) {
@@ -2727,19 +2728,64 @@ std::vector<StoreObjectInfo> PagedObjectStoreSnapshot::list_page(std::uint64_t a
 }
 void PagedObjectStoreSnapshot::verify_all() const {if(!impl_)fail("moved-from snapshot");verify(impl_->state);}
 
-detail::PagedPhysicalLayout detail::PagedPhysicalInspection::visit(const PagedObjectStoreSnapshot& snapshot,
-    const Visitor& visitor) {
-  if(!snapshot.impl_)fail("moved-from footprint snapshot");
-  const auto& state=snapshot.impl_->state;
+namespace {
+detail::PagedPhysicalLayout visit_physical_records(const State& state,const auto& visitor) {
   const auto visit_page=[&](const auto& recurse,const Ref& reference)->void {
     const auto node=read_node(state,reference);
-    visitor({0,reference.primary,reference.peer,0,state.metadata_bytes});
+    visitor(detail::PagedPhysicalRecord{0,reference.primary,reference.peer,0,state.metadata_bytes});
     for(const auto& child:node.children)recurse(recurse,child);
     for(const auto& entry:node.entries)
-      visitor({entry.id,entry.offset,entry.peer,record_header_bytes,entry.stored});
+      visitor(detail::PagedPhysicalRecord{entry.id,entry.offset,entry.peer,record_header_bytes,entry.stored,
+          entry.peer?state.unit:0});
   };
   visit_page(visit_page,state.root);
   return {state.data_start(),state.end};
+}
+}
+detail::PagedPhysicalLayout detail::PagedPhysicalInspection::visit(const PagedObjectStoreSnapshot& snapshot,
+    const Visitor& visitor) {
+  if(!snapshot.impl_)fail("moved-from footprint snapshot");
+  return visit_physical_records(snapshot.impl_->state,visitor);
+}
+void detail::PagedPhysicalInspection::visit_published_roots(const PagedObjectStoreSnapshot& snapshot,
+    const RootVisitor& visitor) {
+  if(!snapshot.impl_ || snapshot.impl_->sealed_payloads)fail("root inspection requires an ordinary snapshot");
+  const auto& source=snapshot.impl_->state;
+  const auto extent=source.image->extent();
+  std::optional<State> alternate;
+  const auto selected=load(source.image,source.limits,nullptr,nullptr,&alternate);
+  if(!same(selected,source))fail("root inspection requires the current snapshot");
+  verify(selected);
+  if(alternate)verify(*alternate);
+  const auto visit_root=[&](const State& state,bool current) {
+    const PagedPhysicalRoot root{{state.data_start(),state.end},state.generation,state.checkpoint,current};
+    visit_physical_records(state,[&](const auto& record){visitor(root,record);});
+  };
+  visit_root(selected,true);
+  if(alternate)visit_root(*alternate,false);
+  std::optional<State> rechecked_alternate;
+  const auto rechecked=load(source.image,source.limits,nullptr,nullptr,&rechecked_alternate);
+  if(source.image->extent()!=extent || !same(selected,rechecked) ||
+      selected.degraded_roots!=rechecked.degraded_roots ||
+      bool(alternate)!=bool(rechecked_alternate) ||
+      (alternate && !same(*alternate,*rechecked_alternate)))fail("published roots changed during inspection");
+}
+void detail::PagedPhysicalInspection::visit_record_ranges(const PagedPhysicalRecord& record,
+    const RangeVisitor& visitor) {
+  const auto bytes=std::uint64_t{record.header_bytes}+record.stored_bytes;
+  for(const auto start:{record.primary,record.peer}) {
+    if(!start)continue;
+    if(!record.stream_unit) {
+      visitor(start,bytes);
+      continue;
+    }
+    for(std::uint64_t offset=0;offset<bytes;) {
+      const auto address=stream_position(start,offset,record.stream_unit);
+      const auto segment=(std::min)(bytes-offset,record.stream_unit-address%record.stream_unit);
+      visitor(address,segment);
+      offset+=segment;
+    }
+  }
 }
 void PagedObjectStoreSnapshot::visit_verified_objects(const VerifiedObjectVisitor& consume,AuditMetadataReads* audited) const {
   if(!impl_)fail("moved-from snapshot");

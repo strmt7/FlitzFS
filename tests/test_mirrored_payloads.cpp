@@ -2,6 +2,7 @@
 #include "flitzfs/native_session.hpp"
 #include "native_name_index.hpp"
 #include "native_object_storage.hpp"
+#include "paged_physical_inspection.hpp"
 #include "record_digest.hpp"
 #include "store_codec.hpp"
 #include <chrono>
@@ -66,6 +67,71 @@ void packing_and_boundaries(std::uint32_t unit) {
   for(const auto& entry:entries)require(entry.peer==entry.primary+unit && (entry.primary/unit)%2==0,"payload units not independently paired");
   require(ram->extent()<2*stored+2*kStoreCommitUnit+16ULL*unit,"record packing retained per-object padding");
   std::cout<<"mirror_packing unit="<<unit<<" objects=96 encoded_bytes_one_copy="<<stored<<" image_bytes="<<ram->extent()<<'\n';
+}
+void published_root_footprint(std::uint32_t unit,PagedStoreBankLayout layout) {
+  using detail::PagedPhysicalInspection;
+  auto ram=std::make_shared<Ram>();ram->failure_unit=unit;
+  auto writer=PagedObjectStoreWriter::create_mirrored(ram,identity(),limits,{StoreCompressionMode::raw,1,false},layout);
+  const StoreMutation before{7,false,data(unit+257,861)};
+  writer.commit({&before,1});
+  const auto pinned=writer.snapshot();
+  const auto old_generation=pinned.info().generation;
+  const auto original=locations(*ram).front();
+  const auto slot_bytes=layout==PagedStoreBankLayout::compact?unit:kStoreCommitUnit;
+  const auto slot_offset=old_generation%2*slot_bytes;
+  const auto old_slot=std::span(ram->stable).subspan(slot_offset,slot_bytes);
+  const Bytes old_root(old_slot.begin(),old_slot.end());
+  const std::array<StoreMutation,2> changes{{{7,true,{}},{8,false,data(unit+311,862)}}};
+  writer.commit(changes);
+  const auto current=writer.snapshot();
+  std::size_t paired_objects=0;
+  PagedPhysicalInspection::visit_published_roots(current,[&](const auto& root,const auto& record) {
+    require(root.selected && root.generation==current.info().generation,"paired checkpoint visited twice");
+    paired_objects+=record.object_id!=0;
+  });
+  require(paired_objects==1,"paired checkpoint inventory differs");
+  rejects([&]{PagedPhysicalInspection::visit_published_roots(pinned,[](const auto&,const auto&){});},
+      "published root census accepted a superseded snapshot");
+
+  // Keep the first new root and the previous durable root. This is the byte
+  // state after the first root fence of the paged commit.
+  auto after_first_root=image(ram->stable,unit);
+  std::ranges::copy(old_root,std::span(after_first_root->live).subspan(slot_offset).begin());
+  after_first_root->stable=after_first_root->live;
+  const auto selected=PagedObjectStoreSnapshot::open(after_first_root,limits);
+  require(selected.info().generation==old_generation+1 && selected.info().degraded_roots &&
+      !selected.stat(7) && selected.read(8)==changes[1].bytes,"distinct root fixture picked the wrong data");
+  std::set<std::uint64_t> seen;
+  PagedPhysicalInspection::visit_published_roots(selected,[&](const auto& root,const auto& record) {
+    require(root.generation==old_generation+root.selected && root.layout.root_region_bytes==2*slot_bytes,
+        "root census lost the alternate generation or slot geometry");
+    if(!record.object_id)return;
+    require(seen.insert(record.object_id).second && record.object_id==(root.selected?8:7) &&
+        record.stream_unit==unit,"root census mixed the two payload inventories");
+    std::array<Bytes,2> frames;
+    PagedPhysicalInspection::visit_record_ranges(record,[&](const auto offset,const auto bytes) {
+      require(bytes && bytes<=unit-offset%unit && offset+bytes<=root.layout.end,"mirrored segment bounds");
+      auto& frame=frames[(offset/unit)%2];
+      const auto segment=std::span(after_first_root->stable).subspan(offset,bytes);
+      frame.insert(frame.end(),segment.begin(),segment.end());
+    });
+    const auto& expected=root.selected?changes[1].bytes:before.bytes;
+    require(frames[0]==frames[1] && frames[0].size()==record.header_bytes+expected.size() &&
+        std::ranges::equal(std::span(frames[0]).subspan(record.header_bytes),expected),"physical ranges differ from frame bytes");
+  });
+  require(seen==std::set<std::uint64_t>{7,8} && !after_first_root->writes && !after_first_root->flushes,
+      "published root census lost a record or wrote to the source");
+  auto alternate_only=image(after_first_root->stable,unit);
+  damage_record(*alternate_only,(old_generation+1)%2*slot_bytes);
+  const auto fallback=PagedObjectStoreSnapshot::open(alternate_only,limits);
+  require(fallback.info().generation==old_generation && fallback.read(7)==before.bytes && !fallback.stat(8),
+      "independent recovery disagreed with the observed alternate root");
+  damage_record(*after_first_root,original.primary);
+  damage_record(*after_first_root,original.peer);
+  rejects([&]{PagedPhysicalInspection::visit_published_roots(selected,[](const auto&,const auto&){});},
+      "root census reported a healthy alternate with both payload copies lost");
+  std::cout<<"published_root_footprint unit="<<unit<<" slot_bytes="<<slot_bytes
+      <<" distinct_roots=2 exact_replicas=1 fallback_exact=1 writes=0\n";
 }
 void survivor_and_rebuild(std::uint32_t unit) {
   auto original=std::make_shared<Ram>();original->failure_unit=unit;const auto bytes=data(kNativeExtentBytes,42);
@@ -1084,7 +1150,9 @@ int main(int argc,char** argv){try {
   retained_indexed_reopen_fences(false);
   if(store_zstd_available())retained_indexed_reopen_fences(true);
   durable_payload_scrub();bounded_scrub_provenance();
+  published_root_footprint(4096,PagedStoreBankLayout::compact);
   for(auto unit:{4096U,65536U}) {
+    published_root_footprint(unit,PagedStoreBankLayout::shared);
     proactive_payload_scrub(unit);
     startup_payload_repair(unit);
     packing_and_boundaries(unit);survivor_and_rebuild(unit);fresh_replica_readback(unit);

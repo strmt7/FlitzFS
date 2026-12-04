@@ -28,8 +28,11 @@ The December 4 hosted native callback suite passed all 259 tests with
 the corrected dense reclamation fixture. The fixture prepares the metadata
 required for writable WinFsp restart. The independent CPU model verified
 the corrected metadata and exact bytes through compaction and reopen.
-Installed mount and physical backing qualification remain separate gates.
-[Failure and qualification receipts](../evidence/cloud-winfsp-shadow-reopen-2026-12-04.json)
+The dependent disposable mount job also passed its four probes. The exact
+installed Windows 11 package and physical backing remain separate release
+gates.
+[Callback qualification](../evidence/cloud-winfsp-shadow-reopen-2026-12-04.json) ·
+[Disposable mount qualification](../evidence/cloud-cpu-continuation-qualification-2026-12-04.json)
 
 | Decision boundary | What exists | Evidence that advances the release |
 | --- | --- | --- |
@@ -440,6 +443,15 @@ alone. The two-source census also locates windows with no observed
 references. Verify the complete recovery set and physical allocator
 ownership before treating any such window as reusable.
 [Spread-edit evidence](../evidence/cloud-retirement-spread-2026-12-04.json)
+
+The paged census now expands each mirrored frame across the alternating
+allocation units and walks the selected root plus any distinct published
+alternate. The two-source footprint can include a range even when its
+only reference belongs to the older durable root. A modeled first-root
+fence verifies both inventories and reconstructs each physical replica at
+4 KiB and 64 KiB. The census covers an ordinary paged image. Outer selectors,
+retained images, sealed stripes and the physical allocator retain their own
+reachability and ownership checks. [Published root census](../evidence/cloud-published-range-census-2026-12-04.json)
 
 Run the next experiment without adding a format capability. Record the
 protected size and reachability interval of each copied record and the

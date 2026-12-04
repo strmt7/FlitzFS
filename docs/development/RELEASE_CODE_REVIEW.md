@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 163,502 lines with no pending
+coverage. The current inventory has 503 files and 163,645 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -679,6 +679,10 @@ original baseline.
 | [Paged snapshot inspection access](../../include/flitzfs/paged_store.hpp) | `b765cc2432e05a6d157399a357e68b115a41cac9` | 1–541 | Declare the private observer access at the paged format boundary. |
 | [Paged physical inspection contract](../../src/paged_physical_inspection.hpp) | `5bf7b5842fb2379bc6a4b6183f8897bfd2a8e5ec` | 1–31 | Report primary and peer addresses and the record byte extents for accounting. |
 | [Paged physical inspection](../../src/paged_store.cpp) | `c434eef12ec759779682fbb55ce09c8ab5760c73` | 1–3,560 | Use checked index pages and record descriptors to visit reachable layout components. |
+| [Published paged root census contract](../../src/paged_physical_inspection.hpp) | `7c14012712c87a0a15b0de4421c1d8a20c52ea75` | 1–54 | Visit distinct durable root inventories and expand mirrored frames into their exact byte intervals. |
+| [Published paged root census](../../src/paged_store.cpp) | `057a568add2da8843833d0bbf9f8e1c74d3c5683` | 1–3,813 | Reuse ordinary root admission, verify each reachable paged inventory and recheck the selected and alternate roots after visiting. |
+| [Native root census route](../../src/native_filesystem.cpp) | `f28947a2724b5ac6ee770d83dab7cd76c4037e31` | 1–3,195 | Forward the census from the current ordinary indexed snapshot and refuse non-indexed or sealed volumes. |
+| [Published root census controls](../../tests/test_mirrored_payloads.cpp) | `c1bfb55010fdf907f8b1bd743a718a68f808da23` | 1–1,163 | Check decoded data against every mirrored segment at 4 KiB and 64 KiB. Cover compact slots, the first root fence, independent fallback and refusal of obsolete or damaged input. |
 | [Indexed footprint dispatch](../../src/native_filesystem.cpp) | `d6a0d83c68f582236270ccb8c9fd4e739409d514` | 1–3,148 | Route the internal indexed observer to the selected paged snapshot. |
 | [Dense mapped byte contract](../../src/dense_volume_backing.hpp) | `c6c1d06a9c348e2c20ed7faab3897b43ee9570d5` | 1–59 | Expose read-only accounting for a bounded aligned range. |
 | [Dense mapped byte accounting](../../src/dense_volume_backing.cpp) | `9bdf2c959815f6c8d778b283012742b1bed7de3b` | 1–1,269 | Sum occupied logical slots on a settled map using the existing gap count on the selected range. |

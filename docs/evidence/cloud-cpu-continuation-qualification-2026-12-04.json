@@ -66,5 +66,22 @@
     "total_seconds": 345.09,
     "bounded_winfsp_volume_file_seconds": 7.02,
     "sdk": "WinFsp v2.2, staged for direct user-mode callbacks"
+  },
+  "hosted_disposable_mount": {
+    "source": "fa35b92f2fd0bf5a6f5ea7b1e48855ace89d3a06",
+    "run_id": 47313263732,
+    "job_id": 144987222135,
+    "url": "https://github.com/strmt7/FlitzFS/actions/runs/47313263732/job/144987222135",
+    "status": "passed",
+    "winfsp": "v2.2",
+    "probes": [
+      "Read-only mounted native image reads, sparse tails, persistent inode IDs, mapped I/O, enumeration, write refusal and backing parity.",
+      "Termination, automatic removal, unchanged native source, independent CPU recovery and same-path remount.",
+      "Sealed paged RAM reads, mutation refusal, byte parity and joined retirement.",
+      "Mounted indexed sparse writes, flush, rename and delete, CPU reopen and joined retirement."
+    ],
+    "driver_artifact_id": 15830929932,
+    "space_artifact_id": 15831944170,
+    "scope": "Disposable hosted Windows mount probes on the exact callback-qualified source."
   }
 }
