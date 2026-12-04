@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "03eef81318afc56e8bb746d9b492afd8589bc6e3",
+  "candidate_controller_test_blob": "6f53726ee00134ef321f065003974704b321956d",
+  "control_windows": [
+    {
+      "source": "92fac87",
+      "run_id": 47300478058,
+      "job_id": 144930471801,
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/47300478058/job/144930471801"
+    },
+    {
+      "source": "c07da30",
+      "run_id": 47304523242,
+      "job_id": 144944040734,
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/47304523242/job/144944040734"
+    },
+    {
+      "source": "9924f40",
+      "run_id": 47306666491,
+      "job_id": 144951320557,
+      "url": "https://github.com/strmt7/FlitzFS/actions/runs/47306666491/job/144951320557"
+    }
+  ],
+  "common_windows_result": {
+    "passed": 258,
+    "registered": 259,
+    "failed": "bounded_winfsp_volume_file",
+    "output": "after 47 checks: unqualified restart FileInfo/reservation"
+  },
+  "correction": "Initialize the dense shadow fixture through the portable session with explicit Windows root and file basic metadata, a descriptor and a file reservation. Assert all three scalar WinFsp fields after compaction and reopen.",
+  "linux_model": {
+    "builds": [
+      "raw",
+      "Zstandard and LZ4 enabled"
+    ],
+    "backing_failure_unit_bytes": 4096,
+    "revisions_before_reopen": 12,
+    "payload_bytes": 12289,
+    "file_reservation_bytes": 16384,
+    "control": "control: root and file omit required WinFsp metadata",
+    "qualified": "qualified: both advice choices, publication_steps=14 and post-publication write exact",
+    "explicit_zero_ceiling_advice": "capacity_pressure",
+    "sampled_provider_ceiling_advice": "append_in_place",
+    "verified": [
+      "root and file metadata",
+      "independent payload reads",
+      "epoch 2",
+      "post-publication write",
+      "exact data and metadata on final reopen"
+    ]
+  },
+  "windows_candidate_status": "Pending exact hosted Windows native callback qualification. Local LLVM MinGW libc++ hit the same atomic shared_ptr compilation diagnostic on both source revisions."
+}

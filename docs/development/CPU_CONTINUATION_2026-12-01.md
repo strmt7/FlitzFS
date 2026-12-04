@@ -39,6 +39,17 @@ release decision. [Gate definitions](../RELEASE_EXECUTION_PLAN.md#current-gate-l
 
 ## Verified status
 
+Three hosted Windows runs on `92fac87`, `c07da30` and `9924f40` passed 258
+of 259 native callback tests. `bounded_winfsp_volume_file` reached the dense
+reclamation shadow fixture and refused its restart metadata. The fixture's
+portable producer supplied neither the required root and file metadata nor a
+file allocation reservation. Its producer now writes the Windows tuples,
+descriptor and reservation. Raw and codec-enabled Linux models reached both
+expected advice choices, compacted in 14 steps and verified the reservation and
+exact bytes after the next write and reopen. Qualify the full Windows callback
+suite on the corrected source and retain its exact job receipt before treating
+that gate as green. [Failure receipt and CPU replay](../evidence/cloud-winfsp-shadow-reopen-2026-12-04.json)
+
 | Area | Latest evidence |
 | --- | --- |
 | Source and tooling | The December 1 archive matched 1,267 canonical Git blobs. All 63 first-party Python files compiled and 594 JSON documents parsed without duplicate keys. The navigation tool starts with a 463-byte summary. The hosted push index used 2,071 chunks and completed the same eight questions as the full-scope baseline, whose successful run used 5,124 chunks. [Exact archive receipt](../evidence/cloud-cpu-exact-checkpoint-2026-12-01.json) · [Focused routing](../evidence/cloud-semantic-focused-push-2026-12-01.json) |

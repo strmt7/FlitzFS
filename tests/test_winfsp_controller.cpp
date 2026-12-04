@@ -1449,10 +1449,17 @@ void dense_file_reclaim_shadow(bool measure_provider) {
   backing->bytes.failure_unit=4096;
   backing->bytes.capacity=capacity;
   Bytes expected;
+  constexpr std::uint64_t stamp=133700000000000011ULL;
+  const auto security=native_security_fixture::descriptor();
+  const NativeVolumeRootMetadata root{{stamp,stamp,stamp,stamp,FILE_ATTRIBUTE_DIRECTORY},security};
   {
-    auto writer=NativeVolumeFile::create_dense(backing,capacity,volume,id(1),room,raw);
-    writer.create_entry("payload");
-    const auto file=writer.open("payload",{true,true,false});
+    auto writer=NativeVolumeFile::create_dense(backing,capacity,volume,id(1),room,raw,
+        NativeDispositionPolicy::windows_global,root);
+    NativePreparedCreateOptions options;
+    options.access={true,true,false};
+    const auto file=writer.create_prepared_storage("payload",false,
+        {stamp,stamp,stamp,stamp,FILE_ATTRIBUTE_ARCHIVE},security,0,options).handle;
+    writer.adopt_prepared(file);
     for(unsigned i=0;i<12;++i) {
       expected=data(12289,4911+i);
       require(writer.write(file,0,expected).bytes==expected.size(),"dense shadow history did not commit");
@@ -1514,8 +1521,9 @@ void dense_file_reclaim_shadow(bool measure_provider) {
   PVOID handle=nullptr;
   FSP_FSCTL_FILE_INFO info{};
   constexpr auto open_file=FILE_NON_DIRECTORY_FILE|(1U<<24);
-  require(fs->Interface->Open(fs,name,open_file,FILE_READ_DATA|FILE_WRITE_DATA,&handle,&info)==STATUS_SUCCESS && handle,
-      "shadow replay could not open the published file");
+  require(fs->Interface->Open(fs,name,open_file,FILE_READ_DATA|FILE_WRITE_DATA,&handle,&info)==STATUS_SUCCESS &&
+      handle && info.CreationTime==stamp && info.FileSize==expected.size() &&
+      info.AllocationSize==4*kNativeAllocationUnit,"shadow replay lost the published file or its allocation metadata");
   const auto admissions_before_write=backing->admission_calls();
   expected=data(expected.size(),4955);
   const auto requested=static_cast<ULONG>(expected.size());

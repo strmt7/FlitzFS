@@ -24,6 +24,12 @@ artifacts, hosted guests and dense RAM models cover individual cases.
 [Exact CPU qualification](../evidence/cloud-whole-cpu-qualification-2026-12-03.json) ·
 [Reviewed source and receipts](../development/RELEASE_CODE_REVIEW.md)
 
+The December 4 hosted native callback suite has a specific outstanding
+qualification. Re-run it with the corrected dense reclamation fixture, which
+now prepares the metadata required for writable WinFsp restart. The independent
+CPU model has verified the corrected metadata and exact bytes through
+compaction and reopen. [Failure receipt and CPU replay](../evidence/cloud-winfsp-shadow-reopen-2026-12-04.json)
+
 | Decision boundary | What exists | Evidence that advances the release |
 | --- | --- | --- |
 | Candidate identity and delivery, S1 and S10 | Reproducible CPU checks and portable recovery tooling | Bind the source, dependencies, signed Windows helper, installer, CPU recovery package and supported backing tuples. Verify clean and offline installation, update and removal. |

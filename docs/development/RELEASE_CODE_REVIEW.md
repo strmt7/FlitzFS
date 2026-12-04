@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 163,494 lines with no pending
+coverage. The current inventory has 503 files and 163,502 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -933,6 +933,7 @@ original baseline.
 | [WinFsp provider sample under the callback lock](../../src/windows/winfsp_native.cpp) | `39c80fa52ae601d1d0c4239cfe39941b5ab1bed5` | 1–2,158 | Sample only after ordinary opportunity admission. Keep the caller's explicit ceiling and carry observation through the fallback branches without changing the reclamation step. |
 | [WinFsp provider sample result](../../src/windows/winfsp_native.hpp) | `2d21999516d57ca87892e6fd661c97e75f0a453c` | 1–281 | Expose optional live provider bytes with the shadow advice for the same opportunity. |
 | [WinFsp provider observation controls](../../tests/test_winfsp_controller.cpp) | `1522f33531318b2a6e5d47791be177da0221fe66` | 1–5,850 | Compare explicit and sampled ceilings, gate foreground and stale requests, avoid resampling during a copy, admit and acknowledge an SDK write, and check CPU reopen. |
+| [Windows-qualified dense shadow fixture](../../tests/test_winfsp_controller.cpp) | `6f53726ee00134ef321f065003974704b321956d` | 1–5,858 | Initialize durable root and file metadata for WinFsp restart. Check creation time, EOF and storage reservation after shadow-observed compaction and verify the updated bytes on independent reopen. |
 | [Provider checkpoint in the populated Windows trace](../../tests/windows_volume_app_tests.cpp) | `c8b61eeb6b05ff1695aa4bfc0d3eac7c749e0f84` | 1–2,621 | Sample the exclusively reopened packed writer following client acknowledgement and independent recovery checks. Match EOF to the detached file. |
 | [Observe ordinary admission](../../src/store_file.cpp) | `16bef733fe6b31d99d354e00dffc2b272959b47b` | 1–759 | Report pinned-volume growth after reserve from the existing successful admission check. Keep the observer off sparse and unobserved backings. |
 | [Ordinary growth admission observation](../../src/store_file.hpp) | `94a8e9fd38edb8ccf93768857d3134e80880cfe0` | 1–86 | Pass EOF, successful projected end and caller-available growth to the optional mounted observer under the backing lock. |
