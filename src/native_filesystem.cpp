@@ -1213,31 +1213,35 @@ struct NativeFilesystemWriter::Impl {
     return verify_indexed_root(snapshot,*indexed);
   }
   template<class Read>
-  auto inspect_indexed(Read&& read,detail::PagedReadMetadata* metadata=nullptr,bool retain_foreground_query=false) {
+  auto inspect_indexed(Read&& read,detail::PagedReadMetadata* metadata=nullptr,
+      std::shared_ptr<detail::PagedReadMetadata>* retained_metadata=nullptr) {
     const auto snapshot=objects.snapshot_for_indexed_read();
     const auto* paged=snapshot.paged_if();
-    const auto query=retain_foreground_query?paged->scoped_query(foreground_query_metadata):paged->scoped_query(metadata);
+    const auto query=retained_metadata?paged->scoped_query(*retained_metadata):paged->scoped_query(metadata);
     const auto view=checked_indexed_view(*snapshot.paged_if());
     return std::forward<Read>(read)(view);
   }
   template<class Read>
-  auto read_indexed(Read&& read,detail::PagedReadMetadata* metadata=nullptr,bool retain_foreground_query=false) {
-    try {
-      return inspect_indexed(std::forward<Read>(read),metadata,retain_foreground_query);
-    }catch(const std::bad_alloc&){
+  auto read_indexed(Read&& read,detail::PagedReadMetadata* metadata=nullptr,
+      std::shared_ptr<detail::PagedReadMetadata>* retained_metadata=nullptr) {
+    const auto clear_query=[&] {
       shared_base_reads.clear();
       foreground_query_metadata.reset();
+      if(retained_metadata)retained_metadata->reset();
+    };
+    try {
+      return inspect_indexed(std::forward<Read>(read),metadata,retained_metadata);
+    }catch(const std::bad_alloc&){
+      clear_query();
       fail(Code::limit,"indexed namespace query allocation failure");
     }catch(const NativeFsError& error) {
       if(error.code()==Code::corrupt || error.code()==Code::storage_failure) {
-        shared_base_reads.clear();
-        foreground_query_metadata.reset();
+        clear_query();
         poisoned=true;
       }
       throw;
     }catch(const std::exception&){
-      shared_base_reads.clear();
-      foreground_query_metadata.reset();
+      clear_query();
       poisoned=true;
       fail(Code::storage_failure,"indexed namespace query failed");
     }
@@ -1430,9 +1434,11 @@ std::optional<NativeContentToken> NativeFilesystemWriter::maintenance_token(Nati
 }
 std::optional<detail::IndexedContentSample> NativeFilesystemWriter::maintenance_sample(
     NativeExtentSelection extent,detail::IndexedContentLookup lookup,
-    const std::function<bool(const NativeContentToken&)>& read_payload) {
+    const std::function<bool(const NativeContentToken&)>& read_payload,
+    std::shared_ptr<detail::PagedReadMetadata>* retained_metadata) {
   if(!maintenance_indexed())fail(Code::invalid_operation,"content sample requires indexed storage");
-  return impl_->read_indexed([&](const auto& view){return view.sample_content(extent,lookup,read_payload);});
+  return impl_->read_indexed([&](const auto& view){return view.sample_content(extent,lookup,read_payload);},
+      nullptr,retained_metadata);
 }
 bool NativeFilesystemWriter::maintenance_matches(const NativeContentToken& token) const noexcept {
   if(poisoned() || impl_->indexed || token.object<2 || token.object>kStoreMaxObjects ||
@@ -2788,7 +2794,7 @@ NativeInodeAllocationInfo NativeFilesystemWriter::inspect_allocation(std::uint64
   auto& state=checked_impl();
   if(state.indexed)return state.read_indexed([&](const auto& view) {
     return view.allocation_inode(inode,verify_ancestry);
-  },nullptr,true);
+  },nullptr,&state.foreground_query_metadata);
   return state.read_checked_inode(inode,[&](const auto& snapshot,const Node& n) {
     if(verify_ancestry)verify_path_ancestors(snapshot,state.model,n);
     return NativeInodeAllocationInfo{commit_info(n),n.allocation};
@@ -2977,7 +2983,7 @@ Bytes NativeFilesystemWriter::read_inode(std::uint64_t inode,std::uint64_t offse
     // queries. An active prepared window keeps its own captured metadata.
     return state.read_indexed([&](const auto& view) {
       return view.read(view.inode(inode),offset,bytes,&state.shared_base_reads,route,groups);
-    },metadata,metadata==nullptr);
+    },metadata,metadata?nullptr:&state.foreground_query_metadata);
   }
   return state.read_checked_inode(inode,[&](const auto& snapshot,const Node& n) {
     return read_node(snapshot,state.model,n,offset,bytes);

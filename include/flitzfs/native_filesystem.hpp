@@ -826,7 +826,8 @@ class NativeFilesystemWriter final {
   std::optional<NativeContentToken> maintenance_next(NativeExtentSelection,bool first) const;
   std::optional<NativeContentToken> maintenance_token(NativeExtentSelection);
   std::optional<detail::IndexedContentSample> maintenance_sample(NativeExtentSelection,
-      detail::IndexedContentLookup,const std::function<bool(const NativeContentToken&)>& read_payload={});
+      detail::IndexedContentLookup,const std::function<bool(const NativeContentToken&)>& read_payload={},
+      std::shared_ptr<detail::PagedReadMetadata>* retained_metadata=nullptr);
   bool maintenance_matches(const NativeContentToken&) const noexcept;
   std::vector<std::byte> maintenance_read(const NativeContentToken&);
   std::uint64_t maintenance_content_sequence() const noexcept;

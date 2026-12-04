@@ -1275,6 +1275,15 @@ bytes fell by 53,550. At 4 KiB, publication and refusal together used
 and held bytes, writes and fences matched across the twelve replays.
 [Group decision evidence](evidence/cloud-group-decision-traffic-2026-12-04.json)
 
+Consecutive samples now reuse checked name-index and paged lookup metadata
+within a discovery window. A different checkpoint starts with a fresh
+lookup, and candidate preparation still reads and verifies its own inputs.
+In the matched partial-retirement trace, sampling reads fell from 978 to
+608 at 4 KiB and from 609 to 239 at 64 KiB. Total discovery read bytes fell
+by 1,277,690 at each failure unit. The selected groups, writes, fences and
+final durable image digests matched.
+[Sampling evidence](evidence/cloud-group-sampling-metadata-2026-12-04.json)
+
 ### Measure group encoding after the membership check
 
 Run the grouped partial-retirement trace at both failure units.

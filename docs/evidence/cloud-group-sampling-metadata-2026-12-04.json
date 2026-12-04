@@ -1,0 +1,235 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T09:26:03+00:00",
+  "scope": "CPU-only grouping discovery on a Linux RAM provider. Retain one bounded checked metadata query within a discovery window.",
+  "source": {
+    "base_commit": "c07da302e69faf17ee43449da9d69c40429c5878",
+    "base_tree": "e910b2cb6c318f202b1be03425efe75df1e3e620",
+    "candidate_blobs": {
+      "include/flitzfs/native_filesystem.hpp": "1d922f4820d928514e4e6701afdd017f9ffc1228",
+      "src/native_filesystem.cpp": "d289cfdacc8da24eb58f2769f9f5384970566cdf",
+      "src/native_maintenance.cpp": "9d56355d04376a75e93b1ab408810dfe7f4b7337",
+      "tests/test_native_group_maintenance.cpp": "502bbc5036d7a8ac6b3e16f0dcbb182aea93f06b"
+    }
+  },
+  "fixture_sha256": "8e808979094fa8fb6a5b183b6e8b691751af73bcfac4b2e30666f90bb4c06aee",
+  "base_profile_blob": "704733d2069d2d397a7fe82b90f870768ec4383d",
+  "instrumented_profile_sha256": "80cd3faea53ad60b4e529a887588fc65733afce43119abba30ab561a215c0066",
+  "method": "Measure each initial discovery turn and record the complete durable digest after 8,0,0,0,1,0 edits across six reopens. Vary earlier revision retirement and compare grouping with and without the first-reopen memory seal.",
+  "phase_count_fields": [
+    "turns",
+    "read_calls",
+    "read_bytes",
+    "written_bytes"
+  ],
+  "comparison_order": [
+    "parent",
+    "candidate"
+  ],
+  "partial_retirement_grouped_phases": [
+    {
+      "failure_unit": 4096,
+      "phase_counts": {
+        "parent": {
+          "other": [38, 0, 0, 0],
+          "sampling": [50, 978, 2450798, 0],
+          "end_of_scan": [1, 11, 26204, 0],
+          "nomination": [23, 0, 0, 0],
+          "preparation": [101, 638, 1231838, 0],
+          "publication": [12, 570, 1631150, 1533053],
+          "refusal": [11, 328, 848929, 0]
+        },
+        "candidate": {
+          "other": [38, 0, 0, 0],
+          "sampling": [50, 608, 1198755, 0],
+          "end_of_scan": [1, 3, 557, 0],
+          "nomination": [23, 0, 0, 0],
+          "preparation": [101, 638, 1231838, 0],
+          "publication": [12, 570, 1631150, 1533053],
+          "refusal": [11, 328, 848929, 0]
+        }
+      }
+    },
+    {
+      "failure_unit": 65536,
+      "phase_counts": {
+        "parent": {
+          "other": [99, 0, 0, 0],
+          "sampling": [38, 609, 1865160, 0],
+          "end_of_scan": [1, 11, 26204, 0],
+          "nomination": [33, 0, 0, 0],
+          "preparation": [125, 735, 1730647, 0],
+          "refusal": [33, 908, 2536412, 0]
+        },
+        "candidate": {
+          "other": [99, 0, 0, 0],
+          "sampling": [38, 239, 613117, 0],
+          "end_of_scan": [1, 3, 557, 0],
+          "nomination": [33, 0, 0, 0],
+          "preparation": [125, 735, 1730647, 0],
+          "refusal": [33, 908, 2536412, 0]
+        }
+      }
+    }
+  ],
+  "matched_cases": [
+    {
+      "failure_unit": 4096,
+      "retirement": "keep",
+      "policy": "grouped",
+      "selected_groups": 12,
+      "discovery_read_calls": [2525, 2147],
+      "discovery_read_bytes": [6188919, 4911229],
+      "final_durable_blake3": "b09f998503d9d7223447bcd19d06aae03221419a9f1ef8fca8a7e9559f97bdef",
+      "parent_trace_sha256": "08b05a872f36b961276586da0c6de0fc45903e169ef55cf55b66ec7c7ff7e117",
+      "candidate_trace_sha256": "a042084555257b113b38d0aa71a6a545c8b2e9e0513428132924681f67896fa4"
+    },
+    {
+      "failure_unit": 4096,
+      "retirement": "keep",
+      "policy": "grouped-memory-seal-at-1",
+      "selected_groups": 12,
+      "discovery_read_calls": [2525, 2147],
+      "discovery_read_bytes": [6188919, 4911229],
+      "final_durable_blake3": "cee10bbc6d9db5d4ec75ae86ee3f010a74b2da8ba781493e52dd01768e5360ed",
+      "parent_trace_sha256": "65d8e6b3fb2a59988ac2d1676b21513119004a827a982565c703140b954b2974",
+      "candidate_trace_sha256": "ede468d7ef9d44dcd37ffdca284e74e956fce51f3b1cd7d5e6918aa21ffff461"
+    },
+    {
+      "failure_unit": 4096,
+      "retirement": "expire",
+      "policy": "grouped",
+      "selected_groups": 12,
+      "discovery_read_calls": [2525, 2147],
+      "discovery_read_bytes": [6188919, 4911229],
+      "final_durable_blake3": "3688566b027ab88a502da69895350862617928142f90c170249bb620baf78775",
+      "parent_trace_sha256": "9c587ddbdb44d3502e7540316ad04f741c751e1d0f8e7458bbca069cf8c3f1ac",
+      "candidate_trace_sha256": "e827d9e7b6b799d95b8e8a5887a44424aa1a5e83bdc6ba6788b5830987f65512"
+    },
+    {
+      "failure_unit": 4096,
+      "retirement": "expire",
+      "policy": "grouped-memory-seal-at-1",
+      "selected_groups": 12,
+      "discovery_read_calls": [2525, 2147],
+      "discovery_read_bytes": [6188919, 4911229],
+      "final_durable_blake3": "838d6677a3764ec1d900ffeae75d0d4c694974f44fb1bc550afc50d237652bf5",
+      "parent_trace_sha256": "83eb3f4fc58099be7e95a3f7f9e2d0d2b6fbb3efdb89258fafbca7403574a2ea",
+      "candidate_trace_sha256": "97e1526d7c782c9fe1716b56c67dd6732a4b6064451156bf00eca82837edf135"
+    },
+    {
+      "failure_unit": 4096,
+      "retirement": "all",
+      "policy": "grouped",
+      "selected_groups": 12,
+      "discovery_read_calls": [2525, 2147],
+      "discovery_read_bytes": [6188919, 4911229],
+      "final_durable_blake3": "c235eeff5cc9669285555dcc651e4db25f4876a1d0eb61c16f2e0e8c1d43e58c",
+      "parent_trace_sha256": "8796b308db0e5ce23317d969bf75a4e40dedc444809cf6c0a12ec44a2024c5b9",
+      "candidate_trace_sha256": "0a300d9adae83c55ac1351908be789d2ee33e36d96a7a8759428fcdd48974748"
+    },
+    {
+      "failure_unit": 4096,
+      "retirement": "all",
+      "policy": "grouped-memory-seal-at-1",
+      "selected_groups": 12,
+      "discovery_read_calls": [2525, 2147],
+      "discovery_read_bytes": [6188919, 4911229],
+      "final_durable_blake3": "4a8421db4fb7d5722105f881472f3d410531b99b81a06529e84f990e0382b62e",
+      "parent_trace_sha256": "cfff1f18fa2bd01cf95708821cc99fd271fa485effb0f6e98c34e326a8169597",
+      "candidate_trace_sha256": "3a0ebbb9fb43663aa8701ce4474af79d9fcd125d9b525f1f5ff4af0afeec655c"
+    },
+    {
+      "failure_unit": 65536,
+      "retirement": "keep",
+      "policy": "grouped",
+      "selected_groups": 0,
+      "discovery_read_calls": [2263, 1885],
+      "discovery_read_bytes": [6158423, 4880733],
+      "final_durable_blake3": "a16ce0fd8325a73488c79d5f9866e7977cd03199802e1f7c7b4f42393825f5aa",
+      "parent_trace_sha256": "100e7493f29745f72e55a192ee7659d7e9b60a7996c08926fe99200e8364009a",
+      "candidate_trace_sha256": "819abfe2fdf6513eac0a61f30f2841f105069678d16cf26316712b9e3d1eed9e"
+    },
+    {
+      "failure_unit": 65536,
+      "retirement": "keep",
+      "policy": "grouped-memory-seal-at-1",
+      "selected_groups": 0,
+      "discovery_read_calls": [2263, 1885],
+      "discovery_read_bytes": [6158423, 4880733],
+      "final_durable_blake3": "a16ce0fd8325a73488c79d5f9866e7977cd03199802e1f7c7b4f42393825f5aa",
+      "parent_trace_sha256": "d5b4f0b06565eaf9b453058639fe6b55702cb69c90adbf6fd3d74548f849c6e7",
+      "candidate_trace_sha256": "bc9e1771ea110942c1f57c7e6d38240f8d4873fd2ee8cca2e8ac847e0d98dddf"
+    },
+    {
+      "failure_unit": 65536,
+      "retirement": "expire",
+      "policy": "grouped",
+      "selected_groups": 0,
+      "discovery_read_calls": [2263, 1885],
+      "discovery_read_bytes": [6158423, 4880733],
+      "final_durable_blake3": "0820d0660e7963c660f0148c839d4c54071e17a3c1c754049d67ded658c23f84",
+      "parent_trace_sha256": "10391e362d8d25e316e19ce05deff25ba7c0892ca65dbfc9a742adf023a706e0",
+      "candidate_trace_sha256": "4adf94f513ac154f49f81715b15b4b16e410d7c6c925f2b80bd340926e0f9d69"
+    },
+    {
+      "failure_unit": 65536,
+      "retirement": "expire",
+      "policy": "grouped-memory-seal-at-1",
+      "selected_groups": 0,
+      "discovery_read_calls": [2263, 1885],
+      "discovery_read_bytes": [6158423, 4880733],
+      "final_durable_blake3": "0820d0660e7963c660f0148c839d4c54071e17a3c1c754049d67ded658c23f84",
+      "parent_trace_sha256": "63f16db71449efce4041e81c84dbdff4bfeb5366f62c731ed6fe6c52780fb742",
+      "candidate_trace_sha256": "6ebda368c31d4332f586e1448d4a33392f59b728dceff4c971f6d9e595c6e364"
+    },
+    {
+      "failure_unit": 65536,
+      "retirement": "all",
+      "policy": "grouped",
+      "selected_groups": 0,
+      "discovery_read_calls": [2263, 1885],
+      "discovery_read_bytes": [6158423, 4880733],
+      "final_durable_blake3": "0a62c0105ede437ea1f07fecbdd3d65fe17a3f2447325c92717896ec8ffc0efb",
+      "parent_trace_sha256": "4bf5c62f86d699a6c2b2ea69ac3e05ba8307ffe31670ef8558fea320e38f861e",
+      "candidate_trace_sha256": "32f69fab7032a5ab06ed4fad3daed94563a01078dd211dea9bec968ffd5541a4"
+    },
+    {
+      "failure_unit": 65536,
+      "retirement": "all",
+      "policy": "grouped-memory-seal-at-1",
+      "selected_groups": 0,
+      "discovery_read_calls": [2263, 1885],
+      "discovery_read_bytes": [6158423, 4880733],
+      "final_durable_blake3": "0a62c0105ede437ea1f07fecbdd3d65fe17a3f2447325c92717896ec8ffc0efb",
+      "parent_trace_sha256": "3baac2c7383bf1b3715c0405bbe299e64dddd753cd70696f8b7cb6e9099eb5d7",
+      "candidate_trace_sha256": "87eff5a24c6377732bbfe8c20dafb6e04d09bbc579594d0d87c04fe92824f959"
+    }
+  ],
+  "qualification": {
+    "ctest": {
+      "raw": {
+        "passed": 13,
+        "ctest_log_sha256": "bd8172394f29628d02548d8b171f31ae6eb5d78213cfd087d1df7935b10a525b"
+      },
+      "codecs": {
+        "passed": 14,
+        "ctest_log_sha256": "73ba438c4566f4783e09e034f6a698de9f677ee4af217bf737a37d2e8016671d"
+      }
+    },
+    "windows_amd64_syntax": "passed",
+    "regression_on_parent": "refused repeated metadata reads",
+    "same_checkpoint_read_calls": {
+      "4096": [25, 22, 25, 22],
+      "65536": [10, 7, 10, 7]
+    },
+    "checkpoint_control_fields": [
+      "first",
+      "same_checkpoint",
+      "new_checkpoint",
+      "next_sample"
+    ],
+    "profitable_64_kib_fixture_published_groups": 1,
+    "zero_io_turn_difference": "The 4 KiB retained-history memory-seal case used one fewer zero-I/O controller turn."
+  }
+}

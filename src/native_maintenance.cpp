@@ -237,6 +237,8 @@ struct NativeGroupMaintenance::Impl {
   Phase phase=Phase::idle;StoreIdentity image{};NativeExtentSelection cursor{};
   bool first=true,stopped=false;unsigned pending_history=0;
   std::uint64_t scan_sequence=0,completed_sequence=0;
+  // Checked lookup pages follow successive samples of the same checkpoint.
+  std::shared_ptr<detail::PagedReadMetadata> sampling_metadata;
   std::uint64_t checkpoint_samples=0;
   bool checkpoint_loaded=false,checkpoint_due=false,checkpoint_unavailable=false,scan_revisit=false;
   std::array<NativeExtentSelection,kNativeMaxDirtyExtents> updates{};
@@ -307,6 +309,7 @@ struct NativeGroupMaintenance::Impl {
   }
   void reset_index(bool keep_relocated_samples=false) noexcept {
     work.reset();staged_groups.clear();staged_objects.clear();deferred_batch_objects.clear();
+    sampling_metadata.reset();
     staged_extents=staged_search_members=staged_scan_extents=0;
     work_batched=batch_draining=false;
     work_sampled_retry=false;work_sampled_key.reset();group_trial={};
@@ -352,6 +355,7 @@ struct NativeGroupMaintenance::Impl {
     return bytes;
   }
   void emit_batch() noexcept {
+    sampling_metadata.reset();
     batch_draining=true;
     state.search_batch_ready=true;
     phase=Phase::preparing;
@@ -606,6 +610,7 @@ struct NativeGroupMaintenance::Impl {
     }
   }
   void rank_buckets(bool indexed) {
+    sampling_metadata.reset();
     buckets.clear();
     const auto add_bands=[&](std::uint64_t id,const Feature& feature,bool retained) {
       const auto add_band=[&](Band band) {
@@ -1275,10 +1280,11 @@ struct NativeGroupMaintenance::Impl {
   }
   std::optional<detail::IndexedContentSample> next_indexed_sample(NativeFilesystemWriter& writer,
       const std::function<bool(const NativeContentToken&)>& read_payload) {
-    if(!update_count)return writer.maintenance_sample(cursor,first?ContentLookup::first:ContentLookup::after,read_payload);
+    if(!update_count)return writer.maintenance_sample(cursor,first?ContentLookup::first:ContentLookup::after,
+        read_payload,&sampling_metadata);
     if(next_update==update_count)return {};
     const auto extent=updates[next_update++];
-    return writer.maintenance_sample(extent,ContentLookup::exact,read_payload).value_or(
+    return writer.maintenance_sample(extent,ContentLookup::exact,read_payload,&sampling_metadata).value_or(
         detail::IndexedContentSample{NativeContentToken{extent},{}});
   }
   void step_indexed(NativeFilesystemWriter& writer,std::size_t maximum_members,

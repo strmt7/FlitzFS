@@ -2632,6 +2632,34 @@ void indexed_packed_short_extents() {
       <<" malformed_rejected=5 surviving_bytes_verified=true\n";
 }
 
+void indexed_sampling_lookup_reuse() {
+  for(const auto unit:{4096U,65536U}) {
+    Fixture f(unit,4,true);
+    NativeGroupMaintenance controller(*f.session);
+    const auto sample=[&] {
+      const auto prior=controller.progress().sampled_extents;
+      const auto reads=f.image->read_calls;
+      for(unsigned attempt=0;attempt<12;++attempt) {
+        const auto result=f.step(controller);
+        require(result.phase!=Phase::failed,"indexed sampling lookup failed");
+        if(result.sampled_extents==prior+1)return f.image->read_calls-reads;
+      }
+      throw std::runtime_error("indexed sampling lookup skipped the next extent");
+    };
+    const auto first=sample(),same_checkpoint=sample();
+    f.session->create_entry("directory-metadata-only",true);
+    const auto new_checkpoint=sample(),next_sample=sample();
+    require(same_checkpoint<first && next_sample<new_checkpoint,
+        "indexed samples repeated checked metadata or reused a different checkpoint");
+    const auto settled=f.finish(controller);
+    require(settled.published_groups && settled.sampled_extents>=4,
+        "indexed sampling lookup suppressed a profitable group");
+    f.verify(4);
+    std::cout<<"indexed_sampling_lookup unit="<<unit<<" first="<<first<<" same_checkpoint="<<same_checkpoint
+        <<" new_checkpoint="<<new_checkpoint<<" next_sample="<<next_sample<<" cpu_exact=1\n";
+  }
+}
+
 void indexed_changed_extent_discovery() {
   constexpr unsigned unrelated=1024, originals=8, batch=32;
   const auto independent=[](unsigned i){return data(1024,21001+73*i);};
@@ -5670,6 +5698,7 @@ int main(int argc,char** argv){try{
   } else if(argc==2 && std::string_view(argv[1])=="--profile-uneven-short-packs") {
     indexed_uneven_short_packs(false);
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-changes") {
+    indexed_sampling_lookup_reuse();
     indexed_changed_extent_discovery();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-batch") {
     batched_indexed_maintenance(BatchOutcome::accepted);

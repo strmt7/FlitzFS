@@ -361,6 +361,14 @@ read cost. Sealing reduced the modeled request count while raising read
 bytes in the matched 4 KiB partial-retirement read pass.
 [Mixed Go lifetime replay](../BENCHMARK_PROTOCOL.md#compare-grouping-and-sealing-after-partial-retirement)
 
+The next mixed replay retained checked index pages across samples of the
+same checkpoint. This saved about 1.28 MB of discovery reads at each failure
+unit with matching durable output. The complete packed comparison still
+decides publication. Measure trial preparation and final refusals
+independently from this lookup reuse when evaluating a tighter candidate
+bound.
+[Discovery phase comparison](../evidence/cloud-group-sampling-metadata-2026-12-04.json)
+
 Compare cumulative occupied bytes with peak capacity, writes, reopen
 traffic and the amount of useful work that finishes within a quiet period.
 Qualify the bounded lookup change with the installed host's foreground

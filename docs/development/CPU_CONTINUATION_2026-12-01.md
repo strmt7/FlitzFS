@@ -628,7 +628,12 @@ execution and mounted client behavior in the Windows hardware run.
    decision cuts part of the read work. Keep the 4 KiB publication arm
    and price candidate-specific rejection before preparation against
    the full publication comparator.
-   [Group decision traffic](../BENCHMARK_PROTOCOL.md#attribute-group-discovery-traffic)
+   Keep the same-checkpoint sampling comparison and the control that
+   creates a new checkpoint between samples. The controller releases the
+   lookup state when ranking begins. The mixed Go samples saved 370 reads
+   at each failure unit, and the 4 KiB arm still published twelve groups.
+   [Group decision traffic](../BENCHMARK_PROTOCOL.md#attribute-group-discovery-traffic) ·
+   [Sampling evidence](../evidence/cloud-group-sampling-metadata-2026-12-04.json)
 5. After the candidate's record membership is known, compare the current
    packed bound with zero bytes for encodable replacements and the
    smallest mandatory rebound length. The 64 KiB mixed trace ruled out

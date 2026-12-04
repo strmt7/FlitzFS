@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 163,291 lines with no pending
+coverage. The current inventory has 503 files and 163,333 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -740,6 +740,10 @@ original baseline.
 | [Matched floor screening profile](../../tests/profile_dense_rewrite.cpp) | `704733d2069d2d397a7fe82b90f870768ec4383d` | 1–811 | Expose the opt-in screen in the mixed replay while preserving the original profile. |
 | [Checked floor and above-floor controls](../../tests/test_native_group_maintenance.cpp) | `f8984fd600650a77fc3052f1b793d00993d91e4e` | 1–5,710 | Compare read traffic, verify foreground deferral and recheck after a new checkpoint. Preserve a profitable 64 KiB group and independently verify selected and held bytes. |
 | [Scoped group decision metadata](../../src/native_filesystem.cpp) | `05669e7b99c97688cc8b7c5b0445a73379b50eb1` | 1–3,179 | Use checked metadata scratch on the fresh snapshot for one group publication decision. |
+| [Indexed sampling interface](../../include/flitzfs/native_filesystem.hpp) | `1d922f4820d928514e4e6701afdd017f9ffc1228` | 1–923 | Offer the caller's checked query state for a bounded maintenance sample. |
+| [Indexed sampling query scope](../../src/native_filesystem.cpp) | `d289cfdacc8da24eb58f2769f9f5384970566cdf` | 1–3,185 | Reuse caller-owned metadata on a checked snapshot and clear it on allocation or integrity failure. |
+| [Indexed sampling window](../../src/native_maintenance.cpp) | `9d56355d04376a75e93b1ab408810dfe7f4b7337` | 1–1,789 | Keep one bounded query state through successive samples, and release it before ranking or batch preparation. [Matched evidence](../evidence/cloud-group-sampling-metadata-2026-12-04.json) |
+| [Indexed sampling checkpoint regression](../../tests/test_native_group_maintenance.cpp) | `502bbc5036d7a8ac6b3e16f0dcbb182aea93f06b` | 1–5,739 | Check warm samples on both failure units and force a fresh lookup after a namespace update before confirming the profitable group and bytes. |
 | [Group encoding floor for the checked change set](../../src/paged_store.cpp) | `07fb3dc40c1dbceb9e0d0a585c20a6dd1e2d3b16` | 1–3,761 | Price shared membership before encoding, retain the smallest rebound length across alternatives and preserve strict checked publication. |
 | [Reuse the current group member inode](../../src/native_indexed_volume.cpp) | `7240d43864a636870086eeb8cf5fda3a9fb44d25` | 1–3,701 | Reuse an inode check across consecutive member extents. Verify each member mapping and revision and retain the compacted-size comparison. |
 | [Workspace quote controls](../../tests/test_native_volume_file.cpp) | `0a1897bd927aa28ebc7d77b84e99a404fb55ac76` | 1–5,550 | Refuse a sub-unit allowance without I/O or fallback. Compare both quote amounts on the same source and retain the file path's journal and independent reopen checks. |
