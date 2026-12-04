@@ -1428,6 +1428,24 @@ roots. Interrupted selectors and allocation transitions need separate
 cuts. [Read-denial instrumentation](evidence/cloud-retirement-window-shadow-profile-2026-12-04.patch) ·
 [Read-denial evidence](evidence/cloud-retirement-window-shadow-2026-12-04.json)
 
+Run `bounded_native_volume_file_dense_session_cuts` for the composed census.
+At each modeled interruption, the test independently decodes both outer
+selector slots. For a settled map it opens each distinct selected image,
+compares its bytes and bank ranges to the diagnostic, and checks for writes
+during the census. For an unsettled map it requires a refusal before the
+diagnostic emits ranges. Use both failure units and include the paired
+ordinary control before counting distinct selector cases.
+[Interrupted dense census](evidence/cloud-dense-selector-census-2026-12-04.json)
+
+For the region quote, group mapped windows that the two steady roots leave
+unreferenced into maximal contiguous ranges. Then count fully covered groups
+at widths of one, two, four, eight and sixteen windows, aligned to the
+image's logical start. Require the one-window case to reproduce the
+read-denial counts. Compare group counts before merging adjacent groups.
+The quote measures logical coverage. Cost the allocation transitions and
+provider traffic before choosing a reclaim schedule.
+[Region width comparison](evidence/cloud-dense-retirement-region-quotes-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

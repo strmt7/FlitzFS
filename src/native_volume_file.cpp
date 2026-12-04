@@ -3,6 +3,7 @@
 #include "dense_volume_backing.hpp"
 #include "store_file.hpp"
 #include "native_volume_file_reclaimer.hpp"
+#include "paged_physical_inspection.hpp"
 #include "protected_stripe_image.hpp"
 #include <algorithm>
 #include <array>
@@ -910,6 +911,57 @@ NativeVolumeHeadView NativeVolumeFile::inspect(std::shared_ptr<StoreByteIo> exis
 }
 NativeVolumeHeadView NativeVolumeFile::inspect(const std::filesystem::path& path,std::optional<StoreIdentity> expected) {
   return inspect_recovery(path,expected).view;
+}
+void detail::PagedPhysicalInspection::visit_dense_volume_roots(std::shared_ptr<StoreByteIo> backing,
+    const DenseRootVisitor& visitor) {
+  const auto regions=NativeVolumeFile::open_regions(std::move(backing),false,{},true);
+  const auto owner=static_cast<const NativeVolumeFile::Region&>(*regions.head).owner;
+  const auto* dense=owner->dense_file;
+  if(!dense || dense->read_only_allocation_health()!=NativePackedAllocationHealth::settled)
+    fail(Error::invalid_operation,"volume root inspection requires a settled dense allocation map");
+  dense->verify_read_allocation();
+  const auto end=owner->backing->extent();
+  const auto volume=regions.selection.volume_identity;
+  std::optional<NativeVolumeSelection> alternate;
+  const auto selected=NativeVolumeHeadView::inspect_selector_impl(*regions.head,volume,false,&alternate);
+  if(selected.selection!=regions.selection)
+    fail(Error::storage_failure,"volume selection changed during root inspection");
+  if(!paired_volume_file(selected.selection.placement) || selected.selection.sealed_range ||
+      (alternate && alternate->sealed_range))
+    fail(Error::invalid_operation,"volume root inspection requires ordinary paired images");
+  const auto check_mapping=[&](std::uint64_t offset,std::uint64_t bytes) {
+    const auto begin=offset-offset%kStoreCommitUnit;
+    const auto rounded_end=(offset+bytes+kStoreCommitUnit-1)/kStoreCommitUnit*kStoreCommitUnit;
+    if(dense->mapped_bytes(begin,rounded_end-begin)!=rounded_end-begin)
+      fail(Error::corrupt,"published root references an unmapped window");
+  };
+  const auto scan=[&](const NativeVolumeSelection& selection,std::shared_ptr<StoreByteIo> region,bool current) {
+    const DensePublishedImage image{selection,image_start(selection),current};
+    const auto snapshot=NativeVolumeHeadView::open_bound_image(selection,std::move(region),true);
+    snapshot.verify_all();
+    bool checked_controls=false;
+    visit_published_roots(snapshot,[&](const auto& root,const auto& record) {
+      if(!checked_controls) {
+        check_mapping(image.logical_begin,root.layout.root_region_bytes);
+        checked_controls=true;
+      }
+      visit_record_ranges(record,[&](auto offset,auto bytes){check_mapping(image.logical_begin+offset,bytes);});
+      visitor(image,root,record);
+    });
+  };
+  scan(selected.selection,regions.image,true);
+  if(alternate) {
+    const auto begin=image_start(*alternate),capacity=alternate->storage.maximum_physical_bytes;
+    const auto visible=end>begin?(std::min)(capacity,end-begin):0;
+    scan(*alternate,std::make_shared<NativeVolumeFile::Region>(owner,begin,capacity,visible),false);
+  }
+  std::optional<NativeVolumeSelection> rechecked_alternate;
+  const auto rechecked=NativeVolumeHeadView::inspect_selector_impl(*regions.head,volume,false,&rechecked_alternate);
+  if(rechecked.selection!=selected.selection || rechecked.degraded!=selected.degraded ||
+      rechecked_alternate!=alternate || owner->backing->extent()!=end)
+    fail(Error::storage_failure,"published volume roots changed during inspection");
+  dense->verify_read_allocation();
+  owner->physical->verify_backing();
 }
 NativeVolumeFileInspection NativeVolumeFile::inspect_recovery(std::shared_ptr<StoreByteIo> existing,
     std::optional<StoreIdentity> expected) {

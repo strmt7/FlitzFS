@@ -1,0 +1,120 @@
+{
+  "date": "2026-12-04",
+  "input": "cloud-retirement-window-shadow-2026-12-04.json",
+  "slot_bytes": 65536,
+  "scope": "Logical geometry across 18 ordinary dense replays with paired steady selectors. Slots are mapped and absent from the observed root inventories that were checked by read denial. The comparison counts groups before merging neighboring groups and measures no allocator transitions.",
+  "derivation": "Retain only full fixed-width bands wholly contained in the deny set. Align each band at the start of the logical image. A contiguous range starts at any denied slot whose immediate predecessor is outside the deny set.",
+  "coalesced_windows": 1227,
+  "coalesced_contiguous_ranges": 110,
+  "fixed_group_comparisons": [
+    {
+      "width_slots": 1,
+      "windows_covered": 1227,
+      "matched_groups_before_merging": 1227
+    },
+    {
+      "width_slots": 2,
+      "windows_covered": 1180,
+      "matched_groups_before_merging": 590
+    },
+    {
+      "width_slots": 4,
+      "windows_covered": 1024,
+      "matched_groups_before_merging": 256
+    },
+    {
+      "width_slots": 8,
+      "windows_covered": 856,
+      "matched_groups_before_merging": 107
+    },
+    {
+      "width_slots": 16,
+      "windows_covered": 704,
+      "matched_groups_before_merging": 44
+    }
+  ],
+  "counts_per_case_columns": [
+    "mapped_slots",
+    "unreferenced_slots",
+    "contiguous_ranges",
+    "windows_covered_by_width_1",
+    "windows_covered_by_width_2",
+    "windows_covered_by_width_4",
+    "windows_covered_by_width_8",
+    "windows_covered_by_width_16"
+  ],
+  "cases": [
+    {
+      "case": "go.4096.all.grouped",
+      "counts": [79, 50, 10, 50, 42, 36, 32, 32]
+    },
+    {
+      "case": "go.4096.expire.grouped",
+      "counts": [68, 44, 6, 44, 40, 36, 32, 32]
+    },
+    {
+      "case": "go.4096.keep.grouped",
+      "counts": [56, 37, 1, 37, 36, 32, 24, 16]
+    },
+    {
+      "case": "go.65536.all.grouped",
+      "counts": [158, 112, 11, 112, 112, 88, 64, 48]
+    },
+    {
+      "case": "go.65536.expire.grouped",
+      "counts": [122, 86, 6, 86, 86, 72, 56, 48]
+    },
+    {
+      "case": "go.65536.keep.grouped",
+      "counts": [86, 62, 1, 62, 62, 60, 56, 48]
+    },
+    {
+      "case": "postgres.4096",
+      "counts": [61, 47, 2, 47, 46, 44, 40, 32]
+    },
+    {
+      "case": "postgres.65536",
+      "counts": [98, 76, 2, 76, 76, 72, 64, 48]
+    },
+    {
+      "case": "spread-pilot.4096.earlier.local",
+      "counts": [79, 50, 10, 50, 42, 36, 32, 32]
+    },
+    {
+      "case": "spread-pilot.4096.earlier.spread",
+      "counts": [85, 53, 11, 53, 42, 40, 40, 32]
+    },
+    {
+      "case": "spread-pilot.4096.expire.local",
+      "counts": [68, 44, 6, 44, 40, 36, 32, 32]
+    },
+    {
+      "case": "spread-pilot.4096.expire.spread",
+      "counts": [73, 47, 6, 47, 40, 40, 40, 32]
+    },
+    {
+      "case": "spread-pilot.65536.earlier.local",
+      "counts": [158, 112, 11, 112, 112, 88, 64, 48]
+    },
+    {
+      "case": "spread-pilot.65536.earlier.spread",
+      "counts": [158, 108, 11, 108, 108, 84, 64, 48]
+    },
+    {
+      "case": "spread-pilot.65536.expire.local",
+      "counts": [122, 86, 6, 86, 86, 72, 56, 48]
+    },
+    {
+      "case": "spread-pilot.65536.expire.spread",
+      "counts": [122, 82, 6, 82, 82, 68, 56, 48]
+    },
+    {
+      "case": "sqlite.4096",
+      "counts": [68, 55, 2, 55, 52, 48, 40, 32]
+    },
+    {
+      "case": "sqlite.65536",
+      "counts": [98, 76, 2, 76, 76, 72, 64, 48]
+    }
+  ]
+}

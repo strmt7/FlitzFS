@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "cd63f19349fb40f69cb322c9bf23a606a8a3e31d",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_volume_file.hpp": "1fca309d3aaa811cbb8423a61aaa193ea4900f1a",
+    "include/flitzfs/volume_head.hpp": "9401c042c6a29b3f5bff3ca1534771e5008bf508",
+    "src/native_volume_file.cpp": "fbe1234431573ca3c693127f61d9f061de013c86",
+    "src/paged_physical_inspection.hpp": "02efa27ca1d270b72da180627b41bb95f7d7b08d",
+    "src/volume_head.cpp": "15e56cde459fa2efb9d45f963cfb352b815f4fea",
+    "tests/test_native_volume_file.cpp": "9faa876d1cdb4491dc2f2a5fb7e678222f175ef5"
+  },
+  "scope": "Ordinary dense RAM-backed volume images. The diagnostic audits both intact outer selectors, both distinct inner paged roots when present, and the mapped allocator windows. Sealed imagery and physical device power loss are outside this model.",
+  "oracle": "Read each outer selector in isolation, open its image bytes separately and compare independently reconstructed failure-unit reachability and acknowledged payloads with the diagnostic. Refuse unsettled allocation before emitting ranges. Continue ordinary writable restart and readback after the diagnostic.",
+  "interrupted_cases": 534,
+  "controls": 2,
+  "counts_columns": [
+    "failure_unit_bytes",
+    "settled_censuses_including_controls",
+    "distinct_outer_selector_cases",
+    "unsettled_map_refusals"
+  ],
+  "counts": [
+    [4096, 180, 4, 16],
+    [65536, 324, 4, 16]
+  ],
+  "qualification": {
+    "codecs": {
+      "focused_tests_passed": 13,
+      "final_cut_matrix_sha256": "2be3a34011ec548e11e4ca8bb17a746b7fc8d6f62279b7828d677d52d5865d13",
+      "regression_sha256": "af6cfa665766c140e1e2cf2faaaa19c9f814e492b8869c67ec8de4c66f9f9bcf"
+    },
+    "raw": {
+      "focused_tests_passed": 13,
+      "final_cut_matrix_sha256": "d26614d8914c5a48f465fbdf201495f6dfced0b8236193832b398a4fe27850c8",
+      "regression_sha256": "741a9a785888552c22179d1172f387a487139a03ff6c7b97fe554cb00b52d631"
+    },
+    "windows_amd64_mingw_syntax": "passed"
+  }
+}

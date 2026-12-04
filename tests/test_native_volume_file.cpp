@@ -3992,9 +3992,62 @@ void dense_seal_workspace_alignment() {
       <<" available_input_bytes="<<*charged->available_input_bytes<<'\n';
 }
 
+enum class DenseSelectorCensus { single, distinct, unsettled };
+
+DenseSelectorCensus check_dense_selector_census(const std::shared_ptr<Ram>& durable,
+    const NativeVolumeSelection& selected,std::span<const std::byte> expected,std::uint32_t unit) {
+  const auto allocation=detail::DenseVolumeBacking::open(durable,false,true);
+  const auto writes=durable->writes,flushes=durable->flushes;
+  using detail::PagedPhysicalInspection;
+  if(allocation->read_only_allocation_health()!=NativePackedAllocationHealth::settled) {
+    bool reported=false,refused=false;
+    try {
+      PagedPhysicalInspection::visit_dense_volume_roots(durable,[&](const auto&,const auto&,const auto&){reported=true;});
+    }catch(const NativeFsError& error) {
+      refused=error.code()==NativeFsErrorCode::invalid_operation;
+    }
+    require(refused && !reported,"unsettled allocation emitted a published root range");
+    require(durable->writes==writes && durable->flushes==flushes,"unsettled volume census wrote during inspection");
+    return DenseSelectorCensus::unsettled;
+  }
+  Bytes header(kVolumeHeadBytes);
+  allocation->read_exact(0,header);
+  const auto slots=inspect_selector_slots(header,selected.volume_identity);
+  std::array<FailureUnits,2> expected_units,observed_units;
+  for(const auto& slot:slots) {
+    if(!slot)continue;
+    require(slot->epoch==1 || slot->epoch==2,"dense cut selected an unexpected epoch");
+    auto& units=expected_units[slot->epoch-1];
+    if(!units.empty())continue;
+    const auto start=paired_image_start(*slot),capacity=slot->storage.maximum_physical_bytes;
+    Bytes bytes(allocation->allocated_extent(start,capacity));
+    allocation->read_exact(start,bytes);
+    const auto view=NativeFilesystemSnapshot::open_image(image(std::move(bytes),unit),slot->storage);
+    units=checked_image_units(view,*slot,unit);
+    require(std::ranges::equal(view.read("payload",0,50000),expected) &&
+        view.read("witness",0,1000)==witness_bytes,"independent dense selector image lost acknowledged bytes");
+  }
+  PagedPhysicalInspection::visit_dense_volume_roots(durable,[&](const auto& observed,const auto& root,const auto& record) {
+    const auto& selection=observed.selection;
+    require((selection.epoch==1 || selection.epoch==2) && observed.selected==(selection==selected) &&
+        observed.logical_begin==paired_image_start(selection) && root.selected,
+        "published volume census mixed distinct selectors or paged roots");
+    auto& units=observed_units[selection.epoch-1];
+    const auto capacity=selection.storage.maximum_physical_bytes;
+    add_image_units(units,observed.logical_begin,capacity,unit,0,root.layout.root_region_bytes,false);
+    PagedPhysicalInspection::visit_record_ranges(record,[&](auto offset,auto length) {
+      add_image_units(units,observed.logical_begin,capacity,unit,offset,length,false);
+    });
+  });
+  require(observed_units==expected_units,"published volume census disagreed with the independent selector slots");
+  require(durable->writes==writes && durable->flushes==flushes,"published volume census wrote during inspection");
+  return !expected_units[0].empty() && !expected_units[1].empty()?DenseSelectorCensus::distinct:DenseSelectorCensus::single;
+}
+
 void dense_session_cuts() {
   unsigned interrupted=0;
   for(const auto unit:{4096U,65536U}) {
+    unsigned dual_selectors=0,settled=0,unsettled=0;
     auto seed=empty(unit);
     Bytes expected;
     {
@@ -4022,13 +4075,19 @@ void dense_session_cuts() {
       }
       if(cut)require(file->calls>file->fail_at,"dense candidate did not reach the requested failure cut");
       auto durable=image(file->stable,unit);
+      NativeVolumeSelection selected;
       {
         const auto reader=NativeVolumeFile::inspect(durable,id(90));
+        selected=reader.info().selection;
         require((reader.info().selection.epoch==1 || reader.info().selection.epoch==2) &&
             reader.filesystem().read("payload",0,50000)==expected &&
             reader.filesystem().read("witness",0,1000)==witness_bytes,
             "dense recovery lost acknowledged bytes during image publication");
       }
+      const auto census=check_dense_selector_census(durable,selected,expected,unit);
+      settled+=census!=DenseSelectorCensus::unsettled;
+      dual_selectors+=census==DenseSelectorCensus::distinct;
+      unsettled+=census==DenseSelectorCensus::unsettled;
       {
         auto resumed=NativeVolumeFile::resume(durable,id(90),raw);
         const auto replacement=data(expected.size(),492);
@@ -4046,7 +4105,10 @@ void dense_session_cuts() {
         (void)rotate(at,failure);
         ++interrupted;
       }
+    require(dual_selectors && settled && unsettled,"dense cut matrix missed a selector or allocation transition");
     std::cout<<"dense_session_cuts unit="<<unit<<" boundaries="<<operations<<'\n';
+    std::cout<<"dense_volume_census unit="<<unit<<" checked="<<settled<<" both_selectors="<<dual_selectors
+        <<" unsettled_refusals="<<unsettled<<" exact_cpu_reads=1 writes=0\n";
   }
   std::cout<<"dense_session_interruption_cases "<<interrupted<<'\n';
 }

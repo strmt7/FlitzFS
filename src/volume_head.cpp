@@ -119,7 +119,9 @@ std::optional<NativeVolumeSelection> decoded(std::span<const std::byte> b,unsign
   return s;
 }
 struct Loaded {NativeVolumeHeadInfo info;std::size_t slot_bytes;unsigned selected_slot;};
-Loaded load(const StoreByteIo& io,std::optional<StoreIdentity> expected,bool allow_unreadable_peer=false) {
+Loaded load(const StoreByteIo& io,std::optional<StoreIdentity> expected,bool allow_unreadable_peer=false,
+    std::optional<NativeVolumeSelection>* alternate=nullptr) {
+  if(alternate)alternate->reset();
   if(expected && zero(*expected))fail(Code::invalid_operation,"missing expected volume identity");
   const auto extent=io.extent();
   if(extent<2*minimum_slot_bytes || extent>kVolumeHeadBytes || (extent&(extent-1)))
@@ -152,6 +154,7 @@ Loaded load(const StoreByteIo& io,std::optional<StoreIdentity> expected,bool all
       n.epoch-o.epoch!=1||n.parent_identity!=o.image_identity||
       n.parent_checkpoint<o.minimum_checkpoint||n.namespace_sequence<o.namespace_sequence)
     fail(Code::corrupt,"volume head transition is not a bound successor");
+  if(alternate)*alternate=o;
   return {{n,true},slot_bytes,newer};
 }
 void admit_binding(const NativeVolumeSelection& selected,const NativeFilesystemSnapshot& image,
@@ -201,8 +204,8 @@ NativeVolumeHeadInfo NativeVolumeHeadView::inspect_selector(const StoreByteIo& h
   return inspect_selector_impl(head,expected,true);
 }
 NativeVolumeHeadInfo NativeVolumeHeadView::inspect_selector_impl(const StoreByteIo& head,
-    std::optional<StoreIdentity> expected,bool allow_unreadable_peer) {
-  try{return load(head,expected,allow_unreadable_peer).info;}
+    std::optional<StoreIdentity> expected,bool allow_unreadable_peer,std::optional<NativeVolumeSelection>* alternate) {
+  try{return load(head,expected,allow_unreadable_peer,alternate).info;}
   catch(const std::bad_alloc&){fail(Code::limit,"volume selector allocation");}
   catch(const NativeFsError&){throw;}
   catch(const std::exception&){fail(Code::storage_failure,"volume selector read failed");}

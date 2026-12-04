@@ -473,6 +473,22 @@ the denial test across interrupted root and outer-selector transitions,
 and account for unretired ranges in the allocation map.
 [Read-denial shadow](../evidence/cloud-retirement-window-shadow-2026-12-04.json)
 
+The dense census now follows both intact outer selectors through their
+published paged roots and verifies all referenced windows in the allocator.
+Across 534 modeled interruption cases, eight retained two distinct
+published images and 32 had unsettled allocation. The diagnostic matched
+independent per-slot CPU readback and range coverage in every settled case.
+It refused unsettled maps before reporting any windows.
+[Interrupted dense census](../evidence/cloud-dense-selector-census-2026-12-04.json)
+
+A geometry-only comparison of the 18 steady replays found 1,227 candidate
+windows in 110 contiguous logical ranges. Fixed 256 KiB groups covered
+1,024 windows, and fixed 1 MiB groups covered 704. Evaluate coalesced
+ranges under an explicit per-turn work budget before designing fixed bands.
+Price allocation directory work, verification, boundary padding and the
+physical position of the holes on the same operation trace.
+[Region width comparison](../evidence/cloud-dense-retirement-region-quotes-2026-12-04.json)
+
 Run the next experiment without adding a format capability. Record the
 protected size and reachability interval of each copied record and the
 last retained checkpoint to reference it. Include a shared base once per

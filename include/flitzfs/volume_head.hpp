@@ -78,9 +78,10 @@ class NativeVolumeHeadView final {
   friend class NativeVolumeHeadWriter;
   friend class NativeVolumeFile;
   friend class detail::NativeVolumeFileReclaimer;
+  friend class detail::PagedPhysicalInspection;
   void admit_writable_provider(const StoreByteIo&) const;
   static NativeVolumeHeadInfo inspect_selector_impl(const StoreByteIo&,std::optional<StoreIdentity>,
-      bool allow_unreadable_peer);
+      bool allow_unreadable_peer,std::optional<NativeVolumeSelection>* alternate=nullptr);
   // Reclamation requires both complete slots to match the retained selection.
   static void verify_paired_file_selection(const StoreByteIo&,const NativeVolumeSelection&);
   static NativeFilesystemSnapshot open_bound_image(const NativeVolumeSelection&,std::shared_ptr<StoreByteIo>,

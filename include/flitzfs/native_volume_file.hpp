@@ -219,6 +219,7 @@ class NativeVolumeFile final {
   friend class WinFspNativeWritable;
   friend class WinFspVolumeAttachment;
   friend class detail::NativeVolumeFileReclaimer;
+  friend class detail::PagedPhysicalInspection;
   struct Owner;
   struct Region;
   struct CatalogRanges;
