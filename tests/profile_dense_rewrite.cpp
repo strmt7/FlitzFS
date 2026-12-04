@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <functional>
 #include <iostream>
 #include <map>
 #include <optional>
@@ -396,7 +397,8 @@ NativeMaintenanceProgress discover_groups(NativeFileSession& session,bool* settl
 
 enum class SealWorkspace {file,required_memory,trial_memory};
 void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared_ptr<DenseTailRam>& backing,
-    std::string_view label,SealWorkspace workspace=SealWorkspace::file) {
+    std::string_view label,SealWorkspace workspace=SealWorkspace::file,
+    const std::function<void()>& release_reader={}) {
   const auto scratch=workspace==SealWorkspace::file?detail::NativeSealScratchOffer{}:
       detail::NativeSealScratchOffer{private_workspace_allowance,offer_profile_scratch};
   const Io before_price(*backing);
@@ -429,9 +431,17 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
   if(workspace==SealWorkspace::trial_memory &&
       (!estimate || !estimate->staging_file_bound || !estimate->funding || !estimate->funding->funded())) {
     std::cout<<"scheduled_seal offered=0 memory_leases=0 published=0\n";
+    if(release_reader)release_reader();
     return;
   }
   const auto prior_settlement=scratch.bytes?session.optimization_info().settled_input_bytes:std::nullopt;
+  Settlement held;
+  if(release_reader) {
+    const Io before_held(*backing);
+    held=settle(session,Mode::include_cold,identity,*backing,scratch);
+    print_settlement(held,"lifetime_seal_held",before_held,*backing);
+    release_reader();
+  }
   const Io before_quiescent(*backing);
   const auto quiescent=settle(session,Mode::include_cold,identity,*backing,scratch);
   print_settlement(quiescent,label,before_quiescent,*backing);
@@ -442,7 +452,7 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
         "memory workspace seal did not complete exactly once");
   if(workspace==SealWorkspace::trial_memory)
     std::cout<<"scheduled_seal offered=1 memory_leases="<<workspace_io.leases
-        <<" published="<<quiescent.published<<" sealed="<<quiescent.sealed<<'\n';
+        <<" published="<<held.published+quiescent.published<<" sealed="<<quiescent.sealed<<'\n';
   if(scratch.bytes && workspace_io.leases) {
     const auto settled=session.optimization_info().settled_input_bytes;
     require(workspace_io.leases==1 && workspace_io.retired==1 && estimate &&
@@ -456,7 +466,8 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
         <<" flush_calls="<<workspace_io.fences<<" charged_input_bytes="<<*settled-*prior_settlement<<'\n';
   }
   if(quiescent.sealed && estimate && (!scratch.bytes || workspace_io.leases)) {
-    require(estimate->staging_file_bound && quiescent.maximum_extent<=*estimate->staging_file_bound,
+    const auto peak=(std::max)(held.maximum_extent,quiescent.maximum_extent);
+    require(estimate->staging_file_bound && peak<=*estimate->staging_file_bound,
         "sealed staging crossed the dense footprint bound");
     const auto settled=session.dense_file_space();
     if(settled && !settled->interior_reusable_bytes && !settled->retired_tail_bytes)
@@ -471,7 +482,7 @@ struct ReopenTrace {
   std::optional<unsigned> memory_seal_cycle;
   std::vector<std::string_view> spread_files;
   bool sequenced=false,learning=false,report_locality=false,handle_ranges=false,floor_screen=false,pack_floor_screen=false;
-  bool automatic_pack_floor=false;
+  bool automatic_pack_floor=false,hold_seal=false;
 };
 
 ReopenTrace reopen_trace(std::string_view edits) {
@@ -607,8 +618,23 @@ void replay_lifetime(const NamedCorpusFixture& corpus,
       }
       if(trace.cycles>1 && recurring_file_seal)
         settle_cold(session,identity,backing,"lifetime_quiet_settlement");
-      if(trace.memory_seal_cycle==cycle+1)
-        settle_cold(session,identity,backing,"lifetime_quiet_settlement",SealWorkspace::trial_memory);
+      if(trace.memory_seal_cycle==cycle+1) {
+        if(trace.hold_seal) {
+          const Io before_open(*backing);
+          auto reader=std::optional{session.snapshot()};
+          std::cout<<"lifetime_seal_held_open cycle="<<cycle+1;
+          before_open.report(*backing);
+          std::cout<<'\n';
+          settle_cold(session,identity,backing,"lifetime_quiet_settlement",SealWorkspace::trial_memory,[&] {
+            const Io before_read(*backing);
+            check_exact(corpus,*reader,expected,retired_prefix);
+            std::cout<<"lifetime_seal_held_read cycle="<<cycle+1;
+            before_read.report(*backing);
+            std::cout<<'\n';
+            reader.reset();
+          });
+        } else settle_cold(session,identity,backing,"lifetime_quiet_settlement",SealWorkspace::trial_memory);
+      }
       if(trace.learning)trace_scrub(session,*backing,cycle+1,false);
     }
     if(trace.cycles>1) {
@@ -800,8 +826,13 @@ int main(int argc,char** argv) {
       trace.memory_seal_cycle=cycle;
     }
     if(argc>=9) {
-      const auto option=std::string_view(argv[8]);
+      auto option=std::string_view(argv[8]);
       require(trace.cycles>1,"trace options require multiple reopen cycles");
+      if(option=="repeat-held" || option=="spread-held") {
+        require(trace.memory_seal_cycle && *trace.memory_seal_cycle,"holding a reader requires an active seal offer");
+        trace.hold_seal=true;
+        option.remove_suffix(std::string_view("-held").size());
+      }
       if(option=="spread") {
         require(trace.sequenced && argc>9,"spread requires an edit sequence and at least one additional file");
         trace.spread_files.assign(argv+9,argv+argc);

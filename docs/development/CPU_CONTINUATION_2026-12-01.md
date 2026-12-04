@@ -1118,11 +1118,15 @@ Before enabling automatic retirement, implement these steps.
     the three quiet Go tails. None improved the eight-sample size sum
     against the best early offer when edits continued. Use the observed
     locality and measured owner write cost with any quiet-period trigger.
-    Match early and late offsets with closing and retained readers on
-    a separate trace.
+    The matched late offers also published with an earlier reader still
+    holding the mirrored image. Retirement finished after it released.
+    The retained file charged 1,472–2,752 KiB above the drained EOF across
+    the 12 trials, with identical seal writes and fences. Use the duration
+    of that excess when estimating the benefit of the next quiet interval.
     [Per-reopen locality and backing work](../BENCHMARK_PROTOCOL.md#hold-edit-bytes-constant-while-changing-file-locality)
     · [Eight-cycle results](../evidence/cloud-settled-tail-edit-locality-2026-12-04.json)
     · [Later offer results](../evidence/cloud-late-seal-offer-2026-12-04.json)
+    · [Retained reader and size-time evidence](../evidence/cloud-cold-seal-held-reader-2026-12-04.json)
 25. Use bounded seal footprint quotes in future timing trials when the
     caller owns a limited opportunity. Apply one visit allowance to the
     source and advice counts. Record when a quote cannot finish and

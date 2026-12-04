@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "662952746fe2e62cbca5984fd3012669ad41b17d",
+  "source_git_blobs": {
+    "tests/profile_dense_rewrite.cpp": "cda406a44d667cf0e6cb35656d29732580ea061a",
+    "tools/dev/build_frozen_corpus.py": "ddea5355bfbed3c4042e94de424e46f740ab3948"
+  },
+  "go_fixture_sha256": "e81fbb61ba57ea6a8607846925e1d3d5e4ca572ece648b6f5a496e9a561254c5",
+  "prior_replay": "cloud-late-seal-offer-2026-12-04.json",
+  "method": "Repeat the exact eight-cycle Go cases. A snapshot of the mirrored image stays open while a single private-memory seal publishes at cycle four or five. Keep the old view through the first pinned retirement, verify its files, release it and complete retirement. Compare owner traffic, peak extent, selected extent, exact bytes and fresh readback to the unpinned run.",
+  "controls": {
+    "exact_held_and_selected_cases": 12,
+    "cases_pinned_after_seal_publication": 12,
+    "matched_peak_settled_footprint_owner_writes_and_fences": 12,
+    "unchanged_unpinned_report_is_byte_identical": true,
+    "rejects_held_option_without_seal": true,
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202.",
+    "sorted_log_hash_manifest_sha256": "b47123029428786861f88a76fd39b90606fe82bb327b1888dea008ab6668a973"
+  },
+  "columns": ["failure_unit_bytes", "locality", "tail", "seal_cycle", "held_eof_bytes", "drained_eof_bytes", "held_only_bytes", "reader_open_bytes", "explicit_old_view_verification_bytes"],
+  "rows": [
+    [4096, "repeat", "quiet", 4, 3735552, 1572864, 2162688, 57900, 8903117],
+    [4096, "repeat", "quiet", 5, 3735552, 1572864, 2162688, 57900, 8903117],
+    [4096, "repeat", "active", 4, 3735552, 1572864, 2162688, 57900, 8903117],
+    [4096, "repeat", "active", 5, 4390912, 1572864, 2818048, 57900, 8903117],
+    [4096, "spread", "quiet", 4, 3080192, 1572864, 1507328, 57900, 8918765],
+    [4096, "spread", "quiet", 5, 3080192, 1572864, 1507328, 57900, 8918765],
+    [4096, "spread", "active", 4, 3080192, 1572864, 1507328, 57900, 8918765],
+    [4096, "spread", "active", 5, 3866624, 1572864, 2293760, 57900, 8960312],
+    [65536, "repeat", "quiet", 4, 3604480, 2031616, 1572864, 57900, 8894318],
+    [65536, "repeat", "quiet", 5, 3604480, 2031616, 1572864, 57900, 8894318],
+    [65536, "repeat", "active", 4, 3604480, 2031616, 1572864, 57900, 8894318],
+    [65536, "repeat", "active", 5, 4653056, 2031616, 2621440, 57900, 8903117]
+  ],
+  "quiet_tail_break_even": {
+    "rule": "Divide held EOF minus steady mirror EOF by steady mirror EOF minus drained EOF. The result is the required duration of released quiet time per unit of held time before the occupied byte-time breaks even. Both seal positions have identical quiet-tail results.",
+    "columns": ["failure_unit_bytes", "locality", "mirror_eof_bytes", "minimum_released_time_per_held_time"],
+    "rows": [[4096, "repeat", 2686976, "16/17"], [4096, "spread", 2031616, "16/7"], [65536, "repeat", 2097152, "23"]]
+  },
+  "scope": "The ratio is a modeled quiet-space comparison. It omits write cost, installed-device latency and future edits. The temporary EOF is measured in the CPU RAM provider. The actual duration of reader retention must come from an installed trace."
+}

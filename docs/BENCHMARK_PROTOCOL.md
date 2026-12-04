@@ -1252,6 +1252,26 @@ owner writes for repeated 4 KiB edits and used more writes for spread
 workload uncertainty in the next admission comparison.
 [Later offer results](evidence/cloud-late-seal-offer-2026-12-04.json)
 
+### Account for a reader retained through seal publication
+
+Repeat the eight-cycle expanded Go trace with `repeat-held` or
+`spread-held` in place of `repeat` or `spread`. Use the same `prior/`
+retirement and offer the same private seal at cycle 4 or 5. Keep the
+current snapshot alive through publication, independently verify its file
+contents, then release it and finish retirement. Compare the held and
+drained EOFs. Record the extra snapshot-open and verification reads
+separately from the owner work of the seal.
+
+For a quiet tail, compare time-weighted occupied bytes with the matching
+mirror. If the held EOF is above the mirror and the drained EOF is below
+it, divide the temporary excess by the steady saving. The result is the
+minimum ratio of time after reader release to time held for the modeled
+space-time gain. The three Go controls measured 16/17, 16/7 and 23 for
+4 KiB repeated, 4 KiB spread and 64 KiB repeated edits respectively.
+Use observed reader lifetimes and separately price backing writes before
+using the ratio for scheduling.
+[Retained reader and size-time evidence](evidence/cloud-cold-seal-held-reader-2026-12-04.json)
+
 ### Check the work limit for a dense seal quote
 
 Call `estimate_dense_seal_footprint(workspace_bytes, maximum_run_visits)`
