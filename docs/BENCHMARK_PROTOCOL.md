@@ -1462,6 +1462,14 @@ retirement batches and run the independent CPU reopen.
 [Shared-pin patch](evidence/cloud-retirement-shared-pin-profile-2026-12-04.patch) ·
 [Prototype evidence](evidence/cloud-retirement-interior-replay-2026-12-04.json)
 
+For the allocator quote comparison, apply the quote patch to the interior
+retirement prototype. Before retiring a range, require a quote within
+128 work units and count backing calls. Refuse an uncommitted allocation
+map and reprice after the fence. Compare the quoted mapped retirement to
+the settled map and the packed EOF floor to the measured EOF after tail
+packing completes. [Quote instrumentation](evidence/cloud-dense-interior-quote-profile-2026-12-04.patch) ·
+[Interior quote evidence](evidence/cloud-dense-interior-quote-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

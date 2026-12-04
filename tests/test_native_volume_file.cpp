@@ -4125,10 +4125,19 @@ void dense_tail_retirement() {
     dense->write_exact(0,live);
     dense->write_exact(24*unit,witness);
     dense->flush();
+    const std::array ranges{detail::DenseLogicalRange{unit,2*unit},detail::DenseLogicalRange{10*unit,unit}};
+    const std::array overlap{detail::DenseLogicalRange{unit,2*unit},detail::DenseLogicalRange{2*unit,unit}};
+    const auto quote_reads=source->bytes.read_calls,quote_calls=source->bytes.calls;
+    const auto interior=dense->estimate_interior_reclaim(ranges,3);
+    require(interior==detail::DenseInteriorReclaimQuote{11*unit,2*unit,9*unit} &&
+        !dense->estimate_interior_reclaim(ranges,2) && !dense->estimate_interior_reclaim(overlap,8) &&
+        source->bytes.read_calls==quote_reads && source->bytes.calls==quote_calls,
+        "interior quote lost exact mapped bytes, work admission or provider isolation");
     dense->reclaim_range(unit,2*unit);
     require(!dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,5*unit+1),
         "uncommitted retirement was priced as settled");
     require(!dense->tail_work_pending(unit),"uncommitted directory retirement authorized physical reuse");
+    require(!dense->estimate_interior_reclaim(ranges,3),"interior quote accepted an uncommitted allocation map");
     dense->flush();
     const auto space=dense->file_space();
     require(space.file_end==11*unit && space.owned_payload_bytes==5*unit &&

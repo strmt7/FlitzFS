@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 163,779 lines with no pending
+coverage. The current inventory has 503 files and 163,820 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -689,6 +689,9 @@ original baseline.
 | [Dense published image visitor](../../src/paged_physical_inspection.hpp) | `02efa27ca1d270b72da180627b41bb95f7d7b08d` | 1–69 | Bind each paged record to its checked enclosing image and logical offset in the dense file. |
 | [Dense volume root composition](../../src/native_volume_file.cpp) | `fbe1234431573ca3c693127f61d9f061de013c86` | 1–1,066 | Walk both validated selectors, check mapping of every required window and recheck selectors and allocation metadata under the read lease. |
 | [Dense interrupted selector census](../../tests/test_native_volume_file.cpp) | `9faa876d1cdb4491dc2f2a5fb7e678222f175ef5` | 1–5,652 | Compare both images against independently decoded selector slots and replica geometry at each settled cut. Require an early refusal when allocation is unsettled. |
+| [Interior allocation quote contract](../../src/dense_volume_backing.hpp) | `4df6aa00403ecf1c18bcc585e79f5b93336621a1` | 1–115 | Return mapped retirement and a packed geometry floor from ordered logical ranges under an explicit work budget. |
+| [Bounded interior allocation quote](../../src/dense_volume_backing.cpp) | `3f2692b690e44753667efba94de00d8d97baebbc` | 1–1,470 | Reuse the settled map and bounded run counter. Refuse overlapping ranges, exhausted work and pending allocation changes without provider I/O. |
+| [Interior quote controls](../../tests/test_native_volume_file.cpp) | `d1b87791a746db053cfbd1c7c5e7c540d0e324db` | 1–5,661 | Check a mapped range and a hole, budget exhaustion, overlaps and refusal before the allocation fence. |
 | [Indexed footprint dispatch](../../src/native_filesystem.cpp) | `d6a0d83c68f582236270ccb8c9fd4e739409d514` | 1–3,148 | Route the internal indexed observer to the selected paged snapshot. |
 | [Dense mapped byte contract](../../src/dense_volume_backing.hpp) | `c6c1d06a9c348e2c20ed7faab3897b43ee9570d5` | 1–59 | Expose read-only accounting for a bounded aligned range. |
 | [Dense mapped byte accounting](../../src/dense_volume_backing.cpp) | `9bdf2c959815f6c8d778b283012742b1bed7de3b` | 1–1,269 | Sum occupied logical slots on a settled map using the existing gap count on the selected range. |

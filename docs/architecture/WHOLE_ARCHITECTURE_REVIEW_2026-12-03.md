@@ -499,11 +499,17 @@ control kept both native snapshots on one allocator through successive
 retirement batches and checked both readers after every batch.
 [Interior retirement and restart results](../evidence/cloud-retirement-interior-replay-2026-12-04.json)
 
-Test a bounded quote in the serialized writer before changing automatic
-reclamation. It should combine the full set of durable roots and tracked
-reader pins with current allocator ownership. Compare the local EOF bound
-to the next foreground reserve and keep whole-image rotation available
-when reclaiming the remaining space justifies its write cost. Exercise an
+The allocator now quotes mapped retirement and the minimum packed EOF
+under a shared budget for input ranges and map runs. It returns an
+estimate only from settled allocator state. In the CPU replay, the quote
+matched the retired slots and final packed EOF in all 18 cases. Repeating
+the quote after the retirement fence charged zero mapped bytes for those
+ranges. [Interior quote evidence](../evidence/cloud-dense-interior-quote-2026-12-04.json)
+
+Test the quote in the serialized writer with the full set of durable roots
+and tracked reader pins before changing automatic reclamation. Compare its
+local EOF floor to the next foreground reserve. Keep whole-image rotation
+available when reclaiming the remaining space justifies its write cost. Exercise an
 unknown pin, a changed checkpoint and an interrupted map before considering
 admission of a live candidate.
 

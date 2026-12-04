@@ -7,6 +7,10 @@ namespace flitzfs::detail {
 struct DenseLogicalRange {
   std::uint64_t offset, bytes;
 };
+struct DenseInteriorReclaimQuote {
+  std::uint64_t current_file_bytes, retired_mapped_bytes, minimum_packed_file_bytes;
+  bool operator==(const DenseInteriorReclaimQuote&) const = default;
+};
 struct DenseSealCandidate {
   std::uint64_t sealed_bytes,staging_bytes;
 };
@@ -82,6 +86,13 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo {
   /// @return In-place estimate, or empty for an unsettled or unavailable map.
   std::optional<NativeDenseAppendEstimate> estimate_append(DenseLogicalRange source,std::uint64_t current_end,
       std::uint64_t required_end,std::uint64_t maximum_run_visits) const;
+  /// Price interior retirement using the current settled allocator map without provider I/O.
+  /// @param[in] ranges Ordered, disjoint, aligned logical ranges supplied by the owning filesystem.
+  /// @param[in] maximum_work Shared budget for inspecting input ranges and visiting allocation runs.
+  /// @return Reclaimed mapped bytes and the geometry floor after complete packing, or no quote.
+  /// The owner must independently establish reachability and revalidate the state before any write.
+  std::optional<DenseInteriorReclaimQuote> estimate_interior_reclaim(std::span<const DenseLogicalRange> ranges,
+      std::uint64_t maximum_work) const;
   // A contiguous suffix contained in one mapped run and physical directory.
   std::uint64_t trailing_run_start(std::uint64_t begin, std::uint64_t end) const;
   void admit_range_write(std::uint64_t projected, std::uint64_t additional) override;

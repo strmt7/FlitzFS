@@ -1,0 +1,51 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -437,14 +437,2 @@
+-    std::optional<std::uint64_t> begin;
+-    std::uint64_t end=0;
+-    const auto retire_run=[&] {
+-      if(!begin)return;
+-      dense->reclaim_range(*begin,end-*begin);
+-      ++ranges;
+-      begin.reset();
+-    };
+-    // Collect only mapped slots from this independently reopened copy.
+-    std::vector<std::uint64_t> present;
+-    for(const auto window:vacant)
+-      if(dense->mapped_bytes(window*kStoreCommitUnit,kStoreCommitUnit))present.push_back(window);
+-    retired=present.size()*kStoreCommitUnit;
+-    for(const auto window:present) {
++    std::vector<detail::DenseLogicalRange> present;
++    for(const auto window:vacant) {
+@@ -452,3 +440,19 @@
+-      if(begin && at!=end)retire_run();
+-      if(!begin)begin=at;
+-      end=at+kStoreCommitUnit;
++      if(!dense->mapped_bytes(at,kStoreCommitUnit))continue;
++      if(!present.empty() && present.back().offset+present.back().bytes==at)
++        present.back().bytes+=kStoreCommitUnit;
++      else present.push_back({at,kStoreCommitUnit});
++      retired+=kStoreCommitUnit;
++    }
++    const auto quote_read_calls=backing->bytes.read_calls,quote_calls=backing->bytes.calls;
++    const auto quote=dense->estimate_interior_reclaim(present,128);
++    require(bool(quote)==!present.empty() && backing->bytes.read_calls==quote_read_calls &&
++        backing->bytes.calls==quote_calls,"interior quote accessed its provider");
++    if(quote)require(quote->retired_mapped_bytes==retired && quote->current_file_bytes==before.file_end,
++        "interior quote disagreed with the observed current allocation");
++    for(const auto& range:present)dense->reclaim_range(range.offset,range.bytes);
++    ranges=static_cast<unsigned>(present.size());
++    if(ranges){
++      require(!dense->estimate_interior_reclaim(present,128),"interior quote accepted an uncommitted map");
++      dense->flush();
++      const auto refreshed=dense->estimate_interior_reclaim(present,128);
++      require(refreshed && !refreshed->retired_mapped_bytes,"interior quote reused an already retired range");
+@@ -456,2 +459,0 @@
+-    retire_run();
+-    if(ranges)dense->flush();
+@@ -469,0 +472,5 @@
++    if(quote) {
++      require(quote->minimum_packed_file_bytes==packed.file_end,"interior packing disagreed with the geometry quote");
++      std::cerr<<"interior_quote phase="<<stage<<" retired_bytes="<<quote->retired_mapped_bytes
++          <<" packed_end="<<quote->minimum_packed_file_bytes<<" provider_calls=0 refreshed=1\n";
++    }

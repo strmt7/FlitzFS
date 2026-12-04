@@ -1374,6 +1374,27 @@ std::optional<NativeDenseAppendEstimate> DenseVolumeBacking::estimate_append(Den
   return state_->price_append(source,current_end,required_end,&maximum_run_visits);
 }
 
+std::optional<DenseInteriorReclaimQuote> DenseVolumeBacking::estimate_interior_reclaim(
+    std::span<const DenseLogicalRange> ranges,std::uint64_t maximum_work) const {
+  if(ranges.empty() || ranges.size()>maximum_work)return {};
+  const std::shared_lock lock(state_->mutex);
+  if(!state_->append_accounting_ready())return {};
+  auto run_visits=maximum_work-ranges.size();
+  const auto limit=state_->geometry.logical_limit;
+  std::uint64_t previous_end=0,retired=0;
+  for(const auto range:ranges) {
+    if(!range.bytes || range.offset<previous_end || range.offset>limit || range.bytes>limit-range.offset ||
+        range.offset%unit || range.bytes%unit)return {};
+    previous_end=range.offset+range.bytes;
+    const auto mapped=state_->mapped_slots(range.offset,previous_end,&run_visits);
+    if(!mapped)return {};
+    retired+=*mapped;
+  }
+  const auto remaining=state_->used_slots-retired;
+  const auto packed=remaining?slot_end(remaining):unit+(state_->anchor.sequence?anchor_v2_bytes:header_bytes);
+  return DenseInteriorReclaimQuote{state_->physical_end,retired*unit,packed};
+}
+
 std::uint64_t DenseVolumeBacking::trailing_run_start(std::uint64_t begin, std::uint64_t end) const {
   if (begin > end || end > state_->geometry.logical_limit || begin % unit || end % unit)
     fail(Code::limit, "invalid dense retirement query");

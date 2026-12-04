@@ -1,0 +1,112 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "c9b2527e4266bd939ab9cae50e90b674d7a861a4",
+  "candidate_source_git_blobs": {
+    "src/dense_volume_backing.cpp": "3f2692b690e44753667efba94de00d8d97baebbc",
+    "src/dense_volume_backing.hpp": "4df6aa00403ecf1c18bcc585e79f5b93336621a1",
+    "tests/test_native_volume_file.cpp": "d1b87791a746db053cfbd1c7c5e7c540d0e324db"
+  },
+  "instrumentation": "docs/evidence/cloud-dense-interior-quote-profile-2026-12-04.patch",
+  "instrumentation_sha256": "f9189988224120e0e01273752fea1205539e58e0c0677c73a5c5b5d15dc6bcee",
+  "allocator_replay": "cloud-retirement-interior-replay-2026-12-04.json",
+  "maximum_range_and_run_work": 128,
+  "verification": "In all 18 cases the quote performed no provider reads or mutations, matched mapped retirement and fully packed EOF, refused the uncommitted map and returned zero bytes for the same ranges after the allocation fence. The instrumented and baseline allocator replay results and final durable digests match.",
+  "scope": "The quote uses caller-supplied logical ranges and settled allocator geometry. The minimum packed size is a floor. The quote does not establish reachability, movement cost or admission authority.",
+  "tests": {
+    "codec_enabled_passed": 6,
+    "raw_passed": 6,
+    "windows_amd64_mingw_syntax": "passed"
+  },
+  "cases": [
+    {
+      "case": "go.4096.all.grouped",
+      "mapped_retirement_bytes": 3276800,
+      "fully_packed_file_bytes": 2424832
+    },
+    {
+      "case": "go.4096.expire.grouped",
+      "mapped_retirement_bytes": 2883584,
+      "fully_packed_file_bytes": 2097152
+    },
+    {
+      "case": "go.4096.keep.grouped",
+      "mapped_retirement_bytes": 2424832,
+      "fully_packed_file_bytes": 1769472
+    },
+    {
+      "case": "go.65536.all.grouped",
+      "mapped_retirement_bytes": 7340032,
+      "fully_packed_file_bytes": 3538944
+    },
+    {
+      "case": "go.65536.expire.grouped",
+      "mapped_retirement_bytes": 5636096,
+      "fully_packed_file_bytes": 2883584
+    },
+    {
+      "case": "go.65536.keep.grouped",
+      "mapped_retirement_bytes": 4063232,
+      "fully_packed_file_bytes": 2097152
+    },
+    {
+      "case": "postgres.4096",
+      "mapped_retirement_bytes": 3080192,
+      "fully_packed_file_bytes": 1441792
+    },
+    {
+      "case": "postgres.65536",
+      "mapped_retirement_bytes": 4980736,
+      "fully_packed_file_bytes": 1966080
+    },
+    {
+      "case": "spread-pilot.4096.earlier.local",
+      "mapped_retirement_bytes": 3276800,
+      "fully_packed_file_bytes": 2424832
+    },
+    {
+      "case": "spread-pilot.4096.earlier.spread",
+      "mapped_retirement_bytes": 3473408,
+      "fully_packed_file_bytes": 2621440
+    },
+    {
+      "case": "spread-pilot.4096.expire.local",
+      "mapped_retirement_bytes": 2883584,
+      "fully_packed_file_bytes": 2097152
+    },
+    {
+      "case": "spread-pilot.4096.expire.spread",
+      "mapped_retirement_bytes": 3080192,
+      "fully_packed_file_bytes": 2228224
+    },
+    {
+      "case": "spread-pilot.65536.earlier.local",
+      "mapped_retirement_bytes": 7340032,
+      "fully_packed_file_bytes": 3538944
+    },
+    {
+      "case": "spread-pilot.65536.earlier.spread",
+      "mapped_retirement_bytes": 7077888,
+      "fully_packed_file_bytes": 3801088
+    },
+    {
+      "case": "spread-pilot.65536.expire.local",
+      "mapped_retirement_bytes": 5636096,
+      "fully_packed_file_bytes": 2883584
+    },
+    {
+      "case": "spread-pilot.65536.expire.spread",
+      "mapped_retirement_bytes": 5373952,
+      "fully_packed_file_bytes": 3145728
+    },
+    {
+      "case": "sqlite.4096",
+      "mapped_retirement_bytes": 3604480,
+      "fully_packed_file_bytes": 1376256
+    },
+    {
+      "case": "sqlite.65536",
+      "mapped_retirement_bytes": 4980736,
+      "fully_packed_file_bytes": 1966080
+    }
+  ]
+}
