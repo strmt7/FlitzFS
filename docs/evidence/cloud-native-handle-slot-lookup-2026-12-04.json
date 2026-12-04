@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T07:49:03+00:00",
+  "base_commit": "dcd31b709ffc42b06e493f64a38f36d1a2d24a96",
+  "base_tree": "7cc4a8b3b408c008da97ec9f3abf0806998e2696",
+  "source_blobs": {
+    "src/native_session.cpp": "1b72bcc8e340a29c4142546c60f1fbd2431eadae",
+    "tests/test_native_session.cpp": "8e4fc6f43ab54099dd8ae56b995d0bfe4770b755"
+  },
+  "profile": "GCC Release and linked checked slot lookup with 256 active handles and RAM backing.",
+  "calls_per_trial": 262144,
+  "clock_ticks_per_second": 1000000,
+  "probe_source_sha256": "3667e16614aa2f84e90cc0b41cd6b77ec3ad458f1a59d7a31344888f9a70890a",
+  "profile_outputs": {
+    "parent": "8946fe7335c719e359dd32b1b0efd5e7943e9e7b4ce896ac160841c26c908744",
+    "candidate": "3b7fda3db942092555344333ba3b77e4a0b3dca46e2fbc138df6bc86362928aa"
+  },
+  "provider_reads": 0,
+  "provider_writes": 0,
+  "lookup_cases": {
+    "0": {
+      "parent_ticks": [3580, 3757, 3807, 3692, 3669],
+      "candidate_ticks": [3724, 3585, 3927, 3798, 3549]
+    },
+    "63": {
+      "parent_ticks": [6559, 6528, 6590, 6587, 6507],
+      "candidate_ticks": [3578, 4244, 3886, 3638, 3567]
+    },
+    "64": {
+      "parent_ticks": [6586, 6595, 6631, 7544, 7190],
+      "candidate_ticks": [3640, 3625, 3674, 3566, 3790]
+    },
+    "127": {
+      "parent_ticks": [12819, 12928, 13493, 12336, 12314],
+      "candidate_ticks": [3548, 3550, 3610, 3614, 3565]
+    },
+    "255": {
+      "parent_ticks": [25884, 25446, 25576, 24219, 24694],
+      "candidate_ticks": [3546, 3551, 3560, 3861, 3676]
+    },
+    "permuted": {
+      "parent_ticks": [15081, 14773, 15012, 14717, 14701],
+      "candidate_ticks": [3666, 3761, 3732, 3667, 3768]
+    }
+  },
+  "ctest": {
+    "raw": {
+      "passed": 44,
+      "log_sha256": "dd4ac53ff7c79994a0509decaa89241802b74c6f249001a0f0d4e2f423b4ba76"
+    },
+    "codecs": {
+      "passed": 44,
+      "log_sha256": "58952f418f7a4d0ba332d2f8cc994da56e6e957769bd3cd5dc1ff684bf6b82c5"
+    }
+  },
+  "windows_syntax": {
+    "compiler": "LLVM MinGW Clang 23.1.7 x86_64 UCRT",
+    "warning_count": 1,
+    "baseline_warning_messages_match": true
+  },
+  "qualification": "Timings cover checked slot lookup only. Public read correctness, recycling, failed transactions and cleanup are checked separately. Mounted callback latency remains unmeasured."
+}

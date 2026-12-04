@@ -504,6 +504,27 @@ These are backing reads in the RAM model. The same trace on the installed
 host can measure callback latency, queueing and provider reads separately.
 [Grouped range batch evidence](evidence/cloud-grouped-range-batches-2026-12-03.json)
 
+### Measure native handle lookup
+
+Fill the 256-context session table by alternating opens of two files
+with different payloads. Verify every handle through the public read
+path. On Linux Release builds, time the session's checked slot lookup
+directly so namespace, codec and provider costs stay outside the sample.
+Run five batches of 262,144 lookups for slots 0, 63, 64, 127 and 255.
+Repeat with `(73 × index + 149) mod 256` for uniform traversal. Require
+equal slot results and zero provider calls during the direct lookup.
+The median CPU time was 14.773 ms for the full-table traversal before
+direct addressing and 3.732 ms after it. At slot 255 the median was
+25.446 ms and 3.560 ms respectively. The slot 0 medians were 3.692 ms and
+3.724 ms.
+
+Run `flitzfs_native_session_tests --invariants` for the public entry
+points. Recycle a slot at capacity, open a different inode in it and
+verify that the stale alias is refused before backing access. Preserve
+the provisional, overwrite, Cleanup and Close fault suites for both
+build variants. Use an installed callback replay for end-to-end latency.
+[Handle lookup evidence](evidence/cloud-native-handle-slot-lookup-2026-12-04.json)
+
 ### Measure indexed compaction handoff
 
 Run `flitzfs_volume_head_tests --indexed-handoff`. The fixture builds an

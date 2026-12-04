@@ -238,6 +238,12 @@ execution and mounted client behavior in the Windows hardware run.
    15% fewer backing calls at the same byte count and retains the full audit
    before and after the provider's fences.
    [Paired stripe and reopen evidence](../evidence/cloud-paired-stripe-audit-2026-12-03.json)
+   Native open contexts now address their slots directly and retain a serial
+   for each issuance. Verify stale aliases after reuse, provisional adoption
+   and Close after a failed retirement. Compare mounted callback costs with
+   the full table and with sparse occupancy. Keep context admission and
+   per-inode delete intent accounting separately observable.
+   [Handle lookup replay](../BENCHMARK_PROTOCOL.md#measure-native-handle-lookup)
 2. Keep the matched 8,192-name, 100,000-name and ordered million-name
    readback receipts as CPU references. The 4 KiB million-name control
    attributed 38.70 GB to leaf inventory and 33.95 GB to selected reads.

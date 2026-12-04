@@ -158,6 +158,18 @@ void identity_permissions_and_capacity(StoreCompressionMode mode) {
   rejects([&]{(void)moved.open("f");},NativeSessionErrorCode::limit,"context admission exceeded cap");
   require(ram->calls==writes && ram->read_calls==read_calls,"context-cap rejection reached backing I/O");
   require(moved.stats().contexts==NativeFileSession::max_contexts,"context table lost entries");
+  for(const auto index:std::array<std::size_t,4>{63,64,191,contexts.size()-1}) {
+    const auto old=contexts[index];
+    finish(moved,old);
+    contexts[index]=moved.open("keep");
+    const auto reads_before_rejection=ram->read_calls;
+    rejects([&]{(void)moved.read(old,0,1);},NativeSessionErrorCode::invalid_handle,
+        "stale alias resolved to a recycled slot");
+    require(ram->read_calls==reads_before_rejection,"recycled alias reached the backing");
+    require(moved.read(contexts[index],0,100)==data(91,112) &&
+        moved.read(contexts[1],0,100)==data(73,111),"recycled slot redirected a live handle");
+  }
+  require(moved.stats().contexts==NativeFileSession::max_contexts,"slot reuse leaked context capacity");
   for(const auto& handle:contexts)finish(moved,handle);
   require(!moved.stats().contexts,"context table leaked closed slots");
   auto stale=contexts[0];auto next=moved.open("f");

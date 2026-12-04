@@ -7,6 +7,7 @@
 #include "flitzfs/native_hybrid_backing.hpp"
 #include "store_codec.hpp"
 #include <algorithm>
+#include <bit>
 #include <optional>
 #include <new>
 #include <array>
@@ -77,6 +78,12 @@ struct NativeFileSession::Impl {
     bool initial_delete=false,cleanup_trim=false;
   };
   static_assert(std::is_nothrow_copy_assignable_v<Slot>);
+  // The slot locates a context. The serial distinguishes successive opens
+  // in that slot, including aliases retained across Close and reuse.
+  static constexpr auto slot_bits=std::bit_width(max_contexts-1);
+  static constexpr auto slot_mask=(std::uint64_t{1}<<slot_bits)-1;
+  static constexpr auto last_context_serial=(std::numeric_limits<std::uint64_t>::max)()>>slot_bits;
+  static constexpr std::size_t slots_per_word=64;
   struct VolumeOwner {
     std::shared_ptr<StoreByteIo> head_io,active_io,candidate_io;
     std::optional<NativeVolumeHeadWriter> head;
@@ -518,18 +525,42 @@ struct NativeFileSession::Impl {
   bool volume_file_bound=false,memory_idle_compaction=false;
   std::shared_ptr<const void> owner=std::make_shared<const int>(0);
   std::array<Slot,max_contexts> slots{};
+  std::array<std::uint64_t,(max_contexts+slots_per_word-1)/slots_per_word> occupied_slots{};
   std::array<std::uint64_t,kNativeMaxNodes> latched{};
   // Nonempty initial-delete directories retain contents on disk. Their
   // kernel-like pending state/authority is runtime-only until final Cleanup.
   static constexpr std::uint8_t kExplicit=1,kInitial=2,kVolatile=4;
   std::array<std::uint8_t,kNativeMaxNodes> latch_flags{};
-  std::uint64_t next_token=1;
+  std::uint64_t next_context_serial=1;
   bool terminal=false;
   NativeDispositionPolicy disposition_policy=NativeDispositionPolicy::aggregate;
   explicit Impl(NativeFilesystemWriter source,NativeDispositionPolicy policy):writer(std::move(source)),disposition_policy(policy) {
     if(writer.poisoned())fail(E::terminal,"cannot own a terminal native writer");
     auto snapshot=writer.snapshot();
     if(snapshot.needs_session_recovery())fail(E::delete_pending,"old file contexts need independent closed-session recovery");
+  }
+  std::size_t available_context_slot() const {
+    if(next_context_serial<=last_context_serial) {
+      for(std::size_t word=0;word<occupied_slots.size();++word) {
+        const auto free=~occupied_slots[word];
+        if(!free)continue;
+        const auto index=word*slots_per_word+static_cast<std::size_t>(std::countr_zero(free));
+        if(index<slots.size())return index;
+      }
+    }
+    fail(E::limit,"native file context budget exhausted");
+  }
+  std::uint64_t context_token(std::size_t index) const noexcept {
+    return (next_context_serial<<slot_bits)|static_cast<std::uint64_t>(index);
+  }
+  void install_context(std::size_t index,const Slot& slot) noexcept {
+    slots[index]=slot;
+    occupied_slots[index/slots_per_word]|=std::uint64_t{1}<<(index%slots_per_word);
+    ++next_context_serial;
+  }
+  void release_context(std::size_t index) noexcept {
+    slots[index]={};
+    occupied_slots[index/slots_per_word]&=~(std::uint64_t{1}<<(index%slots_per_word));
   }
   bool volatile_initial(std::uint64_t inode) const noexcept {
     for(std::size_t i=0;i<latched.size();++i)if(latched[i]==inode && (latch_flags[i]&kVolatile))return true;
@@ -1777,13 +1808,12 @@ NativeFileSession::Impl& NativeFileSession::ready() const {
 std::size_t NativeFileSession::slot_for(const NativeFileHandle& handle,bool allow_provisional) const {
   auto& self=ready();const auto owner=handle.owner_.lock();
   if(!handle.token_ || !owner || owner!=self.owner)fail(E::invalid_handle,"foreign/expired native file context");
-  for(std::size_t i=0;i<self.slots.size();++i)
-    if(self.slots[i].token==handle.token_) {
-      if(!allow_provisional && self.slots[i].phase!=Impl::Phase::active)
-        fail(E::invalid_options,"native context is not adopted");
-      return i;
-    }
-  fail(E::invalid_handle,"closed native file context");
+  const auto index=static_cast<std::size_t>(handle.token_&Impl::slot_mask);
+  if(index>=self.slots.size() || self.slots[index].token!=handle.token_)
+    fail(E::invalid_handle,"closed native file context");
+  if(!allow_provisional && self.slots[index].phase!=Impl::Phase::active)
+    fail(E::invalid_options,"native context is not adopted");
+  return index;
 }
 NativeFileHandle NativeFileSession::open(std::string_view path,NativeFileAccess access,NativeOpenKind kind) {
   return open(path,access,kind,{});
@@ -1824,10 +1854,7 @@ NativeFileHandle NativeFileSession::open_impl(std::string_view path,NativeFileAc
     fail(E::invalid_options,"prepared overwrite requires exactly one checked operation grant");
   if(kind!=NativeOpenKind::any && kind!=NativeOpenKind::file && kind!=NativeOpenKind::directory)
     fail(E::invalid_options,"unknown native open kind");
-  std::size_t available=self.slots.size();
-  for(std::size_t i=0;i<self.slots.size();++i)if(!self.slots[i].token){available=i;break;}
-  if(available==self.slots.size() || self.next_token==(std::numeric_limits<std::uint64_t>::max)())
-    fail(E::limit,"native file context budget exhausted");
+  const auto available=self.available_context_slot();
   const auto [inode,directory,delete_pending]=[&] {
     struct Target {std::uint64_t inode;bool directory,delete_pending;};
     // The Windows adapter passes its own lookup from this same locked callback.
@@ -1844,12 +1871,12 @@ NativeFileHandle NativeFileSession::open_impl(std::string_view path,NativeFileAc
     throw NativeFsError(NativeFsErrorCode::is_directory,"native open requires regular file");
   if(kind==NativeOpenKind::directory && !directory)
     throw NativeFsError(NativeFsErrorCode::not_directory,"native open requires directory");
-  NativeFileHandle result;result.owner_=self.owner;result.token_=self.next_token;
-  self.slots[available]={self.next_token,inode,access,false,false,false,basic_access.write,{},security_access.read,security_access.replace,
-      overwrite_access.overwrite,overwrite_access.supersede,
+  NativeFileHandle result;result.owner_=self.owner;result.token_=self.context_token(available);
+  self.install_context(available,{result.token_,inode,access,false,false,false,basic_access.write,{},
+      security_access.read,security_access.replace,overwrite_access.overwrite,overwrite_access.supersede,
       provisional?(awaiting_overwrite?Impl::Phase::prepared:Impl::Phase::opened):Impl::Phase::active,
-      initial_delete.on_cleanup};
-  ++self.next_token;return result;
+      initial_delete.on_cleanup});
+  return result;
 }
 NativeSessionCreateCommit NativeFileSession::create_open(std::string_view path,bool directory,
     const NativeBasicMetadata& basic,std::span<const std::byte> descriptor,
@@ -1880,24 +1907,20 @@ NativeSessionStorageCreateCommit NativeFileSession::create_impl(std::string_view
   auto& self=ready();
   if(options.delete_on_close && !options.access.erase)
     fail(E::access_denied,"delete-on-close creation requires authorized delete access");
-  std::size_t available=self.slots.size();
-  for(std::size_t i=0;i<self.slots.size();++i)if(!self.slots[i].token){available=i;break;}
-  if(available==self.slots.size() || self.next_token==(std::numeric_limits<std::uint64_t>::max)())
-    fail(E::limit,"native file context budget exhausted");
+  const auto available=self.available_context_slot();
   admit_path(self.writer,path);self.admit_destination(path);
   // The session is single-control-thread. The local slot/token reservation
   // cannot race another request; do not expose/install it before publication.
   NativeSessionStorageCreateCommit result;
-  result.handle.owner_=self.owner;result.handle.token_=self.next_token;
+  result.handle.owner_=self.owner;result.handle.token_=self.context_token(available);
   auto created=self.writer.create_inode_storage_result(path,directory,basic,descriptor,reservation,options.delete_on_close);
   // ONLY statically nonthrowing scalar/optional/weak-owner/move operations
   // remain after durable success. Never call open(), inspect(), or snapshot().
   result.transaction=std::move(created.transaction);result.state=created.state;
-  self.slots[available]={self.next_token,result.state.info.inode,options.access,false,false,
+  self.install_context(available,{result.handle.token_,result.state.info.inode,options.access,false,false,
       options.delete_on_close,options.basic_access.write,{},
       options.security_access.read,options.security_access.replace,false,false,
-      provisional?Impl::Phase::opened:Impl::Phase::active,initial_delete.on_cleanup};
-  ++self.next_token;
+      provisional?Impl::Phase::opened:Impl::Phase::active,initial_delete.on_cleanup});
   return result;
 }
 NativePathLookup NativeFileSession::lookup(std::string_view path) const {
@@ -2270,7 +2293,7 @@ void NativeFileSession::close(const NativeFileHandle& handle) {
         self.volatile_initial(slot.inode)) {
       self.terminal=true;fail(E::terminal,"provisional native context lifetime diverged");
     }
-    slot=Impl::Slot{};return;
+    self.release_context(index);return;
   }
   if(slot.phase!=Impl::Phase::active) {
     self.terminal=true;fail(E::terminal,"invalid native open phase");
@@ -2285,7 +2308,7 @@ void NativeFileSession::close(const NativeFileHandle& handle) {
   // All fallible work is complete. Never release a context before retirement
   // succeeds, or allocate/throw after a durable retirement.
   if(last)self.clear_latch(slot.inode);
-  slot=Impl::Slot{};
+  self.release_context(index);
 }
 NativeFsCommit NativeFileSession::flush() {
   return ready().writer.flush();
