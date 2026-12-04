@@ -1951,6 +1951,17 @@ flush, and the separate writable reopen. The fixture restores room for
 close-time metadata after measuring the retry.
 [Mounted fixture and portable calibration](evidence/cloud-mounted-retirement-pressure-2026-12-04.json)
 
+### Measure Cleanup allocation at a full provider ceiling
+
+Run `--dense-session` to cap the provider at the acknowledged EOF after
+12 through 15 fixed-size writes. Request archive and timestamp updates
+during Cleanup. At 4 KiB, two of four requests needed one additional
+64 KiB allocation unit. At 64 KiB, all four needed two units. Each
+refusal left the checked checkpoint intact. After retiring the priced
+units through two fences, every retry kept the original ceiling and
+recovered the requested metadata and file contents independently.
+[Cleanup capacity controls](evidence/cloud-dense-cleanup-pressure-2026-12-04.json)
+
 ### Compare pressure signals for proactive retirement
 
 Replay the pressure-retry time series. Train the maximum allocated slots

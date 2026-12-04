@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 168,334 lines with no pending
+coverage. The current inventory has 504 files and 168,413 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1650,6 +1650,12 @@ for the full product criteria.
 | [Mounted capacity control](../../tests/winfsp_write_probe.cpp) | `ac120e1ea26c02fc44e42e2a09efeab9c0670eb7` | 1–3,500 | Bound admitted growth while retaining the real provider, then compare pinned, partially funded and fully funded retries under the same ceiling. |
 | [Mounted pressure receipt verifier](../../tools/ci/verify_windows_write_probe.py) | `e0705c0d90bba8da05449259ac11cf639840862c` | 1–572 | Reconcile both actors, errors, retired bytes, fences and independent recovery across all arms. |
 | [Mounted pressure receipt controls](../../tools/ci/test_windows_write_probe.py) | `29c8b2d6ebd9a893c85b4088817f9a0579400e37` | 1–554 | Exercise the complete comparison and reject mismatched capacity, actor or recovery records. |
+
+### Cleanup at a fixed provider ceiling
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Cleanup capacity controls](../../tests/test_native_volume_file.cpp) | `fc0e21d603ee5e6df7be901aa925601e7caf76d5` | 1–6,573 | Verify exact metadata admission, two-fence retirement and independent recovery under the same ceiling across four append alignments and both failure units. |
 
 ### Verification after review
 

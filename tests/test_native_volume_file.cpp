@@ -4065,6 +4065,84 @@ void dense_automatic_refusal_estimate() {
       <<" projected_end="<<*estimate->file_end_bound<<" admitted_end="<<backing->peak_admitted_end()<<'\n';
 }
 
+void dense_cleanup_provider_capacity() {
+  constexpr auto unit=kStoreCommitUnit;
+  constexpr std::uint64_t stamp=133700000000000011ULL;
+  constexpr std::string_view path="payload";
+  const auto security=native_security_fixture::descriptor();
+  const NativeVolumeRootMetadata root{{stamp,stamp,stamp,stamp,0x10},security};
+  const NativeCleanupMetadata cleanup{stamp+17,true,false,true,true};
+  for(const auto failure_unit:{4096U,65536U})for(unsigned seed_writes:{12U,13U,14U,15U}) {
+    auto backing=std::make_shared<DenseTailRam>();
+    backing->bytes.failure_unit=failure_unit;
+    auto session=NativeVolumeFile::create_dense(backing,backing->bytes.capacity,id(90),id(1),limits,raw,
+        NativeDispositionPolicy::windows_global,root);
+    NativePreparedCreateOptions options;
+    options.access={true,true,false};
+    const auto file=session.create_prepared_storage(path,false,{stamp,stamp,stamp,stamp,0x20},security,0,options).handle;
+    session.adopt_prepared(file);
+    Bytes expected;
+    for(unsigned edit=0;edit<seed_writes;++edit) {
+      expected=data(8192,221+edit);
+      require(session.write(file,0,expected).bytes==expected.size(),"cleanup pressure seed did not complete");
+      session.flush(file);
+    }
+    const auto held=session.snapshot();
+    const auto sequence=held.sequence();
+    const auto inode=held.stat(path).inode;
+    const auto ceiling=backing->extent();
+    backing->bytes.capacity=ceiling;
+    const auto calls=backing->bytes.calls;
+    const auto expected_units=failure_unit==65536?2U:(seed_writes+1)%2;
+    const auto expected_shortfall=expected_units*unit;
+    std::optional<PagedStoreAppendDemand> demand;
+    try {
+      session.cleanup(file,false,cleanup);
+    } catch(const NativeFsError& error) {
+      require(error.code()==NativeFsErrorCode::limit && !error.append_shortfall_bytes() &&
+          std::string_view(error.what())=="RAM admission" && error.append_demand() &&
+          !session.poisoned() && backing->bytes.calls==calls && session.snapshot().sequence()==sequence,
+          "cleanup pressure changed committed state or hit the wrong limit");
+      demand=error.append_demand();
+    }
+    require(demand.has_value()==(expected_shortfall!=0),"cleanup capacity changed across a known allocation boundary");
+    if(demand) {
+      {
+        const auto durable=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),id(90));
+        const auto& view=durable.filesystem();
+        require(view.sequence()==sequence && view.read(path,0,kNativeMaxReadBytes)==expected &&
+            view.basic_metadata(inode)==held.basic_metadata(inode),"refused cleanup changed the checked checkpoint");
+      }
+      const auto provider=session.observe_dense_provider_space();
+      const auto quote=session.estimate_refused_dense_append(*demand,64,provider);
+      require(provider && provider->provider_file_end==ceiling && quote &&
+          quote->file_end_bound==ceiling+expected_shortfall && quote->minimum_retirement_bytes==expected_shortfall,
+          "exact cleanup quote did not bind the provider refusal");
+      const auto fences=backing->bytes.flushes;
+      NativeDenseInteriorScan scan;
+      const auto retired=session.advance_dense_interior_retirement(scan,4096,256,{},expected_shortfall/unit);
+      require(retired.progress==NativeDenseInteriorRetirementProgress::complete &&
+          retired.retired_mapped_bytes==expected_shortfall && backing->bytes.flushes==fences+2 &&
+          session.snapshot().sequence()==sequence,"bounded retirement did not fund cleanup at the original checkpoint");
+      const auto repriced=session.estimate_refused_dense_append(*demand,64,provider);
+      require(repriced && repriced->minimum_retirement_bytes==0 && repriced->file_end_bound==ceiling,
+          "cleanup shortfall remained after bounded retirement");
+      session.cleanup(file,false,cleanup);
+    }
+    session.close(file);
+    const auto reopened=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),id(90));
+    const auto& view=reopened.filesystem();
+    view.verify_all();
+    const auto basic=view.basic_metadata(inode),older=held.basic_metadata(inode);
+    require(basic && older && older->last_write_time!=cleanup.utc_time && basic->last_write_time==cleanup.utc_time &&
+        basic->change_time==cleanup.utc_time && view.read(path,0,kNativeMaxReadBytes)==expected &&
+        held.read(path,0,kNativeMaxReadBytes)==expected && backing->extent()==ceiling,
+        "cleanup recovery lost the selected or held data at the original ceiling");
+    std::cout<<"dense_cleanup_pressure unit="<<failure_unit<<" seed_writes="<<seed_writes<<" ceiling="<<ceiling
+        <<" refused="<<demand.has_value()<<" retired="<<expected_shortfall<<" exact=1\n";
+  }
+}
+
 void dense_reclaim_growth_forecast() {
   struct Case {
     const char* name;
@@ -6345,6 +6423,7 @@ int main(int argc,char** argv){
       dense_fragmented_reclaim();
       dense_reclaim_growth_history();
       dense_automatic_refusal_estimate();
+      dense_cleanup_provider_capacity();
       dense_reclaim_growth_forecast();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";

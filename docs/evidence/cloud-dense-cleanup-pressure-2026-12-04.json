@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "d4262ea9f2d0d8d84461630a42662bd60644047a",
+  "candidate_source_git_blobs": {
+    "tests/test_native_volume_file.cpp": "fc0e21d603ee5e6df7be901aa925601e7caf76d5"
+  },
+  "command": "flitzfs_native_volume_file_tests --dense-session",
+  "method": "Cap the dense RAM provider at the post-flush EOF after 12 through 15 fixed-size writes. Request archive and timestamp changes during Cleanup. Preserve the selected and held bytes on refusal, price the required units, retire exactly those units with two fences and repeat the metadata operation at the original ceiling. Check the selected and held payload and metadata after independent inspection.",
+  "columns": ["failure_unit_bytes", "seed_writes", "provider_ceiling_bytes", "first_cleanup_refused", "retired_bytes"],
+  "rows": [
+    [4096, 12, 1114112, true, 65536],
+    [4096, 13, 1179648, false, 0],
+    [4096, 14, 1179648, true, 65536],
+    [4096, 15, 1245184, false, 0],
+    [65536, 12, 2752512, true, 131072],
+    [65536, 13, 2883584, true, 131072],
+    [65536, 14, 3014656, true, 131072],
+    [65536, 15, 3145728, true, 131072]
+  ],
+  "controls": {
+    "exact_recoveries_under_original_ceiling": 8,
+    "prepublication_cleanup_refusals": 6,
+    "control_report_sha256": "5f44ff8b266a97a18e2b80863215a1dd58db17e7bc9396629178b0a81da9b6ab"
+  },
+  "validation": {
+    "dense_session_and_interruption_cases_passed_in_each_build": 2,
+    "raw_codec_and_asan_ubsan_reports_match": true,
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202."
+  },
+  "scope": "The native CPU session makes an explicit second attempt. WinFsp Cleanup is a void callback, so later mounted qualification must budget its metadata before dispatch and observe the original installed-provider status."
+}

@@ -672,6 +672,13 @@ execution and mounted client behavior in the Windows hardware run.
    Reconcile both processes, capacity, refusals, fences and independent
    writable recovery in CI before considering any default scheduler action.
    [Mounted capacity control](../evidence/cloud-mounted-retirement-pressure-2026-12-04.json)
+   Account separately for metadata needed when the client closes a handle.
+   The CPU model priced six prepublication Cleanup refusals at one or two
+   allocation units. It recovered each request at the original ceiling
+   once those units retired. The WinFsp Cleanup callback returns void.
+   Price the metadata before dispatch in the mounted reserve experiment
+   and retain cases with several open contexts and later readers.
+   [Cleanup capacity controls](../evidence/cloud-dense-cleanup-pressure-2026-12-04.json)
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh
