@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "c6212828b127116bca2cca3a88244c97317a630c",
+  "candidate_source_git_blobs": {
+    "tests/test_native_volume_file.cpp": "5e43d9fa78e7d7a5c2fa0154fd3c8e3b85e345e0"
+  },
+  "command": "flitzfs_native_volume_file_tests --profile-dense-retirement-churn",
+  "method": "Linux AMD64 raw Release with a modeled ordinary-file provider. Start from the same seed per geometry. Alternate the overwritten 4 KiB sector of a fixed 8 KiB payload. Allow up to two retired units after each write and after closing the previous snapshot.",
+  "cycles_per_arm": 24,
+  "acknowledged_writes_independently_recovered": 144,
+  "fresh_writable_reopens_with_an_additional_verified_write": 6,
+  "superseded_reader_refusals_before_backing_io": 96,
+  "time_series_report_sha256": "60ecc6006ad2072cb5e799a3418163fc7c7417ca57101e2c81739952ea428a06",
+  "results": [
+    {
+      "failure_unit_bytes": 4096,
+      "units_per_batch": 0,
+      "final_file_eof_bytes": 1900544,
+      "peak_file_eof_bytes": 1900544,
+      "final_mapped_bytes": 1638400,
+      "retired_mapped_bytes": 0,
+      "publication_fences": 0,
+      "maintenance_backing_read_bytes": 0,
+      "first_cycle_file_eof_bytes": 1179648,
+      "idle_opportunities_without_retirement": 0
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "units_per_batch": 1,
+      "final_file_eof_bytes": 1179648,
+      "peak_file_eof_bytes": 1179648,
+      "final_mapped_bytes": 589824,
+      "retired_mapped_bytes": 1048576,
+      "publication_fences": 32,
+      "maintenance_backing_read_bytes": 6682848,
+      "first_cycle_file_eof_bytes": 1179648,
+      "idle_opportunities_without_retirement": 11
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "units_per_batch": 2,
+      "final_file_eof_bytes": 1179648,
+      "peak_file_eof_bytes": 1179648,
+      "final_mapped_bytes": 589824,
+      "retired_mapped_bytes": 1048576,
+      "publication_fences": 26,
+      "maintenance_backing_read_bytes": 6139424,
+      "first_cycle_file_eof_bytes": 1179648,
+      "idle_opportunities_without_retirement": 11
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "units_per_batch": 0,
+      "final_file_eof_bytes": 5898240,
+      "peak_file_eof_bytes": 5898240,
+      "final_mapped_bytes": 5636096,
+      "retired_mapped_bytes": 0,
+      "publication_fences": 0,
+      "maintenance_backing_read_bytes": 0,
+      "first_cycle_file_eof_bytes": 2883584,
+      "idle_opportunities_without_retirement": 0
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "units_per_batch": 1,
+      "final_file_eof_bytes": 2883584,
+      "peak_file_eof_bytes": 2883584,
+      "final_mapped_bytes": 2490368,
+      "retired_mapped_bytes": 3145728,
+      "publication_fences": 96,
+      "maintenance_backing_read_bytes": 8698848,
+      "first_cycle_file_eof_bytes": 2883584,
+      "idle_opportunities_without_retirement": 0
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "units_per_batch": 2,
+      "final_file_eof_bytes": 2883584,
+      "peak_file_eof_bytes": 2883584,
+      "final_mapped_bytes": 2490368,
+      "retired_mapped_bytes": 3145728,
+      "publication_fences": 48,
+      "maintenance_backing_read_bytes": 4349344,
+      "first_cycle_file_eof_bytes": 2883584,
+      "idle_opportunities_without_retirement": 0
+    }
+  ],
+  "scope": "The two retirement policies matched retired capacity and both file extent and mapped bytes on every cycle at each geometry. File length and mapped bytes are separate measurements. The trace models an idle opportunity after each flush. Windows scheduling and installed provider behavior require separate traces.",
+  "validation": {
+    "raw_native_volume_cases_passed": 15,
+    "codec_enabled_profile_rows_matched": 150,
+    "address_and_undefined_behavior_sanitized_profile_rows_matched": 150,
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202."
+  }
+}

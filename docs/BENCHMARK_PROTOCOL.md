@@ -1789,6 +1789,24 @@ controls one write per arm. A sustained replay needs independently scheduled
 writes and repeated reuse on supported backing.
 [Aligned write design and local controls](evidence/cloud-mounted-retirement-aligned-write-2026-12-04.json)
 
+### Replay sustained sector churn on the CPU model
+
+Run `flitzfs_native_volume_file_tests --profile-dense-retirement-churn`.
+It alternates 4 KiB sector overwrites in one fixed 8 KiB file for 24 cycles.
+Compare foreground-only, single-unit and grouped retirement at 4 KiB and
+64 KiB failure units. Hold the previous snapshot across each flush, check
+its old bytes, and require retirement to defer without backing I/O while
+that snapshot is superseded. After closing the pin, let each maintenance
+arm retire up to two units. Verify the durable image after each cycle and
+verify an additional write by a fresh owner at the end of each arm.
+
+Both retirement arms kept the same file extent through all 24 cycles in
+each geometry. Grouped retirement used 26 fences versus 32 at 4 KiB, and
+48 versus 96 at 64 KiB, at equal retired capacity. This is a fixed-live-set
+RAM replay with a maintenance opportunity after each write. Carry its
+operation trace and exact recovery checks to the mounted comparison.
+[Sustained CPU churn evidence](evidence/cloud-dense-retirement-sustained-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

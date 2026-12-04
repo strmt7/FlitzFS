@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 167,379 lines with no pending
+coverage. The current inventory has 504 files and 167,501 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1594,6 +1594,12 @@ for the full product criteria.
 | [Mounted client and owner](../../tests/winfsp_write_probe.cpp) | `532bfb5e1f1e53b7aa679a7a27df7e3b20aa9e3c` | 1–3,224 | Align the write with the final batch, check its callback and explicit flush, and reuse independent recovery and source-exit handling. |
 | [Aligned write reconciliation](../../tools/ci/verify_windows_write_probe.py) | `15da94637c9ba784432a1c14ab49583e1240c137` | 1–524 | Require matched actors and payloads, a write outstanding through both fences, and independent reopen in all three arms. |
 | [Aligned write regression controls](../../tools/ci/test_windows_write_probe.py) | `a87c42ba70dad27d09900e041e9b6fc4a7f1d1ab` | 1–505 | Check the complete comparison and reject incomplete or misordered callbacks, actor binding and flush receipt. |
+
+### Sustained fixed-payload CPU retirement replay
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Native volume file profile](../../tests/test_native_volume_file.cpp) | `5e43d9fa78e7d7a5c2fa0154fd3c8e3b85e345e0` | 1–6,281 | Measure both failure units and three retirement choices, refuse the superseded reader before backing I/O, and check the durable payload after every edit and after fresh writable recovery. |
 
 ### Verification after review
 

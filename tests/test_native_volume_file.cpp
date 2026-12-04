@@ -6,6 +6,7 @@
 #include "dense_file_fixture.hpp"
 #include "folded_checkpoint.hpp"
 #include "native_fs_fixture.hpp"
+#include "native_security_fixture.hpp"
 #include "native_volume_file_reclaimer.hpp"
 #include "new_file_writer.hpp"
 #include "paged_physical_inspection.hpp"
@@ -3402,6 +3403,123 @@ void dense_live_interior_retirement_batches() {
   }
 }
 
+void profile_dense_retirement_churn(std::uint32_t failure_unit) {
+  using Progress=NativeDenseInteriorRetirementProgress;
+  constexpr std::size_t sector=4096,payload_bytes=2*sector;
+  constexpr unsigned cycles=24,retirement_limit=2;
+  constexpr auto capacity=16ULL*1024*1024;
+  constexpr std::string_view path="payload.bin";
+  constexpr std::uint64_t stamp=133700000000000011ULL;
+  const auto security=native_security_fixture::descriptor();
+  const NativeVolumeRootMetadata root{{stamp,stamp,stamp,stamp,0x10},security};
+  const auto volume=id(90);
+  auto seed=std::make_shared<DenseTailRam>();
+  seed->bytes.failure_unit=failure_unit;
+  seed->bytes.capacity=capacity;
+  const auto fill=[](std::span<std::byte> bytes,unsigned salt) {
+    for(std::size_t i=0;i<bytes.size();++i)bytes[i]=std::byte((i/31+i%251+salt)%256);
+  };
+  Bytes seeded(payload_bytes);
+  {
+    auto session=NativeVolumeFile::create_dense(seed,capacity,volume,id(1),limits,raw,
+        NativeDispositionPolicy::windows_global,root);
+    NativePreparedCreateOptions options;
+    options.access={true,true,false};
+    const auto file=session.create_prepared_storage(path,false,{stamp,stamp,stamp,stamp,0x20},security,0,options).handle;
+    session.adopt_prepared(file);
+    for(unsigned edit=0;edit<12;++edit) {
+      fill(seeded,221+edit);
+      require(session.write(file,0,seeded).bytes==seeded.size(),"sustained retirement seed write");
+      session.flush(file);
+    }
+    session.cleanup(file,false);session.close(file);
+  }
+  for(unsigned units=0;units<=retirement_limit;++units) {
+    auto trial=DenseTailRam::replay(*seed);
+    auto expected=seeded;
+    std::uint64_t total_retired=0,total_fences=0,total_reads=0,sequence=0;
+    {
+      auto session=NativeVolumeFile::resume(trial,volume,raw,NativeDispositionPolicy::windows_global);
+      const auto file=session.open(path,{true,true,false});
+      for(unsigned cycle=0;cycle<cycles;++cycle) {
+        const auto offset=(cycle%2)*sector;
+        const auto old=expected;
+        std::optional<NativeFilesystemSnapshot> retained{session.snapshot()};
+        const auto input=std::span(expected).subspan(offset,sector);
+        fill(input,233+cycle);
+        require(session.write(file,offset,input).bytes==sector,"sustained retirement sector write");
+        session.flush(file);
+        require(retained->read(path,0,payload_bytes+1)==old,"sustained retirement altered a retained snapshot");
+        const auto write_eof=trial->extent();
+        const auto initial_reads=trial->bytes.read_bytes;
+        const auto initial_writes=trial->bytes.write_bytes;
+        const auto initial_fences=trial->bytes.flushes;
+        if(units) {
+          NativeDenseInteriorScan pinned;
+          const auto refused=session.advance_dense_interior_retirement(pinned,8,256,{},units);
+          require(refused.progress==Progress::unavailable && !refused.work_used && !refused.retired_mapped_bytes &&
+              trial->bytes.read_bytes==initial_reads && trial->bytes.write_bytes==initial_writes &&
+              trial->bytes.flushes==initial_fences,"superseded reader reached sustained retirement backing I/O");
+        }
+        retained.reset();
+        std::uint64_t retired=0;
+        if(units)for(unsigned batch=0;batch<retirement_limit && retired<retirement_limit*kStoreCommitUnit;++batch) {
+          NativeDenseInteriorScan census;
+          const auto remaining=retirement_limit-retired/kStoreCommitUnit;
+          const auto limit=(std::min<std::uint64_t>)(units,remaining);
+          NativeDenseInteriorRetirementStep step;
+          for(unsigned turn=0;turn<64;++turn) {
+            step=session.advance_dense_interior_retirement(census,8,256,{},limit);
+            if(step.progress!=Progress::pending)break;
+            if(!step.work_used) {
+              step=session.advance_dense_interior_retirement(census,9,256,{},limit);
+              break;
+            }
+          }
+          require(step.progress==Progress::complete && step.retired_mapped_bytes<=limit*kStoreCommitUnit,
+              "sustained retirement exceeded or refused an idle batch");
+          retired+=step.retired_mapped_bytes;
+          if(!step.retired_mapped_bytes)break;
+        }
+        require(trial->extent()==write_eof,"interior retirement shortened the file without tail work");
+        const auto fences=trial->bytes.flushes-initial_fences,reads=trial->bytes.read_bytes-initial_reads;
+        total_retired+=retired;total_fences+=fences;total_reads+=reads;
+        sequence=session.snapshot().sequence();
+        const auto durable=DenseTailRam::replay(*trial);
+        const auto allocated=detail::DenseVolumeBacking::open(durable,false);
+        const auto mapped=allocated->mapped_bytes(0,allocated->logical_limit());
+        const auto independent=NativeVolumeFile::inspect(durable,volume);
+        const auto& view=independent.filesystem();
+        view.verify_all();
+        require(view.sequence()==sequence && view.read(path,0,payload_bytes+1)==expected,
+            "sustained retirement did not recover the acknowledged sector");
+        std::cout<<"dense_retirement_churn failure_unit="<<failure_unit<<" units="<<units<<" cycle="<<cycle+1
+            <<" eof="<<write_eof<<" mapped="<<mapped<<" retired="<<retired<<" fences="<<fences<<" reads="<<reads
+            <<" exact=1\n";
+      }
+      session.cleanup(file,false);session.close(file);
+    }
+    auto durable=DenseTailRam::replay(*trial);
+    {
+      auto recovered=NativeVolumeFile::resume(durable,volume,raw,NativeDispositionPolicy::windows_global);
+      const auto before=recovered.snapshot();
+      require(before.sequence()==sequence && before.read(path,0,payload_bytes+1)==expected,
+          "sustained retirement fresh writable recovery changed the payload");
+      const auto file=recovered.open(path,{true,true,false});
+      const auto input=std::span(expected).first(sector);
+      fill(input,233+cycles);
+      require(recovered.write(file,0,input).bytes==sector,"fresh owner could not write after sustained retirement");
+      recovered.flush(file);
+      recovered.cleanup(file,false);recovered.close(file);
+    }
+    const auto final=NativeVolumeFile::inspect(durable,volume);
+    final.filesystem().verify_all();
+    require(final.filesystem().read(path,0,payload_bytes+1)==expected,"independent recovery lost the fresh owner's write");
+    std::cout<<"dense_retirement_churn_complete failure_unit="<<failure_unit<<" units="<<units
+        <<" retired="<<total_retired<<" fences="<<total_fences<<" reads="<<total_reads<<" writable_exact=1\n";
+  }
+}
+
 void dense_fragmented_reclaim() {
   const auto initial=data(12289,6792);
   constexpr std::array<std::size_t,7> lengths{12537,18913,32117,kNativeExtentBytes+11,kNativeExtentBytes+6551,
@@ -5992,6 +6110,10 @@ int main(int argc,char** argv){
     }
     if(argc==2 && std::string_view(argv[1])=="--profile-dense-reclaim-estimate-bounded") {
       profile_dense_reclaim_estimate(64);
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--profile-dense-retirement-churn") {
+      for(const auto unit:{4096U,65536U})profile_dense_retirement_churn(unit);
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session") {

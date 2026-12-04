@@ -633,6 +633,10 @@ execution and mounted client behavior in the Windows hardware run.
    write at the final batch. It must reach the mounted callback before the
    first fence, return after the second fence, and survive an explicit flush
    and a fresh writable reopen with the held snapshot preserved.
+   Replay the new 24-cycle CPU profile on the supported backing. Both
+   retirement arms held the same modeled file extent and retired the same
+   capacity. Preserve the refusal while an earlier snapshot is alive, and
+   compare the write and read distributions under independently timed demand.
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh
@@ -641,7 +645,8 @@ execution and mounted client behavior in the Windows hardware run.
    [Hosted scheduled read evidence](../evidence/cloud-mounted-retirement-load-2026-12-04.json) ·
    [Mixed replay source and local checks](../evidence/cloud-mounted-retirement-mixed-2026-12-04.json) ·
    [Foreground deferral controls](../evidence/cloud-mounted-retirement-foreground-deferral-2026-12-04.json) ·
-   [Aligned write controls](../evidence/cloud-mounted-retirement-aligned-write-2026-12-04.json)
+   [Aligned write controls](../evidence/cloud-mounted-retirement-aligned-write-2026-12-04.json) ·
+   [Sustained CPU replay](../evidence/cloud-dense-retirement-sustained-2026-12-04.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 
