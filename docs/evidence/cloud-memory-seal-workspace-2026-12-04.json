@@ -1,0 +1,227 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T02:00:24+00:00",
+  "base_commit": "51d732f6afcfd8357043c8487a55b3de84bdbbbd",
+  "base_tree": "1a0c4b5ce243c4622045120df2056a3ed6318ff4",
+  "source_blobs": {
+    "tests/profile_dense_rewrite.cpp": "9d91080a0097ab9b790b22ae2eff802b00e352d7",
+    "tests/native_fs_fixture.hpp": "24fb4be0c06fec79732a47be721175385ca99dfb",
+    "src/native_volume_file.cpp": "84031a69ab62a92ac38d2859ab8f093a6822a28c",
+    "src/native_volume_file_reclaimer.hpp": "1f1ad36b86ace4c69b069e867b1f23dd8c42326c",
+    "src/native_hybrid_backing.cpp": "ed02751c4363e5c7f2c5399b91f9834f0736d697"
+  },
+  "fixture": {
+    "builder_arguments": ["go", "revisions-expanded"],
+    "sha256": "e81fbb61ba57ea6a8607846925e1d3d5e4ca572ece648b6f5a496e9a561254c5",
+    "target": "current/go/parser/parser.go",
+    "retired_prefix": "prior/",
+    "edits_per_reopen": [0, 1, 8],
+    "reopens_per_run": 4,
+    "profiling_arms": {
+      "mirror": "independent",
+      "file": "independent-seal-once",
+      "memory": "independent-memory-seal-once"
+    },
+    "memory_allowance_bytes": 16777216,
+    "codec_pins": {
+      "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+      "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    }
+  },
+  "action_fields": ["steps", "read_calls", "read_bytes", "written_bytes", "fences"],
+  "lifetime_owner_fields": ["file_bytes", "read_bytes", "written_bytes", "fences"],
+  "units": {
+    "4096": {
+      "quiescent": {
+        "file": {
+          "peak_backing_bytes": 3932160,
+          "settled_backing_bytes": 1572864,
+          "read_bytes": 12039752,
+          "read_calls": 2460,
+          "written_bytes": 4592215,
+          "fences": 30,
+          "actions": {
+            "prepare_image": [159, 2371, 8698000, 3411575, 15],
+            "retire_workspace": [1, 5, 131488, 256, 2],
+            "publish_image": [1, 61, 456280, 131072, 3],
+            "retire_inactive_image": [1, 5, 131456, 224, 2],
+            "pack_tail": [4, 18, 2622528, 1049088, 8]
+          }
+        },
+        "memory": {
+          "peak_backing_bytes": 3080192,
+          "settled_backing_bytes": 1572864,
+          "read_bytes": 8279031,
+          "read_calls": 1370,
+          "written_bytes": 3274208,
+          "fences": 23,
+          "actions": {
+            "prepare_image": [159, 1286, 5068767, 2093824, 10],
+            "retire_workspace": [1, 0, 0, 0, 0],
+            "publish_image": [1, 61, 456280, 131072, 3],
+            "retire_inactive_image": [1, 5, 131456, 224, 2],
+            "pack_tail": [4, 18, 2622528, 1049088, 8]
+          },
+          "volatile_workspace": {
+            "allowance": 16777216,
+            "lease_capacity": 851968,
+            "logical_peak": 798720,
+            "read_bytes": 3628785,
+            "read_calls": 1081,
+            "written_bytes": 806912,
+            "flush_calls": 3
+          }
+        }
+      },
+      "lifetime": [
+        {
+          "edits_per_reopen": 0,
+          "settled_savings_vs_mirror": 458752,
+          "memory_minus_file_independent_read_bytes": [0, 0, 0, 0],
+          "owner": {
+            "mirror": [2031616, 126263627, 32614163, 871],
+            "file": [1572864, 130442320, 37206378, 901],
+            "memory": [1572864, 126681599, 35888371, 894]
+          },
+          "logs_sha256": {
+            "mirror": "bd58aaf09c274e3b4e087c3138da75f25a3e90aa8a1e866d720e31e67b64b695",
+            "file": "266154273baaf88838773bd77c37f4b49d8b1be7d4f0be6390e643f411cc0059",
+            "memory": "cbb8eb2408e0ecac57988935f9119c900f5f51a670f0b963997bf4738dafdaef"
+          }
+        },
+        {
+          "edits_per_reopen": 1,
+          "settled_savings_vs_mirror": 458752,
+          "memory_minus_file_independent_read_bytes": [0, 0, 0, 0],
+          "owner": {
+            "mirror": [2555904, 127232661, 33467155, 891],
+            "file": [2097152, 148611259, 38075882, 921],
+            "memory": [2097152, 144850538, 36757875, 914]
+          },
+          "logs_sha256": {
+            "mirror": "d110525a0f2b39c823aab97bac73cb7c677ebc52e1ce3d550f7f2c5f00e298a4",
+            "file": "60a708b77716587368523317cabf83077e52f50efd2856f8b4dbffa4958e16a2",
+            "memory": "88c656cb3cf21cd399511274b403c28305167ee115bff4a94a8cffee270086cd"
+          }
+        },
+        {
+          "edits_per_reopen": 8,
+          "settled_savings_vs_mirror": 0,
+          "memory_minus_file_independent_read_bytes": [0, 0, 0, 0],
+          "owner": {
+            "mirror": [2686976, 142870231, 42528510, 1048],
+            "file": [2686976, 160836257, 47317845, 1078],
+            "memory": [2686976, 157075536, 45999838, 1071]
+          },
+          "logs_sha256": {
+            "mirror": "a513d6261e73265320674b35de7f325981856dad83d194451c5ae59793c32823",
+            "file": "bf54767c5eb020530f22991aec1e7c7eef7cf888568035404dc4e5518ee26600",
+            "memory": "85dc960fdba001b29db6196aa5178ea4effe3c0fc9c98e84738b74520c718817"
+          }
+        }
+      ]
+    },
+    "65536": {
+      "quiescent": {
+        "file": {
+          "peak_backing_bytes": 4194304,
+          "settled_backing_bytes": 2031616,
+          "read_bytes": 14318296,
+          "read_calls": 785,
+          "written_bytes": 4650231,
+          "fences": 36,
+          "actions": {
+            "prepare_image": [113, 691, 9628240, 3010455, 17],
+            "retire_workspace": [1, 5, 131488, 256, 2],
+            "publish_image": [1, 57, 624216, 131072, 3],
+            "retire_inactive_image": [1, 5, 131488, 256, 2],
+            "pack_tail": [6, 27, 3802864, 1508192, 12]
+          }
+        },
+        "memory": {
+          "peak_backing_bytes": 3604480,
+          "settled_backing_bytes": 2031616,
+          "read_bytes": 10188183,
+          "read_calls": 386,
+          "written_bytes": 3278560,
+          "fences": 25,
+          "actions": {
+            "prepare_image": [113, 306, 5892479, 1639424, 12],
+            "retire_workspace": [1, 0, 0, 0, 0],
+            "publish_image": [1, 57, 624216, 131072, 3],
+            "retire_inactive_image": [1, 5, 131456, 224, 2],
+            "pack_tail": [4, 18, 3540032, 1507840, 8]
+          },
+          "volatile_workspace": {
+            "allowance": 16777216,
+            "lease_capacity": 851968,
+            "logical_peak": 851968,
+            "read_bytes": 3735281,
+            "read_calls": 381,
+            "written_bytes": 860160,
+            "flush_calls": 3
+          }
+        }
+      },
+      "lifetime": [
+        {
+          "edits_per_reopen": 0,
+          "settled_savings_vs_mirror": 65536,
+          "memory_minus_file_independent_read_bytes": [-32, -32, -32, -32],
+          "owner": {
+            "mirror": [2097152, 127213355, 56621482, 994],
+            "file": [2031616, 124365120, 61271713, 1030],
+            "memory": [2031616, 120234367, 59900042, 1019]
+          },
+          "logs_sha256": {
+            "mirror": "c37c3a14e059a8f01829f411ff84e780a4a27e6d37d6a1259cb1096b79f12639",
+            "file": "b744717c74610793d9dbeaa84a1e3016b12700ebfe418ffa07b8a368a038acfe",
+            "memory": "1c7e07cfd27ef284a48e559f3de466c303f91c882f7497dc8332ea0c4918d320"
+          }
+        },
+        {
+          "edits_per_reopen": 1,
+          "settled_savings_vs_mirror": 65536,
+          "memory_minus_file_independent_read_bytes": [0, 0, 0, 0],
+          "owner": {
+            "mirror": [2621440, 128182389, 57500344, 1014],
+            "file": [2555904, 145679307, 62150703, 1050],
+            "memory": [2555904, 141549034, 60779032, 1039]
+          },
+          "logs_sha256": {
+            "mirror": "41b1183812556fa9711ac5ffab65c23932e5a69ff69099ecc16f3852e56b4820",
+            "file": "ffb4d3a3f47bab64aa8ed657f308617460e2f13da09ecdb8979cf387cd7b3aa2",
+            "memory": "6f84576a7e31240e534231d98eb3e052b6d7139260ac8c595f08b4e8a6898985"
+          }
+        },
+        {
+          "edits_per_reopen": 8,
+          "settled_savings_vs_mirror": 0,
+          "memory_minus_file_independent_read_bytes": [0, 0, 0, 0],
+          "owner": {
+            "mirror": [2097152, 155690661, 72020822, 1188],
+            "file": [2097152, 167410263, 76671055, 1224],
+            "memory": [2097152, 163279990, 75299384, 1213]
+          },
+          "logs_sha256": {
+            "mirror": "cb89dafb54e573328fee63d66069efcb412df00ae069a0869336dcd264d3a2bc",
+            "file": "b74336f3083599dc158d206a0cde6fceb4192a6986493d75da3cc9347b205072",
+            "memory": "68a6d9c66c2a5dfc385923907ad9c37d4e337f8dc1521b341a7e56232e3669d0"
+          }
+        }
+      ]
+    }
+  },
+  "ctest": {
+    "names": ["bounded_native_volume_file_dense_session", "bounded_native_volume_file_near_full_seal", "bounded_native_volume_file_private_seal_credit", "bounded_native_volume_file_sealed_ranges"],
+    "raw": {
+      "passed": 4,
+      "log_sha256": "bdb3240eec741c6316e3bc48e4a3e681f71a51eb3aa40ff98aa17f2a44d04e98"
+    },
+    "codecs": {
+      "passed": 4,
+      "log_sha256": "fb26074b634d4a481323a92c8ff12a11557e013e361a1525fb2c2ea5ce48a301"
+    }
+  },
+  "qualification": "Linux RAM models for persistent backing and volatile scratch. Logical lease metrics describe modeled extents. Installed device latency, process memory and Windows locked pages require separate measurements."
+}

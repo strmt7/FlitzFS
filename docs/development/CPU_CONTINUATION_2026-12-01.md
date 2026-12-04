@@ -763,6 +763,16 @@ execution and mounted client behavior in the Windows hardware run.
     reduces requests across the relocation fence. Keep those controls
     when measuring mounted request cost or changing preparation writes.
     [Batched metadata read evidence](../BENCHMARK_PROTOCOL.md#measure-batched-retirement-readback)
+20. The private memory workspace cut modeled seal backing writes by
+    1.32–1.37 MB and peak file extent by 576–832 KiB in the expanded Go
+    trace. The lease capacity was 832 KiB in each case. Keep backing
+    traffic, workspace bytes and final protected footprint as separate
+    measurements in the installed replay. Compare accepted, declined and
+    revoked memory offers under foreground pressure. Use the same warm
+    edits, quiet intervals and independent readback to check whether a
+    measured benefit survives the workspace lease and avoids repeated
+    short-lived seals.
+    [Workspace replay and commands](../BENCHMARK_PROTOCOL.md#compare-file-and-memory-seal-workspaces)
 
 ### E06 · Protected representation and evolution
 

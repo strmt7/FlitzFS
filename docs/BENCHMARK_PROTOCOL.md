@@ -876,6 +876,42 @@ counts come from the RAM provider. Installed Windows latency still
 needs the same experiment.
 [Retirement read batching evidence](evidence/cloud-dense-tail-read-batching-2026-12-04.json)
 
+### Compare file and memory seal workspaces
+
+Run the expanded Go revision fixture after retiring `prior/`. The memory
+arm offers a private workspace of up to 16 MiB through the existing seal
+backend interface. It requires exactly one completed workspace lease and
+one published seal. `seal_workspace` reports the lease capacity, peak
+logical extent, reads, writes and flush calls in memory. The
+`dense_seal_footprint` row still quotes the file-backed plan in both arms.
+
+```sh
+for unit in 4096 65536; do
+  for arm in independent independent-seal-once independent-memory-seal-once; do
+    for edits in 0 1 8; do
+      flitzfs_dense_rewrite_profile "$fixture" current/go/parser/parser.go "$unit" "$arm" prior/ "$edits" 4
+    done
+  done
+done
+```
+
+| Failure unit | Backing writes, file → memory | Backing fences, file → memory | Peak backing extent, file → memory | Private logical peak |
+| --- | ---: | ---: | ---: | ---: |
+| 4 KiB | 4,592,215 → 3,274,208 B | 30 → 23 | 3,840 → 3,008 KiB | 780 KiB |
+| 64 KiB | 4,650,231 → 3,278,560 B | 36 → 25 | 4,096 → 3,520 KiB | 832 KiB |
+
+Both memory leases admitted 832 KiB. They wrote 806,912 and 860,160
+bytes respectively to the volatile provider. Most of the backing write
+savings came from preparation. At 64 KiB, the allocator also needed
+four tail-packing steps instead of six. Both workspace modes produced
+identical settled footprint breakdowns and exact selected and retained
+contents across all four reopens. Zero or one edit per cycle preserved
+the seal's size lead over the mirror. Eight edits erased the lead at
+both units. The counters describe RAM-modeled storage traffic. Process
+memory use, Windows locked-page admission and installed-device latency
+need their own observations.
+[Memory workspace comparison](evidence/cloud-memory-seal-workspace-2026-12-04.json)
+
 ### Measure dense reclamation estimate cost
 
 Build the Release test executable `flitzfs_native_volume_file_tests` and

@@ -6,6 +6,7 @@
 #include "native_corpus_fixture.hpp"
 #include "native_name_index.hpp"
 #include "folded_checkpoint.hpp"
+#include "native_volume_file_reclaimer.hpp"
 #include "paged_physical_inspection.hpp"
 #include "store_codec.hpp"
 
@@ -57,6 +58,46 @@ struct ReclaimIo {
   unsigned steps=0;
   std::uint64_t read_bytes=0,read_calls=0,written_bytes=0,fences=0;
 };
+constexpr std::uint64_t private_workspace_allowance=16ULL*1024*1024;
+struct WorkspaceIo {
+  unsigned leases=0,retired=0;
+  std::uint64_t maximum_capacity=0,maximum_extent=0,read_bytes=0,read_calls=0,written_bytes=0,fences=0;
+};
+// One profiler process runs one arm on one control thread. The factory has no context argument.
+WorkspaceIo workspace_io;
+class ProfileSealScratch final:public detail::NativeSealScratch {
+ public:
+  ProfileSealScratch(std::uint64_t bytes,StoreIoContract storage) {
+    auto ram=std::make_shared<Ram>(Ram::FlushMode::undo_journal);
+    ram->capacity=bytes;
+    ram->failure_unit=storage.write_failure_unit_bytes;
+    store_=std::move(ram);
+    ++workspace_io.leases;
+    workspace_io.maximum_capacity=(std::max)(workspace_io.maximum_capacity,bytes);
+  }
+  ~ProfileSealScratch() override {
+    const auto& ram=static_cast<const Ram&>(*store_);
+    // This model grows its extent monotonically within a lease.
+    workspace_io.maximum_extent=(std::max)(workspace_io.maximum_extent,ram.extent());
+    workspace_io.read_bytes+=ram.read_bytes;
+    workspace_io.read_calls+=ram.read_calls;
+    workspace_io.written_bytes+=ram.write_bytes;
+    workspace_io.fences+=ram.flushes;
+  }
+  const std::shared_ptr<StoreByteIo>& store() const noexcept override{return store_;}
+  bool retire_step() override {
+    if(store_.use_count()!=1)return false;
+    ++workspace_io.retired;
+    return true;
+  }
+ private:
+  std::shared_ptr<StoreByteIo> store_;
+};
+std::unique_ptr<detail::NativeSealScratch> offer_profile_scratch(std::uint64_t bytes,StoreIoContract storage) noexcept {
+  if(bytes>private_workspace_allowance)return {};
+  try{return std::make_unique<ProfileSealScratch>(bytes,storage);}
+  catch(const std::bad_alloc&){return {};}
+}
 struct Settlement {
   unsigned copy_steps=0,published=0,retiring=0,pinned=0,accounting_deferred=0;
   std::uint64_t maximum_extent=0,maximum_owned=0,phase_end=0,epoch=0;
@@ -64,7 +105,8 @@ struct Settlement {
   bool sealed=false;
   std::array<ReclaimIo,action_names.size()> backing_work{};
 };
-Settlement settle(NativeFileSession& session,Mode mode,unsigned& identity,const DenseTailRam& file) {
+Settlement settle(NativeFileSession& session,Mode mode,unsigned& identity,const DenseTailRam& file,
+    detail::NativeSealScratchOffer scratch={}) {
   Settlement result;
   const auto observe=[&] {
     result.phase_end=file.extent();
@@ -89,12 +131,12 @@ Settlement settle(NativeFileSession& session,Mode mode,unsigned& identity,const 
   observe();
   for(unsigned step=0;step<maximum_reclaim_steps;++step) {
     const bool shorten=mode!=Mode::logical_only && session.persistent_reclamation_pending(Mode::shorten_packed_tail);
-    if(!shorten && !session.persistent_reclamation_pending(mode))return result;
+    if(!shorten && !session.persistent_reclamation_pending(mode,scratch.bytes))return result;
     const Io before(file);
     const auto [progress,action]=session.advance_persistent_reclamation_step([&] {
       require(identity<240,"excess identities in bounded settlement");
       return id(identity++);
-    },shorten?Mode::shorten_packed_tail:mode);
+    },shorten?Mode::shorten_packed_tail:mode,scratch);
     require(progress!=Reclaim::failed,"native dense settlement failed");
     auto& work=result.backing_work[static_cast<std::size_t>(action)];
     ++work.steps;
@@ -295,7 +337,7 @@ NativeMaintenanceProgress discover_groups(NativeFileSession& session,bool* settl
 }
 
 void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared_ptr<DenseTailRam>& backing,
-    std::string_view label) {
+    std::string_view label,detail::NativeSealScratchOffer scratch={}) {
   const Io before_price(*backing);
   const auto before_admissions=backing->admission_calls();
   const auto estimate=session.estimate_dense_seal_footprint();
@@ -320,10 +362,18 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
       before_price.barriers==backing->bytes.flushes && before_admissions==backing->admission_calls(),
       "seal footprint issued provider I/O or admission");
   const Io before_quiescent(*backing);
-  const auto quiescent=settle(session,Mode::include_cold,identity,*backing);
+  const auto quiescent=settle(session,Mode::include_cold,identity,*backing,scratch);
   print_settlement(quiescent,label,before_quiescent,*backing);
   require(quiescent.phase_owned && !quiescent.pinned &&
-      !session.persistent_reclamation_pending(Mode::include_cold),"quiescent cold phase did not settle");
+      !session.persistent_reclamation_pending(Mode::include_cold,scratch.bytes),"quiescent cold phase did not settle");
+  if(scratch.bytes) {
+    require(quiescent.sealed && quiescent.published==1 && workspace_io.leases==1 && workspace_io.retired==1 &&
+        workspace_io.maximum_extent && workspace_io.written_bytes,"memory workspace seal did not complete exactly once");
+    std::cout<<"seal_workspace allowance="<<scratch.bytes<<" lease_capacity="<<workspace_io.maximum_capacity
+        <<" logical_peak="<<workspace_io.maximum_extent<<" read_bytes="<<workspace_io.read_bytes
+        <<" read_calls="<<workspace_io.read_calls<<" written_bytes="<<workspace_io.written_bytes
+        <<" flush_calls="<<workspace_io.fences<<'\n';
+  }
   if(quiescent.sealed && estimate) {
     require(estimate->staging_file_bound && quiescent.maximum_extent<=*estimate->staging_file_bound,
         "sealed staging crossed the dense footprint bound");
@@ -449,7 +499,8 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     std::string_view retired_prefix,const ReopenTrace& trace) {
   const bool grouping=arm.starts_with("grouped");
   const bool repeat_seal=arm.ends_with("-deferred-cold");
-  const bool initial_seal=repeat_seal || arm=="independent-seal-once";
+  const bool memory_seal=arm=="independent-memory-seal-once";
+  const bool initial_seal=repeat_seal || memory_seal || arm=="independent-seal-once";
   const auto files=corpus.files();
   const auto selected=std::ranges::find(files,target,&NamedCorpusFixture::File::path);
   require(selected!=files.end(),"requested corpus target missing");
@@ -528,7 +579,8 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     require(released.phase_owned && !released.pinned && (!held.published || released.retiring) &&
         !session.persistent_reclamation_pending(Mode::release_backing),"post-selection write did not settle");
     if(initial_seal)
-      settle_cold(session,identity,backing,"quiescent_settlement");
+      settle_cold(session,identity,backing,"quiescent_settlement",memory_seal?
+          detail::NativeSealScratchOffer{private_workspace_allowance,offer_profile_scratch}:detail::NativeSealScratchOffer{});
     const Io after_ranges(*backing);
     check_ranges(corpus,session.snapshot(),edited,expected,retired_prefix);
     std::cout<<"after_ranges";
@@ -563,6 +615,7 @@ int main(int argc,char** argv) {
     const auto arm=std::string_view(argv[4]);
     require(unit=="4096" || unit=="65536","invalid failure unit");
     require(arm=="independent" || arm=="independent-deferred-cold" || arm=="independent-seal-once" ||
+        arm=="independent-memory-seal-once" ||
         arm=="grouped" || arm=="grouped-cold" || arm=="grouped-deferred-cold",
         "unknown comparison arm");
     ReopenTrace trace;
