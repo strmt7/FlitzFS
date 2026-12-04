@@ -1909,6 +1909,13 @@ failure unit. Recheck on varied operations and additional directory
 groups before using the trained maximum for scheduling.
 [Pressure signal comparison](evidence/cloud-dense-retirement-headroom-signal-2026-12-04.json)
 
+The allocator's separate directory boundary control fills the first
+group, removes the outer group's mappings and truncates its suffix.
+Price the next append with room for the second directory pair, then with
+one byte less than the first complete payload slot, and finally with the
+complete slot. The first two quotes require one 64 KiB retirement. The
+third requires zero and the following append reaches that exact EOF.
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

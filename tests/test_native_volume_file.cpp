@@ -1714,6 +1714,17 @@ void dense_group_boundary() {
         "cross-group retire and reuse changed its outer extent or retained a retired owner");
     require(dense->advance_tail(4*unit) && file->extent()==cap-3*unit,
         "empty outer group did not release its directory units and data suffix");
+    const auto eof=file->extent(),append=dense->extent();
+    const auto reads=file->read_calls,calls=file->calls;
+    const detail::DenseLogicalRange region{0,cap};
+    const auto directory=dense->estimate_append(region,append,append+unit,8,NativeDenseProviderSpace{eof,cap-unit});
+    const auto short_slot=dense->estimate_append(region,append,append+unit,8,NativeDenseProviderSpace{eof,cap-1});
+    const auto full_slot=dense->estimate_append(region,append,append+unit,8,NativeDenseProviderSpace{eof,cap});
+    require(directory && directory->file_end_bound==cap && directory->minimum_retirement_bytes==unit &&
+        short_slot && short_slot->file_end_bound==cap && short_slot->minimum_retirement_bytes==unit &&
+        full_slot && full_slot->file_end_bound==cap && full_slot->minimum_retirement_bytes==0 &&
+        file->read_calls==reads && file->calls==calls,
+        "append shortfall treated a new directory or a partial data slot as reusable space");
     dense->write_exact((group_slots+2)*unit,first);
     dense->flush();
     require(file->extent()==cap,"discarded group did not rebuild durable ownership before reuse");

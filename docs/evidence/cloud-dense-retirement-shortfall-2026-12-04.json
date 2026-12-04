@@ -33,5 +33,21 @@
     "sanitizers": "AddressSanitizer, leak detection and UndefinedBehaviorSanitizer.",
     "windows_amd64_syntax_and_documentation_check": "Passed for the changed implementation and test translation units with LLVM-MinGW 20261202."
   },
+  "directory_boundary_control": {
+    "base_commit": "7ddd1e47aba1893c107da8bcd8957ba86d79c5b7",
+    "test_git_blob": "0d11015cf23de6ae7d9c99518ce4824718b81e9a",
+    "case": "bounded_native_volume_file_dense_allocation",
+    "current_eof_bytes": 268369920,
+    "rows_provider_ceiling_and_minimum_retirement_bytes": [
+      [268500992, 65536],
+      [268566527, 65536],
+      [268566528, 0]
+    ],
+    "append_after_quote_reaches_exact_eof": true,
+    "quoted_without_backing_io": true,
+    "allocation_and_cross_group_cases_passed_in_each_build": 2,
+    "builds": ["raw", "codec-enabled", "ASan and UBSan"],
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202."
+  },
   "scope": "A point-in-time allocator estimate for an encoded refusal. It determines the number of mapped bytes needed under that ceiling. The allocator still needs eligible ranges and may be unable to retire the required units within the available work. Normal provider admission and recovery remain authoritative."
 }
