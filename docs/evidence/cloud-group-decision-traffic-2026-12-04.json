@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T08:27:56+00:00",
+  "base_commit": "f9186fdfc32385ab510afb0e924da12c21c1df05",
+  "base_tree": "317a2ba29edb26d9a3bb70fd7090e15d8aba8312",
+  "source_blobs": {
+    "src/native_filesystem.cpp": "05669e7b99c97688cc8b7c5b0445a73379b50eb1",
+    "src/native_indexed_volume.cpp": "7240d43864a636870086eeb8cf5fda3a9fb44d25"
+  },
+  "profile": "GCC Release and serial dense Go replay on Linux with RAM backing and per-opportunity I/O counters.",
+  "fixture_sha256": "8e808979094fa8fb6a5b183b6e8b691751af73bcfac4b2e30666f90bb4c06aee",
+  "tracing_source_sha256": "a138e40957cde1ad56caabe9c4b4b691bddfb6213e035d1b057730a8d884ba12",
+  "base_control_commit": "08ea21187e252b41dcdb0d7e2a398e5a697e5a22",
+  "phase_counter_fields": ["steps", "read_bytes", "read_calls", "written_bytes"],
+  "per_phase_by_unit": {
+    "4096": {
+      "base": {
+        "other": [38, 0, 0, 0],
+        "sampling": [50, 2450798, 978, 0],
+        "end_of_scan": [1, 26204, 11, 0],
+        "nomination": [23, 0, 0, 0],
+        "preparation": [101, 1231838, 638, 0],
+        "publication": [12, 1654787, 622, 1533053],
+        "refusal": [11, 868607, 376, 0]
+      },
+      "candidate": {
+        "other": [38, 0, 0, 0],
+        "sampling": [50, 2450798, 978, 0],
+        "end_of_scan": [1, 26204, 11, 0],
+        "nomination": [23, 0, 0, 0],
+        "preparation": [101, 1231838, 638, 0],
+        "publication": [12, 1631150, 570, 1533053],
+        "refusal": [11, 848929, 328, 0]
+      }
+    },
+    "65536": {
+      "base": {
+        "other": [99, 0, 0, 0],
+        "sampling": [38, 1865160, 609, 0],
+        "end_of_scan": [1, 26204, 11, 0],
+        "nomination": [33, 0, 0, 0],
+        "preparation": [125, 1730647, 735, 0],
+        "refusal": [33, 2589962, 1008, 0],
+        "publication": [0, 0, 0, 0]
+      },
+      "candidate": {
+        "other": [99, 0, 0, 0],
+        "sampling": [38, 1865160, 609, 0],
+        "end_of_scan": [1, 26204, 11, 0],
+        "nomination": [33, 0, 0, 0],
+        "preparation": [125, 1730647, 735, 0],
+        "refusal": [33, 2536412, 908, 0],
+        "publication": [0, 0, 0, 0]
+      }
+    }
+  },
+  "matched_cases": [
+    ["keep.4096.grouped", "ba4b395b965c721e20669be4e439f6413481967a0501fbba1ffa9b18dc11c73e", "3976bc068d26de9dfde3a46beeb32f390d46a0f0d580a4ae93e5709891237945"],
+    ["keep.4096.grouped-memory-seal-at-1", "20a6f690161746124d3d7f925b96575f64dda5cacb32eb3841ec4209abef271c", "3b19cc5d9dee2fc4032975e51b068ffa01bcf4a11c2b7cc3438c48649f3de852"],
+    ["expire.4096.grouped", "45f65e9aaafb38cab96f31def331b8fc3b7e8517f5d26676f2bfcb7d9206fd47", "67f75dda9f7e2c525f0a18cc86ea75ae8a9e7b279cd63861dc16beab54800ad9"],
+    ["expire.4096.grouped-memory-seal-at-1", "8358ae503d1da7a21120a991ea6c7851dafa1a08c1e802445135003eb792bc04", "04a98d694d96bfa628f1f2c10382300f11e4caac03c77e7a47eae847437f38ca"],
+    ["all.4096.grouped", "7bbcbbe1aca0a19087b5969292b168f8303cec47d6b5c6fc3cd87cfbc08bce92", "d22a8bb46739cd587ae2a4047ab755c50ea2d1256437e98acf9b2e2e7380916f"],
+    ["all.4096.grouped-memory-seal-at-1", "e7d7c788b483e7e526889db7fad3b0e4947b7979bb34d54b48977eb068c64e93", "2cc57cca438e6b064493b03a733f3723992baadc0e467812bca13cf65f55f384"],
+    ["keep.65536.grouped", "5471e891c405809b03ad8fea68919828fcf38b450b5308e70b8a5754086e5ac7", "8b948cf2d326f80ec7fa4a569df0a4a5b4572e19da2ff30a38a9f2a3141711d4"],
+    ["keep.65536.grouped-memory-seal-at-1", "928d61576fa096b5b854726c3c7bd384fed7eb8bf82d3ab91b792a4d5a79806b", "0a1b0b80b05f717d062a11b074fe89b08f88deeab2c0c1bc665f6bb2c682a340"],
+    ["expire.65536.grouped", "7beda180cb2040fa958a37cb4eface963c10455e59956480470e272e332e36e3", "149b57e2385828211e8475cfdc516d15ace2cdff95a0204b454a3af55aee5618"],
+    ["expire.65536.grouped-memory-seal-at-1", "222bf39b642fa2cd445573793e81457aea331659f84921dc68a5fcdf640d378a", "5a3b0d4b237d68b9e2cc32f97109b7f1582d077c1bf284c477e1b8221c1bb4f8"],
+    ["all.65536.grouped", "4f88f79313ff0dbc8ebe533cd742464559a49152e4929a9c151dae4ba4e0b262", "cfdedd56b589c72076c8f55192b54fa1765f6f06c5198de512c099e093d7084e"],
+    ["all.65536.grouped-memory-seal-at-1", "6896d42ffa26569c68d3c6833e8e64c270d5e29073c31ae6e39d5030097252ef", "93d7c12ad15933d11c5f11dfb9a5b70a52bca580db093b625189fe5e14f7c3a6"]
+  ],
+  "ctest": {
+    "codecs": {
+      "passed": 20,
+      "log_sha256": "3f5037e2bfe8929f096da583b80ad31cc76c39e190ccf0d9c97896dcf5ae3a5d"
+    },
+    "raw": {
+      "passed": 16,
+      "log_sha256": "4ebd1fee856f748f3955502beef8b2808e3d18ce94132ae7120075f852e3b711"
+    }
+  },
+  "windows_syntax": {
+    "compiler": "LLVM MinGW Clang 23.1.7 x86_64 UCRT",
+    "warning_count": 0,
+    "baseline_warning_messages_match": true
+  },
+  "qualification": "Read traffic belongs to the RAM-backed CPU model. Physical provider latency remains unmeasured.",
+  "variable_zero_io_steps": {
+    "expire.4096.grouped-memory-seal-at-1": {
+      "base": 39,
+      "candidate": 38
+    }
+  },
+  "case_columns": ["case", "control_sha256", "candidate_sha256"]
+}

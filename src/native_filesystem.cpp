@@ -1966,6 +1966,7 @@ NativeSharedBaseCommit NativeFilesystemWriter::finish_shared_base(SharedBaseWork
     }
     if(p->indexed) {
       result=impl_->mutate_indexed([&](auto& writer,const auto& source,auto& root,auto) {
+        const auto query=source.scoped_query();
         return p->indexed->finish(writer,source,root);
       });
       if(result.section_reference || result.packed_reference) {

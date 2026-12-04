@@ -2482,6 +2482,7 @@ NativeSharedBaseCommit IndexedSharedBasePreparation::finish(PagedObjectStoreWrit
   std::vector<NativeNameEdit> edits;
   RetiredGroupReferences retired;
   auto* direct_pack=packed_only_?&packed_reference_.value():nullptr;
+  std::optional<IndexedInodeInput> selected_inode;
   for(std::size_t i=0;i<members_.size();++i) {
     auto& member=members_[i];
     if(member.skipped) {
@@ -2490,9 +2491,10 @@ NativeSharedBaseCommit IndexedSharedBasePreparation::finish(PagedObjectStoreWrit
     }
     ++result.members;
     const auto [id,block]=member.selected;
-    const auto inode=load_inode(source,current,id);
+    // Members are in inode and extent order on this checked snapshot.
+    if(!selected_inode || selected_inode->inode!=id)selected_inode=load_inode(source,current,id);
     const auto metadata=source.stat(member.object);
-    if(inode.directory || inode.lifetime!=IndexedLifetime::linked ||
+    if(selected_inode->directory || selected_inode->lifetime!=IndexedLifetime::linked ||
         index.find(native_extent_key(id,block))!=member.object || !metadata || metadata->generation!=member.generation)
       fail(Code::invalid_operation,"selected indexed shared-base binding changed");
     auto& frame=direct_pack?direct_pack->frames[i]:member.frame;

@@ -615,6 +615,13 @@ execution and mounted client behavior in the Windows hardware run.
    outcomes agree with the reference.
    [Coherence index](../../src/indexed_coherence.cpp) ·
    [Floor evidence](../evidence/cloud-packing-geometry-floor-2026-12-01.json)
+4. Attribute discovery traffic to sampling, preparation and final
+   decisions. In the 64 KiB Go trace, final refusals contributed
+   approximately 2.59 MB. Reusing verified metadata within that
+   decision cuts part of the read work. Keep the 4 KiB publication arm
+   and price candidate-specific rejection before preparation against
+   the full publication comparator.
+   [Group decision traffic](../BENCHMARK_PROTOCOL.md#attribute-group-discovery-traffic)
 
 ### E05 · Complete-size compression comparison
 

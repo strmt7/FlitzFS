@@ -1234,9 +1234,9 @@ Run `flitzfs_native_group_maintenance_tests --indexed` to compare the
 ordinary controller and the floor screen with two tiny files at 64 KiB.
 Check the proof again after a namespace update. Add a related family
 above the floor, require a published group and verify the held and selected
-bytes independently. The ordinary controller read 115,338 backing bytes
-at the floor in the codec-enabled build and 73,326 in the raw-only build.
-The screen read and wrote zero in both.
+bytes independently. In the original controls, the ordinary controller
+read 115,338 backing bytes at the floor in the codec-enabled build and
+73,326 in the raw-only build. The screen read and wrote zero in both.
 
 Use `first-warm-floor` in the mixed Go profile to compare the screen
 with ordinary discovery at both failure units. The four partial-retirement
@@ -1245,6 +1245,28 @@ settled size and selected bytes. A tighter candidate-specific bound
 needs to price the affected records, including any anchors and index
 records a group could retire.
 [Checkpoint floor evidence](evidence/cloud-group-geometry-screen-2026-12-04.json)
+
+### Attribute group discovery traffic
+
+Use the mixed Go fixture with grouping, both failure units and the
+same resource observations as the lifetime replay. Read the backing
+counters before and after each maintenance advance. Attribute a step
+using the change in sampled extents, attempted groups, published groups
+and declined groups, then its phase transition. Compare the sum with the
+logged grouping total. Keep requests, bytes and writes separate.
+
+Of the 6,211,973 bytes in the original 64 KiB control, 2,589,962
+belonged to final refusals, 1,865,160 to sampling and 1,730,647
+to group preparation. The remaining 26,204 belonged to the end of the
+scan. Read reuse within a final decision keeps the current inode and
+the name index metadata in the freshly checked snapshot. The final
+comparison still validates each extent's ownership and generation.
+The matched 64 KiB runs used 908 requests for final refusals, down from
+1,008. The total discovery read count fell from 2,363 to 2,263 and
+bytes fell by 53,550. At 4 KiB, publication and refusal together used
+100 fewer requests and read 43,315 fewer bytes. Settled sizes, selected
+and held bytes, writes and fences matched across the twelve replays.
+[Group decision evidence](evidence/cloud-group-decision-traffic-2026-12-04.json)
 
 ### Compare reclamation decision work
 
