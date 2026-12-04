@@ -1598,6 +1598,35 @@ single-guest observations from deliberately aligned requests. Use the per-read
 reports and a sustained workload to judge foreground interference.
 [Hosted mounted results and binary receipts](evidence/cloud-mounted-dense-retirement-timing-2026-12-04.json)
 
+### Replay scheduled reads during interior reclamation
+
+The disposable basic job also runs `--run-dense-retirement-load-ci`. A single
+external Win32 client submits the same 128 uncached 4 KiB reads against each
+fresh mounted fixture. Their planned starts are one millisecond apart, with
+offsets alternating between zero and 4 KiB. Run a foreground-only control,
+two single-unit retirement turns and one grouped turn. Both retirement arms
+must release the same 128 KiB and leave the same file extent and recoverable
+payload as the control. The source retains a snapshot until client completion.
+
+The client uses a high-resolution waitable timer and records actual issue and
+completion using the same machine performance counter as the owner. Measure
+the elapsed time from the scheduled arrival even when an earlier read or
+host scheduling delays issuance. Keep issue lateness, `ReadFile` time and
+scheduled-to-completion latency in separate distributions. Report nearest-rank
+p50, p95, p99 and the maximum for all 128 requests in each arm. The owner
+records admitted census work, busy offers, committed owner turns and both flush
+intervals in each such turn. The verifier checks the schedule and those timing
+boundaries, counts the requests whose `ReadFile` interval overlaps an owner
+turn, and confirms exact payload agreement and mount cleanup. The earlier
+aligned probe measures callback queue timing.
+
+The scheduled trace covers short read-only foreground demand on one guest.
+Check the overlap count before interpreting any latency change. Repeated
+comparisons, mixed reads and writes, longer-lived pins, occupied capacity under
+churn and fresh writable reopen on a supported installed backing advance the
+release gate.
+[Scheduled read evidence contract](evidence/cloud-mounted-retirement-load-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

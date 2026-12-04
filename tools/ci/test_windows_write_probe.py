@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 from verify_windows_write_probe import (read_report, read_restart_records, validate_pair,
                                         validate_continuation, validate_ram_report, unique_object,
-                                        validate_retirement_pair, read_retirement_pair)
+                                        validate_retirement_pair, read_retirement_pair, read_retirement_load)
 
 COMMIT = "a" * 40
 def reports(profile):
@@ -44,7 +44,74 @@ def retirement_reports():
     grouped.update(source_process=52, units_per_batch=2, fences=2, turns=one["turns"][:1])
     return [one, deepcopy(grouped)]
 
+def retirement_load_fixtures(root):
+    for units in range(3):
+        source, client, size = 51 + units, 43, 2752512
+        fixture = root / f"flitzfs-retirement-load-{source}"
+        fixture.mkdir()
+        with (fixture / "dense-retirement.flfs").open("xb") as image:
+            image.truncate(size)
+        origin, frequency = 331000 + units * 200000, 1000000
+        values = [1, source, client, units, 2 * 65536 if units else 0, size,
+                  2 if units else 0, 7 if units else 0, 1 if units else 0, origin, frequency]
+        windows = []
+        for batch in range(2 // units if units else 0):
+            start = origin + batch * 1000
+            windows.extend((start, start + 40, start + 8, start + 12, start + 20, start + 30))
+        reads = []
+        for i in range(128):
+            issued = origin + i * 1000 + (101 if i == 127 else 7)
+            reads.extend(((i % 2) * 4096, issued, issued + 20))
+        (fixture / "retirement-load-schedule.bin").write_bytes(struct.pack("<2Q", origin, frequency))
+        (fixture / "retirement-load-owner.bin").write_bytes(
+            struct.pack("<40s23Q", COMMIT.encode(), *values, *windows, *([0] * (12 - len(windows)))))
+        (fixture / "retirement-load-client.bin").write_bytes(
+            struct.pack("<40s64s391Q", COMMIT.encode(), b"2" * 64, 1, source, client, units, size,
+                        origin, frequency, *reads))
+
 class Evidence(unittest.TestCase):
+    def test_retirement_load_preserves_scheduled_lateness_and_overlap(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            retirement_load_fixtures(root)
+            result = read_retirement_load(root, COMMIT)
+            self.assertTrue(result["complete"])
+            arms = result["arms"]
+            self.assertEqual([arm["requests"] for arm in arms], [128, 128, 128])
+            self.assertEqual([arm["overlapping_reads"] for arm in arms], [0, 2, 1])
+            self.assertEqual([arm["fences"] for arm in arms], [0, 4, 2])
+            self.assertEqual(arms[2]["flush_total_ns"], 14000)
+            for arm in arms:
+                self.assertEqual(arm["issue_lateness"], dict(p50_ns=7000, p95_ns=7000, p99_ns=7000, max_ns=101000))
+                self.assertEqual(arm["read_file"]["max_ns"], 20000)
+                self.assertEqual(arm["scheduled_to_completion"]["max_ns"], 121000)
+
+    def test_retirement_load_refuses_schedule_fence_and_receipt_mismatch(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            retirement_load_fixtures(root)
+            fixture = root / "flitzfs-retirement-load-52"
+            for name, position, replacement in (("schedule", 0, 1), ("owner", 40 + 14 * 8, 1),
+                                                 ("client", 104 + 7 * 8, 4096)):
+                path = fixture / f"retirement-load-{name}.bin"
+                original = path.read_bytes()
+                path.write_bytes(original[:position] + struct.pack("<Q", replacement) + original[position+8:])
+                with self.subTest(receipt=name), self.assertRaises(ValueError):
+                    read_retirement_load(root, COMMIT)
+                path.write_bytes(original)
+            path = fixture / "retirement-load-client.bin"
+            path.write_bytes(path.read_bytes()[:-1])
+            with self.assertRaisesRegex(ValueError, "receipt size"):
+                read_retirement_load(root, COMMIT)
+
+    def test_retirement_load_requires_the_matched_baseline(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            retirement_load_fixtures(root)
+            (root / "flitzfs-retirement-load-51").rename(root / "omitted-baseline")
+            with self.assertRaisesRegex(ValueError, "three mounted load fixtures"):
+                read_retirement_load(root, COMMIT)
+
     def test_retirement_pair_requires_both_exact_arms(self):
         reports = retirement_reports()
         accepted = validate_retirement_pair(reports[::-1], COMMIT)

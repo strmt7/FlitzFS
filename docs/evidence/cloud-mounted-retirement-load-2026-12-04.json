@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "df081b459856865bb5334bbf6b8c0530d45cebfc",
+  "candidate_source_git_blobs": {
+    ".github/workflows/ci.yml": "d9d6eb12afaf8945e28bfa71308f4987a2193d41",
+    "tests/winfsp_write_probe.cpp": "49ff7f556345e21bbb77fc8f85422e5a97599113",
+    "tools/ci/test_windows_write_probe.py": "91e082e86c50c6dc7a568b1e3ea91f51da305320",
+    "tools/ci/verify_windows_write_probe.py": "f0d1125eb027eb1d8b4e45c2ad1a5ae17ae96dd6"
+  },
+  "arrival_trace": {
+    "requests_per_arm": 128,
+    "request_bytes": 4096,
+    "alternating_offsets": [0, 4096],
+    "scheduled_interval_microseconds": 1000,
+    "outstanding_client_requests": 1,
+    "arms": ["foreground only", "two single-unit retirements", "one grouped retirement"],
+    "reclaimed_bytes_each_retirement_arm": 131072,
+    "clock": "Same machine QueryPerformanceCounter, with independent absolute timestamps from the client and owner.",
+    "distributions": ["issue lateness", "ReadFile duration", "scheduled-to-completion latency"],
+    "owner_observations": ["admitted scan turns and work", "busy offers", "owner turn and flush intervals", "read overlap with an owner turn"]
+  },
+  "local_validation": {
+    "report_controls_passed": 16,
+    "new_controls": ["late issuance and ReadFile distributions", "same-read overlap and owner flush durations", "invalid schedule/turn/read order", "truncated binary receipt", "missing foreground control"],
+    "windows_source": "Windows x64 syntax and documentation checks passed with LLVM-MinGW 20261202 and compile-only declarations for MSVC SDK compatibility.",
+    "workflow": "The existing disposable basic job runs all three arms and archives client, owner and schedule records. The writable job matrix stays at seven profiles."
+  },
+  "scope": "Fixture-controlled admission and one short read-only arrival sequence. The exact hosted run supplies observations of mounted scheduling and its overlap count. Repeated mixed churn and installed provider qualification remain separate release work."
+}

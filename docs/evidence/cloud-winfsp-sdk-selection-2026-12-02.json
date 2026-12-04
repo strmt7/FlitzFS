@@ -172,6 +172,11 @@
     "passing_comparison_run": 47348407464,
     "passing_comparison_job": 145094086133,
     "passing_comparison_scope": "The same eight SDK cases passed in 30 seconds from step entry. The 259 native callback tests also passed.",
+    "exact_original_retry": {
+      "job": 145114451588,
+      "attempt": 2,
+      "observed_failure": "The original 45-second first configure timed out again before the native build and mounted work."
+    },
     "candidate_source_git_blobs": {
       ".github/workflows/ci.yml": "c2cd3ffd75ac4ca01ef342ff9a0139a888b4133a",
       "tools/ci/test_winfsp_sdk_selection.py": "2eb2639941bbc2eb6a32fa8750746cdcbf9316bd",
@@ -188,6 +193,10 @@
       "candidate_workflow_git_blob": "366acde1b1066d9407030cbf3df65d88db81b797",
       "local_validation": "PowerShell 7.7.0 on Linux selected the first of multiple executable matches. The extracted workflow step passed all expected arguments, including paths with spaces, to the launcher fixture and printed child output for both success and failure.",
       "powershell_archive_sha256": "c89d9c682d2c403dfe726f3df948e359675235a5bd6fab535776de69729ca0cb",
+      "hosted_corrected_checkout": "642c40226a1624de8bc0b9f5512e23accf5453a6",
+      "hosted_corrected_run": 47353720000,
+      "hosted_corrected_job": 145112573857,
+      "hosted_corrected_preflight": "success",
       "scope": "PowerShell selection and invocation used a local launcher fixture. The Windows job object and actual Windows configure require the hosted push run."
     }
   }

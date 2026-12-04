@@ -607,6 +607,13 @@ execution and mounted client behavior in the Windows hardware run.
    the mounted client, then check a new write after reopening. Use the paired
    evidence to choose a mounted policy and repeat on the proposed supported
    backing before accepting S3.
+   The initial read-only trace now records 128 scheduled uncached requests
+   per arm. Its verifier binds source and client receipts, distinguishes
+   late issuance from `ReadFile` time and counts observed overlap with each
+   maintenance turn. Check the first hosted receipts before extending the
+   trace to alternating read/write bursts and repeated allocation cycles.
+   [Scheduled read protocol](../BENCHMARK_PROTOCOL.md#replay-scheduled-reads-during-interior-reclamation) ·
+   [Source and local checks](../evidence/cloud-mounted-retirement-load-2026-12-04.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 

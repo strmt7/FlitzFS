@@ -615,7 +615,9 @@ jobs:
             default { throw 'Invalid fixed writable profile' }
           }
           $trials = @($mode)
-          if ($mode -eq '--run-disposable-ci') { $trials += '--run-dense-retirement-timing-ci' }
+          if ($mode -eq '--run-disposable-ci') {
+            $trials += @('--run-dense-retirement-timing-ci', '--run-dense-retirement-load-ci')
+          }
           foreach ($trial in $trials) {
             $start = [Diagnostics.ProcessStartInfo]::new()
             $start.FileName = (Resolve-Path -LiteralPath (Join-Path $env:RUNNER_TEMP 'flitzfs-writable-bundle/flitzfs_write_probe.exe')).Path
@@ -666,6 +668,10 @@ jobs:
         if: matrix.profile == 'basic'
         run: python tools/ci/verify_windows_write_probe.py --profile dense-retirement
 
+      - name: Reconcile the independent mounted retirement arrival trace
+        if: matrix.profile == 'basic'
+        run: python tools/ci/verify_windows_write_probe.py --profile dense-retirement-load
+
       - name: Retain source-bound writable fixture observations
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -679,5 +685,8 @@ jobs:
             ${{ runner.temp }}/flitzfs-write-probe-*/ram-handoff.json
             ${{ runner.temp }}/flitzfs-retirement-probe-*/dense-retirement.bin
             ${{ runner.temp }}/flitzfs-retirement-probe-*/dense-retirement.json
+            ${{ runner.temp }}/flitzfs-retirement-load-*/retirement-load-schedule.bin
+            ${{ runner.temp }}/flitzfs-retirement-load-*/retirement-load-owner.bin
+            ${{ runner.temp }}/flitzfs-retirement-load-*/retirement-load-client.bin
           if-no-files-found: warn
           retention-days: 14

@@ -206,6 +206,25 @@ RETIREMENT_FIELDS = {"schema", "commit", "source_process", "client_process", "un
 SOURCE_TIMING_FIELDS = ("first_flush_ns", "second_flush_ns", "owner_turn_ns", "wait_lower_bound_ns")
 RETIREMENT_TURN_FIELDS = {*SOURCE_TIMING_FIELDS, "client_read_ns"}
 RETIREMENT_RECEIPT = struct.Struct("<12Q")
+RETIREMENT_LOAD_READS = 128
+RETIREMENT_LOAD_SCHEDULE = struct.Struct("<2Q")
+RETIREMENT_LOAD_OWNER = struct.Struct("<40s23Q")
+RETIREMENT_LOAD_CLIENT = struct.Struct(f"<40s64s{7 + 3 * RETIREMENT_LOAD_READS}Q")
+
+def retirement_record(path: Path, layout: struct.Struct) -> tuple:
+    require(regular(path).st_size == layout.size, "retirement source receipt size")
+    with path.open("rb") as stream:
+        data = stream.read(layout.size + 1)
+    require(len(data) == layout.size, "retirement source receipt changed")
+    return layout.unpack(data)
+
+def retired_fixture(fixture: Path, image_bytes: int) -> None:
+    require(regular(fixture / "dense-retirement.flfs").st_size == image_bytes, "retirement file extent changed")
+    try:
+        (fixture / "mount").lstat()
+    except FileNotFoundError:
+        return
+    raise ValueError("retirement mount cleanup incomplete")
 
 def validate_retirement_pair(reports: list[dict], commit: str) -> dict:
     require(SHA.fullmatch(commit) is not None and len(reports) == 2, "expected two source-bound retirement arms")
@@ -254,30 +273,101 @@ def read_retirement_pair(root: Path, commit: str) -> dict:
     result = validate_retirement_pair(reports, commit)
     for fixture, report in zip(fixtures, reports, strict=True):
         require(fixture.name == f"flitzfs-retirement-probe-{report['source_process']}", "retirement fixture process binding")
-        require(regular(fixture / "dense-retirement.flfs").st_size == report["image_bytes"], "retirement file extent changed")
-        try:
-            (fixture / "mount").lstat()
-        except FileNotFoundError:
-            pass
-        else:
-            raise ValueError("retirement mount cleanup incomplete")
-        receipt = fixture / "dense-retirement.bin"
-        require(regular(receipt).st_size == RETIREMENT_RECEIPT.size, "retirement source receipt size")
-        with receipt.open("rb") as stream:
-            data = stream.read(RETIREMENT_RECEIPT.size + 1)
-        require(len(data) == RETIREMENT_RECEIPT.size, "retirement source receipt changed")
+        retired_fixture(fixture, report["image_bytes"])
         timing = tuple(turn[key] for turn in report["turns"] for key in SOURCE_TIMING_FIELDS)
         header = (report["units_per_batch"], report["retired_bytes"], report["fences"], report["image_bytes"])
         expected = header + timing + (0,) * (8 - len(timing))
-        require(RETIREMENT_RECEIPT.unpack(data) == expected, "retirement timing differs from its source receipt")
+        require(retirement_record(fixture / "dense-retirement.bin", RETIREMENT_RECEIPT) == expected,
+                "retirement timing differs from its source receipt")
     return result
+
+def retirement_percentiles(samples: list[int], frequency: int) -> dict:
+    ordered = sorted(samples)
+    count = len(ordered)
+    result = {f"p{rank}_ns": ordered[(rank * count + 99) // 100 - 1] * 10**9 // frequency
+              for rank in (50, 95, 99)}
+    result["max_ns"] = ordered[-1] * 10**9 // frequency
+    return result
+
+def read_retirement_load_arm(root: Path, fixture: Path, commit: str) -> dict:
+    owned_fixture(root, fixture)
+    (owner_commit, schema, source, client, units, retired, image_bytes, scan_turns, scan_work,
+     busy_turns, origin, frequency, *owner) = retirement_record(fixture / "retirement-load-owner.bin", RETIREMENT_LOAD_OWNER)
+    (client_commit, digest, client_schema, client_source, observer, client_units, observed_size,
+     observed_origin, observed_frequency, *reads) = retirement_record(fixture / "retirement-load-client.bin", RETIREMENT_LOAD_CLIENT)
+    require(owner_commit == client_commit == commit.encode("ascii") and schema == client_schema == 1,
+            "mounted load source identity or schema mismatch")
+    require(0 < source < 2**32 and 0 < client < 2**32 and source != client and
+            (client_source, observer, client_units) == (source, client, units), "mounted load client identity mismatch")
+    require(fixture.name == f"flitzfs-retirement-load-{source}", "mounted load fixture process binding")
+    require(units in (0, 1, 2) and retired == (2 * 65536 if units else 0), "mounted load retirement capacity mismatch")
+    require(image_bytes == observed_size and 0 < image_bytes <= CAP, "mounted load image extent mismatch")
+    retired_fixture(fixture, image_bytes)
+    digest = digest.decode("ascii")
+    require(HEX.fullmatch(digest) is not None and digest != "0" * 64, "mounted load recovered payload digest")
+    schedule = retirement_record(fixture / "retirement-load-schedule.bin", RETIREMENT_LOAD_SCHEDULE)
+    require((origin, frequency) == (observed_origin, observed_frequency) == schedule and
+            origin > 0 and 1000 <= frequency <= 10**9, "mounted load schedule mismatch")
+
+    batches = 2 // units if units else 0
+    require(0 <= scan_turns <= 64 * batches and scan_work <= 8 * scan_turns and
+            (scan_work > 0 if batches else busy_turns == 0), "mounted load scan counter mismatch")
+    require(not any(owner[6*batches:]), "unexpected mounted load owner turn")
+    windows, fences = [], []
+    previous_turn = origin
+    for i in range(batches):
+        begin, end, first, first_end, second, second_end = owner[6*i:6*(i+1)]
+        require(previous_turn <= begin <= first < first_end <= second < second_end <= end,
+                "mounted load fences fall outside their own turn")
+        windows.append((begin, end))
+        fences.extend((first_end - first, second_end - second))
+        previous_turn = end
+
+    queue, io, response = [], [], []
+    overlapping_reads = 0
+    previous_read = origin
+    for i in range(RETIREMENT_LOAD_READS):
+        offset, issued, completed = reads[3*i:3*(i+1)]
+        due = origin + i * (frequency // 1000)
+        require(offset == (i % 2) * 4096 and max(previous_read, due) <= issued < completed,
+                "mounted load read missed its frozen order or timing")
+        queue.append(issued - due)
+        io.append(completed - issued)
+        response.append(completed - due)
+        overlapping_reads += any(issued < end and completed > begin for begin, end in windows)
+        previous_read = completed
+
+    return {"source_process": source, "client_process": client, "units_per_batch": units,
+            "retired_bytes": retired, "image_bytes": image_bytes, "payload_digest": digest,
+            "counter_frequency": frequency, "requests": RETIREMENT_LOAD_READS,
+            "overlapping_reads": overlapping_reads, "scan_turns": scan_turns, "scan_work": scan_work,
+            "busy_turns": busy_turns, "fences": len(fences), "flush_total_ns": sum(fences)*10**9//frequency,
+            "owner_total_ns": sum(end - begin for begin, end in windows)*10**9//frequency,
+            "issue_lateness": retirement_percentiles(queue, frequency),
+            "read_file": retirement_percentiles(io, frequency),
+            "scheduled_to_completion": retirement_percentiles(response, frequency)}
+
+def read_retirement_load(root: Path, commit: str) -> dict:
+    require(SHA.fullmatch(commit) is not None, "invalid mounted load source")
+    fixtures = sorted(root.glob("flitzfs-retirement-load-*"))
+    require(len(fixtures) == 3, "exactly three mounted load fixtures required")
+    arms = sorted((read_retirement_load_arm(root, fixture, commit) for fixture in fixtures),
+                  key=lambda arm: arm["units_per_batch"])
+    require([arm["units_per_batch"] for arm in arms] == [0, 1, 2], "missing mounted load control or retirement arm")
+    require(all(len({arm[key] for arm in arms}) == 1 for key in
+                ("client_process", "image_bytes", "payload_digest", "counter_frequency")), "mounted load arms differ")
+    return {"schema": 1, "commit": commit, "profile": "dense-retirement-load", "complete": True, "arms": arms}
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--profile", choices=sorted(PROFILES | {"ram-handoff", "dense-retirement"}), required=True)
+    parser.add_argument("--profile", choices=sorted(PROFILES | {"ram-handoff", "dense-retirement", "dense-retirement-load"}), required=True)
     args = parser.parse_args()
     require(os.name == "nt", "native Windows support required")
     root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    if args.profile == "dense-retirement-load":
+        result = read_retirement_load(root, os.environ["GITHUB_SHA"])
+        print("Windows dense retirement load reconciliation: " + json.dumps(result, sort_keys=True))
+        return
     if args.profile == "dense-retirement":
         result = read_retirement_pair(root, os.environ["GITHUB_SHA"])
         print("Windows dense retirement reconciliation: " + json.dumps(result, sort_keys=True))

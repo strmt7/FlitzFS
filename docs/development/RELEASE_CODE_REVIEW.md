@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 166,124 lines with no pending
+coverage. The current inventory has 503 files and 166,460 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1518,6 +1518,15 @@ for the full product criteria.
 | [Windows SDK supervision](../../.github/workflows/ci.yml) | `c2cd3ffd75ac4ca01ef342ff9a0139a888b4133a` | 1–683 | Invoke the pinned tools through the Windows process supervisor and retain its output and retirement receipt with the existing evidence. |
 | [Windows SDK preflight](../../.github/workflows/ci.yml) | `366acde1b1066d9407030cbf3df65d88db81b797` | 1–683 | Select the first interpreter through PowerShell command discovery, invoke the pinned tools through the supervisor and retain its output and retirement receipt. |
 | [SDK configuration fixture](../../tools/ci/test_winfsp_sdk_selection.py) | `2eb2639941bbc2eb6a32fa8750746cdcbf9316bd` | 1–90 | Budget first-time toolchain discovery separately and preserve the current configuration phase and partial output on timeout. |
+
+### Scheduled foreground retirement trace
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Windows scheduled trace workflow](../../.github/workflows/ci.yml) | `d9d6eb12afaf8945e28bfa71308f4987a2193d41` | 1–692 | Run and retain the three-arm trace in the existing basic disposable job. |
+| [Mounted client and owner](../../tests/winfsp_write_probe.cpp) | `49ff7f556345e21bbb77fc8f85422e5a97599113` | 1–2,958 | Freeze arrivals, preserve client backlog, record owner and flush windows and verify retained and reopened bytes before reporting. |
+| [Trace reconciliation](../../tools/ci/verify_windows_write_probe.py) | `f0d1125eb027eb1d8b4e45c2ad1a5ae17ae96dd6` | 1–406 | Bind the source and client measurements, check each scheduled read and its owner timing, and derive latency distributions. |
+| [Trace controls](../../tools/ci/test_windows_write_probe.py) | `91e082e86c50c6dc7a568b1e3ea91f51da305320` | 1–404 | Verify separate lateness and read time, overlap, timing mismatches, truncated receipts and a missing control. |
 
 ### Verification after review
 
