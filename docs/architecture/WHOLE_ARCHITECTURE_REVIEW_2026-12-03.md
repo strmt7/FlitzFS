@@ -1,6 +1,7 @@
 # FlitzFS architecture and release distance
 
-Reviewed against `d3a9d470042fc46b1afd123f57c5a23b78e835b0` on 3 December 2026.
+Baseline reviewed against `d3a9d470042fc46b1afd123f57c5a23b78e835b0` on
+3 December 2026. Qualification findings updated on 4 December 2026.
 
 The useful product boundary is a writable Windows volume backed by an
 ordinary file, with space savings that survive normal edits and an independent
@@ -637,6 +638,41 @@ records the actual Win32 call duration in the client. The pilot matches
 retirement. Its controlled request schedule establishes a timing boundary
 for larger samples of foreground pressure.
 [Mounted timing pilot](../evidence/cloud-mounted-dense-retirement-timing-2026-12-04.json)
+
+The matched disposable Windows trace holds a 3,014,656-byte provider ceiling.
+A pinned reader and a one-unit retirement each leave the same 4 KiB retry
+refused with zero bytes. Two units fund the retry and explicit flush. In
+the CPU controls, the same data append with two pending timestamp updates
+takes six units to complete at the original ceiling. The Windows SDK
+control also sees the timestamp remain unchanged when a void Cleanup call
+has exhausted the modeled provider. Price client-visible progress and the
+remaining lifecycle obligations together.
+[Mounted retries](../evidence/cloud-mounted-retirement-pressure-2026-12-04.json) ·
+[Multiple live contexts](../evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json) ·
+[Cleanup and writable restart](../evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
+
+At 4 KiB failure geometry, the initial census for 129 and 193 retired
+extents found just one 64 KiB unit. A single offer for up to eight units
+funded the first reaper commit. Two or three offers spread between commits
+cleared the whole backlog. At 64 KiB geometry, one offer funded all four
+commits in the 193-extent case with two retirement fences and 222,016
+backing bytes read in retirement turns. Per-append funding took eight
+fences and 814,656 bytes of retirement reads. A current reader preserved
+the same results. After a successful commit superseded that reader,
+the next retirement deferred before I/O until the reader closed.
+[Backlog funding replay](../evidence/cloud-dense-reaper-reserve-2026-12-04.json)
+
+Test a reserve that funds the next required publication and records the
+bound on later work. Bind the plan to the selected image and generation,
+live context obligations, mapped inventory, and a fresh provider ceiling.
+At each commit, resample the inventory and retry the same blocked
+operation before offering more retirement. Compare a one-directory batch
+with rechecked staged turns on the same acknowledged input. Retain a
+reader across the first commit, then cut after the next refusal and
+before the next successful publication. Measure both time to successful
+foreground completion and time to discharge the backlog. This determines
+whether the provider has room for a larger early reserve or whether the
+next durable operation must expose more reclaimable space first.
 
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while

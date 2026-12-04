@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-04",
+  "source_parent_commit": "f9e471c4efef92326c306d7507479d14016d260a",
+  "source_parent_tree": "b32c4c08d8b014bf2ff206695d6de212555b3d86",
+  "candidate_source_git_blobs": {
+    "CMakeLists.txt": "a1612b7de4af4271e27176e01e522f6db5f44f3f",
+    "tests/test_native_volume_file.cpp": "5b3dd450e5180da468bd5cd7103113c8ccad2efc"
+  },
+  "command": "ctest -R '^bounded_native_volume_file_dense_reaper_reserve$' --output-on-failure",
+  "method": "Fork each durable seed into four RAM copies. Cap each provider at its original EOF and re-enter the ordinary writable session with one detached inode. Complete two to four bounded native reaper batches with a single eight-unit offer or separately match each refused append. Repeat staged funding with a current reader and a reader retained across the first commit. Independently inspect and reopen every final checkpoint.",
+  "allocation_unit_bytes": 65536,
+  "turn_columns": [
+    "reaper_batches_completed",
+    "append_shortage_bytes",
+    "inventory_mapped_bytes",
+    "single_directory_retired_bytes",
+    "retirement_backing_read_bytes",
+    "retirement_work_used"
+  ],
+  "interpretation": "At 4 KiB failure geometry a single mapped unit is available initially. For the larger backlogs, subsequent reaper commits expose additional inventory. At 64 KiB, the initial 14-unit inventory supports each eight-unit single offer. Backing reads in the report cover the retirement turns alone. The independent quote and reader validation have separate I/O.",
+  "profiles": [
+    "raw",
+    "codecs",
+    "sanitizers"
+  ],
+  "profile_results_match": true,
+  "ctest_seconds_by_profile": {"raw": 5.62, "codecs": 7.28, "sanitizers": 11.04},
+  "windows_amd64_translation_unit_syntax": "Passed with LLVM-MinGW 20261202.",
+  "profile_assertions": 1163,
+  "receipt_sha256": "9c34acc142965650ea2e693d1e78c5662bd9856e5d6bb6f1286167720deb3ca1",
+  "exact_inspections_and_writable_restarts": 24,
+  "case_columns": [
+    "failure_unit_bytes",
+    "extents",
+    "arm",
+    "original_provider_ceiling_bytes",
+    "completed_reaper_batches",
+    "admission_refusals",
+    "no_io_pin_deferrals",
+    "retirement_fences",
+    "pending_after_writable_restart",
+    "turns"
+  ],
+  "cases": [
+    [4096, 65, "single", 2228224, 2, 1, 0, 2, false, [[0, 65536, 65536, 65536, 181056, 249]]],
+    [4096, 65, "staged", 2228224, 2, 1, 0, 2, false, [[0, 65536, 65536, 65536, 181056, 249]]],
+    [4096, 65, "current", 2228224, 2, 1, 0, 2, false, [[0, 65536, 65536, 65536, 181056, 249]]],
+    [4096, 65, "superseded", 2228224, 2, 1, 0, 2, false, [[0, 65536, 65536, 65536, 181056, 249]]],
+    [4096, 129, "single", 4456448, 1, 2, 0, 2, true, [[0, 65536, 65536, 65536, 197440, 451]]],
+    [4096, 129, "staged", 4456448, 3, 2, 0, 4, false, [[0, 65536, 65536, 65536, 197440, 451], [1, 65536, 1245184, 65536, 189312, 255]]],
+    [4096, 129, "current", 4456448, 3, 2, 0, 4, false, [[0, 65536, 65536, 65536, 197440, 451], [1, 65536, 1245184, 65536, 189312, 255]]],
+    [4096, 129, "superseded", 4456448, 3, 2, 1, 4, false, [[0, 65536, 65536, 65536, 197440, 451], [1, 65536, 1245184, 65536, 189312, 255]]],
+    [4096, 193, "single", 6881280, 1, 2, 0, 2, true, [[0, 65536, 65536, 65536, 222016, 659]]],
+    [4096, 193, "staged", 6881280, 4, 3, 0, 6, false, [[0, 65536, 65536, 65536, 222016, 659], [1, 65536, 1310720, 65536, 213888, 462], [3, 65536, 5963776, 65536, 181184, 61]]],
+    [4096, 193, "current", 6881280, 4, 3, 0, 6, false, [[0, 65536, 65536, 65536, 222016, 659], [1, 65536, 1310720, 65536, 213888, 462], [3, 65536, 5963776, 65536, 181184, 61]]],
+    [4096, 193, "superseded", 6881280, 4, 3, 1, 6, false, [[0, 65536, 65536, 65536, 222016, 659], [1, 65536, 1310720, 65536, 213888, 462], [3, 65536, 5963776, 65536, 181184, 61]]],
+    [65536, 65, "single", 10354688, 2, 1, 0, 2, false, [[0, 131072, 917504, 524288, 181056, 253]]],
+    [65536, 65, "staged", 10354688, 2, 2, 0, 4, false, [[0, 131072, 917504, 131072, 181088, 253], [1, 131072, 9043968, 131072, 181184, 61]]],
+    [65536, 65, "current", 10354688, 2, 2, 0, 4, false, [[0, 131072, 917504, 131072, 181088, 253], [1, 131072, 9043968, 131072, 181184, 61]]],
+    [65536, 65, "superseded", 10354688, 2, 2, 1, 4, false, [[0, 131072, 917504, 131072, 181088, 253], [1, 131072, 9043968, 131072, 181184, 61]]],
+    [65536, 129, "single", 18743296, 3, 1, 0, 2, false, [[0, 131072, 917504, 524288, 197440, 453]]],
+    [65536, 129, "staged", 18743296, 3, 3, 0, 6, false, [[0, 131072, 917504, 131072, 197472, 453], [1, 131072, 9043968, 131072, 189376, 257], [2, 131072, 17432576, 131072, 181152, 64]]],
+    [65536, 129, "current", 18743296, 3, 3, 0, 6, false, [[0, 131072, 917504, 131072, 197472, 453], [1, 131072, 9043968, 131072, 189376, 257], [2, 131072, 17432576, 131072, 181152, 64]]],
+    [65536, 129, "superseded", 18743296, 3, 3, 1, 6, false, [[0, 131072, 917504, 131072, 197472, 453], [1, 131072, 9043968, 131072, 189376, 257], [2, 131072, 17432576, 131072, 181152, 64]]],
+    [65536, 193, "single", 27131904, 4, 1, 0, 2, false, [[0, 131072, 917504, 524288, 222016, 663]]],
+    [65536, 193, "staged", 27131904, 4, 4, 0, 8, false, [[0, 131072, 917504, 131072, 222048, 663], [1, 131072, 9043968, 131072, 213952, 461], [2, 131072, 17432576, 131072, 197536, 264], [3, 131072, 25821184, 131072, 181120, 63]]],
+    [65536, 193, "current", 27131904, 4, 4, 0, 8, false, [[0, 131072, 917504, 131072, 222048, 663], [1, 131072, 9043968, 131072, 213952, 461], [2, 131072, 17432576, 131072, 197536, 264], [3, 131072, 25821184, 131072, 181120, 63]]],
+    [65536, 193, "superseded", 27131904, 4, 4, 1, 8, false, [[0, 131072, 917504, 131072, 222048, 663], [1, 131072, 9043968, 131072, 213952, 461], [2, 131072, 17432576, 131072, 197536, 264], [3, 131072, 25821184, 131072, 181120, 63]]]
+  ]
+}

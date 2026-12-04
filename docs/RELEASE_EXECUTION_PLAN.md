@@ -602,6 +602,19 @@ pending retirement before enabling default pressure recovery.
 [Two-context reserve](evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json) ·
 [Full lifetime controls](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
 
+The reaper reserve matrix adds two to four deferred commits and both
+failure-unit geometries. At 4 KiB the next durable reaper commit can
+expose space for another turn. At 64 KiB one eight-unit offer funded
+four commits with two retirement fences. Per-append funding of the
+same four commits took eight fences. Independent writable restart
+confirmed both the partial queue and the fully reaped state. A current
+reader can join the current checkpoint's retirement. Retaining it across
+a commit defers the next retirement before backing I/O. Compare this
+progressive funding with an early protected reserve on the supported
+installed backing. Include all detached inodes and waiting callbacks
+when pricing how long each recovery strategy occupies the owner.
+[Backlog funding matrix](evidence/cloud-dense-reaper-reserve-2026-12-04.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

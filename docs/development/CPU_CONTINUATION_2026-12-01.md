@@ -704,8 +704,14 @@ execution and mounted client behavior in the Windows hardware run.
    A single explicit interior offer can now precede a retry at the same
    refused checkpoint. The 65-extent CPU holdout required two units per
    batch. Four units funded both commits under the original ceiling.
-   Compare per-batch pricing with the full backlog on larger namespaces
-   before using this route in default scheduling.
+   The 65-, 129- and 193-extent controls at 4 KiB and 64 KiB now compare
+   a single eight-unit offer with one exact offer per refused append.
+   Every staged arm completed under the original ceiling. The larger
+   4 KiB backlogs exposed one initial mapped unit and needed later
+   offers after the reaper advanced. An older reader delayed the next
+   turn before backing I/O. Verify this cadence on mounted churn with
+   multiple detached inodes and competing Cleanup work.
+   [Backlog funding replay](../evidence/cloud-dense-reaper-reserve-2026-12-04.json)
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh

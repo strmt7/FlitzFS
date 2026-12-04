@@ -107,5 +107,16 @@
     "four_unit_raw_and_asan_ubsan_report_sha256": "ebbc1da44e8b7a24f7e183e7e0ff4004a05af6ac945d2299b40b5c59dd985473",
     "local_scope": "The four-unit native replay verified the settled checkpoint and exact surviving file at the unchanged ceiling. The extracted Windows fixture compiled with the SDK and LLVM-MinGW. The supported Windows build and fixture execution are pending."
   },
+  "exact_linux_checkpoint": {
+    "commit": "f9e471c4efef92326c306d7507479d14016d260a",
+    "tree": "b32c4c08d8b014bf2ff206695d6de212555b3d86",
+    "scope": "Native lifetime, session, allocation events, Cleanup, indexed volume, inode layout, and dense publication or recovery.",
+    "ctest_passed_per_profile": 25,
+    "ctest_log_sha256": {
+      "raw": "3468d862ac2909e7c71d9f529d623ca0d6cc91b0e76452196d1a80db63e7df43",
+      "codecs": "422d608c2d65c30c0b1d873f1336813ecddfb42bb0e3a1e34e8c039e95b3f25b",
+      "asan_ubsan": "e656cfe2c3bc601f050d90c363a89943ab9b5e8b2919554711d1f0556101ac01"
+    }
+  },
   "scope": "The modeled early allowance was selected using the matched operation trace. Installed-provider admission, multi-inode debt and automatic selection remain open. The native replay can observe refusal directly. The WinFsp bridge fences on a failed void Cleanup or Close."
 }

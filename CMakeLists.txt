@@ -731,6 +731,8 @@ if(FLITZFS_BUILD_TESTS)
     COMMAND flitzfs_native_volume_file_tests --dense-allocation)
   add_test(NAME bounded_native_volume_file_dense_session
     COMMAND flitzfs_native_volume_file_tests --dense-session)
+  add_test(NAME bounded_native_volume_file_dense_reaper_reserve
+    COMMAND flitzfs_native_volume_file_tests --dense-reaper-reserve)
   add_test(NAME bounded_native_volume_file_dense_session_cuts
     COMMAND flitzfs_native_volume_file_tests --dense-session-cuts)
   add_test(NAME bounded_native_volume_file_dense_tail
@@ -739,6 +741,7 @@ if(FLITZFS_BUILD_TESTS)
     COMMAND flitzfs_native_volume_file_tests --dense-cross-group)
   set_tests_properties(bounded_native_volume_file_dense_allocation
     bounded_native_volume_file_dense_session bounded_native_volume_file_dense_session_cuts
+    bounded_native_volume_file_dense_reaper_reserve
     bounded_native_volume_file_dense_tail bounded_native_volume_file_dense_cross_group PROPERTIES TIMEOUT 60)
   add_test(NAME bounded_native_volume_file_catalog_ranges
     COMMAND flitzfs_native_volume_file_tests --catalog-ranges)

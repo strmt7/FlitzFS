@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 169,042 lines with no pending
+coverage. The current inventory has 504 files and 169,173 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1674,6 +1674,8 @@ for the full product criteria.
 | [Refused checkpoint and interior offer](../../src/windows/winfsp_native.cpp) | `bfdf30d030c4c453abe92a78ed8814e17c23e868` | 1–2,284 | Bind explicit space retirement to the reaper's refused checkpoint. Restore inode retirement priority when the offer completes. |
 | [Original-ceiling inode retirement test](../../tests/test_winfsp_controller.cpp) | `17e842cb57f229dd9dca12302742ca6a0ca077ae` | 1–6,375 | Compare restored provider room and one explicit interior retirement. Check no extra work before the refusal or after the bounded offer. |
 | [Idle retirement offer contract](../../include/flitzfs/native_maintenance.hpp) | `4386454f3a62e2a20056c7c3bd3be0f57df68a39` | 1–106 | State when a blocked inode reaper admits an explicit interior offer. |
+| [Native reaper reserve matrix](../../tests/test_native_volume_file.cpp) | `5b3dd450e5180da468bd5cd7103113c8ccad2efc` | 1–6,941 | Compare staged and single-offer recovery, read-only funding inventory, held and superseded readers, and exact independent writable restart at both failure units. |
+| [Reserve matrix registration](../../CMakeLists.txt) | `a1612b7de4af4271e27176e01e522f6db5f44f3f` | 1–1,512 | Run the backlog funding matrix as an independently timed portable test. |
 
 ### Verification after review
 
