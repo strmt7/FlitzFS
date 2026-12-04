@@ -684,17 +684,19 @@ execution and mounted client behavior in the Windows hardware run.
 
 ### E05 · Complete-size compression comparison
 
-Start the placement experiment by instrumenting the dense profile at
-copied-record admission and retained-reader release. Emit record class,
-protected bytes, image and generation, and the checkpoint interval that
-retains each physical copy. Join those records to operation IDs and keep
-foreground writes, selector and allocator controls, and copy traffic in
-the phase totals. Validate that the observed-order simulation reproduces
-peak backing space, reusable bytes and copied bytes before testing placement
-by edit recency. Carry one deliberately long-held reader and alternate
-early and late member replacement on the held-out traces. Compare results
-by failure unit, and stop before format work if region slack or cross-region
-dependencies use the recovered capacity. [Architecture experiment](../architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#5-measure-independently-reclaimable-regions-in-the-existing-trace)
+The first dense profile census now records exact object addresses for
+the retained, current and replacement checkpoints. Extend it to emit
+record class, protected bytes, image and generation, and the checkpoint
+interval that retains each physical copy. Join those records to operation
+IDs and keep foreground writes, selector and allocator controls, and
+copy traffic in the phase totals. Validate that the observed-order
+simulation reproduces peak backing space, reusable bytes and copied bytes
+before testing placement by edit recency. Carry one deliberately long-held
+reader and alternate early and late member replacement on the held-out
+traces. Compare results by failure unit, and stop before format work if
+region slack or cross-region dependencies use the recovered capacity.
+[Record census](../evidence/cloud-retirement-record-census-2026-12-04.json) ·
+[Architecture experiment](../architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#5-measure-independently-reclaimable-regions-in-the-existing-trace)
 
 1. Freeze input hashes and extent order for held-out related, unrelated,
    revision-heavy and short-fragment families. Include 4 KiB and 64 KiB

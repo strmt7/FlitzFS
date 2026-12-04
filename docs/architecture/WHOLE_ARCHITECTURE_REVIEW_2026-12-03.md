@@ -421,6 +421,14 @@ packing the tail accounted for 93.6–96.7% of those provider writes. These
 phases include protection, copy and verification. Use their counters to
 identify which bytes a placement change might avoid. [Phase totals](../evidence/cloud-local-retirement-copy-attribution-2026-12-04.json)
 
+The checked record census found 0.42–1.00 MB of data frames at the same
+primary and replica offsets in both source checkpoints. Whole-image
+rotation placed them in the replacement image. They account for
+85.6–95.8% of its encoded data framing. In each replay two modified data
+records changed encoded length during compaction. These traces focus
+writes on one file. Spread edits across multiple files before choosing
+a placement policy. [Record census](../evidence/cloud-retirement-record-census-2026-12-04.json)
+
 Run the next experiment without adding a format capability. Record the
 protected size and reachability interval of each copied record and the
 last retained checkpoint to reference it. Include a shared base once per

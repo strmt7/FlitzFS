@@ -1,0 +1,33 @@
+--- a/tests/profile_dense_rewrite.cpp
++++ b/tests/profile_dense_rewrite.cpp
+@@ -0,0 +1 @@
++#include "record_digest.hpp"
+@@ -245,0 +247,12 @@
++void print_retirement_records(std::string_view stage,const NativeFilesystemSnapshot& snapshot) {
++  const auto storage=snapshot.storage_info();
++  snapshot.verify_all();
++  const auto layout=detail::PagedPhysicalInspection::visit(snapshot,[&](const auto& record) {
++    std::cerr<<"record phase="<<stage<<" object="<<record.object_id
++        <<" primary="<<record.primary<<" peer="<<record.peer<<" header="<<record.header_bytes
++        <<" stored="<<record.stored_bytes<<'\n';
++  });
++  std::cerr<<"census phase="<<stage<<" generation="<<storage.generation
++      <<" end="<<layout.end<<" controls="<<layout.root_region_bytes
++      <<" image="<<std::to_integer<unsigned>(snapshot.identity().front())<<'\n';
++}
+@@ -702,0 +716,2 @@
++    print_retirement_records("pinned",*retained);
++    print_retirement_records("current",session.snapshot());
+@@ -712,0 +728 @@
++    print_retirement_records("released",session.snapshot());
+@@ -730,0 +747,10 @@
++  std::cout<<"independent_reopen read_bytes="<<final_file->bytes.read_bytes<<'\n';
++  print_selected_footprint("selected_footprint",final_file,final);
++  require(!final_file->bytes.writes && !final_file->bytes.flushes,"selected footprint inspection wrote");
++  std::cout<<"durable_blake3=";
++  constexpr std::string_view durable_hex="0123456789abcdef";
++  for(const auto byte:detail::record_digest(final_file->bytes.stable)) {
++    const auto value=std::to_integer<unsigned>(byte);
++    std::cout<<durable_hex[value>>4]<<durable_hex[value&15];
++  }
++  std::cout<<'\n';

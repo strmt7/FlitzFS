@@ -1372,6 +1372,19 @@ and revisions. The option remains off by default.
 [Live packing comparison](evidence/cloud-independent-pack-floor-2026-12-04.json)
 [Group encoding floor evidence](evidence/cloud-group-encoding-floor-2026-12-04.json)
 
+For the retirement census, apply the separate record instrumentation patch
+to the source tree named by its evidence and rerun the ten default-screen
+arms. Use `grouped` across the Go retirement matrix and
+`grouped-deferred-cold` for PostgreSQL and SQLite. Capture the ordinary
+profile on standard output and the record inventory on standard error.
+Within the old image, join the retained and current records by object ID,
+primary and peer address, header bytes and stored bytes. Reconcile data
+object IDs in the replacement. Count encoded bytes and headers for each
+replica, and verify identical settlement totals and final durable digest
+against the matched profile. Keep the extra census reads outside the
+settlement windows. [Record instrumentation](evidence/cloud-retirement-record-census-profile-2026-12-04.patch) ·
+[Record census](evidence/cloud-retirement-record-census-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,
