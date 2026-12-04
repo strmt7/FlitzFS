@@ -62,5 +62,24 @@
     }
   },
   "controls": ["existing receipt preserved and original error retained", "native non-UTF-8 argument round-tripped through receipt"],
-  "qualification": "Actual static Linux child processes, existing portable CLI fixture tests, and an injected receipt open refusal. Native Windows coverage is separately qualified."
+  "qualification": "Actual static Linux child processes, existing portable CLI fixture tests, and an injected receipt open refusal. Hosted qualification below covers successful relocations.",
+  "hosted_success": {
+    "commit": "0e29c91206e34eabb2349b5e9ba175193e22faed",
+    "run_id": 47285912278,
+    "linux": {
+      "job_id": 144882409993,
+      "commands": 74,
+      "binary_sha256": "c6b21dae1074bc7d035f888d70e1afd774680e4049405e1a387c5818867cf431",
+      "readback_layouts": 2,
+      "launch_retries": 0
+    },
+    "windows": {
+      "job_id": 144882410403,
+      "commands": 52,
+      "binary_sha256": "c0a0a05bac333c97ddf9fa14ac3ffd6c90076191d985b5119181ac95e041cb5e",
+      "readback_layouts": 2,
+      "job_admission_observations": 52,
+      "launch_retries": 0
+    }
+  }
 }

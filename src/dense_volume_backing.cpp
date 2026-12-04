@@ -1276,7 +1276,9 @@ std::uint64_t DenseVolumeBacking::mapped_bytes(std::uint64_t offset, std::uint64
 }
 
 std::optional<NativeDenseSealFootprint> DenseVolumeBacking::estimate_seal_footprint(DenseLogicalRange source,
-    DenseLogicalRange advice, std::uint64_t sealed_bytes, std::uint64_t staging_bytes) const {
+    DenseLogicalRange advice, std::uint64_t sealed_bytes, std::uint64_t staging_bytes,
+    std::optional<std::uint64_t> maximum_run_visits) const {
+  if (maximum_run_visits == 0) return {};
   const std::shared_lock lock(state_->mutex);
   const auto limit = state_->geometry.logical_limit;
   const auto valid_range = [limit](DenseLogicalRange range) {
@@ -1291,9 +1293,12 @@ std::optional<NativeDenseSealFootprint> DenseVolumeBacking::estimate_seal_footpr
       !state_->dirty_groups.empty())
     return {};
   const auto used = state_->used_slots;
-  const auto source_slots = *state_->mapped_slots(source.offset, source.offset + source.bytes);
-  if (!source_slots) return {};
-  const auto advice_slots = state_->missing_slots(advice.offset, advice.offset + advice.bytes);
+  auto* run_visits = maximum_run_visits ? &*maximum_run_visits : nullptr;
+  const auto source_slots = state_->mapped_slots(source.offset, source.offset + source.bytes, run_visits);
+  if (!source_slots || !*source_slots) return {};
+  const auto advice_mapped = state_->mapped_slots(advice.offset, advice.offset + advice.bytes, run_visits);
+  if (!advice_mapped) return {};
+  const auto advice_slots = advice.bytes / unit - *advice_mapped;
   const auto capacity = count_slots(state_->geometry.physical_limit);
   const auto rounded_slots = [](std::uint64_t bytes) { return 1 + (bytes - 1) / unit; };
   const auto packed = [capacity](std::uint64_t slots) -> std::optional<std::uint64_t> {
@@ -1305,7 +1310,7 @@ std::optional<NativeDenseSealFootprint> DenseVolumeBacking::estimate_seal_footpr
     if (!end) return {};
     return (std::max)(state_->physical_end, *end);
   };
-  const auto sealed_slots = used - source_slots + rounded_slots(sealed_bytes);
+  const auto sealed_slots = used - *source_slots + rounded_slots(sealed_bytes);
   return NativeDenseSealFootprint{state_->physical_end, slot_end(used), advice_slots * unit,
       packed(sealed_slots), packed(sealed_slots + advice_slots), staging(0), staging(advice_slots)};
 }

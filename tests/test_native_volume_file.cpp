@@ -3929,8 +3929,14 @@ void dense_seal_workspace_alignment() {
       const auto calls=file->bytes.calls,reads=file->bytes.read_calls,admissions=file->admission_calls();
       const auto estimate=published==1 && mode==Mode::include_cold?session.estimate_dense_seal_footprint():std::nullopt;
       const auto private_quote=estimate?session.estimate_dense_seal_footprint(capacity):std::nullopt;
-      if(estimate)require(!session.estimate_dense_seal_footprint(kStoreCommitUnit-1),
-          "insufficient private workspace used the file plan");
+      if(estimate) {
+        require(!session.estimate_dense_seal_footprint(kStoreCommitUnit-1),
+            "insufficient private workspace used the file plan");
+        require(!session.estimate_dense_seal_footprint(0,0) &&
+            session.estimate_dense_seal_footprint(0,64)==estimate &&
+            session.estimate_dense_seal_footprint(capacity,64)==private_quote,
+            "session seal quotes did not share the allocator run budget");
+      }
       require(file->bytes.calls==calls && file->bytes.read_calls==reads && file->admission_calls()==admissions,
           "seal funding quote used the backing");
       const auto prior=session.optimization_info().settled_input_bytes;
@@ -4065,12 +4071,18 @@ void dense_tail_retirement() {
         forecast->sealed_with_advice_fully_packed_bound==9*unit && forecast->staging_file_bound==15*unit &&
         forecast->staging_with_advice_file_bound==16*unit && !forecast->funding,
         "allocation-only seal estimate lost live slots, holes or partial advice");
+    require(!dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,5*unit+1,0) &&
+        !dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,5*unit+1,1) &&
+        dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,5*unit+1,2)==forecast,
+        "seal estimate did not share the source and advice run budget");
     const auto tight=dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,6*unit+1);
     require(tight && tight->staging_file_bound==16*unit && !tight->staging_with_advice_file_bound,
         "seal estimate admitted advice past the stored physical limit");
     const auto empty=dense->estimate_seal_footprint({0,8*unit},{26*unit,2*unit},2*unit+1,3*unit);
     require(empty && empty->additional_advice_bytes==2*unit && empty->staging_file_bound==12*unit &&
-        empty->sealed_with_advice_fully_packed_bound==10*unit,"seal estimate omitted empty advice or staging bytes");
+        empty->sealed_with_advice_fully_packed_bound==10*unit &&
+        dense->estimate_seal_footprint({0,8*unit},{26*unit,2*unit},2*unit+1,3*unit,1)==empty,
+        "seal estimate charged an unmapped advice lookup or lost staging bytes");
     rejects([&]{(void)dense->estimate_seal_footprint({0,8*unit},{7*unit,2*unit},2*unit,3*unit);},
         "overlapping source and advice were priced independently");
     require(source->bytes.calls==calls && source->bytes.read_calls==reads,"seal accounting issued provider I/O");

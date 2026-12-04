@@ -813,6 +813,13 @@ execution and mounted client behavior in the Windows hardware run.
     independent reader. Extend the trace until final size settles across
     several more quiet reopens or ordinary writes continue to change it.
     [Per-reopen locality and backing work](../BENCHMARK_PROTOCOL.md#hold-edit-bytes-constant-while-changing-file-locality)
+25. Use bounded seal footprint quotes in future timing trials when the
+    caller owns a limited opportunity. Apply one visit allowance to the
+    source and advice counts. Record when a quote cannot finish and
+    retain the full quote as the reference for that allocation geometry.
+    Require zero provider I/O and match any returned quote's funding and
+    staging fields to the full result before using it as a policy input.
+    [Seal quote work limits](../BENCHMARK_PROTOCOL.md#check-the-work-limit-for-a-dense-seal-quote)
 
 ### E06 · Protected representation and evolution
 

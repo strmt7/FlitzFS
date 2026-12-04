@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T07:20:44+00:00",
+  "base_commit": "6f094ed6bd8893a26afae8fe20ffa90a4c27d0ab",
+  "base_tree": "e77326e9f60e1c8d2cea3c7cb219c608c1b61372",
+  "source_blobs": {
+    "include/flitzfs/native_session.hpp": "c4f29007b8f41b5af883672d6f994337408178af",
+    "src/dense_volume_backing.cpp": "4518d0ffc6d4e61dc2fa36d2146411e0b98dcf94",
+    "src/dense_volume_backing.hpp": "7d05b5db7e6ea2207042a3b731e3687c1a0c5ec5",
+    "src/native_session.cpp": "752ea1938b7ebb9c4f9ce7c5821ef06b0e19e335",
+    "src/native_volume_file.cpp": "6add515683198e69e4c00dd93992e82ae5121642",
+    "src/native_volume_file_reclaimer.hpp": "a8a71d20069c2d99285fea8918d63842919cf9a3",
+    "tests/test_native_volume_file.cpp": "dbe46e382658a496af43d2c321f097c125f03a9a"
+  },
+  "profile": "GCC Release, dense sparse-RAM provider, 512 consecutive queries per trial, 1,000,000 process CPU ticks per second.",
+  "quote_cases": {
+    "256.1.dominant": {
+      "minimum_complete_budget": 3,
+      "fully_packed_bytes": 8716288,
+      "full_ticks": [33, 33, 31],
+      "64_visit_ticks": [32, 48, 31]
+    },
+    "256.1.middle": {
+      "minimum_complete_budget": 161,
+      "fully_packed_bytes": 12845056,
+      "full_ticks": [295, 263, 270],
+      "64_visit_ticks": [151, 123, 124]
+    },
+    "256.1.narrow": {
+      "minimum_complete_budget": 2,
+      "fully_packed_bytes": 17039360,
+      "full_ticks": [23, 22, 22],
+      "64_visit_ticks": [23, 23, 23]
+    },
+    "4096.1.dominant": {
+      "minimum_complete_budget": 3,
+      "fully_packed_bytes": 134545408,
+      "full_ticks": [58, 55, 75],
+      "64_visit_ticks": [55, 53, 53]
+    },
+    "4096.1.middle": {
+      "minimum_complete_budget": 2081,
+      "fully_packed_bytes": 201588736,
+      "full_ticks": [4077, 4135, 3856],
+      "64_visit_ticks": [193, 122, 120]
+    },
+    "4096.1.narrow": {
+      "minimum_complete_budget": 2,
+      "fully_packed_bytes": 268828672,
+      "full_ticks": [26, 25, 25],
+      "64_visit_ticks": [26, 26, 26]
+    },
+    "65536.1.dominant": {
+      "minimum_complete_budget": 3,
+      "fully_packed_bytes": 2148859904,
+      "full_ticks": [67, 66, 67],
+      "64_visit_ticks": [66, 66, 67]
+    },
+    "65536.1.middle": {
+      "minimum_complete_budget": 32801,
+      "fully_packed_bytes": 3223060480,
+      "full_ticks": [70782, 69584, 75614],
+      "64_visit_ticks": [135, 131, 156]
+    },
+    "65536.1.narrow": {
+      "minimum_complete_budget": 2,
+      "fully_packed_bytes": 4297326592,
+      "full_ticks": [30, 30, 30],
+      "64_visit_ticks": [30, 30, 30]
+    },
+    "16384.8191.dominant": {
+      "minimum_complete_budget": 3,
+      "fully_packed_bytes": 537460736,
+      "full_ticks": [46, 67, 45],
+      "64_visit_ticks": [45, 45, 44]
+    },
+    "16384.8191.middle": {
+      "minimum_complete_budget": 8225,
+      "fully_packed_bytes": 805961728,
+      "full_ticks": [19818, 20044, 20684],
+      "64_visit_ticks": [126, 120, 116]
+    },
+    "16384.8191.narrow": {
+      "minimum_complete_budget": 2,
+      "fully_packed_bytes": 1074528256,
+      "full_ticks": [58, 41, 40],
+      "64_visit_ticks": [41, 41, 41]
+    }
+  },
+  "probe_source_sha256": "55bb255c9c708f49d96a00968a3741b566ac2903bba45e711ce2ad277cba43ff",
+  "probe_output_sha256": "c12be02976672dcd0f3fe86aafea2102eceea49abc180bc62e638cd56f9b976f",
+  "provider_reads": 0,
+  "provider_writes": 0,
+  "shared_budget_controls": {
+    "populated_advice": {
+      "insufficient": [0, 1],
+      "matches_full": 2
+    },
+    "unmapped_advice": {
+      "matches_full": 1
+    },
+    "session_quote_matching": {
+      "file_workspace": true,
+      "private_workspace": true,
+      "run_limit": 64
+    },
+    "dense_tail_log_sha256": "1727af94a5ad0a421ae1c2b76a57d6cfeb690957f5ba189af4b487b9fdf305d0",
+    "dense_session_log_sha256": "9e1ccb6813e4015ff4f936b3553ad4ad01115607a07cfc607f451837115cd70d"
+  },
+  "whole_replay_controls": {
+    "4096.independent-seal-once": "0da488b383be9f02513d4585857a9bd3ad847e316b62657a788f6e81e28a9178",
+    "4096.independent-memory-seal-at-1": "208f3039de634ef5ef9b4f7b53b5fffa9168f44617036cb890cfc4322e26c456",
+    "65536.independent-seal-once": "06ef3fd5d70441ec9cdeb1b6eda46dcb8e819974a9b3186d769e173af92366e6",
+    "65536.independent-memory-seal-at-1": "ed0d3126b9bd185d285ac0098a5966d71974565da880fda4c68ec87f67430f09"
+  },
+  "ctest": {
+    "raw": {
+      "passed": 29,
+      "log_sha256": "97d7381aa87db658854a42af3e7fea1384147f802aa0604605c6878e3bfc842e"
+    },
+    "codecs": {
+      "passed": 29,
+      "log_sha256": "8cec2d945b81779e2fa1572ccae3b87488d4fcbc4794530ac63a20a73670b5fc"
+    }
+  },
+  "windows_syntax": {
+    "compiler": "LLVM MinGW Clang 23.1.7 x86_64 UCRT",
+    "warning_count": 22,
+    "baseline_warning_messages_match": true
+  },
+  "qualification": "These bounds count allocation-map visits and retain fixed boundary lookups. The 64-visit middle range declines the quote. Installed timings and live policy decisions are outside this model."
+}

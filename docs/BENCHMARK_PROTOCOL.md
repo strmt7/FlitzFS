@@ -1089,6 +1089,33 @@ for spread edits in three. All 96 runs verified exact retained and
 selected bytes.
 [Matched edit locality evidence](evidence/cloud-tail-edit-locality-2026-12-04.json)
 
+### Check the work limit for a dense seal quote
+
+Call `estimate_dense_seal_footprint(workspace_bytes, maximum_run_visits)`
+with a settled dense session. For an eligible plan, compare the result
+with the full quote for the same workspace. Count the source and advice
+against one allowance. A zero or exhausted allowance returns an empty
+quote. For expensive fragmented maps, leave the decision pending until a
+later opportunity has enough budget for a complete quote.
+
+Run the sealed-session and `--dense-tail` controls. The latter counts a
+source by its one exterior run. Counting a populated advice range needs
+one more visit. An unmapped advice range needs only a tree lookup. Compare
+all resulting geometry and funding fields and count provider reads,
+writes, flushes and write admissions around the quote.
+
+For scale, construct alternating allocated and empty slots and vary the
+range being counted. Use a single mapped run, a large middle range and a
+dominant range whose complement has two runs. Keep one mapped advice slot
+outside each range. Compare the full result with the result within 64
+visits and verify the first sufficient allowance independently.
+In the 65,536-run map, the dominant range and its advice needed three
+visits, while the middle range needed 32,801. For 512 middle-range
+queries, the median CPU time was 70.782 ms for the full quote and
+0.135 ms for the 64-visit refusal. The bounded dominant-range quote
+matched the full result in the same model.
+[Bounded seal quote evidence](evidence/cloud-bounded-seal-quote-2026-12-04.json)
+
 ### Measure dense reclamation estimate cost
 
 Build the Release test executable `flitzfs_native_volume_file_tests` and

@@ -47,9 +47,11 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo {
   /// @param[in] advice Disjoint aligned logical range to materialize in the second arm.
   /// @param[in] sealed_bytes Upper bound on the new contiguous base and empty writable tail.
   /// @param[in] staging_bytes Upper bound on candidate bytes while retaining the source.
-  /// @return An estimate from settled in-memory allocation, or an empty result during allocation work.
+  /// @param[in] maximum_run_visits Shared count budget for the source and advice ranges, or empty for a full scan if needed.
+  /// @return Complete in-memory estimate, or empty during allocation work or when the budget is zero or exhausted.
   std::optional<NativeDenseSealFootprint> estimate_seal_footprint(DenseLogicalRange source,
-      DenseLogicalRange advice, std::uint64_t sealed_bytes, std::uint64_t staging_bytes) const;
+      DenseLogicalRange advice, std::uint64_t sealed_bytes, std::uint64_t staging_bytes,
+      std::optional<std::uint64_t> maximum_run_visits = {}) const;
   /// Estimate appends in place and after a copy using the settled allocation map.
   /// @param[in] source Aligned selected image range. The alternate range must be empty and equally sized.
   /// @param[in] append_end Source append position relative to its range.

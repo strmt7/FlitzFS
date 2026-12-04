@@ -858,8 +858,16 @@ std::optional<NativeDenseSealFootprint> NativeFileSession::estimate_dense_seal_f
 }
 std::optional<NativeDenseSealFootprint> NativeFileSession::estimate_dense_seal_footprint(
     std::uint64_t private_workspace_bytes) const {
-  if(poisoned() || !impl_->persistent_reclaimer)return {};
-  return impl_->persistent_reclaimer->estimate_dense_seal_footprint(*this,private_workspace_bytes);
+  return estimate_dense_seal_footprint_impl(private_workspace_bytes,{});
+}
+std::optional<NativeDenseSealFootprint> NativeFileSession::estimate_dense_seal_footprint(
+    std::uint64_t private_workspace_bytes,std::uint64_t maximum_run_visits) const {
+  return estimate_dense_seal_footprint_impl(private_workspace_bytes,maximum_run_visits);
+}
+std::optional<NativeDenseSealFootprint> NativeFileSession::estimate_dense_seal_footprint_impl(
+    std::uint64_t private_workspace_bytes,std::optional<std::uint64_t> maximum_run_visits) const {
+  if(maximum_run_visits==0 || poisoned() || !impl_->persistent_reclaimer)return {};
+  return impl_->persistent_reclaimer->estimate_dense_seal_footprint(*this,private_workspace_bytes,maximum_run_visits);
 }
 std::optional<NativeDenseReclaimEstimate> NativeFileSession::estimate_dense_reclaim(std::uint64_t protected_growth) const {
   return estimate_dense_reclaim_impl(protected_growth,{});

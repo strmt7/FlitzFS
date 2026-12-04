@@ -158,6 +158,7 @@ struct NativeDenseSealFunding {
   bool funded() const noexcept {
     return required_input_bytes && available_input_bytes && *available_input_bytes>=required_input_bytes;
   }
+  bool operator==(const NativeDenseSealFunding&) const = default;
 };
 /// Modeled whole-file bytes for a seal on settled dense storage.
 struct NativeDenseSealFootprint {
@@ -173,6 +174,7 @@ struct NativeDenseSealFootprint {
   std::optional<NativeDenseSealFunding> funding{};
   /// Required private lease capacity in bytes, or zero for a file workspace.
   std::uint64_t private_workspace_bytes=0;
+  bool operator==(const NativeDenseSealFootprint&) const = default;
 };
 /// In-place append capacity in the settled dense allocation map.
 struct NativeDenseAppendEstimate {
@@ -402,6 +404,12 @@ class NativeFileSession final {
   /// @param[in] private_workspace_bytes Available private workspace in bytes. Zero prices the file workspace.
   /// @return Modeled backing footprint, required private lease and current funding, or empty if the plan cannot be priced.
   std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint(std::uint64_t private_workspace_bytes) const;
+  /// Price the specified workspace within a shared allocation map work budget.
+  /// @param[in] private_workspace_bytes Available private workspace in bytes. Zero prices the file workspace.
+  /// @param[in] maximum_run_visits Shared budget for source and advice run counts, in addition to fixed tree lookups and boundary probes.
+  /// @return Complete read-only quote, or empty when unavailable or the budget is zero or exhausted.
+  std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint(std::uint64_t private_workspace_bytes,
+      std::uint64_t maximum_run_visits) const;
   /// Compare appending in place with copying first. Price the copy with the old
   /// image held through the append and with its range retired before the append.
   /// Walks overlapping allocation runs on the serialized session owner without
@@ -771,6 +779,8 @@ class NativeFileSession final {
   friend class detail::NativeVolumeFileReclaimer;
   friend struct MemoryVolumeBacking;
   std::uint64_t packed_folded_end_bound(std::uint32_t failure_unit) const noexcept;
+  std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint_impl(std::uint64_t private_workspace_bytes,
+      std::optional<std::uint64_t> maximum_run_visits) const;
   std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim_impl(std::uint64_t protected_growth,
       std::optional<std::uint64_t> maximum_run_visits) const;
   std::uint64_t catalog_retirement_selection(std::optional<OptimizationCatalogSelection>&) const noexcept;
