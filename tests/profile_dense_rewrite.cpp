@@ -411,9 +411,9 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
 struct ReopenTrace {
   std::array<unsigned,8> writes{};
   unsigned cycles=0;
+  std::optional<unsigned> memory_seal_cycle;
   bool sequenced=false,learning=false;
 };
-enum class ReopenSeal {none,recurring_file,memory_after_first};
 
 ReopenTrace reopen_trace(std::string_view edits) {
   ReopenTrace trace;
@@ -462,7 +462,7 @@ void trace_scrub(NativeFileSession& session,const DenseTailRam& backing,unsigned
 }
 
 void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,std::size_t edited,
-    std::string_view retired_prefix,ReopenSeal seal,const ReopenTrace& trace,
+    std::string_view retired_prefix,bool recurring_file_seal,const ReopenTrace& trace,
     Bytes& expected,unsigned& identity,const std::shared_ptr<DenseTailRam>& backing) {
   if(trace.cycles>1)
     std::cout<<"lifetime_baseline file_bytes="<<backing->extent()<<" written_bytes="<<backing->bytes.write_bytes
@@ -528,9 +528,9 @@ void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,st
         print_settlement(learned_settlement,"lifetime_group_settlement",before_retire,*backing);
         require(learned_settlement.phase_owned && !learned_settlement.pinned,"lifetime grouping did not settle");
       }
-      if(trace.cycles>1 && seal==ReopenSeal::recurring_file)
+      if(trace.cycles>1 && recurring_file_seal)
         settle_cold(session,identity,backing,"lifetime_quiet_settlement");
-      if(!cycle && seal==ReopenSeal::memory_after_first)
+      if(trace.memory_seal_cycle==cycle+1)
         settle_cold(session,identity,backing,"lifetime_quiet_settlement",SealWorkspace::trial_memory);
       if(trace.learning)trace_scrub(session,*backing,cycle+1,false);
     }
@@ -554,8 +554,6 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
   const bool repeat_seal=arm.ends_with("-deferred-cold");
   const bool memory_seal=arm=="independent-memory-seal-once";
   const bool initial_seal=repeat_seal || memory_seal || arm=="independent-seal-once";
-  const auto reopen_seal=repeat_seal?ReopenSeal::recurring_file:
-      arm=="independent-memory-seal-after-reopen"?ReopenSeal::memory_after_first:ReopenSeal::none;
   const auto files=corpus.files();
   const auto selected=std::ranges::find(files,target,&NamedCorpusFixture::File::path);
   require(selected!=files.end(),"requested corpus target missing");
@@ -636,13 +634,15 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     if(initial_seal)
       settle_cold(session,identity,backing,"quiescent_settlement",memory_seal?
           SealWorkspace::required_memory:SealWorkspace::file);
+    if(trace.memory_seal_cycle==0)
+      settle_cold(session,identity,backing,"quiescent_settlement",SealWorkspace::trial_memory);
     const Io after_ranges(*backing);
     check_ranges(corpus,session.snapshot(),edited,expected,retired_prefix);
     std::cout<<"after_ranges";
     after_ranges.report(*backing);
     std::cout<<'\n';
   }
-  replay_lifetime(corpus,target,edited,retired_prefix,reopen_seal,trace,expected,identity,backing);
+  replay_lifetime(corpus,target,edited,retired_prefix,repeat_seal,trace,expected,identity,backing);
   const auto final_file=DenseTailRam::replay(*backing);
   const auto final=NativeVolumeFile::inspect(final_file,id(10));
   check_exact(corpus,final.filesystem(),edited,expected,retired_prefix);
@@ -677,10 +677,11 @@ int main(int argc,char** argv) {
     require(store_zstd_available(),"corpus profile requires pinned CPU codecs");
     const auto unit=std::string_view(argv[3]);
     const auto arm=std::string_view(argv[4]);
+    constexpr std::string_view timed_seal_prefix="independent-memory-seal-at-";
     require(unit=="4096" || unit=="65536","invalid failure unit");
     require(arm=="independent" || arm=="independent-deferred-cold" || arm=="independent-seal-once" ||
         arm=="independent-memory-seal-once" || arm=="independent-memory-seal-after-reopen" ||
-        arm=="grouped" || arm=="grouped-cold" || arm=="grouped-deferred-cold",
+        arm.starts_with(timed_seal_prefix) || arm=="grouped" || arm=="grouped-cold" || arm=="grouped-deferred-cold",
         "unknown comparison arm");
     auto trace=argc>=7?reopen_trace(argv[6]):ReopenTrace{};
     if(argc>=8) {
@@ -694,6 +695,15 @@ int main(int argc,char** argv) {
     }
     require(arm!="independent-memory-seal-after-reopen" || trace.cycles>=2,
         "delayed sealing requires at least two reopens");
+    if(arm=="independent-memory-seal-after-reopen")trace.memory_seal_cycle=1;
+    if(arm.starts_with(timed_seal_prefix)) {
+      const auto text=arm.substr(timed_seal_prefix.size());
+      unsigned cycle=0;
+      const auto [end,error]=std::from_chars(text.data(),text.data()+text.size(),cycle);
+      require(error==std::errc{} && end==text.data()+text.size() && cycle<=trace.cycles,
+          "seal opportunity must be between zero and the number of reopens");
+      trace.memory_seal_cycle=cycle;
+    }
     if(argc==9) {
       require(std::string_view(argv[8])=="learning" && trace.cycles>1,
           "learning observations require multiple reopen cycles");

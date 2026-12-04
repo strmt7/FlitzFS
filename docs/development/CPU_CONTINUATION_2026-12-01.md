@@ -788,6 +788,16 @@ execution and mounted client behavior in the Windows hardware run.
     and measure the complete occupied-file trajectory after the last edit
     burst. Verify the earlier view and independently open each selection.
     [Matched timing replay](../BENCHMARK_PROTOCOL.md#replay-the-same-edits-with-different-seal-timing)
+23. The all-opportunity PostgreSQL and SQLite comparison found no fixed
+    quiet window that consistently picked the best four-cycle outcome.
+    For the next candidate, keep the same total edited bytes and move the
+    edits between a single extent pair and several files. Log committed
+    input, touched extents, settled footprint, future append headroom and
+    extra backing writes. Compare longer read-only tails with sustained
+    rewrites. Use the minimum over the same tested opportunities as a
+    reference and verify that each candidate can price an offer from the
+    information available at that point.
+    [Quiet-window and footprint comparison](../BENCHMARK_PROTOCOL.md#compare-quiet-window-rules-with-every-seal-opportunity)
 
 ### E06 · Protected representation and evolution
 

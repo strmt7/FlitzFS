@@ -970,6 +970,54 @@ reopens. The scheduled arm skipped the offer and matched the mirror's
 size, reads, writes and fences.
 [Matched edit order and seal timing evidence](evidence/cloud-seal-timing-edit-order-2026-12-04.json)
 
+### Compare quiet-window rules with every seal opportunity
+
+Run the ordered PostgreSQL and SQLite fixtures with earlier revisions
+retired. The `independent-memory-seal-at-N` arm offers a single memory
+seal after reopen `N` has settled. `0` offers it before any reopen. A
+missing staging quote or unavailable credit skips the offer. Use
+`postgres/v18.7/heapam.c` and retire `postgres/v18.6/`. Use
+`sqlite/v3.54.1/src/json.c` and retire `sqlite/v3.54.0/`.
+
+```sh
+for unit in 4096 65536; do
+  for edits in 0,0,0,0 8,0,0,0 0,0,0,8 16,16,0,0 0,0,16,16 8,8,8,8; do
+    flitzfs_dense_rewrite_profile "$fixture" "$target" "$unit" independent "$retired" "$edits"
+    for position in 0 1 2 3 4; do
+      flitzfs_dense_rewrite_profile "$fixture" "$target" "$unit" "independent-memory-seal-at-$position" "$retired" "$edits"
+    done
+  done
+done
+```
+
+Check that each timed run matches the mirror through the point of its
+offer. Compare the immediate offer with the first funded offer after
+one or two consecutive zero-edit reopens. Those rules use only the
+history visible at the chosen point. Also try the earliest funded offer
+whose sealed packed bound is below the current packed extent. For an
+offline reference, rank the mirror and five opportunities by the sum of
+the four settled extents, then by written bytes, fences and read bytes.
+Ties choose the mirror or
+the earliest equal offer. Keep final extent and full provider traffic in
+the comparison so the summed size score cannot hide later allocation.
+
+| Rule on the twelve 4 KiB traces | Matches the lowest summed settled extent | Sum of sampled extent savings vs mirror | Added backing writes vs mirror |
+| --- | ---: | ---: | ---: |
+| Immediate | 6 | 2,949,120 bytes | 23,597,263 bytes |
+| One quiet reopen | 6 | 4,587,520 bytes | 19,522,053 bytes |
+| Two quiet reopens | 0 | 2,949,120 bytes | 19,522,053 bytes |
+| Earliest smaller packed bound | 6 | 2,949,120 bytes | 23,597,263 bytes |
+| Offline minimum | 12 | 5,570,560 bytes | 23,399,877 bytes |
+
+Waiting for one quiet reopen avoided two seals on the steady-edit traces.
+The offline minimum found a space improvement on those traces as well.
+At 64 KiB, all sixty timed positions skipped the seal and matched their
+mirror, so the table counts only the traces with a size improvement
+available. All 144 runs verified exact retained and selected bytes. Use
+longer traces and vary edit locality before promoting a quiet-window
+threshold.
+[Quiet-window evidence](evidence/cloud-seal-quiet-windows-2026-12-04.json)
+
 ### Measure dense reclamation estimate cost
 
 Build the Release test executable `flitzfs_native_volume_file_tests` and

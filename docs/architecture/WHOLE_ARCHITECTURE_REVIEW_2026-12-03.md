@@ -294,6 +294,16 @@ the extra bytes and fences when it predicts incorrectly. Include ordinary
 reclamation in every arm so different retirement times remain visible.
 [Matched edit order replay](../BENCHMARK_PROTOCOL.md#replay-the-same-edits-with-different-seal-timing)
 
+The PostgreSQL and SQLite traces price every offer through the fourth
+reopen. At 4 KiB, a one-quiet-reopen rule saved more summed space with
+fewer backing writes than the immediate offer, and matched the minimum
+summed size in six of twelve cases. The packed-bound rule picked the same
+timing as the immediate offer on these cases. The bound prices geometry
+at one checkpoint. Add observations of repeated changes to the same
+extents and measure the cost of retaining cold extents alongside active
+updates before using the bound to predict lifetime benefit.
+[Quiet-window replay](../BENCHMARK_PROTOCOL.md#compare-quiet-window-rules-with-every-seal-opportunity)
+
 Test warm files and stable cohorts with the same protected encoding candidates.
 Replay early and deferred sealing through reopen, one edit, eight edits,
 retirement and a subsequent restart. The two tested 4 KiB revision corpora
