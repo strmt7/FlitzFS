@@ -8,6 +8,7 @@
 #include "folded_checkpoint.hpp"
 #include "native_volume_file_reclaimer.hpp"
 #include "paged_physical_inspection.hpp"
+#include "record_digest.hpp"
 #include "store_codec.hpp"
 
 #include <algorithm>
@@ -336,8 +337,11 @@ NativeMaintenanceProgress discover_groups(NativeFileSession& session,bool* settl
   return groups.progress();
 }
 
+enum class SealWorkspace {file,required_memory,trial_memory};
 void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared_ptr<DenseTailRam>& backing,
-    std::string_view label,detail::NativeSealScratchOffer scratch={}) {
+    std::string_view label,SealWorkspace workspace=SealWorkspace::file) {
+  const auto scratch=workspace==SealWorkspace::file?detail::NativeSealScratchOffer{}:
+      detail::NativeSealScratchOffer{private_workspace_allowance,offer_profile_scratch};
   const Io before_price(*backing);
   const auto before_admissions=backing->admission_calls();
   const auto estimate=session.estimate_dense_seal_footprint(scratch.bytes);
@@ -365,17 +369,27 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
   require(before_price.read==backing->bytes.read_bytes && before_price.written==backing->bytes.write_bytes &&
       before_price.barriers==backing->bytes.flushes && before_admissions==backing->admission_calls(),
       "seal footprint issued provider I/O or admission");
+  if(workspace==SealWorkspace::trial_memory &&
+      (!estimate || !estimate->staging_file_bound || !estimate->funding || !estimate->funding->funded())) {
+    std::cout<<"scheduled_seal offered=0 memory_leases=0 published=0\n";
+    return;
+  }
   const auto prior_settlement=scratch.bytes?session.optimization_info().settled_input_bytes:std::nullopt;
   const Io before_quiescent(*backing);
   const auto quiescent=settle(session,Mode::include_cold,identity,*backing,scratch);
   print_settlement(quiescent,label,before_quiescent,*backing);
   require(quiescent.phase_owned && !quiescent.pinned &&
       !session.persistent_reclamation_pending(Mode::include_cold,scratch.bytes),"quiescent cold phase did not settle");
-  if(scratch.bytes) {
-    require(quiescent.sealed && quiescent.published==1 && workspace_io.leases==1 && workspace_io.retired==1 &&
-        workspace_io.maximum_extent && workspace_io.written_bytes,"memory workspace seal did not complete exactly once");
+  if(workspace==SealWorkspace::required_memory)
+    require(quiescent.sealed && quiescent.published==1 && workspace_io.leases && workspace_io.written_bytes,
+        "memory workspace seal did not complete exactly once");
+  if(workspace==SealWorkspace::trial_memory)
+    std::cout<<"scheduled_seal offered=1 memory_leases="<<workspace_io.leases
+        <<" published="<<quiescent.published<<" sealed="<<quiescent.sealed<<'\n';
+  if(scratch.bytes && workspace_io.leases) {
     const auto settled=session.optimization_info().settled_input_bytes;
-    require(estimate && estimate->private_workspace_bytes==workspace_io.maximum_capacity &&
+    require(workspace_io.leases==1 && workspace_io.retired==1 && estimate &&
+        estimate->private_workspace_bytes==workspace_io.maximum_capacity &&
         estimate->funding && estimate->funding->funded() && prior_settlement && settled &&
         *settled>=*prior_settlement && *settled-*prior_settlement==estimate->funding->required_input_bytes,
         "private workspace lease or settled input differed from the quote");
@@ -384,7 +398,7 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
         <<" read_calls="<<workspace_io.read_calls<<" written_bytes="<<workspace_io.written_bytes
         <<" flush_calls="<<workspace_io.fences<<" charged_input_bytes="<<*settled-*prior_settlement<<'\n';
   }
-  if(quiescent.sealed && estimate) {
+  if(quiescent.sealed && estimate && (!scratch.bytes || workspace_io.leases)) {
     require(estimate->staging_file_bound && quiescent.maximum_extent<=*estimate->staging_file_bound,
         "sealed staging crossed the dense footprint bound");
     const auto settled=session.dense_file_space();
@@ -394,7 +408,30 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
   }
 }
 
-struct ReopenTrace {unsigned writes=0,cycles=0;bool learning=false;};
+struct ReopenTrace {
+  std::array<unsigned,8> writes{};
+  unsigned cycles=0;
+  bool sequenced=false,learning=false;
+};
+enum class ReopenSeal {none,recurring_file,memory_after_first};
+
+ReopenTrace reopen_trace(std::string_view edits) {
+  ReopenTrace trace;
+  trace.sequenced=edits.find(',')!=std::string_view::npos;
+  do {
+    require(trace.cycles<trace.writes.size(),"at most eight edit counts per reopen sequence");
+    const auto separator=edits.find(',');
+    const auto count=edits.substr(0,separator);
+    auto& writes=trace.writes[trace.cycles++];
+    const auto [end,error]=std::from_chars(count.data(),count.data()+count.size(),writes);
+    require(error==std::errc{} && end==count.data()+count.size() && writes<=later_writes,
+        "resumed write count must be between 0 and 32");
+    if(separator==std::string_view::npos)break;
+    edits.remove_prefix(separator+1);
+  } while(true);
+  if(!trace.sequenced)trace.writes.fill(trace.writes.front());
+  return trace;
+}
 
 void trace_scrub(NativeFileSession& session,const DenseTailRam& backing,unsigned cycle,bool reopen) {
   using State=PagedPayloadScrubState;
@@ -425,12 +462,14 @@ void trace_scrub(NativeFileSession& session,const DenseTailRam& backing,unsigned
 }
 
 void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,std::size_t edited,
-    std::string_view retired_prefix,bool repeat_seal,const ReopenTrace& trace,
+    std::string_view retired_prefix,ReopenSeal seal,const ReopenTrace& trace,
     Bytes& expected,unsigned& identity,const std::shared_ptr<DenseTailRam>& backing) {
   if(trace.cycles>1)
     std::cout<<"lifetime_baseline file_bytes="<<backing->extent()<<" written_bytes="<<backing->bytes.write_bytes
         <<" fences="<<backing->bytes.flushes<<'\n';
+  unsigned completed_writes=0;
   for(unsigned cycle=0;cycle<trace.cycles;++cycle) {
+    const auto writes=trace.writes[cycle];
     const Io before_resume(*backing);
     {
       auto session=NativeVolumeFile::resume(backing,id(10),codec);
@@ -451,17 +490,19 @@ void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,st
       {
         const auto retained=session.snapshot();
         const Io before(*backing);
-        if(trace.writes) {
+        if(writes) {
           const auto handle=session.open(target,{true,true,false});
-          for(unsigned trial=0;trial<trace.writes;++trial) {
-            const auto changed=data(change_bytes,153701+cycle*later_writes+trial);
+          const auto edit_base=trace.sequenced?completed_writes:cycle*later_writes;
+          for(unsigned trial=0;trial<writes;++trial) {
+            const auto changed=data(change_bytes,153701+edit_base+trial);
             require(session.write(handle,change_offset,changed).bytes==changed.size(),"resumed write length");
             std::ranges::copy(changed,expected.begin()+change_offset);
           }
           session.cleanup(handle,false);
           session.close(handle);
         }
-        std::cout<<"resumed_writes count="<<trace.writes<<" file_bytes="<<backing->extent();
+        completed_writes+=writes;
+        std::cout<<"resumed_writes count="<<writes<<" file_bytes="<<backing->extent();
         before.report(*backing);std::cout<<'\n';
         check_exact(corpus,retained,edited,previous,retired_prefix);
       }
@@ -487,8 +528,10 @@ void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,st
         print_settlement(learned_settlement,"lifetime_group_settlement",before_retire,*backing);
         require(learned_settlement.phase_owned && !learned_settlement.pinned,"lifetime grouping did not settle");
       }
-      if(trace.cycles>1 && repeat_seal)
+      if(trace.cycles>1 && seal==ReopenSeal::recurring_file)
         settle_cold(session,identity,backing,"lifetime_quiet_settlement");
+      if(!cycle && seal==ReopenSeal::memory_after_first)
+        settle_cold(session,identity,backing,"lifetime_quiet_settlement",SealWorkspace::trial_memory);
       if(trace.learning)trace_scrub(session,*backing,cycle+1,false);
     }
     if(trace.cycles>1) {
@@ -511,6 +554,8 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
   const bool repeat_seal=arm.ends_with("-deferred-cold");
   const bool memory_seal=arm=="independent-memory-seal-once";
   const bool initial_seal=repeat_seal || memory_seal || arm=="independent-seal-once";
+  const auto reopen_seal=repeat_seal?ReopenSeal::recurring_file:
+      arm=="independent-memory-seal-after-reopen"?ReopenSeal::memory_after_first:ReopenSeal::none;
   const auto files=corpus.files();
   const auto selected=std::ranges::find(files,target,&NamedCorpusFixture::File::path);
   require(selected!=files.end(),"requested corpus target missing");
@@ -590,14 +635,14 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
         !session.persistent_reclamation_pending(Mode::release_backing),"post-selection write did not settle");
     if(initial_seal)
       settle_cold(session,identity,backing,"quiescent_settlement",memory_seal?
-          detail::NativeSealScratchOffer{private_workspace_allowance,offer_profile_scratch}:detail::NativeSealScratchOffer{});
+          SealWorkspace::required_memory:SealWorkspace::file);
     const Io after_ranges(*backing);
     check_ranges(corpus,session.snapshot(),edited,expected,retired_prefix);
     std::cout<<"after_ranges";
     after_ranges.report(*backing);
     std::cout<<'\n';
   }
-  replay_lifetime(corpus,target,edited,retired_prefix,repeat_seal,trace,expected,identity,backing);
+  replay_lifetime(corpus,target,edited,retired_prefix,reopen_seal,trace,expected,identity,backing);
   const auto final_file=DenseTailRam::replay(*backing);
   const auto final=NativeVolumeFile::inspect(final_file,id(10));
   check_exact(corpus,final.filesystem(),edited,expected,retired_prefix);
@@ -613,35 +658,42 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     std::cout<<"lifetime_provider cycles="<<trace.cycles<<" file_bytes="<<backing->extent()
         <<" read_bytes="<<backing->bytes.read_bytes<<" written_bytes="<<backing->bytes.write_bytes
         <<" fences="<<backing->bytes.flushes<<'\n';
+  if(trace.sequenced) {
+    constexpr std::string_view hex="0123456789abcdef";
+    std::cout<<"lifetime_edited_file_digest=";
+    for(const auto byte:detail::record_digest(expected)) {
+      const auto value=std::to_integer<unsigned>(byte);
+      std::cout<<hex[value>>4]<<hex[value&15];
+    }
+    std::cout<<'\n';
+  }
   std::cout<<"PASS selected_cpu_exact=1 retained_cpu_exact=1 independent_reopen_writes=0\n";
 }
 }
 int main(int argc,char** argv) {
   try {
     require(argc>=5 && argc<=9,
-        "expected fixture, target, failure unit, arm, optional retired prefix, writes, reopen cycles and learning flag");
+        "expected fixture, target, failure unit, arm, optional retired prefix, edit count or sequence, cycles and learning flag");
     require(store_zstd_available(),"corpus profile requires pinned CPU codecs");
     const auto unit=std::string_view(argv[3]);
     const auto arm=std::string_view(argv[4]);
     require(unit=="4096" || unit=="65536","invalid failure unit");
     require(arm=="independent" || arm=="independent-deferred-cold" || arm=="independent-seal-once" ||
-        arm=="independent-memory-seal-once" ||
+        arm=="independent-memory-seal-once" || arm=="independent-memory-seal-after-reopen" ||
         arm=="grouped" || arm=="grouped-cold" || arm=="grouped-deferred-cold",
         "unknown comparison arm");
-    ReopenTrace trace;
-    if(argc>=7) {
-      const std::string_view text(argv[6]);
-      const auto [end,error]=std::from_chars(text.data(),text.data()+text.size(),trace.writes);
-      require(error==std::errc{} && end==text.data()+text.size() && trace.writes<=later_writes,
-          "resumed write count must be between 0 and 32");
-      trace.cycles=1;
-    }
+    auto trace=argc>=7?reopen_trace(argv[6]):ReopenTrace{};
     if(argc>=8) {
       const std::string_view text(argv[7]);
-      const auto [end,error]=std::from_chars(text.data(),text.data()+text.size(),trace.cycles);
-      require(error==std::errc{} && end==text.data()+text.size() && trace.cycles && trace.cycles<=8,
+      unsigned cycles=0;
+      const auto [end,error]=std::from_chars(text.data(),text.data()+text.size(),cycles);
+      require(error==std::errc{} && end==text.data()+text.size() && cycles && cycles<=trace.writes.size(),
           "reopen cycle count must be between 1 and 8");
+      require(!trace.sequenced || trace.cycles==cycles,"reopen count differs from the edit sequence length");
+      trace.cycles=cycles;
     }
+    require(arm!="independent-memory-seal-after-reopen" || trace.cycles>=2,
+        "delayed sealing requires at least two reopens");
     if(argc==9) {
       require(std::string_view(argv[8])=="learning" && trace.cycles>1,
           "learning observations require multiple reopen cycles");

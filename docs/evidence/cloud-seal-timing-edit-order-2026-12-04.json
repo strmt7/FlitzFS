@@ -1,0 +1,337 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T02:18:51+00:00",
+  "base_commit": "5f3902371795dc5e5dcc50662810c8c68b219b2f",
+  "base_tree": "4e5928fa6b559c5aa18338902fc322dc7d002e63",
+  "source_blobs": {
+    "tests/profile_dense_rewrite.cpp": "4bc37f93552fa90646bc943efe4b61dea0056c1e"
+  },
+  "fixture": {
+    "name": "go revisions-expanded",
+    "sha256": "e81fbb61ba57ea6a8607846925e1d3d5e4ca572ece648b6f5a496e9a561254c5",
+    "target": "current/go/parser/parser.go",
+    "retired_prefix": "prior/",
+    "codec_source_receipt": "cloud-memory-seal-workspace-2026-12-04.json"
+  },
+  "arms": {
+    "mirror": "independent",
+    "initial": "independent-memory-seal-once",
+    "after_first": "independent-memory-seal-after-reopen"
+  },
+  "exact_replay_checks": ["retained bytes", "selected bytes after each cycle", "read-only independent reopen", "identical edited file digest across outcomes with equal edit counts"],
+  "metrics": ["sum_settled_bytes_four_cycles", "final_file_bytes", "backing_read_bytes", "backing_written_bytes", "backing_fences", "sealed_cycle_count"],
+  "seal_offer_metrics": ["offered", "memory_leases", "published"],
+  "edited_file_digest_by_total": {
+    "8": "39ee66dc8ced1ae33fad3ffeb3ea061b7f0c007aa5b13a7264bcb0b4c89228bb",
+    "32": "3edecf86dd2b46f90706293538215b1e016abae4bcdad288584d5fe49df24e98"
+  },
+  "units": {
+    "4096": {
+      "8,0,0,0": {
+        "metrics": {
+          "mirror": [10747904, 2686976, 127570340, 33957966, 911, 0],
+          "initial": [9175040, 2293760, 145195341, 37297966, 934, 4],
+          "after_first": [6291456, 1572864, 129865888, 37232206, 934, 4]
+        },
+        "cycle_file_bytes": {
+          "mirror": [2686976, 2686976, 2686976, 2686976],
+          "initial": [2293760, 2293760, 2293760, 2293760],
+          "after_first": [1572864, 1572864, 1572864, 1572864]
+        },
+        "logs_sha256": {
+          "mirror": "0e8df6c04113eb28da8f9172f40c760e55e92349624e717303753718ba7c194a",
+          "initial": "a80bbcfd1236337c24077bea3c90d2f9f3b6ef7b3f81b07da1b114fabac1697c",
+          "after_first": "3c650edb005c8e1ec6d6a0c4774966167e8f03abab795ee7b20610816319e5b9"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "0,8,0,0": {
+        "metrics": {
+          "mirror": [10092544, 2686976, 127546861, 33957966, 911, 0],
+          "initial": [8454144, 2293760, 139429509, 37297966, 934, 4],
+          "after_first": [8454144, 2293760, 141362760, 37297966, 934, 4]
+        },
+        "cycle_file_bytes": {
+          "mirror": [2031616, 2686976, 2686976, 2686976],
+          "initial": [1572864, 2293760, 2293760, 2293760],
+          "after_first": [1572864, 2293760, 2293760, 2293760]
+        },
+        "logs_sha256": {
+          "mirror": "48892b4024687bc010230be2b937921d525b0e3bf2d97cf84dd3e5941e10df55",
+          "initial": "b636472d6354731cd95174426adff4807229bf29c3a8592f149e553236ac65b0",
+          "after_first": "5beb557db51996aa5b7b8a5dcac7d2dc36e8b24dc48cfcd179afcf561185e472"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "0,0,0,8": {
+        "metrics": {
+          "mirror": [8781824, 2686976, 127499903, 33957966, 911, 0],
+          "initial": [7012352, 2293760, 127897845, 37297966, 934, 4],
+          "after_first": [7012352, 2293760, 129831096, 37297966, 934, 4]
+        },
+        "cycle_file_bytes": {
+          "mirror": [2031616, 2031616, 2031616, 2686976],
+          "initial": [1572864, 1572864, 1572864, 2293760],
+          "after_first": [1572864, 1572864, 1572864, 2293760]
+        },
+        "logs_sha256": {
+          "mirror": "c1bb5d1bec56ffbd5c3544d3fe6470721292d856c8e68d79aeea3e43c43dfbac",
+          "initial": "09d1314dd5ad12b461a08942c3feab22434735e16514beb9290e996a9b749e2b",
+          "after_first": "bda061e73236fc5acd2e6a8c5be3c8d6ee2453d5b391d4ffce795a7b4c22ed22"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "2,2,2,2": {
+        "metrics": {
+          "mirror": [10092544, 2818048, 127812053, 34087302, 911, 0],
+          "initial": [8257536, 2359296, 145419882, 37378150, 934, 4],
+          "after_first": [7471104, 2162688, 141609869, 37374022, 934, 4]
+        },
+        "cycle_file_bytes": {
+          "mirror": [2228224, 2424832, 2621440, 2818048],
+          "initial": [1769472, 1966080, 2162688, 2359296],
+          "after_first": [1572864, 1769472, 1966080, 2162688]
+        },
+        "logs_sha256": {
+          "mirror": "843b5731473495524844baa1b81398480031e69b20250813ccca68dfa630891f",
+          "initial": "445418f4f46b2ed8753224fffbba94b441a8c788c11e5b5a854be54c167d9456",
+          "after_first": "4da597ddcd11481d1a034039036e8611b0d9a24a00bc1276a469c0c47ef6cefe"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "16,16,0,0": {
+        "metrics": {
+          "mirror": [9437184, 2031616, 142688201, 42528283, 1048, 0],
+          "initial": [9043968, 2031616, 153112813, 45934587, 1071, 1],
+          "after_first": [10420224, 2949120, 144910601, 41329653, 1054, 4]
+        },
+        "cycle_file_bytes": {
+          "mirror": [3342336, 2031616, 2031616, 2031616],
+          "initial": [2949120, 2031616, 2031616, 2031616],
+          "after_first": [1572864, 2949120, 2949120, 2949120]
+        },
+        "logs_sha256": {
+          "mirror": "d62b7e7edf9d52ff4a57ab605250d65eb886ca9f372e93a6d88dab564b8823bc",
+          "initial": "668254d8cbfa2798094985d6690e858b7a42abda67257913a69ae34bd366598c",
+          "after_first": "b292eb1273e2479819c105d0c8383875d63f22b3c2eb39a44af7945e431a8873"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "0,0,16,16": {
+        "metrics": {
+          "mirror": [9437184, 2031616, 142687771, 42528283, 1048, 0],
+          "initial": [8126464, 2031616, 149160831, 45934587, 1071, 3],
+          "after_first": [8126464, 2031616, 151094082, 45934587, 1071, 3]
+        },
+        "cycle_file_bytes": {
+          "mirror": [2031616, 2031616, 3342336, 2031616],
+          "initial": [1572864, 1572864, 2949120, 2031616],
+          "after_first": [1572864, 1572864, 2949120, 2031616]
+        },
+        "logs_sha256": {
+          "mirror": "7d80c35755f3f7d173a4967ef1c38bc181bb9843296d7ff6005361e6dabf1cb7",
+          "initial": "81c92f293c1a311da72473efeed400d77d70f9f4f871031fe0de9f236abe28db",
+          "after_first": "c8bf108d06dae80fd2aa14a77b9a367842e06437f030f00fecaa69dba7cb752b"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "8,8,8,8": {
+        "metrics": {
+          "mirror": [10747904, 2686976, 142869915, 42528554, 1048, 0],
+          "initial": [10027008, 2686976, 157075220, 45999882, 1071, 2],
+          "after_first": [8912896, 2031616, 157047260, 45999899, 1071, 3]
+        },
+        "cycle_file_bytes": {
+          "mirror": [2686976, 3342336, 2031616, 2686976],
+          "initial": [2293760, 3014656, 2031616, 2686976],
+          "after_first": [1572864, 2293760, 3014656, 2031616]
+        },
+        "logs_sha256": {
+          "mirror": "073d4a027009df0d3eb89b54e9efd6322395675d7e85498968d5257fe08ee4b9",
+          "initial": "5c4eecc8747b35703a4d318b662e9c1631253767f4fe45598f66e83f3859a5b7",
+          "after_first": "eb90a99cb9898ffb1dbabb58052146237f40311dc844cfac224d6bbc6e8d4806"
+        },
+        "late_offer": [1, 1, 1]
+      }
+    },
+    "65536": {
+      "8,0,0,0": {
+        "metrics": {
+          "mirror": [12582912, 3145728, 128520068, 58379114, 1034, 0],
+          "initial": [12320768, 3080192, 141893837, 61657930, 1059, 4],
+          "after_first": [8126464, 2031616, 126015552, 61657738, 1059, 4]
+        },
+        "cycle_file_bytes": {
+          "mirror": [3145728, 3145728, 3145728, 3145728],
+          "initial": [3080192, 3080192, 3080192, 3080192],
+          "after_first": [2031616, 2031616, 2031616, 2031616]
+        },
+        "logs_sha256": {
+          "mirror": "eead630cbfc14167d4fe0683733969f1f271c4bcbb05de0bd33df6b2cacdf35b",
+          "initial": "b11eeef94a5df1912544dadbb922c1900f103284925472a9e7f13badc8e69fba",
+          "after_first": "1e16db86a978032d5ea236f45b133f215d04082549e2e78fdb4a114e7cf54ff1"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "0,8,0,0": {
+        "metrics": {
+          "mirror": [11534336, 3145728, 128496589, 58379114, 1034, 0],
+          "initial": [11272192, 3080192, 135042565, 61657930, 1059, 4],
+          "after_first": [11272192, 3080192, 139572680, 61657930, 1059, 4]
+        },
+        "cycle_file_bytes": {
+          "mirror": [2097152, 3145728, 3145728, 3145728],
+          "initial": [2031616, 3080192, 3080192, 3080192],
+          "after_first": [2031616, 3080192, 3080192, 3080192]
+        },
+        "logs_sha256": {
+          "mirror": "c0054874006b528d52927a3ce642983a4fb671527bc9b1bf6726c8f42f966ff2",
+          "initial": "3acff0ccbf3154f1ea1e98a46f6d48d63141d9d041fc543701f6b7fba198f97f",
+          "after_first": "da897a03d02a0769d296253efa731e1e173fb9fa93479fc161dc5644f8560d75"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "0,0,0,8": {
+        "metrics": {
+          "mirror": [9437184, 3145728, 128449631, 58379114, 1034, 0],
+          "initial": [9175040, 3080192, 121340021, 61657930, 1059, 4],
+          "after_first": [9175040, 3080192, 125870136, 61657930, 1059, 4]
+        },
+        "cycle_file_bytes": {
+          "mirror": [2097152, 2097152, 2097152, 3145728],
+          "initial": [2031616, 2031616, 2031616, 3080192],
+          "after_first": [2031616, 2031616, 2031616, 3080192]
+        },
+        "logs_sha256": {
+          "mirror": "0dc65e2810a2c524178baa98eb4b26baf43453503a00866c760cff2118957ecc",
+          "initial": "5086b55c303c531cdfdf9392c7e46866d98e5c63fab744238c72db129f44b7e4",
+          "after_first": "7233673e0c28368513826270cf10fe399959aa81d3ff6d9bf946a32b7e6a82ee"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "2,2,2,2": {
+        "metrics": {
+          "mirror": [11010048, 3145728, 128761781, 58379114, 1034, 0],
+          "initial": [10747904, 3080192, 142118378, 61657930, 1059, 4],
+          "after_first": [9699328, 2818048, 139819821, 61657930, 1059, 4]
+        },
+        "cycle_file_bytes": {
+          "mirror": [2359296, 2621440, 2883584, 3145728],
+          "initial": [2293760, 2555904, 2818048, 3080192],
+          "after_first": [2031616, 2293760, 2555904, 2818048]
+        },
+        "logs_sha256": {
+          "mirror": "be3dd3236217c6b54e15ce7f7fa221b98cdf5c9f8b383c7063f561cc554a35e2",
+          "initial": "07aa55eb57a2df2ed8fa19c8d0ddac36821e1fa2ee1288aebcf01607851af5a2",
+          "after_first": "6bedc1ff0364943225e118245a3a153d9189ebea372e6c7593bfd5ad12927d2f"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "16,16,0,0": {
+        "metrics": {
+          "mirror": [8388608, 2097152, 155482197, 72021028, 1188, 0],
+          "initial": [8388608, 2097152, 160462289, 75299590, 1213, 0],
+          "after_first": [8323072, 2097152, 160779417, 75299110, 1213, 1]
+        },
+        "cycle_file_bytes": {
+          "mirror": [2097152, 2097152, 2097152, 2097152],
+          "initial": [2097152, 2097152, 2097152, 2097152],
+          "after_first": [2031616, 2097152, 2097152, 2097152]
+        },
+        "logs_sha256": {
+          "mirror": "71b8197d59099bba2cc875554051bfebe374f14e9fe12e9f2378a49286d8649a",
+          "initial": "9bcb1cbb999ac8efaef40efd941959e75dafaac25ae0ad0fa535507e3f68b1c2",
+          "after_first": "26ab300c63092eb9b4bcd814d05223d0a7a32fb2417ea60757c23b0256fcdab9"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "0,0,16,16": {
+        "metrics": {
+          "mirror": [8388608, 2097152, 155482087, 72021028, 1188, 0],
+          "initial": [8257536, 2097152, 152037155, 75299590, 1213, 2],
+          "after_first": [8257536, 2097152, 156567270, 75299590, 1213, 2]
+        },
+        "cycle_file_bytes": {
+          "mirror": [2097152, 2097152, 2097152, 2097152],
+          "initial": [2031616, 2031616, 2097152, 2097152],
+          "after_first": [2031616, 2031616, 2097152, 2097152]
+        },
+        "logs_sha256": {
+          "mirror": "1db3b57fa267feec777d526b3c86f45834b1ca99fbb25b267146184b2998200a",
+          "initial": "a723e690a163dd0f37867921be04e04991664b241a445291e5323a0ab2a9fdf9",
+          "after_first": "471930c1f3d9e10f9ef0ac2e18fb84e46d66df539129c8a64859792acf2d143c"
+        },
+        "late_offer": [1, 1, 1]
+      },
+      "8,8,8,8": {
+        "metrics": {
+          "mirror": [10485760, 2097152, 155690363, 72021028, 1188, 0],
+          "initial": [10420224, 2097152, 163279692, 75299590, 1213, 1],
+          "after_first": [10354688, 3145728, 151846579, 71115486, 1196, 2]
+        },
+        "cycle_file_bytes": {
+          "mirror": [3145728, 2097152, 3145728, 2097152],
+          "initial": [3080192, 2097152, 3145728, 2097152],
+          "after_first": [2031616, 3080192, 2097152, 3145728]
+        },
+        "logs_sha256": {
+          "mirror": "07fcb6f10b774a3c327496849c7483710cec7dd077f89d475a02ce20f2c7727b",
+          "initial": "b7287312de1b41c64957c149008d9755d1a8c20347b2345b5531c1c303e08f51",
+          "after_first": "5c573c5c96953d69bb2a5cba205949d6884ebb3d5416bffc6daaeceb1c03d31d"
+        },
+        "late_offer": [1, 1, 1]
+      }
+    }
+  },
+  "argument_refusals": {
+    "refused.0,0,0,0,0,0,0,0,0.8.log": "at most eight edit counts per reopen sequence",
+    "refused.0,1,.3.log": "resumed write count must be between 0 and 32",
+    "refused.0,33.2.log": "resumed write count must be between 0 and 32",
+    "refused.0.1.log": "delayed sealing requires at least two reopens",
+    "refused.9,0,0,0.3.log": "reopen count differs from the edit sequence length"
+  },
+  "legacy_scalar_matches": {
+    "legacy.4096.independent-memory-seal-once.8.log": "ccf65682c6adb576b404bb70741673429edd01dc16e91be888fa2d3b63e87a77",
+    "legacy.4096.independent-seal-once.8.log": "bf54767c5eb020530f22991aec1e7c7eef7cf888568035404dc4e5518ee26600",
+    "legacy.65536.independent-memory-seal-once.8.log": "962dd1df0e011d1507623b39a04d7ad3342fdde1f51df6e46d17e595e8f84569",
+    "legacy.65536.independent-seal-once.8.log": "b74336f3083599dc158d206a0cde6fceb4192a6986493d75da3cc9347b205072"
+  },
+  "qualification": "One serialized worker, Linux RAM model, equal weight settled observations. Device timings and workload generalization remain open.",
+  "ordered_go_64kib_control": {
+    "fixture_sha256": "c12116e343ff51d69b4ecebd072160643ff9429313d1362a71dea7b9594e483b",
+    "edits_per_reopen": [0, 0, 0, 0],
+    "mirror": {
+      "owner": {
+        "cycles": 4,
+        "file_bytes": 1048576,
+        "read_bytes": 37338120,
+        "written_bytes": 30874582,
+        "fences": 628
+      },
+      "log_sha256": "fee821b3ed13cfff6d46d1767bac8ec5d19b71670ddd972b3340f47e5b464265"
+    },
+    "after_first": {
+      "owner": {
+        "cycles": 4,
+        "file_bytes": 1048576,
+        "read_bytes": 37338120,
+        "written_bytes": 30874582,
+        "fences": 628
+      },
+      "log_sha256": "3633488b64093077a4819097c6d1567bca8d36cfe0b1a4a148676f866047e6e1",
+      "late_offer": {
+        "offered": 0,
+        "memory_leases": 0,
+        "published": 0
+      },
+      "quote": {
+        "available": 0,
+        "read_bytes": 0,
+        "written_bytes": 0,
+        "fences": 0
+      }
+    }
+  },
+  "windows_syntax_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "windows_syntax_warnings": 0
+}

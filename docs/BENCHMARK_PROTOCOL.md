@@ -922,6 +922,54 @@ memory use, Windows locked-page admission and installed-device latency
 need their own observations.
 [Memory workspace comparison](evidence/cloud-memory-seal-workspace-2026-12-04.json)
 
+### Replay the same edits with different seal timing
+
+Pass two to eight comma-separated counts to place edits in specific
+reopens. The counts also supply the cycle count. An explicit cycle count
+must agree with the list length. The old single-count form repeats that
+count per reopen. A sequence uses the same deterministic edit stream in
+order, so traces with the same edit total change the same bytes. The
+profile prints the final edited-file digest after independent verification.
+
+Compare the mirror, sealing before the first reopen and offering a
+memory-backed seal after the first reopen's edits have settled. The late
+offer requires a priced staging bound and available credit. It reports
+whether it ran, obtained a private lease and published. The profile checks
+every retained view and independently opens the selected image after
+every cycle. Sum the four settled extents as equally weighted samples and
+keep the final extent, total provider I/O and fence counts in the report.
+
+```sh
+for unit in 4096 65536; do
+  for edits in 8,0,0,0 0,8,0,0 0,0,0,8 2,2,2,2 16,16,0,0 0,0,16,16 8,8,8,8; do
+    for arm in independent independent-memory-seal-once independent-memory-seal-after-reopen; do
+      flitzfs_dense_rewrite_profile "$fixture" current/go/parser/parser.go "$unit" "$arm" prior/ "$edits"
+    done
+  done
+done
+```
+
+| Failure unit | Edits per reopen | Final mirror | Final early seal | Final seal after first reopen |
+| --- | --- | ---: | ---: | ---: |
+| 4 KiB | 8, 0, 0, 0 | 2,624 KiB | 2,240 KiB | 1,536 KiB |
+| 64 KiB | 8, 0, 0, 0 | 3,072 KiB | 3,008 KiB | 1,984 KiB |
+| 4 KiB | 16, 16, 0, 0 | 1,984 KiB | 1,984 KiB | 2,880 KiB |
+| 64 KiB | 8, 8, 8, 8 | 2,048 KiB | 2,048 KiB | 3,072 KiB |
+
+Across the 42 expanded Go runs, the digests matched for each equal edit
+total. With the eight-edit burst first, all four settled samples favored
+the late seal, which also wrote 65,760 fewer backing bytes at 4 KiB and
+192 fewer at 64 KiB than the early seal. With that burst in the last
+reopen, the two seal timings tied on final size and backing writes. The
+repeated-edit rows show a different tradeoff. The late seal wrote fewer
+backing bytes than the mirror while retaining more allocated space at
+the end. Record both effects over longer windows before choosing a timing
+rule from these modeled observations. As a control, the smaller ordered
+Go fixture at 64 KiB produced no quote after the first of four zero-edit
+reopens. The scheduled arm skipped the offer and matched the mirror's
+size, reads, writes and fences.
+[Matched edit order and seal timing evidence](evidence/cloud-seal-timing-edit-order-2026-12-04.json)
+
 ### Measure dense reclamation estimate cost
 
 Build the Release test executable `flitzfs_native_volume_file_tests` and

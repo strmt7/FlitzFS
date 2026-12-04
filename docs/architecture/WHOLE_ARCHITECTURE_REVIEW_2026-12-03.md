@@ -283,6 +283,17 @@ establish whether a format change is warranted.
 [DOGI](https://www.usenix.org/conference/fast26/presentation/kim-jeeyun) ·
 [MINOS](https://www.usenix.org/conference/fast27/presentation/guo)
 
+The matched Go traces now hold edits and final contents constant while
+moving the burst between reopens. Delaying the seal past the first burst
+saved 704 KiB at 4 KiB and 1 MiB at 64 KiB versus the early seal. When
+edits kept arriving, some delayed seals retained 896 KiB to 1 MiB more
+than the mirror while writing fewer backing bytes. The next policy replay
+needs both ends of that tradeoff. Use several observation windows to
+measure whether a quiet interval predicts stable allocation and report
+the extra bytes and fences when it predicts incorrectly. Include ordinary
+reclamation in every arm so different retirement times remain visible.
+[Matched edit order replay](../BENCHMARK_PROTOCOL.md#replay-the-same-edits-with-different-seal-timing)
+
 Test warm files and stable cohorts with the same protected encoding candidates.
 Replay early and deferred sealing through reopen, one edit, eight edits,
 retirement and a subsequent restart. The two tested 4 KiB revision corpora

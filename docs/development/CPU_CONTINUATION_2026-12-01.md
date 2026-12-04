@@ -780,6 +780,14 @@ execution and mounted client behavior in the Windows hardware run.
     extent, live provider admission and measured write amplification
     separate from the modeled quote when comparing early and delayed sealing.
     [Lifetime evaluation design](../architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#4-price-cold-sealing-across-an-entire-lifetime)
+22. Use the ordered edit replay to compare several quiet-window lengths.
+    For each candidate, record prior foreground input, touched extents,
+    reclaimable bytes and projected staging demand before reading the next
+    part of the trace. Compare its offer with the best offline timing on
+    a held-out corpus. Price every additional backing write and fence,
+    and measure the complete occupied-file trajectory after the last edit
+    burst. Verify the earlier view and independently open each selection.
+    [Matched timing replay](../BENCHMARK_PROTOCOL.md#replay-the-same-edits-with-different-seal-timing)
 
 ### E06 · Protected representation and evolution
 
