@@ -47,6 +47,8 @@ class NativeVolumeFileReclaimer final {
   /// @return Configured-capacity estimate and optional retirement lower bound, or empty when the active map cannot be priced.
   std::optional<NativeDenseAppendEstimate> estimate_dense_append(const PagedStoreAppendDemand& demand,
       std::uint64_t maximum_run_visits,std::optional<NativeDenseProviderSpace> provider_space) const;
+  std::optional<NativeDenseAppendObservation> observe_dense_append(const PagedStoreAppendDemand& demand,
+      std::uint64_t maximum_run_visits,const std::function<bool()>& can_sample) const;
   std::optional<NativeDenseInteriorEstimate> estimate_dense_interior_reclaim(const NativeFilesystemWriter&,
       const NativeVolumeHeadInfo&,const std::shared_ptr<StoreByteIo>&,NativeDenseInteriorSource,std::uint64_t work) const;
   NativeDenseInteriorStep advance_dense_interior_reclaim(const NativeFilesystemWriter&,const NativeVolumeHeadInfo&,
@@ -85,6 +87,7 @@ class NativeVolumeFileReclaimer final {
     SealPlans seal{};
   };
   ImageWork image_work(const NativeFileSession&,bool allow_cold,std::uint64_t private_workspace_bytes=0) const;
+  std::optional<std::uint64_t> dense_append_end(const PagedStoreAppendDemand&) const;
   bool dense_work_pending(const NativeFileSession&,NativeVolumeReclaimMode) const;
   bool dense_interior_source_ready(const NativeFilesystemWriter&,const std::shared_ptr<StoreByteIo>&) const;
   NativeDenseInteriorStep advance_dense_interior_scan(const NativeFilesystemWriter&,const NativeVolumeHeadInfo&,

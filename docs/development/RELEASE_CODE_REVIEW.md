@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 170,473 lines with no pending
+coverage. The current inventory has 504 files and 170,572 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1734,6 +1734,14 @@ for the full product criteria.
 | [Paired sealed descriptor recovery](../../tests/test_native_volume_file.cpp) | `7070f171aebecab9a7fbbc646202dd5272a0f8ad` | 1–7,142 | Recover one lost descriptor allocation through selected extraction and staged writable repair, alongside the existing data failure and selector interruption cases. |
 | [Reconstruction audit observations](../../src/protected_stripe_image.cpp) | `8175b4f9a34feb5525e63bb868fc1196b9804e75` | 1–597 | Validate the captured data against its recovered descriptor and recheck parity before returning degraded audit authority. |
 | [Descriptor reconstruction parity confirmation](../../tests/test_protected_indexed_image.cpp) | `2d4ada9a362d367af57da31e17359e7a62271286` | 1–1,392 | Model loss of a descriptor allocation followed by a changed second parity observation and require an unchanged backing on refusal. |
+| [Append observation interface](../../include/flitzfs/native_session.hpp) | `8af7dbceb49611a4dd963ae05e8346c7059827ec` | 1–984 | Keep the provider sample and retirement estimate paired and use the existing serialized Windows owner. |
+| [Append allocation scan and provider sample](../../src/dense_volume_backing.cpp) | `b1e55b2b3e65a979833a7d371261ea012dccd003` | 1–1,620 | Count overlapping mappings once, sample the provider conditionally under the same lock, and attach the ceiling to the checked allocation price. |
+| [Dense allocation observation contract](../../src/dense_volume_backing.hpp) | `77dc3228657b495f8fb5326de15f914154a32fd8` | 1–161 | Accept the scan budget and sampling predicate for the active image range. |
+| [Refused append checkpoint authority](../../src/native_session.cpp) | `d6def0adf930b4d18f2a7fe1572d3feeb90748fc` | 1–2,453 | Reuse the selected writer and append floor validation for both supplied and live observations. |
+| [Active-region append observation](../../src/native_volume_file.cpp) | `ff27d93523f4df1c4ba3b39e56ff524dbf62e87f` | 1–1,278 | Check the active image extent before using either the supplied provider ceiling or the combined observation. |
+| [Reclaimer append observation](../../src/native_volume_file_reclaimer.hpp) | `6a58898efb613814a053d99cbaa4c8790bd5da28` | 1–123 | Route the combined observation through the active ordinary dense Region. |
+| [Mounted refused append sample](../../src/windows/winfsp_native.cpp) | `c0bebb7de2ac79edfe70f3dc7732cbd117731892` | 1–2,305 | Keep the bounded quote and foreground deferral while carrying one checked allocation count through provider sampling. |
+| [Append sampling and bounded map scans](../../tests/test_native_volume_file.cpp) | `27a485230246cf7ebe9c08f131dd6c4dfbf7da7b` | 1–7,168 | Exercise complement-scan exhaustion, an explicit sampling deferral and a matched capacity quote with unchanged backing ownership. |
 
 ### Verification after review
 

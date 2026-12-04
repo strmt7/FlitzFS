@@ -197,6 +197,12 @@ struct NativeDenseProviderSpace {
   /// Sampled absolute file end, equal to EOF when the provider has zero growth headroom.
   std::uint64_t provider_file_end=0;
 };
+namespace detail {
+struct NativeDenseAppendObservation {
+  NativeDenseProviderSpace provider;
+  NativeDenseAppendEstimate estimate;
+};
+}
 /// Current byte budgets for a preserved-encoding dense image copy.
 struct NativeDenseReclaimEstimate {
   std::uint64_t source_append_end=0,source_mapped_bytes=0,copy_end_bound=0;
@@ -928,6 +934,10 @@ class NativeFileSession final {
   friend class WinFspNativeWritable;
   // Cached identity and generation for work captured under the Windows owner.
   std::pair<StoreIdentity,std::uint64_t> read_ahead_checkpoint() const noexcept;
+  const detail::NativeVolumeFileReclaimer* dense_append_reclaimer(const PagedStoreAppendDemand&) const;
+  // Price once and sample provider capacity during the same allocation observation.
+  std::optional<detail::NativeDenseAppendObservation> observe_refused_dense_append(
+      const PagedStoreAppendDemand&,std::uint64_t maximum_run_visits,const std::function<bool()>& can_sample) const;
   std::optional<NativeDenseInteriorSource> dense_interior_source(std::optional<NativeDenseInteriorSource>) const;
   std::unique_ptr<detail::NativeWriteCaptureLease> lease_committed_write_capture() const;
   void bind_persistent_reclamation(std::shared_ptr<detail::NativeVolumeFileReclaimer>);

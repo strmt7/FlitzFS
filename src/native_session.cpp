@@ -1000,15 +1000,28 @@ std::optional<NativeDenseReaderOwnership> NativeFileSession::observe_dense_reade
   return impl_->persistent_reclaimer->observe_dense_reader_ownership(impl_->writer,volume.active_io,
       {image,head.selection.epoch,generation});
 }
+const detail::NativeVolumeFileReclaimer* NativeFileSession::dense_append_reclaimer(
+    const PagedStoreAppendDemand& demand) const {
+  if(poisoned() || !impl_->persistent_reclaimer || !impl_->volume || !impl_->volume->head ||
+      impl_->volume->head->info().selection.sealed_range || demand.required_end<=demand.append_floor)return nullptr;
+  const auto [image,generation]=read_ahead_checkpoint();
+  if(!generation || demand.image!=image || demand.source_generation!=generation ||
+      !demand.append_floor || demand.append_floor!=impl_->writer.indexed_append_floor())return nullptr;
+  return impl_->persistent_reclaimer.get();
+}
 std::optional<NativeDenseAppendEstimate> NativeFileSession::estimate_refused_dense_append(
     const PagedStoreAppendDemand& demand,std::uint64_t maximum_run_visits,
     std::optional<NativeDenseProviderSpace> provider_space) const {
-  if(poisoned() || !maximum_run_visits || !impl_->persistent_reclaimer || !impl_->volume || !impl_->volume->head ||
-      impl_->volume->head->info().selection.sealed_range || demand.required_end<=demand.append_floor)return {};
-  const auto [image,generation]=read_ahead_checkpoint();
-  if(!generation || demand.image!=image || demand.source_generation!=generation ||
-      !demand.append_floor || demand.append_floor!=impl_->writer.indexed_append_floor())return {};
-  return impl_->persistent_reclaimer->estimate_dense_append(demand,maximum_run_visits,provider_space);
+  const auto* reclaimer=maximum_run_visits?dense_append_reclaimer(demand):nullptr;
+  if(!reclaimer)return {};
+  return reclaimer->estimate_dense_append(demand,maximum_run_visits,provider_space);
+}
+std::optional<detail::NativeDenseAppendObservation> NativeFileSession::observe_refused_dense_append(
+    const PagedStoreAppendDemand& demand,std::uint64_t maximum_run_visits,
+    const std::function<bool()>& can_sample) const {
+  const auto* reclaimer=maximum_run_visits?dense_append_reclaimer(demand):nullptr;
+  if(!reclaimer)return {};
+  return reclaimer->observe_dense_append(demand,maximum_run_visits,can_sample);
 }
 NativeDenseReclaimAdvice NativeFileSession::advise_dense_reclaim(const NativeDenseReclaimQuery& query) const {
   if(!query.provider_file_end || query.growth_before_release>query.protected_growth)return {};

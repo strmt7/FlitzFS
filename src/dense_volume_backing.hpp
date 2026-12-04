@@ -117,6 +117,9 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo, public std::enable_
   std::optional<NativeDenseAppendEstimate> estimate_append(DenseLogicalRange source,std::uint64_t current_end,
       std::uint64_t required_end,std::uint64_t maximum_run_visits,
       std::optional<NativeDenseProviderSpace> provider_space={}) const;
+  // Fit the append first. The sampling predicate runs under the backing observation lock.
+  std::optional<NativeDenseAppendObservation> observe_append(DenseLogicalRange source,std::uint64_t current_end,
+      std::uint64_t required_end,std::uint64_t maximum_run_visits,const std::function<bool()>& can_sample) const;
   /// Price interior retirement using the current settled allocator map without provider I/O.
   /// @param[in] ranges Ordered, disjoint, aligned logical ranges supplied by the owning filesystem.
   /// @param[in] maximum_work Shared budget for inspecting input ranges and visiting allocation runs.

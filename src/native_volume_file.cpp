@@ -397,15 +397,27 @@ std::optional<NativeDenseReclaimEstimate> NativeVolumeFileReclaimer::estimate_de
   return dense->estimate_reclaim({active_->offset,active_->capacity},append_end,copy_end_bound,protected_growth,
       maximum_run_visits);
 }
+std::optional<std::uint64_t> NativeVolumeFileReclaimer::dense_append_end(const PagedStoreAppendDemand& demand) const {
+  if(!active_->owner->dense_file || phase_==Phase::failed || phase_==Phase::uncertain)return {};
+  const auto current=active_->extent();
+  if(current>demand.append_floor)return {};
+  return current;
+}
 std::optional<NativeDenseAppendEstimate> NativeVolumeFileReclaimer::estimate_dense_append(
     const PagedStoreAppendDemand& demand,std::uint64_t maximum_run_visits,
     std::optional<NativeDenseProviderSpace> provider_space) const {
-  const auto* dense=active_->owner->dense_file;
-  if(!dense || phase_==Phase::failed || phase_==Phase::uncertain)return {};
-  const auto current=active_->extent();
-  if(current>demand.append_floor)return {};
-  return dense->estimate_append({active_->offset,active_->capacity},current,demand.required_end,maximum_run_visits,
-      provider_space);
+  const auto current=dense_append_end(demand);
+  if(!current)return {};
+  return active_->owner->dense_file->estimate_append({active_->offset,active_->capacity},*current,
+      demand.required_end,maximum_run_visits,provider_space);
+}
+std::optional<NativeDenseAppendObservation> NativeVolumeFileReclaimer::observe_dense_append(
+    const PagedStoreAppendDemand& demand,std::uint64_t maximum_run_visits,
+    const std::function<bool()>& can_sample) const {
+  const auto current=dense_append_end(demand);
+  if(!current)return {};
+  return active_->owner->dense_file->observe_append({active_->offset,active_->capacity},*current,
+      demand.required_end,maximum_run_visits,can_sample);
 }
 std::optional<NativeDenseInteriorEstimate> NativeVolumeFileReclaimer::estimate_dense_interior_reclaim(
     const NativeFilesystemWriter& writer,const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,

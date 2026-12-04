@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-04",
+  "base_commit": "a9005fd03d866a5944f2fb9c8f824c92442e82a2",
+  "base_tree": "03253d1f8df4c3d49d36a766a1c0ce28f9f8eeb0",
+  "candidate_source_blobs": {
+    "include/flitzfs/native_session.hpp": "8af7dbceb49611a4dd963ae05e8346c7059827ec",
+    "src/dense_volume_backing.cpp": "b1e55b2b3e65a979833a7d371261ea012dccd003",
+    "src/dense_volume_backing.hpp": "77dc3228657b495f8fb5326de15f914154a32fd8",
+    "src/native_session.cpp": "d6def0adf930b4d18f2a7fe1572d3feeb90748fc",
+    "src/native_volume_file.cpp": "ff27d93523f4df1c4ba3b39e56ff524dbf62e87f",
+    "src/native_volume_file_reclaimer.hpp": "6a58898efb613814a053d99cbaa4c8790bd5da28",
+    "src/windows/winfsp_native.cpp": "c0bebb7de2ac79edfe70f3dc7732cbd117731892",
+    "tests/test_native_volume_file.cpp": "27a485230246cf7ebe9c08f131dd6c4dfbf7da7b"
+  },
+  "environment": "Cloud Linux x86-64 raw Release and Clang 23.1.7 AddressSanitizer and UndefinedBehaviorSanitizer. Windows x64 syntax through LLVM-MinGW 20261202 and the pinned WinFsp SDK.",
+  "method": [
+    "Hold the settled append range and provider cap fixed. Compare separate estimation and sampling with the combined observer.",
+    "The synthetic backing holds two disjoint covered and two disjoint exterior allocation runs. A visit budget of one exhausts the complement probe. The corrected fixture uses the projected logical end for each sparse write.",
+    "The matched observer samples provider capacity once after pricing and before returning the bound. Its sampling predicate can yield to the foreground. Neither observation admits writes, changes mappings or writes backing bytes."
+  ],
+  "paired_observation": {
+    "previous_map_walks": 2,
+    "combined_map_walks": 1,
+    "previous_total_run_visits": 4,
+    "combined_total_run_visits": 2,
+    "provider_samples_per_completed_observation": 1,
+    "matched_minimum_retirement_bytes": 196608,
+    "allocation_exhaustion_samples": 0,
+    "foreground_deferral_samples": 0
+  },
+  "trace": {
+    "backing_source_sha256": "c73407e1bb044229b0f89625480a369f6f9d95401414e3e0cc5d1094e1132f7a",
+    "fixture_source_sha256": "db79e1aa17728d4f916fe96a4c0235bbb56d6dd9bdc6a7e9e63eaef5aa57fc00",
+    "stdout_sha256": "2f3c147c65e32fc0971a07e6b551a49eb2c579bb31e9adec1498306d332e6497",
+    "stderr_sha256": "65e1b21ac29ee356999898af29878b54feccfb2f5dfff2fe3ac69837576d399d"
+  },
+  "checks": {
+    "raw_ctest": 5,
+    "sanitizer_ctest": 5,
+    "windows_core_translation_units": 4,
+    "windows_adapter_body": "Actual changed methods compiled with their relevant owner declarations.",
+    "windows_full_adapter_diagnostics": "Both revisions encounter the same libc++ atomic shared-pointer diagnostic.",
+    "log_sha256": {
+      "exact-raw-test.log": "fd2e97090cb63a651ab14f7429d1426c418e8dcc6b3b56cece03c884c12b772b",
+      "exact-asan-test.log": "c2b651bf77686cf18ca8a7638f404dda92ac3299dcaae08dfa9455303123dfb0",
+      "windows-core-frontend.log": "4e48fdaa11ced3ea406d785db9b47ca0fcee3e61fd8fc949d4faf43c18d31455",
+      "windows-focused-appender.log": "bfa82dab4886e52df6dd3b5388fb839e412ee9d90fd040be4b091a9f96fb1a1b",
+      "windows-full-baseline.log": "fd32c62a4970e5bdb7f5f4ceba6c8271fb65da31d69d6472c3c92799a340a9f2",
+      "windows-full-candidate.log": "627b7bf7468a0210ed9706660c6942495dc73426248d258574e9ccc96ad15cb9"
+    }
+  }
+}

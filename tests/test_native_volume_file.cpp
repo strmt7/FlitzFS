@@ -1225,6 +1225,32 @@ void dense_replacement_admission() {
     dense->admit_range_write(8*unit,0);
     dense->write_exact(4*unit,added);
     dense->flush();
+    // Keep mappings outside the priced range so its complement also needs a scan.
+    for(const auto offset:{8*unit,10*unit}) {
+      dense->admit_contiguous_growth(offset+unit,offset,offset+unit);
+      dense->write_exact(offset,existing);
+      dense->flush();
+    }
+    const auto eof=file->extent(),limit=file->bytes.capacity;
+    const auto samples=file->growth_samples(),admissions=file->admission_calls(),writes=file->bytes.calls;
+    const detail::DenseLogicalRange source{0,32*unit};
+    unsigned sample_checks=0;
+    const auto allow_sample=[&]{++sample_checks;return true;};
+    file->bytes.capacity=eof;
+    require(!dense->observe_append(source,0,6*unit,1,allow_sample) && !sample_checks &&
+        file->growth_samples()==samples,"append observation sampled before finishing its allocation scan");
+    require(!dense->observe_append(source,0,6*unit,2,[&]{++sample_checks;return false;}) &&
+        sample_checks==1 && file->growth_samples()==samples,"deferred append observation sampled the provider");
+    const auto observed=dense->observe_append(source,0,6*unit,2,allow_sample);
+    const auto expected=dense->estimate_append(source,0,6*unit,2,NativeDenseProviderSpace{eof,eof});
+    require(observed && expected && sample_checks==2 && file->growth_samples()==samples+1 &&
+        observed->provider.file_end==eof && observed->provider.provider_file_end==eof &&
+        observed->estimate.file_end_bound==expected->file_end_bound &&
+        observed->estimate.minimum_retirement_bytes==3*unit &&
+        observed->estimate.minimum_retirement_bytes==expected->minimum_retirement_bytes &&
+        file->admission_calls()==admissions && file->bytes.calls==writes && file->extent()==eof,
+        "observed append differed from the capacity estimate or changed the backing");
+    file->bytes.capacity=limit;
   }
   const auto reopened=detail::DenseVolumeBacking::open(DenseTailRam::replay(*file),false);
   Bytes prior(existing.size()),latest(added.size());

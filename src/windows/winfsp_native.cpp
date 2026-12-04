@@ -601,15 +601,19 @@ struct WinFspNativeWritable::Impl {
     const auto demand=reaper?std::optional{reaper_capacity->demand}:std::exchange(refused_append_demand,{});
     WinFspMaintenanceResult result{State::advanced,{Phase::idle}};
     try {
-      // Check the encoded plan before sampling disk and share the allowance across both estimates.
-      if(!session.estimate_refused_dense_append(*demand,runs))return result;
-      if(foreground.load(std::memory_order_acquire)) {
+      bool yielded=false;
+      const auto append=session.observe_refused_dense_append(*demand,runs,[&] {
+        yielded=foreground.load(std::memory_order_acquire)!=0;
+        return !yielded;
+      });
+      if(yielded) {
         if(!reaper)refused_append_demand=demand;
         return {State::advanced,{Phase::deferred,Deferral::foreground}};
       }
-      result.dense_provider_space=session.observe_dense_provider_space();
-      if(result.dense_provider_space)
-        result.dense_refused_append=session.estimate_refused_dense_append(*demand,runs,result.dense_provider_space);
+      if(append) {
+        result.dense_provider_space=append->provider;
+        result.dense_refused_append=append->estimate;
+      }
       if(reaper && result.dense_refused_append) {
         const auto yield_to_foreground=[&]() noexcept {
           if(!foreground.load(std::memory_order_acquire))return false;

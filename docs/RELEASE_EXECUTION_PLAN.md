@@ -668,6 +668,12 @@ reopen before crediting retirement.
 [Multi-inode mounted probe](BENCHMARK_PROTOCOL.md#reap-three-detached-inodes-at-a-fixed-mounted-eof) ·
 [Foreground-arrival evidence](evidence/cloud-mounted-reaper-arrival-2026-12-04.json)
 
+The refused append and its provider ceiling now use one settled allocation
+observation. The owner validates the encoded demand and scan budget before the
+provider call. A queued foreground operation can defer sampling at that point.
+After sampling, the checked run counts supply the retirement quote for the
+observed EOF. [Combined allocation and provider evidence](evidence/cloud-refused-append-observation-2026-12-04.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

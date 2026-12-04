@@ -483,24 +483,46 @@ struct DenseVolumeBacking::Impl {
     if(additional>capacity-occupied)return {};
     return (std::max)(physical_end,slot_end(occupied+additional));
   }
-  std::optional<NativeDenseAppendEstimate> price_append(DenseLogicalRange source,std::uint64_t current_end,
-      std::uint64_t required_end,std::uint64_t* run_visits,std::optional<NativeDenseProviderSpace> provider_space={}) const {
-    NativeDenseAppendEstimate result{physical_end,geometry.physical_limit,required_end<=source.bytes};
-    if(!result.image_fits)return result;
+  struct AppendPrice {
+    NativeDenseAppendEstimate estimate;
+    std::uint64_t additional_slots=0;
+  };
+  std::optional<AppendPrice> price_append(DenseLogicalRange source,std::uint64_t current_end,
+      std::uint64_t required_end,std::uint64_t* run_visits) const {
+    AppendPrice result{{physical_end,geometry.physical_limit,required_end<=source.bytes}};
+    if(!result.estimate.image_fits)return result;
     const auto begin=source.offset+current_end,end=source.offset+required_end;
     const auto covered=begin!=end?(end-1)/unit+1-begin/unit:0;
     const auto mapped=mapped_slots(begin,end,run_visits);
     if(!mapped)return {};
-    const auto additional=covered-*mapped;
-    result.file_end_bound=file_end_bound(used_slots,additional);
-    if(provider_space && provider_space->file_end==physical_end && provider_space->provider_file_end>=physical_end) {
-      const auto slots=count_slots((std::min)(geometry.physical_limit,provider_space->provider_file_end));
-      if(additional<=slots) {
-        const auto room_for_existing=slots-additional;
-        result.minimum_retirement_bytes=(used_slots-(std::min)(used_slots,room_for_existing))*unit;
+    result.additional_slots=covered-*mapped;
+    result.estimate.file_end_bound=file_end_bound(used_slots,result.additional_slots);
+    return result;
+  }
+  std::optional<AppendPrice> checked_append_price(DenseLogicalRange source,std::uint64_t current_end,
+      std::uint64_t required_end,std::uint64_t maximum_run_visits) const {
+    const auto limit=geometry.logical_limit;
+    if(!append_accounting_ready() || source.offset>limit || source.bytes>limit-source.offset ||
+        !source.bytes || source.offset%unit || source.bytes%unit || current_end>source.bytes || required_end<current_end)
+      return {};
+    return price_append(source,current_end,required_end,&maximum_run_visits);
+  }
+  NativeDenseAppendEstimate apply_provider_space(AppendPrice price,const NativeDenseProviderSpace& provider) const {
+    auto& estimate=price.estimate;
+    if(estimate.image_fits && provider.file_end==physical_end && provider.provider_file_end>=physical_end) {
+      const auto slots=count_slots((std::min)(geometry.physical_limit,provider.provider_file_end));
+      if(price.additional_slots<=slots) {
+        const auto room_for_existing=slots-price.additional_slots;
+        estimate.minimum_retirement_bytes=(used_slots-(std::min)(used_slots,room_for_existing))*unit;
       }
     }
-    return result;
+    return estimate;
+  }
+  std::optional<NativeDenseProviderSpace> sample_provider_space() const {
+    if(!append_accounting_ready() || !file)return {};
+    const auto provider_end=file->observe_growth_end(physical_end);
+    if(!provider_end || *provider_end<physical_end)return {};
+    return NativeDenseProviderSpace{physical_end,*provider_end};
   }
 
   std::optional<std::uint64_t> shorten_to(std::uint64_t budget) const noexcept {
@@ -1375,7 +1397,7 @@ std::optional<NativeDenseReclaimEstimate> DenseVolumeBacking::estimate_reclaim(D
   if(result.deferred_image_fits) {
     const auto append=state_->price_append(source,append_end,append_end+protected_growth,run_visits);
     if(!append)return {};
-    result.deferred_file_end_bound=append->file_end_bound;
+    result.deferred_file_end_bound=append->estimate.file_end_bound;
   }
   if(result.early_image_fits) {
     const auto full_slots=1+(copy_end_bound+protected_growth-1)/unit;
@@ -1392,11 +1414,21 @@ std::optional<NativeDenseAppendEstimate> DenseVolumeBacking::estimate_append(Den
     std::optional<NativeDenseProviderSpace> provider_space) const {
   if(!maximum_run_visits)return {};
   const std::shared_lock lock(state_->mutex);
-  const auto limit=state_->geometry.logical_limit;
-  if(!state_->append_accounting_ready() || source.offset>limit || source.bytes>limit-source.offset ||
-      !source.bytes || source.offset%unit || source.bytes%unit || current_end>source.bytes || required_end<current_end)
-    return {};
-  return state_->price_append(source,current_end,required_end,&maximum_run_visits,provider_space);
+  const auto price=state_->checked_append_price(source,current_end,required_end,maximum_run_visits);
+  if(!price)return {};
+  return provider_space?state_->apply_provider_space(*price,*provider_space):price->estimate;
+}
+
+std::optional<NativeDenseAppendObservation> DenseVolumeBacking::observe_append(DenseLogicalRange source,
+    std::uint64_t current_end,std::uint64_t required_end,std::uint64_t maximum_run_visits,
+    const std::function<bool()>& can_sample) const {
+  if(!maximum_run_visits)return {};
+  const std::shared_lock lock(state_->mutex);
+  const auto price=state_->checked_append_price(source,current_end,required_end,maximum_run_visits);
+  if(!price || (can_sample && !can_sample()))return {};
+  const auto provider=state_->sample_provider_space();
+  if(!provider)return {};
+  return NativeDenseAppendObservation{*provider,state_->apply_provider_space(*price,*provider)};
 }
 
 std::optional<DenseInteriorReclaimQuote> DenseVolumeBacking::estimate_interior_reclaim(
@@ -1556,11 +1588,7 @@ NativeDenseFileSpace DenseVolumeBacking::file_space() const {
 
 std::optional<NativeDenseProviderSpace> DenseVolumeBacking::observe_provider_space() const {
   const std::shared_lock lock(state_->mutex);
-  if(!state_->append_accounting_ready() || !state_->file)return {};
-  const auto current_end=state_->physical_end;
-  const auto provider_end=state_->file->observe_growth_end(current_end);
-  if(!provider_end || *provider_end<current_end)return {};
-  return NativeDenseProviderSpace{current_end,*provider_end};
+  return state_->sample_provider_space();
 }
 
 bool DenseVolumeBacking::tail_work_pending(std::uint64_t budget) const {
