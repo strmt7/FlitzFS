@@ -1353,6 +1353,11 @@ groups and the six-reopen Go results. Apply the profile patch with
 per-turn I/O and the final durable image digest.
 [Profile instrumentation](evidence/cloud-independent-pack-floor-profile-2026-12-04.patch)
 
+Run the PostgreSQL and SQLite comparisons with `grouped-deferred-cold`,
+the earlier revision prefix retired and the `1,0` edit schedule across
+two reopens. Use the same `first-warm` and `first-warm-pack-floor` options
+at both failure units. [Held-out target files and prefixes](#compare-quiet-window-rules-with-every-seal-opportunity)
+
 | Source family | 4 KiB reads saved | 4 KiB bytes saved | 64 KiB reads saved | 64 KiB bytes saved |
 | --- | ---: | ---: | ---: | ---: |
 | Mixed Go | −13 | 2,069 | 541 | 1,387,075 |

@@ -49,7 +49,8 @@
         "packing": "grouped-memory-seal-at-1",
         "durable_blake3": "4a8421db4fb7d5722105f881472f3d410531b99b81a06529e84f990e0382b62e",
         "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
-        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053],
+        "retired_prefix": "earlier/"
       },
       {
         "workload": "go",
@@ -58,7 +59,8 @@
         "packing": "grouped",
         "durable_blake3": "c235eeff5cc9669285555dcc651e4db25f4876a1d0eb61c16f2e0e8c1d43e58c",
         "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
-        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053],
+        "retired_prefix": "earlier/"
       },
       {
         "workload": "go",
@@ -67,7 +69,8 @@
         "packing": "grouped-memory-seal-at-1",
         "durable_blake3": "838d6677a3764ec1d900ffeae75d0d4c694974f44fb1bc550afc50d237652bf5",
         "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
-        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053],
+        "retired_prefix": "earlier/expire/"
       },
       {
         "workload": "go",
@@ -76,7 +79,8 @@
         "packing": "grouped",
         "durable_blake3": "3688566b027ab88a502da69895350862617928142f90c170249bb620baf78775",
         "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
-        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053],
+        "retired_prefix": "earlier/expire/"
       },
       {
         "workload": "go",
@@ -85,7 +89,8 @@
         "packing": "grouped-memory-seal-at-1",
         "durable_blake3": "cee10bbc6d9db5d4ec75ae86ee3f010a74b2da8ba781493e52dd01768e5360ed",
         "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
-        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053],
+        "retired_prefix": ""
       },
       {
         "workload": "go",
@@ -94,7 +99,8 @@
         "packing": "grouped",
         "durable_blake3": "b09f998503d9d7223447bcd19d06aae03221419a9f1ef8fca8a7e9559f97bdef",
         "baseline": [23, 12, 11, 0, 2101, 4722813, 1533053],
-        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053]
+        "screen": [23, 12, 11, 2, 2114, 4720744, 1533053],
+        "retired_prefix": ""
       },
       {
         "workload": "go",
@@ -103,7 +109,8 @@
         "packing": "grouped-memory-seal-at-1",
         "durable_blake3": "0a62c0105ede437ea1f07fecbdd3d65fe17a3f2447325c92717896ec8ffc0efb",
         "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
-        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0],
+        "retired_prefix": "earlier/"
       },
       {
         "workload": "go",
@@ -112,7 +119,8 @@
         "packing": "grouped",
         "durable_blake3": "0a62c0105ede437ea1f07fecbdd3d65fe17a3f2447325c92717896ec8ffc0efb",
         "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
-        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0],
+        "retired_prefix": "earlier/"
       },
       {
         "workload": "go",
@@ -121,7 +129,8 @@
         "packing": "grouped-memory-seal-at-1",
         "durable_blake3": "0820d0660e7963c660f0148c839d4c54071e17a3c1c754049d67ded658c23f84",
         "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
-        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0],
+        "retired_prefix": "earlier/expire/"
       },
       {
         "workload": "go",
@@ -130,7 +139,8 @@
         "packing": "grouped",
         "durable_blake3": "0820d0660e7963c660f0148c839d4c54071e17a3c1c754049d67ded658c23f84",
         "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
-        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0],
+        "retired_prefix": "earlier/expire/"
       },
       {
         "workload": "go",
@@ -139,7 +149,8 @@
         "packing": "grouped-memory-seal-at-1",
         "durable_blake3": "a16ce0fd8325a73488c79d5f9866e7977cd03199802e1f7c7b4f42393825f5aa",
         "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
-        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0],
+        "retired_prefix": ""
       },
       {
         "workload": "go",
@@ -148,43 +159,48 @@
         "packing": "grouped",
         "durable_blake3": "a16ce0fd8325a73488c79d5f9866e7977cd03199802e1f7c7b4f42393825f5aa",
         "baseline": [33, 0, 33, 0, 1819, 4610397, 0],
-        "screen": [33, 0, 33, 16, 1278, 3223322, 0]
+        "screen": [33, 0, 33, 16, 1278, 3223322, 0],
+        "retired_prefix": ""
       },
       {
         "workload": "postgres",
         "failure_unit_bytes": 4096,
-        "retention": "keep",
-        "packing": "grouped",
+        "retention": "expire",
+        "packing": "grouped-deferred-cold",
         "durable_blake3": "4e401afa89f1e25c642ddbabf5aa26c17577ff891e37138801dbeb7c6c4d6513",
         "baseline": [8, 7, 1, 0, 790, 1682350, 726349],
-        "screen": [8, 7, 1, 0, 799, 1692307, 726349]
+        "screen": [8, 7, 1, 0, 799, 1692307, 726349],
+        "retired_prefix": "postgres/v18.6/"
       },
       {
         "workload": "postgres",
         "failure_unit_bytes": 65536,
-        "retention": "keep",
-        "packing": "grouped",
+        "retention": "expire",
+        "packing": "grouped-deferred-cold",
         "durable_blake3": "f0da1aaa964d62870be7ce1f95574e97d851488a678d72c06ad965ef27d5fa91",
         "baseline": [14, 2, 12, 0, 576, 1757432, 452448],
-        "screen": [14, 2, 12, 2, 539, 1662401, 452448]
+        "screen": [14, 2, 12, 2, 539, 1662401, 452448],
+        "retired_prefix": "postgres/v18.6/"
       },
       {
         "workload": "sqlite",
         "failure_unit_bytes": 4096,
-        "retention": "keep",
-        "packing": "grouped",
+        "retention": "expire",
+        "packing": "grouped-deferred-cold",
         "durable_blake3": "e0502b9bd8735084f2eec6827ba0507e0517de4da3ade1db87c641101ac8c3f8",
         "baseline": [13, 9, 4, 0, 1100, 2521600, 1091584],
-        "screen": [13, 9, 4, 2, 1068, 2423775, 1091584]
+        "screen": [13, 9, 4, 2, 1068, 2423775, 1091584],
+        "retired_prefix": "sqlite/v3.54.0/"
       },
       {
         "workload": "sqlite",
         "failure_unit_bytes": 65536,
-        "retention": "keep",
-        "packing": "grouped",
+        "retention": "expire",
+        "packing": "grouped-deferred-cold",
         "durable_blake3": "805196027738e287130e8526e34154983c9a353e32e8ccaa1c1a3640bb3a8a84",
         "baseline": [32, 0, 32, 0, 991, 2666976, 0],
-        "screen": [32, 0, 32, 7, 866, 2386429, 0]
+        "screen": [32, 0, 32, 7, 866, 2386429, 0],
+        "retired_prefix": "sqlite/v3.54.0/"
       }
     ]
   },
