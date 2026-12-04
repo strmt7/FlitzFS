@@ -4135,15 +4135,25 @@ void dense_tail_retirement() {
     require(!dense->tail_work_pending(unit) && !dense->advance_tail(unit) && !neutral->bytes.calls,
         "ordinary flush support alone authorized dense shortening");
   }
-  {
-    auto mismatched=DenseTailRam::replay(*source);
-    mismatched->bytes.corrupt_read_offset=5*unit;
-    mismatched->bytes.corrupt_read_number=1;
-    auto dense=detail::DenseVolumeBacking::open(mismatched,true);
-    rejects([&]{(void)dense->advance_tail(unit);},"different readback published a new physical owner");
-    require(mismatched->bytes.writes==1,"readback disagreement rewrote ownership metadata");
-    check(*detail::DenseVolumeBacking::open(DenseTailRam::replay(*mismatched),false));
+  enum class CopyFault {source_read,target_read,target_byte};
+  for(const auto fault:{CopyFault::source_read,CopyFault::target_read,CopyFault::target_byte}) {
+    auto trial=DenseTailRam::replay(*source);
+    auto dense=detail::DenseVolumeBacking::open(trial,true);
+    const bool reading_source=fault==CopyFault::source_read;
+    const auto offset=(reading_source?11:6)*unit-1;
+    if(fault==CopyFault::target_byte) {
+      trial->bytes.corrupt_read_offset=offset;
+      trial->bytes.corrupt_read_number=1;
+    }else trial->bytes.unreadable_offsets[0]=offset;
+    rejects([&]{(void)dense->advance_tail(unit);},"failed exact payload read published a new physical owner");
+    const auto copies=reading_source?0U:1U;
+    // The reopened allocator first fences the retained allocation.
+    require(trial->bytes.writes==copies && trial->bytes.flushes==1+copies,
+        "payload refusal continued into metadata publication");
+    rejects([&]{dense->flush();},"failed payload read left the allocator writable");
+    check(*detail::DenseVolumeBacking::open(DenseTailRam::replay(*trial),false));
   }
+  std::cout<<"dense_tail_payload_read_refusals=3 exact_cpu=1\n";
   using Damage=DenseTailRam::FlushDamage;
   constexpr std::array<Damage,4> replica_damage{{{3,2*unit+48},{4,2*unit+48},{4,3*unit+48},{4,48}}};
   for(const auto damage:replica_damage) {

@@ -1,0 +1,189 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T06:42:11+00:00",
+  "base_commit": "ad67cefd7ac7243b2f59e124e21bf2117e5eaadd",
+  "base_tree": "6dde672902a35ee97716523041a5dc413f340815",
+  "source_blobs": {
+    "src/dense_volume_backing.cpp": "a9c27834ff75b00e1da88815ce6c490c9b4408de",
+    "tests/test_native_volume_file.cpp": "241da6f3fc1674d60fa040714f2c71fde1228bef"
+  },
+  "profile": "GCC Release, native dense RAM fixture, scalar and array operator new interposition, GNU ld memset wrapper during advance_tail only.",
+  "test_probe_sha256": "f2079257323b5acbb807ead51fecb403fae538b944378d4720c336f00a26705c",
+  "requested_move_bytes": [65536, 131072, 524288, 2097152, 4194304],
+  "allocation_comparison": [
+    {
+      "failure_unit": 4096,
+      "moved_bytes": 65536,
+      "allocations_parent_candidate": [8, 7],
+      "allocation_request_bytes": 131576,
+      "memset_zero_bytes_parent_candidate": [131403, 333],
+      "backing_reads": 7,
+      "backing_read_bytes": 131568,
+      "backing_write_bytes": 65760,
+      "backing_fences": 3,
+      "durable_image_blake3": "5d48cac769545e2fd43aeee44c882015de9d36e52cc6ded8382a67224a6ec9b7"
+    },
+    {
+      "failure_unit": 4096,
+      "moved_bytes": 131072,
+      "allocations_parent_candidate": [9, 8],
+      "allocation_request_bytes": 262752,
+      "memset_zero_bytes_parent_candidate": [262523, 381],
+      "backing_reads": 7,
+      "backing_read_bytes": 262688,
+      "backing_write_bytes": 131328,
+      "backing_fences": 3,
+      "durable_image_blake3": "d96ef50d7b5085a9b837dba24ea1573edf74f78de237c71aa24711b9c44a15d5"
+    },
+    {
+      "failure_unit": 4096,
+      "moved_bytes": 524288,
+      "allocations_parent_candidate": [9, 8],
+      "allocation_request_bytes": 1049184,
+      "memset_zero_bytes_parent_candidate": [1048955, 381],
+      "backing_reads": 7,
+      "backing_read_bytes": 1049120,
+      "backing_write_bytes": 524544,
+      "backing_fences": 3,
+      "durable_image_blake3": "c5baf6fa62a3347870ce7c97e7bbc221a5d9d84caaf33e24f161dc41762e9d45"
+    },
+    {
+      "failure_unit": 4096,
+      "moved_bytes": 2097152,
+      "allocations_parent_candidate": [9, 8],
+      "allocation_request_bytes": 4194912,
+      "memset_zero_bytes_parent_candidate": [4194683, 381],
+      "backing_reads": 7,
+      "backing_read_bytes": 4194848,
+      "backing_write_bytes": 2097408,
+      "backing_fences": 3,
+      "durable_image_blake3": "12436d9683ec30154bdb630d07292e5d0bfc58cdee7cfd5f775ee9b39d3d7206"
+    },
+    {
+      "failure_unit": 4096,
+      "moved_bytes": 4194304,
+      "allocations_parent_candidate": [9, 8],
+      "allocation_request_bytes": 8389216,
+      "memset_zero_bytes_parent_candidate": [8388987, 381],
+      "backing_reads": 7,
+      "backing_read_bytes": 8389152,
+      "backing_write_bytes": 4194560,
+      "backing_fences": 3,
+      "durable_image_blake3": "6053b958e2677af24196b7873a889359a6b5246eab5a4719635c3bfaa2ace384"
+    },
+    {
+      "failure_unit": 65536,
+      "moved_bytes": 65536,
+      "allocations_parent_candidate": [8, 7],
+      "allocation_request_bytes": 131576,
+      "memset_zero_bytes_parent_candidate": [131403, 333],
+      "backing_reads": 7,
+      "backing_read_bytes": 131568,
+      "backing_write_bytes": 65760,
+      "backing_fences": 3,
+      "durable_image_blake3": "5d48cac769545e2fd43aeee44c882015de9d36e52cc6ded8382a67224a6ec9b7"
+    },
+    {
+      "failure_unit": 65536,
+      "moved_bytes": 131072,
+      "allocations_parent_candidate": [9, 8],
+      "allocation_request_bytes": 262752,
+      "memset_zero_bytes_parent_candidate": [262523, 381],
+      "backing_reads": 7,
+      "backing_read_bytes": 262688,
+      "backing_write_bytes": 131328,
+      "backing_fences": 3,
+      "durable_image_blake3": "d96ef50d7b5085a9b837dba24ea1573edf74f78de237c71aa24711b9c44a15d5"
+    },
+    {
+      "failure_unit": 65536,
+      "moved_bytes": 524288,
+      "allocations_parent_candidate": [9, 8],
+      "allocation_request_bytes": 1049184,
+      "memset_zero_bytes_parent_candidate": [1048955, 381],
+      "backing_reads": 7,
+      "backing_read_bytes": 1049120,
+      "backing_write_bytes": 524544,
+      "backing_fences": 3,
+      "durable_image_blake3": "c5baf6fa62a3347870ce7c97e7bbc221a5d9d84caaf33e24f161dc41762e9d45"
+    },
+    {
+      "failure_unit": 65536,
+      "moved_bytes": 2097152,
+      "allocations_parent_candidate": [9, 8],
+      "allocation_request_bytes": 4194912,
+      "memset_zero_bytes_parent_candidate": [4194683, 381],
+      "backing_reads": 7,
+      "backing_read_bytes": 4194848,
+      "backing_write_bytes": 2097408,
+      "backing_fences": 3,
+      "durable_image_blake3": "12436d9683ec30154bdb630d07292e5d0bfc58cdee7cfd5f775ee9b39d3d7206"
+    },
+    {
+      "failure_unit": 65536,
+      "moved_bytes": 4194304,
+      "allocations_parent_candidate": [9, 8],
+      "allocation_request_bytes": 8389216,
+      "memset_zero_bytes_parent_candidate": [8388987, 381],
+      "backing_reads": 7,
+      "backing_read_bytes": 8389152,
+      "backing_write_bytes": 4194560,
+      "backing_fences": 3,
+      "durable_image_blake3": "6053b958e2677af24196b7873a889359a6b5246eab5a4719635c3bfaa2ace384"
+    }
+  ],
+  "dense_go_replays": [
+    {
+      "failure_unit": 4096,
+      "matching_profile_log_sha256": "8a70e9f3e5202ae99a2b6b74be3bf417a22d2cca10115b3241d0cefb5f2ecd4f",
+      "tail": {
+        "steps": 4,
+        "read_bytes": 2622528,
+        "read_calls": 18,
+        "written_bytes": 1049088,
+        "fences": 8
+      }
+    },
+    {
+      "failure_unit": 65536,
+      "matching_profile_log_sha256": "74410fca427aff1e8e73508474b0d163f266e8ac91cfa90d473fac300507575a",
+      "tail": {
+        "steps": 6,
+        "read_bytes": 3802864,
+        "read_calls": 27,
+        "written_bytes": 1508192,
+        "fences": 12
+      }
+    }
+  ],
+  "negative_readbacks": {
+    "cases": ["unreadable final source byte", "unreadable final target byte", "mismatched final target byte"],
+    "backing_writes_before_refusal": [0, 1, 1],
+    "backing_fences_before_refusal_including_reopen": [1, 2, 2],
+    "cpu_independent_reopen": "exact"
+  },
+  "interruption_cases": {
+    "same_group": 27,
+    "cross_group_move": 126,
+    "cross_group_repair": 90,
+    "dense-tail_log_sha256": "4517c48425e4f058bf71abc071391e65fb54cc48b47c4dc496225bc50fe5adca",
+    "dense-cross-group_log_sha256": "1cc574446d02fec9858c9b908363c9b4204173a95ce65d01aca5289ab62ee664"
+  },
+  "ctest": {
+    "raw": {
+      "passed": 29,
+      "log_sha256": "bda69a0f4f8008a38707707a0db8f899064d53f2913c61174b7a3b5ada39e88a"
+    },
+    "codecs": {
+      "passed": 29,
+      "log_sha256": "b06f03e083e2c56ce006e9450a9207524e581c209287b221ce5d6b2147ca8cd8"
+    }
+  },
+  "windows_syntax": {
+    "compiler": "LLVM MinGW Clang 23.1.7 x86_64 UCRT",
+    "warnings": 21,
+    "baseline_warning_messages_match": true
+  },
+  "qualification": "Faults and I/O counts come from CPU RAM models. The allocation probe counts allocation requests and linked memset calls within the move. Installed latency is outside the experiment.",
+  "go_fixture_sha256": "e81fbb61ba57ea6a8607846925e1d3d5e4ca572ece648b6f5a496e9a561254c5"
+}

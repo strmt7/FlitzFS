@@ -876,6 +876,26 @@ counts come from the RAM provider. Installed Windows latency still
 needs the same experiment.
 [Retirement read batching evidence](evidence/cloud-dense-tail-read-batching-2026-12-04.json)
 
+### Measure relocation scratch overhead
+
+Build the parent and candidate with the same compiler and codec pins.
+Use the dense RAM provider at both failure units. For each of 1, 2, 8,
+32 and 64 allocation units, write three times that many units, retire a
+middle run of the selected length, and advance one tail move with that
+byte budget. Count allocations around the move and compare provider I/O,
+the durable image digest and exact independent readback. The ten matched
+moves each used one fewer allocation request at the same requested byte
+count and matched all backing I/O and bytes. A linked `memset` probe
+measured 8,388,606 fewer zero-filled bytes in each 4 MiB move. The
+optimized Linux build uses `memcmp` for the whole-span comparison.
+
+Run the same-group and cross-group cases with `--dense-tail` and
+`--dense-cross-group`. Inject an unreadable final byte in the source or
+readback, and a mismatched final destination byte. The allocator must
+withhold ownership publication in each case and fence further writes.
+The independent reader verifies the earlier data and allocation holes.
+[Relocation scratch evidence](evidence/cloud-tail-copy-scratch-2026-12-04.json)
+
 ### Compare file and memory seal workspaces
 
 Run the expanded Go revision fixture after retiring `prior/`. The memory

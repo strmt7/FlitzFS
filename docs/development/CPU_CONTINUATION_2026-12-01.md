@@ -533,6 +533,13 @@ execution and mounted client behavior in the Windows hardware run.
    retained old reader and all 264 modeled interruption cuts as controls.
    [Matched extent retirement](../evidence/cloud-indexed-retirement-bindings-2026-12-03.json) ·
    [Matched extent payload movement](../evidence/cloud-indexed-retirement-payload-2026-12-03.json)
+7. Count relocation scratch allocation and initialization separately from
+   backing traffic. The same-group RAM controls removed one allocation
+   and almost 8 MiB of measured zero-fill at a 4 MiB move. The exact
+   comparison, write and fence sequence, and durable bytes matched.
+   Preserve the source and readback refusal tests when measuring the effect
+   on installed CPU time and foreground latency.
+   [Tail scratch and interruption evidence](../evidence/cloud-tail-copy-scratch-2026-12-04.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 

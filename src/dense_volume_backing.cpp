@@ -7,6 +7,7 @@
 #include <iterator>
 #include <limits>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <shared_mutex>
@@ -984,12 +985,17 @@ struct DenseVolumeBacking::Impl {
     // Preallocate the source's hole-index entry before publishing any change.
     available_groups.insert(source_index);
 
-    Bytes source(static_cast<std::size_t>(move.units * unit)), checked(source.size());
+    const auto length = static_cast<std::size_t>(move.units * unit);
+    // Both halves are filled by exact reads before any consumer sees them.
+    const auto scratch = std::make_unique_for_overwrite<std::byte[]>(2 * length);
+    const std::span source(scratch.get(), length);
+    const std::span checked(scratch.get() + length, length);
     physical->read_exact(move.source * unit, source);
     write(move.destination * unit, source);
     flush_physical();
     physical->read_exact(move.destination * unit, checked);
-    if (source != checked) fail(Code::storage_failure, "dense relocated bytes differ from their source");
+    if (std::memcmp(source.data(), checked.data(), length))
+      fail(Code::storage_failure, "dense relocated bytes differ from their source");
 
     if (cross_group) {
       const MoveIntent intent{move,

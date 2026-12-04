@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 162,178 lines with no pending
+coverage. The current inventory has 501 files and 162,194 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -713,6 +713,8 @@ original baseline.
 | [Batched paired selector readback](../../src/volume_head.cpp) | `b84dde440d8d3e420dea76ce0dc67d6e88aefc4e` | 1–533 | Collect the full contiguous slots together and validate each slot before accepting the retained selection. |
 | [Require both slots before range release](../../src/native_volume_file.cpp) | `84031a69ab62a92ac38d2859ab8f093a6822a28c` | 1–992 | Keep the selected range binding and forbid release when either complete selector verification fails. |
 | [Coalesce known extended anchor readback](../../src/dense_volume_backing.cpp) | `f05f5099be78aeaba6292a730e24345de54f0e49` | 1–1,423 | Use the observed extension geometry for a single read of each known version-2 peer and retain the header-derived path for initial open. |
+| [Fill relocation scratch through exact reads](../../src/dense_volume_backing.cpp) | `a9c27834ff75b00e1da88815ce6c490c9b4408de` | 1–1,429 | Use two disjoint spans of one scratch allocation. Read each span fully before copying or comparing bytes with `memcmp` and keep the comparison before publication. |
+| [Refuse incomplete relocation payloads](../../tests/test_native_volume_file.cpp) | `241da6f3fc1674d60fa040714f2c71fde1228bef` | 1–5,560 | Exercise unreadable source and destination bytes and a last-byte readback mismatch. Confirm the allocator fences before metadata publication and independently reopen the retained mapping. |
 | [Selector refusal and relocation request controls](../../tests/test_native_volume_file.cpp) | `472bd4e41d5c9e7c9ea90a3ff494c2319375a455` | 1–5,538 | Verify single-read refusal with corrupt padding or unreadable bytes at both units, and count cross-group reads over the existing interruption fixtures. |
 | [Reclamation provider read-call accounting](../../tests/profile_dense_rewrite.cpp) | `550871aa0a5d045f42409e55dfc6905074347e53` | 1–593 | Reconcile provider read requests alongside byte reads, writes and fences by selected backing action. |
 | [Paired seal workspace comparison](../../tests/profile_dense_rewrite.cpp) | `9d91080a0097ab9b790b22ae2eff802b00e352d7` | 1–646 | Offer bounded private memory only in the explicit profiling arm. Reconcile backing work separately from volatile lease traffic, require successful release and verify exact selected bytes across reopens. |
