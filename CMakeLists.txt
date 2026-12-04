@@ -733,6 +733,9 @@ if(FLITZFS_BUILD_TESTS)
     COMMAND flitzfs_native_volume_file_tests --dense-session)
   add_test(NAME bounded_native_volume_file_dense_reaper_reserve
     COMMAND flitzfs_native_volume_file_tests --dense-reaper-reserve)
+  add_test(NAME bounded_native_volume_file_dense_reaper_backlog
+    COMMAND flitzfs_native_volume_file_tests --dense-reaper-backlog)
+  set_tests_properties(bounded_native_volume_file_dense_reaper_backlog PROPERTIES TIMEOUT 120)
   add_test(NAME bounded_native_volume_file_dense_session_cuts
     COMMAND flitzfs_native_volume_file_tests --dense-session-cuts)
   add_test(NAME bounded_native_volume_file_dense_tail

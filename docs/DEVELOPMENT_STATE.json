@@ -125,6 +125,7 @@
   "cloud_dense_write_cleanup_reserve": "docs/evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json",
   "cloud_dense_lifecycle_reserve": "docs/evidence/cloud-dense-lifecycle-reserve-2026-12-04.json",
   "cloud_dense_reaper_reserve": "docs/evidence/cloud-dense-reaper-reserve-2026-12-04.json",
+  "cloud_dense_reaper_backlog": "docs/evidence/cloud-dense-reaper-backlog-2026-12-04.json",
   "cloud_explorer_source_binding": "docs/evidence/cloud-explorer-source-binding-2026-12-04.json",
   "cloud_explorer_build_inputs": "docs/evidence/cloud-explorer-build-inputs-2026-12-04.json",
   "cloud_settled_tail_edit_locality": "docs/evidence/cloud-settled-tail-edit-locality-2026-12-04.json",
@@ -132,11 +133,12 @@
   "cloud_cold_seal_held_reader": "docs/evidence/cloud-cold-seal-held-reader-2026-12-04.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "be2d6a29d4147c991305a9b0e0079d0aa4a7d851",
-    "published_tree": "98c872d426edffd563418cfc70031f9a5da8920f",
+    "published_through": "94e803a2d37c9267eaecbcc2781b9e92850319d4",
+    "published_tree": "7e7b840c07d6edd77ad8269f737f3d8560804aa5",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
+      "94e803a2d37c9267eaecbcc2781b9e92850319d4": "docs/evidence/cloud-explorer-build-inputs-2026-12-04.json",
       "be2d6a29d4147c991305a9b0e0079d0aa4a7d851": "docs/evidence/cloud-mounted-retirement-pressure-2026-12-04.json",
       "3f3bb1ff86e105cebd07e3f59a79756bf7025dd3": "docs/evidence/cloud-dense-lifecycle-reserve-2026-12-04.json",
       "5e2904772b5d5cf84609365727515adaad211845": "docs/evidence/cloud-explorer-source-binding-2026-12-04.json",

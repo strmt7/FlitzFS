@@ -4379,6 +4379,37 @@ void dense_lifecycle_reserve() {
   }
 }
 
+std::optional<PagedStoreAppendDemand> attempt_dense_inode_reap(NativeFileSession& session,const DenseTailRam& backing) {
+  const auto checkpoint=session.snapshot().sequence();
+  const auto mutations=backing.bytes.calls;
+  const auto admissions=backing.admission_calls();
+  try {
+    require(session.reclaim_retired_inode(),"expected queued inode retirement");
+    return {};
+  }catch(const NativeFsError& error) {
+    require(error.code()==NativeFsErrorCode::limit && error.append_demand() && !error.append_shortfall_bytes() &&
+        !session.poisoned() && backing.bytes.calls==mutations && backing.admission_calls()>admissions &&
+        session.snapshot().sequence()==checkpoint && session.retirement_pending(),
+        "reaper refusal mutated the backing or lost its retry classification");
+    return error.append_demand();
+  }
+}
+
+void verify_dense_inode_reap(const NativeFileSession& session,const DenseTailRam& backing,StoreIdentity volume,
+    const Bytes& kept,std::uint64_t ceiling) {
+  const auto checkpoint=session.snapshot().sequence();
+  const auto durable=DenseTailRam::replay(backing);
+  {
+    const auto independent=NativeVolumeFile::inspect(durable,volume);
+    independent.filesystem().verify_all();
+    require(independent.filesystem().list().size()==1 && independent.filesystem().read("keep",0,static_cast<std::uint32_t>(kept.size()))==kept &&
+        independent.filesystem().sequence()==checkpoint,"independent reaper inspection changed acknowledged state");
+  }
+  const auto reopened=NativeVolumeFile::resume(durable,volume,raw);
+  require(reopened.retirement_pending()==session.retirement_pending() && reopened.snapshot().sequence()==checkpoint &&
+      durable->extent()==ceiling,"writable restart changed the reaper checkpoint");
+}
+
 void dense_reaper_reserve(std::uint32_t failure_unit,unsigned expected_batches) {
   constexpr std::uint64_t stamp=133700000000000011ULL;
   constexpr std::uint64_t maximum_inspection_work=4096;
@@ -4422,19 +4453,12 @@ void dense_reaper_reserve(std::uint32_t failure_unit,unsigned expected_batches) 
     unsigned reaped=0,refusals=0,offers=0,pin_deferrals=0;
     while(session.retirement_pending()) {
       const auto checkpoint=session.snapshot().sequence();
-      const auto mutations=backing->bytes.calls;
-      const auto admissions=backing->admission_calls();
-      std::optional<PagedStoreAppendDemand> demand;
-      try {
-        require(session.reclaim_retired_inode() && ++reaped<=expected_batches,"reaper exceeded its expected work");
-      }catch(const NativeFsError& error) {
-        demand=error.append_demand();
-        require(error.code()==NativeFsErrorCode::limit && demand && !error.append_shortfall_bytes() &&
-            !session.poisoned() && backing->bytes.calls==mutations && backing->admission_calls()>admissions &&
-            session.snapshot().sequence()==checkpoint && session.retirement_pending() && ++refusals<=expected_batches,
-            "reaper refusal mutated the backing or lost its retry classification");
+      const auto demand=attempt_dense_inode_reap(session,*backing);
+      if(!demand) {
+        require(++reaped<=expected_batches,"reaper exceeded its expected work");
+        continue;
       }
-      if(!demand)continue;
+      require(++refusals<=expected_batches,"reaper exceeded its expected refusals");
 
       const auto provider=session.observe_dense_provider_space();
       const auto quote=session.estimate_refused_dense_append(*demand,128,provider);
@@ -4487,20 +4511,113 @@ void dense_reaper_reserve(std::uint32_t failure_unit,unsigned expected_batches) 
     require(session.retirement_pending()==pending && reaped==(pending?1:expected_batches) &&
         pin_deferrals==static_cast<unsigned>(pin_deferral),"reaper retries did not reach their expected checkpoint");
     if(reader)require(reader->read("keep",0,31)==kept,"long-lived reader changed during retirement");
-    const auto checkpoint=session.snapshot().sequence();
-    const auto durable=DenseTailRam::replay(*backing);
-    {
-      const auto independent=NativeVolumeFile::inspect(durable,volume);
-      independent.filesystem().verify_all();
-      require(independent.filesystem().list().size()==1 && independent.filesystem().read("keep",0,31)==kept &&
-          independent.filesystem().sequence()==checkpoint,"independent reaper inspection changed acknowledged state");
-    }
-    const auto reopened=NativeVolumeFile::resume(durable,volume,raw);
-    require(reopened.retirement_pending()==pending && reopened.snapshot().sequence()==checkpoint &&
-        durable->extent()==ceiling,"writable restart changed the reaper checkpoint");
+    verify_dense_inode_reap(session,*backing,volume,kept,ceiling);
     std::cout<<"dense_reaper_reserve unit="<<failure_unit<<" extents="<<extents<<" arm="<<arm
         <<" ceiling="<<ceiling<<" reaped="<<reaped<<" refusals="<<refusals<<" offers="<<offers
         <<" pin_deferrals="<<pin_deferrals<<" pending="<<pending<<" exact=1\n";
+  }
+}
+
+void dense_reaper_multi_inode_reserve(std::uint32_t failure_unit,bool large_first,bool interleaved) {
+  constexpr std::uint64_t stamp=133700000000000011ULL;
+  constexpr unsigned retirement_quantum=kStoreMaxObjects/4;
+  constexpr std::array<std::string_view,3> names{"large","small-a","small-b"};
+  constexpr std::array<unsigned,3> extents{2*retirement_quantum+1,retirement_quantum+1,retirement_quantum+1};
+  constexpr unsigned expected=7;
+  const auto security=native_security_fixture::descriptor();
+  const NativeVolumeRootMetadata root{{stamp,stamp,stamp,stamp,0x10},security};
+  const NativeBasicMetadata basic{stamp,stamp,stamp,stamp,0x20};
+  const auto volume=id(81),image=id(82);
+  auto seed=std::make_shared<DenseTailRam>();
+  seed->bytes.failure_unit=failure_unit;
+  const auto retained=data(31,30);
+  {
+    auto writer=NativeVolumeFile::create_dense(seed,seed->bytes.capacity,volume,image,{64ULL*1024*1024},
+        raw,NativeDispositionPolicy::windows_global,root);
+    NativePreparedCreateOptions options;
+    options.access={true,true,true};
+    std::array<NativeFileHandle,names.size()> files;
+    const std::array<unsigned,3> order=large_first?std::array{0U,1U,2U}:std::array{1U,2U,0U};
+    for(const auto member:order) {
+      files[member]=writer.create_prepared_storage(names[member],false,basic,security,0,options).handle;
+      writer.adopt_prepared(files[member]);
+    }
+    const auto write=[&](unsigned member,unsigned block) {
+      require(writer.write(files[member],std::uint64_t(block)*kNativeExtentBytes,
+          data(17,member*200+block)).bytes==17,"seed extent write");
+    };
+    if(interleaved) {
+      for(unsigned block=0;block<extents.front();++block)
+        for(unsigned member=0;member<names.size();++member)
+          if(block<extents[member])write(member,block);
+    } else {
+      for(unsigned member=0;member<names.size();++member)
+        for(unsigned block=0;block<extents[member];++block)write(member,block);
+    }
+    options.access={true,true,false};
+    const auto keep=writer.create_prepared_storage("keep",false,basic,security,0,options).handle;
+    writer.adopt_prepared(keep);
+    require(writer.write(keep,0,retained).bytes==retained.size(),"kept extent write");
+    writer.flush(keep);
+    writer.cleanup(keep,false);
+    writer.close(keep);
+    for(const auto& file:files) {
+      writer.set_delete(file,true);
+      writer.cleanup(file,true);
+      writer.close(file);
+    }
+    require(writer.retirement_pending(),"lost deferred retirement queue");
+  }
+
+  for(const std::string_view funding:{"staged","single","renewed"}) {
+    auto backing=DenseTailRam::replay(*seed);
+    auto session=NativeVolumeFile::resume(backing,volume,raw);
+    const auto ceiling=backing->extent();
+    backing->bytes.capacity=ceiling;
+    unsigned reaped=0,refusals=0,offers=0;
+    std::uint64_t first_mapped=0,write_bytes=0,retired_bytes=0,fences=0;
+    while(session.retirement_pending()) {
+      const auto demand=attempt_dense_inode_reap(session,*backing);
+      if(!demand) {
+        require(++reaped<=expected,"multiple-inode reaper exceeded its batch bound");
+        continue;
+      }
+      require(++refusals<=expected+1,"multiple-inode reaper exceeded its refusal bound");
+      const auto provider=session.observe_dense_provider_space();
+      const auto quote=session.estimate_refused_dense_append(*demand,256,provider);
+      require(provider && provider->provider_file_end==ceiling && quote && quote->minimum_retirement_bytes &&
+          *quote->minimum_retirement_bytes>0,"quote did not identify exhausted provider space");
+      if(funding=="single" && offers)break;
+      NativeDenseInteriorScan inventory_scan,retire_scan;
+      const auto inventory=session.advance_dense_interior_reclaim(inventory_scan,8192,1024);
+      require(inventory.progress==NativeDenseInteriorProgress::complete,"bounded reaper inventory did not finish");
+      if(!inventory.estimate)break;
+      if(!offers)first_mapped=inventory.estimate->retired_mapped_bytes;
+      const auto requested_units=*quote->minimum_retirement_bytes/kStoreCommitUnit;
+      const auto budget=funding=="staged"?requested_units:requested_units*(expected-reaped);
+      const auto start_fences=backing->bytes.flushes;
+      const auto start_writes=backing->bytes.write_bytes;
+      const auto retirement=session.advance_dense_interior_retirement(retire_scan,8192,1024,inventory.estimate->source,budget);
+      require(retirement.progress==NativeDenseInteriorRetirementProgress::complete &&
+          retirement.retired_mapped_bytes>0 && backing->bytes.flushes==start_fences+2 &&
+          backing->extent()==ceiling,"retirement crossed original provider ceiling");
+      ++offers;
+      retired_bytes+=retirement.retired_mapped_bytes;
+      write_bytes+=backing->bytes.write_bytes-start_writes;
+      fences+=backing->bytes.flushes-start_fences;
+      std::cout<<"dense_reaper_backlog_offer geometry="<<failure_unit<<" large_first="<<large_first<<" interleaved="<<interleaved<<" funding="<<funding
+          <<" reaped="<<reaped<<" shortage="<<*quote->minimum_retirement_bytes<<" mapped="<<inventory.estimate->retired_mapped_bytes
+          <<" retired="<<retirement.retired_mapped_bytes<<'\n';
+    }
+    require(session.retirement_pending()==(reaped<expected),"unexpected queue settlement");
+    const bool expected_partial=funding=="single" && failure_unit==4096;
+    require((reaped<expected)==expected_partial,"multiple-inode funding reached an unexpected checkpoint");
+    if(funding=="renewed")
+      require(offers==(failure_unit==4096?2U:1U),"refreshed capacity funding lost its bounded cadence");
+    verify_dense_inode_reap(session,*backing,volume,retained,ceiling);
+    std::cout<<"dense_reaper_backlog geometry="<<failure_unit<<" large_first="<<large_first<<" interleaved="<<interleaved<<" funding="<<funding
+        <<" cap="<<ceiling<<" first_mapped="<<first_mapped<<" completed="<<reaped<<" refused="<<refusals<<" offers="<<offers
+        <<" retirement_write_bytes="<<write_bytes<<" retirement_fences="<<fences<<" retired_bytes="<<retired_bytes<<" exact=1\n";
   }
 }
 
@@ -6766,6 +6883,12 @@ int main(int argc,char** argv){
       const bool retry_pressure=std::string_view(argv[1])=="--profile-dense-retirement-pressure-retry";
       for(const auto ceiling:{1179648ULL,1245184ULL})profile_dense_retirement_churn(4096,true,ceiling,retry_pressure);
       for(const auto ceiling:{2883584ULL,3014656ULL})profile_dense_retirement_churn(65536,true,ceiling,retry_pressure);
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--dense-reaper-backlog") {
+      for(const auto unit:{4096U,65536U})for(const auto large_first:{false,true})for(const auto interleaved:{false,true})
+        dense_reaper_multi_inode_reserve(unit,large_first,interleaved);
+      std::cout<<"PASS: "<<checks<<" dense multiple-inode reaper reserve checks\n";
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-reaper-reserve") {

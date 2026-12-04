@@ -664,6 +664,16 @@ the same results. After a successful commit superseded that reader,
 the next retirement deferred before I/O until the reader closed.
 [Backlog funding replay](../evidence/cloud-dense-reaper-reserve-2026-12-04.json)
 
+The multi-inode replay crosses inode creation order with grouped and
+interleaved writes. Each seed queues three retired inodes and seven
+reaper commits. At 4 KiB, one large offer funds two to four commits.
+Repricing at the next refusal completes all seven in two retirement
+turns and four fences. Matching the next append each time takes eight
+to ten fences. The refreshed larger offers release 64–128 KiB more at
+the same EOF. At 64 KiB, one offer funds all seven with two fences
+and the same 896 KiB retired as seven separate offers.
+[Multiple-inode reserve evidence](../evidence/cloud-dense-reaper-backlog-2026-12-04.json)
+
 Test a reserve that funds the next required publication and records the
 bound on later work. Bind the plan to the selected image and generation,
 live context obligations, mapped inventory, and a fresh provider ceiling.
@@ -675,6 +685,12 @@ before the next successful publication. Measure both time to successful
 foreground completion and time to discharge the backlog. This determines
 whether the provider has room for a larger early reserve or whether the
 next durable operation must expose more reclaimable space first.
+The replay gives the scheduler the fixture's remaining batch count.
+An online policy needs a bounded estimate from checked inode and extent
+state. Limit each offer to the next directory, price recently observed
+append demand, and recheck the inventory after the selected commit changes.
+Charge reusable units that remain occupied in the physical file and
+measure time held by the serialized owner.
 
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while

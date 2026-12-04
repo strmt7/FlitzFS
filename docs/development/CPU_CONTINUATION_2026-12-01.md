@@ -718,6 +718,15 @@ execution and mounted client behavior in the Windows hardware run.
    turn before backing I/O. Verify this cadence on mounted churn with
    multiple detached inodes and competing Cleanup work.
    [Backlog funding replay](../evidence/cloud-dense-reaper-reserve-2026-12-04.json)
+   The multi-inode replay keeps seven expected reaper batches, crosses
+   inode order and write placement, and reprices the next refused append
+   after progress. Compare its two-turn 4 KiB funding with the four or
+   five turns that fund only the next append. Build a bounded estimate
+   from the checked queue before using a larger reserve in the owner
+   scheduler. Repeat the mounted trace across a restart and charge both
+   the time spent in retirement and the extra space made reusable inside
+   EOF.
+   [Multiple-inode reserve evidence](../evidence/cloud-dense-reaper-backlog-2026-12-04.json)
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh

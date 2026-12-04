@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 169,397 lines with no pending
+coverage. The current inventory has 504 files and 169,523 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1686,6 +1686,8 @@ for the full product criteria.
 | [Build input verification in the stager](../../tools/ci/stage_volume_app.py) | `c9d5bcf01cfc04b38fe7014e60cda42deb2d6893` | 1–189 | Recheck file digests before bundle creation and record the effective configuration and material roles. |
 | [Explorer input reconciliation](../../tools/ci/check_explorer_app.py) | `a9041899f806c2c1bc2421a5bce9f0bb5283e5b4` | 1–211 | Require the full Visual Studio Release inventory and verify its SDK archive and headers against the pinned payloads. |
 | [Build material controls](../../tools/ci/test_stage_volume_app.py) | `163c20f3668377b7567e94d567f3a2ad6e8a1960` | 1–190 | Verify role and configuration checks, changed codec input, preserved standalone staging and independent SDK identity reconciliation. |
+| [Backlog funding test registration](../../CMakeLists.txt) | `bbcc9a9d6816ec61a0ca3eae1212574133f3c00f` | 1–1,550 | Keep single-inode and multiple-inode pressure controls separately bounded in CTest. |
+| [Multiple-inode pressure controls](../../tests/test_native_volume_file.cpp) | `75d0f79d6bbde60611b0b50834cf22797d146610` | 1–7,064 | Share the verified refusal and restart assertions. Compare early, staged and refreshed funding with three queued inodes at both failure units. |
 
 ### Verification after review
 
