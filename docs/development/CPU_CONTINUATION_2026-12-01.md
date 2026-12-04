@@ -820,6 +820,13 @@ execution and mounted client behavior in the Windows hardware run.
     Require zero provider I/O and match any returned quote's funding and
     staging fields to the full result before using it as a policy input.
     [Seal quote work limits](../BENCHMARK_PROTOCOL.md#check-the-work-limit-for-a-dense-seal-quote)
+26. Price file and private staging together when a timing shadow has both
+    resources available. `compare_dense_seal_workspaces` uses one
+    allocation observation and separates workspace-specific funding and
+    extent bounds. Match it to both independent quotes before scoring
+    the decision. Measure actual reserved memory and backing writes
+    through publication and tail retirement before promoting a policy.
+    [Workspace comparison](../BENCHMARK_PROTOCOL.md#compare-both-seal-workspaces-under-one-allowance)
 
 ### E06 · Protected representation and evolution
 

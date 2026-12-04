@@ -35,7 +35,7 @@ class NativeVolumeFileReclaimer final {
   }
   std::optional<NativeDenseFileSpace> dense_file_space() const;
   std::optional<NativeDenseProviderSpace> observe_dense_provider_space() const;
-  std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint(const NativeFileSession&,
+  NativeDenseSealWorkspaceQuotes compare_dense_seal_workspaces(const NativeFileSession&,bool include_file,
       std::uint64_t private_workspace_bytes,std::optional<std::uint64_t> maximum_run_visits) const;
   std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim(std::uint64_t append_end,
       std::uint64_t copy_end_bound,std::uint32_t source_unit,std::uint64_t protected_growth,
@@ -66,6 +66,7 @@ class NativeVolumeFileReclaimer final {
   bool dense_work_pending(const NativeFileSession&,NativeVolumeReclaimMode) const;
   std::optional<SealPlan> seal_plan(const NativeVolumeSelection&,std::uint64_t packed_end_bound,
       std::uint64_t private_workspace_bytes=0) const noexcept;
+  SealPlans seal_plans(const NativeFileSession&,bool include_file,std::uint64_t private_workspace_bytes) const;
   SealPlans funded_seal_plans(const NativeFileSession&,std::uint64_t private_workspace_bytes) const;
   NativeVolumeReclaimProgress begin_seal(NativeFileSession&,const std::function<StoreIdentity()>&,
       const SealPlans&,NativeSealScratchOffer,StoreCompressionOptions);

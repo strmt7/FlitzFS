@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 502 files and 162,492 lines with no pending
+coverage. The current inventory has 502 files and 162,562 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -824,6 +824,13 @@ original baseline.
 | [Reclaimer seal quote forwarding](../../src/native_volume_file_reclaimer.hpp) | `a8a71d20069c2d99285fea8918d63842919cf9a3` | 1–92 | Carry the optional visit allowance to the paired range owner. |
 | [Bind the seal budget to the priced plan](../../src/native_volume_file.cpp) | `6add515683198e69e4c00dd93992e82ae5121642` | 1–996 | Pass the same budget to both footprint ranges and attach the existing funding quote after both counts succeed. |
 | [Seal visit-budget fixture checks](../../tests/test_native_volume_file.cpp) | `dbe46e382658a496af43d2c321f097c125f03a9a` | 1–5,572 | Verify the exact shared boundary, the empty advice lookup, public file and private quote parity, and zero provider traffic. |
+| [Same-observation workspace comparison](../../include/flitzfs/native_session.hpp) | `71b9a741da7111cda5da6497ac8bdb2357cc3ea6` | 1–827 | Expose complete file and memory quotes under one allocation allowance. |
+| [Two explicit candidate geometries](../../src/dense_volume_backing.hpp) | `856aecdce78bfd6f0328d17f870e01d55c161288` | 1–104 | Pass each representation's sealed and staging bytes alongside the shared source and advice ranges. |
+| [Price two workspaces from one count](../../src/dense_volume_backing.cpp) | `30f53ad7733ad2d46b68c619d629e72f426f4b0d` | 1–1,449 | Reuse the settled source and advice counts while calculating each candidate's separate extent bounds. |
+| [Public paired workspace quote](../../src/native_session.cpp) | `9f3b73045e7b28c02257634b599735e6fc39352b` | 1–2,341 | Route the single and paired forms through the serialized file reclaimer. |
+| [Shared seal plan construction](../../src/native_volume_file_reclaimer.hpp) | `2cb284685d8243eaec00c02232a81db488d22af9` | 1–93 | Declare one geometry planner for read-only quotes and funded admission. |
+| [Bind each workspace quote to its funding](../../src/native_volume_file.cpp) | `e054a86baaacdc6ec5ffe29d96883196e80fb9ff` | 1–1,002 | Reuse plan geometry across the comparison and admission, and retain the established funding and workspace rules. |
+| [Paired quote parity and budget controls](../../tests/test_native_volume_file.cpp) | `3c3b5e42fcc47adacc17afbb301893584a49c762` | 1–5,590 | Match each individual quote and require both geometries to fit within the exact two-visit allowance. |
 | [Dense allocation query visit accounting](../../src/dense_volume_backing.cpp) | `6b27f9c6f22a665c3c69f08f684c0e3d1a5c01f0` | 1–1,388 | Charge probe and fallback scans against one limit, round the deferred append range and preserve full estimates. |
 | [Budgeted reclamation query tests and profile](../../tests/test_native_volume_file.cpp) | `0243d72d14e5deda737c4e807f155c6cc0fceff4` | 1–5,100 | Match all fields when a budget fits. Check exact exhaustion, shared append budget and large fragmented maps. |
 | [Dense shadow opportunity input](../../include/flitzfs/native_maintenance.hpp) | `f698a3e71cbb1ecea92e41bbcd0813cd056f348f` | 1–89 | Carry an optional borrowed shadow query on a synchronous maintenance opportunity. |

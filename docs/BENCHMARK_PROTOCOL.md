@@ -1116,6 +1116,27 @@ queries, the median CPU time was 70.782 ms for the full quote and
 matched the full result in the same model.
 [Bounded seal quote evidence](evidence/cloud-bounded-seal-quote-2026-12-04.json)
 
+### Compare both seal workspaces under one allowance
+
+Call `compare_dense_seal_workspaces(private_workspace_bytes, maximum_run_visits)`
+to price file and memory staging against the same settled allocation
+map. Count the source and advice once, then compare each quote with its
+individual estimate. Use a zero private allowance for the file quote
+alone. Test a private allowance below one commit unit and a shared run
+allowance one visit short of the complete count. The first leaves the
+file quote available. The second leaves both empty.
+
+Reuse the fragmented-map controls from the bounded quote. Compare two
+individual calls with one paired call on the same map. Read and write
+counters should stay steady. Record peak staging extent, fully packed
+bounds and funding for each workspace separately. Actual preparation
+still checks its resource lease and provider admission.
+For 512 comparisons of the large middle range in the 65,536-run map,
+the median CPU time was 142.160 ms for separate calls and 76.385 ms for
+the paired call. Both arms returned the same complete quotes. The single
+paired allowance was sufficient at 32,801 visits.
+[Paired workspace quote evidence](evidence/cloud-paired-seal-quotes-2026-12-04.json)
+
 ### Measure dense reclamation estimate cost
 
 Build the Release test executable `flitzfs_native_volume_file_tests` and

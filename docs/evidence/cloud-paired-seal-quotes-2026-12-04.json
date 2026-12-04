@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T07:30:55+00:00",
+  "base_commit": "55753e9cf9cb152cdd12c9a38a74083ecb5eb1f6",
+  "base_tree": "644b3bce65902158b3fafd02f96adb075c11fafa",
+  "source_blobs": {
+    "include/flitzfs/native_session.hpp": "71b9a741da7111cda5da6497ac8bdb2357cc3ea6",
+    "src/dense_volume_backing.cpp": "30f53ad7733ad2d46b68c619d629e72f426f4b0d",
+    "src/dense_volume_backing.hpp": "856aecdce78bfd6f0328d17f870e01d55c161288",
+    "src/native_session.cpp": "9f3b73045e7b28c02257634b599735e6fc39352b",
+    "src/native_volume_file.cpp": "e054a86baaacdc6ec5ffe29d96883196e80fb9ff",
+    "src/native_volume_file_reclaimer.hpp": "2cb284685d8243eaec00c02232a81db488d22af9",
+    "tests/test_native_volume_file.cpp": "3c3b5e42fcc47adacc17afbb301893584a49c762"
+  },
+  "profile": "GCC Release, dense sparse-RAM provider, 512 comparisons per trial, 1,000,000 process CPU ticks per second.",
+  "quote_cases": {
+    "256.1.dominant": {
+      "minimum_complete_budget": 3,
+      "file_staging_bytes": 25559040,
+      "private_staging_bytes": 25427968,
+      "individual_quote_pair_ticks": [65, 65, 63],
+      "shared_quote_pair_ticks": [38, 37, 38]
+    },
+    "256.1.middle": {
+      "minimum_complete_budget": 161,
+      "file_staging_bytes": 21430272,
+      "private_staging_bytes": 21299200,
+      "individual_quote_pair_ticks": [731, 579, 612],
+      "shared_quote_pair_ticks": [457, 394, 306]
+    },
+    "256.1.narrow": {
+      "minimum_complete_budget": 2,
+      "file_staging_bytes": 17170432,
+      "private_staging_bytes": 17104896,
+      "individual_quote_pair_ticks": [44, 45, 45],
+      "shared_quote_pair_ticks": [27, 26, 26]
+    },
+    "4096.1.dominant": {
+      "minimum_complete_budget": 3,
+      "file_staging_bytes": 403177472,
+      "private_staging_bytes": 403046400,
+      "individual_quote_pair_ticks": [120, 144, 118],
+      "shared_quote_pair_ticks": [66, 68, 67]
+    },
+    "4096.1.middle": {
+      "minimum_complete_budget": 2081,
+      "file_staging_bytes": 336134144,
+      "private_staging_bytes": 336003072,
+      "individual_quote_pair_ticks": [8389, 8260, 8321],
+      "shared_quote_pair_ticks": [4565, 4645, 4609]
+    },
+    "4096.1.narrow": {
+      "minimum_complete_budget": 2,
+      "file_staging_bytes": 268959744,
+      "private_staging_bytes": 268894208,
+      "individual_quote_pair_ticks": [53, 53, 52],
+      "shared_quote_pair_ticks": [30, 104, 32]
+    },
+    "65536.1.dominant": {
+      "minimum_complete_budget": 3,
+      "file_staging_bytes": 6445989888,
+      "private_staging_bytes": 6445858816,
+      "individual_quote_pair_ticks": [335, 150, 180],
+      "shared_quote_pair_ticks": [83, 79, 79]
+    },
+    "65536.1.middle": {
+      "minimum_complete_budget": 32801,
+      "file_staging_bytes": 5371789312,
+      "private_staging_bytes": 5371658240,
+      "individual_quote_pair_ticks": [142653, 139941, 142160],
+      "shared_quote_pair_ticks": [76230, 76385, 107186]
+    },
+    "65536.1.narrow": {
+      "minimum_complete_budget": 2,
+      "file_staging_bytes": 4297457664,
+      "private_staging_bytes": 4297392128,
+      "individual_quote_pair_ticks": [62, 63, 64],
+      "shared_quote_pair_ticks": [36, 64, 37]
+    },
+    "16384.8191.dominant": {
+      "minimum_complete_budget": 3,
+      "file_staging_bytes": 1611792384,
+      "private_staging_bytes": 1611661312,
+      "individual_quote_pair_ticks": [86, 103, 86],
+      "shared_quote_pair_ticks": [49, 49, 49]
+    },
+    "16384.8191.middle": {
+      "minimum_complete_budget": 8225,
+      "file_staging_bytes": 1343291392,
+      "private_staging_bytes": 1343160320,
+      "individual_quote_pair_ticks": [40830, 40195, 40322],
+      "shared_quote_pair_ticks": [21491, 20267, 20705]
+    },
+    "16384.8191.narrow": {
+      "minimum_complete_budget": 2,
+      "file_staging_bytes": 1074659328,
+      "private_staging_bytes": 1074593792,
+      "individual_quote_pair_ticks": [87, 86, 87],
+      "shared_quote_pair_ticks": [50, 48, 64]
+    }
+  },
+  "quote_parity": "Both workspace quotes match their independent quotes in every case. A one-visit shortage leaves both empty.",
+  "probe_source_sha256": "3002d103045daf6fc6351f1cac861f4b7fc711e81b48094f1b47f0af20eca9c6",
+  "probe_output_sha256": "c79cb6aaba2c31396dbd714a6d0dbdc9152a1ed88bdaa400beac0dfd6bd1784d",
+  "provider_reads": 0,
+  "provider_writes": 0,
+  "fixture_controls": {
+    "dense_tail_log_sha256": "0efe8210311b2015f4649297e6fb727d27811ef9f3e89d83929b703024ab6861",
+    "dense_session_log_sha256": "dd0258faef7758a53236e943e94ebde35f376ba8e1b70f97f92487b4d3b42740",
+    "near_full_seal_log_sha256": "4b9996bfe6c43cc801564bcac64fb5db94138163c75fd5877a79cc02959b2d64"
+  },
+  "whole_replay_controls": {
+    "4096.independent-seal-once": "0da488b383be9f02513d4585857a9bd3ad847e316b62657a788f6e81e28a9178",
+    "4096.independent-memory-seal-at-1": "208f3039de634ef5ef9b4f7b53b5fffa9168f44617036cb890cfc4322e26c456",
+    "65536.independent-seal-once": "06ef3fd5d70441ec9cdeb1b6eda46dcb8e819974a9b3186d769e173af92366e6",
+    "65536.independent-memory-seal-at-1": "ed0d3126b9bd185d285ac0098a5966d71974565da880fda4c68ec87f67430f09"
+  },
+  "ctest": {
+    "raw": {
+      "passed": 29,
+      "log_sha256": "25661a5572fc40431de687bac66818304fc281b331bf8dfc07c57b7f7269dbd4"
+    },
+    "codecs": {
+      "passed": 29,
+      "log_sha256": "dca932fb6fe4d3719f7a2de5d34e22ea862eb4f1bd20e03594e50bcbbff9ef60"
+    }
+  },
+  "windows_syntax": {
+    "compiler": "LLVM MinGW Clang 23.1.7 x86_64 UCRT",
+    "warning_count": 22,
+    "baseline_warning_messages_match": true
+  },
+  "qualification": "The timed arm compares two complete quotes, with provider I/O modeled independently. Installed latency and scheduling behavior require separate observations."
+}

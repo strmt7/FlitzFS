@@ -176,6 +176,10 @@ struct NativeDenseSealFootprint {
   std::uint64_t private_workspace_bytes=0;
   bool operator==(const NativeDenseSealFootprint&) const = default;
 };
+/// File and private-memory seal quotes from one settled allocation observation.
+struct NativeDenseSealWorkspaceQuotes {
+  std::optional<NativeDenseSealFootprint> file,private_memory;
+};
 /// In-place append capacity in the settled dense allocation map.
 struct NativeDenseAppendEstimate {
   std::uint64_t file_end=0,file_limit=0;
@@ -410,6 +414,12 @@ class NativeFileSession final {
   /// @return Complete read-only quote, or empty when unavailable or the budget is zero or exhausted.
   std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint(std::uint64_t private_workspace_bytes,
       std::uint64_t maximum_run_visits) const;
+  /// Compare file and memory workspaces on the serialized session owner without provider I/O.
+  /// @param[in] private_workspace_bytes Available private workspace in bytes. Zero requests the file quote alone.
+  /// @param[in] maximum_run_visits Work allowed for the single allocation observation, or empty for a full scan if needed.
+  /// @return Complete quotes for available plans. Both entries are empty if allocation is unsettled or the allowance is exhausted.
+  NativeDenseSealWorkspaceQuotes compare_dense_seal_workspaces(std::uint64_t private_workspace_bytes,
+      std::optional<std::uint64_t> maximum_run_visits={}) const;
   /// Compare appending in place with copying first. Price the copy with the old
   /// image held through the append and with its range retired before the append.
   /// Walks overlapping allocation runs on the serialized session owner without

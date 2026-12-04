@@ -316,22 +316,26 @@ std::optional<NativeDenseProviderSpace> NativeVolumeFileReclaimer::observe_dense
   if(!dense || phase_==Phase::failed || phase_==Phase::uncertain)return {};
   return dense->observe_provider_space();
 }
-std::optional<NativeDenseSealFootprint> NativeVolumeFileReclaimer::estimate_dense_seal_footprint(
-    const NativeFileSession& session,std::uint64_t private_workspace_bytes,
+NativeDenseSealWorkspaceQuotes NativeVolumeFileReclaimer::compare_dense_seal_workspaces(
+    const NativeFileSession& session,bool include_file,std::uint64_t private_workspace_bytes,
     std::optional<std::uint64_t> maximum_run_visits) const {
   const auto* dense=active_->owner->dense_file;
   if(!dense || !cold_target_available() || !session.idle_compaction_context_ready() ||
       session.indexed_capacity_repair_generation() || spare_->allocation_extent())return {};
-  const auto bound=session.packed_folded_end_bound(spare_->contract().write_failure_unit_bytes);
-  const auto plan=seal_plan(session.volume_info().selection,bound,private_workspace_bytes);
-  if(!plan)return {};
-  auto footprint=dense->estimate_seal_footprint({active_->offset,active_->capacity},
-      {kVolumeHeadBytes,kOptimizationAreaBytes},plan->sealed,plan->backing,maximum_run_visits);
-  if(footprint) {
-    footprint->funding=session.idle_seal_funding(plan->writes);
-    if(private_workspace_bytes)footprint->private_workspace_bytes=plan->workspace;
+  const auto plans=seal_plans(session,include_file,private_workspace_bytes);
+  if(!plans.available())return {};
+  const auto geometry=[](const std::optional<SealPlan>& plan)->std::optional<DenseSealCandidate> {
+    if(!plan)return {};
+    return DenseSealCandidate{plan->sealed,plan->backing};
+  };
+  auto quotes=dense->estimate_seal_footprints({active_->offset,active_->capacity},
+      {kVolumeHeadBytes,kOptimizationAreaBytes},geometry(plans.file),geometry(plans.private_memory),maximum_run_visits);
+  if(quotes.file)quotes.file->funding=session.idle_seal_funding(plans.file->writes);
+  if(quotes.private_memory) {
+    quotes.private_memory->funding=session.idle_seal_funding(plans.private_memory->writes);
+    quotes.private_memory->private_workspace_bytes=plans.private_memory->workspace;
   }
-  return footprint;
+  return quotes;
 }
 std::optional<NativeDenseReclaimEstimate> NativeVolumeFileReclaimer::estimate_dense_reclaim(std::uint64_t append_end,
     std::uint64_t copy_end_bound,std::uint32_t source_unit,std::uint64_t protected_growth,
@@ -409,20 +413,22 @@ std::optional<NativeVolumeFileReclaimer::SealPlan> NativeVolumeFileReclaimer::se
     return SealPlan{workspace,staging,backing,backing+kVolumeHeadBytes,sealed};
   }catch(const std::exception&){return {};}
 }
-NativeVolumeFileReclaimer::SealPlans NativeVolumeFileReclaimer::funded_seal_plans(
-    const NativeFileSession& session,std::uint64_t private_workspace_bytes) const {
+NativeVolumeFileReclaimer::SealPlans NativeVolumeFileReclaimer::seal_plans(
+    const NativeFileSession& session,bool include_file,std::uint64_t private_workspace_bytes) const {
   SealPlans plans;
-  if(!cold_target_available())return plans;
   const auto selection=session.volume_info().selection;
   const auto bound=session.packed_folded_end_bound(spare_->contract().write_failure_unit_bytes);
-  plans.file=seal_plan(selection,bound);
+  if(include_file)plans.file=seal_plan(selection,bound);
+  if(private_workspace_bytes)plans.private_memory=seal_plan(selection,bound,private_workspace_bytes);
+  return plans;
+}
+NativeVolumeFileReclaimer::SealPlans NativeVolumeFileReclaimer::funded_seal_plans(
+    const NativeFileSession& session,std::uint64_t private_workspace_bytes) const {
+  if(!cold_target_available())return {};
+  auto plans=seal_plans(session,true,private_workspace_bytes);
   if(plans.file && !session.idle_seal_funded(plans.file->writes))plans.file.reset();
-  if(private_workspace_bytes) {
-    plans.private_memory=seal_plan(selection,bound,private_workspace_bytes);
-    if(plans.private_memory && (!session.idle_seal_funded(plans.private_memory->writes) ||
-        (plans.file && plans.private_memory->workspace<plans.file->workspace)))
-      plans.private_memory.reset();
-  }
+  if(plans.private_memory && (!session.idle_seal_funded(plans.private_memory->writes) ||
+      (plans.file && plans.private_memory->workspace<plans.file->workspace)))plans.private_memory.reset();
   return plans;
 }
 void NativeVolumeFileReclaimer::bind_wake(const std::shared_ptr<NativeVolumeRangeWake>& wake) noexcept {

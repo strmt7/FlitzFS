@@ -7,6 +7,9 @@ namespace flitzfs::detail {
 struct DenseLogicalRange {
   std::uint64_t offset, bytes;
 };
+struct DenseSealCandidate {
+  std::uint64_t sealed_bytes,staging_bytes;
+};
 
 // Run-mapped virtual stream over an exclusively owned ordinary file. The
 // owner of the inner filesystem remains responsible for retiring logical
@@ -52,6 +55,16 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo {
   std::optional<NativeDenseSealFootprint> estimate_seal_footprint(DenseLogicalRange source,
       DenseLogicalRange advice, std::uint64_t sealed_bytes, std::uint64_t staging_bytes,
       std::optional<std::uint64_t> maximum_run_visits = {}) const;
+  /// Project both seal candidates using one settled allocation count.
+  /// @param[in] source Aligned logical range to drop after publication.
+  /// @param[in] advice Disjoint aligned logical range to materialize in the advice bounds.
+  /// @param[in] file File-backed plan geometry, or empty to omit this quote.
+  /// @param[in] private_memory Private workspace plan geometry, or empty to omit this quote.
+  /// @param[in] maximum_run_visits Work allowed for the allocation count, or empty for a full scan if needed.
+  /// @return Complete quotes for supplied plans, or both empty when the count is unavailable.
+  NativeDenseSealWorkspaceQuotes estimate_seal_footprints(DenseLogicalRange source, DenseLogicalRange advice,
+      std::optional<DenseSealCandidate> file, std::optional<DenseSealCandidate> private_memory,
+      std::optional<std::uint64_t> maximum_run_visits) const;
   /// Estimate appends in place and after a copy using the settled allocation map.
   /// @param[in] source Aligned selected image range. The alternate range must be empty and equally sized.
   /// @param[in] append_end Source append position relative to its range.

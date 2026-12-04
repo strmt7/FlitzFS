@@ -3936,6 +3936,14 @@ void dense_seal_workspace_alignment() {
             session.estimate_dense_seal_footprint(0,64)==estimate &&
             session.estimate_dense_seal_footprint(capacity,64)==private_quote,
             "session seal quotes did not share the allocator run budget");
+        const auto both=session.compare_dense_seal_workspaces(capacity,64);
+        const auto file_only=session.compare_dense_seal_workspaces(0,64);
+        const auto too_small=session.compare_dense_seal_workspaces(kStoreCommitUnit-1,64);
+        const auto declined=session.compare_dense_seal_workspaces(capacity,0);
+        require(both.file==estimate && both.private_memory==private_quote &&
+            file_only.file==estimate && !file_only.private_memory && too_small.file==estimate &&
+            !too_small.private_memory && !declined.file && !declined.private_memory,
+            "workspace comparison changed individual seal quotes or omitted an available plan");
       }
       require(file->bytes.calls==calls && file->bytes.read_calls==reads && file->admission_calls()==admissions,
           "seal funding quote used the backing");
@@ -4075,6 +4083,16 @@ void dense_tail_retirement() {
         !dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,5*unit+1,1) &&
         dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,5*unit+1,2)==forecast,
         "seal estimate did not share the source and advice run budget");
+    const detail::DenseSealCandidate file_plan{2*unit+1,5*unit+1}, private_plan{2*unit+1,3*unit};
+    const auto quote_pair=[&](std::uint64_t budget) {
+      return dense->estimate_seal_footprints({0,8*unit},{24*unit,2*unit},file_plan,private_plan,budget);
+    };
+    const auto declined=quote_pair(1), together=quote_pair(2);
+    const auto private_only=dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},
+        private_plan.sealed_bytes,private_plan.staging_bytes,2);
+    require(!declined.file && !declined.private_memory && together.file==forecast &&
+        private_only && together.private_memory==private_only,
+        "workspace comparison did not price both plans within the same two visits");
     const auto tight=dense->estimate_seal_footprint({0,8*unit},{24*unit,2*unit},2*unit+1,6*unit+1);
     require(tight && tight->staging_file_bound==16*unit && !tight->staging_with_advice_file_bound,
         "seal estimate admitted advice past the stored physical limit");

@@ -1278,15 +1278,25 @@ std::uint64_t DenseVolumeBacking::mapped_bytes(std::uint64_t offset, std::uint64
 std::optional<NativeDenseSealFootprint> DenseVolumeBacking::estimate_seal_footprint(DenseLogicalRange source,
     DenseLogicalRange advice, std::uint64_t sealed_bytes, std::uint64_t staging_bytes,
     std::optional<std::uint64_t> maximum_run_visits) const {
-  if (maximum_run_visits == 0) return {};
+  return estimate_seal_footprints(source, advice, DenseSealCandidate{sealed_bytes, staging_bytes}, {},
+      maximum_run_visits).file;
+}
+
+NativeDenseSealWorkspaceQuotes DenseVolumeBacking::estimate_seal_footprints(DenseLogicalRange source,
+    DenseLogicalRange advice, std::optional<DenseSealCandidate> file, std::optional<DenseSealCandidate> private_memory,
+    std::optional<std::uint64_t> maximum_run_visits) const {
+  if ((!file && !private_memory) || maximum_run_visits == 0) return {};
   const std::shared_lock lock(state_->mutex);
   const auto limit = state_->geometry.logical_limit;
   const auto valid_range = [limit](DenseLogicalRange range) {
     return range.bytes && range.offset <= limit && range.bytes <= limit - range.offset &&
         range.offset % unit == 0 && range.bytes % unit == 0;
   };
-  if (!valid_range(source) || !valid_range(advice) || !sealed_bytes || sealed_bytes > staging_bytes ||
-      sealed_bytes > source.bytes || staging_bytes > source.bytes ||
+  const auto valid_candidate = [source](const std::optional<DenseSealCandidate>& candidate) {
+    return !candidate || (candidate->sealed_bytes && candidate->sealed_bytes <= candidate->staging_bytes &&
+        candidate->staging_bytes <= source.bytes);
+  };
+  if (!valid_range(source) || !valid_range(advice) || !valid_candidate(file) || !valid_candidate(private_memory) ||
       (source.offset < advice.offset + advice.bytes && advice.offset < source.offset + source.bytes))
     fail(Code::invalid_operation, "invalid dense seal footprint geometry");
   if (state_->fenced || state_->anchor.move || state_->physical_writes_pending || state_->pending_release ||
@@ -1305,14 +1315,19 @@ std::optional<NativeDenseSealFootprint> DenseVolumeBacking::estimate_seal_footpr
     if (slots > capacity) return {};
     return slot_end(slots);
   };
-  const auto staging = [&](std::uint64_t slots) -> std::optional<std::uint64_t> {
-    const auto end = packed(used + rounded_slots(staging_bytes) + slots);
-    if (!end) return {};
-    return (std::max)(state_->physical_end, *end);
+  const auto price = [&](const std::optional<DenseSealCandidate>& candidate) -> std::optional<NativeDenseSealFootprint> {
+    if (!candidate) return {};
+    const auto staging_slots = used + rounded_slots(candidate->staging_bytes);
+    const auto staging = [&](std::uint64_t extra) -> std::optional<std::uint64_t> {
+      const auto end = packed(staging_slots + extra);
+      if (!end) return {};
+      return (std::max)(state_->physical_end, *end);
+    };
+    const auto sealed_slots = used - *source_slots + rounded_slots(candidate->sealed_bytes);
+    return NativeDenseSealFootprint{state_->physical_end, slot_end(used), advice_slots * unit,
+        packed(sealed_slots), packed(sealed_slots + advice_slots), staging(0), staging(advice_slots)};
   };
-  const auto sealed_slots = used - *source_slots + rounded_slots(sealed_bytes);
-  return NativeDenseSealFootprint{state_->physical_end, slot_end(used), advice_slots * unit,
-      packed(sealed_slots), packed(sealed_slots + advice_slots), staging(0), staging(advice_slots)};
+  return {price(file), price(private_memory)};
 }
 
 std::optional<NativeDenseReclaimEstimate> DenseVolumeBacking::estimate_reclaim(DenseLogicalRange source,
