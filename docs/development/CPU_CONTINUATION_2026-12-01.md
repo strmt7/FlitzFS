@@ -705,8 +705,8 @@ execution and mounted client behavior in the Windows hardware run.
    The initial hosted adapter fixture stopped at writable restart because
    its surviving file lacked allocation metadata. The corrected fixture
    creates both files with the ordinary Windows allocation contract and
-   checks the persisted FileInfo inputs before restart. Run both funding
-   paths on the supported Windows build.
+   checks the persisted FileInfo inputs before restart. The supported
+   Windows build passed both funding paths and all 260 native tests.
    A single explicit interior offer can now precede a retry at the same
    refused checkpoint. The 65-extent CPU holdout required two units per
    batch. Four units funded both commits under the original ceiling.
@@ -721,12 +721,14 @@ execution and mounted client behavior in the Windows hardware run.
    The multi-inode replay keeps seven expected reaper batches, crosses
    inode order and write placement, and reprices the next refused append
    after progress. Compare its two-turn 4 KiB funding with the four or
-   five turns that fund only the next append. Build a bounded estimate
-   from the checked queue before using a larger reserve in the owner
-   scheduler. Repeat the mounted trace across a restart and charge both
-   the time spent in retirement and the extra space made reusable inside
-   EOF.
+   five turns that fund only the next append. The snapshot now supplies
+   the exact remaining batches from the checked marker and extent state
+   when the scan covers the queue, or a lower bound after a partial scan.
+   Reuse the serialized metadata scope to reduce the measured quote
+   cost. Repeat the mounted trace across a restart and charge both the
+   time spent in retirement and the extra space reused inside EOF.
    [Multiple-inode reserve evidence](../evidence/cloud-dense-reaper-backlog-2026-12-04.json)
+   · [Checked backlog estimate](../evidence/cloud-checked-reaper-backlog-2026-12-04.json)
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh
@@ -1402,9 +1404,11 @@ Before enabling automatic retirement, implement these steps.
    CMake records its selected compiler, linker, codec archives and
    headers, and WinFsp import library and headers. Staging checks the
    configured bytes before writing the bundle, and the Explorer check
-   matches the WinFsp material to the pinned SDK. Compare the archived
-   manifest with the native Windows build and retain its configuration
-   alongside the eventual signing and installation records.
+   matches the WinFsp material to the pinned SDK. The hosted Visual Studio
+   Release receipt reconciled the 11 input identities, and all 46
+   attachment and standalone recovery commands retired cleanly. Retain
+   that build configuration alongside the eventual signing and
+   installation records.
    [Configured material checks](../evidence/cloud-explorer-build-inputs-2026-12-04.json)
    Keep the Linux dependency inventory tied to the publisher release,
    verified archive, and extracted compiler identity. Carry the same

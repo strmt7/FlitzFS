@@ -685,12 +685,17 @@ before the next successful publication. Measure both time to successful
 foreground completion and time to discharge the backlog. This determines
 whether the provider has room for a larger early reserve or whether the
 next durable operation must expose more reclaimable space first.
-The replay gives the scheduler the fixture's remaining batch count.
-An online policy needs a bounded estimate from checked inode and extent
-state. Limit each offer to the next directory, price recently observed
-append demand, and recheck the inventory after the selected commit changes.
-Charge reusable units that remain occupied in the physical file and
-measure time held by the serialized owner.
+The checked backlog estimate uses the retirement marker order and
+extent-index counts at the selected checkpoint. A caller that inspects
+one inode gets a lower bound that includes the other pending inodes.
+The complete estimate reproduced the modeled batch counts and the
+refreshed funding results. Opening the snapshot and pricing the backlog
+read 149,065–423,245 backing bytes per quote in these cases. Compare a
+serialized checked view that reuses its metadata before adding the quote
+to default scheduling. Limit each offer to one directory and price the
+updated inventory after the selected commit changes. Measure owner hold
+time and the reusable allocation that stays inside the physical EOF.
+[Checked backlog estimate](../evidence/cloud-checked-reaper-backlog-2026-12-04.json)
 
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while

@@ -4574,6 +4574,16 @@ void dense_reaper_multi_inode_reserve(std::uint32_t failure_unit,bool large_firs
     auto session=NativeVolumeFile::resume(backing,volume,raw);
     const auto ceiling=backing->extent();
     backing->bytes.capacity=ceiling;
+    {
+      const auto selected=session.snapshot();
+      const auto initial_reads=backing->bytes.read_calls;
+      require(selected.retirement_backlog(0)==NativeRetirementBacklog{3,0,3} &&
+          backing->bytes.read_calls==initial_reads,"cached backlog performed a backing read");
+      require(selected.retirement_backlog(1)==NativeRetirementBacklog{3,1,large_first?5U:4U},
+          "bounded backlog did not start with the first queued inode");
+      require(selected.retirement_backlog(names.size())==NativeRetirementBacklog{3,3,expected},
+          "checked backlog differed from the independent extent counts");
+    }
     unsigned reaped=0,refusals=0,offers=0;
     std::uint64_t first_mapped=0,write_bytes=0,retired_bytes=0,fences=0;
     while(session.retirement_pending()) {
@@ -4588,13 +4598,18 @@ void dense_reaper_multi_inode_reserve(std::uint32_t failure_unit,bool large_firs
       require(provider && provider->provider_file_end==ceiling && quote && quote->minimum_retirement_bytes &&
           *quote->minimum_retirement_bytes>0,"quote did not identify exhausted provider space");
       if(funding=="single" && offers)break;
+      const auto backlog_reads=backing->bytes.read_bytes;
+      const auto backlog=session.snapshot().retirement_backlog(names.size());
+      const auto inspected_bytes=backing->bytes.read_bytes-backlog_reads;
+      require(backlog && backlog->inspected_inodes==backlog->queued_inodes &&
+          backlog->minimum_batches==expected-reaped && inspected_bytes,"current backlog differed from reaper progress");
       NativeDenseInteriorScan inventory_scan,retire_scan;
       const auto inventory=session.advance_dense_interior_reclaim(inventory_scan,8192,1024);
       require(inventory.progress==NativeDenseInteriorProgress::complete,"bounded reaper inventory did not finish");
       if(!inventory.estimate)break;
       if(!offers)first_mapped=inventory.estimate->retired_mapped_bytes;
       const auto requested_units=*quote->minimum_retirement_bytes/kStoreCommitUnit;
-      const auto budget=funding=="staged"?requested_units:requested_units*(expected-reaped);
+      const auto budget=funding=="staged"?requested_units:requested_units*backlog->minimum_batches;
       const auto start_fences=backing->bytes.flushes;
       const auto start_writes=backing->bytes.write_bytes;
       const auto retirement=session.advance_dense_interior_retirement(retire_scan,8192,1024,inventory.estimate->source,budget);
@@ -4607,13 +4622,16 @@ void dense_reaper_multi_inode_reserve(std::uint32_t failure_unit,bool large_firs
       fences+=backing->bytes.flushes-start_fences;
       std::cout<<"dense_reaper_backlog_offer geometry="<<failure_unit<<" large_first="<<large_first<<" interleaved="<<interleaved<<" funding="<<funding
           <<" reaped="<<reaped<<" shortage="<<*quote->minimum_retirement_bytes<<" mapped="<<inventory.estimate->retired_mapped_bytes
-          <<" retired="<<retirement.retired_mapped_bytes<<'\n';
+          <<" retired="<<retirement.retired_mapped_bytes<<" queued_inodes="<<backlog->queued_inodes
+          <<" remaining_batches="<<backlog->minimum_batches<<" backlog_read_bytes="<<inspected_bytes<<'\n';
     }
     require(session.retirement_pending()==(reaped<expected),"unexpected queue settlement");
     const bool expected_partial=funding=="single" && failure_unit==4096;
     require((reaped<expected)==expected_partial,"multiple-inode funding reached an unexpected checkpoint");
     if(funding=="renewed")
       require(offers==(failure_unit==4096?2U:1U),"refreshed capacity funding lost its bounded cadence");
+    if(!expected_partial)require(session.snapshot().retirement_backlog(names.size())==NativeRetirementBacklog{},
+        "settled image retained inode retirement work");
     verify_dense_inode_reap(session,*backing,volume,retained,ceiling);
     std::cout<<"dense_reaper_backlog geometry="<<failure_unit<<" large_first="<<large_first<<" interleaved="<<interleaved<<" funding="<<funding
         <<" cap="<<ceiling<<" first_mapped="<<first_mapped<<" completed="<<reaped<<" refused="<<refusals<<" offers="<<offers
@@ -6886,6 +6904,9 @@ int main(int argc,char** argv){
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-reaper-backlog") {
+      const auto legacy=NativeFilesystemWriter::initialize(ObjectStoreWriter::create(
+          std::make_shared<Ram>(),id(80),raw));
+      require(!legacy.snapshot().retirement_backlog(1),"legacy snapshot reported indexed retirement");
       for(const auto unit:{4096U,65536U})for(const auto large_first:{false,true})for(const auto interleaved:{false,true})
         dense_reaper_multi_inode_reserve(unit,large_first,interleaved);
       std::cout<<"PASS: "<<checks<<" dense multiple-inode reaper reserve checks\n";

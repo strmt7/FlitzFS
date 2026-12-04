@@ -269,6 +269,7 @@ class IndexedVolumeView final {
   NativeInodeState state(std::string_view path) const;
   NativeInodeState state_inode(std::uint64_t id) const;
   NativeInodeAllocationInfo allocation_inode(std::uint64_t id,bool verify_ancestry) const;
+  NativeRetirementBacklog retirement_backlog(std::size_t maximum_inodes) const;
   std::optional<NativeDirectoryRecordPage> directory_records(std::uint64_t directory,std::string_view after,
       std::size_t maximum,const std::function<bool(const NativeInodeState&)>& admit) const;
   IndexedDirectoryPage list(std::uint64_t directory,std::string_view after,std::size_t maximum) const;

@@ -95,6 +95,7 @@
       "commit": "a5e9946f11e34fcc946890740923462437e9e3d9",
       "workflow_run_id": 47412538162,
       "job_id": 145343821703,
+      "jobs_passed": 13,
       "artifact_id": 15887935324,
       "artifact_bytes": 31102,
       "archive_entries": 67,

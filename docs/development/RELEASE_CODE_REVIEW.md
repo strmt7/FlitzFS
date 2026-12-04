@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 169,523 lines with no pending
+coverage. The current inventory has 504 files and 169,599 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1688,6 +1688,11 @@ for the full product criteria.
 | [Build material controls](../../tools/ci/test_stage_volume_app.py) | `163c20f3668377b7567e94d567f3a2ad6e8a1960` | 1–190 | Verify role and configuration checks, changed codec input, preserved standalone staging and independent SDK identity reconciliation. |
 | [Backlog funding test registration](../../CMakeLists.txt) | `bbcc9a9d6816ec61a0ca3eae1212574133f3c00f` | 1–1,550 | Keep single-inode and multiple-inode pressure controls separately bounded in CTest. |
 | [Multiple-inode pressure controls](../../tests/test_native_volume_file.cpp) | `75d0f79d6bbde60611b0b50834cf22797d146610` | 1–7,064 | Share the verified refusal and restart assertions. Compare early, staged and refreshed funding with three queued inodes at both failure units. |
+| [Backlog estimate contract](../../include/flitzfs/native_filesystem.hpp) | `2dac29795e44a1549233a1e91c2302da846e5036` | 1–940 | Document the read-only checkpoint binding and lower-bound semantics for a bounded marker prefix. |
+| [Immutable backlog entry point](../../src/native_filesystem.cpp) | `41862f6aeb01f03c4317b449a5e6f0f9d5909064` | 1–3,224 | Access the selected indexed snapshot and preserve the legacy snapshot result. |
+| [Indexed backlog view](../../src/native_indexed_volume.hpp) | `0f8417c5216a16ab57fcc0652d40d6c679241a6f` | 1–364 | Expose the bounded quote on the checked indexed view. |
+| [Retired inode and extent census](../../src/native_indexed_volume.cpp) | `afc89bbeae9176ca08e9571ec2c647300e4a652f` | 1–3,779 | Verify each marker and inode, count remaining reaper batches and reconcile the marker boundary when the caller covers the queue. |
+| [Checked backlog replays](../../tests/test_native_volume_file.cpp) | `5f333ed18f878ff4a9715d5e62df56b90f830ca5` | 1–7,085 | Compare cached, prefix and complete quotes with the independent extent and transaction counts. Fund the next offer using the live checkpoint estimate. |
 
 ### Verification after review
 

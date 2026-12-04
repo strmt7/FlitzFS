@@ -89,10 +89,20 @@ on a prepublication provider capacity refusal. The volume stays available,
 and a later admitted turn can retry when the provider has room. The selected
 checkpoint and outstanding work survive the refusal. A caller can also offer
 one bounded interior retirement against the same refused image and generation.
-The usual inode retirement priority resumes after that offer completes. The
-65-extent CPU control drained both batches at the original ceiling after
-releasing four mapped units in one turn.
+The usual inode retirement priority resumes after that offer completes.
+The hosted WinFsp SDK fixture and the CPU control drained both batches
+of a 65-extent inode at the original ceiling after releasing four mapped
+units in one turn.
 [Background retirement capacity](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
+
+A CPU snapshot can estimate the pending reaper work at its checked
+checkpoint. A zero-inode request returns the cached queue count. A
+larger request reads up to the supplied number of retirement markers
+and counts their indexed extents. If the request covers the queue, the
+estimate is the number of remaining commits. A partial request gives a
+lower bound by counting at least one required commit per uninspected
+inode.
+[Checked backlog estimate](evidence/cloud-checked-reaper-backlog-2026-12-04.json)
 
 ## Internal namespace capability and compatibility
 

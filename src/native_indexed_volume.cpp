@@ -2777,6 +2777,43 @@ IndexedInodeInput IndexedVolumeView::inode(std::uint64_t id) const {
   if(input.lifetime==IndexedLifetime::retiring)fail(Code::not_found,"indexed inode is retired");
   return input;
 }
+NativeRetirementBacklog IndexedVolumeView::retirement_backlog(std::size_t maximum_inodes) const {
+  const auto queued=root_.retiring_inodes;
+  NativeRetirementBacklog result{queued,0,queued};
+  auto remaining=static_cast<std::size_t>((std::min)(queued,static_cast<std::uint64_t>(maximum_inodes)));
+  if(!remaining)return result;
+  auto after=retirement_domain;
+  const auto list=[&](std::size_t limit) {
+    try {
+      return store_.list_page(after,limit);
+    }catch(const std::bad_alloc&){throw;}
+    catch(const std::runtime_error&){fail(Code::storage_failure,"indexed retirement marker read failed");}
+  };
+  while(remaining) {
+    const auto count=(std::min)(remaining,static_cast<std::size_t>(kStoreMaxObjects));
+    const auto page=list(count);
+    if(page.size()!=count)fail(Code::corrupt,"indexed retirement count exceeds its marker range");
+    for(const auto& marker:page) {
+      if(domain(marker.id)!=retirement_domain)
+        fail(Code::corrupt,"indexed retirement count exceeds its marker range");
+      const auto inode=referenced_inode(marker.id&ordinal_mask,InodeReference::allow_retiring);
+      if(inode.directory || inode.lifetime!=IndexedLifetime::retiring)
+        fail(Code::corrupt,"indexed retirement marker has no retiring file");
+      const auto extents=index_.extent_count(inode.inode);
+      if(!extents)fail(Code::corrupt,"indexed retirement has no remaining extents");
+      result.minimum_batches=add(result.minimum_batches,(extents-1)/retirement_quantum);
+    }
+    after=page.back().id;
+    result.inspected_inodes+=count;
+    remaining-=count;
+  }
+  if(result.inspected_inodes==queued) {
+    const auto next=list(1);
+    if(!next.empty() && domain(next.front().id)==retirement_domain)
+      fail(Code::corrupt,"indexed retirement marker range exceeds its count");
+  }
+  return result;
+}
 IndexedInodeInput IndexedVolumeView::referenced_inode(std::uint64_t id,InodeReference use,InodePageCache* pages) const {
   try {
     const auto directory=use==InodeReference::directory;

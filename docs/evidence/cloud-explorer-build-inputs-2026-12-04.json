@@ -37,5 +37,83 @@
     "configured_input_change": "Configured build input changed: zstd_library",
     "expected_failure_log_sha256": "b88f1b63ec334ca7137b5e502f5bae0fdb77d553911ef92f28a6330be26ef6bf"
   },
-  "scope": "The Linux check covers input selection, exact hashing, CLI transport, staging and refusal. The source-bound Windows Explorer job will verify the native MSVC input identities and installed SDK payload records."
+  "hosted_validation": {
+    "commit": "94e803a2d37c9267eaecbcc2781b9e92850319d4",
+    "tree": "7e7b840c07d6edd77ad8269f737f3d8560804aa5",
+    "workflow_run_id": 47421419164,
+    "job_id": 145350642779,
+    "artifact_id": 15888532238,
+    "artifact_bytes": 59387,
+    "archive_sha256": "b6111e3a9aacc2ad901823cfd895054f56995e1cd5114aeea8a370127dbeae34",
+    "archive_entries": 97,
+    "bundle_sha256": "bab657b30da93a648e1b7abf34631233682dc3b21954511703cea70bc2d79e33",
+    "qualification_receipt_sha256": "d65f61a907adbbff6d1292084b94fb855f226cec198be388693c652103b66a99",
+    "sdk_provenance_sha256": "734ff61db53180ace07f1121f6912643f2d507862c9a80e2f202414548d6e016",
+    "configured_build": {
+      "configuration": "Release",
+      "generator": "Visual Studio 18 2026",
+      "compiler_version": "19.52.37029.0",
+      "inputs": {
+        "cmake": {
+          "name": "cmake.exe",
+          "bytes": 14344776,
+          "sha256": "0c723a8c556113b61cc6b764cfce999783c6a9e4e6f2fd91e45576c58429d392"
+        },
+        "cxx": {
+          "name": "cl.exe",
+          "bytes": 784232,
+          "sha256": "87b094e4fb3c646247b8eb515b5daa4fd73f991fe7cc42e98c0c9e3d3805d6fb"
+        },
+        "linker": {
+          "name": "link.exe",
+          "bytes": 3592544,
+          "sha256": "6089fbb8ca5d7beb5a69e625bf614ef23ebe07100a987c8a32b121f906e3fb51"
+        },
+        "lz4_library": {
+          "name": "lz4.lib",
+          "bytes": 430002,
+          "sha256": "b0a5089df1c9da9f85365dd3ac7eb381a7fd86cbfaca401d1d10500fc5a7f02a"
+        },
+        "lz4_header": {
+          "name": "lz4.h",
+          "bytes": 44407,
+          "sha256": "c204caad0638a12c9ce80831094ec8fffb34aa57e74307067b08fc9452fc2611"
+        },
+        "zstd_library": {
+          "name": "zstd_static.lib",
+          "bytes": 2003986,
+          "sha256": "abb71e463cde4297ac2a1123a1d21c750bf86107648dd9673c5062f11848645d"
+        },
+        "zstd_header": {
+          "name": "zstd.h",
+          "bytes": 188212,
+          "sha256": "cad5fadfeea9087daa99d72e9533810dc2dd7b96c6cf5efc4b4be0b49a307af2"
+        },
+        "zstd_errors_header": {
+          "name": "zstd_errors.h",
+          "bytes": 4278,
+          "sha256": "66a8c3f71d12ea6e797e4f622f31f3f8f81c41b36f48cad4f5de7d8bfb6aac0a"
+        },
+        "winfsp_library": {
+          "name": "winfsp-x64.lib",
+          "bytes": 55054,
+          "sha256": "41ee9db17da0196aed067605caa719443142f74c0fa8e7800d2acb3fabf78354"
+        },
+        "winfsp_header": {
+          "name": "winfsp.h",
+          "bytes": 94418,
+          "sha256": "b8e5c3320bfb58d086ee622dd13370eb38a49e1142877c9d8af827515f916540"
+        },
+        "winfsp_fsctl_header": {
+          "name": "fsctl.h",
+          "bytes": 31685,
+          "sha256": "f03bbbef67430335b8f36544d62c2abfa8b3b2823ca325d8b542b5bebed832b1"
+        }
+      }
+    },
+    "attachment_commands": 6,
+    "standalone_recovery_commands": 40,
+    "all_command_trees_retired_with_no_children": true
+  },
+  "scope": "The Linux model verifies generated argument transport and a changed archive refusal. The hosted build verifies the native MSVC inputs, staged SDK materials, relocation and independent CPU recovery."
 }

@@ -117,7 +117,14 @@
     "portable_rows": [[131072, 1, 131072], [262144, 2, 0]],
     "two_unit_report_sha256": "8fa0d564a5735ee4a20f8659c2a231eaf93926c4ed9cafed93adc1628bb74934",
     "four_unit_raw_and_asan_ubsan_report_sha256": "ebbc1da44e8b7a24f7e183e7e0ff4004a05af6ac945d2299b40b5c59dd985473",
-    "local_scope": "The four-unit native replay verified the settled checkpoint and exact surviving file at the unchanged ceiling. The extracted Windows fixture compiled with the SDK and LLVM-MinGW. The supported Windows build and fixture execution are pending."
+    "local_scope": "The four-unit native replay verified the settled checkpoint and exact surviving file at the unchanged ceiling. The extracted Windows fixture compiled with the SDK and LLVM-MinGW.",
+    "hosted_reopen_failure": {
+      "commit": "f9e471c4efef92326c306d7507479d14016d260a",
+      "workflow_run_id": 47415663881,
+      "job_id": 145330577296,
+      "failed_case": "bounded_winfsp_volume_file",
+      "failed_boundary": "The initial writable restart refused the same fixture FileInfo/reservation before the pressure case."
+    }
   },
   "qualified_reaper_fixture": {
     "source_parent": "5e2904772b5d5cf84609365727515adaad211845",
@@ -128,7 +135,41 @@
     "qualified_seed_provider_ceiling_bytes": 10354688,
     "retirement_bytes": 262144,
     "completed_reaper_batches": 2,
-    "windows_local_validation": "LLVM-MinGW verified the exact changed fixture with the pinned user-mode SDK. Hosted execution remains pending."
+    "windows_local_validation": "LLVM-MinGW verified the exact changed fixture with the pinned user-mode SDK.",
+    "hosted_validation": {
+      "commit": "94e803a2d37c9267eaecbcc2781b9e92850319d4",
+      "workflow_run_id": 47421419052,
+      "job_id": 145350642768,
+      "native_ctest_passed": 260,
+      "volume_file_case_seconds": 5.52,
+      "artifact_id": 15889766345,
+      "artifact_bytes": 45517,
+      "archive_sha256": "68d50bcbf218e32eb24a637f154ccfc94d0adec29830badc608ed81db9c1cfe3",
+      "ctest_log_sha256": "8355eb217767d34bcb23842841eff9e359c313e8649412f98c45aee958d8b65a",
+      "columns": [
+        "ceiling_bytes",
+        "same_ceiling_assisted",
+        "initial_refused",
+        "completed_reaper_batches",
+        "exact_independent_recovery"
+      ],
+      "rows": [
+        [
+          10354688,
+          0,
+          1,
+          2,
+          1
+        ],
+        [
+          10354688,
+          1,
+          1,
+          2,
+          1
+        ]
+      ]
+    }
   },
   "exact_linux_checkpoint": {
     "commit": "f9e471c4efef92326c306d7507479d14016d260a",

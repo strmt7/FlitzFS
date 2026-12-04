@@ -1404,6 +1404,10 @@ std::uint64_t NativeFilesystemSnapshot::sequence() const noexcept {
   if(!impl_)return 0;
   return impl_->indexed?impl_->indexed->root().sequence:impl_->model.sequence;
 }
+std::optional<NativeRetirementBacklog> NativeFilesystemSnapshot::retirement_backlog(std::size_t maximum_inodes) const {
+  if(!impl_ || !impl_->indexed)return {};
+  return impl_->indexed->retirement_backlog(maximum_inodes);
+}
 NativeWorkloadInfo NativeFilesystemSnapshot::workload_info() const noexcept {
   if(impl_ && impl_->indexed)return impl_->indexed->root().workload;
   if(!impl_||impl_->model.format<6)return {};

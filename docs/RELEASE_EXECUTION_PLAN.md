@@ -619,12 +619,14 @@ when pricing how long each recovery strategy occupies the owner.
 [Backlog funding matrix](evidence/cloud-dense-reaper-reserve-2026-12-04.json)
 
 The three-inode model completes seven reaper commits at the original
-ceiling. A policy that prices the remaining queue again after progress
-uses four retirement fences at 4 KiB and two at 64 KiB. It uses a known
-batch count from the fixture. The next candidate must derive a bounded
-estimate from the selected checkpoint and prove the selected and
-retained bytes under a mounted foreground workload.
-[Multiple-inode reserve evidence](evidence/cloud-dense-reaper-backlog-2026-12-04.json)
+ceiling. Repricing the remaining queue after progress uses four
+retirement fences at 4 KiB and two at 64 KiB. A bounded count from the
+checked retirement markers and extent index now reproduces those
+results without access to future operations. Compare the measured
+quote cost with a cached view before testing mounted foreground
+interference. Verify current and retained bytes through that trace.
+[Multiple-inode reserve evidence](evidence/cloud-dense-reaper-backlog-2026-12-04.json) ·
+[Checked backlog estimate](evidence/cloud-checked-reaper-backlog-2026-12-04.json)
 
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call

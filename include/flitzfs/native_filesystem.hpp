@@ -313,6 +313,13 @@ struct NativeInodeAllocationInfo {
   NativeInodeCommitInfo info;
   std::optional<std::uint64_t> reserved_bytes;
 };
+/// Outstanding indexed inode retirement at one immutable checkpoint.
+struct NativeRetirementBacklog {
+  std::uint64_t queued_inodes=0,inspected_inodes=0;
+  /// Required reaper commits when every queued inode was inspected. Otherwise a lower bound.
+  std::uint64_t minimum_batches=0;
+  bool operator==(const NativeRetirementBacklog&) const = default;
+};
 namespace detail {
 // Startup can validate platform metadata from each checked, reachable inode.
 // The decoded fields are borrowed only for the duration of the call.
@@ -447,6 +454,12 @@ class NativeFilesystemSnapshot final {
   NativeAllocationUsage allocation_usage() const;
   /// @return Whether persisted delete-pending or detached inodes need session recovery.
   bool needs_session_recovery() const noexcept;
+  /// Price the remaining reaper batches using checked metadata from this snapshot.
+  /// @param[in] maximum_inodes Number of queued inodes to inspect in reaper order. Zero uses the cached count.
+  /// @return Backlog for an indexed snapshot, or an empty result for other layouts or after a move.
+  /// The backlog remains bound to this immutable checkpoint.
+  /// @throws NativeFsError If a retiring inode, marker or extent count cannot be verified.
+  std::optional<NativeRetirementBacklog> retirement_backlog(std::size_t maximum_inodes) const;
   /// Enumerate a directory's direct children.
   /// @param[in] directory Root-relative path, empty for root.
   /// @return Owned list of entries in canonical name order.
