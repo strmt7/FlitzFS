@@ -53,9 +53,10 @@ portable producer supplied neither the required root and file metadata nor a
 file allocation reservation. Its producer now writes the Windows tuples,
 descriptor and reservation. Raw and codec-enabled Linux models reached both
 expected advice choices, compacted in 14 steps and verified the reservation and
-exact bytes after the next write and reopen. Qualify the full Windows callback
-suite on the corrected source and retain its exact job receipt before treating
-that gate as green. [Failure receipt and CPU replay](../evidence/cloud-winfsp-shadow-reopen-2026-12-04.json)
+exact bytes after the next write and reopen. The exact corrected source passed
+all 259 tests in the hosted Windows native callback job. The volume-file test
+passed in 7.02 seconds with the pinned WinFsp 2.2 SDK.
+[Failure and qualification receipts](../evidence/cloud-winfsp-shadow-reopen-2026-12-04.json)
 
 | Area | Latest evidence |
 | --- | --- |

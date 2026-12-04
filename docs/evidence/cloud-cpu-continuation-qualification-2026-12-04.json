@@ -60,6 +60,11 @@
     "run_id": 47313263732,
     "job_id": 144973749838,
     "url": "https://github.com/strmt7/FlitzFS/actions/runs/47313263732/job/144973749838",
-    "status": "in_progress"
+    "status": "passed",
+    "registered": 259,
+    "passed": 259,
+    "total_seconds": 345.09,
+    "bounded_winfsp_volume_file_seconds": 7.02,
+    "sdk": "WinFsp v2.2, staged for direct user-mode callbacks"
   }
 }
