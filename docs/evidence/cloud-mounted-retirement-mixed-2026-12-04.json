@@ -82,6 +82,27 @@
     ],
     "result": "Both attempts aborted a ReadFile in the first mixed epoch. The logs recorded the Win32 failure and had no source exit stage. The complete nine-arm trace still needs the revised probe."
   },
+  "hosted_repetition": {
+    "source_commit": "acab804ca030456d90d4ea3fb1d60df5945f7163",
+    "workflow_run": 47372902099,
+    "writable_basic_job": 145192815168,
+    "workflow_jobs_passed": 13,
+    "artifact_id": 15859879941,
+    "artifact_sha256": "b5231704ef157d6c3f0ea8ab3f39efe2cf542115871dc91b0dc55fee507e3108",
+    "verified_binary_receipts": 36,
+    "read_observations": 1152,
+    "flushed_write_observations": 18,
+    "read_overlap_by_units_per_turn": {
+      "0": 0,
+      "1": 4,
+      "2": 2
+    },
+    "post_write_file_eof_bytes_by_units_per_turn": [
+      3276800,
+      3145728,
+      3145728
+    ]
+  },
   "scope": "The hosted result covers three short epochs on a disposable Windows guest. The writes begin after owner completion. Later trials must measure sustained overlap and repeat on installed backing.",
   "hosted_revised_probe": {
     "source_commit": "2480ee440e8a96a5d08eba45451e9156e7d79da9",

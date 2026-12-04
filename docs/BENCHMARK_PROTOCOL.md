@@ -1831,6 +1831,30 @@ the comparison to a held-out operation stream and the supported backing
 before choosing when to offer retirement.
 [Retirement cadence evidence](evidence/cloud-dense-retirement-cadence-2026-12-04.json)
 
+### Replay retirement cadence under a provider ceiling
+
+Run `flitzfs_native_volume_file_tests --profile-dense-retirement-pressure`.
+Apply the two smallest distinct EOFs from the unbounded cadence replay as
+provider ceilings after seeding the image. Keep the 24-write workload, the
+configured volume capacity and the retirement allowance the same. Count
+acknowledged writes up to the first refused write.
+
+| Failure unit | Provider ceiling | Every write | Every 2 writes | Every 4 writes | Every 8 writes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4 KiB | 1,152 KiB | 24 | 24 | 2 | 2 |
+| 4 KiB | 1,216 KiB | 24 | 24 | 24 | 4 |
+| 64 KiB | 2,816 KiB | 24 | 1 | 1 | 1 |
+| 64 KiB | 2,944 KiB | 24 | 24 | 2 | 2 |
+
+For each refusal, verify that the live and independently recovered views
+match the last acknowledgement. Compare the refused append's predicted EOF
+with the observed provider ceiling. Each of the eight estimates exceeded
+the observed ceiling without issuing backing reads or writes. Reopen under
+the same ceiling, then restore room and verify the previously refused
+sector. A separate replay can test bringing a retirement offer forward
+and retrying within the original ceiling.
+[Provider ceiling controls](evidence/cloud-dense-retirement-provider-pressure-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

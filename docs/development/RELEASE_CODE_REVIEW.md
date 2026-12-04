@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 167,513 lines with no pending
+coverage. The current inventory has 504 files and 167,564 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1601,6 +1601,7 @@ for the full product criteria.
 | --- | --- | ---: | --- |
 | [Native volume file profile](../../tests/test_native_volume_file.cpp) | `5e43d9fa78e7d7a5c2fa0154fd3c8e3b85e345e0` | 1–6,281 | Measure both failure units and three retirement choices, refuse the superseded reader before backing I/O, and check the durable payload after every edit and after fresh writable recovery. |
 | [Retirement cadence controls](../../tests/test_native_volume_file.cpp) | `8dc75b33783cb45a769e92c8fcb25c8008fadae4` | 1–6,293 | Use the same write trace and retirement allowance across four opportunity intervals, preserving the original per-write controls. |
+| [Retirement provider pressure](../../tests/test_native_volume_file.cpp) | `086cf70221b6439b11a3f64bc1178574ca807f07` | 1–6,344 | Apply independent provider ceilings after seeding, check the refused append without backing I/O, and recover the last acknowledged state before retrying with room restored. |
 
 ### Verification after review
 
