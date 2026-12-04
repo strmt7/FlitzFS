@@ -707,8 +707,9 @@ For the independent-pack floor replay, use `grouped-deferred-cold` with
 `"$prefix" 1,0 2 first-warm`, then repeat with `first-warm-pack-floor`.
 The screen saved 939,593 discovery read bytes at the 64 KiB failure unit and
 added 16,657 at 4 KiB in both lifetime arms. Each pair kept the same initial
-and final footprint, writes, fences and verified payloads. Compare the size
-and the work before choosing which geometries to screen by default.
+and final footprint, writes, fences and verified payloads. The automatic
+geometry comparison below measures the effect of this policy on all four
+held-out source families.
 [Frozen CMake inputs, complete footprints, screening and archive controls](evidence/cloud-cmake-held-out-packing-2026-12-04.json)
 
 ### Measure compact paired selector placement
@@ -1420,9 +1421,30 @@ All 16 matched volume replays kept the same selected groups, writes,
 fences and final durable image bytes. The dedicated profitable 64 KiB
 pack saved 131,072 compacted bytes with the screen enabled. An unrelated
 write changed the size decision for two extents with the same object IDs
-and revisions. The option remains off by default.
+and revisions.
 [Live packing comparison](evidence/cloud-independent-pack-floor-2026-12-04.json)
 [Group encoding floor evidence](evidence/cloud-group-encoding-floor-2026-12-04.json)
+
+For the automatic-policy comparison, run `first-warm-auto-pack-floor`
+against the same `first-warm` control. Use the actual indexed mirrored
+checkpoint's isolation unit to choose the floor check. The automatic route
+uses the check at 64 KiB. The comparison retains `first-warm-pack-floor`
+as the force-on control at both geometries. Match the durable image digest,
+write and fence counts and independently recovered bytes across the two
+reopens before comparing discovery traffic.
+
+| Source family, prior versions retired | Automatic refusions at 64 KiB | Discovery read bytes saved at 64 KiB |
+| --- | ---: | ---: |
+| CMake | 13 | 939,593 |
+| Expanded Go | 15 | 1,345,581 |
+| PostgreSQL | 2 | 95,031 |
+| SQLite | 7 | 280,547 |
+
+The 16 automatic and control runs produced identical durable image digests,
+payloads, selected groups, writes and fences within each pair. The 4 KiB
+pairs recorded zero floor refusals and identical discovery traffic. The
+64 KiB pairs saved 5.4–29.0% of modeled discovery read bytes.
+[Automatic packing-floor evidence](evidence/cloud-automatic-pack-floor-2026-12-04.json)
 
 For the retirement census, apply the separate record instrumentation patch
 to the source tree named by its evidence and rerun the ten default-screen
@@ -1649,6 +1671,14 @@ passed retained and independent CPU readback. Their aggregate maxima are
 single-guest observations from deliberately aligned requests. Use the per-read
 reports and a sustained workload to judge foreground interference.
 [Hosted mounted results and binary receipts](evidence/cloud-mounted-dense-retirement-timing-2026-12-04.json)
+
+The per-read hosted comparison independently reconciled all three queued
+requests with their owning turns and flushes. Both arms released 128 KiB and
+preserved the same recovered bytes. The two single-unit reads took 423.5 μs
+and 326.8 μs. The grouped read took 512.6 μs. Use the scheduled trace and
+repeated workloads to measure how often this additional per-turn latency
+occurs while the total number of flushes falls.
+[Per-read hosted timing receipts](evidence/cloud-mounted-retirement-reconciliation-2026-12-04.json)
 
 ### Replay scheduled reads during interior reclamation
 

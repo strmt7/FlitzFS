@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 166,592 lines with no pending
+coverage. The current inventory has 504 files and 166,615 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1534,6 +1534,17 @@ for the full product criteria.
 | --- | --- | ---: | --- |
 | [Frozen corpus registry](../../tools/dev/build_frozen_corpus.py) | `ddea5355bfbed3c4042e94de424e46f740ab3948` | 1–112 | Rebuild the CMake revision fixture from its pinned publisher tree and verified record bytes. |
 | [Static archive comparator](../../tools/dev/measure_frozen_solid.py) | `dbc08a67fc81ad1526229f1c46cfb92a4fd698f4` | 1–131 | Reproduce the final cross-boundary edit, preserve directory metadata and verify all three full-stream decodes before reporting size. |
+
+### Automatic packing floor at coarse mirrored geometry
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Native writer maintenance contract](../../include/flitzfs/native_filesystem.hpp) | `867aa6990f4a8ed2d98a99c53cea86483e83e395` | 1–927 | Describe the private query for the selected checkpoint's isolation geometry. |
+| [Controller policy](../../include/flitzfs/native_maintenance.hpp) | `b9d9be0bb2418cd2e62cc3c2d70c68dd5ae6ad6a` | 1–103 | Keep explicit floor admission and provide a separate default geometry policy. |
+| [Selected writer geometry](../../src/native_filesystem.cpp) | `23dbb647ff651e3c4c26388e390c99d451e67fb1` | 1–3,220 | Use the current mirrored checkpoint's isolation without additional provider reads. |
+| [Packing admission](../../src/native_maintenance.cpp) | `9d4a897632351a7bd1f276c4c5091d1e37562a42` | 1–1,804 | Choose the existing bound by geometry while preserving its checkpoint-scoped refusal and preparation path. |
+| [Matched corpus profile](../../tests/profile_dense_rewrite.cpp) | `ef07f90ee340dcd7847817412ec8574f52a2eb7c` | 1–824 | Compare explicit and automatic admission and report the full durable image digest after recovery. |
+| [Packing-floor controls](../../tests/test_native_group_maintenance.cpp) | `7fc36a8c607a415f380b946261a06371d68e7331` | 1–5,826 | Check the explicit unscreened path, the ordinary controller's refusal and a profitable pack at 64 KiB. |
 
 ### Verification after review
 

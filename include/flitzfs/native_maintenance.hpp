@@ -26,8 +26,10 @@ struct NativeMaintenancePolicy {
   bool fragment_nominations=true;
   /// Skip discovery at the current compacted size floor when no advice work needs it.
   bool skip_groups_at_compacted_floor=false;
-  /// Screen independent short-extent packing at the selected checkpoint's packed size floor.
+  /// Force the independent short-extent floor check at any supported geometry.
   bool skip_independent_packs_at_compacted_floor=false;
+  /// Select the floor check automatically for indexed mirrored commit-unit isolation.
+  bool automatic_pack_floor=true;
 };
 enum class NativeMaintenancePhase {idle,scanning,candidates,preparing,publishing,deferred,failed};
 enum class NativeMaintenanceDeferral {none,observation,foreground,cpu,memory,duty,other_maintenance,capacity};

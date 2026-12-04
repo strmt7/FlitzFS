@@ -9,14 +9,110 @@
   },
   "local_validation": {
     "report_validation_tests_passed": 13,
-    "new_controls": ["missing or mismatched arms", "client and source identity", "per-turn wait and fence bounds", "incomplete binary and JSON pairing", "mount cleanup"],
+    "new_controls": [
+      "missing or mismatched arms",
+      "client and source identity",
+      "per-turn wait and fence bounds",
+      "incomplete binary and JSON pairing",
+      "mount cleanup"
+    ],
     "windows_probe_syntax": "passed with the same compile-only WinFsp preinclude as the SDK timing fixture",
     "workflow": "Only the disposable basic profile runs mounted comparison reconciliation. It archives the client JSON and owner binary receipts."
   },
   "timing_contract": {
-    "per_turn": ["first provider flush", "second provider flush", "owner turn", "callback wait lower bound", "client ReadFile"],
-    "pair_checks": ["four fences in two one-unit turns", "two fences in one grouped turn", "128 KiB released per arm", "same image extent and independently recovered payload digest"],
+    "per_turn": [
+      "first provider flush",
+      "second provider flush",
+      "owner turn",
+      "callback wait lower bound",
+      "client ReadFile"
+    ],
+    "pair_checks": [
+      "four fences in two one-unit turns",
+      "two fences in one grouped turn",
+      "128 KiB released per arm",
+      "same image extent and independently recovered payload digest"
+    ],
     "source_receipt": "96 bytes, little-endian 64-bit counters; the grouped arm has an empty second timing record"
   },
-  "scope": "Independent report reconciliation for the existing disposable pilot. Local checks exercise synthesized artifacts and exact-source Windows syntax. Mounted timing values and sustained-load distributions require the hosted Windows run."
+  "scope": "Independent report reconciliation for the disposable mounted pilot. Local checks exercise synthetic artifacts and Windows syntax. The hosted receipts cover deliberately aligned individual requests.",
+  "hosted_windows": {
+    "source_commit": "642c40226a1624de8bc0b9f5512e23accf5453a6",
+    "run": 47353720000,
+    "job": 145129895310,
+    "conclusion": "success",
+    "writable_guest_profiles_passed": 7,
+    "artifact_id": 15852259644,
+    "artifact_sha256": "3ee182811bc40ad42c9b8df00545da9350e13132f679c0c6100806c2b6c3fdf7",
+    "arms": [
+      {
+        "schema": 1,
+        "commit": "642c40226a1624de8bc0b9f5512e23accf5453a6",
+        "source_process": 4024,
+        "client_process": 6232,
+        "units_per_batch": 1,
+        "retired_bytes": 131072,
+        "fences": 4,
+        "image_bytes": 2883584,
+        "uncontended_client_read_ns": 100200,
+        "payload_digest": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421",
+        "admission": "fixture",
+        "cpu_verified": true,
+        "source_retired": true,
+        "turns": [
+          {
+            "first_flush_ns": 122300,
+            "second_flush_ns": 105800,
+            "owner_turn_ns": 510600,
+            "wait_lower_bound_ns": 133400,
+            "client_read_ns": 423500
+          },
+          {
+            "first_flush_ns": 88300,
+            "second_flush_ns": 78100,
+            "owner_turn_ns": 429200,
+            "wait_lower_bound_ns": 99400,
+            "client_read_ns": 326800
+          }
+        ]
+      },
+      {
+        "schema": 1,
+        "commit": "642c40226a1624de8bc0b9f5512e23accf5453a6",
+        "source_process": 7864,
+        "client_process": 6232,
+        "units_per_batch": 2,
+        "retired_bytes": 131072,
+        "fences": 2,
+        "image_bytes": 2883584,
+        "uncontended_client_read_ns": 126000,
+        "payload_digest": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421",
+        "admission": "fixture",
+        "cpu_verified": true,
+        "source_retired": true,
+        "turns": [
+          {
+            "first_flush_ns": 152100,
+            "second_flush_ns": 129000,
+            "owner_turn_ns": 691200,
+            "wait_lower_bound_ns": 165400,
+            "client_read_ns": 512600
+          }
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "source_process": 4024,
+        "client_report_sha256": "f82801ebb738068cd2839d2eaeacf82a8b4bb67902d052cf003b4a254ee82ca3",
+        "owner_receipt_sha256": "f840621b1f76298c5d1e66499c12f68a3aed44c971fa9061e17c347330fe8aa3"
+      },
+      {
+        "source_process": 7864,
+        "client_report_sha256": "c552c69c549c8421678da571baa38fd32eaf2c466432a50d88bea3d5e15d6168",
+        "owner_receipt_sha256": "73e54949fc3faf6a9e233e6bb229051f11667f39b658c3a700225ac120071285"
+      }
+    ],
+    "scope": "The hosted verifier checked live fixture extent and mount cleanup. Independent replay of the retained artifacts matched each raw counter and reported verdict. The two arms have two and one queued reads during deliberately aligned turns. Their slowest observed reads are 423,500 and 512,600 ns respectively."
+  }
 }

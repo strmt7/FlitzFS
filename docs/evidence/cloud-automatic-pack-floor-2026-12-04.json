@@ -1,0 +1,212 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "21e43ca2ed721a737bda0d47e04ce4973a8f6a8f",
+  "base_tree": "a9666bfbc11a1aabba94cdd6dbc037d2e915d20c",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "867aa6990f4a8ed2d98a99c53cea86483e83e395",
+    "include/flitzfs/native_maintenance.hpp": "b9d9be0bb2418cd2e62cc3c2d70c68dd5ae6ad6a",
+    "src/native_filesystem.cpp": "23dbb647ff651e3c4c26388e390c99d451e67fb1",
+    "src/native_maintenance.cpp": "9d4a897632351a7bd1f276c4c5091d1e37562a42",
+    "tests/profile_dense_rewrite.cpp": "ef07f90ee340dcd7847817412ec8574f52a2eb7c",
+    "tests/test_native_group_maintenance.cpp": "7fc36a8c607a415f380b946261a06371d68e7331"
+  },
+  "policy": {
+    "automatic_scope": "Current indexed mirrored writer at the full 64 KiB isolation unit",
+    "explicit_override": "The caller can force the existing floor check at any supported geometry or disable automatic selection.",
+    "selection": "Read the cached writer layout under the existing serialized maintenance context. Existing checkpoint and member checks decide whether a prepared pack can be skipped."
+  },
+  "toolchain": {
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+    "cmake": "4.5.1",
+    "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+    "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5",
+    "profile_executable_sha256": "d97356eb9223b2c29b2f7727d7689558511cf50d9b3227368f306c66e289a70a"
+  },
+  "fixtures_sha256": {
+    "cmake": "cb56f88db466ca7557c5423a9acb14d20f143b9f317e7c4258090a1750ccbc0f",
+    "go": "e81fbb61ba57ea6a8607846925e1d3d5e4ca572ece648b6f5a496e9a561254c5",
+    "postgresql": "32dc3d20e2acbac14b4f2a41780b13c22d1ee9534ebd03f3cc09ccfce6db63e3",
+    "sqlite": "378e456ece064b469de9e7fb4610e66ff5837feb3be6056e43d8d75037fd56d9"
+  },
+  "experiment": {
+    "pairs": 8,
+    "replays": 16,
+    "method": "Run grouped-deferred-cold after prior revision retirement with edit sequence 1,0 across two reopens. Compare first-warm to first-warm-auto-pack-floor. Reverse execution order at 64 KiB.",
+    "exact_checks": [
+      "complete durable image BLAKE3",
+      "edited payload BLAKE3",
+      "independent CPU recovery of all selected and retained bytes",
+      "initial and final footprint categories",
+      "selected groups, writes and fences"
+    ],
+    "results": {
+      "cmake.4096": {
+        "packed_floor_refusals": 0,
+        "discovery_read_bytes": {
+          "explicit_control": 3154502,
+          "automatic": 3154502
+        },
+        "discovery_read_bytes_saved": 0,
+        "selected_groups": 12,
+        "final_image_bytes": 983040,
+        "image_blake3": "3919fa3107fd5ebe27f962f8d65ff01630d0cf0e532f9ff7a692e6c42dadd8cc",
+        "edited_file_blake3": "52ebbd5b803be89ffefedb0a24d0f0006b918d9c38f140cbfee4e22c619833db",
+        "total_written_bytes": 24101095,
+        "total_fences": 807,
+        "log_sha256": {
+          "control": "9f2dd1ce6cca6f7e8b94edc30cd9fb83ba0d0b13c4905ee2a3705f5814113b6e",
+          "automatic": "c840ae09e456d23dfe75fdea824a8ee6e63749e84d51d5ae104c09d6e745b0ea"
+        }
+      },
+      "cmake.65536": {
+        "packed_floor_refusals": 13,
+        "discovery_read_bytes": {
+          "explicit_control": 3236676,
+          "automatic": 2297083
+        },
+        "discovery_read_bytes_saved": 939593,
+        "selected_groups": 1,
+        "final_image_bytes": 1310720,
+        "image_blake3": "2acd758400504913c5f738dfe8accdfb67409317c5be9b5587758deefad722de",
+        "edited_file_blake3": "52ebbd5b803be89ffefedb0a24d0f0006b918d9c38f140cbfee4e22c619833db",
+        "total_written_bytes": 41581880,
+        "total_fences": 811,
+        "log_sha256": {
+          "control": "306236fd80835c7488494edf3fecac1fcffd8bc2b9005b2d43996e563e0af0e1",
+          "automatic": "ba9e946c0e1f9562925348280498b5504786de8e20fb61fd2a61c4a6efcce6fb"
+        }
+      },
+      "go.4096": {
+        "packed_floor_refusals": 0,
+        "discovery_read_bytes": {
+          "explicit_control": 5413941,
+          "automatic": 5413941
+        },
+        "discovery_read_bytes_saved": 0,
+        "selected_groups": 16,
+        "final_image_bytes": 1703936,
+        "image_blake3": "05a3d745560637699e21b3345e1638501678460c79712aeca93561dc808bdc56",
+        "edited_file_blake3": "f11b28c258ac62f1886773f237875a98990ea14944fd94b4e13b045306fb0453",
+        "total_written_bytes": 38700647,
+        "total_fences": 974,
+        "log_sha256": {
+          "control": "0c28f7babeda28c2b8fb9e7522e0b8dadfce4d5c86ff09d0912400135499a4d2",
+          "automatic": "d807d0a84ef8bbd3839f1c631b5b66e39b604141ebd296e645ebdd1cbce4a25c"
+        }
+      },
+      "go.65536": {
+        "packed_floor_refusals": 15,
+        "discovery_read_bytes": {
+          "explicit_control": 5044610,
+          "automatic": 3699029
+        },
+        "discovery_read_bytes_saved": 1345581,
+        "selected_groups": 0,
+        "final_image_bytes": 2162688,
+        "image_blake3": "bc61aedfd8e5d7d0914a0365737eb36b37930b094b7dda181724c75e52e97019",
+        "edited_file_blake3": "f11b28c258ac62f1886773f237875a98990ea14944fd94b4e13b045306fb0453",
+        "total_written_bytes": 61491447,
+        "total_fences": 1027,
+        "log_sha256": {
+          "control": "b37042110d75cf5a8346e047f2d03a77e603a79c2733b20654471a09fb95de58",
+          "automatic": "70db7a9970f0e6b64335a63699c1502bcb4350de10c1d308bed6eab11dad0af1"
+        }
+      },
+      "postgresql.4096": {
+        "packed_floor_refusals": 0,
+        "discovery_read_bytes": {
+          "explicit_control": 1682350,
+          "automatic": 1682350
+        },
+        "discovery_read_bytes_saved": 0,
+        "selected_groups": 7,
+        "final_image_bytes": 1245184,
+        "image_blake3": "4e401afa89f1e25c642ddbabf5aa26c17577ff891e37138801dbeb7c6c4d6513",
+        "edited_file_blake3": "95f08bca197fb18f44305d3d9635195f1620e6304af7b16275b9c53e040d3042",
+        "total_written_bytes": 24740869,
+        "total_fences": 596,
+        "log_sha256": {
+          "control": "1d21ffe2a61c9c4c98e1e2fe2122342a24a0812a37c7b7e054d332f89e037ace",
+          "automatic": "8b4674945d171937d57e8beb897da07a51c5753d705ece6e33afa12702d238e1"
+        }
+      },
+      "postgresql.65536": {
+        "packed_floor_refusals": 2,
+        "discovery_read_bytes": {
+          "explicit_control": 1757432,
+          "automatic": 1662401
+        },
+        "discovery_read_bytes_saved": 95031,
+        "selected_groups": 2,
+        "final_image_bytes": 1572864,
+        "image_blake3": "f0da1aaa964d62870be7ce1f95574e97d851488a678d72c06ad965ef27d5fa91",
+        "edited_file_blake3": "95f08bca197fb18f44305d3d9635195f1620e6304af7b16275b9c53e040d3042",
+        "total_written_bytes": 29315596,
+        "total_fences": 584,
+        "log_sha256": {
+          "control": "c299482ca095bdd9d0cf239e9da34ebca73e1088f99c87cb07ea044fca93abe1",
+          "automatic": "6cccafde78c9808c8c1c9cbb9728cf315eccba450a8f281bc3acc7296355ca1c"
+        }
+      },
+      "sqlite.4096": {
+        "packed_floor_refusals": 0,
+        "discovery_read_bytes": {
+          "explicit_control": 2521600,
+          "automatic": 2521600
+        },
+        "discovery_read_bytes_saved": 0,
+        "selected_groups": 9,
+        "final_image_bytes": 1179648,
+        "image_blake3": "e0502b9bd8735084f2eec6827ba0507e0517de4da3ade1db87c641101ac8c3f8",
+        "edited_file_blake3": "2d03f813767e4c5d3ff2ece26068b8b989816c42c8819cefbbaf85f60da1f962",
+        "total_written_bytes": 26683701,
+        "total_fences": 639,
+        "log_sha256": {
+          "control": "cc2d2c15628504d60979ae2a88cda47ca6b2ec842538a86971a8b9f480ef6b46",
+          "automatic": "6bf2fb91d35375fd34ecd850ba4bd2ecb602ff1f8afc42d1a812c21e081f654e"
+        }
+      },
+      "sqlite.65536": {
+        "packed_floor_refusals": 7,
+        "discovery_read_bytes": {
+          "explicit_control": 2666976,
+          "automatic": 2386429
+        },
+        "discovery_read_bytes_saved": 280547,
+        "selected_groups": 0,
+        "final_image_bytes": 1441792,
+        "image_blake3": "805196027738e287130e8526e34154983c9a353e32e8ccaa1c1a3640bb3a8a84",
+        "edited_file_blake3": "2d03f813767e4c5d3ff2ece26068b8b989816c42c8819cefbbaf85f60da1f962",
+        "total_written_bytes": 30177680,
+        "total_fences": 607,
+        "log_sha256": {
+          "control": "f6a659aca814230659b81f48c4a586e193d07b63bf5542d9bdbf16a5d1266cb5",
+          "automatic": "b8324a18777e16b643113dc02f4ad4fdc50c0b0b135dda7f2cd10cd93a4b6b33"
+        }
+      }
+    }
+  },
+  "qualification": {
+    "codecs": {
+      "registered": 27,
+      "passed": 27,
+      "skipped": [],
+      "junit_sha256": "babf290b10893c73b847e4321c3cb06e5d21d088dde3483da92dc4ab1c1f53a3",
+      "log_sha256": "9d60fffa7309ed9c25eb553ffb9a4ecba7ef44d31db90f343cdff30a74c44161"
+    },
+    "raw": {
+      "registered": 23,
+      "passed": 22,
+      "skipped": [
+        "bounded_native_indexed_cold_copy"
+      ],
+      "junit_sha256": "aadeced00b51890d54de7f77c221260ce08cb876e1e14da528eca9d659d0c430",
+      "log_sha256": "f5ec04426313e32af587e50fe21b613e75cd8ff2cc1a23369356630654e0e894"
+    },
+    "profit_control": "Ordinary controller kept the profitable independent pack and saved 131,072 compacted bytes in the targeted 64 KiB case.",
+    "previous_profile_control": "The current explicit 64 KiB CMake control reproduced the previous profile output with the newly reported image digest omitted.",
+    "windows_syntax": "Windows x64 syntax and declaration checks passed with LLVM-MinGW 20261202 and the existing compile-only preinclude.",
+    "windows_hosted_group_mount_baseline": "The existing per-read retirement run was on the previous controller code. The new policy requires its own hosted qualification."
+  },
+  "scope": "These are bounded CPU RAM model controls. Discovery bytes measure modeled backing reads. Independent recovery and equal modeled images preserve the tested data and persistence contract. Installed maintenance timing remains a separate release measurement."
+}

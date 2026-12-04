@@ -142,9 +142,15 @@ void indexed_independent_pack_floor() {
   const auto durable=f.image->stable;
   require(reached(),"independent pack missed the compacted floor");
   if(store_zstd_available()) {
-    NativeMaintenancePolicy policy;
-    policy.skip_independent_packs_at_compacted_floor=true;
-    NativeGroupMaintenance controller(*f.session,policy);
+    {
+      NativeMaintenancePolicy policy;
+      policy.automatic_pack_floor=false;
+      NativeGroupMaintenance ordinary(*f.session,policy);
+      const auto unchecked=f.finish(ordinary);
+      require(unchecked.attempted_groups && !unchecked.pack_floor_refusals && !unchecked.published_groups &&
+          f.image->stable==durable,"explicit floor control changed the selected image or screened the pack");
+    }
+    NativeGroupMaintenance controller(*f.session);
     const auto checked=f.finish(controller);
     require(checked.pack_floor_refusals && !checked.published_groups && f.image->stable==durable,
         "packing floor did not avoid private preparation cleanly");
@@ -980,9 +986,7 @@ void indexed_profitable_pack_with_floor() {
   const std::array originals{uneven_short_pack_file(0,1,32),uneven_short_pack_file(1,1,32)};
   put(*f.session,"a",originals[0]);
   put(*f.session,"b",originals[1]);
-  NativeMaintenancePolicy policy;
-  policy.skip_independent_packs_at_compacted_floor=true;
-  NativeGroupMaintenance controller(*f.session,policy);
+  NativeGroupMaintenance controller(*f.session);
   const auto progress=f.finish(controller);
   require(progress.packed_reference_groups==1 && progress.minimum_compacted_bytes_saved && !progress.pack_floor_refusals,
       "independent pack screen lost a profitable 64 KiB direct pack");

@@ -836,6 +836,8 @@ class NativeFilesystemWriter final {
   bool maintenance_indexed() const noexcept;
   bool maintenance_has_candidates() const noexcept;
   bool maintenance_group_floor_reached() const noexcept;
+  /// @return Whether the selected indexed checkpoint mirrors at the full commit-unit spacing.
+  bool maintenance_pack_floor_preferred() const noexcept;
   bool maintenance_pack_floor_reached(std::span<const NativeContentToken>);
   std::uint64_t maintenance_sequence() const noexcept;
   StoreIdentity maintenance_identity() const noexcept;

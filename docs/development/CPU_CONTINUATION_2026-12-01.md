@@ -719,11 +719,11 @@ execution and mounted client behavior in the Windows hardware run.
      Memoize refusals only for the selected image and checkpoint. Keep the
      unrelated-write regression that changes the floor with the same member
      revisions, and the profitable 64 KiB direct pack.
-   - Measure the quote and preparation separately on the installed client
-     before considering defaults. At 64 KiB, the mixed Go trace saved
-     1,387,075 discovery bytes. At 4 KiB, PostgreSQL read an extra 9,957
-     bytes. Use both cases to evaluate whether the cost fits a given
-     maintenance window.
+   - Use the indexed mirrored checkpoint's isolation unit for automatic
+     selection. The CPU measurements support the floor check at 64 KiB.
+     At 4 KiB the measured costs vary by corpus. Use the same inputs to
+     compare the quote and preparation on the installed client and measure
+     their effect on the time the owner holds a maintenance window.
    [Independent group comparison](../BENCHMARK_PROTOCOL.md#price-independent-groups-before-preparing-them) ·
    [Live packing comparison](../evidence/cloud-independent-pack-floor-2026-12-04.json)
 

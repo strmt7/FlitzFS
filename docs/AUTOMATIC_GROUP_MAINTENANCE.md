@@ -184,6 +184,16 @@ remains eligible at the same checkpoint.
 [Matched packing and held-out oracle results](evidence/cloud-release-validation-2026-11-30.json)
 [Affinity width checks and matched profiles](evidence/cloud-packing-affinity-fit-2026-12-01.json)
 
+At indexed mirrored checkpoints with 64 KiB isolation, the controller first
+checks a conservative compacted-size floor for independent short-extent
+packs. A refusal requires checked member bindings and a lower bound that
+already reaches the current compacted size. A new checkpoint can change that
+bound even when the member revisions stay the same. Inconclusive candidates
+continue through preparation and the existing publication checks. Callers can
+disable automatic selection with `automatic_pack_floor` or force the floor
+check at additional geometries with `skip_independent_packs_at_compacted_floor`.
+[Geometry and replay protocol](BENCHMARK_PROTOCOL.md#price-independent-groups-before-preparing-them)
+
 The ordered-pack oracle tries every fitting disjoint extension that can
 publish after an admitted pack. It measures the compacted image and selector,
 then runs the ordinary cold copy and verifies the recovered files. In the

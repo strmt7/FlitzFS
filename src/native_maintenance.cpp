@@ -1065,7 +1065,8 @@ struct NativeGroupMaintenance::Impl {
     }
     work_key=detail::record_digest(key);
     if(attempted.contains(work_key))return false;
-    if(policy.skip_independent_packs_at_compacted_floor) {
+    if(policy.skip_independent_packs_at_compacted_floor ||
+        (policy.automatic_pack_floor && writer.maintenance_pack_floor_preferred())) {
       // Unlike an actual preparation, a price-only refusal expires when the
       // committed layout changes, even if none of its members were edited.
       append(key,writer.recompression_generation());
