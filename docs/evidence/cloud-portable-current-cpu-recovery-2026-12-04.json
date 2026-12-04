@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-04",
+  "source_commit": "8f2dcc63b26217e37149d7c48543d98c3ac7ff6c",
+  "source_tree": "710e73e517694a1051b253245d18245ad5aa043d",
+  "qualification_harness_git_blob": "20c31fafd8a2ba41ebd47db4f43114a2df20826a",
+  "environment": "Cloud Linux x86-64, GCC 14.2.0, CMake 4.5.1, Release, serial builds and ordinary fixtures in an owned tmpfs directory",
+  "build": {
+    "portable_cpu": true,
+    "lz4_archive_sha256": "fb842ab8652a22b4eeb7172be7eb8c97ecd59567340875c61a317c0fb9c39dbb",
+    "zstd_archive_sha256": "f93e0a6631f4eb9f9989e49c0808fd9a6f5f20f90e38f511ce21e12cba704d93"
+  },
+  "raw": {
+    "command_checks_passed": 84,
+    "binary_bytes": 5182624,
+    "binary_sha256": "e40e4b6d57792e46d51deeec2df34fa1c28326d734574f32d1d978e685e5e190",
+    "fixture_generator_sha256": "e64a3ff5802028e944832fb0447980df84bec5429ba050f5ebf25ccee347161b",
+    "portability_receipt_sha256": "245de39a4dae8fd20b27ffa395fba527b9cc1addf7ce500109a1f53642bbbd30",
+    "linear_image_bytes": 655360,
+    "dense_image_bytes": 917504
+  },
+  "native_codecs": {
+    "command_checks_passed": 84,
+    "binary_bytes": 6205808,
+    "binary_sha256": "5202e3279a7ea1ee2e3be05ca22562ad43802feb8e7ac6d852b58965c9655b56",
+    "fixture_generator_sha256": "596d1ef242578925857e89bac5552316f45cf90a90805e989f6b8c2e6a97eadf",
+    "portability_receipt_sha256": "115f8c1e70b339f45764004bdecde3b31689eadfb8d0f1dbb611c030efb80a44",
+    "linear_image_bytes": 499712,
+    "dense_image_bytes": 786432
+  },
+  "matched_recovery": {
+    "selected_bytes_each_fixture": 141402,
+    "selected_sha256_each_fixture": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+    "first_unreadable_extents": [0, 3, 4],
+    "retained_prefix_bytes": [0, 196608, 262144]
+  },
+  "scope": "Independent Linux CPU diagnostics relocated as one static executable with an empty PATH. Raw and native builds generated their own recovery fixtures, so their image sizes describe the fixture arms. Exact Windows installer, host and physical backing qualification require separate evidence."
+}
