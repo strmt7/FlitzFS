@@ -2412,6 +2412,7 @@ void mounted_reclamation_gui_tests(const std::filesystem::path& app,const app_fi
     const auto diagnostic=NativeVolumeFile::resume(activation.path,contract,volume,foreground);
     const auto space=diagnostic.indexed_volume_space();
     const auto dense=diagnostic.dense_file_space();
+    const auto provider_space=client_trace && dense?diagnostic.observe_dense_provider_space():std::nullopt;
     const auto pending=diagnostic.persistent_reclamation_pending(NativeVolumeReclaimMode::release_backing);
     const auto retired_inode_pending=diagnostic.retirement_pending();
     const bool settled_in_window=!pending && !retired_inode_pending &&
@@ -2426,7 +2427,16 @@ void mounted_reclamation_gui_tests(const std::filesystem::path& app,const app_fi
         <<" dense_tail="<<(dense?dense->retired_tail_bytes:0)
         <<" eligible_retirement="<<pending<<" retired_inode_pending="<<retired_inode_pending
         <<" settled_in_window="<<settled_in_window
-        <<" independent_cpu=exact"<<std::endl;
+        <<" independent_cpu=exact";
+    if(client_trace) {
+      std::cout<<" provider_sampled="<<provider_space.has_value();
+      if(provider_space) {
+        require(provider_space->file_end==settled.eof,"Provider sample disagrees with the detached file EOF");
+        std::cout<<" provider_eof="<<provider_space->file_end
+            <<" provider_file_end="<<provider_space->provider_file_end;
+      }
+    }
+    std::cout<<std::endl;
     require(diagnostic.volume_info().selection.epoch==epoch,"Detached checkpoint changed during accounting");
     // The comparative trace retains observed settlement debt across recovery.
     // The dedicated reclamation workflow still requires settlement in its window.

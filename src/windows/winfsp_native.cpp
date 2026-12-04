@@ -663,9 +663,17 @@ struct WinFspNativeWritable::Impl {
         const detail::NativeSealScratchOffer scratch{allowance,allowance?try_locked_seal_scratch:nullptr};
         const auto rebuild=session.idle_compaction_progress();
         std::optional<NativeDenseReclaimAdvice> advice;
+        std::optional<NativeDenseProviderSpace> provider_space;
         if(observed.dense_reclaim_query && !observed.continued && !repair_rotation && !shortening && !private_input && !rebuild) {
           advice.emplace();
-          try {*advice=session.advise_dense_reclaim(*observed.dense_reclaim_query);}
+          try {
+            auto query=*observed.dense_reclaim_query;
+            if(!query.provider_file_end && query.maximum_run_visits && query.growth_before_release<=query.protected_growth) {
+              provider_space=session.observe_dense_provider_space();
+              if(provider_space)query.provider_file_end=provider_space->provider_file_end;
+            }
+            *advice=session.advise_dense_reclaim(query);
+          }
           catch(const std::exception&) {} // The ordinary step owns storage fault handling.
         }
         const auto step=session.advance_persistent_reclamation(fresh_volume_identity,file_mode,scratch);
@@ -677,6 +685,7 @@ struct WinFspNativeWritable::Impl {
         result.file_reclamation=step;
         result.file_rebuild_entry=rebuild;
         result.dense_reclaim_advice=advice;
+        result.dense_provider_space=provider_space;
         if(step==NativeVolumeReclaimProgress::retiring) {
           if(retiring_range && session.inactive_image_retirement_ready()) {
             range_retirement_capture=observed.captured_ms;
@@ -1723,6 +1732,7 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
     auto storage=impl_->advance_indexed_maintenance(observed,now,rotation,impl_->cold_compaction_allowed(scrub),continuation);
     const auto report_advice=[&](WinFspMaintenanceResult outcome) {
       outcome.dense_reclaim_advice=storage.dense_reclaim_advice;
+      outcome.dense_provider_space=storage.dense_provider_space;
       return outcome;
     };
     if(!observed.continued && storage.state==WinFspMaintenanceState::unchanged && !search.reply && search.replies.empty()) {

@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T00:49:26+00:00",
+  "base_commit": "bc90f45c3a6b82139675d98a931186af33e58c69",
+  "base_tree": "01593b9620379197ef08880fceae59e16687472f",
+  "source_blobs": {
+    "include/flitzfs/native_maintenance.hpp": "a22d4566161aa31e556abc5b4e6456f9d4dbbb05",
+    "src/windows/winfsp_native.cpp": "39c80fa52ae601d1d0c4239cfe39941b5ab1bed5",
+    "src/windows/winfsp_native.hpp": "2d21999516d57ca87892e6fd661c97e75f0a453c",
+    "tests/test_winfsp_controller.cpp": "1522f33531318b2a6e5d47791be177da0221fe66",
+    "tests/windows_volume_app_tests.cpp": "c8b61eeb6b05ff1695aa4bfc0d3eac7c749e0f84"
+  },
+  "scope": "Linux x64 raw Release CTest for the storage/session layer. Windows x64 WinFsp adapter, SDK callback fixture and populated volume application trace compiled for syntax.",
+  "fixture": "Two SDK callback arms request live provider data or supply a deliberately tight ceiling. The checks cover foreground and stale deferral, a single sample at entry, no resampling during copy, and ordinary SDK write admission, acknowledgement and CPU reopen after publication. The packed mounted operation trace records EOF and provider capacity at its detached checkpoint.",
+  "boundary": "Windows fixtures were cross-compiled. Runtime callback tests remain assigned to the existing hosted Windows native lane. The mounted checkpoint requires an installed, qualified Windows host. Correlating attached provider measurements with admission and external client acknowledgement remains a separate live check.",
+  "linux_raw": {
+    "ctest_names": [
+      "bounded_native_filesystem",
+      "bounded_paged_object_store",
+      "bounded_paged_compact_roots",
+      "bounded_native_name_index",
+      "bounded_native_indexed_volume",
+      "bounded_native_indexed_reopen_replicas",
+      "bounded_native_indexed_inline_files",
+      "bounded_native_indexed_packed_inodes",
+      "bounded_native_indexed_ownership_shadow",
+      "bounded_native_volume_file",
+      "bounded_native_volume_file_selected_recovery",
+      "bounded_native_volume_file_repair_recovery",
+      "bounded_native_volume_file_range_publication_cuts",
+      "bounded_native_volume_file_packed_range",
+      "bounded_native_volume_file_dense_allocation",
+      "bounded_native_volume_file_dense_session",
+      "bounded_native_volume_file_dense_session_cuts",
+      "bounded_native_volume_file_dense_tail",
+      "bounded_native_volume_file_dense_cross_group",
+      "bounded_native_volume_file_catalog_ranges",
+      "bounded_native_volume_file_near_full_seal",
+      "bounded_native_volume_file_private_seal_credit",
+      "bounded_native_volume_file_sealed_ranges",
+      "bounded_native_volume_file_overwrite_rename_cuts"
+    ],
+    "logs_sha256": {
+      "raw-build.log": "c3dda0ec6a741701a1fc50efe801b738ee794e4778eaddb9afd90355fcf042fa",
+      "raw-tests.log": "98d7bb72a93d7c6f98eba47ddda9b9ab4a8c79c7cc39562949816b1bbf5c0b58"
+    }
+  },
+  "windows_x64_sdk_syntax": {
+    "compiler": "x86_64-w64-mingw32-g++-posix (GCC) 14-posix",
+    "mode": "C++20 with Unicode and FLITZFS_OBSERVE_VOLUME_PUBLICATION, NTDDI_WIN10_FE for the GetTempPath2W declaration",
+    "translation_units": [
+      "src/windows/winfsp_native.cpp",
+      "tests/test_winfsp_controller.cpp",
+      "tests/windows_volume_app_tests.cpp"
+    ],
+    "winfsp_header_sha256": "b8e5c3320bfb58d086ee622dd13370eb38a49e1142877c9d8af827515f916540",
+    "fsctl_compatibility_copy_sha256": "640bb8b16f743a224dedc72ba9a6de11698a657c7a4c46c1d3f8f6435db0c19e",
+    "unchanged_parent_warnings": 1,
+    "logs_sha256": {
+      "sdk-minimum-ntddi-syntax.log": "f90b76f774866d36b54ffaf03f4a4509fb8b0eea704931f288fcbbf4a30e47f3",
+      "sdk-final-syntax.log": "6dddf952503eedb39e4ea744c2ce1bdcfeeb2eaf119af1f1cf26ba103f3b00c5",
+      "sdk-parent-final-syntax.log": "6dddf952503eedb39e4ea744c2ce1bdcfeeb2eaf119af1f1cf26ba103f3b00c5"
+    }
+  }
+}

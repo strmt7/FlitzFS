@@ -571,6 +571,16 @@ admission. The installed trace still needs to compare observed headroom,
 admission and acknowledged writes on the same qualified file and client.
 [Ordinary-file provider headroom](evidence/cloud-dense-provider-space-2026-12-04.json)
 
+An opted-in WinFsp maintenance opportunity can now sample the provider
+before the ordinary reclamation step. The SDK fixture contrasts that
+sample with a supplied tight ceiling, then admits a write through the
+normal SDK callback and verifies the result after reopen. The populated
+Windows fixture records the provider ceiling and EOF at its detached
+checkpoint. Installed qualification still has to correlate an attached
+sample, actual provider admission and independent Win32 acknowledgement
+for the same operation.
+[WinFsp headroom trace preparation](evidence/cloud-winfsp-provider-space-2026-12-04.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

@@ -13,7 +13,8 @@ struct NativeMaintenanceObservation {
   // A new admission attempt with refreshed memory and the same CPU capture.
   // It can spend remaining idle credit on preparation only.
   bool continued=false;
-  // Optional borrowed query for this synchronous opportunity.
+  // Optional borrowed query for this synchronous WinFsp opportunity. Leaving
+  // its provider ceiling empty samples the selected ordinary file when eligible.
   const NativeDenseReclaimQuery* dense_reclaim_query=nullptr;
 };
 struct NativeMaintenancePolicy {

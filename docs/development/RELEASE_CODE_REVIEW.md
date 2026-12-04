@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 161,645 lines with no pending
+coverage. The current inventory has 501 files and 161,694 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -833,6 +833,11 @@ original baseline.
 | [RAM provider observations](../../tests/dense_file_fixture.hpp) | `86c7242309daed9eb92fe5d71be43ede63894b8a` | 1–100 | Sample the current provider ceiling under the fixture lock and count these calls independently of admission. |
 | [Provider space replay](../../tests/test_native_volume_file.cpp) | `02cf97553147d83fbf5ad70bbddd4a57c6cfe1e1` | 1–5,483 | Compare zero growth, short reserve and mismatched EOF, then admit the retry at the newly observed ceiling. Cover both failure units and pinned readers. |
 | [Shadow opportunity SDK fixture](../../tests/test_winfsp_controller.cpp) | `7ad0691b6d4454e7f9800aa9859279d8bb17850a` | 1–5,824 | Check stale and foreground refusal, attach a fresh observation and replay the existing compaction and reopen. |
+| [Provider query in a maintenance opportunity](../../include/flitzfs/native_maintenance.hpp) | `a22d4566161aa31e556abc5b4e6456f9d4dbbb05` | 1–90 | Let an optional synchronous query request a sample from the selected ordinary file. |
+| [WinFsp provider sample under the callback lock](../../src/windows/winfsp_native.cpp) | `39c80fa52ae601d1d0c4239cfe39941b5ab1bed5` | 1–2,158 | Sample only after ordinary opportunity admission. Keep the caller's explicit ceiling and carry observation through the fallback branches without changing the reclamation step. |
+| [WinFsp provider sample result](../../src/windows/winfsp_native.hpp) | `2d21999516d57ca87892e6fd661c97e75f0a453c` | 1–281 | Expose optional live provider bytes with the shadow advice for the same opportunity. |
+| [WinFsp provider observation controls](../../tests/test_winfsp_controller.cpp) | `1522f33531318b2a6e5d47791be177da0221fe66` | 1–5,850 | Compare explicit and sampled ceilings, gate foreground and stale requests, avoid resampling during a copy, admit and acknowledge an SDK write, and check CPU reopen. |
+| [Provider checkpoint in the populated Windows trace](../../tests/windows_volume_app_tests.cpp) | `c8b61eeb6b05ff1695aa4bfc0d3eac7c749e0f84` | 1–2,621 | Sample the exclusively reopened packed writer following client acknowledgement and independent recovery checks. Match EOF to the detached file. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |
 | [Interruption fixture retention](../../tools/ci/probe_store_interruptions.py) | `0834642f4bc212e77bc5170e9505e0ce7fc11a46` | 1–473 | Retain the active fixture on failed recovery or trace comparison, and remove verified cases |

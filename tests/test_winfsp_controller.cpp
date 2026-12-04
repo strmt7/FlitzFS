@@ -1440,7 +1440,7 @@ void volume_file_callbacks() {
       cpu.filesystem().read("f0",0,static_cast<std::uint32_t>(payload.size()))==payload,
       "fresh CPU model reopen lost original or subsequent callback bytes");
 }
-void dense_file_reclaim_shadow() {
+void dense_file_reclaim_shadow(bool measure_provider) {
   constexpr PagedStoreLimits room{8ULL*1024*1024};
   constexpr auto capacity=2*room.maximum_physical_bytes;
   constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
@@ -1467,12 +1467,14 @@ void dense_file_reclaim_shadow() {
   WinFspNativeSession session(std::move(adapter),provider.api());
   require(session.start(plan())==STATUS_SUCCESS,"dense shadow session did not start");
   std::optional<NativeFilesystemSnapshot> source(view->snapshot());
-  const NativeDenseReclaimQuery query{0,64,capacity};
+  const NativeDenseReclaimQuery query{0,64,measure_provider?std::nullopt:std::optional<std::uint64_t>{0}};
   NativeMaintenanceObservation observed{1,1000,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true,true};
   observed.dense_reclaim_query=&query;
   const auto calls=backing->bytes.calls,reads=backing->bytes.read_calls,admissions=backing->admission_calls();
+  const auto growth_samples=backing->growth_samples(),file_end=backing->extent();
   const auto refused=session.advance_background_maintenance(observed,observed.captured_ms);
   require(refused.progress.deferral==NativeMaintenanceDeferral::foreground && !refused.dense_reclaim_advice &&
+      !refused.dense_provider_space && backing->growth_samples()==growth_samples &&
       backing->bytes.calls==calls && backing->bytes.read_calls==reads && backing->admission_calls()==admissions,
       "dense shadow query bypassed the foreground gate");
   observed.foreground_pending=false;
@@ -1480,13 +1482,19 @@ void dense_file_reclaim_shadow() {
   observed.captured_ms+=1000;
   const auto stale=session.advance_background_maintenance(observed,observed.captured_ms+1000);
   require(stale.progress.deferral==NativeMaintenanceDeferral::observation && !stale.dense_reclaim_advice &&
+      !stale.dense_provider_space && backing->growth_samples()==growth_samples &&
       backing->bytes.calls==calls && backing->bytes.read_calls==reads && backing->admission_calls()==admissions,
       "dense shadow query used a stale opportunity");
   ++observed.sequence;
   observed.captured_ms+=1000;
   auto result=session.advance_background_maintenance(observed,observed.captured_ms);
   const auto advice=result.dense_reclaim_advice;
-  require(advice && advice->choice==NativeDenseReclaimChoice::append_in_place && advice->source_image==source->identity() &&
+  const auto expected_choice=measure_provider?NativeDenseReclaimChoice::append_in_place:NativeDenseReclaimChoice::capacity_pressure;
+  const auto sample=result.dense_provider_space;
+  require(sample.has_value()==measure_provider && backing->growth_samples()==growth_samples+measure_provider &&
+      (!sample || (sample->file_end==file_end && sample->provider_file_end==capacity)),
+      "dense shadow opportunity did not distinguish live telemetry from a supplied ceiling");
+  require(advice && advice->choice==expected_choice && advice->source_image==source->identity() &&
       advice->source_generation==source->storage_info().generation && result.file_reclamation==NativeVolumeReclaimProgress::copying,
       "shadow choice changed the ordinary compaction step or lost its source");
   for(unsigned step=0;!result.compacted;++step) {
@@ -1494,11 +1502,28 @@ void dense_file_reclaim_shadow() {
     ++observed.sequence;
     observed.captured_ms+=1000;
     result=session.advance_background_maintenance(observed,observed.captured_ms);
-    require(!result.dense_reclaim_advice && !result.compaction_failed,"a staged copy emitted a new timing decision");
+    require(!result.dense_reclaim_advice && !result.dense_provider_space &&
+        backing->growth_samples()==growth_samples+measure_provider && !result.compaction_failed,
+        "a staged copy emitted a new timing decision or sampled provider space");
   }
   require(source->read("payload",0,kNativeExtentBytes)==expected && view->snapshot().identity()!=source->identity(),
       "shadow observation changed retained bytes or prevented publication");
   source.reset();
+  auto* fs=&provider.fs;
+  wchar_t name[]=L"\\payload";
+  PVOID handle=nullptr;
+  FSP_FSCTL_FILE_INFO info{};
+  constexpr auto open_file=FILE_NON_DIRECTORY_FILE|(1U<<24);
+  require(fs->Interface->Open(fs,name,open_file,FILE_READ_DATA|FILE_WRITE_DATA,&handle,&info)==STATUS_SUCCESS && handle,
+      "shadow replay could not open the published file");
+  const auto admissions_before_write=backing->admission_calls();
+  expected=data(expected.size(),4955);
+  const auto requested=static_cast<ULONG>(expected.size());
+  ULONG acknowledged=0;
+  require(fs->Interface->Write(fs,handle,expected.data(),0,requested,FALSE,FALSE,&acknowledged,&info)==STATUS_SUCCESS &&
+      acknowledged==requested && backing->admission_calls()>admissions_before_write,
+      "ordinary callback did not admit and acknowledge the write after shadow publication");
+  callback_cleanup_close(provider,handle);
   session.stop();
   require(session.write_restart_ready(),"dense shadow session did not retire");
   const auto reopened=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),volume);
@@ -5763,7 +5788,8 @@ int main(int argc,char** argv){try {
     (void)indexed_windows_reopen_profile();
   }else if(volume_file) {
     volume_file_callbacks();
-    dense_file_reclaim_shadow();
+    dense_file_reclaim_shadow(true);
+    dense_file_reclaim_shadow(false);
     dense_file_retirement_with_due_scrub();
     volume_file_scrub_checkpoint();
     indexed_reopen_platform_admission();

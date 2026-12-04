@@ -578,6 +578,17 @@ published checkpoint.
 [Provider headroom replay](evidence/cloud-dense-provider-space-2026-12-04.json) ·
 [Microsoft free space API](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getdiskfreespaceexw)
 
+The opt-in WinFsp maintenance query can use that same provider sampling.
+An explicit ceiling overrides sampling. With an empty ceiling, an
+eligible fresh opportunity samples under the callback lock and returns
+the observed EOF and ceiling with the shadow choice for the entry
+checkpoint. A stale opportunity, foreground work and continuation of
+an existing copy skip sampling. Ordinary maintenance and write admission
+still decide what runs. The populated Windows trace also records the
+sampled ceiling after the helper retires and the packed file reopens
+under exclusive ownership.
+[WinFsp headroom trace preparation](evidence/cloud-winfsp-provider-space-2026-12-04.json)
+
 A subsequent signed-driver guest trace mounted each backing for three
 cycles with two files totaling 725,104 logical bytes after every burst.
 Each cycle wrote and flushed 16 revisions. The later cycles deleted and

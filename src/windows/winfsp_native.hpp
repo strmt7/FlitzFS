@@ -91,6 +91,8 @@ struct WinFspMaintenanceResult {
   // Candidate and progress observed before advancing the reclaimer.
   std::optional<PagedRewriteProgress> file_rebuild_entry;
   std::optional<NativeDenseReclaimAdvice> dense_reclaim_advice{};
+  // Provider sample taken under the callback lock for this optional advice.
+  std::optional<NativeDenseProviderSpace> dense_provider_space{};
 };
 class WinFspNativeWritable final {
  public:

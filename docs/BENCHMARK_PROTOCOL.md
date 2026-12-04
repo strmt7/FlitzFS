@@ -850,6 +850,17 @@ acknowledgement separately. Repeat across provider-space changes with
 the admitted failure-unit and filesystem geometry recorded.
 [Ordinary-file headroom controls](evidence/cloud-dense-provider-space-2026-12-04.json)
 
+Use the SDK `--volume-file` fixture to compare an opted-in provider sample
+with a supplied ceiling at a fresh idle opportunity. The fixture checks
+foreground deferral, stale observations and staged continuations, then
+compares callback acknowledgement with independent CPU reopen. The packed
+operation trace reports `provider_sampled`, `provider_eof` and
+`provider_file_end` in `mounted_reclaim_checkpoint` after a normal helper
+retirement and exclusive reopen. That row describes the detached
+checkpoint. Capture attached provider admission and acknowledgement
+separately when comparing a refusal and retry.
+[WinFsp callback and mounted checkpoint coverage](evidence/cloud-winfsp-provider-space-2026-12-04.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite
