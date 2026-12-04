@@ -1134,6 +1134,15 @@ execution and mounted client behavior in the Windows hardware run.
    Keep the redirected directory listing check. Force the output file to
    stop after eight bytes and require both exit status 1 and the exact
    output prefix. Verify the input digest again after the failed command.
+   The range export uses the same source checks. Keep the known suffix
+   after a lost extent, the verified prefix after an unaligned start,
+   and a sealed range longer than 4 MiB in the portable comparison.
+   Reject invalid ranges before creating the destination.
+   The relocated Linux checks recovered the 701-byte writable-tail
+   suffix beyond a lost shared base at both failure units. The same
+   command refused the range inside the unreadable shared extent.
+   [Selected range commands](../PERSISTENT_VOLUME_FILE.md#recover-files-with-the-cpu-diagnostics) ·
+   [Range recovery evidence](../evidence/cloud-selected-range-recovery-2026-12-04.json)
    [Selected path feasibility](../evidence/cloud-scoped-paired-recovery-2026-12-01.json) ·
    [Selected export evidence](../evidence/cloud-selected-file-recovery-2026-12-02.json) ·
    [Shared dependency export evidence](../evidence/cloud-shared-file-recovery-2026-12-03.json) ·

@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 162,916 lines with no pending
+coverage. The current inventory has 503 files and 163,003 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -763,6 +763,8 @@ original baseline.
 | [Portable salvage prefix qualification](../../tools/ci/check_portable_cpu.py) | `db69aa189374a6f25ad9c1816e7f58734a2a4768` | 1–547 | Check exact prefixes, whole-image refusal, source preservation and a destination write failure within the fallback. |
 | [Windows CPU loader and degraded recovery checks](../../tools/ci/check_portable_cpu.py) | `a9532e6ed79a951a9ef13a731ef2dd59b20a72a2` | 1–555 | Reuse the portable Windows dependency inspection for staging. Verify exact extraction with one unreadable packed directory peer and release the verified temporary output. |
 | [Preserve portable qualification failures](../../tools/ci/check_portable_cpu.py) | `b8e3a24d25d1f34ca41c98fb727edc1b72bfd044` | 1–609 | Bind failure evidence to the exact staged bytes, last command and completed checks. Keep the original error and preserve existing receipts. |
+| [Bounded range salvage](../../src/cli.cpp) | `5d0cccc4f64999830276f24b1221aa350a258894` | 1–399 | Check offset and length before exclusive output, align read boundaries and recover the verified prefix relative to the requested start. |
+| [Portable selected range recovery](../../tools/ci/check_portable_cpu.py) | `20c31fafd8a2ba41ebd47db4f43114a2df20826a` | 1–660 | Check sparse ranges in both layouts, a suffix beyond damage, failed unaligned reads and writes, and refusal without source or destination changes. |
 | [Retain failed portable qualification reports](../../.github/workflows/portable-cpu.yml) | `a679fc010a2ce7f193dd4da4cf11d50fdb8ef6d1` | 1–114 | Upload the failure receipt when the qualification exits before its normal report. |
 | [Recovery companion staging](../../tools/ci/stage_volume_app.py) | `b307fd144bb0431c6563f210de9038f957bae70f` | 1–131 | Accept the optional console executable, validate CPU dependencies and preserve its exact staged bytes and manifest entry. |
 | [Same-build recovery target](../../CMakeLists.txt) | `ebb85d87b5f510769c8561ec109f24fed69c429d` | 1–1,509 | Build the portable CLI before staging the Windows GUI bundle and pass the exact target file to the stager. |

@@ -11,6 +11,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -52,7 +53,7 @@ void usage() {
     "  flitzfs volume-verify  <existing-native-volume>\n"
     "  flitzfs volume-list    <existing-native-volume> [virtual-directory]\n"
     "  flitzfs volume-extract <existing-native-volume> <virtual-file> <NEW-output-file> [--max-mib N]\n"
-    "  flitzfs volume-salvage <existing-native-volume> <virtual-file> <NEW-output-file> [--max-mib N]\n\n"
+    "  flitzfs volume-salvage <existing-native-volume> <virtual-file> <NEW-output-file> [--range OFFSET LENGTH] [--max-mib N]\n\n"
     "Catalog manifests: at most 8 KiB, 16 sibling .flfs files; plaintext, NOT authenticated.\n"
     "Maximum probe length: 4 MiB. Pack chunk size: 4..1024 KiB, power of two.\n"
     "Default pack/extract budget: 256 MiB. Explicit cap: 4096 MiB.\n"
@@ -75,6 +76,31 @@ std::uint64_t extraction_limit(std::string_view option, std::string_view value) 
   const auto mib = parse_u64(value);
   if (mib == 0 || mib > 4096) throw std::runtime_error("max-mib must be 1..4096");
   return mib * 1024ULL * 1024ULL;
+}
+struct NativeExportRange {
+  std::uint64_t offset, length;
+};
+struct NativeExportOptions {
+  std::uint64_t maximum_output_bytes = flitzfs::kDefaultMaxInputBytes;
+  std::optional<NativeExportRange> range;
+};
+NativeExportOptions native_export_options(int count, const char* const* args, bool selected_file) {
+  NativeExportOptions options;
+  bool has_limit = false;
+  for (int position = 0; position < count;) {
+    const std::string_view option = args[position++];
+    if (option == "--max-mib" && !has_limit && position < count) {
+      options.maximum_output_bytes = extraction_limit(option, args[position++]);
+      has_limit = true;
+    } else if (option == "--range" && selected_file && !options.range && count - position >= 2) {
+      options.range = NativeExportRange{parse_u64(args[position]), parse_u64(args[position + 1])};
+      position += 2;
+      if (!options.range->length) throw std::runtime_error("native salvage range length must be positive");
+    } else {
+      throw std::runtime_error("invalid native extraction option: " + std::string(option));
+    }
+  }
+  return options;
 }
 void print_info(const flitzfs::ContainerInfo& info) {
   std::cout << "Logical bytes: " << info.logical_bytes << "\n"
@@ -159,13 +185,15 @@ void retain_native_salvage_prefix(const NativeRecoveryFile& source, flitzfs::det
     std::uint64_t offset, std::uint32_t failed_bytes) {
   constexpr auto extent = flitzfs::kNativeExtentBytes;
   static_assert(flitzfs::kNativeMaxReadBytes % extent == 0);
-  // Each successful probe advances the contiguous prefix. A failed probe
-  // bounds the remainder. Exclude the end of the original failed read.
-  auto remaining = (failed_bytes - 1) / extent;
+  // The first verified segment may start partway through an extent.
+  // Count boundaries strictly before the end of the failed read.
+  auto first = extent - static_cast<std::uint32_t>(offset % extent);
+  if (failed_bytes <= first) return;
+  auto remaining = 1 + (failed_bytes - first - 1) / extent;
   std::vector<std::vector<std::byte>> prefix;
   while (remaining) {
     const auto probe = (remaining + 1) / 2;
-    const auto bytes = probe * extent;
+    const auto bytes = first + (probe - 1) * extent;
     try {
       prefix.push_back(read_native_range(source, offset, bytes));
     } catch (const flitzfs::NativeFsError& error) {
@@ -175,6 +203,7 @@ void retain_native_salvage_prefix(const NativeRecoveryFile& source, flitzfs::det
     }
     offset += bytes;
     remaining -= probe;
+    first = extent;
   }
   if (prefix.empty()) return;
   source.verify_source();
@@ -183,17 +212,22 @@ void retain_native_salvage_prefix(const NativeRecoveryFile& source, flitzfs::det
   source.verify_source();
 }
 void extract_native_file(const std::filesystem::path& volume, std::string_view file,
-    const std::filesystem::path& output, std::uint64_t maximum_output_bytes, flitzfs::NativeRecoveryScope scope) {
+    const std::filesystem::path& output, const NativeExportOptions& options, flitzfs::NativeRecoveryScope scope) {
   const auto source = flitzfs::NativeVolumeFile::open_recovery_file(volume, file, scope);
   const auto& entry = source.entry();
-  if (entry.logical_bytes > maximum_output_bytes)
-    throw std::runtime_error("native file exceeds extraction size cap");
-  flitzfs::detail::ensure_capacity_for_new_file(output, entry.logical_bytes);
+  const auto range = options.range.value_or(NativeExportRange{0, entry.logical_bytes});
+  if (range.offset > entry.logical_bytes || range.length > entry.logical_bytes - range.offset)
+    throw std::runtime_error("native salvage range extends beyond the file");
+  if (range.length > options.maximum_output_bytes)
+    throw std::runtime_error(options.range ? "native salvage range exceeds extraction size cap"
+                                          : "native file exceeds extraction size cap");
+  const auto end = range.offset + range.length;
+  flitzfs::detail::ensure_capacity_for_new_file(output, range.length);
   flitzfs::detail::NewFileWriter target(output);
   try {
-    for (std::uint64_t offset = 0; offset < entry.logical_bytes;) {
-      const auto count = static_cast<std::uint32_t>((std::min)(
-          entry.logical_bytes - offset, std::uint64_t{flitzfs::kNativeMaxReadBytes}));
+    for (auto offset = range.offset; offset < end;) {
+      const auto read_budget = flitzfs::kNativeMaxReadBytes - offset % flitzfs::kNativeExtentBytes;
+      const auto count = static_cast<std::uint32_t>((std::min)(end - offset, read_budget));
       std::vector<std::byte> bytes;
       try {
         bytes = read_native_range(source, offset, count);
@@ -211,8 +245,10 @@ void extract_native_file(const std::filesystem::path& volume, std::string_view f
     throw std::runtime_error("incomplete native extraction. New output retained after " +
         std::to_string(target.written_bytes()) + " bytes written. " + error.what());
   }
-  std::cout << "Recovered " << entry.logical_bytes << " bytes to a new file\n";
-  if (scope == flitzfs::NativeRecoveryScope::selected_file)
+  std::cout << "Recovered " << range.length << " bytes to a new file\n";
+  if (options.range)
+    std::cout << "Checked the requested range at byte " << range.offset << " and its dependencies\n";
+  else if (scope == flitzfs::NativeRecoveryScope::selected_file)
     std::cout << "Checked the selected file and its dependencies\n";
 }
 } // namespace
@@ -232,11 +268,11 @@ int run_cli(int argc, const char* const* argv) {
       list_native_volume(os_path(argv[2]), argc == 4 ? argv[3] : "");
       return complete_command("cannot write native directory listing");
     }
-    if ((command == "volume-extract" || command == "volume-salvage") && (argc == 5 || argc == 7)) {
-      const auto limit = argc == 7 ? extraction_limit(argv[5], argv[6]) : flitzfs::kDefaultMaxInputBytes;
-      const auto scope = command == "volume-salvage" ? flitzfs::NativeRecoveryScope::selected_file
-          : flitzfs::NativeRecoveryScope::whole_image;
-      extract_native_file(os_path(argv[2]), argv[3], os_path(argv[4]), limit, scope);
+    if ((command == "volume-extract" || command == "volume-salvage") && argc >= 5) {
+      const bool selected_file = command == "volume-salvage";
+      const auto options = native_export_options(argc - 5, argv + 5, selected_file);
+      const auto scope = selected_file ? flitzfs::NativeRecoveryScope::selected_file : flitzfs::NativeRecoveryScope::whole_image;
+      extract_native_file(os_path(argv[2]), argv[3], os_path(argv[4]), options, scope);
       return complete_command("Recovered the native entry to a new file. Cannot write command output.");
     }
     if (command == "catalog-list" && (argc == 3 || argc == 4)) {

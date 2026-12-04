@@ -278,9 +278,19 @@ def check_native_volume_recovery(work, call):
         require(report.splitlines()[-1:] == [b"Checked the selected file and its dependencies"] and
                 salvaged.read_bytes() == expected and digest(volume) == prior,
                 "portable selected-file recovery changed the source, destination or scope report")
+        window = work / (layout + " \u03a9 range.bin")
+        start, length = 2 * 65536 - 20, 64
+        report = call(["volume-salvage", volume.name, virtual_path, window.name, "--max-mib", "1",
+                       "--range", str(start), str(length)])
+        require(report.splitlines()[-1:] ==
+                [f"Checked the requested range at byte {start} and its dependencies".encode("ascii")]
+                and window.read_bytes() == expected[start:start + length] and digest(volume) == prior,
+                "range salvage changed sparse bytes, the requested window or its source")
         arms.append(dict(layout=layout, volume_bytes=volume.stat().st_size, volume_sha256=prior,
                          extracted_bytes=len(expected), extracted_sha256=digest(output),
-                         selected_file_sha256=digest(salvaged)))
+                         selected_file_sha256=digest(salvaged),
+                         selected_range=dict(offset=start, bytes=length, sha256=digest(window))))
+        window.unlink()
         if sys.platform == "linux":
             listing_limit = 8
             truncated = call(["volume-list", volume.name], 1, file_size_limit=listing_limit,
@@ -359,6 +369,47 @@ def check_native_salvage_prefix(work, call):
                 "salvage lost the verified prefix, created a whole-image output or changed its source")
         outcomes.append(dict(first_unreadable_extent=block, retained_bytes=block * extent,
                              retained_sha256=digest(output), source_sha256=before))
+        if block == 3:
+            suffix = work / "range-recovery-suffix.bin"
+            start = 4 * extent + 7
+            length = len(expected) - start
+            suffix_request = ["volume-salvage", volume.name, name, suffix.name, "--range", str(start), str(length)]
+            call(suffix_request)
+            call(suffix_request, 1)
+            require(suffix.read_bytes() == expected[start:] and digest(volume) == before,
+                    "range salvage could not recover the verified suffix after damage")
+            outcomes[-1]["recovered_suffix"] = dict(offset=start, bytes=length, sha256=digest(suffix))
+            suffix.unlink()
+
+            unaligned = work / "range-recovery-unaligned-prefix.bin"
+            start = extent - 19
+            end = 3 * extent
+            request = ["volume-salvage", volume.name, name, unaligned.name,
+                       "--range", str(start), str(len(expected) - start)]
+            call(request, 1, stderr_marker=f"New output retained after {end - start} bytes written".encode("ascii"))
+            require(unaligned.read_bytes() == expected[start:end] and digest(volume) == before,
+                    "unaligned salvage wrote a prefix outside its requested range")
+            outcomes[-1]["unaligned_prefix"] = dict(offset=start, bytes=end - start, sha256=digest(unaligned))
+            if sys.platform == "linux":
+                short = work / "range-recovery-unaligned-output-failure.bin"
+                request[3] = short.name
+                call(request, 1, file_size_limit=extent,
+                     stderr_marker=f"New output retained after {extent} bytes written. FlitzFS: output write failed".encode("ascii"))
+                require(short.read_bytes() == expected[start:start + extent] and digest(volume) == before,
+                        "output failure changed the unaligned retained range")
+                outcomes[-1]["unaligned_output_failure"] = dict(offset=start, bytes=extent, sha256=digest(short))
+                short.unlink()
+            unaligned.unlink()
+
+            invalid = work / "range-recovery-invalid-window.bin"
+            for arguments, marker in (
+                    (["--range", str(len(expected)), "1"], b"native salvage range extends beyond the file"),
+                    (["--range", str((1 << 64) - 1), "2"], b"native salvage range extends beyond the file"),
+                    (["--range", "0", "0"], b"native salvage range length must be positive"),
+                    (["--range", "0", "1", "--range", "0", "1"], b"invalid native extraction option")):
+                call(["volume-salvage", volume.name, name, invalid.name, *arguments], 1, stderr_marker=marker)
+                require(not invalid.exists() and digest(volume) == before,
+                        "invalid range created an output or changed the source")
         if block == 3 and sys.platform == "linux":
             partial = work / "range-recovery-output-failure.bin"
             call(["volume-salvage", volume.name, name, partial.name], 1, file_size_limit=extent,

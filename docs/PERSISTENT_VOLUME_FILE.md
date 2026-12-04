@@ -53,26 +53,38 @@ every dependency needed to produce that file.
 flitzfs volume-salvage "work.flitzfs" "docs/report.pdf" "salvaged-report.pdf"
 ```
 
+To export a known readable portion, pass a zero-based byte offset and a
+positive byte length. The entire requested range must fit inside the
+file. Output byte zero corresponds to the requested offset.
+
+```sh
+flitzfs volume-salvage "work.flitzfs" "docs/report.pdf" "report-suffix.bin" \
+  --range 4194304 65536
+```
+
 Both export commands check space before creating the destination
 exclusively and copy at most 4 MiB at a time. They keep the original
 input handle through the destination flush and recheck the selected
 checkpoint and any packed allocation map before reporting success.
-The default per-file limit is 256 MiB. Use `--max-mib` with a value
-from 1 to 4096 to set another limit.
+The default output limit is 256 MiB. Use `--max-mib` with a value
+from 1 to 4096 to set another limit. For a range export, the limit applies
+to the requested length.
 [CPU recovery qualification](evidence/cloud-native-volume-recovery-cli-2026-12-01.json) ·
 [Selected-file recovery evidence](evidence/cloud-selected-file-recovery-2026-12-02.json)
 
 If a read, write, final flush or source recheck fails after opening the
 new destination, the command returns failure, identifies the retained
 output as incomplete and reports the bytes written before the error.
-When a salvage read fails on damaged data, the command probes smaller,
-extent-aligned ranges within that read. It can append complete verified
-extents from the contiguous prefix, then flushes those bytes and rechecks
-the source. It still reports failure at the unreadable range. The 4 MiB
-read limit bounds this search to six additional reads.
+When a salvage read fails on damaged data, the command probes smaller
+ranges that end at native extent boundaries. It retains the contiguous
+verified prefix from the requested offset, which can include a partial
+first extent. It flushes those bytes, rechecks the source and reports
+failure at the unreadable range. The 4 MiB read limit bounds this search
+to six additional reads.
 Use a new path when retrying.
 [Output failure evidence](evidence/cloud-native-partial-output-2026-12-01.json)
 [Damaged-chunk prefix evidence](evidence/cloud-salvage-range-prefix-2026-12-03.json)
+[Selected range evidence](evidence/cloud-selected-range-recovery-2026-12-04.json)
 
 If the file depends on a mirrored compression base, either surviving copy
 can satisfy that dependency. Loss of both copies can affect more than one

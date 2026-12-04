@@ -54,7 +54,9 @@ flitzfs volume-salvage "saved volume.flitzfs" "docs/report.pdf" "salvaged-report
 
 The command checks the requested path and all data needed for that file.
 If it reports failure and retained output, keep the original volume and
-treat the output as incomplete.
+treat the output as incomplete. To recover a known range beyond the
+damaged extent, add `--range OFFSET LENGTH` and use a new name. Both
+values are in bytes and the offset starts at zero.
 [Volume recovery commands](../PERSISTENT_VOLUME_FILE.md#recover-files-with-the-cpu-diagnostics)
 
 ## Report a problem
