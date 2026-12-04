@@ -2833,12 +2833,14 @@ NativeFsCommit NativeFilesystemWriter::retire_inode(std::uint64_t inode) {
 bool NativeFilesystemWriter::retirement_pending() const noexcept {
   return !poisoned() && impl_->indexed && impl_->indexed->retiring_inodes!=0;
 }
-std::optional<NativeRetirementBacklog> NativeFilesystemWriter::retirement_backlog(std::size_t maximum_inodes) const {
+std::optional<NativeRetirementBacklog> NativeFilesystemWriter::retirement_backlog(
+    std::size_t maximum_inodes,const std::function<bool()>& should_yield) const {
   if(!maintenance_indexed())return {};
   auto& state=*impl_;
   const auto queued=state.indexed->retiring_inodes;
-  if(!maximum_inodes || !queued)return NativeRetirementBacklog{queued,0,queued};
-  return state.read_indexed([&](const auto& view){return view.retirement_backlog(maximum_inodes);});
+  if(!maximum_inodes || !queued || (should_yield && should_yield()))
+    return NativeRetirementBacklog{queued,0,queued};
+  return state.read_indexed([&](const auto& view){return view.retirement_backlog(maximum_inodes,should_yield);});
 }
 bool NativeFilesystemWriter::reclaim_retired_inode() {
   auto& state=checked_impl();

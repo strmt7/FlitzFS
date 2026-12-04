@@ -21,7 +21,32 @@
   },
   "validation": {
     "native_raw_funding_tests_passed": 2,
-    "windows_amd64_sdk_syntax": "The extracted changed adapter branch and full updated pressure fixture passed LLVM-MinGW 20261202.",
-    "hosted_execution": "The revised SDK fixture needs exact-source hosted execution."
+    "windows_amd64_sdk_syntax": "The extracted changed adapter branch and full updated pressure fixture passed LLVM-MinGW 20261202."
+  },
+  "hosted_windows_sdk": {
+    "commit": "e67cffa25a5e9c15b67039c5da3dee0d051fc3e4",
+    "tree": "e90723de0675618c6279582bb8e3886d4b89bcbb",
+    "run": 47427695203,
+    "job": 145372419739,
+    "tests_passed": 261,
+    "archive_id": 15890902932,
+    "archive_entries": 3,
+    "archive_bytes": 46926,
+    "archive_sha256": "ea611da45434f55f8a81f7b8ee4c2eb620b1bae901ce44b276b3e9047de67292",
+    "last_test_log_bytes": 407246,
+    "last_test_log_sha256": "7a304021b94aac93585f046c94cb7eda4a586ba8b54de825b7ee4f553e963037",
+    "receipt_columns": ["ceiling", "assisted", "refused", "resumed_turns", "restored_exact"],
+    "pressure_receipts": [[10354688, 0, 1, 2, 1], [10354688, 1, 1, 2, 1]],
+    "scope": "The assisted SDK arm derived four retired units from the checkpoint-bound quote, sampled live modeled provider space once, retired those units in two fences and verified the remaining two reaper commits through independent CPU recovery at the original cap.",
+    "successful_mount_jobs": {
+      "read_only": 145380592982,
+      "writable_restart": 145383333951,
+      "writable_crash": 145383333978,
+      "writable_delete": 145383334042,
+      "writable_basic": 145383334094,
+      "writable_ram_handoff": 145383334141,
+      "writable_crash_restart": 145383334160,
+      "writable_mutations": 145383334163
+    }
   }
 }

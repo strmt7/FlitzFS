@@ -4586,6 +4586,27 @@ void dense_reaper_multi_inode_reserve(std::uint32_t failure_unit,bool large_firs
       const auto backlog=selected.retirement_backlog(names.size());
       require(backlog==NativeRetirementBacklog{3,3,expected} && session.retirement_backlog(names.size())==backlog,
           "checked backlog differed from the independent extent counts");
+      if(funding=="staged") {
+        const auto reads=backing->bytes.read_calls,writes=backing->bytes.calls,fences=backing->bytes.flushes;
+        const auto admissions=backing->admission_calls();
+        require(session.retirement_backlog(names.size(),[] {return true;})==NativeRetirementBacklog{3,0,3} &&
+            backing->bytes.read_calls==reads,"yield before the backlog audit performed a read");
+        const auto start_bytes=backing->bytes.read_bytes;
+        unsigned polls=0;
+        const auto partial=session.retirement_backlog(names.size(),[&polls] {return ++polls==3;});
+        // The first two polls admit the checked root and the first inode.
+        require(partial==prefix && polls==3,"backlog yield lost the checked first inode");
+        const auto prefix_bytes=backing->bytes.read_bytes-start_bytes;
+        const auto full_start=backing->bytes.read_bytes;
+        const auto cooperative=session.retirement_backlog(names.size(),[] {return false;});
+        const auto complete_bytes=backing->bytes.read_bytes-full_start;
+        require(cooperative==backlog &&
+            backing->bytes.calls==writes && backing->bytes.flushes==fences && backing->admission_calls()==admissions &&
+            session.snapshot().sequence()==selected.sequence(),"cooperative backlog changed the selected checkpoint");
+        require(prefix_bytes && complete_bytes>prefix_bytes,"backlog yield did not avoid the remaining inode reads");
+        std::cout<<"cooperative_reaper_backlog unit="<<failure_unit<<" large_first="<<large_first<<" interleaved="<<interleaved
+            <<" prefix_bytes="<<prefix_bytes<<" complete_bytes="<<complete_bytes<<'\n';
+      }
     }
     unsigned reaped=0,refusals=0,offers=0;
     std::uint64_t first_mapped=0,write_bytes=0,retired_bytes=0,fences=0;

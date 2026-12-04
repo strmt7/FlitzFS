@@ -1685,27 +1685,57 @@ void background_inode_retirement_pressure() {
         refused.progress.deferral==NativeMaintenanceDeferral::capacity && !refused.reclaimed && !session.requires_offline() &&
         backing->bytes.calls==writes && backing->admission_calls()>admissions && backing->extent()==ceiling &&
         view->snapshot().sequence()==before,"retryable background retirement refusal disabled or changed the committed state");
-    auto* fs=&provider.fs;
-    wchar_t name[]=L"\\keep";
-    PVOID context=nullptr;
-    FSP_FSCTL_FILE_INFO info{};
-    require(fs->Interface->Open(fs,name,FILE_NON_DIRECTORY_FILE|(1U<<24),FILE_READ_DATA,&context,&info)==STATUS_SUCCESS &&
-        context,"capacity deferral blocked a foreground open");
-    Bytes bytes(expected.size());
-    ULONG received=0;
-    require(fs->Interface->Read(fs,context,bytes.data(),0,static_cast<ULONG>(bytes.size()),&received)==STATUS_SUCCESS &&
-        received==bytes.size() && bytes==expected,"capacity deferral changed foreground readback");
-    callback_cleanup_close(provider,context);
+    const auto foreground_read=[&] {
+      auto* fs=&provider.fs;
+      wchar_t name[]=L"\\keep";
+      PVOID context=nullptr;
+      FSP_FSCTL_FILE_INFO info{};
+      require(fs->Interface->Open(fs,name,FILE_NON_DIRECTORY_FILE|(1U<<24),FILE_READ_DATA,&context,&info)==STATUS_SUCCESS &&
+          context,"capacity deferral blocked a foreground open");
+      Bytes bytes(expected.size());
+      ULONG received=0;
+      require(fs->Interface->Read(fs,context,bytes.data(),0,static_cast<ULONG>(bytes.size()),&received)==STATUS_SUCCESS &&
+          received==bytes.size() && bytes==expected,"capacity deferral changed foreground readback");
+      callback_cleanup_close(provider,context);
+    };
+    foreground_read();
     if(assisted) {
       const auto writes=backing->bytes.calls,admissions=backing->admission_calls(),samples=backing->growth_samples();
+      std::promise<void> start_read;
+      auto ready=start_read.get_future();
+      auto waiting=std::async(std::launch::async,[&] {
+        require(ready.wait_for(std::chrono::seconds(2))==std::future_status::ready,"reaper quote did not sample the provider");
+        foreground_read();
+      });
+      bool queued=false;
+      backing->before_growth_sample=[&] {
+        start_read.set_value();
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+        while(!view->foreground_pending() && std::chrono::steady_clock::now()<deadline)std::this_thread::yield();
+        queued=view->foreground_pending();
+      };
+      WinFspMaintenanceResult deferred;
+      try {deferred=ask_for_reaper_quote();}
+      catch(...) {backing->before_growth_sample={};throw;}
+      backing->before_growth_sample={};
+      waiting.get();
+      require(queued && deferred.progress.phase==NativeMaintenancePhase::deferred &&
+          deferred.progress.deferral==NativeMaintenanceDeferral::foreground &&
+          deferred.dense_refused_append && deferred.dense_refused_append->minimum_retirement_bytes==2*kStoreCommitUnit &&
+          deferred.dense_reaper_backlog==NativeRetirementBacklog{1,0,1} &&
+          backing->bytes.calls==writes && backing->admission_calls()==admissions &&
+          backing->growth_samples()==samples+1 && view->snapshot().sequence()==before,
+          "reaper quote did not yield its unchecked inode to the waiting foreground read");
       const auto priced=ask_for_reaper_quote();
       require(priced.state==WinFspMaintenanceState::advanced &&
           priced.dense_provider_space && priced.dense_provider_space->provider_file_end==ceiling &&
           priced.dense_refused_append && priced.dense_refused_append->minimum_retirement_bytes==2*kStoreCommitUnit &&
           priced.dense_reaper_backlog==NativeRetirementBacklog{1,1,2} &&
           backing->bytes.calls==writes && backing->admission_calls()==admissions &&
-          backing->growth_samples()==samples+1 && view->snapshot().sequence()==before,
+          backing->growth_samples()==samples+2 && view->snapshot().sequence()==before,
           "reaper capacity quote changed the checkpoint or missed required work");
+      std::cout<<"winfsp_reaper_quote_foreground yielded=1 checked_inodes=0 followup_checked_inodes=1"
+          <<" backing_writes=0 provider_samples=2 foreground_exact=1\n";
       offer.maximum_retired_units=priced.dense_reaper_backlog->minimum_batches*
           (*priced.dense_refused_append->minimum_retirement_bytes/kStoreCommitUnit);
       const auto fences=backing->bytes.flushes;

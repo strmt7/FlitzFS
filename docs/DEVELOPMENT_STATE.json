@@ -129,6 +129,7 @@
   "cloud_checked_reaper_backlog": "docs/evidence/cloud-checked-reaper-backlog-2026-12-04.json",
   "cloud_owner_reaper_backlog": "docs/evidence/cloud-owner-reaper-backlog-2026-12-04.json",
   "cloud_winfsp_reaper_quote": "docs/evidence/cloud-winfsp-reaper-quote-2026-12-04.json",
+  "cloud_winfsp_reaper_yield": "docs/evidence/cloud-winfsp-reaper-yield-2026-12-04.json",
   "cloud_explorer_source_binding": "docs/evidence/cloud-explorer-source-binding-2026-12-04.json",
   "cloud_explorer_build_inputs": "docs/evidence/cloud-explorer-build-inputs-2026-12-04.json",
   "cloud_settled_tail_edit_locality": "docs/evidence/cloud-settled-tail-edit-locality-2026-12-04.json",

@@ -733,9 +733,13 @@ execution and mounted client behavior in the Windows hardware run.
    · [Serialized quote comparison](../evidence/cloud-owner-reaper-backlog-2026-12-04.json)
    The opted-in WinFsp observer now pairs the exact refused background
    append with the current provider ceiling and the checked backlog.
-   The 65-extent replay uses this quote to offer four units. Check the
-   same sizing in the SDK fixture, then collect quote time and callback
-   wait on the mounted multi-inode trace.
+   The exact hosted SDK test derived four units for the 65-extent queue
+   and funded both reaper turns inside the original EOF. The next
+   iteration lets the owner return a checked backlog prefix when a
+   foreground callback queues. Repeat the quote after the callback
+   drains and use the same source checkpoint when it remains current.
+   Collect quote time and callback wait on the mounted multi-inode
+   trace and distinguish full quotes from cooperative yields.
    [Reaper quote controls](../evidence/cloud-winfsp-reaper-quote-2026-12-04.json)
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral

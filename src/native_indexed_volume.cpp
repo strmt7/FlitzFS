@@ -2777,7 +2777,8 @@ IndexedInodeInput IndexedVolumeView::inode(std::uint64_t id) const {
   if(input.lifetime==IndexedLifetime::retiring)fail(Code::not_found,"indexed inode is retired");
   return input;
 }
-NativeRetirementBacklog IndexedVolumeView::retirement_backlog(std::size_t maximum_inodes) const {
+NativeRetirementBacklog IndexedVolumeView::retirement_backlog(
+    std::size_t maximum_inodes,const std::function<bool()>& should_yield) const {
   const auto queued=root_.retiring_inodes;
   NativeRetirementBacklog result{queued,0,queued};
   auto remaining=static_cast<std::size_t>((std::min)(queued,static_cast<std::uint64_t>(maximum_inodes)));
@@ -2792,7 +2793,9 @@ NativeRetirementBacklog IndexedVolumeView::retirement_backlog(std::size_t maximu
     catch(const std::runtime_error&){fail(Code::storage_failure,"indexed retirement marker read failed");}
   };
   while(remaining) {
-    const auto count=(std::min)(remaining,static_cast<std::size_t>(kStoreMaxObjects));
+    // A cooperative quote fetches only the next marker before the next yield point.
+    if(should_yield && should_yield())return result;
+    const auto count=should_yield?1:(std::min)(remaining,kStoreMaxObjects);
     const auto page=list(count);
     if(page.size()!=count)fail(Code::corrupt,"indexed retirement count exceeds its marker range");
     for(const auto& marker:page) {

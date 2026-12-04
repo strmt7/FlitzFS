@@ -225,11 +225,14 @@ An opted-in attachment can set `dense_reaper_backlog_inodes` alongside the
 run budget to quote a refused background reaper append. The quote binds
 the provider sample to the encoded plan at its refused checkpoint and
 estimates the remaining indexed batches. Each request limits the number
-of inspected inodes. The existing foreground and resource admission
-checks apply. A checkpoint change or a completed retirement offer
+of inspected inodes. If foreground I/O queues after the provider sample,
+the observer yields before the next inode and returns the checked
+prefix and a lower bound. The caller can request a fresh quote after the
+foreground turn. A checkpoint change or a completed retirement offer
 invalidates the quote. The caller can use it to size one explicit
 retirement turn and retry through ordinary inode reclamation.
-[Reaper quote controls](evidence/cloud-winfsp-reaper-quote-2026-12-04.json)
+[Reaper quote controls](evidence/cloud-winfsp-reaper-quote-2026-12-04.json) ·
+[Checked prefix and yield controls](evidence/cloud-winfsp-reaper-yield-2026-12-04.json)
 
 The SDK fixture compares two one-unit turns with one two-unit turn using
 the same durable seed. It releases a foreground read at the first directory

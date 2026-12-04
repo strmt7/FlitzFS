@@ -13,6 +13,7 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   bool truncate_qualified=true;
   std::optional<FlushDamage> flush_damage;
   std::function<void()> before_flush;
+  std::function<void()> before_growth_sample;
   std::uint64_t extent() const override {
     const std::lock_guard lock(mutex_);
     return bytes.extent();
@@ -63,6 +64,7 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   }
   std::optional<std::uint64_t> observe_growth_end(std::uint64_t expected) const override {
     const std::lock_guard lock(mutex_);
+    if(before_growth_sample)before_growth_sample();
     ++growth_samples_;
     if(expected!=bytes.extent() || bytes.capacity<expected)return {};
     return bytes.capacity;

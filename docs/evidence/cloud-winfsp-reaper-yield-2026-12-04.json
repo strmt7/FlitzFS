@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-04",
+  "base_commit": "2dcd2163a37afb5054ba8dd399531261de4dd820",
+  "candidate_source_git_blobs": {
+    "include/flitzfs/native_filesystem.hpp": "5253317f4fce4182226d91925b29bdc4e3d6ab28",
+    "include/flitzfs/native_session.hpp": "b89c34557335eb46b515ce2e3c641b1c320e1095",
+    "src/native_filesystem.cpp": "7c6e1def5ac9ba170997b0973a4116897bc959d6",
+    "src/native_indexed_volume.cpp": "95b9d26e4e4e29abfff51830f1d78003cdaf3a49",
+    "src/native_indexed_volume.hpp": "7e936bbc00e502b0d86e544c2698d6d7401d828b",
+    "src/native_session.cpp": "c7740548f5dbcd3ddbf627394d5379e829ff32f4",
+    "src/windows/winfsp_native.cpp": "0fc322063dc2b338aa9c31f041b576a562262ee0",
+    "tests/dense_file_fixture.hpp": "8cf2f49bf92229c4024cd517da2c693baff0a21b",
+    "tests/test_native_volume_file.cpp": "4f03d46aa5e9ba82f36e8f47cfd56643da56fc53",
+    "tests/test_winfsp_controller.cpp": "5178b4391e606698610f6019f1b10b7521d4f723"
+  },
+  "measurement": "Read-only quote over three queued inodes at 4 KiB and 64 KiB failure units. A poll before the checked root returns the cached count with zero reads. Yield after the first inode and compare with the separate one-inode quote. A fresh complete quote matches the uninterrupted count. Each arm keeps the same selected sequence and issues no writes, fences or growth admissions.",
+  "columns": [
+    "unit",
+    "large_first",
+    "interleaved",
+    "prefix_bytes",
+    "complete_bytes"
+  ],
+  "paired_read_bytes": [
+    [4096, 0, 0, 28189, 31953],
+    [4096, 0, 1, 28553, 31615],
+    [4096, 1, 0, 30183, 33947],
+    [4096, 1, 1, 30157, 33947],
+    [65536, 0, 0, 28189, 31953],
+    [65536, 0, 1, 28553, 31615],
+    [65536, 1, 0, 30183, 33947],
+    [65536, 1, 1, 30157, 33947]
+  ],
+  "windows_amd64_syntax": {
+    "toolchain": "LLVM-MinGW 20261202 and pinned WinFsp SDK headers",
+    "checked": [
+      "Changed WinFsp quote branch in its adapter class",
+      "Complete controlled WinFsp pressure fixture",
+      "src/native_indexed_volume.cpp",
+      "src/native_filesystem.cpp",
+      "src/native_session.cpp",
+      "tests/test_native_volume_file.cpp"
+    ]
+  },
+  "hosted_followup": "The exact cooperative Windows fixture queues a read-only Open during provider sampling. It requires a deferred prefix and successful foreground bytes, then an exact quote, funded reaper completion and independent restart. Await the matching hosted run.",
+  "previous_hosted_quote_receipt": "cloud-winfsp-reaper-quote-2026-12-04.json",
+  "linux_validation": {
+    "raw": {
+      "tests_passed": 5,
+      "ctest_log_sha256": "c22e734b2196bbde583d929bbb6de4323f8b44069d5f407b824122eb0261e21d",
+      "last_test_log_sha256": "aab7aff94ed99a910aa5404d8138b7aa603530ae6364425c854432fa6ea4d640"
+    },
+    "codecs": {
+      "tests_passed": 2,
+      "ctest_log_sha256": "418720e4d7a2ad9fab374574943f650dc64f739e123d54cd71ce7aec78358899",
+      "last_test_log_sha256": "b762703578a3c160ab57a80175e4e64539f59e30acd88d553adc98f03e32206f"
+    },
+    "asan_ubsan": {
+      "tests_passed": 2,
+      "ctest_log_sha256": "4b04e6ea8d81583b178eacc2d220665ecc1b89011827ae828a10db6c448b1d52",
+      "last_test_log_sha256": "db4336a1134fb6a1beb3b9f8c33ff939c09a3805b54c3f7ce81e2a8a6969b8cc"
+    }
+  }
+}

@@ -610,8 +610,15 @@ struct WinFspNativeWritable::Impl {
       result.dense_provider_space=session.observe_dense_provider_space();
       if(result.dense_provider_space)
         result.dense_refused_append=session.estimate_refused_dense_append(*demand,runs,result.dense_provider_space);
-      if(reaper && result.dense_refused_append && !foreground.load(std::memory_order_acquire))
-        result.dense_reaper_backlog=session.retirement_backlog(observed.dense_reaper_backlog_inodes);
+      if(reaper && result.dense_refused_append) {
+        const auto yield_to_foreground=[&]() noexcept {
+          if(!foreground.load(std::memory_order_acquire))return false;
+          result.progress.phase=Phase::deferred;
+          result.progress.deferral=Deferral::foreground;
+          return true;
+        };
+        result.dense_reaper_backlog=session.retirement_backlog(observed.dense_reaper_backlog_inodes,yield_to_foreground);
+      }
     }catch(const std::exception&) {
       // The observation can return without a complete forecast.
     }

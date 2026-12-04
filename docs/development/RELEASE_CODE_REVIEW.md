@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 169,663 lines with no pending
+coverage. The current inventory has 504 files and 169,742 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1703,6 +1703,16 @@ for the full product criteria.
 | [Refused reaper quote](../../src/windows/winfsp_native.cpp) | `7d63ef3658f0a5ba594ef95b6e91a29ec0c9974c` | 1–2,294 | Retain the typed plan until its checkpoint or offer changes and pair the provider quote with the checked queue size. |
 | [Reaper estimate receipt](../../src/windows/winfsp_native.hpp) | `ae982bcc96b5437e5748092e64809bfdd80d7ba6` | 1–291 | Include a checked backlog in the synchronous diagnostic result. |
 | [Quote-driven SDK funding case](../../tests/test_winfsp_controller.cpp) | `3554b322c6e3e6a8a86ac5042df27d2b09587d09` | 1–6,415 | Price the refused reaper before offering units. Verify zero I/O for unqualified observations and unchanged provider admission through the diagnostic turn. |
+| [Owner query poll](../../include/flitzfs/native_filesystem.hpp) | `5253317f4fce4182226d91925b29bdc4e3d6ab28` | 1–942 | Forward the cooperative budget to the serialized writer. |
+| [Backlog yield contract](../../include/flitzfs/native_session.hpp) | `b89c34557335eb46b515ce2e3c641b1c320e1095` | 1–974 | Keep the existing entry point and describe the checked lower bound and poll contract. |
+| [Cached backlog refusal](../../src/native_filesystem.cpp) | `7c6e1def5ac9ba170997b0973a4116897bc959d6` | 1–3,233 | Yield before touching the backing and keep the existing verified owner-query scope. |
+| [Cooperative reaper marker walk](../../src/native_indexed_volume.cpp) | `95b9d26e4e4e29abfff51830f1d78003cdaf3a49` | 1–3,784 | Poll before each cooperative marker fetch and return the checked prefix. |
+| [Scoped backlog query](../../src/native_indexed_volume.hpp) | `7e936bbc00e502b0d86e544c2698d6d7401d828b` | 1–365 | Keep the immutable diagnostic on the unpolled default path. |
+| [Cooperative owner session dispatch](../../src/native_session.cpp) | `c7740548f5dbcd3ddbf627394d5379e829ff32f4` | 1–2,440 | Preserve unavailable-state handling and the noncooperative entry point. |
+| [Yield a reaper quote to a queued callback](../../src/windows/winfsp_native.cpp) | `0fc322063dc2b338aa9c31f041b576a562262ee0` | 1–2,301 | Preserve the current refusal and provider sample while returning a foreground deferral. |
+| [Modeled growth sample boundary](../../tests/dense_file_fixture.hpp) | `8cf2f49bf92229c4024cd517da2c693baff0a21b` | 1–105 | Trigger a controlled foreground request while the idle controller holds the owner. |
+| [Backlog prefix replay](../../tests/test_native_volume_file.cpp) | `4f03d46aa5e9ba82f36e8f47cfd56643da56fc53` | 1–7,109 | Measure bytes when stopping before the first and second inodes then complete an exact read-only quote. |
+| [SDK foreground backlog control](../../tests/test_winfsp_controller.cpp) | `5178b4391e606698610f6019f1b10b7521d4f723` | 1–6,445 | Queue a real SDK Open and Read after the provider sample starts, then complete the quote and recover at the same ceiling. |
 
 ### Verification after review
 

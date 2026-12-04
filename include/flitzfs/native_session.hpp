@@ -864,6 +864,14 @@ class NativeFileSession final {
   /// @return The indexed backlog estimate, or an empty result when an indexed owner is unavailable.
   /// @throws NativeFsError If required metadata cannot be verified.
   std::optional<NativeRetirementBacklog> retirement_backlog(std::size_t maximum_inodes) const;
+  /// Estimate the backlog while yielding between checked inodes when requested.
+  /// @param[in] maximum_inodes Maximum queued inodes to inspect. Zero uses the cached count.
+  /// @param[in] should_yield Optional prompt, nonthrowing and nonreentrant poll before metadata reads and between
+  /// inodes. A true response requests a lower-bound result.
+  /// @return The checked prefix and a lower bound for the remaining batches, or an empty result without an indexed owner.
+  /// @throws NativeFsError If required metadata cannot be verified.
+  std::optional<NativeRetirementBacklog> retirement_backlog(
+      std::size_t maximum_inodes,const std::function<bool()>& should_yield) const;
   /// Reclaim one bounded prefix of a closed inode's indexed extents on the serialized owner.
   /// @return Whether one retirement transaction committed.
   /// @throws NativeFsError With limit if prepublication capacity prevents the step. The queued retirement remains retryable.
