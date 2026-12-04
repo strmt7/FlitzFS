@@ -1,8 +1,8 @@
-# Native automatic Cleanup metadata (experimental)
+# Native automatic Cleanup metadata
 
-This component advances the Windows-only write engine. It does not enable
-writable callbacks, mount a volume or create a driver/service. The existing
-WinFsp callback table remains read-only.
+The writable WinFsp adapter applies automatic metadata and deletion requests
+through the native session at Cleanup. The read-only adapter has its own
+callback table. The section below records the ABI used to build the bridge.
 
 ## Current primary source and callback contract
 
@@ -23,12 +23,10 @@ SetLastWriteTime (0x40) and SetChangeTime (0x80). FSD per-descriptor state
 determines the requested automatic effects. Cleanup is best effort during
 shutdown; the engine cannot promise a stamp for a callback never delivered.
 
-These sources justify the explicit requested-effects bridge. They do not
-qualify all Windows timestamp policy. In particular, actual Windows per-open
-SetFileTime -1/-2 suppression/restoration, cached/mapped writes and delivery
-during cancellation/shutdown require an isolated writable conformance fixture,
-run locally when host-safe or in a disposable VM when it could destabilize Windows.
-No new kernel implementation or Windows security rollback follows.
+Qualification covers the exact FSD effects exercised by each Windows fixture.
+Track per-open `SetFileTime` suppression and restoration, cached or mapped
+writes, and delivery during cancellation or shutdown against the selected
+client and WinFsp build. [Windows metadata coverage](WINDOWS_NATIVE_METADATA.md)
 
 ## One durable operation
 
@@ -65,27 +63,42 @@ remain owned through late paging reads/writes/truncates until Close; ordinary
 late data I/O preserves the tuple. Final Close retains its existing exclusive
 retirement rules. Earlier snapshots remain valid.
 
-Implicit trusted FSD effects do not require the separate explicit
-WRITE_ATTRIBUTES grant. This is not an ACL evaluator: the future adapter must
-authenticate contexts and supply actual trusted FSD flags. Explicit user
-SetBasicInfo continues to require its own metadata-write grant.
+Trusted FSD effects apply to the adapter's resolved open context independently
+of the explicit `WRITE_ATTRIBUTES` grant. Explicit user `SetBasicInfo` uses
+its metadata-write grant.
 
 ## Windows user-mode failure bridge
 
-src/windows/native_cleanup.cpp maps the selected SDK flags into the session.
-It samples GetSystemTimeAsFileTime exactly once when times are requested;
-archive-only work needs no clock. Tests can supply a bounded noexcept clock.
-Unknown flags and SetAllocationSize fence immediately before any clock or I/O.
-Allocation is deliberately unsupported until real allocation accounting exists.
+The bridge reads `GetSystemTimeAsFileTime` once when the flags request a
+timestamp. Archive-only work skips the clock. The original SDK entry rejects
+allocation flags. The writable adapter uses `dispatch_native_allocated_cleanup`
+to apply tracked reservation trimming and to coalesce access-time-only updates
+within one hour. Both entries reject unknown flags before clock or storage
+access. The allocated entry also rejects simultaneous trim and deletion.
 
-The noexcept bridge catches every engine exception and fences the owning
-session without releasing contexts, retrying I/O, retiring data or allowing
-subsequent operations. fence() itself performs no I/O. NativeCleanupOutcome
-distinguishes unsupported requests, clock rejection and engine failure.
-A future writable adapter MUST send this outcome to its supervisor and
-offline the volume outside the callback. It must never stop/join its own
-dispatcher inside Cleanup or mistake the vendor dispatcher's success for
-durable success. That supervisor/offline integration remains unfinished.
+`NativeCleanupOutcome` reports application, unsupported flags, clock rejection
+or engine failure. On engine failure the bridge fences the owning session before
+returning. The adapter marks the volume for offline handling, and the controller
+handles the dispatcher outside the callback. Windows still receives success
+from the vendor dispatcher for a delivered Cleanup. Durable state and the
+volume's offline result determine whether the requested effects were applied.
+[Allocated event bridge](NATIVE_ALLOCATED_EVENTS.md)
+
+### Capacity before Cleanup
+
+The data append and each later Cleanup can need independent physical space.
+At the same modeled 64 KiB failure unit and provider ceiling, retiring two,
+four or six allocation units funded a data write followed by zero, one or two
+metadata updates from separate open contexts. Every arm recovered the newly
+acknowledged bytes and the last published timestamp from the same ceiling.
+
+For a future admission policy, budget the effects of every live context that
+can still request a durable update. Bind the accounting to the selected image,
+allocation map and context lifetime, and reprice it after intervening commits
+or an image switch. Verify repeated writes on one context, overlapping contexts
+on an inode, different inodes, delete and trim requests, and writes that arrive
+after Cleanup. Compare first-attempt status, peak EOF, fences and independent
+recovery before enabling an automatic policy. [Capacity replay](BENCHMARK_PROTOCOL.md#measure-cleanup-allocation-at-a-full-provider-ceiling)
 
 ## Bounded qualification
 
@@ -146,6 +159,10 @@ The selected candidate's driver signature remained valid Microsoft WHCP;
 its provenance explicitly reports windows11_policy_qualified=false. These
 Server results add no client, writable-mount, live GPU or owner-PC permission.
 
-## Separate tracked-allocation event bridge
+## Tracked allocation evidence
 
-NATIVE_ALLOCATED_EVENTS.md adds cleanup_event and a separately selected, unwired SDK bridge for tracked native reservation trimming in the same metadata/unlink transaction. The historical metadata layout, cleanup overloads, strict original dispatch_native_cleanup allocation rejection and all old cases remain. Native reservations do not prove physical backing or complete Windows AllocationSize, so the read-only table stays unwired. New SDK lifecycle checks cover repeated owner release/handle counts, not all future leaks or Windows 11/kernel behavior.
+The allocated bridge applies tracked native reservation trimming in the same
+transaction as metadata. The SDK lifecycle checks measure repeated owner
+release and handle counts. Backing admission, physical allocation and Windows
+11 client behavior have separate qualification evidence.
+[Native allocated events](NATIVE_ALLOCATED_EVENTS.md)

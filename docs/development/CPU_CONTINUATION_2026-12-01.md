@@ -676,9 +676,13 @@ execution and mounted client behavior in the Windows hardware run.
    The CPU model priced six prepublication Cleanup refusals at one or two
    allocation units. It recovered each request at the original ceiling
    once those units retired. The WinFsp Cleanup callback returns void.
-   Price the metadata before dispatch in the mounted reserve experiment
-   and retain cases with several open contexts and later readers.
+   Two writable contexts on the same file owed separate updates. One
+   retirement funded the retried data write plus zero, one or two updates
+   at two, four or six units respectively in the 64 KiB control. Track
+   outstanding context-level obligations and compare a mounted reserve
+   with and without a later reader. Include deletion and allocation trim.
    [Cleanup capacity controls](../evidence/cloud-dense-cleanup-pressure-2026-12-04.json)
+   · [Two-context reserve](../evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json)
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh

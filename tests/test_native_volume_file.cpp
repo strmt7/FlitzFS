@@ -4143,6 +4143,96 @@ void dense_cleanup_provider_capacity() {
   }
 }
 
+void dense_write_and_cleanup_capacity() {
+  constexpr auto unit=kStoreCommitUnit;
+  constexpr std::uint64_t stamp=133700000000000011ULL;
+  constexpr std::string_view path="payload.bin";
+  const auto volume=id(90);
+  const auto security=native_security_fixture::descriptor();
+  const NativeVolumeRootMetadata root{{stamp,stamp,stamp,stamp,0x10},security};
+  for(const auto retired_units:{2U,4U,6U}) {
+    auto backing=std::make_shared<DenseTailRam>();
+    backing->bytes.failure_unit=unit;
+    auto session=NativeVolumeFile::create_dense(backing,backing->bytes.capacity,volume,id(1),limits,raw,
+        NativeDispositionPolicy::windows_global,root);
+    NativePreparedCreateOptions options;
+    options.access={true,true,false};
+    const auto first=session.create_prepared_storage(path,false,{stamp,stamp,stamp,stamp,0x20},security,0,options).handle;
+    session.adopt_prepared(first);
+    const auto second=session.open(path,{true,true,false});
+    const auto write=[&](const NativeFileHandle& handle,std::uint64_t offset,std::span<const std::byte> bytes) {
+      require(session.write(handle,offset,bytes).bytes==bytes.size(),"combined reserve write was incomplete");
+      session.flush(handle);
+    };
+    for(unsigned edit=221;edit<233;++edit)write(first,0,data(8192,edit));
+    auto retained=std::optional{session.snapshot()};
+    auto expected=data(8192,232);
+    const auto primer=data(4096,233);
+    write(second,4096,primer);
+    require(retained->read(path,0,8192)==expected,"combined reserve primer changed the earlier reader");
+    std::ranges::copy(primer,expected.begin()+4096);
+    const auto ceiling=backing->extent();
+    backing->bytes.capacity=ceiling;
+    const auto input=data(4096,234);
+    const auto refused=[&](auto operation) -> std::optional<PagedStoreAppendDemand> {
+      const auto before=session.snapshot().sequence();
+      const auto calls=backing->bytes.calls;
+      try {
+        operation();
+        return {};
+      } catch(const NativeFsError& error) {
+        require(error.code()==NativeFsErrorCode::limit && error.append_demand() && !error.append_shortfall_bytes() &&
+            !session.poisoned() && backing->bytes.calls==calls && session.snapshot().sequence()==before,
+            "combined reserve refusal changed an acknowledged checkpoint or hit the wrong limit");
+        return error.append_demand();
+      }
+    };
+    const auto demand=refused([&]{write(first,0,input);});
+    const auto provider=session.observe_dense_provider_space();
+    const auto quote=demand?session.estimate_refused_dense_append(*demand,64,provider):std::nullopt;
+    require(provider && provider->provider_file_end==ceiling && quote && quote->minimum_retirement_bytes==2*unit,
+        "combined reserve did not start with the same two-unit data shortfall");
+    retained.reset();
+    NativeDenseInteriorScan scan;
+    const auto fences=backing->bytes.flushes;
+    const auto retirement=session.advance_dense_interior_retirement(scan,4096,256,{},retired_units);
+    const auto repriced=session.estimate_refused_dense_append(*demand,64,provider);
+    require(retirement.progress==NativeDenseInteriorRetirementProgress::complete &&
+        retirement.retired_mapped_bytes==retired_units*unit && backing->bytes.flushes==fences+2 &&
+        repriced && repriced->minimum_retirement_bytes==0,"combined reserve did not make the quoted data append fit");
+    write(first,0,input);
+    std::ranges::copy(input,expected.begin());
+    const auto after_data=session.snapshot();
+    const auto inode=after_data.stat(path).inode;
+    unsigned completed=0;
+    std::uint64_t remaining=0;
+    for(const auto handle:{first,second}) {
+      const NativeCleanupMetadata metadata{stamp+31+completed,true,false,true,true};
+      if(const auto cleanup=refused([&]{session.cleanup(handle,false,metadata);})) {
+        const auto next=session.estimate_refused_dense_append(*cleanup,64,provider);
+        require(next && next->minimum_retirement_bytes==2*unit,"combined reserve lost a Cleanup shortfall");
+        remaining=*next->minimum_retirement_bytes;
+        break;
+      }
+      session.close(handle);
+      ++completed;
+    }
+    require(completed==(retired_units-2)/2 && remaining==(retired_units==6?0:2*unit),
+        "combined reserve did not fund the expected number of closes");
+    const auto recovered=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),volume);
+    const auto& view=recovered.filesystem();
+    view.verify_all();
+    const auto current=view.basic_metadata(inode),older=after_data.basic_metadata(inode);
+    const auto expected_stamp=completed?stamp+30+completed:stamp;
+    require(current && older && current->last_write_time==expected_stamp && current->change_time==expected_stamp &&
+        older->last_write_time==stamp && older->change_time==stamp && view.read(path,0,8192)==expected &&
+        after_data.read(path,0,8192)==expected && backing->extent()==ceiling &&
+        view.sequence()==after_data.sequence()+completed,"combined reserve recovery changed acknowledged data or times");
+    std::cout<<"dense_write_cleanup_reserve retired_units="<<retired_units<<" ceiling="<<ceiling
+        <<" cleanups="<<completed<<" remaining_cleanup_bytes="<<remaining<<" exact=1\n";
+  }
+}
+
 void dense_reclaim_growth_forecast() {
   struct Case {
     const char* name;
@@ -6424,6 +6514,7 @@ int main(int argc,char** argv){
       dense_reclaim_growth_history();
       dense_automatic_refusal_estimate();
       dense_cleanup_provider_capacity();
+      dense_write_and_cleanup_capacity();
       dense_reclaim_growth_forecast();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";

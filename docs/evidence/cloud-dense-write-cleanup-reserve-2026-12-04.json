@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "69220b6288a7f782176a5a8e3e3fbab68d9052da",
+  "candidate_source_git_blobs": {
+    "tests/test_native_volume_file.cpp": "7d703195a47cb46dd638cd331cdc93f86398d1c8"
+  },
+  "command": "flitzfs_native_volume_file_tests --dense-session",
+  "method": "Run matched fixed-length writes. Hold an earlier reader across a flushed 4 KiB primer from the second writable context. Cap the provider at EOF and price the same refused 4 KiB write from the first context. Release the reader and run one retirement before retrying the write. Close both contexts in order with distinct automatic timestamps, or stop at the first refused Cleanup. Independently inspect durable bytes, timestamps and the selected sequence under the original ceiling.",
+  "failure_unit_bytes": 65536,
+  "provider_ceiling_bytes": 2883584,
+  "initial_data_shortfall_bytes": 131072,
+  "columns": ["retired_units", "retirement_fences", "successful_data_retries", "successful_cleanups", "remaining_cleanup_bytes"],
+  "rows": [
+    [2, 2, 1, 0, 131072],
+    [4, 2, 1, 1, 131072],
+    [6, 2, 1, 2, 0]
+  ],
+  "report_sha256": "819b6adb7a83ee3bb321c51275206e53a8abeda313380b6b25532514df102412",
+  "validation": {
+    "independent_exact_recoveries": 3,
+    "matched_dense_session_and_interruption_cases_per_build": 2,
+    "raw_codec_and_asan_ubsan_reports_match": true,
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202."
+  },
+  "scope": "The measured reserve applies to two non-deleting contexts on one inode in a bounded RAM model. The result motivates context-level accounting before operations acknowledge work. The installed WinFsp reserve, other metadata shapes, and a default scheduling rule need separate evidence."
+}

@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 168,413 lines with no pending
+coverage. The current inventory has 504 files and 168,504 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1656,6 +1656,7 @@ for the full product criteria.
 | File | Git blob | Lines | Review |
 | --- | --- | ---: | --- |
 | [Cleanup capacity controls](../../tests/test_native_volume_file.cpp) | `fc0e21d603ee5e6df7be901aa925601e7caf76d5` | 1–6,573 | Verify exact metadata admission, two-fence retirement and independent recovery under the same ceiling across four append alignments and both failure units. |
+| [Combined write and Cleanup reserve](../../tests/test_native_volume_file.cpp) | `7d703195a47cb46dd638cd331cdc93f86398d1c8` | 1–6,664 | Replay one acknowledged write and two separate Cleanup obligations under a fixed provider ceiling. Compare exact recovery after one retirement of two, four or six units. |
 
 ### Verification after review
 

@@ -1962,6 +1962,14 @@ units through two fences, every retry kept the original ceiling and
 recovered the requested metadata and file contents independently.
 [Cleanup capacity controls](evidence/cloud-dense-cleanup-pressure-2026-12-04.json)
 
+The two-context control caps the 64 KiB provider after a flushed primer
+from a second writable handle. A single early retirement of two, four or
+six units lets the same 4 KiB data retry succeed in every arm. The arms can
+then publish zero, one or two Cleanup updates, respectively. The first
+unfunded update leaves the acknowledged data and prior timestamp intact.
+Independent recovery verifies both effects at the original ceiling.
+[Combined write and close capacity controls](evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json)
+
 ### Compare pressure signals for proactive retirement
 
 Replay the pressure-retry time series. Train the maximum allocated slots

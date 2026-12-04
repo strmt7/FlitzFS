@@ -584,9 +584,16 @@ reserve check and admitted end to the exact SDK write. A separate Win32
 client checks WriteFile, FlushFileBuffers and mounted readback. The
 supervisor then checks final EOF and independently reopens the image on
 CPU. This checkpoint compiles the probe and replays its geometry on RAM.
-Run the successful case on the installed guest before timing or adding
-matched refusal and retry cases.
-[Mounted admission probe and calibration](evidence/cloud-mounted-dense-admission-2026-12-04.json)
+The matched mounted pressure fixture holds an earlier reader across a
+flushed primer, then compares pinned, one-unit and two-unit retirement at
+one ceiling. Its write-only measurement restores ordinary headroom for
+Cleanup. In the CPU replay a single retirement of two, four or six units
+funded the retried write and zero, one or two Cleanup updates at the same
+ceiling. Qualify the combined reserve on installed backing and account for
+each live context before enabling default pressure recovery.
+[Mounted admission probe](evidence/cloud-mounted-dense-admission-2026-12-04.json) ·
+[Matched pressure fixture](evidence/cloud-mounted-retirement-pressure-2026-12-04.json) ·
+[Two-context reserve](evidence/cloud-dense-write-cleanup-reserve-2026-12-04.json)
 
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
