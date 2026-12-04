@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 169,263 lines with no pending
+coverage. The current inventory has 504 files and 169,273 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1681,6 +1681,7 @@ for the full product criteria.
 | [Exact checkout binding during staging](../../tools/ci/stage_volume_app.py) | `449771bdd1950e53ead5506de26851cfb78ccb7c` | 1–160 | Resolve the Git root, check tracked bytes before staging, and record the commit and tree. |
 | [Explorer bundle requalification](../../tools/ci/check_explorer_app.py) | `e9ccae774069609be1a72fab0edf19ca553a0ccb` | 1–185 | Reconcile the manifest with the checkout, exact executables, actual helper imports and pinned WinFsp image. |
 | [Source-binding controls](../../tools/ci/test_stage_volume_app.py) | `d88077cbf6d1a14a409f50e8e89aa7d36e3dc080` | 1–151 | Exercise clean and modified Git checkouts, fallback staging, altered imports and exact companion bytes. |
+| [Writable seed for the reaper fixture](../../tests/test_winfsp_controller.cpp) | `a50ee9d1457a59350b6736bb0870b1e2e07ba4cc` | 1–6,385 | Supply ordinary persisted file allocation at creation and verify the surviving inode before writable WinFsp admission. |
 
 ### Verification after review
 

@@ -1606,13 +1606,16 @@ void background_inode_retirement_pressure() {
   const auto room=seed->bytes.capacity;
   {
     auto owner=NativeVolumeFile::create_dense(seed,room,volume,id(1),limits,raw,NativeDispositionPolicy::windows_global,root);
-    owner.create_entry("retired",false,basic,security);
-    owner.create_entry("keep",false,basic,security);
-    const auto retired=owner.open("retired",{true,true,true});
+    NativePreparedCreateOptions options;
+    options.access={true,true,true};
+    const auto retired=owner.create_prepared_storage("retired",false,basic,security,0,options).handle;
+    owner.adopt_prepared(retired);
+    options.access={true,true,false};
+    const auto keep=owner.create_prepared_storage("keep",false,basic,security,0,options).handle;
+    owner.adopt_prepared(keep);
     for(unsigned block=0;block<blocks;++block)
       require(owner.write(retired,std::uint64_t(block)*kNativeExtentBytes,data(17,block)).bytes==17,
           "retirement pressure seed lost an extent");
-    const auto keep=owner.open("keep",{true,true,false});
     require(owner.write(keep,0,expected).bytes==expected.size(),"retirement pressure seed lost the control file");
     owner.flush(keep);
     owner.cleanup(keep,false);
@@ -1621,6 +1624,13 @@ void background_inode_retirement_pressure() {
     owner.cleanup(retired,true);
     owner.close(retired);
     require(owner.retirement_pending(),"retirement pressure fixture did not queue background inode reaping");
+  }
+  {
+    const auto persisted=NativeVolumeFile::inspect(DenseTailRam::replay(*seed),volume);
+    const auto& selected=persisted.filesystem();
+    const auto keep=selected.allocation_info(selected.stat("keep").inode);
+    require(keep.reserved_bytes==kNativeAllocationUnit && keep.info.basic==basic &&
+        keep.info.logical_bytes==expected.size(),"retained fixture file lacks writable restart metadata");
   }
   for(const bool assisted:{false,true}) {
     const auto backing=DenseTailRam::replay(*seed);

@@ -701,6 +701,11 @@ execution and mounted client behavior in the Windows hardware run.
    a capacity deferral. Keep a foreground read between the refused and
    admitted reaper turns, and check the published inode counters after
    the provider can admit the remaining work.
+   The initial hosted adapter fixture stopped at writable restart because
+   its surviving file lacked allocation metadata. The corrected fixture
+   creates both files with the ordinary Windows allocation contract and
+   checks the persisted FileInfo inputs before restart. Run both funding
+   paths on the supported Windows build.
    A single explicit interior offer can now precede a retry at the same
    refused checkpoint. The 65-extent CPU holdout required two units per
    batch. Four units funded both commits under the original ceiling.

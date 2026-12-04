@@ -89,7 +89,19 @@
     "method": "Queue a 65-extent retired inode, close and reopen writable, and cap the dense provider at EOF. Check that a prepublication provider refusal preserves the selected sequence and makes no backing writes. Allow foreground I/O during the capacity deferral, restore provider room and drain the queued inode in two turns. Independently reopen the surviving file.",
     "portable_provider_ceiling_bytes": 10354688,
     "raw_and_asan_ubsan_report_sha256": "867e50b63e6f624ebb06619ae8f8fe7259645d0b1bd8bcabb9c699acf16f06c3",
-    "local_scope": "The native storage calibration exercised the retry and the exact surviving state. LLVM-MinGW checked the extracted changed branch, fixture and shared SDK setup. The whole translation units require the supported Windows standard library. Hosted runtime qualification is pending."
+    "local_scope": "The native storage calibration exercised the retry and the exact surviving state. LLVM-MinGW checked the extracted changed branch, fixture and shared SDK setup. The whole translation units require the supported Windows standard library.",
+    "hosted_reopen_failure": {
+      "commit": "a71d91b791a9701268e71b4f4bc8004886229fb5",
+      "workflow_run_id": 47413954990,
+      "job_id": 145324617885,
+      "artifact_id": 15883809266,
+      "archive_sha256": "6669a9ec320f3eaef1cc66efa98655ffd2d30e8ec33fc881ed463554c3ea00c2",
+      "ctest_log_sha256": "bdcc8ef34fee38e7dcfb4bf2977b6f196b6c884e1eaa4e37f2aeac59dc13f048",
+      "native_ctest_passed": 258,
+      "native_ctest_total": 259,
+      "failed_case": "bounded_winfsp_volume_file",
+      "failed_boundary": "Writable restart refused the fixture's FileInfo/reservation after 182 checks and before any reaper pressure turn. Both earlier Cleanup pressure arms still passed."
+    }
   },
   "background_retirement_at_original_ceiling": {
     "base_commit": "e9e176a235fb51f34167156fc7bbdea4a4aea0e0",
@@ -106,6 +118,17 @@
     "two_unit_report_sha256": "8fa0d564a5735ee4a20f8659c2a231eaf93926c4ed9cafed93adc1628bb74934",
     "four_unit_raw_and_asan_ubsan_report_sha256": "ebbc1da44e8b7a24f7e183e7e0ff4004a05af6ac945d2299b40b5c59dd985473",
     "local_scope": "The four-unit native replay verified the settled checkpoint and exact surviving file at the unchanged ceiling. The extracted Windows fixture compiled with the SDK and LLVM-MinGW. The supported Windows build and fixture execution are pending."
+  },
+  "qualified_reaper_fixture": {
+    "source_parent": "5e2904772b5d5cf84609365727515adaad211845",
+    "candidate_test_git_blob": "a50ee9d1457a59350b6736bb0870b1e2e07ba4cc",
+    "method": "Create the fixture files with explicit zero reservations and then adopt their contexts. Verify the surviving file has a 4,096-byte reservation, the original basic metadata and all 31 data bytes at the retired owner's checkpoint.",
+    "original_seed_missing_reservation_report_sha256": "2c6ce678c4f94198040a184d9a9dc81c51b3222d190ffde079862a2d9495e95b",
+    "qualified_seed_raw_and_asan_ubsan_report_sha256": "ebbc1da44e8b7a24f7e183e7e0ff4004a05af6ac945d2299b40b5c59dd985473",
+    "qualified_seed_provider_ceiling_bytes": 10354688,
+    "retirement_bytes": 262144,
+    "completed_reaper_batches": 2,
+    "windows_local_validation": "LLVM-MinGW verified the exact changed fixture with the pinned user-mode SDK. Hosted execution remains pending."
   },
   "exact_linux_checkpoint": {
     "commit": "f9e471c4efef92326c306d7507479d14016d260a",
