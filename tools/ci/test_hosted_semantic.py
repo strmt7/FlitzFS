@@ -167,6 +167,63 @@ print(json.dumps([selected, json.loads(observed)]))
             self.assertEqual((root/"daemon-failure-tail.log").read_bytes(),diagnostic[-64*1024:])
             self.assertFalse((root/"routing-receipt.json").exists())
 
+    def test_partial_index_retries_once_after_confirmed_task_refusal_and_daemon_stop(self):
+        partial=b"Indexing: 31 files listed | 29 added, error: 2\nIndex stats:\n  Chunks: 2130\n"
+        complete=b"Indexing: 31 files listed | 2 added, 29 unchanged, error: 0\nIndex stats:\n  Chunks: 2283\n"
+        cases=(
+            ("recovered",3,10,b"Daemon stopped.\n",complete,["index","daemon","index","search","search","daemon"],None),
+            ("partial again",3,10,b"Daemon stopped.\n",partial,["index","daemon","index","daemon"],"successful chunks"),
+            ("stop unconfirmed",3,10,b"Unconfirmed\n",complete,["index","daemon","daemon"],"retirement unconfirmed"),
+            ("unchanged counter",3,3,b"Daemon stopped.\n",complete,["index","daemon"],"successful chunks"),
+            ("missing baseline",None,10,b"Daemon stopped.\n",complete,["index","daemon"],"successful chunks"),
+        )
+        for label,before,after,stop,second,expected,failure in cases:
+            with self.subTest(case=label),tempfile.TemporaryDirectory(
+                    prefix="flitzfs-semantic-retry-",dir=os.environ["RUNNER_TEMP"]) as raw:
+                root=Path(raw)
+                provider=self.route_fixture(root)
+                provider.commit=provider.workflow_commit="1"*40
+                provider.commands=[]
+                group=root/"cgroup"
+                group.mkdir()
+                events=group/"pids.events"
+                if before is not None:
+                    events.write_text(f"max {before}\n",encoding="ascii")
+                (root/"runtime/daemon.log").write_bytes(b"first attempt could not start a thread\n")
+                response=subject.encoded(dict(success=True,results=[dict(file_path="source.cpp",start_line=1,
+                    end_line=1,score=0.75,content="int source=1;")]))
+                calls=[]
+
+                def run(args,seconds,cwd,**options):
+                    self.assertEqual(cwd,root/"mirror")
+                    calls.append(args[1])
+                    if args[1]=="index":
+                        if calls.count("index")==1:
+                            events.write_text(f"max {after}\n",encoding="ascii")
+                            return partial
+                        return second
+                    if args[1]=="search":
+                        return response
+                    return stop
+
+                provider.run=run
+                with redirect_stdout(io.StringIO()),redirect_stderr(io.StringIO()):
+                    if failure:
+                        with self.assertRaisesRegex(RuntimeError,failure):
+                            provider.route("fixture-model","maintenance",group=group)
+                    else:
+                        provider.route("fixture-model","maintenance",group=group)
+                self.assertEqual(calls,expected)
+                self.assertEqual((root/"routing-receipt.json").exists(),failure is None)
+                self.assertEqual((root/"search-0.json").exists(),failure is None)
+                if before is not None and after>before:
+                    trigger=json.loads((root/"index-retry-trigger.json").read_bytes())
+                    self.assertEqual(trigger,dict(task_refusals_before=before,task_refusals_after=after,
+                        partial_errors=2,partial_chunks=2130))
+                    self.assertEqual((root/"daemon-index-retry-tail.log").read_bytes(),
+                        b"first attempt could not start a thread\n")
+                else:
+                    self.assertFalse((root/"index-retry-trigger.json").exists())
 
     def test_search_requires_nonempty_content_within_the_reported_lines(self):
         source=b"int source=1;\nint other=2;\n"

@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 164,259 lines with no pending
+coverage. The current inventory has 503 files and 164,353 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1395,6 +1395,13 @@ for the full product criteria.
 | [Resumable inspection contract](../../src/paged_physical_inspection.hpp) | `c8e6cc9c690a5960dd6bfb7298729726b2b59083` | 1–108 | Define continuation ownership, progress, visitor limits and discard behavior for partial ranges. |
 | [Paired metadata continuation](../../src/paged_store.cpp) | `152e6c075edc2056b4d623e0e2a1a8ae65dac886` | 1–3,931 | Keep the decoded path and partial replica segment, check exact source and weak ownership per turn and recheck both roots at completion. |
 | [Cursor bounds and lifecycle fixtures](../../tests/test_mirrored_payloads.cpp) | `216f1be6f9f9d7b3648c1b4e77a48d81eee1cad7` | 1–1,251 | Compare ordered range parity, page reads and work with one-shot traversal, then exercise pins, stale publications, root damage and replacement writers. |
+
+### Hosted semantic task recovery
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Retry a partial semantic index](../../tools/ci/hosted_semantic.py) | `621aadecdd44c78104bf0616981e92ecfbc5cfed` | 1–627 | Require new task refusals, retain the first failure, confirm private daemon retirement and apply the existing complete-index and source checks. |
+| [Semantic index recovery controls](../../tools/ci/test_hosted_semantic.py) | `61778df16cbe6a07653fa34a10684831e74535b8` | 1–485 | Exercise recovery, repeat failure, missing or unchanged counters and unconfirmed retirement before allowing searches. |
 
 ### Verification after review
 

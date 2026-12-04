@@ -152,6 +152,18 @@ def cgroup_usage(group):
     return usage
 
 
+def task_refusals(group):
+    """Return this run's task-limit refusal count when the kernel reports it."""
+    if group is None:
+        return None
+    try:
+        counters=(group/"pids.events").read_text(encoding="ascii")
+    except OSError:
+        return None
+    observed=re.search(r"^max[ \t]+([0-9]+)$",counters,re.MULTILINE)
+    return int(observed.group(1)) if observed else None
+
+
 class Provider:
     def __init__(self,root,repo,provider_cpus,repository="strmt7/FlitzFS",commit=None):
         self.repository=repository;self.commit=os.environ["GITHUB_SHA"] if commit is None else commit
@@ -468,7 +480,47 @@ class Provider:
             require({item["path"] for item in entries}==paths,"curated semantic inventory is incomplete")
         require(0<len(entries)<=512 and sum(x["bytes"] for x in entries)<=16*MIB,"source inventory budget")
         return entries
-    def route(self,revision,query_group="filesystem"):
+    def retain_daemon_tail(self,name):
+        """Preserve the latest 64 KiB of the private daemon log."""
+        try:
+            with (self.root/"runtime/daemon.log").open("rb") as diagnostic:
+                limit=64*1024
+                end=diagnostic.seek(0,os.SEEK_END)
+                diagnostic.seek(max(0,end-limit))
+                with (self.root/name).open("xb") as retained:
+                    retained.write(diagnostic.read(limit))
+        except FileNotFoundError:
+            pass
+        except OSError as error:
+            print(f"semantic daemon diagnostic unavailable: {error}",file=sys.stderr,flush=True)
+
+    def stop_daemon(self):
+        """Confirm retirement of the private daemon through its CLI."""
+        stopped=self.run([self.ccc,"daemon","stop"],30,self.root/"mirror").strip()
+        require(stopped in (b"Daemon stopped.",b"Daemon is not running."),"semantic daemon retirement unconfirmed")
+
+    def index_sources(self,group):
+        """Build a complete private index with one retry for confirmed task pressure."""
+        def attempt():
+            indexed=self.run([self.ccc,"index"],360,self.root/"mirror").decode("utf-8","replace")
+            print(indexed[-2200:],flush=True)
+            errors=re.search(r"error:\s*([0-9]+)(?:\D|$)",indexed)
+            chunks=re.search(r"Chunks:\s*([0-9]+)",indexed)
+            return (int(errors.group(1)) if errors else None,int(chunks.group(1)) if chunks else 0)
+
+        before=task_refusals(group)
+        errors,chunks=attempt()
+        if errors and chunks:
+            after=task_refusals(group)
+            if before is not None and after is not None and after>before:
+                self.retain_daemon_tail("daemon-index-retry-tail.log")
+                save(self.root/"index-retry-trigger.json",dict(task_refusals_before=before,task_refusals_after=after,
+                    partial_errors=errors,partial_chunks=chunks))
+                self.stop_daemon()
+                errors,chunks=attempt()
+        require(errors==0 and chunks>0,"index did not report successful chunks")
+
+    def route(self,revision,query_group="filesystem",*,group=None):
         require(query_group in QUERY_GROUPS,"unreviewed semantic query group")
         expected=HIPCOMP_REPOSITORY if query_group=="hipcomp" else \
             FLITZZIP_REPOSITORY if query_group=="flitzzip-documentation" else "strmt7/FlitzFS"
@@ -496,10 +548,7 @@ class Provider:
         by_path={entry["path"]:entry for entry in entries};receipts=[]
         completed=False
         try:
-            indexed=self.run([self.ccc,"index"],360,self.root/"mirror").decode("utf-8","replace")
-            print(indexed[-2200:],flush=True)
-            require(re.search(r"error:\s*0(?:\D|$)",indexed) is not None and
-                re.search(r"Chunks:\s*[1-9][0-9]*",indexed) is not None,"index did not report successful chunks")
+            self.index_sources(group)
             for index,query in enumerate(queries):
                 raw=self.run([self.ccc,"search","--limit","5","--json",query],120,self.root/"mirror",json_output=True)
                 require(len(raw)<=2*MIB,"semantic response budget")
@@ -536,24 +585,12 @@ class Provider:
             completed=True
         finally:
             try:
-                stopped=self.run([self.ccc,"daemon","stop"],30,self.root/"mirror").strip()
-                require(stopped in (b"Daemon stopped.",b"Daemon is not running."),
-                    "semantic daemon retirement unconfirmed")
+                self.stop_daemon()
             except Exception as error:
                 if completed:raise
                 print(f"semantic daemon cleanup failed: {error}",file=sys.stderr,flush=True)
             if not completed:
-                try:
-                    with (self.root/"runtime/daemon.log").open("rb") as diagnostic:
-                        limit=64*1024
-                        end=diagnostic.seek(0,os.SEEK_END)
-                        diagnostic.seek(max(0,end-limit))
-                        with (self.root/"daemon-failure-tail.log").open("xb") as retained:
-                            retained.write(diagnostic.read(limit))
-                except FileNotFoundError:
-                    pass
-                except OSError as error:
-                    print(f"semantic daemon diagnostic unavailable: {error}",file=sys.stderr,flush=True)
+                self.retain_daemon_tail("daemon-failure-tail.log")
         save(self.root/"routing-receipt.json",dict(experimental=True,commit=self.commit,
             repository=self.repository,workflow_commit=self.workflow_commit,source_sha256=binding,source_files=len(entries),config_sha256=config_digest,
             provider_version=VERSION,model_revision=revision,query_group=query_group,actual_searches=len(receipts),cpu_only=True,
@@ -580,7 +617,7 @@ def main():
         provider.candidate_notices()
         provider.provision()
         revision=provider.model()
-        provider.route(revision,args.query_group)
+        provider.route(revision,args.query_group,group=group)
     finally:
         try:
             save(root/"resource-use.json",cgroup_usage(group))

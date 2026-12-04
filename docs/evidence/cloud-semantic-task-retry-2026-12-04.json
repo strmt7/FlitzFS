@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "775ea67857eecee719ac85a5b3934e70c85bd6e9",
+  "candidate_source_git_blobs": {
+    "tools/ci/hosted_semantic.py": "621aadecdd44c78104bf0616981e92ecfbc5cfed",
+    "tools/ci/test_hosted_semantic.py": "61778df16cbe6a07653fa34a10684831e74535b8"
+  },
+  "observed_hosted_failure": {
+    "commit": "cf41c80326f989e5f72a6cb8567db10abf365e98",
+    "run": 47327846778,
+    "job": 145023521358,
+    "artifact_id": 15839210275,
+    "artifact_sha256": "ca5800739c98b9fd80e73204824a7c8ecd11a8fe9ae3b7881a142f8240708749",
+    "daemon_log_tail_sha256": "39893d813453deb086ebeeff5dbdddd24948e69bddf6a922204ea82d3766c5c1",
+    "index_output_sha256": "86333d0f7ab082f31aee8ef8e4d7f685d334b01e006a4e26e33feda0b935198c",
+    "resource_limits": {
+      "cpu_quota": [
+        200000,
+        100000
+      ],
+      "memory_bytes": 3221225472,
+      "swap_bytes": 0,
+      "tasks": 256
+    },
+    "resource_use": {
+      "memory.events": "low 0\nhigh 0\nmax 724\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "memory.peak": "3221225472",
+      "pids.events": "max 10",
+      "pids.peak": "256"
+    },
+    "listed_files": 31,
+    "added_files": 29,
+    "reported_errors": 2,
+    "successful_chunks": 2130,
+    "failure_mode": "Python source file reader could not start a thread as the cgroup reached its task limit."
+  },
+  "recovery": "Keep successful work in the private index. Confirm daemon retirement and retry once when the source-bound index reports partial progress and the kernel reports new task refusals. Publish searches only after a complete status.",
+  "validation": {
+    "local_python": "Python 3.12.14",
+    "tests_passed": 33,
+    "modeled_cases": [
+      "successful retry",
+      "second partial index",
+      "unconfirmed daemon stop",
+      "unchanged counter",
+      "missing baseline"
+    ]
+  },
+  "scope": "The hosted failure is observed on the named artifact. Retry behavior is exercised by local command and cgroup fixtures."
+}

@@ -14,7 +14,7 @@ source excerpt checks in the cloud.
 [Provider lock](../tools/cocoindex-code-lock.json) ·
 [Provider evidence](evidence/cloud-dependency-validation-2026-11-30.json)
 
-hosted_semantic.py provisions the official CocoIndex Code 0.2.43 wheel with exact
+`hosted_semantic.py` provisions the official CocoIndex Code 0.2.44 wheel with exact
 size/SHA-256 verification into a fresh private venv. Native pip resolver reports
 select compatible binary wheels; each selected wheel is separately downloaded,
 hashed and inspected before an offline hash-required installation. CPU Torch is
@@ -57,6 +57,15 @@ also has an explicit deadline. A fresh output below RUNNER_TEMP is required with
 20,000 entries, all wheels together 100,000, a member at most 1 GiB, and no
 traversal/link/special entries. Model data totals at most 256 MiB/24 files.
 Failures preserve native diagnostics and stop dependent routing.
+
+A partial index with successful chunks can retry once when the same
+service reports new task-limit refusals in `pids.events`. The recovery
+keeps the first attempt's command receipt, daemon log tail and refusal
+counts. It confirms daemon retirement before reopening the same private
+index under the existing limits. Queries start after the index reports
+zero errors and a positive chunk count. A failed retry keeps its own
+diagnostic and produces no routing receipt.
+[Task-pressure recovery evidence](evidence/cloud-semantic-task-retry-2026-12-04.json)
 
 No wheel, model, venv or index database is published. Only bounded native
 resolver/download/model/source/search receipts and logs are retained. All
