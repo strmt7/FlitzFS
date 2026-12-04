@@ -637,6 +637,10 @@ execution and mounted client behavior in the Windows hardware run.
    retirement arms held the same modeled file extent and retired the same
    capacity. Preserve the refusal while an earlier snapshot is alive, and
    compare the write and read distributions under independently timed demand.
+   Include per-write and two-write opportunities at the same retired
+   capacity. Compare backing reads, fences and peak EOF at each failure
+   unit. Use the existing headroom observation to price any larger batch
+   with the same acknowledged operation stream and an independent reopen.
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh
@@ -646,7 +650,8 @@ execution and mounted client behavior in the Windows hardware run.
    [Mixed replay source and local checks](../evidence/cloud-mounted-retirement-mixed-2026-12-04.json) ·
    [Foreground deferral controls](../evidence/cloud-mounted-retirement-foreground-deferral-2026-12-04.json) ·
    [Aligned write controls](../evidence/cloud-mounted-retirement-aligned-write-2026-12-04.json) ·
-   [Sustained CPU replay](../evidence/cloud-dense-retirement-sustained-2026-12-04.json)
+   [Sustained CPU replay](../evidence/cloud-dense-retirement-sustained-2026-12-04.json) ·
+   [Cadence controls](../evidence/cloud-dense-retirement-cadence-2026-12-04.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 

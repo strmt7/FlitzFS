@@ -1807,6 +1807,30 @@ RAM replay with a maintenance opportunity after each write. Carry its
 operation trace and exact recovery checks to the mounted comparison.
 [Sustained CPU churn evidence](evidence/cloud-dense-retirement-sustained-2026-12-04.json)
 
+Run the same executable with `--profile-dense-retirement-cadence` to batch
+opportunities after one, two, four or eight acknowledged writes. Keep the
+allowance at two units per write and the same 24-write trace. In each geometry
+all four schedules retired the same capacity and ended with the same mapped
+bytes. The file extent stayed at its peak when the last batch finished.
+
+| Failure unit | Writes per opportunity | Peak EOF | Publication fences | Maintenance backing reads |
+| --- | ---: | ---: | ---: | ---: |
+| 4 KiB | 1 | 1,152 KiB | 26 | 6,139,424 B |
+| 4 KiB | 2 | 1,152 KiB | 24 | 4,156,064 B |
+| 4 KiB | 4 | 1,216 KiB | 12 | 2,168,256 B |
+| 4 KiB | 8 | 1,344 KiB | 6 | 1,084,096 B |
+| 64 KiB | 1 | 2,816 KiB | 48 | 4,349,344 B |
+| 64 KiB | 2 | 2,944 KiB | 24 | 2,174,624 B |
+| 64 KiB | 4 | 3,200 KiB | 12 | 1,087,328 B |
+| 64 KiB | 8 | 3,712 KiB | 6 | 543,552 B |
+
+Use the two-write case to measure the next point on both geometries. At
+4 KiB it preserves the modeled file extent and reduces maintenance reads.
+At 64 KiB it costs 128 KiB more file extent and halves the fences. Extend
+the comparison to a held-out operation stream and the supported backing
+before choosing when to offer retirement.
+[Retirement cadence evidence](evidence/cloud-dense-retirement-cadence-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

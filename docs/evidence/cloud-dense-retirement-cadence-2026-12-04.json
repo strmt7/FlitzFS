@@ -1,0 +1,111 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "2d631ec643dc48780f603e65d23b450fe153fd0a",
+  "candidate_source_git_blobs": {
+    "tests/test_native_volume_file.cpp": "8dc75b33783cb45a769e92c8fcb25c8008fadae4"
+  },
+  "command": "flitzfs_native_volume_file_tests --profile-dense-retirement-cadence",
+  "method": "Use the same fixed-live-set 24-write trace and its retained-snapshot, explicit flush and independent recovery checks. Offer grouped retirement after one, two, four or eight writes. Keep the requested allowance at two allocation units per write.",
+  "acknowledged_writes_independently_recovered": 192,
+  "fresh_writable_reopens_with_an_additional_verified_write": 8,
+  "same_retired_capacity_and_final_mapped_bytes_within_each_geometry": true,
+  "time_series_report_sha256": "c366101f78af87f06fd324d67175dcce3a73c0a51a3bf0b1c10c9a3264b1a224",
+  "results": [
+    {
+      "failure_unit_bytes": 4096,
+      "writes_per_opportunity": 1,
+      "retirement_units_per_opportunity": 2,
+      "retired_mapped_bytes": 1048576,
+      "final_mapped_bytes": 589824,
+      "final_file_eof_bytes": 1179648,
+      "peak_file_eof_bytes": 1179648,
+      "publication_fences": 26,
+      "maintenance_backing_read_bytes": 6139424
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "writes_per_opportunity": 2,
+      "retirement_units_per_opportunity": 4,
+      "retired_mapped_bytes": 1048576,
+      "final_mapped_bytes": 589824,
+      "final_file_eof_bytes": 1179648,
+      "peak_file_eof_bytes": 1179648,
+      "publication_fences": 24,
+      "maintenance_backing_read_bytes": 4156064
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "writes_per_opportunity": 4,
+      "retirement_units_per_opportunity": 8,
+      "retired_mapped_bytes": 1048576,
+      "final_mapped_bytes": 589824,
+      "final_file_eof_bytes": 1245184,
+      "peak_file_eof_bytes": 1245184,
+      "publication_fences": 12,
+      "maintenance_backing_read_bytes": 2168256
+    },
+    {
+      "failure_unit_bytes": 4096,
+      "writes_per_opportunity": 8,
+      "retirement_units_per_opportunity": 16,
+      "retired_mapped_bytes": 1048576,
+      "final_mapped_bytes": 589824,
+      "final_file_eof_bytes": 1376256,
+      "peak_file_eof_bytes": 1376256,
+      "publication_fences": 6,
+      "maintenance_backing_read_bytes": 1084096
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "writes_per_opportunity": 1,
+      "retirement_units_per_opportunity": 2,
+      "retired_mapped_bytes": 3145728,
+      "final_mapped_bytes": 2490368,
+      "final_file_eof_bytes": 2883584,
+      "peak_file_eof_bytes": 2883584,
+      "publication_fences": 48,
+      "maintenance_backing_read_bytes": 4349344
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "writes_per_opportunity": 2,
+      "retirement_units_per_opportunity": 4,
+      "retired_mapped_bytes": 3145728,
+      "final_mapped_bytes": 2490368,
+      "final_file_eof_bytes": 3014656,
+      "peak_file_eof_bytes": 3014656,
+      "publication_fences": 24,
+      "maintenance_backing_read_bytes": 2174624
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "writes_per_opportunity": 4,
+      "retirement_units_per_opportunity": 8,
+      "retired_mapped_bytes": 3145728,
+      "final_mapped_bytes": 2490368,
+      "final_file_eof_bytes": 3276800,
+      "peak_file_eof_bytes": 3276800,
+      "publication_fences": 12,
+      "maintenance_backing_read_bytes": 1087328
+    },
+    {
+      "failure_unit_bytes": 65536,
+      "writes_per_opportunity": 8,
+      "retirement_units_per_opportunity": 16,
+      "retired_mapped_bytes": 3145728,
+      "final_mapped_bytes": 2490368,
+      "final_file_eof_bytes": 3801088,
+      "peak_file_eof_bytes": 3801088,
+      "publication_fences": 6,
+      "maintenance_backing_read_bytes": 543552
+    }
+  ],
+  "validation": {
+    "raw_and_codec_enabled_profile_rows_matched": 200,
+    "prior_per_write_profile_rows_preserved": 150,
+    "raw_dense_session_case_passed": 1,
+    "address_and_undefined_behavior_sanitized_profile_rows_matched": 200,
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202."
+  },
+  "scope": "The sweep uses explicitly selected experimental cadences and counts maintenance I/O and backing-file extent in the modeled provider. Repeat with held-out churn, independently timed requests and installed backing before selecting an admission policy."
+}
