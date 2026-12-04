@@ -22,5 +22,14 @@
   "identical_optimized_object_sha256": "607e65f57ce7184a32201e32db00034f9d5364d5141dfd28a9276a1b5d5cc861",
   "windows_x64_compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
   "windows_documentation_and_syntax": "passed with -Wdocumentation -Werror=documentation",
-  "continuation": "Review persistent file providers and remaining native writer and session operations."
+  "continuation": "Review persistent file providers and remaining native writer and session operations.",
+  "indexed_maintenance_contracts": {
+    "date": "2026-12-04",
+    "base_commit": "a71d91b791a9701268e71b4f4bc8004886229fb5",
+    "candidate_header_git_blob": "0490b0423d5e375b232b88baa6e18a2ee213bcc0",
+    "scope": "Indexed payload repair and scrub, persistent reclamation admission, background inode reaping, directory backfill and packed-row migration. Describe owner serialization, write budgets, cursors, retryable refusals and return states at the declaration.",
+    "linux_clang_23_1_7_identical_optimized_object_sha256": "ce9d8d43686287be44371998c341c2b20f3b0a79f6f93c359ecc1069211e03ca",
+    "windows_llvm_mingw_20261202_identical_optimized_object_sha256": "3ffc76b5feeb1085082cfc35233169f67c7cd9d9e27a5677c3d70c34dd822c2e",
+    "documentation_diagnostics": "Both compilers passed with -Wdocumentation -Werror=documentation."
+  }
 }

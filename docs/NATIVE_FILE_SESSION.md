@@ -88,17 +88,36 @@ fences rather than guessing an unlink from elapsed time or context count.
 
 Existing contexts may perform verified reads/writes/truncation after Cleanup,
 including on detached data. Only the last actual owned Close calls
-retire_inode. If retirement fails, its context remains recorded and subsequent
-I/O is fenced. All fallible work precedes clearing a context; post-success
-table operations do not allocate or throw. Retained CPU snapshots keep their
-immutable records after logical retirement.
+`retire_inode`. A failure retains the context. The native owner can retry a
+capacity refusal before publication. The Windows void callback instead fences
+the session and requires confirmed teardown. The context table clears ownership
+only after durable success. Retained CPU snapshots keep their immutable records
+after logical retirement.
 
 The adapter contract defines per-node and per-open contexts, Cleanup, Close,
 late paging I/O, SetDelete and flush ordering. Native model evidence and
 installed-client qualification are tracked in the controller and release guides.
-[Pinned WinFsp contract](https://github.com/winfsp/winfsp/blob/14d6e0280ae15e2550c44d6dbc476be51649727f/inc/winfsp/winfsp.h) ·
+[Stable WinFsp contract](https://github.com/winfsp/winfsp/blob/ada6de157df4fa99f5a866b6ac7af66918d6d838/inc/winfsp/winfsp.h#L348-L421) ·
 [Controller lifecycle](WINFSP_OWNED_CONTROLLER.md) ·
 [Release gates](RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
+
+## Idle storage operations
+
+The serialized owner advances payload scrub and repair, directory shape
+backfill, and retirement of already-closed inodes in bounded steps. A scrub
+cursor belongs to that writer and retains the index range captured at the
+start of its pass. A nonzero UTC sample allows the session to track an advisory
+checkpoint. Publication of that advisory position is a separate idle operation.
+
+Large closed inodes retain a durable retirement marker and a prefix of data
+references until bounded reaping completes. A classified provider refusal
+before publication preserves those references. A later idle opportunity can
+retry when capacity returns. Directory backfill can scan without publishing,
+and canceling its cursor preserves committed directory shapes. Packed inode
+migration takes an exclusive resume inode and an explicit write budget.
+[Directory and inode formats](INDEXED_NATIVE_VOLUME.md) ·
+[Payload maintenance](NATIVE_PAGED_MAINTENANCE.md) ·
+[Retirement capacity evidence](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
 
 ## Failure and retirement evidence
 

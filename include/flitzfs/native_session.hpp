@@ -551,26 +551,43 @@ class NativeFileSession final {
   /// @param[in] query Protected append budget, current provider ceiling and optional reader release point.
   /// @return Advisory choice and modeled bounds for the source generation, or unavailable if the input or work budget is incomplete.
   NativeDenseReclaimAdvice advise_dense_reclaim(const NativeDenseReclaimQuery& query) const;
-  // The serialized idle owner admits one verified repair. Its checkpoint
-  // preserves namespace state, file contexts and logical object generations.
+  /// @return Whether the active indexed writer has a pending payload repair.
   bool indexed_payload_repair_pending() const noexcept;
-  // A verified failed append admission bound to the current storage checkpoint.
+  /// @return The storage generation of a verified capacity-blocked repair, or zero if unavailable.
   std::uint64_t indexed_capacity_repair_generation() const noexcept;
+  /// Advance one verified payload repair on the serialized idle owner.
+  /// A repair preserves namespace state, file contexts and logical object generations.
+  /// @return Idle, checked, repaired or awaiting capacity.
   PagedPayloadRepairProgress repair_indexed_payload();
+  /// @return Whether the active indexed writer supports a verified payload scan.
   bool indexed_payload_scrub_eligible() const noexcept;
-  // One serialized read-only step from the selected index. The cursor belongs
-  // to the writer and reaches only the key range captured at the start of a pass.
+  /// Read one bounded scrub step from the selected index on the serialized owner.
+  /// The writer owns the cursor, whose range is fixed when the pass begins.
+  /// @param[in] utc UTC in 100-nanosecond ticks since 1601. Zero skips advisory restoration and checkpoint staging.
+  /// @param[in] budget Maximum objects, per-object work bytes and optional non-throwing yield callback.
+  /// @return Scan progress, verified bytes and an optional resumable position.
   PagedPayloadScrubResult scrub_indexed_payload(std::uint64_t utc=0,const PagedPayloadScrubBudget& budget={});
-  // Only after an admitted scan, with no pending foreground activity.
+  /// Publish a staged scrub position after an admitted scan while foreground work is idle.
+  /// @return Whether the advisory checkpoint was durably published.
   bool checkpoint_indexed_payload_scrub();
-  // One admitted idle opportunity. The identity source is invoked only when
-  // starting a new image. These operations use the session's control thread.
+  /// Observe persistent work on the serialized session owner.
+  /// @param[in] allow_cold Include cold-codec work when true. Otherwise use logical-only reclamation.
+  /// @return Whether the eligible provider has work for the selected mode.
   bool persistent_reclamation_pending(bool allow_cold=false) const;
-  bool persistent_reclamation_pending(NativeVolumeReclaimMode,std::uint64_t private_workspace_bytes=0) const;
-  // A subsequent bounded release can only operate on the unpinned inactive image.
+  /// Observe persistent work for the requested placement and maintenance mode.
+  /// @param[in] mode Kind of reclamation to consider.
+  /// @param[in] private_workspace_bytes Available private workspace in bytes. Zero excludes private-workspace sealing.
+  /// @return Whether the eligible provider has work within the specified mode.
+  bool persistent_reclamation_pending(NativeVolumeReclaimMode mode,std::uint64_t private_workspace_bytes=0) const;
+  /// @return Whether the inactive image is unpinned and eligible for bounded retirement.
   bool inactive_image_retirement_ready() const noexcept;
-  NativeVolumeReclaimProgress advance_persistent_reclamation(const std::function<StoreIdentity()>&,
-      bool allow_cold=false,detail::NativeSealScratchOffer={});
+  /// Advance one persistent reclamation step on the serialized session owner.
+  /// @param[in] next_identity Factory called only when a new image starts. An empty factory skips new image creation.
+  /// @param[in] allow_cold Include cold-codec work when true. Otherwise use logical-only reclamation.
+  /// @param[in] scratch Optional private workspace offer for sealing.
+  /// @return Progress of the admitted step.
+  NativeVolumeReclaimProgress advance_persistent_reclamation(const std::function<StoreIdentity()>& next_identity,
+      bool allow_cold=false,detail::NativeSealScratchOffer scratch={});
   /// Advance one reclamation step on the serialized session owner.
   /// With release_backing and an empty identity source, eligible dense tail work can proceed while a copy is pending.
   /// @param[in] next_identity Factory called when starting a new image, or empty to skip new image creation.
@@ -840,12 +857,24 @@ class NativeFileSession final {
   /// @param[in] handle Owned context, valid through Cleanup until Close.
   /// @return The checked checkpoint at its existing namespace sequence.
   NativeFsCommit flush(const NativeFileHandle& handle);
-  // One bounded reclaim operation for an already closed indexed inode.
+  /// @return Whether a closed indexed inode has queued retirement work.
   bool retirement_pending() const noexcept;
+  /// Reclaim one bounded prefix of a closed inode's indexed extents on the serialized owner.
+  /// @return Whether one retirement transaction committed.
+  /// @throws NativeFsError With limit if prepublication capacity prevents the step. The queued retirement remains retryable.
   bool reclaim_retired_inode();
+  /// @return Whether the active indexed namespace has directory backfill work available at its current checkpoint.
   bool directory_backfill_pending() const noexcept;
+  /// Scan or publish one directory shape step on the serialized owner.
+  /// @return Idle, scanning, published or blocked by the current image capacity.
   NativeDirectoryBackfillStep advance_directory_backfill();
+  /// Discard private directory backfill work. Committed directory shapes remain available.
   void cancel_directory_backfill() noexcept;
+  /// Convert one eligible group of standalone inode records into a packed page.
+  /// @param[in] after Exclusive inode scan position. Zero begins at the start.
+  /// @param[in] maximum_write_bytes Maximum admitted backing write bytes for this step.
+  /// @return Last inspected inode, write bound, published row count and completion status.
+  /// @throws NativeFsError If source verification, admission or publication fails.
   NativePackedInodeMigrationStep advance_packed_inode_migration(
       std::uint64_t after,std::uint64_t maximum_write_bytes);
   std::optional<NativeManagedForeground> managed_foreground() const noexcept;

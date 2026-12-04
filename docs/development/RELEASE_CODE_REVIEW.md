@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 168,971 lines with no pending
+coverage. The current inventory has 504 files and 169,000 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1670,6 +1670,7 @@ for the full product criteria.
 | [Mounted Cleanup receipt controls](../../tools/ci/test_windows_write_probe.py) | `04222280b6e5a50be87302fcaac6df54648d96e8` | 1–594 | Check both receipt schemas, missing Cleanup coverage, changed actors or timestamps, and EOF growth after Close. |
 | [Background inode retirement deferral](../../src/windows/winfsp_native.cpp) | `e527823919b5dd73bec29147243d6fe365fd3ab1` | 1–2,269 | Defer only a classified prepublication provider refusal. Preserve exception handling for failures with uncertain state. |
 | [WinFsp background capacity regression](../../tests/test_winfsp_controller.cpp) | `c17206c0024ad88f1ac406f7966306b0652d69b7` | 1–6,349 | Check that a queued retired inode survives the refusal, the surviving file remains available, and a fresh turn resumes reaping. |
+| [Indexed session maintenance contracts](../../include/flitzfs/native_session.hpp) | `0490b0423d5e375b232b88baa6e18a2ee213bcc0` | 1–961 | Document indexed repair, durable scrub cursors, backfill, migration and safe retry. Compare optimized before and after call-site objects on Linux and Windows. |
 
 ### Verification after review
 

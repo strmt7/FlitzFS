@@ -1558,7 +1558,9 @@ Before enabling automatic retirement, implement these steps.
    [Native filesystem review](../NATIVE_FILESYSTEM.md) ·
    [API and retirement receipt](../evidence/cloud-context-retirement-review-2026-12-03.json)
 3. The file-session review now covers ordinary ownership, volume creation and
-   recovery, open, current-view enumeration, read, write, disposition and flush.
+   recovery, open, current-view enumeration, read, write, disposition, flush,
+   and the idle indexed storage operations for scrub, repair, backfill, migration
+   and retirement.
    The file-session guide states how WinFsp uses these operations and where
    snapshot verification and installed-client qualification apply.
    [File session guide](../NATIVE_FILE_SESSION.md) ·
