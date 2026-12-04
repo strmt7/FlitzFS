@@ -128,6 +128,14 @@ recovered the new timestamps with the same acknowledged data.
 [SDK bridge evidence](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json) ·
 [Hosted native job](https://github.com/strmt7/FlitzFS/actions/runs/47409546966/job/145309056034)
 
+The disposable mounted Win32 trace used four retired allocation units to
+fund a 4 KiB write, its explicit flush and subsequent timestamp updates
+through CloseHandle. The provider stayed at a 3,014,656-byte ceiling.
+Independent CPU inspection and a fresh writable reopen agreed on both
+timestamps, the acknowledged payload and the original EOF.
+[Mounted Cleanup evidence](evidence/cloud-mounted-retirement-pressure-2026-12-04.json) ·
+[Hosted mounted job](https://github.com/strmt7/FlitzFS/actions/runs/47412538162/job/145343821703)
+
 ## Bounded qualification
 
 Four sequential CPU CTest groups cover raw and automatic compression:

@@ -91,7 +91,111 @@
     "receipt_tests_passed": 23,
     "archived_three_arm_receipts_still_reconcile": true,
     "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202.",
-    "hosted_result": "Pending exact-source execution."
+    "hosted_result": {
+      "commit": "a5e9946f11e34fcc946890740923462437e9e3d9",
+      "workflow_run_id": 47412538162,
+      "job_id": 145343821703,
+      "artifact_id": 15887935324,
+      "artifact_bytes": 31102,
+      "archive_entries": 67,
+      "archive_sha256": "2dff5547fff064179b777c1d0ecdfc67b7a2e1f62909c27a5b856adfef70c7c8",
+      "live_reports_match": true,
+      "record_sha256": {
+        "flitzfs-retirement-pressure-2788/retirement-pressure-client.bin": "c5db68ea9215013db8e061b3ee7e50a8bf0ba9e279f4ee473bf7ae511fd0d6a9",
+        "flitzfs-retirement-pressure-2788/retirement-pressure-close-client.bin": "61571630911a32efbc0b637b0eae315eebf8c8812b7314313d0c65d385612275",
+        "flitzfs-retirement-pressure-2788/retirement-pressure-close-owner.bin": "b26ebb8e46afe84ee89b05c167824f4df5402f133a881530cdc4d32bc2c75b81",
+        "flitzfs-retirement-pressure-2788/retirement-pressure-owner.bin": "f94e141cac46a4d8212d1fa24b986642accdce82ad0c314633d3b09df969aba3",
+        "flitzfs-retirement-pressure-5444/retirement-pressure-client.bin": "d6363707d25bfdd709d6738db4117f65d1db5144eee71459356376e867a23c68",
+        "flitzfs-retirement-pressure-5444/retirement-pressure-owner.bin": "55e496a54b8ae7c00e1355398c52d2a2b9f31009cd143133d3b720a7d7d5c62e",
+        "flitzfs-retirement-pressure-6388/retirement-pressure-client.bin": "c8a05d770baa717aba46c6a01c5a637384f84fea01357f4f25f46278cebe7e78",
+        "flitzfs-retirement-pressure-6388/retirement-pressure-owner.bin": "f57a0c6021e2680aba51ff60b6fc05312e8e8a2005de5fdee2be420e5469bbd1",
+        "flitzfs-retirement-pressure-8032/retirement-pressure-client.bin": "db3a57d02f7365a598d5c486dd13ac9a398b58bdde10363d9bf88078694a04b4",
+        "flitzfs-retirement-pressure-8032/retirement-pressure-owner.bin": "158b6c532f9e04310c1e1585724a17b898fc81513cda5dbaad826586fed1f847"
+      },
+      "independent_exact_reopen_arms": 4,
+      "provider_ceiling_bytes": 3014656,
+      "recovered_eof_through_cleanup_bytes": 3014656,
+      "columns": [
+        "units",
+        "source_process",
+        "retired_bytes",
+        "retirement_fences",
+        "remaining_shortfall",
+        "refusals",
+        "first_error",
+        "second_error",
+        "acknowledged_bytes",
+        "reopened_eof",
+        "recovered_checkpoint",
+        "recovered_sequence"
+      ],
+      "payloads_match_three_arm_controls": true,
+      "cleanup_100ns_utc_decimals": {
+        "after_change": "134408901968198541",
+        "after_write": "134408901968198541",
+        "before_change": "134408901968156865",
+        "before_write": "134408901968156865"
+      },
+      "cleanup_payload_sha256": "29ab635dd1fbf9726420efdc4a6f4c0999be25d7f8eb06c04cf2d45f8a635383",
+      "rows": [
+        [
+          0,
+          6388,
+          0,
+          0,
+          131072,
+          2,
+          1450,
+          1450,
+          0,
+          3145728,
+          37,
+          18
+        ],
+        [
+          1,
+          5444,
+          65536,
+          2,
+          65536,
+          2,
+          1450,
+          1450,
+          0,
+          3080192,
+          37,
+          18
+        ],
+        [
+          2,
+          8032,
+          131072,
+          2,
+          0,
+          1,
+          1450,
+          0,
+          4096,
+          3145728,
+          39,
+          19
+        ],
+        [
+          4,
+          2788,
+          262144,
+          2,
+          0,
+          1,
+          1450,
+          0,
+          4096,
+          3014656,
+          39,
+          19
+        ]
+      ]
+    }
   },
-  "scope": "The disposable Windows provider held the same absolute EOF ceiling across the measured writes and retirement. It restored ordinary room for close-time metadata before independent writable reopen. Sustained pressure, full handle lifetimes at the same ceiling, supported client backing and default scheduling remain later qualification steps."
+  "scope": "The three original mounted controls restored ordinary room for close-time metadata. The four-unit control held the provider ceiling through the write and close-time timestamp publication. Sustained pressure including reservation trim, unlink and multiple contexts on supported installed backing remains open."
 }

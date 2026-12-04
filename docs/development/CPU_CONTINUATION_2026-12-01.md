@@ -665,18 +665,19 @@ execution and mounted client behavior in the Windows hardware run.
    Let the client submit a later retry through ordinary admission.
    The disposable mounted capacity control holds the seeded snapshot
    across a flushed primer, then adds a fixture ceiling at the ordinary
-   provider's current EOF. The wrapper keeps the provider's own admission
-   checks. Compare a pinned reader, one retirement unit and two units
+   provider's current EOF. The test observer retains the provider's own
+   admission checks. Compare a pinned reader, one retirement unit and two units
    against the same refused append and ceiling. Restore provider room
    after the measured retry so handle cleanup has its ordinary admission.
    The corrected hosted run bound the ceiling inside the admitted ordinary
    file owner and reconciled all three owner/client receipt pairs. The pinned
    and one-unit retries returned zero bytes and error 1450. The two-unit
    retry published and flushed 4 KiB at the same ceiling, with an exact
-   independent writable reopen. The next hosted candidate adds four units
-   and holds that cap through the client closing its handle. Compare both
-   published timestamps and the reopened EOF before testing automatic
-   scheduling.
+   independent writable reopen. The four-unit mounted control held the
+   same cap through CloseHandle. Both published timestamps agreed with the
+   independent readers and the reopened EOF matched the cap. Extend the
+   trace to multiple live contexts, trim, unlink and subsequent writable
+   restart before testing automatic scheduling.
    [Mounted capacity control](../evidence/cloud-mounted-retirement-pressure-2026-12-04.json)
    Account separately for metadata needed when the client closes a handle.
    The CPU model priced six prepublication Cleanup refusals at one or two

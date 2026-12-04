@@ -131,11 +131,12 @@
   "cloud_cold_seal_held_reader": "docs/evidence/cloud-cold-seal-held-reader-2026-12-04.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "5e2904772b5d5cf84609365727515adaad211845",
-    "published_tree": "bbec26c6cf037344ccb78f82e096df809c325010",
+    "published_through": "3f3bb1ff86e105cebd07e3f59a79756bf7025dd3",
+    "published_tree": "962f051e39b9f3f352a64a5657f71b4b6ab5701f",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
+      "3f3bb1ff86e105cebd07e3f59a79756bf7025dd3": "docs/evidence/cloud-dense-lifecycle-reserve-2026-12-04.json",
       "5e2904772b5d5cf84609365727515adaad211845": "docs/evidence/cloud-explorer-source-binding-2026-12-04.json",
       "83822f313657d8e236fcd62990b52d1304d40081": "docs/evidence/cloud-dense-reaper-reserve-2026-12-04.json",
       "f9e471c4efef92326c306d7507479d14016d260a": "docs/evidence/cloud-dense-lifecycle-reserve-2026-12-04.json",

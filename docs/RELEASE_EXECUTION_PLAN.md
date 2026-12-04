@@ -587,8 +587,11 @@ CPU. This checkpoint compiles the probe and replays its geometry on RAM.
 The matched mounted pressure fixture held an earlier reader across a
 flushed primer. The pinned and one-unit arms refused the retry with zero
 bytes transferred. Two retired units funded the 4 KiB write at the same
-ceiling. All three receipt pairs matched independent writable reopen.
-The measured write phase restored ordinary headroom for Cleanup afterward.
+ceiling. The first three arms restored ordinary headroom for Cleanup.
+The fourth arm retired four units and held the 3,014,656-byte ceiling
+through the client close. The newer write and change timestamps and the
+same 4 KiB payload survived independent writable reopen at the same EOF.
+All four owner and client reports matched the archived binary receipts.
 In the CPU replay a single retirement of two, four or six units
 funded the retried write and zero, one or two Cleanup updates at the same
 ceiling. The 16-case lifetime replay also covered reservation trim,

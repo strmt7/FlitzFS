@@ -641,8 +641,10 @@ for larger samples of foreground pressure.
 
 The matched disposable Windows trace holds a 3,014,656-byte provider ceiling.
 A pinned reader and a one-unit retirement each leave the same 4 KiB retry
-refused with zero bytes. Two units fund the retry and explicit flush. In
-the CPU controls, the same data append with two pending timestamp updates
+refused with zero bytes. Two units fund the retry and explicit flush.
+Four units also fund the timestamp commit after client CloseHandle,
+confirmed by a fresh writable reopen at the same EOF.
+In the CPU controls, the same data append with two pending timestamp updates
 takes six units to complete at the original ceiling. The Windows SDK
 control also sees the timestamp remain unchanged when a void Cleanup call
 has exhausted the modeled provider. Price client-visible progress and the
