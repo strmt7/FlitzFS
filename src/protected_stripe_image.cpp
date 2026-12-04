@@ -194,12 +194,15 @@ bool check_data(std::span<const std::byte> bytes,std::span<const std::byte> desc
   return record_digest(bytes)==data_digest(descriptor,slot);
 }
 bool read_descriptor(const StoreByteIo& io,const Stripe& stripe,std::span<std::byte> descriptor,
-    std::span<std::byte> scratch={}) {
+    std::span<std::byte> scratch={},std::span<std::byte> audit_parity={}) {
   auto record=descriptor.first(stripe.descriptor_bytes());
   const auto padding=descriptor.subspan(record.size());
   std::ranges::fill(padding,std::byte{});
   if(read_copy(io,stripe.descriptor_at(),record) && valid_descriptor(record,stripe))return false;
   read_backing(io,stripe.parity_at(),descriptor);
+  const bool audit=!audit_parity.empty();
+  if(audit)std::ranges::copy(descriptor,audit_parity.begin());
+  std::array<Digest,kProtectedStripeDataUnits> observed{};
   Bytes temporary;
   if(scratch.empty()) {
     temporary.resize(stripe.layout.unit);
@@ -207,9 +210,20 @@ bool read_descriptor(const StoreByteIo& io,const Stripe& stripe,std::span<std::b
   }
   for(std::uint64_t i=0;i<stripe.count();++i) {
     read_backing(io,stripe.data_at(i),scratch);
+    if(audit) {
+      if(!zero(scratch.subspan(stripe.logical_size(i))))fail("protected image nonzero tail");
+      observed[i]=record_digest(scratch);
+    }
     merge_xor(descriptor,scratch);
   }
   if(!valid_descriptor(record,stripe) || !zero(padding))fail("unrecoverable protected stripe descriptor");
+  if(audit) {
+    // The restored descriptor checks the same data used for reconstruction.
+    for(std::uint64_t i=0;i<stripe.count();++i)
+      if(observed[i]!=data_digest(descriptor,i))fail("damaged data in protected image verification");
+    if(!read_copy(io,stripe.parity_at(),scratch) || !std::ranges::equal(scratch,audit_parity))
+      fail("damaged parity in protected image verification");
+  }
   return true;
 }
 void recover_data(const StoreByteIo& io,const Stripe& stripe,std::uint64_t missing,
@@ -266,7 +280,8 @@ bool verify_stripe(const StoreByteIo& stored,const Stripe& stripe,StripeBuffers&
   auto& [descriptor,payload,parity]=buffers;
   auto data=std::span(payload).first(stripe.layout.unit);
   auto scratch=std::span(payload).last(stripe.layout.unit);
-  bool damaged=read_descriptor(stored,stripe,descriptor,scratch);
+  if(read_descriptor(stored,stripe,descriptor,scratch,parity))return true;
+  bool damaged=false;
   std::ranges::copy(descriptor,parity.begin());
   const auto account=[&](std::uint64_t slot,std::span<const std::byte> bytes) {
     if(!zero(bytes.subspan(stripe.logical_size(slot))))fail("protected image nonzero tail");

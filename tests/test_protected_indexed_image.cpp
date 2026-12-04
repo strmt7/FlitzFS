@@ -210,10 +210,19 @@ void packed_descriptor_recovery(std::uint32_t unit) {
     verify_stream(survivor);
     require(survivor->degraded() && !lost->write_bytes,"packed stripe damage went unreported or changed storage");
   }
-  // A lost shared descriptor unit can be recovered by each stripe. Losing a
-  // data unit from one of those stripes at the same time exceeds its parity.
   const auto first_group=(std::min)(slots,stripes);
   const auto first_descriptor=(2+(std::min)(data_blocks,first_group*data_units)+first_group)*unit;
+  auto changing_parity=image(packed->stable,unit);
+  damage(*changing_parity,first_descriptor,unit);
+  changing_parity->corrupt_read_offset=(2+data_units)*unit;
+  changing_parity->corrupt_read_number=2;
+  rejects([&]{ProtectedStripeImage::open(changing_parity,expected)->verify_all();},
+      "descriptor recovery did not check the second parity observation");
+  require(changing_parity->matching_reads==2 && changing_parity->corrupted_read_start!=Ram::no_read_fault &&
+      !changing_parity->write_bytes,"descriptor recovery did not reach the changing parity observation");
+
+  // A lost shared descriptor unit can be recovered by each stripe. Losing a
+  // data unit from one of those stripes at the same time exceeds its parity.
   auto over_fault=image(packed->stable,unit);
   damage(*over_fault,first_descriptor,unit);
   damage(*over_fault,2*unit,unit);

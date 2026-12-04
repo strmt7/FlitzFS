@@ -828,7 +828,9 @@ counts and complete read, write and image bytes for the mounted trace.
 
    Price shared descriptor recovery separately from healthy space and access.
    At 64 KiB, a single lost descriptor allocation affected six stripes in the
-   packed paired-file model and increased writable repair reads by 59.36 MB.
+   packed paired-file model. Verifying observed bytes against the recovered
+   descriptor cut repair reads by 30.80 MB. The packed repair read
+   33.80 MB more than the matching separate-descriptor repair.
    Compare a smaller descriptor group or sealed region with full packing.
    Count extra protected roots and descriptor allocations as well as the
    largest recovery read burst. Confirm the same acknowledged state through

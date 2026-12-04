@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 170,449 lines with no pending
+coverage. The current inventory has 504 files and 170,473 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1732,6 +1732,8 @@ for the full product criteria.
 | [Protected base and tail projection](../../src/native_hybrid_backing.cpp) | `4ea82d17e4347bf05b82b63dd569ac0e6b00285c` | 1–712 | Run staging admission and mirror profitability through the same checked projection, preserving the private workspace and partial stripe bounds. |
 | [File-backed seal layout](../../src/native_volume_file.cpp) | `30bca2f81c1e822a545515fc28cf82b1728db789` | 1–1,266 | Use one layout choice for candidate fitting, rounded workspace admission and preparation of the staged seal. |
 | [Paired sealed descriptor recovery](../../tests/test_native_volume_file.cpp) | `7070f171aebecab9a7fbbc646202dd5272a0f8ad` | 1–7,142 | Recover one lost descriptor allocation through selected extraction and staged writable repair, alongside the existing data failure and selector interruption cases. |
+| [Reconstruction audit observations](../../src/protected_stripe_image.cpp) | `8175b4f9a34feb5525e63bb868fc1196b9804e75` | 1–597 | Validate the captured data against its recovered descriptor and recheck parity before returning degraded audit authority. |
+| [Descriptor reconstruction parity confirmation](../../tests/test_protected_indexed_image.cpp) | `2d4ada9a362d367af57da31e17359e7a62271286` | 1–1,392 | Model loss of a descriptor allocation followed by a changed second parity observation and require an unchanged backing on refusal. |
 
 ### Verification after review
 

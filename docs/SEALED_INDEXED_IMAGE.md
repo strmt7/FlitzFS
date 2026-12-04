@@ -103,9 +103,9 @@ Both layouts recovered the acknowledged selection through 60 modeled
 interruptions across five publication steps. Each also preserved the old
 reader, recovered a degraded base, and reopened the writable successor.
 
-Removing one complete descriptor allocation unit produced these backing
-reads in the same file-workspace comparison. Both workspace modes agreed on
-the read bytes. MB here means one million bytes.
+Before the audit change below, removing one complete descriptor allocation
+unit produced these backing reads in the same file-workspace comparison.
+Both workspace modes agreed on the read bytes. MB here means one million bytes.
 
 | Failure unit | Descriptors | Affected stripes | Independent inspect | Selected extraction | Writable repair |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -119,6 +119,13 @@ despite similar byte totals. At 64 KiB the same failure forced six stripes to
 reconstruct descriptors. Count backing calls, total bytes read and the number
 of stripes sharing one descriptor allocation when choosing a layout.
 [Paired-file recovery and read evidence](evidence/cloud-packed-file-seal-recovery-2026-12-04.json)
+
+The full audit can verify the data it used to reconstruct a descriptor against
+the recovered digests. It confirms parity with a second backing read. In the
+same 64 KiB packed fixture, independent inspection fell from 22.17 MB to
+19.09 MB and writable repair fell from 206.10 MB to 175.30 MB. At 4 KiB the
+packed repair read 3.60 MB less. The measured gains describe backing traffic
+under descriptor loss. [Matched reconstruction audit](evidence/cloud-descriptor-reconstruction-audit-2026-12-04.json)
 
 ## Publication and restoration
 

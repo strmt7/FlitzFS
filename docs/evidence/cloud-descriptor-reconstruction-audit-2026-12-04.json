@@ -1,0 +1,355 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-04",
+  "base_commit": "21e5445375679f91480f4545d1db9cc41445771c",
+  "base_tree": "60b8a624da459bc1b93a7ea806d025daf65bce89",
+  "source_blobs": {
+    "src/protected_stripe_image.cpp": "8175b4f9a34feb5525e63bb868fc1196b9804e75",
+    "tests/test_protected_indexed_image.cpp": "2d4ada9a362d367af57da31e17359e7a62271286"
+  },
+  "previous_profile": "cloud-packed-file-seal-recovery-2026-12-04.json",
+  "environment": "Cloud Linux x86-64 raw Release and Clang 23.1.7 ASan/UBSan. Windows x64 frontend with LLVM-MinGW 20261202.",
+  "method": [
+    "Measure the same paired file with one modeled descriptor allocation loss. Charge the complete independent inspection, selected extraction and writable repair. Hold failure unit, layout, workspace, data and fault location constant within each pair.",
+    "In a full-stripe audit, digest each captured data unit during descriptor reconstruction. Compare the retained digests with the checked reconstructed record. Re-read parity and compare it with the first observed unit before returning a degraded result.",
+    "Checks cover sticky degradation, retained and recovered payloads, persistent write traffic and selector outcomes. The transient parity control requires a changed second parity observation to be detected without backing writes."
+  ],
+  "comparison": {
+    "compact": {
+      "read_only_pairs": [
+        [
+          {
+            "layout": "separate",
+            "unit": 4096,
+            "volatile_workspace": 0,
+            "affected_stripes": 1,
+            "independent_read_bytes": 13730832,
+            "independent_read_calls": 2935,
+            "selected_read_bytes": 3650576,
+            "selected_read_calls": 841
+          },
+          {
+            "layout": "separate",
+            "unit": 4096,
+            "volatile_workspace": 0,
+            "affected_stripes": 1,
+            "independent_read_bytes": 13698064,
+            "independent_read_calls": 2931,
+            "selected_read_bytes": 3650576,
+            "selected_read_calls": 841
+          }
+        ],
+        [
+          {
+            "layout": "separate",
+            "unit": 65536,
+            "volatile_workspace": 0,
+            "affected_stripes": 1,
+            "independent_read_bytes": 13837328,
+            "independent_read_calls": 200,
+            "selected_read_bytes": 5522448,
+            "selected_read_calls": 98
+          },
+          {
+            "layout": "separate",
+            "unit": 65536,
+            "volatile_workspace": 0,
+            "affected_stripes": 1,
+            "independent_read_bytes": 13313040,
+            "independent_read_calls": 196,
+            "selected_read_bytes": 5522448,
+            "selected_read_calls": 98
+          }
+        ],
+        [
+          {
+            "layout": "separate",
+            "unit": 4096,
+            "volatile_workspace": 1,
+            "affected_stripes": 1,
+            "independent_read_bytes": 13730832,
+            "independent_read_calls": 2935,
+            "selected_read_bytes": 3650576,
+            "selected_read_calls": 841
+          },
+          {
+            "layout": "separate",
+            "unit": 4096,
+            "volatile_workspace": 1,
+            "affected_stripes": 1,
+            "independent_read_bytes": 13698064,
+            "independent_read_calls": 2931,
+            "selected_read_bytes": 3650576,
+            "selected_read_calls": 841
+          }
+        ],
+        [
+          {
+            "layout": "separate",
+            "unit": 65536,
+            "volatile_workspace": 1,
+            "affected_stripes": 1,
+            "independent_read_bytes": 13837328,
+            "independent_read_calls": 200,
+            "selected_read_bytes": 5522448,
+            "selected_read_calls": 98
+          },
+          {
+            "layout": "separate",
+            "unit": 65536,
+            "volatile_workspace": 1,
+            "affected_stripes": 1,
+            "independent_read_bytes": 13313040,
+            "independent_read_calls": 196,
+            "selected_read_bytes": 5522448,
+            "selected_read_calls": 98
+          }
+        ]
+      ],
+      "writable_pairs": [
+        [
+          {
+            "layout": "separate",
+            "unit": 4096,
+            "volatile_workspace": 0,
+            "read_bytes": 155799960,
+            "written_bytes": 9830400
+          },
+          {
+            "layout": "separate",
+            "unit": 4096,
+            "volatile_workspace": 0,
+            "read_bytes": 155472280,
+            "written_bytes": 9830400
+          }
+        ],
+        [
+          {
+            "layout": "separate",
+            "unit": 65536,
+            "volatile_workspace": 0,
+            "read_bytes": 146735512,
+            "written_bytes": 10428416
+          },
+          {
+            "layout": "separate",
+            "unit": 65536,
+            "volatile_workspace": 0,
+            "read_bytes": 141492632,
+            "written_bytes": 10428416
+          }
+        ],
+        [
+          {
+            "layout": "separate",
+            "unit": 4096,
+            "volatile_workspace": 1,
+            "read_bytes": 155799960,
+            "written_bytes": 9818112
+          },
+          {
+            "layout": "separate",
+            "unit": 4096,
+            "volatile_workspace": 1,
+            "read_bytes": 155472280,
+            "written_bytes": 9818112
+          }
+        ],
+        [
+          {
+            "layout": "separate",
+            "unit": 65536,
+            "volatile_workspace": 1,
+            "read_bytes": 146735512,
+            "written_bytes": 10428416
+          },
+          {
+            "layout": "separate",
+            "unit": 65536,
+            "volatile_workspace": 1,
+            "read_bytes": 141492632,
+            "written_bytes": 10428416
+          }
+        ]
+      ],
+      "before_stdout_sha256": "a9013a13205a5ea1c489ef66e01e2ff6983e0e182c0b2173150b2f3b0cd25c52",
+      "after_stdout_sha256": "0ddf0a28bad91b5d3926ab52223ce2de5ef9c34fdb66083ea6c420fc50f89bf3"
+    },
+    "packed": {
+      "read_only_pairs": [
+        [
+          {
+            "layout": "packed",
+            "unit": 4096,
+            "volatile_workspace": 0,
+            "affected_stripes": 11,
+            "independent_read_bytes": 13696560,
+            "independent_read_calls": 3178,
+            "selected_read_bytes": 3663536,
+            "selected_read_calls": 931
+          },
+          {
+            "layout": "packed",
+            "unit": 4096,
+            "volatile_workspace": 0,
+            "affected_stripes": 11,
+            "independent_read_bytes": 13336112,
+            "independent_read_calls": 3134,
+            "selected_read_bytes": 3663536,
+            "selected_read_calls": 931
+          }
+        ],
+        [
+          {
+            "layout": "packed",
+            "unit": 65536,
+            "volatile_workspace": 0,
+            "affected_stripes": 6,
+            "independent_read_bytes": 22167792,
+            "independent_read_calls": 348,
+            "selected_read_bytes": 8867952,
+            "selected_read_calls": 158
+          },
+          {
+            "layout": "packed",
+            "unit": 65536,
+            "volatile_workspace": 0,
+            "affected_stripes": 6,
+            "independent_read_bytes": 19087600,
+            "independent_read_calls": 324,
+            "selected_read_bytes": 8867952,
+            "selected_read_calls": 158
+          }
+        ],
+        [
+          {
+            "layout": "packed",
+            "unit": 4096,
+            "volatile_workspace": 1,
+            "affected_stripes": 11,
+            "independent_read_bytes": 13696560,
+            "independent_read_calls": 3178,
+            "selected_read_bytes": 3663536,
+            "selected_read_calls": 931
+          },
+          {
+            "layout": "packed",
+            "unit": 4096,
+            "volatile_workspace": 1,
+            "affected_stripes": 11,
+            "independent_read_bytes": 13336112,
+            "independent_read_calls": 3134,
+            "selected_read_bytes": 3663536,
+            "selected_read_calls": 931
+          }
+        ],
+        [
+          {
+            "layout": "packed",
+            "unit": 65536,
+            "volatile_workspace": 1,
+            "affected_stripes": 6,
+            "independent_read_bytes": 22167792,
+            "independent_read_calls": 348,
+            "selected_read_bytes": 8867952,
+            "selected_read_calls": 158
+          },
+          {
+            "layout": "packed",
+            "unit": 65536,
+            "volatile_workspace": 1,
+            "affected_stripes": 6,
+            "independent_read_bytes": 19087600,
+            "independent_read_calls": 324,
+            "selected_read_bytes": 8867952,
+            "selected_read_calls": 158
+          }
+        ]
+      ],
+      "writable_pairs": [
+        [
+          {
+            "layout": "packed",
+            "unit": 4096,
+            "volatile_workspace": 0,
+            "read_bytes": 155665464,
+            "written_bytes": 9502720
+          },
+          {
+            "layout": "packed",
+            "unit": 4096,
+            "volatile_workspace": 0,
+            "read_bytes": 152060984,
+            "written_bytes": 9502720
+          }
+        ],
+        [
+          {
+            "layout": "packed",
+            "unit": 65536,
+            "volatile_workspace": 0,
+            "read_bytes": 206098040,
+            "written_bytes": 10100736
+          },
+          {
+            "layout": "packed",
+            "unit": 65536,
+            "volatile_workspace": 0,
+            "read_bytes": 175296120,
+            "written_bytes": 10100736
+          }
+        ],
+        [
+          {
+            "layout": "packed",
+            "unit": 4096,
+            "volatile_workspace": 1,
+            "read_bytes": 155665464,
+            "written_bytes": 9478144
+          },
+          {
+            "layout": "packed",
+            "unit": 4096,
+            "volatile_workspace": 1,
+            "read_bytes": 152060984,
+            "written_bytes": 9478144
+          }
+        ],
+        [
+          {
+            "layout": "packed",
+            "unit": 65536,
+            "volatile_workspace": 1,
+            "read_bytes": 206098040,
+            "written_bytes": 10100736
+          },
+          {
+            "layout": "packed",
+            "unit": 65536,
+            "volatile_workspace": 1,
+            "read_bytes": 175296120,
+            "written_bytes": 10100736
+          }
+        ]
+      ],
+      "before_stdout_sha256": "e5b8237165abf26dab0a9bb05ad3abf91fc086622e6b7feae7c50e1d244cb187",
+      "after_stdout_sha256": "eb2d4bbbb7efb9bc815d478b3accf533e8100f7eda6871bc63b5c1923d79b622"
+    }
+  },
+  "checks": {
+    "raw_ctest": 7,
+    "sanitizer_ctest": 7,
+    "extra_paired_file_packed_checks": [
+      "raw",
+      "asan"
+    ],
+    "windows_translation_units": 2,
+    "log_sha256": {
+      "exact-raw-test.log": "b3afb7df6fdadd88150dae8e1e8766cd762b7f6bcabf3b9ad81f8baa80bd46f6",
+      "exact-asan-test.log": "16e088294c88b830d2e03e245623f40f96ce75127e7767edf4aeeea1bea80561",
+      "exact-raw-packed.log": "185795383fa8f698c965008862db1b7babf995934f259f55e51d2ea3205c0bac",
+      "exact-asan-packed.log": "185795383fa8f698c965008862db1b7babf995934f259f55e51d2ea3205c0bac",
+      "windows-frontend.log": "21660327d607e9a7c409741e465ac344c774662dab0db659466fae77b62b5940"
+    }
+  }
+}
