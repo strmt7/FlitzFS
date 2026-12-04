@@ -40,6 +40,13 @@ checkpoint binding. A different writer, opened reader or changed checkpoint
 invalidates the partial observations before reading the backing again.
 [Cursor contract](PAGED_OBJECT_STORE.md#resumable-physical-metadata-inspection)
 
+Registered current and earlier reader counts give the serialized owner an
+independent view of selected image ownership. An unexplained backing alias
+keeps that observation conservative. Before granting reuse, hold an explicit
+admission boundary through the durable retirement fence and account for every
+reader of each recoverable checkpoint.
+[Reader ownership observation](PERSISTENT_VOLUME_FILE.md#data-image-compaction-and-retirement)
+
 Relocation can reuse the decoded bytes of an indexed data object to try a
 smaller encoding. The tentative frame must round-trip on CPU. The existing
 mirrored target verification and reconciliation still precede selector

@@ -562,6 +562,14 @@ That final check needs nine work units. A completed scan with no mapped gaps
 has an empty estimate. The synchronous one-call quote remains available.
 [Resumable live quote evidence](evidence/cloud-live-resumable-quote-2026-12-04.json)
 
+`observe_dense_reader_ownership` reports the selected image, epoch and paged
+generation together with its registered current and earlier readers. It
+also flags additional owners that the registered readers and managed aliases
+do not explain. This observation reads no backing data. A reader of an
+image previously selected by another epoch continues to hold that image
+through the existing inactive-range ownership contract.
+[Dense ownership evidence](evidence/cloud-dense-reader-ownership-2026-12-04.json)
+
 Ordinary indexed namespace and file mutations that extend the append floor
 return `NativeFsCommit::indexed_append`. Its `image` identifies the image
 that committed the mutation. `protected_bytes` is the published end minus

@@ -440,6 +440,13 @@ bool NativeVolumeFileReclaimer::dense_interior_source_ready(const NativeFilesyst
   return active_->owner->dense_file && cold_target_available() && !spare_->allocation_extent() &&
       active_.use_count()==2 && image.get()==active_.get() && active_->extent()==writer.indexed_append_floor();
 }
+std::optional<NativeDenseReaderOwnership> NativeVolumeFileReclaimer::observe_dense_reader_ownership(
+    const NativeFilesystemWriter& writer,const std::shared_ptr<StoreByteIo>& image,NativeDenseInteriorSource source) const {
+  if(!active_->owner->dense_file || image.get()!=active_.get())return {};
+  const auto readers=PagedPhysicalInspection::reader_ownership(writer,image);
+  if(!readers)return {};
+  return NativeDenseReaderOwnership{source,readers->current,readers->superseded,readers->untracked || active_.use_count()!=2};
+}
 NativeDenseInteriorStep NativeVolumeFileReclaimer::advance_dense_interior_reclaim(const NativeFilesystemWriter& writer,
     const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,NativeDenseInteriorSource source,
     NativeDenseInteriorScan& scan,std::uint64_t maximum_work,std::size_t maximum_intervals) const {

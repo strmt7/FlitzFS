@@ -213,6 +213,14 @@ struct NativeDenseInteriorSource {
   std::uint64_t epoch=0,generation=0;
   bool operator==(const NativeDenseInteriorSource&) const = default;
 };
+/// Point-in-time ownership of the currently selected dense image.
+struct NativeDenseReaderOwnership {
+  NativeDenseInteriorSource source;
+  std::uint64_t current_readers=0,superseded_readers=0;
+  /// The managed aliases and registered readers did not explain exact ownership.
+  bool untracked_image_owners=false;
+  bool operator==(const NativeDenseReaderOwnership&) const = default;
+};
 /// Bytes observed or modeled for an ordinary paired image.
 struct NativeDenseInteriorEstimate {
   NativeDenseInteriorSource source;
@@ -501,6 +509,10 @@ class NativeFileSession final {
   /// @throws std::bad_alloc If the inspection workspace could not be allocated.
   NativeDenseInteriorStep advance_dense_interior_reclaim(NativeDenseInteriorScan& scan,std::uint64_t maximum_work,
       std::size_t maximum_intervals,std::optional<NativeDenseInteriorSource> expected={}) const;
+  /// Observe selected image readers on the serialized session owner without backing I/O.
+  /// The counts describe an ordinary dense image and confer no reuse authority.
+  /// @return Checkpoint-bound current and older readers, or empty when the selected writer is unavailable.
+  std::optional<NativeDenseReaderOwnership> observe_dense_reader_ownership() const;
   /// Price an exact refused append in place on the serialized session owner.
   /// Uses the settled map without provider I/O or write admission.
   /// @param[in] demand Completed encoded plan reported by a capacity refusal.

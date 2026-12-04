@@ -553,6 +553,33 @@ can spend behind a synchronous read that holds its control lock.
 [WinFsp admission contract](../WINFSP_OWNED_CONTROLLER.md#content-events-and-bounded-work) ·
 [Windows priority inversion](https://learn.microsoft.com/en-us/windows/win32/procthread/priority-inversion)
 
+The selected dense image reports registered readers of the current and
+older checkpoints and flags unexplained backing aliases. The counters
+survive ordinary publications without tracking a list of historical roots.
+Candidate reuse still needs a guard that binds the reported ownership to
+the exact recovery roots and keeps new admissions safe through each batch.
+[Reader ownership evidence](../evidence/cloud-dense-reader-ownership-2026-12-04.json)
+
+Start the next prototype with one allocation batch on the serialized volume
+owner. Bind its proposed ranges to the writer, both selector copies, the paired
+paged checkpoint and the settled allocation revision. Exclude both root
+regions and the final live allocation unit from the candidate set. Defer on
+superseded readers and unexplained aliases. A current reader is eligible for
+the experiment once the batch proves that its immutable checkpoint reaches
+only protected units. Confirm the binding immediately before the allocator
+update and keep admission serialized through the allocation fence. Invalidate
+the proof if a foreground write publishes, a paired root degrades, the selected
+region changes, or the allocator revision changes before the batch begins.
+
+Use the complete closed census as the independent oracle. Compare an idle
+uncontended run, a current reader held across the fence, a superseded reader,
+and a reader request at the next owner turn. At both failure units, interrupt
+every allocation write and fence. Reopen from the durable bytes and check the
+namespace, both working readers, and an independent subsequent write. Record
+logical bytes made reusable and physical EOF separately, together with writes,
+fences, verification reads and maximum callback wait. Keep the prototype
+behind an explicit maintenance request while those results are collected.
+
 Compare the local EOF floor with the next foreground reserve and the work of
 whole-image rotation. Measure how often live metadata reaches the budget while
 the existing rotation is still affordable. Before scheduling reuse, bind each

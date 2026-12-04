@@ -24,6 +24,10 @@ struct PagedPhysicalRecord {
 struct PagedPhysicalLayout {
   std::uint64_t root_region_bytes, end;
 };
+struct PagedReaderOwnership {
+  std::uint64_t current=0,superseded=0;
+  bool untracked=false;
+};
 
 struct PagedPhysicalRoot {
   PagedPhysicalLayout layout;
@@ -104,6 +108,12 @@ class PagedPhysicalInspection final {
       const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,std::uint64_t& work);
   /// @return Fixed allowance required to confirm a paired metadata checkpoint.
   static std::uint64_t paired_confirmation_work() noexcept;
+  /// Observe accounted snapshot readers without reading the backing.
+  /// @param[in] writer Ordinary indexed writer on its serialized owner.
+  /// @param[in] active Managed alias shared by the writer and session.
+  /// @return Counts for the checked current generation and any older generation, or empty for an unbound writer.
+  static std::optional<PagedReaderOwnership> reader_ownership(const NativeFilesystemWriter& writer,
+      const std::shared_ptr<StoreByteIo>& active);
   /// Verify both outer selectors and the published paged roots of their ordinary dense images.
   /// @param[in] backing Closed dense file backing retained under a read inspection lease.
   /// @param[in] visitor Receives each checked record with its enclosing selector and image offset.
@@ -116,6 +126,9 @@ class PagedPhysicalInspection final {
  private:
   static MetadataProgress confirm_paired_metadata(const PagedObjectStoreWriter& writer,
       const std::shared_ptr<StoreByteIo>& active,const MetadataCursor& cursor,std::uint64_t& work);
+  static std::optional<PagedReaderOwnership> reader_ownership(const PagedObjectStoreWriter& writer,
+      const std::shared_ptr<StoreByteIo>& active);
+  static bool matches_managed_image(const PagedObjectStoreWriter&,const std::shared_ptr<StoreByteIo>&) noexcept;
   static bool owns_paired_metadata(const PagedObjectStoreWriter&,const std::shared_ptr<StoreByteIo>&) noexcept;
 };
 

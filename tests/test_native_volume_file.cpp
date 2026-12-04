@@ -3008,6 +3008,10 @@ void dense_live_interior_reclaim() {
     }
     const auto writes=file->bytes.calls,admissions=file->admission_calls();
     const auto reads=file->bytes.read_calls;
+    const auto empty_owners=session.observe_dense_reader_ownership();
+    require(empty_owners && !empty_owners->current_readers && !empty_owners->superseded_readers &&
+        !empty_owners->untracked_image_owners && file->bytes.read_calls==reads,
+        "dense ownership observation found readers on an unpinned writer or read the provider");
     require(!session.estimate_dense_interior_reclaim(0) && !session.estimate_dense_interior_reclaim(8) &&
         !session.estimate_dense_interior_reclaim(work,NativeDenseInteriorSource{}) && file->bytes.read_calls==reads,
         "dense interior preflight read past its budget or stale identity");
@@ -3119,14 +3123,23 @@ void dense_live_interior_reclaim() {
     {
       const auto reader=session.snapshot();
       const auto held_reads=file->bytes.read_calls;
+      require(session.observe_dense_reader_ownership()==NativeDenseReaderOwnership{quote->source,1,0,false},
+          "dense ownership did not account for a current reader");
       require(!session.estimate_dense_interior_reclaim(work,quote->source) &&
           session.advance_dense_interior_reclaim(pinned,work,intervals).progress==Interior::unavailable &&
           file->bytes.read_calls==held_reads,
           "same-generation retained reader reached the advisory walk");
       update(session,next);
       const auto older_reads=file->bytes.read_calls;
+      const auto historical=session.observe_dense_reader_ownership();
+      require(historical && historical->source.generation>quote->source.generation &&
+          *historical==NativeDenseReaderOwnership{historical->source,0,1,false},
+          "dense ownership counted a retained earlier checkpoint as current");
       require(!session.estimate_dense_interior_reclaim(work) && file->bytes.read_calls==older_reads &&
           reader.read("payload",0,50000)==previous,"retained older reader lost its pin or admitted the walk");
+      const auto latest=session.snapshot();
+      require(session.observe_dense_reader_ownership()==NativeDenseReaderOwnership{historical->source,1,1,false} &&
+          latest.read("payload",0,50000)==next,"dense ownership did not distinguish two reader generations");
     }
     const auto stale_reads=file->bytes.read_calls;
     require(!session.estimate_dense_interior_reclaim(work,quote->source) &&
@@ -3135,6 +3148,7 @@ void dense_live_interior_reclaim() {
         "stale generation reached the advisory walk");
     const auto updated=session.estimate_dense_interior_reclaim(work);
     require(updated && updated->source.generation>quote->source.generation &&
+        session.observe_dense_reader_ownership()==NativeDenseReaderOwnership{updated->source,0,0,false} &&
         session.snapshot().read("payload",0,50000)==next,"quote did not recover after the last reader left");
     std::cout<<"dense_live_interior_reclaim unit="<<unit<<" eof="<<quote->current_file_bytes
         <<" retired="<<quote->retired_mapped_bytes<<" packed="<<quote->minimum_packed_file_bytes
@@ -3142,7 +3156,37 @@ void dense_live_interior_reclaim() {
     std::cout<<"dense_resumable_volume_quote unit="<<unit<<" eight_work_turns="<<turns
         <<" confirmation_work="<<finished.work_used<<" exact=1 cap_refusal=1 stale_before_io=1 reopened_refusal=1"
         <<" inner_fault_refusal=1\n";
+    std::cout<<"dense_reader_ownership unit="<<unit<<" current_and_superseded=1 exact_release=1 provider_calls=0\n";
   }
+}
+
+void dense_untracked_reader_ownership() {
+  using detail::PagedPhysicalInspection;
+  const auto file=std::make_shared<DenseTailRam>();
+  file->bytes.failure_unit=kStoreCommitUnit;
+  std::shared_ptr<StoreByteIo> active=detail::DenseVolumeBacking::create(file,id(90),
+      limits.maximum_physical_bytes,limits.maximum_physical_bytes);
+  auto writer=NativeFilesystemWriter::initialize_indexed(PagedObjectStoreWriter::create_mirrored(active,id(91),limits,raw));
+  const auto report=[&](std::uint64_t current,bool untracked) {
+    const auto reads=file->bytes.read_calls,writes=file->bytes.calls;
+    const auto ownership=PagedPhysicalInspection::reader_ownership(writer,active);
+    require(ownership && ownership->current==current && !ownership->superseded && ownership->untracked==untracked &&
+        file->bytes.read_calls==reads && file->bytes.calls==writes,"untracked dense owner accounting differs");
+  };
+  report(0,false);
+  {
+    const auto registered=writer.snapshot();
+    report(1,false);
+    {
+      const auto independent=PagedObjectStoreSnapshot::open(active,limits);
+      report(1,true);
+      require(independent.info().generation==registered.storage_info().generation,
+          "independent ownership fixture selected a different generation");
+    }
+    report(1,false);
+  }
+  report(0,false);
+  std::cout<<"dense_untracked_reader detected=1 released=1 provider_calls=0\n";
 }
 
 void dense_fragmented_reclaim() {
@@ -5740,6 +5784,7 @@ int main(int argc,char** argv){
       dense_reclaim_timing();
       dense_reclaim_capacity();
       dense_live_interior_reclaim();
+      dense_untracked_reader_ownership();
       dense_fragmented_reclaim();
       dense_reclaim_growth_history();
       dense_automatic_refusal_estimate();

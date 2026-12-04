@@ -13,6 +13,7 @@
 #include <cstring>
 #include <functional>
 #include <limits>
+#include <mutex>
 #include <ranges>
 #include <stdexcept>
 #include <string>
@@ -1674,14 +1675,57 @@ class detail::PagedReadMetadata final {
   std::weak_ptr<StoreByteIo> backing_;
   CheckpointKey key_;
 };
+namespace {
+struct PagedReaderPins {
+  std::mutex mutex;
+  std::uint64_t generation=0,total=0,current=0;
+
+  void retain(std::uint64_t checkpoint) {
+    const std::lock_guard lock(mutex);
+    if(checkpoint>generation) {
+      generation=checkpoint;
+      current=0;
+    }
+    ++total;
+    if(checkpoint==generation)++current;
+  }
+  void release(std::uint64_t checkpoint) noexcept {
+    const std::lock_guard lock(mutex);
+    --total;
+    if(checkpoint==generation)--current;
+  }
+  detail::PagedReaderOwnership observe(std::uint64_t checkpoint,const std::shared_ptr<StoreByteIo>& active) {
+    const std::lock_guard lock(mutex);
+    const auto selected=checkpoint==generation?current:0;
+    // The writer's state, its lease and the session's active alias account
+    // for the three non-reader references. Counts grant no write authority.
+    return {selected,total-selected,!std::cmp_equal(active.use_count(),3+total)};
+  }
+};
+struct PagedReaderPin {
+  const std::shared_ptr<PagedReaderPins> pins;
+  const std::uint64_t generation;
+
+  PagedReaderPin(const std::shared_ptr<PagedReaderPins>& from,std::uint64_t checkpoint)
+      :pins(from),generation(checkpoint) {pins->retain(generation);}
+  PagedReaderPin(const PagedReaderPin&)=delete;
+  PagedReaderPin& operator=(const PagedReaderPin&)=delete;
+  ~PagedReaderPin() {pins->release(generation);}
+};
+}
 struct PagedObjectStoreSnapshot::Impl {
   State state;
+  // Release the registration before the backing reference in state.
+  std::optional<PagedReaderPin> reader;
   bool sealed_payloads=false;
   // Checked descriptors for this snapshot's immutable root. Payload reads,
   // publication and recovery continue to verify their own backing bytes.
   std::optional<Node> retained_root;
   std::optional<LookupPages> lookup_pages;
   std::optional<QueryMetadata> query_metadata;
+  void track_reader(const std::shared_ptr<PagedReaderPins>& from) {
+    if(from)reader.emplace(from,state.generation);
+  }
 };
 struct PagedObjectStoreSnapshot::AuditMetadataReads::LookupCache {
   explicit LookupCache(std::size_t capacity):pages(capacity) {}
@@ -1712,6 +1756,7 @@ struct PagedObjectStoreWriter::Impl {
   std::uint64_t append_floor=0,obsolete_bytes=0;
   bool poisoned=false;
   std::shared_ptr<const void> owner=std::make_shared<const unsigned char>(0);
+  std::shared_ptr<PagedReaderPins> readers;
   mutable std::weak_ptr<const void> pending_rebuild;
   mutable std::shared_ptr<PayloadRepairQueue> payload_repairs;
   std::uint64_t scrub_after=0,scrub_through=0;
@@ -1721,7 +1766,9 @@ struct PagedObjectStoreWriter::Impl {
     std::uint64_t objects=0;
   };
   std::optional<ScrubCheckpoint> scrub_checkpoint;
-  Impl(std::shared_ptr<StoreByteIo> image,StoreCompressionOptions options):lease(std::move(image)),encoder(options){}
+  Impl(std::shared_ptr<StoreByteIo> image,StoreCompressionOptions options):lease(std::move(image)),encoder(options) {
+    if(lease.image->contract().isolated_range_reclamation)readers=std::make_shared<PagedReaderPins>();
+  }
 };
 struct PagedObjectStoreWriter::Rewrite::Impl {
   State original;
@@ -2835,17 +2882,27 @@ void detail::PagedPhysicalInspection::visit_published_roots(const PagedObjectSto
       bool(alternate)!=bool(rechecked_alternate) ||
       (alternate && !same(*alternate,*rechecked_alternate)))fail("published roots changed during inspection");
 }
-bool detail::PagedPhysicalInspection::owns_paired_metadata(const PagedObjectStoreWriter& writer,
+bool detail::PagedPhysicalInspection::matches_managed_image(const PagedObjectStoreWriter& writer,
     const std::shared_ptr<StoreByteIo>& active) noexcept {
-  if(writer.poisoned() || !active || active.use_count()!=3)return false;
-  const auto& source=writer.impl_->state;
+  if(writer.poisoned() || !active)return false;
   const auto shares_pin=[&](const auto& alias) {
     return alias==active && !alias.owner_before(active) && !active.owner_before(alias);
   };
+  return shares_pin(writer.impl_->state.image) && shares_pin(writer.impl_->lease.image);
+}
+std::optional<detail::PagedReaderOwnership> detail::PagedPhysicalInspection::reader_ownership(
+    const PagedObjectStoreWriter& writer,const std::shared_ptr<StoreByteIo>& active) {
+  if(!matches_managed_image(writer,active) || !writer.impl_->readers)return {};
+  return writer.impl_->readers->observe(writer.impl_->state.generation,active);
+}
+bool detail::PagedPhysicalInspection::owns_paired_metadata(const PagedObjectStoreWriter& writer,
+    const std::shared_ptr<StoreByteIo>& active) noexcept {
   // The writer's state and lease and the session's active image are the only
   // admitted pins. Any extra owner defers this advisory walk.
+  if(!matches_managed_image(writer,active) || active.use_count()!=3)return false;
+  const auto& source=writer.impl_->state;
   return source.mirrored && !source.degraded_roots && !source.degraded_metadata && !source.degraded_payloads &&
-      shares_pin(source.image) && shares_pin(writer.impl_->lease.image) && !source.image->backing_degraded();
+      !source.image->backing_degraded();
 }
 detail::PagedPhysicalInspection::MetadataStep detail::PagedPhysicalInspection::advance_paired_metadata(
     const PagedObjectStoreWriter& writer,const std::shared_ptr<StoreByteIo>& active,MetadataCursor& cursor,
@@ -3623,12 +3680,14 @@ PagedObjectStoreSnapshot PagedObjectStoreWriter::snapshot_impl(bool retain_looku
     p->retained_root.emplace(std::move(root));
     p->lookup_pages.emplace();
   }
+  p->track_reader(impl_->readers);
   return PagedObjectStoreSnapshot(std::move(p));
 }
 PagedObjectStoreSnapshot PagedObjectStoreWriter::snapshot_for_staging(bool query_cache) const {
   if(!impl_ || impl_->poisoned)fail("staging requires a healthy writer");
   auto p=std::make_unique<PagedObjectStoreSnapshot::Impl>();p->state=impl_->state;
   if(query_cache)p->lookup_pages.emplace();
+  p->track_reader(impl_->readers);
   return PagedObjectStoreSnapshot(std::move(p));
 }
 bool PagedObjectStoreWriter::concurrent_reads_supported() const noexcept {
@@ -3643,6 +3702,7 @@ std::optional<PagedObjectStoreSnapshot> PagedObjectStoreWriter::snapshot_for_cap
   result->state.decoder=std::move(decoder);
   result->state.payload_repairs.reset();
   result->lookup_pages.emplace();
+  result->track_reader(impl_->readers);
   return PagedObjectStoreSnapshot(std::move(result));
 }
 PagedObjectStoreSnapshot PagedObjectStoreWriter::snapshot_for_indexed_read() const {

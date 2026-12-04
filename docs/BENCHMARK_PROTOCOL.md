@@ -1517,6 +1517,15 @@ provider writes or admission during the read-only turns, then allow the
 ordinary copy to finish and reopen the selected payload independently.
 [Idle quote evidence](evidence/cloud-idle-dense-interior-2026-12-04.json)
 
+Run `bounded_native_volume_file_dense_session` for selected image ownership
+counts. Hold a snapshot while publishing an edit, acquire a second snapshot
+of the current checkpoint, and require both decoded readings to stay exact.
+Close them and reconcile the counts. Also open an independently constructed
+snapshot on the same backing and require an unexplained-alias report without
+converting it to a registered reader. Capture `dense_reader_ownership` and
+`dense_untracked_reader`.
+[Reader ownership evidence](evidence/cloud-dense-reader-ownership-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

@@ -976,6 +976,15 @@ NativeDenseInteriorStep NativeFileSession::advance_dense_interior_reclaim(Native
   return impl_->persistent_reclaimer->advance_dense_interior_reclaim(impl_->writer,volume.head->info(),volume.active_io,
       *source,scan,maximum_work,maximum_intervals);
 }
+std::optional<NativeDenseReaderOwnership> NativeFileSession::observe_dense_reader_ownership() const {
+  if(poisoned() || !impl_->persistent_reclaimer || !impl_->volume || !impl_->volume->head)return {};
+  const auto& volume=*impl_->volume;
+  const auto& head=volume.head->info();
+  const auto [image,generation]=read_ahead_checkpoint();
+  if(head.degraded || head.selection.sealed_range || image!=head.selection.image_identity || !generation)return {};
+  return impl_->persistent_reclaimer->observe_dense_reader_ownership(impl_->writer,volume.active_io,
+      {image,head.selection.epoch,generation});
+}
 std::optional<NativeDenseAppendEstimate> NativeFileSession::estimate_refused_dense_append(
     const PagedStoreAppendDemand& demand,std::uint64_t maximum_run_visits) const {
   if(poisoned() || !maximum_run_visits || !impl_->persistent_reclaimer || !impl_->volume || !impl_->volume->head ||

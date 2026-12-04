@@ -2893,6 +2893,11 @@ detail::PagedPhysicalInspection::MetadataProgress detail::PagedPhysicalInspectio
   if(writer.poisoned() || !writer.impl_->indexed)return MetadataProgress::unavailable;
   return confirm_paired_metadata(*writer.impl_->objects.paged_if(),active,cursor,work);
 }
+std::optional<detail::PagedReaderOwnership> detail::PagedPhysicalInspection::reader_ownership(
+    const NativeFilesystemWriter& writer,const std::shared_ptr<StoreByteIo>& active) {
+  if(writer.poisoned() || !writer.impl_->indexed)return {};
+  return reader_ownership(*writer.impl_->objects.paged_if(),active);
+}
 std::uint64_t NativeFilesystemWriter::indexed_compacted_end_bound() const noexcept {
   if(poisoned() || !impl_->indexed)return 0;
   const auto& store=*impl_->objects.paged_if();

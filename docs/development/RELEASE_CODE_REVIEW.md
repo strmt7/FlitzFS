@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 503 files and 164,927 lines with no pending
+coverage. The current inventory has 503 files and 165,080 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1433,6 +1433,19 @@ for the full product criteria.
 | [Idle file quote admission](../../src/windows/winfsp_native.cpp) | `ffd404c2ef95a18386e52008f3864d07a3415ce7` | 1–2,198 | Reuse the indexed resource and foreground checks, give competing maintenance priority and expose one read-only result. |
 | [Read-only maintenance result](../../src/windows/winfsp_native.hpp) | `75ce7fd12b86ad98832d99e42d997dcc387354ba` | 1–283 | Carry optional scan progress independently of mutation and compaction status. |
 | [Idle quote callback controls](../../tests/test_winfsp_controller.cpp) | `e8e540f62576c6a8a288bde65fa92502f985a192` | 1–5,957 | Check fresh admission, CPU, memory, capture and reader refusal, foreground invalidation and priority for a staged copy. |
+
+### Selected dense image reader ownership
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Reader ownership report](../../include/flitzfs/native_session.hpp) | `b696613725059e427293369106b2ee1c910a132a` | 1–905 | State the selected checkpoint, current and superseded counts, and unexplained owners. |
+| [Indexed ownership forwarding](../../src/native_filesystem.cpp) | `af34ce18b5ac29459e27ae9eb56d18dce5a41b50` | 1–3,215 | Admit observation on a healthy indexed writer with the caller's exact managed image. |
+| [Session ownership admission](../../src/native_session.cpp) | `d849ef02712138cb514f57a908cbc4318a8a1ce7` | 1–2,417 | Bind the report to the selected ordinary image and its current generation without provider reads. |
+| [Dense region ownership](../../src/native_volume_file.cpp) | `a97402dd4cacbc96c4d3d7f3f6cbc20796c3ff70` | 1–1,231 | Detect direct Region aliases separately from reader aliases to the paged writer. |
+| [Reclaimer observation](../../src/native_volume_file_reclaimer.hpp) | `e6b1c10ceeeca9d42baf4b55beeefaf8bef3f3ec` | 1–108 | Declare the diagnostic on the serialized volume reclaimer. |
+| [Paged ownership inspection](../../src/paged_physical_inspection.hpp) | `6d39fa43d492a6c64ea105c0b55720078e54ebb0` | 1–136 | Separate exact owned-image matching, diagnostic counts and the existing paired-census gate. |
+| [Snapshot registration and release](../../src/paged_store.cpp) | `26be45eab22109dc9c696f85be3a4e0bb234fae5` | 1–4,009 | Register writer-issued snapshots on range-capable backings and release their counts before the image pin drops. |
+| [Retained and independent readers](../../tests/test_native_volume_file.cpp) | `e4b2ccd68a3f42faf83ea0cf2f5e307b9080dd99` | 1–5,937 | Distinguish current, earlier and independent owners, preserve the quote gate and verify reader bytes and provider calls. |
 
 ### Verification after review
 
