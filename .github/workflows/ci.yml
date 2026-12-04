@@ -616,7 +616,7 @@ jobs:
           }
           $trials = @($mode)
           if ($mode -eq '--run-disposable-ci') {
-            $trials += @('--run-dense-retirement-timing-ci', '--run-dense-retirement-load-ci', '--run-dense-retirement-mixed-ci', '--run-dense-retirement-write-ci', '--run-dense-retirement-pressure-ci')
+            $trials += @('--run-dense-retirement-timing-ci', '--run-dense-retirement-load-ci', '--run-dense-retirement-mixed-ci', '--run-dense-retirement-write-ci', '--run-dense-retirement-pressure-ci', '--run-dense-reaper-pressure-ci')
           }
           foreach ($trial in $trials) {
             $start = [Diagnostics.ProcessStartInfo]::new()
@@ -636,8 +636,7 @@ jobs:
               if (-not $started) { throw 'Writable controller did not start' }
               $stdout = $process.StandardOutput.ReadToEndAsync()
               $stderr = $process.StandardError.ReadToEndAsync()
-              # Enclose all existing 15/30-second child phases and their existing
-              # two-second exit observations; never widen those inner deadlines.
+              # Enclose the fixture's own bounded child phases and exit checks.
               $confirmed = $process.WaitForExit(100000)
               if (-not $confirmed) {
                 $timedOut = $true
@@ -684,6 +683,10 @@ jobs:
         if: matrix.profile == 'basic'
         run: python tools/ci/verify_windows_write_probe.py --profile dense-retirement-pressure
 
+      - name: Reconcile mounted deferred inode recovery at the original EOF
+        if: matrix.profile == 'basic'
+        run: python tools/ci/verify_windows_write_probe.py --profile dense-reaper-pressure
+
       - name: Retain source-bound writable fixture observations
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -703,5 +706,6 @@ jobs:
             ${{ runner.temp }}/flitzfs-retirement-mixed-*/retirement-*.bin
             ${{ runner.temp }}/flitzfs-retirement-write-*/retirement-write-*.bin
             ${{ runner.temp }}/flitzfs-retirement-pressure-*/retirement-pressure-*.bin
+            ${{ runner.temp }}/flitzfs-reaper-pressure-*/reaper-pressure-*.bin
           if-no-files-found: warn
           retention-days: 14

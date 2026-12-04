@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 169,742 lines with no pending
+coverage. The current inventory has 504 files and 170,047 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1713,6 +1713,11 @@ for the full product criteria.
 | [Modeled growth sample boundary](../../tests/dense_file_fixture.hpp) | `8cf2f49bf92229c4024cd517da2c693baff0a21b` | 1–105 | Trigger a controlled foreground request while the idle controller holds the owner. |
 | [Backlog prefix replay](../../tests/test_native_volume_file.cpp) | `4f03d46aa5e9ba82f36e8f47cfd56643da56fc53` | 1–7,109 | Measure bytes when stopping before the first and second inodes then complete an exact read-only quote. |
 | [SDK foreground backlog control](../../tests/test_winfsp_controller.cpp) | `5178b4391e606698610f6019f1b10b7521d4f723` | 1–6,445 | Queue a real SDK Open and Read after the provider sample starts, then complete the quote and recover at the same ceiling. |
+| [Mounted reaper CI lane](../../.github/workflows/ci.yml) | `4f04e2db89b148e280ea22f68dc29e5c6f1b9faa` | 1–711 | Run the bounded control, reconcile both reports and retain the exact-source records. |
+| [Bounded fixture seeding wait](../../tests/supervised_source_fixture.hpp) | `8c6c4b8d8e63c9a88f5028b49f9f054bd39c4670` | 1–221 | Preserve existing timeouts and give the populated mounted probe an explicit finite seeding interval. |
+| [Mounted multi-inode reaper probe](../../tests/winfsp_write_probe.cpp) | `c700aecd426742363b8c1dbb21df05c99120a6f2` | 1–3,783 | Create and delete three sparse files through Win32, verify old and current views under provider pressure and reopen at the original EOF. |
+| [Mounted reaper report reconciliation](../../tools/ci/verify_windows_write_probe.py) | `8f55d91f647ef0c222abe2fb87a29d1b04674c0d` | 1–634 | Reconcile process identity, cap, pinned deferral, queue counts and independent recovery using bounded existing report readers. |
+| [Mounted reaper report controls](../../tools/ci/test_windows_write_probe.py) | `bb57a50f698763ec4e840da22dae9fbc9a5daee6` | 1–623 | Reject a mismatched queue, append quote, recovered file extent and selected namespace sequence. |
 
 ### Verification after review
 

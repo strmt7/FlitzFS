@@ -130,6 +130,7 @@
   "cloud_owner_reaper_backlog": "docs/evidence/cloud-owner-reaper-backlog-2026-12-04.json",
   "cloud_winfsp_reaper_quote": "docs/evidence/cloud-winfsp-reaper-quote-2026-12-04.json",
   "cloud_winfsp_reaper_yield": "docs/evidence/cloud-winfsp-reaper-yield-2026-12-04.json",
+  "cloud_mounted_reaper_probe": "docs/evidence/cloud-mounted-reaper-probe-2026-12-04.json",
   "cloud_explorer_source_binding": "docs/evidence/cloud-explorer-source-binding-2026-12-04.json",
   "cloud_explorer_build_inputs": "docs/evidence/cloud-explorer-build-inputs-2026-12-04.json",
   "cloud_settled_tail_edit_locality": "docs/evidence/cloud-settled-tail-edit-locality-2026-12-04.json",
@@ -138,11 +139,12 @@
   "cloud_cmake_seal_lifetime": "docs/evidence/cloud-cmake-seal-lifetime-2026-12-04.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "e67cffa25a5e9c15b67039c5da3dee0d051fc3e4",
-    "published_tree": "e90723de0675618c6279582bb8e3886d4b89bcbb",
+    "published_through": "746be6ad381ea6c0373ed39605b4e2a11b9b9505",
+    "published_tree": "9c641b87c3108f2be372266458c260a6ce2ee21f",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
+      "746be6ad381ea6c0373ed39605b4e2a11b9b9505": "docs/evidence/cloud-winfsp-reaper-yield-2026-12-04.json",
       "e67cffa25a5e9c15b67039c5da3dee0d051fc3e4": "docs/evidence/cloud-winfsp-reaper-quote-2026-12-04.json",
       "e5753138a90b5bcec5ac6f850f839fc19d578288": "docs/evidence/cloud-owner-reaper-backlog-2026-12-04.json",
       "8f93570aa00199c8e4f9b7159d7920c39ed300c1": "docs/evidence/cloud-checked-reaper-backlog-2026-12-04.json",

@@ -10,6 +10,7 @@ import stat
 import struct
 
 CAP = 4 * 1024 * 1024
+REAPER_CAP = 64 * 1024 * 1024
 REPORT_CAP = 2048
 BASE = {"schema", "phase", "commit", "source_process", "observer_process",
         "user_bytes", "inode", "namespace_sequence", "generation", "image_bytes",
@@ -217,6 +218,8 @@ RETIREMENT_PRESSURE_OWNER = struct.Struct("<40s11Q")
 RETIREMENT_PRESSURE_CLIENT = struct.Struct("<40s64s9Q")
 RETIREMENT_PRESSURE_CLOSE_OWNER = struct.Struct("<40s6Q")
 RETIREMENT_PRESSURE_CLOSE_CLIENT = struct.Struct("<40s4Q")
+REAPER_PRESSURE_OWNER = struct.Struct("<40s11Q")
+REAPER_PRESSURE_CLIENT = struct.Struct("<40s64s5Q")
 RETIREMENT_MIXED_EPOCHS = 3
 RETIREMENT_MIXED_READ_SPLIT = RETIREMENT_LOAD_READS // 2
 
@@ -536,14 +539,47 @@ def read_retirement_pressure(root: Path, commit: str, *, require_cleanup: bool =
     return {"schema": 2 if with_cleanup else 1, "commit": commit, "profile": "dense-retirement-pressure",
             "complete": True, "arms": arms}
 
+def read_reaper_pressure(root: Path, commit: str) -> dict:
+    require(SHA.fullmatch(commit) is not None, "invalid mounted reaper source")
+    fixtures = list(root.glob("flitzfs-reaper-pressure-*"))
+    require(len(fixtures) == 1, "exactly one mounted reaper fixture required")
+    fixture = fixtures[0]
+    owned_fixture(root, fixture)
+    (owner_commit, source, client, ceiling, queued, batches, shortfall, retired, fences,
+     pinned, refusals, sequence) = retirement_record(fixture / "reaper-pressure-owner.bin", REAPER_PRESSURE_OWNER)
+    (client_commit, digest, recovered_source, recovered_client, eof, checkpoint,
+     recovered) = retirement_record(fixture / "reaper-pressure-client.bin", REAPER_PRESSURE_CLIENT)
+    require(owner_commit == client_commit == commit.encode("ascii"), "mounted reaper commit mismatch")
+    require(0 < source < 2**32 and 0 < client < 2**32 and source != client and
+            fixture.name == f"flitzfs-reaper-pressure-{source}" and
+            (source, client) == (recovered_source, recovered_client), "mounted reaper actor mismatch")
+    require(0 < ceiling == eof <= REAPER_CAP and ceiling % 65536 == 0 and
+            0 < shortfall <= retired <= ceiling and shortfall % 65536 == 0 and retired == shortfall * batches,
+            "mounted reaper capacity mismatch")
+    require((queued, batches, fences, pinned, refusals) == (3, 7, 2, 1, 2), "mounted reaper work mismatch")
+    require(0 < sequence == recovered < 2**63 and 0 < checkpoint < 2**63, "mounted reaper recovery checkpoint mismatch")
+    digest = digest.decode("ascii")
+    require(HEX.fullmatch(digest) is not None and digest != "0" * 64, "mounted reaper payload digest")
+    retired_fixture(fixture, eof)
+    return {"schema": 1, "commit": commit, "profile": "dense-reaper-pressure", "complete": True,
+            "source_process": source, "client_process": client, "provider_ceiling": ceiling,
+            "queued_inodes": queued, "reaped_batches": batches, "initial_shortfall": shortfall,
+            "retired_bytes": retired, "retirement_fences": fences, "pinned_deferrals": pinned,
+            "provider_refusals": refusals, "recovered_checkpoint": checkpoint,
+            "recovered_sequence": recovered, "payload_digest": digest}
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", choices=sorted(PROFILES | {"ram-handoff", "dense-retirement", "dense-retirement-load",
                                                                "dense-retirement-mixed", "dense-retirement-write",
-                                                               "dense-retirement-pressure"}), required=True)
+                                                               "dense-retirement-pressure", "dense-reaper-pressure"}), required=True)
     args = parser.parse_args()
     require(os.name == "nt", "native Windows support required")
     root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    if args.profile == "dense-reaper-pressure":
+        result = read_reaper_pressure(root, os.environ["GITHUB_SHA"])
+        print("Windows dense reaper pressure reconciliation: " + json.dumps(result, sort_keys=True))
+        return
     if args.profile == "dense-retirement-pressure":
         result = read_retirement_pressure(root, os.environ["GITHUB_SHA"], require_cleanup=True)
         print("Windows dense retirement pressure reconciliation: " + json.dumps(result, sort_keys=True))

@@ -2029,13 +2029,35 @@ fixture restores room for close-time metadata after measuring the retry.
 [Mounted receipt and calibration](evidence/cloud-mounted-retirement-pressure-2026-12-04.json) ·
 [Hosted mounted job](https://github.com/strmt7/FlitzFS/actions/runs/47405524649/job/145307995356)
 
-The next mounted campaign adds a fourth arm with four retirement units.
-It keeps the original ceiling through the client's CloseHandle and checks
+The fourth arm uses four retirement units. It keeps the original ceiling
+through the client's CloseHandle and checks
 that only the expected Cleanup commit advanced the selected namespace.
 Separate receipts reconcile both published timestamps after independent
-read-only and writable reopening. The first three retain their original
+read-only and writable reopening. The first three retain their
 write-only pressure controls.
-[Same-ceiling Cleanup candidate](evidence/cloud-mounted-retirement-pressure-2026-12-04.json)
+[Same-ceiling Cleanup evidence](evidence/cloud-mounted-retirement-pressure-2026-12-04.json)
+
+### Reap three detached inodes at a fixed mounted EOF
+
+Run `--run-dense-reaper-pressure-ci` in the disposable writable job.
+An external Win32 client writes and flushes three sparse files with 129,
+65 and 65 extents. The owner pins that selection before the client
+deletes them. Once all three closes have queued seven reaper commits,
+cap ordinary file growth at the observed EOF. Require a retryable
+provider refusal and read the surviving file from a fresh client handle.
+
+Price the next append and the entire queue. Require the retained reader
+to block the interior offer before backing I/O and verify the old files'
+last extents. Release the reader and check that the next refusal gives
+the same quote. Retire the quoted units in two fences, then complete
+all seven commits while keeping the original EOF. The client independently
+verifies the final image and reopens it writable. Reconcile both process
+receipts with `tools/ci/verify_windows_write_probe.py --profile dense-reaper-pressure`.
+
+The matching CPU model used a 38,273,024-byte ceiling and retired
+917,504 bytes to fund the seven commits. The modeled provider and
+the disposable ordinary-file backing have separate evidence.
+[Mounted probe design and CPU calibration](evidence/cloud-mounted-reaper-probe-2026-12-04.json)
 
 ### Measure Cleanup allocation at a full provider ceiling
 

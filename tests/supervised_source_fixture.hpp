@@ -99,8 +99,8 @@ class Events final {
     const auto i=static_cast<std::size_t>(phase);require(i<events_.size(),"source event phase");return events_[i].value;
   }
   void signal(Phase phase) const {checked(SetEvent(get(phase)),"source phase signal");}
-  void wait_written() const {
-    require(WaitForSingleObject(get(Phase::written),5000)==WAIT_OBJECT_0,"source client write phase deadline");
+  void wait_written(DWORD timeout_ms=5000) const {
+    require(WaitForSingleObject(get(Phase::written),timeout_ms)==WAIT_OBJECT_0,"source client write phase deadline");
   }
  private:
   std::wstring token_;

@@ -12,7 +12,8 @@ from unittest.mock import patch
 from verify_windows_write_probe import (read_report, read_restart_records, validate_pair,
                                         validate_continuation, validate_ram_report, unique_object,
                                         validate_retirement_pair, read_retirement_pair, read_retirement_load,
-                                        read_retirement_mixed, read_retirement_write, read_retirement_pressure)
+                                        read_retirement_mixed, read_retirement_write, read_retirement_pressure,
+                                        read_reaper_pressure)
 
 COMMIT = "a" * 40
 def reports(profile):
@@ -121,6 +122,34 @@ def retirement_pressure_fixtures(root, *, cleanup=False):
                 "<40s4Q", COMMIT.encode(), source, client, 105, 105))
 
 class Evidence(unittest.TestCase):
+    def test_reaper_pressure_binds_existing_extent_and_exact_queue_recovery(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            fixture = root / "flitzfs-reaper-pressure-51"
+            fixture.mkdir()
+            eof, shortfall = 36831232, 131072
+            with (fixture / "dense-retirement.flfs").open("xb") as image:
+                image.truncate(eof)
+            owner = fixture / "reaper-pressure-owner.bin"
+            client = fixture / "reaper-pressure-client.bin"
+            owner.write_bytes(struct.pack("<40s11Q", COMMIT.encode(), 51, 43, eof, 3, 7, shortfall,
+                                          shortfall * 7, 2, 1, 2, 87))
+            client.write_bytes(struct.pack("<40s64s5Q", COMMIT.encode(), b"3" * 64, 51, 43, eof, 94, 87))
+            result = read_reaper_pressure(root, COMMIT)
+            self.assertEqual((result["queued_inodes"], result["reaped_batches"], result["recovered_sequence"]),
+                             (3, 7, 87))
+            for path, at, value, reason in (
+                (owner, 40 + 8 * 5, shortfall // 2, "capacity mismatch"),
+                (owner, 40 + 8 * 3, 2, "work mismatch"),
+                (client, 104 + 8 * 2, eof + 65536, "capacity mismatch"),
+                (client, 104 + 8 * 4, 86, "checkpoint mismatch"),
+            ):
+                original = path.read_bytes()
+                path.write_bytes(original[:at] + struct.pack("<Q", value) + original[at+8:])
+                with self.subTest(path=path.name, at=at), self.assertRaisesRegex(ValueError, reason):
+                    read_reaper_pressure(root, COMMIT)
+                path.write_bytes(original)
+
     def test_retirement_pressure_binds_the_refused_and_acknowledged_retries(self):
         with TemporaryDirectory() as parent:
             root = Path(parent).resolve()

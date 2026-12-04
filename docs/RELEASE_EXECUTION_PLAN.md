@@ -631,16 +631,20 @@ current and retained bytes through retirement and restart.
 [Serialized quote comparison](evidence/cloud-owner-reaper-backlog-2026-12-04.json)
 
 The hosted WinFsp SDK test used an exact quote to recover two reaper
-commits at a 10,354,688-byte ceiling. The next mounted comparison should
-queue several deferred inodes and move an independent foreground read
-between provider sampling and the backlog walk. Record the checked
+commits at a 10,354,688-byte ceiling. The mounted probe now queues
+three deferred inodes through Win32 and reads the surviving file
+after the first provider refusal. Require the retained reader to block
+the initial retirement offer, then recover all seven commits at the
+original EOF. After hosted validation, move the foreground read between
+provider sampling and the backlog walk. Record the checked
 prefix, avoided reads, callback wait and any additional provider
 samples. Retry at the same selected checkpoint when it remains current.
 Compare per-append, replenished and early reserve strategies with
 timestamp work still owed by foreground handles. Carry the ceiling
 through close, and verify the retained reader and the fresh writable
 reopen before crediting retirement.
-[SDK sizing and hosted mount coverage](evidence/cloud-winfsp-reaper-quote-2026-12-04.json)
+[SDK sizing and hosted mount coverage](evidence/cloud-winfsp-reaper-quote-2026-12-04.json) ·
+[Multi-inode mounted probe](BENCHMARK_PROTOCOL.md#reap-three-detached-inodes-at-a-fixed-mounted-eof)
 
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call

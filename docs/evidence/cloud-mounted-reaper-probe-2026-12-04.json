@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-04",
+  "base_commit": "746be6ad381ea6c0373ed39605b4e2a11b9b9505",
+  "candidate_source_git_blobs": {
+    ".github/workflows/ci.yml": "4f04e2db89b148e280ea22f68dc29e5c6f1b9faa",
+    "tests/supervised_source_fixture.hpp": "8c6c4b8d8e63c9a88f5028b49f9f054bd39c4670",
+    "tests/winfsp_write_probe.cpp": "c700aecd426742363b8c1dbb21df05c99120a6f2",
+    "tools/ci/test_windows_write_probe.py": "bb57a50f698763ec4e840da22dae9fbc9a5daee6",
+    "tools/ci/verify_windows_write_probe.py": "8f55d91f647ef0c222abe2fb87a29d1b04674c0d"
+  },
+  "model": {
+    "environment": "Cloud Linux x86-64, raw C++ Release core, in-memory ordinary-file geometry",
+    "write_failure_unit_bytes": 65536,
+    "fixture_capacity_bytes": 67108864,
+    "retired_sparse_extent_counts": [
+      129,
+      65,
+      65
+    ],
+    "readable_retained_sparse_tail_count": 3,
+    "pinned_refusals_before_read_or_write_io": 1,
+    "model_reaper_provider_refusals": 2,
+    "results": {
+      "ceiling": 38273024,
+      "queued": 3,
+      "batches": 7,
+      "shortfall": 131072,
+      "retired": 917504,
+      "fences": 2,
+      "initial_sequence": 286,
+      "independent_writable_exact": 1,
+      "durable_eof": 38273024
+    },
+    "source_sha256": "ed700519091f1c79f62d55006938190f31ab8f8c6da3701389ce33bda99969bd",
+    "result_sha256": "b4b360bed9a8e5104dcd6359df0f4a114013caec692eefe1a8b5103760dfc432"
+  },
+  "candidate_validation": {
+    "windows_amd64_syntax": "Full mounted probe with LLVM-MinGW 20261202, pinned WinFsp headers and CMake target definitions.",
+    "portable_report_tests_passed": 24,
+    "workflow": "safe CPU writable basic profile dispatches the live fixture and separately reconciles the source-bound owner and client records."
+  },
+  "qualification_status": "Modeled controls and cross-frontend checks complete. Await the exact mounted disposable guest result. Installed Windows client and physical backing qualification remain open."
+}
