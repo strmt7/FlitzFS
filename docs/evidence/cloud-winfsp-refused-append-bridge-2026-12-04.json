@@ -16,8 +16,22 @@
   "validation": {
     "portable_production_bridge_replay": "Passed against the raw Linux core using staged SDK layout declarations and direct dispatch.",
     "portable_sanitized_production_bridge_replay": "Passed with the codec-enabled Linux core under AddressSanitizer, leak detection and UndefinedBehaviorSanitizer.",
-    "windows_amd64_syntax_and_documentation_check": "Passed for the write bridge, ordinary and deferred callback callers, and the SDK fixture with LLVM-MinGW 20261202.",
-    "native_windows_sdk_case_pending_at_publication": "bounded_winfsp_native_data_invariants"
+    "windows_amd64_syntax_and_documentation_check": "Passed for the write bridge, ordinary and deferred callback callers, and the SDK fixture with LLVM-MinGW 20261202."
+  },
+  "hosted_validation": {
+    "commit": "122373dbd540c4096a89cacfa2883d19fe83be42",
+    "run_id": 47384545288,
+    "job_id": 145221287867,
+    "case": "bounded_winfsp_native_data_invariants",
+    "native_windows_cases_passed": 259,
+    "artifact_id": 15867577408,
+    "artifact_sha256": "81d874d1008133f5e0434ce19c2401c3287f9bf2ae722f71b83e059f3a398089",
+    "archived_ctest_log_sha256": "a3226ebf3c6d94f397b1fd0a05ca0edf2049a0f07d35a7b433bd22748d309a1c",
+    "archived_result_matches_hosted_output": true,
+    "checks": 642,
+    "sdk_calls": 193,
+    "handles_initial": 123,
+    "handles_final": 123
   },
   "scope": "The optional output belongs to the explicit bridge caller. The local replay calls the production bridge directly. The SDK fixture submits its own WinFsp request during hosted execution. Controller capture, normal mounted scheduling and supported backing qualification are subsequent steps."
 }

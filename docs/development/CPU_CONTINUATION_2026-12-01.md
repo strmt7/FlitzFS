@@ -663,6 +663,15 @@ execution and mounted client behavior in the Windows hardware run.
    the quote under the caller's run budget. Next pair the read-only result
    with an explicit retirement offer that has sufficient earned work.
    Let the client submit a later retry through ordinary admission.
+   For the mounted capacity control, seed a dedicated ordinary file and
+   retire the seed writer. Reopen the same file with a lower provider
+   ceiling while preserving its on-disk allocator geometry. Verify the
+   sampled ceiling independently at the mounted callback owner. Use a
+   client write and flush to supersede a retained snapshot, then compare
+   three arms with the same initial capacity, one holding the earlier
+   reader, one releasing too few slots and one funding the complete
+   append. Confirm refusals, provider fences and logical recovery before
+   considering any default scheduler action.
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh
