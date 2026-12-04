@@ -695,6 +695,17 @@ counts and complete read, write and image bytes for the mounted trace.
    [SQLite comparison](BENCHMARK_PROTOCOL.md#sqlite-354-held-out-source-comparison) ·
    [PostgreSQL comparison](BENCHMARK_PROTOCOL.md#postgresql-18-held-out-source-comparison) ·
    [ZipLLM, NSDI 2026](https://www.usenix.org/conference/nsdi26/presentation/wang-zirui)
+
+   The Go control varied source-tree size and isolated deferred sealing
+   from grouping. Initial grouping saved 64 and 320 KiB at 4 KiB, and
+   both gains vanished after retirement. On the expanded tree, a seal
+   saved 448 KiB at 4 KiB and 64 KiB at 64 KiB with either encoding.
+   Keeping the earlier files preserved a 320 KiB mirrored grouping gain
+   and a 192 KiB sealed grouping gain at 4 KiB. Price the seal after
+   retirement against roughly 4.6 MB of additional writes and
+   the lifetime before the next foreground rewrite. Carry both the peak
+   footprint and final read cost into any change to automatic admission.
+   [Go size and retirement comparison](BENCHMARK_PROTOCOL.md#go-source-size-and-retirement-comparison)
 5. Compare a calibrated hand-tuned policy against a compact offline ranker
    and adaptive selection on chronological observations. Use predicted net
    full-volume size first, subject to a tested range-read envelope and

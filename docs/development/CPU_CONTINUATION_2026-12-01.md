@@ -733,6 +733,13 @@ execution and mounted client behavior in the Windows hardware run.
     tuning the per-opportunity probe cap.
     [Foreground and catalog rebinding evidence](../evidence/cloud-catalog-foreground-transition-2026-12-03.json)
     · [Funded generation evidence](../evidence/cloud-catalog-funded-generation-2026-12-03.json)
+16. Retain the Go two-size matrix and its expanded control that keeps both
+    file revisions live. Grouping saves 192 KiB after sealing when the
+    earlier files remain at 4 KiB. The savings disappear after earlier-file
+    deletion and reader drain. At expanded scale, the deferred seal after
+    retirement needs about 4.6 MB of added writes. Measure the time to
+    recover that cost under a series of matched quiet and edit intervals.
+    [Go phase and footprint comparison](../BENCHMARK_PROTOCOL.md#go-source-size-and-retirement-comparison)
 
 ### E06 · Protected representation and evolution
 

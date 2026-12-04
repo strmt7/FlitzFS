@@ -111,7 +111,8 @@ void print_settlement(const Settlement& result,std::string_view phase,const Io& 
   std::cout<<'\n';
 }
 
-void print_selected_footprint(const std::shared_ptr<DenseTailRam>& file,const NativeVolumeHeadView& view) {
+void print_selected_footprint(std::string_view phase,const std::shared_ptr<DenseTailRam>& file,
+    const NativeVolumeHeadView& view) {
   const auto selected=view.info().selection;
   const auto& sealed=selected.sealed_range;
   std::uint64_t objects=0,data=0,names=0,inodes=0,pages=0,headers=0,replicas=0;
@@ -158,7 +159,7 @@ void print_selected_footprint(const std::shared_ptr<DenseTailRam>& file,const Na
   require(packed.owned_payload_bytes+packed.interior_reusable_bytes+packed.retired_tail_bytes<=packed.file_end,
       "packed footprint exceeds backing extent");
   dense->verify_read_allocation();
-  std::cout<<"selected_footprint file_bytes="<<packed.file_end<<" selected_bytes="<<selected_bytes<<" selected_mapped="<<mapped
+  std::cout<<phase<<" file_bytes="<<packed.file_end<<" selected_bytes="<<selected_bytes<<" selected_mapped="<<mapped
       <<" image_controls="<<controls<<" data_objects="<<data<<" name_index_objects="<<names
       <<" inode_and_root_objects="<<inodes<<" paged_index="<<pages<<" record_headers="<<headers
       <<" mirrored_copies="<<replicas<<" stripe_overhead="<<stripes<<" selected_history_alignment="<<mapped-accounted
@@ -324,7 +325,7 @@ void trace_scrub(NativeFileSession& session,const DenseTailRam& backing,unsigned
 }
 
 void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,std::size_t edited,
-    std::string_view retired_prefix,std::string_view arm,const ReopenTrace& trace,
+    std::string_view retired_prefix,bool deferred_cold,const ReopenTrace& trace,
     Bytes& expected,unsigned& identity,const std::shared_ptr<DenseTailRam>& backing) {
   for(unsigned cycle=0;cycle<trace.cycles;++cycle) {
     const Io before_resume(*backing);
@@ -381,7 +382,7 @@ void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,st
         print_settlement(learned_settlement,"lifetime_group_settlement",before_retire,*backing);
         require(learned_settlement.phase_owned && !learned_settlement.pinned,"lifetime grouping did not settle");
       }
-      if(trace.cycles>1 && arm=="grouped-deferred-cold")
+      if(trace.cycles>1 && deferred_cold)
         settle_cold(session,identity,backing,"lifetime_quiet_settlement");
       if(trace.learning)trace_scrub(session,*backing,cycle+1,false);
     }
@@ -399,6 +400,8 @@ void replay_lifetime(const NamedCorpusFixture& corpus,std::string_view target,st
 
 void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,std::string_view arm,
     std::string_view retired_prefix,const ReopenTrace& trace) {
+  const bool grouping=arm.starts_with("grouped");
+  const bool deferred_cold=arm.ends_with("-deferred-cold");
   const auto files=corpus.files();
   const auto selected=std::ranges::find(files,target,&NamedCorpusFixture::File::path);
   require(selected!=files.end(),"requested corpus target missing");
@@ -430,7 +433,7 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     write_history(session,target,expected,true,history_writes);
     require(expected==original,"sizing history changed frozen contents");
     const Io before_groups(*backing);
-    const auto groups=arm=="independent"?NativeMaintenanceProgress{}:discover_groups(session);
+    const auto groups=grouping?discover_groups(session):NativeMaintenanceProgress{};
     std::cout<<"initial_groups samples="<<groups.sampled_extents<<" selected="<<groups.published_groups
         <<" minimum_compacted_bytes_saved="<<groups.minimum_compacted_bytes_saved
         <<" file_bytes="<<backing->extent();
@@ -446,6 +449,7 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     const auto file=DenseTailRam::replay(*backing);
     const auto first=NativeVolumeFile::inspect(file,id(10));
     check_exact(corpus,first.filesystem(),edited,original);
+    print_selected_footprint("initial_selected_footprint",file,first);
     require(!file->bytes.writes && !file->bytes.flushes,"independent initial inspection wrote");
   }
   {
@@ -475,7 +479,7 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     print_settlement(released,"released_settlement",before_release,*backing);
     require(released.phase_owned && !released.pinned && (!held.published || released.retiring) &&
         !session.persistent_reclamation_pending(Mode::release_backing),"post-selection write did not settle");
-    if(arm=="grouped-deferred-cold")
+    if(deferred_cold)
       settle_cold(session,identity,backing,"quiescent_settlement");
     const Io after_ranges(*backing);
     check_ranges(corpus,session.snapshot(),edited,expected,retired_prefix);
@@ -483,13 +487,13 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     after_ranges.report(*backing);
     std::cout<<'\n';
   }
-  replay_lifetime(corpus,target,edited,retired_prefix,arm,trace,expected,identity,backing);
+  replay_lifetime(corpus,target,edited,retired_prefix,deferred_cold,trace,expected,identity,backing);
   const auto final_file=DenseTailRam::replay(*backing);
   const auto final=NativeVolumeFile::inspect(final_file,id(10));
   check_exact(corpus,final.filesystem(),edited,expected,retired_prefix);
   require(!final_file->bytes.writes && !final_file->bytes.flushes,"independent selected inspection wrote");
   std::cout<<"independent_reopen read_bytes="<<final_file->bytes.read_bytes<<'\n';
-  print_selected_footprint(final_file,final);
+  print_selected_footprint("selected_footprint",final_file,final);
   require(!final_file->bytes.writes && !final_file->bytes.flushes,"selected footprint inspection wrote");
   if(!retired_prefix.empty()) {
     const auto groups=final.filesystem().shared_base_info();
@@ -510,7 +514,8 @@ int main(int argc,char** argv) {
     const auto unit=std::string_view(argv[3]);
     const auto arm=std::string_view(argv[4]);
     require(unit=="4096" || unit=="65536","invalid failure unit");
-    require(arm=="independent" || arm=="grouped" || arm=="grouped-cold" || arm=="grouped-deferred-cold",
+    require(arm=="independent" || arm=="independent-deferred-cold" || arm=="grouped" || arm=="grouped-cold" ||
+        arm=="grouped-deferred-cold",
         "unknown comparison arm");
     ReopenTrace trace;
     if(argc>=7) {

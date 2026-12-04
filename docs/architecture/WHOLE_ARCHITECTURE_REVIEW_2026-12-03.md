@@ -197,6 +197,19 @@ encoding investment.
 [Compact paired selector](../BENCHMARK_PROTOCOL.md#measure-compact-paired-selector-placement) ·
 [Persisted selector geometry](../BENCHMARK_PROTOCOL.md#replay-persisted-compact-selector-geometry)
 
+Two frozen sizes of Go revisions now isolate deferred sealing from
+grouping. At 4 KiB, the control byte count stayed at 656 KiB as logical
+input grew from 376,424 to 1,763,237 bytes. Early grouping saved 64 and
+320 KiB. After the earlier files and the retained reader retired,
+independently encoded and grouped representations tied on complete size
+both with and without sealing. In the expanded 4 KiB sealed image,
+grouping retained fourteen bases and increased verified reopen traffic.
+Keeping the earlier files in the selected namespace preserved 192 KiB
+of sealed grouping savings and lowered verified reopen traffic. The
+same fixed layout therefore sees different grouping returns as file
+lifetimes change.
+[Go source size and retirement comparison](../BENCHMARK_PROTOCOL.md#go-source-size-and-retirement-comparison)
+
 Together, the compact selector and unmapped advice range cut 192 KiB
 from the small 4 KiB trials. In the revision replays, journal creation
 cost the same two dense slots that sealing saved at 4 KiB. Leaving advice

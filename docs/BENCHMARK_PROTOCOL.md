@@ -529,8 +529,9 @@ image as the control in every case. The measurements use RAM backing.
 
 ### Attribute the settled packed-file footprint
 
-The dense rewrite profile prints `selected_footprint` after independently
-verifying the final durable volume. It reads the checked paged tree to count
+The dense rewrite profile prints `initial_selected_footprint` after the
+first settlement and `selected_footprint` after the edits and retirement.
+Each measurement independently verifies the durable volume and counts
 live encoded extent objects, native name-index objects, inode and root
 objects, paged index pages, frame headers and replicas. Encoded inode totals
 can include inline file contents. For a sealed image it counts folded
@@ -564,6 +565,51 @@ replicas and alignment grew while the older base remained sealed. The
 eight-write run returned to a mirrored image. All 20 modeled footprints
 match the previously verified settled sizes.
 [Matched footprint evidence](evidence/cloud-selected-footprint-2026-12-03.json)
+
+### Go source size and retirement comparison
+
+Freeze the ordered and expanded Go trees. Each has files from Go 1.26.0
+and 1.27.4 and separately generated incompressible controls. The two
+trees contain 376,424 and 1,763,237 logical bytes before retirement. Use
+the same write history, held reader, earlier-revision deletion and CPU
+reopen for independent and grouped encoding, with and without a deferred
+seal. The deferred arms offer the same cold step after reader retirement.
+
+```sh
+mkdir -p "$fixture_root/go"
+for layout in revisions-ordered revisions-expanded; do
+  fixture="$fixture_root/go/$layout.flstree"
+  python3 tools/dev/build_frozen_corpus.py go "$layout" "$fixture"
+  for unit in 4096 65536; do
+    for arm in independent grouped independent-deferred-cold grouped-deferred-cold; do
+      flitzfs_dense_rewrite_profile "$fixture" current/go/parser/parser.go "$unit" "$arm" prior/
+    done
+  done
+done
+```
+
+| Corpus and failure unit | Initial grouping savings | Final mirrored | Final with deferred seal | Seal writes, independent encoding |
+| --- | ---: | ---: | ---: | ---: |
+| Ordered, 4 KiB | 64 KiB | 896 KiB | 896 KiB | 1,837,147 bytes |
+| Ordered, 64 KiB | 0 KiB | 1,024 KiB | 1,024 KiB | 0 bytes |
+| Expanded, 4 KiB | 320 KiB | 1,984 KiB | 1,536 KiB | 4,592,215 bytes |
+| Expanded, 64 KiB | 0 KiB | 2,048 KiB | 1,984 KiB | 4,650,231 bytes |
+
+Each final column ties between independent and grouped encoding. On the
+expanded 4 KiB seal, independent encoding uses 1,236,992 fewer modeled
+backing read bytes during independent reopen than grouping followed by
+the seal. The expanded 64 KiB grouping pass wrote zero bytes and read
+6,748,683 bytes. Rerun the expanded tree with no `prior/` argument to keep
+the earlier files through the same edits and reader drain. At 4 KiB,
+grouping then saved 320 KiB mirrored and 192 KiB after sealing. At 64 KiB,
+grouping still tied and the deferred seal saved 256 KiB with either
+encoding. The sealed 4 KiB control regions after retirement account for 656 KiB in
+both trees, about 73% of the ordered volume and 43% of the expanded
+volume. The smallest verified static archives for the same retired files
+take 93,848 and 612,712 bytes. The solid archives require full-stream
+decode in this benchmark, and the writable volumes include indexed
+range access and protected publication.
+[Frozen inputs, complete measurements and solid controls](evidence/cloud-go-held-out-packing-2026-12-04.json)
 
 ### Measure compact paired selector placement
 

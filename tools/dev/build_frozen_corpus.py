@@ -12,10 +12,11 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPORA = {
-    "postgresql": ("fixture_manifest", {"postgres/postgres"}),
-    "sqlite": ("corpus", {"sqlite/sqlite", "Kitware/CMake"}),
+    "go": ("cloud-go-held-out-packing-2026-12-04.json", "fixture_manifest", {"golang/go"}),
+    "postgresql": ("cloud-postgresql-held-out-packing-2026-12-02.json", "fixture_manifest", {"postgres/postgres"}),
+    "sqlite": ("cloud-sqlite-held-out-packing-2026-12-02.json", "corpus", {"sqlite/sqlite", "Kitware/CMake"}),
 }
-LAYOUTS = ("revisions-ordered", "revisions-shuffled", "short-records-ordered")
+LAYOUTS = ("revisions-ordered", "revisions-expanded", "revisions-shuffled", "short-records-ordered")
 MAX_RECORD_BYTES = 1024 * 1024
 MAX_FIXTURE_BYTES = 2 * 1024 * 1024
 BLOB_URL = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/blob/([0-9a-f]{40})/([\w./-]+)")
@@ -94,9 +95,10 @@ def main():
     try:
         if args.output.exists():
             raise FileExistsError(args.output)
-        section, published = CORPORA[args.corpus]
-        receipt = ROOT / "docs" / "evidence" / f"cloud-{args.corpus}-held-out-packing-2026-12-02.json"
+        receipt_name, section, published = CORPORA[args.corpus]
+        receipt = ROOT / "docs" / "evidence" / receipt_name
         manifest = json.loads(receipt.read_text(encoding="utf-8"))[section]
+        require(args.layout in manifest["fixtures"], f"{args.corpus} does not define {args.layout}")
         data, digest = encode_fixture(manifest, args.layout, published)
         with args.output.open("xb") as output:
             output.write(data)

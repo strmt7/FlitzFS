@@ -1,0 +1,785 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T01:11:08+00:00",
+  "base_commit": "fa6f1b9b2e8fc72c62d2fcbf3d45a723e3c99d60",
+  "base_tree": "43480a2fe7567511bc00b64a12d5148740e5c065",
+  "source_blobs": {
+    "tests/profile_dense_rewrite.cpp": "cad71f2e39b6890d4af74f640221cc452a0a4f60",
+    "tools/dev/build_frozen_corpus.py": "b4774ee3f47401b183841ab959554bf177883a49"
+  },
+  "scope": "Matched Linux x64 CPU Release RAM profiles at 4 KiB and 64 KiB provider failure units. Two nested Go sizes, with the expanded tree repeated with the older revision still selected.",
+  "method": "Write the same ordered tree in ordinary file sessions, including deterministic incompressible controls. Compare independent encoding, grouping, and each with the same deferred seal. Run the same 32-edit history restoration, 32 later edits to current/go/parser/parser.go and retained-view checks in every arm. In the retirement matrix, remove prior/ files through the normal namespace before settling after the retained reader releases. The independent durable CPU reader verifies every surviving byte and the allocation categories sum to complete backing size before and after this workload.",
+  "boundary": "The matched sizes and byte traffic describe RAM-backed selected checkpoints with the current protected format. The archive controls decode a static stream in full. Mounted latency, retention forecasting and amortization under a real host workload remain open.",
+  "linux_compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "codecs": {
+    "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+    "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+  },
+  "fixture_manifest": {
+    "schema": 1,
+    "records": {
+      "prior/go/parser/parser.go": {
+        "url": "https://github.com/golang/go/blob/d90b98e65320778f3b1f99a6951ab20f04d218b3/src/go/parser/parser.go",
+        "bytes": 75256,
+        "git_blob": "e01a221968f1dbb79057fe738b9991c82665e356",
+        "sha256": "fd4e1b8ca182b035e6ef0ce986ef7d3974f73749c15a7607d60df41d826587f0"
+      },
+      "prior/go/types/decl.go": {
+        "url": "https://github.com/golang/go/blob/d90b98e65320778f3b1f99a6951ab20f04d218b3/src/go/types/decl.go",
+        "bytes": 29561,
+        "git_blob": "80b8c20655110eea874f1297db7b7a607ef45ec8",
+        "sha256": "5d94e4a7df9371ed25da11266e830064633e1210ec6f92bb93de965d3e172d3f"
+      },
+      "prior/go/types/resolver.go": {
+        "url": "https://github.com/golang/go/blob/d90b98e65320778f3b1f99a6951ab20f04d218b3/src/go/types/resolver.go",
+        "bytes": 25913,
+        "git_blob": "52576db2bd116b63d2c83f46bcda263f3c137252",
+        "sha256": "8a6c38325d5d4d89c66787cf580fd59955e411cd5cc803a016407806fdc56916"
+      },
+      "prior/text/template/exec.go": {
+        "url": "https://github.com/golang/go/blob/d90b98e65320778f3b1f99a6951ab20f04d218b3/src/text/template/exec.go",
+        "bytes": 34130,
+        "git_blob": "7a67ec6824f5e58c602ef013c352173b2d32f582",
+        "sha256": "ca14feb551ec536deeddfd46efdfa60d1c328e6d1b00cd5aa6ca944e379c282a"
+      },
+      "prior/cmd/compile/internal/ssa/rewrite.go": {
+        "url": "https://github.com/golang/go/blob/d90b98e65320778f3b1f99a6951ab20f04d218b3/src/cmd/compile/internal/ssa/rewrite.go",
+        "bytes": 79298,
+        "git_blob": "032915f701e1177d94878714a9d175c124739fa1",
+        "sha256": "9fa1c22c4e8fa890b7c0f53a920613d5c2cb9471d4ac6023e693d9d7163c6edd"
+      },
+      "prior/cmd/compile/internal/ssa/prove.go": {
+        "url": "https://github.com/golang/go/blob/d90b98e65320778f3b1f99a6951ab20f04d218b3/src/cmd/compile/internal/ssa/prove.go",
+        "bytes": 88460,
+        "git_blob": "de16dfb3406eecc179a2f54f831b0aec974d9abf",
+        "sha256": "edfbb7027b7250634010717e528b7550578dcf8a562ab8a12cf0beb529504d6b"
+      },
+      "prior/cmd/compile/internal/ssa/regalloc.go": {
+        "url": "https://github.com/golang/go/blob/d90b98e65320778f3b1f99a6951ab20f04d218b3/src/cmd/compile/internal/ssa/regalloc.go",
+        "bytes": 105560,
+        "git_blob": "a0257f30641e6ab9b5944b643830fc4ad0182c57",
+        "sha256": "24eacb3a58ee99b21a470c3d3417535a5ca501e8751d3fd3232271704cf1917b"
+      },
+      "prior/cmd/compile/internal/ssa/compile.go": {
+        "url": "https://github.com/golang/go/blob/d90b98e65320778f3b1f99a6951ab20f04d218b3/src/cmd/compile/internal/ssa/compile.go",
+        "bytes": 19751,
+        "git_blob": "f8cbd1c9a4ac1f07c34df81954bcc02a2862b6b9",
+        "sha256": "634643fc79352317cff29d9488cdbac919f598b3e1d2db41502cf9dc3e329383"
+      },
+      "prior/text/template/parse/parse.go": {
+        "url": "https://github.com/golang/go/blob/d90b98e65320778f3b1f99a6951ab20f04d218b3/src/text/template/parse/parse.go",
+        "bytes": 22333,
+        "git_blob": "b74dfb7f4eaa5c6a7b5d4dc6164643121c1cf9aa",
+        "sha256": "b1e442c36924555be5f3b31e88d683991b1e94d4926d20269a7536e5be2df584"
+      },
+      "prior/net/http/server.go": {
+        "url": "https://github.com/golang/go/blob/d90b98e65320778f3b1f99a6951ab20f04d218b3/src/net/http/server.go",
+        "bytes": 131161,
+        "git_blob": "d63d5bf73443644025b436ed7a82968d275c63ca",
+        "sha256": "b66f8add8275858ca5bfca1c985374ebff0d31f72970920525913cfcc8effcba"
+      },
+      "prior/encoding/json/encode.go": {
+        "url": "https://github.com/golang/go/blob/d90b98e65320778f3b1f99a6951ab20f04d218b3/src/encoding/json/encode.go",
+        "bytes": 40037,
+        "git_blob": "9bdc270f85eda1bd8205ca6d9e52d5c6341fba85",
+        "sha256": "4012d78aa8236f3067a6330ddf2f719c7e59b262fcf4fff5e51b4abd1ccba235"
+      },
+      "current/go/parser/parser.go": {
+        "url": "https://github.com/golang/go/blob/7b2881024c95a11ddb86663a616340aa3a88b67f/src/go/parser/parser.go",
+        "bytes": 74811,
+        "git_blob": "30cac2237944a105f86392d1cf61b392381a73e4",
+        "sha256": "8cdd62681def6a016c69df417ffd8120eaeab5a4e62ede28b350f47b7381604d"
+      },
+      "current/go/types/decl.go": {
+        "url": "https://github.com/golang/go/blob/7b2881024c95a11ddb86663a616340aa3a88b67f/src/go/types/decl.go",
+        "bytes": 27844,
+        "git_blob": "fc32f1d6d917df2f3f2c17f1c5df35054ca66e3f",
+        "sha256": "ec65fef5559c28ffb62f874f086e75bb39b3f551448b288e9634dc1ef3f13cbb"
+      },
+      "current/go/types/resolver.go": {
+        "url": "https://github.com/golang/go/blob/7b2881024c95a11ddb86663a616340aa3a88b67f/src/go/types/resolver.go",
+        "bytes": 25627,
+        "git_blob": "fce765e27696eb84d7380ba0fd6cefc5bf4e0fe4",
+        "sha256": "7c419b0161a73e57065e334a1a6fa186f782a7b7c616d635818ee93faa8d0bbf"
+      },
+      "current/text/template/exec.go": {
+        "url": "https://github.com/golang/go/blob/7b2881024c95a11ddb86663a616340aa3a88b67f/src/text/template/exec.go",
+        "bytes": 34130,
+        "git_blob": "7a67ec6824f5e58c602ef013c352173b2d32f582",
+        "sha256": "ca14feb551ec536deeddfd46efdfa60d1c328e6d1b00cd5aa6ca944e379c282a"
+      },
+      "current/cmd/compile/internal/ssa/rewrite.go": {
+        "url": "https://github.com/golang/go/blob/7b2881024c95a11ddb86663a616340aa3a88b67f/src/cmd/compile/internal/ssa/rewrite.go",
+        "bytes": 82054,
+        "git_blob": "78a576df514a18a01d3eaf12ed3cfca3c35ddd6e",
+        "sha256": "6bc83cad52138a079782cd08186c642e1c35e04a172c94bfc783583890943aa0"
+      },
+      "current/cmd/compile/internal/ssa/prove.go": {
+        "url": "https://github.com/golang/go/blob/7b2881024c95a11ddb86663a616340aa3a88b67f/src/cmd/compile/internal/ssa/prove.go",
+        "bytes": 89545,
+        "git_blob": "4992590479253147b210f7ada8b1a677d738c60f",
+        "sha256": "7d1f86eb29c4343afc9f48bca8d14f61e85428de51d61668e3810e4f69cd8584"
+      },
+      "current/cmd/compile/internal/ssa/regalloc.go": {
+        "url": "https://github.com/golang/go/blob/7b2881024c95a11ddb86663a616340aa3a88b67f/src/cmd/compile/internal/ssa/regalloc.go",
+        "bytes": 111834,
+        "git_blob": "b2aea339cd8db6907fb660dcfdd607e010c2f317",
+        "sha256": "53ca32d074cfc9262170ebf5bdafec33dfaefd796b6264887363f55ffbf75fc7"
+      },
+      "current/cmd/compile/internal/ssa/compile.go": {
+        "url": "https://github.com/golang/go/blob/7b2881024c95a11ddb86663a616340aa3a88b67f/src/cmd/compile/internal/ssa/compile.go",
+        "bytes": 20325,
+        "git_blob": "9d5d8188b860274c2515cbda1660ffd569f7d6b3",
+        "sha256": "54b63658b9e2823e61c7dffbca82a28ee6690640a7aa976b0359ce753f5bb342"
+      },
+      "current/text/template/parse/parse.go": {
+        "url": "https://github.com/golang/go/blob/7b2881024c95a11ddb86663a616340aa3a88b67f/src/text/template/parse/parse.go",
+        "bytes": 22743,
+        "git_blob": "ae81be2492cfd3bde72388a2415381145404c588",
+        "sha256": "a2d7754ebdeb72ae62b788fe1b137a20eee669800d5fec504b6d8f14b581c252"
+      },
+      "current/net/http/server.go": {
+        "url": "https://github.com/golang/go/blob/7b2881024c95a11ddb86663a616340aa3a88b67f/src/net/http/server.go",
+        "bytes": 140485,
+        "git_blob": "5e9da9d50031d94e460cc2ddb4b6c341d78a04b2",
+        "sha256": "10c0a1fa7cc5224c949f57b7054e025bede1a6d0662fef90473d799ee95e405b"
+      },
+      "current/encoding/json/encode.go": {
+        "url": "https://github.com/golang/go/blob/7b2881024c95a11ddb86663a616340aa3a88b67f/src/encoding/json/encode.go",
+        "bytes": 40011,
+        "git_blob": "a2f20b80260c2b1480eb42abd4163886bde139d6",
+        "sha256": "8ff45e82c60c6e29d11fe57ce0c59d79f40ef0d53be28ac36617482a7463b217"
+      },
+      "noise-small/00.bin": {
+        "seed": "FlitzFS Go revision footprint control noise-small/00.bin",
+        "bytes": 24576,
+        "sha256": "8d6b44ef81f2f9bdac6f5fb97402ab1151bbe09649aa62f736419b972e821aab"
+      },
+      "noise-small/01.bin": {
+        "seed": "FlitzFS Go revision footprint control noise-small/01.bin",
+        "bytes": 24576,
+        "sha256": "612b63352128315578735c5b8cf78915e802bc462218c4392df351a7923a4372"
+      },
+      "noise-scale/00.bin": {
+        "seed": "FlitzFS Go revision footprint control noise-scale/00.bin",
+        "bytes": 196608,
+        "sha256": "b59d68eb4423ba315880be3f008aea977c0c4b62a319ce66a9577ef676086abe"
+      },
+      "noise-scale/01.bin": {
+        "seed": "FlitzFS Go revision footprint control noise-scale/01.bin",
+        "bytes": 196608,
+        "sha256": "91d7b8403d18cd8d137ecc397931a57569e5f182ff10107bfade7ea765986511"
+      }
+    },
+    "fixtures": {
+      "revisions-ordered": {
+        "files": [
+          "prior/go/parser/parser.go",
+          "current/go/parser/parser.go",
+          "prior/go/types/decl.go",
+          "current/go/types/decl.go",
+          "prior/go/types/resolver.go",
+          "current/go/types/resolver.go",
+          "prior/text/template/exec.go",
+          "current/text/template/exec.go",
+          "noise-small/00.bin",
+          "noise-small/01.bin"
+        ],
+        "logical_bytes": 376424,
+        "fixture_bytes": 376760,
+        "fixture_sha256": "c12116e343ff51d69b4ecebd072160643ff9429313d1362a71dea7b9594e483b"
+      },
+      "revisions-expanded": {
+        "files": [
+          "prior/go/parser/parser.go",
+          "current/go/parser/parser.go",
+          "prior/go/types/decl.go",
+          "current/go/types/decl.go",
+          "prior/go/types/resolver.go",
+          "current/go/types/resolver.go",
+          "prior/text/template/exec.go",
+          "current/text/template/exec.go",
+          "prior/cmd/compile/internal/ssa/rewrite.go",
+          "current/cmd/compile/internal/ssa/rewrite.go",
+          "prior/cmd/compile/internal/ssa/prove.go",
+          "current/cmd/compile/internal/ssa/prove.go",
+          "prior/cmd/compile/internal/ssa/regalloc.go",
+          "current/cmd/compile/internal/ssa/regalloc.go",
+          "prior/cmd/compile/internal/ssa/compile.go",
+          "current/cmd/compile/internal/ssa/compile.go",
+          "prior/text/template/parse/parse.go",
+          "current/text/template/parse/parse.go",
+          "prior/net/http/server.go",
+          "current/net/http/server.go",
+          "prior/encoding/json/encode.go",
+          "current/encoding/json/encode.go",
+          "noise-small/00.bin",
+          "noise-small/01.bin",
+          "noise-scale/00.bin",
+          "noise-scale/01.bin"
+        ],
+        "logical_bytes": 1763237,
+        "fixture_bytes": 1764251,
+        "fixture_sha256": "e81fbb61ba57ea6a8607846925e1d3d5e4ca572ece648b6f5a496e9a561254c5"
+      }
+    }
+  },
+  "fixture_order": {
+    "prior": "go1.26.0",
+    "current": "go1.27.4",
+    "target": "current/go/parser/parser.go"
+  },
+  "footprint_columns": [
+    "file_bytes",
+    "volume_head",
+    "advice",
+    "other_mapped",
+    "allocator_controls",
+    "reusable",
+    "retired_tail",
+    "image_controls",
+    "data_objects",
+    "name_index_objects",
+    "inode_and_root_objects",
+    "paged_index",
+    "record_headers",
+    "mirrored_copies",
+    "stripe_overhead",
+    "selected_history_alignment"
+  ],
+  "initial_group_columns": [
+    "samples",
+    "selected",
+    "minimum_compacted_bytes_saved",
+    "read_bytes",
+    "written_bytes",
+    "fences"
+  ],
+  "stage_columns": [
+    "maximum_file_bytes",
+    "file_bytes",
+    "read_bytes",
+    "written_bytes",
+    "fences",
+    "published",
+    "pinned",
+    "sealed"
+  ],
+  "retired": {
+    "revisions-expanded.4096.grouped-deferred-cold": {
+      "initial": [2097152, 131072, 131072, 0, 262144, 0, 0, 131072, 658857, 1005, 3395, 16384, 15232, 694873, 0, 52046],
+      "final": [1572864, 131072, 131072, 0, 262144, 0, 0, 147456, 656072, 794, 2722, 12288, 11520, 0, 212992, 4732],
+      "groups": [58, 16, 360448, 7007822, 2054432, 76],
+      "stages": {
+        "initial_settlement": [9568256, 2097152, 12461166, 4719534, 20, 1, 0, 0],
+        "foreground": [null, 4718592, 4773091, 5376134, 160, null, null, null],
+        "retired_sources": [null, null, 5978433, 2946688, 141, null, null, null],
+        "held_settlement": [7602176, 7602176, 8213966, 3059068, 7, 1, 1, 0],
+        "released_settlement": [7602176, 2031616, 3934032, 1508320, 13, 0, 0, 0],
+        "quiescent_settlement": [3932160, 1572864, 12222912, 4729293, 30, 1, 0, 1]
+      },
+      "before_range_read_bytes": 1272447,
+      "final_range_read_bytes": 860160,
+      "reopen_read_bytes": 8824744,
+      "final_shared_bases": 14,
+      "log_sha256": "28aeb02590422d10ce5561c68a1a2c0df28464ebf66e7f392baf14634dec3a24"
+    },
+    "revisions-expanded.4096.grouped": {
+      "initial": [2097152, 131072, 131072, 0, 262144, 0, 0, 131072, 658857, 1005, 3395, 16384, 15232, 694873, 0, 52046],
+      "final": [2031616, 131072, 131072, 0, 262144, 0, 0, 131072, 656072, 794, 2722, 12288, 11520, 683396, 0, 9464],
+      "groups": [58, 16, 360448, 7007822, 2054432, 76],
+      "stages": {
+        "initial_settlement": [9568256, 2097152, 12461166, 4719534, 20, 1, 0, 0],
+        "foreground": [null, 4718592, 4773091, 5376134, 160, null, null, null],
+        "retired_sources": [null, null, 5978433, 2946688, 141, null, null, null],
+        "held_settlement": [7602176, 7602176, 8213966, 3059068, 7, 1, 1, 0],
+        "released_settlement": [7602176, 2031616, 3934032, 1508320, 13, 0, 0, 0]
+      },
+      "before_range_read_bytes": 1272447,
+      "final_range_read_bytes": 792174,
+      "reopen_read_bytes": 11123844,
+      "final_shared_bases": 14,
+      "log_sha256": "cbb36c5aba4580549922990329ac56a2d2aca02d6632f95a594a80ae50532ecd"
+    },
+    "revisions-expanded.4096.independent-deferred-cold": {
+      "initial": [2424832, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 59940],
+      "final": [1572864, 131072, 131072, 0, 262144, 0, 0, 147456, 638885, 704, 2710, 12288, 9728, 0, 212992, 23813],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [8912896, 2424832, 15015308, 5675314, 20, 1, 0, 0],
+        "foreground": [null, 5046272, 4724644, 5376230, 160, null, null, null],
+        "retired_sources": [null, null, 5824589, 2933587, 141, null, null, null],
+        "held_settlement": [7929856, 7929856, 7969467, 3030910, 7, 1, 1, 0],
+        "released_settlement": [7929856, 2031616, 3934032, 1508320, 13, 0, 0, 0],
+        "quiescent_settlement": [3932160, 1572864, 12039752, 4592215, 30, 1, 0, 1]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 819200,
+      "reopen_read_bytes": 7587752,
+      "final_shared_bases": 0,
+      "log_sha256": "eaf2e90574cc08d948f67a8bd1a0b7e964a61a16d05502dcfe8f196894d5bc88"
+    },
+    "revisions-expanded.4096.independent": {
+      "initial": [2424832, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 59940],
+      "final": [2031616, 131072, 131072, 0, 262144, 0, 0, 131072, 638885, 704, 2710, 12288, 9728, 664315, 0, 47626],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [8912896, 2424832, 15015308, 5675314, 20, 1, 0, 0],
+        "foreground": [null, 5046272, 4724644, 5376230, 160, null, null, null],
+        "retired_sources": [null, null, 5824589, 2933587, 141, null, null, null],
+        "held_settlement": [7929856, 7929856, 7969467, 3030910, 7, 1, 1, 0],
+        "released_settlement": [7929856, 2031616, 3934032, 1508320, 13, 0, 0, 0]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 776515,
+      "reopen_read_bytes": 10586303,
+      "final_shared_bases": 0,
+      "log_sha256": "05c1ca0dbfbf8bc77017520f7ea947ad99edb03d43f68b1264e3b23bfc1827ce"
+    },
+    "revisions-expanded.65536.grouped-deferred-cold": {
+      "initial": [2490368, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 125476],
+      "final": [2031616, 131072, 131072, 0, 262144, 0, 0, 393216, 638885, 704, 2710, 12288, 9728, 0, 393216, 56581],
+      "groups": [42, 0, 0, 6748683, 0, 0],
+      "stages": {
+        "initial_settlement": [18874368, 2490368, 15671916, 5379770, 26, 1, 0, 0],
+        "foreground": [null, 6684672, 4724644, 7031754, 160, null, null, null],
+        "retired_sources": [null, null, 5829965, 8846492, 165, null, null, null],
+        "held_settlement": [12582912, 12582912, 7969467, 2610670, 7, 1, 1, 0],
+        "released_settlement": [12582912, 2097152, 4196176, 1573856, 14, 0, 0, 0],
+        "quiescent_settlement": [4194304, 2031616, 14318296, 4650231, 36, 1, 0, 1]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 458752,
+      "reopen_read_bytes": 5842888,
+      "final_shared_bases": 0,
+      "log_sha256": "857d0a504a749ce73faca7e6a50490b745048f1cd0a1ca4b6f3c7d4b7fdd7736"
+    },
+    "revisions-expanded.65536.grouped": {
+      "initial": [2490368, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 125476],
+      "final": [2097152, 131072, 131072, 0, 262144, 0, 0, 131072, 638885, 704, 2710, 12288, 9728, 664315, 0, 113162],
+      "groups": [42, 0, 0, 6748683, 0, 0],
+      "stages": {
+        "initial_settlement": [18874368, 2490368, 15671916, 5379770, 26, 1, 0, 0],
+        "foreground": [null, 6684672, 4724644, 7031754, 160, null, null, null],
+        "retired_sources": [null, null, 5829965, 8846492, 165, null, null, null],
+        "held_settlement": [12582912, 12582912, 7969467, 2610670, 7, 1, 1, 0],
+        "released_settlement": [12582912, 2097152, 4196176, 1573856, 14, 0, 0, 0]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 776515,
+      "reopen_read_bytes": 10586303,
+      "final_shared_bases": 0,
+      "log_sha256": "8e5715d43e0aa34f267ef7a05d8ddc55f8c13b339dd503ebf2471188a81e340c"
+    },
+    "revisions-expanded.65536.independent-deferred-cold": {
+      "initial": [2490368, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 125476],
+      "final": [2031616, 131072, 131072, 0, 262144, 0, 0, 393216, 638885, 704, 2710, 12288, 9728, 0, 393216, 56581],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [18874368, 2490368, 15671916, 5379770, 26, 1, 0, 0],
+        "foreground": [null, 6684672, 4724644, 7031754, 160, null, null, null],
+        "retired_sources": [null, null, 5829965, 8846492, 165, null, null, null],
+        "held_settlement": [12582912, 12582912, 7969467, 2610670, 7, 1, 1, 0],
+        "released_settlement": [12582912, 2097152, 4196176, 1573856, 14, 0, 0, 0],
+        "quiescent_settlement": [4194304, 2031616, 14318296, 4650231, 36, 1, 0, 1]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 458752,
+      "reopen_read_bytes": 5842888,
+      "final_shared_bases": 0,
+      "log_sha256": "2f3cf9f5046132eb50826d66e4b15eaa222dabc60ef5407bf1da9676b4d43707"
+    },
+    "revisions-expanded.65536.independent": {
+      "initial": [2490368, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 125476],
+      "final": [2097152, 131072, 131072, 0, 262144, 0, 0, 131072, 638885, 704, 2710, 12288, 9728, 664315, 0, 113162],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [18874368, 2490368, 15671916, 5379770, 26, 1, 0, 0],
+        "foreground": [null, 6684672, 4724644, 7031754, 160, null, null, null],
+        "retired_sources": [null, null, 5829965, 8846492, 165, null, null, null],
+        "held_settlement": [12582912, 12582912, 7969467, 2610670, 7, 1, 1, 0],
+        "released_settlement": [12582912, 2097152, 4196176, 1573856, 14, 0, 0, 0]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 776515,
+      "reopen_read_bytes": 10586303,
+      "final_shared_bases": 0,
+      "log_sha256": "2e18647496d64930c39bfb54729a99d6cffe7ca4d962349da0f4cba718680c9d"
+    },
+    "revisions-ordered.4096.grouped-deferred-cold": {
+      "initial": [917504, 131072, 131072, 0, 262144, 0, 0, 131072, 98495, 456, 1430, 4096, 5632, 110109, 0, 41926],
+      "final": [917504, 131072, 131072, 0, 262144, 0, 0, 147456, 99719, 366, 1175, 4096, 4224, 0, 73728, 62452],
+      "groups": [17, 5, 90112, 974731, 415230, 21],
+      "stages": {
+        "initial_settlement": [4194304, 917504, 3189966, 1259883, 17, 1, 0, 0],
+        "foreground": [null, 3014656, 3611858, 4334592, 160, null, null, null],
+        "retired_sources": [null, null, 944886, 489638, 42, null, null, null],
+        "held_settlement": [3604480, 3604480, 1722641, 865637, 7, 1, 1, 0],
+        "released_settlement": [3604480, 917504, 1443216, 393920, 10, 0, 0, 0],
+        "quiescent_settlement": [1507328, 917504, 4582912, 1837899, 36, 1, 0, 1]
+      },
+      "before_range_read_bytes": 236957,
+      "final_range_read_bytes": 192512,
+      "reopen_read_bytes": 1722312,
+      "final_shared_bases": 3,
+      "log_sha256": "2a28600a4d26c6eb6469faec0d70a07324eb09941c0ab4ddc3df64c472483af6"
+    },
+    "revisions-ordered.4096.grouped": {
+      "initial": [917504, 131072, 131072, 0, 262144, 0, 0, 131072, 98495, 456, 1430, 4096, 5632, 110109, 0, 41926],
+      "final": [917504, 131072, 131072, 0, 262144, 0, 0, 131072, 99719, 366, 1175, 4096, 4224, 109580, 0, 42984],
+      "groups": [17, 5, 90112, 974731, 415230, 21],
+      "stages": {
+        "initial_settlement": [4194304, 917504, 3189966, 1259883, 17, 1, 0, 0],
+        "foreground": [null, 3014656, 3611858, 4334592, 160, null, null, null],
+        "retired_sources": [null, null, 944886, 489638, 42, null, null, null],
+        "held_settlement": [3604480, 3604480, 1722641, 865637, 7, 1, 1, 0],
+        "released_settlement": [3604480, 917504, 1443216, 393920, 10, 0, 0, 0]
+      },
+      "before_range_read_bytes": 236957,
+      "final_range_read_bytes": 185405,
+      "reopen_read_bytes": 2114976,
+      "final_shared_bases": 3,
+      "log_sha256": "b4f822633279c5b843a1215c5ba4189e9be2dcb08feb7675f6be5af87480eea6"
+    },
+    "revisions-ordered.4096.independent-deferred-cold": {
+      "initial": [983040, 131072, 131072, 0, 262144, 0, 0, 131072, 142504, 396, 1418, 4096, 4992, 153406, 0, 20868],
+      "final": [917504, 131072, 131072, 0, 262144, 0, 0, 147456, 97813, 364, 1163, 4096, 3840, 0, 73728, 64756],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [4063232, 983040, 3826897, 1478291, 17, 1, 0, 0],
+        "foreground": [null, 3080192, 3582267, 4334592, 160, null, null, null],
+        "retired_sources": [null, null, 920066, 489734, 42, null, null, null],
+        "held_settlement": [3670016, 3670016, 1696865, 865431, 7, 1, 1, 0],
+        "released_settlement": [3670016, 917504, 1443216, 393920, 10, 0, 0, 0],
+        "quiescent_settlement": [1507328, 917504, 4564048, 1837147, 36, 1, 0, 1]
+      },
+      "before_range_read_bytes": 232647,
+      "final_range_read_bytes": 167936,
+      "reopen_read_bytes": 1607624,
+      "final_shared_bases": 0,
+      "log_sha256": "ae75700b19a30f5cb5bd412a63443c633c47b7c81089899687153ae8faa6abdc"
+    },
+    "revisions-ordered.4096.independent": {
+      "initial": [983040, 131072, 131072, 0, 262144, 0, 0, 131072, 142504, 396, 1418, 4096, 4992, 153406, 0, 20868],
+      "final": [917504, 131072, 131072, 0, 262144, 0, 0, 131072, 97813, 364, 1163, 4096, 3840, 107276, 0, 47592],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [4063232, 983040, 3826897, 1478291, 17, 1, 0, 0],
+        "foreground": [null, 3080192, 3582267, 4334592, 160, null, null, null],
+        "retired_sources": [null, null, 920066, 489734, 42, null, null, null],
+        "held_settlement": [3670016, 3670016, 1696865, 865431, 7, 1, 1, 0],
+        "released_settlement": [3670016, 917504, 1443216, 393920, 10, 0, 0, 0]
+      },
+      "before_range_read_bytes": 232647,
+      "final_range_read_bytes": 183091,
+      "reopen_read_bytes": 2047752,
+      "final_shared_bases": 0,
+      "log_sha256": "030259b50a274344b67e4b51c97a7bada6dfc15550938b72c8da64dc5f83b3ef"
+    },
+    "revisions-ordered.65536.grouped-deferred-cold": {
+      "initial": [1179648, 131072, 131072, 0, 262144, 0, 0, 131072, 142504, 396, 1418, 4096, 4992, 153406, 0, 217476],
+      "final": [1048576, 131072, 131072, 0, 262144, 0, 0, 131072, 97813, 364, 1163, 4096, 3840, 107276, 0, 178664],
+      "groups": [12, 0, 0, 1067383, 0, 0],
+      "stages": {
+        "initial_settlement": [10092544, 1179648, 4613745, 2055442, 21, 1, 0, 0],
+        "foreground": [null, 5373952, 3582267, 7031748, 160, null, null, null],
+        "retired_sources": [null, null, 924098, 3224062, 60, null, null, null],
+        "held_settlement": [7471104, 7471104, 1696865, 1154230, 7, 1, 1, 0],
+        "released_settlement": [7471104, 1048576, 1967952, 525280, 13, 0, 0, 0],
+        "quiescent_settlement": [1048576, 1048576, 0, 0, 0, 0, 0, 0]
+      },
+      "before_range_read_bytes": 232647,
+      "final_range_read_bytes": 183091,
+      "reopen_read_bytes": 2047752,
+      "final_shared_bases": 0,
+      "log_sha256": "a9fca758399c6e0edb7be6e684da7fb0b4ecc1c0a1e2a9dfd4669623730ce267"
+    },
+    "revisions-ordered.65536.grouped": {
+      "initial": [1179648, 131072, 131072, 0, 262144, 0, 0, 131072, 142504, 396, 1418, 4096, 4992, 153406, 0, 217476],
+      "final": [1048576, 131072, 131072, 0, 262144, 0, 0, 131072, 97813, 364, 1163, 4096, 3840, 107276, 0, 178664],
+      "groups": [12, 0, 0, 1067383, 0, 0],
+      "stages": {
+        "initial_settlement": [10092544, 1179648, 4613745, 2055442, 21, 1, 0, 0],
+        "foreground": [null, 5373952, 3582267, 7031748, 160, null, null, null],
+        "retired_sources": [null, null, 924098, 3224062, 60, null, null, null],
+        "held_settlement": [7471104, 7471104, 1696865, 1154230, 7, 1, 1, 0],
+        "released_settlement": [7471104, 1048576, 1967952, 525280, 13, 0, 0, 0]
+      },
+      "before_range_read_bytes": 232647,
+      "final_range_read_bytes": 183091,
+      "reopen_read_bytes": 2047752,
+      "final_shared_bases": 0,
+      "log_sha256": "cbee36d31a5dbcb4ce908c39e3ca3fe146f2697128826d1603f75d8dc1cae639"
+    },
+    "revisions-ordered.65536.independent-deferred-cold": {
+      "initial": [1179648, 131072, 131072, 0, 262144, 0, 0, 131072, 142504, 396, 1418, 4096, 4992, 153406, 0, 217476],
+      "final": [1048576, 131072, 131072, 0, 262144, 0, 0, 131072, 97813, 364, 1163, 4096, 3840, 107276, 0, 178664],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [10092544, 1179648, 4613745, 2055442, 21, 1, 0, 0],
+        "foreground": [null, 5373952, 3582267, 7031748, 160, null, null, null],
+        "retired_sources": [null, null, 924098, 3224062, 60, null, null, null],
+        "held_settlement": [7471104, 7471104, 1696865, 1154230, 7, 1, 1, 0],
+        "released_settlement": [7471104, 1048576, 1967952, 525280, 13, 0, 0, 0],
+        "quiescent_settlement": [1048576, 1048576, 0, 0, 0, 0, 0, 0]
+      },
+      "before_range_read_bytes": 232647,
+      "final_range_read_bytes": 183091,
+      "reopen_read_bytes": 2047752,
+      "final_shared_bases": 0,
+      "log_sha256": "0334da9b8711ab552dd2258b8d3e35724defc55beb73bd1b5131cee11fdb01a7"
+    },
+    "revisions-ordered.65536.independent": {
+      "initial": [1179648, 131072, 131072, 0, 262144, 0, 0, 131072, 142504, 396, 1418, 4096, 4992, 153406, 0, 217476],
+      "final": [1048576, 131072, 131072, 0, 262144, 0, 0, 131072, 97813, 364, 1163, 4096, 3840, 107276, 0, 178664],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [10092544, 1179648, 4613745, 2055442, 21, 1, 0, 0],
+        "foreground": [null, 5373952, 3582267, 7031748, 160, null, null, null],
+        "retired_sources": [null, null, 924098, 3224062, 60, null, null, null],
+        "held_settlement": [7471104, 7471104, 1696865, 1154230, 7, 1, 1, 0],
+        "released_settlement": [7471104, 1048576, 1967952, 525280, 13, 0, 0, 0]
+      },
+      "before_range_read_bytes": 232647,
+      "final_range_read_bytes": 183091,
+      "reopen_read_bytes": 2047752,
+      "final_shared_bases": 0,
+      "log_sha256": "61b29e5eba55e7961b47ccfad039100a02960b7fbce3add470e7ace2ed46c84d"
+    }
+  },
+  "kept": {
+    "revisions-expanded.4096.grouped-deferred-cold": {
+      "initial": [2097152, 131072, 131072, 0, 262144, 0, 0, 131072, 658857, 1005, 3395, 16384, 15232, 694873, 0, 52046],
+      "final": [1638400, 131072, 131072, 0, 262144, 0, 0, 147456, 677151, 999, 3395, 16384, 15232, 0, 221184, 32311],
+      "groups": [58, 16, 360448, 7007822, 2054432, 76],
+      "stages": {
+        "initial_settlement": [9568256, 2097152, 12461166, 4719534, 20, 1, 0, 0],
+        "foreground": [null, 4718592, 4773091, 5376134, 160, null, null, null],
+        "held_settlement": [6291456, 6291456, 8483641, 3187188, 7, 1, 1, 0],
+        "released_settlement": [6291456, 2097152, 3802512, 1573568, 10, 0, 0, 0],
+        "quiescent_settlement": [4063232, 1638400, 12743260, 4872621, 30, 1, 0, 1]
+      },
+      "before_range_read_bytes": 1272447,
+      "final_range_read_bytes": 1531904,
+      "reopen_read_bytes": 8763304,
+      "log_sha256": "e9eb629b247bd030b16eda8f58ecd3c02255f8e10aa3dac55ec739d85643045f"
+    },
+    "revisions-expanded.4096.grouped": {
+      "initial": [2097152, 131072, 131072, 0, 262144, 0, 0, 131072, 658857, 1005, 3395, 16384, 15232, 694873, 0, 52046],
+      "final": [2097152, 131072, 131072, 0, 262144, 0, 0, 131072, 677151, 999, 3395, 16384, 15232, 713161, 0, 15470],
+      "groups": [58, 16, 360448, 7007822, 2054432, 76],
+      "stages": {
+        "initial_settlement": [9568256, 2097152, 12461166, 4719534, 20, 1, 0, 0],
+        "foreground": [null, 4718592, 4773091, 5376134, 160, null, null, null],
+        "held_settlement": [6291456, 6291456, 8483641, 3187188, 7, 1, 1, 0],
+        "released_settlement": [6291456, 2097152, 3802512, 1573568, 10, 0, 0, 0]
+      },
+      "before_range_read_bytes": 1272447,
+      "final_range_read_bytes": 1329677,
+      "reopen_read_bytes": 13724297,
+      "log_sha256": "d4e403df9cf17b29d65c27f50531552fdcbf4fbdf409877449ebeab32d9bf7dd"
+    },
+    "revisions-expanded.4096.independent-deferred-cold": {
+      "initial": [2424832, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 59940],
+      "final": [1835008, 131072, 131072, 0, 262144, 0, 0, 147456, 827308, 847, 3383, 12288, 13312, 0, 262144, 43982],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [8912896, 2424832, 15015308, 5675314, 20, 1, 0, 0],
+        "foreground": [null, 5046272, 4724644, 5376230, 160, null, null, null],
+        "held_settlement": [6946816, 6946816, 10061324, 3779539, 7, 1, 1, 0],
+        "released_settlement": [6946816, 2424832, 4720464, 1901536, 13, 0, 0, 0],
+        "quiescent_settlement": [4784128, 1835008, 14720500, 5697501, 30, 1, 0, 1]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 1290240,
+      "reopen_read_bytes": 10958760,
+      "log_sha256": "af54b075edccd01e140a3bff25f8af908819c3d5170e99aeddae660f880af377"
+    },
+    "revisions-expanded.4096.independent": {
+      "initial": [2424832, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 59940],
+      "final": [2424832, 131072, 131072, 0, 262144, 0, 0, 131072, 827308, 847, 3383, 12288, 13312, 857138, 0, 55196],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [8912896, 2424832, 15015308, 5675314, 20, 1, 0, 0],
+        "foreground": [null, 5046272, 4724644, 5376230, 160, null, null, null],
+        "held_settlement": [6946816, 6946816, 10061324, 3779539, 7, 1, 1, 0],
+        "released_settlement": [6946816, 2424832, 4720464, 1901536, 13, 0, 0, 0]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 1235127,
+      "reopen_read_bytes": 13952040,
+      "log_sha256": "bfe39ea5e1fda7b12d9178fb7c2b525172397c1c69fcb3c015e33f857b478c77"
+    },
+    "revisions-expanded.65536.grouped-deferred-cold": {
+      "initial": [2490368, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 125476],
+      "final": [2228224, 131072, 131072, 0, 262144, 0, 0, 393216, 827308, 847, 3383, 12288, 13312, 0, 393216, 60366],
+      "groups": [42, 0, 0, 6748683, 0, 0],
+      "stages": {
+        "initial_settlement": [18874368, 2490368, 15671916, 5379770, 26, 1, 0, 0],
+        "foreground": [null, 6684672, 4724644, 7031754, 160, null, null, null],
+        "held_settlement": [8650752, 8650752, 10061324, 3354874, 7, 1, 1, 0],
+        "released_settlement": [8650752, 2490368, 4851536, 1967072, 13, 0, 0, 0],
+        "quiescent_settlement": [4980736, 2228224, 16847492, 5415549, 36, 1, 0, 1]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 655360,
+      "reopen_read_bytes": 6825928,
+      "log_sha256": "10577970ce5fe7b2d113685d519b19560dec2a4b98d0290303094ff4b5ec7bc1"
+    },
+    "revisions-expanded.65536.grouped": {
+      "initial": [2490368, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 125476],
+      "final": [2490368, 131072, 131072, 0, 262144, 0, 0, 131072, 827308, 847, 3383, 12288, 13312, 857138, 0, 120732],
+      "groups": [42, 0, 0, 6748683, 0, 0],
+      "stages": {
+        "initial_settlement": [18874368, 2490368, 15671916, 5379770, 26, 1, 0, 0],
+        "foreground": [null, 6684672, 4724644, 7031754, 160, null, null, null],
+        "held_settlement": [8650752, 8650752, 10061324, 3354874, 7, 1, 1, 0],
+        "released_settlement": [8650752, 2490368, 4851536, 1967072, 13, 0, 0, 0]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 1235127,
+      "reopen_read_bytes": 13952040,
+      "log_sha256": "2bddf15b2e28b59d97707ca0403132da7eaae912c1589cd6ed82d8d540cf271b"
+    },
+    "revisions-expanded.65536.independent-deferred-cold": {
+      "initial": [2490368, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 125476],
+      "final": [2228224, 131072, 131072, 0, 262144, 0, 0, 393216, 827308, 847, 3383, 12288, 13312, 0, 393216, 60366],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [18874368, 2490368, 15671916, 5379770, 26, 1, 0, 0],
+        "foreground": [null, 6684672, 4724644, 7031754, 160, null, null, null],
+        "held_settlement": [8650752, 8650752, 10061324, 3354874, 7, 1, 1, 0],
+        "released_settlement": [8650752, 2490368, 4851536, 1967072, 13, 0, 0, 0],
+        "quiescent_settlement": [4980736, 2228224, 16847492, 5415549, 36, 1, 0, 1]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 655360,
+      "reopen_read_bytes": 6825928,
+      "log_sha256": "c7cc1d366f002bec54dd28158910c226d80cde55c26b5deb3ddd3f73571b65f7"
+    },
+    "revisions-expanded.65536.independent": {
+      "initial": [2490368, 131072, 131072, 0, 262144, 0, 0, 131072, 824936, 847, 3383, 12288, 13312, 854766, 0, 125476],
+      "final": [2490368, 131072, 131072, 0, 262144, 0, 0, 131072, 827308, 847, 3383, 12288, 13312, 857138, 0, 120732],
+      "groups": [0, 0, 0, 0, 0, 0],
+      "stages": {
+        "initial_settlement": [18874368, 2490368, 15671916, 5379770, 26, 1, 0, 0],
+        "foreground": [null, 6684672, 4724644, 7031754, 160, null, null, null],
+        "held_settlement": [8650752, 8650752, 10061324, 3354874, 7, 1, 1, 0],
+        "released_settlement": [8650752, 2490368, 4851536, 1967072, 13, 0, 0, 0]
+      },
+      "before_range_read_bytes": 1177192,
+      "final_range_read_bytes": 1235127,
+      "reopen_read_bytes": 13952040,
+      "log_sha256": "40afc92e9e2cfa6ccfa02466a957fec5503873c3e2a49f3982d5737eb1d3144d"
+    }
+  },
+  "solid_reference": {
+    "method": "Apply the final 3,119 byte edit at 65,517 using seed 12,938, retain the original directories, remove prior/ files and build default-metadata USTAR in memory with lexical and revision-neutral file order. Verify full decompression and compare all file names and bytes with the source view.",
+    "xz_version": "xz (XZ Utils) 5.8.1",
+    "zstd_cli": "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+    "encoders": [
+      "xz --threads=1 -6",
+      "xz --threads=1 -9",
+      "zstd --single-thread -19"
+    ],
+    "results": {
+      "revisions-ordered-retired-lexical": {
+        "files": 6,
+        "file_bytes": 211564,
+        "directories": 13,
+        "tar_bytes": 225280,
+        "tar_sha256": "006f799906527a0098603f0328295ad7583213d77c5bb22245ce350feb73bae7",
+        "encodings": {
+          "xz-6": {
+            "bytes": 93892,
+            "sha256": "b6977ab576aca4a392b25ba086f5e7b22a56374929a500b261ff8de2131b6940"
+          },
+          "xz-9": {
+            "bytes": 93892,
+            "sha256": "f0dd63d2e5544850f8f8695d52db31c114c43c3737ec7c092dd45835ddca2a1a"
+          },
+          "zstd-19": {
+            "bytes": 93927,
+            "sha256": "b168a1b493c7b61a60844bb700e18abe047f7460697cb99828e5fff8d053023a"
+          }
+        }
+      },
+      "revisions-ordered-retired-suffix-adjacent": {
+        "files": 6,
+        "file_bytes": 211564,
+        "directories": 13,
+        "tar_bytes": 225280,
+        "tar_sha256": "5130f62ea17b96499e4bff1e6a2a6d6995e31d7d406b96c8ce2bb17c471c0493",
+        "encodings": {
+          "xz-6": {
+            "bytes": 93848,
+            "sha256": "9380005e54405bdfca79c906da49ca0b235b433bd587fc3efb6ef9bb75ec4d0c"
+          },
+          "xz-9": {
+            "bytes": 93848,
+            "sha256": "fc9428a15b750712f84e7003cad00c4cb9d23f61a6d429fe950eac2f1b5dd632"
+          },
+          "zstd-19": {
+            "bytes": 93928,
+            "sha256": "509d5969607f812db5fa766dbf02383ec486d2f8af3c33693ed3eb64c1d4fd69"
+          }
+        }
+      },
+      "revisions-expanded-retired-lexical": {
+        "files": 15,
+        "file_bytes": 1111777,
+        "directories": 32,
+        "tar_bytes": 1146880,
+        "tar_sha256": "dc9f4b9211bc21dcaca74fdf94c05b4015335dcfacedd9d0f3dd012573976f3b",
+        "encodings": {
+          "xz-6": {
+            "bytes": 612712,
+            "sha256": "30d0e6f08b637d8e076e3c1ffd0b89d4ebf3b7d59afc3e5c09c1b8135ecd2150"
+          },
+          "xz-9": {
+            "bytes": 612712,
+            "sha256": "a1c7a06e7253eaf6c0c111ce54a6d5150a8dbedd2e14e1376df4adb2317bcda7"
+          },
+          "zstd-19": {
+            "bytes": 614170,
+            "sha256": "8a1a49290694b2a4f0bb07c0220d894992e7bb3614d2fedc443bbeb3fcb7e364"
+          }
+        }
+      },
+      "revisions-expanded-retired-suffix-adjacent": {
+        "files": 15,
+        "file_bytes": 1111777,
+        "directories": 32,
+        "tar_bytes": 1146880,
+        "tar_sha256": "a3a6f6d1be800413eb9a3d56c41f7de03874918b98671e442af08f4aeed2f2ad",
+        "encodings": {
+          "xz-6": {
+            "bytes": 613488,
+            "sha256": "a30e13c7295798f17a9c1c6901b5cb0a1624d1e690a94ee46b1dfb8ac7f2bc1b"
+          },
+          "xz-9": {
+            "bytes": 613488,
+            "sha256": "78f19c160b8212c9d647b9c3e8e195be38a30358fc9fe0967f2d02253784ce0d"
+          },
+          "zstd-19": {
+            "bytes": 614245,
+            "sha256": "8d65efd1460a5266bcd0a1ccaafbb1f040627e21556176523b51bba8f76c62f4"
+          }
+        }
+      }
+    }
+  },
+  "compatibility": {
+    "go_rebuild": "Both corpus digests and bytes match the frozen input",
+    "postgresql_short_record_fixture": "2a0b4667c0f287c201bcded6c32e13fe23898e8f317b562fda632c4ad9c1046f",
+    "sqlite_wrong_layout_refused": true,
+    "legacy_early_cold_exact": true,
+    "independent_deferred_cold_two_resumes_exact": true,
+    "logs_sha256": {
+      "final-build.log": "885f57a615a030cc8c0de922f4ebd7c51defc007eb6b3de3e2ad21ad45a56940",
+      "legacy-early-cold.log": "8035f8a5ef466b245696105c85d5c88206ebb062d87622e1dccdcfda7910a0a0",
+      "resume-independent-cold.log": "7c697cbdc4352f941472d0e67391cef907c44ca71378a0f74de342c215c56a0d",
+      "invalid-corpus.log": "2d7e0ac288d2d023f229bd6c6ff50c153dd45dc34a159657cc41a9bb81345ca7"
+    }
+  }
+}
