@@ -1589,6 +1589,15 @@ sustained foreground arrival traces.
 [Mounted pilot fixture](evidence/cloud-mounted-dense-retirement-timing-2026-12-04.json)
 [Retirement report checks](evidence/cloud-mounted-retirement-reconciliation-2026-12-04.json)
 
+In the first disposable mounted run, each arm released 128 KiB of mapped
+allocation and preserved the 2,883,584-byte file extent. The single-unit
+arm issued four backing flushes totaling 391.3 μs across two turns. The
+grouped arm issued two flushes totaling 193.8 μs in one turn. The two arms
+passed retained and independent CPU readback. Their aggregate maxima are
+single-guest observations from deliberately aligned requests. Use the per-read
+reports and a sustained workload to judge foreground interference.
+[Hosted mounted results and binary receipts](evidence/cloud-mounted-dense-retirement-timing-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

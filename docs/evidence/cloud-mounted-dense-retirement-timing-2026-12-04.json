@@ -27,5 +27,46 @@
     "metrics": ["provider flush nanoseconds", "maximum controller turn nanoseconds", "callback wait lower bound", "maximum queued Win32 read nanoseconds", "uncontended Win32 read nanoseconds"],
     "invariants": ["exact distinct source and client", "matched reclaimed capacity and file EOF", "uncached read callback observed before first flush", "retained snapshot bytes", "independent CPU reopen after confirmed source retirement"]
   },
-  "scope": "The seed and exact source were checked locally. Mounted measurements require the source-bound disposable Windows run. The pilot controls admission and aligns client arrival with a fence to prove attribution before measuring sustained workload latency."
+  "hosted_windows": {
+    "source_commit": "f8733214af62566ff344676762d99fdcd756e71d",
+    "run": 47348407464,
+    "native_callback_job": 145094086133,
+    "native_callback_tests_passed": 259,
+    "read_only_mount_job": 145106102239,
+    "writable_basic_job": 145111286050,
+    "writable_basic_job_conclusion": "success",
+    "artifact_id": 15851025632,
+    "artifact_zip_sha256": "f59606c8d078151e9fec4fd1130dff99b6d798cef253c4a638c8b1c3778bef57",
+    "environment": "Disposable Windows build 26100, WinFsp 2.2.26323, fixture-observed idle admission",
+    "client_process": 8964,
+    "reclaimed_bytes_each": 131072,
+    "image_eof_bytes_each": 2883584,
+    "exact_cpu_reopen_each": true,
+    "source_retirement_confirmed_each": true,
+    "samples": [
+      {
+        "units_per_batch": 1,
+        "source_process": 9280,
+        "fences": 4,
+        "provider_flush_total_ns": 391300,
+        "maximum_owner_turn_ns": 448400,
+        "wait_lower_bound_ns": 131200,
+        "maximum_queued_read_ns": 339100,
+        "uncontended_read_ns": 78200,
+        "binary_receipt_sha256": "b7c45e2abeae84ee7dcadfa8ee73aaa957bd021f3e4260f8cf7071cca0503015"
+      },
+      {
+        "units_per_batch": 2,
+        "source_process": 8324,
+        "fences": 2,
+        "provider_flush_total_ns": 193800,
+        "maximum_owner_turn_ns": 401000,
+        "wait_lower_bound_ns": 115400,
+        "maximum_queued_read_ns": 304500,
+        "uncontended_read_ns": 71500,
+        "binary_receipt_sha256": "11d2b2e3eb4916f452f3014795d85f48b2319f3d3747e01b7f01a08ceb669560"
+      }
+    ]
+  },
+  "scope": "Two controlled arms on one disposable mounted Windows guest. An independent Win32 client aligned its arrival with the first provider fence. The source binary receipts were independently decoded and matched to the published counters. Each arm checked retained and independently reopened payload bytes. The recorded maxima may describe different turns. Per-read reconciliation and sustained distributions have separate qualification."
 }
