@@ -121,6 +121,11 @@ The modeled detached restart needed two additional units, so a deferred
 retirement design also needs a funded restart path.
 [Full handle lifetime capacity](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
 
+The driver-free SDK fixture checks the funded and unfunded paths at the same
+ceiling. It reconciles the dispatcher's success with the session's offline
+result, confirms teardown, and verifies the acknowledged bytes and timestamps
+after independent CPU reopen. [SDK bridge fixture](evidence/cloud-dense-lifecycle-reserve-2026-12-04.json)
+
 ## Bounded qualification
 
 Four sequential CPU CTest groups cover raw and automatic compression:

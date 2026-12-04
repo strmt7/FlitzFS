@@ -55,5 +55,18 @@
     "report_sha256": "811a6cd2a776e6b51001a42451713d34a681b093f352d47a8008c51494edf840",
     "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202."
   },
+  "sdk_cleanup_bridge_fixture": {
+    "base_commit": "a7579e0d5abe3c13923af968efc2ec142b234c4a",
+    "candidate_test_git_blob": "39a21307bc4d57cbfc899c73d9dd5bbb4e0bf7c0",
+    "command": "flitzfs_winfsp_controller_tests --volume-file",
+    "method": "Invoke the WinFsp Cleanup and Close dispatchers through the writable adapter. Both SDK calls report success. Check the owning session's fence, context retirement, provider calls, exact acknowledged bytes and timestamp independently in the funded and unfunded cases.",
+    "portable_calibration": {
+      "failure_unit_bytes": 65536,
+      "provider_ceiling_bytes": 2883584,
+      "exact_recoveries": 2,
+      "report_sha256": "b4a81a505800c0fac053f477de3b46b52d7180c13753479aad610d1598da3dfe"
+    },
+    "local_scope": "LLVM-MinGW 20261202 checked the exact changed fixture and shared SDK callback setup. The whole controller translation unit also includes a pre-existing std::atomic<shared_ptr> specialization unavailable in this MinGW standard library. The exact hosted MSVC run must execute the fixture."
+  },
   "scope": "The modeled early allowance was selected using the matched operation trace. Installed-provider admission, multi-inode debt and automatic selection remain open. The native replay can observe refusal directly. The WinFsp bridge fences on a failed void Cleanup or Close."
 }

@@ -1526,6 +1526,71 @@ void dense_refused_append_observation() {
   require(view.filesystem().read("f0",0,kNativeMaxReadBytes)==replacement,
       "independent recovery lost the explicitly retried bytes");
 }
+void dense_cleanup_pressure_bridge() {
+  constexpr PagedStoreLimits limits{8ULL*1024*1024};
+  constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
+  constexpr auto unit=kStoreCommitUnit;
+  constexpr UINT64 stamp=133700000000000011ULL;
+  for(const bool funded:{false,true}) {
+    auto backing=std::make_shared<DenseTailRam>();
+    backing->bytes.failure_unit=unit;
+    Provider provider;Provider::active=&provider;
+    auto adapter=WinFspNativeWritable::create_file_volume(backing,id(90),id(1),limits,raw,backing->bytes.capacity);
+    const auto* view=adapter.get();
+    WinFspNativeSession session(std::move(adapter),provider.api());
+    require(session.start(plan())==STATUS_SUCCESS,"Cleanup pressure fixture did not start");
+    callback_file(provider,0,data(8192,221));
+    auto* fs=&provider.fs;
+    wchar_t name[]=L"\\f0";
+    PVOID handle=nullptr;
+    FSP_FSCTL_FILE_INFO info{};
+    require(fs->Interface->Open(fs,name,FILE_NON_DIRECTORY_FILE|(1U<<24),
+        FILE_READ_DATA|FILE_WRITE_DATA|FILE_WRITE_ATTRIBUTES,&handle,&info)==STATUS_SUCCESS && handle,
+        "Cleanup pressure fixture did not reopen the target");
+    Bytes expected;
+    for(unsigned edit=222;edit<233;++edit) {
+      expected=data(8192,edit);
+      ULONG transferred=0;
+      require(fs->Interface->Write(fs,handle,expected.data(),0,static_cast<ULONG>(expected.size()),FALSE,FALSE,
+          &transferred,&info)==STATUS_SUCCESS && transferred==expected.size() &&
+          fs->Interface->Flush(fs,handle,&info)==STATUS_SUCCESS,"Cleanup pressure data was not durably acknowledged");
+    }
+    require(fs->Interface->SetBasicInfo(fs,handle,FILE_ATTRIBUTE_NORMAL,stamp,stamp,stamp,stamp,&info)==STATUS_SUCCESS &&
+        info.LastWriteTime==stamp && info.ChangeTime==stamp,"Cleanup pressure fixture did not set the reference metadata");
+    const auto before=view->snapshot().sequence();
+    const auto ceiling=backing->extent();
+    backing->bytes.capacity=ceiling;
+    if(funded) {
+      NativeDenseInteriorScan scan;
+      NativeDenseInteriorOpportunity offer{scan,4096,256,{},2};
+      NativeMaintenanceObservation observed{1,1000,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true,false};
+      observed.dense_interior_opportunity=&offer;
+      const auto fences=backing->bytes.flushes;
+      const auto retired=session.advance_background_maintenance(observed,observed.captured_ms).dense_interior_retirement;
+      require(retired && retired->progress==NativeDenseInteriorRetirementProgress::complete &&
+          retired->retired_mapped_bytes==2*unit && backing->bytes.flushes==fences+2 && view->snapshot().sequence()==before,
+          "quiet retirement did not fund the SDK Cleanup");
+    }
+    const auto writes=backing->bytes.calls,admissions=backing->admission_calls();
+    callback_cleanup_close(provider,handle,true);
+    require(session.requires_offline()==!funded && backing->extent()==ceiling &&
+        backing->admission_calls()>admissions && (backing->bytes.calls>writes)==funded,
+        "void SDK Cleanup did not preserve the original provider result");
+    session.stop();
+    require(provider.fs.UserContext==nullptr && session.write_restart_ready() && session.requires_offline()==!funded &&
+        session.stats().contexts==static_cast<unsigned>(!funded),"Cleanup pressure dispatcher did not confirm retirement");
+    const auto reopened=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),id(90));
+    const auto& selected=reopened.filesystem();
+    selected.verify_all();
+    const auto state=selected.basic_metadata(selected.stat("f0").inode);
+    require(state && (state->last_write_time!=stamp)==funded && (state->change_time!=stamp)==funded &&
+        selected.sequence()==before+funded && selected.read("f0",0,kNativeMaxReadBytes)==expected,
+        "independent recovery did not match funded or fenced Cleanup");
+    std::cout<<"winfsp_cleanup_pressure funded="<<funded<<" ceiling="<<ceiling<<" sdk_success=1 offline="<<!funded
+        <<" restored_exact=1\n";
+  }
+}
+
 void dense_interior_idle_opportunities(WinFspNativeSession& session,WinFspNativeWritable& view,Provider& provider,
     DenseTailRam& backing,NativeMaintenanceObservation& observed,const NativeDenseInteriorEstimate& reference,Bytes& expected) {
   using Progress=NativeDenseInteriorProgress;
@@ -6143,6 +6208,7 @@ int main(int argc,char** argv){try {
   }else if(volume_file) {
     volume_file_callbacks();
     dense_refused_append_observation();
+    dense_cleanup_pressure_bridge();
     dense_file_reclaim_shadow(true);
     dense_file_reclaim_shadow(false);
     dense_file_retirement_with_due_scrub();
