@@ -67,7 +67,7 @@ void require_hosted_opt_in() {
 }
 // Pin each existing ancestor without delete sharing and reject reparse points.
 // Only a trusted qualified fixture directory is accepted, not arbitrary paths.
-enum class FixtureKind {ordinary,dense_retirement,dense_retirement_load,dense_retirement_mixed};
+enum class FixtureKind {ordinary,dense_retirement,dense_retirement_load,dense_retirement_mixed,dense_retirement_write};
 struct Fixture {
   fs::path root;
   std::vector<Handle> pins;
@@ -100,6 +100,7 @@ struct Fixture {
     if(kind==FixtureKind::dense_retirement)prefix=L"flitzfs-retirement-probe-";
     if(kind==FixtureKind::dense_retirement_load)prefix=L"flitzfs-retirement-load-";
     if(kind==FixtureKind::dense_retirement_mixed)prefix=L"flitzfs-retirement-mixed-";
+    if(kind==FixtureKind::dense_retirement_write)prefix=L"flitzfs-retirement-write-";
     root = fs::path(base) / (prefix +
         std::to_wstring(previous_process ? previous_process : GetCurrentProcessId()));
     require(flitzfs::valid_mount_plan({(root / L"mount").native(), 15, true}), "fixture path too long");
@@ -1271,8 +1272,11 @@ constexpr auto retirement_load_schedule=L"retirement-load-schedule.bin";
 constexpr auto retirement_load_owner=L"retirement-load-owner.bin";
 constexpr auto retirement_load_client=L"retirement-load-client.bin";
 constexpr auto retirement_mixed_client=L"retirement-mixed-client.bin";
+constexpr auto retirement_write_owner=L"retirement-write-owner.bin";
+constexpr auto retirement_write_client=L"retirement-write-client.bin";
 constexpr unsigned retirement_mixed_epochs=3;
 constexpr std::size_t retirement_mixed_read_split=retirement_load_reads/2;
+constexpr std::size_t retirement_write_bytes=cut_bytes/2;
 std::uint64_t retirement_ns(RetirementClock::time_point begin,RetirementClock::time_point end=RetirementClock::now()) {
   return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(end-begin).count());
 }
@@ -1282,15 +1286,17 @@ std::uint64_t retirement_tick() {
   require(count.QuadPart>0,"invalid mounted retirement counter");
   return static_cast<std::uint64_t>(count.QuadPart);
 }
+std::uint64_t retirement_frequency() {
+  LARGE_INTEGER frequency{};
+  checked(QueryPerformanceFrequency(&frequency),"query mounted retirement frequency");
+  require(frequency.QuadPart>=1000&&frequency.QuadPart<=1'000'000'000,"unsupported retirement timer frequency");
+  return static_cast<std::uint64_t>(frequency.QuadPart);
+}
 class RetirementLoadTimer final {
  public:
   RetirementLoadTimer():timer_(CreateWaitableTimerExW(nullptr,nullptr,CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
-      TIMER_MODIFY_STATE|SYNCHRONIZE)) {
+      TIMER_MODIFY_STATE|SYNCHRONIZE)),frequency_(retirement_frequency()) {
     checked(timer_.value!=nullptr,"create mounted retirement timer");
-    LARGE_INTEGER frequency{};
-    checked(QueryPerformanceFrequency(&frequency),"query mounted retirement frequency");
-    require(frequency.QuadPart>=1000&&frequency.QuadPart<=1'000'000'000,"unsupported retirement timer frequency");
-    frequency_=static_cast<std::uint64_t>(frequency.QuadPart);
   }
   std::uint64_t frequency() const noexcept {return frequency_;}
   void wait_until(std::uint64_t deadline) const {
@@ -1339,6 +1345,18 @@ struct RetirementMixedReceipt {
   std::uint64_t schema=1,epoch=0,position=0,recovered_checkpoint=0,recovered_sequence=0;
   std::array<RetirementLoadWrite,2> writes{};
 };
+struct RetirementWriteOwnerReceipt {
+  std::array<char,40> source_commit{};
+  std::uint64_t schema=1,source=0,client=0,units=0,retired=0,image_before=0,frequency=0,fences=0,flush_callbacks=0;
+  RetirementLoadOwnerTurn final_turn;
+  std::uint64_t released=0,queued=0,callback_begin=0,callback_end=0;
+};
+struct RetirementWriteClientReceipt {
+  std::array<char,40> source_commit{};
+  std::array<char,64> payload_digest{};
+  std::uint64_t schema=1,source=0,client=0,units=0,frequency=0,image_end=0,checkpoint=0,sequence=0,offset=0,bytes=0;
+  RetirementLoadInterval write,flush;
+};
 static_assert(sizeof(RetirementLoadOwnerReceipt)==40+23*sizeof(std::uint64_t));
 static_assert(sizeof(RetirementLoadClientReceipt)==104+(7+3*retirement_load_reads)*sizeof(std::uint64_t));
 static_assert(std::has_unique_object_representations_v<RetirementLoadSchedule>);
@@ -1346,101 +1364,127 @@ static_assert(std::has_unique_object_representations_v<RetirementLoadOwnerReceip
 static_assert(std::has_unique_object_representations_v<RetirementLoadClientReceipt>);
 static_assert(sizeof(RetirementMixedReceipt)==15*sizeof(std::uint64_t));
 static_assert(std::has_unique_object_representations_v<RetirementMixedReceipt>);
+static_assert(sizeof(RetirementWriteOwnerReceipt)==40+19*sizeof(std::uint64_t));
+static_assert(sizeof(RetirementWriteClientReceipt)==104+14*sizeof(std::uint64_t));
+static_assert(std::has_unique_object_representations_v<RetirementWriteOwnerReceipt>);
+static_assert(std::has_unique_object_representations_v<RetirementWriteClientReceipt>);
 
 template<class Record> void write_retirement_record(const fs::path& path,const Record& receipt) {
   const auto bytes=std::as_bytes(std::span(&receipt,1));
   write_new(path,{bytes.begin(),bytes.end()});
 }
-class RetirementReadExchange final {
+class RetirementExchange final {
  public:
-  RetirementReadExchange(bool client,std::wstring_view base) {
-    require(source_fixture::valid_token(base),"retirement read protocol token");
+  RetirementExchange(bool client,std::wstring_view base) {
+    require(source_fixture::valid_token(base),"retirement foreground protocol token");
     source_fixture::Local acl;
     if(client)source_fixture::owner_security(acl);
     SECURITY_ATTRIBUTES security{sizeof(security),acl.value,FALSE};
     for(std::size_t i=0;i<events_.size();++i) {
-      const auto name=L"Local\\FlitzFS.retirement."+std::wstring(base)+(i?L".complete":L".read");
+      const auto name=L"Local\\FlitzFS.retirement."+std::wstring(base)+(i?L".complete":L".request");
       if(client) {
         SetLastError(ERROR_SUCCESS);
         events_[i].value=CreateEventW(&security,FALSE,FALSE,name.c_str());
         const auto error=GetLastError();
-        checked(events_[i].value!=nullptr,"create retirement read event");
-        require(error!=ERROR_ALREADY_EXISTS,"retirement read event collision");
+        checked(events_[i].value!=nullptr,"create retirement foreground event");
+        require(error!=ERROR_ALREADY_EXISTS,"retirement foreground event collision");
       } else {
         events_[i].value=OpenEventW(i?SYNCHRONIZE:EVENT_MODIFY_STATE,FALSE,name.c_str());
-        checked(events_[i].value!=nullptr,"open retirement read event");
+        checked(events_[i].value!=nullptr,"open retirement foreground event");
       }
     }
   }
-  void request_read() const {checked(SetEvent(events_[0].value),"release mounted retirement read");}
-  void wait_for_read(source_fixture::Child& child) const {
+  void request() const {checked(SetEvent(events_[0].value),"release mounted retirement request");}
+  void wait_for_request(source_fixture::Child& child) const {
     const HANDLE waits[]{child.result_event(),events_[0].value};
     const auto waited=WaitForMultipleObjects(2,waits,FALSE,5000);
     if(waited==WAIT_OBJECT_0+1)return;
     if(waited!=WAIT_OBJECT_0)child.request_cancel();
     const auto ended=child.result();
-    throw std::runtime_error("mounted retirement read request wait="+std::to_string(waited)+
+    throw std::runtime_error("mounted retirement request wait="+std::to_string(waited)+
         " source_exit="+std::to_string(ended.exit_code)+" source_stage="+std::to_string(ended.exit_code>>16U));
   }
-  void acknowledge() const {checked(SetEvent(events_[1].value),"acknowledge mounted retirement read");}
+  void acknowledge() const {checked(SetEvent(events_[1].value),"acknowledge mounted retirement request");}
   void wait_for_acknowledgement() const {
-    require(WaitForSingleObject(events_[1].value,5000)==WAIT_OBJECT_0,"mounted retirement read completion deadline");
+    require(WaitForSingleObject(events_[1].value,5000)==WAIT_OBJECT_0,"mounted retirement request completion deadline");
   }
  private:
   std::array<source_fixture::Handle,2> events_;
 };
 
+enum class RetirementAlignment {none,read,write};
 class MountedRetirementFences final:public flitzfs::detail::VolumeFileObserver {
  public:
   struct Sample {
     std::array<std::uint64_t,2> flush_ns{};
     std::array<RetirementLoadInterval,2> flush_windows{};
-    std::uint64_t count=0,wait_lower_bound_ns=0;
+    std::uint64_t count=0,wait_lower_bound_ns=0,released=0,queued=0;
   };
-  explicit MountedRetirementFences(const RetirementReadExchange& exchange,bool align_read):
-      exchange_(exchange),align_read_(align_read) {}
-  void start(const flitzfs::WinFspNativeWritable& view) noexcept {
-    sample_={};view_=&view;
+  explicit MountedRetirementFences(const RetirementExchange& exchange):exchange_(exchange) {}
+  void start(const flitzfs::WinFspNativeWritable& view,RetirementAlignment alignment) noexcept {
+    sample_={};view_=&view;alignment_=alignment;
     observed_read_.store(false,std::memory_order_release);
   }
   Sample finish() noexcept {view_=nullptr;return sample_;}
   void observe_read(UINT64 offset,ULONG length) noexcept {
     if(!offset && length && length<=cut_bytes)observed_read_.store(true,std::memory_order_release);
   }
+  void arm_write() noexcept {watch_write_.store(true,std::memory_order_release);}
+  bool begin_write(UINT64 offset,ULONG length) noexcept {
+    if(offset || length!=retirement_write_bytes || !watch_write_.load(std::memory_order_acquire))return false;
+    const auto now=callback_tick();
+    std::uint64_t unused=0;
+    return now && write_begin_.compare_exchange_strong(unused,now,std::memory_order_release);
+  }
+  void finish_write() noexcept {write_end_.store(callback_tick(),std::memory_order_release);}
+  RetirementLoadInterval write_callback() const noexcept {
+    return {write_begin_.load(std::memory_order_acquire),write_end_.load(std::memory_order_acquire)};
+  }
   void before_write(std::uint64_t,std::size_t) override {}
   void before_reclaim(std::uint64_t,std::uint64_t) override {}
   void before_flush() override {
     if(GetCurrentThreadId()!=owner_ || !view_)return;
-    if(align_read_&&!sample_.count) {
-      exchange_.request_read();
+    if(alignment_!=RetirementAlignment::none && !sample_.count) {
+      sample_.released=retirement_tick();
+      exchange_.request();
       const auto deadline=RetirementClock::now()+std::chrono::seconds(2);
-      const auto queued=[&] {return observed_read_.load(std::memory_order_acquire)&&view_->foreground_pending();};
+      const auto queued=[&] {
+        const auto callback=write_callback();
+        const auto observed=alignment_==RetirementAlignment::write?callback.begin&&!callback.end:
+            observed_read_.load(std::memory_order_acquire);
+        return observed && view_->foreground_pending();
+      };
       while(!queued() && RetirementClock::now()<deadline)std::this_thread::yield();
       require(queued(),"external mounted callback did not reach retirement contention");
       queued_at_=RetirementClock::now();
+      sample_.queued=retirement_tick();
     }
     flush_started_=RetirementClock::now();
-    if(align_read_) {
-      if(sample_.count==1)sample_.wait_lower_bound_ns=retirement_ns(queued_at_,flush_started_);
-    } else {
-      require(sample_.count<sample_.flush_windows.size(),"retirement issued an extra provider flush");
-      sample_.flush_windows[static_cast<std::size_t>(sample_.count)].begin=retirement_tick();
-    }
+    if(alignment_!=RetirementAlignment::none && sample_.count==1)
+      sample_.wait_lower_bound_ns=retirement_ns(queued_at_,flush_started_);
+    require(sample_.count<sample_.flush_windows.size(),"retirement issued an extra provider flush");
+    sample_.flush_windows[static_cast<std::size_t>(sample_.count)].begin=retirement_tick();
   }
   void after_flush() override {
     if(GetCurrentThreadId()!=owner_ || !view_)return;
     require(sample_.count<sample_.flush_ns.size(),"retirement issued an extra provider flush");
-    if(!align_read_)sample_.flush_windows[static_cast<std::size_t>(sample_.count)].end=retirement_tick();
+    sample_.flush_windows[static_cast<std::size_t>(sample_.count)].end=retirement_tick();
     sample_.flush_ns[static_cast<std::size_t>(sample_.count)]=retirement_ns(flush_started_);
     ++sample_.count;
   }
  private:
+  static std::uint64_t callback_tick() noexcept {
+    LARGE_INTEGER count{};
+    return QueryPerformanceCounter(&count) && count.QuadPart>0?static_cast<std::uint64_t>(count.QuadPart):0;
+  }
   const DWORD owner_=GetCurrentThreadId();
-  const RetirementReadExchange& exchange_;
-  const bool align_read_;
+  const RetirementExchange& exchange_;
+  RetirementAlignment alignment_=RetirementAlignment::none;
   const flitzfs::WinFspNativeWritable* view_=nullptr;
   RetirementClock::time_point queued_at_,flush_started_;
   std::atomic<bool> observed_read_{false};
+  std::atomic<bool> watch_write_{false};
+  std::atomic<std::uint64_t> write_begin_{0},write_end_{0};
   Sample sample_;
 };
 
@@ -1449,6 +1493,13 @@ NTSTATUS retirement_read_hook(FSP_FILE_SYSTEM* fs,PVOID context,PVOID buffer,UIN
     PULONG transferred) noexcept {
   retirement_fence_observer->observe_read(offset,length);
   return source_guard.original->Read(fs,context,buffer,offset,length,transferred);
+}
+NTSTATUS retirement_write_hook(FSP_FILE_SYSTEM* fs,PVOID context,PVOID buffer,UINT64 offset,ULONG length,
+    BOOLEAN append,BOOLEAN constrained,PULONG count,FSP_FSCTL_FILE_INFO* info) noexcept {
+  const bool track=retirement_fence_observer->begin_write(offset,length);
+  const auto status=source_guard.original->Write(fs,context,buffer,offset,length,append,constrained,count,info);
+  if(track && status==STATUS_SUCCESS && count && *count==length)retirement_fence_observer->finish_write();
+  return status;
 }
 
 struct MountedRetirementTurn {
@@ -1464,16 +1515,18 @@ static_assert(std::has_unique_object_representations_v<MountedRetirementReceipt>
 void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t client,unsigned units,FixtureKind kind) {
   require_probe_job();
   stage=111;
-  const bool scheduled=kind!=FixtureKind::dense_retirement;
   const bool mixed=kind==FixtureKind::dense_retirement_mixed;
+  const bool scheduled=mixed || kind==FixtureKind::dense_retirement_load;
+  const bool aligned_write=kind==FixtureKind::dense_retirement_write;
   const Fixture fixture(0,kind);
   const auto mount=fixture.root/L"mount",path=fixture.root/L"dense-retirement.flfs";
   prepare_external_actor(client);
   source_fixture::Events protocol(false,std::wstring(token));
-  const RetirementReadExchange reads(false,token);
-  auto observer=std::make_shared<MountedRetirementFences>(reads,!scheduled);
+  const RetirementExchange exchange(false,token);
+  auto observer=std::make_shared<MountedRetirementFences>(exchange);
   retirement_fence_observer=observer.get();
-  if(!scheduled)source_guard.read_hook=retirement_read_hook;
+  if(aligned_write)source_guard.write_hook=retirement_write_hook;
+  else if(!scheduled)source_guard.read_hook=retirement_read_hook;
   const auto volume=cut_volume_identity(GetCurrentProcessId());
   auto image=volume;
   image.back()^=std::byte{1};
@@ -1490,12 +1543,15 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
   external_origin_proof(session);
   auto retained=std::optional{view->snapshot()};
   const auto initial_end=backing->extent();
+  const auto seed_flushes=source_guard.flush_succeeded.load(std::memory_order_acquire);
+  if(aligned_write)observer->arm_write();
   flitzfs::NativeMaintenanceObservation observed{1,1000,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true,false};
   flitzfs::NativeDenseInteriorScan scan;
   flitzfs::NativeDenseInteriorOpportunity offer{scan,8,256,{},units};
   observed.dense_interior_opportunity=&offer;
   MountedRetirementReceipt receipt{units,0,0,initial_end,{}};
   RetirementLoadOwnerReceipt load{};
+  RetirementWriteOwnerReceipt write{};
   if(scheduled) {
     std::ranges::copy(commit(),load.source_commit.begin());
     load.source=GetCurrentProcessId();load.client=client;load.units=units;load.image_end=initial_end;
@@ -1527,7 +1583,7 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
     }
   };
   const auto foreground_deferred=[&](const flitzfs::WinFspMaintenanceResult& result) {
-    if(!scheduled || result.progress.deferral!=flitzfs::NativeMaintenanceDeferral::foreground)return false;
+    if((!scheduled && !aligned_write) || result.progress.deferral!=flitzfs::NativeMaintenanceDeferral::foreground)return false;
     ++load.busy_turns;
     Sleep(1);
     return true;
@@ -1535,6 +1591,10 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
   const auto batches=units?retirement_total_units/units:0;
   for(unsigned batch=0;batch<batches;++batch) {
     using Progress=flitzfs::NativeDenseInteriorRetirementProgress;
+    const bool final_write=aligned_write && batch+1==batches;
+    const auto alignment=final_write?RetirementAlignment::write:
+        (scheduled || aligned_write?RetirementAlignment::none:RetirementAlignment::read);
+    auto* owner_turn=scheduled?&load.turns[batch]:final_write?&write.final_turn:nullptr;
     const auto deadline=RetirementClock::now()+std::chrono::seconds(2);
     bool committed=false;
     for(unsigned turn=0;turn<64 && RetirementClock::now()<deadline;++turn) {
@@ -1549,9 +1609,9 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
       if(scanned->work_used)continue;
       offer.maximum_work=9;
       stage=113;
-      observer->start(*view);
+      observer->start(*view,alignment);
       std::pair<flitzfs::WinFspMaintenanceResult,std::uint64_t> outcome;
-      try {outcome=advance(deadline,scheduled?&load.turns[batch].turn:nullptr);}
+      try {outcome=advance(deadline,owner_turn?&owner_turn->turn:nullptr);}
       catch(...) {observer->finish();throw;}
       const auto& [result,elapsed]=outcome;
       const auto timed=observer->finish();
@@ -1566,8 +1626,12 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
           timed.count==2 && timed.flush_ns[0] && timed.flush_ns[1],
           "mounted retirement did not publish its matched directory batch");
       stage=114;
-      if(scheduled)load.turns[batch].flushes=timed.flush_windows;
-      else reads.wait_for_acknowledgement();
+      if(owner_turn)owner_turn->flushes=timed.flush_windows;
+      if(final_write) {
+        write.released=timed.released;
+        write.queued=timed.queued;
+      }
+      if(alignment==RetirementAlignment::read)exchange.wait_for_acknowledgement();
       receipt.retired+=step->retired_mapped_bytes;
       receipt.fences+=timed.count;
       receipt.turns[batch]={timed.flush_ns,elapsed,timed.wait_lower_bound_ns};
@@ -1576,22 +1640,39 @@ void dense_retirement_mounted_source(std::wstring_view token,std::uint32_t clien
     }
     require(committed,"mounted retirement batch census or admission deadline");
   }
-  require(backing->extent()==initial_end,"mounted retirement changed the provider EOF");
+  if(!aligned_write)require(backing->extent()==initial_end,"mounted retirement changed the provider EOF");
   const auto pre_edit_flushes=source_guard.flush_succeeded.load(std::memory_order_acquire);
   if(mixed)protocol.signal(source_fixture::Phase::ack);
-  if(scheduled)reads.wait_for_acknowledgement();
+  if(aligned_write && !units) {
+    write.released=retirement_tick();
+    exchange.request();
+  }
+  if(scheduled || aligned_write)exchange.wait_for_acknowledgement();
   external_origin_proof(session);
   if(mixed)require(source_guard.flush_succeeded.load(std::memory_order_acquire)-pre_edit_flushes>=2,
       "mounted retirement write burst missed its flush callbacks");
+  if(aligned_write) {
+    const auto callback=observer->write_callback();
+    write.flush_callbacks=source_guard.flush_succeeded.load(std::memory_order_acquire)-seed_flushes;
+    require(write.flush_callbacks && callback.begin && callback.begin<callback.end,
+        "aligned mounted write or explicit flush callback was not confirmed");
+    write.callback_begin=callback.begin;write.callback_end=callback.end;
+  }
   require(retained->read("payload.bin",0,cut_bytes+1)==cut_data(retirement_seed_salt+retirement_seed_writes-1),
       "mounted retirement changed a retained reader's bytes");
   retained.reset();
-  if(!mixed)require(backing->extent()==initial_end,"mounted retirement client changed the provider EOF");
+  if(!mixed && !aligned_write)require(backing->extent()==initial_end,"mounted retirement client changed the provider EOF");
   stage=115;
   finish_session(session,mount);
   if(scheduled) {
     load.retired=receipt.retired;
     write_retirement_record(fixture.root/retirement_load_owner,load);
+  } else if(aligned_write) {
+    std::ranges::copy(commit(),write.source_commit.begin());
+    write.source=GetCurrentProcessId();write.client=client;write.units=units;
+    write.retired=receipt.retired;write.image_before=initial_end;write.frequency=retirement_frequency();
+    write.fences=receipt.fences;
+    write_retirement_record(fixture.root/retirement_write_owner,write);
   } else write_retirement_record(fixture.root/L"dense-retirement.bin",receipt);
 }
 void seed_mounted_retirement(const fs::path& path) {
@@ -1608,7 +1689,7 @@ void run_dense_retirement_mounted(const fs::path& executable) {
   std::optional<std::uint64_t> seed_end;
   for(const auto units:{1U,retirement_total_units}) {
     source_fixture::Events protocol(true);
-    const RetirementReadExchange reads(true,protocol.token());
+    const RetirementExchange reads(true,protocol.token());
     const auto client=GetCurrentProcessId();
     source_fixture::Child source(executable,{
         L"--dense-retirement-timing-child",protocol.token(),std::to_wstring(client),std::to_wstring(units)},
@@ -1639,7 +1720,7 @@ void run_dense_retirement_mounted(const fs::path& executable) {
     protocol.signal(source_fixture::Phase::written);
     std::array<std::uint64_t,retirement_total_units> client_read_ns{};
     for(unsigned batch=0;batch<retirement_total_units/units;++batch) {
-      reads.wait_for_read(source);
+      reads.wait_for_request(source);
       client_read_ns[batch]=read();
       if(batch+1==retirement_total_units/units)file.reset();
       reads.acknowledge();
@@ -1691,12 +1772,118 @@ void run_dense_retirement_mounted(const fs::path& executable) {
   }
 }
 
+struct RetirementRecovery {
+  std::uint64_t image_end=0,checkpoint=0,sequence=0;
+  std::string digest;
+};
+RetirementRecovery verify_retirement_reopen(const fs::path& image,DWORD process,std::span<const std::byte> expected,
+    bool writable) {
+  RetirementRecovery result;
+  result.image_end=fs::file_size(image);
+  const auto identity=cut_volume_identity(process);
+  {
+    const auto recovered=flitzfs::NativeVolumeFile::inspect(image,identity);
+    const auto& view=recovered.filesystem();
+    view.verify_all();
+    const auto verified=view.read("payload.bin",0,cut_bytes+1);
+    require(view.list().size()==1&&std::ranges::equal(verified,expected),
+        "independent CPU reopen changed the mounted retirement payload");
+    result.digest=hex_digest(verified);
+    result.checkpoint=view.storage_info().checkpoint_generation;
+    result.sequence=view.sequence();
+  }
+  if(writable) {
+    {
+      const auto reopened=flitzfs::NativeVolumeFile::resume(image,cut_contract,identity,cut_compression);
+      const auto view=reopened.snapshot();
+      require(view.storage_info().checkpoint_generation==result.checkpoint && view.sequence()==result.sequence &&
+          std::ranges::equal(view.read("payload.bin",0,cut_bytes+1),expected),
+          "fresh writable reopen changed the flushed retirement payload");
+    }
+    require(fs::file_size(image)==result.image_end,"fresh writable reopen changed the retirement file extent");
+  }
+  return result;
+}
+[[noreturn]] void fail_retirement_io(Handle& file,source_fixture::Child& source,DWORD error,const std::string& message) {
+  file.reset();
+  const auto source_wait=WaitForSingleObject(source.result_event(),100);
+  if(source_wait!=WAIT_OBJECT_0)source.request_cancel();
+  const auto ended=source.result();
+  throw std::system_error(static_cast<int>(error),std::system_category(),message+
+      " source_wait="+std::to_string(source_wait)+" source_stage="+std::to_string(ended.exit_code>>16U)+
+      " source_detail="+std::to_string(ended.exit_code&0xffffU)+" source_confirmed="+std::to_string(ended.exit_confirmed));
+}
+RetirementLoadWrite flush_mounted_retirement_write(Handle& file,source_fixture::Child& source,unsigned units,
+    std::uint64_t offset,std::span<const std::byte,retirement_write_bytes> bytes) {
+  RetirementLoadWrite receipt;
+  receipt.offset=offset;
+  DWORD transferred=0;
+  receipt.write.begin=retirement_tick();
+  if(!WriteFile(file.value,bytes.data(),static_cast<DWORD>(bytes.size()),&transferred,nullptr)) {
+    const auto error=GetLastError();
+    fail_retirement_io(file,source,error,"mounted retirement WriteFile units="+std::to_string(units));
+  }
+  receipt.write.end=retirement_tick();
+  require(transferred==bytes.size(),"short mounted retirement write");
+  receipt.flush.begin=retirement_tick();
+  if(!FlushFileBuffers(file.value)) {
+    const auto error=GetLastError();
+    fail_retirement_io(file,source,error,"mounted retirement explicit flush units="+std::to_string(units));
+  }
+  receipt.flush.end=retirement_tick();
+  return receipt;
+}
+void run_dense_retirement_write(const fs::path& executable) {
+  auto expected=cut_data(retirement_seed_salt+retirement_seed_writes-1);
+  const auto edited=cut_data(retirement_seed_salt+retirement_seed_writes);
+  alignas(4096) std::array<std::byte,retirement_write_bytes> input{};
+  std::ranges::copy(std::span(edited).first(input.size()),input.begin());
+  std::ranges::copy(input,expected.begin());
+  for(unsigned units=0;units<=retirement_total_units;++units) {
+    source_fixture::Events protocol(true);
+    const RetirementExchange exchange(true,protocol.token());
+    const auto client=GetCurrentProcessId();
+    source_fixture::Child source(executable,{
+        L"--dense-retirement-write-child",protocol.token(),std::to_wstring(client),std::to_wstring(units)},
+        flitzfs::ProcessBudget{128,2000,30000});
+    source.await(protocol,source_fixture::Phase::ready);
+    const auto process=source.process_id();
+    require(process&&process!=client,"mounted retirement write source/client alias");
+    const Fixture fixture(process,FixtureKind::dense_retirement_write);
+    const auto mount=fixture.root/L"mount",path=mount/L"payload.bin";
+    mounted_identity(mount);
+    seed_mounted_retirement(path);
+    Handle file(CreateFileW(path.c_str(),GENERIC_WRITE,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
+        FILE_FLAG_NO_BUFFERING|FILE_FLAG_WRITE_THROUGH,nullptr));
+    checked(file.value!=INVALID_HANDLE_VALUE,"open uncached mounted retirement writer");
+    protocol.signal(source_fixture::Phase::written);
+    exchange.wait_for_request(source);
+    const auto timing=flush_mounted_retirement_write(file,source,units,0,input);
+    file.reset();
+    exchange.acknowledge();
+    const auto ended=source.result();
+    require(ended.process_id==process&&ended.exit_confirmed&&!ended.timed_out&&!ended.cancelled&&!ended.exit_code&&
+        source.retirement_confirmed()&&source_fixture::cleanup_ok.load(),"mounted retirement write source failed to retire");
+    require_removed(mount);
+    const auto verified=verify_retirement_reopen(fixture.root/L"dense-retirement.flfs",process,expected,true);
+    RetirementWriteClientReceipt receipt{};
+    std::ranges::copy(commit(),receipt.source_commit.begin());
+    std::ranges::copy(verified.digest,receipt.payload_digest.begin());
+    receipt.source=process;receipt.client=client;receipt.units=units;receipt.frequency=retirement_frequency();
+    receipt.image_end=verified.image_end;receipt.checkpoint=verified.checkpoint;receipt.sequence=verified.sequence;
+    receipt.offset=timing.offset;receipt.bytes=input.size();receipt.write=timing.write;receipt.flush=timing.flush;
+    write_retirement_record(fixture.root/retirement_write_client,receipt);
+    std::cout<<"mounted_dense_retirement_write source="<<process<<" client="<<client<<" units="<<units
+        <<" independent_cpu=exact writable_reopen=exact retired=1\n";
+  }
+}
+
 void run_dense_retirement_load_arm(const fs::path& executable,unsigned units,RetirementMixedReceipt* mixed=nullptr) {
   const RetirementLoadTimer timer;
   auto expected=cut_data(retirement_seed_salt+retirement_seed_writes-1);
   constexpr auto read_bytes=cut_bytes/2;
   source_fixture::Events protocol(true);
-  const RetirementReadExchange exchange(true,protocol.token());
+  const RetirementExchange exchange(true,protocol.token());
   const auto client=GetCurrentProcessId();
   source_fixture::Child source(executable,{
       mixed?L"--dense-retirement-mixed-child":L"--dense-retirement-load-child",
@@ -1731,18 +1918,11 @@ void run_dense_retirement_load_arm(const fs::path& executable,unsigned units,Ret
       expected=cut_data(retirement_seed_salt+retirement_seed_writes+static_cast<unsigned>(mixed->epoch));
       for(std::size_t j=0;j<mixed->writes.size();++j) {
         auto& write=mixed->writes[j];
-        write.offset=j*read_bytes;
-        LARGE_INTEGER target{};target.QuadPart=static_cast<LONGLONG>(write.offset);
+        const auto offset=j*read_bytes;
+        LARGE_INTEGER target{};target.QuadPart=static_cast<LONGLONG>(offset);
         checked(SetFilePointerEx(file.value,target,nullptr,FILE_BEGIN),"seek scheduled mounted write");
-        std::ranges::copy(std::span(expected).subspan(write.offset,read_bytes),output.begin());
-        DWORD transferred=0;
-        write.write.begin=retirement_tick();
-        checked(WriteFile(file.value,output.data(),read_bytes,&transferred,nullptr),"scheduled mounted WriteFile");
-        write.write.end=retirement_tick();
-        require(transferred==read_bytes,"short scheduled mounted write");
-        write.flush.begin=retirement_tick();
-        checked(FlushFileBuffers(file.value),"scheduled mounted write flush");
-        write.flush.end=retirement_tick();
+        std::ranges::copy(std::span(expected).subspan(offset,read_bytes),output.begin());
+        write=flush_mounted_retirement_write(file,source,units,offset,output);
       }
     }
     LARGE_INTEGER start{};start.QuadPart=static_cast<LONGLONG>(sample.offset);
@@ -1751,15 +1931,8 @@ void run_dense_retirement_load_arm(const fs::path& executable,unsigned units,Ret
     sample.read.begin=retirement_tick();
     if(!ReadFile(file.value,output.data(),read_bytes,&transferred,nullptr)) {
       const auto error=GetLastError();
-      file.reset();
-      const auto source_wait=WaitForSingleObject(source.result_event(),100);
-      if(source_wait!=WAIT_OBJECT_0)source.request_cancel();
-      const auto ended=source.result();
-      throw std::system_error(static_cast<int>(error),std::system_category(),
-          "scheduled mounted ReadFile index="+std::to_string(i)+" units="+std::to_string(units)+
-          " source_wait="+std::to_string(source_wait)+" source_stage="+std::to_string(ended.exit_code>>16U)+
-          " source_detail="+std::to_string(ended.exit_code&0xffffU)+
-          " source_confirmed="+std::to_string(ended.exit_confirmed));
+      fail_retirement_io(file,source,error,"scheduled mounted ReadFile index="+std::to_string(i)+
+          " units="+std::to_string(units));
     }
     sample.read.end=retirement_tick();
     require(transferred==output.size()&&std::ranges::equal(output,std::span(expected).subspan(sample.offset,read_bytes)),
@@ -1771,30 +1944,11 @@ void run_dense_retirement_load_arm(const fs::path& executable,unsigned units,Ret
   require(ended.process_id==process&&ended.exit_confirmed&&!ended.timed_out&&!ended.cancelled&&!ended.exit_code&&
       source.retirement_confirmed()&&source_fixture::cleanup_ok.load(),"mounted retirement load source failed to retire");
   require_removed(mount);
-  const auto image=fixture.root/L"dense-retirement.flfs";
-  receipt.image_end=fs::file_size(image);
-  const auto identity=cut_volume_identity(process);
-  {
-    const auto recovered=flitzfs::NativeVolumeFile::inspect(image,identity);
-    const auto& view=recovered.filesystem();
-    view.verify_all();
-    const auto verified=view.read("payload.bin",0,cut_bytes+1);
-    require(view.list().size()==1&&verified==expected,"independent CPU reopen changed scheduled mounted payload");
-    std::ranges::copy(hex_digest(verified),receipt.payload_digest.begin());
-    if(mixed) {
-      mixed->recovered_checkpoint=view.storage_info().checkpoint_generation;
-      mixed->recovered_sequence=view.sequence();
-    }
-  }
+  const auto verified=verify_retirement_reopen(fixture.root/L"dense-retirement.flfs",process,expected,mixed!=nullptr);
+  receipt.image_end=verified.image_end;
+  std::ranges::copy(verified.digest,receipt.payload_digest.begin());
   if(mixed) {
-    {
-      const auto reopened=flitzfs::NativeVolumeFile::resume(image,cut_contract,identity,cut_compression);
-      const auto view=reopened.snapshot();
-      require(view.storage_info().checkpoint_generation==mixed->recovered_checkpoint &&
-          view.sequence()==mixed->recovered_sequence && view.read("payload.bin",0,cut_bytes+1)==expected,
-          "fresh writable reopen changed the flushed mixed load");
-    }
-    require(fs::file_size(image)==receipt.image_end,"fresh writable reopen changed the mixed load extent");
+    mixed->recovered_checkpoint=verified.checkpoint;mixed->recovered_sequence=verified.sequence;
     write_retirement_record(fixture.root/retirement_mixed_client,*mixed);
   }
   write_retirement_record(fixture.root/retirement_load_client,receipt);
@@ -2894,7 +3048,7 @@ int wmain(int argc,wchar_t** argv) {try {
   require_hosted_opt_in();require(argc>=2&&argc<=5,"explicit writable probe mode required");
   const std::wstring_view mode(argv[1]);
   if(mode==L"--run-dense-retirement-timing-ci"||mode==L"--run-dense-retirement-load-ci"||
-      mode==L"--run-dense-retirement-mixed-ci") {
+      mode==L"--run-dense-retirement-mixed-ci"||mode==L"--run-dense-retirement-write-ci") {
     require(argc==2,"mounted retirement fixture arguments");
     (void)commit();
     const source_fixture::ControllerBudget controller_budget;
@@ -2902,17 +3056,20 @@ int wmain(int argc,wchar_t** argv) {try {
     require(n && n<512,"mounted retirement executable identity");
     const fs::path executable(std::wstring(path,n));
     if(mode==L"--run-dense-retirement-timing-ci")run_dense_retirement_mounted(executable);
+    else if(mode==L"--run-dense-retirement-write-ci")run_dense_retirement_write(executable);
     else run_dense_retirement_load(executable,mode==L"--run-dense-retirement-mixed-ci");
     return 0;
   }
-  if(mode==L"--dense-retirement-timing-child"||mode==L"--dense-retirement-load-child"||mode==L"--dense-retirement-mixed-child") {
+  if(mode==L"--dense-retirement-timing-child"||mode==L"--dense-retirement-load-child"||mode==L"--dense-retirement-mixed-child"||
+      mode==L"--dense-retirement-write-child") {
     require(argc==5,"mounted retirement source arguments");
     auto kind=FixtureKind::dense_retirement;
     if(mode==L"--dense-retirement-load-child")kind=FixtureKind::dense_retirement_load;
     if(mode==L"--dense-retirement-mixed-child")kind=FixtureKind::dense_retirement_mixed;
-    const bool scheduled=kind!=FixtureKind::dense_retirement;
-    const auto units=(scheduled&&std::wstring_view(argv[4])==L"0")?0:process_number(argv[4]);
-    require((scheduled&&!units)||units==1||units==retirement_total_units,"mounted retirement batch limit");
+    if(mode==L"--dense-retirement-write-child")kind=FixtureKind::dense_retirement_write;
+    const bool control_allowed=kind!=FixtureKind::dense_retirement;
+    const auto units=(control_allowed&&std::wstring_view(argv[4])==L"0")?0:process_number(argv[4]);
+    require((control_allowed&&!units)||units==1||units==retirement_total_units,"mounted retirement batch limit");
     dense_retirement_mounted_source(argv[2],process_number(argv[3]),units,kind);
     return 0;
   }

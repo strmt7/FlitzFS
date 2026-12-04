@@ -629,7 +629,10 @@ execution and mounted client behavior in the Windows hardware run.
    hosted arms passed. The hosted receipts bind 1,152 reads, 18 flushed
    writes and eight overlapping reads to the exact source. Follow with
    sustained allocation cycles and independently scheduled writes that can
-   overlap retirement on installed backing.
+   overlap retirement on installed backing. First qualify the new controlled
+   write at the final batch. It must reach the mounted callback before the
+   first fence, return after the second fence, and survive an explicit flush
+   and a fresh writable reopen with the held snapshot preserved.
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh
@@ -637,7 +640,8 @@ execution and mounted client behavior in the Windows hardware run.
    [Scheduled read protocol](../BENCHMARK_PROTOCOL.md#replay-scheduled-reads-during-interior-reclamation) ·
    [Hosted scheduled read evidence](../evidence/cloud-mounted-retirement-load-2026-12-04.json) ·
    [Mixed replay source and local checks](../evidence/cloud-mounted-retirement-mixed-2026-12-04.json) ·
-   [Foreground deferral controls](../evidence/cloud-mounted-retirement-foreground-deferral-2026-12-04.json)
+   [Foreground deferral controls](../evidence/cloud-mounted-retirement-foreground-deferral-2026-12-04.json) ·
+   [Aligned write controls](../evidence/cloud-mounted-retirement-aligned-write-2026-12-04.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 

@@ -12,7 +12,7 @@ from unittest.mock import patch
 from verify_windows_write_probe import (read_report, read_restart_records, validate_pair,
                                         validate_continuation, validate_ram_report, unique_object,
                                         validate_retirement_pair, read_retirement_pair, read_retirement_load,
-                                        read_retirement_mixed)
+                                        read_retirement_mixed, read_retirement_write)
 
 COMMIT = "a" * 40
 def reports(profile):
@@ -81,7 +81,61 @@ def retirement_load_fixtures(root, *, mixed=False):
                 "<15Q", 1, epoch, position, 131, 79, 0, due + 10, due + 40, due + 45, due + 60,
                 4096, due + 70, due + 100, due + 105, due + 150))
 
+def retirement_write_fixtures(root):
+    for units in range(3):
+        source, client, size = 51 + units, 43, 2752512
+        fixture = root / f"flitzfs-retirement-write-{source}"
+        fixture.mkdir()
+        extent = size + (65536 if units == 0 else 0)
+        with (fixture / "dense-retirement.flfs").open("xb") as image:
+            image.truncate(extent)
+        start, frequency = 1500 + units * 1000, 1000000
+        turn = [start, start + 90, start + 20, start + 30, start + 41, start + 57] if units else [0] * 6
+        (fixture / "retirement-write-owner.bin").write_bytes(struct.pack(
+            "<40s19Q", COMMIT.encode(), 1, source, client, units, 131072 if units else 0, size,
+            frequency, 4 // units if units else 0, 1, *turn, start + 5, start + 14 if units else 0,
+            start + 10, start + 74))
+        (fixture / "retirement-write-client.bin").write_bytes(struct.pack(
+            "<40s64s14Q", COMMIT.encode(), b"2" * 64, 1, source, client, units, frequency, extent,
+            94, 19, 0, 4096, start + 7, start + 79, start + 80, start + 95))
+
 class Evidence(unittest.TestCase):
+    def test_retirement_write_binds_the_write_to_both_provider_fences(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            retirement_write_fixtures(root)
+            result = read_retirement_write(root, COMMIT)
+            self.assertTrue(result["complete"])
+            arms = result["arms"]
+            self.assertEqual([arm["retirement_fences"] for arm in arms], [0, 4, 2])
+            self.assertEqual([arm["queued_through_fences_ns"] for arm in arms], [0, 43000, 43000])
+            self.assertEqual([arm["explicit_flush_ns"] for arm in arms], [15000] * 3)
+            self.assertEqual(sum(arm["acknowledged_bytes"] for arm in arms), 12288)
+
+    def test_retirement_write_refuses_misordered_callbacks_and_acks(self):
+        with TemporaryDirectory() as parent:
+            root = Path(parent).resolve()
+            retirement_write_fixtures(root)
+            fixture = root / "flitzfs-retirement-write-52"
+            cases = (
+                ("owner", 40, 16, 2522, "queued through both retirement fences"),
+                ("owner", 40, 18, 2554, "queued through both retirement fences"),
+                ("owner", 40, 8, 0, "recovery or clock mismatch"),
+                ("client", 104, 13, 2580, "explicitly flushed"),
+                ("client", 104, 1, 53, "actor mismatch"),
+            )
+            for kind, prefix, field, value, reason in cases:
+                receipt = fixture / f"retirement-write-{kind}.bin"
+                original = receipt.read_bytes()
+                at = prefix + 8 * field
+                receipt.write_bytes(original[:at] + struct.pack("<Q", value) + original[at+8:])
+                with self.subTest(kind=kind, field=field), self.assertRaisesRegex(ValueError, reason):
+                    read_retirement_write(root, COMMIT)
+                receipt.write_bytes(original)
+            (root / "flitzfs-retirement-write-51").rename(root / "omitted-uncontended-write")
+            with self.assertRaisesRegex(ValueError, "three mounted aligned write fixtures"):
+                read_retirement_write(root, COMMIT)
+
     def test_retirement_mixed_checks_rotated_arms_and_write_burst_latency(self):
         with TemporaryDirectory() as parent:
             root = Path(parent).resolve()

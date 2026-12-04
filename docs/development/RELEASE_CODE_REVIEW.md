@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 167,103 lines with no pending
+coverage. The current inventory has 504 files and 167,379 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1585,6 +1585,15 @@ for the full product criteria.
 | [Indexed comparison contract](../../src/native_indexed_volume.hpp) | `854d909afdbe5061cafb5368f40d332cdc185367` | 1–363 | Require independently audited input and separate limits for tree steps, record work and backing bytes. |
 | [Indexed ownership scope](../../src/native_indexed_volume.cpp) | `da268d76a31260bb2100610809dc80954162f998` | 1–3,742 | Cover changed-object verification and subsequent namespace accounting. Return a complete comparison only after successful validation under the allowance. |
 | [Indexed ownership controls](../../tests/test_native_indexed_volume.cpp) | `5fc12d64887ea83300514a621e40bef103fe10a5` | 1–3,557 | Compare independently observed reads with the budget, exercise exact and shorter allowances, and repeat the existing recovery and link controls. |
+
+### Write queued at mounted retirement fences
+
+| File | Git blob | Lines | Review |
+| --- | --- | ---: | --- |
+| [Windows workflow](../../.github/workflows/ci.yml) | `bff58a990e1ea5775ac183add4408c8ccf70f2ab` | 1–702 | Run the three new controls in the existing basic job and retain both source and client receipts. |
+| [Mounted client and owner](../../tests/winfsp_write_probe.cpp) | `532bfb5e1f1e53b7aa679a7a27df7e3b20aa9e3c` | 1–3,224 | Align the write with the final batch, check its callback and explicit flush, and reuse independent recovery and source-exit handling. |
+| [Aligned write reconciliation](../../tools/ci/verify_windows_write_probe.py) | `15da94637c9ba784432a1c14ab49583e1240c137` | 1–524 | Require matched actors and payloads, a write outstanding through both fences, and independent reopen in all three arms. |
+| [Aligned write regression controls](../../tools/ci/test_windows_write_probe.py) | `a87c42ba70dad27d09900e041e9b6fc4a7f1d1ab` | 1–505 | Check the complete comparison and reject incomplete or misordered callbacks, actor binding and flush receipt. |
 
 ### Verification after review
 

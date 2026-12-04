@@ -1770,6 +1770,25 @@ needs independently scheduled writes that can arrive during an owner turn,
 followed by a replay on supported installed backing.
 [Mixed replay setup and hosted receipts](evidence/cloud-mounted-retirement-mixed-2026-12-04.json)
 
+### Queue a mounted write at the retirement fences
+
+Run `--run-dense-retirement-write-ci` in the disposable basic job. Start a
+fresh mount for each of the foreground, single-unit and grouped controls.
+Keep the seed, offset, 4 KiB write and explicit flush identical. In the
+retirement controls, release the client just before the first provider fence
+of the final batch. Wait for its WinFsp write callback to enter and register
+foreground demand before starting that fence. The first turn of the
+single-unit control completes before the write is released.
+
+Reconcile the client and source clocks with `--profile dense-retirement-write`.
+Both provider fences must finish before the write callback returns. Verify the
+old payload through the held snapshot and the new payload through an independent
+read and a fresh writable reopen. Record post-write file extents, time spent
+waiting through the fences and explicit flush time separately. This trial
+controls one write per arm. A sustained replay needs independently scheduled
+writes and repeated reuse on supported backing.
+[Aligned write design and local controls](evidence/cloud-mounted-retirement-aligned-write-2026-12-04.json)
+
 ### Compare reclamation decision work
 
 Use the expanded Go fixture at both failure units. Compare the ordinary,

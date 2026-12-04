@@ -211,6 +211,8 @@ RETIREMENT_LOAD_SCHEDULE = struct.Struct("<2Q")
 RETIREMENT_LOAD_OWNER = struct.Struct("<40s23Q")
 RETIREMENT_LOAD_CLIENT = struct.Struct(f"<40s64s{7 + 3 * RETIREMENT_LOAD_READS}Q")
 RETIREMENT_MIXED_CLIENT = struct.Struct("<15Q")
+RETIREMENT_WRITE_OWNER = struct.Struct("<40s19Q")
+RETIREMENT_WRITE_CLIENT = struct.Struct("<40s64s14Q")
 RETIREMENT_MIXED_EPOCHS = 3
 RETIREMENT_MIXED_READ_SPLIT = RETIREMENT_LOAD_READS // 2
 
@@ -411,13 +413,71 @@ def read_retirement_mixed(root: Path, commit: str) -> dict:
                 "mounted mixed load arms differ")
     return {"schema": 1, "commit": commit, "profile": "dense-retirement-mixed", "complete": True, "arms": arms}
 
+def read_retirement_write_arm(root: Path, fixture: Path, commit: str) -> dict:
+    owned_fixture(root, fixture)
+    (owner_commit, schema, source, client, units, retired, before, frequency, fences, callbacks,
+     turn_begin, turn_end, first, first_end, second, second_end, released, queued,
+     callback_begin, callback_end) = retirement_record(fixture / "retirement-write-owner.bin", RETIREMENT_WRITE_OWNER)
+    (client_commit, digest, client_schema, client_source, observer, client_units, observed_frequency,
+     extent, checkpoint, sequence, offset, written, begin, end, flush, flush_end) = retirement_record(
+         fixture / "retirement-write-client.bin", RETIREMENT_WRITE_CLIENT)
+    require(owner_commit == client_commit == commit.encode("ascii") and schema == client_schema == 1,
+            "mounted aligned write commit or schema mismatch")
+    require(0 < source < 2**32 and 0 < client < 2**32 and source != client and
+            (client_source, observer, client_units) == (source, client, units) and
+            fixture.name == f"flitzfs-retirement-write-{source}", "mounted aligned write actor mismatch")
+    require(units in (0, 1, 2) and retired == (2 * 65536 if units else 0) and fences == (4 // units if units else 0),
+            "mounted aligned write retirement capacity mismatch")
+    require(1000 <= frequency <= 10**9 and observed_frequency == frequency and callbacks > 0 and
+            0 < before <= CAP and 0 < extent <= CAP and 0 < checkpoint < 2**63 and 0 < sequence < 2**63,
+            "mounted aligned write recovery or clock mismatch")
+    require(offset == 0 and written == 4096 and 0 < released <= begin <= callback_begin < callback_end <= end <= flush < flush_end,
+            "mounted aligned write was not delivered and explicitly flushed")
+    if units:
+        require(0 < turn_begin <= released and callback_begin <= queued <= first < first_end <= second < second_end and
+                second_end <= turn_end and second_end <= callback_end,
+                "mounted write did not remain queued through both retirement fences")
+    else:
+        require(not any((turn_begin, turn_end, first, first_end, second, second_end, queued)),
+                "foreground-only write reported a retirement turn")
+    digest = digest.decode("ascii")
+    require(HEX.fullmatch(digest) is not None and digest != "0" * 64, "mounted aligned write payload digest")
+    retired_fixture(fixture, extent)
+    def ns(ticks: int) -> int:
+        return ticks * 10**9 // frequency
+    return {"source_process": source, "client_process": client, "units_per_batch": units,
+            "counter_frequency": frequency, "retired_bytes": retired, "image_bytes_before_write": before,
+            "image_bytes": extent, "payload_digest": digest, "recovered_checkpoint": checkpoint,
+            "recovered_sequence": sequence, "retirement_fences": fences, "acknowledged_bytes": written,
+            "provider_first_flush_ns": ns(first_end - first), "provider_second_flush_ns": ns(second_end - second),
+            "write_file_ns": ns(end - begin), "explicit_flush_ns": ns(flush_end - flush),
+            "queued_through_fences_ns": ns(second_end - queued) if units else 0,
+            "released_tick": released, "acknowledged_tick": flush_end}
+
+def read_retirement_write(root: Path, commit: str) -> dict:
+    require(SHA.fullmatch(commit) is not None, "invalid mounted aligned write source")
+    fixtures = sorted(root.glob("flitzfs-retirement-write-*"))
+    require(len(fixtures) == 3, "exactly three mounted aligned write fixtures required")
+    arms = sorted((read_retirement_write_arm(root, fixture, commit) for fixture in fixtures),
+                  key=lambda arm: arm["units_per_batch"])
+    require([arm["units_per_batch"] for arm in arms] == [0, 1, 2], "missing mounted aligned write control or retirement arm")
+    require(all(len({arm[key] for arm in arms}) == 1 for key in ("client_process", "counter_frequency",
+                "image_bytes_before_write", "payload_digest", "recovered_sequence")) and
+            all(before["acknowledged_tick"] < after["released_tick"] for before, after in zip(arms, arms[1:])),
+            "mounted aligned write arms differ or ran out of order")
+    return {"schema": 1, "commit": commit, "profile": "dense-retirement-write", "complete": True, "arms": arms}
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", choices=sorted(PROFILES | {"ram-handoff", "dense-retirement", "dense-retirement-load",
-                                                               "dense-retirement-mixed"}), required=True)
+                                                               "dense-retirement-mixed", "dense-retirement-write"}), required=True)
     args = parser.parse_args()
     require(os.name == "nt", "native Windows support required")
     root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    if args.profile == "dense-retirement-write":
+        result = read_retirement_write(root, os.environ["GITHUB_SHA"])
+        print("Windows dense retirement aligned write reconciliation: " + json.dumps(result, sort_keys=True))
+        return
     if args.profile == "dense-retirement-mixed":
         result = read_retirement_mixed(root, os.environ["GITHUB_SHA"])
         print("Windows dense retirement mixed reconciliation: " + json.dumps(result, sort_keys=True))

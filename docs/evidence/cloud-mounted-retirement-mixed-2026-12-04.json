@@ -87,6 +87,7 @@
     "source_commit": "2480ee440e8a96a5d08eba45451e9156e7d79da9",
     "workflow_run": 47368217334,
     "writable_basic_job": 145175878318,
+    "workflow_jobs_passed": 13,
     "artifact_id": 15859642882,
     "artifact_sha256": "01523100eb6169f1bb63a96953e11db0ec89d76b89746ef07e2315f2e8014d0b",
     "verified_binary_receipts": 36,
