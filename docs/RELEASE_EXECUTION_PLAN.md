@@ -764,6 +764,18 @@ counts and complete read, write and image bytes for the mounted trace.
    layout from a seal that pays back during its expected lifetime.
    [Funding and traffic measurements](BENCHMARK_PROTOCOL.md#compare-seal-funding-with-counted-writes)
 
+   The eight-reopen CMake replay shows why the next timing shadow must
+   retain the mirror lane and record both sampled extent and final EOF.
+   The early and late bursts changed the same bytes and ended with the
+   same contents. Sealing reduced the final EOF by 64 KiB after the
+   early burst. The late burst brought the seal back to the mirror EOF
+   while the seal wrote 1.40–1.52 MB more. Price the held-reader interval
+   before crediting space savings. Count small-range reads separately
+   from recovery and verification reads. Capture these costs on a
+   new held-out workload with declared access and edit schedules
+   before selecting an automatic timing rule.
+   [Matched CMake burst and reader replay](BENCHMARK_PROTOCOL.md#check-quiet-sealing-against-a-later-burst-and-a-retained-reader)
+
    The expanded Go seal at 4 KiB wrote 3.41 MB in preparation and 1.05 MB
    in tail packing. At 64 KiB those costs were 3.01 MB and 1.51 MB.
    Workspace and inactive-image retirement together wrote at most 512

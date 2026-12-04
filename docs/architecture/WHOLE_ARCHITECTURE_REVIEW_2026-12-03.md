@@ -350,6 +350,21 @@ capacity before choosing a cutoff. The evaluation should include a long
 tail after the last edit and a control that continues rewriting.
 [Edit locality comparison](../BENCHMARK_PROTOCOL.md#hold-edit-bytes-constant-while-changing-file-locality)
 
+The eight-reopen CMake comparison separates size accumulated over time
+from size at the next capacity decision. The 4 KiB seal after reopen 4
+saved one 64 KiB allocation unit at the end of an early edit burst and
+gave it back after a later burst with identical final contents. With
+ongoing edits, the sampled sizes could fall even as the final extent
+grew. Reader holds further delay the space benefit. The quiet controls
+required six to seven equal time units of drained savings to repay
+one unit of reader hold, before counting owner writes and range reads.
+Keep funding as the admission gate. Evaluate any new timing policy in
+shadow by reporting bytes saved over time, final capacity, retained
+reader cost, owner write and fence cost, and a separate small-range
+read cost. Include observations where a funded offer later expands and
+where geometry provides no candidate.
+[CMake retention and timing controls](../BENCHMARK_PROTOCOL.md#check-quiet-sealing-against-a-later-burst-and-a-retained-reader)
+
 Test warm files and stable cohorts with the same protected encoding candidates.
 Replay early and deferred sealing through reopen, one edit, eight edits,
 retirement and a subsequent restart. The two tested 4 KiB revision corpora

@@ -1,0 +1,200 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-04",
+  "base_commit": "e67cffa25a5e9c15b67039c5da3dee0d051fc3e4",
+  "base_tree": "e90723de0675618c6279582bb8e3886d4b89bcbb",
+  "profile_blob": "cda406a44d667cf0e6cb35656d29732580ea061a",
+  "profile_sha256": "fc0f59c086dbdf5cd6f24076299b8cda0ca880537a0851cdeb33cd1eb2d3fee0",
+  "corpus_receipt": "cloud-cmake-held-out-packing-2026-12-04.json",
+  "ordered_fixture_sha256": "cb56f88db466ca7557c5423a9acb14d20f143b9f317e7c4258090a1750ccbc0f",
+  "environment": {
+    "platform": "Cloud Linux x86-64, modeled dense RAM backing",
+    "build_type": "Release",
+    "cmake": "4.5.1",
+    "gcc": "14.2.0",
+    "Zstandard": "916e8e70b33317d469a41ee837e47317807815c8",
+    "LZ4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+  },
+  "primary_file": "current/Modules/FindPython/Support.cmake",
+  "second_spread_file": "current/Modules/ExternalProject.cmake",
+  "earlier_revision_prefix": "prior/",
+  "schedules": {
+    "quiet": "0,0,0,0,0,0,0,0",
+    "ongoing": "1,1,1,1,1,1,1,1",
+    "early": "4,4,0,0,0,0,0,0",
+    "late": "0,0,0,0,0,0,4,4"
+  },
+  "settled_reopens": 8,
+  "arm_count": 100,
+  "results": {
+    "published_arms": 48,
+    "unavailable_quote_arms": 32,
+    "mirrors": 20,
+    "verified_retained_and_selected_contents": 100,
+    "independent_reopens_with_writes": 0
+  },
+  "measurement_scope": [
+    "Owner traffic and sampled EOF cover eight reopens after initial preparation. The range column covers one checked range of up to 128 bytes per selected file at each reopen before edits.",
+    "Seal publication occurs after the designated reopen settles. Held arms add a prepublication snapshot open and complete verification before the snapshot releases. Held and unpinned arms agree in each settled EOF, owner writes, fences and checked read size.",
+    "The quiet ratio is (held EOF minus same-cycle mirror EOF) divided by (same-cycle mirror EOF minus after-release EOF). Time units have equal weight. No physical allocation, throughput, or duration claimed.",
+    "A missing quote at 64 KiB causes no offer. Independent old-snapshot verification is still measured in held arms."
+  ],
+  "columns": [
+    "prior_revision",
+    "edit_locality",
+    "failure_unit_bytes",
+    "schedule",
+    "after_reopen",
+    "seal_published",
+    "mirror_at_offer_bytes",
+    "mirror_final_eof_bytes",
+    "seal_final_eof_bytes",
+    "sampled_eof_sum_delta_bytes",
+    "owner_writes_delta_bytes",
+    "owner_fences_delta",
+    "owner_reads_delta_bytes",
+    "snapshot_range_reads_delta_bytes",
+    "held_eof_bytes",
+    "after_release_eof_bytes",
+    "additional_reader_verification_bytes",
+    "quiet_release_to_held_ratio"
+  ],
+  "paired_rows": [
+    ["retained", "repeat", 4096, "quiet", 4, 1, 1048576, 1048576, 983040, -327680, 1557984, 23, -2987698, 90652, 1507328, 983040, 4793276, 7],
+    ["retained", "repeat", 4096, "quiet", 5, 1, 1048576, 1048576, 983040, -262144, 1557984, 23, -1222918, 67989, 1507328, 983040, 4793276, 7],
+    ["retained", "repeat", 4096, "ongoing", 4, 1, 1572864, 1441792, 1048576, -786432, 1574446, 23, 8318101, 886725, 2031616, 983040, 4805759, null],
+    ["retained", "repeat", 4096, "ongoing", 5, 1, 1048576, 1441792, 1376256, -262144, 1570176, 23, 6275714, 598708, 1507328, 983040, 4793306, null],
+    ["retained", "repeat", 65536, "quiet", 4, 0, 1310720, 1310720, 1310720, 0, 0, 0, 0, 0, null, 1310720, 4605980, null],
+    ["retained", "repeat", 65536, "quiet", 5, 0, 1310720, 1310720, 1310720, 0, 0, 0, 0, 0, null, 1310720, 4605980, null],
+    ["retained", "repeat", 65536, "ongoing", 4, 0, 1835008, 1572864, 1572864, 0, 0, 0, 0, 0, null, 1835008, 4618463, null],
+    ["retained", "repeat", 65536, "ongoing", 5, 0, 1966080, 1572864, 1572864, 0, 0, 0, 0, 0, null, 1966080, 4618451, null],
+    ["retained", "spread", 4096, "quiet", 4, 1, 1048576, 1048576, 983040, -327680, 1557984, 23, -2987698, 90652, 1507328, 983040, 4793276, 7],
+    ["retained", "spread", 4096, "quiet", 5, 1, 1048576, 1048576, 983040, -262144, 1557984, 23, -1222918, 67989, 1507328, 983040, 4793276, 7],
+    ["retained", "spread", 4096, "ongoing", 4, 1, 1572864, 1376256, 1572864, -458752, -122423, 8, 4537391, 937580, 2097152, 1048576, 4877244, null],
+    ["retained", "spread", 4096, "ongoing", 5, 1, 1703936, 1376256, 1441792, -458752, -126551, 8, 2337369, 637287, 2228224, 1048576, 4877241, null],
+    ["retained", "spread", 65536, "quiet", 4, 0, 1310720, 1310720, 1310720, 0, 0, 0, 0, 0, null, 1310720, 4605980, null],
+    ["retained", "spread", 65536, "quiet", 5, 0, 1310720, 1310720, 1310720, 0, 0, 0, 0, 0, null, 1310720, 4605980, null],
+    ["retained", "spread", 65536, "ongoing", 4, 0, 1835008, 1572864, 1572864, 0, 0, 0, 0, 0, null, 1835008, 4671913, null],
+    ["retained", "spread", 65536, "ongoing", 5, 0, 1966080, 1572864, 1572864, 0, 0, 0, 0, 0, null, 1966080, 4671910, null],
+    ["retired", "repeat", 4096, "quiet", 4, 1, 983040, 983040, 917504, -327680, 1394144, 23, 4827105, 398844, 1376256, 917504, 1808192, 6],
+    ["retired", "repeat", 4096, "quiet", 5, 1, 983040, 983040, 917504, -262144, 1394144, 23, 4526070, 299133, 1376256, 917504, 1808192, 6],
+    ["retired", "repeat", 4096, "ongoing", 4, 1, 1245184, 1048576, 1179648, -720896, -85649, 6, 5161811, 531366, 1638400, 917504, 1820675, null],
+    ["retired", "repeat", 4096, "ongoing", 5, 1, 1310720, 1048576, 1114112, -655360, -85681, 6, 3484337, 387485, 1703936, 917504, 1820663, null],
+    ["retired", "repeat", 65536, "quiet", 4, 0, 1179648, 1179648, 1179648, 0, 0, 0, 0, 0, null, 1179648, 1683754, null],
+    ["retired", "repeat", 65536, "quiet", 5, 0, 1179648, 1179648, 1179648, 0, 0, 0, 0, 0, null, 1179648, 1683754, null],
+    ["retired", "repeat", 65536, "ongoing", 4, 0, 1703936, 1572864, 1572864, 0, 0, 0, 0, 0, null, 1703936, 1696237, null],
+    ["retired", "repeat", 65536, "ongoing", 5, 0, 1179648, 1572864, 1572864, 0, 0, 0, 0, 0, null, 1179648, 1683784, null],
+    ["retired", "spread", 4096, "quiet", 4, 1, 983040, 983040, 917504, -327680, 1394144, 23, 4827105, 398844, 1376256, 917504, 1808192, 6],
+    ["retired", "spread", 4096, "quiet", 5, 1, 983040, 983040, 917504, -262144, 1394144, 23, 4526070, 299133, 1376256, 917504, 1808192, 6],
+    ["retired", "spread", 4096, "ongoing", 4, 1, 1376256, 1310720, 1310720, -458752, -83421, 6, 4738796, 490992, 1769472, 917504, 1809555, null],
+    ["retired", "spread", 4096, "ongoing", 5, 1, 983040, 1310720, 1245184, -262144, 1394048, 23, 6929782, 363769, 1376256, 917504, 1784334, null],
+    ["retired", "spread", 65536, "quiet", 4, 0, 1179648, 1179648, 1179648, 0, 0, 0, 0, 0, null, 1179648, 1683754, null],
+    ["retired", "spread", 65536, "quiet", 5, 0, 1179648, 1179648, 1179648, 0, 0, 0, 0, 0, null, 1179648, 1683754, null],
+    ["retired", "spread", 65536, "ongoing", 4, 0, 1703936, 1572864, 1572864, 0, 0, 0, 0, 0, null, 1703936, 1696754, null],
+    ["retired", "spread", 65536, "ongoing", 5, 0, 1179648, 1572864, 1572864, 0, 0, 0, 0, 0, null, 1179648, 1671533, null],
+    ["retired", "repeat", 4096, "early", 4, 1, 983040, 983040, 917504, -327680, 1390048, 23, 3277537, -150312, 1376256, 917504, 1663361, null],
+    ["retired", "repeat", 4096, "early", 5, 1, 983040, 983040, 917504, -262144, 1390048, 23, 3356313, -112734, 1376256, 917504, 1663361, null],
+    ["retired", "repeat", 4096, "late", 4, 1, 983040, 983040, 983040, -196608, 1521376, 23, 4700575, -73363, 1376256, 917504, 1663352, null],
+    ["retired", "repeat", 4096, "late", 5, 1, 983040, 983040, 983040, -131072, 1521376, 23, 4779009, -35786, 1376256, 917504, 1663352, null],
+    ["retired", "spread", 4096, "early", 4, 1, 983040, 983040, 917504, -327680, 1390048, 23, 3559305, 13424, 1376256, 917504, 1671473, null],
+    ["retired", "spread", 4096, "early", 5, 1, 983040, 983040, 917504, -262144, 1390048, 23, 3571019, 10068, 1376256, 917504, 1671473, null],
+    ["retired", "spread", 4096, "late", 4, 1, 983040, 983040, 983040, -262144, 1398496, 23, 4729466, -76460, 1376256, 917504, 1663352, null],
+    ["retired", "spread", 4096, "late", 5, 1, 983040, 983040, 983040, -196608, 1398496, 23, 4807900, -38883, 1376256, 917504, 1663352, null]
+  ],
+  "quote_columns": [
+    "current_fully_packed_bytes",
+    "sealed_fully_packed_bound",
+    "staging_file_bound",
+    "private_workspace_bytes",
+    "planned_write_bytes",
+    "required_input_bytes",
+    "available_input_bytes"
+  ],
+  "offer_quotes": {
+    "retained.repeat.4096.quiet.4": [1048576, 983040, 1507328, 327680, 565248, 413696, 1229408],
+    "retained.repeat.4096.quiet.5": [1048576, 983040, 1507328, 327680, 565248, 413696, 1229408],
+    "retained.repeat.4096.ongoing.4": [1572864, 983040, 2031616, 327680, 565248, 413696, 1241884],
+    "retained.repeat.4096.ongoing.5": [1048576, 983040, 1507328, 327680, 565248, 413696, 1245003],
+    "retained.repeat.65536.quiet.4": [null, null, null, null, null, null, null],
+    "retained.repeat.65536.quiet.5": [null, null, null, null, null, null, null],
+    "retained.repeat.65536.ongoing.4": [null, null, null, null, null, null, null],
+    "retained.repeat.65536.ongoing.5": [null, null, null, null, null, null, null],
+    "retained.spread.4096.quiet.4": [1048576, 983040, 1507328, 327680, 565248, 413696, 1229408],
+    "retained.spread.4096.quiet.5": [1048576, 983040, 1507328, 327680, 565248, 413696, 1229408],
+    "retained.spread.4096.ongoing.4": [1572864, 1048576, 2097152, 393216, 647168, 454656, 1241884],
+    "retained.spread.4096.ongoing.5": [1703936, 1048576, 2228224, 393216, 647168, 454656, 1245003],
+    "retained.spread.65536.quiet.4": [null, null, null, null, null, null, null],
+    "retained.spread.65536.quiet.5": [null, null, null, null, null, null, null],
+    "retained.spread.65536.ongoing.4": [null, null, null, null, null, null, null],
+    "retained.spread.65536.ongoing.5": [null, null, null, null, null, null, null],
+    "retired.repeat.4096.quiet.4": [983040, 983040, 1441792, 327680, 565248, 413696, 1229408],
+    "retired.repeat.4096.quiet.5": [983040, 983040, 1441792, 327680, 565248, 413696, 1229408],
+    "retired.repeat.4096.ongoing.4": [1245184, 983040, 1703936, 327680, 565248, 413696, 1241884],
+    "retired.repeat.4096.ongoing.5": [1310720, 983040, 1769472, 327680, 565248, 413696, 1245003],
+    "retired.repeat.65536.quiet.4": [null, null, null, null, null, null, null],
+    "retired.repeat.65536.quiet.5": [null, null, null, null, null, null, null],
+    "retired.repeat.65536.ongoing.4": [null, null, null, null, null, null, null],
+    "retired.repeat.65536.ongoing.5": [null, null, null, null, null, null, null],
+    "retired.spread.4096.quiet.4": [983040, 983040, 1441792, 327680, 565248, 413696, 1229408],
+    "retired.spread.4096.quiet.5": [983040, 983040, 1441792, 327680, 565248, 413696, 1229408],
+    "retired.spread.4096.ongoing.4": [1376256, 983040, 1835008, 327680, 565248, 413696, 1241884],
+    "retired.spread.4096.ongoing.5": [983040, 983040, 1441792, 327680, 565248, 413696, 1245003],
+    "retired.spread.65536.quiet.4": [null, null, null, null, null, null, null],
+    "retired.spread.65536.quiet.5": [null, null, null, null, null, null, null],
+    "retired.spread.65536.ongoing.4": [null, null, null, null, null, null, null],
+    "retired.spread.65536.ongoing.5": [null, null, null, null, null, null, null],
+    "retired.repeat.4096.early.4": [983040, 983040, 1441792, 327680, 565248, 413696, 1254360],
+    "retired.repeat.4096.early.5": [983040, 983040, 1441792, 327680, 565248, 413696, 1254360],
+    "retired.repeat.4096.late.4": [983040, 983040, 1441792, 327680, 565248, 413696, 1229408],
+    "retired.repeat.4096.late.5": [983040, 983040, 1441792, 327680, 565248, 413696, 1229408],
+    "retired.spread.4096.early.4": [983040, 983040, 1441792, 327680, 565248, 413696, 1254360],
+    "retired.spread.4096.early.5": [983040, 983040, 1441792, 327680, 565248, 413696, 1254360],
+    "retired.spread.4096.late.4": [983040, 983040, 1441792, 327680, 565248, 413696, 1229408],
+    "retired.spread.4096.late.5": [983040, 983040, 1441792, 327680, 565248, 413696, 1229408]
+  },
+  "final_edited_file_digests": {
+    "retained.repeat.quiet": [
+      "581a40b69030b9d37b24cf49d9c74f63302507f8c2c7fe216034834e05edfb3a"
+    ],
+    "retained.repeat.ongoing": [
+      "9babe2a29b2817476e9f01098a2665b15ede8e44c9ee27530c53dca046782c4a"
+    ],
+    "retained.spread.quiet": [
+      "581a40b69030b9d37b24cf49d9c74f63302507f8c2c7fe216034834e05edfb3a",
+      "1e193c34dc6e556399a41a0c39b8a6fef7a36bc29d833184b7880241361483ad"
+    ],
+    "retained.spread.ongoing": [
+      "aebdc27cb173a12b6c5a893330f51639c0f037931cb8519649731890e131377e",
+      "886b642f7e96861929314ea9ed5b43f21c76255bb3068fe4a19a976c709f5bcb"
+    ],
+    "retired.repeat.quiet": [
+      "581a40b69030b9d37b24cf49d9c74f63302507f8c2c7fe216034834e05edfb3a"
+    ],
+    "retired.repeat.ongoing": [
+      "9babe2a29b2817476e9f01098a2665b15ede8e44c9ee27530c53dca046782c4a"
+    ],
+    "retired.spread.quiet": [
+      "581a40b69030b9d37b24cf49d9c74f63302507f8c2c7fe216034834e05edfb3a",
+      "1e193c34dc6e556399a41a0c39b8a6fef7a36bc29d833184b7880241361483ad"
+    ],
+    "retired.spread.ongoing": [
+      "aebdc27cb173a12b6c5a893330f51639c0f037931cb8519649731890e131377e",
+      "886b642f7e96861929314ea9ed5b43f21c76255bb3068fe4a19a976c709f5bcb"
+    ],
+    "retired.repeat.early": [
+      "9babe2a29b2817476e9f01098a2665b15ede8e44c9ee27530c53dca046782c4a"
+    ],
+    "retired.repeat.late": [
+      "9babe2a29b2817476e9f01098a2665b15ede8e44c9ee27530c53dca046782c4a"
+    ],
+    "retired.spread.early": [
+      "aebdc27cb173a12b6c5a893330f51639c0f037931cb8519649731890e131377e",
+      "886b642f7e96861929314ea9ed5b43f21c76255bb3068fe4a19a976c709f5bcb"
+    ],
+    "retired.spread.late": [
+      "aebdc27cb173a12b6c5a893330f51639c0f037931cb8519649731890e131377e",
+      "886b642f7e96861929314ea9ed5b43f21c76255bb3068fe4a19a976c709f5bcb"
+    ]
+  },
+  "log_manifest_sha256": "fe99398dd3a80e0620fe3f1987e38ad94f7ae2ba24f5bc33f3221945f9cf1e8e"
+}

@@ -1157,6 +1157,61 @@ longer traces and vary edit locality before promoting a quiet-window
 threshold.
 [Quiet-window evidence](evidence/cloud-seal-quiet-windows-2026-12-04.json)
 
+### Check quiet sealing against a later burst and a retained reader
+
+Build the ordered CMake revision fixture from the frozen source manifest.
+Run both failure units with no edits and with one edit per reopen. Either
+keep the earlier revision by passing an empty prefix or retire `prior/`.
+At 4 KiB, also retire `prior/` and move a burst of eight identical ordered
+edits between the first two and last two reopens. Repeat each trace on one
+file and across two files. A held arm opens the prepublication snapshot,
+checks its complete contents after the offer, then releases it before
+ordinary retirement finishes.
+
+```sh
+target='current/Modules/FindPython/Support.cmake'
+prefix='prior/'
+unit=4096
+edits='4,4,0,0,0,0,0,0'
+locality=spread
+set -- 'current/Modules/ExternalProject.cmake'
+# For repeat locality, set locality=repeat and clear the extra paths with set --.
+flitzfs_dense_rewrite_profile "$fixture" "$target" "$unit" independent "$prefix" "$edits" 8 "$locality" "$@"
+for reopen in 4 5; do
+  for mode in "$locality" "$locality-held"; do
+    flitzfs_dense_rewrite_profile "$fixture" "$target" "$unit" "independent-memory-seal-at-$reopen" "$prefix" "$edits" 8 "$mode" "$@"
+  done
+done
+```
+
+| After reopen 4, 4 KiB | Final EOF change vs mirror | Extra owner writes | Extent change summed over eight settled samples |
+| --- | ---: | ---: | ---: |
+| Quiet, earlier revision retired | −64 KiB | 1,394,144 bytes | −320 KiB |
+| Quiet, earlier revision retained | −64 KiB | 1,557,984 bytes | −320 KiB |
+| Early burst, one or two targets | −64 KiB | 1,390,048 bytes | −320 KiB |
+| Late burst, one target | 0 | 1,521,376 bytes | −192 KiB |
+| Late burst, two targets | 0 | 1,398,496 bytes | −256 KiB |
+
+For quiet traces the mid-file range pass read an additional 22,663 bytes
+per later reopen with the earlier revision retained and 99,711 bytes
+with it retired. The quiet reader temporarily held 384–448 KiB above the
+same-cycle mirror EOF. After release the seal saved 64 KiB, so six to
+seven equal time units at the smaller EOF repay one unit of reader hold
+in this byte-time model. Holding the reader added its observed open and
+verification reads. It left the settled sizes, owner writes and fences
+identical to the corresponding unpinned arms.
+
+Continued edits changed the sign of the final size difference. For
+example, retaining the earlier revision and offering after reopen 4
+reduced the final EOF by 384 KiB for repeated edits and increased it by
+192 KiB for spread edits. Both sampled extent sums improved. Across 100
+arms every retained and selected view matched and independent cycle
+inspection issued no writes. All 32 timed 64 KiB arms lacked a staging
+quote and skipped the offer. Their unpinned arms matched the mirror
+through every cycle. The observations describe a modeled backing and
+logical EOF. [Frozen corpus](#cmake-module-evolution-and-protection-geometry) ·
+[Quotes, matched history and byte totals](evidence/cloud-cmake-seal-lifetime-2026-12-04.json)
+
 ### Hold edit bytes constant while changing file locality
 
 Use the expanded Go fixture at both failure units and the ordered SQLite

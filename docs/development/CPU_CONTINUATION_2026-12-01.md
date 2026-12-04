@@ -1171,6 +1171,19 @@ Before enabling automatic retirement, implement these steps.
     · [Eight-cycle results](../evidence/cloud-settled-tail-edit-locality-2026-12-04.json)
     · [Later offer results](../evidence/cloud-late-seal-offer-2026-12-04.json)
     · [Retained reader and size-time evidence](../evidence/cloud-cold-seal-held-reader-2026-12-04.json)
+
+    The CMake replay completes this comparison with early and late edits
+    over eight reopens, at the same final file digests. In the next
+    shadow, test the mirror, a funded offer gated by observed local
+    changes, and an offline minimum over the same offer positions.
+    Record occupied-byte samples and terminal EOF separately. Charge
+    held-reader EOF over measured residence and count small-range I/O,
+    writes and fences independently. Include quote refusals and the
+    same byte checks on each stable selection. Derive any thresholds
+    from training paths and evaluate them on a different frozen source
+    family before changing the production scheduler.
+    [CMake seal lifetime](../evidence/cloud-cmake-seal-lifetime-2026-12-04.json)
+
 25. Use bounded seal footprint quotes in future timing trials when the
     caller owns a limited opportunity. Apply one visit allowance to the
     source and advice counts. Record when a quote cannot finish and
