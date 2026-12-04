@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T02:11:00+00:00",
+  "base_commit": "e9eb1bfd69e973a7e49056ead215d0cc21d3d754",
+  "base_tree": "22ff3f598e1c2ce9988cc6943609bfa99fb9d6fd",
+  "source_blobs": {
+    "include/flitzfs/native_session.hpp": "c07172e67cb0267906c618f339ce904bbb51830d",
+    "src/native_session.cpp": "af92a5539ff67034625c1b0f0585f2ad718f4143",
+    "src/native_volume_file.cpp": "619a48033b1ff4f9a5d69f4010c30bcf50272e3d",
+    "src/native_volume_file_reclaimer.hpp": "28d5f0c745000a3d22c20ba2cd6f276c7d22361e",
+    "tests/profile_dense_rewrite.cpp": "5c03d74bc16ed70efd9aac712235acbb8f6a66e4",
+    "tests/test_native_volume_file.cpp": "0a1897bd927aa28ebc7d77b84e99a404fb55ac76"
+  },
+  "fixture": {
+    "name": "go revisions-expanded",
+    "sha256": "e81fbb61ba57ea6a8607846925e1d3d5e4ca572ece648b6f5a496e9a561254c5",
+    "target": "current/go/parser/parser.go",
+    "retired_prefix": "prior/",
+    "edit_counts": [0, 8],
+    "reopens": 4,
+    "private_allowance_bytes": 16777216,
+    "parent_evidence": "cloud-memory-seal-workspace-2026-12-04.json"
+  },
+  "units": {
+    "4096": {
+      "file": {
+        "quoted_peak_backing_bytes": 3997696,
+        "observed_peak_backing_bytes": 3932160,
+        "quoted_fully_packed_bytes": 1638400,
+        "observed_settled_backing_bytes": 1572864,
+        "quoted_backing_writes": 2072576,
+        "observed_backing_writes": 4592215,
+        "available_input_bytes": 1962853,
+        "required_input_bytes": 1167360,
+        "logs_sha256": {
+          "0": "266154273baaf88838773bd77c37f4b49d8b1be7d4f0be6390e643f411cc0059",
+          "8": "bf54767c5eb020530f22991aec1e7c7eef7cf888568035404dc4e5518ee26600"
+        }
+      },
+      "memory": {
+        "quoted_peak_backing_bytes": 3145728,
+        "observed_peak_backing_bytes": 3080192,
+        "quoted_fully_packed_bytes": 1638400,
+        "observed_settled_backing_bytes": 1572864,
+        "quoted_backing_writes": 1220608,
+        "observed_backing_writes": 3274208,
+        "available_input_bytes": 1962853,
+        "required_input_bytes": 741376,
+        "private_workspace_bytes": 851968,
+        "durable_input_debit": 741376,
+        "logs_sha256": {
+          "0": "04f76ee7c503f1d12113af1811949cb19459058fd1eb8335b942f1ab61b7e6e0",
+          "8": "ccf65682c6adb576b404bb70741673429edd01dc16e91be888fa2d3b63e87a77"
+        }
+      }
+    },
+    "65536": {
+      "file": {
+        "quoted_peak_backing_bytes": 4456448,
+        "observed_peak_backing_bytes": 4194304,
+        "quoted_fully_packed_bytes": 2031616,
+        "observed_settled_backing_bytes": 2031616,
+        "quoted_backing_writes": 2490368,
+        "observed_backing_writes": 4650231,
+        "available_input_bytes": 1962853,
+        "required_input_bytes": 1376256,
+        "logs_sha256": {
+          "0": "b744717c74610793d9dbeaa84a1e3016b12700ebfe418ffa07b8a368a038acfe",
+          "8": "b74336f3083599dc158d206a0cde6fceb4192a6986493d75da3cc9347b205072"
+        }
+      },
+      "memory": {
+        "quoted_peak_backing_bytes": 3604480,
+        "observed_peak_backing_bytes": 3604480,
+        "quoted_fully_packed_bytes": 2031616,
+        "observed_settled_backing_bytes": 2031616,
+        "quoted_backing_writes": 1638400,
+        "observed_backing_writes": 3278560,
+        "available_input_bytes": 1962853,
+        "required_input_bytes": 950272,
+        "private_workspace_bytes": 851968,
+        "durable_input_debit": 950272,
+        "logs_sha256": {
+          "0": "769959423eb07281bf388db88c1846c0431a7539888e2de50246d760e76cfd49",
+          "8": "962dd1df0e011d1507623b39a04d7ad3342fdde1f51df6e46d17e595e8f84569"
+        }
+      }
+    }
+  },
+  "ctest": {
+    "raw": {
+      "passed": 29,
+      "log_sha256": "75eee36af88843d660cd9c199a8c313ef50414b0198a3119bb684700db959bf0"
+    },
+    "codecs": {
+      "passed": 29,
+      "log_sha256": "002fda6078fe655a6afb34b8ca1a88fca6eb914bffe16861fc063f77d94429cc"
+    }
+  },
+  "qualification": "Linux CPU RAM model. Funding is a debit on foreground credit. Live locked-page availability and complete installed provider costs need separate qualification.",
+  "windows_syntax": {
+    "compiler": "LLVM MinGW Clang 23.1.7 x86_64 UCRT",
+    "translation_units": ["src/native_session.cpp", "src/native_volume_file.cpp", "tests/profile_dense_rewrite.cpp", "tests/test_native_volume_file.cpp"],
+    "warnings": 22,
+    "baseline_warning_messages_match": true
+  }
+}

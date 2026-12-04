@@ -854,8 +854,12 @@ std::optional<NativeDenseProviderSpace> NativeFileSession::observe_dense_provide
   return impl_->persistent_reclaimer->observe_dense_provider_space();
 }
 std::optional<NativeDenseSealFootprint> NativeFileSession::estimate_dense_seal_footprint() const {
+  return estimate_dense_seal_footprint(0);
+}
+std::optional<NativeDenseSealFootprint> NativeFileSession::estimate_dense_seal_footprint(
+    std::uint64_t private_workspace_bytes) const {
   if(poisoned() || !impl_->persistent_reclaimer)return {};
-  return impl_->persistent_reclaimer->estimate_dense_seal_footprint(*this);
+  return impl_->persistent_reclaimer->estimate_dense_seal_footprint(*this,private_workspace_bytes);
 }
 std::optional<NativeDenseReclaimEstimate> NativeFileSession::estimate_dense_reclaim(std::uint64_t protected_growth) const {
   return estimate_dense_reclaim_impl(protected_growth,{});

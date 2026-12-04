@@ -147,9 +147,9 @@ struct NativeDenseFileSpace {
   // Live OS allocation of the ordinary file, when the provider verifies it.
   std::optional<std::uint64_t> allocated_file_bytes;
 };
-/// Foreground credit used by the file-backed seal admission policy.
+/// Foreground credit used by the persistent seal admission policy.
 struct NativeDenseSealFunding {
-  /// Planned write bytes charged by the policy for the workspace, sealed image and selector.
+  /// Planned backing write bytes charged for the sealed image, selector and any file workspace.
   std::uint64_t planned_write_bytes=0;
   /// Foreground input bytes required to reserve this plan.
   std::uint64_t required_input_bytes=0;
@@ -169,8 +169,10 @@ struct NativeDenseSealFootprint {
   // An empty bound exceeds the stored capacity. The provider can still refuse.
   std::optional<std::uint64_t> sealed_fully_packed_bound, sealed_with_advice_fully_packed_bound;
   std::optional<std::uint64_t> staging_file_bound, staging_with_advice_file_bound;
-  /// Funding quote from the file-backed planner, when the session can price it.
+  /// Funding quote for this workspace placement, when the session can price it.
   std::optional<NativeDenseSealFunding> funding{};
+  /// Required private lease capacity in bytes, or zero for a file workspace.
+  std::uint64_t private_workspace_bytes=0;
 };
 /// In-place append capacity in the settled dense allocation map.
 struct NativeDenseAppendEstimate {
@@ -395,6 +397,11 @@ class NativeFileSession final {
   /// Call on the serialized session owner. This issues no provider I/O or admission.
   /// @return Settled dense footprint and current funding quote, or empty if no seal can be priced.
   std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint() const;
+  /// Price the dense seal for the specified workspace on the serialized session owner.
+  /// This performs no provider I/O, resource reservation or fallback to another workspace placement.
+  /// @param[in] private_workspace_bytes Available private workspace in bytes. Zero prices the file workspace.
+  /// @return Modeled backing footprint, required private lease and current funding, or empty if the plan cannot be priced.
+  std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint(std::uint64_t private_workspace_bytes) const;
   /// Compare appending in place with copying first. Price the copy with the old
   /// image held through the append and with its range retired before the append.
   /// Walks overlapping allocation runs on the serialized session owner without

@@ -3928,6 +3928,9 @@ void dense_seal_workspace_alignment() {
           Mode::shorten_packed_tail:Mode::include_cold;
       const auto calls=file->bytes.calls,reads=file->bytes.read_calls,admissions=file->admission_calls();
       const auto estimate=published==1 && mode==Mode::include_cold?session.estimate_dense_seal_footprint():std::nullopt;
+      const auto private_quote=estimate?session.estimate_dense_seal_footprint(capacity):std::nullopt;
+      if(estimate)require(!session.estimate_dense_seal_footprint(kStoreCommitUnit-1),
+          "insufficient private workspace used the file plan");
       require(file->bytes.calls==calls && file->bytes.read_calls==reads && file->admission_calls()==admissions,
           "seal funding quote used the backing");
       const auto prior=session.optimization_info().settled_input_bytes;
@@ -3941,6 +3944,15 @@ void dense_seal_workspace_alignment() {
             prior && next_settlement && *next_settlement>=*prior &&
             *next_settlement-*prior==estimate->funding->required_input_bytes,
             "cold seal funding quote differed from its durable reservation");
+        require(!estimate->private_workspace_bytes && private_quote && private_quote->private_workspace_bytes &&
+            private_quote->private_workspace_bytes%kStoreCommitUnit==0 && private_quote->funding &&
+            private_quote->sealed_fully_packed_bound==estimate->sealed_fully_packed_bound &&
+            private_quote->staging_file_bound && estimate->staging_file_bound &&
+            *private_quote->staging_file_bound<*estimate->staging_file_bound &&
+            private_quote->funding->available_input_bytes==estimate->funding->available_input_bytes &&
+            estimate->funding->planned_write_bytes-private_quote->private_workspace_bytes==
+                private_quote->funding->planned_write_bytes,
+            "private seal quote did not separate backing costs from its workspace lease");
         charged=estimate->funding;
       }
       if(progress==Reclaim::published)require(action==Action::publish_image,"seal publication action was lost");

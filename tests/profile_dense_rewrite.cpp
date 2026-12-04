@@ -340,7 +340,9 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
     std::string_view label,detail::NativeSealScratchOffer scratch={}) {
   const Io before_price(*backing);
   const auto before_admissions=backing->admission_calls();
-  const auto estimate=session.estimate_dense_seal_footprint();
+  const auto estimate=session.estimate_dense_seal_footprint(scratch.bytes);
+  if(scratch.bytes)
+    require(!session.estimate_dense_seal_footprint(kStoreCommitUnit-1),"sub-unit private space admitted a quote");
   std::cout<<"dense_seal_footprint available="<<estimate.has_value();
   if(estimate)
     std::cout<<" current_file="<<estimate->current_file_bytes
@@ -350,6 +352,8 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
         <<" sealed_with_advice_fully_packed_bound="<<estimate->sealed_with_advice_fully_packed_bound.value_or(0)
         <<" staging_file_bound="<<estimate->staging_file_bound.value_or(0)
         <<" staging_with_advice_file_bound="<<estimate->staging_with_advice_file_bound.value_or(0);
+  if(estimate && estimate->private_workspace_bytes)
+    std::cout<<" private_workspace_bytes="<<estimate->private_workspace_bytes;
   if(estimate && estimate->funding) {
     const auto& funding=*estimate->funding;
     std::cout<<" planned_write_bytes="<<funding.planned_write_bytes<<" required_input_bytes="<<funding.required_input_bytes
@@ -361,6 +365,7 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
   require(before_price.read==backing->bytes.read_bytes && before_price.written==backing->bytes.write_bytes &&
       before_price.barriers==backing->bytes.flushes && before_admissions==backing->admission_calls(),
       "seal footprint issued provider I/O or admission");
+  const auto prior_settlement=scratch.bytes?session.optimization_info().settled_input_bytes:std::nullopt;
   const Io before_quiescent(*backing);
   const auto quiescent=settle(session,Mode::include_cold,identity,*backing,scratch);
   print_settlement(quiescent,label,before_quiescent,*backing);
@@ -369,10 +374,15 @@ void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared
   if(scratch.bytes) {
     require(quiescent.sealed && quiescent.published==1 && workspace_io.leases==1 && workspace_io.retired==1 &&
         workspace_io.maximum_extent && workspace_io.written_bytes,"memory workspace seal did not complete exactly once");
+    const auto settled=session.optimization_info().settled_input_bytes;
+    require(estimate && estimate->private_workspace_bytes==workspace_io.maximum_capacity &&
+        estimate->funding && estimate->funding->funded() && prior_settlement && settled &&
+        *settled>=*prior_settlement && *settled-*prior_settlement==estimate->funding->required_input_bytes,
+        "private workspace lease or settled input differed from the quote");
     std::cout<<"seal_workspace allowance="<<scratch.bytes<<" lease_capacity="<<workspace_io.maximum_capacity
         <<" logical_peak="<<workspace_io.maximum_extent<<" read_bytes="<<workspace_io.read_bytes
         <<" read_calls="<<workspace_io.read_calls<<" written_bytes="<<workspace_io.written_bytes
-        <<" flush_calls="<<workspace_io.fences<<'\n';
+        <<" flush_calls="<<workspace_io.fences<<" charged_input_bytes="<<*settled-*prior_settlement<<'\n';
   }
   if(quiescent.sealed && estimate) {
     require(estimate->staging_file_bound && quiescent.maximum_extent<=*estimate->staging_file_bound,

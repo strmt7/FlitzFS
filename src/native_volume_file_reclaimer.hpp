@@ -35,7 +35,8 @@ class NativeVolumeFileReclaimer final {
   }
   std::optional<NativeDenseFileSpace> dense_file_space() const;
   std::optional<NativeDenseProviderSpace> observe_dense_provider_space() const;
-  std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint(const NativeFileSession&) const;
+  std::optional<NativeDenseSealFootprint> estimate_dense_seal_footprint(const NativeFileSession&,
+      std::uint64_t private_workspace_bytes) const;
   std::optional<NativeDenseReclaimEstimate> estimate_dense_reclaim(std::uint64_t append_end,
       std::uint64_t copy_end_bound,std::uint32_t source_unit,std::uint64_t protected_growth,
       std::optional<std::uint64_t> maximum_run_visits) const;

@@ -883,7 +883,17 @@ arm offers a private workspace of up to 16 MiB through the existing seal
 backend interface. It requires exactly one completed workspace lease and
 one published seal. `seal_workspace` reports the lease capacity, peak
 logical extent, reads, writes and flush calls in memory. The
-`dense_seal_footprint` row still quotes the file-backed plan in both arms.
+`dense_seal_footprint` row prices the chosen workspace offer. The memory
+arm checks that the quote's private lease size matches the actual lease
+and that its required foreground credit matches the durable journal debit.
+The file arm uses the existing file-backed quote. Both report the staging
+bound, the fully packed bound and the credit available before work starts.
+The matched Go memory quotes priced 1,220,608 and 1,638,400 backing write
+bytes at 4 KiB and 64 KiB. The journal debited 741,376 and 950,272 input
+bytes respectively. Both leases were 851,968 bytes. The modeled write
+charge is useful for funding comparisons. The phase traffic below measures
+the full cost including the copy, verification and tail moves.
+[Workspace quote evidence](evidence/cloud-private-seal-quote-2026-12-04.json)
 
 ```sh
 for unit in 4096 65536; do

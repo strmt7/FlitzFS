@@ -235,6 +235,14 @@ phase. Include both costs in any layout comparison before changing the
 funding rule.
 [Seal write attribution](../BENCHMARK_PROTOCOL.md#attribute-seal-writes-by-action)
 
+The dense preflight now prices the existing private memory offer as well
+as file staging. Each quote carries its required private lease capacity,
+backing footprint and foreground credit separately. The policy debit still
+describes planned writes. Tail packing and backing metadata updates belong
+in the measured lifetime cost. Compare each quote with execution under
+the same available workspace and exact acknowledged checkpoint.
+[Workspace replay](../BENCHMARK_PROTOCOL.md#compare-file-and-memory-seal-workspaces)
+
 Reclamation can collect the adjacent selector slots together because
 destructive range work requires both complete proofs. A normal recovery
 still benefits from independently readable slots. The matched Go tail
@@ -259,6 +267,21 @@ new advice showed no guaranteed saving in either 4 KiB revision cohort.
 [Seal footprint estimate](../BENCHMARK_PROTOCOL.md#compare-estimated-and-observed-seal-footprint)
 
 ### 4. Price cold sealing across an entire lifetime
+
+F2FS separates idle cleaning from victim selection and considers age and
+live occupancy together. FAST '26 DOGI and the accepted FAST '27 MINOS
+paper use future invalidation as an offline reference for online placement
+decisions. Apply that evaluation pattern to FlitzFS by replaying an early
+seal, a delayed seal and the mirror from the same checkpoint. Use future
+edits only to label the offline best opportunity. Compare bounded online
+signals such as recent changed extents and reopens with the existing
+funding-only decision. Measure time spent smaller, extra backing writes
+and refusal under capacity pressure. The data remains CPU-readable in
+every arm, so the decision can stay in scheduling while measurements
+establish whether a format change is warranted.
+[F2FS documentation](https://docs.kernel.org/filesystems/f2fs.html) ·
+[DOGI](https://www.usenix.org/conference/fast26/presentation/kim-jeeyun) ·
+[MINOS](https://www.usenix.org/conference/fast27/presentation/guo)
 
 Test warm files and stable cohorts with the same protected encoding candidates.
 Replay early and deferred sealing through reopen, one edit, eight edits,

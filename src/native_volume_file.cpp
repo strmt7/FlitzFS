@@ -317,16 +317,19 @@ std::optional<NativeDenseProviderSpace> NativeVolumeFileReclaimer::observe_dense
   return dense->observe_provider_space();
 }
 std::optional<NativeDenseSealFootprint> NativeVolumeFileReclaimer::estimate_dense_seal_footprint(
-    const NativeFileSession& session) const {
+    const NativeFileSession& session,std::uint64_t private_workspace_bytes) const {
   const auto* dense=active_->owner->dense_file;
   if(!dense || !cold_target_available() || !session.idle_compaction_context_ready() ||
       session.indexed_capacity_repair_generation() || spare_->allocation_extent())return {};
   const auto bound=session.packed_folded_end_bound(spare_->contract().write_failure_unit_bytes);
-  const auto plan=seal_plan(session.volume_info().selection,bound);
+  const auto plan=seal_plan(session.volume_info().selection,bound,private_workspace_bytes);
   if(!plan)return {};
   auto footprint=dense->estimate_seal_footprint({active_->offset,active_->capacity},
       {kVolumeHeadBytes,kOptimizationAreaBytes},plan->sealed,plan->backing);
-  if(footprint)footprint->funding=session.idle_seal_funding(plan->writes);
+  if(footprint) {
+    footprint->funding=session.idle_seal_funding(plan->writes);
+    if(private_workspace_bytes)footprint->private_workspace_bytes=plan->workspace;
+  }
   return footprint;
 }
 std::optional<NativeDenseReclaimEstimate> NativeVolumeFileReclaimer::estimate_dense_reclaim(std::uint64_t append_end,
