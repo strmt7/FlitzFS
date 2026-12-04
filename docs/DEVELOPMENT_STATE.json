@@ -143,11 +143,12 @@
   "cloud_cmake_seal_lifetime": "docs/evidence/cloud-cmake-seal-lifetime-2026-12-04.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "a14a3505bb000543008ea8a42356093a239b5315",
-    "published_tree": "63482648c183e25a714db73d57cb24c9e4ebcb7a",
+    "published_through": "33bdd7fab621842ade7792afd6094298e8bd2926",
+    "published_tree": "ecebb1ff3a21855cc2648e0cf112f1049a335cbc",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
+      "33bdd7fab621842ade7792afd6094298e8bd2926": "docs/evidence/cloud-audit-page-charge-2026-12-04.json",
       "a14a3505bb000543008ea8a42356093a239b5315": "docs/evidence/cloud-mounted-reaper-arrival-2026-12-04.json",
       "854b213d6fb2f8374d0affabe52cebdb39a664c8": "docs/evidence/cloud-packed-attach-audit-split-2026-12-04.json",
       "47049586c4b0bcb3e2a8413451dbc7bf60c8a0eb": "docs/evidence/cloud-indexed-attach-read-roles-2026-12-04.json",

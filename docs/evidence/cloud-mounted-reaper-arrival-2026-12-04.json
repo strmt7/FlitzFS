@@ -42,5 +42,49 @@
       "client finishes before provider sample ends"
     ]
   },
-  "qualification_status": "Windows frontend and independent report tests passed. Await the exact-source hosted mounted execution of this arrival variant."
+  "qualification_status": "Exact-source disposable Windows mount and native build passed. The mounted client overlapped provider sampling. The quote inspected zero inodes, the fresh quote resolved seven batches, and the backing EOF and payload survived independent CPU and writable reopen.",
+  "hosted_mounted": {
+    "run": 47439431495,
+    "native_job": 145412958239,
+    "basic_job": 145424099083,
+    "artifact_id": 15898858966,
+    "source_tree": "63482648c183e25a714db73d57cb24c9e4ebcb7a",
+    "hosted_mounted_report": "passed with the original backing file and independent CPU and writable reopen",
+    "local_artifact_verification": "Exact archive digest, CRCs, four receipt hashes, actor identities, capacity arithmetic and performance-counter ordering independently checked. The archive carries the binary receipts. The hosted observer checked the backing file on the guest.",
+    "archive_sha256": "16cd232ba24e78c97de4d5375476430d3f2b7e2043a9ecb2db895c5f068d4f54",
+    "archive_entries": 71,
+    "archive_bytes": 32255,
+    "receipt_sha256": {
+      "reaper-pressure-owner.bin": "009b2ce61de37945975796317d7c1849d794ac02d36d3b8d22f041b0539f5262",
+      "reaper-pressure-client.bin": "5b7b1c56e0fc464689e4ff01614e7b464a1c3efb6060e72d5a5c19a3a89124f9",
+      "reaper-pressure-arrival-owner.bin": "2ab82e9f4f83f0a3237ad7f80e2960bfef164712621d16556d2e8fb4f7ed87f2",
+      "reaper-pressure-arrival-client.bin": "93b96292da07c21e865a22ecfc1b3eaad57663e58eae0dda8f1e12ec98593c62"
+    },
+    "source_process": 8960,
+    "client_process": 5712,
+    "source_commit": "a14a3505bb000543008ea8a42356093a239b5315",
+    "initial_shortfall": 131072,
+    "retired_bytes": 917504,
+    "provider_ceiling_bytes": 38797312,
+    "recovered_eof_bytes": 38797312,
+    "checkpoint": 595,
+    "sequence": 297,
+    "batches": 7,
+    "fences": 2,
+    "pinned_deferrals": 1,
+    "provider_refusals": 2,
+    "foreground": {
+      "frequency": 10000000,
+      "release": 1724786688,
+      "read_begin": 1724787215,
+      "queued": 1724817534,
+      "sample_end": 1724817534,
+      "quote_return": 1724817632,
+      "read_end": 1724833866,
+      "queued_inodes": 3,
+      "inspected_inodes": 0,
+      "remaining_batches_lower_bound": 3
+    },
+    "payload_blake3": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421"
+  }
 }
