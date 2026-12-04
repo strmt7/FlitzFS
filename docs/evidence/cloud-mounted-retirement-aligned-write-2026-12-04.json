@@ -9,9 +9,17 @@
   },
   "comparison": {
     "fresh_mounts": 3,
-    "units_per_batch": [0, 1, 2],
+    "units_per_batch": [
+      0,
+      1,
+      2
+    ],
     "retired_bytes_in_each_retirement_arm": 131072,
-    "expected_retirement_fences": [0, 4, 2],
+    "expected_retirement_fences": [
+      0,
+      4,
+      2
+    ],
     "offset": 0,
     "bytes_written_and_explicitly_flushed_per_arm": 4096,
     "ordering": "Release the client after capturing the held snapshot in the foreground-only arm. In both retirement arms, release the write at the first provider fence of the final batch. Require the submitted write callback to remain outstanding through both fences.",
@@ -23,11 +31,102 @@
     "portable_control": {
       "arms_passed": 3,
       "image_bytes_before_retirement_and_write": 2752512,
-      "image_bytes_after_write_by_units_per_batch": [2883584, 2752512, 2752512],
+      "image_bytes_after_write_by_units_per_batch": [
+        2883584,
+        2752512,
+        2752512
+      ],
       "namespace_sequence_in_every_arm": 16,
       "exact_held_snapshot_and_fresh_writable_reopen": true
     },
     "prior_mounted_mixed_receipts_replayed_exactly": 36
   },
-  "scope": "The portable control follows retirement with the same one-sector write and exact recovery checks. The disposable Windows job supplies observations of the callback waiting through the two fences. Sustained independently scheduled writes and installed backing are later qualification steps."
+  "scope": "One 4 KiB write per fresh mount in a disposable Windows job. The two retirement arms exercise both provider fences on the final batch. Sustained independently scheduled writes, installation and physical backing qualification remain separate release steps.",
+  "hosted_validation": {
+    "run_id": 47375042297,
+    "basic_job_id": 145201846097,
+    "successful_jobs": 13,
+    "artifact_id": 15863427450,
+    "artifact_sha256": "a35162b4f39d98ed9c65fcc682bfec97433ea331d66c35ecd84f5ffdc6930c67",
+    "receipt_sha256": {
+      "flitzfs-retirement-write-3280/retirement-write-client.bin": "1c871b897d7254819c56e3e8ac2457573f5f6fad4936bcdf60e6cd296389c863",
+      "flitzfs-retirement-write-3280/retirement-write-owner.bin": "a56620fcbc863c65f3406d98672c7b2cbc7fd02367cb48085eb4fa99a1a7755d",
+      "flitzfs-retirement-write-7452/retirement-write-client.bin": "a1706fecefe4eb22c32477509038e4c26c41177b014cb510f416ba1ef2cd9345",
+      "flitzfs-retirement-write-7452/retirement-write-owner.bin": "7c2a4b1227bbbf9ba360d8f6b7ff232a4130532e45e32b060b0d33ef4a9a5278",
+      "flitzfs-retirement-write-9160/retirement-write-client.bin": "b0259cc3ae2c12fee16719e641141503659992b4c3f5bbc178f3c2e47a52d384",
+      "flitzfs-retirement-write-9160/retirement-write-owner.bin": "6772dd104d63ce8f68295c852b282e8451beeb6812f9719c9785760b060eb1a4"
+    },
+    "archive_reconciliation": "Replayed all six archived actor receipts locally and matched every field of the hosted output. The hosted verifier checked the backing-file extent and mount cleanup while it had the live paths.",
+    "reconciled": {
+      "schema": 1,
+      "commit": "c6212828b127116bca2cca3a88244c97317a630c",
+      "profile": "dense-retirement-write",
+      "complete": true,
+      "arms": [
+        {
+          "source_process": 7452,
+          "client_process": 6456,
+          "units_per_batch": 0,
+          "counter_frequency": 10000000,
+          "retired_bytes": 0,
+          "image_bytes_before_write": 2883584,
+          "image_bytes": 3145728,
+          "payload_digest": "b39727b4b9d64ce2733ad4c43c561e3900d64398884b0c13cc28ea0b8e970ef2",
+          "recovered_checkpoint": 37,
+          "recovered_sequence": 18,
+          "retirement_fences": 0,
+          "acknowledged_bytes": 4096,
+          "provider_first_flush_ns": 0,
+          "provider_second_flush_ns": 0,
+          "write_file_ns": 2172200,
+          "explicit_flush_ns": 395600,
+          "queued_through_fences_ns": 0,
+          "released_tick": 1261424902,
+          "acknowledged_tick": 1261450899
+        },
+        {
+          "source_process": 9160,
+          "client_process": 6456,
+          "units_per_batch": 1,
+          "counter_frequency": 10000000,
+          "retired_bytes": 131072,
+          "image_bytes_before_write": 2883584,
+          "image_bytes": 3014656,
+          "payload_digest": "b39727b4b9d64ce2733ad4c43c561e3900d64398884b0c13cc28ea0b8e970ef2",
+          "recovered_checkpoint": 37,
+          "recovered_sequence": 18,
+          "retirement_fences": 4,
+          "acknowledged_bytes": 4096,
+          "provider_first_flush_ns": 237800,
+          "provider_second_flush_ns": 222100,
+          "write_file_ns": 3532100,
+          "explicit_flush_ns": 325700,
+          "queued_through_fences_ns": 472700,
+          "released_tick": 1262709317,
+          "acknowledged_tick": 1262748095
+        },
+        {
+          "source_process": 3280,
+          "client_process": 6456,
+          "units_per_batch": 2,
+          "counter_frequency": 10000000,
+          "retired_bytes": 131072,
+          "image_bytes_before_write": 2883584,
+          "image_bytes": 3014656,
+          "payload_digest": "b39727b4b9d64ce2733ad4c43c561e3900d64398884b0c13cc28ea0b8e970ef2",
+          "recovered_checkpoint": 37,
+          "recovered_sequence": 18,
+          "retirement_fences": 2,
+          "acknowledged_bytes": 4096,
+          "provider_first_flush_ns": 303200,
+          "provider_second_flush_ns": 243100,
+          "write_file_ns": 2948100,
+          "explicit_flush_ns": 339900,
+          "queued_through_fences_ns": 561900,
+          "released_tick": 1263970885,
+          "acknowledged_tick": 1264004066
+        }
+      ]
+    }
+  }
 }

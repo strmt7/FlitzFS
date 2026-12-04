@@ -1786,8 +1786,12 @@ old payload through the held snapshot and the new payload through an independent
 read and a fresh writable reopen. Record post-write file extents, time spent
 waiting through the fences and explicit flush time separately. This trial
 controls one write per arm. A sustained replay needs independently scheduled
-writes and repeated reuse on supported backing.
-[Aligned write design and local controls](evidence/cloud-mounted-retirement-aligned-write-2026-12-04.json)
+writes and repeated reuse on supported backing. The hosted controls ended at
+3,072 KiB without retirement and 2,944 KiB in both retirement arms. The
+single-unit arm used four fences, the grouped arm used two, and both
+recovered the same flushed payload and namespace sequence. The six archived
+actor receipts also reproduced the hosted verifier's complete output.
+[Aligned write design and hosted receipts](evidence/cloud-mounted-retirement-aligned-write-2026-12-04.json)
 
 ### Replay sustained sector churn on the CPU model
 
@@ -1851,9 +1855,30 @@ match the last acknowledgement. Compare the refused append's predicted EOF
 with the observed provider ceiling. Each of the eight estimates exceeded
 the observed ceiling without issuing backing reads or writes. Reopen under
 the same ceiling, then restore room and verify the previously refused
-sector. A separate replay can test bringing a retirement offer forward
-and retrying within the original ceiling.
+sector.
 [Provider ceiling controls](evidence/cloud-dense-retirement-provider-pressure-2026-12-04.json)
+
+### Retry after early retirement under the original ceiling
+
+Run `flitzfs_native_volume_file_tests --profile-dense-retirement-pressure-retry`
+with the same seed, ceilings, cadences and write trace. On a typed provider
+refusal, verify the last acknowledged checkpoint and move the next
+retirement opportunity forward. The allowance is two units per write
+acknowledged since the previous opportunity. When the backing releases
+space, retry the same sector once, flush it and verify an independent
+durable view with the original ceiling still enforced.
+
+All 16 fixtures completed their 24 writes, including 94 attempts that
+required early retirement. At the 1,152 KiB ceiling and 4 KiB failure unit,
+the eight-write cadence used six publication fences and 903,872 bytes of
+maintenance reads after one early offer. At the 2,816 KiB ceiling and
+64 KiB failure unit, each cadence above one needed 23 early offers and
+46 publication fences. At 2,944 KiB, the four- and eight-write cadences
+each needed 11 early offers and 22 fences. Use first-attempt refusal count,
+maintenance reads and both fence costs alongside completed writes when
+comparing policies. The final extra write by a fresh owner is a separate
+recovery control after restoring provider room.
+[Early retirement replay and per-arm results](evidence/cloud-dense-retirement-provider-pressure-retry-2026-12-04.json)
 
 ### Compare reclamation decision work
 

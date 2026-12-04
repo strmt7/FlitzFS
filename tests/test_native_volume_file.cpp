@@ -3404,7 +3404,7 @@ void dense_live_interior_retirement_batches() {
 }
 
 void profile_dense_retirement_churn(std::uint32_t failure_unit,bool compare_cadence,
-    std::optional<std::uint64_t> provider_ceiling={}) {
+    std::optional<std::uint64_t> provider_ceiling={},bool retry_pressure=false) {
   using Progress=NativeDenseInteriorRetirementProgress;
   constexpr std::size_t sector=4096,payload_bytes=2*sector;
   constexpr unsigned cycles=24,units_per_write=2;
@@ -3449,12 +3449,51 @@ void profile_dense_retirement_churn(std::uint32_t failure_unit,bool compare_cade
     auto expected=seeded;
     Bytes refused_sector;
     std::size_t refused_offset=0;
-    unsigned acknowledged=0;
+    unsigned acknowledged=0,writes_since_opportunity=0,pressure_retries=0,recovered_writes=0;
     std::uint64_t total_retired=0,total_fences=0,total_reads=0,sequence=0;
     {
       auto session=NativeVolumeFile::resume(trial,volume,raw,NativeDispositionPolicy::windows_global);
       const auto file=session.open(path,{true,true,false});
       if(provider_ceiling)sequence=session.snapshot().sequence();
+      struct RetirementWork { std::uint64_t retired=0,fences=0,reads=0; };
+      const auto retire=[&](unsigned allowance) {
+        RetirementWork work;
+        const auto initial_reads=trial->bytes.read_bytes,initial_fences=trial->bytes.flushes;
+        const auto extent=trial->extent();
+        for(unsigned batch=0;batch<allowance && work.retired<allowance*kStoreCommitUnit;++batch) {
+          NativeDenseInteriorScan census;
+          const auto remaining=allowance-work.retired/kStoreCommitUnit;
+          const auto limit=(std::min<std::uint64_t>)(units,remaining);
+          NativeDenseInteriorRetirementStep step;
+          for(unsigned turn=0;turn<64;++turn) {
+            step=session.advance_dense_interior_retirement(census,8,256,{},limit);
+            if(step.progress!=Progress::pending)break;
+            if(!step.work_used) {
+              step=session.advance_dense_interior_retirement(census,9,256,{},limit);
+              break;
+            }
+          }
+          require(step.progress==Progress::complete && step.retired_mapped_bytes<=limit*kStoreCommitUnit,
+              "sustained retirement exceeded or refused an idle batch");
+          work.retired+=step.retired_mapped_bytes;
+          if(!step.retired_mapped_bytes)break;
+        }
+        require(trial->extent()==extent,"interior retirement shortened the file without tail work");
+        work.fences=trial->bytes.flushes-initial_fences;
+        work.reads=trial->bytes.read_bytes-initial_reads;
+        total_retired+=work.retired;total_fences+=work.fences;total_reads+=work.reads;
+        if(allowance)writes_since_opportunity=0;
+        return work;
+      };
+      const auto attempt_write=[&](std::uint64_t offset,std::span<const std::byte> input)->std::optional<NativeFsError> {
+        try {
+          require(session.write(file,offset,input).bytes==sector,"sustained retirement sector write");
+          return {};
+        }catch(const NativeFsError& error) {
+          if(!provider_ceiling || error.code()!=NativeFsErrorCode::limit || std::string_view(error.what())!="RAM admission")throw;
+          return error;
+        }
+      };
       for(unsigned cycle=0;cycle<cycles;++cycle) {
         const auto offset=(cycle%2)*sector;
         const auto old=expected;
@@ -3463,37 +3502,54 @@ void profile_dense_retirement_churn(std::uint32_t failure_unit,bool compare_cade
         fill(input,233+cycle);
         const auto initial_calls=trial->bytes.calls;
         const auto before_write=trial->extent();
-        try {
-          require(session.write(file,offset,input).bytes==sector,"sustained retirement sector write");
-        }catch(const NativeFsError& error) {
-          if(!provider_ceiling || error.code()!=NativeFsErrorCode::limit || std::string_view(error.what())!="RAM admission")throw;
-          require(!error.append_shortfall_bytes() && error.append_demand() && !session.poisoned() &&
+        if(const auto error=attempt_write(offset,input)) {
+          require(!error->append_shortfall_bytes() && error->append_demand() && !session.poisoned() &&
               trial->bytes.calls==initial_calls && trial->extent()==before_write,
               "retirement pressure changed the selected bytes or hit the wrong limit");
           const auto queries=trial->bytes.read_calls,admissions=trial->admission_calls();
-          const auto estimate=session.estimate_refused_dense_append(*error.append_demand(),64);
+          const auto estimate=session.estimate_refused_dense_append(*error->append_demand(),64);
           const auto observed=session.observe_dense_provider_space();
           require(estimate && observed && estimate->image_fits && estimate->file_end_bound &&
               *estimate->file_end_bound>*provider_ceiling && observed->file_end==before_write &&
               observed->provider_file_end==*provider_ceiling && trial->bytes.read_calls==queries &&
               trial->admission_calls()==admissions && trial->bytes.calls==initial_calls,
               "retirement pressure forecast did not bind the provider refusal without backing I/O");
-          refused_sector.assign(input.begin(),input.end());
-          refused_offset=offset;
-          expected=old;
-          require(session.snapshot().sequence()==sequence && session.read(file,0,payload_bytes+1)==expected &&
-              retained->read(path,0,payload_bytes+1)==expected,"rejected sector appeared in the live or held view");
-          const auto closed=NativeVolumeFile::inspect(DenseTailRam::replay(*trial),volume);
-          closed.filesystem().verify_all();
-          require(closed.filesystem().sequence()==sequence && closed.filesystem().read(path,0,payload_bytes+1)==expected,
-              "rejected sector appeared in independent recovery");
+          require(session.snapshot().sequence()==sequence && session.read(file,0,payload_bytes+1)==old &&
+              retained->read(path,0,payload_bytes+1)==old,"rejected sector appeared in the live or held view");
+          {
+            const auto closed=NativeVolumeFile::inspect(DenseTailRam::replay(*trial),volume);
+            closed.filesystem().verify_all();
+            require(closed.filesystem().sequence()==sequence && closed.filesystem().read(path,0,payload_bytes+1)==old,
+                "rejected sector appeared in independent recovery");
+          }
           std::cout<<"dense_retirement_pressure_refused failure_unit="<<failure_unit<<" cadence="<<cadence
               <<" ceiling="<<*provider_ceiling<<" cycle="<<cycle+1<<" eof="<<before_write
               <<" projected_eof="<<*estimate->file_end_bound<<" exact=1\n";
-          break;
+          bool recovered=false;
+          if(retry_pressure && writes_since_opportunity) {
+            ++pressure_retries;
+            // Spend only the allowance from writes acknowledged since the last offer.
+            const auto work=retire(units_per_write*writes_since_opportunity);
+            const auto retry_calls=trial->bytes.calls;
+            recovered=work.retired && !attempt_write(offset,input);
+            require(recovered || (!session.poisoned() && trial->bytes.calls==retry_calls &&
+                session.snapshot().sequence()==sequence && session.read(file,0,payload_bytes+1)==old),
+                "a second provider refusal changed the acknowledged state");
+            if(recovered)++recovered_writes;
+            std::cout<<"dense_retirement_pressure_retry failure_unit="<<failure_unit<<" cadence="<<cadence
+                <<" ceiling="<<*provider_ceiling<<" cycle="<<cycle+1<<" retired="<<work.retired
+                <<" fences="<<work.fences<<" reads="<<work.reads<<" accepted="<<recovered<<'\n';
+          }
+          if(!recovered) {
+            refused_sector.assign(input.begin(),input.end());
+            refused_offset=offset;
+            expected=old;
+            break;
+          }
         }
         session.flush(file);
         ++acknowledged;
+        ++writes_since_opportunity;
         require(retained->read(path,0,payload_bytes+1)==old,"sustained retirement altered a retained snapshot");
         const auto write_eof=trial->extent();
         const auto initial_reads=trial->bytes.read_bytes;
@@ -3507,29 +3563,8 @@ void profile_dense_retirement_churn(std::uint32_t failure_unit,bool compare_cade
               trial->bytes.flushes==initial_fences,"superseded reader reached sustained retirement backing I/O");
         }
         retained.reset();
-        std::uint64_t retired=0;
-        const bool retirement_due=units && (cycle+1)%cadence==0;
-        for(unsigned batch=0;retirement_due && batch<retirement_limit && retired<retirement_limit*kStoreCommitUnit;++batch) {
-          NativeDenseInteriorScan census;
-          const auto remaining=retirement_limit-retired/kStoreCommitUnit;
-          const auto limit=(std::min<std::uint64_t>)(units,remaining);
-          NativeDenseInteriorRetirementStep step;
-          for(unsigned turn=0;turn<64;++turn) {
-            step=session.advance_dense_interior_retirement(census,8,256,{},limit);
-            if(step.progress!=Progress::pending)break;
-            if(!step.work_used) {
-              step=session.advance_dense_interior_retirement(census,9,256,{},limit);
-              break;
-            }
-          }
-          require(step.progress==Progress::complete && step.retired_mapped_bytes<=limit*kStoreCommitUnit,
-              "sustained retirement exceeded or refused an idle batch");
-          retired+=step.retired_mapped_bytes;
-          if(!step.retired_mapped_bytes)break;
-        }
-        require(trial->extent()==write_eof,"interior retirement shortened the file without tail work");
-        const auto fences=trial->bytes.flushes-initial_fences,reads=trial->bytes.read_bytes-initial_reads;
-        total_retired+=retired;total_fences+=fences;total_reads+=reads;
+        const auto work=units && writes_since_opportunity==cadence?retire(retirement_limit):RetirementWork{};
+        require(!provider_ceiling || write_eof<=*provider_ceiling,"accepted write exceeded the provider ceiling");
         sequence=session.snapshot().sequence();
         const auto durable=DenseTailRam::replay(*trial);
         const auto allocated=detail::DenseVolumeBacking::open(durable,false);
@@ -3543,7 +3578,7 @@ void profile_dense_retirement_churn(std::uint32_t failure_unit,bool compare_cade
         if(compare_cadence)std::cout<<" cadence="<<cadence;
         if(provider_ceiling)std::cout<<" ceiling="<<*provider_ceiling;
         std::cout<<" units="<<units<<" cycle="<<cycle+1
-            <<" eof="<<write_eof<<" mapped="<<mapped<<" retired="<<retired<<" fences="<<fences<<" reads="<<reads
+            <<" eof="<<write_eof<<" mapped="<<mapped<<" retired="<<work.retired<<" fences="<<work.fences<<" reads="<<work.reads
             <<" exact=1\n";
       }
       session.cleanup(file,false);session.close(file);
@@ -3570,6 +3605,7 @@ void profile_dense_retirement_churn(std::uint32_t failure_unit,bool compare_cade
     if(compare_cadence)std::cout<<" cadence="<<cadence;
     if(provider_ceiling)std::cout<<" ceiling="<<*provider_ceiling<<" acknowledged="<<acknowledged
         <<" refused="<<!refused_sector.empty();
+    if(retry_pressure)std::cout<<" pressure_retries="<<pressure_retries<<" recovered_writes="<<recovered_writes;
     std::cout<<" units="<<units
         <<" retired="<<total_retired<<" fences="<<total_fences<<" reads="<<total_reads<<" writable_exact=1\n";
   }
@@ -6173,10 +6209,12 @@ int main(int argc,char** argv){
       for(const auto unit:{4096U,65536U})profile_dense_retirement_churn(unit,compare_cadence);
       return 0;
     }
-    if(argc==2 && std::string_view(argv[1])=="--profile-dense-retirement-pressure") {
+    if(argc==2 && (std::string_view(argv[1])=="--profile-dense-retirement-pressure" ||
+        std::string_view(argv[1])=="--profile-dense-retirement-pressure-retry")) {
       // Use the two smallest distinct file extents from the unbounded cadence replay for each geometry.
-      for(const auto ceiling:{1179648ULL,1245184ULL})profile_dense_retirement_churn(4096,true,ceiling);
-      for(const auto ceiling:{2883584ULL,3014656ULL})profile_dense_retirement_churn(65536,true,ceiling);
+      const bool retry_pressure=std::string_view(argv[1])=="--profile-dense-retirement-pressure-retry";
+      for(const auto ceiling:{1179648ULL,1245184ULL})profile_dense_retirement_churn(4096,true,ceiling,retry_pressure);
+      for(const auto ceiling:{2883584ULL,3014656ULL})profile_dense_retirement_churn(65536,true,ceiling,retry_pressure);
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session") {

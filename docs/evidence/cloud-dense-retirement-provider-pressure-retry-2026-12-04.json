@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "bb92cbfa6e24514f12491d957883906dba6cecb7",
+  "candidate_source_git_blobs": {
+    "tests/test_native_volume_file.cpp": "2fb9e9bb93381a56b04a18469cd75be515486185"
+  },
+  "command": "flitzfs_native_volume_file_tests --profile-dense-retirement-pressure-retry",
+  "method": "Keep the original provider ceilings. After a confirmed prepublication provider refusal, verify the live view, held snapshot and durable view. Spend only the retirement units earned since the last opportunity, then retry the identical write once only after reclaiming space. Explicitly flush and independently verify each acknowledged write.",
+  "controls": {
+    "arms": 16,
+    "acknowledged_writes_independently_recovered": 384,
+    "prepublication_provider_refusals_verified_and_recovered": 94,
+    "arms_that_previously_stopped_early": 8,
+    "arms_exceeding_original_file_end_ceiling": 0,
+    "arms_opened_writable_under_their_provider_ceiling": 16
+  },
+  "time_series_report_sha256": "fa4522f963412c63f9a4f8ebb55b02df1b8facdc734d7019ae5707d65d3f9c54",
+  "result_columns": [
+    "failure_unit_bytes",
+    "provider_ceiling_bytes",
+    "scheduled_writes_per_opportunity",
+    "acknowledged_before_first_refusal_without_early_offer",
+    "acknowledged_writes",
+    "recovered_writes",
+    "peak_eof_bytes",
+    "retired_bytes",
+    "publication_fences",
+    "maintenance_read_bytes"
+  ],
+  "result_rows": [
+    [4096, 1179648, 1, 24, 24, 0, 1179648, 1048576, 26, 6139424],
+    [4096, 1179648, 2, 24, 24, 0, 1179648, 1048576, 24, 4156064],
+    [4096, 1179648, 4, 2, 24, 1, 1179648, 983040, 12, 1988032],
+    [4096, 1179648, 8, 2, 24, 1, 1179648, 851968, 6, 903872],
+    [4096, 1245184, 1, 24, 24, 0, 1179648, 1048576, 26, 6139424],
+    [4096, 1245184, 2, 24, 24, 0, 1179648, 1048576, 24, 4156064],
+    [4096, 1245184, 4, 24, 24, 0, 1245184, 1048576, 12, 2168256],
+    [4096, 1245184, 8, 4, 24, 1, 1245184, 917504, 6, 1084096],
+    [65536, 2883584, 1, 24, 24, 0, 2883584, 3145728, 48, 4349344],
+    [65536, 2883584, 2, 1, 24, 23, 2883584, 3014656, 46, 4168096],
+    [65536, 2883584, 4, 1, 24, 23, 2883584, 3014656, 46, 4168096],
+    [65536, 2883584, 8, 1, 24, 23, 2883584, 3014656, 46, 4168096],
+    [65536, 3014656, 1, 24, 24, 0, 2883584, 3145728, 48, 4349344],
+    [65536, 3014656, 2, 24, 24, 0, 3014656, 3145728, 24, 2174624],
+    [65536, 3014656, 4, 2, 24, 11, 3014656, 2883584, 22, 1993376],
+    [65536, 3014656, 8, 2, 24, 11, 3014656, 2883584, 22, 1993376]
+  ],
+  "validation": {
+    "raw_dense_session_case_passed": 1,
+    "prior_churn_cadence_and_pressure_reports_match": true,
+    "codec_enabled_profile_matches": true,
+    "address_and_undefined_behavior_sanitized_profile_matches": true,
+    "windows_amd64_syntax_and_documentation_check": "Passed with LLVM-MinGW 20261202."
+  },
+  "scope": "The original ceiling is modeled by the RAM provider. The test-only policy covers one fixed live set and starts retirement only after a typed refusal. The additional write by a fresh owner runs with provider room restored. Supported backing, unavailable retirement, second-refusal controls and mounted integration remain separate qualification steps."
+}

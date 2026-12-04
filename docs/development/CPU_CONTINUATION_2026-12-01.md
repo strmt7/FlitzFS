@@ -629,10 +629,11 @@ execution and mounted client behavior in the Windows hardware run.
    hosted arms passed. The hosted receipts bind 1,152 reads, 18 flushed
    writes and eight overlapping reads to the exact source. Follow with
    sustained allocation cycles and independently scheduled writes that can
-   overlap retirement on installed backing. First qualify the new controlled
-   write at the final batch. It must reach the mounted callback before the
-   first fence, return after the second fence, and survive an explicit flush
-   and a fresh writable reopen with the held snapshot preserved.
+   overlap retirement on installed backing. The controlled write at the
+   final batch passed all three hosted arms. Its mounted callback started
+   before the first fence and returned after the second in both retirement
+   arms. Explicit flush, fresh writable reopen and held-snapshot checks
+   passed, and the archived receipt pairs matched the hosted verifier.
    Replay the new 24-cycle CPU profile on the supported backing. Both
    retirement arms held the same modeled file extent and retired the same
    capacity. Preserve the refusal while an earlier snapshot is alive, and
@@ -641,10 +642,16 @@ execution and mounted client behavior in the Windows hardware run.
    capacity. Compare backing reads, fences and peak EOF at each failure
    unit. Use the existing headroom observation to price any larger batch
    with the same acknowledged operation stream and an independent reopen.
-   The provider-ceiling replay now verifies eight early refusals and prices
-   the rejected appends from the live checkpoint. Retain the first-refusal
-   control when testing an earlier retirement opportunity and a bounded
-   retry with the provider ceiling still in effect.
+   The provider-ceiling replay verifies eight early refusals and prices
+   the rejected appends from the live checkpoint. Its paired early-offer
+   replay completed 384 writes within the original ceilings, of which
+   94 required one bounded retry. The tight 64 KiB case still needed an
+   early offer before 23 of 24 writes at cadences above one. Next vary the
+   write sizes and the duration of held snapshots. Compare an early-offer
+   recovery with a proactive offer driven by measured append headroom.
+   Keep the first-attempt refusal, acknowledged bytes, peak EOF, fences
+   and scanned bytes visible. Test unavailable retirement and a second
+   refusal before considering any foreground retry in the mounted path.
    A later short scheduled replay aborted one read. Keep failed client I/O
    visible and capture the source exit. Recheck that a foreground deferral
    discards the prepared census before any backing I/O and that a fresh
@@ -656,7 +663,8 @@ execution and mounted client behavior in the Windows hardware run.
    [Aligned write controls](../evidence/cloud-mounted-retirement-aligned-write-2026-12-04.json) ·
    [Sustained CPU replay](../evidence/cloud-dense-retirement-sustained-2026-12-04.json) ·
    [Cadence controls](../evidence/cloud-dense-retirement-cadence-2026-12-04.json) ·
-   [Provider ceiling controls](../evidence/cloud-dense-retirement-provider-pressure-2026-12-04.json)
+   [Provider ceiling controls](../evidence/cloud-dense-retirement-provider-pressure-2026-12-04.json) ·
+   [Early retirement replay](../evidence/cloud-dense-retirement-provider-pressure-retry-2026-12-04.json)
 
 ### E03 · Ordinary AMD work and CPU continuity
 
