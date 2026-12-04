@@ -297,6 +297,39 @@ void recovered_replica_requires_rebuild() {
   require(ram->writes==writes && recovered.find(first.key)==20 && !recovered.find(next.key),
       "a recovered replica must not authorize writes");
 }
+void projected_group_reference_removal() {
+  auto ram=empty_image();
+  auto writer=PagedObjectStoreWriter::create_mirrored(ram,identity(),limits,raw);
+  constexpr auto base=kNativeIndexedDataObject|1,member=kNativeIndexedDataObject|2;
+  const auto first=data(kNativeExtentBytes,715);
+  NativeNameIndex::initialize(writer,{{base,false,first},{member,false,data(47,716)}},
+      NativeIndexKind::names_extents_and_references);
+  const auto key=native_group_reference_key(base,member);
+  const NativeNameEdit bind{key,{},member};
+  NativeNameIndex::commit(writer,{&bind,1});
+  const auto prior=writer.snapshot();
+  const NativeNameEdit remove{key,member,{}};
+  std::vector<StoreMutation> records{{base,true,{}},{member,false,first}};
+  const auto staged=NativeNameIndex::prepare_commit(prior,{&remove,1},records);
+  const auto writes=ram->calls;
+  const auto projected=prior.project_append(staged,ram->extent(),64);
+  require(projected && projected->image==prior.identity() && projected->source_generation==prior.info().generation &&
+      ram->calls==writes,"name index append projection crossed publication");
+  NativeIndexedAppend append;
+  const auto committed=NativeNameIndex::commit(writer,{&remove,1},std::move(records),&append);
+  require(committed.physical_end==projected->physical_end_upper_bound && append.name_index_record_bytes &&
+      append.components.replaced_leaf_pages==projected->replaced_leaf_pages &&
+      append.components.replaced_index_pages==projected->replaced_index_pages &&
+      append.components.written_index_pages==projected->written_index_pages,
+      "staged group reference projection disagrees with the published index");
+  const auto reopened=PagedObjectStoreSnapshot::open(image(ram->stable),limits);
+  reopened.verify_all();
+  require(NativeNameIndex(prior).group_reference_count(base)==1 && NativeNameIndex(reopened).group_reference_count(base)==0 &&
+      !reopened.stat(base) && reopened.read(member)==first,"projected reference retirement changed selected or retained bytes");
+  std::cout<<"name_index_append_projection projected_end="<<projected->physical_end_upper_bound
+      <<" committed_end="<<committed.physical_end<<" paths="<<projected->replaced_leaf_pages
+      <<" pages="<<projected->written_index_pages<<" name_bytes="<<append.name_index_record_bytes<<'\n';
+}
 } // namespace
 
 int main() {
@@ -305,6 +338,7 @@ int main() {
     split_merge_and_corrupt_framing();
     interrupted_rename();
     recovered_replica_requires_rebuild();
+    projected_group_reference_removal();
   } catch (const std::exception& error) {
     std::cerr<<error.what()<<'\n';
     return 1;

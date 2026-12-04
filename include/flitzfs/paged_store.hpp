@@ -82,6 +82,12 @@ struct PagedStoreAppendComponents {
   std::uint32_t replaced_index_pages=0; // Old pages on those paths, including leaves.
   std::uint32_t written_index_pages=0;  // New pages, counting each mirrored pair once.
 };
+struct PagedStoreAppendProjection {
+  StoreIdentity image{};
+  std::uint64_t source_generation=0;
+  std::uint64_t append_floor=0,physical_end_upper_bound=0;
+  std::uint32_t replaced_leaf_pages=0,replaced_index_pages=0,written_index_pages=0;
+};
 struct PagedCompactedSizes {
   std::uint64_t before=0,after_upper=0;
 };
@@ -160,6 +166,15 @@ class PagedObjectStoreSnapshot final {
   /// @return Packed size before and lower and upper packed size bounds after the changes.
   PagedCompactedSizes rebuilt_size_after(std::span<const StoreMutation> changes,
       std::uint64_t rebound_object=0) const;
+  /// Price a staged object batch on this checkpoint using raw record lengths.
+  /// Reads only index pages. Performs no encoding, write admission or publication.
+  /// @param[in] changes Nonempty staged inserts, replacements and erasures within ordinary commit limits.
+  /// @param[in] append_floor Current writer append boundary at this checkpoint, aligned to the isolation unit.
+  /// @param[in] maximum_index_visits Maximum number of old index pages to visit, counting replica pairs once.
+  /// @return Source-bound end and exact index page counts, or empty on unavailable state or budget exhaustion.
+  /// The end can exceed configured capacity. Invalid inputs and unreadable index pages throw.
+  std::optional<PagedStoreAppendProjection> project_append(std::span<const StoreMutation> changes,
+      std::uint64_t append_floor,std::uint32_t maximum_index_visits) const;
   /// @return Selected checkpoint information and observed health, or default information after a move.
   PagedStoreInfo info() const noexcept;
   /// @return Whether objects are directly mirrored or bound to an immutable sealed reader.

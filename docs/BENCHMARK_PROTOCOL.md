@@ -814,6 +814,16 @@ append floor. Count encoded bytes for new records in the native name-index
 domain and compare retired member and base counts with both snapshots.
 [Index path and dependency accounting](evidence/cloud-indexed-append-paths-2026-12-03.json)
 
+Run `flitzfs_paged_store_tests` to compare each `paged_append_projection`
+with the raw commit from the same checkpoint. Check the exact old-page
+visit limit, a leaf split, reserved append space after an existing tail
+and a compressible batch whose raw estimate exceeds the image limit.
+Run the same executable with `--compact-roots` for root geometries and
+`flitzfs_native_name_index_tests` for a prepared group reference removal.
+Compare projected page counts, physical end and provider calls before
+using the bound on a second workload.
+[Staged append projection evidence](evidence/cloud-paged-append-projection-2026-12-03.json)
+
 ### Replay repeated quiet periods
 
 Append an edit count and a reopen cycle count to the dense rewrite

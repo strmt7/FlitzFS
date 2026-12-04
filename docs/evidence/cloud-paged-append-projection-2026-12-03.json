@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-04T00:01:21+00:00",
+  "base_commit": "5c3b5a96434c9d87e1d361782d0a6bb36cf60f01",
+  "base_tree": "1e4e75146c0de8796a718fa53db5621b370c66bb",
+  "source_blobs": {
+    "include/flitzfs/paged_store.hpp": "2c04e913af140ac79763e836ac1ab9f356e5377f",
+    "src/paged_store.cpp": "a7bf83896b5c6c7623d0940e722d0e018a84e84d",
+    "tests/test_paged_store.cpp": "6dc3f39c7568a7e246a4ba32e87528fc79787fe7",
+    "tests/test_native_name_index.cpp": "4e07914acfeadd8179bc33ad85dd4e8411ca1cb9"
+  },
+  "scope": "Linux x64 Release memory-backed paged and name-index fixtures in two codec configurations, and Windows x64 cross syntax.",
+  "method": "Project the raw record lengths and exact index shape before committing the same batch. Use shared and separate bank placement, compact roots across all five qualified failure units, a scattered update, a leaf split, an erase-only tree collapse beyond a retained recovery tail, and a staged native group reference removal. Verify the raw end against publication, record a compressible case whose raw end exceeds configured capacity, and check that invalid batches or degraded sources yield no usable projection. Each visited old page uses its two stored replicas. A query one visit short declines at the requested work limit without writing, flushing or calling write admission.",
+  "boundary": "The projection consumes already staged object changes. It is bound to the source image, storage generation and supplied append floor. It provides a raw upper bound even when a compressed commit fits below that end. The provider and commit path still own admission and publication.",
+  "observations": {
+    "paired_raw": [
+      {
+        "unit": 4096,
+        "shared": 0,
+        "records": 1,
+        "split": 0,
+        "visits": 1,
+        "leaves": 1,
+        "written_pages": 1,
+        "projected_end": 155648,
+        "committed_end": 155648
+      },
+      {
+        "unit": 4096,
+        "shared": 0,
+        "records": 256,
+        "split": 0,
+        "visits": 21,
+        "leaves": 20,
+        "written_pages": 21,
+        "projected_end": 925696,
+        "committed_end": 925696
+      },
+      {
+        "unit": 4096,
+        "shared": 0,
+        "records": 256,
+        "split": 1,
+        "visits": 2,
+        "leaves": 1,
+        "written_pages": 7,
+        "projected_end": 1056768,
+        "committed_end": 1056768
+      },
+      {
+        "unit": 65536,
+        "shared": 0,
+        "records": 1,
+        "split": 0,
+        "visits": 1,
+        "leaves": 1,
+        "written_pages": 1,
+        "projected_end": 524288,
+        "committed_end": 524288
+      },
+      {
+        "unit": 65536,
+        "shared": 0,
+        "records": 256,
+        "split": 0,
+        "visits": 21,
+        "leaves": 20,
+        "written_pages": 21,
+        "projected_end": 1966080,
+        "committed_end": 1966080
+      },
+      {
+        "unit": 65536,
+        "shared": 0,
+        "records": 256,
+        "split": 1,
+        "visits": 2,
+        "leaves": 1,
+        "written_pages": 7,
+        "projected_end": 2228224,
+        "committed_end": 2228224
+      },
+      {
+        "unit": 4096,
+        "shared": 1,
+        "records": 1,
+        "split": 0,
+        "visits": 1,
+        "leaves": 1,
+        "written_pages": 1,
+        "projected_end": 155648,
+        "committed_end": 155648
+      },
+      {
+        "unit": 4096,
+        "shared": 1,
+        "records": 256,
+        "split": 0,
+        "visits": 21,
+        "leaves": 20,
+        "written_pages": 21,
+        "projected_end": 925696,
+        "committed_end": 925696
+      },
+      {
+        "unit": 4096,
+        "shared": 1,
+        "records": 256,
+        "split": 1,
+        "visits": 2,
+        "leaves": 1,
+        "written_pages": 7,
+        "projected_end": 1056768,
+        "committed_end": 1056768
+      },
+      {
+        "unit": 65536,
+        "shared": 1,
+        "records": 1,
+        "split": 0,
+        "visits": 1,
+        "leaves": 1,
+        "written_pages": 1,
+        "projected_end": 393216,
+        "committed_end": 393216
+      },
+      {
+        "unit": 65536,
+        "shared": 1,
+        "records": 256,
+        "split": 0,
+        "visits": 21,
+        "leaves": 20,
+        "written_pages": 21,
+        "projected_end": 1179648,
+        "committed_end": 1179648
+      },
+      {
+        "unit": 65536,
+        "shared": 1,
+        "records": 256,
+        "split": 1,
+        "visits": 2,
+        "leaves": 1,
+        "written_pages": 7,
+        "projected_end": 1310720,
+        "committed_end": 1310720
+      }
+    ],
+    "compressible_capacity_control": {
+      "projected_end": 655360,
+      "committed_end": 393216,
+      "configured_end": 393216
+    },
+    "erase_only_after_existing_tail": {
+      "floor": 180224,
+      "projected_end": 188416,
+      "committed_end": 188416,
+      "written_pages": 1
+    },
+    "prepared_group_reference_removal": {
+      "projected_end": 450560,
+      "committed_end": 450560,
+      "paths": 1,
+      "pages": 1,
+      "name_bytes": 336
+    }
+  },
+  "previous_case_rows_matched": {
+    "dense_growth_forecast": 16,
+    "indexed_append_transfer": 10,
+    "indexed_append_paths": 10
+  },
+  "linux_compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "linux_ctest_names": [
+    "bounded_native_filesystem",
+    "bounded_paged_object_store",
+    "bounded_paged_compact_roots",
+    "bounded_native_name_index",
+    "bounded_native_indexed_volume",
+    "bounded_native_indexed_reopen_replicas",
+    "bounded_native_indexed_inline_files",
+    "bounded_native_indexed_packed_inodes",
+    "bounded_native_indexed_ownership_shadow",
+    "bounded_native_volume_file",
+    "bounded_native_volume_file_selected_recovery",
+    "bounded_native_volume_file_repair_recovery",
+    "bounded_native_volume_file_range_publication_cuts",
+    "bounded_native_volume_file_packed_range",
+    "bounded_native_volume_file_dense_allocation",
+    "bounded_native_volume_file_dense_session",
+    "bounded_native_volume_file_dense_session_cuts",
+    "bounded_native_volume_file_dense_tail",
+    "bounded_native_volume_file_dense_cross_group",
+    "bounded_native_volume_file_catalog_ranges",
+    "bounded_native_volume_file_near_full_seal",
+    "bounded_native_volume_file_private_seal_credit",
+    "bounded_native_volume_file_sealed_ranges",
+    "bounded_native_volume_file_overwrite_rename_cuts"
+  ],
+  "linux_raw": {
+    "passed": 24,
+    "binary_sha256": {
+      "flitzfs_paged_store_tests": "e72487dbfeaeb944bbd43ed3cdb499028ef07271d75c23368ff19678b4e9d8c7",
+      "flitzfs_native_name_index_tests": "c22610bee0e362edbd1a93bf0ba145226094b96e1f58b5828d2a3e46ec62aeb5"
+    },
+    "logs_sha256": {
+      "raw-ctest.log": "853caf8ad8ce82aeeb64c2748a308193a01b7aef22b335037f6fd208d0b32a30",
+      "raw-build.log": "6b0d9cd0e1100932c8c07dd9d969b5bebfb7eca6e19d4123f84cdc76f4a84775",
+      "raw-final-build.log": "6225acbe73c6f91f57ddc250c498e14655e26dc91af93c9d82648740a3a5f034",
+      "raw-name-final-build.log": "73d84adccaba10576f32876d73ed9f28f3f1dd913eb70a2e5b2fd93f6c21f15c"
+    }
+  },
+  "linux_codecs": {
+    "passed": 24,
+    "binary_sha256": {
+      "flitzfs_paged_store_tests": "bc2c899765ad005d52690f63d605db507b09036994973712f7c7d25b178875a5",
+      "flitzfs_native_name_index_tests": "ba8a62aeaa09a3c5332473122ee5c8910354141c4de3231536f4c935b953f6a0"
+    },
+    "logs_sha256": {
+      "codecs-ctest.log": "02f7182961a6bedda2cc1c5e867c92f21a6b76b60569054e21eabdf4cb7902c5",
+      "codecs-build.log": "6b0d9cd0e1100932c8c07dd9d969b5bebfb7eca6e19d4123f84cdc76f4a84775"
+    },
+    "codec_source_commits": {
+      "zstd": "916e8e70b33317d469a41ee837e47317807815c8",
+      "lz4": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    }
+  },
+  "windows_syntax": {
+    "compiler": [
+      "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+      "Target: x86_64-w64-windows-gnu",
+      "Thread model: posix"
+    ],
+    "translation_units": [
+      "src/paged_store.cpp",
+      "tests/test_paged_store.cpp",
+      "tests/test_native_name_index.cpp"
+    ],
+    "mode": "Windows x64 C++20, _WIN32_WINNT=0x0A00, documentation warnings as errors and normalized warning parity with the parent source",
+    "unchanged_baseline_warnings": 2,
+    "logs_sha256": {
+      "windows-syntax.log": "4cfba60f8688ae3397d9c399897192e424d6f1a31c5b630e65994c3e77966eaf",
+      "windows-baseline-syntax.log": "87df204349727b0d28e702869c4563dcf35542b73ea5c9f51759c29779875038"
+    }
+  }
+}

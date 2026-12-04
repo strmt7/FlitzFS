@@ -41,7 +41,7 @@ class Ram final:public StoreByteIo {
   Bytes live,stable;
   std::vector<std::pair<std::uint64_t,std::size_t>> dirty;
   std::uint32_t unit=4096;
-  std::size_t calls=0,writes=0,flushes=0,fail_at=SIZE_MAX;
+  std::size_t calls=0,writes=0,flushes=0,admissions=0,fail_at=SIZE_MAX;
   unsigned mode=0;
   mutable std::uint64_t read_calls=0,read_bytes=0;
   mutable std::uint64_t damaged_read_at=UINT64_MAX;
@@ -51,7 +51,10 @@ class Ram final:public StoreByteIo {
   std::array<bool,2> unreadable_roots{};
   StoreIoContract contract() const noexcept override{return {unit,true};}
   std::uint64_t extent() const override{return live.size();}
-  void admit_write(std::uint64_t n) override {if(refuse || n>limits.maximum_physical_bytes)throw std::runtime_error("model admission");}
+  void admit_write(std::uint64_t n) override {
+    ++admissions;
+    if(refuse || n>limits.maximum_physical_bytes)throw std::runtime_error("model admission");
+  }
   void read_exact(std::uint64_t at,std::span<std::byte> out) const override {
     if(at<2*kStoreCommitUnit && at%kStoreCommitUnit==0 && out.size()==4096 && unreadable_roots[at/kStoreCommitUnit])
       throw std::runtime_error("injected root read error");
@@ -340,12 +343,31 @@ void append_write_accounting(PagedStoreBankLayout layout=PagedStoreBankLayout::s
   for(const auto unit:{4096U,65536U}) {
     auto ram=std::make_shared<Ram>();ram->unit=unit;
     auto writer=PagedObjectStoreWriter::create_mirrored(ram,identity(),limits,{StoreCompressionMode::raw,6,false},layout);
-    auto check_append=[&](std::span<const StoreMutation> changes) {
+    auto check_append=[&](std::span<const StoreMutation> changes,bool split=false) {
       constexpr std::uint64_t root_write_bytes=2*4096;
       const auto before_extent=ram->extent(),before_writes=ram->write_bytes;
       const auto writes=ram->writes,flushes=ram->flushes;
+      const auto prior=writer.snapshot();
+      const auto admission_calls=ram->admissions;
+      const auto projection_reads=ram->read_calls;
+      const auto projected=prior.project_append(changes,before_extent,128);
+      require(projected && projected->image==identity() && projected->source_generation==prior.info().generation &&
+          projected->append_floor==before_extent && projected->replaced_index_pages &&
+          ram->read_calls-projection_reads==2ULL*projected->replaced_index_pages,
+          "append projection did not count checked page visits");
+      const auto visits=projected->replaced_index_pages;
+      if(split)require(projected->written_index_pages>visits,"append projection did not price the leaf split");
+      const auto budget_reads=ram->read_calls;
+      require(!prior.project_append(changes,before_extent,visits-1) &&
+          ram->read_calls-budget_reads==2ULL*(visits-1),"append projection exceeded its page budget");
+      require(ram->writes==writes && ram->flushes==flushes && ram->admissions==admission_calls,
+          "append projection attempted provider admission or publication");
       const auto reads=ram->read_calls,read_bytes=ram->read_bytes;
       const auto committed=writer.commit(changes);
+      require(projected->physical_end_upper_bound==committed.physical_end,"raw projection disagrees with published end");
+      std::cout<<"paged_append_projection unit="<<unit<<" shared="<<shared<<" records="<<changes.size()<<" split="<<split
+          <<" visits="<<visits<<" leaves="<<projected->replaced_leaf_pages<<" written_pages="<<projected->written_index_pages
+          <<" projected_end="<<projected->physical_end_upper_bound<<" committed_end="<<committed.physical_end<<'\n';
       const auto growth=committed.physical_end-before_extent;
       const auto written=ram->write_bytes-before_writes;
       std::cout<<"append_write_accounting unit="<<unit<<" shared="<<shared<<" records="<<changes.size()
@@ -396,6 +418,65 @@ void append_write_accounting(PagedStoreBankLayout layout=PagedStoreBankLayout::s
     std::vector<StoreMutation> scattered;
     for(std::uint64_t id=1;id<=1024;id+=4)scattered.push_back({id,false,Bytes(21,std::byte{0x62})});
     check_append(scattered);
+    std::vector<StoreMutation> inserted;
+    for(std::uint64_t id=1025;id<=1280;++id)inserted.push_back(put(id));
+    check_append(inserted,true);
+  }
+}
+
+void append_projection_controls() {
+  constexpr auto raw=StoreCompressionOptions{StoreCompressionMode::raw,1,false};
+  {
+    constexpr auto unit=kStoreCommitUnit;
+    constexpr PagedStoreLimits tight{6ULL*unit};
+    auto ram=std::make_shared<Ram>();ram->unit=unit;
+    auto writer=PagedObjectStoreWriter::create_mirrored(ram,identity(),tight,
+        {StoreCompressionMode::automatic,1,false},PagedStoreBankLayout::shared);
+    const auto prior=writer.snapshot();
+    const auto floor=ram->extent();
+    const std::array changes{StoreMutation{1,false,Bytes(2*unit,std::byte{0x68})}};
+    const auto projected=prior.project_append(changes,floor,1);
+    require(projected && projected->physical_end_upper_bound>tight.maximum_physical_bytes,
+        "projection refused or hid a raw bound beyond configured capacity");
+    const auto committed=writer.commit(changes);
+    require(committed.physical_end<=tight.maximum_physical_bytes &&
+        committed.physical_end<projected->physical_end_upper_bound && writer.snapshot().read(1)==changes.front().bytes,
+        "compressible control did not fit below the raw projection");
+    std::cout<<"paged_append_projection_compressed projected_end="<<projected->physical_end_upper_bound
+        <<" committed_end="<<committed.physical_end<<" configured_end="<<tight.maximum_physical_bytes<<'\n';
+  }
+  {
+    constexpr auto unit=4096U;
+    auto ram=std::make_shared<Ram>();ram->unit=unit;
+    auto writer=PagedObjectStoreWriter::create(ram,identity(),limits,raw);
+    populate(writer,72);
+    const auto checkpoint=writer.snapshot().info();
+    auto bytes=ram->stable;
+    bytes.resize(bytes.size()+17,std::byte{0x53});
+    auto resumed=image(bytes,unit);
+    auto owner=PagedObjectStoreWriter::resume(resumed,identity(),checkpoint.generation,limits,raw);
+    const auto source=owner.snapshot();
+    const auto floor=checkpoint.physical_end+unit;
+    std::vector<StoreMutation> changes;
+    for(std::uint64_t id=1;id<=72;++id)changes.push_back(erase(id));
+    const std::array duplicates{put(2),erase(2)};
+    const auto writes=resumed->calls,admissions=resumed->admissions;
+    rejects([&]{(void)source.project_append(duplicates,floor,64);},"projection accepted duplicate IDs");
+    rejects([&]{(void)source.project_append(changes,floor-1,64);},"projection accepted an unaligned append floor");
+    const auto missing=erase(73);
+    rejects([&]{(void)source.project_append({&missing,1},floor,64);},"projection accepted an absent erase");
+    const auto projected=source.project_append(changes,floor,64);
+    require(projected && projected->written_index_pages==1 && resumed->calls==writes && resumed->admissions==admissions,
+        "projection did not reduce the deleted tree to one checked page");
+    const auto committed=owner.commit(changes);
+    require(committed.physical_end==projected->physical_end_upper_bound && committed.objects==0 && source.read(1)==payload(1),
+        "erase-only projection did not match the resumed commit");
+    owner.snapshot().verify_all();
+    require(std::ranges::equal(std::span(bytes).last(17),
+        std::span(resumed->stable).subspan(static_cast<std::size_t>(checkpoint.physical_end),17)),
+        "projection or commit rewrote the retained tail");
+    std::cout<<"paged_append_projection_empty floor="<<floor<<" projected_end="<<projected->physical_end_upper_bound
+        <<" committed_end="<<committed.physical_end<<" written_pages="<<projected->written_index_pages<<'\n';
   }
 }
 
@@ -459,7 +540,10 @@ void compact_root_layout() {
           std::pair{compact,layout},std::pair{legacy,PagedStoreBankLayout::shared}}) {
       auto writer=PagedObjectStoreWriter::create_mirrored(backing,identity(),limits,raw,style);
       if(style==layout)require(backing->extent()==4ULL*unit,"compact empty checkpoint extent");
-      apply(writer,put(1));
+      const auto change=put(1);
+      const auto projected=writer.snapshot().project_append({&change,1},backing->extent(),1);
+      require(projected && writer.commit({&change,1}).physical_end==projected->physical_end_upper_bound,
+          "bank layout projection missed a compact-root append");
     }
     require(marker(compact->stable)==(unit<kStoreCommitUnit?"FLTXPG02":"FLTXPG01") &&
         legacy->extent()-compact->extent()==2ULL*(kStoreCommitUnit-unit),
@@ -470,6 +554,8 @@ void compact_root_layout() {
       auto survived=image(damaged,unit);
       const auto reader=PagedObjectStoreSnapshot::open(survived,limits);
       require(reader.info().degraded_roots && reader.read(1)==payload(1),"isolated root loss changed data");
+      const auto change=put(2);
+      require(!reader.project_append({&change,1},survived->extent(),8),"projection accepted degraded compact roots");
       auto writable=PagedObjectStoreWriter::resume(survived,identity(),reader.info().generation,limits,raw);
       require(!writable.snapshot().info().degraded_roots,"surviving root did not repair its peer");
       apply(writable,put(2));
@@ -836,6 +922,7 @@ int main(int argc,char** argv) {
       failure_matrix(65536,true,PagedStoreBankLayout::shared);
     }
     else if(argc==1) {append_write_accounting();append_write_accounting(PagedStoreBankLayout::shared);
+      append_projection_controls();
       failure_matrix(65536,true,PagedStoreBankLayout::shared);paged_coherence_catalog();
       coherence_projection_transition(false);coherence_projection_transition(true);
       basic_and_oracle();remove_all_keys();

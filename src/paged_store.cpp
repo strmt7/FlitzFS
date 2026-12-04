@@ -1152,6 +1152,25 @@ void place_object(const State& state,PreparedObject& record,PayloadAllocation& a
   check_physical_capacity(cursor,state.limits.maximum_physical_bytes);
 }
 struct Change {std::uint64_t id;bool erase;Entry entry;};
+std::vector<const StoreMutation*> ordered_mutations(std::span<const StoreMutation> batch,
+    std::size_t maximum_operations,std::uint64_t maximum_input,bool* consider_lz4=nullptr) {
+  if(batch.size()>maximum_operations)capacity("transaction operation budget");
+  std::vector<const StoreMutation*> result;
+  result.reserve(batch.size());
+  std::uint64_t input=0;
+  for(const auto& mutation:batch) {
+    if(!mutation.id || mutation.bytes.size()>kStoreMaxObjectBytes || mutation.lz4_candidate.size()>kStoreMaxObjectBytes ||
+        (mutation.erase && (!mutation.bytes.empty() || !mutation.lz4_candidate.empty() ||
+            mutation.lz4_literal_prefix_bytes)))fail("mutation fields");
+    input=add(input,mutation.bytes.size());
+    if(input>maximum_input)capacity("transaction input budget");
+    if(consider_lz4 && mutation.lz4_literal_prefix_bytes && !mutation.lz4_candidate.empty())*consider_lz4=true;
+    result.push_back(&mutation);
+  }
+  std::ranges::sort(result,{},&StoreMutation::id);
+  if(std::ranges::adjacent_find(result,{},&StoreMutation::id)!=result.end())fail("duplicate mutation id");
+  return result;
+}
 struct CompactedInventory {
   std::uint64_t before=0,after_count=0,retained_bytes=0;
 };
@@ -1193,20 +1212,30 @@ PagedCompactedSizes compacted_sizes_after(const State& state,const CompactedInve
     stored=add(stored,change.id==rebound_object?change.entry.logical:change.entry.stored);
   return {inventory.before,packed_rebuild_size(state,inventory.after_count,stored)};
 }
+struct AppendProjectionBudgetExhausted {};
 struct Plan {
   State next;
   std::size_t changed_keys=kStoreMaxObjects;
   std::uint64_t page_start=0,obsolete_bytes=0;
   std::uint32_t replaced_leaf_pages=0,replaced_index_pages=0;
   std::vector<PreparedPage> pages{};
+  std::optional<std::uint32_t> projection_visit_budget{};
+  std::uint32_t projected_pages=0;
+  std::size_t page_count() const noexcept {
+    return projection_visit_budget?projected_pages:pages.size();
+  }
   std::uint64_t index_end_in_stream() const {
-    return add(page_start%next.unit,multiply(pages.size(),next.metadata_bytes));
+    return add(page_start%next.unit,multiply(page_count(),next.metadata_bytes));
   }
   Ref make_page(const Node& node,std::uint32_t height) {
     // Bound staging from this admitted public/native transaction's changed
     // paths, at most 17 levels per path plus splits.
     // This work limit is independent of the volume's object count.
-    if(pages.size()>=2*(maximum_height+1)*changed_keys+maximum_height+1)capacity("transaction page budget");
+    if(page_count()>=2*(maximum_height+1)*changed_keys+maximum_height+1)capacity("transaction page budget");
+    if(projection_visit_budget) {
+      ++projected_pages;
+      return summary(next,node,height);
+    }
     auto page=prepare_page(next,node,height,page_start,pages.size());
     const auto result=page.ref;
     pages.push_back(std::move(page));
@@ -1257,6 +1286,8 @@ struct Plan {
     return write_nodes(rewrite_contents(old,ref,changes),ref.height);
   }
   Node rewrite_contents(const State& old,const Ref& ref,std::span<const Change> changes) {
+    if(projection_visit_budget && replaced_index_pages>=*projection_visit_budget)
+      throw AppendProjectionBudgetExhausted{};
     auto node=read_node(old,ref);
     obsolete_bytes=add(obsolete_bytes,2*old.metadata_bytes);
     ++replaced_index_pages;
@@ -1305,7 +1336,7 @@ struct Plan {
     }
     next.end=add(page_start-page_start%next.unit,paired_bank_bytes(index_end_in_stream(),next.unit));
     // The complete paired layout supplies the shortfall for reclamation.
-    check_physical_capacity(next.end,next.limits.maximum_physical_bytes);
+    if(!projection_visit_budget)check_physical_capacity(next.end,next.limits.maximum_physical_bytes);
   }
   void write_pages(std::uint64_t data_end) {
     // Initialize only padding. Each complete metadata page initializes its
@@ -2516,6 +2547,36 @@ PagedCompactedSizes PagedObjectStoreSnapshot::rebuilt_size_after(std::span<const
   const auto inventory=compacted_inventory(impl_->state,ordered,rebound_object);
   return compacted_sizes_after(impl_->state,inventory,ordered,rebound_object);
 }
+std::optional<PagedStoreAppendProjection> PagedObjectStoreSnapshot::project_append(
+    std::span<const StoreMutation> mutations,std::uint64_t append_floor,std::uint32_t maximum_index_visits) const {
+  if(!impl_ || impl_->sealed_payloads || !maximum_index_visits || !can_reuse_query(impl_->state))return {};
+  auto old=impl_->state;
+  if(mutations.empty() || append_floor<old.end || append_floor%old.unit ||
+      append_floor>align(old.limits.maximum_physical_bytes,old.unit))fail("invalid append projection inputs");
+  const auto ordered=ordered_mutations(mutations,kStoreMaxObjects,kStoreMaxTransactionBytes);
+  std::vector<Change> changes;
+  changes.reserve(ordered.size());
+  std::uint64_t record_bytes=0;
+  for(const auto* mutation:ordered) {
+    const auto size=static_cast<std::uint32_t>(mutation->bytes.size());
+    changes.push_back({mutation->id,mutation->erase,{mutation->id,0,0,size,size}});
+    if(!mutation->erase)record_bytes=add(record_bytes,record_header_bytes+size);
+  }
+  auto cursor=append_floor;
+  PayloadAllocation allocation;
+  Entry unused;
+  if(record_bytes)allocation.place(old,unused,record_bytes,cursor);
+  Plan plan{old};
+  plan.changed_keys=changes.size();
+  plan.page_start=allocation.first_page(old,cursor);
+  plan.projection_visit_budget=maximum_index_visits;
+  try {
+    plan.finish(plan.rewrite(old,old.root,changes));
+  }catch(const AppendProjectionBudgetExhausted&){return {};}
+  if(!can_reuse_query(old))return {};
+  return PagedStoreAppendProjection{old.id,old.generation,append_floor,plan.next.end,
+      plan.replaced_leaf_pages,plan.replaced_index_pages,plan.projected_pages};
+}
 PagedStoreInfo PagedObjectStoreSnapshot::info() const noexcept {return impl_?flitzfs::info(impl_->state):PagedStoreInfo{};}
 std::optional<StoreObjectInfo> PagedObjectStoreSnapshot::stat(std::uint64_t id) const {
   if(!impl_)fail("moved-from snapshot");
@@ -3160,29 +3221,11 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
   if(mutations.empty())fail("empty transaction");
   if(old.generation>(std::numeric_limits<std::uint64_t>::max)()-2)capacity("generation exhausted");
   bool consider_lz4_allocation=false;
-  const auto ordered=[&](std::span<const StoreMutation> batch) {
-    if(batch.size()>maximum_operations)capacity("transaction operation budget");
-    std::vector<const StoreMutation*> result;
-    result.reserve(batch.size());
-    std::uint64_t input=0;
-    for(const auto& mutation:batch) {
-      if(!mutation.id || mutation.bytes.size()>kStoreMaxObjectBytes || mutation.lz4_candidate.size()>kStoreMaxObjectBytes ||
-          (mutation.erase && (!mutation.bytes.empty() || !mutation.lz4_candidate.empty() ||
-              mutation.lz4_literal_prefix_bytes)))fail("mutation fields");
-      input=add(input,mutation.bytes.size());
-      if(input>maximum_input)capacity("transaction input budget");
-      if(!compacted && old.mirrored && mutation.lz4_literal_prefix_bytes && !mutation.lz4_candidate.empty())
-        consider_lz4_allocation=true;
-      result.push_back(&mutation);
-    }
-    std::ranges::sort(result,{},&StoreMutation::id);
-    if(std::ranges::adjacent_find(result,{},&StoreMutation::id)!=result.end())fail("duplicate mutation id");
-    return result;
-  };
-  const auto sorted=ordered(mutations);
+  const auto sorted=ordered_mutations(mutations,maximum_operations,maximum_input,
+      !compacted && old.mirrored?&consider_lz4_allocation:nullptr);
   std::vector<std::vector<const StoreMutation*>> alternatives;
   if(compacted)for(const auto batch:compacted->alternatives) {
-    auto alternate=ordered(batch);
+    auto alternate=ordered_mutations(batch,maximum_operations,maximum_input);
     if(!alternate.empty() && !std::ranges::equal(sorted,alternate,[](const auto* first,const auto* second) {
       return first->id==second->id && first->erase==second->erase;
     }))fail("alternate compacted transaction changes object membership");

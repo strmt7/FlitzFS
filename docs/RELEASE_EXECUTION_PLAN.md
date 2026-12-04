@@ -532,6 +532,16 @@ dependency work and probable splits before it can transfer across these
 cases.
 [Index path and dependency measurements](evidence/cloud-indexed-append-paths-2026-12-03.json)
 
+The staged append projection now uses the same split and merge rules as
+the writer. It prices known object edits without encoding records or
+serializing index pages. The RAM replay matched raw commits across shared
+and separate banks, including a split that visited two pages and wrote
+seven. The staged removal of a native group reference also matched the
+published end. A compressible write fit a 384 KiB limit with a 640 KiB
+raw projection. Use the projection for known batches on the bound
+checkpoint and compare its cost with the mounted foreground budget.
+[Staged projection and capacity controls](evidence/cloud-paged-append-projection-2026-12-03.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

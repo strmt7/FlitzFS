@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 501 files and 161,148 lines with no pending
+coverage. The current inventory has 501 files and 161,327 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -805,6 +805,10 @@ original baseline.
 | [Name-index byte attribution](../../src/native_name_index.cpp) | `0eac254a05bc38fc116b3dbf6929f3e70e8bc86f` | 1–791 | Select the native name-index object domain and carry staged accounting to the commit result. |
 | [Dependency retirement receipt](../../src/native_indexed_volume.cpp) | `63c86f7af78ec7db68e4521f6f04fc42082fd94d` | 1–3,699 | Bind the observed retirements to the prior and newly published namespace counters. |
 | [Independent index path checks](../../tests/test_native_indexed_volume.cpp) | `cb42191aeb3836c7af0d4debea92d387f2e35cf9` | 1–3,536 | Compare old and new page addresses, appended native name-index frames and shared-base inventories across forecast holdouts. |
+| [Staged append projection contract](../../include/flitzfs/paged_store.hpp) | `2c04e913af140ac79763e836ac1ab9f356e5377f` | 1–576 | Bind a raw upper end and index page counts to the source image, generation and append floor. |
+| [Bounded paged projection](../../src/paged_store.cpp) | `a7bf83896b5c6c7623d0940e722d0e018a84e84d` | 1–3,713 | Reuse mutation admission and index rewriting without materializing new pages. Check the visit limit before each old page. |
+| [Projection capacity and split controls](../../tests/test_paged_store.cpp) | `6dc3f39c7568a7e246a4ba32e87528fc79787fe7` | 1–936 | Compare raw ends, retained tails, exact visit limits, compression and invalid changes. Verify compact-root and degraded-source behavior. |
+| [Projected native dependency edits](../../tests/test_native_name_index.cpp) | `4e07914acfeadd8179bc33ad85dd4e8411ca1cb9` | 1–346 | Project the staged reference removal and match real paged placement and counts through an independent reopen. |
 | [Shadow opportunity SDK fixture](../../tests/test_winfsp_controller.cpp) | `7ad0691b6d4454e7f9800aa9859279d8bb17850a` | 1–5,824 | Check stale and foreground refusal, attach a fresh observation and replay the existing compaction and reopen. |
 | [Bound source reopening](../../src/volume_head.cpp) | `44be9c477a50b151a8626dab49e0b3bf9051ce2b` | 1–522 | Fully audit source binding and the new target, reread the bound source replicas and compare canonical bytes before fencing. |
 | [Pre-fence source replica witness](../../tests/test_volume_head.cpp) | `63c7a1ff437eb0e5306ae55419022b7374719383` | 1–637 | Refuse a fault on the reopened source before the target fence and verify the earlier selection. |

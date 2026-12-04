@@ -527,6 +527,16 @@ using a sample to price future demand.
 [Physical record and page reconciliation](evidence/cloud-indexed-append-components-2026-12-03.json) ·
 [Index path and dependency accounting](evidence/cloud-indexed-append-paths-2026-12-03.json)
 
+When the final staged object keys and record lengths are known,
+`PagedObjectStoreSnapshot::project_append` can price them before admission.
+It returns the source image, generation and supplied append floor with
+exact index page counts and a raw upper bound on the physical end. The
+query visits checked index pages within the caller's budget. A zero or
+exhausted budget yields no projection. Recheck the checkpoint and floor
+before reusing the result. A compressed write can fit even when the
+raw upper bound exceeds configured capacity.
+[Staged append projection evidence](evidence/cloud-paged-append-projection-2026-12-03.json)
+
 A subsequent signed-driver guest trace mounted each backing for three
 cycles with two files totaling 725,104 logical bytes after every burst.
 Each cycle wrote and flushed 16 revisions. The later cycles deleted and
