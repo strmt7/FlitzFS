@@ -2814,6 +2814,16 @@ bool PagedObjectStoreSnapshot::cached_range_empty(std::uint64_t after,std::uint6
   });
   return found.resolved && !found.entry;
 }
+std::size_t PagedObjectStoreSnapshot::checked_ids_after(std::uint64_t after,std::span<std::uint64_t> output) const {
+  if(!impl_)fail("moved-from snapshot");
+  if(output.empty() || output.size()>4096)fail("ID pagination budget");
+  std::size_t used=0;
+  bool done=false;
+  auto visitor=[&](const Entry& entry){output[used++]=entry.id;return used<output.size();};
+  walk(impl_->state,impl_->state.root,after,visitor,done,
+      impl_->lookup_pages?&*impl_->lookup_pages:nullptr);
+  return used;
+}
 std::vector<StoreObjectInfo> PagedObjectStoreSnapshot::list_page(std::uint64_t after,std::size_t limit) const {
   if(!impl_)fail("moved-from snapshot");
   if(!limit || limit>4096)fail("pagination budget");

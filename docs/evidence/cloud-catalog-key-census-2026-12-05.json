@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Optional exact checked object-ID census primitive on immutable catalog snapshots. Isolated CPU-provider controls, no group-controller integration, no default, format, decoding authority or release change.",
+  "source_parent": "698b30bfb08bcf9f944a2f778629f3adfbe27022",
+  "source_tree": "8cb18c1dac4ccdf4bbec62926a5f890bba9de13c",
+  "changed_source_blobs": {
+    "CMakeLists.txt": "30a9370e07d6f63db6d4db709958675b1b0fae14",
+    "include/flitzfs/indexed_coherence.hpp": "4ad0766c0f1d149365feec4a8bd2b4f5c2c7107e",
+    "include/flitzfs/paged_store.hpp": "a33e461209caaa9fc3cadc691d10091ad8838490",
+    "src/indexed_coherence.cpp": "e54d8e3b4132230d5a7b9864851f7f512a0aac7a",
+    "src/paged_store.cpp": "b55796ad227d62c272fb0a503a8470986abbf5f1",
+    "tests/test_native_group_maintenance.cpp": "0607f913eaca57260fe7710fe81655fdd8c1b448"
+  },
+  "prior_receipt": "docs/evidence/cloud-catalog-receipt-shadow-2026-12-05.json",
+  "method": {
+    "matrix": "512, 4096, 16384 fingerprints; one primary each and one alternate each fourth; current 1024 byte and legacy 4096 byte metadata pages, 4096 and 65536 byte failure units. Two identical ordered query passes per arm, primary positive/empty, alternate positive/empty and suffix termination.",
+    "control": "Existing exact cached index range proof first; ordinary provider read otherwise. Trial builds exact sorted IDs from checked immutable metadata, max 256 IDs per step, cap 65536 retained IDs, 8 bytes per ID. Partial scans have no proof. Existing positive posting reads remain mandatory.",
+    "traffic": "Actual RAM provider byte and call counters; baseline and census each open a fresh snapshot. Common open excluded. First pass comparison includes exact construction traffic; second pass reuses already complete census. No provider writes.",
+    "bounds": "Each progress step fills at most 256 IDs; measured maximum provider read bytes is not a guaranteed physical I/O bound. Retained array excludes fixed snapshot fields and existing checked metadata scratch. No installed device performance or universal workload result.",
+    "positive_and_failure_controls": "Strict complete count and sorted IDs; no initial or partial proof; too-small grant has no I/O; injected read refusal discards partial; completion idempotent; prior and later snapshots give different alternate proofs; foreign cursor rejected; after ready, refusing positive provider read still fails; reduced grant discards all retained IDs."
+  },
+  "profiles": {
+    "small": {
+      "fingerprints": 512,
+      "log_sha256": "aadd54a86114eba87ef0b4ff02a1485cdb1ac22d133a3e2ed2f9680fbc1afddc",
+      "checks": 75960
+    },
+    "medium": {
+      "fingerprints": 4096,
+      "log_sha256": "10c5ec9aef352204f2fa643865b022d59100a7ef554f1b2e82fe0f85ccb82945",
+      "checks": 606720
+    },
+    "large": {
+      "fingerprints": 16384,
+      "log_sha256": "3111e9bb2cc9371d982d062b6779ea9ad88a392457ca5e5f3ac66c5761196083",
+      "checks": 2426448
+    }
+  },
+  "arms": 12,
+  "binary_sha256": "c7941c2ddc5466997ab0992b0903db1f3f79768b9466feda649958b438fefab9",
+  "initial_attempt": {
+    "sha256": "350135f758f4c3d067d00e70a782ea8ead9e7755a1de3d424a3534e7cb6fc363",
+    "finding": "The small legacy 512-key tree is one level, not the large fixture's assumed two levels. The first current-format arm passed; the legacy height check failed. Corrected the test expectation and reran all four small arms."
+  },
+  "aggregate": {
+    "baseline_first_read_bytes": 3582275584,
+    "census_first_with_construction_read_bytes": 1235435520,
+    "baseline_repeat_read_bytes": 3582185472,
+    "census_repeat_read_bytes": 1213210624,
+    "positive_postings_per_pass": 104960,
+    "proven_empty_per_pass": 251904,
+    "max_step_read_bytes": 67584,
+    "max_retained_id_bytes": 163848
+  },
+  "row_fields": [
+    "unit",
+    "legacy",
+    "fingerprints",
+    "objects",
+    "turns",
+    "retained_bytes",
+    "build_reads",
+    "build_bytes",
+    "maximum_step_reads",
+    "maximum_step_bytes",
+    "baseline_reads",
+    "baseline_bytes",
+    "baseline_queries",
+    "baseline_proven",
+    "census_reads",
+    "census_bytes",
+    "census_queries",
+    "census_proven",
+    "baseline_repeat_bytes",
+    "census_repeat_bytes",
+    "baseline_repeat_queries",
+    "census_repeat_queries",
+    "checked_positives",
+    "exact"
+  ],
+  "rows": [
+    [4096, 0, 512, 641, 3, 5128, 106, 108544, 44, 45056, 6826, 6534144, 1908, 268, 2918, 2532352, 640, 1536, 6534144, 2530304, 1908, 640, 640, 1],
+    [4096, 1, 512, 641, 3, 5128, 24, 98304, 10, 40960, 3166, 10546176, 1466, 710, 1536, 3869696, 640, 1536, 10521600, 3861504, 1464, 640, 640, 1],
+    [65536, 0, 512, 641, 3, 5128, 106, 108544, 44, 45056, 6826, 6534144, 1908, 268, 2918, 2532352, 640, 1536, 6534144, 2530304, 1908, 640, 640, 1],
+    [65536, 1, 512, 641, 3, 5128, 24, 98304, 10, 40960, 3166, 10546176, 1466, 710, 1536, 3869696, 640, 1536, 10521600, 3861504, 1464, 640, 640, 1],
+    [4096, 0, 4096, 5121, 21, 40968, 1108, 1134592, 66, 67584, 89726, 88233984, 16266, 1142, 34378, 31557632, 5120, 12288, 88229888, 31557632, 16266, 5120, 5120, 1],
+    [4096, 1, 4096, 5121, 21, 40968, 240, 983040, 16, 65536, 56492, 212017152, 15874, 1534, 23144, 75423744, 5120, 12288, 212000768, 75423744, 15874, 5120, 5120, 1],
+    [65536, 0, 4096, 5121, 21, 40968, 1108, 1134592, 66, 67584, 89726, 88233984, 16266, 1142, 34378, 31557632, 5120, 12288, 88229888, 31557632, 16266, 5120, 5120, 1],
+    [65536, 1, 4096, 5121, 21, 40968, 240, 983040, 16, 65536, 56492, 212017152, 15874, 1534, 23144, 75423744, 5120, 12288, 212000768, 75423744, 15874, 5120, 5120, 1],
+    [4096, 0, 16384, 20481, 81, 163848, 4642, 4753408, 66, 67584, 465704, 462299136, 65399, 4233, 170314, 159819776, 20480, 49152, 462299136, 159817728, 65399, 20480, 20480, 1],
+    [4096, 1, 16384, 20481, 81, 163848, 980, 4014080, 16, 65536, 265870, 1011507200, 65179, 4453, 100322, 333422592, 20480, 49152, 1011507200, 333414400, 65179, 20480, 20480, 1],
+    [65536, 0, 16384, 20481, 81, 163848, 4642, 4753408, 66, 67584, 465704, 462299136, 65399, 4233, 170314, 159819776, 20480, 49152, 462299136, 159817728, 65399, 20480, 20480, 1],
+    [65536, 1, 16384, 20481, 81, 163848, 980, 4014080, 16, 65536, 265870, 1011507200, 65179, 4453, 100322, 333422592, 20480, 49152, 1011507200, 333414400, 65179, 20480, 20480, 1]
+  ],
+  "local_tests": {
+    "selected_regressions": {
+      "codecs": {
+        "group_regressions": 13,
+        "group_log_sha256": "e4ac55f41c2f360e4b1c30d77d7eeeb167a9a64dae44cb3cd2ba2d180744e8f8",
+        "paged_regressions": 2,
+        "paged_log_sha256": "1ac81eba990f3d946e10f7de63bcfb245facb619684052458f7abfda68841528"
+      },
+      "raw": {
+        "group_regressions": 13,
+        "group_log_sha256": "94a843a8f7760dacd8e9b30572533d3d85ff6835ef05aaf73ab4a092e7dfc4af",
+        "paged_regressions": 2,
+        "paged_log_sha256": "bf61e1469928e4a864ca2c73ea80ddd4733ee05093e3a3310ae4d313baa5f770"
+      },
+      "sanitizers-exact": {
+        "group_regressions": 13,
+        "group_log_sha256": "fdb808f120f9722a4eab465f80cc5b4ecb5e59c218963f5c3d2f747e7b6f91db",
+        "paged_regressions": 2,
+        "paged_log_sha256": "db92890a00bdaec407f5dfec95410f64bddedc19aa67ecc1973ef4b7d6aa022f"
+      }
+    },
+    "windows_cross_syntax_translation_units": 3
+  },
+  "prior_hosted": {
+    "three_policy_replay_commit": "b56224728546e5d0ab4f40657c7c5b8a13a41bd6",
+    "workflow_run": 47512004419,
+    "all_13_jobs_passed": true
+  },
+  "next": "Explicit budgeted CPU group-controller trial, accounting retained IDs and construction scratch without compromising existing grant. At most one bounded construction step per admitted fresh opportunity; fallback on grant shrinkage, stale binding, cancellation or failure. Compare the actual named-corpus high-credit owner cadences and late positive controls; no default promotion.",
+  "release_qualified": false
+}

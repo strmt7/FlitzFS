@@ -1369,6 +1369,54 @@ mismatch occurs. Prefer measuring an exact checked ID census and
 its build cost instead of implementing a full receipt cache.
 [Checked receipt evidence](evidence/cloud-catalog-receipt-shadow-2026-12-05.json)
 
+
+### Price exact checked catalog ID absence
+
+`flitzfs_native_group_maintenance_tests --indexed-coherence-census`
+runs the 512-fingerprint square; `--profile-coherence-census` and
+`--profile-coherence-census-large` run 4,096 and 16,384 fingerprints.
+Each square crosses 4/64 KiB provider failure units with current
+1 KiB and legacy 4 KiB catalog metadata pages. The catalog contains
+one primary per fingerprint and one older alternate per fourth.
+Both arms execute the same primary-positive, primary-absent,
+alternate-absent, alternate-positive and suffix-termination queries
+twice. The baseline uses the ordinary exact cached-page proof.
+The trial builds an optional sorted census of checked object IDs,
+256 per step at most, with no posting payload read during construction.
+The census can prove only empty ID ranges; every positive posting
+still runs the existing checked provider read. Open/attach is common
+and outside the build and query measurements.
+
+| Fingerprints | Metadata page | Retained ID bytes | Steps | Baseline first-pass read bytes | Build + first-pass read bytes | Reduction |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 512 | 1 KiB | 5,128 | 3 | 6,534,144 | 2,640,896 | 59.6% |
+| 512 | 4 KiB | 5,128 | 3 | 10,546,176 | 3,968,000 | 62.4% |
+| 4,096 | 1 KiB | 40,968 | 21 | 88,233,984 | 32,692,224 | 63.0% |
+| 4,096 | 4 KiB | 40,968 | 21 | 212,017,152 | 76,406,784 | 64.0% |
+| 16,384 | 1 KiB | 163,848 | 81 | 462,299,136 | 164,573,184 | 64.4% |
+| 16,384 | 4 KiB | 163,848 | 81 | 1,011,507,200 | 337,436,672 | 66.6% |
+
+Both units have identical counters in each row. The measured maximum
+single construction step is 67,584 read bytes, not a specified
+physical I/O cap. Across 12 arms, each pass checks 104,960 positive
+postings in both treatments, and the census proves all 251,904 empty
+queries without provider I/O. The actual first-pass aggregate
+including construction reads is 1,235,435,520 versus
+3,582,275,584 bytes; repeating without construction costs
+1,213,210,624 versus 3,582,185,472 bytes. These are RAM-provider
+logical traffic counters, not installed service-time claims.
+
+The census must be complete and strictly ordered; grant shrinkage,
+an unavailable checked metadata page and incomplete construction
+provide no proof. The earlier and later catalog snapshots prove
+different alternate ranges after publication. Test all checked
+positive results, foreign cursors and provider refusal even with
+a ready census. The initial small legacy arm was corrected to
+accept its actually one-level metadata tree, then the entire matrix
+was rerun. This primitive is opt-in only and is not yet used by
+the group controller or any mounted default.
+[Exact census evidence](evidence/cloud-catalog-key-census-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

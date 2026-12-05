@@ -506,17 +506,36 @@ Prefer testing checked absence proofs over caching entire results.
 Keep live candidate and data publication independently verified.
 [Receipt evidence](../evidence/cloud-catalog-receipt-shadow-2026-12-05.json)
 
-The next design comparison should separate three bounded memory
-options: full checked metadata leaves (the existing retained index),
-an exact sorted object-ID census for absence-only range checks, and
-full query results. An ID census skips no positive posting payload
-verification: it may prove an exact primary ID or alternate suffix
-range empty, never assert the full fingerprint or live extent.
-Measure construction reads, peak temporary and retained memory,
-catalog generation invalidation, and per-turn opportunity cost.
-Do not reuse a proof across catalog replacement, owner replacement
-or incomplete enumeration. For a large catalog, decline the census
-under the existing memory grant and keep ordinary lookups.
+The exact sorted object-ID primitive has now been implemented on
+an immutable catalog snapshot, independent of controller policy.
+A bounded 256-ID step enumerates only checked metadata, with
+8 retained bytes per ID and no proof until the complete expected
+count is strictly ordered. A smaller grant or failed scan
+discards all partial state. Primary exact-ID and alternate
+suffix tests share the existing checked range geometry; positives
+still fetch and validate their posting payload.
+
+The 12-arm isolated catalog matrix spans 641 to 20,481 live
+objects, current and legacy page widths, and both provider units.
+Including construction, the first query pass reads 59.6–66.6%
+less than the checked four-leaf control while preserving every
+positive and proving every empty query in this controlled key
+set. The largest census retains 163,848 bytes; maximum observed
+step traffic is 67,584 bytes. Independent generation, refusal,
+partial state and positive payload tests pass.
+[Exact census evidence](../evidence/cloud-catalog-key-census-2026-12-05.json)
+
+Next compare the existing catalog lookup path against an
+explicit CPU-controller census grant in the actual owner-cadence
+workloads. Charge the entire retained allocation, retain existing
+admission and foreground rechecks, schedule at most one bounded
+construction step per fresh opportunity, abandon stale or
+underfunded work without delaying ordinary lookups, and preserve
+the default. A real short owner may not repay construction, so
+the isolated traffic improvement cannot set the default. A large
+catalog must decline the optional census and use ordinary
+lookups. Do not reuse a proof from another catalog or incomplete
+enumeration.
 
 This follows the independent lesson from upstream
 [RocksDB's January 2025 memory guidance](https://github.com/facebook/rocksdb/wiki/Memory-usage-in-RocksDB)

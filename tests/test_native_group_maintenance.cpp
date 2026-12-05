@@ -4601,10 +4601,10 @@ IndexedCoherenceWriter legacy_coherence_catalog(const std::shared_ptr<Ram>& back
   return IndexedCoherenceWriter::resume(backing,id(90),image_id,generation,limits);
 }
 void indexed_catalog_sparse_range_reads(unsigned fingerprint_count=4096,
-    PagedStoreLimits limits={64*1024*1024},bool legacy=false) {
+    PagedStoreLimits limits={64*1024*1024},bool legacy=false,bool census=false,unsigned unit=4096) {
   constexpr unsigned groups_per_batch=128;
   constexpr std::uint64_t fingerprint_base=0xd49bd1a5de10aceeULL;
-  const auto backing=ram(4096);
+  const auto backing=ram(unit);
   backing->capacity=limits.maximum_physical_bytes;
   const auto feature=[](unsigned group,bool latest) {
     const auto index=group*2+static_cast<unsigned>(latest);
@@ -4632,7 +4632,7 @@ void indexed_catalog_sparse_range_reads(unsigned fingerprint_count=4096,
       if(!start)earlier.emplace(writer.snapshot());
     }
     const auto last_group=fingerprint_count-4;
-    const auto later=writer.snapshot();
+    auto later=writer.snapshot();
     const auto oldest=earlier->next_alternate(0,fingerprint_base);
     const auto key=fingerprint_base+2*last_group;
     const auto added=later.next_alternate(0,key);
@@ -4643,12 +4643,27 @@ void indexed_catalog_sparse_range_reads(unsigned fingerprint_count=4096,
     const auto reads=backing->read_calls;
     require(earlier->cached_miss(0,key,0) && !later.cached_miss(0,key,0) &&
         backing->read_calls==reads,"cached alternate proof crossed a catalog generation");
+    if(census) {
+      using Progress=IndexedCoherenceCensusProgress;
+      const auto build=[](IndexedCoherenceSnapshot& snapshot) {
+        const auto turns=(snapshot.info().objects+kCoherenceCensusStepIds-1)/kCoherenceCensusStepIds;
+        for(std::uint64_t i=0;i<turns;++i) {
+          const auto progress=snapshot.advance_key_census(kCoherenceMaxCensusIds);
+          if(progress==Progress::ready)return;
+          require(progress==Progress::building,"generation census unexpectedly refused");
+        }
+        require(false,"generation census exceeded its bound");
+      };
+      build(*earlier);build(later);
+      require(earlier->key_census_miss(0,key,0)==true && later.key_census_miss(0,key,0)==false,
+          "exact ID census crossed catalog generation");
+    }
   }
-  auto persisted=image(std::move(backing->stable),4096);
+  auto persisted=image(std::move(backing->stable),unit);
   auto gate=std::make_shared<CatalogReadGate>(persisted);
   const auto view=IndexedCoherenceSnapshot::open(gate,id(90),id(1),limits);
   const auto info=view.info();
-  require(view.has_alternates() && info.height>=2 &&
+  require(view.has_alternates() && info.height>=(census && fingerprint_count==512 && legacy?1U:2U) &&
       info.objects==1+fingerprint_count+fingerprint_count/4 && info.metadata_page_bytes==(legacy?4096U:1024U),
       "catalog fixture did not reopen the expected geometry");
 
@@ -4718,7 +4733,114 @@ void indexed_catalog_sparse_range_reads(unsigned fingerprint_count=4096,
   gate->refuse=false;
   require(view.find(0,fingerprint_base)==feature(0,true),"failed optional read changed authority");
 
-  if(fingerprint_count>4096) {
+  if(census) {
+    using Progress=IndexedCoherenceCensusProgress;
+    const auto grant=static_cast<std::size_t>(info.objects);
+    require(grant<=kCoherenceMaxCensusIds,"census fixture exceeds retained grant");
+    const auto open=[&]{return IndexedCoherenceSnapshot::open(gate,id(90),id(1),limits);};
+    auto refusal=open();
+    const auto refusal_reads=persisted->read_calls;
+    require(!refusal.key_census_miss(0,fingerprint_base) && !refusal.key_census_bytes() &&
+        refusal.advance_key_census(grant-1)==Progress::refused && persisted->read_calls==refusal_reads,
+        "unfunded census issued I/O or provided proof");
+    rejects([&]{(void)refusal.advance_key_census(grant,0);},"zero census step accepted");
+    rejects([&]{(void)refusal.advance_key_census(grant,kCoherenceCensusStepIds+1);},"oversized census step accepted");
+    require(refusal.advance_key_census(grant,1)==Progress::building &&
+        !refusal.key_census_miss(0,fingerprint_base+1),"partial census provided a miss");
+    gate->refuse=true;
+    rejects([&]{(void)refusal.advance_key_census(grant);},"census accepted unavailable checked metadata");
+    gate->refuse=false;
+    require(!refusal.key_census_bytes() && !refusal.key_census_miss(0,fingerprint_base+1),
+        "failed census retained partial proof");
+
+    struct Pass {std::uint64_t reads=0,bytes=0,actual=0,proven=0,positives=0;};
+    const auto run=[&](const IndexedCoherenceSnapshot& selected,bool use_census) {
+      Pass result;
+      const auto start_reads=persisted->read_calls,start_bytes=persisted->read_bytes;
+      const auto miss=[&](std::uint64_t key,std::optional<std::uint64_t> after) {
+        const auto proof_reads=persisted->read_calls;
+        const bool proved=(use_census && selected.key_census_miss(0,key,after)==true) ||
+            selected.cached_miss(0,key,after);
+        require(persisted->read_calls==proof_reads,"cached range proof issued provider I/O");
+        if(proved)++result.proven;else ++result.actual;
+        return proved;
+      };
+      for(unsigned group=0;group<fingerprint_count;++group) {
+        const auto key=fingerprint_base+2*group;
+        require(!miss(key,{}) && selected.find(0,key)==feature(group,true),"census lost primary representative");
+        ++result.positives;
+        require(miss(key+1,{}) || !selected.find(0,key+1),"census control returned an absent primary");
+        require(miss(key+1,0) || !selected.next_alternate(0,key+1),"census control returned an absent alternate");
+        if(group%4)require(miss(key,0) || !selected.next_alternate(0,key),"census control returned absent same-key alternate");
+        else {
+          require(!miss(key,0),"census suppressed an existing alternate");
+          const auto row=selected.next_alternate(0,key);
+          require(row && row->representative==feature(group,false),"census lost checked alternate");
+          ++result.positives;
+          require(miss(key,row->cursor) || !selected.next_alternate(0,key,row->cursor),"census control missed alternate termination");
+        }
+      }
+      result.reads=persisted->read_calls-start_reads;result.bytes=persisted->read_bytes-start_bytes;
+      return result;
+    };
+    auto control=open();
+    const auto baseline=run(control,false);
+    const auto baseline_repeat=run(control,false);
+    auto trial=open();
+    const auto build_reads=persisted->read_calls,build_bytes=persisted->read_bytes;
+    unsigned turns=0;
+    std::uint64_t maximum_step_reads=0,maximum_step_bytes=0;
+    Progress progress;
+    do {
+      const auto step_reads=persisted->read_calls,step_bytes=persisted->read_bytes;
+      progress=trial.advance_key_census(grant);
+      maximum_step_reads=(std::max)(maximum_step_reads,persisted->read_calls-step_reads);
+      maximum_step_bytes=(std::max)(maximum_step_bytes,persisted->read_bytes-step_bytes);
+      ++turns;
+      require(progress!=Progress::refused && turns<=(grant+kCoherenceCensusStepIds-1)/kCoherenceCensusStepIds,
+          "funded census did not finish within its step bound");
+      if(progress==Progress::building)require(!trial.key_census_miss(0,fingerprint_base+1),"partial census gave proof");
+    }while(progress==Progress::building);
+    const auto census_reads=persisted->read_calls-build_reads,census_bytes=persisted->read_bytes-build_bytes;
+    const auto retained=trial.key_census_bytes();
+    require(retained==grant*sizeof(std::uint64_t) && trial.key_census_miss(0,fingerprint_base+1)==true &&
+        trial.key_census_miss(0,fingerprint_base)==false,"complete census failed exact size or primary proof");
+    const auto after_build=persisted->read_calls;
+    require(trial.advance_key_census(grant)==Progress::ready && persisted->read_calls==after_build,
+        "completed census reread metadata");
+    const auto checked=run(trial,true);
+    const auto checked_repeat=run(trial,true);
+    require(baseline_repeat.positives==checked_repeat.positives &&
+        baseline_repeat.actual+baseline_repeat.proven==checked_repeat.actual+checked_repeat.proven &&
+        checked_repeat.actual==checked_repeat.positives,"repeat census changed checked outcomes");
+    require(baseline.positives==checked.positives && baseline.actual+baseline.proven==checked.actual+checked.proven &&
+        checked.actual==checked.positives && checked.proven>baseline.proven && !persisted->writes,
+        "checked census changed positive outcomes or failed to prove all empty ranges");
+    const auto row=trial.next_alternate(0,fingerprint_base);
+    require(row && trial.key_census_miss(0,fingerprint_base,row->cursor)==true,
+        "exact census lost alternate suffix proof");
+    rejects([&]{(void)trial.key_census_miss(0,fingerprint_base+1,row->cursor);},"census accepted foreign cursor");
+    gate->refuse=true;
+    rejects([&]{(void)trial.find(0,fingerprint_base);},"census permitted unchecked positive payload");
+    gate->refuse=false;
+    const auto release_reads=persisted->read_calls;
+    require(trial.advance_key_census(grant-1)==Progress::refused && !trial.key_census_bytes() &&
+        !trial.key_census_miss(0,fingerprint_base+1) && persisted->read_calls==release_reads,
+        "reduced grant retained census or performed I/O");
+    std::cout<<"coherence_census unit="<<unit<<" legacy="<<legacy<<" fingerprints="<<fingerprint_count
+        <<" objects="<<grant<<" turns="<<turns<<" retained_bytes="<<retained
+        <<" build_reads="<<census_reads<<" build_bytes="<<census_bytes
+        <<" maximum_step_reads="<<maximum_step_reads<<" maximum_step_bytes="<<maximum_step_bytes
+        <<" baseline_reads="<<baseline.reads<<" baseline_bytes="<<baseline.bytes
+        <<" baseline_queries="<<baseline.actual<<" baseline_proven="<<baseline.proven
+        <<" census_reads="<<checked.reads<<" census_bytes="<<checked.bytes
+        <<" census_queries="<<checked.actual<<" census_proven="<<checked.proven
+        <<" baseline_repeat_bytes="<<baseline_repeat.bytes<<" census_repeat_bytes="<<checked_repeat.bytes
+        <<" baseline_repeat_queries="<<baseline_repeat.actual<<" census_repeat_queries="<<checked_repeat.actual
+        <<" checked_positives="<<checked.positives<<" exact=1\n";
+  }
+
+  if(fingerprint_count>4096 && !census) {
     auto target=ram(4096);
     const auto source=PagedObjectStoreSnapshot::open(persisted,limits);
     const auto packed=PagedObjectStoreWriter::rebuild(source,target,id(91),limits,{StoreCompressionMode::raw,1,false});
@@ -5614,6 +5736,15 @@ int main(int argc,char** argv){try{
     indexed_catalog_metadata_space_refusal();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-coherence-ranges") {
     indexed_catalog_sparse_range_reads();
+  } else if(argc==2 && std::string_view(argv[1])=="--indexed-coherence-census") {
+    for(const auto unit:{4096U,65536U})for(const bool legacy:{false,true})
+      indexed_catalog_sparse_range_reads(512,{64*1024*1024},legacy,true,unit);
+  } else if(argc==2 && std::string_view(argv[1])=="--profile-coherence-census") {
+    for(const auto unit:{4096U,65536U})for(const bool legacy:{false,true})
+      indexed_catalog_sparse_range_reads(4096,{64*1024*1024},legacy,true,unit);
+  } else if(argc==2 && std::string_view(argv[1])=="--profile-coherence-census-large") {
+    for(const auto unit:{4096U,65536U})for(const bool legacy:{false,true})
+      indexed_catalog_sparse_range_reads(16384,{256*1024*1024},legacy,true,unit);
   } else if(argc==2 && std::string_view(argv[1])=="--profile-coherence-ingestion") {
     indexed_catalog_sparse_range_reads(16384,{256*1024*1024});
   } else if(argc==2 && std::string_view(argv[1])=="--profile-coherence-ingestion-legacy") {

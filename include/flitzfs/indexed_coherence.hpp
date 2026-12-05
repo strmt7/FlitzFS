@@ -18,6 +18,10 @@ struct IndexedCoherencePosting {
   std::uint64_t projected_fingerprint=0;
 };
 
+// A partial scan is never a membership proof.
+enum class IndexedCoherenceCensusProgress {refused,building,ready};
+inline constexpr std::size_t kCoherenceMaxCensusIds=65536,kCoherenceCensusStepIds=256;
+
 struct IndexedCoherenceAlternate {
   std::uint64_t cursor=0;
   std::optional<OptimizationGroupFeature> representative;
@@ -43,6 +47,28 @@ class IndexedCoherenceSnapshot final {
   /// @throws std::invalid_argument If the band or applicable alternate cursor is invalid.
   bool cached_miss(std::uint32_t band,std::uint64_t fingerprint,
       std::optional<std::uint64_t> alternate_after=std::nullopt) const;
+  /// Advance the optional exact ID census on this immutable catalog only.
+  /// @param[in] maximum_ids Maximum retained ID count; zero discards all census work.
+  /// @param[in] step_ids Maximum IDs enumerated in this call (1..kCoherenceCensusStepIds).
+  /// @return Refused if the catalog exceeds the grant, building until the
+  /// complete checked enumeration is available, or ready after completion.
+  /// @throws std::invalid_argument If step_ids is outside the supported bound.
+  /// @throws std::exception On failed metadata validation or allocation; no partial proof survives.
+  IndexedCoherenceCensusProgress advance_key_census(std::size_t maximum_ids,
+      std::size_t step_ids=kCoherenceCensusStepIds);
+  /// @return Retained ID allocation in bytes, including an incomplete census.
+  std::size_t key_census_bytes() const noexcept {return census_ids_.capacity()*sizeof(std::uint64_t);}
+  /// Release the optional census (no provider I/O).
+  void discard_key_census() noexcept;
+  /// Test an exact primary ID or alternate suffix range, never a posting's value.
+  /// @param[in] band Catalog band.
+  /// @param[in] fingerprint Full key within that band.
+  /// @param[in] alternate_after Empty for primary, zero or returned cursor for alternate.
+  /// @return No result until complete, true for proven absence, false if a
+  /// matching ID or range exists and the ordinary checked posting query is required.
+  /// @throws std::invalid_argument If the band or applicable alternate cursor is invalid.
+  std::optional<bool> key_census_miss(std::uint32_t band,std::uint64_t fingerprint,
+      std::optional<std::uint64_t> alternate_after=std::nullopt) const;
   bool has_projected_keys() const noexcept {return band_schema_>=2;}
   bool has_modular_keys() const noexcept {return band_schema_>=3;}
   bool has_alternates() const noexcept {return schema_>=4;}
@@ -57,6 +83,8 @@ class IndexedCoherenceSnapshot final {
   PagedObjectStoreSnapshot store_;
   StoreIdentity volume_,image_,backing_;
   std::uint8_t schema_=1,band_schema_=1;
+  std::vector<std::uint64_t> census_ids_;
+  std::size_t census_filled_=0;
 };
 
 class IndexedCoherenceWriter final {

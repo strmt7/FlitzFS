@@ -288,19 +288,72 @@ std::optional<IndexedCoherenceAlternate> IndexedCoherenceSnapshot::next_alternat
   if(posting.band==band && fingerprint_of(posting)==fingerprint)result.representative=posting.representative;
   return result;
 }
-bool IndexedCoherenceSnapshot::cached_miss(std::uint32_t band,std::uint64_t fingerprint,
-    std::optional<std::uint64_t> alternate_after) const {
+namespace {
+// Both proof routes use exactly the same checked primary or alternate range.
+std::optional<std::pair<std::uint64_t,std::uint64_t>> query_range(std::uint32_t band,
+    std::uint64_t fingerprint,std::optional<std::uint64_t> alternate_after,
+    std::uint8_t band_schema,bool has_alternates) {
   if(band>=kCoherenceBandCount)throw std::invalid_argument("coherence catalog band");
-  if(!fingerprint || posting_schema(band)>band_schema_)return true;
+  if(!fingerprint || posting_schema(band)>band_schema)return {};
   if(!alternate_after) {
     const auto key=posting_key(band,fingerprint);
-    return store_.cached_range_empty(key-1,key);
+    return std::pair{key-1,key};
   }
-  if(!has_alternates())return true;
+  if(!has_alternates)return {};
   const auto prefix=alternate_prefix(band,fingerprint);
   const auto after=*alternate_after;
   if(after && (after&~slot_mask)!=prefix)throw std::invalid_argument("foreign coherence alternate cursor");
-  return store_.cached_range_empty(after?after:prefix-1,prefix|slot_mask);
+  return std::pair{after?after:prefix-1,prefix|slot_mask};
+}
+}
+bool IndexedCoherenceSnapshot::cached_miss(std::uint32_t band,std::uint64_t fingerprint,
+    std::optional<std::uint64_t> alternate_after) const {
+  const auto range=query_range(band,fingerprint,alternate_after,band_schema_,has_alternates());
+  return !range || store_.cached_range_empty(range->first,range->second);
+}
+void IndexedCoherenceSnapshot::discard_key_census() noexcept {
+  std::vector<std::uint64_t>().swap(census_ids_);
+  census_filled_=0;
+}
+IndexedCoherenceCensusProgress IndexedCoherenceSnapshot::advance_key_census(std::size_t maximum_ids,std::size_t step_ids) {
+  using Progress=IndexedCoherenceCensusProgress;
+  if(!step_ids || step_ids>kCoherenceCensusStepIds)throw std::invalid_argument("coherence census step budget");
+  const auto objects=info().objects;
+  if(!objects || objects>(std::min)(maximum_ids,kCoherenceMaxCensusIds) || census_ids_.capacity()>maximum_ids) {
+    discard_key_census();
+    return Progress::refused;
+  }
+  try {
+    if(census_ids_.empty()) {
+      census_ids_.resize(static_cast<std::size_t>(objects));
+      if(census_ids_.capacity()>maximum_ids) {
+        discard_key_census();
+        return Progress::refused;
+      }
+    }
+    if(census_filled_==census_ids_.size())return Progress::ready;
+    auto output=std::span(census_ids_).subspan(census_filled_);
+    output=output.first((std::min)(step_ids,output.size()));
+    auto after=census_filled_?census_ids_[census_filled_-1]:0;
+    if(store_.checked_ids_after(after,output)!=output.size())throw std::runtime_error("incomplete coherence ID census");
+    for(const auto key:output) {
+      if(key<=after)throw std::runtime_error("unordered coherence ID census");
+      after=key;
+    }
+    census_filled_+=output.size();
+    return census_filled_==census_ids_.size()?Progress::ready:Progress::building;
+  }catch(...) {
+    discard_key_census();
+    throw;
+  }
+}
+std::optional<bool> IndexedCoherenceSnapshot::key_census_miss(std::uint32_t band,std::uint64_t fingerprint,
+    std::optional<std::uint64_t> alternate_after) const {
+  const auto range=query_range(band,fingerprint,alternate_after,band_schema_,has_alternates());
+  if(census_ids_.empty() || census_filled_!=census_ids_.size())return {};
+  if(!range)return true;
+  const auto next=std::ranges::upper_bound(census_ids_,range->first);
+  return next==census_ids_.end() || *next>range->second;
 }
 
 IndexedCoherenceWriter::IndexedCoherenceWriter(

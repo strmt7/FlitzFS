@@ -1835,6 +1835,13 @@ for the full product criteria.
 | [Receipt replay evaluator](../../tools/dev/evaluate_catalog_receipts.py) | `f1b154ba3ea79fbf77d852e3b66ae596a410619c` | 1–108 | Reconcile all checked query outcomes, exact non-duty categories and immutable repeated results; check monotonic bounded shadow counts and report segmented matched totals. |
 | [Checked receipt evaluator controls](../../tools/dev/test_evaluate_catalog_receipts.py) | `195a7564ca7452f85c13821bcfc578424038cf10` | 1–36 | Reject lost query or nomination, missing capacity, out-of-range or nonmonotonic shadow results and mismatched receipts. |
 
+| [Bounded exact census regression](../../CMakeLists.txt) | `30a9370e07d6f63db6d4db709958675b1b0fae14` | 1–1,566 | Register a single small four-geometry census control; leave existing range and scale profiles unchanged. |
+| [Exact catalog census interface](../../include/flitzfs/indexed_coherence.hpp) | `4ad0766c0f1d149365feec4a8bd2b4f5c2c7107e` | 1–160 | Document bounded whole-ID grant, per-step enumeration, complete-only proof, retained allocation and explicit discard; no automatic use. |
+| [Private checked ID pagination](../../include/flitzfs/paged_store.hpp) | `a33e461209caaa9fc3cadc691d10091ad8838490` | 1–615 | Expose bounded metadata-only object ID enumeration solely to the existing catalog friend. |
+| [Complete checked sorted ID proof](../../src/indexed_coherence.cpp) | `e54d8e3b4132230d5a7b9864851f7f512a0aac7a` | 1–444 | Unify the exact primary/alternate range geometry, validate complete ordered scan and grant, discard on failure, return only absence proof from the full immutable census. |
+| [Checked metadata ID walk](../../src/paged_store.cpp) | `b55796ad227d62c272fb0a503a8470986abbf5f1` | 1–4,074 | Enumerate at most the output span via the existing immutable checked metadata walk, with no record payload reads or extra result inventory. |
+| [Exact range census and scale controls](../../tests/test_native_group_maintenance.cpp) | `0607f913eaca57260fe7710fe81655fdd8c1b448` | 1–5,975 | Run checked positive, absent, suffix, old/new generation, partial, memory refusal and read-failure controls; compare first and repeated actual read traffic over all three scales and both geometries. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

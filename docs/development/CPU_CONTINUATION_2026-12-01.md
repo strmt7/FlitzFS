@@ -1192,18 +1192,29 @@ Before enabling automatic retirement, implement these steps.
     modular controls account for 1/0/1 nominations and 1/0/0
     published groups.
     [Checked receipt proof](../evidence/cloud-catalog-receipt-shadow-2026-12-05.json)
-    Next price a checked sorted object-ID census against the
-    existing four-leaf index cache, not a full receipt cache:
-    (1) enumerate an admitted immutable snapshot by bounded ID
-    pages, verify exact count, order and binding before any use;
-    (2) compare primary and alternate empty-range decisions to
-    actual checked queries, including positive and stale controls;
-    (3) record peak scratch, retained bytes, construction I/O and
-    repeated-window break-even; (4) only then test an opt-in
-    budgeted admission policy, preserving checked positive payloads,
-    ordinary fallback, independent verification and eager default.
-    Large or changed catalogs must fall back, not silently truncate
-    or reuse partial membership. No quality or format compromise.
+    The exact census primitive now enumerates checked object IDs
+    in bounded steps, retaining only a sorted 8-byte ID array,
+    with no proof until the complete expected count is verified.
+    Twelve isolated catalog controls cover 641/5,121/20,481
+    objects, both failure units and both legacy/current page widths.
+    Including first construction, read traffic is 59.6–66.6%
+    smaller than ordinary cached pages on these exact queries.
+    Each pass retains 104,960 checked positives across the matrix;
+    a shrunken grant, read refusal or partial scan supplies no proof.
+    [Exact key census proof](../evidence/cloud-catalog-key-census-2026-12-05.json)
+    Next, test a CPU-controller opt-in census policy in matched
+    owner histories: (1) charge full retained ID allocation and
+    checked metadata scratch within the admitted memory grant;
+    (2) schedule no more than one bounded census step per fresh
+    idle opportunity, respecting existing foreground and duty
+    gates; (3) discard on insufficient memory, cancellation,
+    controller retirement or replacement of the catalog; (4) retain
+    actual checked positive payload reads, normal fallback and live
+    candidate verification; (5) measure construction, lookup,
+    publication, sampling, I/O and complete size in all 36 high-credit
+    histories, plus late positive and stale nomination controls.
+    Compare short/repeated/continuous owners before considering any
+    default. No format or quality compromise.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
