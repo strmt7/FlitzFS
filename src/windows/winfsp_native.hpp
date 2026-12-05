@@ -156,9 +156,15 @@ class WinFspNativeWritable final {
       std::shared_ptr<StoreByteIo> head,StoreIdentity volume_identity,std::uint64_t expected_epoch,
       const NativeVolumeImageResolver&,StoreCompressionOptions foreground={},
       std::shared_ptr<StoreByteIo> advice={},std::uint64_t expected_advice_sequence=0);
-  // Reopen a privately owned memory backing after every previous callback joined.
+  /// Reopen privately owned memory backing after every previous callback joined.
+  /// @param[in,out] backing The retained qualified allocation owner.
+  /// @param[in] kind The expected selected image kind.
+  /// @param[in] foreground Compression policy for new ordinary writes.
+  /// @param[in] group_policy CPU maintenance policy for the successor owner.
+  /// @return The rebound writable SDK adapter; no previous controller is retained.
   static std::unique_ptr<WinFspNativeWritable> resume_memory_volume(
-      MemoryVolumeBacking&,NativeImageKind,StoreCompressionOptions foreground={});
+      MemoryVolumeBacking& backing,NativeImageKind kind,StoreCompressionOptions foreground={},
+      NativeMaintenancePolicy group_policy={});
   // Trusted low-priority controller opportunity, not a filesystem callback.
   // Try-lock/refuse foreground or deferred publication before backing access.
   // The owner may continue only the preparation kind offered by the preceding step.

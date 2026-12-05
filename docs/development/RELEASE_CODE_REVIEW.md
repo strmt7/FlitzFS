@@ -1871,6 +1871,11 @@ for the full product criteria.
 | [Explicit prefix frame settings](../../src/store_codec.cpp) | `f8b768fc5842948a10bd26271363cfdefe4237cb` | 1–614 | Reuse the unchanged allocator, force single-thread and explicit content-size settings; original production outputs remain exact. No modified decoder or format. |
 | [Frozen prefix portfolio and strong comparator](../../tests/test_store_codec.cpp) | `af1bb8c8aa4ba4f51a01f4ccdc6fa70c2012002c` | 1–572 | Independently decode current and candidate frames, count actual bounded workspace, reject duplicate pairs from group-size modeling and price all group counts using the existing mirrored estimator. No expensive alternative added to production. |
 
+| [Successor policy contract](../../src/windows/winfsp_native.hpp) | `a8a993df79a7da477e1902dba5d10da9b6bfa23c` | 1–300 | Explicit optional CPU policy on retired memory reopen, default unchanged; document owner and selected image input. |
+| [Successor policy forwarding](../../src/windows/winfsp_native.cpp) | `38897806686567611e9256dbfc2cb567820a3acd` | 1–2,329 | Forward the exact caller policy into the existing grouped adapter factory before rebinding memory ownership; no new worker, data authority or cache persistence. |
+| [Owned memory census callback comparison](../../tests/test_winfsp_controller.cpp) | `2f8c732d48e490fd695d8b7a13d7d9609738fc6d` | 1–6,704 | Seed and retire one callback owner, reopen explicit/default policy, compare checked positive results and actual empty reduction; independent selected-head verification of every file. Windows execution pending. |
+| [Separate Windows native regression](../../CMakeLists.txt) | `acc2167964d0b1b9b8dc1dc32471602e112fbd9d` | 1–1,571 | Register the independent driver-free callback test with a finite timeout; no changes to other lanes. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

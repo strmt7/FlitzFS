@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Explicit CPU group policy passthrough on qualified indexed-memory reopen. New driver-free SDK callback regression registered; exact hosted execution pending, no installed or release claim.",
+  "source_commit": "cb727036eb1f33d884e065a13e9892fdabd7b35e",
+  "source_tree": "e2f86b31dab8a3e3ae97a7b90724b4feaf439ee2",
+  "changed_source_blobs": {
+    "CMakeLists.txt": "acc2167964d0b1b9b8dc1dc32471602e112fbd9d",
+    "src/windows/winfsp_native.cpp": "38897806686567611e9256dbfc2cb567820a3acd",
+    "src/windows/winfsp_native.hpp": "a8a993df79a7da477e1902dba5d10da9b6bfa23c",
+    "tests/test_winfsp_controller.cpp": "2f8c732d48e490fd695d8b7a13d7d9609738fc6d"
+  },
+  "method": {
+    "policy": "Default seed owner; retire and reopen same memory backing with default or explicit census maximum IDs and demand threshold 2. Read every original, related, unrelated and funding callback file after retirement through independent selected-head CPU view.",
+    "fixture": "Two initial distinct 64 KiB files, eight deterministic seed noise extents and three 3 MiB funding inputs; eight late unrelated extents and one calibrated related extent. Same compact/inline native layout and raw ordinary encoding. Idle observations are fixed model inputs; actual memory backing must qualify separately.",
+    "ctest": "bounded_winfsp_indexed_memory_census",
+    "command": "flitzfs_winfsp_controller_tests --indexed-memory-census",
+    "expected": "Exact positive/nominations/group saving and full file equality; strict reduction of actual empty reads and real completed census. No installed mount or hardware measurement."
+  },
+  "portable_model": {
+    "scope": "Separately compiled Linux RAM-provider preflight of matching compact layout, Windows-global disposition, lazy catalog storage and exact successor policy; no Windows SDK callbacks or actual locked memory in this preflight.",
+    "source_sha256": "4394e7f9ff8665a2a30762ffc9707162b1fcf6e86a9ea6eaf9c85df75a034d94",
+    "binary_sha256": "426ac8078e3b20b863412b6ff944d8dbfb5ed60d9bae63753e59354304d8b4d1",
+    "log_sha256": "009f96555cf350948feb28ef9c8e86ea8927eadc5ed3a774d9ba34df3eac9eff",
+    "ordinary": {
+      "queries": 93,
+      "positive": 64,
+      "empty": 29,
+      "nominations": 1,
+      "steps": 0,
+      "census_misses": 0,
+      "groups": 1,
+      "minimum_compacted_bytes_saved": 122880
+    },
+    "selected": {
+      "queries": 66,
+      "positive": 64,
+      "empty": 2,
+      "nominations": 1,
+      "steps": 1,
+      "census_misses": 172,
+      "groups": 1,
+      "minimum_compacted_bytes_saved": 122880
+    },
+    "seed_catalog_bytes": 163840,
+    "preflight_adjustments": [
+      {
+        "result": "two funding inputs provided checkpoint but no lazily funded catalog",
+        "sha256": "7aceee323fb71fb0eabdfb406a8c4324b92c9f92683658317fc3c057beac2737"
+      },
+      {
+        "result": "three funding inputs funded catalog, sparse all-positive second phase correctly did not trigger census",
+        "sha256": "97ae63266be041fe8c9a221c0ddef0258ed18ada421ee5d3db544e495309a80d"
+      }
+    ]
+  },
+  "windows_syntax": {
+    "passed": 3,
+    "scope": "MinGW UCRT syntax and documentation, pinned SDK with syntax-only compatibility header. Not MSVC linking or callback execution.",
+    "logs": {
+      "test_winfsp_controller.cpp.syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "winfsp_native.cpp.syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "winfsp_memory_volume.cpp.syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "initial_failure": "Fixture attempted private inspection accessor; corrected to independent public head view and rechecked."
+  },
+  "prior_demand_source_hosted": {
+    "source": "5db140b39dbea31438c6a575d3cc8719f5b0d0eb",
+    "run": 47519736956,
+    "passed_jobs": 13,
+    "total_jobs": 13,
+    "windows_native_job": 145673161363
+  },
+  "hosted_exact": "pending",
+  "release": false
+}

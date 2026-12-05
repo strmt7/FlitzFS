@@ -4802,6 +4802,111 @@ void memory_coherence_lifecycle() {
   std::cout<<"memory_coherence_catalog locked_bytes="<<(catalog.resident-input_resident)
       <<" reclaimed_bytes="<<(obsolete.resident-reclaimed.resident)<<" reclamation_quanta="<<quanta<<'\n';
 }
+// Exercise the explicit policy on a new SDK callback owner of the same
+// qualified memory allocation. The captured idle/memory values are model
+// observations, not an installed-host performance measurement.
+void memory_catalog_census_callbacks() {
+  struct ReceiptCounts {std::uint64_t queries=0,positive=0,empty=0,nominations=0;bool valid=true;};
+  struct Result {NativeMaintenanceProgress progress;ReceiptCounts receipts;};
+  const auto measure=[](bool census) {
+    auto backing=MemoryVolumeBacking::create(true);
+    constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
+    const auto original=data(kNativeExtentBytes,19463),related=calibrated_extent(original,1);
+    const auto other=data(kNativeExtentBytes,9137);
+    const Bytes funding(3*kOptimizationGroupScanInputBytes/4);
+    NativeMaintenanceObservation observed{1,1000,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true};
+    const auto next=[&](WinFspNativeSession& session) {
+      ++observed.sequence;observed.captured_ms+=observed.cpu_window_ms;
+      const auto result=session.advance_background_maintenance(observed,observed.captured_ms);
+      require(result.progress.phase!=NativeMaintenancePhase::failed,"owned memory census callback maintenance failed");
+      return result;
+    };
+    const auto settle=[&](WinFspNativeSession& session) {
+      NativeMaintenanceProgress progress;
+      for(unsigned i=0;session.background_maintenance_pending() && i<2000;++i)progress=next(session).progress;
+      require(!session.background_maintenance_pending(),"owned memory census callback maintenance did not settle");
+      return progress;
+    };
+    {
+      Provider initial;Provider::active=&initial;
+      WinFspNativeSession session(WinFspNativeWritable::create_indexed_memory(backing,raw),initial.api());
+      require(session.start(plan())==STATUS_SUCCESS,"could not start census seed callback owner");
+      callback_file(initial,0,original);callback_file(initial,1,other);
+      callback_file(initial,2,funding);callback_file(initial,3,funding);callback_file(initial,4,funding);
+      for(unsigned i=0;i<8;++i)callback_file(initial,20+i,data(kNativeExtentBytes,7701+i));
+      const auto seeded=settle(session);
+      require(seeded.checkpoints_published==1 && seeded.coherence_catalog_bytes && !seeded.published_groups,
+          "callback seed did not publish the funded independent catalog");
+      for(unsigned i=0;i<8;++i)callback_file(initial,5+i,data(kNativeExtentBytes,4201+i));
+      callback_file(initial,13,related);
+      session.stop();
+      require(session.write_restart_ready() && !initial.fs.UserContext,"census seed owner did not retire");
+    }
+    backing.release_unselected_after_join();
+    NativeMaintenancePolicy policy;
+    if(census) {
+      policy.catalog_census_maximum_ids=kCoherenceMaxCensusIds;
+      policy.catalog_census_minimum_empty_per_step=2;
+    }
+    ReceiptCounts receipts;
+    const NativeCatalogQueryObserver observer{&receipts,[](void* context,const NativeCatalogQueryReceipt& receipt) noexcept {
+      auto& counts=*static_cast<ReceiptCounts*>(context);
+      ++counts.queries;
+      if(receipt.representative)++counts.positive;
+      else if(!receipt.alternate_cursor)++counts.empty;
+      if(receipt.nominated)++counts.nominations;
+      counts.valid=counts.valid && receipt.fingerprint && receipt.catalog_generation &&
+          (!receipt.nominated || receipt.representative);
+    }};
+    NativeMaintenanceProgress progress;
+    {
+      Provider successor;Provider::active=&successor;
+      WinFspNativeSession session(WinFspNativeWritable::resume_memory_volume(backing,NativeImageKind::indexed_paged,raw,policy),
+          successor.api());
+      require(session.start(plan())==STATUS_SUCCESS,"could not start census successor callback owner");
+      observed.physical_available=observed.physical_total/16+64*(33ULL*kNativeExtentBytes+16384);
+      observed.catalog_query_observer=&observer;
+      progress=settle(session);
+      require(receipts.valid && receipts.queries==progress.coherence_lookups &&
+          receipts.nominations==progress.coherence_matches && receipts.positive>=receipts.nominations &&
+          progress.published_groups==1 && progress.minimum_compacted_bytes_saved && !progress.coherence_failures,
+          "callback census lost an actual query, a checked nomination or the profitable group");
+      require(census?(progress.coherence_census_steps && progress.coherence_censuses_ready && progress.coherence_census_misses):
+          (!progress.coherence_census_steps && !progress.coherence_census_bytes && !progress.coherence_census_misses),
+          "successor did not retain the explicitly selected census policy");
+      session.stop();
+      require(session.write_restart_ready() && !successor.fs.UserContext,"census successor owner did not retire");
+    }
+    backing.release_unselected_after_join();
+    auto view=NativeVolumeHeadView::open(backing.head,backing.volume_identity,[&](const auto& identity) {
+      return identity==backing.image_identity?backing.image:nullptr;
+    });
+    const auto& fs=view.filesystem();fs.verify_all();
+    require(fs.shared_base_info().members==2 && fs.read("f0",0,original.size())==original &&
+        fs.read("f1",0,other.size())==other && fs.read("f13",0,related.size())==related &&
+        fs.read("f2",0,funding.size())==funding && fs.read("f3",0,funding.size())==funding &&
+        fs.read("f4",0,funding.size())==funding,
+        "independent memory head changed selected callback content");
+    for(unsigned i=0;i<8;++i) {
+      require(fs.read("f"+std::to_string(5+i),0,kNativeExtentBytes)==data(kNativeExtentBytes,4201+i) &&
+          fs.read("f"+std::to_string(20+i),0,kNativeExtentBytes)==data(kNativeExtentBytes,7701+i),
+          "independent memory head changed an unrelated callback file");
+    }
+    backing.domain->verify_resident();
+    std::cout<<"memory_catalog_census enabled="<<census<<" queries="<<receipts.queries<<" positive="<<receipts.positive
+        <<" empty="<<receipts.empty<<" nominations="<<receipts.nominations<<" steps="<<progress.coherence_census_steps
+        <<" misses="<<progress.coherence_census_misses<<" groups="<<progress.published_groups
+        <<" savings="<<progress.minimum_compacted_bytes_saved<<" cpu_verified=1\n";
+    return Result{progress,receipts};
+  };
+  const auto ordinary=measure(false),selected=measure(true);
+  require(ordinary.receipts.positive==selected.receipts.positive && ordinary.receipts.nominations==selected.receipts.nominations &&
+      ordinary.receipts.queries>selected.receipts.queries && ordinary.receipts.empty>selected.receipts.empty &&
+      ordinary.receipts.queries-selected.receipts.queries==ordinary.receipts.empty-selected.receipts.empty &&
+      selected.progress.coherence_census_misses>=ordinary.receipts.empty-selected.receipts.empty &&
+      ordinary.progress.minimum_compacted_bytes_saved==selected.progress.minimum_compacted_bytes_saved &&
+      MemoryVolumeDomain::cleanup_healthy(),"explicit callback census changed checked positive or selected quality");
+}
 void memory_hybrid_placement() {
   using Phase=NativeHybridBacking::BuildPhase;
   constexpr auto image_limit=8ULL<<20;
@@ -6462,6 +6567,7 @@ int main(int argc,char** argv){try {
       amd_write_interrupt || amd_write_arrival ||
       (argc==2 && (std::string_view(argv[1])=="--memory" || std::string_view(argv[1])=="--memory-handles" ||
       std::string_view(argv[1])=="--read-only-memory" || std::string_view(argv[1])=="--indexed-memory" ||
+      std::string_view(argv[1])=="--indexed-memory-census" ||
       std::string_view(argv[1])=="--live-indexed-grouping")))
     native_rng_initialization();
   // A long native PDH-only control initializes process-wide OS handles
@@ -6527,6 +6633,8 @@ int main(int argc,char** argv){try {
     const auto [before_fence,after_fence]=indexed_windows_reopen_profile();
     require(before_fence && after_fence && before_fence<=2*after_fence,
         "Windows reopen repeated the verified namespace traversal");
+  }else if(argc==2 && std::string_view(argv[1])=="--indexed-memory-census") {
+    memory_catalog_census_callbacks();
   }else if(indexed_startup) {
     (void)indexed_windows_reopen_profile();
   }else if(volume_file) {

@@ -618,8 +618,20 @@ Do not add those trials to the product. This small pairwise model is
 not a complete native filesystem image or runtime benchmark.
 [Bounded prefix portfolio evidence](../evidence/cloud-prefix-portfolio-2026-12-05.json)
 
-Next exercise the selected explicit census policy through the existing
-driver-free WinFsp memory owner and serialized CPU observations.
+The indexed-memory successor factory now accepts and forwards the
+same explicit CPU policy as creation. Otherwise the opt-in policy
+would be lost at precisely the owner boundary where the catalog is
+valuable. Its separate SDK callback regression creates a funded
+catalog, confirms retirement, reopens with default or threshold 2,
+and independently verifies all selected bytes after settlement.
+The matching portable compact-layout preflight preserved all 64
+positive query returns, one nomination and 122,880 bytes lower-bound
+group saving while reducing actual empty queries from 29 to 2.
+The 172 census proofs are not interchangeable with the 27 avoided
+actual empty queries because the census also replaces cache-only proofs.
+Exact hosted Windows callback qualification is pending; then
+exercise memory refusal while a storage operation takes precedence.
+[Successor policy and preflight](../evidence/cloud-memory-catalog-callback-policy-2026-12-05.json)
 For compression, shift attention from increasingly expensive text
 parsers toward a separate numerical/binary revision cohort and the
 existing reversible delta/plane methods, priced on complete group

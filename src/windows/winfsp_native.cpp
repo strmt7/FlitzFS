@@ -1545,7 +1545,7 @@ std::unique_ptr<WinFspNativeWritable> WinFspNativeWritable::resume_managed_retir
   return resume_managed_impl(std::move(head),volume,epoch,resolver,foreground,std::move(advice),advice_sequence,false);
 }
 std::unique_ptr<WinFspNativeWritable> WinFspNativeWritable::resume_memory_volume(
-    MemoryVolumeBacking& backing,NativeImageKind kind,StoreCompressionOptions foreground) {
+    MemoryVolumeBacking& backing,NativeImageKind kind,StoreCompressionOptions foreground,NativeMaintenancePolicy group_policy) {
   if(!backing.domain || !backing.head || !backing.image || !backing.advice ||
       !backing.domain->owns(*backing.head) || !backing.domain->owns_image(*backing.image) ||
       !backing.domain->owns(*backing.advice))
@@ -1555,7 +1555,7 @@ std::unique_ptr<WinFspNativeWritable> WinFspNativeWritable::resume_memory_volume
   const auto sequence=advice.code==OptimizationReadCode::available?advice.sequence:0;
   const NativeVolumeImageResolver resolve=[&](const auto& identity){return backing.resolve_image(identity);};
   auto adapter=resume_managed_impl(backing.head,backing.volume_identity,{},resolve,foreground,
-      sequence?backing.advice:nullptr,sequence,kind==NativeImageKind::indexed_paged,&backing);
+      sequence?backing.advice:nullptr,sequence,kind==NativeImageKind::indexed_paged,&backing,group_policy);
   if(kind==NativeImageKind::indexed_paged)adapter->configure_memory_maintenance(backing);
   return adapter;
 }

@@ -1271,6 +1271,16 @@ Before enabling automatic retirement, implement these steps.
     strong independent baseline and move to the separate binary/
     numerical cohort before any new compression policy.
     [Prefix portfolio result](../evidence/cloud-prefix-portfolio-2026-12-05.json)
+    The indexed memory reopen factory now forwards explicit CPU
+    group policy, preserving existing default behavior. A driver-free
+    paired SDK callback test is registered; its portable compact
+    layout preflight preserves 64 checked positive returns and the
+    same 122,880-byte lower-bound group saving while reducing actual
+    empty returns from 29 to 2. Await the exact hosted callback run,
+    then test optional census retirement when an outer storage
+    admission refuses memory. The earlier demand-policy source
+    passed all 13 hosted jobs (run 47519736956).
+    [Memory successor policy evidence](../evidence/cloud-memory-catalog-callback-policy-2026-12-05.json)
     Keep the mounted default off and owner-device gates open.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
