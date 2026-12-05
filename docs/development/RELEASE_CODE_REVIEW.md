@@ -1762,6 +1762,10 @@ for the full product criteria.
 | [Disposable fixture regression](../../tools/dev/test_run_packed_inode_compatibility.py) | `d4a8e00418c01a3355a25351f72765763f6938b6` | 1–57 | Check refusal before creation, retained partial output and original timeout, and model-cap overflow. |
 | [Hosted historical CPU workflow](../../.github/workflows/historical-cpu-compatibility.yml) | `26ad979d48132e145a355e1b104413af4ab75322` | 1–96 | Pin the earlier source, stage CMake, supervise both serial builds, and retain exact source and compatibility receipts without a driver. |
 
+| [Actual junction retirement](../../tests/windows_volume_attachment_tests.cpp) | `906388b558768de63d19477a2385d57ae1258317` | 1–906 | Reuse fixture handle ownership, require the genuine mount-point tag and exact Win32 payload at a fresh path; preserve old directory witness and gate actual mount to the isolated lane. |
+| [Mounted attachment build profile](../../tools/ci/build_windows_native.ps1) | `91eb540ec207960060ec7b494024e53e69aa599e` | 1–102 | Admit the app attachment probe only within the existing mounted CPU configuration and build both targets serially. |
+| [Actual application attachment qualification](../../.github/workflows/ci.yml) | `a871afd18f02ecf19c32cfb53bef0d260eff1333` | 1–730 | Run the optional mounted test only after disposable WinFsp provisioning and existing mounted profiles; retain the bounded supervisor output and receipt. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

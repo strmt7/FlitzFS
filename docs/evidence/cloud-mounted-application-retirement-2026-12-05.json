@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Explicit actual WinFsp mount retirement test, disposable hosted Windows only, memory backing; no owner-device install or mounted-client release qualification.",
+  "source_parent": "60697545bb770bb8e83c9c2cf4ef67f7e592ce2f",
+  "source_tree": "ce2a9e28d7095e6ce5f6a9c714245681b5ef14e8",
+  "changed_blobs": {
+    "tests/windows_volume_attachment_tests.cpp": "906388b558768de63d19477a2385d57ae1258317",
+    "tools/ci/build_windows_native.ps1": "91eb540ec207960060ec7b494024e53e69aa599e",
+    ".github/workflows/ci.yml": "a871afd18f02ecf19c32cfb53bef0d260eff1333"
+  },
+  "source_routing": {
+    "commit": "2b5666896cdb0e01537cab79eb9ed385d1a680a4",
+    "run": 47495194213,
+    "artifact": 15922056840,
+    "archive_sha256": "ba8582b1f419c8f40989116ff321d54d3fa53a95f406daa449bbea3cd8f97a60",
+    "source_inventory_sha256": "7899a633e2157107ecb656558ae4a56b5d81d0bcf0ca74cd5882cac9142ba9e7",
+    "matched_files": 31,
+    "searches": [
+      {
+        "query": "Windows WinFsp native image read-only projection callback mount session persistent inode and source lifetime",
+        "receipt_sha256": "f868403de25fe2031ef309e252dcd733f1ce0a28a493a235c0c3c6e91ed23ef1",
+        "native_response_sha256": "121bb671321fbefacc68bf059b0f50a040657939cbb362f0768d037583dfdad4",
+        "confirmed_hits": [
+          "src/windows/winfsp_native.hpp:275-291",
+          "src/windows/winfsp_session.hpp:62-70"
+        ]
+      }
+    ]
+  },
+  "publisher_source": {
+    "url": "https://raw.githubusercontent.com/winfsp/winfsp/ada6de157df4fa99f5a866b6ac7af66918d6d838/src/dll/mount.c",
+    "status": 200,
+    "sha256": "93adb064e13aefc756052c5972e8869249da43d00f7925e64c3838cb27668979",
+    "matches_prior_capture": "docs/evidence/cloud-windows-mount-retirement-2026-12-01.json",
+    "relevant_lines": "504\u2013510 exclusive share-delete mount directory creation; 533 mount-point tag; 557 set reparse point; 582 close delete-on-close handle"
+  },
+  "windows_frontend": {
+    "memory_only_syntax_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "file_backing_variant_syntax_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "initial_vendor_documentation_diagnostics_sha256": "1c7a20afc9be68a0389f2b5c51596df9c1cd8935d880c8f4fe37fd34f6f46052",
+    "compiler": "LLVM-MinGW 2026-12-02 x86_64 UCRT; publisher-pinned SDK headers as system include; repository documentation warnings are errors",
+    "passed": 2,
+    "workflow_yaml_parsed": true
+  },
+  "test_contract": [
+    "Actual app controller attaches a memory-backed indexed volume at a uniquely owned directory and acknowledges an exclusive Win32 file write and flush.",
+    "Open the existing host junction with OPEN_REPARSE_POINT, backup semantics and share-delete, confirm its mount-point tag before detach.",
+    "Observe retired owner with absent path or delete-pending path; retain the blocked owner and disallow discard and remount while the held path remains.",
+    "Close the junction observer, require original leaf absence before completing detach, remount at a new path and read back the acknowledged bytes.",
+    "Retire the second unobserved mount, explicitly discard the volume and confirm controller and process-tree retirement."
+  ],
+  "hosted_status": "pending exact published source"
+}

@@ -445,9 +445,9 @@ jobs:
           ref: aa4647fad575d01a874aaaadcdbe8e6a40e072f5 # v1.11.1
           path: .ci-deps/lz4
           persist-credentials: false
-      - name: Build synthetic mount probe
+      - name: Build synthetic mount and application attachment probes
         shell: pwsh
-        run: ./tools/ci/build_windows_native.ps1 -BuildMountProbe
+        run: ./tools/ci/build_windows_native.ps1 -BuildMountProbe -BuildAttachmentProbe
       - name: Provision driver on this disposable hosted VM only
         shell: pwsh
         run: ./tools/ci/provision_disposable_winfsp.ps1
@@ -511,6 +511,25 @@ jobs:
               } finally { $process.Dispose() }
             }
           }
+
+      - name: Exercise actual application mount junction retirement
+        shell: pwsh
+        env:
+          FLITZFS_ALLOW_DISPOSABLE_WRITE: '1'
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP ('flitzfs-mounted-attachment-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $binary = (Resolve-Path './build-native/Release/flitzfs_volume_attachment_tests.exe').Path
+          python tools/dev/windows_run.py --output-root $root --timeout 90 --cpu-percent 20 --processes 2 -- $binary --disposable-mounted-retirement
+          if ($LASTEXITCODE) { throw 'Mounted application retirement probe failed' }
+      - name: Retain mounted application retirement receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mounted-attachment-${{ github.sha }}
+          path: ${{ runner.temp }}/flitzfs-mounted-attachment-*/**
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Reconcile all source-bound Windows space observations
         run: python tools/ci/verify_windows_space_reports.py --hosted

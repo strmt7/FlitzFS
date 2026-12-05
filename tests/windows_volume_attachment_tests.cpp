@@ -24,19 +24,21 @@ void require(bool condition,const char* message) {
   if(!condition)throw std::runtime_error(message);
 }
 
+struct FixtureHandle {
+  explicit FixtureHandle(HANDLE opened=INVALID_HANDLE_VALUE):value(opened){}
+  FixtureHandle(const FixtureHandle&)=delete;
+  FixtureHandle& operator=(const FixtureHandle&)=delete;
+  ~FixtureHandle(){if(value!=INVALID_HANDLE_VALUE)CloseHandle(value);}
+  bool close() noexcept {
+    if(value==INVALID_HANDLE_VALUE || !CloseHandle(value))return false;
+    value=INVALID_HANDLE_VALUE;
+    return true;
+  }
+  HANDLE value;
+};
+
 class RetirementDirectory {
-  struct Handle {
-    explicit Handle(HANDLE opened=INVALID_HANDLE_VALUE):value(opened){}
-    Handle(const Handle&)=delete;
-    Handle& operator=(const Handle&)=delete;
-    ~Handle(){if(value!=INVALID_HANDLE_VALUE)CloseHandle(value);}
-    bool close() noexcept {
-      if(value==INVALID_HANDLE_VALUE || !CloseHandle(value))return false;
-      value=INVALID_HANDLE_VALUE;
-      return true;
-    }
-    HANDLE value;
-  };
+  using Handle=FixtureHandle;
  public:
   explicit RetirementDirectory(std::filesystem::path path):path_(std::move(path)),
       parents_(pin_volume_path_parents(path_.native())) {
@@ -284,6 +286,100 @@ VolumeControllerView await(VolumeController& controller,Predicate predicate) {
           std::to_string(static_cast<int>(view.attachment.state))+". "+view.message);
     Sleep(5);
   }
+}
+
+
+// Open the host junction itself, not the contents of the mounted filesystem.
+// Keep a real share-delete observer through an ordinary application detach.
+void mounted_retirement() {
+  const auto environment=[](const wchar_t* name,std::wstring_view expected) {
+    wchar_t value[16]{};
+    const auto length=GetEnvironmentVariableW(name,value,static_cast<DWORD>(std::size(value)));
+    return length && length<std::size(value) && std::wstring_view(value,length)==expected;
+  };
+  require(environment(L"GITHUB_ACTIONS",L"true") && environment(L"FLITZFS_ALLOW_DISPOSABLE_WRITE",L"1"),
+      "Actual attachment retirement requires the isolated mounted CI lane");
+  Window window;
+  VolumeController controller(window.handle,make_winfsp_memory_attachment(load_volume_app_winfsp));
+  const auto submit=[&](VolumeCommandKind kind) {
+    require(controller.submit({kind,{},{}}),"Mounted attachment command was refused");
+  };
+  const auto state=[&](VolumeAttachmentState expected) {
+    return await(controller,[&](const auto& view){return view.idle() && view.attachment.state==expected;});
+  };
+  const auto lookup=[](const std::wstring& path) {
+    return GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES?GetLastError():ERROR_SUCCESS;
+  };
+  const auto exact_file=[&](const std::wstring& mount,bool create) {
+    const auto path=mount+std::wstring(test_name);
+    FixtureHandle file(CreateFileW(path.c_str(),create?GENERIC_READ|GENERIC_WRITE:GENERIC_READ,
+        FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,create?CREATE_NEW:OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL,nullptr));
+    require(file.value!=INVALID_HANDLE_VALUE,"Mounted attachment could not open the generated file");
+    if(create) {
+      DWORD written=0;
+      require(WriteFile(file.value,contents.data(),static_cast<DWORD>(contents.size()),&written,nullptr) &&
+          written==contents.size() && FlushFileBuffers(file.value),"Mounted attachment write or flush failed");
+    } else {
+      LARGE_INTEGER size{};
+      std::string result(contents.size(),'\0');
+      DWORD read=0;
+      require(GetFileSizeEx(file.value,&size) && size.QuadPart==static_cast<LONGLONG>(contents.size()) &&
+          ReadFile(file.value,result.data(),static_cast<DWORD>(result.size()),&read,nullptr) &&
+          read==result.size() && result==contents,"Mounted remount did not return the acknowledged bytes");
+    }
+    require(file.close(),"Mounted data handle did not close");
+  };
+  submit(VolumeCommandKind::attach);
+  const auto first=state(VolumeAttachmentState::attached).attachment.location;
+  require(!first.empty(),"Actual attachment did not publish a directory mount");
+  exact_file(first,true);
+  FixtureHandle observer(CreateFileW(first.c_str(),FILE_READ_ATTRIBUTES,
+      FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,
+      FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
+  require(observer.value!=INVALID_HANDLE_VALUE,"Cannot open the actual mount junction observer");
+  FILE_ATTRIBUTE_TAG_INFO tag{};
+  const auto tagged=GetFileInformationByHandleEx(observer.value,FileAttributeTagInfo,&tag,sizeof(tag));
+  const auto tag_error=tagged?ERROR_SUCCESS:GetLastError();
+  std::cout<<"mounted_attachment_junction tag="<<tag.ReparseTag<<" attributes="<<tag.FileAttributes
+      <<" query_error="<<tag_error<<std::endl;
+  require(tagged && (tag.FileAttributes&FILE_ATTRIBUTE_REPARSE_POINT) && tag.ReparseTag==IO_REPARSE_TAG_MOUNT_POINT,
+      "Mount observer did not open an actual host junction");
+  submit(VolumeCommandKind::detach);
+  const auto retired=await(controller,[](const auto& view){return view.idle() &&
+      (view.attachment.state==VolumeAttachmentState::blocked || view.attachment.state==VolumeAttachmentState::detached);});
+  const auto held_error=lookup(first);
+  const auto blocked=retired.attachment.state==VolumeAttachmentState::blocked;
+  std::cout<<"mounted_attachment_held lookup="<<held_error<<" blocked="<<blocked
+      <<" recheck_available="<<retired.attachment.mount_path_check_available<<std::endl;
+  require(retired.has_volume(),"Actual detach dropped the retained volume");
+  if(blocked) {
+    require(held_error==ERROR_ACCESS_DENIED && retired.attachment.mount_path_check_available &&
+        !controller.submit({VolumeCommandKind::attach,{},{}}) && !controller.submit({VolumeCommandKind::discard,{},{}}) &&
+        !controller.stop(false) && !controller.stop(true),"Actual pending junction allowed the owner to change");
+    submit(VolumeCommandKind::detach);
+    require(state(VolumeAttachmentState::blocked).attachment.mount_path_check_available,
+        "Actual recheck lost the retained owner while the junction handle was open");
+  } else require(held_error==ERROR_FILE_NOT_FOUND,"Detach completed while the original mount path was not absent");
+  require(observer.close(),"Actual junction observer did not close");
+  const auto deadline=GetTickCount64()+2000;
+  while(lookup(first)!=ERROR_FILE_NOT_FOUND && GetTickCount64()<deadline)Sleep(5);
+  require(lookup(first)==ERROR_FILE_NOT_FOUND,"Original mount path did not retire after releasing the observer");
+  if(blocked)submit(VolumeCommandKind::detach);
+  require(state(VolumeAttachmentState::detached).has_volume(),"Actual recheck dropped the retained volume");
+  submit(VolumeCommandKind::attach);
+  const auto second=state(VolumeAttachmentState::attached).attachment.location;
+  require(!second.empty() && second!=first,"Actual remount reused the original path");
+  exact_file(second,false);
+  submit(VolumeCommandKind::detach);
+  require(state(VolumeAttachmentState::detached).has_volume() && lookup(second)==ERROR_FILE_NOT_FOUND,
+      "Unobserved actual mount did not retire cleanly");
+  submit(VolumeCommandKind::discard);
+  require(!state(VolumeAttachmentState::empty).has_volume() && controller.stop(false),"Actual attachment did not discard and stop");
+  await(controller,[](const auto& view){return view.stopped;});
+  require(MemoryVolumeDomain::cleanup_healthy(),"Actual attachment backing cleanup failed");
+  std::cout<<"mounted_attachment_retirement junction_tag="<<tag.ReparseTag<<" held_lookup="<<held_error
+      <<" recheck_required="<<blocked<<" fresh_target=1 exact_readback=1 both_paths_absent=1 owner_retired=1\n";
 }
 
 void lifecycle() {
@@ -794,6 +890,7 @@ int wmain(int argc,wchar_t** argv) {
       lifecycle();
     }
     else if(argc==2 && std::wstring_view(argv[1])==L"--memory-volume-file")file_lifecycle_in_memory();
+    else if(argc==2 && std::wstring_view(argv[1])==L"--disposable-mounted-retirement")mounted_retirement();
     else if(argc==3 && std::wstring_view(argv[1])==L"--mount-retirement-witness") {
       mount_retirement_witness(std::filesystem::path(argv[2]));
       check_detach_after_observer();

@@ -1,7 +1,7 @@
 # Input: staged SDK and pinned .ci-deps/zstd and .ci-deps/lz4 on Windows.
 # Output: native build; no downloads, driver installation or mount operations.
 [CmdletBinding()]
-param([switch]$BuildMountProbe, [switch]$BuildWriteProbe, [switch]$PortableCpu, [switch]$RamHostProbe, [switch]$VolumeApp, [switch]$FileBackedFixtures, [switch]$ExplorerApp)
+param([switch]$BuildMountProbe, [switch]$BuildAttachmentProbe, [switch]$BuildWriteProbe, [switch]$PortableCpu, [switch]$RamHostProbe, [switch]$VolumeApp, [switch]$FileBackedFixtures, [switch]$ExplorerApp)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
@@ -14,6 +14,7 @@ if (-not $taskSourceCommit) {
 }
 if ($taskSourceCommit -notmatch '^[0-9a-f]{40}$') { throw 'Exact source identity is required.' }
 if ($BuildMountProbe -and $BuildWriteProbe) { throw 'Select one isolated mount profile.' }
+if ($BuildAttachmentProbe -and (-not $BuildMountProbe -or $PortableCpu -or $ExplorerApp)) { throw 'Mounted attachment qualification requires the existing isolated native mount profile.' }
 if ($PortableCpu -and ($BuildMountProbe -or $BuildWriteProbe)) { throw 'Portable CPU qualification cannot build a mount probe.' }
 if ($VolumeApp -and (-not $PortableCpu -or $RamHostProbe)) { throw 'Volume app qualification requires a separate portable CPU profile.' }
 if ($RamHostProbe -and -not $PortableCpu) { throw 'RAM host probe requires portable CPU mode.' }
@@ -65,6 +66,7 @@ $buildDirectory = if ($ExplorerApp) { 'build-explorer' } elseif ($PortableCpu) {
 $rootOptions = @("-DFLITZFS_BUILD_VOLUME_APP=$(if ($VolumeApp) { 'ON' } else { 'OFF' })")
 $rootOptions += "-DFLITZFS_REGISTER_INTEGRATION_FIXTURES=$(if ($FileBackedFixtures) { 'ON' } else { 'OFF' })"
 if ($native -eq 'ON') { $rootOptions += "-DFLITZFS_WINFSP_SDK=$env:FLITZFS_WINFSP_SDK" }
+if ($BuildAttachmentProbe) { $rootOptions += @('-DFLITZFS_BUILD_TESTS=ON', '-DFLITZFS_BUILD_EXPLORER_APP=ON') }
 if ($ExplorerApp) {
     $rootOptions += @('-DFLITZFS_BUILD_TESTS=ON', '-DFLITZFS_BUILD_EXPLORER_APP=ON', '-DFLITZFS_EXPLORER_FILE_BACKING=ON')
     $rootOptions += "-DFLITZFS_VOLUME_BUNDLE_SOURCE_COMMIT=$taskSourceCommit"
@@ -87,7 +89,11 @@ if ($ExplorerApp) {
 } elseif ($RamHostProbe) {
     cmake --build $buildDirectory --config Release --target flitzfs_ram_host_probe flitzfs_gpu_ram_probe flitzfs_worker_exchange_tests --parallel 2 -- /nr:false
 } elseif ($BuildMountProbe) {
-    cmake --build $buildDirectory --config Release --target flitzfs_mount_probe --parallel 2 -- /nr:false
+    if ($BuildAttachmentProbe) {
+        cmake --build $buildDirectory --config Release --target flitzfs_mount_probe flitzfs_volume_attachment_tests --parallel 1 -- /nr:false
+    } else {
+        cmake --build $buildDirectory --config Release --target flitzfs_mount_probe --parallel 2 -- /nr:false
+    }
 } elseif ($BuildWriteProbe) {
     cmake --build $buildDirectory --config Release --target flitzfs_write_probe --parallel 2 -- /nr:false
 } else {

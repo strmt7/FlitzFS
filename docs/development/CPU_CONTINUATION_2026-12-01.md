@@ -1391,8 +1391,13 @@ Before enabling automatic retirement, implement these steps.
    observation after confirmed dispatcher and worker retirement. The
    driver-free fixture kept the volume retained for held and occupied
    paths, then reattached and recovered exact file bytes after absence.
-   The next check should use a real WinFsp mount junction.
-   [Hosted directory witness](../evidence/cloud-windows-mount-retirement-2026-12-01.json)
+   The new actual WinFsp junction check runs in the existing isolated
+   Windows mount job. It uses the application controller, an exclusive
+   Win32 write and flush, a share-delete observer on the underlying host
+   junction, explicit recheck, and an exact read after a fresh remount.
+   Both Windows frontend variants pass; the mounted result is pending.
+   [Hosted directory witness](../evidence/cloud-windows-mount-retirement-2026-12-01.json) ·
+   [Actual junction check](../evidence/cloud-mounted-application-retirement-2026-12-05.json)
 3. Exercise attach, collisions, recovery, detach, tray shutdown, reattach
    and cleanup through the installed helper and external Win32/Explorer
    clients. Include share modes, namespace operations, mapped and cached
