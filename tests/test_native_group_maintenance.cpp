@@ -14,6 +14,7 @@
 #include "native_fs_fixture.hpp"
 #include "native_corpus_fixture.hpp"
 #include "native_numeric_fixture.hpp"
+#include "native_read_trace_fixture.hpp"
 #include <bit>
 #include <charconv>
 #include <chrono>
@@ -1266,7 +1267,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
     NativeVolumeHeadLayout head_layout=NativeVolumeHeadLayout::legacy,
     PagedStoreBankLayout image_layout=PagedStoreBankLayout::shared,bool byte_planes=false,
     std::optional<NativeHybridControls> seal_controls={},bool fragment_nominations=false,
-    const native_fixture::NamedCorpusFixture* named=nullptr,std::uint32_t unit=4096,bool transforms=false,bool base_shadow=false,std::optional<bool> ordinal_policy={}) {
+    const native_fixture::NamedCorpusFixture* named=nullptr,std::uint32_t unit=4096,bool transforms=false,bool base_shadow=false,std::optional<bool> ordinal_policy={},bool read_traces=false) {
   if(!store_zstd_available())return 0;
   const StoreCompressionOptions policy{StoreCompressionMode::automatic,3,true,byte_planes};
   NativeMaintenancePolicy maintenance;
@@ -1337,6 +1338,10 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
     std::cout<<"cold_order arm="<<order<<" settled="<<bytes<<" selector="<<volume.head->extent()
         <<" source_read_bytes="<<source_reads<<" target_write_bytes="<<target->write_bytes
         <<" range_read_bytes="<<range_bytes<<" selected="<<selected<<" cpu_exact=1\n";
+    if(read_traces) {
+      require(selected,"read trace requires selected cold image");
+      profile_numerical_reads(*target,inputs,name,order,policy);
+    }
     if(selected)volume.image=std::move(target);
   };
 
@@ -1447,7 +1452,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
 // Fixed synthetic binary families, not a real model/tensor corpus. All
 // transforms are integer/byte operations so each host gets the same bytes.
 void profile_numeric_collective(std::string_view cohort,std::uint32_t unit,bool related,bool base_shadow=false,
-    std::optional<bool> ordinal_policy={}) {
+    std::optional<bool> ordinal_policy={},bool read_traces=false) {
   require(store_zstd_available() && (unit==4096 || unit==65536),"numeric profile needs pinned codecs and supported geometry");
   const bool training=cohort=="calibrated" || cohort=="sparse" || cohort=="quantized" || cohort=="mixed";
   require(training || ordinal_policy.has_value(),"held-out numerical profile requires an explicit policy");
@@ -1480,7 +1485,7 @@ void profile_numeric_collective(std::string_view cohort,std::uint32_t unit,bool 
     }
   }
   profile_similarity_packing(inputs,0,true,NativeIndexedDataLayout::inline_small_files,NativeVolumeHeadLayout::compact,
-      PagedStoreBankLayout::compact,true,{},true,nullptr,unit,true,base_shadow,ordinal_policy);
+      PagedStoreBankLayout::compact,true,{},true,nullptr,unit,true,base_shadow,ordinal_policy,read_traces);
 }
 
 void profile_named_collective(const std::filesystem::path& filename,std::uint32_t unit,std::optional<bool> ordinal_policy={}) {
@@ -6292,11 +6297,13 @@ int main(int argc,char** argv){try{
     indexed_pack_family_with_distinct_matches();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-ordinal-lanes") {
     indexed_ordinal_lane_admission();
-  } else if(argc==6 && std::string_view(argv[1])=="--profile-numeric-ordinal") {
+  } else if(argc==6 && (std::string_view(argv[1])=="--profile-numeric-ordinal" ||
+      std::string_view(argv[1])=="--profile-numeric-read-trace")) {
     const std::string_view unit=argv[3],relation=argv[4],policy=argv[5];
     require((unit=="4096" || unit=="65536") && (relation=="related" || relation=="unrelated") &&
         (policy=="default" || policy=="ordinal"),"ordinal numerical profile geometry/relation/policy");
-    profile_numeric_collective(argv[2],unit=="4096"?4096U:65536U,relation=="related",false,policy=="ordinal");
+    profile_numeric_collective(argv[2],unit=="4096"?4096U:65536U,relation=="related",false,policy=="ordinal",
+        std::string_view(argv[1])=="--profile-numeric-read-trace");
   } else if(argc==5 && std::string_view(argv[1])=="--profile-named-ordinal") {
     const std::string_view unit=argv[3],policy=argv[4];
     require((unit=="4096" || unit=="65536") && (policy=="default" || policy=="ordinal"),"named ordinal geometry/policy");

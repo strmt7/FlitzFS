@@ -1842,6 +1842,30 @@ low memory, re-admission and cancellation. No mounted default or
 new decoding feature is enabled by this result.
 [Exact matched controller matrix](evidence/cloud-ordinal-controller-2026-12-05.json)
 
+### Compare verified read reuse on selected collective images
+
+Run `--profile-numeric-read-trace COHORT UNIT RELATION POLICY` for
+quantized (training), stride8 and crossed (held-out), both units
+and relations, and both policies. Use the same filenames as
+the controller matrix. Run
+`python3 tools/dev/evaluate_ordinal_read_trace.py LOG_DIRECTORY --baseline PRIOR_CONTROLLER_LOGS`.
+The baseline option checks all previous non-timing profile fields.
+
+For each actual selected cold-only and group-then-cold image,
+use a fresh independent clone per trace/API. Freeze eight
+128 KiB whole-file reads, 256 identical 128-byte hot reads,
+256 cyclic same-block reads and 256 interleaved reads across
+file/extent with deterministic within-extent offsets. Compare
+individual snapshot calls, one bounded range batch and a
+resumed writer's existing verified CPU cache. Charge open,
+inode resolution and writer admission separately from range
+reads. Compare actual provider bytes/calls, not timing or
+physical I/O. Require every range, both backing images and
+all independent/unrelated controls exact; no range writes or
+fences. Retain the explicit ordinal policy until installed
+measurements establish a useful operating point.
+[Exact selected-image trace evidence](evidence/cloud-ordinal-read-trace-2026-12-05.json)
+
 ### Shed optional hints on the actual serialized owner boundary
 
 Run `bounded_native_indexed_optional_owner_shed` in raw, codec

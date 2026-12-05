@@ -735,6 +735,31 @@ policy retains at most 16 measured samples in the observed
 memory refusal releases optional hints without provider work.
 [Exact controller and pressure evidence](../evidence/cloud-ordinal-controller-2026-12-05.json)
 
+The frozen selected-image traces resolve the read-cost tradeoff:
+all 576 exact provider traces cover the same 24 numerical
+profiles. Cold-only and unrelated controls are unchanged.
+Across six related group-then-cold profiles the ordinal policy
+adds 11.78–13.69 MB to the three 256-request direct traces,
+but reduces retained hot reads from 85,335,230 to 1,893,260
+bytes, same-block from 71,007,844 to 12,500,812 and interleaved
+from 73,327,093 to 12,861,396. Retained whole-file reads drop
+from 5,114,158 to 1,516,332. This is provider I/O under
+a CPU byte-exact RAM model, not installed latency. Admission
+is separate: the six respective resumed writer opens cost
+22,741,679 versus 8,544,486 read bytes per trace.
+Snapshot batches realize same-block and hot reuse, but
+alternating bases costs 106,810,884 versus 93,167,566 bytes.
+Improve that exact bottleneck next by sharing bounded
+request-local multi-base reuse, not by reordering API results
+or introducing a persistent cache or new format. Fund any
+extra cache with the unused output budget; preserve the
+existing single-base fallback and independent inventory
+verification. Validate against full and small requests,
+mixed groups, degradation, earlier generations and unrelated
+controls before adopting.
+[Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
+
+
 The next owner boundary now has a narrow idempotent optional
 shed operation: invalidate lane observations/order and checked
 catalog ID allocation/demand, not ordinary staged work or the

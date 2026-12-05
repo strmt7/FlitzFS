@@ -1350,9 +1350,20 @@ Before enabling automatic retirement, implement these steps.
     reaper preflights pass; the new actual SDK callback
     pressure fixture awaits exact hosted execution.
     [Outer owner shed evidence](../evidence/cloud-optional-owner-shed-2026-12-05.json)
-    Next profile exact matched read traces and lifetime costs
-    of the selected groups before any default promotion.
-    Keep the mounted default off and owner-device gates open.
+    The exact matched selected-image traces now compare direct
+    snapshot, bounded batch and the existing retained writer
+    cache over whole-file, hot, same-block and interleaved
+    workloads. All 576 traces are verified against original
+    inputs without writes/fences; previous selected profiles
+    and independent/unrelated controls remain exact. For six
+    related group-then-cold profiles, ordinal retained hot
+    provider bytes drop 85.34 MB to 1.89 MB, while uncached
+    direct and alternating-base batch costs rise. Next improve
+    the exact interleaved batch bottleneck under a combined
+    output/cache budget, then measure broader family windows
+    and installed lifetime costs. Keep the mounted ordinal
+    default off and owner-device gates open.
+    [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

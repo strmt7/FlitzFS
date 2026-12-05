@@ -1910,6 +1910,11 @@ for the full product criteria.
 | [Actual SDK outer pressure fixture](../../tests/test_winfsp_controller.cpp) | `45d4c42d989afb29ab7ef3d32874279f965eda96` | 1–6,871 | Real 65-extent callback deletion creates storage reaper priority after hints retained; foreground/replay preserve, fresh low/invalid sheds; high recovery, independent file and owner cleanup checks. Exact hosted execution pending. |
 | [Separate owner pressure CTests](../../CMakeLists.txt) | `029d549929e26d1e702e46606706da29cb6ae2aa` | 1–1,581 | Register finite CPU core and separate Windows driver-free owner pressure cases; do not change previous matched callback mode. |
 
+| [Frozen actual selected-image read traces](../../tests/native_read_trace_fixture.hpp) | `648a124760d075ff299cc48b3010351873463e1d` | 1–98 | Independent image clone, fixed logical sequences, separate admission and range counters, all results and both backing copies exact; no writes or fences during reads. |
+| [Selected numeric image read-trace routing](../../tests/test_native_group_maintenance.cpp) | `c1d4d9702d607163879c4047705397ce75c9a778` | 1–6,452 | Explicit profile flag runs diagnostics on selected cold images only, leaves all existing measurements and other modes unchanged. |
+| [Matched read trace reconciliation](../../tools/dev/evaluate_ordinal_read_trace.py) | `72f3cdc8c546b4d8830fbb8ceba7ce14ef1ae0e6` | 1–84 | Exact complete matrix with scope/counter checks, read-only and control parity, previous non-timing image comparison, related aggregate deltas. |
+| [Read trace evaluator controls](../../tools/dev/test_evaluate_ordinal_read_trace.py) | `87b19f6ee1f49f955906bbdeb88ffa337c2f6012` | 1–43 | Complete matrix, missing/duplicate traces, wrong scope/bytes, invalid counters and write/fence/exactness refusals. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

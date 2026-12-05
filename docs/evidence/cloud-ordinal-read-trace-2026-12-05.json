@@ -1,0 +1,1197 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "CPU RAM provider read economics of actual selected cold images. Test-only; no product algorithm, format, mounted default, GPU or release change.",
+  "source_commit": "910fb6426e930f2a863c85652ae4b16f3a164531",
+  "source_tree": "c05cffa8df6be8d794ef324cd286ad23230098da",
+  "changed_source_blobs": {
+    "tests/native_read_trace_fixture.hpp": "648a124760d075ff299cc48b3010351873463e1d",
+    "tests/test_native_group_maintenance.cpp": "c1d4d9702d607163879c4047705397ce75c9a778",
+    "tools/dev/evaluate_ordinal_read_trace.py": "72f3cdc8c546b4d8830fbb8ceba7ce14ef1ae0e6",
+    "tools/dev/test_evaluate_ordinal_read_trace.py": "87b19f6ee1f49f955906bbdeb88ffa337c2f6012"
+  },
+  "protocol": "Frozen before observations: quantized training; stride8 and crossed held-out; related/unrelated, 4096/65536, default/ordinal; 24 profiles. On actual selected cold_only and group_then_cold images, independent pristine provider clone per trace/API. Eight 128KiB full-file requests, 256 repeated 128B requests at file 0 offset 1234, 256 cyclic same-block requests at offset 1234, and 256 interleaved requests alternating extent and cycling file with fixed LCG within-extent offsets. One direct snapshot call per request, one bounded snapshot batch, or one resumed writer with retained CPU base cache. Separate open/namespace/admission charge from range charge; zero writes/fences within range, full byte identity of both backing and all requested ranges. No elapsed-time or installed performance claims. No new format, default or cache behavior.",
+  "matrix": {
+    "profiles": 24,
+    "matched_pairs": 12,
+    "traces": 576,
+    "related_pairs": 6,
+    "unrelated_pairs": 6,
+    "exact_source_controls": true,
+    "prior_controller_non_timing_fields_exact": true,
+    "range_writes": 0,
+    "range_fences": 0
+  },
+  "related_aggregate": {
+    "cold_only/batch/hot": {
+      "default": {
+        "range_read_bytes": 84498014,
+        "range_read_calls": 15378,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 84498014,
+        "range_read_calls": 15378,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "cold_only/batch/interleaved": {
+      "default": {
+        "range_read_bytes": 84504414,
+        "range_read_calls": 15570,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 84504414,
+        "range_read_calls": 15570,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "cold_only/batch/same_block": {
+      "default": {
+        "range_read_bytes": 84501598,
+        "range_read_calls": 15442,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 84501598,
+        "range_read_calls": 15442,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "cold_only/batch/whole": {
+      "default": {
+        "range_read_bytes": 5320494,
+        "range_read_calls": 940,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 5320494,
+        "range_read_calls": 940,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "cold_only/direct/hot": {
+      "default": {
+        "range_read_bytes": 97577984,
+        "range_read_calls": 19968,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 97577984,
+        "range_read_calls": 19968,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "cold_only/direct/interleaved": {
+      "default": {
+        "range_read_bytes": 97584384,
+        "range_read_calls": 20160,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 97584384,
+        "range_read_calls": 20160,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "cold_only/direct/same_block": {
+      "default": {
+        "range_read_bytes": 97581568,
+        "range_read_calls": 20032,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 97581568,
+        "range_read_calls": 20032,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "cold_only/direct/whole": {
+      "default": {
+        "range_read_bytes": 5679552,
+        "range_read_calls": 1066,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 5679552,
+        "range_read_calls": 1066,
+        "open_read_bytes": 1463214,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "cold_only/retained/hot": {
+      "default": {
+        "range_read_bytes": 85328990,
+        "range_read_calls": 20242,
+        "open_read_bytes": 23117784,
+        "open_read_calls": 3720,
+        "open_fences": 6
+      },
+      "ordinal": {
+        "range_read_bytes": 85328990,
+        "range_read_calls": 20242,
+        "open_read_bytes": 23117784,
+        "open_read_calls": 3720,
+        "open_fences": 6
+      }
+    },
+    "cold_only/retained/interleaved": {
+      "default": {
+        "range_read_bytes": 85335390,
+        "range_read_calls": 20434,
+        "open_read_bytes": 23117784,
+        "open_read_calls": 3720,
+        "open_fences": 6
+      },
+      "ordinal": {
+        "range_read_bytes": 85335390,
+        "range_read_calls": 20434,
+        "open_read_bytes": 23117784,
+        "open_read_calls": 3720,
+        "open_fences": 6
+      }
+    },
+    "cold_only/retained/same_block": {
+      "default": {
+        "range_read_bytes": 85332574,
+        "range_read_calls": 20306,
+        "open_read_bytes": 23117784,
+        "open_read_calls": 3720,
+        "open_fences": 6
+      },
+      "ordinal": {
+        "range_read_bytes": 85332574,
+        "range_read_calls": 20306,
+        "open_read_bytes": 23117784,
+        "open_read_calls": 3720,
+        "open_fences": 6
+      }
+    },
+    "cold_only/retained/whole": {
+      "default": {
+        "range_read_bytes": 5346462,
+        "range_read_calls": 1092,
+        "open_read_bytes": 23117784,
+        "open_read_calls": 3720,
+        "open_fences": 6
+      },
+      "ordinal": {
+        "range_read_bytes": 5346462,
+        "range_read_calls": 1092,
+        "open_read_bytes": 23117784,
+        "open_read_calls": 3720,
+        "open_fences": 6
+      }
+    },
+    "group_then_cold/batch/hot": {
+      "default": {
+        "range_read_bytes": 84498110,
+        "range_read_calls": 15378,
+        "open_read_bytes": 1464006,
+        "open_read_calls": 512,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 1043852,
+        "range_read_calls": 3149,
+        "open_read_bytes": 1465638,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "group_then_cold/batch/interleaved": {
+      "default": {
+        "range_read_bytes": 93167566,
+        "range_read_calls": 17234,
+        "open_read_bytes": 1464006,
+        "open_read_calls": 512,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 106810884,
+        "range_read_calls": 20370,
+        "open_read_bytes": 1465638,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "group_then_cold/batch/same_block": {
+      "default": {
+        "range_read_bytes": 91181570,
+        "range_read_calls": 16707,
+        "open_read_bytes": 1464006,
+        "open_read_calls": 512,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 11651404,
+        "range_read_calls": 5005,
+        "open_read_bytes": 1465638,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "group_then_cold/batch/whole": {
+      "default": {
+        "range_read_bytes": 5862031,
+        "range_read_calls": 1044,
+        "open_read_bytes": 1464006,
+        "open_read_calls": 512,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 6714924,
+        "range_read_calls": 1239,
+        "open_read_bytes": 1465638,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "group_then_cold/direct/hot": {
+      "default": {
+        "range_read_bytes": 97602560,
+        "range_read_calls": 19968,
+        "open_read_bytes": 1464006,
+        "open_read_calls": 512,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 109379072,
+        "range_read_calls": 22784,
+        "open_read_bytes": 1465638,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "group_then_cold/direct/interleaved": {
+      "default": {
+        "range_read_bytes": 106272016,
+        "range_read_calls": 21824,
+        "open_read_bytes": 1464006,
+        "open_read_calls": 512,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 119965824,
+        "range_read_calls": 24960,
+        "open_read_bytes": 1465638,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "group_then_cold/direct/same_block": {
+      "default": {
+        "range_read_bytes": 107714496,
+        "range_read_calls": 21824,
+        "open_read_bytes": 1464006,
+        "open_read_calls": 512,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 119986624,
+        "range_read_calls": 24640,
+        "open_read_bytes": 1465638,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "group_then_cold/direct/whole": {
+      "default": {
+        "range_read_bytes": 6221761,
+        "range_read_calls": 1170,
+        "open_read_bytes": 1464006,
+        "open_read_calls": 512,
+        "open_fences": 0
+      },
+      "ordinal": {
+        "range_read_bytes": 7076040,
+        "range_read_calls": 1365,
+        "open_read_bytes": 1465638,
+        "open_read_calls": 513,
+        "open_fences": 0
+      }
+    },
+    "group_then_cold/retained/hot": {
+      "default": {
+        "range_read_bytes": 85335230,
+        "range_read_calls": 19986,
+        "open_read_bytes": 22741679,
+        "open_read_calls": 3674,
+        "open_fences": 6
+      },
+      "ordinal": {
+        "range_read_bytes": 1893260,
+        "range_read_calls": 7757,
+        "open_read_bytes": 8544486,
+        "open_read_calls": 1608,
+        "open_fences": 6
+      }
+    },
+    "group_then_cold/retained/interleaved": {
+      "default": {
+        "range_read_bytes": 73327093,
+        "range_read_calls": 18042,
+        "open_read_bytes": 22741679,
+        "open_read_calls": 3674,
+        "open_fences": 6
+      },
+      "ordinal": {
+        "range_read_bytes": 12861396,
+        "range_read_calls": 9738,
+        "open_read_bytes": 8544486,
+        "open_read_calls": 1608,
+        "open_fences": 6
+      }
+    },
+    "group_then_cold/retained/same_block": {
+      "default": {
+        "range_read_bytes": 71007844,
+        "range_read_calls": 17896,
+        "open_read_bytes": 22741679,
+        "open_read_calls": 3674,
+        "open_fences": 6
+      },
+      "ordinal": {
+        "range_read_bytes": 12500812,
+        "range_read_calls": 9613,
+        "open_read_bytes": 8544486,
+        "open_read_calls": 1608,
+        "open_fences": 6
+      }
+    },
+    "group_then_cold/retained/whole": {
+      "default": {
+        "range_read_bytes": 5114158,
+        "range_read_calls": 1048,
+        "open_read_bytes": 22741679,
+        "open_read_calls": 3674,
+        "open_fences": 6
+      },
+      "ordinal": {
+        "range_read_bytes": 1516332,
+        "range_read_calls": 543,
+        "open_read_bytes": 8544486,
+        "open_read_calls": 1608,
+        "open_fences": 6
+      }
+    }
+  },
+  "paired_profiles": [
+    {
+      "cohort": "quantized",
+      "unit": 4096,
+      "relation": "related",
+      "size_savings": {
+        "group_only": 696320,
+        "cold_then_group": 598016,
+        "group_then_cold": 565248
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          914217,
+          960472
+        ],
+        "batch/whole": [
+          853954,
+          900286
+        ],
+        "retained/whole": [
+          416084,
+          130958
+        ],
+        "direct/hot": [
+          10698752,
+          16456960
+        ],
+        "batch/hot": [
+          8503457,
+          167050
+        ],
+        "retained/hot": [
+          8645025,
+          308618
+        ],
+        "direct/same_block": [
+          15753696,
+          16498912
+        ],
+        "batch/same_block": [
+          11844163,
+          209002
+        ],
+        "retained/same_block": [
+          1480308,
+          350570
+        ],
+        "direct/interleaved": [
+          15753744,
+          16492416
+        ],
+        "batch/interleaved": [
+          13558449,
+          14299926
+        ],
+        "retained/interleaved": [
+          1647618,
+          403422
+        ]
+      }
+    },
+    {
+      "cohort": "quantized",
+      "unit": 4096,
+      "relation": "unrelated",
+      "size_savings": {
+        "group_only": 0,
+        "cold_then_group": 0,
+        "group_then_cold": 0
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          598032,
+          598032
+        ],
+        "batch/whole": [
+          538189,
+          538189
+        ],
+        "retained/whole": [
+          542517,
+          542517
+        ],
+        "direct/hot": [
+          10683392,
+          10683392
+        ],
+        "batch/hot": [
+          8503397,
+          8503397
+        ],
+        "retained/hot": [
+          8641893,
+          8641893
+        ],
+        "direct/same_block": [
+          10686528,
+          10686528
+        ],
+        "batch/same_block": [
+          8506533,
+          8506533
+        ],
+        "retained/same_block": [
+          8645029,
+          8645029
+        ],
+        "direct/interleaved": [
+          10687104,
+          10687104
+        ],
+        "batch/interleaved": [
+          8507109,
+          8507109
+        ],
+        "retained/interleaved": [
+          8645605,
+          8645605
+        ]
+      }
+    },
+    {
+      "cohort": "quantized",
+      "unit": 65536,
+      "relation": "related",
+      "size_savings": {
+        "group_only": 917504,
+        "cold_then_group": 655360,
+        "group_then_cold": 655360
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          823864,
+          960472
+        ],
+        "batch/whole": [
+          763769,
+          900286
+        ],
+        "retained/whole": [
+          436454,
+          130958
+        ],
+        "direct/hot": [
+          10692608,
+          16456960
+        ],
+        "batch/hot": [
+          8503433,
+          167050
+        ],
+        "retained/hot": [
+          8645001,
+          308618
+        ],
+        "direct/same_block": [
+          15747552,
+          16498912
+        ],
+        "batch/same_block": [
+          11844139,
+          209002
+        ],
+        "retained/same_block": [
+          1480284,
+          350570
+        ],
+        "direct/interleaved": [
+          14305024,
+          16492416
+        ],
+        "batch/interleaved": [
+          12115849,
+          14299926
+        ],
+        "retained/interleaved": [
+          3632223,
+          403422
+        ]
+      }
+    },
+    {
+      "cohort": "quantized",
+      "unit": 65536,
+      "relation": "unrelated",
+      "size_savings": {
+        "group_only": 0,
+        "cold_then_group": 0,
+        "group_then_cold": 0
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          598032,
+          598032
+        ],
+        "batch/whole": [
+          538189,
+          538189
+        ],
+        "retained/whole": [
+          542517,
+          542517
+        ],
+        "direct/hot": [
+          10683392,
+          10683392
+        ],
+        "batch/hot": [
+          8503397,
+          8503397
+        ],
+        "retained/hot": [
+          8641893,
+          8641893
+        ],
+        "direct/same_block": [
+          10686528,
+          10686528
+        ],
+        "batch/same_block": [
+          8506533,
+          8506533
+        ],
+        "retained/same_block": [
+          8645029,
+          8645029
+        ],
+        "direct/interleaved": [
+          10687104,
+          10687104
+        ],
+        "batch/interleaved": [
+          8507109,
+          8507109
+        ],
+        "retained/interleaved": [
+          8645605,
+          8645605
+        ]
+      }
+    },
+    {
+      "cohort": "stride8",
+      "unit": 4096,
+      "relation": "related",
+      "size_savings": {
+        "group_only": 1818624,
+        "cold_then_group": 1818624,
+        "group_then_cold": 1826816
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          1120920,
+          1130251
+        ],
+        "batch/whole": [
+          1061077,
+          1070065
+        ],
+        "retained/whole": [
+          1065405,
+          155081
+        ],
+        "direct/hot": [
+          19052800,
+          19116288
+        ],
+        "batch/hot": [
+          16872805,
+          177438
+        ],
+        "retained/hot": [
+          17011301,
+          319006
+        ],
+        "direct/same_block": [
+          19053312,
+          19212928
+        ],
+        "batch/same_block": [
+          16873317,
+          274078
+        ],
+        "retained/same_block": [
+          17011813,
+          415646
+        ],
+        "direct/interleaved": [
+          19053312,
+          19208880
+        ],
+        "batch/interleaved": [
+          16873317,
+          17016390
+        ],
+        "retained/interleaved": [
+          17011813,
+          477270
+        ]
+      }
+    },
+    {
+      "cohort": "stride8",
+      "unit": 4096,
+      "relation": "unrelated",
+      "size_savings": {
+        "group_only": 0,
+        "cold_then_group": 0,
+        "group_then_cold": 0
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          1120920,
+          1120920
+        ],
+        "batch/whole": [
+          1061077,
+          1061077
+        ],
+        "retained/whole": [
+          1065405,
+          1065405
+        ],
+        "direct/hot": [
+          19052800,
+          19052800
+        ],
+        "batch/hot": [
+          16872805,
+          16872805
+        ],
+        "retained/hot": [
+          17011301,
+          17011301
+        ],
+        "direct/same_block": [
+          19053312,
+          19053312
+        ],
+        "batch/same_block": [
+          16873317,
+          16873317
+        ],
+        "retained/same_block": [
+          17011813,
+          17011813
+        ],
+        "direct/interleaved": [
+          19053312,
+          19053312
+        ],
+        "batch/interleaved": [
+          16873317,
+          16873317
+        ],
+        "retained/interleaved": [
+          17011813,
+          17011813
+        ]
+      }
+    },
+    {
+      "cohort": "stride8",
+      "unit": 65536,
+      "relation": "related",
+      "size_savings": {
+        "group_only": 1835008,
+        "cold_then_group": 1835008,
+        "group_then_cold": 1835008
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          1120920,
+          1130251
+        ],
+        "batch/whole": [
+          1061077,
+          1070065
+        ],
+        "retained/whole": [
+          1065405,
+          155081
+        ],
+        "direct/hot": [
+          19052800,
+          19116288
+        ],
+        "batch/hot": [
+          16872805,
+          177438
+        ],
+        "retained/hot": [
+          17011301,
+          319006
+        ],
+        "direct/same_block": [
+          19053312,
+          19212928
+        ],
+        "batch/same_block": [
+          16873317,
+          274078
+        ],
+        "retained/same_block": [
+          17011813,
+          415646
+        ],
+        "direct/interleaved": [
+          19053312,
+          19208880
+        ],
+        "batch/interleaved": [
+          16873317,
+          17016390
+        ],
+        "retained/interleaved": [
+          17011813,
+          477270
+        ]
+      }
+    },
+    {
+      "cohort": "stride8",
+      "unit": 65536,
+      "relation": "unrelated",
+      "size_savings": {
+        "group_only": 0,
+        "cold_then_group": 0,
+        "group_then_cold": 0
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          1120920,
+          1120920
+        ],
+        "batch/whole": [
+          1061077,
+          1061077
+        ],
+        "retained/whole": [
+          1065405,
+          1065405
+        ],
+        "direct/hot": [
+          19052800,
+          19052800
+        ],
+        "batch/hot": [
+          16872805,
+          16872805
+        ],
+        "retained/hot": [
+          17011301,
+          17011301
+        ],
+        "direct/same_block": [
+          19053312,
+          19053312
+        ],
+        "batch/same_block": [
+          16873317,
+          16873317
+        ],
+        "retained/same_block": [
+          17011813,
+          17011813
+        ],
+        "direct/interleaved": [
+          19053312,
+          19053312
+        ],
+        "batch/interleaved": [
+          16873317,
+          16873317
+        ],
+        "retained/interleaved": [
+          17011813,
+          17011813
+        ]
+      }
+    },
+    {
+      "cohort": "crossed",
+      "unit": 4096,
+      "relation": "related",
+      "size_savings": {
+        "group_only": 1146880,
+        "cold_then_group": 1146880,
+        "group_then_cold": 1187840
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          1120920,
+          1447297
+        ],
+        "batch/whole": [
+          1061077,
+          1387111
+        ],
+        "retained/whole": [
+          1065405,
+          472127
+        ],
+        "direct/hot": [
+          19052800,
+          19116288
+        ],
+        "batch/hot": [
+          16872805,
+          177438
+        ],
+        "retained/hot": [
+          17011301,
+          319006
+        ],
+        "direct/same_block": [
+          19053312,
+          24281472
+        ],
+        "batch/same_block": [
+          16873317,
+          5342622
+        ],
+        "retained/same_block": [
+          17011813,
+          5484190
+        ],
+        "direct/interleaved": [
+          19053312,
+          24281616
+        ],
+        "batch/interleaved": [
+          16873317,
+          22089126
+        ],
+        "retained/interleaved": [
+          17011813,
+          5550006
+        ]
+      }
+    },
+    {
+      "cohort": "crossed",
+      "unit": 4096,
+      "relation": "unrelated",
+      "size_savings": {
+        "group_only": 0,
+        "cold_then_group": 0,
+        "group_then_cold": 0
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          1120920,
+          1120920
+        ],
+        "batch/whole": [
+          1061077,
+          1061077
+        ],
+        "retained/whole": [
+          1065405,
+          1065405
+        ],
+        "direct/hot": [
+          19052800,
+          19052800
+        ],
+        "batch/hot": [
+          16872805,
+          16872805
+        ],
+        "retained/hot": [
+          17011301,
+          17011301
+        ],
+        "direct/same_block": [
+          19053312,
+          19053312
+        ],
+        "batch/same_block": [
+          16873317,
+          16873317
+        ],
+        "retained/same_block": [
+          17011813,
+          17011813
+        ],
+        "direct/interleaved": [
+          19053312,
+          19053312
+        ],
+        "batch/interleaved": [
+          16873317,
+          16873317
+        ],
+        "retained/interleaved": [
+          17011813,
+          17011813
+        ]
+      }
+    },
+    {
+      "cohort": "crossed",
+      "unit": 65536,
+      "relation": "related",
+      "size_savings": {
+        "group_only": 1179648,
+        "cold_then_group": 1179648,
+        "group_then_cold": 1179648
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          1120920,
+          1447297
+        ],
+        "batch/whole": [
+          1061077,
+          1387111
+        ],
+        "retained/whole": [
+          1065405,
+          472127
+        ],
+        "direct/hot": [
+          19052800,
+          19116288
+        ],
+        "batch/hot": [
+          16872805,
+          177438
+        ],
+        "retained/hot": [
+          17011301,
+          319006
+        ],
+        "direct/same_block": [
+          19053312,
+          24281472
+        ],
+        "batch/same_block": [
+          16873317,
+          5342622
+        ],
+        "retained/same_block": [
+          17011813,
+          5484190
+        ],
+        "direct/interleaved": [
+          19053312,
+          24281616
+        ],
+        "batch/interleaved": [
+          16873317,
+          22089126
+        ],
+        "retained/interleaved": [
+          17011813,
+          5550006
+        ]
+      }
+    },
+    {
+      "cohort": "crossed",
+      "unit": 65536,
+      "relation": "unrelated",
+      "size_savings": {
+        "group_only": 0,
+        "cold_then_group": 0,
+        "group_then_cold": 0
+      },
+      "group_then_cold_range_bytes": {
+        "direct/whole": [
+          1120920,
+          1120920
+        ],
+        "batch/whole": [
+          1061077,
+          1061077
+        ],
+        "retained/whole": [
+          1065405,
+          1065405
+        ],
+        "direct/hot": [
+          19052800,
+          19052800
+        ],
+        "batch/hot": [
+          16872805,
+          16872805
+        ],
+        "retained/hot": [
+          17011301,
+          17011301
+        ],
+        "direct/same_block": [
+          19053312,
+          19053312
+        ],
+        "batch/same_block": [
+          16873317,
+          16873317
+        ],
+        "retained/same_block": [
+          17011813,
+          17011813
+        ],
+        "direct/interleaved": [
+          19053312,
+          19053312
+        ],
+        "batch/interleaved": [
+          16873317,
+          16873317
+        ],
+        "retained/interleaved": [
+          17011813,
+          17011813
+        ]
+      }
+    }
+  ],
+  "validation": {
+    "codec_logs": {
+      "crossed-4096-related-default.log": "25e860d61b09c8eb8a6e344fd38054da41d174c6eb434904d9ab273b1607c810",
+      "crossed-4096-related-ordinal.log": "015cbebce7ab6c2b9cf28ef070392c3498dfb8c145825e66b3968ac025d417b2",
+      "crossed-4096-unrelated-default.log": "0202f838ce86d2fdb71ddc21001f241365793390bc0ed4b6ddcf3e51dc021fc1",
+      "crossed-4096-unrelated-ordinal.log": "7d274041e56f9b1af5129602ac5d9289544a87dc6ace14c645dafbf031dd99d1",
+      "crossed-65536-related-default.log": "91a80aad75533135c3332747d5d6eb1bc11d1740c9a344c5a29ca342403fb0ab",
+      "crossed-65536-related-ordinal.log": "844b92d33bb5bf465795191600cd361c87fde8d429050815f17348dc81a09169",
+      "crossed-65536-unrelated-default.log": "fdb6bc3e83a43dd7811397446a478397c70e77e0d77bf361b1392a0b4ba1cce7",
+      "crossed-65536-unrelated-ordinal.log": "4c098e88ed8f21874b00f4ac6563fe4dcce256d7433e115444d93aada071e246",
+      "quantized-4096-related-default.log": "4c5f71e2d6c836e76502d0b98b1ba2b45b58bbc19ff0c4d14237d30d4e4e0d79",
+      "quantized-4096-related-ordinal.log": "7920b2443643bdcb3f1345c40ab3a9075286536c7784fdffe359cc58ee27d823",
+      "quantized-4096-unrelated-default.log": "4f925af4cbd39e6dcf01c46584c37177428b4ce09030498ae4af324e4d0dec53",
+      "quantized-4096-unrelated-ordinal.log": "47ad1f82bf1f5db3394bee567580d6687e1a444a1fc81db39e70613ca5a8d7b1",
+      "quantized-65536-related-default.log": "4f3b1c9dd94ed45e51a4cd9e46ad448c4c4976865929fff7047416d7be52dc4d",
+      "quantized-65536-related-ordinal.log": "b4bedc13295d716f48cd4feeaa9f4c4dce277dff3aca9f53aba19d8d8cd1d795",
+      "quantized-65536-unrelated-default.log": "9504795662c88cacfaa647d3c3f815768d21390a6d7b868d63215137fddb543b",
+      "quantized-65536-unrelated-ordinal.log": "618fb529246cc81d28654d45322123570598837b63660c27bea9f66a96480046",
+      "stride8-4096-related-default.log": "14b350e7d744d612689895a778db6d72769f580e17f3e5c31855b9c9206a0279",
+      "stride8-4096-related-ordinal.log": "58aa0db081231a9813f0d4ddf4d965954ceff46f6f6f47aaa4a89dfd0252052b",
+      "stride8-4096-unrelated-default.log": "1065a9e35f0532d6c4f481704a04e546739c665d3872cb95b78f4142d1099437",
+      "stride8-4096-unrelated-ordinal.log": "1eae5b5d80d190e74c0978e44318c79c43eba876d659976a7f79cefa30eee9e1",
+      "stride8-65536-related-default.log": "31177aef54e00789c13a1c4270c7acce696f8fef9113ca6907822bfbc2610d17",
+      "stride8-65536-related-ordinal.log": "9b1340284c453a2826b3dceca31ed50751008d170e78eeac2134c35826410801",
+      "stride8-65536-unrelated-default.log": "59388fbe4b19e62ffcb5961994dafbbf20bf8f33c14d566fe606fa6018272224",
+      "stride8-65536-unrelated-ordinal.log": "697f6a8cdd748cd40598e6b8d612532cabbd70daaac823ec0bb4f2112d9cc63a"
+    },
+    "sanitizer_logs": {
+      "crossed-4096-related-default.log": "70b828692cb613153926ccecd722f4f35fcf9c9eec475daf104fa930fb026802",
+      "crossed-4096-related-ordinal.log": "4c19a83facf105c2eadef7ae2ae653dd0e205c3a74e9a9d8ceebbe80e55fc41e",
+      "crossed-4096-unrelated-default.log": "b62f560daee71141efdd739c9f21881001a81d86bc5836640b526ff49321a303",
+      "crossed-4096-unrelated-ordinal.log": "dd7aa5be61fb133df8a4ae50bfe69a527a36a30cde3b09b692d8fad264e0602e",
+      "crossed-65536-related-default.log": "16428d671c30c382450e65ae8644ce4c059c139f7ea6e350e60aa5db99f85148",
+      "crossed-65536-related-ordinal.log": "6c47dd1f7129ccaf4b17c81ecc7acd35b3131458882aa48ccd481fba90a0d4e7",
+      "crossed-65536-unrelated-default.log": "2f0bfda979dda565c7a62d6551ea122e68c8c7efe84f32c09d83a6ff19cc4a5a",
+      "crossed-65536-unrelated-ordinal.log": "2e8d4b86bcc2f29f6f93f0c5737991d8ad9525992a14dbae0eae5739ae84b3ac",
+      "quantized-4096-related-default.log": "8fa8753e1426c5b2bdc9ae5348cabcc79df1d223fedab6ffa31ce4a29d7a511f",
+      "quantized-4096-related-ordinal.log": "6683e99d91c866150576ebb7e3b6f16e3c4992d9188655b6cef709e11aff6f4b",
+      "quantized-4096-unrelated-default.log": "dda1d43ab2eb147da960b44c47a8b788d5478b66208eb027d80011e5101f4df3",
+      "quantized-4096-unrelated-ordinal.log": "f122f29a45646101ae751efc1498400010b97465235e65d731280f8d89c8e6fb",
+      "quantized-65536-related-default.log": "912f3be8a9ae5b31383bb593cd329608e554f86eddea26c72223f8ef85760882",
+      "quantized-65536-related-ordinal.log": "c7d91fec8602716337655aad7670160016716db28a895a2f9b5deb05343ef182",
+      "quantized-65536-unrelated-default.log": "311408bf8c3138d7672563fe7e37d7fef98b720a1ed26e9c3f14ed2adb9fd88c",
+      "quantized-65536-unrelated-ordinal.log": "c72bb82f13255e740383dcd559de104f4a9e6e07d849b58d11f91a670879baaf",
+      "stride8-4096-related-default.log": "ecc1a5eb124786602c0e5be84d13e5b9b5fb93293b5166088cb8595656e98f1d",
+      "stride8-4096-related-ordinal.log": "3b84e10a306e94c50689e53fc991c600c90d9c087ba6ac275ba41aa97aa084e0",
+      "stride8-4096-unrelated-default.log": "b23e3a909603c1e00ff995d250674d6ced9a9e3a9075ac85d876ccb206e5e867",
+      "stride8-4096-unrelated-ordinal.log": "62a4b7dd237bbdf40d5075db5a7bf656b23f4cd9b14b3ea38b7241c19822706d",
+      "stride8-65536-related-default.log": "369532b97c2d961aaf6f4c26fc778749983a3c3aa1a590bf5f7ad00f1282b685",
+      "stride8-65536-related-ordinal.log": "b61c09b2239e7eb4969477da40075069eb3c1ebe0e884eb12c7950165165c469",
+      "stride8-65536-unrelated-default.log": "925d74c650e5d22be0ff27d04961ae371c7c4a5c4af927c3ce425311c39c885c",
+      "stride8-65536-unrelated-ordinal.log": "4bbb9c71a816c3e12c1383affe1a3a07e264043f4ee9846778aff2b43b031200"
+    },
+    "codec_evaluation_sha256": "6cb7ccdd75f864f5443359ef19a26d60ae8eea256d5706f9ef6462e9a76fc3cd",
+    "sanitizer_evaluation_sha256": "6cb7ccdd75f864f5443359ef19a26d60ae8eea256d5706f9ef6462e9a76fc3cd",
+    "sanitizer_exact_structured_rows": 24,
+    "pass_check_count_differs_in_profiles": 9,
+    "pass_count_note": "Successful checks count differs because time-budgeted maintenance continuation count varies; all structured non-timing receipts, including every trace field, identical.",
+    "raw_ordinal_sha256": "07109b08b136c399cf4ffb4f3ffa2057ff445886bf87c50ac940c0847bb158c7",
+    "raw_owner_shed_sha256": "164d88e946cfd1671d8843891443b585e1b7c5320403729f0b79341c2deada8b",
+    "windows_cross_syntax_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "python_evaluator_controls_passed": 5
+  },
+  "decision": "Retain explicit ordinal policy; read-heavy reuse substantially benefits existing writer cache, direct and alternating-base batch traces cost more. Next test an output-budget-funded request-local multi-base batch cache; no persistence, new format or default promotion. Installed latency, memory and owner-device qualification remain required."
+}
