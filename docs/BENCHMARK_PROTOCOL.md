@@ -1641,6 +1641,40 @@ The policy remains experimental and
 does not change the mounted default or format.
 [Demand policy evidence](evidence/cloud-catalog-census-demand-policy-2026-12-05.json)
 
+#### Frozen training decision
+
+The committed rule was applied to all 108 threshold treatments
+on the same 36 training histories (432 quiet windows and 540
+independent selections). Every measured positive result,
+nonquery category, selected data, group/scrub result, write,
+fence and EOF matches its prior ordinary baseline.
+
+| Minimum empty results per step | Actual lookup count | Lookup read bytes | Construction read bytes | Net group read saving | Eligible |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 0 (eager reference) | 2,540 | 1,875,488 | 335,872 | 45,869,056 | Control |
+| 2 | 2,594 | 1,934,880 | 225,280 | 45,920,256 | Yes |
+| 8 | 2,756 | 2,266,656 | 178,176 | 45,635,584 | Yes |
+| 16 | 2,972 | 2,811,424 | 169,984 | 45,099,008 | Yes |
+
+All three candidates retain the 30 completed one-step censuses,
+peak at 776 ID bytes, preserve every 2,540 checked positive
+return and have no window read regression. The sparse public
+controls are neutral for all three. Waiting for two actual
+empty results warms some checked metadata before construction:
+construction reads fall by 110,592 bytes and additional lookup
+reads total 59,392 bytes versus eager, so the measured net
+saving increases by 51,200 bytes. Waiting longer costs more
+actual lookup reads than it saves during construction.
+
+The best eligible result is threshold **2**. Threshold 8 is
+284,672 bytes behind it, exceeding the 229,345-byte tolerance;
+threshold 16 is 821,248 bytes behind. The committed selector
+therefore freezes **2 empty actual results per construction
+step** for the subsequent held-out test. The CMake/Go selected
+threshold replay has not yet run. This is not a mounted/default
+promotion or a claim about installed read latency.
+[Frozen training selection](evidence/cloud-catalog-census-demand-training-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

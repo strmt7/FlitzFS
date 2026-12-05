@@ -1239,14 +1239,21 @@ Before enabling automatic retirement, implement these steps.
     disabled. It clears demand on controller reset, retained
     census release or replacement binding.
     [Demand policy proof](../evidence/cloud-catalog-census-demand-policy-2026-12-05.json)
-    Next run the [frozen threshold protocol](../BENCHMARK_PROTOCOL.md#freeze-the-demand-funded-census-threshold-experiment)
-    for candidates 2/8/16 on all 36 exact training histories.
-    Require full byte/positive/work equivalence, sparse positive
-    neutrality, no per-window regression and at least 95% of
-    prior eager savings. Select the largest candidate within
-    the predeclared 229,345-byte tolerance of the best eligible
-    result; commit before held-out selection testing. No
-    installed or mounted default promotion from these models.
+    The frozen 2/8/16 training sweep passed all 108 treatments,
+    preserving all selected content and group/positive results.
+    Net group read savings are 45,920,256 / 45,635,584 /
+    45,099,008 bytes; all are eligible, including sparse positive
+    neutrality and no per-window regression. Threshold 2 is the
+    exact selected result under the fixed tolerance, and warm
+    checked metadata makes it 51,200 bytes better than eager.
+    [Frozen threshold selection](../evidence/cloud-catalog-census-demand-training-2026-12-05.json)
+    Next run only the selected threshold 2 on the 36 previously
+    frozen CMake/Go held-out histories, with unchanged policy,
+    corpus, baseline and selection rule. Require exact outcomes,
+    no window regression and >=95% prior eager held-out net
+    saving. Then exercise the explicit selected policy on the
+    actual driver-free WinFsp memory owner with independent CPU
+    readback and resource/retirement gates. Keep default off.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

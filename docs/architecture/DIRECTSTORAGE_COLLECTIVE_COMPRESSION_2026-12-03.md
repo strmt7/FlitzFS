@@ -47,6 +47,42 @@ equipment and CPU decode support permit them.
 [Brotli-G](https://gpuopen.com/brotlig-sdk/) ·
 [nvCOMP](https://docs.nvidia.com/cuda/nvcomp/index.html)
 
+
+### December 5 CPU follow-up
+
+The [official Zstandard release listing](https://github.com/meta/zstd/releases)
+still identifies 1.6.0 as latest on December 5. FlitzFS already
+pins it. Upstream notes a data-correctness fix for multithreaded
+prefix compression; the current native prefix path creates a
+fresh bounded context, and the group staging path independently
+decodes and compares every newly encoded member before accepting
+it. Make its single-thread and content-size parameters explicit
+as in the ordinary and cold encoder paths; compare exact emitted
+frames before considering any parameter change.
+
+The present prefix encoder tries levels 3 and 13 under the
+same counted 2 MiB Zstandard allocation cap and 17-bit window.
+A further CPU-only experiment can shadow a predeclared bounded
+parser portfolio (for example levels 3/6/9/13/16/19, and adjusted
+compression parameters where the pinned size estimator exceeds
+the same cap). Record actual allocator peaks, frame bytes,
+independent exact decode and complete protected group allocation
+at both geometries. Compare the existing portfolio and strong
+independent compression on frozen revision extents. A smaller
+frame that does not change occupied allocation is not a complete
+size improvement. This can improve the existing standard
+prefixed frame without adding a decoding method.
+
+[ZipLLM, NSDI 2026](https://www.usenix.org/conference/nsdi26/presentation/wang-zirui)
+reports sparse bitwise changes within related model families and
+tensor-local deduplication/XOR compression. This is specialized
+model storage evidence, not a general writable filesystem result.
+Use a separately fixed numerical/binary related and unrelated
+cohort to measure our existing modular delta, XOR, byte-plane
+and shared-base methods against ordinary independent encoding,
+with full owner lifetime and read costs. Do not copy its model
+or claim its results for arbitrary files.
+
 ## What saved space in the CPU screening
 
 The existing frozen PostgreSQL and SQLite revision corpora include short-file

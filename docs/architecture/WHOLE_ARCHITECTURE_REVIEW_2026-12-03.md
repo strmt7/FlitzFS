@@ -580,16 +580,24 @@ binding clears demand. The existing memory/foreground/duty
 checks still apply, and the next actual eligible fresh
 opportunity alone can start a bounded construction step.
 
-Freeze the three candidate counts 2/8/16 under the
-[threshold protocol](../BENCHMARK_PROTOCOL.md#freeze-the-demand-funded-census-threshold-experiment)
-before seeing their training results. Select by full net
-provider traffic and sparse positive-control neutrality,
-then commit the selection before running the independently
-seeded CMake/Go held-out threshold replay. Keep the
-mounted/default policy disabled and installed gates open.
-This is a demand-funded advisory acceleration, not a new data
-authority or decoding dependency.
+The frozen 2/8/16 training matrix now contains 108 complete
+treatments. All preserve exact checked positive and nonquery
+work, data and selected sizes, and the sparse positive controls
+remain neutral. The net read savings are 45,920,256 / 45,635,584 /
+45,099,008 bytes. Construction warming makes threshold 2 slightly
+better than eager (51,200 bytes net), not merely more conservative.
+The frozen 229,345-byte tolerance selects 2; neither larger
+eligible threshold falls within it. Commit this selection
+before running the CMake/Go threshold holdout, without retuning.
+[Training selection](../evidence/cloud-catalog-census-demand-training-2026-12-05.json)
 [Demand policy evidence](../evidence/cloud-catalog-census-demand-policy-2026-12-05.json)
+
+After exact held-out qualification, exercise the selected
+explicit policy through the existing driver-free WinFsp memory
+owner and serialized CPU observations, without changing the
+mounted default. The remaining installed release gates still
+require the owner's qualified device. This is demand-funded
+advisory acceleration, not a data authority or decoding dependency.
 
 This follows the independent lesson from upstream
 [RocksDB's January 2025 memory guidance](https://github.com/facebook/rocksdb/wiki/Memory-usage-in-RocksDB)
