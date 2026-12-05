@@ -78,6 +78,7 @@ passed in 7.02 seconds with the pinned WinFsp 2.2 SDK.
 
 | Area | Verification receipts |
 | --- | --- |
+| December 5 integration | The exact `3311a5d` Linux Release runs passed 163 raw cases with one expected Zstandard skip and 168 pinned-codec cases. Native Windows passed all 261 registered tests. The source-bound Explorer artifact reconciled 46 qualified commands and complete retirement of its build process tree. The separate portable builds passed 84 Linux and 61 Windows commands with matching recovered bytes and salvage prefixes. [Exact manifests and artifacts](../evidence/cloud-cpu-integration-2026-12-05.json) |
 | Source and tooling | The December 1 archive matched 1,267 canonical Git blobs. All 63 first-party Python files compiled and 594 JSON documents parsed without duplicate keys. The navigation tool starts with a 463-byte summary. The hosted push index used 2,071 chunks and completed the same eight questions as the full-scope baseline, whose successful run used 5,124 chunks. [Exact archive receipt](../evidence/cloud-cpu-exact-checkpoint-2026-12-01.json) · [Focused routing](../evidence/cloud-semantic-focused-push-2026-12-01.json) |
 | Local CPU tests | Fresh Release builds passed 204 raw Linux tests with the expected Zstandard-dependent skip and all 209 tests with pinned codecs. The outer deadline stopped the codec command after 142 passes. A second invocation ran cases 143–209 and passed all 67. The combined test names exactly match the registered suite. The 22 developer-tool tests passed with CMake staging enabled. [Fresh CPU evidence](../evidence/cloud-dec03-cpu-source-closeout-2026-12-03.json) · [Earlier timing evidence](../evidence/cloud-paged-copy-buffers-2026-12-02.json) |
 | Native recovery | The relocated executable verifies, lists and extracts a selected native volume with the independent CPU reader. Hosted Windows passed 217 registered checks and 41 relocated child invocations on the packed health checkpoint. Both linear and packed test files recovered the exact 141,402-byte payload. The packed allocator health report identifies an unsettled ownership map independently of selected-image protection. [CLI qualification](../evidence/cloud-native-volume-recovery-cli-2026-12-01.json) · [Allocation health](../evidence/cloud-native-packed-allocation-health-2026-12-01.json) · [Latest checked executable](https://github.com/strmt7/FlitzFS/actions/runs/46737605149/job/142965633590) |
@@ -755,16 +756,24 @@ execution and mounted client behavior in the Windows hardware run.
    close. Its quote funded seven commits after the old reader released.
    Independent CPU and fresh writable open confirmed the same EOF.
    The foreground-arrival variant releases the read from inside the
-   provider sample. Its receipts bind the queued callback, deferred
-   prefix, full retry and independent recovery to the same source.
-   Confirm the exact disposable execution before extending the
-   comparison to repeated reads and writes at the same ceiling.
+   provider sample. Its archived disposable Windows receipts bind the queued
+   callback, deferred prefix, full retry and independent recovery to the same
+   source. Retain one admitted observation for each refused append and record
+   any intervening publication before comparing its retry. For the next trace,
+   repeat the arrival at successive refusals with two live foreground contexts.
+   Check exact queued, inspected and remaining batch counts at each yield.
+   Confirm the same acknowledged bytes and writable recovery at the original
+   ceiling. Keep the read-only observation and retirement writes in the receipt.
    [Mounted recovery](../evidence/cloud-mounted-reaper-probe-2026-12-04.json) ·
    [Foreground-arrival probe](../evidence/cloud-mounted-reaper-arrival-2026-12-04.json)
-   A later short scheduled replay aborted one read. Keep failed client I/O
-   visible and capture the source exit. Recheck that a foreground deferral
-   discards the prepared census before any backing I/O and that a fresh
-   census can publish the same retirement batch within its deadline.
+   Two initial scheduled mixed runs each aborted a read. The revised probe
+   and its hosted repetition each completed all nine arms. Both runs retained
+   their archived read and write records. Keep any later failed client I/O and
+   the source exit phase in the receipt. During repeated arrivals, record
+   whether each quote yielded before root verification or after a checked
+   prefix. Track reads already incurred as well as writes and fences. A fresh
+   quote at the same valid checkpoint should recover the exact remaining batch
+   count before the owner admits a retirement turn.
    [Scheduled read protocol](../BENCHMARK_PROTOCOL.md#replay-scheduled-reads-during-interior-reclamation) ·
    [Hosted scheduled read evidence](../evidence/cloud-mounted-retirement-load-2026-12-04.json) ·
    [Mixed replay source and local checks](../evidence/cloud-mounted-retirement-mixed-2026-12-04.json) ·
@@ -1695,6 +1704,41 @@ python3 tools/dev/repo_context.py --evidence cloud_indexed_transaction_query
 cmake --build build-cloud-raw --parallel 1
 ctest --test-dir build-cloud-raw --output-on-failure --no-tests=error --parallel 1
 ```
+
+To repeat the December 5 scoped integration runs, configure the matching
+Release build from the cloud guide. Select `raw` or `codecs` in Bash.
+The evidence supplies the required build targets and exact CTest names.
+
+```sh
+mode=raw
+receipt_dir=$(mktemp -d)
+python3 - "$mode" "$receipt_dir" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+mode, directory = sys.argv[1:]
+report = json.loads(Path("docs/evidence/cloud-cpu-integration-2026-12-05.json").read_text())
+selection = report["test_selection"]
+specific = {"raw": "raw_only", "codecs": "codec_only"}[mode]
+for name, lines in {
+    "selected-tests.txt": selection["common"] + selection[specific],
+    "build-targets.txt": report[mode]["build_targets"],
+}.items():
+    with (Path(directory) / name).open("x", encoding="utf-8") as out:
+        out.write("\n".join(lines) + "\n")
+PY
+mapfile -t build_targets < "$receipt_dir/build-targets.txt"
+cmake --build "build-cloud-$mode" --parallel 1 --target "${build_targets[@]}"
+ctest --test-dir "build-cloud-$mode" --parallel 1 --output-on-failure \
+  --no-tests=error --tests-from-file "$receipt_dir/selected-tests.txt" \
+  --output-junit "$receipt_dir/integration-results.xml"
+```
+
+Compare the JUnit case names and result counts with the report. The raw
+profile skips the indexed cold-copy case because it requires Zstandard.
+The pinned-codec profile runs that case and four additional group cases.
+[Exact integration and hosted artifacts](../evidence/cloud-cpu-integration-2026-12-05.json)
 
 [Cloud build inputs and owned fixtures](cloud.md) ·
 [Validation lanes](../validation/README.md) ·

@@ -2242,7 +2242,20 @@ Reconcile both process clocks and the exact owner and client identities.
 The read interval must include the queued observation and the end of the
 provider sample. These timestamps establish overlap on the disposable
 guest and support a later latency comparison with matched arrival schedules.
-[Foreground-arrival probe](evidence/cloud-mounted-reaper-arrival-2026-12-04.json)
+[Foreground-arrival probe](evidence/cloud-mounted-reaper-arrival-2026-12-04.json) ·
+[Exact-source repetition after combining the provider and map observations](evidence/cloud-refused-append-observation-2026-12-04.json)
+
+For repeated arrivals, keep two foreground read handles open before pricing
+and issue distinct aligned uncached reads on them. Record each read's byte
+range, exact comparison and timing. Release one request in the provider
+sample and another at a known backing-read phase of the backlog walk.
+Use the same capped seed without the timed release to check how many reads
+and samples each arrival adds or prevents. Reconcile each accepted prefix
+against the complete retry at the same checkpoint. Record whether an
+arrival preceded root verification or followed inspected inodes. Count
+writes and fences separately for the quotes and for retirement. Keep the
+held-snapshot bytes, independent recovery and fresh writable reopen in
+all arms.
 
 ### Measure backlog queries with packed inode pages
 

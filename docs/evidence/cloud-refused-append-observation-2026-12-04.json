@@ -49,5 +49,138 @@
       "windows-full-baseline.log": "fd32c62a4970e5bdb7f5f4ceba6c8271fb65da31d69d6472c3c92799a340a9f2",
       "windows-full-candidate.log": "627b7bf7468a0210ed9706660c6942495dc73426248d258574e9ccc96ad15cb9"
     }
-  }
+  },
+  "hosted_native": {
+    "run": 47450722079,
+    "job": 145451486842,
+    "artifact": 15903700995,
+    "source_commit": "7876eb8ac345370120f9e5314f4003e8b193a18b",
+    "archive_sha256": "ec7b197ff54280772fea61c19950f1a5804fdfd4365df6db2e6de445d257dddc",
+    "archive_size_bytes": 46983,
+    "last_test_sha256": "a4e724be62437ad4e2c65acd3be48dfe8ab205d4bff8f210542980a1e5cee4a3",
+    "archive_members": [
+      "FlitzFS/FlitzFS/build-native/Testing/Temporary/LastTest.log",
+      "_temp/local-run-ee7d10c6119a4c229c371cccc821c861/output.log",
+      "_temp/local-run-ee7d10c6119a4c229c371cccc821c861/result.json"
+    ],
+    "registered_tests": 261,
+    "recorded_test_cases": 261,
+    "foreground_observation": "winfsp_reaper_quote_foreground yielded=1 checked_inodes=0 followup_checked_inodes=1 backing_writes=0 provider_samples=2 foreground_exact=1",
+    "passed_tests": 261,
+    "regular_expression_passes": [
+      "manifest_cli_list",
+      "manifest_cli_verify"
+    ]
+  },
+  "hosted_mounted": {
+    "run": 47450722079,
+    "job": 145461023871,
+    "artifact": 15903587935,
+    "source_commit": "7876eb8ac345370120f9e5314f4003e8b193a18b",
+    "archive_sha256": "2a14c4142327a56bf18719a20e7934a404d360d28ad2872d4a12cd30c8303865",
+    "archive_size_bytes": 32255,
+    "archive_member_count": 71,
+    "sidecar_sha256": {
+      "reaper-pressure-owner.bin": "de1a7e6310851b8f759da35acd28109f2440b6715222276d1eaa16e859865a4c",
+      "reaper-pressure-client.bin": "98838d543b518cd1ad9d76d285a8427891aa4a739aa6023d377476b1f6b6e334",
+      "reaper-pressure-arrival-owner.bin": "e9516efa4474e3df9208b33ba54bf488696426eebf41f10147d78d1fa7974732",
+      "reaper-pressure-arrival-client.bin": "8d39709922dc90d56812bc994ac3675cca40d08a09aa7b156604caeccf807b40"
+    },
+    "source_process": 9148,
+    "client_process": 7584,
+    "provider_ceiling_and_recovered_eof": 38797312,
+    "queued_inodes": 3,
+    "reaped_batches": 7,
+    "initial_shortfall": 131072,
+    "retired_bytes": 917504,
+    "retirement_fences": 2,
+    "pinned_deferrals": 1,
+    "provider_refusals": 2,
+    "recovered_checkpoint": 595,
+    "recovered_sequence": 297,
+    "payload_blake3": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421",
+    "foreground": {
+      "qpc_frequency": 10000000,
+      "source_release": 1417182326,
+      "client_begin": 1417182908,
+      "client_queued": 1417211273,
+      "provider_sample_end": 1417211273,
+      "quote_return": 1417211449,
+      "client_end": 1417225680,
+      "inspected_inodes": 0,
+      "remaining_batches_lower_bound": 3
+    },
+    "verification_scope": "The hosted job independently reopened the ordinary backing. The archived receipt reconciliation checked the source-bound sidecars and their interval ordering.",
+    "onsite_recovery_step": {
+      "name": "Reconcile mounted deferred inode recovery at the original EOF",
+      "conclusion": "success"
+    }
+  },
+  "hosted_workflow_jobs": [
+    {
+      "name": "windows-native",
+      "id": 145451486842,
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (windows-2025-vs2026, OFF)",
+      "id": 145451487054,
+      "conclusion": "success"
+    },
+    {
+      "name": "sanitizers",
+      "id": 145451487083,
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (ubuntu-24.04, ON)",
+      "id": 145451487144,
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (ubuntu-24.04, OFF)",
+      "id": 145451487243,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-mount",
+      "id": 145458573331,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (restart)",
+      "id": 145461023783,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (mutations)",
+      "id": 145461023820,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (crash-restart)",
+      "id": 145461023854,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (ram-handoff)",
+      "id": 145461023869,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (basic)",
+      "id": 145461023871,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (delete)",
+      "id": 145461023909,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (crash)",
+      "id": 145461023914,
+      "conclusion": "success"
+    }
+  ]
 }

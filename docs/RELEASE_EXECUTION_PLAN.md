@@ -656,10 +656,13 @@ three deferred inodes through Win32 and verified the surviving file
 after the first provider refusal. The retained reader blocked the first
 retirement offer. After release, seven commits completed at the original
 38,797,312-byte EOF and the independent file reopened writable. The
-foreground-arrival probe now moves the read between provider sampling
-and the backlog walk. Require the returned prefix, matching process
-clock observations and a complete retry at the same checkpoint. Then
-measure the additional samples and callback wait under repeated arrivals.
+foreground-arrival probe releases the client from inside provider sampling.
+The archived owner and client records agree that the callback queued before
+sampling finished. The yielded quote inspected zero of the three queued
+inodes and returned a three-batch lower bound. The fresh quote recovered
+the exact seven-batch forecast. Next measure additional samples and callback
+wait under repeated arrivals before and during the backlog walk. Use the
+same seed and ceiling for an otherwise identical foreground-free control.
 Compare per-append, replenished and early reserve strategies with
 timestamp work still owed by foreground handles. Carry the ceiling
 through close, and verify the retained reader and the fresh writable
