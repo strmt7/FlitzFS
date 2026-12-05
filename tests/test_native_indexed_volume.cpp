@@ -844,6 +844,116 @@ void indexed_batch_base_reuse(std::uint32_t unit) {
       <<" bases=3 admitted_reads_per_base=1 constrained_reads_per_base=2 full_budget_reads_per_base=2 cpu_exact=1\n";
 }
 
+void indexed_partial_member_reuse(std::uint32_t unit) {
+  auto backing=empty();
+  backing->failure_unit=unit;
+  auto writer=new_writer(backing);
+  const auto a=data(kNativeExtentBytes,911),b=data(kNativeExtentBytes,912);
+  auto c=data(kNativeExtentBytes,913),d=c;
+  d[1235]^=std::byte{17};
+  const auto created=writer.apply(std::array{
+      file_create("a"),file_write("a",0,a),file_create("b"),file_write("b",0,b),
+      file_create("c"),file_write("c",0,c),file_create("d"),file_write("d",0,d)});
+  const auto& ids=created.created_inodes;
+  const std::array<NativeExtentSelection,2> group{{{ids[2],0},{ids[3],0}}};
+  require(writer.compress_shared_base(group.front(),group).members==group.size(),
+      "partial read fixture did not publish both grouped members");
+  const auto selected=writer.snapshot();
+  const auto store=PagedObjectStoreSnapshot::open(backing,limits);
+  const auto object=NativeNameIndex(store).find(native_extent_key(ids[0],0));
+  require(object.has_value(),"partial read fixture lost independent record");
+  PagedPhysicalRecord record{};
+  PagedPhysicalInspection::visit(store,[&](const auto& r) {
+    if(r.object_id==*object)record=r;
+  });
+  require(record.peer && record.stored_bytes==kNativeExtentBytes+kIndexedExtentHeaderBytes,
+      "partial read fixture lacks replicated ordinary extent");
+  constexpr std::uint32_t offset=1234,bytes=128;
+  const std::array<const Bytes*,4> contents{&a,&b,&c,&d};
+  std::vector<NativeInodeReadRange> ranges;
+  std::vector<Bytes> expected;
+  for(unsigned i=0;i<16;++i) {
+    ranges.push_back({ids[i%4],offset,bytes});
+    const auto& input=*contents[i%4];
+    expected.emplace_back(input.begin()+offset,input.begin()+offset+bytes);
+  }
+  backing->corrupt_read_offset=record.primary+record.header_bytes;
+  auto observed=backing->matching_reads;
+  require(selected.read_inode_ranges(ranges)==expected && backing->matching_reads-observed==1,
+      "partial batch reread its verified ordinary extent");
+  observed=backing->matching_reads;
+  require(selected.read_inode_ranges(ranges)==expected && backing->matching_reads-observed==1,
+      "a new batch borrowed retained data from the previous batch");
+  auto constrained=ranges;
+  constrained.push_back({ids[0],kNativeExtentBytes,kNativeMaxReadBytes-16*bytes});
+  auto full_expected=expected;
+  full_expected.emplace_back();
+  observed=backing->matching_reads;
+  require(selected.read_inode_ranges(constrained)==full_expected && backing->matching_reads-observed==4,
+      "full requested output budget did not refuse optional members");
+
+  observed=backing->matching_reads;
+  for(unsigned i=0;i<ranges.size();++i)
+    require(writer.read_inode(ranges[i].inode,offset,bytes)==expected[i],
+        "retained mixed partial read changed bytes");
+  require(backing->matching_reads-observed==1,"retained ordinary member was reread");
+  observed=backing->matching_reads;
+  selected.verify_all();
+  require(backing->matching_reads>observed,"independent verification borrowed retained member");
+  const auto replacement=data(bytes,918);
+  writer.write_inode(ids[0],offset,replacement);
+  require(writer.read_inode(ids[0],offset,bytes)==replacement &&
+      selected.read_inode(ids[0],offset,bytes)==expected.front(),
+      "partial cache crossed a committed overwrite or changed a held reader");
+  writer.truncate_inode(ids[0],offset+1);
+  require(writer.read_inode(ids[0],offset,bytes)==Bytes{replacement.front()},
+      "partial cache crossed a committed truncate");
+
+  // At the original two-base admission threshold only one ordinary full
+  // frame fits in spare payload allowance. The next required base evicts it,
+  // but the dedicated tile remains and both original base slots still fit.
+  IndexedSharedBaseCache cache(3*kNativeExtentBytes+kNativeExtentBytes/2);
+  require(cache.bind(store),"partial member budget fixture did not bind");
+  auto frame=Bytes(kNativeExtentBytes+kIndexedExtentHeaderBytes);
+  std::ranges::copy(a,frame.begin()+kIndexedExtentHeaderBytes);
+  cache.remember_member(ids[0],0,*object,std::move(frame),kIndexedExtentHeaderBytes);
+  const auto hit=cache.find_member(ids[0],0,*object);
+  require(hit && std::ranges::equal(hit->payload,a),"spare grant did not retain an ordinary frame");
+  auto tile=b;
+  cache.remember_tiled(ids[1],0,2,std::move(tile));
+  for(std::uint64_t i=1;i<=2;++i) {
+    IndexedSharedBaseRead entry{i,1,NativeGroupBase(Bytes(kNativeExtentBytes+8),8)};
+    cache.remember(entry);
+    require(!entry.base,"original base grant refused required cached frame");
+  }
+  require(!cache.find_member(ids[0],0,*object) && cache.find(1,1) && cache.find(2,1) &&
+      cache.find_tiled(ids[1],0,2),"optional member displaced required base or tile");
+  cache.clear();
+  require(!cache.find(1,1) && !cache.find_tiled(ids[1],0,2),"cache clear retained a prior binding");
+
+  // A retained non-tiled group member revisits its exact dependent base,
+  // so later required-base admission observes the original base recency.
+  IndexedSharedBaseCache dependent(5*kNativeExtentBytes+kNativeExtentBytes/2);
+  require(dependent.bind(store),"dependent member fixture did not bind");
+  const auto base=[&](std::uint64_t id) {
+    IndexedSharedBaseRead entry{id,1,NativeGroupBase(Bytes(kNativeExtentBytes+8),8)};
+    dependent.remember(entry);
+    require(!entry.base,"dependent cache refused a required base");
+  };
+  base(1);base(2);
+  auto grouped=c;
+  dependent.remember_member(ids[2],0,3,std::move(grouped),0,1,1);
+  const auto group_hit=dependent.find_member(ids[2],0,3);
+  require(group_hit && group_hit->base==1 && std::ranges::equal(group_hit->payload,c),
+      "dependent decoded member did not retain its exact base association");
+  base(3);base(4);base(5);
+  require(dependent.find(1,1) && !dependent.find(2,1) && !dependent.find_member(ids[2],0,3),
+      "dependent member changed original base recency or outlasted its spare grant");
+  std::cout<<"indexed_partial_members unit="<<unit
+      <<" batch_reuse=1 retained_reuse=1 output_bound=1 base_priority=1 tile_priority=1 base_recency=1"
+      <<" overwrite_exact=1 held_read_exact=1 truncate_exact=1 audit_reread=1\n";
+}
+
 void indexed_query_page_lifetime(std::uint32_t unit) {
   auto backing=empty();
   backing->failure_unit=unit;
@@ -1038,6 +1148,9 @@ void indexed_extent_read_route() {
       plain[0],plain[1],plain[2],plain[3]}) && route.offers==2 && route.rejections==0,
       "correct ready frame or sparse-bounded range failed");
 
+  // A previously verified CPU-only partial member must not bypass an
+  // explicit route's frame validation and completion disposition.
+  require(session.read(reader,offset,1)==Bytes{plain[0]}, "CPU partial member changed bytes");
   route.ready=Bytes(1);
   require(session.read(reader,offset,1,&route)==Bytes{plain[0]} && route.rejections==1,
       "short completion changed CPU fallback");
@@ -3787,6 +3900,10 @@ int main(int argc,char** argv) {
     }
     if(argc==2 && std::string_view(argv[1])=="--batch-base-reuse") {
       for(auto unit:{4096U,65536U})indexed_batch_base_reuse(unit);
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--partial-members") {
+      for(auto unit:{4096U,65536U})indexed_partial_member_reuse(unit);
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--query-pages") {

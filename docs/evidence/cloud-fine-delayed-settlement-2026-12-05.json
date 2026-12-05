@@ -2181,6 +2181,9 @@
         "ordinal_deferred_pressure retained=63 grant=207 replay_preserved=1 fresh_shed=1 owner_shed=1 history_groups=2144 published=64 cpu_exact=1 deferred_groups=249 history_only_groups=1955 price_ties=0 price_retries=0"
       ]
     },
+    "safe_jobs": [{"id": 145792228867,"name": "cpu (ubuntu-24.04, ON)","conclusion": "success"},{"id": 145792229041,"name": "cpu (ubuntu-24.04, OFF)","conclusion": "success"},{"id": 145792229053,"name": "cpu (windows-2025-vs2026, OFF)","conclusion": "success"},{"id": 145792229127,"name": "windows-native","conclusion": "success"},{"id": 145792229152,"name": "sanitizers","conclusion": "cancelled"},{"id": 145796731109,"name": "windows-mount","conclusion": "success"},{"id": 145798137146,"name": "windows-write-mount (restart)","conclusion": "success"},{"id": 145798137151,"name": "windows-write-mount (crash)","conclusion": "success"},{"id": 145798137160,"name": "windows-write-mount (ram-handoff)","conclusion": "success"},{"id": 145798137173,"name": "windows-write-mount (delete)","conclusion": "success"},{"id": 145798137192,"name": "windows-write-mount (crash-restart)","conclusion": "success"},{"id": 145798137221,"name": "windows-write-mount (basic)","conclusion": "success"},{"id": 145798137226,"name": "windows-write-mount (mutations)","conclusion": "success"}],
+    "passed_safe_jobs": 12,
+    "hosted_sanitizer_job": "cancelled; exact local sanitizer receipts retained separately",
     "owner_device_or_gpu_qualification": false
   }
 }

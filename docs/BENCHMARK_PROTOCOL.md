@@ -2027,11 +2027,20 @@ unrelated rows must stay exact. The old small eight-file trace
 retains its request and inode-resolution behavior.
 
 The actual study identifies hot ordinary records under delayed
-settlement as the largest coarse read regressions. Compare the
-existing one-member slot generalized to verified partial extents
-before proposing more cache memory; keep tiled readiness separate
-and independent recovery/scrub checks. No default or installed
-latency claim.
+settlement as the largest coarse read regressions. Replacing the
+existing tiled slot with a generic one-slot cache was rejected.
+The revised CPU-only two-tier cache retains the dedicated tile and
+original base grant. Non-tiled decoded partial frames use only
+unoccupied base allowance, with exact metadata and payload charges.
+Compare identical selected images before/after using
+`tools/dev/evaluate_partial_cache.py BASELINE CANDIDATE`;
+all non-trace rows, logical requests, admission receipts and direct
+reads must remain exact. The retained interleaved regressions exposed
+metadata working-set drift, not base-cache misses: preserve checked
+descriptor/backreference lookups on optional hits and verify current
+health before returning cached bytes. Explicit decode routes retain
+their original behavior; no installed latency or GPU claim.
+[Partial member cache evidence](evidence/cloud-partial-member-cache-2026-12-05.json)
 [Exact scale read evidence](evidence/cloud-scale-selected-read-trace-2026-12-05.json)
 
 ### Attribute identical-base representation differences

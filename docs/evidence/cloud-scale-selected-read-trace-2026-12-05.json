@@ -3982,5 +3982,103 @@
     "profile_numeric_scale.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "test_native_group_maintenance.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
-  "owner_device_or_gpu_qualification": false
+  "owner_device_or_gpu_qualification": false,
+  "hosted_exact": {
+    "commit": "067a4c7427ef8586de00d22bda1023365c584cb1",
+    "run": 47560760355,
+    "native_job": 145801234606,
+    "artifact": 15950930550,
+    "artifact_sha256": "8f4c4b0ca014d13c4b60f5c6f6c7b813f5fb847f27056459bd6a6acaabcd89e7",
+    "lasttest_sha256": "b5896d2a5c4d8e991e89d407d512dff2933b3a52cebd056e9ccd11fffeeabff0",
+    "entries": 289,
+    "passed": 289,
+    "exact_selected_trace_profiles": {
+      "hosted-crossed_var-related.log": "06a91b3dc6a649441358b3e480d88b70573ca2ee258ceda609b5fe8e4a055b3e",
+      "hosted-crossed_dual-unrelated.log": "2c6743c9d3fcc77cd43dc1b624b55d7afc9f2017536c4f1da3c464f571422e95"
+    },
+    "exact_rows_each": 14,
+    "passed_safe_jobs": 13,
+    "safe_jobs": [
+      {
+        "id": 145801234098,
+        "name": "sanitizers",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145801234345,
+        "name": "cpu (ubuntu-24.04, ON)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145801234483,
+        "name": "cpu (windows-2025-vs2026, OFF)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145801234520,
+        "name": "cpu (ubuntu-24.04, OFF)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145801234606,
+        "name": "windows-native",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145806935934,
+        "name": "windows-mount",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145808323026,
+        "name": "windows-write-mount (basic)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145808323051,
+        "name": "windows-write-mount (crash-restart)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145808323054,
+        "name": "windows-write-mount (mutations)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145808323056,
+        "name": "windows-write-mount (delete)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145808323069,
+        "name": "windows-write-mount (restart)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145808323071,
+        "name": "windows-write-mount (ram-handoff)",
+        "conclusion": "success",
+        "status": "completed"
+      },
+      {
+        "id": 145808323101,
+        "name": "windows-write-mount (crash)",
+        "conclusion": "success",
+        "status": "completed"
+      }
+    ],
+    "passed_push_workflows": 14,
+    "owner_device_or_gpu_qualification": false
+  }
 }

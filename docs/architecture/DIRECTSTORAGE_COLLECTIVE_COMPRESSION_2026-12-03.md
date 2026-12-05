@@ -268,9 +268,12 @@ The 240 actual profiles have no selected size losses, and fine related
 pairs retain size/counts while reducing maintenance reads and writes.
 The actual selected read traces now reveal a representation-dependent
 partial-read cache limitation: same-size or smaller coarse selections may
-leave a hot member ordinary, causing repeated provider reads. Address the
-verified CPU partial-read cache and then dependency-aware placement; do
-not add a codec, persisted index or GPU route to solve this issue.
+leave a hot member ordinary, causing repeated provider reads. The
+bounded CPU-only partial-member pool preserves the original tile and
+base grants and exact descriptor/backreference lookups. No new codec,
+persisted index, GPU route or altered explicit decode-route contract.
+Next measure dependency-aware placement.
+[Partial member cache](../evidence/cloud-partial-member-cache-2026-12-05.json)
 [Scale study](../evidence/cloud-numeric-scale-2026-12-05.json) ·
 [Cross-window controller](../evidence/cloud-ordinal-history-2026-12-05.json) ·
 [Delayed publication](../evidence/cloud-ordinal-deferred-2026-12-05.json) ·

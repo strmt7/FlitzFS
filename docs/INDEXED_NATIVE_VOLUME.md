@@ -401,15 +401,23 @@ The index must also contain that exact base/member pair.
 
 An indexed read checks each member's index binding and the expected base
 generation. It validates the base digest, decoded digest and file bounds
-before returning the requested range. Independent snapshots retain one
-verified base within a read or a call to `read_inode_ranges`. The batch
-checks each member record and backreference in request order and reuses the
-base only for the same object and generation. It releases the base when the
-batch ends. Serialized reads through an owned native
-file session can retain several verified bases within the memory budget of
-one native read. Reuse requires the same healthy, mirrored store identity
-and checkpoint. Observed replica degradation or a checkpoint change clears
-the retained bases before the next reuse.
+before returning the requested range. Independent snapshots retain one verified base within a direct read.
+A multi-range batch can retain multiple bases and decoded partial members
+only from the unused requested-output allowance; it releases the entire
+cache when the call ends. Serialized CPU-only reads through an owned
+native file session retain the same bounded cache across calls. Reuse
+requires the same healthy, mirrored store identity and checkpoint, and
+the exact inode, block and object for a cached member. Cache hits
+also check the usual object descriptor and grouped backreference,
+maintain dependent base recency, and recheck observed mirror health.
+The original
+dedicated tiled slot and base grant remain reserved; non-tiled decoded
+frames borrow only unoccupied base payload capacity (including actual
+vector capacity and metadata), evicted least-recently-used before a new
+base is retained. Observed replica degradation, writes or a checkpoint
+change clear the retained cache before reuse. Explicit LZ4/group decode
+routes retain the former frame-check/readiness path, not this optional
+non-tiled pool.
 
 Mutations and recovery verify the backing records independently. A complete
 inventory audit can reuse decoded bases from its own bounded cache for
@@ -628,11 +636,13 @@ capability or mounted default.
 [Actual selected scale read costs](evidence/cloud-scale-selected-read-trace-2026-12-05.json)
 
 Size and maintenance savings do not imply lower range-read traffic.
-The current retained/one-call batch cache retains a partially read
-tiled group member, not every independently decoded extent.
-The measured coarse mixed-family outliers motivate a checked
-representation-independent partial-extent cache within the existing
-read allowance; no change to cache behavior is implied by this diagnostic.
+The measured coarse mixed-family outliers motivated optional verified
+non-tiled partial-frame retention in spare base-payload allowance. A
+single generalized slot was rejected because it displaced the dedicated
+tiled slot and raised cyclic provider traffic. The two-tier CPU-only
+policy preserves the original base and tiled grants and does not change
+decoded GPU readiness or the frame contract.
+[Partial member cache evidence](evidence/cloud-partial-member-cache-2026-12-05.json)
 
 
 ### Packed XOR members

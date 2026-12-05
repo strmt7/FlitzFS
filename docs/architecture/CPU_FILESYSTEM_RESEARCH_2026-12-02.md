@@ -70,6 +70,22 @@ predictors at matched peak capacity, region count and read cost. Report
 provider copy bytes, not device-level write amplification.
 [Prepublication paper, Sections 1–3](https://www.usenix.org/system/files/conference/fast27/fast27spring_prepub-guo.pdf)
 
+The [NVMe Base Specification 2.4](https://nvmexpress.org/specification/nvm-express-base-specification/)
+was ratified July 31 and released August 4, 2026. The current ordinary
+Windows backing-file route cannot assume host data-placement handles,
+reclaim-unit isolation or physical discard behavior. Rechecked
+[WARP](https://www.usenix.org/conference/fast26/presentation/song) at
+FAST 2026: lifetime misclassification and reclaim-unit interference
+can eliminate device-side savings. This argues for finite-stream
+nonregression and constrained-capacity sweeps, not immediate FDP
+integration. [DisCoGC, FAST 2026](https://www.usenix.org/conference/fast26/presentation/bian)
+compares discard and compaction in a deployed append-only distributed
+store; it reinforces separating reclaimable interior bytes from
+copy cost and actual file-length reduction. The FlitzFS experiment
+must independently account for both published recovery roots and
+actual retained readers. Neither paper establishes provider-specific
+durability, physical WAF or real Windows performance for FlitzFS.
+
 [PolarStore (FAST 2026)](https://www.usenix.org/conference/fast26/presentation/hu)
 reports a deployed database-specific combination of software and device
 compression. This reinforces the need to price the complete layered

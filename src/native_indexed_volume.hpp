@@ -235,10 +235,11 @@ struct IndexedSharedBaseRead {
   std::optional<NativeGroupBase> base;
 };
 
-// Verified bases and a partially read tiled member are bound to one healthy
-// checkpoint. A serialized writer retains its cache; a bounded range batch
-// can fund a request-local cache from its unused output allowance. Inventory
-// audits still check stored copies independently.
+// Verified bases, a dedicated tiled member and optional non-tiled members
+// share one healthy checkpoint. A serialized writer retains its cache; a
+// bounded range batch uses its unused output allowance. Optional members
+// borrow unoccupied base payload slots, never the base or tile admission
+// guarantee. Inventory audits still check stored copies independently.
 class IndexedSharedBaseCache final {
  public:
   explicit IndexedSharedBaseCache(std::size_t budget=kNativeMaxReadBytes) noexcept;
@@ -250,13 +251,41 @@ class IndexedSharedBaseCache final {
       std::uint64_t object) const noexcept;
   void remember_tiled(std::uint64_t inode,std::uint64_t block,std::uint64_t object,
       std::vector<std::byte>&&) noexcept;
+  struct DecodedMemberView {
+    std::span<const std::byte> payload;
+    std::uint64_t base;
+  };
+  /// @param[in] inode Selected extent owner.
+  /// @param[in] block Logical extent ordinal.
+  /// @param[in] object Selected physical object identity.
+  /// @return Verified non-tiled payload and dependency until the next cache mutation, or no hit.
+  std::optional<DecodedMemberView> find_member(std::uint64_t inode,std::uint64_t block,
+      std::uint64_t object) noexcept;
+  /// @param[in] inode Selected extent owner.
+  /// @param[in] block Logical extent ordinal.
+  /// @param[in] object Selected physical object identity.
+  /// @param[in,out] bytes Verified decoded frame; moved only when admitted.
+  /// @param[in] payload_offset Checked logical payload offset within the frame.
+  /// @param[in] base Dependent checked base identity, zero for ordinary data.
+  /// @param[in] generation Exact dependent base generation, if present.
+  void remember_member(std::uint64_t inode,std::uint64_t block,std::uint64_t object,
+      std::vector<std::byte>&& bytes,std::size_t payload_offset,
+      std::uint64_t base=0,std::uint64_t generation=0) noexcept;
   void clear() noexcept;
  private:
   struct TiledMember {
     std::uint64_t inode=0,block=0,object=0;
     std::vector<std::byte> bytes;
   };
+  struct CachedMember {
+    std::uint64_t inode,block,object,base,generation;
+    std::vector<std::byte> bytes;
+    std::size_t payload_offset;
+  };
+  // The original base and tile grants have priority over optional retention.
+  bool trim_members(std::size_t base_slots,std::size_t incoming) noexcept;
   TiledMember member_;
+  std::vector<CachedMember> members_;
   StoreIdentity image_{};
   std::uint64_t checkpoint_=0;
   std::vector<IndexedSharedBaseRead> frames_;

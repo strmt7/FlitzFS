@@ -1995,6 +1995,17 @@ for the full product criteria.
 | [Selected-image read comparison](../../tools/dev/evaluate_scale_read_trace.py) | `7adc6816e5cc6b41e71cbc7ed17aeeb9d56b628b` | 1–95 | Complete 128 profiles/1536 rows, exact source-selected receipt before data interpretation, checked logical/fence/write scope, signed admission/range costs and unrelated equality. |
 | [Read receipt negative controls](../../tools/dev/test_evaluate_scale_read_trace.py) | `cd47c1436516ac9550c3200abff16524d4307432` | 1–51 | Reject missing/duplicate/wrong-scope, write/fence/data mismatch and unrelated drift; preserve both admission and range regression signs. |
 
+### December 5 bounded verified partial-member retention
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Shared-base/optional member read cache](../../src/native_indexed_volume.cpp) | `6162407600bbef030222ff20efea7467fb7aedbf` | 1–3,903 | Charge actual retained frame/metadata capacities from spare base payload, evict before required base, preserve original tile; exact group dependency recency and descriptor/backreference lookup, health recheck, explicit decoder route excluded. No reuse by mutation or audit. |
+| [Bounded cache contract](../../src/native_indexed_volume.hpp) | `9832d23bcd7130ea1c8fa6700c804bd349c77ed8` | 1–398 | Checked payload offset, owner/object/dependency binding, private spare grant/LRU, scoped view and parameter contracts. |
+| [Partial member fixture and route control](../../tests/test_native_indexed_volume.cpp) | `095a20cb56c89621b7c030af0bbf3cd666445111` | 1–3,922 | Actual independent and grouped ranges at both mirror units, output cap, base/tile priority and base recency, overwrite/truncate/held-reader and audit, routed ready result after a CPU cache warm. |
+| [Partial member CTest](../../CMakeLists.txt) | `cdce9f86c6bb933ffacf2b251e8fc13e37dd6501` | 1–1,619 | New explicit bounded test, no codec-required skip; prior base and route tests preserved. |
+| [Read-cache comparison](../../tools/dev/evaluate_partial_cache.py) | `48932f637bbe0772af938cd40f837c6e6241594c` | 1–85 | Exact non-read and logical/admission rows, unchanged direct controls, signed range provider deltas and inventory matching. |
+| [Receipt comparator tests](../../tools/dev/test_evaluate_partial_cache.py) | `3e3cd6732025a81c4eba1d80f0c8a10caa8c89c6` | 1–33 | Reject selection/admission/direct mismatch, retain losses. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

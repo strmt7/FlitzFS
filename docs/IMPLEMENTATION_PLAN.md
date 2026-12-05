@@ -379,9 +379,12 @@ or the size comparison establishes its opportunity.
   price-tie retries and exact raw/intermediate controls. Measure actual
   selected range-read and dependent placement costs before any default
   promotion. The actual 128-profile read study identifies two ordinary
-  partial-read hot outliers; qualify a representation-independent
-  verified partial-extent cache within the existing allowance, preserving
-  tiled readiness and independent recovery/scrub authority.
+  partial-read hot outliers. The CPU-only additional member pool borrows
+  only unused base-payload allowance, preserving the dedicated tile,
+  base grant, exact metadata path and independent recovery authority.
+  Explicit routed reads remain unchanged. Next measure dependency-aware
+  effective release-volume placement before modifying the allocator.
+  [Partial member cache evidence](evidence/cloud-partial-member-cache-2026-12-05.json)
   [Selected read evidence](evidence/cloud-scale-selected-read-trace-2026-12-05.json)
   [Compatible portfolio evidence](evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·
   [Qualified fine settlement](evidence/cloud-fine-delayed-settlement-2026-12-05.json)

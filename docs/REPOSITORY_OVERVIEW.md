@@ -838,8 +838,11 @@ same-base member representation costs, not discovery or extra bases.
 The compatible sparse per-member portfolio prices actual outer
 representations while preserving complete family admission and grants.
 The actual selected read traces reveal representation-dependent hot
-read costs despite size wins; the next cache study addresses these
-without a default promotion. These are verified model and hosted callback results, not installed
+read costs despite size wins. CPU-only verified non-tiled partial
+frames now borrow unused base payload allowance while preserving
+the checked metadata path and original tile/base grants. Neither
+explicit decoder routing nor the mounted ordinal default changes.
+These are verified model and hosted callback results, not installed
 performance or a default/release decision. See the
 [whole architecture review](architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md)
 and [CPU continuation plan](development/CPU_CONTINUATION_2026-12-01.md)

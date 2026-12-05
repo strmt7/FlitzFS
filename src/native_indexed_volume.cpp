@@ -420,6 +420,7 @@ struct DecodedIndexedExtent {
   std::size_t payload_offset=0;
   std::uint64_t base=0,reusable_anchor_generation=0;
   bool packed_slice=false,tiled_group=false;
+  std::uint64_t base_generation=0;
   std::span<const std::byte> payload() const {return std::span(data).subspan(payload_offset);}
 };
 void verify_base_frame(const Bytes& bytes) {
@@ -505,14 +506,15 @@ DecodedIndexedExtent decode_extent(const PagedObjectStoreSnapshot& source,const 
       validate_payload(inode,block,data);
       Bytes decoded(data.begin(),data.end());
       if(retained && anchor==&scratch)retained->remember(scratch);
-      return {std::move(decoded),0,reference.base_id,0,true};
+      return {std::move(decoded),0,reference.base_id,0,true,false,reference.base_generation};
     }
     auto decoded=decode_native_group_member(member,*anchor->base,maximum_method);
     const auto reusable=compare_anchor && std::ranges::equal(decoded,anchor->base->payload())?anchor->generation:0;
     decoded.resize(trimmed_extent_size(decoded));
     validate_payload(inode,block,decoded);
     if(retained && anchor==&scratch)retained->remember(scratch);
-    return {std::move(decoded),0,reference.base_id,reusable,false,native_group_tiled(reference.method)};
+    return {std::move(decoded),0,reference.base_id,reusable,false,native_group_tiled(reference.method),
+        reference.base_generation};
   }catch(const std::bad_alloc&){throw;}
   catch(const NativeFsError&){throw;}
   catch(const std::exception&){fail(Code::corrupt,"indexed shared-base proof failed");}
@@ -3050,6 +3052,7 @@ void IndexedSharedBaseCache::remember(IndexedSharedBaseRead& entry) noexcept {
     std::rotate(frames_.begin(),frames_.begin()+1,frames_.end());
     frames_.back()=std::move(entry);
   } else {
+    (void)trim_members(frames_.size()+1,0);
     try {
       if(frames_.empty())frames_.reserve(capacity_);
       frames_.push_back(std::move(entry));
@@ -3069,8 +3072,60 @@ void IndexedSharedBaseCache::remember_tiled(std::uint64_t inode,std::uint64_t bl
   member_={inode,block,object,std::move(bytes)};
 }
 
+std::optional<IndexedSharedBaseCache::DecodedMemberView> IndexedSharedBaseCache::find_member(
+    std::uint64_t inode,std::uint64_t block,std::uint64_t object) noexcept {
+  const auto hit=std::ranges::find_if(members_,[&](const auto& entry) {
+    return entry.object==object && entry.inode==inode && entry.block==block;
+  });
+  if(hit==members_.end())return {};
+  // A grouped CPU decode would revisit its verified base. Preserve that
+  // exact base recency even when a decoded member saves the record read.
+  if(hit->base && !find(hit->base,hit->generation))return {};
+  std::rotate(hit,hit+1,members_.end());
+  const auto& entry=members_.back();
+  return DecodedMemberView{std::span<const std::byte>(entry.bytes).subspan(entry.payload_offset),entry.base};
+}
+
+bool IndexedSharedBaseCache::trim_members(std::size_t base_slots,std::size_t incoming) noexcept {
+  // Reserve every original base metadata slot; only unoccupied base payload
+  // allowance can hold decoded ordinary members, even before base allocation.
+  const auto spare=(capacity_-base_slots)*base_size;
+  const auto metadata=members_.capacity()*sizeof(CachedMember);
+  if(metadata>spare) {
+    std::vector<CachedMember>{}.swap(members_);
+    return false;
+  }
+  if(incoming>spare-metadata)return false;
+  auto bytes=incoming;
+  for(const auto& member:members_)bytes+=member.bytes.capacity();
+  auto first=members_.begin();
+  while(bytes>spare-metadata)bytes-=(first++)->bytes.capacity();
+  members_.erase(members_.begin(),first);
+  return true;
+}
+
+void IndexedSharedBaseCache::remember_member(std::uint64_t inode,std::uint64_t block,std::uint64_t object,
+    Bytes&& bytes,std::size_t payload_offset,std::uint64_t base,std::uint64_t generation) noexcept {
+  if(!enabled() || payload_offset>bytes.size() || bytes.size()-payload_offset>kNativeExtentBytes ||
+      bytes.capacity()>kNativeExtentBytes+extent_header)return;
+  const auto spare=(capacity_-frames_.size())*base_size;
+  if(members_.capacity()==0) {
+    if(capacity_*sizeof(CachedMember)+bytes.capacity()>spare)return;
+    try {members_.reserve(capacity_);}
+    catch(const std::bad_alloc&){return;}
+  }
+  std::erase_if(members_,[&](const auto& entry) {
+    return entry.object==object && entry.inode==inode && entry.block==block;
+  });
+  if(!trim_members(frames_.size(),bytes.capacity()))return;
+  // Short or sparse members may reach the metadata limit first.
+  if(members_.size()==members_.capacity())members_.erase(members_.begin());
+  members_.push_back({inode,block,object,base,generation,std::move(bytes),payload_offset});
+}
+
 void IndexedSharedBaseCache::clear() noexcept {
   member_={};
+  std::vector<CachedMember>{}.swap(members_);
   std::vector<IndexedSharedBaseRead>{}.swap(frames_);
   image_={};
   checkpoint_=0;
@@ -3107,6 +3162,10 @@ Bytes IndexedVolumeView::read_with_base(const IndexedInodeInput& selected,std::u
   const auto range=index_.list(start.parent,first?std::string_view(start.name):std::string_view{},
       static_cast<std::size_t>(last-first+1));
   if(retained && !retained->bind(store_))retained=nullptr;
+  // Explicit decode routes must still inspect their checked frame and
+  // validate/retire any prepared result. The optional CPU member pool is
+  // not a replacement for their contract or the dedicated tiled slot.
+  const auto use_member_pool=!route && !groups;
   const IndexedExtentOwner owner(selected);
   auto tiled_end=offset;
   std::uint32_t tiled_bytes=0;
@@ -3152,6 +3211,21 @@ Bytes IndexedVolumeView::read_with_base(const IndexedInodeInput& selected,std::u
         copy_payload(begin,*member,true);
         continue;
       }
+      if(use_member_pool) {
+        if(const auto member=retained->find_member(selected.inode,block,entry.value)) {
+          // Keep the normal checked descriptor/backreference lookup order;
+          // avoiding payload I/O must not evict the surrounding metadata path.
+          if(!store_.stat(entry.value) || (member->base &&
+              index_.find(native_group_reference_key(member->base,entry.value))!=entry.value))
+            fail(Code::corrupt,"cached indexed extent association changed");
+          if(retained->bind(store_)) {
+            validate_payload(owner,block,member->payload);
+            copy_payload(begin,member->payload,false);
+            continue;
+          }
+          retained=nullptr;
+        }
+      }
     }
     std::optional<Bytes> record;
     try {
@@ -3167,6 +3241,9 @@ Bytes IndexedVolumeView::read_with_base(const IndexedInodeInput& selected,std::u
       // Preserve the final tile only when a following read can reuse it.
       if(retained && block==last && end-begin<kNativeExtentBytes && end<selected.size)
         retained->remember_tiled(selected.inode,block,entry.value,std::move(extent.data));
+    } else if(use_member_pool && retained && block==last && end-begin<kNativeExtentBytes && end<selected.size) {
+      retained->remember_member(selected.inode,block,entry.value,std::move(extent.data),extent.payload_offset,
+          extent.base,extent.base_generation);
     }
   }
   if(retained)(void)retained->bind(store_);

@@ -1432,12 +1432,20 @@ Before enabling automatic retirement, implement these steps.
     read rows. Fine saves 5,913,429 range bytes; coarse adds
     117,888,713 range bytes while reducing admission reads by
     41,363,563. Actual mixed spread hot outliers switch family
-    zero from checked grouped to ordinary records. Next generalize
-    the existing verified partial-extent cache within its bounded
-    allowance, keeping tiled readiness separate and independent
-    recovery/scrub checks. Then measure effective release-volume
-    placement on the owned edit trace. No new format/default
-    or installed lifetime claim.
+    zero from checked grouped to ordinary records. The CPU-only
+    partial-frame pool now preserves the original tile/base grants
+    and borrows unused base payload capacity. The rejected one-slot
+    trial displaced tiled retention, while the first two-tier trial
+    disturbed retained metadata locality. Exact descriptor/backreference
+    lookups and health rechecks on optional hits preserve the existing
+    metadata path; explicit decoder routes, recovery and scrub remain
+    separate. The full 2,112-row comparison saves 6,118,049,454
+    range bytes and 818,310 provider calls, without byte/call losses
+    or changed admission and selected receipts. Coarse delayed policy
+    still adds 28,608,793 range bytes while saving 41,363,563 admission
+    bytes; retain that tradeoff. Next measure effective release-volume
+    placement on the owned edit trace. No new format/default or installed lifetime claim.
+    [Partial member cache evidence](../evidence/cloud-partial-member-cache-2026-12-05.json)
     Keep the mounted ordinal default off and owner gates open.
     [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
     · [Exact batch reuse evidence](../evidence/cloud-batch-base-reuse-2026-12-05.json)

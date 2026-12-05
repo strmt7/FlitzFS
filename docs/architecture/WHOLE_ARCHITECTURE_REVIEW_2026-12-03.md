@@ -989,17 +989,44 @@ representation-dependent caching rather than corrupt data or a
 different request. Do not promote the policy from maintenance or
 size counters alone.
 
-Next test a representation-independent verified partial-extent cache
-using the existing bounded allowance: retain an ordinary/prefixed/
-packed or tiled decoded extent with its actual payload offset and
-tiled flag, same healthy checkpoint and inode/block/object guards.
-Do not use cached bytes as recovery evidence or claim non-tiled
-GPU readiness. Price actual retained frame capacity and preserve
-base-cache grant thresholds. If cyclic family requests still miss,
-only use demonstrably spare base-cache payload allowance for a
-bounded additional member portfolio, evicting it before required
-base capacity. Exercise mutation, stale binding, replica and scrub
-controls on owned fixtures.
+The verified CPU partial-frame cache has a two-tier contract. A
+single generalized slot saved hot reads but displaced the former tiled
+slot, causing 12 cyclic/interleaved regressions in eight pilot profiles.
+Keep the original tile and base grants, and borrow only unused base
+payload capacity for non-tiled members. Charge actual vector capacity
+and exact metadata, evict least-recently-used optional members before
+required base admission, retain payload offsets, and keep exact healthy
+checkpoint/inode/block/object bindings. Explicit LZ4/group route calls
+remain on their original path; a test caught ready-result retirement
+bypassed by the first generalized cache.
+
+The complete two-tier trial eliminated the hot outliers, but five
+interleaved retained rows added about 124 KB each. Preserving base
+recency alone left every loss unchanged. Per-request diagnostics on the
+actual dual triple image reproduced both receipts: 16 base misses and
+256 base lookups on each, 80 optional member hits, with additional
+8192/16384-byte metadata-page reads. Preserve normal checked descriptor
+and backreference lookups on cache hits and recheck health before
+using decoded bytes. This resolves all five regressions in the 12-profile
+pilot without adding a format or cache budget. The product test checks
+output-funded admission, base/tile precedence, dependency recency,
+overwrite, truncate, held readers, independent audit and routed fallback.
+Do not use cached bytes as recovery evidence or claim non-tiled GPU
+readiness.
+
+The final Release replay compares 1,536 scale traces (560 wins,
+976 ties) and 576 older small traces (288 wins, 288 ties), with no
+read-byte or read-call losses. It saves 2,749,806,174 and
+3,368,243,280 range bytes respectively; 818,310 fewer provider calls
+combined. Every selected-profile, logical and admission receipt and
+all independent direct reads stay exact. The resulting paired policy
+comparison still finds coarse delayed range cost 28,608,793 bytes
+higher (down from 117,888,713), with the same 41,363,563 admission
+bytes saved; fine range saves 5,912,491. Some coarse family/retained
+hot differences remain because checked metadata placement and tiled
+reuse differ. Preserve those costs, not just the overall savings,
+and do not promote a mounted default.
+[Partial member cache evidence](../evidence/cloud-partial-member-cache-2026-12-05.json)
 
 Then measure effective release-volume placement on the existing owned
 dense edit trace, including published roots, base dependencies and
