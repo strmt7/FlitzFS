@@ -1824,6 +1824,10 @@ for the full product criteria.
 | [Purpose-funded replay reconciliation](../../tools/dev/evaluate_advice_credit.py) | `0a277a9bf0fa39c4adac7f600c0b9ecf1c849672` | 1–178 | Preserve two-arm evaluator output; require an exact one-time verified receipt, current input settlement, matched three-arm history and separate useful-work/provider comparisons. |
 | [Purpose replay evaluator controls](../../tools/dev/test_evaluate_advice_credit.py) | `b91c0f183467a074263a23e81360e384b333b501` | 1–103 | Reject missing initial receipt, old-input settlement and below-threshold verified work; preserve earlier input and counter controls. |
 
+| [Observed catalog turn attribution](../../tests/profile_dense_rewrite.cpp) | `1deecfd721b60205e679dd74a616becd8de78ca3` | 1–1,270 | Add a separate CPU profiling mode; partition actual provider counters by controller event, retain mixed and residual traffic, and require zero-work duty deferrals and complete reconciliation. |
+| [Matched catalog traffic evaluator](../../tools/dev/evaluate_catalog_turn_io.py) | `4b91234886fbd4addc507c5fe20452fdce9c2e17` | 1–144 | Require exact baseline data and provider outcome, allow only witnessed pacing-count variation, reconcile each window and aggregate actual lookup/sample/publication categories. |
+| [Catalog attribution controls](../../tools/dev/test_evaluate_catalog_turn_io.py) | `0a8a4658e378b5cc2ef4ca6172780f62d86b7040` | 1–52 | Reject missing or repeated categories, counter mismatches, unproven lookup and duty work, and any nonpacing difference from the reference; verify generator aggregation. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

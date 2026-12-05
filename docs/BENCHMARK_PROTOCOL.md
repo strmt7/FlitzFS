@@ -1264,6 +1264,55 @@ the **explicit** purpose-aware policy, but do not select a new
 product default or a universal size/speed winner.
 [Three-policy evidence](evidence/cloud-purpose-advice-replay-2026-12-05.json)
 
+### Attribute catalog work by observed controller turn
+
+Re-run the same 36 high-credit arms with
+`--advice-credit-catalog-io` in place of `--advice-credit`.
+The extra rows partition full provider turns by observed restore,
+publication, actual lookup, cached-only miss, sampled extent,
+group action, catalog reclamation, duty-only deferral, mixed
+events or residual work. They do not guess which logical range
+caused an I/O. Reconcile using
+`python3 tools/dev/evaluate_catalog_turn_io.py TRACE_DIR BASELINE_DIR`
+against the exact uninstrumented 36-arm receipts. The only permitted
+baseline difference is group turn count from wall-time pacing;
+extra turns must be covered by observed zero-work duty. All
+selected digests, acknowledgement, provider traffic and group/scrub
+outcomes must match.
+
+| Observed turn category | Turns | Provider read bytes | Provider written bytes | Fences |
+| --- | ---: | ---: | ---: | ---: |
+| Lookup | 25,190 | 48,080,416 | 0 | 0 |
+| Cached-only miss | 30,235 | 0 | 0 | 0 |
+| Restore | 16 | 0 | 0 | 0 |
+| Publish | 45 | 23,769,978 | 14,819,904 | 204 |
+| Sample | 10,890 | 602,213,258 | 0 | 0 |
+| Group | 2,310 | 90,061,715 | 22,203,512 | 765 |
+| Residual | 26,736 | 81,203,326 | 0 | 12 |
+
+The final 144 windows also include one zero-work duty turn, no
+mixed or catalog-reclamation events. The initial attempt found
+a one-turn pacing difference with identical real work; it was
+retained before adding the explicit duty witness and rerunning
+all 36 arms. The final drift is one zero-work duty turn in
+the SQLite 64 KiB continuous purpose arm.
+
+In later one-window eager histories, 5,182 actual lookup turns
+read 10,119,608 bytes and add no new usable nominations. Both eager
+and purpose sample 1,464 extents with 83,097,099 sampled-turn
+read bytes. The purpose group-turn total reads 11,923,437 fewer
+bytes. Later two-window eager lookup turns read 7,965,112 bytes
+and add no usable nominations; purpose reads 8,871,045 fewer group
+bytes with seven more sampled extents. The entire matrix has
+zero newly accepted catalog nominations, not necessarily zero
+positive posting returns. The zero restore-turn I/O excludes
+owner startup/attach. Distinguish actual positive returned
+postings, absent results, collisions and repeated exact query
+keys next. Test exact scoped reuse or checked membership against
+positive nomination controls; do not suppress useful candidates
+from these negative-only histories.
+[Catalog turn evidence](evidence/cloud-catalog-turn-attribution-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

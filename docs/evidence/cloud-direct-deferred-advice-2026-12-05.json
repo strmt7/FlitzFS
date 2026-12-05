@@ -232,7 +232,8 @@
     "driver_free_callback_settlement_reopened_owner": 262253,
     "artifact": 15928882643,
     "archive_sha256": "b0b1571e7fd13569330a4b5d2f763df172f9d15a94baca64f85b3b3727e0ce4d",
-    "scope": "Actual hosted native callback and modeled provider tests; not installed-client qualification."
+    "scope": "Actual hosted native callback and modeled provider tests; not installed-client qualification.",
+    "full_hosted_core_jobs_passed": 13
   },
   "limits": [
     "The 131072-byte write saving and one-fence reduction are for the matched small dense offer; actual media latency unmeasured.",

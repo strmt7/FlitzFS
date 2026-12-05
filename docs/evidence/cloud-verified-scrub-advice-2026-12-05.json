@@ -116,7 +116,22 @@
       "unmatched": 0
     }
   },
-  "native_hosted_status": "pending exact published source",
+  "native_hosted_status": {
+    "commit": "4dcfc5d2e969325369b12deac67881f6f8b53f4f",
+    "run": 47511209751,
+    "job": 145646653522,
+    "conclusion": "success",
+    "all_native_tests_passed": 266,
+    "focused_assertions_passed": 7184,
+    "matched_focused_rows": true,
+    "driver_free_callback_verified_record_bytes": 9853696,
+    "driver_free_callback_settled_input_bytes": 6291456,
+    "driver_free_callback_fresh_restore": true,
+    "independent_exact": true,
+    "artifact": 15930205050,
+    "archive_sha256": "9586672374379d90cc821f4666cf19109c7fe8ae30f32882c800a8eec1cb6ad7",
+    "scope": "Actual hosted native callbacks and modeled dense provider; not installed-client qualification."
+  },
   "limits": [
     "No change to production default selection.",
     "Provider model verified bytes and writes are not measured installed wall time.",

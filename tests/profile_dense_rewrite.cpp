@@ -702,15 +702,57 @@ bool offer_cadence_advice(NativeFileSession& session,const DenseTailRam& backing
   return info.phase==NativeOptimizationPhase::ready;
 }
 
+// Attribute complete provider turns by recorded controller events, not
+// by estimated catalog bytes. Mixed and unclassified traffic stay explicit.
+struct GroupTurnIo {
+  std::uint64_t turns=0,read_bytes=0,read_calls=0,written_bytes=0,fences=0;
+  std::uint64_t sampled=0,reused=0,lookups=0,cached_misses=0,matches=0,restored=0,checkpoints=0,groups=0;
+  void add(const Io& before,const DenseTailRam& backing,const NativeMaintenanceProgress& prior,
+      const NativeMaintenanceProgress& after) {
+    ++turns;read_bytes+=backing.bytes.read_bytes-before.read;read_calls+=backing.bytes.read_calls-before.read_calls;
+    written_bytes+=backing.bytes.write_bytes-before.written;fences+=backing.bytes.flushes-before.barriers;
+    sampled+=after.sampled_extents-prior.sampled_extents;reused+=after.reused_features-prior.reused_features;
+    lookups+=after.coherence_lookups-prior.coherence_lookups;
+    cached_misses+=after.coherence_cached_misses-prior.coherence_cached_misses;
+    matches+=after.coherence_matches-prior.coherence_matches;
+    restored+=after.checkpoints_restored-prior.checkpoints_restored;
+    checkpoints+=after.checkpoints_published-prior.checkpoints_published;
+    groups+=after.published_groups-prior.published_groups;
+  }
+};
+constexpr std::array group_turn_names{"restore","publish","lookup","cached_miss","sample","group","catalog_reclaim","duty","mixed","other"};
+std::size_t group_turn_kind(const NativeMaintenanceProgress& prior,const NativeMaintenanceProgress& after) {
+  const bool lookup=after.coherence_lookups!=prior.coherence_lookups;
+  const std::array events{
+      after.checkpoints_restored!=prior.checkpoints_restored,
+      after.checkpoints_published!=prior.checkpoints_published,
+      lookup,
+      !lookup && after.coherence_cached_misses!=prior.coherence_cached_misses,
+      after.sampled_extents!=prior.sampled_extents,
+      after.attempted_groups!=prior.attempted_groups || after.published_groups!=prior.published_groups ||
+          after.declined_groups!=prior.declined_groups,
+      after.coherence_compactions!=prior.coherence_compactions || after.coherence_discards!=prior.coherence_discards};
+  const auto count=std::ranges::count(events,true);
+  if(!count)return after.deferral==NativeMaintenanceDeferral::duty?group_turn_names.size()-3:group_turn_names.size()-1;
+  if(count>1)return group_turn_names.size()-2;
+  return static_cast<std::size_t>(std::ranges::find(events,true)-events.begin());
+}
+
 void advance_cadence_groups(NativeGroupMaintenance& groups,NativeMaintenanceObservation& observed,
-    const DenseTailRam& backing,unsigned window) {
+    const DenseTailRam& backing,unsigned window,bool trace_catalog=false) {
   constexpr unsigned maximum_group_turns=4000;
   const auto previous=groups.progress();
   const Io before_groups(backing);
   unsigned turns=0;
+  std::array<GroupTurnIo,group_turn_names.size()> traffic{};
   while(groups.pending() && turns<maximum_group_turns) {
     ++turns;++observed.sequence;observed.captured_ms+=10000;
-    require(groups.advance(observed,observed.captured_ms).phase!=NativeMaintenancePhase::failed,"cadence group failed");
+    if(trace_catalog) {
+      const auto prior=groups.progress();const Io before(backing);
+      const auto after=groups.advance(observed,observed.captured_ms);
+      require(after.phase!=NativeMaintenancePhase::failed,"cadence group failed");
+      traffic[group_turn_kind(prior,after)].add(before,backing,prior,after);
+    }else require(groups.advance(observed,observed.captured_ms).phase!=NativeMaintenancePhase::failed,"cadence group failed");
   }
   const auto progress=groups.progress();
   require(!groups.pending(),"cadence group work exceeded its bound");
@@ -719,6 +761,34 @@ void advance_cadence_groups(NativeGroupMaintenance& groups,NativeMaintenanceObse
       <<" groups="<<progress.published_groups-previous.published_groups<<" restored="<<progress.checkpoints_restored-previous.checkpoints_restored
       <<" checkpoints="<<progress.checkpoints_published-previous.checkpoints_published;
   before_groups.report(backing);std::cout<<'\n';
+  if(trace_catalog) {
+    GroupTurnIo total;
+    for(std::size_t i=0;i<traffic.size();++i) {
+      const auto& m=traffic[i];
+      total.turns+=m.turns;total.read_bytes+=m.read_bytes;total.read_calls+=m.read_calls;
+      total.written_bytes+=m.written_bytes;total.fences+=m.fences;total.sampled+=m.sampled;total.reused+=m.reused;
+      total.lookups+=m.lookups;total.cached_misses+=m.cached_misses;total.matches+=m.matches;
+      total.restored+=m.restored;total.checkpoints+=m.checkpoints;total.groups+=m.groups;
+      if(!m.turns)continue;
+      if(std::string_view(group_turn_names[i])=="duty")require(!m.read_bytes && !m.read_calls && !m.written_bytes &&
+          !m.fences && !m.sampled && !m.reused && !m.lookups && !m.cached_misses && !m.matches && !m.restored &&
+          !m.checkpoints && !m.groups,"duty-only turn performed measured backing or group work");
+      std::cout<<"catalog_turns window="<<window<<" category="<<group_turn_names[i]<<" turns="<<m.turns
+          <<" read_bytes="<<m.read_bytes<<" read_calls="<<m.read_calls<<" written_bytes="<<m.written_bytes<<" fences="<<m.fences
+          <<" sampled="<<m.sampled<<" reused="<<m.reused<<" lookups="<<m.lookups<<" cached_misses="<<m.cached_misses
+          <<" matches="<<m.matches<<" restored="<<m.restored<<" checkpoints="<<m.checkpoints<<" groups="<<m.groups<<'\n';
+    }
+    require(total.turns==turns && total.read_bytes==backing.bytes.read_bytes-before_groups.read &&
+        total.read_calls==backing.bytes.read_calls-before_groups.read_calls &&
+        total.written_bytes==backing.bytes.write_bytes-before_groups.written && total.fences==backing.bytes.flushes-before_groups.barriers &&
+        total.sampled==progress.sampled_extents-previous.sampled_extents && total.reused==progress.reused_features-previous.reused_features &&
+        total.lookups==progress.coherence_lookups-previous.coherence_lookups &&
+        total.cached_misses==progress.coherence_cached_misses-previous.coherence_cached_misses &&
+        total.matches==progress.coherence_matches-previous.coherence_matches &&
+        total.restored==progress.checkpoints_restored-previous.checkpoints_restored &&
+        total.checkpoints==progress.checkpoints_published-previous.checkpoints_published &&
+        total.groups==progress.published_groups-previous.published_groups,"catalog turn attribution did not reconcile");
+  }
 }
 
 void advance_cadence_scrub(NativeFileSession& session,const DenseTailRam& backing,unsigned window,
@@ -864,7 +934,8 @@ void run_advice_cadence(const NamedCorpusFixture& corpus,unsigned unit,NativeDen
 // Bulk import plus actual small changes in full-file saves builds credit
 // without an advisory offer. The next four equal quiet windows separate
 // continuity, retirement before idle, and funding in a fresh owner.
-void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDenseAdvicePolicy advice,unsigned cadence) {
+void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDenseAdvicePolicy advice,unsigned cadence,
+    bool trace_catalog=false) {
   constexpr auto window_bytes=kOptimizationAreaBytes;
   constexpr unsigned quiet_windows=4,bulk_passes=3,scrub_turns=96;
   constexpr std::uint64_t credit_capacity=320ULL*1024*1024;
@@ -952,7 +1023,7 @@ void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDens
     const auto storage=settle(*session,Mode::release_backing,identity,*backing);
     require(storage.phase_owned && !storage.pinned,"high-credit storage did not settle");
     if(offer_cadence_advice(*session,*backing,window) && !first_ready)first_ready=window;
-    advance_cadence_groups(*groups,observed,*backing,window);
+    advance_cadence_groups(*groups,observed,*backing,window,trace_catalog);
     // Preserve the selected image of the scrub cursor into the next owner.
     const auto group_storage=settle(*session,Mode::release_backing,identity,*backing);
     require(group_storage.phase_owned && !group_storage.pinned,"high-credit group storage did not settle");
@@ -1113,17 +1184,20 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
 }
 int main(int argc,char** argv) {
   try {
-    if(argc==6 && (std::string_view(argv[1])=="--advice-cadence" || std::string_view(argv[1])=="--advice-credit")) {
+    if(argc==6 && (std::string_view(argv[1])=="--advice-cadence" || std::string_view(argv[1])=="--advice-credit" ||
+        std::string_view(argv[1])=="--advice-credit-catalog-io")) {
       const std::string_view unit=argv[3],policy=argv[4],cadence=argv[5];
       require(unit=="4096" || unit=="65536","invalid advice cadence failure unit");
       require(policy=="eager" || policy=="deferred" || policy=="scrub","invalid advice cadence policy");
       require(cadence=="0" || cadence=="1" || cadence=="2","invalid advisory owner cadence");
       require(store_zstd_available(),"advice cadence requires pinned CPU codecs");
-      const auto run_profile=std::string_view(argv[1])=="--advice-cadence"?run_advice_cadence:run_advice_credit;
-      run_profile(NamedCorpusFixture(argv[2]),unit=="4096"?4096:65536,
-          policy=="eager"?NativeDenseAdvicePolicy::eager:policy=="deferred"?NativeDenseAdvicePolicy::deferred_funded:
-              NativeDenseAdvicePolicy::deferred_input_or_scrub,
-          cadence=="0"?0:cadence=="1"?1:2);
+      const auto fixture=NamedCorpusFixture(argv[2]);
+      const auto failure_unit=unit=="4096"?4096U:65536U;
+      const auto advice=policy=="eager"?NativeDenseAdvicePolicy::eager:policy=="deferred"?NativeDenseAdvicePolicy::deferred_funded:
+          NativeDenseAdvicePolicy::deferred_input_or_scrub;
+      const auto owner_cadence=cadence=="0"?0U:cadence=="1"?1U:2U;
+      if(std::string_view(argv[1])=="--advice-cadence")run_advice_cadence(fixture,failure_unit,advice,owner_cadence);
+      else run_advice_credit(fixture,failure_unit,advice,owner_cadence,std::string_view(argv[1])=="--advice-credit-catalog-io");
       return 0;
     }
     require(argc>=5 && argc<=12,

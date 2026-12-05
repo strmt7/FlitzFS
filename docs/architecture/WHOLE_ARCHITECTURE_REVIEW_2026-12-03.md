@@ -483,11 +483,25 @@ selection or industry-wide performance claim.
 
 The next architectural distinction is catalog persistence versus
 in-memory group discovery. All three policies select the same
-group counts in these histories despite different persisted feature
-restores. Measure the actual checked catalog lookup costs, avoided
-sampling and subsequent owner reuse under the same scrub authority;
-test an admission rule from observations available before publication.
-Do not price merely the number of restored features as a benefit.
+group counts despite different persisted feature restores. The
+matched group-turn trace shows 25,190 lookup-only observed event
+turns reading 48.1 MB without a newly accepted catalog nomination.
+For later short owners, exactly the same sampled extent count and
+read bytes are observed with and without catalog lookup. Restore
+turns themselves perform no provider I/O, but this partition
+excludes owner attach. A positive returned posting may already
+be known or fail to add a usable nomination; zero new nominations
+is not evidence of universal irrelevance.
+
+Distinguish returned postings, absent queries, collision rows and
+exact repeated keys. A bounded receipt cache tied to an immutable
+catalog binding could reuse the checked nomination result, while
+the live candidate and data publication remain independently
+verified. If uncached absence dominates, compare a bounded checked
+ID census instead. Require matched positive late-nomination
+controls before suppressing any lookup. Do not price restored
+feature count alone as saved work.
+[Catalog turn proof](../evidence/cloud-catalog-turn-attribution-2026-12-05.json)
 [Three-policy proof](../evidence/cloud-purpose-advice-replay-2026-12-05.json)
 · [Purpose-funded policy proof](../evidence/cloud-verified-scrub-advice-2026-12-05.json)
 

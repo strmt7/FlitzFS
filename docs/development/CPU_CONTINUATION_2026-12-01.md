@@ -1173,12 +1173,22 @@ Before enabling automatic retirement, implement these steps.
     more record bytes. The continuous and low-credit deferred pairs
     produce byte-identical logs after mode-label normalization.
     [Three-policy evidence](../evidence/cloud-purpose-advice-replay-2026-12-05.json)
-    Next attribute group-catalog persistence independently of scrub:
-    measure checked catalog lookup/restore bytes and actual avoided
-    sampling work across matched owner histories; use prior evidence to
-    test a prospective value gate rather than a retrospective winner.
-    Keep in-memory discovery, existing exact publication authority,
-    eager default and format unchanged pending qualification.
+    The read-only group-turn trace now reconciles 95,423 actual
+    opportunities across 144 windows. The 25,190 actual lookup turns
+    read 48.1 MB with zero newly accepted nominations; 30,235
+    cached-only miss turns issue no backing I/O. Later short-owner
+    eager sampling exactly matches the purpose control despite
+    10.1 MB of additional lookup reads. A single timing-dependent
+    extra duty turn has zero work; all data, provider and outcome
+    fields remain identical.
+    [Catalog turn evidence](../evidence/cloud-catalog-turn-attribution-2026-12-05.json)
+    Next distinguish positive returned postings from empty provider
+    results, collided alternate rows and repeated exact query keys.
+    Test scoped nomination receipt reuse or an exact key membership
+    census using positive as well as negative controls. Only after
+    matched evidence consider any admission heuristic; no quality
+    compromise from these negative-only histories. Keep in-memory
+    discovery, current authority, eager default and format unchanged.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
