@@ -570,17 +570,26 @@ rejects partial proof, releases its grant and rebuilds in two
 new steps before preserving the profitable live group.
 [Held-out and interruption evidence](../evidence/cloud-catalog-census-heldout-2026-12-05.json)
 
-Do not promote eager census universally. Admit an optional
-first construction only after measured repeated actual empty
-provider results within the exact immutable binding. Compare
-predeclared thresholds (including zero eager control and sparse
-positive cases), one-step cost, and multi-step catalog scale;
-count neither positive postings nor cached-only absence as
-provider demand. Freeze the rule before further held-out
-measurement, preserve existing memory and foreground gates,
-and retain the installed/default policy until qualification.
-This is a demand-funded advisory acceleration, not a membership
-filter controlling data authority.
+Do not promote eager census universally. The new separate
+opt-in demand threshold requires a bounded number of actual
+empty results per construction step, on the exact selected
+binding; zero retains the earlier eager control. Positive
+postings, cached-only proofs and alternate collision rows
+cannot fund it. Releasing retained census state or replacing its
+binding clears demand. The existing memory/foreground/duty
+checks still apply, and the next actual eligible fresh
+opportunity alone can start a bounded construction step.
+
+Freeze the three candidate counts 2/8/16 under the
+[threshold protocol](../BENCHMARK_PROTOCOL.md#freeze-the-demand-funded-census-threshold-experiment)
+before seeing their training results. Select by full net
+provider traffic and sparse positive-control neutrality,
+then commit the selection before running the independently
+seeded CMake/Go held-out threshold replay. Keep the
+mounted/default policy disabled and installed gates open.
+This is a demand-funded advisory acceleration, not a new data
+authority or decoding dependency.
+[Demand policy evidence](../evidence/cloud-catalog-census-demand-policy-2026-12-05.json)
 
 This follows the independent lesson from upstream
 [RocksDB's January 2025 memory guidance](https://github.com/facebook/rocksdb/wiki/Memory-usage-in-RocksDB)

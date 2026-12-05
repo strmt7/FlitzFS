@@ -2,7 +2,7 @@
 
 import unittest
 
-from evaluate_catalog_census_controller import compare_work, evaluate, match_replay
+from evaluate_catalog_census_controller import check_policy, compare_work, evaluate, match_replay
 from evaluate_catalog_turn_io import METRICS
 
 
@@ -23,6 +23,17 @@ class CatalogCensusControllerTest(unittest.TestCase):
     def compare(self, **overrides):
         return compare_work(overrides.get("base", self.base), overrides.get("trial", self.trial),
                             self.former, overrides.get("current", self.current), overrides.get("census", self.census))
+
+    def test_explicit_demand_treatment(self):
+        check_policy([], 0)
+        check_policy(["catalog_census_policy minimum_empty_per_step=2"], 2)
+        for lines, threshold in (([], 2), (["catalog_census_policy minimum_empty_per_step=8"], 2),
+                                 (["catalog_census_policy minimum_empty_per_step=2"] * 2, 2),
+                                 (["catalog_census_policy minimum_empty_per_step=2"], 0)):
+            with self.assertRaisesRegex(ValueError, "demand treatment"):
+                check_policy(lines, threshold)
+        with self.assertRaisesRegex(ValueError, "invalid census"):
+            check_policy([], -1)
 
     def test_reject_unknown_or_duplicate_source_cohorts(self):
         for cohorts in ((), ("cmake", "cmake"), ("unrecognized",)):

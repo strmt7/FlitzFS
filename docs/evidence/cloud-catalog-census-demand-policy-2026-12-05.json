@@ -1,0 +1,362 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Implement explicit binding-scoped actual-empty census demand and freeze training selection protocol before any threshold training sweep. No default, format, live data authority or release change.",
+  "source_parent": "b3b051f3fa76f857dd14e390ba2211d93967793a",
+  "source_tree": "bfad235481f2664aae7e4084ad9cd4b3d0a6d1ab",
+  "changed_source_blobs": {
+    "include/flitzfs/native_maintenance.hpp": "c6d23fbd7aaed450cbc6a8f837c15f20f30486a4",
+    "src/native_maintenance.cpp": "48ac51645be9f637b41a31985fc9b4043a30771d",
+    "tests/profile_dense_rewrite.cpp": "172938e78e504bae77a6f9019dad711ba07f8294",
+    "tests/test_native_group_maintenance.cpp": "b50ba896ae5b57873d37ff432af7f79e810f2272",
+    "tools/dev/evaluate_catalog_census_controller.py": "e1db5c85e899ff6b9fd65b4fecb41e33b556d179",
+    "tools/dev/select_catalog_census_demand.py": "b02ab671bde6dbb7335735dece23d59c7e2b51a8",
+    "tools/dev/test_evaluate_catalog_census_controller.py": "855a4dd15cceee1235173653ddf838275dc4501d",
+    "tools/dev/test_select_catalog_census_demand.py": "6667454318a46fa789a7f53cefbbed821d19968e"
+  },
+  "profile_binary_sha256": "4b8d261eb6983c819772298eef2427b09e97ae1cce091b9c2b570bca1b03ebd0",
+  "prior_training_receipt": "docs/evidence/cloud-catalog-controller-census-2026-12-05.json",
+  "prior_heldout_receipt": "docs/evidence/cloud-catalog-census-heldout-2026-12-05.json",
+  "policy_contract": {
+    "default": "Maximum ID grant zero; explicitly enabled existing eager census still has minimum_empty_per_step zero.",
+    "demand": "Successful actual query with no representative and no returned alternate row. Cached-only misses and collision cursors excluded; primary filtered collision indistinguishable from empty. Saturating at exact required count for the selected immutable binding.",
+    "required_count": "minimum_empty_per_step * ceil(catalog.objects / 256), bounded by the maximum catalog count.",
+    "lifecycle": "New catalog binding and controller reset clear demand; release of an allocated census clears demand. Fresh eligible query may build at most one step after threshold, within existing exact ordinary group grant; continued/foreground/busy observations cannot construct. No partial proof, checked positive provider reads and live group publication unchanged."
+  },
+  "predeclared_training_selection": {
+    "candidates": [2, 8, 16],
+    "eager_training_net_read_saving": 45869056,
+    "minimum_retained_percent": 95,
+    "tolerance_bytes": 229345,
+    "required_training_arms": 36,
+    "required_training_windows": 144,
+    "eligibility": "Strict matched evaluator preserves every selected digest/work/checked positive/alternate/nomination and write/fence/EOF; no per-window read regression versus ordinary baseline, minimum retained saving, sparse positive-neutrality and scaled multi-step pressure.",
+    "rule": "Choose largest eligible threshold within fixed tolerance of best eligible saving. If none, select none. Commit decision before held-out threshold replay. Held-out must preserve exact outcomes/no read regression and at least 95% of prior eager 39407616-byte saving without retuning.",
+    "selection_tool": "tools/dev/select_catalog_census_demand.py",
+    "training_sweep_run": false,
+    "selected_threshold": null
+  },
+  "sparse_public_threshold_controls": {
+    "2": {
+      "public_pairs": 12,
+      "extra_reads": 0,
+      "census_steps": 0,
+      "receipts": [
+        {
+          "cohort": "cmake",
+          "mode": "primary",
+          "sha256": "f57197227eab497965dfabd4f7888f577b4f5efd8082805f404c566e03d8ca3c"
+        },
+        {
+          "cohort": "cmake",
+          "mode": "secondary",
+          "sha256": "61c8af840e5fbd33caab8dcaaa83b9d2823e744dc95bf77f327b27c32119eec6"
+        },
+        {
+          "cohort": "go",
+          "mode": "primary",
+          "sha256": "f57197227eab497965dfabd4f7888f577b4f5efd8082805f404c566e03d8ca3c"
+        },
+        {
+          "cohort": "go",
+          "mode": "secondary",
+          "sha256": "fee6e5477270ce84c18a2dc204b4db9f1c52c6b8b55936a77e24c1f757588d0f"
+        }
+      ]
+    },
+    "8": {
+      "public_pairs": 12,
+      "extra_reads": 0,
+      "census_steps": 0,
+      "receipts": [
+        {
+          "cohort": "cmake",
+          "mode": "primary",
+          "sha256": "487d5bf7add474e7d2bbfa7f6aafc902e47ba078220616f825f7586ab14ffd04"
+        },
+        {
+          "cohort": "cmake",
+          "mode": "secondary",
+          "sha256": "28e85777a9300652e23fbccb296303e45afb14ef515e921e51afc1ddbf3b6577"
+        },
+        {
+          "cohort": "go",
+          "mode": "primary",
+          "sha256": "487d5bf7add474e7d2bbfa7f6aafc902e47ba078220616f825f7586ab14ffd04"
+        },
+        {
+          "cohort": "go",
+          "mode": "secondary",
+          "sha256": "c43c93dbdf3d145d8f4ee7b9f5acc63e987e06dc55e7915a131b9fa0008967de"
+        }
+      ]
+    },
+    "16": {
+      "public_pairs": 12,
+      "extra_reads": 0,
+      "census_steps": 0,
+      "receipts": [
+        {
+          "cohort": "cmake",
+          "mode": "primary",
+          "sha256": "907049bec6b3007e367c90029a546f933f5481cd96cbeb8a045b8e4de3b23e05"
+        },
+        {
+          "cohort": "cmake",
+          "mode": "secondary",
+          "sha256": "e39a1b4c3ac8c4332972fdf60a86420f09777c7c2f69a6a76da7b5c644d4109a"
+        },
+        {
+          "cohort": "go",
+          "mode": "primary",
+          "sha256": "907049bec6b3007e367c90029a546f933f5481cd96cbeb8a045b8e4de3b23e05"
+        },
+        {
+          "cohort": "go",
+          "mode": "secondary",
+          "sha256": "34e5b0753ed94b4879923905219b3e9ff692d8609818c703425c62b9fe2f193e"
+        }
+      ]
+    }
+  },
+  "controller_controls": {
+    "log_sha256": "2998a6b747bdfda2e7ff5c6fd54056a3980a8f8fe6a69c93b772662fcd1a29e6",
+    "observed_checks": 3380,
+    "multi_step_demand_pressure": {
+      "scenario": 0,
+      "intervening_extents": 8,
+      "lookups": 50,
+      "returned_representatives": 41,
+      "nominations": 1,
+      "groups": 1,
+      "catalog_bytes": 364544,
+      "complete_before": 2224128,
+      "complete_after": 2101248,
+      "byte_exact": "true",
+      "census_steps": 3,
+      "censuses_ready": 1,
+      "census_misses": 112,
+      "pressure": 1,
+      "tight": 0,
+      "small_cap": 0,
+      "multi_step": 1,
+      "minimum_empty_per_step": 2,
+      "observed_empty_demand": 4,
+      "actual_empty_returns": 9
+    },
+    "synthetic_sparse_demand_rows": [
+      {
+        "persisted": 0,
+        "stale": 0,
+        "secondary": 1,
+        "public_input": 0,
+        "groups": 0,
+        "lookups": 18,
+        "complete_bytes": 2543616,
+        "image_bytes": 2121728,
+        "catalog_bytes": 159744,
+        "intervening_extents": 12,
+        "exact_cpu_readback": 1,
+        "census": 0,
+        "representative_returns": 18,
+        "alternate_collisions": 0,
+        "nominations": 0,
+        "cached_misses": 177,
+        "census_steps": 0,
+        "census_ready": 0,
+        "census_misses": 0,
+        "group_read_bytes": 1080423,
+        "minimum_empty_per_step": 2,
+        "observed_empty_demand": 0
+      },
+      {
+        "persisted": 1,
+        "stale": 0,
+        "secondary": 1,
+        "public_input": 0,
+        "groups": 1,
+        "lookups": 21,
+        "complete_bytes": 2420736,
+        "image_bytes": 1998848,
+        "catalog_bytes": 159744,
+        "intervening_extents": 12,
+        "exact_cpu_readback": 1,
+        "census": 0,
+        "representative_returns": 21,
+        "alternate_collisions": 0,
+        "nominations": 1,
+        "cached_misses": 172,
+        "census_steps": 0,
+        "census_ready": 0,
+        "census_misses": 0,
+        "group_read_bytes": 1485909,
+        "minimum_empty_per_step": 2,
+        "observed_empty_demand": 0
+      },
+      {
+        "persisted": 1,
+        "stale": 1,
+        "secondary": 1,
+        "public_input": 0,
+        "groups": 0,
+        "lookups": 12,
+        "complete_bytes": 2543616,
+        "image_bytes": 2121728,
+        "catalog_bytes": 159744,
+        "intervening_extents": 12,
+        "exact_cpu_readback": 1,
+        "census": 0,
+        "representative_returns": 11,
+        "alternate_collisions": 0,
+        "nominations": 1,
+        "cached_misses": 183,
+        "census_steps": 0,
+        "census_ready": 0,
+        "census_misses": 0,
+        "group_read_bytes": 1089129,
+        "minimum_empty_per_step": 2,
+        "observed_empty_demand": 0
+      },
+      {
+        "persisted": 0,
+        "stale": 0,
+        "secondary": 1,
+        "public_input": 0,
+        "groups": 0,
+        "lookups": 18,
+        "complete_bytes": 2543616,
+        "image_bytes": 2121728,
+        "catalog_bytes": 159744,
+        "intervening_extents": 12,
+        "exact_cpu_readback": 1,
+        "census": 1,
+        "representative_returns": 18,
+        "alternate_collisions": 0,
+        "nominations": 0,
+        "cached_misses": 177,
+        "census_steps": 0,
+        "census_ready": 0,
+        "census_misses": 0,
+        "group_read_bytes": 1080423,
+        "minimum_empty_per_step": 2,
+        "observed_empty_demand": 0
+      },
+      {
+        "persisted": 1,
+        "stale": 0,
+        "secondary": 1,
+        "public_input": 0,
+        "groups": 1,
+        "lookups": 21,
+        "complete_bytes": 2420736,
+        "image_bytes": 1998848,
+        "catalog_bytes": 159744,
+        "intervening_extents": 12,
+        "exact_cpu_readback": 1,
+        "census": 1,
+        "representative_returns": 21,
+        "alternate_collisions": 0,
+        "nominations": 1,
+        "cached_misses": 172,
+        "census_steps": 0,
+        "census_ready": 0,
+        "census_misses": 0,
+        "group_read_bytes": 1485909,
+        "minimum_empty_per_step": 2,
+        "observed_empty_demand": 0
+      },
+      {
+        "persisted": 1,
+        "stale": 1,
+        "secondary": 1,
+        "public_input": 0,
+        "groups": 0,
+        "lookups": 12,
+        "complete_bytes": 2543616,
+        "image_bytes": 2121728,
+        "catalog_bytes": 159744,
+        "intervening_extents": 12,
+        "exact_cpu_readback": 1,
+        "census": 1,
+        "representative_returns": 11,
+        "alternate_collisions": 0,
+        "nominations": 1,
+        "cached_misses": 183,
+        "census_steps": 0,
+        "census_ready": 0,
+        "census_misses": 0,
+        "group_read_bytes": 1089129,
+        "minimum_empty_per_step": 2,
+        "observed_empty_demand": 1
+      }
+    ],
+    "binding_replacement_resets_demand": true,
+    "release_resets_demand": true,
+    "invalid_overlarge_or_missing_grant_rejected": true
+  },
+  "default_and_eager_control_replay": {
+    "ordinary_arms": 6,
+    "eager_arms": 6,
+    "matching": "Exact previous outcome, provider, census and category work; only group total pacing count may vary.",
+    "receipts": [
+      {
+        "arm": "postgres-4096-1-deferred.log",
+        "ordinary_sha256": "2f14df5734af721c1621ee5e80c9d4d0a974b3a723042258a6e8f0656b786957",
+        "eager_census_sha256": "e6ccca10bd347458d2ead4207d409f6edbe0a57b1d78632927e19c2a0316fe11"
+      },
+      {
+        "arm": "postgres-4096-1-eager.log",
+        "ordinary_sha256": "6be37f824578c7f71206acb96737e93b7889091133f24180e1a981975a469ffd",
+        "eager_census_sha256": "f72ae055e9f305440f917984f1accf79a471dab1e69b9db9ad1b7472f63e4a7f"
+      },
+      {
+        "arm": "postgres-4096-1-scrub.log",
+        "ordinary_sha256": "e22fc20c0a8d3e01fca495d1522a5929bc21fd81edb291693718bd662cf89829",
+        "eager_census_sha256": "be8934973c3bb2e70ff4ed9c2a8866315e6d674f37ba5633fc9eca9a29e86c9d"
+      },
+      {
+        "arm": "sqlite-65536-1-deferred.log",
+        "ordinary_sha256": "3d90d9f19b2a8e7d988cf9677fd1144494dcdc100281f4bb2eda84c6b631971d",
+        "eager_census_sha256": "26254b3b42413cfe12e3f9e3e812ac6065cd84fadc3686e7d2ea88b563000757"
+      },
+      {
+        "arm": "sqlite-65536-1-eager.log",
+        "ordinary_sha256": "36106d515ae84ae3adafa3ac52497a18e39b1ffeb8afd3fcce692e6d68ecb08d",
+        "eager_census_sha256": "5786727a5bdadbcea97e13d84f7ac1415d66bee54694e979ce0db1672d8e421d"
+      },
+      {
+        "arm": "sqlite-65536-1-scrub.log",
+        "ordinary_sha256": "64ecb4dec6c1407d0ac8d5d7db5b63341fef6f91dadbb8cddf460b5cb4bef016",
+        "eager_census_sha256": "3289b1c97415e42fb9f1f9caa17ab9beba5d11a3281bf8f83316f91e508419c0"
+      }
+    ]
+  },
+  "local_tests": {
+    "selected_regressions": {
+      "codecs": {
+        "group_regressions": 14,
+        "paged_regressions": 2,
+        "log_sha256": "a41f3bee522454ecf3f51abd33ab1ba224ec352cfcf59ad794e7d7d68c06f953"
+      },
+      "raw": {
+        "group_regressions": 14,
+        "paged_regressions": 2,
+        "log_sha256": "7a1d618c853c887c23d4aba3f725b99db1f2720a6ff949c99247b21fd5234585"
+      },
+      "sanitizers-exact": {
+        "group_regressions": 14,
+        "paged_regressions": 2,
+        "log_sha256": "837bf8a78d009f6756646ec16fa4402d982936057e0bb0546b5e01d812421332"
+      }
+    },
+    "evaluator_fixture_selection_tests": 22,
+    "windows_cross_syntax_translation_units": 3
+  },
+  "prior_hosted": {
+    "admitted_census_commit": "dbfefa1b1a3c60aaf9ed2339f23405a4eb2779cf",
+    "workflow_run": 47517336393,
+    "windows_native_job": 145665721047,
+    "all_13_jobs_passed": true
+  },
+  "release_qualified": false
+}

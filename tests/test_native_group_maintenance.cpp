@@ -13,6 +13,7 @@
 #include "native_fs_fixture.hpp"
 #include "native_corpus_fixture.hpp"
 #include <bit>
+#include <charconv>
 #include <chrono>
 #include <cstring>
 #include <iostream>
@@ -4282,7 +4283,8 @@ void indexed_catalog_displaced_candidate() {
   require(rebound.image_bytes==with_previous.image_bytes && rebound.selector_bytes==with_previous.selector_bytes,
       "foreground deferral and catalog rebinding changed settled volume size");
 }
-void indexed_catalog_shift_candidate(bool secondary=false,Bytes public_sample={},bool compare_census=false) {
+void indexed_catalog_shift_candidate(bool secondary=false,Bytes public_sample={},bool compare_census=false,
+    std::uint32_t minimum_empty_per_step=0) {
   constexpr PagedStoreLimits limits{kStoreMaxPhysicalBytes};
   constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
   Fixture seed(4096,0,true);
@@ -4367,7 +4369,7 @@ void indexed_catalog_shift_candidate(bool secondary=false,Bytes public_sample={}
   files.emplace_back("later",std::move(displaced));
   put(*seed.session,files.back().first,files.back().second);
   struct ShiftResult {
-    std::uint64_t complete_bytes,groups,matches,representatives,collisions,lookups,cached_misses,census_steps;
+    std::uint64_t complete_bytes,groups,matches,representatives,collisions,lookups,cached_misses,census_steps,read_bytes;
   };
   const auto run=[&](const std::shared_ptr<Ram>& backing,bool shifted,bool stale,bool census=false) {
     Fixture trial(image(seed.head->stable,4096),image(seed.image->stable,4096),raw);
@@ -4379,7 +4381,10 @@ void indexed_catalog_shift_candidate(bool secondary=false,Bytes public_sample={}
     }
     trial.session->bind_indexed_coherence(backing,limits);
     NativeMaintenancePolicy policy;
-    if(census)policy.catalog_census_maximum_ids=kCoherenceMaxCensusIds;
+    if(census) {
+      policy.catalog_census_maximum_ids=kCoherenceMaxCensusIds;
+      policy.catalog_census_minimum_empty_per_step=minimum_empty_per_step;
+    }
     NativeGroupMaintenance scanner(*trial.session,policy);
     struct ReceiptCounts {std::uint64_t representatives=0,collisions=0;} receipts;
     const NativeCatalogQueryObserver observer{&receipts,[](void* context,const NativeCatalogQueryReceipt& receipt) noexcept {
@@ -4407,6 +4412,26 @@ void indexed_catalog_shift_candidate(bool secondary=false,Bytes public_sample={}
     require(!scanner.pending() && !progress.coherence_failures &&
         progress.published_groups==expected_groups && progress.attempted_groups==expected_groups,
         "shifted discovery missed a live match or opened a stale one");
+    if(census && minimum_empty_per_step) {
+      require(!progress.coherence_census_steps && !progress.coherence_census_bytes &&
+          progress.coherence_census_demand==progress.coherence_lookups-receipts.representatives-receipts.collisions &&
+          progress.coherence_census_demand<minimum_empty_per_step,
+          "sparse positive control unnecessarily funded a census");
+      if(!public_input && stale) {
+        // The same provider selected under a new binding cannot reuse the
+        // previous actual-empty demand, even if its bytes are unchanged.
+        trial.session->bind_indexed_coherence(backing,limits);
+        require(!scanner.progress().coherence_census_demand,"census demand crossed a replacement binding");
+        for(unsigned tick=0;tick<2000 && scanner.pending();++tick) {
+          auto observed=trial.clock.next();
+          observed.physical_available=observed.physical_total/16+64*(33ULL*kNativeExtentBytes+16384);
+          const auto next=scanner.advance(observed,trial.clock.now);
+          require(next.phase!=Phase::failed && !next.coherence_census_steps,
+              "new sparse binding reused old empty-query demand");
+        }
+        require(!scanner.pending() && !scanner.progress().published_groups,"rebound stale query changed live publication");
+      }
+    }
     scanner.cancel();trial.session.reset();
     const auto current=NativeVolumeHeadView::open(trial.head,id(90),[&](const auto& key)->std::shared_ptr<StoreByteIo> {
       return key==id(1)?trial.image:nullptr;
@@ -4435,11 +4460,13 @@ void indexed_catalog_shift_candidate(bool secondary=false,Bytes public_sample={}
         <<" alternate_collisions="<<receipts.collisions<<" nominations="<<progress.coherence_matches<<" cached_misses="<<progress.coherence_cached_misses
         <<" census_steps="<<progress.coherence_census_steps<<" census_ready="<<progress.coherence_censuses_ready
         <<" census_misses="<<progress.coherence_census_misses<<" group_read_bytes="<<read_bytes;
+    if(minimum_empty_per_step)std::cout<<" minimum_empty_per_step="<<minimum_empty_per_step
+        <<" observed_empty_demand="<<progress.coherence_census_demand;
     std::cout<<'\n';
-    if(census)require(progress.coherence_census_steps && progress.coherence_censuses_ready,
+    if(census && !minimum_empty_per_step)require(progress.coherence_census_steps && progress.coherence_censuses_ready,
         "shifted census control did not exercise its admitted complete proof");
     return ShiftResult{total,progress.published_groups,progress.coherence_matches,receipts.representatives,receipts.collisions,
-        progress.coherence_lookups,progress.coherence_cached_misses,progress.coherence_census_steps};
+        progress.coherence_lookups,progress.coherence_cached_misses,progress.coherence_census_steps,read_bytes};
   };
   const auto unshifted=run(prior_catalog,false,false);
   const auto settled=run(catalog,true,false);
@@ -4453,7 +4480,8 @@ void indexed_catalog_shift_candidate(bool secondary=false,Bytes public_sample={}
       require(a.complete_bytes==b.complete_bytes && a.groups==b.groups && a.matches==b.matches &&
           a.representatives==b.representatives && a.collisions==b.collisions &&
           a.lookups+a.cached_misses==b.lookups+b.cached_misses &&
-          b.census_steps,"exact census changed a checked late nomination or final footprint");
+          (minimum_empty_per_step?(!b.census_steps && a.lookups==b.lookups && a.cached_misses==b.cached_misses &&
+              a.read_bytes==b.read_bytes):b.census_steps!=0),"exact census changed a checked late nomination, footprint or sparse demand cost");
     }
   }
 }
@@ -4899,9 +4927,10 @@ void indexed_catalog_sparse_range_reads(unsigned fingerprint_count=4096,
   }
 }
 enum class ModularCatalogCase {available,masked_only,stale};
-enum class CatalogCensusCase {disabled,admitted,pressure,multi_step_pressure,tight_grant,small_cap};
+enum class CatalogCensusCase {disabled,admitted,pressure,multi_step_pressure,multi_step_demand,tight_grant,small_cap};
 void indexed_modular_catalog_discovery(ModularCatalogCase scenario,CatalogCensusCase census_case=CatalogCensusCase::disabled) {
-  const bool multi=census_case==CatalogCensusCase::multi_step_pressure;
+  const bool demand=census_case==CatalogCensusCase::multi_step_demand;
+  const bool multi=census_case==CatalogCensusCase::multi_step_pressure || demand;
   const bool census=census_case!=CatalogCensusCase::disabled,pressure=census_case==CatalogCensusCase::pressure || multi,
       tight=census_case==CatalogCensusCase::tight_grant,small_cap=census_case==CatalogCensusCase::small_cap;
   Fixture f(4096,0,true);
@@ -4993,22 +5022,28 @@ void indexed_modular_catalog_discovery(ModularCatalogCase scenario,CatalogCensus
   NativeMaintenancePolicy policy;
   if(census) {
     policy.catalog_census_maximum_ids=small_cap?1:kCoherenceMaxCensusIds;
+    policy.catalog_census_minimum_empty_per_step=demand?2:0;
     if(census_case==CatalogCensusCase::admitted && scenario==ModularCatalogCase::available) {
       auto invalid=policy;invalid.catalog_census_maximum_ids=kCoherenceMaxCensusIds+1;
       rejects([&]{NativeGroupMaintenance rejected(*f.session,invalid);},"oversized controller census grant accepted");
+      invalid=policy;invalid.catalog_census_minimum_empty_per_step=kCoherenceMaxCensusIds+1;
+      rejects([&]{NativeGroupMaintenance rejected(*f.session,invalid);},"oversized census demand accepted");
+      invalid={};invalid.catalog_census_minimum_empty_per_step=2;
+      rejects([&]{NativeGroupMaintenance rejected(*f.session,invalid);},"census demand without a grant accepted");
     }
   }
   std::optional<NativeGroupMaintenance> owned_controller(std::in_place,*f.session,policy);
   auto& controller=*owned_controller;
   bool exercised_pressure=false;
   struct ReceiptCounts {
-    std::uint64_t queries=0,representatives=0,nominations=0;
+    std::uint64_t queries=0,representatives=0,nominations=0,empty=0;
     bool valid=true;
   } receipts;
   const NativeCatalogQueryObserver observer{&receipts,[](void* context,const NativeCatalogQueryReceipt& receipt) noexcept {
     auto& counts=*static_cast<ReceiptCounts*>(context);
     ++counts.queries;
     if(receipt.representative)++counts.representatives;
+    else if(!receipt.alternate_cursor)++counts.empty;
     if(receipt.nominated)++counts.nominations;
     counts.valid=counts.valid && receipt.fingerprint && receipt.image==id(1) &&
         receipt.catalog_generation && (!receipt.nominated || receipt.representative) &&
@@ -5027,6 +5062,12 @@ void indexed_modular_catalog_discovery(ModularCatalogCase scenario,CatalogCensus
         (next.coherence_census_steps==prior.coherence_census_steps ||
          (next.coherence_lookups==prior.coherence_lookups && next.coherence_census_misses==prior.coherence_census_misses)),
         "numeric catalog exceeded the admitted lookup quantum");
+    if(demand && next.coherence_census_steps!=prior.coherence_census_steps) {
+      const auto ids=next.coherence_census_bytes/sizeof(std::uint64_t);
+      const auto required=2*((ids+kCoherenceCensusStepIds-1)/kCoherenceCensusStepIds);
+      require(required>=4 && next.coherence_census_demand==required && receipts.empty>=required,
+          "multi-step census did not require actual provider demand per construction step");
+    }
     if(pressure && !exercised_pressure && next.coherence_census_bytes) {
       const auto step_count=next.coherence_census_steps;
       if(multi)require(!next.coherence_censuses_ready && !next.coherence_census_misses,
@@ -5050,8 +5091,8 @@ void indexed_modular_catalog_discovery(ModularCatalogCase scenario,CatalogCensus
       auto low=f.clock.next();low.physical_available=1;
       const auto refused=controller.advance(low,f.clock.now);
       require(refused.deferral==NativeMaintenanceDeferral::memory && !refused.coherence_census_bytes &&
-          refused.coherence_census_steps==step_count,
-          "resource refusal retained census allocation or advanced construction");
+          refused.coherence_census_steps==step_count && !refused.coherence_census_demand,
+          "resource refusal retained census allocation or demand, or advanced construction");
       exercised_pressure=true;
     }
   }
@@ -5087,6 +5128,8 @@ void indexed_modular_catalog_discovery(ModularCatalogCase scenario,CatalogCensus
   if(census)std::cout<<" census_steps="<<progress.coherence_census_steps<<" censuses_ready="<<progress.coherence_censuses_ready
       <<" census_misses="<<progress.coherence_census_misses<<" pressure="<<exercised_pressure
       <<" tight="<<tight<<" small_cap="<<small_cap<<" multi_step="<<multi;
+  if(demand)std::cout<<" minimum_empty_per_step=2 observed_empty_demand="<<progress.coherence_census_demand
+      <<" actual_empty_returns="<<receipts.empty;
   std::cout<<'\n';
 }
 enum class CatalogFunding {available,checkpoint_only,journal_failure,catalog_failure,earlier_keys_only};
@@ -5867,23 +5910,33 @@ int main(int argc,char** argv){try{
     indexed_catalog_reclamation_at_scale();
   } else if(argc==3 && std::string_view(argv[1])=="--profile-coherence-reclamation-cut") {
     indexed_catalog_reclamation_at_scale(std::stoul(argv[2]));
-  } else if(argc==3 && (std::string_view(argv[1])=="--profile-public-secondary-coherence" ||
+  } else if((argc==3 && (std::string_view(argv[1])=="--profile-public-secondary-coherence" ||
       std::string_view(argv[1])=="--profile-public-secondary-coherence-census" ||
-      std::string_view(argv[1])=="--profile-public-coherence-census")) {
+      std::string_view(argv[1])=="--profile-public-coherence-census")) ||
+      (argc==4 && (std::string_view(argv[1])=="--profile-public-coherence-census-demand" ||
+      std::string_view(argv[1])=="--profile-public-secondary-coherence-census-demand"))) {
     const auto file=ReadOnlyFile::open(argv[2]);
-    require(file.size()==kNativeExtentBytes,"public secondary-coherence fixture must be one extent");
+    require(file.size()==kNativeExtentBytes,"public coherence fixture must be one extent");
     Bytes sample(kNativeExtentBytes);
     file.read_exact_at(0,sample.data(),sample.size());
     const std::string_view mode=argv[1];
-    indexed_catalog_shift_candidate(mode!="--profile-public-coherence-census",std::move(sample),
-        mode!="--profile-public-secondary-coherence");
+    std::uint32_t minimum_empty_per_step=0;
+    if(argc==4) {
+      const std::string_view text=argv[3];
+      const auto [end,error]=std::from_chars(text.data(),text.data()+text.size(),minimum_empty_per_step);
+      require(error==std::errc{} && end==text.data()+text.size() && minimum_empty_per_step>=2 &&
+          minimum_empty_per_step<=kCoherenceMaxCensusIds,"invalid positive-control demand threshold");
+    }
+    indexed_catalog_shift_candidate(mode!="--profile-public-coherence-census" && mode!="--profile-public-coherence-census-demand",
+        std::move(sample),mode!="--profile-public-secondary-coherence",minimum_empty_per_step);
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-coherence-census-controller") {
     for(const auto scenario:{ModularCatalogCase::available,ModularCatalogCase::masked_only,ModularCatalogCase::stale})
       indexed_modular_catalog_discovery(scenario,CatalogCensusCase::admitted);
-    for(const auto census:{CatalogCensusCase::pressure,CatalogCensusCase::multi_step_pressure,
+    for(const auto census:{CatalogCensusCase::pressure,CatalogCensusCase::multi_step_pressure,CatalogCensusCase::multi_step_demand,
         CatalogCensusCase::tight_grant,CatalogCensusCase::small_cap})
       indexed_modular_catalog_discovery(ModularCatalogCase::available,census);
     indexed_catalog_shift_candidate(true,{},true);
+    indexed_catalog_shift_candidate(true,{},true,2);
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-projected-coherence") {
     indexed_catalog_shift_candidate();
     indexed_catalog_shift_candidate(true);

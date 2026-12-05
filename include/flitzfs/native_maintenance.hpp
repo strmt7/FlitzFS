@@ -58,6 +58,9 @@ struct NativeMaintenancePolicy {
   /// Opt-in exact catalog ID census, only within the otherwise unused CPU group grant.
   /// Zero keeps ordinary checked lookup policy; the maximum is kCoherenceMaxCensusIds.
   std::size_t catalog_census_maximum_ids=0;
+  /// Require this many actual empty provider results per census construction step.
+  /// Zero preserves the explicit eager census; no demand is retained across a replaced binding.
+  std::uint32_t catalog_census_minimum_empty_per_step=0;
 };
 enum class NativeMaintenancePhase {idle,scanning,candidates,preparing,publishing,deferred,failed};
 enum class NativeMaintenanceDeferral {none,observation,foreground,cpu,memory,duty,other_maintenance,capacity};
@@ -95,6 +98,8 @@ struct NativeMaintenanceProgress {
   std::uint64_t coherence_census_misses=0;
   /// Current optional retained ID allocation, not persisted catalog footprint.
   std::uint64_t coherence_census_bytes=0;
+  /// Observed empty actual query results in the current admitted binding, capped at its demand threshold.
+  std::uint64_t coherence_census_demand=0;
 };
 // An optional, separately admitted adviser can stage source incrementally.
 // A batch grant counts the aggregate non-base members across staged groups.

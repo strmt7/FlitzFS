@@ -1568,6 +1568,79 @@ demand. Preserve the eager opt-in control for paired measurement;
 the mounted/default policy remains unchanged.
 [Held-out census evidence](evidence/cloud-catalog-census-heldout-2026-12-05.json)
 
+
+### Freeze the demand-funded census threshold experiment
+
+The explicit CPU census now has a separate
+`catalog_census_minimum_empty_per_step` policy. Zero preserves
+the prior eager opt-in census, and the overall maximum-ID grant
+still defaults to zero. A positive threshold counts successful
+actual provider queries that return neither a representative
+nor an alternate row. A primary hash collision filtered by the
+existing API is indistinguishable from an empty result; cached
+page proofs and returned alternate collision cursors contribute
+no demand. Count separately for the selected immutable binding,
+cap the counter at the required demand, and clear it on a new
+binding, controller reset or release of retained census memory.
+A later fresh eligible query can construct one bounded step
+only after the required number of actual results, without
+changing the ordinary memory/duty/foreground grants.
+
+The required count is the explicit threshold multiplied by
+`ceil(checked_catalog_object_count / 256)`. Thus a two-step
+census with threshold 2 needs four observed empty actual
+queries; the complete census still owns only its admitted
+ID allocation. A partial scan never proves absence.
+
+**Predeclared candidates and selection rule (before the
+training threshold sweep):**
+
+* Compare threshold **2, 8 and 16** against the existing
+  zero-threshold eager census and ordinary no-census receipts.
+  Use the same exact 36 PostgreSQL/SQLite high-credit source
+  histories and the same prior named-corpus outcome checks.
+* Each candidate must preserve every selected digest, actual
+  positive/alternate/nomination result, group, scrub, write,
+  fence, EOF and nonquery work. The total evaluated query
+  keys must match. No training window may read more than
+  the ordinary baseline; the full matched training receipt
+  must retain at least 95% of the eager census's net
+  45,869,056-byte saving.
+* All 12 sparse public late-nomination pairs must show no
+  new construction or excess group read bytes; the live
+  122,880-byte group and stale rejection must remain exact.
+  The synthetic multi-step pressure control must prove the
+  scaled actual demand before each construction step and
+  clear demand on release and binding replacement.
+* Among eligible candidates choose the largest threshold
+  whose net read saving is within 229,345 bytes (the floor
+  of 0.5% of the prior eager training saving) of the best
+  eligible result. This is an explicit conservative
+  engineering trade-off, not a statistical confidence
+  interval. If none qualifies, retain the existing optional
+  controls without selecting a new policy.
+* Commit the selected threshold and its training receipt
+  before running it against the separate CMake/Go held-out
+  histories. Require their exact outcomes, no window read
+  regression and at least 95% of the eager held-out
+  39,407,616-byte saving. Do not retune from those results.
+
+Profile using
+`--advice-credit-catalog-census-demand FIXTURE UNIT ADVICE CADENCE THRESHOLD`;
+the explicit receipt identifies the threshold and every actual
+construction is checked against the binding's required demand.
+Evaluate each directory with
+`python3 tools/dev/evaluate_catalog_census_controller.py TRIAL_DIR BASELINE_DIR --minimum-empty-per-step THRESHOLD`.
+The public controlled primary and secondary shift profiles
+also accept the corresponding `-demand` mode with a final
+threshold argument. Store each training report as
+`threshold-2.json`, `threshold-8.json` or `threshold-16.json`,
+then apply the frozen rule with
+`python3 tools/dev/select_catalog_census_demand.py REPORT_DIR SPARSE_DIR`.
+The policy remains experimental and
+does not change the mounted default or format.
+[Demand policy evidence](evidence/cloud-catalog-census-demand-policy-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

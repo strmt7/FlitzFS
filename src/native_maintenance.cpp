@@ -258,7 +258,8 @@ struct NativeGroupMaintenance::Impl {
   std::vector<Candidate> candidate_order;
   std::size_t candidate_index=0,band_offset=0;
   std::uint64_t coherence_after=0,coherence_binding=0;
-  std::optional<std::uint64_t> census_failed_binding;
+  std::optional<std::uint64_t> census_failed_binding,census_demand_binding;
+  std::uint64_t census_empty_queries=0;
   struct CatalogOpportunity {
     const NativeCatalogQueryObserver* observer;
     std::size_t maximum_ids;
@@ -298,8 +299,11 @@ struct NativeGroupMaintenance::Impl {
       :source(s),policy(p),automatic_compression(s->automatic_compression){}
   ~Impl(){discard_catalog_census();cancel_coherence_work();}
   void discard_catalog_census() noexcept {
-    if(policy.catalog_census_maximum_ids)if(const auto owner=source.lock();owner && owner->coherence)
+    if(!policy.catalog_census_maximum_ids)return;
+    if(const auto owner=source.lock();owner && owner->coherence && owner->coherence->key_census_bytes()) {
       owner->coherence->discard_key_census();
+      census_empty_queries=0;
+    }
   }
   void cancel_coherence_work() noexcept {
     if(const auto owner=source.lock())owner->cancel_coherence_work();
@@ -318,7 +322,7 @@ struct NativeGroupMaintenance::Impl {
         (image!=image_id || completed_sequence!=writer.maintenance_content_sequence() || new_coherence(owner,image_id)));
   }
   void reset_index(bool keep_relocated_samples=false) noexcept {
-    discard_catalog_census();census_failed_binding.reset();
+    discard_catalog_census();census_failed_binding.reset();census_demand_binding.reset();census_empty_queries=0;
     work.reset();staged_groups.clear();staged_objects.clear();deferred_batch_objects.clear();
     sampling_metadata.reset();
     staged_extents=staged_search_members=staged_scan_extents=0;
@@ -379,6 +383,7 @@ struct NativeGroupMaintenance::Impl {
       if(owner->coherence) {
         result.coherence_catalog_bytes=owner->coherence->info().physical_end;
         result.coherence_census_bytes=owner->coherence->key_census_bytes();
+        if(census_demand_binding==owner->coherence_binding)result.coherence_census_demand=census_empty_queries;
       }
       result.coherence_compactions=owner->coherence_compactions;
       result.coherence_discards=owner->coherence_discards;
@@ -765,6 +770,14 @@ struct NativeGroupMaintenance::Impl {
     const auto catalog_info=catalog->info();
     if(catalog_info.objects<=1)return false; // Only the catalog root is present.
     const auto generation=catalog_info.generation;
+    // Demand prices bounded construction steps, not a historical input or a
+    // cache-only proof. A different selected binding starts a new observation.
+    const auto required_empty=catalog_info.objects<=policy.catalog_census_maximum_ids?
+        std::uint64_t(policy.catalog_census_minimum_empty_per_step)*
+        ((catalog_info.objects+kCoherenceCensusStepIds-1)/kCoherenceCensusStepIds):0;
+    if(required_empty && census_demand_binding!=owner.coherence_binding) {
+      census_demand_binding=owner.coherence_binding;census_empty_queries=0;
+    }
     constexpr unsigned max_cached_misses=4;
     unsigned cached_misses=0;
     for(auto sample=features.lower_bound(coherence_after);sample!=features.end();++sample) {
@@ -809,7 +822,7 @@ struct NativeGroupMaintenance::Impl {
           cached_empty=proof?*proof:catalog->cached_miss(key.first,key.second,alternate_after);
           if(proof && *proof)++state.coherence_census_misses;
           if(!proof && !cached_empty && opportunity.construct && opportunity.maximum_ids &&
-              census_failed_binding!=owner.coherence_binding) {
+              census_empty_queries>=required_empty && census_failed_binding!=owner.coherence_binding) {
             // A separate, fresh, already-admitted opportunity builds at most
             // one ID page before retrying this exact undispatched query.
             try {
@@ -844,6 +857,10 @@ struct NativeGroupMaintenance::Impl {
         }
         catch(const std::bad_alloc&){throw;}
         catch(const std::exception&){owner.retire_coherence();++state.coherence_failures;return true;}
+        // An alternate collision retains a cursor and is not an empty result.
+        // The primary API already filters any collision to an empty result.
+        if(!cached_empty && !hit && !alternate_cursor && census_empty_queries<required_empty)
+          ++census_empty_queries;
         const auto prior_matches=state.coherence_matches;
         if(hit)accept_coherence_candidate(*hit,key,maximum_representatives);
         if(!cached_empty && opportunity.observer && opportunity.observer->observe)
@@ -1619,7 +1636,9 @@ NativeGroupMaintenance::NativeGroupMaintenance(NativeFileSession& session,Native
   if(!policy.maximum_age_ms || policy.maximum_age_ms>1000 || policy.memory_share_divisor<16 ||
       policy.memory_share_divisor>4096 || policy.maximum_cpu_busy_ppm>million ||
       !policy.work_share_ppm || policy.work_share_ppm>50000 || !policy.maximum_cpu_window_ms || policy.maximum_cpu_window_ms>2000 ||
-      policy.catalog_census_maximum_ids>kCoherenceMaxCensusIds)
+      policy.catalog_census_maximum_ids>kCoherenceMaxCensusIds ||
+      policy.catalog_census_minimum_empty_per_step>kCoherenceMaxCensusIds ||
+      (policy.catalog_census_minimum_empty_per_step && !policy.catalog_census_maximum_ids))
     throw NativeFsError(NativeFsErrorCode::invalid_operation,"invalid maintenance policy");
   const auto source=session.maintenance_source().lock();
   if(!source || !source->active.expired())throw NativeFsError(NativeFsErrorCode::invalid_operation,"maintenance controller already owned");

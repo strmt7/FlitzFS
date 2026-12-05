@@ -1230,18 +1230,23 @@ Before enabling automatic retirement, implement these steps.
     proves no partial membership, releases on memory refusal
     and rebuilds complete in two new steps.
     [Held-out census proof](../evidence/cloud-catalog-census-heldout-2026-12-05.json)
-    Next implement a separate opt-in demand-funded census:
-    (1) count only actual successful provider queries returning
-    no representative or alternate row, by exact catalog binding;
-    (2) require a predeclared minimum repeat count before one
-    fresh construction step, keeping zero as the existing eager
-    census control and the overall policy disabled by default;
-    (3) compare thresholds against complete matched training and
-    held-out owner costs, sparse positive controls and multi-step
-    interruption, preserving existing grant and live authority;
-    (4) freeze a candidate before further held-out measurement.
-    Do not set a mounted default from negative-only data or
-    claim installed performance without owner-device evidence.
+    The separate opt-in demand-funded policy is now implemented:
+    it counts actual successful empty provider results per
+    immutable binding, excluding cached-only proofs and
+    returned alternate rows, and scales required demand by
+    the number of bounded construction steps. Zero preserves
+    the explicit eager census control; overall default remains
+    disabled. It clears demand on controller reset, retained
+    census release or replacement binding.
+    [Demand policy proof](../evidence/cloud-catalog-census-demand-policy-2026-12-05.json)
+    Next run the [frozen threshold protocol](../BENCHMARK_PROTOCOL.md#freeze-the-demand-funded-census-threshold-experiment)
+    for candidates 2/8/16 on all 36 exact training histories.
+    Require full byte/positive/work equivalence, sparse positive
+    neutrality, no per-window regression and at least 95% of
+    prior eager savings. Select the largest candidate within
+    the predeclared 229,345-byte tolerance of the best eligible
+    result; commit before held-out selection testing. No
+    installed or mounted default promotion from these models.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

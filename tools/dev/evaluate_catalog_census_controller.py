@@ -12,7 +12,7 @@ OUTCOMES = ("representatives", "empty", "alternate_collisions", "nominations")
 CENSUS = ("steps", "ready", "misses", "peak_bytes", "retained_bytes")
 ALLOWED = (*CATEGORIES, "census_build")
 SUPPORTED_COHORTS = (*COHORTS, "cmake", "go")
-TRACE_PREFIXES = ("catalog_turns ", "catalog_receipts ", "catalog_shadow ", "catalog_census ")
+TRACE_PREFIXES = ("catalog_turns ", "catalog_receipts ", "catalog_shadow ", "catalog_census ", "catalog_census_policy ")
 
 
 def rows(lines, prefix):
@@ -99,11 +99,21 @@ def match_replay(old_lines, new_lines, windows):
         require(prior == current, "census changed selected or non-read group outcome")
 
 
-def load_arm(path, baseline, unit, cadence, mode):
+def check_policy(lines, minimum_empty_per_step):
+    """Require the declared explicit demand treatment, never infer it from results."""
+    require(isinstance(minimum_empty_per_step, int) and 0 <= minimum_empty_per_step <= 65536,
+            "invalid census demand threshold")
+    expected = [{"minimum_empty_per_step": minimum_empty_per_step}] if minimum_empty_per_step else []
+    require(rows(lines, "catalog_census_policy ") == expected, "wrong or missing census demand treatment")
+
+
+def load_arm(path, baseline, unit, cadence, mode, minimum_empty_per_step=0):
     """Bind both complete, independently verified selected histories."""
     checked_base = load_credit_arm(baseline, unit, cadence, mode)
     checked_trial = load_credit_arm(path, unit, cadence, mode)
     before, after = baseline.read_text().splitlines(), path.read_text().splitlines()
+    check_policy(before, 0)
+    check_policy(after, minimum_empty_per_step)
     base, trial = partition(before), partition(after)
     first, second, census = (rows(source, prefix) for source, prefix in
                              ((before, "catalog_receipts "), (after, "catalog_receipts "), (after, "catalog_census ")))
@@ -135,7 +145,7 @@ def aggregate(windows):
             "peak_bytes": max((w["census"]["peak_bytes"] for w in windows), default=0)}
 
 
-def evaluate(directory, baseline, cohorts=COHORTS):
+def evaluate(directory, baseline, cohorts=COHORTS, minimum_empty_per_step=0):
     """Reconcile every matched three-policy history for explicit distinct cohorts."""
     require(cohorts and len(set(cohorts)) == len(cohorts) and set(cohorts) <= set(SUPPORTED_COHORTS),
             "cohorts must be distinct supported source distributions")
@@ -146,14 +156,17 @@ def evaluate(directory, baseline, cohorts=COHORTS):
                 for mode in MODES:
                     name = f"{cohort}-{unit}-{cadence}-{mode}.log"
                     arms.append({"cohort": cohort, "failure_unit": unit, "owner_cadence": cadence, "mode": mode,
-                                 **load_arm(directory / name, baseline / name, unit, cadence, mode)})
-    return {"arms": len(arms), "quiet_windows": len(arms) * QUIET_WINDOWS,
+                                 **load_arm(directory / name, baseline / name, unit, cadence, mode, minimum_empty_per_step)})
+    result = {"arms": len(arms), "quiet_windows": len(arms) * QUIET_WINDOWS,
             "aggregate": aggregate([window for arm in arms for window in arm["windows"]]),
             "segments": {f"{cadence}-{mode}-{phase}": aggregate(
                 [window for arm in arms if arm["owner_cadence"] == cadence and arm["mode"] == mode
                  for window in arm["windows"] if (window["window"] == 1) == (phase == "initial")])
                 for cadence in CADENCES for mode in MODES for phase in ("initial", "later")},
             "traces": arms}
+    if minimum_empty_per_step:
+        result["minimum_empty_per_step"] = minimum_empty_per_step
+    return result
 
 
 def main():
@@ -161,8 +174,9 @@ def main():
     parser.add_argument("directory", type=Path)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("--cohorts", nargs="+", choices=SUPPORTED_COHORTS, default=COHORTS)
+    parser.add_argument("--minimum-empty-per-step", type=int, default=0)
     args = parser.parse_args()
-    print(json.dumps(evaluate(args.directory, args.baseline, args.cohorts), indent=2))
+    print(json.dumps(evaluate(args.directory, args.baseline, args.cohorts, args.minimum_empty_per_step), indent=2))
 
 
 if __name__ == "__main__":

@@ -834,7 +834,7 @@ struct CatalogReceiptTrace {
 };
 
 void advance_cadence_groups(NativeGroupMaintenance& groups,NativeMaintenanceObservation& observed,
-    const DenseTailRam& backing,unsigned window,CatalogTrace trace=CatalogTrace::none) {
+    const DenseTailRam& backing,unsigned window,CatalogTrace trace=CatalogTrace::none,std::uint32_t minimum_empty_per_step=0) {
   constexpr unsigned maximum_group_turns=4000;
   const auto previous=groups.progress();
   const Io before_groups(backing);
@@ -861,7 +861,13 @@ void advance_cadence_groups(NativeGroupMaintenance& groups,NativeMaintenanceObse
         peak_census_bytes=(std::max)(peak_census_bytes,after.coherence_census_bytes);
         require(after.coherence_census_steps-prior.coherence_census_steps<=1 &&
             (after.coherence_census_steps==prior.coherence_census_steps ||
-             after.coherence_lookups==prior.coherence_lookups),"census and actual query exceeded one opportunity");
+             (after.coherence_lookups==prior.coherence_lookups && after.coherence_census_misses==prior.coherence_census_misses)),
+            "census and actual query exceeded one opportunity");
+        if(after.coherence_census_steps!=prior.coherence_census_steps && minimum_empty_per_step) {
+          const auto ids=after.coherence_census_bytes/sizeof(std::uint64_t);
+          const auto required=std::uint64_t(minimum_empty_per_step)*((ids+kCoherenceCensusStepIds-1)/kCoherenceCensusStepIds);
+          require(ids && after.coherence_census_demand==required,"census construction lacked binding-scoped actual demand");
+        }
       }
       require(after.phase!=NativeMaintenancePhase::failed,"cadence group failed");
       traffic[group_turn_kind(prior,after)].add(before,backing,prior,after);
@@ -1058,7 +1064,7 @@ void run_advice_cadence(const NamedCorpusFixture& corpus,unsigned unit,NativeDen
 // without an advisory offer. The next four equal quiet windows separate
 // continuity, retirement before idle, and funding in a fresh owner.
 void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDenseAdvicePolicy advice,unsigned cadence,
-    CatalogTrace trace=CatalogTrace::none) {
+    CatalogTrace trace=CatalogTrace::none,std::uint32_t minimum_empty_per_step=0) {
   constexpr auto window_bytes=kOptimizationAreaBytes;
   constexpr unsigned quiet_windows=4,bulk_passes=3,scrub_turns=96;
   constexpr std::uint64_t credit_capacity=320ULL*1024*1024;
@@ -1082,7 +1088,12 @@ void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDens
       NativeDispositionPolicy::aggregate,{},advice));
   std::optional<NativeGroupMaintenance> groups;
   NativeMaintenancePolicy policy;policy.work_share_ppm=50000;
-  if(trace==CatalogTrace::census)policy.catalog_census_maximum_ids=kCoherenceMaxCensusIds;
+  if(trace==CatalogTrace::census) {
+    policy.catalog_census_maximum_ids=kCoherenceMaxCensusIds;
+    policy.catalog_census_minimum_empty_per_step=minimum_empty_per_step;
+  }
+  if(minimum_empty_per_step)
+    std::cout<<"catalog_census_policy minimum_empty_per_step="<<minimum_empty_per_step<<'\n';
   NativeMaintenanceObservation observed{.physical_total=16ULL<<30,.physical_available=12ULL<<30,
       .commit_limit=32ULL<<30,.commit_available=24ULL<<30,.cpu_total_ticks=1000,.cpu_window_ms=1000,.valid=true};
   unsigned identity=14,owners=1,first_ready=0;
@@ -1147,7 +1158,7 @@ void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDens
     const auto storage=settle(*session,Mode::release_backing,identity,*backing);
     require(storage.phase_owned && !storage.pinned,"high-credit storage did not settle");
     if(offer_cadence_advice(*session,*backing,window) && !first_ready)first_ready=window;
-    advance_cadence_groups(*groups,observed,*backing,window,trace);
+    advance_cadence_groups(*groups,observed,*backing,window,trace,minimum_empty_per_step);
     // Preserve the selected image of the scrub cursor into the next owner.
     const auto group_storage=settle(*session,Mode::release_backing,identity,*backing);
     require(group_storage.phase_owned && !group_storage.pinned,"high-credit group storage did not settle");
@@ -1308,10 +1319,11 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
 }
 int main(int argc,char** argv) {
   try {
-    if(argc==6 && (std::string_view(argv[1])=="--advice-cadence" || std::string_view(argv[1])=="--advice-credit" ||
+    const bool demand_mode=argc==7 && std::string_view(argv[1])=="--advice-credit-catalog-census-demand";
+    if(demand_mode || (argc==6 && (std::string_view(argv[1])=="--advice-cadence" || std::string_view(argv[1])=="--advice-credit" ||
         std::string_view(argv[1])=="--advice-credit-catalog-io" ||
         std::string_view(argv[1])=="--advice-credit-catalog-receipts" ||
-        std::string_view(argv[1])=="--advice-credit-catalog-census")) {
+        std::string_view(argv[1])=="--advice-credit-catalog-census"))) {
       const std::string_view unit=argv[3],policy=argv[4],cadence=argv[5];
       require(unit=="4096" || unit=="65536","invalid advice cadence failure unit");
       require(policy=="eager" || policy=="deferred" || policy=="scrub","invalid advice cadence policy");
@@ -1325,10 +1337,17 @@ int main(int argc,char** argv) {
       if(std::string_view(argv[1])=="--advice-cadence")run_advice_cadence(fixture,failure_unit,advice,owner_cadence);
       else {
         const std::string_view mode=argv[1];
-        const auto trace=mode=="--advice-credit-catalog-census"?CatalogTrace::census:
+        const auto trace=demand_mode || mode=="--advice-credit-catalog-census"?CatalogTrace::census:
             mode=="--advice-credit-catalog-receipts"?CatalogTrace::receipts:
             mode=="--advice-credit-catalog-io"?CatalogTrace::turns:CatalogTrace::none;
-        run_advice_credit(fixture,failure_unit,advice,owner_cadence,trace);
+        std::uint32_t minimum_empty_per_step=0;
+        if(demand_mode) {
+          const std::string_view text=argv[6];
+          const auto [end,error]=std::from_chars(text.data(),text.data()+text.size(),minimum_empty_per_step);
+          require(error==std::errc{} && end==text.data()+text.size() && minimum_empty_per_step &&
+              minimum_empty_per_step<=kCoherenceMaxCensusIds,"invalid census demand threshold");
+        }
+        run_advice_credit(fixture,failure_unit,advice,owner_cadence,trace,minimum_empty_per_step);
       }
       return 0;
     }
