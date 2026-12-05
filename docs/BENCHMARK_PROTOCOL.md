@@ -2244,6 +2244,22 @@ provider sample. These timestamps establish overlap on the disposable
 guest and support a later latency comparison with matched arrival schedules.
 [Foreground-arrival probe](evidence/cloud-mounted-reaper-arrival-2026-12-04.json)
 
+### Measure backlog queries with packed inode pages
+
+Create 16, 64 and 128 files with 65 short sparse extents apiece. Write the
+first byte of each 64 KiB extent, retain one inline file after every four
+source files, and hold a reader before queuing all source files for removal.
+Use standalone and packed inode layouts at both failure units. Each remaining
+retiring file needs two batches. Verify exact counts and unaffected old data
+with a fixed acknowledged sequence and zero backing writes.
+
+Compare a complete quote and a cooperative quote, then yield before opening
+metadata, before the first inode and after one and five inodes. At 128
+queued files with packed inodes the complete cooperative quote read 3.22 MB
+before page reuse and 1.21 MB afterward at both failure units. Backing read
+calls at 64 KiB fell from 1,299 to 715. The standalone control read
+525,366 bytes in both arms. [Backlog counts and read measurements](evidence/cloud-reaper-inode-page-reuse-2026-12-05.json)
+
 ### Measure Cleanup allocation at a full provider ceiling
 
 Run `--dense-session` to cap the provider at the acknowledged EOF after

@@ -674,6 +674,13 @@ provider call. A queued foreground operation can defer sampling at that point.
 After sampling, the checked run counts supply the retirement quote for the
 observed EOF. [Combined allocation and provider evidence](evidence/cloud-refused-append-observation-2026-12-04.json)
 
+A backlog quote reuses its checked packed inode page while inspecting nearby
+retiring inodes. A 128-inode cooperative quote reduced modeled reads from
+3.22 MB to 1.21 MB at both failure units. The held reader and the prefix
+checks verified the same selected data and batch counts. Include phase-bound
+foreground arrivals on the installed trace to separate initial metadata cost
+from the shorter inode walk. [Backlog page reuse](evidence/cloud-reaper-inode-page-reuse-2026-12-05.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

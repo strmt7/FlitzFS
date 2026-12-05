@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 170,572 lines with no pending
+coverage. The current inventory has 504 files and 170,573 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1742,6 +1742,7 @@ for the full product criteria.
 | [Reclaimer append observation](../../src/native_volume_file_reclaimer.hpp) | `6a58898efb613814a053d99cbaa4c8790bd5da28` | 1–123 | Route the combined observation through the active ordinary dense Region. |
 | [Mounted refused append sample](../../src/windows/winfsp_native.cpp) | `c0bebb7de2ac79edfe70f3dc7732cbd117731892` | 1–2,305 | Keep the bounded quote and foreground deferral while carrying one checked allocation count through provider sampling. |
 | [Append sampling and bounded map scans](../../tests/test_native_volume_file.cpp) | `27a485230246cf7ebe9c08f131dd6c4dfbf7da7b` | 1–7,168 | Exercise complement-scan exhaustion, an explicit sampling deferral and a matched capacity quote with unchanged backing ownership. |
+| [Backlog packed inode page reuse](../../src/native_indexed_volume.cpp) | `c07ec226a466f97a7a4bf092fd4b2b49b1443c94` | 1–3,795 | Reuse one checked packed page per quote while validating each retiring inode and its exact extent count. |
 
 ### Verification after review
 

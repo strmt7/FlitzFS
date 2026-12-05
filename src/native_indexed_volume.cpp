@@ -2791,6 +2791,7 @@ NativeRetirementBacklog IndexedVolumeView::retirement_backlog(
   NativeRetirementBacklog result{queued,0,queued};
   auto remaining=static_cast<std::size_t>((std::min)(queued,static_cast<std::uint64_t>(maximum_inodes)));
   if(!remaining)return result;
+  InodePageCache inode_pages;
   const NativeNameIndex count_index(index_);
   const auto metadata=count_index.scoped_audit();
   auto after=retirement_domain;
@@ -2809,7 +2810,7 @@ NativeRetirementBacklog IndexedVolumeView::retirement_backlog(
     for(const auto& marker:page) {
       if(domain(marker.id)!=retirement_domain)
         fail(Code::corrupt,"indexed retirement count exceeds its marker range");
-      const auto inode=referenced_inode(marker.id&ordinal_mask,InodeReference::allow_retiring);
+      const auto inode=referenced_inode(marker.id&ordinal_mask,InodeReference::allow_retiring,&inode_pages);
       if(inode.directory || inode.lifetime!=IndexedLifetime::retiring)
         fail(Code::corrupt,"indexed retirement marker has no retiring file");
       const auto extents=count_index.extent_count(inode.inode);

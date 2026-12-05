@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-05",
+  "base_commit": "d6804e548054e578b27b7efa7f61b47b8716f247",
+  "base_tree": "0e26565e1fdfd63a2ec89bee367600e294b93947",
+  "candidate_source_blob": "c07ec226a466f97a7a4bf092fd4b2b49b1443c94",
+  "profile_source_sha256": "e5c7e2ec742d32a12e62509fb55431b405b6c257df661cebaf531a99986be6fc",
+  "environment": "Cloud Linux x86-64. Raw Release matched profile, Clang 23.1.7 ASan and UBSan checks, LLVM-MinGW Windows x64 syntax.",
+  "scope": [
+    "The prepared indexed fixture queues 16, 64 or 128 retiring files. Each has 65 sparse extents and contributes two batches to the complete quote. Every fourth source file is followed by a retained short member.",
+    "Snapshot calls use one checked checkpoint. Full and cooperative queries report exact totals. Initial and mid-query yields preserve the expected prefix. Each query leaves the source image, selector, sequence and backing write counters unchanged. The retained snapshot reads the same first source byte.",
+    "The temporary and tracked candidate both retain a single checked packed inode page during each backlog quote. The two 128-file candidate controls relinked against the exact built product and matched the diagnostic outputs byte for byte.",
+    "Read bytes and calls come from the modeled backing. The observations scope queue size, layout, and the point of foreground deferral."
+  ],
+  "columns": [
+    "layout",
+    "queued_inodes",
+    "failure_unit",
+    "arm",
+    "inspected_inodes",
+    "yield_polls",
+    "baseline_read_calls",
+    "candidate_read_calls",
+    "baseline_read_bytes",
+    "candidate_read_bytes"
+  ],
+  "pairs": [
+    ["packed", 128, 4096, "uninterrupted", 128, 0, 1531, 780, 3922674, 1254224],
+    ["packed", 128, 4096, "cooperative", 128, 129, 1359, 770, 3218162, 1213264],
+    ["packed", 128, 4096, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["packed", 128, 4096, "yield-before-first-inode", 0, 2, 15, 15, 49916, 49916],
+    ["packed", 128, 4096, "yield-after-one", 1, 3, 29, 29, 82020, 82020],
+    ["packed", 128, 4096, "yield-after-five", 5, 7, 69, 59, 159420, 133496],
+    ["packed", 128, 65536, "uninterrupted", 128, 0, 1471, 725, 3922674, 1254224],
+    ["packed", 128, 65536, "cooperative", 128, 129, 1299, 715, 3218162, 1213264],
+    ["packed", 128, 65536, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["packed", 128, 65536, "yield-before-first-inode", 0, 2, 15, 15, 49916, 49916],
+    ["packed", 128, 65536, "yield-after-one", 1, 3, 28, 28, 82020, 82020],
+    ["packed", 128, 65536, "yield-after-five", 5, 7, 64, 54, 159420, 133496],
+    ["packed", 16, 4096, "uninterrupted", 16, 0, 103, 86, 76896, 71586],
+    ["packed", 16, 4096, "cooperative", 16, 17, 103, 86, 76896, 71586],
+    ["packed", 16, 4096, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["packed", 16, 4096, "yield-before-first-inode", 0, 2, 11, 11, 33522, 33522],
+    ["packed", 16, 4096, "yield-after-one", 1, 3, 17, 17, 37125, 37125],
+    ["packed", 16, 4096, "yield-after-five", 5, 7, 41, 37, 48989, 47641],
+    ["packed", 16, 65536, "uninterrupted", 16, 0, 86, 73, 76896, 71586],
+    ["packed", 16, 65536, "cooperative", 16, 17, 86, 73, 76896, 71586],
+    ["packed", 16, 65536, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["packed", 16, 65536, "yield-before-first-inode", 0, 2, 11, 11, 33522, 33522],
+    ["packed", 16, 65536, "yield-after-one", 1, 3, 17, 17, 37125, 37125],
+    ["packed", 16, 65536, "yield-after-five", 5, 7, 37, 33, 48989, 47641],
+    ["packed", 64, 4096, "uninterrupted", 64, 0, 502, 375, 757196, 447334],
+    ["packed", 64, 4096, "cooperative", 64, 65, 502, 375, 757196, 447334],
+    ["packed", 64, 4096, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["packed", 64, 4096, "yield-before-first-inode", 0, 2, 15, 15, 49906, 49906],
+    ["packed", 64, 4096, "yield-after-one", 1, 3, 29, 29, 79769, 79769],
+    ["packed", 64, 4096, "yield-after-five", 5, 7, 69, 59, 157169, 131245],
+    ["packed", 64, 65536, "uninterrupted", 64, 0, 443, 321, 757196, 447334],
+    ["packed", 64, 65536, "cooperative", 64, 65, 443, 321, 757196, 447334],
+    ["packed", 64, 65536, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["packed", 64, 65536, "yield-before-first-inode", 0, 2, 15, 15, 49906, 49906],
+    ["packed", 64, 65536, "yield-after-one", 1, 3, 28, 28, 79769, 79769],
+    ["packed", 64, 65536, "yield-after-five", 5, 7, 64, 54, 157169, 131245],
+    ["standalone", 128, 4096, "uninterrupted", 128, 0, 597, 597, 574518, 574518],
+    ["standalone", 128, 4096, "cooperative", 128, 129, 585, 585, 525366, 525366],
+    ["standalone", 128, 4096, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["standalone", 128, 4096, "yield-before-first-inode", 0, 2, 15, 15, 49916, 49916],
+    ["standalone", 128, 4096, "yield-after-one", 1, 3, 24, 24, 65333, 65333],
+    ["standalone", 128, 4096, "yield-after-five", 5, 7, 44, 44, 75849, 75849],
+    ["standalone", 128, 65536, "uninterrupted", 128, 0, 543, 543, 574518, 574518],
+    ["standalone", 128, 65536, "cooperative", 128, 129, 531, 531, 525366, 525366],
+    ["standalone", 128, 65536, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["standalone", 128, 65536, "yield-before-first-inode", 0, 2, 15, 15, 49916, 49916],
+    ["standalone", 128, 65536, "yield-after-one", 1, 3, 23, 23, 65333, 65333],
+    ["standalone", 128, 65536, "yield-after-five", 5, 7, 39, 39, 75849, 75849],
+    ["standalone", 16, 4096, "uninterrupted", 16, 0, 82, 82, 70493, 70493],
+    ["standalone", 16, 4096, "cooperative", 16, 17, 82, 82, 70493, 70493],
+    ["standalone", 16, 4096, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["standalone", 16, 4096, "yield-before-first-inode", 0, 2, 11, 11, 33522, 33522],
+    ["standalone", 16, 4096, "yield-after-one", 1, 3, 16, 16, 36788, 36788],
+    ["standalone", 16, 4096, "yield-after-five", 5, 7, 36, 36, 47304, 47304],
+    ["standalone", 16, 65536, "uninterrupted", 16, 0, 70, 70, 70493, 70493],
+    ["standalone", 16, 65536, "cooperative", 16, 17, 70, 70, 70493, 70493],
+    ["standalone", 16, 65536, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["standalone", 16, 65536, "yield-before-first-inode", 0, 2, 11, 11, 33522, 33522],
+    ["standalone", 16, 65536, "yield-after-one", 1, 3, 16, 16, 36788, 36788],
+    ["standalone", 16, 65536, "yield-after-five", 5, 7, 32, 32, 47304, 47304],
+    ["standalone", 64, 4096, "uninterrupted", 64, 0, 334, 334, 320377, 320377],
+    ["standalone", 64, 4096, "cooperative", 64, 65, 324, 324, 279417, 279417],
+    ["standalone", 64, 4096, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["standalone", 64, 4096, "yield-before-first-inode", 0, 2, 15, 15, 49906, 49906],
+    ["standalone", 64, 4096, "yield-after-one", 1, 3, 24, 24, 63048, 63048],
+    ["standalone", 64, 4096, "yield-after-five", 5, 7, 44, 44, 73564, 73564],
+    ["standalone", 64, 65536, "uninterrupted", 64, 0, 281, 281, 320377, 320377],
+    ["standalone", 64, 65536, "cooperative", 64, 65, 271, 271, 279417, 279417],
+    ["standalone", 64, 65536, "yield-before-root", 0, 1, 0, 0, 0, 0],
+    ["standalone", 64, 65536, "yield-before-first-inode", 0, 2, 15, 15, 49906, 49906],
+    ["standalone", 64, 65536, "yield-after-one", 1, 3, 23, 23, 63048, 63048],
+    ["standalone", 64, 65536, "yield-after-five", 5, 7, 39, 39, 73564, 73564]
+  ],
+  "profile_stdout_sha256_before_after": {
+    "packed.128.4096": [
+      "7a36fb842e2de18627282975c440c15425fd9d0b0e2ad3554e06c85279925156",
+      "2bcaf1739aa1554a99d492e26fdad2b615f733603f1403767dcc37c2f9eb5561"
+    ],
+    "packed.128.65536": [
+      "dedfae3bb6e416d8ee0ed26a3d03085f8503e3dfcf5ec9b492d5c86f0266f9f3",
+      "a4332efb3681fc105d4c847f82aea4236656be13be4257592ba14266f08aa30c"
+    ],
+    "packed.16.4096": [
+      "caa6083772795f2dda3171d557a0332ea5ff332b1890f56f6a8d40815f113f5e",
+      "751877ddb48fff6c173c18510e8d6993d8bd058c19a802af8efce3865c0fe178"
+    ],
+    "packed.16.65536": [
+      "887764c5632ab087d81490b772a590ea9b8fdabb033be138d2b01d3fdf24a13f",
+      "cadb62dbb81760a3e48d518bc99cd3f82a58f9a1aa8bd217f3eab5f74bc78526"
+    ],
+    "packed.64.4096": [
+      "c9ddaa8ee009cffab48a325b74a8d1ff36ea8a79864ecda78be221cd7a2f85b0",
+      "bc241088fb600afd3e2330624e912db3d92a28ef2aa5087869c9d0c3db2d1167"
+    ],
+    "packed.64.65536": [
+      "f744142a170c23db5bbf5ee29f0a0c451ea485e4e37914026461f42d8e412395",
+      "aae56f2dbe7b110e9248db0c70de2f57c259bf751659d2c369a7b6aea9da9732"
+    ],
+    "standalone.128.4096": [
+      "67c161af445ee189bca0bc9a4511bfe5ceaabfff8a617b3bd6be190d7150904f",
+      "67c161af445ee189bca0bc9a4511bfe5ceaabfff8a617b3bd6be190d7150904f"
+    ],
+    "standalone.128.65536": [
+      "635b3ccd470851397772ef981b87c5ba66160efe36953e9b0a6ba96da2ac4d37",
+      "635b3ccd470851397772ef981b87c5ba66160efe36953e9b0a6ba96da2ac4d37"
+    ],
+    "standalone.16.4096": [
+      "a79f3a3c9f65daa6e47f6c8a4079b593ec3c944770f0831bc027343118e82852",
+      "a79f3a3c9f65daa6e47f6c8a4079b593ec3c944770f0831bc027343118e82852"
+    ],
+    "standalone.16.65536": [
+      "2dea07af060fe23c3ad0e27237ec635ca4fb833a0a0bb1a5133aa1cae6cf87b8",
+      "2dea07af060fe23c3ad0e27237ec635ca4fb833a0a0bb1a5133aa1cae6cf87b8"
+    ],
+    "standalone.64.4096": [
+      "e88bd0a35fc81a542bae8acfc9efe145fe986d8358dcc8380b53fdc2d037ba57",
+      "e88bd0a35fc81a542bae8acfc9efe145fe986d8358dcc8380b53fdc2d037ba57"
+    ],
+    "standalone.64.65536": [
+      "d4234c9e342290e7b2b1257136980b154cf55bc1067fd366efc05ed4326abbe3",
+      "d4234c9e342290e7b2b1257136980b154cf55bc1067fd366efc05ed4326abbe3"
+    ]
+  },
+  "verification": {
+    "raw_ctest_passes": 6,
+    "sanitizer_ctest_passes": 6,
+    "matched_tracked_profile_controls": 2,
+    "windows_x64_frontend": "passed",
+    "log_sha256": {
+      "tracked-raw-test.log": "d95d0120ace16a8810e481bed53bbce6878cf0598058d867d2f6e4687948fe01",
+      "tracked-asan-test.log": "82b8a0c3c681301b20d8ed7ef063ca9b7ee418cc52b12505940d42bfe7f91a88",
+      "tracked-windows-frontend.log": "9c342cfd993ce9a9e26a50397b4637bfecc242d13a178d0bc73197c464adedb1",
+      "tracked-packed-128-4096.log": "2bcaf1739aa1554a99d492e26fdad2b615f733603f1403767dcc37c2f9eb5561",
+      "tracked-packed-128-65536.log": "a4332efb3681fc105d4c847f82aea4236656be13be4257592ba14266f08aa30c"
+    }
+  }
+}
