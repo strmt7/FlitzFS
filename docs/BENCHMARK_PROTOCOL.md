@@ -1707,6 +1707,41 @@ CPU policy in these modeled provider histories, not installed
 latency, a mounted default or a release.
 [Selected held-out evidence](evidence/cloud-catalog-census-demand-heldout-2026-12-05.json)
 
+### Compare a bounded prefix portfolio against strong independent encoding
+
+For each full aligned 64 KiB prior/current source extent and the
+deterministic unrelated control, run the pinned-codec test executable:
+
+```sh
+flitzfs_store_codec_tests --profile-prefix-baseline CORPUS.flstree
+flitzfs_store_codec_tests --profile-prefix-portfolio CORPUS.flstree
+```
+
+The actual production encoder supplies the existing frame choice;
+the automatic level-3 and bounded cold trial give the stronger
+independent payload comparator. Both use exact independent decode.
+The alternative grid is six ordinary levels (3, 6, 9, 13, 16, 19)
+and each level except 3 with hash/chain ceilings 16, 17 and 18.
+Every trial uses a fresh context, 17-bit window, zero workers,
+content size, checksum, identical exclusive payload ceiling, and
+the production allocator grant. Record size, refusals, actual peak,
+frame digest and independent decoded equality. An estimator is
+diagnostic only; actual allocations are authoritative.
+
+Use all four source cohorts and exclude exact duplicates from
+the pairwise allocation model. The modeled mirrored packer accounts
+for base marker and extent headers and evaluates every group count
+at 4 KiB and 64 KiB. Compare the lowest modeled protected byte total
+against strong independent encoding, not only raw. This is an
+optimistic pairwise record model: no namespace, history, actual
+selection costs, or additional outer compression are simulated.
+CMake/SQLite training gave no aligned allocation improvement;
+Go/PostgreSQL holdout confirmed it. Of 630 trials, 510 decode
+exactly, 120 refuse memory. The best-per-pair oracle saves 277
+aligned frame bytes but zero further modeled allocated bytes.
+Do not deploy the higher parser grid based on this result.
+[Exact profile evidence](evidence/cloud-prefix-portfolio-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

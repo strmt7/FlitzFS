@@ -73,6 +73,15 @@ frame that does not change occupied allocation is not a complete
 size improvement. This can improve the existing standard
 prefixed frame without adding a decoding method.
 
+The December 5 shadow measured all 21 fixed settings on 30
+aligned and unrelated source pairs. The explicit settings preserve
+the original frame bytes. 510 alternatives decode exactly within
+the actual cap, 120 refuse memory. Although the best alternative
+reduces 277 aligned member-frame bytes, the strong-independent
+protected allocation model shows no additional aligned saving
+at either geometry. The extra parser portfolio is not adopted.
+[Measurement and constraints](../evidence/cloud-prefix-portfolio-2026-12-05.json)
+
 [ZipLLM, NSDI 2026](https://www.usenix.org/conference/nsdi26/presentation/wang-zirui)
 reports sparse bitwise changes within related model families and
 tensor-local deduplication/XOR compression. This is specialized

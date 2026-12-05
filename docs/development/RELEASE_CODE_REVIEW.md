@@ -1867,6 +1867,10 @@ for the full product criteria.
 | [Frozen training selection rule](../../tools/dev/select_catalog_census_demand.py) | `b02ab671bde6dbb7335735dece23d59c7e2b51a8` | 1–98 | Require exact 36 training arms and identical baseline bindings, reconciled window costs, sparse positive-neutral controls and fixed 95%/229345-byte criteria; select largest eligible threshold within frozen tolerance. |
 | [Threshold choice controls](../../tools/dev/test_select_catalog_census_demand.py) | `6667454318a46fa789a7f53cefbbed821d19968e` | 1–48 | Exercise exact tolerance, exclusion for individual window regression or sparse overhead/insufficient saving, and reject changed baseline or unreconciled aggregate. |
 
+| [Shared counted Zstandard allocation budget](../../src/store_zstd_budget.hpp) | `7b25bc6d30bc15f5bd9003987bfad5bdc1032610` | 1–32 | Preserve the checked header-inclusive allocation/release accounting; the context must outlive its allocations. Both production and shadow exercise the identical cap. |
+| [Explicit prefix frame settings](../../src/store_codec.cpp) | `f8b768fc5842948a10bd26271363cfdefe4237cb` | 1–614 | Reuse the unchanged allocator, force single-thread and explicit content-size settings; original production outputs remain exact. No modified decoder or format. |
+| [Frozen prefix portfolio and strong comparator](../../tests/test_store_codec.cpp) | `af1bb8c8aa4ba4f51a01f4ccdc6fa70c2012002c` | 1–572 | Independently decode current and candidate frames, count actual bounded workspace, reject duplicate pairs from group-size modeling and price all group counts using the existing mirrored estimator. No expensive alternative added to production. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

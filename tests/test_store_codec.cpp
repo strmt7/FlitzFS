@@ -1,5 +1,9 @@
 #include "store_codec.hpp"
 #include "repeat_bytes.hpp"
+#include "native_group_codec.hpp"
+#include "native_indexed_volume.hpp"
+#include "native_corpus_fixture.hpp"
+#include "native_fs_fixture.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -7,6 +11,9 @@
 #include <cstring>
 #include <iomanip>
 #include <iostream>
+#include <map>
+#include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -14,7 +21,10 @@
 #include <lz4.h>
 #endif
 #ifdef FLITZFS_TEST_HAS_ZSTD
+#define ZSTD_STATIC_LINKING_ONLY
 #include <zstd.h>
+#include <zstd_errors.h>
+#include "store_zstd_budget.hpp"
 #endif
 namespace {
 using namespace flitzfs;
@@ -33,6 +43,232 @@ Bytes noise(std::size_t n) {
 Bytes repeated(std::size_t n,std::size_t period) {
   auto motif=noise(period);Bytes b(n);
   for(std::size_t i=0;i<n;++i)b[i]=motif[i%period];return b;
+}
+// Frozen full extent pairs only. Unrelated choices use lexicographic
+// prior paths, not the resulting compression sizes.
+struct PrefixModelPair {
+  std::array<std::uint32_t,2> independent;
+  std::optional<std::array<std::uint32_t,3>> group;
+};
+struct PrefixModel {
+  std::vector<PrefixModelPair> pairs;
+  unsigned exact_duplicates=0;
+};
+std::string digest_text(std::span<const std::byte> input) {
+  constexpr std::string_view hex="0123456789abcdef";
+  std::string text;
+  for(const auto byte:record_digest(input)) {
+    const auto value=std::to_integer<unsigned>(byte);
+    text.push_back(hex[value>>4]);text.push_back(hex[value&15]);
+  }
+  return text;
+}
+std::uint32_t group_member_control(std::span<const std::byte> member,std::span<const std::byte> base) {
+  constexpr auto id=kNativeGroupBaseBit+1;
+  auto best=static_cast<std::uint32_t>(kNativeExtentBytes);
+  const auto consider=[&](const std::optional<Bytes>& frame) {
+    if(!frame)return;
+    require(std::ranges::equal(decode_native_group_member(*frame,base,NativeGroupMethod::prefixed_zstd),member),
+        "aligned group control changed member bytes");
+    best=(std::min)(best,static_cast<std::uint32_t>(frame->size()));
+  };
+  consider(encode_native_group_member(member,base,id,1));
+  consider(encode_native_group_xor(member,base,id,1,best));
+  consider(encode_native_group_sparse_xor(member,base,id,1,best));
+  consider(encode_native_group_delta(member,base,id,1,best));
+  return best;
+}
+std::uint32_t strong_independent_payload(std::span<const std::byte> input,StoreCodecEncoder& encoder,StoreCodecDecoder& decoder) {
+  auto selected=encoder.encode(input);
+  const auto verify=[&](const EncodedStoreObject& result) {
+    require(std::ranges::equal(decoder.decode(result.codec,result.payload,static_cast<std::uint32_t>(input.size()),
+        store_codec_features(result.codec)),input),"independent strong payload control changed bytes");
+  };
+  verify(selected);
+  if(const auto cold=encoder.try_cold_encoding(input,selected.payload.size());cold.smaller) {
+    verify(*cold.smaller);
+    if(cold.smaller->payload.size()<selected.payload.size())selected=*cold.smaller;
+  }
+  return static_cast<std::uint32_t>(selected.payload.size());
+}
+PrefixModelPair prefix_model_pair(std::uint32_t base_payload,std::uint32_t member_payload,
+    std::uint32_t representative_frame,std::uint32_t member_frame) {
+  PrefixModelPair result{{static_cast<std::uint32_t>(kIndexedExtentHeaderBytes+base_payload),
+      static_cast<std::uint32_t>(kIndexedExtentHeaderBytes+member_payload)},{}};
+  if(member_frame<kNativeExtentBytes) {
+    // Model the existing base marker and outer extent headers as raw bytes.
+    // The group member body is already a checked frame; do not guess savings
+    // from another outer codec layer.
+    result.group=std::array{base_payload+8,static_cast<std::uint32_t>(kIndexedExtentHeaderBytes+representative_frame),
+        static_cast<std::uint32_t>(kIndexedExtentHeaderBytes+member_frame)};
+  }
+  return result;
+}
+void price_prefix_model(std::string_view kind,std::string_view role,const PrefixModel& model) {
+  std::vector<std::size_t> eligible;
+  for(std::size_t i=0;i<model.pairs.size();++i)if(model.pairs[i].group)eligible.push_back(i);
+  const auto delta=[&](auto i) {
+    const auto& pair=model.pairs[i];
+    return std::accumulate(pair.group->begin(),pair.group->end(),std::int64_t{})-
+        std::accumulate(pair.independent.begin(),pair.independent.end(),std::int64_t{});
+  };
+  std::ranges::sort(eligible,[&](auto a,auto b){return std::pair{delta(a),a}<std::pair{delta(b),b};});
+  // For a fixed number of groups, the lowest total stored bytes are
+  // attained by the smallest deltas. Price every count under the actual
+  // mirrored packed estimator, rather than rounding each pair.
+  for(const auto unit:{4096U,65536U}) {
+    auto backing=std::make_shared<native_fixture::Ram>();backing->failure_unit=unit;
+    auto writer=PagedObjectStoreWriter::create_mirrored(backing,native_fixture::identity(),{kStoreMaxPhysicalBytes},
+        {StoreCompressionMode::raw,1,false},PagedStoreBankLayout::compact);
+    const auto pages=writer.snapshot();
+    std::vector<bool> selected(model.pairs.size());
+    const auto price=[&] {
+      std::vector<StoreObjectInfo> records;
+      const auto add=[&](std::uint32_t bytes){records.push_back({records.size()+1,1,bytes,bytes});};
+      for(std::size_t i=0;i<selected.size();++i) {
+        const auto& pair=model.pairs[i];
+        if(selected[i])for(const auto bytes:*pair.group)add(bytes);
+        else for(const auto bytes:pair.independent)add(bytes);
+      }
+      return pages.rebuilt_size(records);
+    };
+    const auto ordinary=price();
+    auto best=ordinary;std::size_t groups=0;
+    for(std::size_t k=0;k<eligible.size();++k) {
+      selected[eligible[k]]=true;
+      const auto bytes=price();
+      if(bytes<best){best=bytes;groups=k+1;}
+    }
+    std::cout<<"prefix_model kind="<<kind<<" role="<<role<<" unit="<<unit<<" pairs="<<model.pairs.size()
+        <<" exact_duplicates_excluded="<<model.exact_duplicates<<" eligible="<<eligible.size()
+        <<" independent_bytes="<<ordinary<<" selected_bytes="<<best<<" selected_groups="<<groups<<'\n';
+  }
+}
+// Test-only oracle: each preset has the same real allocator and frame limits
+// as the production encoder. No candidate is installed as a product policy.
+std::uint32_t prefix_portfolio(std::span<const std::byte> member,std::span<const std::byte> base,
+    unsigned pair,std::uint32_t incumbent) {
+#ifdef FLITZFS_TEST_HAS_ZSTD
+  for(const int level:{3,6,9,13,16,19})for(const unsigned clip:{0U,16U,17U,18U}) {
+    if(level==3 && clip)continue;
+    ZstdAllocationBudget budget{kStorePrefixEncoderMemoryCap};
+    auto params=ZSTD_getCParams(level,member.size(),base.size());
+    params.windowLog=17;
+    if(clip) {
+      params.hashLog=(std::min)(params.hashLog,clip);
+      params.chainLog=(std::min)(params.chainLog,clip);
+    }
+    const auto estimate=clip?ZSTD_estimateCCtxSize_usingCParams(params):0;
+    Bytes payload(kNativeExtentBytes-kNativeGroupMemberHeaderBytes-1);
+    std::string_view outcome="context";
+    std::size_t bytes=0;
+    {
+      std::unique_ptr<ZSTD_CCtx,decltype(&ZSTD_freeCCtx)> context(
+          ZSTD_createCCtx_advanced(budget.callbacks()),&ZSTD_freeCCtx);
+      if(context) {
+        auto* ctx=context.get();
+        outcome="parameters";
+        const auto settings=clip?ZSTD_CCtx_setCParams(ctx,params):ZSTD_CCtx_setParameter(ctx,ZSTD_c_compressionLevel,level);
+        if((!clip || !ZSTD_isError(ZSTD_checkCParams(params))) && !ZSTD_isError(settings) &&
+            !ZSTD_isError(ZSTD_CCtx_setParameter(ctx,ZSTD_c_windowLog,17)) &&
+            !ZSTD_isError(ZSTD_CCtx_setParameter(ctx,ZSTD_c_nbWorkers,0)) &&
+            !ZSTD_isError(ZSTD_CCtx_setParameter(ctx,ZSTD_c_contentSizeFlag,1)) &&
+            !ZSTD_isError(ZSTD_CCtx_setParameter(ctx,ZSTD_c_checksumFlag,1)) &&
+            !ZSTD_isError(ZSTD_CCtx_refPrefix(ctx,base.data(),base.size()))) {
+          const auto result=ZSTD_compress2(ctx,payload.data(),payload.size(),member.data(),member.size());
+          if(ZSTD_isError(result)) {
+            switch(ZSTD_getErrorCode(result)) {
+              case ZSTD_error_memory_allocation:outcome="memory";break;
+              case ZSTD_error_dstSize_tooSmall:outcome="size";break;
+              default:outcome="codec";break;
+            }
+          } else {
+            require(result && result<=payload.size(),"portfolio returned invalid payload size");
+            payload.resize(result);
+            require(store_prefix_frame(payload,member.size()),"portfolio frame differs from product contract");
+            require(std::ranges::equal(decode_store_prefix(payload,base),member),"portfolio changed member bytes");
+            bytes=result;outcome="encoded";
+            incumbent=(std::min)(incumbent,static_cast<std::uint32_t>(bytes+kNativeGroupMemberHeaderBytes));
+          }
+        }
+      }
+    }
+    require(!budget.used && budget.peak<=kStorePrefixEncoderMemoryCap,"portfolio retained or exceeded allocator grant");
+    std::cout<<"prefix_trial pair="<<pair<<" level="<<level<<" clip="<<clip
+        <<" outcome="<<outcome<<" encoded_bytes="<<bytes<<" peak_bytes="<<budget.peak
+        <<" estimated_bytes="<<(ZSTD_isError(estimate)?0:estimate)
+        <<" digest="<<(bytes?digest_text(payload):"none")<<" exact_decode="<<(bytes!=0)<<'\n';
+  }
+#else
+  (void)member;(void)base;(void)pair;
+#endif
+  return incumbent;
+}
+void profile_prefix_baseline(const std::filesystem::path& path,bool portfolio) {
+  require(store_zstd_available(),"prefix profile requires the pinned CPU codec");
+  const native_fixture::NamedCorpusFixture corpus(path);
+  std::map<std::string,Bytes> earlier;
+  for(const auto& file:corpus.files())if(file.path.starts_with("prior/"))
+    earlier.emplace(file.path,corpus.read(file));
+  PrefixModel aligned,unrelated,strong_aligned,strong_unrelated,oracle_aligned,oracle_unrelated;
+  StoreCodecEncoder independent({StoreCompressionMode::automatic,3,true});
+  StoreCodecDecoder decoder;
+  unsigned pair=0;
+  const auto measure=[&](std::string_view role,std::string_view member_path,std::size_t extent_index,
+      std::string_view base_path,std::span<const std::byte> member,std::span<const std::byte> base,PrefixModel& raw,PrefixModel& strong) {
+    const bool exact=std::ranges::equal(member,base);
+    const auto control=group_member_control(member,base);
+    const auto payload=encode_store_prefix(member,base,kNativeExtentBytes-kNativeGroupMemberHeaderBytes);
+    if(payload)require(std::ranges::equal(decode_store_prefix(*payload,base),member),"baseline prefix changed bytes");
+    const auto member_bytes=payload?(std::min)(control,static_cast<std::uint32_t>(payload->size()+kNativeGroupMemberHeaderBytes)):control;
+    const auto base_payload=strong_independent_payload(base,independent,decoder);
+    const auto member_payload=strong_independent_payload(member,independent,decoder);
+    auto& oracle=role=="aligned"?oracle_aligned:oracle_unrelated;
+    const auto proposed=portfolio?prefix_portfolio(member,base,pair,member_bytes):member_bytes;
+    if(exact){++raw.exact_duplicates;++strong.exact_duplicates;++oracle.exact_duplicates;}
+    else {
+      const auto representative=encode_native_group_member(base,base,kNativeGroupBaseBit+1,1);
+      require(representative && std::ranges::equal(decode_native_group_member(*representative,base),base),
+          "representative group frame changed its base");
+      const auto rep=static_cast<std::uint32_t>(representative->size());
+      raw.pairs.push_back(prefix_model_pair(kNativeExtentBytes,kNativeExtentBytes,rep,member_bytes));
+      strong.pairs.push_back(prefix_model_pair(base_payload,member_payload,rep,member_bytes));
+      if(portfolio)oracle.pairs.push_back(prefix_model_pair(base_payload,member_payload,rep,proposed));
+    }
+    std::cout<<"prefix_baseline pair="<<pair++<<" role="<<role<<" path="<<member_path<<" extent="<<extent_index
+        <<" base_path="<<base_path<<" exact="<<exact<<" member_digest="<<digest_text(member)<<" base_digest="<<digest_text(base)
+        <<" control_frame_bytes="<<control<<" prefix_payload_bytes="<<(payload?payload->size():0)
+        <<" prefix_digest="<<(payload?digest_text(*payload):"none")<<" best_member_frame_bytes="<<member_bytes
+        <<" independent_base_payload_bytes="<<base_payload<<" independent_member_payload_bytes="<<member_payload
+        <<" exact_decode=1\n";
+  };
+  for(const auto& file:corpus.files())if(file.path.starts_with("current/")) {
+    const auto prior_path="prior/"+file.path.substr(8);
+    const auto found=earlier.find(prior_path);
+    if(found==earlier.end())continue;
+    const auto current=corpus.read(file);
+    const auto extent_count=(std::min)(current.size(),found->second.size())/kNativeExtentBytes;
+    for(std::size_t i=0;i<extent_count;++i) {
+      const auto member=std::span(current).subspan(i*kNativeExtentBytes,kNativeExtentBytes);
+      const auto base=std::span(found->second).subspan(i*kNativeExtentBytes,kNativeExtentBytes);
+      measure("aligned",file.path,i,prior_path,member,base,aligned,strong_aligned);
+      const auto other=std::ranges::find_if(earlier,[&](const auto& entry) {
+        return entry.first!=prior_path && entry.second.size()>=kNativeExtentBytes;
+      });
+      if(other!=earlier.end())measure("unrelated",file.path,i,other->first,member,
+          std::span(other->second).first(kNativeExtentBytes),unrelated,strong_unrelated);
+      else {
+        const auto control=native_fixture::data(kNativeExtentBytes,71019+pair);
+        measure("unrelated",file.path,i,"fixed-noise",member,control,unrelated,strong_unrelated);
+      }
+    }
+  }
+  require(pair && aligned.pairs.size()+aligned.exact_duplicates==unrelated.pairs.size()+unrelated.exact_duplicates,
+      "prefix profile did not pair the frozen full extents");
+  price_prefix_model("raw","aligned",aligned);price_prefix_model("raw","unrelated",unrelated);
+  price_prefix_model("strong","aligned",strong_aligned);price_prefix_model("strong","unrelated",strong_unrelated);
+  if(portfolio){price_prefix_model("oracle","aligned",oracle_aligned);price_prefix_model("oracle","unrelated",oracle_unrelated);}
+  std::cout<<"PASS prefix_baseline pairs="<<pair<<" exact_decode=1\n";
 }
 void roundtrip(StoreCodecEncoder& encoder,StoreCodecDecoder& decoder,const Bytes& input) {
   const auto e=encoder.encode(input);
@@ -321,6 +557,11 @@ int main(int argc,char** argv){
   try{
     if(argc==2 && std::string_view(argv[1])=="--pattern-scan-profile") {
       profile_pattern_scan();
+      return 0;
+    }
+    if(argc==3 && (std::string_view(argv[1])=="--profile-prefix-baseline" ||
+        std::string_view(argv[1])=="--profile-prefix-portfolio")) {
+      profile_prefix_baseline(argv[2],std::string_view(argv[1])=="--profile-prefix-portfolio");
       return 0;
     }
     require(argc==1,"unknown store codec test option");

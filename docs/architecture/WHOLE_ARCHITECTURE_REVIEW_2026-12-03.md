@@ -601,10 +601,29 @@ Combined selected training/holdout savings are 85,379,072 bytes;
 the sparse public late-nomination controls remain neutral.
 [Selected held-out result](../evidence/cloud-catalog-census-demand-heldout-2026-12-05.json)
 
-Next exercise the selected explicit policy through the existing
-driver-free WinFsp memory owner and serialized CPU observations,
-and advance the bounded prefix-encoding portfolio in the existing
-frame format. Neither changes the mounted default. The remaining
+The frozen prefix parser shadow now compares the current levels 3/13
+with 21 variants under the same actual 2 MiB allocator and existing
+frame contract. Four revision corpora produce 30 pairs, including
+four exact duplicates excluded from size modeling; 510 candidate
+frames decode exactly and 120 attempts refuse the memory grant.
+The ordinary encoder's selected prefix bytes and digests are
+identical after making its single-thread/content-size settings explicit.
+Against strong independent compression, the existing group member
+portfolio lowers aligned modeled 4 KiB allocation from 720,896 to
+417,792 bytes and 64 KiB allocation from 1,966,080 to 1,703,936.
+The larger parser oracle saves only 277 further aligned frame bytes
+and zero additional protected allocation. It saves 8,192 modeled
+4 KiB bytes in one unrelated SQLite group, but no 64 KiB bytes.
+Do not add those trials to the product. This small pairwise model is
+not a complete native filesystem image or runtime benchmark.
+[Bounded prefix portfolio evidence](../evidence/cloud-prefix-portfolio-2026-12-05.json)
+
+Next exercise the selected explicit census policy through the existing
+driver-free WinFsp memory owner and serialized CPU observations.
+For compression, shift attention from increasingly expensive text
+parsers toward a separate numerical/binary revision cohort and the
+existing reversible delta/plane methods, priced on complete group
+allocation. Neither changes the mounted default. The remaining
 installed release gates still require the owner's qualified
 device. Demand-funded advisory acceleration is not a data
 authority or decoding dependency.

@@ -1,0 +1,387 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "CPU-only source revision paired-extent test, production allocator-sharing refactor and explicit unchanged prefix parameters; no portfolio adoption, format change, installed or release validation.",
+  "source_commit": "98ffb1b88e46bfbea06971ce81d9858dd1d4ddb1",
+  "source_tree": "5b0d2943808676e342c592bd522d98bf520d8a5b",
+  "changed_source_blobs": {
+    "src/store_codec.cpp": "f8b768fc5842948a10bd26271363cfdefe4237cb",
+    "src/store_zstd_budget.hpp": "7b25bc6d30bc15f5bd9003987bfad5bdc1032610",
+    "tests/test_store_codec.cpp": "af1bb8c8aa4ba4f51a01f4ccdc6fa70c2012002c"
+  },
+  "source_fixture_receipt": "docs/evidence/cloud-seal-cohort-geometry-2026-12-04.json",
+  "semantic_receipt": {
+    "source_commit": "5db140b39dbea31438c6a575d3cc8719f5b0d0eb",
+    "artifact_id": 15932463927,
+    "query_receipt_sha256": "4a4c92f74f8d0be3633fb4a3980b35399bfdc90c635a5eb4e3e1e07af0b16630"
+  },
+  "method": {
+    "protocol": [
+      "Frozen before any portfolio measurements:",
+      "- Same frozen four public source revision fixtures; all full paired aligned extents and deterministic unrelated controls. Exact duplicates excluded from size estimate.",
+      "- Baseline current product (levels 3/13 with incumbent limit). Strong independent control current ordinary and cold encoder; raw independent shown separately.",
+      "- 21 candidate settings: unmodified levels 3,6,9,13,16,19; levels 6,9,13,16,19 each with hash and chain logs independently capped at the same ceiling 16,17,18. For clipped presets derive parameters using actual source and prefix sizes, force windowLog=17 and run ZSTD_checkCParams.",
+      "- All fresh single-threaded contexts, explicit content-size/checksum, same actual counted 2 MiB allocator, same exclusive payload ceiling as baseline, same independent product frame validator and decoder.",
+      "- For each candidate retain refusal category, actual peak and estimated bytes (estimate only for explicit params), encoded size and digest. Measure optimistic best-of-grid oracle separately, not product behavior; keep the existing choice as fallback. Compare exact modeled mirrored packed totals at 4 and 64 KiB, against strong baseline.",
+      "- CMake and SQLite training; Go and PostgreSQL held out for any subsequent preset selection. Do not claim oracle selection or tiny corpus as evidence for product deployment. Do not change format/defaults.",
+      "Training observed no improvement to aligned modeled physical bytes at either allocation unit, even with the best-of-grid oracle. SQLite unrelated 4 KiB model can select one additional group. Therefore no additional parser is selected for product use. Held-out evaluation remains the entire frozen grid; diagnostics only, not threshold/preset selection."
+    ],
+    "command": "flitzfs_store_codec_tests --profile-prefix-portfolio CORPUS.flstree",
+    "baseline_command": "flitzfs_store_codec_tests --profile-prefix-baseline CORPUS.flstree",
+    "cap_bytes": 2097152,
+    "baseline_levels": [
+      3,
+      13
+    ],
+    "prefix_window_log": 17,
+    "codec_version": "pinned 1.6.0",
+    "model": "Hypothetical pair-local record charges with actual mirrored compact packed-size estimator. Standalone charges actual automatic/cold independent payload or raw; group base charge 8 + payload, representative/member each 24 + actual checked frame. Evaluate all group counts after sorting stored deltas. Exact duplicates excluded. No namespace/selector/history, actual discovery, timing, further outer compression or mounted image claim. Oracle takes per-pair minimum and is not deployable policy."
+  },
+  "frozen_baseline": "052e17366179ca8a866cc8f46c0e3474b8080bbdfd973e08e4cf2d2eebc85932",
+  "profile_binary_sha256": "5f35be1ab4d9be77645aa8190aaa3285cc6db4a7675da245126e83b61e3817b2",
+  "sanitizer_binary_sha256": "131f0416e4ebd170e61fdca815b5a72e55ad38f4f063e6fffdb230ca1a8cd8ab",
+  "aggregate": {
+    "pairs": 30,
+    "exact_duplicates": 4,
+    "candidates": 630,
+    "encoded_exact": 510,
+    "memory_refusals": 120,
+    "peak_counted_bytes": 2053631,
+    "by_role": {
+      "aligned": {
+        "nonduplicate_pairs": 11,
+        "oracle_frame_saving": 277,
+        "strict_frame_wins": 11,
+        "modeled": {
+          "4096": {
+            "raw": {
+              "independent_bytes": 2981888,
+              "selected_bytes": 1548288,
+              "selected_groups": 11
+            },
+            "strong": {
+              "independent_bytes": 720896,
+              "selected_bytes": 417792,
+              "selected_groups": 11
+            },
+            "oracle": {
+              "independent_bytes": 720896,
+              "selected_bytes": 417792,
+              "selected_groups": 11
+            }
+          },
+          "65536": {
+            "raw": {
+              "independent_bytes": 4456448,
+              "selected_bytes": 3014656,
+              "selected_groups": 11
+            },
+            "strong": {
+              "independent_bytes": 1966080,
+              "selected_bytes": 1703936,
+              "selected_groups": 2
+            },
+            "oracle": {
+              "independent_bytes": 1966080,
+              "selected_bytes": 1703936,
+              "selected_groups": 2
+            }
+          }
+        }
+      },
+      "unrelated": {
+        "nonduplicate_pairs": 15,
+        "oracle_frame_saving": 8331,
+        "strict_frame_wins": 15,
+        "modeled": {
+          "4096": {
+            "raw": {
+              "independent_bytes": 4030464,
+              "selected_bytes": 2531328,
+              "selected_groups": 15
+            },
+            "strong": {
+              "independent_bytes": 1531904,
+              "selected_bytes": 1531904,
+              "selected_groups": 0
+            },
+            "oracle": {
+              "independent_bytes": 1531904,
+              "selected_bytes": 1523712,
+              "selected_groups": 1
+            }
+          },
+          "65536": {
+            "raw": {
+              "independent_bytes": 5505024,
+              "selected_bytes": 3801088,
+              "selected_groups": 14
+            },
+            "strong": {
+              "independent_bytes": 2883584,
+              "selected_bytes": 2883584,
+              "selected_groups": 0
+            },
+            "oracle": {
+              "independent_bytes": 2883584,
+              "selected_bytes": 2883584,
+              "selected_groups": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "determination": "No extra parser adopted: aligned allocation stays identical at both units even for the oracle. One unrelated SQLite group lowers 4 KiB modeled allocation by 8192 bytes; no extra 64 KiB saving. Baseline production outputs exactly unchanged. Investigate separate binary/numerical cohort and existing transforms.",
+  "cohorts": {
+    "cmake": {
+      "role": "training",
+      "fixture_sha256": "c8128afcc50878d960f4282e025f0b851ad4570faf611995cfa1925c8cb33d3a",
+      "baseline_sha256": "49eb1b94215431cbadf63ce424e2e21aad8153d10393bee4194109cde34c95ca",
+      "explicit_refactor_sha256": "49eb1b94215431cbadf63ce424e2e21aad8153d10393bee4194109cde34c95ca",
+      "portfolio_sha256": "17adf0a4eb42b3d420c343754111b492e985cec9684ad9ed88ae1ba6ef829a6f",
+      "pairs": [
+        {"pair":0,"role":"aligned","path":"current/cmake/Modules/FindPython/Support.cmake","extent":0,"base_path":"prior/cmake/Modules/FindPython/Support.cmake","exact":0,"member_digest":"1db377d32814677c086ca20401c6b15223dc214bcf54ae8120426f973744e7c5","base_digest":"d6efbce202366f5b85ca705fa35f853f78788ae2b602c7c297e1a913296839d5","control_frame_bytes":57504,"prefix_payload_bytes":489,"prefix_digest":"1860d6245dd22cd4a796fefe14bc6c7ccff3ce12eb518d6d0d5809955c624e28","best_member_frame_bytes":617,"independent_base_payload_bytes":9206,"independent_member_payload_bytes":9055,"exact_decode":1,"oracle_member_frame_bytes":542},
+        {"pair":1,"role":"unrelated","path":"current/cmake/Modules/FindPython/Support.cmake","extent":0,"base_path":"prior/cmake/Modules/ExternalProject.cmake","exact":0,"member_digest":"1db377d32814677c086ca20401c6b15223dc214bcf54ae8120426f973744e7c5","base_digest":"ff96f04ebd5815ee564c3bc186348605c77ed2cdd2da52ee946677f455e213d4","control_frame_bytes":57728,"prefix_payload_bytes":8945,"prefix_digest":"88f266536e622d32847acd7684c2b6ff4841bc330fe4d906ef495a9c226741df","best_member_frame_bytes":9073,"independent_base_payload_bytes":17110,"independent_member_payload_bytes":9055,"exact_decode":1,"oracle_member_frame_bytes":8584},
+        {"pair":2,"role":"aligned","path":"current/cmake/Modules/FindPython/Support.cmake","extent":1,"base_path":"prior/cmake/Modules/FindPython/Support.cmake","exact":0,"member_digest":"a275fb05186ae7bb2319b5422f4613e897bc5a35bb62e28cd24617a99dc10387","base_digest":"4ce7fb2b229075de17e5e15f282ecf8eb1d0b8fc4df4e86419b10e01420b4f3b","control_frame_bytes":57728,"prefix_payload_bytes":723,"prefix_digest":"6b44cfde4598ddba1195b994c47ccafaa0e7b19ec877978efff590e93dc9c09c","best_member_frame_bytes":851,"independent_base_payload_bytes":7808,"independent_member_payload_bytes":8128,"exact_decode":1,"oracle_member_frame_bytes":784},
+        {"pair":3,"role":"unrelated","path":"current/cmake/Modules/FindPython/Support.cmake","extent":1,"base_path":"prior/cmake/Modules/ExternalProject.cmake","exact":0,"member_digest":"a275fb05186ae7bb2319b5422f4613e897bc5a35bb62e28cd24617a99dc10387","base_digest":"ff96f04ebd5815ee564c3bc186348605c77ed2cdd2da52ee946677f455e213d4","control_frame_bytes":57728,"prefix_payload_bytes":8168,"prefix_digest":"b2a8be7d56436b25fc38963530bdf90d46d420374950acadfc8f51bf4f160646","best_member_frame_bytes":8296,"independent_base_payload_bytes":17110,"independent_member_payload_bytes":8128,"exact_decode":1,"oracle_member_frame_bytes":7734},
+        {"pair":4,"role":"aligned","path":"current/cmake/Modules/FindPython/Support.cmake","extent":2,"base_path":"prior/cmake/Modules/FindPython/Support.cmake","exact":0,"member_digest":"2c51d4ca1b8ef0df1df32860fc26893f67fb15dc0b04955fd4606d17d5d8d1b9","base_digest":"33295f95abf6b31b96092652d129b78b9897fa329af55532f840f6e30cff8395","control_frame_bytes":57728,"prefix_payload_bytes":519,"prefix_digest":"40c1354638b27cafda3007b83b5e1cfd966395869f5ac21af67e2eae099d8511","best_member_frame_bytes":647,"independent_base_payload_bytes":5737,"independent_member_payload_bytes":5840,"exact_decode":1,"oracle_member_frame_bytes":599},
+        {"pair":5,"role":"unrelated","path":"current/cmake/Modules/FindPython/Support.cmake","extent":2,"base_path":"prior/cmake/Modules/ExternalProject.cmake","exact":0,"member_digest":"2c51d4ca1b8ef0df1df32860fc26893f67fb15dc0b04955fd4606d17d5d8d1b9","base_digest":"ff96f04ebd5815ee564c3bc186348605c77ed2cdd2da52ee946677f455e213d4","control_frame_bytes":57728,"prefix_payload_bytes":5993,"prefix_digest":"02e7d3a2e52db1ec98ecc14b102bb446f5f86f2ee9e59b46a1e507d49a5c4044","best_member_frame_bytes":6121,"independent_base_payload_bytes":17110,"independent_member_payload_bytes":5840,"exact_decode":1,"oracle_member_frame_bytes":5591},
+        {"pair":6,"role":"aligned","path":"current/cmake/Modules/ExternalProject.cmake","extent":0,"base_path":"prior/cmake/Modules/ExternalProject.cmake","exact":0,"member_digest":"e3ebaa75a61e3b9d922a0a2367b1bffab5c3b2537b3be7c7121f5fa79418d17b","base_digest":"ff96f04ebd5815ee564c3bc186348605c77ed2cdd2da52ee946677f455e213d4","control_frame_bytes":54662,"prefix_payload_bytes":202,"prefix_digest":"c95d7eaf173548fe96d2589f63617b54f26045509c7d62fafed403c2ca449c65","best_member_frame_bytes":330,"independent_base_payload_bytes":17110,"independent_member_payload_bytes":17036,"exact_decode":1,"oracle_member_frame_bytes":319},
+        {"pair":7,"role":"unrelated","path":"current/cmake/Modules/ExternalProject.cmake","extent":0,"base_path":"prior/cmake/Modules/FindPython/Support.cmake","exact":0,"member_digest":"e3ebaa75a61e3b9d922a0a2367b1bffab5c3b2537b3be7c7121f5fa79418d17b","base_digest":"d6efbce202366f5b85ca705fa35f853f78788ae2b602c7c297e1a913296839d5","control_frame_bytes":57728,"prefix_payload_bytes":16917,"prefix_digest":"b04bdba05339d8927a1f313d4bf5f98e9d4a345876f9b16e08d5b2b1c49f774b","best_member_frame_bytes":17045,"independent_base_payload_bytes":9206,"independent_member_payload_bytes":17036,"exact_decode":1,"oracle_member_frame_bytes":16648}
+      ],
+      "models": [
+        {"kind":"raw","role":"aligned","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":1073152,"selected_bytes":557056,"selected_groups":4},
+        {"kind":"raw","role":"aligned","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":1441792,"selected_bytes":917504,"selected_groups":4},
+        {"kind":"raw","role":"unrelated","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":1073152,"selected_bytes":630784,"selected_groups":4},
+        {"kind":"raw","role":"unrelated","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":1441792,"selected_bytes":917504,"selected_groups":4},
+        {"kind":"strong","role":"aligned","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":180224,"selected_bytes":106496,"selected_groups":4},
+        {"kind":"strong","role":"aligned","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":524288,"selected_bytes":393216,"selected_groups":1},
+        {"kind":"strong","role":"unrelated","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":221184,"selected_bytes":221184,"selected_groups":0},
+        {"kind":"strong","role":"unrelated","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":524288,"selected_bytes":524288,"selected_groups":0},
+        {"kind":"oracle","role":"aligned","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":180224,"selected_bytes":106496,"selected_groups":4},
+        {"kind":"oracle","role":"aligned","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":524288,"selected_bytes":393216,"selected_groups":1},
+        {"kind":"oracle","role":"unrelated","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":221184,"selected_bytes":221184,"selected_groups":0},
+        {"kind":"oracle","role":"unrelated","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":524288,"selected_bytes":524288,"selected_groups":0}
+      ],
+      "settings": [
+        {"level":3,"clip":0,"outcomes":{"encoded":8},"encoded_bytes":50023,"peak_bytes":664640},
+        {"level":6,"clip":0,"outcomes":{"encoded":8},"encoded_bytes":44132,"peak_bytes":926784},
+        {"level":6,"clip":16,"outcomes":{"encoded":8},"encoded_bytes":44199,"peak_bytes":599104},
+        {"level":6,"clip":17,"outcomes":{"encoded":8},"encoded_bytes":44132,"peak_bytes":926784},
+        {"level":6,"clip":18,"outcomes":{"encoded":8},"encoded_bytes":44132,"peak_bytes":926784},
+        {"level":9,"clip":0,"outcomes":{"encoded":8},"encoded_bytes":42309,"peak_bytes":926784},
+        {"level":9,"clip":16,"outcomes":{"encoded":8},"encoded_bytes":42406,"peak_bytes":599104},
+        {"level":9,"clip":17,"outcomes":{"encoded":8},"encoded_bytes":42309,"peak_bytes":926784},
+        {"level":9,"clip":18,"outcomes":{"encoded":8},"encoded_bytes":42309,"peak_bytes":926784},
+        {"level":13,"clip":0,"outcomes":{"encoded":8},"encoded_bytes":41956,"peak_bytes":1993536},
+        {"level":13,"clip":16,"outcomes":{"encoded":8},"encoded_bytes":42824,"peak_bytes":944960},
+        {"level":13,"clip":17,"outcomes":{"encoded":8},"encoded_bytes":42042,"peak_bytes":1469248},
+        {"level":13,"clip":18,"outcomes":{"encoded":8},"encoded_bytes":41956,"peak_bytes":1993536},
+        {"level":16,"clip":0,"outcomes":{"memory":8},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":16,"clip":16,"outcomes":{"encoded":8},"encoded_bytes":40449,"peak_bytes":1529343},
+        {"level":16,"clip":17,"outcomes":{"encoded":8},"encoded_bytes":39814,"peak_bytes":2053631},
+        {"level":16,"clip":18,"outcomes":{"memory":8},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":19,"clip":0,"outcomes":{"memory":8},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":19,"clip":16,"outcomes":{"encoded":8},"encoded_bytes":40414,"peak_bytes":1529343},
+        {"level":19,"clip":17,"outcomes":{"encoded":8},"encoded_bytes":39777,"peak_bytes":2053631},
+        {"level":19,"clip":18,"outcomes":{"memory":8},"encoded_bytes":0,"peak_bytes":5304}
+      ],
+      "sanitizer_profile_sha256": "ce5391e7af66ce01109e6b965891cea09c73011a2fb4b7911fa60957eb3ede3c",
+      "sanitizer_exact_frame_outcomes_and_models": true,
+      "sanitizer_peak_counted_bytes": 2057215
+    },
+    "sqlite": {
+      "role": "training",
+      "fixture_sha256": "6368bb426c451d224986e82847d29664ceaa5503d8cc726e80b8155dccfff4f1",
+      "baseline_sha256": "c3a620bf0d12eaa36d1920d14c4bf49c5296cbfa9d9f4dd1b02de2e34ab1aecd",
+      "explicit_refactor_sha256": "c3a620bf0d12eaa36d1920d14c4bf49c5296cbfa9d9f4dd1b02de2e34ab1aecd",
+      "portfolio_sha256": "c8c62d2f10f4979b46a57f5f0e26302d7e683fbd3ae3b3396bd43b8c51b4f717",
+      "pairs": [
+        {"pair":0,"role":"aligned","path":"current/sqlite/src/json.c","extent":0,"base_path":"prior/sqlite/src/json.c","exact":0,"member_digest":"a0219ed6efdd936acc58c4c180c8ecf54cf9919ffc3af684c810f23c84cb8ee9","base_digest":"f4dfdda9328de1d813f10faf555991f906c96e4628ac4a6fb192171053a29368","control_frame_bytes":42272,"prefix_payload_bytes":57,"prefix_digest":"bb79ac5a5a0ccf6bff159c45963a0ee14cf52941afb508bd01c4738de2c9613d","best_member_frame_bytes":185,"independent_base_payload_bytes":15882,"independent_member_payload_bytes":15870,"exact_decode":1,"oracle_member_frame_bytes":183},
+        {"pair":1,"role":"unrelated","path":"current/sqlite/src/json.c","extent":0,"base_path":"prior/sqlite/src/pager.c","exact":0,"member_digest":"a0219ed6efdd936acc58c4c180c8ecf54cf9919ffc3af684c810f23c84cb8ee9","base_digest":"17c91bda3bd6e58232da8e60d4e530aa0bfce4023c68be1bafdd552e857d552d","control_frame_bytes":57724,"prefix_payload_bytes":15349,"prefix_digest":"6822054e183ee4e3573f9cdbf68817aab4cff303e9357903348116e6c38f0b8b","best_member_frame_bytes":15477,"independent_base_payload_bytes":18216,"independent_member_payload_bytes":15870,"exact_decode":1,"oracle_member_frame_bytes":14797},
+        {"pair":2,"role":"aligned","path":"current/sqlite/src/json.c","extent":1,"base_path":"prior/sqlite/src/json.c","exact":0,"member_digest":"191213856df02e26aaa647ebd3322d742ae5e04eec72f5ca7afe2f9bd25418f7","base_digest":"91670d717c1525b30afe19b60ccb6551ce742f6076c550d90725475d802470bb","control_frame_bytes":57728,"prefix_payload_bytes":97,"prefix_digest":"bc5000ebc1403d50411eb9e507b7744ada5a0e17cc711936c742d5857dd3d1f6","best_member_frame_bytes":225,"independent_base_payload_bytes":15819,"independent_member_payload_bytes":15863,"exact_decode":1,"oracle_member_frame_bytes":218},
+        {"pair":3,"role":"unrelated","path":"current/sqlite/src/json.c","extent":1,"base_path":"prior/sqlite/src/pager.c","exact":0,"member_digest":"191213856df02e26aaa647ebd3322d742ae5e04eec72f5ca7afe2f9bd25418f7","base_digest":"17c91bda3bd6e58232da8e60d4e530aa0bfce4023c68be1bafdd552e857d552d","control_frame_bytes":57728,"prefix_payload_bytes":15468,"prefix_digest":"8158632b0a778fd21963fba6395a7168a351566f14f7bc3374b943da9440b467","best_member_frame_bytes":15596,"independent_base_payload_bytes":18216,"independent_member_payload_bytes":15863,"exact_decode":1,"oracle_member_frame_bytes":14958},
+        {"pair":4,"role":"aligned","path":"current/sqlite/src/pager.c","extent":0,"base_path":"prior/sqlite/src/pager.c","exact":1,"member_digest":"17c91bda3bd6e58232da8e60d4e530aa0bfce4023c68be1bafdd552e857d552d","base_digest":"17c91bda3bd6e58232da8e60d4e530aa0bfce4023c68be1bafdd552e857d552d","control_frame_bytes":128,"prefix_payload_bytes":27,"prefix_digest":"d884420e1ca08aa594964b82a332e41573a0a85ecef38c3adf9af53484c8f705","best_member_frame_bytes":128,"independent_base_payload_bytes":18216,"independent_member_payload_bytes":18216,"exact_decode":1,"oracle_member_frame_bytes":128},
+        {"pair":5,"role":"unrelated","path":"current/sqlite/src/pager.c","extent":0,"base_path":"prior/sqlite/src/json.c","exact":0,"member_digest":"17c91bda3bd6e58232da8e60d4e530aa0bfce4023c68be1bafdd552e857d552d","base_digest":"f4dfdda9328de1d813f10faf555991f906c96e4628ac4a6fb192171053a29368","control_frame_bytes":57715,"prefix_payload_bytes":17828,"prefix_digest":"111096273fef5938973cbf3a5068e743d0154736ce1cf1a0bdf170cf3aa6e35c","best_member_frame_bytes":17956,"independent_base_payload_bytes":15882,"independent_member_payload_bytes":18216,"exact_decode":1,"oracle_member_frame_bytes":17413},
+        {"pair":6,"role":"aligned","path":"current/sqlite/src/pager.c","extent":1,"base_path":"prior/sqlite/src/pager.c","exact":1,"member_digest":"68275f07312e0e470657da332616be5cb9fe534d52add391441e77e0c918a47b","base_digest":"68275f07312e0e470657da332616be5cb9fe534d52add391441e77e0c918a47b","control_frame_bytes":128,"prefix_payload_bytes":25,"prefix_digest":"33d59f6bb81572cf6242d2bfd0ac943e98c3bd7e37236bd029eca40b14ea6481","best_member_frame_bytes":128,"independent_base_payload_bytes":18069,"independent_member_payload_bytes":18069,"exact_decode":1,"oracle_member_frame_bytes":128},
+        {"pair":7,"role":"unrelated","path":"current/sqlite/src/pager.c","extent":1,"base_path":"prior/sqlite/src/json.c","exact":0,"member_digest":"68275f07312e0e470657da332616be5cb9fe534d52add391441e77e0c918a47b","base_digest":"f4dfdda9328de1d813f10faf555991f906c96e4628ac4a6fb192171053a29368","control_frame_bytes":57728,"prefix_payload_bytes":17973,"prefix_digest":"63473ff322b2e20db057082ccf9881af5e9f7d96dba8aa19fced29c66bf50c92","best_member_frame_bytes":18101,"independent_base_payload_bytes":15882,"independent_member_payload_bytes":18069,"exact_decode":1,"oracle_member_frame_bytes":17364},
+        {"pair":8,"role":"aligned","path":"current/sqlite/src/pager.c","extent":2,"base_path":"prior/sqlite/src/pager.c","exact":1,"member_digest":"645bff0ed7bad23cfc1379baba52e4911d11b2d0456563edc02779478c0d72b6","base_digest":"645bff0ed7bad23cfc1379baba52e4911d11b2d0456563edc02779478c0d72b6","control_frame_bytes":128,"prefix_payload_bytes":25,"prefix_digest":"92a26826bbd3b769f923f9fcae02a947f965ba7bada48337bfb7fa6efc375db4","best_member_frame_bytes":128,"independent_base_payload_bytes":18257,"independent_member_payload_bytes":18257,"exact_decode":1,"oracle_member_frame_bytes":128},
+        {"pair":9,"role":"unrelated","path":"current/sqlite/src/pager.c","extent":2,"base_path":"prior/sqlite/src/json.c","exact":0,"member_digest":"645bff0ed7bad23cfc1379baba52e4911d11b2d0456563edc02779478c0d72b6","base_digest":"f4dfdda9328de1d813f10faf555991f906c96e4628ac4a6fb192171053a29368","control_frame_bytes":57728,"prefix_payload_bytes":18084,"prefix_digest":"7cf859381f914119d0d288e6ffa4fcd4dac93aa33ea25434faf1ef370e76c0b9","best_member_frame_bytes":18212,"independent_base_payload_bytes":15882,"independent_member_payload_bytes":18257,"exact_decode":1,"oracle_member_frame_bytes":17476},
+        {"pair":10,"role":"aligned","path":"current/sqlite/src/pager.c","extent":3,"base_path":"prior/sqlite/src/pager.c","exact":1,"member_digest":"b5dc6a41eee6d8b472657d4e1ea896f151533d8b024cbb565bb51eb927940517","base_digest":"b5dc6a41eee6d8b472657d4e1ea896f151533d8b024cbb565bb51eb927940517","control_frame_bytes":128,"prefix_payload_bytes":25,"prefix_digest":"5cc7ff46b406382ab50e67c4695f0dd4e54d218674bbf1fedb35e647d46440ae","best_member_frame_bytes":128,"independent_base_payload_bytes":17144,"independent_member_payload_bytes":17144,"exact_decode":1,"oracle_member_frame_bytes":128},
+        {"pair":11,"role":"unrelated","path":"current/sqlite/src/pager.c","extent":3,"base_path":"prior/sqlite/src/json.c","exact":0,"member_digest":"b5dc6a41eee6d8b472657d4e1ea896f151533d8b024cbb565bb51eb927940517","base_digest":"f4dfdda9328de1d813f10faf555991f906c96e4628ac4a6fb192171053a29368","control_frame_bytes":57728,"prefix_payload_bytes":17066,"prefix_digest":"af2aee1268872d37764f27d782a3ef7310689701d43eeac7f5082174c8b115ca","best_member_frame_bytes":17194,"independent_base_payload_bytes":15882,"independent_member_payload_bytes":17144,"exact_decode":1,"oracle_member_frame_bytes":16405}
+      ],
+      "models": [
+        {"kind":"raw","role":"aligned","unit":4096,"pairs":2,"exact_duplicates_excluded":4,"eligible":2,"independent_bytes":548864,"selected_bytes":286720,"selected_groups":2},
+        {"kind":"raw","role":"aligned","unit":65536,"pairs":2,"exact_duplicates_excluded":4,"eligible":2,"independent_bytes":917504,"selected_bytes":655360,"selected_groups":2},
+        {"kind":"raw","role":"unrelated","unit":4096,"pairs":6,"exact_duplicates_excluded":0,"eligible":6,"independent_bytes":1597440,"selected_bytes":1015808,"selected_groups":6},
+        {"kind":"raw","role":"unrelated","unit":65536,"pairs":6,"exact_duplicates_excluded":0,"eligible":6,"independent_bytes":1966080,"selected_bytes":1310720,"selected_groups":6},
+        {"kind":"strong","role":"aligned","unit":4096,"pairs":2,"exact_duplicates_excluded":4,"eligible":2,"independent_bytes":147456,"selected_bytes":90112,"selected_groups":2},
+        {"kind":"strong","role":"aligned","unit":65536,"pairs":2,"exact_duplicates_excluded":4,"eligible":2,"independent_bytes":393216,"selected_bytes":393216,"selected_groups":0},
+        {"kind":"strong","role":"unrelated","unit":4096,"pairs":6,"exact_duplicates_excluded":0,"eligible":6,"independent_bytes":434176,"selected_bytes":434176,"selected_groups":0},
+        {"kind":"strong","role":"unrelated","unit":65536,"pairs":6,"exact_duplicates_excluded":0,"eligible":6,"independent_bytes":786432,"selected_bytes":786432,"selected_groups":0},
+        {"kind":"oracle","role":"aligned","unit":4096,"pairs":2,"exact_duplicates_excluded":4,"eligible":2,"independent_bytes":147456,"selected_bytes":90112,"selected_groups":2},
+        {"kind":"oracle","role":"aligned","unit":65536,"pairs":2,"exact_duplicates_excluded":4,"eligible":2,"independent_bytes":393216,"selected_bytes":393216,"selected_groups":0},
+        {"kind":"oracle","role":"unrelated","unit":4096,"pairs":6,"exact_duplicates_excluded":0,"eligible":6,"independent_bytes":434176,"selected_bytes":425984,"selected_groups":1},
+        {"kind":"oracle","role":"unrelated","unit":65536,"pairs":6,"exact_duplicates_excluded":0,"eligible":6,"independent_bytes":786432,"selected_bytes":786432,"selected_groups":0}
+      ],
+      "settings": [
+        {"level":3,"clip":0,"outcomes":{"encoded":12},"encoded_bytes":116875,"peak_bytes":664640},
+        {"level":6,"clip":0,"outcomes":{"encoded":12},"encoded_bytes":106994,"peak_bytes":926784},
+        {"level":6,"clip":16,"outcomes":{"encoded":12},"encoded_bytes":107291,"peak_bytes":599104},
+        {"level":6,"clip":17,"outcomes":{"encoded":12},"encoded_bytes":106994,"peak_bytes":926784},
+        {"level":6,"clip":18,"outcomes":{"encoded":12},"encoded_bytes":106994,"peak_bytes":926784},
+        {"level":9,"clip":0,"outcomes":{"encoded":12},"encoded_bytes":103990,"peak_bytes":926784},
+        {"level":9,"clip":16,"outcomes":{"encoded":12},"encoded_bytes":104374,"peak_bytes":599104},
+        {"level":9,"clip":17,"outcomes":{"encoded":12},"encoded_bytes":103990,"peak_bytes":926784},
+        {"level":9,"clip":18,"outcomes":{"encoded":12},"encoded_bytes":103990,"peak_bytes":926784},
+        {"level":13,"clip":0,"outcomes":{"encoded":12},"encoded_bytes":102024,"peak_bytes":1993536},
+        {"level":13,"clip":16,"outcomes":{"encoded":12},"encoded_bytes":103086,"peak_bytes":944960},
+        {"level":13,"clip":17,"outcomes":{"encoded":12},"encoded_bytes":102200,"peak_bytes":1469248},
+        {"level":13,"clip":18,"outcomes":{"encoded":12},"encoded_bytes":102024,"peak_bytes":1993536},
+        {"level":16,"clip":0,"outcomes":{"memory":12},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":16,"clip":16,"outcomes":{"encoded":12},"encoded_bytes":99089,"peak_bytes":1529343},
+        {"level":16,"clip":17,"outcomes":{"encoded":12},"encoded_bytes":97900,"peak_bytes":2053631},
+        {"level":16,"clip":18,"outcomes":{"memory":12},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":19,"clip":0,"outcomes":{"memory":12},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":19,"clip":16,"outcomes":{"encoded":12},"encoded_bytes":99080,"peak_bytes":1529343},
+        {"level":19,"clip":17,"outcomes":{"encoded":12},"encoded_bytes":97892,"peak_bytes":2053631},
+        {"level":19,"clip":18,"outcomes":{"memory":12},"encoded_bytes":0,"peak_bytes":5304}
+      ],
+      "sanitizer_profile_sha256": "0f0fa1b0df206fc6929a1f04f50e7c60a11cea6c4a93844f140386e30746044e",
+      "sanitizer_exact_frame_outcomes_and_models": true,
+      "sanitizer_peak_counted_bytes": 2057215
+    },
+    "go": {
+      "role": "holdout",
+      "fixture_sha256": "5d33d19757672946df67ec24e3975a10bbae642a2534c7b6b2525fe1fc8aa765",
+      "baseline_sha256": "8df729eb43436a6e2e33e58ef9251a2dcfe5b0b031d2db5c92ce50c2e3e329dd",
+      "explicit_refactor_sha256": "8df729eb43436a6e2e33e58ef9251a2dcfe5b0b031d2db5c92ce50c2e3e329dd",
+      "portfolio_sha256": "c1d56999bce920dc58466d218bb6f940c47bbf73dcc7abd6b22272bd337bc1e8",
+      "pairs": [
+        {"pair":0,"role":"aligned","path":"current/go/go/parser/parser.go","extent":0,"base_path":"prior/go/go/parser/parser.go","exact":0,"member_digest":"503378c2b9fb0abb8a26f5b3673c1b0e46e1fd74c12c94a6852de1ce54397930","base_digest":"a859d665f189d72e096d0e2f0f4eed12331dad6443c70d14d846c2117b06059a","control_frame_bytes":56608,"prefix_payload_bytes":159,"prefix_digest":"fed312ee7fd71b0dcbce017552a7a9ab265e9fc7eb4ace342a2d8a9d043009d6","best_member_frame_bytes":287,"independent_base_payload_bytes":16363,"independent_member_payload_bytes":16321,"exact_decode":1,"oracle_member_frame_bytes":269},
+        {"pair":1,"role":"unrelated","path":"current/go/go/parser/parser.go","extent":0,"base_path":"fixed-noise","exact":0,"member_digest":"503378c2b9fb0abb8a26f5b3673c1b0e46e1fd74c12c94a6852de1ce54397930","base_digest":"87ee68e6434785c9ce23fcd8606d4bdb3ecb6865bc39763278cc896abf362892","control_frame_bytes":65536,"prefix_payload_bytes":16943,"prefix_digest":"f696780cc1227b7a78c408b0ad67dbc0bce93e502e5c1d46e88cc2967a9fbb57","best_member_frame_bytes":17071,"independent_base_payload_bytes":65536,"independent_member_payload_bytes":16321,"exact_decode":1,"oracle_member_frame_bytes":16473}
+      ],
+      "models": [
+        {"kind":"raw","role":"aligned","unit":4096,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":286720,"selected_bytes":155648,"selected_groups":1},
+        {"kind":"raw","role":"aligned","unit":65536,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":655360,"selected_bytes":524288,"selected_groups":1},
+        {"kind":"raw","role":"unrelated","unit":4096,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":286720,"selected_bytes":188416,"selected_groups":1},
+        {"kind":"raw","role":"unrelated","unit":65536,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":655360,"selected_bytes":524288,"selected_groups":1},
+        {"kind":"strong","role":"aligned","unit":4096,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":90112,"selected_bytes":57344,"selected_groups":1},
+        {"kind":"strong","role":"aligned","unit":65536,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":393216,"selected_bytes":393216,"selected_groups":0},
+        {"kind":"strong","role":"unrelated","unit":4096,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":188416,"selected_bytes":188416,"selected_groups":0},
+        {"kind":"strong","role":"unrelated","unit":65536,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":524288,"selected_bytes":524288,"selected_groups":0},
+        {"kind":"oracle","role":"aligned","unit":4096,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":90112,"selected_bytes":57344,"selected_groups":1},
+        {"kind":"oracle","role":"aligned","unit":65536,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":393216,"selected_bytes":393216,"selected_groups":0},
+        {"kind":"oracle","role":"unrelated","unit":4096,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":188416,"selected_bytes":188416,"selected_groups":0},
+        {"kind":"oracle","role":"unrelated","unit":65536,"pairs":1,"exact_duplicates_excluded":0,"eligible":1,"independent_bytes":524288,"selected_bytes":524288,"selected_groups":0}
+      ],
+      "settings": [
+        {"level":3,"clip":0,"outcomes":{"encoded":2},"encoded_bytes":19323,"peak_bytes":664640},
+        {"level":6,"clip":0,"outcomes":{"encoded":2},"encoded_bytes":17741,"peak_bytes":926784},
+        {"level":6,"clip":16,"outcomes":{"encoded":2},"encoded_bytes":17764,"peak_bytes":599104},
+        {"level":6,"clip":17,"outcomes":{"encoded":2},"encoded_bytes":17741,"peak_bytes":926784},
+        {"level":6,"clip":18,"outcomes":{"encoded":2},"encoded_bytes":17741,"peak_bytes":926784},
+        {"level":9,"clip":0,"outcomes":{"encoded":2},"encoded_bytes":17331,"peak_bytes":926784},
+        {"level":9,"clip":16,"outcomes":{"encoded":2},"encoded_bytes":17357,"peak_bytes":599104},
+        {"level":9,"clip":17,"outcomes":{"encoded":2},"encoded_bytes":17331,"peak_bytes":926784},
+        {"level":9,"clip":18,"outcomes":{"encoded":2},"encoded_bytes":17331,"peak_bytes":926784},
+        {"level":13,"clip":0,"outcomes":{"encoded":2},"encoded_bytes":17102,"peak_bytes":1993536},
+        {"level":13,"clip":16,"outcomes":{"encoded":2},"encoded_bytes":17196,"peak_bytes":944960},
+        {"level":13,"clip":17,"outcomes":{"encoded":2},"encoded_bytes":17105,"peak_bytes":1469248},
+        {"level":13,"clip":18,"outcomes":{"encoded":2},"encoded_bytes":17102,"peak_bytes":1993536},
+        {"level":16,"clip":0,"outcomes":{"memory":2},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":16,"clip":16,"outcomes":{"encoded":2},"encoded_bytes":16577,"peak_bytes":1529343},
+        {"level":16,"clip":17,"outcomes":{"encoded":2},"encoded_bytes":16487,"peak_bytes":2053631},
+        {"level":16,"clip":18,"outcomes":{"memory":2},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":19,"clip":0,"outcomes":{"memory":2},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":19,"clip":16,"outcomes":{"encoded":2},"encoded_bytes":16576,"peak_bytes":1529343},
+        {"level":19,"clip":17,"outcomes":{"encoded":2},"encoded_bytes":16486,"peak_bytes":2053631},
+        {"level":19,"clip":18,"outcomes":{"memory":2},"encoded_bytes":0,"peak_bytes":5304}
+      ],
+      "sanitizer_profile_sha256": "22ba581ee47489af933e27787ed344241031cf70bf210df0d0d889d9e007d9ed",
+      "sanitizer_exact_frame_outcomes_and_models": true,
+      "sanitizer_peak_counted_bytes": 2057215
+    },
+    "postgresql": {
+      "role": "holdout",
+      "fixture_sha256": "d347a5ccd01a489007c3bd7151a71586eff90262886b38429047282fdcd1672c",
+      "baseline_sha256": "1fb0db130c8acbf294dc3205bf0e459b535145aa906050d073cbf74c8423618b",
+      "explicit_refactor_sha256": "1fb0db130c8acbf294dc3205bf0e459b535145aa906050d073cbf74c8423618b",
+      "portfolio_sha256": "2700be0024a29ef1fd207309f505ad3d527f705422f93b76b01a7710953dd660",
+      "pairs": [
+        {"pair":0,"role":"aligned","path":"current/postgresql/heapam.c","extent":0,"base_path":"prior/postgresql/heapam.c","exact":0,"member_digest":"210405741723286a526b38bfaa805b1131f9e527512fdb5bac39c6c7ccebd380","base_digest":"8189e43ab8e7181185c2f9b080be8ce8f0f79a90504de92e2becfab9af3d4811","control_frame_bytes":33756,"prefix_payload_bytes":156,"prefix_digest":"7352a1e1deeb58f06b930d5ca54f4375cbdb406a4f460066db65a56759f2a374","best_member_frame_bytes":284,"independent_base_payload_bytes":17471,"independent_member_payload_bytes":17515,"exact_decode":1,"oracle_member_frame_bytes":274},
+        {"pair":1,"role":"unrelated","path":"current/postgresql/heapam.c","extent":0,"base_path":"fixed-noise","exact":0,"member_digest":"210405741723286a526b38bfaa805b1131f9e527512fdb5bac39c6c7ccebd380","base_digest":"87ee68e6434785c9ce23fcd8606d4bdb3ecb6865bc39763278cc896abf362892","control_frame_bytes":65536,"prefix_payload_bytes":17975,"prefix_digest":"2a875201c189d4eecb5f07e5685c090f8089ae44c4df60ccf8fd860c1fca274d","best_member_frame_bytes":18103,"independent_base_payload_bytes":65536,"independent_member_payload_bytes":17515,"exact_decode":1,"oracle_member_frame_bytes":17680},
+        {"pair":2,"role":"aligned","path":"current/postgresql/heapam.c","extent":1,"base_path":"prior/postgresql/heapam.c","exact":0,"member_digest":"e1feae0c5679fc055545485133b4570247e164a15d004d190408ff5d24d6be70","base_digest":"521be7d586f068a0c11c9dea047faedeeb88405510e6985c1b83519e8cd37b1b","control_frame_bytes":57728,"prefix_payload_bytes":266,"prefix_digest":"8c78b6faab5caf2f4f910cddedb727b2a6d2eeb6a38610f9a3f815ca804901b9","best_member_frame_bytes":394,"independent_base_payload_bytes":16572,"independent_member_payload_bytes":16590,"exact_decode":1,"oracle_member_frame_bytes":368},
+        {"pair":3,"role":"unrelated","path":"current/postgresql/heapam.c","extent":1,"base_path":"fixed-noise","exact":0,"member_digest":"e1feae0c5679fc055545485133b4570247e164a15d004d190408ff5d24d6be70","base_digest":"0f45f94992b673ce14bfad1751eb40bf0e37081a77297ee670aa4092886129af","control_frame_bytes":65536,"prefix_payload_bytes":17020,"prefix_digest":"86c85afe92e3e623a5699be3068aef0e78801d2705f2c9647a83a03b4d80495a","best_member_frame_bytes":17148,"independent_base_payload_bytes":65536,"independent_member_payload_bytes":16590,"exact_decode":1,"oracle_member_frame_bytes":16744},
+        {"pair":4,"role":"aligned","path":"current/postgresql/heapam.c","extent":2,"base_path":"prior/postgresql/heapam.c","exact":0,"member_digest":"d46c7f334a2eb3c0b022099b68a972ff6471ef15e905737de0a71cddbb2e4e8b","base_digest":"7d61f03740a5c027df73e79f1b050da7f6a2ace90b6d4834dbe47bb6a4818a63","control_frame_bytes":57728,"prefix_payload_bytes":240,"prefix_digest":"27a85d75490a55b0eb04bf373e1622537187d703d541e4186b37c6f6ad4d517c","best_member_frame_bytes":368,"independent_base_payload_bytes":17184,"independent_member_payload_bytes":17279,"exact_decode":1,"oracle_member_frame_bytes":357},
+        {"pair":5,"role":"unrelated","path":"current/postgresql/heapam.c","extent":2,"base_path":"fixed-noise","exact":0,"member_digest":"d46c7f334a2eb3c0b022099b68a972ff6471ef15e905737de0a71cddbb2e4e8b","base_digest":"2a4a353feeaac16b4124ae61c1a48fc7ec096ec8761593d6facf168c76f638f1","control_frame_bytes":65536,"prefix_payload_bytes":17707,"prefix_digest":"66e7c30b25e983afe9d6dc90065608c90002573ff9cb9a1cb1f053499fdaa0b0","best_member_frame_bytes":17835,"independent_base_payload_bytes":65536,"independent_member_payload_bytes":17279,"exact_decode":1,"oracle_member_frame_bytes":17424},
+        {"pair":6,"role":"aligned","path":"current/postgresql/heapam.c","extent":3,"base_path":"prior/postgresql/heapam.c","exact":0,"member_digest":"b6b1ea7baa78bd9eaab91e9410231e582b08e22481da3e2c987f2bbf81aadea0","base_digest":"4b1c5d4db266e312959524758e9c5ffad3cdb14d63bec514bead955c89d1a0b0","control_frame_bytes":57728,"prefix_payload_bytes":217,"prefix_digest":"c20b946049fb0049f5fdaab1239c2ed0467ad81e85da611dd7c30c3213380dec","best_member_frame_bytes":345,"independent_base_payload_bytes":18415,"independent_member_payload_bytes":18383,"exact_decode":1,"oracle_member_frame_bytes":343},
+        {"pair":7,"role":"unrelated","path":"current/postgresql/heapam.c","extent":3,"base_path":"fixed-noise","exact":0,"member_digest":"b6b1ea7baa78bd9eaab91e9410231e582b08e22481da3e2c987f2bbf81aadea0","base_digest":"616248faade96fca5d988eb2b0482d60699b51a19ca8125c043e35e583ebc39f","control_frame_bytes":65536,"prefix_payload_bytes":18759,"prefix_digest":"8df9a5606645aeaf2837eaba32b853a45ac31d6522a162a531db7c4756bd1499","best_member_frame_bytes":18887,"independent_base_payload_bytes":65536,"independent_member_payload_bytes":18383,"exact_decode":1,"oracle_member_frame_bytes":18493}
+      ],
+      "models": [
+        {"kind":"raw","role":"aligned","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":1073152,"selected_bytes":548864,"selected_groups":4},
+        {"kind":"raw","role":"aligned","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":1441792,"selected_bytes":917504,"selected_groups":4},
+        {"kind":"raw","role":"unrelated","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":1073152,"selected_bytes":696320,"selected_groups":4},
+        {"kind":"raw","role":"unrelated","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":1441792,"selected_bytes":1048576,"selected_groups":3},
+        {"kind":"strong","role":"aligned","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":303104,"selected_bytes":163840,"selected_groups":4},
+        {"kind":"strong","role":"aligned","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":655360,"selected_bytes":524288,"selected_groups":1},
+        {"kind":"strong","role":"unrelated","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":688128,"selected_bytes":688128,"selected_groups":0},
+        {"kind":"strong","role":"unrelated","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":1048576,"selected_bytes":1048576,"selected_groups":0},
+        {"kind":"oracle","role":"aligned","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":303104,"selected_bytes":163840,"selected_groups":4},
+        {"kind":"oracle","role":"aligned","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":655360,"selected_bytes":524288,"selected_groups":1},
+        {"kind":"oracle","role":"unrelated","unit":4096,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":688128,"selected_bytes":688128,"selected_groups":0},
+        {"kind":"oracle","role":"unrelated","unit":65536,"pairs":4,"exact_duplicates_excluded":0,"eligible":4,"independent_bytes":1048576,"selected_bytes":1048576,"selected_groups":0}
+      ],
+      "settings": [
+        {"level":3,"clip":0,"outcomes":{"encoded":8},"encoded_bytes":80955,"peak_bytes":664640},
+        {"level":6,"clip":0,"outcomes":{"encoded":8},"encoded_bytes":75023,"peak_bytes":926784},
+        {"level":6,"clip":16,"outcomes":{"encoded":8},"encoded_bytes":75181,"peak_bytes":599104},
+        {"level":6,"clip":17,"outcomes":{"encoded":8},"encoded_bytes":75023,"peak_bytes":926784},
+        {"level":6,"clip":18,"outcomes":{"encoded":8},"encoded_bytes":75023,"peak_bytes":926784},
+        {"level":9,"clip":0,"outcomes":{"encoded":8},"encoded_bytes":73585,"peak_bytes":926784},
+        {"level":9,"clip":16,"outcomes":{"encoded":8},"encoded_bytes":73748,"peak_bytes":599104},
+        {"level":9,"clip":17,"outcomes":{"encoded":8},"encoded_bytes":73585,"peak_bytes":926784},
+        {"level":9,"clip":18,"outcomes":{"encoded":8},"encoded_bytes":73585,"peak_bytes":926784},
+        {"level":13,"clip":0,"outcomes":{"encoded":8},"encoded_bytes":72340,"peak_bytes":1993536},
+        {"level":13,"clip":16,"outcomes":{"encoded":8},"encoded_bytes":72545,"peak_bytes":944960},
+        {"level":13,"clip":17,"outcomes":{"encoded":8},"encoded_bytes":72352,"peak_bytes":1469248},
+        {"level":13,"clip":18,"outcomes":{"encoded":8},"encoded_bytes":72340,"peak_bytes":1993536},
+        {"level":16,"clip":0,"outcomes":{"memory":8},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":16,"clip":16,"outcomes":{"encoded":8},"encoded_bytes":70913,"peak_bytes":1529343},
+        {"level":16,"clip":17,"outcomes":{"encoded":8},"encoded_bytes":70684,"peak_bytes":2053631},
+        {"level":16,"clip":18,"outcomes":{"memory":8},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":19,"clip":0,"outcomes":{"memory":8},"encoded_bytes":0,"peak_bytes":5304},
+        {"level":19,"clip":16,"outcomes":{"encoded":8},"encoded_bytes":70907,"peak_bytes":1529343},
+        {"level":19,"clip":17,"outcomes":{"encoded":8},"encoded_bytes":70674,"peak_bytes":2053631},
+        {"level":19,"clip":18,"outcomes":{"memory":8},"encoded_bytes":0,"peak_bytes":5304}
+      ],
+      "sanitizer_profile_sha256": "aa7f9fa97f0a4e79f4c2a53638b5c986dd2c927d314d56a8719ae3da91be2c8a",
+      "sanitizer_exact_frame_outcomes_and_models": true,
+      "sanitizer_peak_counted_bytes": 2057215
+    }
+  },
+  "tests": {
+    "raw": {
+      "passed": 4,
+      "log_sha256": "1ffb4fcc0af69eae70570bdad81887e2ce2d100b82c3784842a5b662ce1a6cc3"
+    },
+    "codecs": {
+      "passed": 7,
+      "log_sha256": "be9761af3c61d6fc255dfc050f053993aa32ca0d41d3aa4d657c525613648637"
+    },
+    "sanitizers": {
+      "passed": 7,
+      "log_sha256": "52a074fe73b400785e993df4d1641b42f412469e92e2e2ec414294f897c413a7"
+    }
+  },
+  "sanitizer_comparison": "Instrumented Clang Zstandard uses different workspace estimator and actual allocator bytes; all other trial fields, frames, refusal categories, baseline and models match exactly. Both observed peaks satisfy the real grant. Initial full byte comparison stopped at changed workspace fields; retained the original log and compared all remaining fields for all four corpora.",
+  "windows_syntax": {
+    "passed": 2,
+    "scope": "Windows x64 MinGW UCRT Clang syntax, pinned Zstandard headers; not MSVC link or Windows execution.",
+    "logs": {
+      "store_codec.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_store_codec.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

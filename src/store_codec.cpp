@@ -18,6 +18,7 @@
 #define ZSTD_STATIC_LINKING_ONLY
 #include <zstd.h>
 #include <zstd_errors.h>
+#include "store_zstd_budget.hpp"
 static_assert(ZSTD_VERSION_NUMBER>=10504,"Zstandard 1.5.4 or newer required");
 #endif
 
@@ -56,29 +57,7 @@ bool plane_extent(std::span<const std::byte> input) noexcept {
   throw std::runtime_error(std::string("FlitzFS store codec: ")+message);
 }
 #ifdef FLITZFS_STORE_HAS_ZSTD
-// Every library allocation (including headers) is counted before malloc.
-// Context reuse avoids allocator churn; default single-threaded operation only.
-struct Budget {
-  std::size_t limit=0,used=0,peak=0;
-  struct alignas(std::max_align_t) Header {std::size_t bytes;};
-  static void* allocate(void* opaque,std::size_t size) noexcept {
-    auto& b=*static_cast<Budget*>(opaque);
-    if(b.used>b.limit || size>b.limit-b.used ||
-        sizeof(Header)>b.limit-b.used-size) return nullptr;
-    const auto total=size+sizeof(Header);
-    auto* header=static_cast<Header*>(std::malloc(total));
-    if(!header) return nullptr;
-    header->bytes=total;b.used+=total;b.peak=(std::max)(b.peak,b.used);
-    return header+1;
-  }
-  static void release(void* opaque,void* pointer) noexcept {
-    if(!pointer) return;
-    auto& b=*static_cast<Budget*>(opaque);
-    auto* header=static_cast<Header*>(pointer)-1;
-    b.used-=header->bytes;std::free(header);
-  }
-  ZSTD_customMem callbacks() noexcept {return {allocate,release,this};}
-};
+using Budget=ZstdAllocationBudget;
 void checked(std::size_t code,const char* operation) {if(ZSTD_isError(code))fail(operation);}
 #endif
 // KMP over at most 8192 sampled bytes proposes the shortest period <=4096;
@@ -163,6 +142,8 @@ std::optional<std::vector<std::byte>> encode_store_prefix(std::span<const std::b
     if(!context ||
         ZSTD_isError(ZSTD_CCtx_setParameter(context.get(),ZSTD_c_compressionLevel,level)) ||
         ZSTD_isError(ZSTD_CCtx_setParameter(context.get(),ZSTD_c_windowLog,17)) ||
+        ZSTD_isError(ZSTD_CCtx_setParameter(context.get(),ZSTD_c_nbWorkers,0)) ||
+        ZSTD_isError(ZSTD_CCtx_setParameter(context.get(),ZSTD_c_contentSizeFlag,1)) ||
         ZSTD_isError(ZSTD_CCtx_setParameter(context.get(),ZSTD_c_checksumFlag,1)) ||
         ZSTD_isError(ZSTD_CCtx_refPrefix(context.get(),prefix.data(),prefix.size())))return {};
     Bytes payload(limit-1);

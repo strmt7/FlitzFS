@@ -1261,6 +1261,16 @@ Before enabling automatic retirement, implement these steps.
     readback. Advance the bounded prefix parameter shadow
     under the existing 2 MiB allocation cap and frame format
     to address actual compression size, not only discovery cost.
+    The prefix shadow is complete: explicit single-thread/content-size
+    options reproduce all four original baseline outputs exactly.
+    In 630 trials the shared 2 MiB allocator admits 510 byte-exact
+    frames and refuses 120; peak counted allocation is 2,053,631
+    bytes. Across 11 nonduplicate aligned pairs, the oracle improves
+    frames by 277 bytes but adds no modeled physical saving at
+    either failure unit. No extra parser is adopted. Preserve the
+    strong independent baseline and move to the separate binary/
+    numerical cohort before any new compression policy.
+    [Prefix portfolio result](../evidence/cloud-prefix-portfolio-2026-12-05.json)
     Keep the mounted default off and owner-device gates open.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
