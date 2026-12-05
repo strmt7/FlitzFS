@@ -114,7 +114,7 @@ void verify(const NativeFilesystemSnapshot& snapshot,std::span<const File> files
 }
 // Scale requests are frozen in canonical family order, independent of
 // any actual selected base, physical object or member representation.
-void profile_scale_reads(const Ram& source,std::span<const File> files,StoreCompressionOptions policy) {
+void profile_scale_reads(const Ram& source,std::span<const File> files,StoreCompressionOptions policy,bool mixed) {
   constexpr std::uint32_t extent=kNativeExtentBytes,range=128;
   std::vector<std::size_t> starts;
   for(std::size_t i=0;i<files.size();++i)
@@ -138,6 +138,17 @@ void profile_scale_reads(const Ram& source,std::span<const File> files,StoreComp
     const auto offset=(random>>9)%(extent-range+1);
     traces[3].requests.push_back({starts[f]+member,offset,range});
   }
+  if(mixed) {
+    // Freeze a phase-changing trace independently of cache or selected layout.
+    ReadTrace phases{"mixed",{}};
+    const auto append=[&](std::size_t trace,std::size_t first) {
+      const auto& from=traces[trace].requests;
+      phases.requests.insert(phases.requests.end(),from.begin()+first,from.begin()+first+64);
+    };
+    append(1,0);phases.requests.push_back({starts[0]+1,0,extent});
+    append(3,0);append(2,0);phases.requests.push_back({starts[0],0,extent});append(3,64);
+    traces.push_back(std::move(phases));
+  }
   profile_selected_reads(source,files.size(),[&](std::size_t i){return files[i].name;},
       [&](std::size_t i){return std::span(files[i].bytes);},traces,"selected",policy,storage,false);
 }
@@ -147,14 +158,14 @@ struct ProtectedImage {
   NativeSharedBaseInfo groups;
 };
 ProtectedImage compact(const NativeFilesystemSnapshot& source,std::span<const File> files,
-    std::uint32_t unit,unsigned target_id,StoreCompressionOptions selected_encoding,bool layout=false,bool trace=false) {
+    std::uint32_t unit,unsigned target_id,StoreCompressionOptions selected_encoding,bool layout=false,bool trace=false,bool mixed=false) {
   auto target=ram(unit);
   (void)NativeFilesystemWriter::compact(source,target,id(target_id),selected_encoding);
   const auto snapshot=NativeFilesystemSnapshot::open_image(target,storage);
   verify(snapshot,files);
   require(target->durable_matches_live(),"scale target is not durably verified");
   if(layout)scale_layout_fixture::inspect(target,snapshot,files,capacity);
-  if(trace)profile_scale_reads(*target,files,selected_encoding);
+  if(trace)profile_scale_reads(*target,files,selected_encoding,mixed);
   return {target->extent(),snapshot.shared_base_info()};
 }
 
@@ -229,7 +240,7 @@ void compatible_group() {
 }
 
 void profile(std::string_view cohort,unsigned families,std::uint32_t unit,bool related,bool spread,bool ordinal,
-    bool history=false,bool deferred=false,unsigned width=members,bool raw_mode=false,bool layout=false,bool trace=false) {
+    bool history=false,bool deferred=false,unsigned width=members,bool raw_mode=false,bool layout=false,bool trace=false,bool mixed=false) {
   const auto files=inputs(cohort,families,related,width);
   const auto selected_encoding=raw_mode?StoreCompressionOptions{StoreCompressionMode::raw,1,false}:encoding;
   auto head=ram(unit),backing=ram(unit);
@@ -301,7 +312,7 @@ void profile(std::string_view cohort,unsigned families,std::uint32_t unit,bool r
   session.reset();
   verify(prior,files);
   const auto current=NativeFilesystemSnapshot::open_image(backing,storage);
-  const auto after=compact(current,files,unit,3,selected_encoding,layout,trace);
+  const auto after=compact(current,files,unit,3,selected_encoding,layout,trace,mixed);
   const auto selected=current.shared_base_info();
   require(after.groups.members==selected.members && after.groups.bases==selected.bases &&
       backing->durable_matches_live() && head->durable_matches_live(),"scale compaction changed referenced inventory");
@@ -480,10 +491,11 @@ int main(int argc,char** argv) {
       const auto mode=std::string_view(argv[1]);
       history_pressure(mode!="--history-pressure",mode=="--deferred-history-pressure-fine");return 0;
     }
-    require(argc>=7 && argc<=9,"usage: numeric-scale COHORT FAMILIES UNIT RELATION ORDER POLICY [MEMBERS [raw|layout|trace]]");
+    require(argc>=7 && argc<=9,"usage: numeric-scale COHORT FAMILIES UNIT RELATION ORDER POLICY [MEMBERS [raw|layout|trace|mixed]]");
     const auto families=number(argv[2]),unit=number(argv[3]),width=argc>=8?number(argv[7]):members;
     const auto diagnostic=argc==9?std::string_view(argv[8]):std::string_view{};
-    const bool raw_mode=diagnostic=="raw",layout=diagnostic=="layout",trace=diagnostic=="trace";
+    const bool raw_mode=diagnostic=="raw",layout=diagnostic=="layout",mixed=diagnostic=="mixed",
+        trace=diagnostic=="trace" || mixed;
     require(argc!=9 || raw_mode || layout || trace,"invalid scale mode");
     const std::string_view cohort=argv[1],relation=argv[4],order=argv[5],mode=argv[6];
     require((cohort=="stride8" || cohort=="crossed" || cohort=="crossed_alt" || cohort=="stride8_var" || cohort=="crossed_var" || cohort=="crossed_final" || cohort=="crossed_dual") &&
@@ -498,6 +510,6 @@ int main(int argc,char** argv) {
       return 0;
     }
     profile(cohort,families,unit,relation=="related",order=="spread",mode!="default",
-        mode=="ordinal_history" || mode=="ordinal_deferred",mode=="ordinal_deferred",width,raw_mode,layout,trace);
+        mode=="ordinal_history" || mode=="ordinal_deferred",mode=="ordinal_deferred",width,raw_mode,layout,trace,mixed);
   } catch(const std::exception& error) {std::cerr<<error.what()<<'\n';return 1;}
 }

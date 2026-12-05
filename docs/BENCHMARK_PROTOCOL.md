@@ -2043,6 +2043,20 @@ their original behavior; no installed latency or GPU claim.
 [Partial member cache evidence](evidence/cloud-partial-member-cache-2026-12-05.json)
 [Exact scale read evidence](evidence/cloud-scale-selected-read-trace-2026-12-05.json)
 
+#### Check phase-changing foreground demand
+
+Run the same selected scale profile with final `mixed` instead of
+`trace`. This preserves the four original trace receipts and adds
+258 requests: 64 hot partials, one whole extent, 64 interleaved,
+64 family-cycle, one whole extent, then the next 64 interleaved.
+The logical input is 163,840 bytes; direct, batch and retained APIs
+see identical requests. Compare checked receipts with the previous
+FIFO implementation using `tools/dev/evaluate_partial_cache.py`
+on identical named log cohorts. Require no selection, admission,
+direct, batch or original whole-read change. Report any positive
+or negative range deltas. The fixed four-leaf grant is not expanded.
+[Foreground demand locality evidence](evidence/cloud-foreground-demand-locality-2026-12-05.json)
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

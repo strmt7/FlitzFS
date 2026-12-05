@@ -385,7 +385,11 @@ or the size comparison establishes its opportunity.
   Explicit routed reads remain unchanged. The actual effective release
   trace and bounded shadow reject multiple open lifetime regions;
   within-batch ordering still has holdout losses. Preserve the allocator
-  and compare fixed-budget foreground metadata admission next.
+  and retain fixed-budget recurring-demand LRU only after the exact
+  mixed/scale comparisons. Price adaptive lossless word residuals on
+  already selected base/ordinary frames against admitted cold codecs
+  before changing a reader capability.
+  [Foreground demand locality](evidence/cloud-foreground-demand-locality-2026-12-05.json)
   [Effective release placement](evidence/cloud-effective-release-placement-2026-12-05.json)
   [Partial member cache evidence](evidence/cloud-partial-member-cache-2026-12-05.json)
   [Selected read evidence](evidence/cloud-scale-selected-read-trace-2026-12-05.json)

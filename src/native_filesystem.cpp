@@ -1214,23 +1214,23 @@ struct NativeFilesystemWriter::Impl {
   }
   template<class Read>
   auto inspect_indexed(Read&& read,detail::PagedReadMetadata* metadata=nullptr,
-      std::shared_ptr<detail::PagedReadMetadata>* retained_metadata=nullptr) {
+      std::shared_ptr<detail::PagedReadMetadata>* retained_metadata=nullptr,NativeExtentSelection demand={}) {
     const auto snapshot=objects.snapshot_for_indexed_read();
     const auto* paged=snapshot.paged_if();
-    const auto query=retained_metadata?paged->scoped_query(*retained_metadata):paged->scoped_query(metadata);
+    const auto query=retained_metadata?paged->scoped_query(*retained_metadata,demand.inode,demand.extent_index):paged->scoped_query(metadata);
     const auto view=checked_indexed_view(*snapshot.paged_if());
     return std::forward<Read>(read)(view);
   }
   template<class Read>
   auto read_indexed(Read&& read,detail::PagedReadMetadata* metadata=nullptr,
-      std::shared_ptr<detail::PagedReadMetadata>* retained_metadata=nullptr) {
+      std::shared_ptr<detail::PagedReadMetadata>* retained_metadata=nullptr,NativeExtentSelection demand={}) {
     const auto clear_query=[&] {
       shared_base_reads.clear();
       foreground_query_metadata.reset();
       if(retained_metadata)retained_metadata->reset();
     };
     try {
-      return inspect_indexed(std::forward<Read>(read),metadata,retained_metadata);
+      return inspect_indexed(std::forward<Read>(read),metadata,retained_metadata,demand);
     }catch(const std::bad_alloc&){
       clear_query();
       fail(Code::limit,"indexed namespace query allocation failure");
@@ -3047,9 +3047,14 @@ Bytes NativeFilesystemWriter::read_inode(std::uint64_t inode,std::uint64_t offse
     auto* metadata=grouped && grouped->pending()?grouped->metadata_.get():ready?ready->query_metadata():nullptr;
     // Ordinary reads can reuse the same checked metadata as allocation
     // queries. An active prepared window keeps its own captured metadata.
+    // Only CPU-only partial demand within a single extent offers an exact
+    // logical recency hint. Prepared routes and full reads keep FIFO.
+    const auto local_demand=bytes && bytes<kNativeExtentBytes && !route && !groups &&
+        offset%kNativeExtentBytes+bytes<=kNativeExtentBytes;
     return state.read_indexed([&](const auto& view) {
       return view.read(view.inode(inode),offset,bytes,&state.shared_base_reads,route,groups);
-    },metadata,metadata?nullptr:&state.foreground_query_metadata);
+    },metadata,metadata?nullptr:&state.foreground_query_metadata,
+        local_demand?NativeExtentSelection{inode,offset/kNativeExtentBytes}:NativeExtentSelection{});
   }
   return state.read_checked_inode(inode,[&](const auto& snapshot,const Node& n) {
     return read_node(snapshot,state.model,n,offset,bytes);

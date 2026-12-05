@@ -54,6 +54,18 @@ write time and apply a held-out edit trace. Replay at 4 KiB and 64 KiB
 with the same protection, group membership and read requests. Report
 whole-file provider traffic separately from device writes. [Replay design](WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#5-measure-independently-reclaimable-regions-in-the-existing-trace)
 
+### Fixed-budget metadata working sets
+
+[SIEVE, NSDI 2024](https://www.usenix.org/conference/nsdi24/presentation/zhang-yazhuo)
+demonstrates lazy hit marking and eviction for web-cache workloads.
+That is not evidence for a four-leaf checked filesystem working set:
+our actual broad LRU and two-touch pilots show different read and
+maintenance regressions. A bounded second-chance policy admitted
+only on repeated CPU partial demands also loses mixed-phase rows.
+Use exact four-demand history and rank LRU on the actual native
+trace, without additional cached pages, and retain FIFO otherwise.
+[Exact foreground comparison](../evidence/cloud-foreground-demand-locality-2026-12-05.json)
+
 ### December 5 primary-source cross-check
 
 [MINOS (FAST 2027 accepted prepublication)](https://www.usenix.org/conference/fast27/presentation/guo)

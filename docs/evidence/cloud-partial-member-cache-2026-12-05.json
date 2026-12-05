@@ -4364,6 +4364,9 @@
       }
     ],
     "other_push_workflows_passed": 13,
+    "final_safe_jobs": [{"id": 145817541444,"name": "windows-native","status": "completed","conclusion": "success"},{"id": 145817541643,"name": "sanitizers","status": "completed","conclusion": "success"},{"id": 145817541645,"name": "cpu (ubuntu-24.04, OFF)","status": "completed","conclusion": "success"},{"id": 145817541668,"name": "cpu (windows-2025-vs2026, OFF)","status": "completed","conclusion": "success"},{"id": 145817541709,"name": "cpu (ubuntu-24.04, ON)","status": "completed","conclusion": "success"},{"id": 145823303637,"name": "windows-mount","status": "completed","conclusion": "success"},{"id": 145824869471,"name": "windows-write-mount (delete)","status": "completed","conclusion": "success"},{"id": 145824869490,"name": "windows-write-mount (crash-restart)","status": "completed","conclusion": "success"},{"id": 145824869492,"name": "windows-write-mount (crash)","status": "completed","conclusion": "success"},{"id": 145824869497,"name": "windows-write-mount (restart)","status": "completed","conclusion": "success"},{"id": 145824869503,"name": "windows-write-mount (mutations)","status": "completed","conclusion": "success"},{"id": 145824869511,"name": "windows-write-mount (basic)","status": "completed","conclusion": "success"},{"id": 145824869578,"name": "windows-write-mount (ram-handoff)","status": "completed","conclusion": "success"}],
+    "passed_safe_jobs": 13,
+    "passed_push_workflows": 14,
     "owner_device_or_gpu_qualification": false
   }
 }

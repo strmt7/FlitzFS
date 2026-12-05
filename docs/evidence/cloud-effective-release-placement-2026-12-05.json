@@ -5787,5 +5787,99 @@
     "windows_cross_syntax_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "evaluator_sha256": "5e532b5f9e997862dd8c2478a90f85105d9ee879eb83def2d0d92d6575b0e1bd"
   },
-  "owner_device_or_gpu_qualification": false
+  "owner_device_or_gpu_qualification": false,
+  "hosted_regression": {
+    "commit": "56a138b50ea938c2b817724bc77088ffec2fa71f",
+    "run": 47567962480,
+    "native_job": 145823951985,
+    "artifact": 15953403339,
+    "artifact_sha256": "1d8b1cea4d2f5608a1520be6f1e63152805a093053a3c86b59543b0b6a1a67d9",
+    "lasttest_sha256": "f27195e83a2bf17ca39a261d6eb316d021003df690e25ea290b4473d9b24eba8",
+    "entries": 290,
+    "passed": 290,
+    "passed_safe_jobs": 13,
+    "safe_jobs": [
+      {
+        "id": 145823951866,
+        "name": "sanitizers",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145823951985,
+        "name": "windows-native",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145823952022,
+        "name": "cpu (windows-2025-vs2026, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145823952059,
+        "name": "cpu (ubuntu-24.04, ON)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145823952096,
+        "name": "cpu (ubuntu-24.04, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145829543814,
+        "name": "windows-mount",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145831015751,
+        "name": "windows-write-mount (restart)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145831015756,
+        "name": "windows-write-mount (delete)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145831015772,
+        "name": "windows-write-mount (crash)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145831015792,
+        "name": "windows-write-mount (ram-handoff)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145831015812,
+        "name": "windows-write-mount (mutations)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145831015829,
+        "name": "windows-write-mount (crash-restart)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145831015837,
+        "name": "windows-write-mount (basic)",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "triggered_push_workflows_passed": 7,
+    "census_hosted": false,
+    "owner_device_or_gpu_qualification": false
+  }
 }

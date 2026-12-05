@@ -1449,9 +1449,19 @@ Before enabling automatic retirement, implement these steps.
     rejects multiple open placement streams: 276 admissions fail,
     and successful multi-stream arms add 137.49 MB of copy bytes
     versus one stream. In-batch ordering shows small held-out gains
-    with losses; do not change allocation policy. Next study the
-    four-leaf foreground metadata cache at identical grant/geometry,
-    preserving read-route, recovery and selected-byte invariants.
+    with losses; do not change allocation policy. The four-leaf
+    metadata study rejects broad LRU/two-touch and partial-size-only
+    admission; exact recurring partial inode/block demands select
+    rank LRU within the existing leaf grant. Second-chance is rejected
+    on mixed transitions. Explicit decode routes, full/independent
+    reads, recovery and selected bytes retain their contracts. Across
+    2,148 scale, small and new phase-changing rows, 72 improve and
+    2,076 tie; 30,760,960 range bytes and 7,510 calls are saved,
+    including mixed transitions, with no byte/call losses. Next
+    price adaptive word-level residual-transpose transforms on actual
+    selected ordinary/base records against strongest admitted cold
+    encoding before considering a format change.
+    [Foreground demand locality](../evidence/cloud-foreground-demand-locality-2026-12-05.json)
     No new format/default or installed lifetime claim.
     [Effective release placement](../evidence/cloud-effective-release-placement-2026-12-05.json)
     [Partial member cache evidence](../evidence/cloud-partial-member-cache-2026-12-05.json)

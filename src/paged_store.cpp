@@ -373,13 +373,17 @@ Node read_node(const State& s,const Ref& r) {
 class LookupPages {
  public:
   explicit LookupPages(std::size_t inventory_bytes=0) noexcept:inventory_bytes_(inventory_bytes) {}
+  void set_foreground_recency(bool enabled) noexcept {
+    track_recency_=true;
+    prefer_recency_=enabled;
+  }
   static std::size_t inventory_capacity(const State& state,std::size_t budget) {
     // A cached page owns one parsed entry or child array, plus its map node.
     const auto page_cost=inventory_overhead+
         (std::max)(leaf_capacity(state)*sizeof(Entry),branch_capacity(state)*sizeof(Ref));
     return budget/page_cost;
   }
-  const Node* find(const Ref& reference) const noexcept {
+  const Node* find(const Ref& reference,std::size_t* leaf=nullptr) const noexcept {
     if(!inventory_.empty()) {
       const auto page=inventory_.find(reference.primary);
       if(page!=inventory_.end() && page->second.reference==reference)return &page->second.node;
@@ -389,12 +393,21 @@ class LookupPages {
       const auto& branch=branches_[reference.height-1];
       return branch && branch->reference==reference?&branch->node:nullptr;
     }
-    for(const auto& page:leaves_)
-      if(page && page->reference==reference)return &page->node;
+    for(std::size_t i=0;i<leaves_.size();++i) {
+      const auto& page=leaves_[i];
+      if(page && page->reference==reference) {
+        if(leaf)*leaf=i;
+        return &page->node;
+      }
+    }
     return nullptr;
   }
   const Node& get(const State& state,const Ref& reference) {
-    if(const auto* found=find(reference))return *found;
+    auto leaf=leaves_.size();
+    if(const auto* found=find(reference,&leaf)) {
+      if(leaf<leaves_.size() && track_recency_)touch_leaf(leaf);
+      return *found;
+    }
     auto decoded=read_node(state,reference);
     if(auto* slot=inventory_slot(reference.primary,decoded)) {
       *slot=Page{reference,std::move(decoded)};
@@ -408,12 +421,34 @@ class LookupPages {
       branch=Page{reference,std::move(decoded)};
       return branch->node;
     }
-    auto& slot=leaves_[next_leaf_];
+    const auto victim=prefer_recency_?leaf_victim():std::size_t{next_leaf_};
+    auto& slot=leaves_[victim];
     slot=Page{reference,std::move(decoded)};
-    next_leaf_=(next_leaf_+1)%leaves_.size();
+    next_leaf_=static_cast<std::uint8_t>((victim+1)%leaves_.size());
+    if(track_recency_)touch_leaf(victim);
     return slot->node;
   }
  private:
+  void touch_leaf(std::size_t i) noexcept {
+    // Four ranks packed in one byte; do not move checked Node storage.
+    const auto age=leaf_age(i);
+    std::uint8_t updated=0;
+    for(std::size_t j=0;j<leaves_.size();++j) {
+      const auto prior=leaf_age(j);
+      const auto rank=j==i?0U:prior+(prior<age);
+      updated|=static_cast<std::uint8_t>(rank<<(2*j));
+    }
+    leaf_ages_=updated;
+  }
+  unsigned leaf_age(std::size_t i) const noexcept {return (leaf_ages_>>(2*i))&3U;}
+  std::size_t leaf_victim() const noexcept {
+    for(std::size_t i=0;i<leaves_.size();++i)if(!leaves_[i])return i;
+    std::size_t oldest=leaves_.size();
+    for(std::size_t i=0;i<leaves_.size();++i) {
+      if(oldest==leaves_.size() || leaf_age(i)>leaf_age(oldest))oldest=i;
+    }
+    return oldest;
+  }
   struct Page {Ref reference;Node node;};
   static constexpr std::size_t inventory_overhead=sizeof(Page)+sizeof(std::uint64_t)+4*sizeof(void*);
   Page* inventory_slot(std::uint64_t primary,const Node& decoded) noexcept {
@@ -437,7 +472,9 @@ class LookupPages {
   std::unordered_map<std::uint64_t,Page> inventory_;
   std::vector<std::optional<Page>> branches_;
   std::array<std::optional<Page>,4> leaves_{};
-  std::size_t next_leaf_=0;
+  // Initial unique ranks [0,1,2,3], with a 2-bit rank per leaf.
+  std::uint8_t leaf_ages_=0xe4,next_leaf_=0;
+  bool prefer_recency_=false,track_recency_=false;
 };
 struct QueryMetadata {
   struct Record {
@@ -1689,6 +1726,20 @@ class detail::PagedReadMetadata final {
     pages.reset();
     records.reset();
   }
+  // Advisory only, exclusively within this healthy retained checkpoint.
+  // Four exact demands distinguish a small recurring set from streaming.
+  bool repeated_demand(std::uint64_t inode,std::uint64_t block) noexcept {
+    if(!inode) {
+      demands_={};
+      next_demand_=0;
+      return false;
+    }
+    const std::array key{inode,block};
+    const auto seen=std::ranges::find(demands_,key)!=demands_.end();
+    demands_[next_demand_]=key;
+    next_demand_=static_cast<std::uint8_t>((next_demand_+1)%demands_.size());
+    return seen;
+  }
   std::optional<LookupPages> pages;
   std::optional<QueryMetadata> records;
 
@@ -1700,6 +1751,8 @@ class detail::PagedReadMetadata final {
   }
   std::weak_ptr<StoreByteIo> backing_;
   CheckpointKey key_;
+  std::array<std::array<std::uint64_t,2>,4> demands_{};
+  std::uint8_t next_demand_=0;
 };
 namespace {
 struct PagedReaderPins {
@@ -2558,7 +2611,7 @@ PagedObjectStoreSnapshot::QueryScope PagedObjectStoreSnapshot::scoped_query(deta
   return QueryScope(*impl_,reusable);
 }
 PagedObjectStoreSnapshot::QueryScope PagedObjectStoreSnapshot::scoped_query(
-    std::shared_ptr<detail::PagedReadMetadata>& retained) const noexcept {
+    std::shared_ptr<detail::PagedReadMetadata>& retained,std::uint64_t demand_inode,std::uint64_t demand_block) const noexcept {
   if(retained && (!retained->pages || !retained->records || !retained->matches(impl_->state)))retained.reset();
   if(!retained && can_reuse_query(impl_->state)) {
     try {
@@ -2567,6 +2620,7 @@ PagedObjectStoreSnapshot::QueryScope PagedObjectStoreSnapshot::scoped_query(
       retained->records.emplace();
     }catch(const std::bad_alloc&){retained.reset();}
   }
+  if(retained && retained->pages)retained->pages->set_foreground_recency(retained->repeated_demand(demand_inode,demand_block));
   return QueryScope(*impl_,retained.get());
 }
 std::shared_ptr<detail::PagedReadMetadata> PagedObjectStoreSnapshot::take_query_metadata() const noexcept {

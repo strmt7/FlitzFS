@@ -37,6 +37,15 @@ modeled million-name inventory and independent readback.
 
 ## Memory and capacity
 
+For native foreground partial reads, the generation-bound query scope
+can choose recency rather than FIFO when the exact inode/block demand
+appears among the last four eligible requests. The advisory history
+does not change the checked reference or payload proof. The four
+lookup-leaf slots stay fixed; two-bit age ranks preserve node storage
+locations. Brief query, audit, full-read and explicit decode-route
+paths retain their original replacement contract.
+[Exact demand locality](evidence/cloud-foreground-demand-locality-2026-12-05.json)
+
 There is no whole-inventory vector or volume-sized in-memory key map. A lookup
 visits a root-to-leaf path; pagination prunes key ranges and returns at most
 4,096 entries. Full CPU verification streams bounded groups of records. Tree height

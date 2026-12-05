@@ -1031,13 +1031,33 @@ and do not promote a mounted default.
 The effective release-volume study below now compares actual
 published/pinned record lifetimes and capacity-matched region shadows.
 Do not add multiple open regions from size or lifetime correlation
-alone. Next qualify fixed-budget foreground metadata working-set
-admission using actual repeated, cyclic, interleaved and whole-range
-receipts. Preserve the existing checked branch/page association,
-four-leaf payload budget, routed-read and recovery semantics; compare
-FIFO with causal recency or two-touch admission before considering
-additional page capacity. Keep loader/codec capabilities fixed and
-no default promotion.
+alone. The fixed-budget foreground metadata study rejects global
+replacement changes: broad LRU loses a whole-read row, broad
+two-touch increases maintenance reads in every pilot, and partial-size
+LRU loses 13 interleaved rows in the full 128-profile matrix. A
+narrow causal key history (last four exact partial inode/block demands)
+admits recency only on repetition, without extra cached leaves.
+Both eager rank LRU and lazy second-chance passed the 26-profile
+pilot; the latter loses three rows under a separate 258-request
+phase-changing workload. Retain packed-rank LRU; preserve full
+reads, independent direct/batch, explicit prepared routes, checkpoint
+and replica health contracts. No additional read authority.
+
+The complete Release comparison has 66 improved and 1,470 tied
+scale range receipts (27,230,208 bytes and 6,648 calls saved);
+576 previous small receipts stay exact. The twelve actual mixed
+profiles add six improved and 30 tied phase-changing rows, saving
+3,530,752 bytes and 862 calls. Admission, independent reads and
+selected/maintenance receipts are unchanged. These are modeled
+provider counters, not installed latency or physical device savings.
+
+Next measure adaptive word-level residual/transpose cold encoding on
+actual ordinary and shared-base selected frames (widths 2/4/8),
+including incomplete-word tails, exact per-record outer price and
+complete rebuilt protection charge against the strongest existing
+cold codec. Do not add a format or default without a material
+held-out win; keep current loader/codec capabilities fixed.
+[Foreground demand locality](../evidence/cloud-foreground-demand-locality-2026-12-05.json)
 [Actual scale read evidence](../evidence/cloud-scale-selected-read-trace-2026-12-05.json) ·
 [Qualified fine settlement and price retry](../evidence/cloud-fine-delayed-settlement-2026-12-05.json) ·
 [Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·

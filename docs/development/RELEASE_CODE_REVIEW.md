@@ -2015,6 +2015,16 @@ for the full product criteria.
 | [Finite-region placement shadow](../../tools/dev/evaluate_release_placement.py) | `a7da0f62eb06556c65dfa41c96ea5aaa0db131d4` | 1–307 | Fixed 24-profile/56-event inventory, exact stdout, release/dependency closure and censoring, allocate before same-publication release, common capacity/reserved scratch, causal and explicitly future-known policies, all failures retained. |
 | [Placement shadow controls](../../tools/dev/test_evaluate_release_placement.py) | `3e5d2c1358bceebc434c8ff763b95feadd359670` | 1–62 | Fixed reserve and live copy, no early publication-release credit, missing dependency refusal and full identity parsing. |
 
+### December 5 exact recurring foreground demand
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Fixed-leaf checked lookup replacement](../../src/paged_store.cpp) | `ad680d1c0b4ef1bf3793b0decbc773c37a30e501` | 1–4,242 | Packed unique ranks and stable Node locations, same four leaves and branch/inventory grants; exact four-demand advisory history bound to existing checked metadata scope, no new authority, FIFO for other shared-scope queries and independent paths. |
+| [Foreground query scope contract](../../include/flitzfs/paged_store.hpp) | `54d6651afd1778aebc73cb7e60fb73ce324fc094` | 1–633 | Explicit exact owner/block hint, zero sentinel and scoped metadata ownership; no persisted/API capability change. |
+| [Native demand eligibility](../../src/native_filesystem.cpp) | `f12954b4d75d077292f40c2fd899eab121954f89` | 1–3,256 | CPU-only sub-extent request wholly within one logical extent, preserved separate prepared-route metadata and existing generation/health/exception behavior. |
+| [Frozen phase-changing read diagnostic](../../tests/profile_numeric_scale.cpp) | `d28596b3de02e4ef5cac1aa33372d86f585874b3` | 1–515 | Optional fifth trace with hot/full/interleaved/family/full/interleaved, same original receipts and exact logical bytes. |
+| [Mixed metadata control registration](../../CMakeLists.txt) | `0c93747a60e3a41693984029874a9db981c4a4b6` | 1–1,620 | Exact selected mixed trace CTest and codec-unavailable skip; existing route, read and metadata controls preserved. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

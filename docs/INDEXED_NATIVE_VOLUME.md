@@ -1119,6 +1119,18 @@ reported damage disables reuse. A prepared read with captured
 metadata uses its own checked query scope. CPU data decoding and
 independent recovery keep their existing byte checks.
 
+The reusable foreground scope retains four checked paged-tree leaves.
+A CPU-only partial request confined to one extent offers its exact
+inode/block key as advisory history; the previous four such demands
+are stored in fixed-size control metadata (64 bytes plus cursor).
+Only a recurring key selects LRU replacement. Other shared-scope
+queries use FIFO and clear demand history; prepared routes have
+their separate checked metadata. Four two-bit ranks update without
+moving decoded nodes, and the original four leaf payload slots and
+branch path remain. This does not authorize a data read, repair,
+or reuse after a checkpoint or health change.
+[Foreground demand locality evidence](evidence/cloud-foreground-demand-locality-2026-12-05.json)
+
 For 32 adjacent 4 KiB callbacks over two grouped extents, CPU
 backing reads decreased from 341,008 to 54,672 bytes. The prepared
 control used 37,216 bytes. An adjacent warm CPU read fetched 1,163

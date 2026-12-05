@@ -316,7 +316,12 @@ class PagedObjectStoreSnapshot final {
   // Query scratch can follow a verified read-ahead window on the exact same
   // committed backing. Each active query owns it exclusively.
   QueryScope scoped_query(detail::PagedReadMetadata* reusable=nullptr) const noexcept;
-  QueryScope scoped_query(std::shared_ptr<detail::PagedReadMetadata>& retained) const noexcept;
+  /// @param[in,out] retained Checked metadata for this exact healthy checkpoint.
+  /// @param[in] demand_inode CPU-only partial demand owner; zero clears recency history.
+  /// @param[in] demand_block Logical extent ordinal when demand_inode is nonzero.
+  /// @return Exclusive query scope; demand history only selects leaf replacement.
+  QueryScope scoped_query(std::shared_ptr<detail::PagedReadMetadata>& retained,
+      std::uint64_t demand_inode=0,std::uint64_t demand_block=0) const noexcept;
   std::shared_ptr<detail::PagedReadMetadata> take_query_metadata() const noexcept;
   // Consume the span before requesting another metadata object.
   std::span<const std::byte> read_query_metadata(std::uint64_t,std::size_t,
