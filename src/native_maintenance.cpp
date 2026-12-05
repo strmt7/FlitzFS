@@ -273,6 +273,7 @@ struct NativeGroupMaintenance::Impl {
   std::vector<OrdinalObservation> ordinal_observations,ordinal_history;
   std::vector<Candidate> ordinal_order;
   std::size_t ordinal_index=0,ordinal_grant=0,ordinal_history_grant=0;
+  bool defer_ordinal_publication=false;
 
   std::uint64_t coherence_after=0,coherence_binding=0;
   std::optional<std::uint64_t> census_failed_binding,census_demand_binding;
@@ -733,6 +734,11 @@ struct NativeGroupMaintenance::Impl {
   void nominate_ordinal_lanes() {
     if(!ordinal_grant || ordinal_observations.size()+ordinal_history.size()<2)return;
     prune_ordinal_history();
+    const bool delayed=defer_ordinal_publication && ordinal_history_grant;
+    // The ordinary representative count is a conservative bound even when
+    // some rows lack ordinal keys or the current window repeats a row.
+    const bool settle_prior=delayed && (extent_scan_exhausted ||
+        representative_count()+features.size()>ordinal_history_grant);
     const auto observations=ordinal_observations.size()+ordinal_history.size();
     std::vector<PackingPosting> postings;
     postings.reserve(observations*detail::kNativeOrdinalCompositeCount);
@@ -754,9 +760,9 @@ struct NativeGroupMaintenance::Impl {
     for(const auto& observation:ordinal_history)
       if(features.contains(observation.object))append_observation(observation,true,all);
     std::ranges::sort(postings);
-    if(!ordinal_history.empty() && !postings.empty()) {
-      // A historical-only band cannot nominate a current member. Retain
-      // only matching keys, rather than sorting every retained posting.
+    if(!ordinal_history.empty() && (settle_prior || !postings.empty())) {
+      // Ordinary eager discovery needs a current key. A delayed settlement
+      // explicitly admits prior-only candidates before eviction or scan end.
       const auto local=postings.size();
       const auto current_key=[&](Band key) {
         const auto end=postings.begin()+static_cast<std::ptrdiff_t>(local);
@@ -764,8 +770,10 @@ struct NativeGroupMaintenance::Impl {
             [](const auto& row,Band band){return row.first<band;});
         return found!=end && found->first==key;
       };
-      for(const auto& observation:ordinal_history)
-        if(!features.contains(observation.object))append_observation(observation,true,current_key);
+      for(const auto& observation:ordinal_history)if(!features.contains(observation.object)) {
+        if(settle_prior)append_observation(observation,true,all);
+        else append_observation(observation,true,current_key);
+      }
       std::ranges::sort(postings);
       const auto duplicates=std::ranges::unique(postings);
       postings.erase(duplicates.begin(),duplicates.end());
@@ -802,10 +810,14 @@ struct NativeGroupMaintenance::Impl {
         const auto id=postings[i].second;
         if(std::ranges::find(assigned,id)==assigned.end())ids.push_back(id);
       }
-      if(ids.size()<2 || std::ranges::none_of(ids,[&](auto id) {
+      if(ids.size()<2)continue;
+      const bool local=std::ranges::any_of(ids,[&](auto id) {
         const auto current=features.find(id);
         return current!=features.end() && indexed_member_candidate(current->second.token);
-      }))continue;
+      });
+      if(!local && (!settle_prior || std::ranges::none_of(ids,[&](auto id) {
+        return indexed_member_candidate(indexed_feature(id).token);
+      })))continue;
       // Ordinary bands already nominate complete covered sets. A new
       // candidate may join members from different ordinary subsets.
       const auto covered=std::ranges::any_of(buckets,[&](const auto& entry) {
@@ -817,16 +829,25 @@ struct NativeGroupMaintenance::Impl {
       // scan, avoiding repeated subset checks across equivalent composites.
       assigned.insert(assigned.end(),ids.begin(),ids.end());
       if(covered)continue;
+      const bool cross_window=std::ranges::any_of(ids,[&](auto id){return !features.contains(id);});
+      if(delayed && !settle_prior && cross_window && std::ranges::none_of(ids,[&](auto id) {
+        return indexed_feature(id).token.exact_base;
+      })) {
+        // Keep the bound observations, not a staged group or decoded data.
+        // A later window, final settlement or retention pressure can price it.
+        ++state.ordinal_lane_deferred_groups;
+        continue;
+      }
       std::uint64_t bytes=0;
       for(const auto id:ids) {
         const auto& token=indexed_feature(id).token;
         if(automatic_compression && indexed_member_candidate(token))bytes+=token.stored_payload_bytes;
       }
       const Band band{ordinal_lane_band,ids.front()};
-      const bool cross_window=std::ranges::any_of(ids,[&](auto id){return !features.contains(id);});
       buckets.emplace(band,Bucket{std::move(ids),bytes,false});
       ++state.ordinal_lane_groups;
       if(cross_window)++state.ordinal_lane_history_groups;
+      if(!local)++state.ordinal_lane_history_only_groups;
     }
   }
   void rank_buckets(bool indexed) {
@@ -1865,7 +1886,8 @@ NativeGroupMaintenance::NativeGroupMaintenance(NativeFileSession& session,Native
       policy.catalog_census_minimum_empty_per_step>kCoherenceMaxCensusIds ||
       (policy.catalog_census_minimum_empty_per_step && !policy.catalog_census_maximum_ids) ||
       policy.ordinal_lane_maximum_representatives>kOptimizationGroupRepresentatives ||
-      (policy.ordinal_lane_maximum_representatives && !policy.ordinal_lane_nominations))
+      (policy.ordinal_lane_maximum_representatives && !policy.ordinal_lane_nominations) ||
+      (policy.ordinal_lane_defer_cross_window_publication && !policy.ordinal_lane_maximum_representatives))
     throw NativeFsError(NativeFsErrorCode::invalid_operation,"invalid maintenance policy");
   const auto source=session.maintenance_source().lock();
   if(!source || !source->active.expired())throw NativeFsError(NativeFsErrorCode::invalid_operation,"maintenance controller already owned");
@@ -2057,6 +2079,11 @@ NativeMaintenanceProgress NativeGroupMaintenance::advance(const NativeMaintenanc
   // current-window and exact census work.
   const auto ordinal_history_grant=ordinal_grant?
       fund_ordinal((std::min)(maximum_representatives,p.policy.ordinal_lane_maximum_representatives),1):0;
+  // Coarse commit-unit allocation benefits from waiting for more members.
+  // Fine geometry can select a smaller eager reference; raw trials add work.
+  // Keep both on their existing eager route.
+  p.defer_ordinal_publication=p.policy.ordinal_lane_defer_cross_window_publication &&
+      source->automatic_compression && store_zstd_available() && writer.maintenance_pack_floor_preferred();
   p.set_ordinal_grant(ordinal_grant,ordinal_history_grant);
   const bool new_catalog=p.new_coherence(*source,image);
   if(!writer.maintenance_has_candidates())p.reset_index();

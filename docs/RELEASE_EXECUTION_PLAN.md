@@ -22,6 +22,47 @@ source-level decisions and tests alongside these gates.
 The [previous plan](https://github.com/strmt7/FlitzFS/blob/1afc654b9ee44952dce82a99a74e474cb5b03fb9/docs/RELEASE_EXECUTION_PLAN.md)
 preserves the earlier order and assessment.
 
+## December 5 CPU continuation checkpoint
+
+The cloud continuation advances the same E06/E07/E09 architecture
+without the unavailable owner GPU or a new release. Selected native
+images now have an output-funded request-local multi-base read cache,
+an explicit current-window ordinal discovery policy, a separately
+funded representative policy across active scans, and a coarse automatic
+delayed-publication option. The latest matched matrices verify actual
+complete protected bytes and independent CPU readback. Retain all
+rejected alternatives and maintenance/read tradeoffs; none of these
+experiments changes the mounted compression default.
+[Read reuse](evidence/cloud-batch-base-reuse-2026-12-05.json) ·
+[Representative controller](evidence/cloud-ordinal-history-2026-12-05.json) ·
+[Delayed publication](evidence/cloud-ordinal-deferred-2026-12-05.json) ·
+[Detailed CPU continuation](development/CPU_CONTINUATION_2026-12-01.md)
+
+Do not close a stable release gate on RAM-model provider counters or
+driver-free callback results. All twelve stable gates remain open.
+The remaining-effort ledger remains 59–127 person-weeks at low
+confidence; there is no defensible completion percentage. On the
+qualified owner system, proceed in this order:
+
+1. Bind the exact candidate, existing driver and Windows build to the
+   installation/stability contract. Preserve the owner's files and
+   existing components; do not install an unqualified driver.
+2. Reproduce the same logical mixed, cold/warm, whole and random
+   traces on the installed CPU path. Compare current/eager/history and
+   coarse delayed policies, full protected size, actual callback
+   latency, memory, maintenance interference and retained lifetimes.
+   Keep fine geometry and raw fallback eager; no policy promotion
+   from cloud counters alone.
+3. Exercise qualified persistent-backing interruption, acknowledgement,
+   recovery, repair, rename/delete and remount with independent
+   CPU verification. Separate disposable fault lanes from owner data.
+4. Qualify AMD and any DirectStorage 1.4 resource-consumer route on
+   actual supported hardware, including setup, staging, fallbacks and
+   delivered verified bytes. Keep CPU continuity and measure end-to-end.
+5. Reconcile the existing exact artifact, compatibility, comparison
+   and release gates with retained receipts. Release remains an
+   owner decision after qualification, not a cloud development action.
+
 ## Release assessment
 
 **Development qualification.** The code provides a writable WinFsp filesystem

@@ -16,7 +16,7 @@ GRANT_FIELDS = ("ordinal_samples", "postings", "nominations", "peak_samples",
                 "peak_grant", "peak_granted_bytes")
 
 
-def read_profile(raw, cohort, families, unit, relation, order, policy):
+def read_profile(raw, cohort, families, unit, relation, order, policy, width=4, raw_mode=False):
     """Validate a complete actual compacted image and the frozen input scope."""
     lines = raw.decode("utf-8").splitlines()
     require(len(lines) == 2 and lines[0].startswith("numeric_scale ")
@@ -24,10 +24,12 @@ def read_profile(raw, cohort, families, unit, relation, order, policy):
     header, result = map(fields, lines)
     digest = header.pop("input_digest")
     require(isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest), "invalid input digest")
-    require(header == dict(cohort=cohort, families=families, members_per_family=4,
-                           unit=unit, capacity=512*1024*1024, related=int(relation == "related"), order=order,
-                           policy=policy, files=4*families, logical_bytes=4*families*65536),
-            "different frozen scale input scope")
+    files = families*width if width else sum(2+family%4 for family in range(families))
+    expected = dict(cohort=cohort, families=families, members_per_family=width,
+                    unit=unit, capacity=512*1024*1024, related=int(relation == "related"), order=order,
+                    policy=policy, files=files, logical_bytes=files*65536)
+    if raw_mode:expected["encoding"]="raw"
+    require(header == expected, "different frozen scale input scope")
     require(result["cpu_exact"] == result["retained_exact"] == 1 and result["idle_io"] == 0,
             "missing CPU/retained verification")
     require(all(isinstance(value, int) and value >= 0 for value in result.values()),

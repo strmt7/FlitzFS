@@ -1940,6 +1940,33 @@ verify all remaining files. No persisted signatures, mounted
 default, installed performance or release claim.
 [Exact cross-window evidence](evidence/cloud-ordinal-history-2026-12-05.json)
 
+### Compare delayed publication with eager representative discovery
+
+Run the same three four-member scale cohorts, plus independently
+seeded stride8_var, crossed_var and crossed_final pair-only,
+triple and mixed families. The scale command accepts an optional
+`MEMBERS` argument (2, 3, 4 or 0 for 2+family%4). Match both
+orders, relations, units and `ordinal_history`/ `ordinal_deferred`;
+save `COHORT-FAMILIES-MEMBERS-UNIT-RELATION-ORDER-POLICY.log`.
+Use `python3 tools/dev/evaluate_ordinal_deferred.py LOG_DIRECTORY --baseline PRIOR_HISTORY_LOGS --require-nonregression`.
+Retain the rejected all-geometry trial separately: it reduced work
+but selected two larger fine-granularity images. The admitted
+policy requires automatic Zstd-capable encoding and actual full
+commit-unit mirror isolation; require all fine-geometry and raw
+fallback fields exact to eager, and complete size
+nonregression on coarse geometry, including independent holdout.
+Count actual groups, bases, publications, attempts, provider bytes
+and calls, not only decoded payload size.
+
+Run the explicit raw controls with a trailing `raw` store argument
+in a codec-disabled build, using the two frozen scopes selected
+by `--raw-controls` in the evaluator. Run
+`bounded_numeric_deferred_history_pressure` with a coarse
+checkpoint, retained real deferred candidates and prior binding
+mutation, replay/fresh refusal and owner shed. Revalidate every
+selected and pinned byte. No mounted default or new frame.
+[Exact delayed publication evidence](evidence/cloud-ordinal-deferred-2026-12-05.json)
+
 ### Shed optional hints on the actual serialized owner boundary
 
 Run `bounded_native_indexed_optional_owner_shed` in raw, codec

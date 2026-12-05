@@ -587,12 +587,29 @@ not an unchecked reuse of decoded data. The controller clears both
 optional caches at completed scan, reset, grant refusal and
 serialized owner shed; no signatures are stored or restored.
 
+`ordinal_lane_defer_cross_window_publication` is a third,
+independent opt-in. It requires the representative policy and
+automatic Zstd-capable encoding on the selected checkpoint's
+full commit-unit mirror isolation. Finer isolation and raw
+fallback keep the eager controller. While existing
+representative headroom can retain the current and prior
+bindings, delay a cross-window standalone proposal rather than
+publishing an intermediate base. Local groups and existing-base
+extensions still use eager preparation. Actual retention pressure
+or scan completion permits prior-only nominations and settles
+them through the same checked preparation before eviction or
+completion. No decoded bytes or staged work are retained merely
+to delay a proposal. Fine-geometry eager fallback is intentional:
+the all-geometry trial found two larger complete images despite
+the same selected member/base counts.
+
 The protected byte and read-cost tradeoffs are measured independently
 of the pair shadow; the current explicit policy has no new decoding
 capability or mounted default.
 [Exact controller evidence](evidence/cloud-ordinal-controller-2026-12-05.json) ·
 [Pair shadow](evidence/cloud-numeric-lane-shadow-2026-12-05.json) ·
-[Cross-window evidence](evidence/cloud-ordinal-history-2026-12-05.json)
+[Cross-window evidence](evidence/cloud-ordinal-history-2026-12-05.json) ·
+[Deferred publication evidence](evidence/cloud-ordinal-deferred-2026-12-05.json)
 
 ### Packed XOR members
 

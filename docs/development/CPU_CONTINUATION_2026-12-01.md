@@ -1388,17 +1388,29 @@ Before enabling automatic retirement, implement these steps.
     unrelated comparisons and all previous current/default
     receipts are unchanged. New 384-file spread holdout
     recovers 384 members at 4 KiB and 325 at 64 KiB.
+    Exact hosted driver-free history pressure passes all 278
+    entries, including 855 SDK checks and stable handles.
     The additional 659,439,366 read and 160,219,136 write bytes
     and 741 publications make publication timing the next
-    bottleneck. Compare deferred checked settlement using
-    bounded retention, paired/triple/variable-family controls
-    and the eager history comparator, without losing any
-    protected bytes. Installed lifetime costs remain owner work.
+    bottleneck. The full delayed-publication comparison
+    rejected two smaller-granularity size regressions and now
+    admits delays only on automatic Zstd-capable full commit-unit
+    isolated mirrors; raw fallback stays eager.
+    The 192 final profiles have no size regressions; all finer
+    fields exactly preserve eager, and seven coarse related
+    wins save 10,092,544 bytes, 189,723,527 provider read
+    bytes and 543 attempts, with 151 additional members and
+    3,424,256 additional write bytes. Next attribute the
+    rejected fine-geometry losses to actual selected base/member
+    frame/placement economics, then test pair-seeded full-cohort
+    alternatives without intermediate publication. Installed
+    lifetime costs remain owner work.
     Keep the mounted ordinal default off and owner gates open.
     [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
     · [Exact batch reuse evidence](../evidence/cloud-batch-base-reuse-2026-12-05.json)
     · [Scale study](../evidence/cloud-numeric-scale-2026-12-05.json)
     · [Representative controller](../evidence/cloud-ordinal-history-2026-12-05.json)
+    · [Delayed publication](../evidence/cloud-ordinal-deferred-2026-12-05.json)
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

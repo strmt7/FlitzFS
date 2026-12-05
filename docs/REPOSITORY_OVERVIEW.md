@@ -823,6 +823,20 @@ measurements.
   Model/decoder costs and access constraints must be disclosed; a text result
   cannot stand in for heterogeneous storage. [Benchmark](https://mattmahoney.net/dc/text.html).
 
+## December 5 CPU architecture checkpoint
+
+The ongoing cloud CPU work has measured collective storage on identical
+file sets rather than assuming pair similarity implies a better filesystem.
+Bounded batch read reuse reduces actual provider traffic; explicit
+cross-window ordinal representatives recover separated numerical families;
+and the new coarse automatic delayed-publication option reduces selected
+allocation and maintenance reads without changing fine/raw eager results.
+These are verified model and hosted callback results, not installed
+performance or a default/release decision. See the
+[whole architecture review](architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md)
+and [CPU continuation plan](development/CPU_CONTINUATION_2026-12-01.md)
+for the exact evidence and next implementation steps.
+
 ## Release distance and course correction
 
 There is no defensible completion percentage. A million object keys, a tray

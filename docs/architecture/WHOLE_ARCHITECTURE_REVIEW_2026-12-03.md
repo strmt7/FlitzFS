@@ -831,7 +831,10 @@ representative grant is 207/490,176 bytes, with observed peak
 207, separately charged after earlier work. Core pressure
 clears retained prior signatures on fresh refusal/owner shed,
 preserves replay and foreground, and verifies a changed prior
-binding and pinned data.
+binding and pinned data. Exact hosted Windows run passed all
+278 entries, including 855 actual SDK checks with 63 retained
+historical observations, 207 grant, replay preservation, fresh
+shed, 64 control files, 16 members and stable handles.
 
 This is a space improvement, not a general speed improvement:
 the 12 related arms add 659,439,366 maintenance read bytes,
@@ -843,6 +846,45 @@ phase using admitted live bindings, with eviction/refusal and
 exact pair/triple controls; keep eager history as comparator.
 No mounted default or persisted format is promoted.
 [Exact representative controller evidence](../evidence/cloud-ordinal-history-2026-12-05.json)
+
+The initial 144-profile all-geometry delayed-publication trial
+proved a separate reference-selection issue: two fine-granularity
+crossed_var spread arms (triple and mixed) grew 147,456 and
+114,688 protected bytes despite identical member/base counts.
+Reject that admission. Coarse geometry has four size wins,
+fourteen ties and no losses in that trial. The refined explicit
+policy uses the existing full commit-unit mirror-isolation
+capability, not a tuned data-family threshold: every finer
+checkpoint keeps eager selection. A separate raw-only trial
+had 16 size ties but added 686,445 reads and 187 calls, so
+raw/unavailable-codec policy also keeps eager selection.
+
+Across the final 192 complete profiles (96 pairs), all 48
+fine-geometry pairs reproduce eager selected/provider fields
+exactly. The 24 related coarse comparisons select seven wins,
+17 ties and 10,092,544 extra protected bytes saved; all 24
+unrelated coarse controls are unchanged. Maintenance reads fall
+189,723,527 bytes, calls 44,731 and attempts 543; selected
+publications fall 14, while 151 additional members require
+3,424,256 more write bytes across this matrix. Crossed64 spread
+now holds all 256 members/64 bases, publishes 64 rather than
+69 groups and saves another 4,849,664 bytes at coarse geometry.
+The new independently seeded pair/triple/mixed crossed_final
+validation retains no losses.
+
+Delay only cross-window standalone candidates when the ordinary
+representatives and current feature count can fit the already
+admitted history grant. Existing base extensions/local groups
+remain eager; settle any prior-only candidate through the checked
+preparation before eviction or scan completion. No fixed unseen
+cohort-size assumption or additional scratch grant. On refusal
+clear optional observations, not previously admitted checked
+work. Next attribute the two rejected fine-geometry results to
+actual reference/member record bytes versus aligned allocation,
+then price a pair-seeded full-cohort alternative without separate
+publication only if the measured representation explains it.
+[Exact delayed publication evidence](../evidence/cloud-ordinal-deferred-2026-12-05.json)
+
 
 
 

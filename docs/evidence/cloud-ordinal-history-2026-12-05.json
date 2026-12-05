@@ -3174,7 +3174,7 @@
       "pressure_reopen supersede_adoption_refused=1 ordinary_append_exact=1 deletion_prepared=1",
       "history_before=63 groups=2 members=16 exact=1"
     ],
-    "qualification": "Adapter/core model only; exact new driver-free Windows history pressure pending."
+    "qualification": "Adapter/core model only. Exact subsequent driver-free Windows receipt is separately recorded below."
   },
   "windows_cross_syntax": {
     "native_maintenance.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3199,5 +3199,25 @@
     "https://github.com/meta/zstd/blob/dev/lib/zdict.h",
     "https://github.com/meta/zstd/blob/dev/programs/zstd.1.md"
   ],
-  "decision": "Retain explicit history policy; 92,528,640 protected bytes saved across 12 matched related complete profiles, but additional maintenance bytes/calls/publications are substantial. Next measure bounded deferred cross-window settlement without losing pair-only coverage or selected size. No mounted default promotion, physical performance, GPU or release qualification."
+  "decision": "Retain explicit history policy; 92,528,640 protected bytes saved across 12 matched related complete profiles, but additional maintenance bytes/calls/publications are substantial. Next measure bounded deferred cross-window settlement without losing pair-only coverage or selected size. No mounted default promotion, physical performance, GPU or release qualification.",
+  "hosted_history_pressure": {
+    "commit": "5f400534a6c02244f8ac80186ec8573e6f5dd7ac",
+    "run": 47538809803,
+    "job": 145732185658,
+    "artifact": 15941176916,
+    "artifact_sha256": "d9886b2e7a3cc856e4278ae3bd92248c08324ab813472e9f9b6a1da0ac075840",
+    "last_test_sha256": "49b36612ff0f4310be8ef3f4aace90745c695c9989c12d8b6a04bddf77aa94e2",
+    "test_entries": 278,
+    "passed": 278,
+    "actual_controller_checks": 855,
+    "peak_commit_bytes": 40710144,
+    "receipts": [
+      "memory_outer_hint_pressure invalid=1 census_before=0 ordinal_before=0 catalog=0 replay_preserved=1 shed=1 selected_unchanged=1 history_before=63 history_grant=207",
+      "memory_ordinal_history_pressure controls=64 members=16 cpu_verified=1",
+      "controller_handles before=166 after=166"
+    ],
+    "qualification": "Actual driver-free Windows SDK callback fixture, not installed owner's hardware, physical I/O, GPU or release qualification.",
+    "safe_workflow_jobs": 13,
+    "safe_workflow_passed": 13
+  }
 }

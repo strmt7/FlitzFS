@@ -249,7 +249,14 @@ is whether a checked, memory-bounded delayed settlement can preserve
 the same final allocation with fewer intermediate publications.
 Test actual pair-only, triple, mixed family sizes and separated holdouts
 under the same independent reader, complete allocation and read contract.
-Do not add a codec, persisted index or GPU route to solve this unrelated
-publication problem.
+The first all-geometry trial exposed two small but actual fine-granularity
+size losses despite unchanged members/bases. The constrained full
+commit-unit automatic-codec mirror-isolation policy now preserves all fine eager results
+and saves another 10,092,544 protected bytes and 189,723,527 maintenance
+read bytes across the coarse related matrix. The next question is actual
+fine-geometry reference/record selection, not more discovery. Do not add
+a codec, persisted index or GPU route to solve this unrelated publication
+problem.
 [Scale study](../evidence/cloud-numeric-scale-2026-12-05.json) ·
-[Cross-window controller](../evidence/cloud-ordinal-history-2026-12-05.json)
+[Cross-window controller](../evidence/cloud-ordinal-history-2026-12-05.json) ·
+[Delayed publication](../evidence/cloud-ordinal-deferred-2026-12-05.json)
