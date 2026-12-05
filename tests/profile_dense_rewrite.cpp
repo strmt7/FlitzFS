@@ -1,3 +1,4 @@
+#include "flitzfs/indexed_coherence.hpp"
 #include "flitzfs/native_maintenance.hpp"
 #include "flitzfs/native_session.hpp"
 #include "flitzfs/native_volume_file.hpp"
@@ -720,18 +721,22 @@ struct GroupTurnIo {
     groups+=after.published_groups-prior.published_groups;
   }
 };
-constexpr std::array group_turn_names{"restore","publish","lookup","cached_miss","sample","group","catalog_reclaim","duty","mixed","other"};
+enum class CatalogTrace {none,turns,receipts,census};
+constexpr std::array group_turn_names{"restore","publish","lookup","cached_miss","sample","group","catalog_reclaim",
+    "census_build","duty","mixed","other"};
 std::size_t group_turn_kind(const NativeMaintenanceProgress& prior,const NativeMaintenanceProgress& after) {
   const bool lookup=after.coherence_lookups!=prior.coherence_lookups;
+  const bool census=after.coherence_census_steps!=prior.coherence_census_steps;
   const std::array events{
       after.checkpoints_restored!=prior.checkpoints_restored,
       after.checkpoints_published!=prior.checkpoints_published,
       lookup,
-      !lookup && after.coherence_cached_misses!=prior.coherence_cached_misses,
+      !lookup && !census && after.coherence_cached_misses!=prior.coherence_cached_misses,
       after.sampled_extents!=prior.sampled_extents,
       after.attempted_groups!=prior.attempted_groups || after.published_groups!=prior.published_groups ||
           after.declined_groups!=prior.declined_groups,
-      after.coherence_compactions!=prior.coherence_compactions || after.coherence_discards!=prior.coherence_discards};
+      after.coherence_compactions!=prior.coherence_compactions || after.coherence_discards!=prior.coherence_discards,
+      census};
   const auto count=std::ranges::count(events,true);
   if(!count)return after.deferral==NativeMaintenanceDeferral::duty?group_turn_names.size()-3:group_turn_names.size()-1;
   if(count>1)return group_turn_names.size()-2;
@@ -778,19 +783,38 @@ template<std::size_t Capacity> struct CatalogReceiptShadow {
         <<" lookup_turn_read_bytes="<<read_bytes<<" mismatches="<<mismatches<<'\n';
   }
 };
+struct CatalogReceiptOutcomes {
+  std::uint64_t representatives=0,empty=0,alternate_collisions=0,nominations=0;
+  unsigned turn_receipts=0;
+  void record(const NativeCatalogQueryReceipt& receipt) noexcept {
+    ++turn_receipts;
+    if(receipt.representative)++representatives;
+    else if(receipt.alternate_cursor)++alternate_collisions;
+    else ++empty; // Primary absence and a filtered primary collision are indistinguishable here.
+    if(receipt.nominated)++nominations;
+  }
+  static void observe(void* context,const NativeCatalogQueryReceipt& receipt) noexcept {
+    static_cast<CatalogReceiptOutcomes*>(context)->record(receipt);
+  }
+  void account(std::uint64_t lookups) {
+    require(turn_receipts==lookups && lookups<=1,"catalog receipt count disagrees with actual successful query");
+    turn_receipts=0;
+  }
+  void report(unsigned window,std::uint64_t lookups,std::uint64_t matches) const {
+    require(representatives+empty+alternate_collisions==lookups && nominations==matches,
+        "catalog checked receipt outcomes did not reconcile");
+    std::cout<<"catalog_receipts window="<<window<<" representatives="<<representatives<<" empty="<<empty
+        <<" alternate_collisions="<<alternate_collisions<<" nominations="<<nominations<<'\n';
+  }
+};
 struct CatalogReceiptTrace {
   CatalogReceiptShadow<64> small;
   CatalogReceiptShadow<256> medium;
   CatalogReceiptShadow<512> large;
-  std::uint64_t representatives=0,empty=0,alternate_collisions=0,nominations=0;
-  unsigned turn_receipts=0;
+  CatalogReceiptOutcomes outcomes;
   static void observe(void* context,const NativeCatalogQueryReceipt& receipt) noexcept {
     auto& self=*static_cast<CatalogReceiptTrace*>(context);
-    ++self.turn_receipts;
-    if(receipt.representative)++self.representatives;
-    else if(receipt.alternate_cursor)++self.alternate_collisions;
-    else ++self.empty; // Primary absence and a filtered primary collision are indistinguishable here.
-    if(receipt.nominated)++self.nominations;
+    self.outcomes.record(receipt);
     const CatalogReceiptKey key{receipt.image,receipt.backing,receipt.binding,receipt.catalog_generation,
         receipt.live_generation,receipt.fingerprint,receipt.band,receipt.alternate_after};
     const CatalogReceiptResult result{receipt.alternate_cursor,
@@ -798,37 +822,47 @@ struct CatalogReceiptTrace {
     self.small.observe(key,result);self.medium.observe(key,result);self.large.observe(key,result);
   }
   void account(const Io& before,const DenseTailRam& backing,std::uint64_t lookups) {
-    require(turn_receipts==lookups && lookups<=1,"catalog receipt count disagrees with actual successful query");
+    outcomes.account(lookups);
     const auto bytes=backing.bytes.read_bytes-before.read;
-    small.account(bytes);medium.account(bytes);large.account(bytes);turn_receipts=0;
+    small.account(bytes);medium.account(bytes);large.account(bytes);
   }
   void report(unsigned window,std::uint64_t lookups,std::uint64_t matches) const {
-    require(representatives+empty+alternate_collisions==lookups && nominations==matches &&
-        !small.mismatches && !medium.mismatches && !large.mismatches,"catalog shadow failed exact checked receipt reconciliation");
-    std::cout<<"catalog_receipts window="<<window<<" representatives="<<representatives<<" empty="<<empty
-        <<" alternate_collisions="<<alternate_collisions<<" nominations="<<nominations<<'\n';
+    require(!small.mismatches && !medium.mismatches && !large.mismatches,"catalog shadow receipt mismatch");
+    outcomes.report(window,lookups,matches);
     small.report(window);medium.report(window);large.report(window);
   }
 };
 
 void advance_cadence_groups(NativeGroupMaintenance& groups,NativeMaintenanceObservation& observed,
-    const DenseTailRam& backing,unsigned window,bool trace_catalog=false,bool trace_receipts=false) {
+    const DenseTailRam& backing,unsigned window,CatalogTrace trace=CatalogTrace::none) {
   constexpr unsigned maximum_group_turns=4000;
   const auto previous=groups.progress();
   const Io before_groups(backing);
   unsigned turns=0;
   std::array<GroupTurnIo,group_turn_names.size()> traffic{};
   // Fresh cache per quiet window and exact live/catalog binding in every key.
-  auto receipts=trace_receipts?std::make_unique<CatalogReceiptTrace>():nullptr;
-  const NativeCatalogQueryObserver observer{receipts.get(),CatalogReceiptTrace::observe};
+  auto receipts=trace==CatalogTrace::receipts?std::make_unique<CatalogReceiptTrace>():nullptr;
+  CatalogReceiptOutcomes census_outcomes;
+  const NativeCatalogQueryObserver observer=receipts?
+      NativeCatalogQueryObserver{receipts.get(),CatalogReceiptTrace::observe}:
+      trace==CatalogTrace::census?NativeCatalogQueryObserver{&census_outcomes,CatalogReceiptOutcomes::observe}:
+      NativeCatalogQueryObserver{};
+  std::uint64_t peak_census_bytes=previous.coherence_census_bytes;
   while(groups.pending() && turns<maximum_group_turns) {
     ++turns;++observed.sequence;observed.captured_ms+=10000;
-    if(trace_catalog) {
+    if(trace!=CatalogTrace::none) {
       const auto prior=groups.progress();const Io before(backing);
-      observed.catalog_query_observer=receipts?&observer:nullptr;
+      observed.catalog_query_observer=observer.observe?&observer:nullptr;
       const auto after=groups.advance(observed,observed.captured_ms);
       observed.catalog_query_observer=nullptr;
       if(receipts)receipts->account(before,backing,after.coherence_lookups-prior.coherence_lookups);
+      if(trace==CatalogTrace::census) {
+        census_outcomes.account(after.coherence_lookups-prior.coherence_lookups);
+        peak_census_bytes=(std::max)(peak_census_bytes,after.coherence_census_bytes);
+        require(after.coherence_census_steps-prior.coherence_census_steps<=1 &&
+            (after.coherence_census_steps==prior.coherence_census_steps ||
+             after.coherence_lookups==prior.coherence_lookups),"census and actual query exceeded one opportunity");
+      }
       require(after.phase!=NativeMaintenancePhase::failed,"cadence group failed");
       traffic[group_turn_kind(prior,after)].add(before,backing,prior,after);
     }else require(groups.advance(observed,observed.captured_ms).phase!=NativeMaintenancePhase::failed,"cadence group failed");
@@ -842,7 +876,15 @@ void advance_cadence_groups(NativeGroupMaintenance& groups,NativeMaintenanceObse
   before_groups.report(backing);std::cout<<'\n';
   if(receipts)receipts->report(window,progress.coherence_lookups-previous.coherence_lookups,
       progress.coherence_matches-previous.coherence_matches);
-  if(trace_catalog) {
+  if(trace==CatalogTrace::census) {
+    census_outcomes.report(window,progress.coherence_lookups-previous.coherence_lookups,
+        progress.coherence_matches-previous.coherence_matches);
+    std::cout<<"catalog_census window="<<window<<" steps="<<progress.coherence_census_steps-previous.coherence_census_steps
+        <<" ready="<<progress.coherence_censuses_ready-previous.coherence_censuses_ready
+        <<" misses="<<progress.coherence_census_misses-previous.coherence_census_misses
+        <<" peak_bytes="<<peak_census_bytes<<" retained_bytes="<<progress.coherence_census_bytes<<'\n';
+  }
+  if(trace!=CatalogTrace::none) {
     GroupTurnIo total;
     for(std::size_t i=0;i<traffic.size();++i) {
       const auto& m=traffic[i];
@@ -1016,7 +1058,7 @@ void run_advice_cadence(const NamedCorpusFixture& corpus,unsigned unit,NativeDen
 // without an advisory offer. The next four equal quiet windows separate
 // continuity, retirement before idle, and funding in a fresh owner.
 void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDenseAdvicePolicy advice,unsigned cadence,
-    bool trace_catalog=false,bool trace_receipts=false) {
+    CatalogTrace trace=CatalogTrace::none) {
   constexpr auto window_bytes=kOptimizationAreaBytes;
   constexpr unsigned quiet_windows=4,bulk_passes=3,scrub_turns=96;
   constexpr std::uint64_t credit_capacity=320ULL*1024*1024;
@@ -1040,6 +1082,7 @@ void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDens
       NativeDispositionPolicy::aggregate,{},advice));
   std::optional<NativeGroupMaintenance> groups;
   NativeMaintenancePolicy policy;policy.work_share_ppm=50000;
+  if(trace==CatalogTrace::census)policy.catalog_census_maximum_ids=kCoherenceMaxCensusIds;
   NativeMaintenanceObservation observed{.physical_total=16ULL<<30,.physical_available=12ULL<<30,
       .commit_limit=32ULL<<30,.commit_available=24ULL<<30,.cpu_total_ticks=1000,.cpu_window_ms=1000,.valid=true};
   unsigned identity=14,owners=1,first_ready=0;
@@ -1104,7 +1147,7 @@ void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDens
     const auto storage=settle(*session,Mode::release_backing,identity,*backing);
     require(storage.phase_owned && !storage.pinned,"high-credit storage did not settle");
     if(offer_cadence_advice(*session,*backing,window) && !first_ready)first_ready=window;
-    advance_cadence_groups(*groups,observed,*backing,window,trace_catalog,trace_receipts);
+    advance_cadence_groups(*groups,observed,*backing,window,trace);
     // Preserve the selected image of the scrub cursor into the next owner.
     const auto group_storage=settle(*session,Mode::release_backing,identity,*backing);
     require(group_storage.phase_owned && !group_storage.pinned,"high-credit group storage did not settle");
@@ -1267,7 +1310,8 @@ int main(int argc,char** argv) {
   try {
     if(argc==6 && (std::string_view(argv[1])=="--advice-cadence" || std::string_view(argv[1])=="--advice-credit" ||
         std::string_view(argv[1])=="--advice-credit-catalog-io" ||
-        std::string_view(argv[1])=="--advice-credit-catalog-receipts")) {
+        std::string_view(argv[1])=="--advice-credit-catalog-receipts" ||
+        std::string_view(argv[1])=="--advice-credit-catalog-census")) {
       const std::string_view unit=argv[3],policy=argv[4],cadence=argv[5];
       require(unit=="4096" || unit=="65536","invalid advice cadence failure unit");
       require(policy=="eager" || policy=="deferred" || policy=="scrub","invalid advice cadence policy");
@@ -1279,8 +1323,13 @@ int main(int argc,char** argv) {
           NativeDenseAdvicePolicy::deferred_input_or_scrub;
       const auto owner_cadence=cadence=="0"?0U:cadence=="1"?1U:2U;
       if(std::string_view(argv[1])=="--advice-cadence")run_advice_cadence(fixture,failure_unit,advice,owner_cadence);
-      else run_advice_credit(fixture,failure_unit,advice,owner_cadence,std::string_view(argv[1])!="--advice-credit",
-          std::string_view(argv[1])=="--advice-credit-catalog-receipts");
+      else {
+        const std::string_view mode=argv[1];
+        const auto trace=mode=="--advice-credit-catalog-census"?CatalogTrace::census:
+            mode=="--advice-credit-catalog-receipts"?CatalogTrace::receipts:
+            mode=="--advice-credit-catalog-io"?CatalogTrace::turns:CatalogTrace::none;
+        run_advice_credit(fixture,failure_unit,advice,owner_cadence,trace);
+      }
       return 0;
     }
     require(argc>=5 && argc<=12,

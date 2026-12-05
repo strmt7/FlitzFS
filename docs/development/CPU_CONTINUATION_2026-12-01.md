@@ -1202,19 +1202,28 @@ Before enabling automatic retirement, implement these steps.
     Each pass retains 104,960 checked positives across the matrix;
     a shrunken grant, read refusal or partial scan supplies no proof.
     [Exact key census proof](../evidence/cloud-catalog-key-census-2026-12-05.json)
-    Next, test a CPU-controller opt-in census policy in matched
-    owner histories: (1) charge full retained ID allocation and
-    checked metadata scratch within the admitted memory grant;
-    (2) schedule no more than one bounded census step per fresh
-    idle opportunity, respecting existing foreground and duty
-    gates; (3) discard on insufficient memory, cancellation,
-    controller retirement or replacement of the catalog; (4) retain
-    actual checked positive payload reads, normal fallback and live
-    candidate verification; (5) measure construction, lookup,
-    publication, sampling, I/O and complete size in all 36 high-credit
-    histories, plus late positive and stale nomination controls.
-    Compare short/repeated/continuous owners before considering any
-    default. No format or quality compromise.
+    The explicit CPU controller census grant now retains the
+    whole ID allocation only when the existing scan, packing and
+    preparation grants remain unchanged. One fresh query
+    opportunity may construct a bounded page; continued,
+    foreground or busy observations cannot construct it. Invalid resource
+    observations or insufficient memory, cancellation or owner retirement
+    discard the array. Ordinary positive checks are still live.
+    The 36 exact named-corpus controls retain all 2,540 checked
+    representatives, replace all 22,650 empty actual lookups,
+    and save 45,869,056 read bytes net after 335,872 construction
+    bytes. Thirty one-step censuses peak at 776 bytes; all 180
+    independent selections, nonquery work, writes, fences and
+    group/scrub outcomes match. Sixty windows save reads and 84 tie.
+    [Admitted census proof](../evidence/cloud-catalog-controller-census-2026-12-05.json)
+    Next hold out other public source distributions and
+    late-nomination fixtures; test multi-step construction under
+    the same serialized memory/foreground lifecycle, and compare
+    a one-step threshold with demand-funded catalog policy.
+    Only consider any default after the held-out measurements
+    preserve actual positive candidates, full ownership cost,
+    and independently selected content. No new decoding or
+    data authority from advisory membership.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

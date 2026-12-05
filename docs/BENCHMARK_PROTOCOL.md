@@ -1417,6 +1417,65 @@ was rerun. This primitive is opt-in only and is not yet used by
 the group controller or any mounted default.
 [Exact census evidence](evidence/cloud-catalog-key-census-2026-12-05.json)
 
+
+### Price the admitted CPU catalog census in actual owner histories
+
+Use `--advice-credit-catalog-census` with the same high-credit
+fixture/unit/policy/cadence arguments. The explicit
+`NativeMaintenancePolicy::catalog_census_maximum_ids` remains zero
+by default. In the trial it may retain only the full selected
+catalog ID count within the existing memory allowance, without
+changing the ordinary group member/representative, packing or
+other already-admitted preparation grants. The controller builds
+at most one bounded step on a fresh admitted query opportunity,
+after ordinary checked-page absence fails; it does not issue an
+actual lookup in that construction turn. A continued, foreground,
+busy, underfunded or retired controller cannot construct new proof.
+A ready census proves only empty ID ranges; positive payload
+queries, live nomination validation and publication are unchanged.
+
+Reconcile with
+`python3 tools/dev/evaluate_catalog_census_controller.py CENSUS_DIR RECEIPT_DIR`.
+The evaluator requires identical checked positives, collided rows,
+new nominations, total evaluated query keys, all nonquery turn
+categories, sampled work, group/scrub results, independent selected
+digests, writes, fences and EOF. The only changed group/owner cost
+fields are observed query turns and read counters. Construction
+is an explicit category; cached-only proof turns must read zero
+bytes. All final and per-owner read deltas must reconcile exactly.
+
+| All 36 high-credit arms | Previous | Census trial |
+| --- | ---: | ---: |
+| Actual catalog lookup turns | 25,190 | 2,540 |
+| Actual lookup-turn read bytes | 48,080,416 | 1,875,488 |
+| Census build turns / read bytes | 0 / 0 | 30 / 335,872 |
+| Checked returned representatives | 2,540 | 2,540 |
+| Actual empty query results | 22,650 | 0 |
+| Total group-turn read bytes | 845,328,693 | 799,459,637 |
+
+Across 144 quiet windows, all 60 with catalog query work save
+reads and the remaining 84 tie; 15 whole arms improve and 21 tie.
+Including construction, exact savings are 45,869,056 read bytes,
+44,794 read calls and 10,035 group opportunities. The 30 ready
+censuses require one build step each, retain at most 776 bytes,
+and prove 173,545 empty ranges (including misses previously
+proved by the retained pages). The largest observed construction
+turn reads 24,576 bytes. Later one-window eager arms alone save
+9,721,856 bytes after nine actual construction turns, while
+later two-window eager arms save 7,610,368 bytes after three.
+All 180 independent selections, group and scrub results are
+unchanged. Restored/advice-absent histories may not need a catalog
+at all; no census is built for them.
+
+Live, masked-only and stale modular controls retain their useful
+1/0/1 nominations and 1/0/0 published groups. Tight ordinary grants
+and an explicit too-small ID cap fall back; a retained census is
+discarded on a memory refusal and controller retirement, and
+continued/foreground/busy observations do not construct it.
+No installed performance or default promotion is inferred from
+these exact named-corpus measurements.
+[Admitted census evidence](evidence/cloud-catalog-controller-census-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

@@ -318,8 +318,9 @@ void IndexedCoherenceSnapshot::discard_key_census() noexcept {
 IndexedCoherenceCensusProgress IndexedCoherenceSnapshot::advance_key_census(std::size_t maximum_ids,std::size_t step_ids) {
   using Progress=IndexedCoherenceCensusProgress;
   if(!step_ids || step_ids>kCoherenceCensusStepIds)throw std::invalid_argument("coherence census step budget");
+  maximum_ids=(std::min)(maximum_ids,kCoherenceMaxCensusIds);
   const auto objects=info().objects;
-  if(!objects || objects>(std::min)(maximum_ids,kCoherenceMaxCensusIds) || census_ids_.capacity()>maximum_ids) {
+  if(!objects || objects>maximum_ids || census_ids_.capacity()>maximum_ids) {
     discard_key_census();
     return Progress::refused;
   }

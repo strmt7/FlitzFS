@@ -23,12 +23,12 @@ def total(rows):
     return {key: sum(row[key] for row in values) for key in METRICS}
 
 
-def reconcile_window(group, rows):
+def reconcile_window(group, rows, allowed_categories=CATEGORIES):
     """Check one opportunity partition against the actual group summary."""
     categories = {}
     for row in rows:
         kind = row["category"]
-        require(kind in CATEGORIES and kind not in categories, "unknown or repeated turn category")
+        require(kind in allowed_categories and kind not in categories, "unknown or repeated turn category")
         require(row["window"] == group["window"] and row["turns"] > 0
                 and all(isinstance(row[key], int) and row[key] >= 0 for key in METRICS),
                 "wrong window or invalid category counters")

@@ -550,6 +550,9 @@ if(FLITZFS_BUILD_TESTS)
   add_test(NAME bounded_native_indexed_coherence_census
     COMMAND flitzfs_native_group_maintenance_tests --indexed-coherence-census)
   set_tests_properties(bounded_native_indexed_coherence_census PROPERTIES TIMEOUT 60)
+  add_test(NAME bounded_native_indexed_coherence_census_controller
+    COMMAND flitzfs_native_group_maintenance_tests --indexed-coherence-census-controller)
+  set_tests_properties(bounded_native_indexed_coherence_census_controller PROPERTIES TIMEOUT 100)
   add_test(NAME bounded_native_indexed_projected_coherence COMMAND flitzfs_native_group_maintenance_tests --indexed-projected-coherence)
   set_tests_properties(bounded_native_indexed_projected_coherence PROPERTIES TIMEOUT 100)
   add_test(NAME bounded_native_indexed_group_advice COMMAND flitzfs_native_group_maintenance_tests --indexed-advice)

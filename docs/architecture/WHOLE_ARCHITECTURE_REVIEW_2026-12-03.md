@@ -525,17 +525,36 @@ step traffic is 67,584 bytes. Independent generation, refusal,
 partial state and positive payload tests pass.
 [Exact census evidence](../evidence/cloud-catalog-key-census-2026-12-05.json)
 
-Next compare the existing catalog lookup path against an
-explicit CPU-controller census grant in the actual owner-cadence
-workloads. Charge the entire retained allocation, retain existing
-admission and foreground rechecks, schedule at most one bounded
-construction step per fresh opportunity, abandon stale or
-underfunded work without delaying ordinary lookups, and preserve
-the default. A real short owner may not repay construction, so
-the isolated traffic improvement cannot set the default. A large
-catalog must decline the optional census and use ordinary
-lookups. Do not reuse a proof from another catalog or incomplete
-enumeration.
+The explicit admitted controller policy is now implemented
+without changing the default. A census can own only the entire
+selected ID array within the remaining existing CPU grant;
+the exact ordinary member and representative grants, packing
+grant and admitted preparation variants must still fit. Build
+one bounded step on a fresh ordinary query opportunity only
+after checked-page absence fails. Underfunded or invalid resource grants and
+retired owners discard the allocation; positive posting reads
+and live candidate checks are never bypassed.
+
+The 36 named high-credit arms and 144 quiet windows now match
+the previous receipt replay in all independent data, group/scrub
+and nonquery categories. All 22,650 formerly empty actual queries
+become exact cached absence; the 2,540 checked positive posting
+returns remain. Thirty single-step censuses cost 335,872 bytes
+to construct, peak at 776 retained bytes, and cut the observed
+lookup lane from 48,080,416 to 1,875,488 read bytes. Net total
+group-lane savings are 45,869,056 read bytes and 10,035 turns;
+60 windows improve, 84 tie. No writes, fences or EOF change.
+Positive, stale, pressure/rebuild, tight-grant and explicit-cap
+controls preserve byte-exact live publication.
+[Admitted census evidence](../evidence/cloud-catalog-controller-census-2026-12-05.json)
+
+The next test is held-out owner histories with different public
+source distributions and actual late positive nominations, plus
+multi-step census interruption while retaining the ordinary
+bounded grant. Compare the one-step/short-catalog subset against
+a demand-funded or larger optional grant before considering
+any default. Keep the isolated large-catalog savings separate
+from installed latency and physical-durability qualification.
 
 This follows the independent lesson from upstream
 [RocksDB's January 2025 memory guidance](https://github.com/facebook/rocksdb/wiki/Memory-usage-in-RocksDB)

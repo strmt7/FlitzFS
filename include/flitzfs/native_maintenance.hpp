@@ -55,6 +55,9 @@ struct NativeMaintenancePolicy {
   bool skip_independent_packs_at_compacted_floor=false;
   /// Select the floor check automatically for indexed mirrored commit-unit isolation.
   bool automatic_pack_floor=true;
+  /// Opt-in exact catalog ID census, only within the otherwise unused CPU group grant.
+  /// Zero keeps ordinary checked lookup policy; the maximum is kCoherenceMaxCensusIds.
+  std::size_t catalog_census_maximum_ids=0;
 };
 enum class NativeMaintenancePhase {idle,scanning,candidates,preparing,publishing,deferred,failed};
 enum class NativeMaintenanceDeferral {none,observation,foreground,cpu,memory,duty,other_maintenance,capacity};
@@ -86,6 +89,12 @@ struct NativeMaintenanceProgress {
   std::uint64_t pack_floor_refusals=0;
   bool search_window_ready=false; // Newly staged by this opportunity.
   bool search_batch_ready=false;
+  /// Completed metadata-only census steps and ready censuses in this controller.
+  std::uint64_t coherence_census_steps=0,coherence_censuses_ready=0;
+  /// Exact absence proofs from complete censuses, included in coherence_cached_misses.
+  std::uint64_t coherence_census_misses=0;
+  /// Current optional retained ID allocation, not persisted catalog footprint.
+  std::uint64_t coherence_census_bytes=0;
 };
 // An optional, separately admitted adviser can stage source incrementally.
 // A batch grant counts the aggregate non-base members across staged groups.

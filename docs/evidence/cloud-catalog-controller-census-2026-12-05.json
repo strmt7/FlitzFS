@@ -1,0 +1,1218 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Explicit CPU group-controller opt-in exact checked key census; zero default; no format or decoding authority change. Named provider traffic and lifecycle/positive controls only, not installed performance or release qualification.",
+  "source_parent": "18d973f38a4f6efa26da9835c697faf95cfbf3b0",
+  "source_tree": "6644883f1a8a26a94472f9bb52e33a317dc9a5ca",
+  "changed_source_blobs": {
+    "CMakeLists.txt": "b076f16aebd487465fe9dbbdf5f2916452d453ac",
+    "include/flitzfs/native_maintenance.hpp": "1b5b468907b2ee3a0f76db5d43e6f506a6dc7be3",
+    "src/indexed_coherence.cpp": "7548a76d25ff0425ba7e26fd6b7f2aaf82c53b7b",
+    "src/native_maintenance.cpp": "bde8cec83302331bc101be04bb372b2f3277d8c0",
+    "tests/profile_dense_rewrite.cpp": "8af6b8e44089359d061383b54e86c5fadf954bd6",
+    "tests/test_native_group_maintenance.cpp": "dd062e277766776ff2078c80263faa2fcc68edeb",
+    "tools/dev/evaluate_catalog_census_controller.py": "c658be565f4b35d01f9392a9c70237bcf736c73c",
+    "tools/dev/evaluate_catalog_turn_io.py": "cb99c8ad2a2781a58779a796cbf6399b102bdab4",
+    "tools/dev/test_evaluate_catalog_census_controller.py": "b7dfacc8f7088f4f1e914c615a03909c3a9cdefb"
+  },
+  "baseline_receipt": "docs/evidence/cloud-catalog-receipt-shadow-2026-12-05.json",
+  "fixtures_sha256": {
+    "postgres": "f37bf1fbde7b812bbf12234ab1885518c41ec7da357b1707bd2ddc50a60037be",
+    "sqlite": "fe83e6f4ab3a8c73d0221ebe3b15348ab927b9fa303d186b603d397f5f747ee8"
+  },
+  "binary_sha256": "af7954de2559aedc09863c2809129cb8d1eed2b5aae3b756d9c6f1c1b1db1ebf",
+  "method": {
+    "admission": "Maximum ID policy zero by default, <=65536 when explicit. Charge whole selected catalog array against remaining group memory; require same ordinary member/representative and selected packing grants, preserve any staged-reference/assembled grant. No external search request. Initial and retained allocation checked each observed opportunity.",
+    "construction": "On ordinary eligible query not already proven absent by cached pages, one bounded fresh step, no actual provider lookup in same turn. No continued/foreground/busy construction. Record complete census only after checked immutable ID scan. Release on memory/resource refusal, reset, cancellation, destructor or replaced catalog; optional allocation failure falls back.",
+    "proof": "Only exact empty primary or alternate suffix range; positive provider payload checked and live nomination validation unchanged. Cached-only proof has no provider I/O, with existing per-turn miss quantum. Construction can coexist with previously processed cached misses in the same turn but not an actual provider lookup.",
+    "matching": "Exact nonquery categories, sampled/reused work, all selected digests, group/scrub outcomes, writes, fences and EOF; actual checked representative/collision/nomination counts and total evaluated query keys equal. Per-window and final owner read deltas reconcile to observed group categories. All 180 independent selected inspections pass.",
+    "limits": "Named high-credit PostgreSQL/SQLite fixtures with three advice policies and owner cadences, both provider units. No new useful catalog nominations in this named matrix; separate positive and stale controls verify preservation. This is not a physical device or installed latency claim."
+  },
+  "arms": 36,
+  "quiet_windows": 144,
+  "independent_selections": 180,
+  "aggregate": {
+    "delta": {
+      "turns": -10035,
+      "read_bytes": -45869056,
+      "read_calls": -44794,
+      "written_bytes": 0,
+      "fences": 0,
+      "sampled": 0,
+      "reused": 0,
+      "lookups": -22650,
+      "cached_misses": 22650,
+      "matches": 0,
+      "restored": 0,
+      "checkpoints": 0,
+      "groups": 0
+    },
+    "lookup_read_bytes": [48080416, 1875488],
+    "build_read_bytes": 335872,
+    "steps": 30,
+    "ready": 30,
+    "misses": 173545,
+    "peak_bytes": 776,
+    "baseline_group_read_bytes": 845328693,
+    "trial_group_read_bytes": 799459637,
+    "positive_returns": 2540,
+    "base_empty_returns": 22650,
+    "trial_empty_returns": 0,
+    "max_construction_turn_read_bytes": 24576,
+    "windows_smaller_reads": 60,
+    "windows_same_reads": 84,
+    "windows_larger_reads": 0,
+    "arms_smaller_reads": 15,
+    "arms_same_reads": 21
+  },
+  "segments": {
+    "0-eager-initial": {
+      "delta": {
+        "turns": -590,
+        "read_bytes": -2703360,
+        "read_calls": -2640,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": -1342,
+        "cached_misses": 1342,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [2821608, 73192],
+      "build_read_bytes": 45056,
+      "steps": 4,
+      "ready": 4,
+      "misses": 10832,
+      "peak_bytes": 776
+    },
+    "0-eager-later": {
+      "delta": {
+        "turns": -1445,
+        "read_bytes": -6594560,
+        "read_calls": -6440,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": -3243,
+        "cached_misses": 3243,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [6928824, 334264],
+      "build_read_bytes": 0,
+      "steps": 0,
+      "ready": 0,
+      "misses": 21069,
+      "peak_bytes": 776
+    },
+    "0-deferred-initial": {
+      "delta": {
+        "turns": -511,
+        "read_bytes": -2359296,
+        "read_calls": -2304,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": -1167,
+        "cached_misses": 1167,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [2463208, 73192],
+      "build_read_bytes": 30720,
+      "steps": 3,
+      "ready": 3,
+      "misses": 10832,
+      "peak_bytes": 512
+    },
+    "0-deferred-later": {
+      "delta": {
+        "turns": -996,
+        "read_bytes": -4556800,
+        "read_calls": -4450,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": -2249,
+        "cached_misses": 2249,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [4837816, 281016],
+      "build_read_bytes": 0,
+      "steps": 0,
+      "ready": 0,
+      "misses": 21069,
+      "peak_bytes": 512
+    },
+    "0-scrub-initial": {
+      "delta": {
+        "turns": -511,
+        "read_bytes": -2359296,
+        "read_calls": -2304,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": -1167,
+        "cached_misses": 1167,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [2463208, 73192],
+      "build_read_bytes": 30720,
+      "steps": 3,
+      "ready": 3,
+      "misses": 10832,
+      "peak_bytes": 512
+    },
+    "0-scrub-later": {
+      "delta": {
+        "turns": -996,
+        "read_bytes": -4556800,
+        "read_calls": -4450,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": -2249,
+        "cached_misses": 2249,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [4837816, 281016],
+      "build_read_bytes": 0,
+      "steps": 0,
+      "ready": 0,
+      "misses": 21069,
+      "peak_bytes": 512
+    },
+    "1-eager-initial": {
+      "delta": {
+        "turns": -592,
+        "read_bytes": -2703360,
+        "read_calls": -2640,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": -1342,
+        "cached_misses": 1342,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [2821608, 73192],
+      "build_read_bytes": 45056,
+      "steps": 4,
+      "ready": 4,
+      "misses": 10832,
+      "peak_bytes": 776
+    },
+    "1-eager-later": {
+      "delta": {
+        "turns": -2133,
+        "read_bytes": -9721856,
+        "read_calls": -9494,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": -4801,
+        "cached_misses": 4801,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [10119608, 293304],
+      "build_read_bytes": 104448,
+      "steps": 9,
+      "ready": 9,
+      "misses": 31599,
+      "peak_bytes": 776
+    },
+    "1-deferred-initial": {
+      "delta": {
+        "turns": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": 0,
+        "cached_misses": 0,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [0, 0],
+      "build_read_bytes": 0,
+      "steps": 0,
+      "ready": 0,
+      "misses": 0,
+      "peak_bytes": 0
+    },
+    "1-deferred-later": {
+      "delta": {
+        "turns": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": 0,
+        "cached_misses": 0,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [0, 0],
+      "build_read_bytes": 0,
+      "steps": 0,
+      "ready": 0,
+      "misses": 0,
+      "peak_bytes": 0
+    },
+    "1-scrub-initial": {
+      "delta": {
+        "turns": -1,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": 0,
+        "cached_misses": 0,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [0, 0],
+      "build_read_bytes": 0,
+      "steps": 0,
+      "ready": 0,
+      "misses": 0,
+      "peak_bytes": 0
+    },
+    "1-scrub-later": {
+      "delta": {
+        "turns": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": 0,
+        "cached_misses": 0,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [0, 0],
+      "build_read_bytes": 0,
+      "steps": 0,
+      "ready": 0,
+      "misses": 0,
+      "peak_bytes": 0
+    },
+    "2-eager-initial": {
+      "delta": {
+        "turns": -592,
+        "read_bytes": -2703360,
+        "read_calls": -2640,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": -1342,
+        "cached_misses": 1342,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [2821608, 73192],
+      "build_read_bytes": 45056,
+      "steps": 4,
+      "ready": 4,
+      "misses": 10832,
+      "peak_bytes": 776
+    },
+    "2-eager-later": {
+      "delta": {
+        "turns": -1668,
+        "read_bytes": -7610368,
+        "read_calls": -7432,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": -3748,
+        "cached_misses": 3748,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [7965112, 319928],
+      "build_read_bytes": 34816,
+      "steps": 3,
+      "ready": 3,
+      "misses": 24579,
+      "peak_bytes": 776
+    },
+    "2-deferred-initial": {
+      "delta": {
+        "turns": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": 0,
+        "cached_misses": 0,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [0, 0],
+      "build_read_bytes": 0,
+      "steps": 0,
+      "ready": 0,
+      "misses": 0,
+      "peak_bytes": 0
+    },
+    "2-deferred-later": {
+      "delta": {
+        "turns": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": 0,
+        "cached_misses": 0,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [0, 0],
+      "build_read_bytes": 0,
+      "steps": 0,
+      "ready": 0,
+      "misses": 0,
+      "peak_bytes": 0
+    },
+    "2-scrub-initial": {
+      "delta": {
+        "turns": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": 0,
+        "cached_misses": 0,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [0, 0],
+      "build_read_bytes": 0,
+      "steps": 0,
+      "ready": 0,
+      "misses": 0,
+      "peak_bytes": 0
+    },
+    "2-scrub-later": {
+      "delta": {
+        "turns": 0,
+        "read_bytes": 0,
+        "read_calls": 0,
+        "written_bytes": 0,
+        "fences": 0,
+        "sampled": 0,
+        "reused": 0,
+        "lookups": 0,
+        "cached_misses": 0,
+        "matches": 0,
+        "restored": 0,
+        "checkpoints": 0,
+        "groups": 0
+      },
+      "lookup_read_bytes": [0, 0],
+      "build_read_bytes": 0,
+      "steps": 0,
+      "ready": 0,
+      "misses": 0,
+      "peak_bytes": 0
+    }
+  },
+  "window_fields": [
+    "window",
+    "base_turns",
+    "trial_turns",
+    "base_read_bytes",
+    "trial_read_bytes",
+    "base_read_calls",
+    "trial_read_calls",
+    "base_actual_lookups",
+    "trial_actual_lookups",
+    "base_cached_misses",
+    "trial_cached_misses",
+    "written_bytes",
+    "fences",
+    "sampled",
+    "reused",
+    "restored",
+    "checkpoints",
+    "groups",
+    "base_lookup_read_bytes",
+    "trial_lookup_read_bytes",
+    "build_read_bytes",
+    "build_read_calls",
+    "construction_steps",
+    "ready",
+    "census_misses",
+    "peak_id_bytes",
+    "retained_id_bytes",
+    "representatives",
+    "base_empty",
+    "trial_empty",
+    "collided_alternate_rows",
+    "nominations"
+  ],
+  "arm_receipts": [
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "baseline_sha256": "2ef0a04b0c2568b03e476acb83f5248bb022a61584ae45f0deba1c20653bfee0",
+      "receipt_sha256": "e7621166c36401b066f9be9208132275c81345eeda14302dc28ab25d46080845",
+      "windows": [
+        [1, 1057, 893, 11282118, 10536646, 5087, 4359, 389, 21, 1687, 2055, 1738021, 46, 140, 109, 0, 2, 7, 764952, 9240, 10240, 10, 1, 1, 2055, 512, 512, 21, 368, 0, 0, 0],
+        [2, 603, 500, 991279, 520239, 1249, 789, 253, 21, 1082, 1314, 0, 0, 12, 110, 0, 0, 0, 486424, 15384, 0, 0, 0, 0, 1314, 512, 512, 21, 232, 0, 0, 0],
+        [3, 604, 500, 991279, 520239, 1249, 789, 253, 21, 1082, 1314, 0, 0, 12, 110, 0, 0, 0, 486424, 15384, 0, 0, 0, 0, 1314, 512, 512, 21, 232, 0, 0, 0],
+        [4, 603, 500, 991279, 520239, 1249, 789, 252, 21, 1083, 1314, 0, 0, 12, 110, 0, 0, 0, 486424, 15384, 0, 0, 0, 0, 1314, 512, 512, 21, 231, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "baseline_sha256": "7d7185fd0cfcddd323aefd377355a7522374a2b71b98ec8e7248c11d7756dd0e",
+      "receipt_sha256": "4f68dd2d39f61947d0131f15de7009f781acdc657945e13ae6e601781ffe3065",
+      "windows": [
+        [1, 1057, 893, 11282374, 10536902, 5087, 4359, 389, 21, 1687, 2055, 1738277, 46, 140, 109, 0, 2, 7, 764952, 9240, 10240, 10, 1, 1, 2055, 512, 512, 21, 368, 0, 0, 0],
+        [2, 603, 500, 991279, 520239, 1249, 789, 253, 21, 1082, 1314, 0, 0, 12, 110, 0, 0, 0, 486424, 15384, 0, 0, 0, 0, 1314, 512, 512, 21, 232, 0, 0, 0],
+        [3, 604, 500, 991279, 520239, 1249, 789, 253, 21, 1082, 1314, 0, 0, 12, 110, 0, 0, 0, 486424, 15384, 0, 0, 0, 0, 1314, 512, 512, 21, 232, 0, 0, 0],
+        [4, 603, 500, 991279, 520239, 1249, 789, 252, 21, 1083, 1314, 0, 0, 12, 110, 0, 0, 0, 486424, 15384, 0, 0, 0, 0, 1314, 512, 512, 21, 231, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "baseline_sha256": "4fd0517f9431f3db654e024f5f93c1061926d07bfb854ed5140b1de22708cd0c",
+      "receipt_sha256": "1d7883796a55ba562131ca1410679526fd7b1eae63d24a6f5525bf7f5af78e2a",
+      "windows": [
+        [1, 1057, 893, 11282374, 10536902, 5087, 4359, 389, 21, 1687, 2055, 1738277, 46, 140, 109, 0, 2, 7, 764952, 9240, 10240, 10, 1, 1, 2055, 512, 512, 21, 368, 0, 0, 0],
+        [2, 603, 500, 991279, 520239, 1249, 789, 253, 21, 1082, 1314, 0, 0, 12, 110, 0, 0, 0, 486424, 15384, 0, 0, 0, 0, 1314, 512, 512, 21, 232, 0, 0, 0],
+        [3, 604, 500, 991279, 520239, 1249, 789, 253, 21, 1082, 1314, 0, 0, 12, 110, 0, 0, 0, 486424, 15384, 0, 0, 0, 0, 1314, 512, 512, 21, 232, 0, 0, 0],
+        [4, 603, 500, 991279, 520239, 1249, 789, 252, 21, 1083, 1314, 0, 0, 12, 110, 0, 0, 0, 486424, 15384, 0, 0, 0, 0, 1314, 512, 512, 21, 231, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "baseline_sha256": "6be37f824578c7f71206acb96737e93b7889091133f24180e1a981975a469ffd",
+      "receipt_sha256": "f72ae055e9f305440f917984f1accf79a471dab1e69b9db9ad1b7472f63e4a7f",
+      "windows": [
+        [1, 1057, 893, 11282118, 10536646, 5087, 4359, 389, 21, 1687, 2055, 1738021, 46, 140, 109, 0, 2, 7, 764952, 9240, 10240, 10, 1, 1, 2055, 512, 512, 21, 368, 0, 0, 0],
+        [2, 842, 701, 7871769, 7234841, 3532, 2910, 334, 21, 1599, 1912, 0, 1, 121, 47, 1, 0, 0, 656408, 9240, 10240, 10, 1, 1, 1912, 512, 512, 21, 313, 0, 0, 0],
+        [3, 842, 701, 7871769, 7234841, 3532, 2910, 334, 21, 1599, 1912, 0, 1, 121, 47, 1, 0, 0, 656408, 9240, 10240, 10, 1, 1, 1912, 512, 512, 21, 313, 0, 0, 0],
+        [4, 842, 701, 7871769, 7234841, 3532, 2910, 334, 21, 1599, 1912, 0, 1, 121, 47, 1, 0, 0, 656408, 9240, 10240, 10, 1, 1, 1912, 512, 512, 21, 313, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "baseline_sha256": "2f14df5734af721c1621ee5e80c9d4d0a974b3a723042258a6e8f0656b786957",
+      "receipt_sha256": "e6ccca10bd347458d2ead4207d409f6edbe0a57b1d78632927e19c2a0316fe11",
+      "windows": [
+        [1, 208, 208, 8835842, 8835842, 3297, 3297, 0, 0, 0, 0, 984069, 35, 128, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 151, 151, 7091207, 7091207, 2607, 2607, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 151, 151, 7091207, 7091207, 2607, 2607, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 151, 151, 7091207, 7091207, 2607, 2607, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "baseline_sha256": "e22fc20c0a8d3e01fca495d1522a5929bc21fd81edb291693718bd662cf89829",
+      "receipt_sha256": "be8934973c3bb2e70ff4ed9c2a8866315e6d674f37ba5633fc9eca9a29e86c9d",
+      "windows": [
+        [1, 208, 208, 8835842, 8835842, 3297, 3297, 0, 0, 0, 0, 984069, 35, 128, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 152, 152, 7091207, 7091207, 2607, 2607, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 152, 152, 7091207, 7091207, 2607, 2607, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 152, 152, 7091207, 7091207, 2607, 2607, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "baseline_sha256": "6e583648167641adb49b00dda80b27998d30ffd70ab79b6bc1b008c689fabf17",
+      "receipt_sha256": "3fb679799dcf07de704c393b03fa186df7385d51cee1776319ad950df8e11058",
+      "windows": [
+        [1, 1057, 893, 11282118, 10536646, 5087, 4359, 389, 21, 1687, 2055, 1738021, 46, 140, 109, 0, 2, 7, 764952, 9240, 10240, 10, 1, 1, 2055, 512, 512, 21, 368, 0, 0, 0],
+        [2, 603, 500, 991279, 520239, 1249, 789, 253, 21, 1082, 1314, 0, 0, 12, 110, 0, 0, 0, 486424, 15384, 0, 0, 0, 0, 1314, 512, 512, 21, 232, 0, 0, 0],
+        [3, 842, 701, 7871769, 7234841, 3532, 2910, 334, 21, 1599, 1912, 0, 1, 121, 47, 1, 0, 0, 656408, 9240, 10240, 10, 1, 1, 1912, 512, 512, 21, 313, 0, 0, 0],
+        [4, 598, 500, 970799, 520239, 1229, 789, 239, 21, 1096, 1314, 0, 0, 12, 110, 0, 0, 0, 465944, 15384, 0, 0, 0, 0, 1314, 512, 512, 21, 218, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "baseline_sha256": "bdc5e3829347b8ea397dd211e11f7d25a571c5eef0b2552e93c305e016823b21",
+      "receipt_sha256": "bc63f2105b070394e413d1e731971b6684f34c6d84bf10be19ccbeb97cbfa09f",
+      "windows": [
+        [1, 208, 208, 8835842, 8835842, 3297, 3297, 0, 0, 0, 0, 984069, 35, 128, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 151, 151, 524018, 524018, 765, 765, 0, 0, 0, 0, 0, 0, 13, 109, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 152, 152, 7091207, 7091207, 2607, 2607, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 150, 150, 504855, 504855, 758, 758, 0, 0, 0, 0, 0, 0, 12, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "baseline_sha256": "43161b99369bfc841f13a0506db72bb36aa2e5412c5c4c02e3b62b1a55212db4",
+      "receipt_sha256": "fece5d0aa0bd794b8b9483b0f148192691df39c0e1159d0bb61e83f7512b1884",
+      "windows": [
+        [1, 208, 208, 8835842, 8835842, 3297, 3297, 0, 0, 0, 0, 984069, 35, 128, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 151, 151, 524018, 524018, 765, 765, 0, 0, 0, 0, 0, 0, 13, 109, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 152, 152, 7091207, 7091207, 2607, 2607, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 150, 150, 504855, 504855, 758, 758, 0, 0, 0, 0, 0, 0, 12, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "baseline_sha256": "d9e7f427a03c605fa041f9e11559d2f8b460f1c20c0728425f57ba4715c7434e",
+      "receipt_sha256": "d0904b3b015cdb3065841b900c3bd1c218c600e0ef0a933a3de4165df1d71d97",
+      "windows": [
+        [1, 280, 280, 9619384, 9619384, 1536, 1536, 0, 0, 0, 0, 262144, 4, 121, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 190, 190, 630583, 630583, 575, 575, 0, 0, 0, 0, 131072, 2, 1, 121, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 190, 190, 630583, 630583, 575, 575, 0, 0, 0, 0, 131072, 2, 1, 121, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 189, 189, 310544, 310544, 554, 554, 0, 0, 0, 0, 0, 0, 1, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "baseline_sha256": "ece1c9bd0262bd583f5764aaeee30f2e6ea37817d641cbcb196c4b8ec60efe1e",
+      "receipt_sha256": "283f702351eddd3fbd767af399ee4eea450bdf863f6f0fcdb6be517063e01fe0",
+      "windows": [
+        [1, 280, 280, 9619384, 9619384, 1536, 1536, 0, 0, 0, 0, 262144, 4, 121, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 190, 190, 630583, 630583, 575, 575, 0, 0, 0, 0, 131072, 2, 1, 121, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 190, 190, 630583, 630583, 575, 575, 0, 0, 0, 0, 131072, 2, 1, 121, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 189, 189, 310544, 310544, 554, 554, 0, 0, 0, 0, 0, 0, 1, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "baseline_sha256": "1c408ab61766ec773caa5fe507c244dc9af4fe3481bd8ee96d260811a90270ce",
+      "receipt_sha256": "5c85ff9270c7216296c6a18fb19f3f5f02eda98d0fa54ed192668722a5648f66",
+      "windows": [
+        [1, 280, 280, 9619384, 9619384, 1536, 1536, 0, 0, 0, 0, 262144, 4, 121, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 190, 190, 630583, 630583, 575, 575, 0, 0, 0, 0, 131072, 2, 1, 121, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 190, 190, 630583, 630583, 575, 575, 0, 0, 0, 0, 131072, 2, 1, 121, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 189, 189, 310544, 310544, 554, 554, 0, 0, 0, 0, 0, 0, 1, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "baseline_sha256": "628811aa035279bb08c7e754df81b2a719c83b1292c3f9e8130c62d030803333",
+      "receipt_sha256": "116a1fd1f39f5e94e62332dc09ea093f28e9c46b7c5ff62e7eddddd3019bde50",
+      "windows": [
+        [1, 280, 280, 9619384, 9619384, 1536, 1536, 0, 0, 0, 0, 262144, 4, 121, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 280, 280, 9357240, 9357240, 1532, 1532, 0, 0, 0, 0, 262144, 4, 121, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 278, 278, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 278, 278, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "baseline_sha256": "87f51cd8fb6bf08da26cf025120329bfcde204f76c7a220ba264592474954df1",
+      "receipt_sha256": "b59f0d52cc80cef2dd10daa0894909e981d0f85d0755a06c46c469fdffb0531f",
+      "windows": [
+        [1, 277, 277, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 277, 277, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 277, 277, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 277, 277, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "baseline_sha256": "7255037cd5570586244e8bab63c1778e1b975fd73094153f0f065ca760efc46a",
+      "receipt_sha256": "13fa8c04d42326001b51554257c50df781c8d8299dfe5184251c3d92db8012f1",
+      "windows": [
+        [1, 277, 277, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 278, 278, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 278, 278, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 278, 278, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "baseline_sha256": "9804fc33fa9428edb611f1b3b62b79ee07fb0b8a67da859dc6a522229889cc7d",
+      "receipt_sha256": "5685eceaa1f63900af276d7936435573a4962295f2631f6e324754f80f396c1b",
+      "windows": [
+        [1, 280, 280, 9619384, 9619384, 1536, 1536, 0, 0, 0, 0, 262144, 4, 121, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 190, 190, 630583, 630583, 575, 575, 0, 0, 0, 0, 131072, 2, 1, 121, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 279, 279, 9037201, 9037201, 1511, 1511, 0, 0, 0, 0, 131072, 2, 121, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 189, 189, 310544, 310544, 554, 554, 0, 0, 0, 0, 0, 0, 1, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "baseline_sha256": "3f8010c8ac71f1383eff35dea1430a4395ab5805d08f81d550e0b36af80c7e2b",
+      "receipt_sha256": "ef4098700ea6c0737f4fc19440d5b9c66dce2c0ade4b6609f52a96df228875e7",
+      "windows": [
+        [1, 277, 277, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 190, 190, 310544, 310544, 554, 554, 0, 0, 0, 0, 0, 0, 1, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 278, 278, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 189, 189, 310544, 310544, 554, 554, 0, 0, 0, 0, 0, 0, 1, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "baseline_sha256": "62b50b88ad3370268b4ea5988f3d260d247b595b074086c679e43c8ffd5e78dd",
+      "receipt_sha256": "dde431ed0b64d8f436c79e514d2eea193fa2fe777a840228828b31a38dd88e09",
+      "windows": [
+        [1, 277, 277, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 190, 190, 310544, 310544, 554, 554, 0, 0, 0, 0, 0, 0, 1, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 278, 278, 8717162, 8717162, 1490, 1490, 0, 0, 0, 0, 0, 0, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 189, 189, 310544, 310544, 554, 554, 0, 0, 0, 0, 0, 0, 1, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "baseline_sha256": "50d430bf258a933603209fa4687116b7d94165e0888f9c0903991e668e1137ed",
+      "receipt_sha256": "0170aee1fabf84f239b1bcc204baaa0a793849fbbe571cfdf128e1ad66cbdec5",
+      "windows": [
+        [1, 1794, 1544, 12327804, 11191164, 5743, 4633, 608, 41, 3598, 4165, 2044177, 59, 144, 111, 0, 2, 9, 1183832, 22616, 24576, 24, 2, 2, 4165, 776, 776, 41, 567, 0, 0, 0],
+        [2, 1193, 935, 1632036, 454436, 1954, 804, 619, 41, 2053, 2631, 0, 0, 7, 117, 0, 0, 0, 1224792, 47192, 0, 0, 0, 0, 2631, 776, 776, 41, 578, 0, 0, 0],
+        [3, 1195, 935, 1646372, 456484, 1968, 806, 624, 41, 2048, 2631, 0, 0, 7, 117, 0, 0, 0, 1239128, 49240, 0, 0, 0, 0, 2631, 776, 776, 41, 583, 0, 0, 0],
+        [4, 1200, 935, 1652450, 456418, 1974, 806, 629, 41, 2043, 2631, 0, 0, 7, 117, 0, 0, 0, 1245272, 49240, 0, 0, 0, 0, 2631, 776, 776, 41, 588, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "baseline_sha256": "7522295df7d0ce434466f6602772387414ed651fc9021e54c15ee2d9d7d367ff",
+      "receipt_sha256": "eefedd728e72975b11c19a29b3731d1e05325000850de7fc105b61a5effda19b",
+      "windows": [
+        [1, 1712, 1543, 12087012, 11294436, 5492, 4718, 433, 41, 3773, 4165, 2007633, 56, 144, 111, 0, 2, 9, 825432, 22616, 10240, 10, 1, 1, 4165, 512, 512, 41, 392, 0, 0, 0],
+        [2, 1045, 935, 939812, 438052, 1278, 788, 290, 41, 2382, 2631, 0, 0, 7, 117, 0, 0, 0, 532568, 30808, 0, 0, 0, 0, 2631, 512, 512, 41, 249, 0, 0, 0],
+        [3, 1047, 935, 950052, 438052, 1288, 788, 294, 41, 2378, 2631, 0, 0, 7, 117, 0, 0, 0, 542808, 30808, 0, 0, 0, 0, 2631, 512, 512, 41, 253, 0, 0, 0],
+        [4, 1047, 935, 949986, 437986, 1288, 788, 294, 41, 2378, 2631, 0, 0, 7, 117, 0, 0, 0, 542808, 30808, 0, 0, 0, 0, 2631, 512, 512, 41, 253, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "baseline_sha256": "a0ecc591944dbb816cb9db15819b451bcb58df14ade5557d6301eaae1ab10f75",
+      "receipt_sha256": "6d1faaa9fd4b5969f648c5e034527b5f9fa5c843a728d25e8749c68fe3779d74",
+      "windows": [
+        [1, 1712, 1543, 12087012, 11294436, 5492, 4718, 433, 41, 3773, 4165, 2007633, 56, 144, 111, 0, 2, 9, 825432, 22616, 10240, 10, 1, 1, 4165, 512, 512, 41, 392, 0, 0, 0],
+        [2, 1045, 935, 939812, 438052, 1278, 788, 290, 41, 2382, 2631, 0, 0, 7, 117, 0, 0, 0, 532568, 30808, 0, 0, 0, 0, 2631, 512, 512, 41, 249, 0, 0, 0],
+        [3, 1047, 935, 950052, 438052, 1288, 788, 294, 41, 2378, 2631, 0, 0, 7, 117, 0, 0, 0, 542808, 30808, 0, 0, 0, 0, 2631, 512, 512, 41, 253, 0, 0, 0],
+        [4, 1047, 935, 949986, 437986, 1288, 788, 294, 41, 2378, 2631, 0, 0, 7, 117, 0, 0, 0, 542808, 30808, 0, 0, 0, 0, 2631, 512, 512, 41, 253, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "baseline_sha256": "884a6db727e8ace3605cd22dd18e81c809196956468e5d78090b7b5481e068f8",
+      "receipt_sha256": "2dce77e7a47bba17b28e8cc62407173344c7345748c95143bfac77744eea1af7",
+      "windows": [
+        [1, 1794, 1544, 12327804, 11191164, 5743, 4633, 608, 41, 3598, 4165, 2044177, 59, 144, 111, 0, 2, 9, 1183832, 22616, 24576, 24, 2, 2, 4165, 776, 776, 41, 567, 0, 0, 0],
+        [2, 1743, 1352, 9346377, 7568713, 4877, 3141, 919, 41, 3131, 4009, 0, 1, 123, 54, 1, 0, 0, 1839192, 47192, 14336, 14, 1, 1, 4009, 776, 776, 41, 878, 0, 0, 0],
+        [3, 1744, 1352, 9352521, 7568713, 4883, 3141, 922, 41, 3128, 4009, 0, 1, 123, 54, 1, 0, 0, 1845336, 47192, 14336, 14, 1, 1, 4009, 776, 776, 41, 881, 0, 0, 0],
+        [4, 1745, 1352, 9354569, 7568713, 4885, 3141, 923, 41, 3127, 4009, 0, 1, 123, 54, 1, 0, 0, 1847384, 47192, 14336, 14, 1, 1, 4009, 776, 776, 41, 882, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "baseline_sha256": "62f109eeaeeef5fb136c7c47e4030a32310348ed6c99f6717ba0cd1c308559ef",
+      "receipt_sha256": "4fab476ca2c1a5fb5e1db22f8fe12ed5305fe8a65ac19c59971fcf6ff508352c",
+      "windows": [
+        [1, 225, 225, 9587678, 9587678, 3618, 3618, 0, 0, 0, 0, 1253361, 45, 132, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 262, 262, 7377539, 7377539, 2747, 2747, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 262, 262, 7377539, 7377539, 2747, 2747, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 262, 262, 7377539, 7377539, 2747, 2747, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "baseline_sha256": "e12046387c1674fe480afb7320d9c5bd335ffcae2d645ea7b66fbb707d6f4cc5",
+      "receipt_sha256": "95750fa50df42c0cc569467fce62114ecaef826db78d37b11a3ca39de736f4fc",
+      "windows": [
+        [1, 225, 225, 9587678, 9587678, 3618, 3618, 0, 0, 0, 0, 1253361, 45, 132, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 263, 263, 7377539, 7377539, 2747, 2747, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 263, 263, 7377539, 7377539, 2747, 2747, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 263, 263, 7377539, 7377539, 2747, 2747, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "baseline_sha256": "20bcb318b65cd416ec3b4f72512abf7ff8988d279b90aa8c7dce2eb80a7fce7a",
+      "receipt_sha256": "fec98cdcd9232ef627eb986bcbaa6b5ac2798f39cdfe303876d344b0a9de36fa",
+      "windows": [
+        [1, 1794, 1544, 12327804, 11191164, 5743, 4633, 608, 41, 3598, 4165, 2044177, 59, 144, 111, 0, 2, 9, 1183832, 22616, 24576, 24, 2, 2, 4165, 776, 776, 41, 567, 0, 0, 0],
+        [2, 1193, 935, 1632036, 454436, 1954, 804, 619, 41, 2053, 2631, 0, 0, 7, 117, 0, 0, 0, 1224792, 47192, 0, 0, 0, 0, 2631, 776, 776, 41, 578, 0, 0, 0],
+        [3, 1744, 1352, 9352521, 7568713, 4883, 3141, 922, 41, 3128, 4009, 0, 1, 123, 54, 1, 0, 0, 1845336, 47192, 14336, 14, 1, 1, 4009, 776, 776, 41, 881, 0, 0, 0],
+        [4, 1199, 935, 1650402, 456418, 1972, 806, 628, 41, 2044, 2631, 0, 0, 7, 117, 0, 0, 0, 1243224, 49240, 0, 0, 0, 0, 2631, 776, 776, 41, 587, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "baseline_sha256": "eb39ca15dce7163fa7ea666f1c7c376f2b7fa0fbf720953a878d47ff12476ae6",
+      "receipt_sha256": "bff418d4d19603b1f64429670fbcb0264b60f30dda912942bd871738806d8fdb",
+      "windows": [
+        [1, 225, 225, 9587678, 9587678, 3618, 3618, 0, 0, 0, 0, 1253361, 45, 132, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 248, 248, 510143, 510143, 769, 769, 0, 0, 0, 0, 0, 0, 13, 111, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 263, 263, 7377539, 7377539, 2747, 2747, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 247, 247, 407178, 407178, 727, 727, 0, 0, 0, 0, 0, 0, 7, 117, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "baseline_sha256": "2181344e4a6f0152be29c04836814b11649f3ec1c07f12d45ee65407e0fb9d4c",
+      "receipt_sha256": "0debee3698ac9864eb2cfc6b22d0b4aeeac570b13d1eae7f2a7c672ace9bc88e",
+      "windows": [
+        [1, 225, 225, 9587678, 9587678, 3618, 3618, 0, 0, 0, 0, 1253361, 45, 132, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 248, 248, 510143, 510143, 769, 769, 0, 0, 0, 0, 0, 0, 13, 111, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 263, 263, 7377539, 7377539, 2747, 2747, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 247, 247, 407178, 407178, 727, 727, 0, 0, 0, 0, 0, 0, 7, 117, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "baseline_sha256": "a510ee16a461926807251f5634db10ca2a28a7c9025bcf59afc320c530cb648f",
+      "receipt_sha256": "82d991574c7082f817180b2a6faa36e5d4d43e61335791a202b79b84c279379c",
+      "windows": [
+        [1, 2054, 1878, 12445942, 11624694, 3687, 2885, 472, 65, 4205, 4612, 1139138, 14, 126, 121, 0, 1, 1, 872824, 41336, 10240, 10, 1, 1, 4612, 512, 512, 65, 407, 0, 0, 0],
+        [2, 1207, 1091, 1166680, 634200, 1279, 759, 329, 65, 2814, 3078, 0, 0, 3, 121, 0, 0, 0, 579960, 47480, 0, 0, 0, 0, 3078, 512, 512, 65, 264, 0, 0, 0],
+        [3, 1209, 1091, 1176920, 634200, 1289, 759, 332, 65, 2811, 3078, 0, 0, 3, 121, 0, 0, 0, 590200, 47480, 0, 0, 0, 0, 3078, 512, 512, 65, 267, 0, 0, 0],
+        [4, 1209, 1091, 1176769, 634049, 1289, 759, 333, 65, 2810, 3078, 0, 0, 3, 121, 0, 0, 0, 590200, 47480, 0, 0, 0, 0, 3078, 512, 512, 65, 268, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "baseline_sha256": "7be7ab6ac78c290ce997e94427ddf267def8321498ea4b86f3f148a585619e25",
+      "receipt_sha256": "5dc283b2445e75d2d76401127d4f411049edbf351b2c0f74f581d2f4f367b256",
+      "windows": [
+        [1, 2054, 1876, 12446006, 11624758, 3687, 2885, 472, 65, 4205, 4612, 1139202, 14, 126, 121, 0, 1, 1, 872824, 41336, 10240, 10, 1, 1, 4612, 512, 512, 65, 407, 0, 0, 0],
+        [2, 1207, 1091, 1166680, 634200, 1279, 759, 329, 65, 2814, 3078, 0, 0, 3, 121, 0, 0, 0, 579960, 47480, 0, 0, 0, 0, 3078, 512, 512, 65, 264, 0, 0, 0],
+        [3, 1209, 1091, 1176920, 634200, 1289, 759, 332, 65, 2811, 3078, 0, 0, 3, 121, 0, 0, 0, 590200, 47480, 0, 0, 0, 0, 3078, 512, 512, 65, 267, 0, 0, 0],
+        [4, 1209, 1091, 1176769, 634049, 1289, 759, 333, 65, 2810, 3078, 0, 0, 3, 121, 0, 0, 0, 590200, 47480, 0, 0, 0, 0, 3078, 512, 512, 65, 268, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "baseline_sha256": "c94463a8976872c162ff5d6c8a79d5e87fcc1f4bcd04ec1285b5378dca817541",
+      "receipt_sha256": "549324055e9bfa1c980458b73081526d4333727aad6419d31440c4e14ae30517",
+      "windows": [
+        [1, 2054, 1876, 12446006, 11624758, 3687, 2885, 472, 65, 4205, 4612, 1139202, 14, 126, 121, 0, 1, 1, 872824, 41336, 10240, 10, 1, 1, 4612, 512, 512, 65, 407, 0, 0, 0],
+        [2, 1207, 1091, 1166680, 634200, 1279, 759, 329, 65, 2814, 3078, 0, 0, 3, 121, 0, 0, 0, 579960, 47480, 0, 0, 0, 0, 3078, 512, 512, 65, 264, 0, 0, 0],
+        [3, 1209, 1091, 1176920, 634200, 1289, 759, 332, 65, 2811, 3078, 0, 0, 3, 121, 0, 0, 0, 590200, 47480, 0, 0, 0, 0, 3078, 512, 512, 65, 267, 0, 0, 0],
+        [4, 1209, 1091, 1176769, 634049, 1289, 759, 333, 65, 2810, 3078, 0, 0, 3, 121, 0, 0, 0, 590200, 47480, 0, 0, 0, 0, 3078, 512, 512, 65, 268, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "baseline_sha256": "36106d515ae84ae3adafa3ac52497a18e39b1ffeb8afd3fcce692e6d68ecb08d",
+      "receipt_sha256": "5786727a5bdadbcea97e13d84f7ac1415d66bee54694e979ce0db1672d8e421d",
+      "windows": [
+        [1, 2054, 1876, 12445942, 11624694, 3687, 2885, 472, 65, 4205, 4612, 1139138, 14, 126, 121, 0, 1, 1, 872824, 41336, 10240, 10, 1, 1, 4612, 512, 512, 65, 407, 0, 0, 0],
+        [2, 1835, 1657, 11133730, 10312482, 3146, 2344, 472, 65, 4205, 4612, 0, 1, 123, 60, 1, 0, 0, 872824, 41336, 10240, 10, 1, 1, 4612, 512, 512, 65, 407, 0, 0, 0],
+        [3, 1835, 1657, 11133730, 10312482, 3146, 2344, 472, 65, 4205, 4612, 0, 1, 123, 60, 1, 0, 0, 872824, 41336, 10240, 10, 1, 1, 4612, 512, 512, 65, 407, 0, 0, 0],
+        [4, 1835, 1657, 11133730, 10312482, 3146, 2344, 472, 65, 4205, 4612, 0, 1, 123, 60, 1, 0, 0, 872824, 41336, 10240, 10, 1, 1, 4612, 512, 512, 65, 407, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "baseline_sha256": "3d90d9f19b2a8e7d988cf9677fd1144494dcdc100281f4bb2eda84c6b631971d",
+      "receipt_sha256": "26254b3b42413cfe12e3f9e3e812ac6065cd84fadc3686e7d2ea88b563000757",
+      "windows": [
+        [1, 406, 406, 10573451, 10573451, 2133, 2133, 0, 0, 0, 0, 229506, 5, 124, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 393, 393, 10126789, 10126789, 1973, 1973, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 393, 393, 10126789, 10126789, 1973, 1973, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 393, 393, 10126789, 10126789, 1973, 1973, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "baseline_sha256": "fee95d30fa0bca2cbb357d808933a60985d2729ad182c02b0c25f17d9f22bb02",
+      "receipt_sha256": "3289b1c97415e42fb9f1f9caa17ab9beba5d11a3281bf8f83316f91e508419c0",
+      "windows": [
+        [1, 407, 406, 10573451, 10573451, 2133, 2133, 0, 0, 0, 0, 229506, 5, 124, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 394, 394, 10126789, 10126789, 1973, 1973, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 394, 394, 10126789, 10126789, 1973, 1973, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 394, 394, 10126789, 10126789, 1973, 1973, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "baseline_sha256": "f68dfb21769a5a2994aa33c8fbf2272f392b7404c4d69ca823f5dc27b163ca40",
+      "receipt_sha256": "57ccad1e360f0b1125eafd715f0c0dc72221435215634c4741a8aff7768760d0",
+      "windows": [
+        [1, 2054, 1876, 12445942, 11624694, 3687, 2885, 472, 65, 4205, 4612, 1139138, 14, 126, 121, 0, 1, 1, 872824, 41336, 10240, 10, 1, 1, 4612, 512, 512, 65, 407, 0, 0, 0],
+        [2, 1207, 1091, 1166680, 634200, 1279, 759, 329, 65, 2814, 3078, 0, 0, 3, 121, 0, 0, 0, 579960, 47480, 0, 0, 0, 0, 3078, 512, 512, 65, 264, 0, 0, 0],
+        [3, 1835, 1657, 11133730, 10312482, 3146, 2344, 472, 65, 4205, 4612, 0, 1, 123, 60, 1, 0, 0, 872824, 41336, 10240, 10, 1, 1, 4612, 512, 512, 65, 407, 0, 0, 0],
+        [4, 1209, 1091, 1176769, 634049, 1289, 759, 333, 65, 2810, 3078, 0, 0, 3, 121, 0, 0, 0, 590200, 47480, 0, 0, 0, 0, 3078, 512, 512, 65, 268, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "baseline_sha256": "11c84a74dbd49beb34031fcac0a0e2816767dec241269065ef730bc50a3ad65f",
+      "receipt_sha256": "b2e18cfc1ca0cd7d63fa658c2ef77ae152ccdc83966a53fc69d52eddb4ec3eca",
+      "windows": [
+        [1, 406, 406, 10573451, 10573451, 2133, 2133, 0, 0, 0, 0, 229506, 5, 124, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 275, 275, 586720, 586720, 664, 664, 0, 0, 0, 0, 0, 0, 3, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 394, 394, 10126789, 10126789, 1973, 1973, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 274, 274, 586569, 586569, 664, 664, 0, 0, 0, 0, 0, 0, 3, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "baseline_sha256": "ed14c5190109148532580ce1e382313d5d7c544d5b52505cc0843f1ea9838bea",
+      "receipt_sha256": "f6ed886f229f7e186146c7e6635c198adde2e09baac8ad93e64b563d31048099",
+      "windows": [
+        [1, 406, 406, 10573451, 10573451, 2133, 2133, 0, 0, 0, 0, 229506, 5, 124, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 275, 275, 586720, 586720, 664, 664, 0, 0, 0, 0, 0, 0, 3, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 394, 394, 10126789, 10126789, 1973, 1973, 0, 0, 0, 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 274, 274, 586569, 586569, 664, 664, 0, 0, 0, 0, 0, 0, 3, 121, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    }
+  ],
+  "repeated_evaluator_sha256": "4be3ff7bdaab86830ab3d97459658f182666990b7a70530055d7a2edff6d105f",
+  "positive_and_lifecycle_controls": {
+    "checks": 553,
+    "log_sha256": "000fb88afe2ac895062daa2d1bf354d52ecc04418abe9bd28b8425d727dc0e0b",
+    "rows": [
+      {
+        "scenario": 0,
+        "intervening_extents": 8,
+        "lookups": 21,
+        "returned_representatives": 21,
+        "nominations": 1,
+        "groups": 1,
+        "catalog_bytes": 159744,
+        "complete_before": 2019328,
+        "complete_after": 1896448,
+        "byte_exact": "true",
+        "census_steps": 1,
+        "censuses_ready": 1,
+        "census_misses": 117,
+        "pressure": 0,
+        "tight": 0,
+        "small_cap": 0
+      },
+      {
+        "scenario": 1,
+        "intervening_extents": 8,
+        "lookups": 5,
+        "returned_representatives": 5,
+        "nominations": 0,
+        "groups": 0,
+        "catalog_bytes": 155648,
+        "complete_before": 2015232,
+        "complete_after": 2015232,
+        "byte_exact": "true",
+        "census_steps": 1,
+        "censuses_ready": 1,
+        "census_misses": 94,
+        "pressure": 0,
+        "tight": 0,
+        "small_cap": 0
+      },
+      {
+        "scenario": 2,
+        "intervening_extents": 8,
+        "lookups": 11,
+        "returned_representatives": 11,
+        "nominations": 1,
+        "groups": 0,
+        "catalog_bytes": 159744,
+        "complete_before": 2019328,
+        "complete_after": 2019328,
+        "byte_exact": "true",
+        "census_steps": 1,
+        "censuses_ready": 1,
+        "census_misses": 131,
+        "pressure": 0,
+        "tight": 0,
+        "small_cap": 0
+      },
+      {
+        "scenario": 0,
+        "intervening_extents": 8,
+        "lookups": 22,
+        "returned_representatives": 22,
+        "nominations": 1,
+        "groups": 1,
+        "catalog_bytes": 159744,
+        "complete_before": 2019328,
+        "complete_after": 1896448,
+        "byte_exact": "true",
+        "census_steps": 2,
+        "censuses_ready": 2,
+        "census_misses": 117,
+        "pressure": 1,
+        "tight": 0,
+        "small_cap": 0
+      },
+      {
+        "scenario": 0,
+        "intervening_extents": 8,
+        "lookups": 21,
+        "returned_representatives": 21,
+        "nominations": 1,
+        "groups": 1,
+        "catalog_bytes": 159744,
+        "complete_before": 2019328,
+        "complete_after": 1896448,
+        "byte_exact": "true",
+        "census_steps": 0,
+        "censuses_ready": 0,
+        "census_misses": 0,
+        "pressure": 0,
+        "tight": 1,
+        "small_cap": 0
+      },
+      {
+        "scenario": 0,
+        "intervening_extents": 8,
+        "lookups": 21,
+        "returned_representatives": 21,
+        "nominations": 1,
+        "groups": 1,
+        "catalog_bytes": 159744,
+        "complete_before": 2019328,
+        "complete_after": 1896448,
+        "byte_exact": "true",
+        "census_steps": 0,
+        "censuses_ready": 0,
+        "census_misses": 0,
+        "pressure": 0,
+        "tight": 0,
+        "small_cap": 1
+      }
+    ],
+    "oversized_policy_rejected": true,
+    "continued_foreground_busy_no_construction": true,
+    "pressure_discard_and_rebuild": true,
+    "cancel_and_destructor_release": true
+  },
+  "initial_attempt": {
+    "sha256": "eab08975a8264fde6f6eee607e10faf9a67a0e81e6eddb5b0826ce793255ac16",
+    "finding": "Original exact 33-extent memory grant refused extra census allocation. Preserve this as tight fallback; admitted positive controls gain a separate 16 KiB of memory allowance while preserving the ordinary group grant at that observation. Added explicit small cap and invalid cap cases."
+  },
+  "default_controls": {
+    "arms": 6,
+    "exact_receipt_windows": 24,
+    "independent_selections": 30,
+    "rows": [
+      {
+        "arm": "postgres-4096-1-deferred.log",
+        "receipt_sha256": "2f14df5734af721c1621ee5e80c9d4d0a974b3a723042258a6e8f0656b786957",
+        "baseline_sha256": "ac8f906a7cb7606b823d6e143d0ec1bd950e8568d29e05bd3fa27e25e16c204c",
+        "pacing_turn_drift": []
+      },
+      {
+        "arm": "postgres-4096-1-eager.log",
+        "receipt_sha256": "6be37f824578c7f71206acb96737e93b7889091133f24180e1a981975a469ffd",
+        "baseline_sha256": "bb651c18d8a8cb2684a983f198db1d1a36aac82916813c4e5efbeb26f02374d6",
+        "pacing_turn_drift": []
+      },
+      {
+        "arm": "postgres-4096-1-scrub.log",
+        "receipt_sha256": "e22fc20c0a8d3e01fca495d1522a5929bc21fd81edb291693718bd662cf89829",
+        "baseline_sha256": "7cf511e34d4a12b57b1b80126c1ebdec092e6058a9ba7abb4785b198cb2cc385",
+        "pacing_turn_drift": []
+      },
+      {
+        "arm": "sqlite-65536-1-deferred.log",
+        "receipt_sha256": "3d90d9f19b2a8e7d988cf9677fd1144494dcdc100281f4bb2eda84c6b631971d",
+        "baseline_sha256": "48fbd71265b0b1d85d9fdab017cbf324c7ff0fcdda3ef1857d6656495035a30b",
+        "pacing_turn_drift": []
+      },
+      {
+        "arm": "sqlite-65536-1-eager.log",
+        "receipt_sha256": "5c4338f700befe5a6fdc4a067732120c39e1025aa841fea39002fb10e7d70db4",
+        "baseline_sha256": "4a9bc8335b2590115329d3e781c65b3487ed3b0712e6b10b0074f3b8d164a445",
+        "pacing_turn_drift": [
+          {
+            "window": 1,
+            "turn_delta": 2
+          }
+        ]
+      },
+      {
+        "arm": "sqlite-65536-1-scrub.log",
+        "receipt_sha256": "64ecb4dec6c1407d0ac8d5d7db5b63341fef6f91dadbb8cddf460b5cb4bef016",
+        "baseline_sha256": "3c98dedc3faec527b1301bee4d0cdfb19ac8d2c445d236a37c1c7d33b9baacf7",
+        "pacing_turn_drift": []
+      }
+    ]
+  },
+  "local_tests": {
+    "selected_regressions": {
+      "codecs": {
+        "group_regressions": 14,
+        "paged_regressions": 2,
+        "log_sha256": "a66fe7821dd9d8e3d7e24b474ec1a16d48674ac141faed3495e84e69d23faf43"
+      },
+      "raw": {
+        "group_regressions": 14,
+        "paged_regressions": 2,
+        "log_sha256": "d0dd232ecd51cef4521661a718bdc0e328908feaa206a514fef1369ca6f3ee7d"
+      },
+      "sanitizers-exact": {
+        "group_regressions": 14,
+        "paged_regressions": 2,
+        "log_sha256": "88e9afaa00cd37246b29a4f9310e2406bb36a4dfc79da7aee4eb779d6abc7bee"
+      }
+    },
+    "evaluator_tests": 15,
+    "windows_cross_syntax_translation_units": 4
+  },
+  "next": "Public held-out source distributions and real late positive nominations, plus multi-step controller pressure. Compare one-step short-catalog grant or demand-funded construction before any default. Keep release gates unchanged.",
+  "release_qualified": false
+}
