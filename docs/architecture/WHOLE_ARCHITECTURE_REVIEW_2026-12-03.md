@@ -781,6 +781,43 @@ ingestion across multiple ordinary sample windows before
 considering bounded cross-window ordinal evidence.
 [Exact output-funded cache evidence](../evidence/cloud-batch-base-reuse-2026-12-05.json)
 
+The fixed 32-profile actual scale matrix proves where discovery
+loses size. In the 128-file stride8 training family corpus,
+contiguous ordinal selection holds 127 members and 33 bases at
+both units. Spread order holds 124/62 at 4 KiB and 64/32 at
+64 KiB; the identical file set loses 4,161,536 and 7,995,392
+bytes of ordinal policy saving. The 256-file crossed holdout
+has 254 members/65 bases when contiguous, but zero groups
+when spread, losing 15,572,992 and 15,597,568. Across the four
+related matched cases, 43,327,488 bytes of eligible protected
+saving are left on the table. All independent and unrelated
+controls preserve their selected results and provider work.
+The explicit 512 MiB fixture cap avoids the earlier checked
+legacy 64 MiB append refusal; do not conflate capacity with
+discovery. No mounted default changes.
+[Exact scale study](../evidence/cloud-numeric-scale-2026-12-05.json)
+
+Develop an opt-in cross-window ordinal index only after this
+measured result. Retain bound observations exclusively for
+existing ordinary live representatives, not an unbounded
+second catalog. Charge additional observations/postings within
+unused CPU allowance after the existing current-window and
+census grants. At window settlement transfer only matching
+object/revision/content observations; prefer exact bases under
+deterministic eviction, compute new reference signatures only
+from already-read verified payloads. Combine with current
+observations, require a current eligible member, and allow
+additional historical standalone members only in this ordinal
+proposal: the existing checked preparation revalidates
+every bound object/generation and decoded payload before
+publication. This is necessary when a two-member group ties at
+64 KiB but a larger family saves allocation. Clear on grant
+shrink, foreground mutation/reset, completed scan and outer
+owner pressure; no persisted keys, new format or changed
+ordinary/default route. Reconcile old full profiles and a new
+independent spread holdout before any adoption.
+
+
 
 
 The next owner boundary now has a narrow idempotent optional

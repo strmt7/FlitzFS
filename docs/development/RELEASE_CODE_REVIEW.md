@@ -1924,6 +1924,11 @@ for the full product criteria.
 
 | [Corrected direct SDK pressure reopen](../../tests/test_winfsp_controller.cpp) | `a64fec4dd8401d18d594b1ed0ea899918f29fd8b` | 1–6,879 | Encode ordinary FILE_OPEN disposition for the two direct callback contexts, not the staged supersede path; preserve exact outer retirement pressure and add failure diagnostics. Portable adapter-state preflight passes; exact hosted pending. |
 
+| [Actual scan-window collective size profile](../../tests/profile_numeric_scale.cpp) | `d9127d08d15e350a350df8814f8ec8d02724ef54` | 1–198 | Independent canonical family/order inputs, explicit 512MiB fixture, actual mirrored compact source and selected image, exact retained/readback, bounded controller and no idle provider work. |
+| [Bounded numerical scale seed](../../CMakeLists.txt) | `0a5d16df3556384c65eba92dc8c42d675816dde2` | 1–1,588 | Compile independent profiling target; finite 4-family pinned-codec seed with explicit raw skip. |
+| [Matched scale receipt evaluator](../../tools/dev/evaluate_numeric_scale.py) | `ef5592314d33139d506befa6df9bc050e8c12216` | 1–104 | Exact scope/digest, physical geometry, grant/inventory, independent and negative-control parity, policy and ordering effects separated. |
+| [Scale evaluator controls](../../tools/dev/test_evaluate_numeric_scale.py) | `58955131e6d2ae239ada09db5caf769d57c73d39` | 1–58 | Exact paired and order effects, invalid scope/geometry/grant/authority and file-set/control refusal. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

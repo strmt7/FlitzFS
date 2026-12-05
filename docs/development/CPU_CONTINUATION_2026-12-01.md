@@ -1373,12 +1373,21 @@ Before enabling automatic retirement, implement these steps.
     23,439 calls with zero regressions. Ordinal interleaved batch
     traffic falls 106.81 MB to 12.01 MB. Direct and writer
     behavior, selected data and all unrelated controls are exact.
-    Next measure broader separated family windows with matched
-    same-file-set ingestion order before extending discovery,
-    and installed lifetime costs when owner hardware returns.
+    The matched same-file-set scale study now shows that
+    family separation loses 43,327,488 bytes of protected
+    savings: 128-file training spread creates extra bases or
+    loses members, and 256-file held-out spread finds zero
+    groups versus 254 members/65 bases when contiguous.
+    Implement a separate opt-in bounded ordinal representative
+    index across active scan windows, charged after existing
+    grants, using only exact revalidated live bindings and
+    already-read data. Preserve current/default results, test
+    pressure and stale updates, and freeze a second independent
+    spread holdout. Installed lifetime costs remain owner work.
     Keep the mounted ordinal default off and owner gates open.
     [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
     · [Exact batch reuse evidence](../evidence/cloud-batch-base-reuse-2026-12-05.json)
+    · [Scale study](../evidence/cloud-numeric-scale-2026-12-05.json)
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

@@ -1886,6 +1886,33 @@ do not count shortened EOF as cache funding. No ordering,
 mounted compression policy, format or durability change.
 [Exact batch reuse evidence](evidence/cloud-batch-base-reuse-2026-12-05.json)
 
+### Compare collective discovery across sample windows
+
+Run `flitzfs_numeric_scale_tests COHORT FAMILIES UNIT RELATION ORDER POLICY`.
+Use stride8 with 32 families for training and crossed with 64
+for held-out comparison; each family contains four unique full
+64 KiB files. Run both units, relations, clustered/spread
+ingestion and default/ordinal policy. The canonical path/data
+mapping and digest are fixed; only insertion order differs.
+The fixture uses explicit 512 MiB backing capacity: the initial
+legacy 64 MiB model correctly refused an append at a 106,496-byte
+shortfall, which would confound discovery. Retain those failed
+and completed initial receipts separately.
+
+For each fresh actual indexed image, compact the independent
+selection, settle the ordinary group controller without a
+persisted catalog, and independently compact and verify every
+selected and retained byte. Report complete compacted image
+plus selector, actual shared members/bases, maintenance
+provider bytes/calls/writes and optional grant. Run
+`python3 tools/dev/evaluate_numeric_scale.py LOG_DIRECTORY`
+using `COHORT-FAMILIES-UNIT-RELATION-ORDER-POLICY.log`.
+Require exact independent controls within each policy pair
+and unchanged unrelated selection/provider work. Compare
+order effects using the same input digest and group savings
+relative to each order's own independent baseline.
+[Exact scale evidence](evidence/cloud-numeric-scale-2026-12-05.json)
+
 ### Shed optional hints on the actual serialized owner boundary
 
 Run `bounded_native_indexed_optional_owner_shed` in raw, codec
