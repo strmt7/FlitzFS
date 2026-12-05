@@ -3,6 +3,7 @@
 #include "flitzfs/native_session.hpp"
 #include "flitzfs/native_volume_file.hpp"
 #include "dense_file_fixture.hpp"
+#include "dense_release_census_fixture.hpp"
 #include "dense_volume_backing.hpp"
 #include "native_corpus_fixture.hpp"
 #include "native_name_index.hpp"
@@ -484,7 +485,7 @@ struct ReopenTrace {
   std::optional<std::array<unsigned,8>> edit_pair_starts;
   std::vector<std::string_view> spread_files;
   bool sequenced=false,learning=false,report_locality=false,handle_ranges=false,floor_screen=false,pack_floor_screen=false;
-  bool automatic_pack_floor=false,hold_seal=false;
+  bool automatic_pack_floor=false,hold_seal=false,record_lifetimes=false;
 };
 
 ReopenTrace reopen_trace(std::string_view edits) {
@@ -557,6 +558,7 @@ void replay_lifetime(const NamedCorpusFixture& corpus,
     std::cout<<"lifetime_baseline file_bytes="<<backing->extent()<<" written_bytes="<<backing->bytes.write_bytes
         <<" fences="<<backing->bytes.flushes<<'\n';
   unsigned completed_writes=0;
+  DenseReleaseCensus census;
   const auto paired=trace.edit_pair_starts.has_value();
   std::array<unsigned,4> member_writes{};
   const auto member_seed_range=static_cast<unsigned>(trace.writes.size())*later_writes;
@@ -583,6 +585,8 @@ void replay_lifetime(const NamedCorpusFixture& corpus,
       const std::vector<EditedFile> previous(expected.begin(),expected.end());
       {
         const auto retained=session.snapshot();
+        if(trace.record_lifetimes)census.observe(ReleaseObservation::pin_open,cycle+1,completed_writes,
+            completed_writes*change_bytes,-1,*backing,&retained);
         const auto before_input=trace.report_locality?session.workload_info().committed_input_bytes:0;
         const Io before(*backing);
         if(writes) {
@@ -599,6 +603,8 @@ void replay_lifetime(const NamedCorpusFixture& corpus,
             const auto changed=data(change_bytes,153701+edit);
             require(session.write(*handle,change_offset,changed).bytes==changed.size(),"resumed write length");
             std::ranges::copy(changed,file.payload.begin()+change_offset);
+            if(trace.record_lifetimes)census.observe(ReleaseObservation::edit,cycle+1,completed_writes+trial+1,
+                (completed_writes+trial+1)*change_bytes,static_cast<int>(index),*backing);
           }
           for(const auto& handle:handles)if(handle) {
             session.cleanup(*handle,false);
@@ -622,11 +628,15 @@ void replay_lifetime(const NamedCorpusFixture& corpus,
         }
         check_exact(corpus,retained,previous,retired_prefix);
       }
+      if(trace.record_lifetimes)census.observe(ReleaseObservation::pin_release,cycle+1,completed_writes,
+          completed_writes*change_bytes,-1,*backing);
       const Io before_settlement(*backing);
       const auto resumed=settle(session,Mode::release_backing,identity,*backing);
       print_settlement(resumed,"resumed_settlement",before_settlement,*backing);
       require(resumed.phase_owned && !resumed.pinned &&
           !session.persistent_reclamation_pending(Mode::release_backing),"resumed writes did not settle");
+      if(trace.record_lifetimes)census.observe(ReleaseObservation::settled,cycle+1,completed_writes,
+          completed_writes*change_bytes,-1,*backing);
       if(trace.learning) {
         const Io before(*backing);
         bool settled=false;
@@ -1351,6 +1361,8 @@ int main(int argc,char** argv) {
       }
       return 0;
     }
+    const bool record_lifetimes=argc==13 && std::string_view(argv[12])=="record-lifetimes";
+    if(record_lifetimes)--argc;
     require(argc>=5 && argc<=12,
         "expected fixture, target, failure unit, arm, optional retired prefix, edit schedule, cycles and trace option");
     require(store_zstd_available(),"corpus profile requires pinned CPU codecs");
@@ -1411,6 +1423,11 @@ int main(int argc,char** argv) {
       trace.pack_floor_screen=option=="first-warm-pack-floor";
       trace.automatic_pack_floor=option=="first-warm-auto-pack-floor";
       trace.handle_ranges=trace.floor_screen || trace.pack_floor_screen || trace.automatic_pack_floor || option=="first-warm";
+    }
+    if(record_lifetimes) {
+      require(trace.edit_pair_starts && (arm=="independent" || arm=="grouped"),
+          "record lifetimes require ordinary paired edit traces");
+      trace.record_lifetimes=true;
     }
     run(NamedCorpusFixture(argv[1]),argv[2],unit=="4096"?4096:65536,arm,argc>=6?argv[5]:"",trace);
     return 0;

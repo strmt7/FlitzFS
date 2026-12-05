@@ -382,8 +382,11 @@ or the size comparison establishes its opportunity.
   partial-read hot outliers. The CPU-only additional member pool borrows
   only unused base-payload allowance, preserving the dedicated tile,
   base grant, exact metadata path and independent recovery authority.
-  Explicit routed reads remain unchanged. Next measure dependency-aware
-  effective release-volume placement before modifying the allocator.
+  Explicit routed reads remain unchanged. The actual effective release
+  trace and bounded shadow reject multiple open lifetime regions;
+  within-batch ordering still has holdout losses. Preserve the allocator
+  and compare fixed-budget foreground metadata admission next.
+  [Effective release placement](evidence/cloud-effective-release-placement-2026-12-05.json)
   [Partial member cache evidence](evidence/cloud-partial-member-cache-2026-12-05.json)
   [Selected read evidence](evidence/cloud-scale-selected-read-trace-2026-12-05.json)
   [Compatible portfolio evidence](evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·

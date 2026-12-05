@@ -64,8 +64,9 @@ stream model, not an installed FlitzFS comparison. Our adaptation is
 to classify by **effective release volume**: count subsequent acknowledged
 logical bytes until the final referencing member, checkpoint and pin
 release the record, rather than until the first file edit. Freeze actual
-write order and use a future-known release-volume oracle only as a
-diagnostic upper bound; compare online edit-recency and dependency-aware
+write order and use a future-known release-volume comparator only as a
+diagnostic (fixed bins and allocation constraints need not be optimal);
+compare online edit-recency and dependency-aware
 predictors at matched peak capacity, region count and read cost. Report
 provider copy bytes, not device-level write amplification.
 [Prepublication paper, Sections 1–3](https://www.usenix.org/system/files/conference/fast27/fast27spring_prepub-guo.pdf)
@@ -85,6 +86,15 @@ copy cost and actual file-length reduction. The FlitzFS experiment
 must independently account for both published recovery roots and
 actual retained readers. Neither paper establishes provider-specific
 durability, physical WAF or real Windows performance for FlitzFS.
+
+The actual 24 paired edit traces and 3,744 matched region arms now show
+that finite open-region pressure can outweigh lifetime classification.
+The single-stream model admits every arm; multiple streams fail 276
+admissions and increase aggregate copy bytes on successful arms.
+Within-batch ordering avoids extra open regions but has small gains
+and losses. This rejects a placement redesign at current scale, not
+the external papers' measured device or distributed-store results.
+[Exact release placement study](../evidence/cloud-effective-release-placement-2026-12-05.json)
 
 [PolarStore (FAST 2026)](https://www.usenix.org/conference/fast26/presentation/hu)
 reports a deployed database-specific combination of software and device

@@ -2450,6 +2450,36 @@ for order in clustered-pairs alternating-pairs; do
 done
 ```
 
+#### Observe effective protected-record release
+
+For the ordinary paired trace (no sealed route), append the
+`record-lifetimes` argument after the third peer. Run the same command
+without that suffix and compare the complete selected stdout.
+The diagnostic writes its checked observations to stderr, not the
+provider receipt. For example:
+
+```sh
+flitzfs_dense_rewrite_profile "$fixture" "$target" 4096 grouped '' \
+  8,8,8,8,0,0,0,0 8 clustered-pairs "$first_peer" "$second" "$second_peer" \
+  record-lifetimes > cmake-4096-clustered-pairs-grouped.stdout.log \
+  2> cmake-4096-clustered-pairs-grouped.census.log
+```
+
+Save the uninstrumented output using the same stem and
+`.baseline.log`. Repeat for independent/grouped, 4/64 KiB,
+clustered/alternating and the CMake, SQLite, combined Go/PostgreSQL
+cohorts. Then run
+`python3 tools/dev/evaluate_release_placement.py LOG_DIRECTORY`.
+The evaluator requires all 24 profiles, exact stdout, full pin/recovery
+dependency closure, 56 observations per trace, and accounts for left/right
+censoring. It replays 3,744 fixed-capacity region comparisons; a new
+publication must fund its records before crediting effective release
+from that publication. It never uses a census as allocator authority.
+The model excludes actual physical placement/read latency and device WAF.
+[Effective release placement evidence](evidence/cloud-effective-release-placement-2026-12-05.json)
+
+#### Compare the paired seal policies
+
 Each active epoch reports the edited-member bitmask alongside the existing
 committed-input and obsolete-byte counters. Compare the mirror and all
 nine seal positions at both failure units. During fitting, use observations

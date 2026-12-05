@@ -4306,5 +4306,64 @@
     "native_indexed_volume.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "native_session.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "test_native_indexed_volume.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "hosted_exact": {
+    "commit": "758c3f56cffd8938c9a8efa367efea79e1779f89",
+    "run": 47565929487,
+    "native_job": 145817541444,
+    "artifact": 15953425109,
+    "artifact_sha256": "1648e6841afb24b2c67c70e540482f22092b6db32e7e7dff034ed60467539011",
+    "lasttest_sha256": "82aadebc85831fee2c3c64c3b91450b413cb923f7779bb9495d7e54ae0f352e9",
+    "entries": 290,
+    "passed": 290,
+    "partial_control_rows": [
+      "indexed_partial_members unit=4096 batch_reuse=1 retained_reuse=1 output_bound=1 base_priority=1 tile_priority=1 base_recency=1 overwrite_exact=1 held_read_exact=1 truncate_exact=1 audit_reread=1",
+      "indexed_partial_members unit=65536 batch_reuse=1 retained_reuse=1 output_bound=1 base_priority=1 tile_priority=1 base_recency=1 overwrite_exact=1 held_read_exact=1 truncate_exact=1 audit_reread=1"
+    ],
+    "exact_selected_trace_profiles": {
+      "hosted-crossed_var-related.log": "485882ba681816ee01fe0eeffc1f9ca9083e1046f9c9a926b49efb3f032f74ae",
+      "hosted-crossed_dual-unrelated.log": "d16046fa0224002496487bec72cfd0181d2753e16d022e19ac61cbaa34120ac7"
+    },
+    "exact_rows_each": 14,
+    "job_observation": [
+      {
+        "id": 145817541444,
+        "name": "windows-native",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145817541643,
+        "name": "sanitizers",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 145817541645,
+        "name": "cpu (ubuntu-24.04, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145817541668,
+        "name": "cpu (windows-2025-vs2026, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145817541709,
+        "name": "cpu (ubuntu-24.04, ON)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145823303637,
+        "name": "windows-mount",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "other_push_workflows_passed": 13,
+    "owner_device_or_gpu_qualification": false
   }
 }

@@ -41,6 +41,7 @@ experiments changes the mounted compression default.
 [Qualified fine settlement](evidence/cloud-fine-delayed-settlement-2026-12-05.json) ·
 [Actual selected scale read costs](evidence/cloud-scale-selected-read-trace-2026-12-05.json) ·
 [Verified bounded partial-member cache](evidence/cloud-partial-member-cache-2026-12-05.json) ·
+[Effective release placement shadow](evidence/cloud-effective-release-placement-2026-12-05.json) ·
 [Detailed CPU continuation](development/CPU_CONTINUATION_2026-12-01.md)
 
 Do not close a stable release gate on RAM-model provider counters or

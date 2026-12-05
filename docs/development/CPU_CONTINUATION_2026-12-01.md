@@ -1443,8 +1443,17 @@ Before enabling automatic retirement, implement these steps.
     range bytes and 818,310 provider calls, without byte/call losses
     or changed admission and selected receipts. Coarse delayed policy
     still adds 28,608,793 range bytes while saving 41,363,563 admission
-    bytes; retain that tradeoff. Next measure effective release-volume
-    placement on the owned edit trace. No new format/default or installed lifetime claim.
+    bytes; retain that tradeoff. The 24 actual paired dense traces
+    now establish effective release-volume membership (1,344 events,
+    4,575 observed data records). A 3,744-arm fixed-capacity shadow
+    rejects multiple open placement streams: 276 admissions fail,
+    and successful multi-stream arms add 137.49 MB of copy bytes
+    versus one stream. In-batch ordering shows small held-out gains
+    with losses; do not change allocation policy. Next study the
+    four-leaf foreground metadata cache at identical grant/geometry,
+    preserving read-route, recovery and selected-byte invariants.
+    No new format/default or installed lifetime claim.
+    [Effective release placement](../evidence/cloud-effective-release-placement-2026-12-05.json)
     [Partial member cache evidence](../evidence/cloud-partial-member-cache-2026-12-05.json)
     Keep the mounted ordinal default off and owner gates open.
     [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)

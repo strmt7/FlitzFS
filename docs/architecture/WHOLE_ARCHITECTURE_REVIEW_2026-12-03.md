@@ -1028,11 +1028,16 @@ reuse differ. Preserve those costs, not just the overall savings,
 and do not promote a mounted default.
 [Partial member cache evidence](../evidence/cloud-partial-member-cache-2026-12-05.json)
 
-Then measure effective release-volume placement on the existing owned
-dense edit trace, including published roots, base dependencies and
-reader retirement. Compare actual write order, online predictors and
-future-known release oracle at matched peak capacity and read cost.
-Keep loader/codec capabilities fixed and no default promotion.
+The effective release-volume study below now compares actual
+published/pinned record lifetimes and capacity-matched region shadows.
+Do not add multiple open regions from size or lifetime correlation
+alone. Next qualify fixed-budget foreground metadata working-set
+admission using actual repeated, cyclic, interleaved and whole-range
+receipts. Preserve the existing checked branch/page association,
+four-leaf payload budget, routed-read and recovery semantics; compare
+FIFO with causal recency or two-touch admission before considering
+additional page capacity. Keep loader/codec capabilities fixed and
+no default promotion.
 [Actual scale read evidence](../evidence/cloud-scale-selected-read-trace-2026-12-05.json) ·
 [Qualified fine settlement and price retry](../evidence/cloud-fine-delayed-settlement-2026-12-05.json) ·
 [Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·
@@ -1238,6 +1243,42 @@ ranges under an explicit per-turn work budget before designing fixed bands.
 Price allocation directory work, verification, boundary padding and the
 physical position of the holes on the same operation trace.
 [Region width comparison](../evidence/cloud-dense-retirement-region-quotes-2026-12-04.json)
+
+#### Effective release-volume and finite region shadow
+
+Actual ordinary paired edit traces cover CMake and SQLite training
+and an independent combined Go/PostgreSQL holdout, both isolation units,
+independent/grouped images and clustered/alternating four-file pairs.
+The diagnostic clones the stable backing at each acknowledgement,
+pin acquisition/release and settlement; checks both outer selectors
+and both paged roots; verifies pinned ranges that leave the published
+set and exact group-base closure. All 24 complete non-diagnostic
+stdout receipts match, including provider counters, final/held bytes
+and independent reopening. Across 1,344 boundaries there are 4,575
+distinct observed data records, 652 left-censored and 628 right-censored.
+408 released records remained protected beyond their last selected
+observation, and pin-only records account for 83,179,946 protected
+byte-observations. This is observed virtual-record membership, not
+an actual physical SSD write or retirement stream.
+
+The bounded 256 KiB/1 MiB/4 MiB region shadow reserves one cleaning
+region and appends each acknowledged batch before crediting its
+newly removed records. At equal capacity (adjacent observed
+live-union peak plus explicit slack), all 288 single-stream
+comparators admit. Of the 2,592 two/four/eight-stream arms, 276 fail
+admission; the 2,316 comparable successes add 137,491,276 copy bytes
+in aggregate. Even the fixed-bin future-known release comparator
+can lose under constrained region slack. It is not an optimal allocator.
+
+Keep one open region. Reordering only the descriptors within an
+observed batch by causal effective release predicts modest savings:
+131,552 bytes on training and 15,800 on holdout, but four arms lose.
+Closure ordering and future-known within-batch ordering also have
+regressions. No placement change is admitted. Revisit only if a
+larger independent held-out trace shows material benefit at equal
+space, read locality, metadata and interruption costs. The exact
+census and simulation are reproducible without GPU/device access.
+[Effective release placement evidence](../evidence/cloud-effective-release-placement-2026-12-05.json)
 
 The allocator prototype retired those windows and packed the tail on
 disposable RAM copies. All 18 cases reopened byte-exact. Compared with

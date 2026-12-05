@@ -2006,6 +2006,15 @@ for the full product criteria.
 | [Read-cache comparison](../../tools/dev/evaluate_partial_cache.py) | `48932f637bbe0772af938cd40f837c6e6241594c` | 1–85 | Exact non-read and logical/admission rows, unchanged direct controls, signed range provider deltas and inventory matching. |
 | [Receipt comparator tests](../../tools/dev/test_evaluate_partial_cache.py) | `3e3cd6732025a81c4eba1d80f0c8a10caa8c89c6` | 1–33 | Reject selection/admission/direct mismatch, retain losses. |
 
+### December 5 independently observed effective release placement
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Dense paired trace observation boundaries](../../tests/profile_dense_rewrite.cpp) | `3aa1a8eb9a124640c9d3b54ac3515377a2be531c` | 1–1,438 | Explicit ordinary paired trace suffix only; clone at actual pin/acknowledgement/release/settlement; existing provider and selected/retained receipts unchanged. |
+| [Checked release census fixture](../../tests/dense_release_census_fixture.hpp) | `3bfb00c7ebc16b572a475b3af8f99a5b86063b7f` | 1–196 | Full image/virtual record identity, independently checked roots/ranges and data role, actual reader generation binding and pinned byte proof, exact mirrored charges; read-only adapter and clone, no allocator authority. |
+| [Finite-region placement shadow](../../tools/dev/evaluate_release_placement.py) | `a7da0f62eb06556c65dfa41c96ea5aaa0db131d4` | 1–307 | Fixed 24-profile/56-event inventory, exact stdout, release/dependency closure and censoring, allocate before same-publication release, common capacity/reserved scratch, causal and explicitly future-known policies, all failures retained. |
+| [Placement shadow controls](../../tools/dev/test_evaluate_release_placement.py) | `3e5d2c1358bceebc434c8ff763b95feadd359670` | 1–62 | Fixed reserve and live copy, no early publication-release credit, missing dependency refusal and full identity parsing. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain
