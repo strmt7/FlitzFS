@@ -1753,6 +1753,9 @@ for the full product criteria.
 | [Dense reopen fault controls](../../tests/test_native_volume_file.cpp) | `25a3587d8c9fa75812fc69e7c64bd9c888fb4997` | 1–7,175 | Check all three healthy fences at both failure units. Recover selected data independently before checking the fresh repair's five flushes and exact peer bytes. |
 | [Paired edit locality replay](../../tests/profile_dense_rewrite.cpp) | `4ebdc1987c86b86ec1e559bb63bf5cce77ec6fc1` | 1–887 | Preserve each file's ordered mutations while varying pair reuse. Validate balanced active cycles and distinct targets, and retain exact selected and held CPU recovery. |
 
+| [Paired locality runner and evaluator](../../tools/dev/replay_seal_locality.py) | `ab1c39e596e5ec6ba459084e91ca6ee1797187df` | 1–345 | Verify input and executable binding and all exact-recovery arm comparisons. Fit only training observations, freeze before holdout, and retain metric deltas and raw log digests. |
+| [Paired locality regressions](../../tools/dev/test_replay_seal_locality.py) | `c131c8fe0dc6f9cf653d3116668a5de583f474b2` | 1–78 | Exercise causal decision inputs, overlap weighting, immutable bindings and malformed or incomplete trace rejection. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

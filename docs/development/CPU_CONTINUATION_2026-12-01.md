@@ -1271,6 +1271,13 @@ Before enabling automatic retirement, implement these steps.
     publication traffic and repair properties before changing the scheduler.
     The existing in-memory extent change history also needs an explicit
     restart rule before a cross-reopen signal can inform production advice.
+    The 160 exact training arms select a simple four-reopen, 64 KiB margin
+    rule for the non-locality candidate. The overlap-weighted rule is worse
+    on the primary training objective; all 64 KiB cases decline the seal.
+    Freeze both rules before the 80 held-out Go/PostgreSQL arms. Compare
+    read/write/fence costs and terminal EOF separately. Do not promote any
+    rule until the independently measured result and installed-client
+    service bound justify it.
     [Paired locality replay](../BENCHMARK_PROTOCOL.md#compare-paired-edit-locality-at-equal-input-and-final-contents)
 
 ### E06 · Protected representation and evolution

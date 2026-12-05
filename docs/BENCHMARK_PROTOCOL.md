@@ -1281,9 +1281,34 @@ nine seal positions at both failure units. During fitting, use observations
 available through the offered reopen. Freeze the rule on CMake and SQLite
 before scoring the combined Go and PostgreSQL fixture. Keep the eight
 sampled extents, terminal extent, backing writes, fences and seal peak as
-separate measurements. The first 20 CMake arms passed exact recovery and
-the two orders produced identical final file digests.
-[Paired replay design and pilot](evidence/cloud-paired-seal-locality-2026-12-05.json)
+separate measurements. The complete 160-arm training set passed exact
+recovery with matching final contents across each pair of orders. At the
+fixed score priority (sampled EOF regret, terminal EOF, then writes), the
+selected non-locality rule waits four completed reopens and requires at
+least 64 KiB of projected savings. It matches the offline minimum sampled
+EOF in training but not the terminal EOF. The fitted locality variant has
+196,608 more byte-samples of regret. The first-funded comparator increases
+sampled EOF by 1,835,008 byte-samples relative to never sealing. These are
+not timing measurements or a reason to enable automatic sealing.
+
+To reproduce the fixed training and held-out matrix (one worker), build the
+profile with pinned CPU codecs and use a new owned work directory:
+
+```sh
+python3 tools/dev/build_frozen_corpus.py cmake revision-cohorts "$fixtures/cmake.flstree"
+python3 tools/dev/build_frozen_corpus.py sqlite revision-cohorts "$fixtures/sqlite.flstree"
+python3 tools/dev/build_frozen_corpus.py go revision-cohorts "$fixtures/go-postgresql.flstree" --with-corpus postgresql
+python3 tools/dev/replay_seal_locality.py run training "$work" --profile "$profile" --fixtures "$fixtures"
+python3 tools/dev/replay_seal_locality.py evaluate training "$work"
+python3 tools/dev/replay_seal_locality.py run holdout "$work" --profile "$profile" --fixtures "$fixtures"
+python3 tools/dev/replay_seal_locality.py evaluate holdout "$work"
+```
+
+The tool binds the executable and fixture design, verifies exact recovery,
+refuses mismatched existing bindings and retains incomplete arm outputs.
+An exclusive training-policy receipt is required before executing holdout.
+Preserve the original logs and use a new work directory for changed inputs.
+[Design, training and frozen policy](evidence/cloud-paired-seal-locality-2026-12-05.json)
 
 ### Check quiet sealing against a later burst and a retained reader
 
