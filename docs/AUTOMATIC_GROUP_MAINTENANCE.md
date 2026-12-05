@@ -32,6 +32,12 @@ expires current-window hints on a refused grant, window
 retirement, reset or cancellation. It competes in the existing
 CPU candidate ranking, with a separately tracked temporary
 candidate order and unchanged exact native publication checks.
+A serialized outer owner may call
+`release_optional_discovery_hints()` under resource refusal. This
+discards current lane keys/order, census IDs and observed empty
+demand without cancelling already staged ordinary group work or
+retiring the checked persisted catalog. It is idempotent.
+[Outer-owner shed evidence](evidence/cloud-optional-owner-shed-2026-12-05.json)
 Keep the policy explicit until complete read/maintenance cost
 and owner qualification justify a default decision.
 

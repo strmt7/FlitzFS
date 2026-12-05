@@ -735,9 +735,20 @@ policy retains at most 16 measured samples in the observed
 memory refusal releases optional hints without provider work.
 [Exact controller and pressure evidence](../evidence/cloud-ordinal-controller-2026-12-05.json)
 
-Next handle optional hint retirement at the serialized Windows
-outer storage-admission boundary, where a reaper or compaction
-can take precedence over group admission. Then run matched
+The next owner boundary now has a narrow idempotent optional
+shed operation: invalidate lane observations/order and checked
+catalog ID allocation/demand, not ordinary staged work or the
+persisted catalog. The Windows storage admission calls it on a
+fresh invalid resource observation or memory below its transaction
+minimum, preserving earlier deferral precedence and refusing a
+replay without mutation. Core tests retain an active eight-member
+ordinary group and re-admit a partial demand-funded census after
+shed with exact bytes. The new driver-free SDK fixture creates
+and deletes 65 nonzero extents after retaining hints, forcing
+the storage reaper ahead of the group path; its portable
+preflights pass, exact hosted execution remains pending.
+[Outer optional owner evidence](../evidence/cloud-optional-owner-shed-2026-12-05.json)
+Then run matched
 CPU range-read traces on the actual new numerical groups (whole
 file, hot repeated ranges, cross-member reuse and interleaved
 cold bases), and compare lifetime/maintenance cost before any

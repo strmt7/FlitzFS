@@ -22,6 +22,21 @@ be required for ordinary file reads/writes. See [the Windows product contract](W
 
 ## Allocation and retained ownership
 
+A storage operation can take precedence over group discovery in
+the same serialized native owner (for example, detached-inode
+reaping). A fresh invalid resource observation or a grant below
+the indexed storage minimum sheds optional catalog census and
+ordinal lane discovery state before returning the existing
+deferral. The shed operation itself does not cancel ordinary group
+preparation, alter the selected catalog, or perform backing I/O. A replayed observation
+is refused without modifying the retained hints. The separate
+driver-free SDK test uses an actual bounded-quantum retirement
+backlog, verifies the high-memory foreground refusal and low
+replay, then verifies fresh memory/invalid refusal and independent
+selected recovery.
+[Optional owner pressure evidence](evidence/cloud-optional-owner-shed-2026-12-05.json)
+
+
 The helper and WinFsp controller composition now use the same
 [adaptive backing factory](WINDOWS_MEMORY_VOLUME_FACTORY.md). Backing lifetime,
 fresh admission and independent post-join inspection have a common contract.

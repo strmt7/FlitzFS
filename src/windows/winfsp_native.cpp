@@ -535,9 +535,15 @@ struct WinFspNativeWritable::Impl {
     const bool admitted_capture=observed.continued
         ?last_indexed_capture && observed.captured_ms==last_indexed_capture
         :observed.captured_ms>last_indexed_capture;
-    if(!resources || !admitted_capture)return {Deferral::observation,{}};
+    if(!resources || !admitted_capture) {
+      // The storage owner may take precedence before the group controller
+      // receives this new resource observation. Never act on a replay.
+      if(!resources && admitted_capture && groups)groups->release_optional_discovery_hints();
+      return {Deferral::observation,{}};
+    }
     last_indexed_capture=observed.captured_ms;
     const auto memory=resources->memory_allowance;
+    if(memory<indexed_transaction_scratch && groups)groups->release_optional_discovery_hints();
     if(observed.foreground_pending)return {Deferral::foreground,memory};
     if(resources->cpu_busy)return {Deferral::cpu,memory};
     return {memory<indexed_transaction_scratch?Deferral::memory:Deferral::none,memory};

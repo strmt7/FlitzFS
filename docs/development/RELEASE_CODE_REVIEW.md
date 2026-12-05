@@ -1903,6 +1903,13 @@ for the full product criteria.
 | [Matched ordinal receipt evaluator](../../tools/dev/evaluate_ordinal_controller.py) | `f69cd516937a0416dd0e16e49f8e3f562846a24c` | 1–121 | Reconcile actual complete protected arms, exact controls, measured grant and provider deltas; reject any collective size regression. |
 | [Ordinal controller receipt controls](../../tools/dev/test_evaluate_ordinal_controller.py) | `ec661abe1570d4313374f09ebba8965cc31c5e52` | 1–56 | Complete synthetic positive and independent/negative drift, grant and readback refusal controls. |
 
+| [Serialized optional hint shed API](../../include/flitzfs/native_maintenance.hpp) | `8beba69bcb6a63fdeed22b4025330103b978e9b3` | 1–153 | Idempotent narrow owner-side release, preserve active ordinary work; correct existing continuation comment to match bounded nonpublication behavior. |
+| [Core optional hint retirement](../../src/native_maintenance.cpp) | `76897f05a3f3a1e2fd0e845fe93b7b1e0b149487` | 1–2,054 | Share existing reset cleanup with API; release lane and census/demand allocations without changing persisted catalog or active ordinary trial. |
+| [Fresh outer storage resource refusal](../../src/windows/winfsp_native.cpp) | `6952000584a4b584b45ba027ba904898ac9cec28` | 1–2,335 | Refuse replay before any mutation, shed only optional hints on fresh invalid resource or low storage grant, retain deferral precedence. |
+| [Core owner shed and exact re-admission](../../tests/test_native_group_maintenance.cpp) | `8ee0294e8a0ef2beecec3b9946c79900ad8a466e` | 1–6,445 | Active ordinary group survives idempotent lane release, partial demand census release preserves provider/catalog and re-admits exact group. Existing regressions kept. |
+| [Actual SDK outer pressure fixture](../../tests/test_winfsp_controller.cpp) | `45d4c42d989afb29ab7ef3d32874279f965eda96` | 1–6,871 | Real 65-extent callback deletion creates storage reaper priority after hints retained; foreground/replay preserve, fresh low/invalid sheds; high recovery, independent file and owner cleanup checks. Exact hosted execution pending. |
+| [Separate owner pressure CTests](../../CMakeLists.txt) | `029d549929e26d1e702e46606706da29cb6ae2aa` | 1–1,581 | Register finite CPU core and separate Windows driver-free owner pressure cases; do not change previous matched callback mode. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

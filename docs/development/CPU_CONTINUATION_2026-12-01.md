@@ -1341,10 +1341,17 @@ Before enabling automatic retirement, implement these steps.
     default. Tight ordinary-admitted pressure sheds the extra
     hints, and resumed group work verifies every byte.
     [Actual ordinal controller evidence](../evidence/cloud-ordinal-controller-2026-12-05.json)
-    Next integrate optional hint release on an outer Windows
-    storage admission refusal, without cancelling ordinary
-    group work, then profile exact matched read traces and
-    lifetime costs of the selected groups.
+    The explicit optional owner shed now releases retained
+    census IDs/demand and ordinal hints without cancelling
+    active ordinary work or retiring the catalog. The Windows
+    outer storage admission applies it on fresh invalid
+    observation or memory refusal, not replay. The core
+    active-group/partial-census tests and identical portable
+    reaper preflights pass; the new actual SDK callback
+    pressure fixture awaits exact hosted execution.
+    [Outer owner shed evidence](../evidence/cloud-optional-owner-shed-2026-12-05.json)
+    Next profile exact matched read traces and lifetime costs
+    of the selected groups before any default promotion.
     Keep the mounted default off and owner-device gates open.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)

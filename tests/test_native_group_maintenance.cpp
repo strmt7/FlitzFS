@@ -1568,6 +1568,39 @@ void indexed_ordinal_lane_admission() {
       <<" published="<<finished.published_groups<<" retained=0 cpu_exact=1\n";
 }
 
+void indexed_ordinal_owner_shed() {
+  const StoreCompressionOptions encoding=store_zstd_available()?
+      StoreCompressionOptions{StoreCompressionMode::automatic,3,true}:StoreCompressionOptions{StoreCompressionMode::raw,1,false};
+  Fixture f(4096,0,true,encoding,NativeIndexedDataLayout::inline_small_files,
+      NativeVolumeHeadLayout::compact,PagedStoreBankLayout::compact);
+  const auto inputs=numeric_collective_inputs("quantized",true);
+  for(unsigned i=0;i<inputs.size();++i)put(*f.session,"owner-"+std::to_string(i),inputs[i]);
+  NativeMaintenancePolicy policy;policy.ordinal_lane_nominations=true;
+  NativeGroupMaintenance controller(*f.session,policy);
+  for(unsigned i=0;i<1000 && !controller.active_group();++i)
+    require(f.step(controller).phase!=Phase::failed,"could not stage ordinary group before optional owner shed");
+  const auto prior=controller.progress();
+  const auto members=controller.active_group_members();
+  require(members>=2 && prior.ordinal_lane_retained_samples && prior.ordinal_lane_granted_bytes,
+      "owner shed fixture lacks retained optional hints and active ordinary work");
+  const auto reads=f.image->read_calls,writes=f.image->calls;
+  controller.release_optional_discovery_hints();controller.release_optional_discovery_hints();
+  const auto shed=controller.progress();
+  require(controller.active_group_members()==members && shed.phase==prior.phase &&
+      shed.owned_payload_bytes==prior.owned_payload_bytes && shed.attempted_groups==prior.attempted_groups &&
+      shed.published_groups==prior.published_groups && !shed.ordinal_lane_retained_samples &&
+      !shed.ordinal_lane_granted_bytes && f.image->read_calls==reads && f.image->calls==writes,
+      "optional owner shed cancelled ordinary work or did provider I/O");
+  const auto done=f.finish(controller);
+  require(done.published_groups && !done.ordinal_lane_retained_samples,"ordinary group did not finish after owner shed");
+  const auto verified=NativeFilesystemSnapshot::open_image(f.image,{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes});
+  verified.verify_all();
+  for(unsigned i=0;i<inputs.size();++i)require(verified.read("owner-"+std::to_string(i),0,inputs[i].size())==inputs[i],
+      "owner shed changed selected input");
+  std::cout<<"ordinal_owner_shed active_members="<<members<<" published="<<done.published_groups
+      <<" retained=0 cpu_exact=1\n";
+}
+
 void profile_short_pack_family(bool regression=false) {
   if(!store_zstd_available())return;
   constexpr std::size_t members=6;
@@ -5149,9 +5182,10 @@ void indexed_catalog_sparse_range_reads(unsigned fingerprint_count=4096,
   }
 }
 enum class ModularCatalogCase {available,masked_only,stale};
-enum class CatalogCensusCase {disabled,admitted,pressure,multi_step_pressure,multi_step_demand,tight_grant,small_cap};
+enum class CatalogCensusCase {disabled,admitted,pressure,multi_step_pressure,multi_step_demand,owner_shed,tight_grant,small_cap};
 void indexed_modular_catalog_discovery(ModularCatalogCase scenario,CatalogCensusCase census_case=CatalogCensusCase::disabled) {
-  const bool demand=census_case==CatalogCensusCase::multi_step_demand;
+  const bool owner_shed=census_case==CatalogCensusCase::owner_shed;
+  const bool demand=census_case==CatalogCensusCase::multi_step_demand || owner_shed;
   const bool multi=census_case==CatalogCensusCase::multi_step_pressure || demand;
   const bool census=census_case!=CatalogCensusCase::disabled,pressure=census_case==CatalogCensusCase::pressure || multi,
       tight=census_case==CatalogCensusCase::tight_grant,small_cap=census_case==CatalogCensusCase::small_cap;
@@ -5310,11 +5344,22 @@ void indexed_modular_catalog_discovery(ModularCatalogCase scenario,CatalogCensus
       require(busy_result.deferral==NativeMaintenanceDeferral::cpu && busy_result.coherence_census_steps==step_count &&
           backing->read_calls==catalog_reads && f.image->read_calls==image_reads,
           "foreground or busy CPU census construction was admitted");
-      auto low=f.clock.next();low.physical_available=1;
-      const auto refused=controller.advance(low,f.clock.now);
-      require(refused.deferral==NativeMaintenanceDeferral::memory && !refused.coherence_census_bytes &&
-          refused.coherence_census_steps==step_count && !refused.coherence_census_demand,
-          "resource refusal retained census allocation or demand, or advanced construction");
+      if(owner_shed) {
+        const auto before=controller.progress();
+        controller.release_optional_discovery_hints();controller.release_optional_discovery_hints();
+        const auto shed=controller.progress();
+        require(!shed.coherence_census_bytes && !shed.coherence_census_demand &&
+            shed.coherence_catalog_bytes==before.coherence_catalog_bytes && shed.coherence_census_steps==step_count &&
+            shed.phase==before.phase && shed.deferral==before.deferral && shed.sampled_extents==before.sampled_extents &&
+            shed.coherence_lookups==before.coherence_lookups && backing->read_calls==catalog_reads &&
+            f.image->read_calls==image_reads,"optional owner shed changed the catalog, group or provider work");
+      }else {
+        auto low=f.clock.next();low.physical_available=1;
+        const auto refused=controller.advance(low,f.clock.now);
+        require(refused.deferral==NativeMaintenanceDeferral::memory && !refused.coherence_census_bytes &&
+            refused.coherence_census_steps==step_count && !refused.coherence_census_demand,
+            "resource refusal retained census allocation or demand, or advanced construction");
+      }
       exercised_pressure=true;
     }
   }
@@ -6151,6 +6196,9 @@ int main(int argc,char** argv){try{
     }
     indexed_catalog_shift_candidate(mode!="--profile-public-coherence-census" && mode!="--profile-public-coherence-census-demand",
         std::move(sample),mode!="--profile-public-secondary-coherence",minimum_empty_per_step);
+  } else if(argc==2 && std::string_view(argv[1])=="--indexed-optional-owner-shed") {
+    indexed_ordinal_owner_shed();
+    indexed_modular_catalog_discovery(ModularCatalogCase::available,CatalogCensusCase::owner_shed);
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-coherence-census-controller") {
     for(const auto scenario:{ModularCatalogCase::available,ModularCatalogCase::masked_only,ModularCatalogCase::stale})
       indexed_modular_catalog_discovery(scenario,CatalogCensusCase::admitted);

@@ -1842,6 +1842,28 @@ low memory, re-admission and cancellation. No mounted default or
 new decoding feature is enabled by this result.
 [Exact matched controller matrix](evidence/cloud-ordinal-controller-2026-12-05.json)
 
+### Shed optional hints on the actual serialized owner boundary
+
+Run `bounded_native_indexed_optional_owner_shed` in raw, codec
+and sanitizer builds. Retain an active ordinary group and a
+partial demand-funded census in separate exact fixtures.
+Invoke the narrow release twice, verify unchanged provider
+access, ordinary stage/counts and persisted catalog, then
+resume and independently verify the selected group.
+
+Run the driver-free Windows SDK
+`bounded_winfsp_indexed_memory_hint_pressure` separately from
+the existing matched census callback regression. Create a
+65-extent retirement backlog after retaining optional hints.
+The actual storage owner must refuse foreground work without
+dropping hints, refuse a replayed low observation without
+mutation, then shed hints on a fresh low/invalid observation.
+Check selected backing identity, size, locked-page accounting,
+persistent catalog and group counters. Restore admitted
+resources, settle ordinary work, and independently verify
+all remaining callback files after owner retirement.
+[Exact owner boundary receipt](evidence/cloud-optional-owner-shed-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

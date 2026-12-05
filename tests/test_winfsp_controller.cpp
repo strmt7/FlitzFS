@@ -9,6 +9,7 @@
 #include "flitzfs/read_only_file.hpp"
 #include "../src/windows/hip_worker_exit.hpp"
 #include "native_fs_fixture.hpp"
+#include "native_numeric_fixture.hpp"
 #include "native_lz4_fixture.hpp"
 #include "paused_capture_backing.hpp"
 #include "dense_file_fixture.hpp"
@@ -525,6 +526,37 @@ void callback_file(Provider& p,unsigned n,const Bytes& bytes,std::size_t quantum
   Bytes out(bytes.size());ULONG count=0;require(table->Read(&p.fs,context,out.data(),0,static_cast<ULONG>(out.size()),&count)==STATUS_SUCCESS &&
       count==out.size() && out==bytes,"controller SDK byte readback");
   callback_cleanup_close(p,context);
+}
+// More than one bounded retirement quantum, but each actual callback
+// transaction/read stays inside the existing native limits.
+void callback_retirement_file(Provider& provider,unsigned n) {
+  constexpr auto blocks=kStoreMaxObjects/4;
+  static_assert(blocks*kNativeExtentBytes<=kNativeMaxReadBytes);
+  Bytes initial(blocks*kNativeExtentBytes);
+  for(unsigned i=0;i<blocks;++i)initial[i*kNativeExtentBytes]=std::byte{0x5a};
+  callback_file(provider,n,initial,32*kNativeExtentBytes);
+  auto name=L"\\f"+std::to_wstring(n);
+  auto* fs=&provider.fs;const auto* table=fs->Interface;
+  PVOID context=nullptr;FSP_FSCTL_FILE_INFO info{};
+  require(table->Open(fs,name.data(),FILE_NON_DIRECTORY_FILE,FILE_READ_DATA|FILE_WRITE_DATA,&context,&info)==STATUS_SUCCESS &&
+      context,"retirement pressure append open");
+  Bytes last(kNativeExtentBytes);last.front()=std::byte{0x6b};
+  ULONG count=0;
+  require(table->Write(fs,context,last.data(),initial.size(),static_cast<ULONG>(last.size()),FALSE,FALSE,&count,&info)==STATUS_SUCCESS &&
+      count==last.size(),"retirement pressure append");
+  Bytes out(last.size());
+  require(table->Read(fs,context,out.data(),initial.size(),static_cast<ULONG>(out.size()),&count)==STATUS_SUCCESS &&
+      count==out.size() && out==last,"retirement pressure append readback");
+  callback_cleanup_close(provider,context);
+}
+void callback_delete_file(Provider& provider,unsigned n) {
+  auto name=L"\\f"+std::to_wstring(n);
+  auto* fs=&provider.fs;const auto* table=fs->Interface;
+  PVOID context=nullptr;FSP_FSCTL_FILE_INFO info{};
+  require(table->Open(fs,name.data(),FILE_NON_DIRECTORY_FILE,DELETE,&context,&info)==STATUS_SUCCESS && context,
+      "optional hint pressure could not open deletion fixture");
+  require(table->SetDelete(fs,context,name.data(),TRUE)==STATUS_SUCCESS,"optional hint pressure delete intent");
+  table->Cleanup(fs,context,name.data(),FspCleanupDelete);table->Close(fs,context);
 }
 // Adds one sampled stall to the selected idle or demand read.
 class DelayedLookaheadBacking final:public StoreByteIo {
@@ -4802,13 +4834,69 @@ void memory_coherence_lifecycle() {
   std::cout<<"memory_coherence_catalog locked_bytes="<<(catalog.resident-input_resident)
       <<" reclaimed_bytes="<<(obsolete.resident-reclaimed.resident)<<" reclamation_quanta="<<quanta<<'\n';
 }
+// A real SDK deletion leaves the indexed storage reaper ahead of group
+// discovery. Check replay refusal, then a new refused memory/resource
+// observation, without retiring the selected backing or ordinary work.
+void memory_outer_hint_pressure(WinFspNativeSession& session,MemoryVolumeBacking& backing,
+    NativeMaintenanceObservation& observed,const NativeMaintenanceProgress& prior,bool invalid) {
+  require(session.background_maintenance_pending(),"outer hint pressure lacks pending storage work");
+  const auto usage=backing.domain->usage();
+  const auto head=backing.head->extent(),image=backing.image->extent();
+  const auto identity=backing.image_identity;
+  const auto advance=[&](bool fresh) {
+    if(fresh){++observed.sequence;observed.captured_ms+=observed.cpu_window_ms;}
+    return session.advance_background_maintenance(observed,observed.captured_ms);
+  };
+  const auto unchanged=[&](const WinFspMaintenanceResult& result) {
+    const auto current=backing.domain->usage();
+    const auto& progress=result.progress;
+    return result.state==WinFspMaintenanceState::advanced && result.continuation!=WinFspMaintenanceContinuation::group &&
+        progress.coherence_census_steps==prior.coherence_census_steps && progress.coherence_lookups==prior.coherence_lookups &&
+        progress.coherence_catalog_bytes==prior.coherence_catalog_bytes && progress.ordinal_lane_samples==prior.ordinal_lane_samples &&
+        progress.sampled_extents==prior.sampled_extents && progress.attempted_groups==prior.attempted_groups &&
+        progress.published_groups==prior.published_groups && backing.head->extent()==head && backing.image->extent()==image &&
+        backing.image_identity==identity && current.capacity==usage.capacity && current.reserved==usage.reserved &&
+        current.resident==usage.resident && current.stores==usage.stores;
+  };
+  // The storage reaper has a larger minimum than group sampling.
+  // Use the full model grant for a genuine foreground-only refusal.
+  observed.physical_available=12ULL<<30;observed.foreground_pending=true;
+  const auto foreground=advance(true);
+  require(unchanged(foreground) && foreground.progress.deferral==NativeMaintenanceDeferral::foreground &&
+      foreground.progress.coherence_census_bytes==prior.coherence_census_bytes &&
+      foreground.progress.coherence_census_demand==prior.coherence_census_demand &&
+      foreground.progress.ordinal_lane_retained_samples==prior.ordinal_lane_retained_samples &&
+      foreground.progress.ordinal_lane_granted_bytes==prior.ordinal_lane_granted_bytes,
+      "foreground storage refusal changed optional hints or selected backing");
+  observed.foreground_pending=false;observed.physical_available=1;
+  const auto replay=advance(false);
+  require(unchanged(replay) && replay.progress.deferral==NativeMaintenanceDeferral::observation &&
+      replay.progress.coherence_census_bytes==prior.coherence_census_bytes &&
+      replay.progress.coherence_census_demand==prior.coherence_census_demand &&
+      replay.progress.ordinal_lane_retained_samples==prior.ordinal_lane_retained_samples &&
+      replay.progress.ordinal_lane_granted_bytes==prior.ordinal_lane_granted_bytes,
+      "replayed low observation shed hints or changed storage");
+  observed.valid=!invalid;
+  const auto fresh=advance(true);
+  // Subsequent admitted reaping/compaction may need the full storage grant.
+  observed.valid=true;observed.physical_available=12ULL<<30;
+  require(unchanged(fresh) &&
+      fresh.progress.deferral==(invalid?NativeMaintenanceDeferral::observation:NativeMaintenanceDeferral::memory) &&
+      !fresh.progress.coherence_census_bytes && !fresh.progress.coherence_census_demand &&
+      !fresh.progress.ordinal_lane_retained_samples && !fresh.progress.ordinal_lane_granted_bytes,
+      "fresh outer resource refusal retained optional hints or did storage work");
+  std::cout<<"memory_outer_hint_pressure invalid="<<invalid<<" census_before="<<prior.coherence_census_bytes
+      <<" ordinal_before="<<prior.ordinal_lane_retained_samples<<" catalog="<<prior.coherence_catalog_bytes
+      <<" replay_preserved=1 shed=1 selected_unchanged=1\n";
+}
+
 // Exercise the explicit policy on a new SDK callback owner of the same
 // qualified memory allocation. The captured idle/memory values are model
 // observations, not an installed-host performance measurement.
-void memory_catalog_census_callbacks() {
+void memory_catalog_census_callbacks(bool pressure_only=false) {
   struct ReceiptCounts {std::uint64_t queries=0,positive=0,empty=0,nominations=0;bool valid=true;};
   struct Result {NativeMaintenanceProgress progress;ReceiptCounts receipts;};
-  const auto measure=[](bool census) {
+  const auto measure=[](bool census,bool pressure=false) {
     auto backing=MemoryVolumeBacking::create(true);
     constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
     const auto original=data(kNativeExtentBytes,19463),related=calibrated_extent(original,1);
@@ -4880,12 +4968,23 @@ void memory_catalog_census_callbacks() {
       require(session.start(plan())==STATUS_SUCCESS,"could not start census successor callback owner");
       observed.physical_available=observed.physical_total/16+64*(33ULL*kNativeExtentBytes+16384);
       observed.catalog_query_observer=&observer;
+      if(pressure) {
+        NativeMaintenanceProgress retained;
+        for(unsigned i=0;session.background_maintenance_pending() && i<2000;++i) {
+          retained=next(session).progress;
+          if(retained.coherence_censuses_ready && retained.coherence_census_bytes)break;
+        }
+        require(retained.coherence_census_bytes && retained.coherence_censuses_ready && !retained.published_groups,
+            "outer census pressure lacks a retained complete census before publication");
+        callback_retirement_file(successor,99);callback_delete_file(successor,99);
+        memory_outer_hint_pressure(session,backing,observed,retained,false);
+      }
       progress=settle_group(session,false);
       require(receipts.valid && receipts.queries==progress.coherence_lookups &&
           receipts.nominations==progress.coherence_matches && receipts.positive>=receipts.nominations &&
           progress.published_groups==1 && progress.minimum_compacted_bytes_saved && !progress.coherence_failures,
           "callback census lost an actual query, a checked nomination or the profitable group");
-      require(census?(progress.coherence_census_steps && progress.coherence_censuses_ready && progress.coherence_census_misses):
+      require(census?(progress.coherence_census_steps && progress.coherence_censuses_ready && (pressure || progress.coherence_census_misses)):
           (!progress.coherence_census_steps && !progress.coherence_census_bytes && !progress.coherence_census_misses),
           "successor did not retain the explicitly selected census policy");
       session.stop();
@@ -4901,6 +5000,7 @@ void memory_catalog_census_callbacks() {
         fs.read("f2",0,funding.size())==funding && fs.read("f3",0,funding.size())==funding &&
         fs.read("f4",0,funding.size())==funding && fs.read("f30",0,funding.size())==funding,
         "independent memory head changed selected callback content");
+    if(pressure)rejected([&]{(void)fs.stat("f99");},"retired pressure fixture remained visible");
     for(unsigned i=0;i<8;++i) {
       require(fs.read("f"+std::to_string(5+i),0,kNativeExtentBytes)==data(kNativeExtentBytes,4201+i) &&
           fs.read("f"+std::to_string(20+i),0,kNativeExtentBytes)==data(kNativeExtentBytes,7701+i),
@@ -4913,6 +5013,7 @@ void memory_catalog_census_callbacks() {
         <<" savings="<<progress.minimum_compacted_bytes_saved<<" cpu_verified=1\n";
     return Result{progress,receipts};
   };
+  if(pressure_only){(void)measure(true,true);require(MemoryVolumeDomain::cleanup_healthy(),"census pressure owner cleanup");return;}
   const auto ordinary=measure(false),selected=measure(true);
   require(ordinary.receipts.positive==selected.receipts.positive && ordinary.receipts.nominations==selected.receipts.nominations &&
       ordinary.receipts.queries>selected.receipts.queries && ordinary.receipts.empty>selected.receipts.empty &&
@@ -4921,6 +5022,54 @@ void memory_catalog_census_callbacks() {
       ordinary.progress.minimum_compacted_bytes_saved==selected.progress.minimum_compacted_bytes_saved &&
       MemoryVolumeDomain::cleanup_healthy(),"explicit callback census changed checked positive or selected quality");
 }
+void memory_ordinal_hint_callbacks() {
+  auto backing=MemoryVolumeBacking::create(true);
+  const StoreCompressionOptions encoding{StoreCompressionMode::automatic,3,false};
+  NativeMaintenancePolicy policy;policy.ordinal_lane_nominations=true;
+  const auto inputs=numeric_collective_inputs("quantized",true);
+  NativeMaintenanceObservation observed{1,1000,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true};
+  {
+    Provider provider;Provider::active=&provider;
+    WinFspNativeSession session(WinFspNativeWritable::create_indexed_memory(backing,encoding,policy),provider.api());
+    require(session.start(plan())==STATUS_SUCCESS,"could not start ordinal hint callback owner");
+    for(unsigned i=0;i<inputs.size();++i)callback_file(provider,i,inputs[i]);
+    const auto next=[&] {
+      ++observed.sequence;observed.captured_ms+=observed.cpu_window_ms;
+      const auto result=session.advance_background_maintenance(observed,observed.captured_ms);
+      require(result.progress.phase!=NativeMaintenancePhase::failed,"ordinal memory callback maintenance failed");
+      return result;
+    };
+    NativeMaintenanceProgress retained;
+    for(unsigned i=0;session.background_maintenance_pending() && i<2000;++i) {
+      retained=next().progress;
+      if(retained.ordinal_lane_retained_samples)break;
+    }
+    require(retained.ordinal_lane_retained_samples && retained.ordinal_lane_granted_bytes && !retained.published_groups,
+        "outer ordinal pressure lacks retained observations");
+    callback_retirement_file(provider,99);callback_delete_file(provider,99);
+    memory_outer_hint_pressure(session,backing,observed,retained,true);
+    NativeMaintenanceProgress done;
+    for(unsigned i=0;session.background_maintenance_pending() && i<2000;++i) {
+      const auto result=next();done=result.progress;
+      if(result.continuation==WinFspMaintenanceContinuation::group && done.phase==NativeMaintenancePhase::idle &&
+          done.published_groups)break;
+    }
+    require(done.published_groups && !done.ordinal_lane_retained_samples,"ordinal owner did not settle after outer shed");
+    session.stop();require(session.write_restart_ready() && !provider.fs.UserContext,"ordinal pressure owner did not retire");
+  }
+  backing.release_unselected_after_join();
+  auto view=NativeVolumeHeadView::open(backing.head,backing.volume_identity,[&](const auto& identity) {
+    return identity==backing.image_identity?backing.image:nullptr;
+  });
+  const auto& fs=view.filesystem();fs.verify_all();
+  require(fs.shared_base_info().members>=2,"ordinal pressure did not preserve a published group");
+  for(unsigned i=0;i<inputs.size();++i)require(fs.read("f"+std::to_string(i),0,inputs[i].size())==inputs[i],
+      "outer ordinal pressure changed selected content");
+  rejected([&]{(void)fs.stat("f99");},"ordinal pressure deletion still visible");
+  backing.domain->verify_resident();
+  std::cout<<"memory_ordinal_hint_pressure members="<<fs.shared_base_info().members<<" cpu_verified=1\n";
+}
+
 void memory_hybrid_placement() {
   using Phase=NativeHybridBacking::BuildPhase;
   constexpr auto image_limit=8ULL<<20;
@@ -6582,6 +6731,7 @@ int main(int argc,char** argv){try {
       (argc==2 && (std::string_view(argv[1])=="--memory" || std::string_view(argv[1])=="--memory-handles" ||
       std::string_view(argv[1])=="--read-only-memory" || std::string_view(argv[1])=="--indexed-memory" ||
       std::string_view(argv[1])=="--indexed-memory-census" ||
+      std::string_view(argv[1])=="--indexed-memory-hint-pressure" ||
       std::string_view(argv[1])=="--live-indexed-grouping")))
     native_rng_initialization();
   // A long native PDH-only control initializes process-wide OS handles
@@ -6649,6 +6799,9 @@ int main(int argc,char** argv){try {
         "Windows reopen repeated the verified namespace traversal");
   }else if(argc==2 && std::string_view(argv[1])=="--indexed-memory-census") {
     memory_catalog_census_callbacks();
+  }else if(argc==2 && std::string_view(argv[1])=="--indexed-memory-hint-pressure") {
+    memory_catalog_census_callbacks(true);memory_ordinal_hint_callbacks();
+    require(MemoryVolumeDomain::cleanup_healthy(),"optional hint pressure owners did not clean up");
   }else if(indexed_startup) {
     (void)indexed_windows_reopen_profile();
   }else if(volume_file) {

@@ -30,7 +30,7 @@ struct NativeMaintenanceObservation {
   std::uint64_t cpu_total_ticks=0,cpu_busy_ticks=0,cpu_window_ms=0;
   bool valid=false,foreground_pending=false;
   // A new admission attempt with refreshed memory and the same CPU capture.
-  // It can spend remaining idle credit on preparation only.
+  // It can spend remaining idle credit on ordinary bounded work without publication.
   bool continued=false;
   // Optional borrowed query for this synchronous WinFsp opportunity. Leaving
   // its provider ceiling empty samples the selected ordinary file when eligible.
@@ -140,6 +140,10 @@ class NativeGroupMaintenance final {
   bool pending() const noexcept;
   bool active_group() const noexcept;
   void release_staged_groups() noexcept;
+  /// Shed optional current-window lane hints and exact catalog ID census.
+  /// Called by the serialized owner when other maintenance refuses resources.
+  /// Does not cancel ordinary group work or retire the persisted catalog.
+  void release_optional_discovery_hints() noexcept;
   std::size_t active_group_members() const noexcept;
   void cancel() noexcept;
  private:

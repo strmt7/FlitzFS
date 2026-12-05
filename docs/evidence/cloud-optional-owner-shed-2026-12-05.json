@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Serialized CPU owner sheds optional current-window lane and catalog census state when outer indexed storage takes precedence and refuses fresh resources. No format, data authority, ordinary group cancellation, mounted default, GPU or release change.",
+  "source_commit": "cfdd9d2b6bbd45b8eee374e6dab008b2d544ff9d",
+  "source_tree": "39ace8b5144f74a8dc8faf1d1dfe0f42e30a8fb1",
+  "changed_source_blobs": {
+    "CMakeLists.txt": "029d549929e26d1e702e46606706da29cb6ae2aa",
+    "include/flitzfs/native_maintenance.hpp": "8beba69bcb6a63fdeed22b4025330103b978e9b3",
+    "src/native_maintenance.cpp": "76897f05a3f3a1e2fd0e845fe93b7b1e0b149487",
+    "src/windows/winfsp_native.cpp": "6952000584a4b584b45ba027ba904898ac9cec28",
+    "tests/test_native_group_maintenance.cpp": "8ee0294e8a0ef2beecec3b9946c79900ad8a466e",
+    "tests/test_winfsp_controller.cpp": "45d4c42d989afb29ab7ef3d32874279f965eda96"
+  },
+  "method": {
+    "api": "NativeGroupMaintenance::release_optional_discovery_hints() noexcept; idempotent, serialized owner, no provider reads/writes. Drop lane observations/order and exact census allocation/demand. Keep current ordinary staged group, catalog and failed-binding history.",
+    "outer": "In WinFspNativeWritable::Impl::admit_indexed_opportunity, replay sequence returns before mutation. Fresh capture with invalid resources or memory below indexed transaction scratch sheds optional state before existing deferral. Preserve foreground/CPU precedence and other storage behaviour.",
+    "core_command": "flitzfs_native_group_maintenance_tests --indexed-optional-owner-shed",
+    "windows_command": "flitzfs_winfsp_controller_tests --indexed-memory-hint-pressure",
+    "windows_fixture": "Retained complete demand census or sampled ordinal lane hints on actual SDK callback memory owner. Create 64 nonzero sparse extents with bounded writes/readback, append one extent, delete via real SDK Open/SetDelete/Cleanup/Close to leave 65-extents retire backlog. High foreground outer refusal preserves hints; replay low sequence preserves; fresh memory/invalid observation sheds only hints. Require no selected identity, EOF, locked-accounting or ordinary counter change, restore admitted resources and verify every remaining file after owner retirement. Exact hosted execution pending."
+  },
+  "cores": {
+    "raw": {
+      "passed": 20,
+      "skipped": 1,
+      "regression_log_sha256": "88512a3e1b9e93dde1462ae053f9ef61ed3bb7f8a776716186d06a637ceade66",
+      "owner_shed_log_sha256": "5c7f9d12a1c1f747bc90d4cd2b0173beaf1880368ed7173bc891699928781168",
+      "actual_receipt": [
+        "ordinal_owner_shed active_members=8 published=4 retained=0 cpu_exact=1",
+        "modular_catalog_discovery scenario=0 intervening_extents=8 lookups=30 returned_representatives=21 nominations=1 groups=1 catalog_bytes=364544 complete_before=2224128 complete_after=2101248 byte_exact=true census_steps=3 censuses_ready=1 census_misses=106 pressure=1 tight=0 small_cap=0 multi_step=1 minimum_empty_per_step=2 observed_empty_demand=4 actual_empty_returns=9",
+        "PASS: 196 automatic group maintenance checks; 0 injected publication cases; model resource observations; memory CPU only"
+      ]
+    },
+    "codecs": {
+      "passed": 21,
+      "skipped": 0,
+      "regression_log_sha256": "2c3a1f7848556fea9f0663567807c695679fda02d764b55d825d8fa00e1440e9",
+      "owner_shed_log_sha256": "0214951a0ac85ac6e8c09a2b01ef37b8a16a1089d873e95de653fccda2480d55",
+      "actual_receipt": [
+        "ordinal_owner_shed active_members=8 published=4 retained=0 cpu_exact=1",
+        "modular_catalog_discovery scenario=0 intervening_extents=8 lookups=30 returned_representatives=21 nominations=1 groups=1 catalog_bytes=364544 complete_before=2224128 complete_after=2101248 byte_exact=true census_steps=3 censuses_ready=1 census_misses=106 pressure=1 tight=0 small_cap=0 multi_step=1 minimum_empty_per_step=2 observed_empty_demand=4 actual_empty_returns=9",
+        "PASS: 208 automatic group maintenance checks; 0 injected publication cases; model resource observations; memory CPU only"
+      ]
+    },
+    "sanitizers": {
+      "passed": 21,
+      "skipped": 0,
+      "regression_log_sha256": "257e77d71ac65374277df0d43af4d9a32f179c4f3cd98e27ae55657b823805dd",
+      "owner_shed_log_sha256": "40995158cb987137fa1fcb6f3ba34d9035c7b03500a28e132012c4d97a281871",
+      "actual_receipt": [
+        "ordinal_owner_shed active_members=8 published=4 retained=0 cpu_exact=1",
+        "modular_catalog_discovery scenario=0 intervening_extents=8 lookups=29 returned_representatives=21 nominations=1 groups=1 catalog_bytes=364544 complete_before=2224128 complete_after=2101248 byte_exact=true census_steps=3 censuses_ready=1 census_misses=107 pressure=1 tight=0 small_cap=0 multi_step=1 minimum_empty_per_step=2 observed_empty_demand=4 actual_empty_returns=8",
+        "PASS: 218 automatic group maintenance checks; 0 injected publication cases; model resource observations; memory CPU only"
+      ]
+    }
+  },
+  "core_comparison": "All three preserve active 8-member ordinary staged group and exact selected bytes. Partial demand census completes 3 steps, 1 ready, 21 positives/1 nomination, one group saving 122880 bytes. Instrumented continuation credit produces 29 vs 30 actual queries and 107 vs 106 exact census misses; actual positive and complete group outcome identical.",
+  "portable_preflight": {
+    "scope": "Linux RAM provider, Windows-global native lifetime, matching compact layout and explicit policies. Actual 65-extent retirement and release/re-admission, no real SDK callbacks or memory-domain storage compaction.",
+    "census": {
+      "source_sha256": "3eca38415405bda007ffd2680f63d15d61fdf5a4a39b8f6d918df65e695e5ca4",
+      "binary_sha256": "7747a20201ec46c9a1d14af928880311394bd21c368d2e93bc101d2ebee9886c",
+      "log_sha256": "30c07debe3605877776f66d9af7f5429efe8642e883a364ac635cf6df2b57f5a",
+      "receipt": [
+        "seed groups=0 checkpoints=1 catalog=163840",
+        "census=1 query=121 positive=117 empty=4 nominations=0 steps=2 misses=326 groups=1 savings=122880"
+      ]
+    },
+    "ordinal": {
+      "source_sha256": "c36fa28527e32823a03d05daec71d62b917c422f4e8dab5d797df4fc2628b1a5",
+      "binary_sha256": "f505a19a77f91035014e5ba8042595ac8b32b4e4d139e991341e023b8722d3d3",
+      "log_sha256": "b4a2073638abfceeecad592b7cb0fdf7dae4fd05f3a1bf1f60dd2b8b2b12ef1f",
+      "receipt": [
+        "ordinal_before=1 groups=2 members=15 exact=1"
+      ]
+    },
+    "retained_failures": {
+      "single_extent_retirement_not_pending": "df69e67566491858d4a54dbfbba734dc6deb718aba02e4dbd4abbb0dfa3a8f47",
+      "high_recovery_ordinary_nomination_control": "04d4cd8ab957e5696fea7cf97f1f4c33563f38a1038bdad6cad1ed9a788941a1"
+    },
+    "notes": "Single extent retirement is synchronous; >64 actual extents force the correct deferred reaper. Full high recovery may find the group through ordinary discovery without another catalog nomination, still preserving exact group and bytes."
+  },
+  "representative_ordinal_replays": {
+    "count": 8,
+    "exact_non_timing": true,
+    "logs": {
+      "quantized-4096-ordinal-sanitizers.log": "cbb583cd2099a02fff88a2a7d4fec33e61cbccb7f5bd37174914e9d1f7f23054",
+      "quantized-65536-ordinal-codecs.log": "3a48db8296cfec7615084062009662328f519f6170f8734db818d0e824132fbf",
+      "quantized-65536-default-codecs.log": "a37e27b58820020b8ea73ccb31442628e87a6c5dfa221f94b958befb2193a184",
+      "quantized-65536-default-sanitizers.log": "e67b11138217e7f3bcfc2a002627051649b98d3e6b54ffedf532ce91d41ab17f",
+      "quantized-4096-ordinal-codecs.log": "9b2a6f66da8d3ae3de45008561cc674910d23ee551e5636136251ea6f27940b8",
+      "quantized-4096-default-codecs.log": "a29e6ea1ecaab690b22964ef22b41a52c4b223885e6521d50f43d7759b92a80c",
+      "quantized-65536-ordinal-sanitizers.log": "5b937d8635ec59e42abe3a4e19d26cea7f68cb65e753c77d78e379df7ed8a9a3",
+      "quantized-4096-default-sanitizers.log": "7176ae931580566ad361e9e1baec911d2dc15b64bd19854f2f5fb55a8fa48d33"
+    }
+  },
+  "windows_syntax": {
+    "passed": 4,
+    "logs": {
+      "test_native_group_maintenance.cpp.final-windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "winfsp_native.cpp.final-windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_maintenance.cpp.final-windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_winfsp_controller.cpp.final-windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "scope": "MinGW UCRT syntax with pinned SDK compatibility shim, not Windows execution"
+  },
+  "prior_exact_callback": {
+    "commit": "0e6cbfdab85221f002dd8e61c163a97c37011393",
+    "run": 47525490914,
+    "all13_core_jobs_pass": true,
+    "artifact": 15935876435,
+    "receipt": "docs/evidence/cloud-memory-census-checkpoint-correction-2026-12-05.json"
+  },
+  "exact_hosted": "pending",
+  "release": false
+}

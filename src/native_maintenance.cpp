@@ -350,8 +350,12 @@ struct NativeGroupMaintenance::Impl {
     if(!grant || ordinal_observations.capacity()>grant)discard_ordinal_lanes();
     ordinal_grant=grant;
   }
+  void discard_optional_hints() noexcept {
+    discard_ordinal_lanes();discard_catalog_census();
+    census_demand_binding.reset();census_empty_queries=0;
+  }
   void reset_index(bool keep_relocated_samples=false) noexcept {
-    discard_ordinal_lanes();discard_catalog_census();census_failed_binding.reset();census_demand_binding.reset();census_empty_queries=0;
+    discard_optional_hints();census_failed_binding.reset();
     work.reset();staged_groups.clear();staged_objects.clear();deferred_batch_objects.clear();
     sampling_metadata.reset();
     staged_extents=staged_search_members=staged_scan_extents=0;
@@ -1799,6 +1803,9 @@ void NativeGroupMaintenance::release_staged_groups() noexcept {
   impl_->state.phase=Phase::idle;
   impl_->state.search_window_ready=false;
   impl_->state.search_batch_ready=false;
+}
+void NativeGroupMaintenance::release_optional_discovery_hints() noexcept {
+  if(impl_)impl_->discard_optional_hints();
 }
 void NativeGroupMaintenance::cancel() noexcept {
   if(impl_){
