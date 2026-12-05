@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-05",
-  "scope": "Historical raw CPU compatibility. Linux tmpfs model; Windows frontend syntax only until native hosted execution. No mounted driver or installed client qualification.",
+  "scope": "Historical raw CPU compatibility. Linux tmpfs and driver-free hosted Windows Server memory models; generated serialized images in disposable Windows guest. No installed Windows 11, mounted driver or physical durability qualification.",
   "source_parent": "1f334ee7be4dbe40203afd60c320e037d9f4e439",
   "source_tree": "1a56e12d3aa32791f48b28748b48b38026df25f7",
   "historical_commit": "566026560a3bb804d758539866a9972a2695da70",
@@ -480,5 +480,80 @@
   ],
   "full_export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4",
   "range_export_sha256": "abb2ef9e82f92bc6a8f64d4a6d8d3d95693745fe7732e6de49938ac8094a31e9",
-  "native_hosted_status": "pending workflow on exact published source"
+  "native_hosted_status": "success, archived report independently reconciled to Linux",
+  "hosted_windows": {
+    "run_id": 47495194448,
+    "job_id": 145596618975,
+    "artifact_id": 15922288005,
+    "archive_sha256": "62712b88dd22d9f031f5cebb55a68fe9d435fd22d2816dc7f2afaceb47497cf1",
+    "artifact_entries": 10,
+    "source_receipt_sha256": "934865fd74efb8c3faa337f77c239768a4c7b0463c60e1449b113c2342fd554f",
+    "report_sha256": "1d7790be6322632ea14f5451ec8b99053413cf96458643417fdeddc3bfb1b21e",
+    "source": {
+      "schema": 1,
+      "historical_commit": "566026560a3bb804d758539866a9972a2695da70",
+      "historical_tree": "0625d4795a1f43ce33718beae87adce62feb3cac",
+      "current_commit": "2b5666896cdb0e01537cab79eb9ed385d1a680a4",
+      "current_tree": "74f287590a013f45f7d62784393e73084ddf412d",
+      "harness_blob": "c3e9316b0f21542227562af6445545f4dbf0b1d9",
+      "wrapper_blob": "218280e81a7e69f4793f243b24055d67c5431781",
+      "runner_blob": "9db751f37e32f3eefae845c3808d72fd9208a6d4",
+      "cmake_version": "cmake version 4.5.1"
+    },
+    "executables_sha256": {
+      "prepacked": "2dbd03126917e266921f1e67ce2264b8d12e20de8be5014cb817ee013f300baa",
+      "current": "691085bb3fa9c0f8f1e179cd8ce7db514e07fb6a2e09722291beac4a03c4ef61",
+      "cli": "fa42b0bf257c620c6af69af7c695d46628b1da3277e4f37dbadc1642d490d8b1"
+    },
+    "exact_layouts_equal_to_linux": true,
+    "cases": 32,
+    "child_commands": 224,
+    "initial_active": 1,
+    "final_active": 1,
+    "final_total": 225,
+    "every_child_total_increment": 1,
+    "children_force_terminated": 0,
+    "job_active_limit": 2,
+    "peak_job_bytes": 67039232,
+    "peak_process_bytes": 51118080,
+    "build_supervisor_receipts": [
+      {
+        "receipt_sha256": "8d0794336f8062887ffcaf3cfd98ef76389b3883d7979456d8185c01d27382da",
+        "output_sha256": "caa476ba415ccc2b1436d41d712198ceb11b66db7f8a5d09cb54006fe29cfbf6",
+        "operation": "-S",
+        "elapsed_seconds": 17.884926500000006,
+        "peak_job_bytes": 305360896,
+        "residual_children_before_retirement": 1,
+        "tree_retired": true
+      },
+      {
+        "receipt_sha256": "a7ef92efb424e9af66e7b2b23ba957eac65b7dbedabcacffae841a968b807950",
+        "output_sha256": "04addc31b37b3a3e08079708d2479831322781e87ee1defd18cf2ca0fbf9dfcf",
+        "operation": "--build",
+        "elapsed_seconds": 192.42922819999995,
+        "peak_job_bytes": 733552640,
+        "residual_children_before_retirement": 1,
+        "tree_retired": true
+      },
+      {
+        "receipt_sha256": "804f7c1039a76f722ba79e14875db71d8d6f349ffed42daf5fa72174ade71d16",
+        "output_sha256": "97decaa932e7ebdec24758d28ce8cd92153d5bb39d615ed700e02ca6944b77ed",
+        "operation": "-S",
+        "elapsed_seconds": 6.450664700000004,
+        "peak_job_bytes": 297267200,
+        "residual_children_before_retirement": 1,
+        "tree_retired": true
+      },
+      {
+        "receipt_sha256": "afd0e69c177f5265d600b4a178472111fca94aca4ca37216a6569b01ba3706db",
+        "output_sha256": "2d7f2d0930d20784b13fcf68da5a182f66571cc8b628b9e1ed95965b89c6f125",
+        "operation": "--build",
+        "elapsed_seconds": 179.8032813,
+        "peak_job_bytes": 682307584,
+        "residual_children_before_retirement": 1,
+        "tree_retired": true
+      }
+    ],
+    "regressions_passed": 3
+  }
 }

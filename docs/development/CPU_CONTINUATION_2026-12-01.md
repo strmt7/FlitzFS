@@ -1488,9 +1488,13 @@ Before enabling automatic retirement, implement these steps.
    current writer attaches with one fewer fence (14 healthy 4→3 and two
    pre-final-cut 9→8); all other writer fields remain identical. The new
    driver-free hosted Windows lane uses the exact historical source rather
-   than the GCC-patched Linux copy. Reconcile both Windows executable
-   digests, the exact geometry and all child retirements before extending
-   support claims; installed upgrade and rollback are still open.
+   than the GCC-patched Linux copy. Its native report matches every Linux
+   layout and case field exactly, including all image and extraction hashes,
+   source checkpoint and writer counters. All 224 children retired with
+   one process in the private job at each admission boundary; the four
+   build command trees also retired (one owned residual helper each).
+   Preserve these separate executable identities. Installed Windows 11
+   upgrade and rollback are still open.
    [Writable compatibility evidence](../evidence/cloud-packed-inode-writable-reopen-2026-12-04.json) ·
    [Historical CPU lane](../evidence/cloud-historical-cpu-lane-2026-12-05.json)
 
