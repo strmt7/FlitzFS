@@ -1464,8 +1464,22 @@ Before enabling automatic retirement, implement these steps.
     proposed global byte residuals add only 40,960 fine GDAL bytes,
     no numeric/text or coarse savings. Additional bit/local modes
     yield no complete savings. Retain the diagnostic, reject the
-    new representation. Next verify real supported cold copy,
-    screen, retained readers and complete target allocation.
+    new representation. Actual supported cold copy matches all 416
+    data-record prices (including 76 grouped dependencies), and
+    thirteen funded publications realize the 1,449,984 complete bytes.
+    Three coarse no-gain copies previously consumed 2,908,160 private
+    target bytes and 393,216 advisory write bytes. Keep rank sampling
+    unchanged; an estimate can only trigger exact pricing of at most
+    64 data records in unchanged mirrored 64 KiB geometry. Use a
+    zero-charge rebound root and exact occupied publication boundary
+    to prove no smaller target, with no private writes or charge.
+    A misestimated grouped GDAL winner still publishes (extra
+    508,400 source read bytes and 14 screen turns); the other
+    twelve winners remain receipt-exact. Net source reads fall by
+    4,024,113 bytes and 1,847,296 input credit bytes remain unspent.
+    Next test
+    larger heterogeneous record inventories and sample price.
+    [Actual cold allocation screen](../evidence/cloud-cold-allocation-screen-2026-12-05.json)
     [Adaptive transform evidence](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
     [Foreground demand locality](../evidence/cloud-foreground-demand-locality-2026-12-05.json)
     No new format/default or installed lifetime claim.

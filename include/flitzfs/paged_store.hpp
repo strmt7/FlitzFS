@@ -477,6 +477,9 @@ class PagedObjectStoreWriter final {
   struct RebuildColdEncoding {
     std::uint64_t after_generation,first_object,past_last_object;
     std::function<bool(std::uint64_t)> reserve_writes;
+    // Exact current native occupied-image publication boundary; zero disables
+    // the optional small-coarse no-gain proof.
+    std::uint64_t publication_limit=0;
     bool eligible(std::uint64_t id) const noexcept {return id>=first_object && id<past_last_object;}
   };
   Rewrite prepare_rebuild_replacing(std::shared_ptr<StoreByteIo>,StoreIdentity,

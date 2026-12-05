@@ -841,7 +841,7 @@ class NativeFilesystemWriter final {
   PagedObjectStoreWriter::Rewrite prepare_paged_recompression_impl(std::shared_ptr<StoreByteIo>,
       StoreIdentity,StoreCompressionOptions,bool reencode,PagedRewriteMode,
       std::optional<std::uint64_t> cold_after_generation,
-      std::function<bool(std::uint64_t)> reserve_writes={}) const;
+      std::function<bool(std::uint64_t)> reserve_writes={},std::uint64_t publication_limit=0) const;
   std::optional<NativeContentToken> maintenance_next(NativeExtentSelection,bool first) const;
   std::optional<NativeContentToken> maintenance_token(NativeExtentSelection);
   std::optional<detail::IndexedContentSample> maintenance_sample(NativeExtentSelection,

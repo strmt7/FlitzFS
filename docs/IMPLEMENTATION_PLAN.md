@@ -389,8 +389,14 @@ or the size comparison establishes its opportunity.
   mixed/scale comparisons. Adaptive word residual, global bit plane and
   local block trials on 478 actual selected records yield only 40 KiB
   of additional fine-geometry allocation savings on GDAL. Reject the
-  new capability; test actual supported cold staging and screening
-  against matched independent/grouped selected images instead.
+  new capability. Actual cold staging matches 416 selected data-record
+  prices and saves 1,449,984 complete bytes across thirteen funded
+  independent/grouped publications. A bounded, exact small-coarse
+  follow-up rejects three allocation no-ops before private writes
+  or funding settlement; the estimated price alone never rejects.
+  Next qualify larger heterogeneous stored-byte inventories against
+  the current count-stratified screen and exact allocation objective.
+  [Actual cold allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json)
   [Adaptive transform evidence](evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
   [Foreground demand locality](evidence/cloud-foreground-demand-locality-2026-12-05.json)
   [Effective release placement](evidence/cloud-effective-release-placement-2026-12-05.json)

@@ -2320,7 +2320,7 @@ PagedObjectStoreWriter::Rewrite NativeFilesystemWriter::prepare_paged_recompress
 PagedObjectStoreWriter::Rewrite NativeFilesystemWriter::prepare_paged_recompression_impl(
     std::shared_ptr<StoreByteIo> target,StoreIdentity id,StoreCompressionOptions compression,bool reencode,
     PagedRewriteMode mode,std::optional<std::uint64_t> cold_after_generation,
-    std::function<bool(std::uint64_t)> reserve_writes) const {
+    std::function<bool(std::uint64_t)> reserve_writes,std::uint64_t publication_limit) const {
   if(poisoned() || !impl_->objects.paged_if())
     fail(Code::invalid_operation,"staged paged rebuild needs a healthy paged writer");
   if(impl_->indexed) {
@@ -2331,7 +2331,8 @@ PagedObjectStoreWriter::Rewrite NativeFilesystemWriter::prepare_paged_recompress
       std::optional<PagedObjectStoreWriter::RebuildColdEncoding> cold;
       if(cold_after_generation) {
         cold.emplace(PagedObjectStoreWriter::RebuildColdEncoding{*cold_after_generation,
-            detail::kNativeIndexedDataObject+1,2*detail::kNativeIndexedDataObject,std::move(reserve_writes)});
+            detail::kNativeIndexedDataObject+1,2*detail::kNativeIndexedDataObject,std::move(reserve_writes),
+            publication_limit});
       }
       std::optional<detail::PagedInodeProjection> projection;
       if(mode==PagedRewriteMode::pack_short_inodes) {

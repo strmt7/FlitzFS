@@ -849,8 +849,12 @@ new lookup-leaf storage; broad replacement policies were rejected.
 Adaptive standalone/base transform sizing adds only 40 KiB beyond
 the existing cold portfolio on the independent GDAL fine-geometry
 holdout; the remaining selected numerical/text and coarse controls
-tie. No new codec or reader capability is warranted. Next qualify
-actual supported cold staging and screening on matched selections.
+tie. No new codec or reader capability is warranted. The supported
+cold copy now realizes 1,449,984 complete bytes across thirteen
+actual funded publications. The small-coarse follow-up prices at
+most 64 checked records; exact no-allocation-gain proof prevents
+three unproductive private rewrites before charging credit.
+[Actual cold allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json)
 [Adaptive transform evidence](evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 These are verified model and hosted callback results, not installed
 performance or a default/release decision. See the

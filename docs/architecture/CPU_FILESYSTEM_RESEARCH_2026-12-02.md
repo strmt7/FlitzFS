@@ -27,6 +27,21 @@ with pinned Git blobs and SHA-256 for ten exact files. The measured
 full mirrored savings beyond existing cold are only 40 KiB in fine
 geometry, none coarse and no incremental bit/local benefit.
 Prioritize actual supported cold staging over a new format.
+The current [Linux zram recompression documentation](https://docs.kernel.org/admin-guide/blockdev/zram.html)
+separates idle-page selection, minimum size and an explicit bound on
+recompression attempts. The current
+[Btrfs pre-compression heuristics](https://btrfs.readthedocs.io/en/latest/Compression.html)
+use data sampling, while
+[OpenZFS compression accounting](https://openzfs.github.io/openzfs-docs/Basic%20Concepts/Data%20Storage/Compression.html)
+distinguishes a smaller encoded block from an actual rounded sector
+saving. These mechanisms motivate bounded additional pricing
+rather than a new format or a policy copied from another filesystem.
+On FlitzFS's actual funded selected images, three coarse stages
+would spend private writes and advice credit without saving complete
+allocation. Retain the proven rank gate, then admit only a bounded
+exact no-gain proof before private writes, never a rejection from
+an estimate. All thirteen smaller-image publications remain exact.
+[Actual funded allocation screen](../evidence/cloud-cold-allocation-screen-2026-12-05.json)
 [Exact adaptive transform shadow](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 
 | Source | Result relevant to FlitzFS | Implementation decision |

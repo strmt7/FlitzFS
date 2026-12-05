@@ -556,6 +556,9 @@ if(FLITZFS_BUILD_TESTS)
   add_test(NAME bounded_numeric_scale_read_trace_unrelated COMMAND flitzfs_numeric_scale_tests crossed_dual 8 65536 unrelated spread ordinal_deferred 3 trace)
   add_test(NAME bounded_numeric_metadata_mixed COMMAND flitzfs_numeric_scale_tests crossed 64 4096 related spread ordinal_deferred 4 mixed)
   add_test(NAME bounded_numeric_transform_shadow COMMAND flitzfs_numeric_scale_tests crossed_dual 8 4096 related spread ordinal_deferred 3 transform)
+  add_test(NAME bounded_numeric_cold_allocation COMMAND flitzfs_numeric_scale_tests --cold-allocation-control)
+  set_tests_properties(bounded_numeric_cold_allocation PROPERTIES TIMEOUT 120
+    SKIP_REGULAR_EXPRESSION "cold_allocation skipped=codec_unavailable")
   set_tests_properties(bounded_numeric_scale_read_trace bounded_numeric_scale_read_trace_unrelated bounded_numeric_metadata_mixed bounded_numeric_transform_shadow PROPERTIES TIMEOUT 120
     SKIP_REGULAR_EXPRESSION "numeric_scale skipped=zstd_unavailable")
   add_test(NAME bounded_numeric_fine_deferred_scale COMMAND flitzfs_numeric_scale_tests crossed_var 64 4096 related spread ordinal_deferred 3)

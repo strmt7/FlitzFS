@@ -1,8 +1,5 @@
 #pragma once
-#include "native_fs_fixture.hpp"
-#include "native_corpus_fixture.hpp"
-#include "flitzfs/native_session.hpp"
-#include "flitzfs/native_maintenance.hpp"
+#include "native_named_selection_fixture.hpp"
 #include "../src/native_indexed_volume.hpp"
 #include "../src/native_name_index.hpp"
 #include "../src/native_group_codec.hpp"
@@ -243,20 +240,12 @@ inline void inspect(const std::shared_ptr<Ram>& backing,std::uint64_t maximum) {
       <<" aggregate_encoder_peak_bound="<<current.peak_bytes()+candidate.peak_bytes()<<" max_decoder="<<decoder.peak_bytes()<<" exact=1\n";
 }
 namespace named {
-constexpr std::uint64_t capacity=128ULL*1024*1024;
-constexpr NativeImageStorage storage{NativeImageKind::indexed_paged,capacity};
-constexpr StoreCompressionOptions codec{StoreCompressionMode::automatic,3,true,true};
-inline auto ram(std::uint32_t unit) {
-  auto result=std::make_shared<Ram>(Ram::FlushMode::written_ranges);
-  result->capacity=capacity;result->failure_unit=unit;return result;
-}
-inline StoreIdentity id(unsigned n){auto result=identity();result[0]=static_cast<std::byte>(n);return result;}
-inline void verify(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot& snapshot) {
-  snapshot.verify_all();
-  for(const auto& f:corpus.files())
-    transform_shadow::checked(snapshot.stat(f.path).logical_bytes==f.bytes &&
-      snapshot.read(f.path,0,static_cast<std::uint32_t>(f.bytes))==corpus.read(f),"named transform selected bytes changed");
-}
+using named_selection::capacity;
+using named_selection::storage;
+using named_selection::codec;
+using named_selection::ram;
+using named_selection::id;
+using named_selection::verify;
 inline void inspect(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot& source,std::uint32_t unit,
     unsigned target_id,std::string_view arm) {
   auto target=ram(unit);
@@ -279,38 +268,14 @@ inline void profile(const std::filesystem::path& path,std::string_view unit) {
   const NamedCorpusFixture corpus(path);
   auto head=ram(bytes),backing=ram(bytes);
   std::optional<NativeFileSession> session;
-  session.emplace(NativeFileSession::create_indexed_volume(head,id(90),backing,id(1),{capacity},codec,
-    NativeDispositionPolicy::aggregate,{},NativeVolumePlacement::external,NativeIndexedDataLayout::inline_small_files,
-    NativeVolumeHeadLayout::compact,PagedStoreBankLayout::compact));
-  for(const auto& name:corpus.directories())session->create_entry(name,true);
-  for(const auto& f:corpus.files()) {
-    session->create_entry(f.path);
-    auto handle=session->open(f.path,{true,true,false});
-    checked(session->write(handle,0,corpus.read(f)).bytes==f.bytes,"named transform ingest length");
-    session->cleanup(handle,false);session->close(handle);
-  }
+  session.emplace(named_selection::create(head,backing));
+  named_selection::ingest(*session,corpus);
   session.reset();
   const auto prior=NativeFilesystemSnapshot::open_image(backing,storage);
   inspect(corpus,prior,bytes,2,"independent");
   session.emplace(NativeFileSession::resume_closed_indexed_volume(head,id(90),1,
     [&](const StoreIdentity& key)->std::shared_ptr<StoreByteIo>{return key==id(1)?backing:nullptr;},codec));
-  NativeMaintenancePolicy policy;
-  policy.ordinal_lane_nominations=true;
-  policy.ordinal_lane_maximum_representatives=kOptimizationGroupRepresentatives;
-  policy.ordinal_lane_defer_cross_window_publication=true;
-  NativeMaintenanceProgress result;
-  {
-    NativeGroupMaintenance controller(*session,policy);
-    NativeMaintenanceObservation observation{1,1000,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true};
-    for(unsigned i=0;i<12000;++i) {
-      ++observation.sequence;observation.captured_ms+=1000;
-      result=controller.advance(observation,observation.captured_ms);
-      checked(result.phase!=NativeMaintenancePhase::failed,"named transform controller failed");
-      if(result.phase==NativeMaintenancePhase::idle)break;
-    }
-  }
-  checked(result.phase==NativeMaintenancePhase::idle && !result.ordinal_lane_retained_samples &&
-    !result.ordinal_lane_retained_representatives,"named transform controller did not settle");
+  const auto result=named_selection::settle_groups(*session);
   session.reset();
   inspect(corpus,NativeFilesystemSnapshot::open_image(backing,storage),bytes,3,"grouped");
   verify(corpus,prior);

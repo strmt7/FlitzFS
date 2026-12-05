@@ -1782,7 +1782,10 @@ bool NativeFileSession::begin_idle_compaction_impl(std::shared_ptr<StoreByteIo> 
     self.cold_screen_input_floor=self.writer.workload_info().committed_input_bytes;
     reserve=[owner=&self](std::uint64_t bytes){return owner->reserve_cold_compaction(bytes);};
   }
-  auto rebuild=self.writer.prepare_paged_recompression_impl(target,next,foreground,false,mode,cold_after,std::move(reserve));
+  const auto publication_limit=screened?
+      occupied_indexed_image(*self.volume->active_io,self.writer.indexed_append_floor()):0;
+  auto rebuild=self.writer.prepare_paged_recompression_impl(target,next,foreground,false,mode,cold_after,
+      std::move(reserve),publication_limit);
   self.recompression=std::make_unique<Impl::StagedRecompression>(
       Impl::StagedRecompression{std::move(target),next,std::move(rebuild),true});
   self.evaluated_image=self.volume->active_id;

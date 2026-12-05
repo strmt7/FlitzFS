@@ -2,6 +2,7 @@
 #include "native_scale_layout_fixture.hpp"
 #include "native_read_trace_fixture.hpp"
 #include "native_transform_shadow_fixture.hpp"
+#include "native_cold_stage_fixture.hpp"
 #include "flitzfs/native_maintenance.hpp"
 #include "flitzfs/native_session.hpp"
 #include "../src/record_digest.hpp"
@@ -488,6 +489,12 @@ unsigned number(std::string_view value) {
 
 int main(int argc,char** argv) {
   try {
+    if(argc==2 && std::string_view(argv[1])=="--cold-allocation-control") {
+      native_fixture::cold_stage::control();return 0;
+    }
+    if(argc==4 && std::string_view(argv[1])=="--named-cold-stage") {
+      native_fixture::cold_stage::profile(argv[2],argv[3]);return 0;
+    }
     if(argc==4 && std::string_view(argv[1])=="--named-transform-shadow") {
       transform_shadow::named::profile(argv[2],argv[3]);return 0;
     }

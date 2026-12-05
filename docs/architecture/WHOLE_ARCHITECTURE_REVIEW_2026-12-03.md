@@ -1061,12 +1061,37 @@ prices, but only 40,960 additional complete bytes across both fine
 independent/grouped arms; coarse geometry ties. Global bit planes
 and 4 KiB local selection add no complete allocation savings.
 Reject a new reader capability at this scale. Existing cold sizing
-alone saves 1,449,984 complete bytes across the named selections:
-next measure actual staged cold copy, selection and screening on the
-same independent/grouped inputs and retained snapshots. The
-eligible-frame shadow is not an actual cold publication or an
-all-record estimate; separately account for grouped members,
-source read, target write, and no-op admission costs.
+alone saves 1,449,984 complete bytes across the named selections.
+The matched actual staged copy now verifies all 416 data records,
+including 76 dependent members, against the supported cold portfolio.
+Thirteen real input-funded publications realize exactly that complete
+saving; three coarse cases originally wrote private copies and paid
+advisory credit despite no allocation reduction.
+
+Retain the existing rank-sample gate. On mirrored unchanged 64 KiB
+geometry with at most 64 data records and complete evaluated samples,
+a weighted estimate may nominate additional exact pricing, never
+reject a candidate. One unsampled record is evaluated per cooperative
+turn. Only an exact optimistic full-image lower bound (rebound root
+charged zero) at or above the current occupied-image publication
+boundary may decline early. Any incomplete trial retains the existing
+verification/copy path. This avoids the three no-gain copies: 2,908,160 private target and
+393,216 advisory write bytes, 1,847,296 unsettled input bytes
+preserved. Across all sixteen matched receipts, source reads
+including retained verification decrease by 4,024,113 bytes.
+The under-estimated grouped GDAL publication remains exact at
+the price of 508,400 extra source read bytes and 14 screen turns;
+the other twelve successful publications retain their complete
+receipts. No change
+to the persisted format, reader capability, credit ceiling or final
+independent publication proof.
+[Actual funded allocation screen](../evidence/cloud-cold-allocation-screen-2026-12-05.json)
+
+Next compare larger protected-byte heterogeneous selected
+inventories with the existing count-stratified gate, using a frozen
+holdout and the same full allocation price. Separate sample CPU work,
+admission and complete savings; do not promote a different sampling
+policy or a new format on estimated benefit alone.
 [Adaptive transform evidence](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 [Foreground demand locality](../evidence/cloud-foreground-demand-locality-2026-12-05.json)
 [Actual scale read evidence](../evidence/cloud-scale-selected-read-trace-2026-12-05.json) ·

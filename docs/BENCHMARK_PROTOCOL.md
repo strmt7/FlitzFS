@@ -2085,6 +2085,36 @@ a proposed codec and does not establish actual cold-copy benefit,
 throughput, or a new default.
 [Adaptive transform evidence](evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 
+### Verify actual input-funded cold allocation screening
+
+Run the fixed synthetic controls (coarse exact no-gain, coarse
+beneficial, fine beneficial, and ordinary weak-sample decline) and
+the independent/grouped named selected corpus arms:
+
+```sh
+build-cloud-codecs/flitzfs_numeric_scale_tests --cold-allocation-control
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-cold-stage gdal-binary.flstree 65536
+python3 tools/dev/evaluate_cold_allocation.py NAMED_LOG_DIRECTORY
+```
+
+Freeze the same four paired publisher corpora and both 4/64 KiB
+units used by the adaptive transform experiment. Create the budgeted
+advice before genuine input, optionally settle ordinary grouping,
+then publish an exact preserved checkpoint, close and resume the
+selector and advisory owner. This preserves the actual input grant
+without fabricated credit. Price every selected data record with
+the supported cold codec and checked inverse, including grouped
+members; verify the complete preserved and repriced allocation,
+retained source snapshots and actual selected output. Record the
+rank-stratified estimate, exact zero-root optimistic lower bound,
+phase turns, provider reads/writes/fences, and settled input. The
+small-coarse follow-up may reject only after exact proof; compare
+all beneficial publications and any additional sample work. No
+declined case may write private target, selector or advisory bytes.
+These are modeled actual callback counters, not physical SSD
+or installed latency results.
+[Actual funded cold-stage evidence](evidence/cloud-cold-allocation-screen-2026-12-05.json)
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

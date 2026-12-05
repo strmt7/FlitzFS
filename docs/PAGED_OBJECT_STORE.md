@@ -42,6 +42,20 @@ strongest existing cold codec; no change to record markers,
 format capabilities or the decoder is made.
 [Adaptive transform evidence](evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 
+A screened native cold rewrite retains its existing rank-sample
+ratio gate. For unchanged mirrored coarse geometry with at most 64
+eligible data ranks, an estimated no-gain price may nominate an
+exact follow-up. It reuses already evaluated sample savings, reads
+at most one additional checked data record per cooperative turn and
+declines only when fully evaluated cold record charges with a
+zero-charge rebound root prove no smaller complete target than the
+current native occupied-image boundary. The estimate cannot reject;
+an incomplete trial keeps the existing verification/copy route.
+No private target allocation or durable funding charge is made on
+this exact decline. Actual publication still uses the independent
+verified selected-image comparison.
+[Actual funded allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json)
+
 ## Memory and capacity
 
 For native foreground partial reads, the generation-bound query scope

@@ -1877,6 +1877,15 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
   std::function<void(std::uint64_t)> folded_admission;
   struct CompressionScreen {
     std::uint64_t start=0,count=0,samples=0,completed=0,compared=0,saved=0;
+    std::uint64_t estimated_saved=0,root_stored=0,exact_next=0,exact_sample=0;
+    bool all_evaluated=true,exact=false;
+
+    std::uint64_t interval_width(std::uint64_t index) const noexcept {
+      return count/samples+(index<count%samples?1U:0U);
+    }
+    std::uint64_t midpoint(std::uint64_t index) const noexcept {
+      return count/samples*index+(std::min)(index,count%samples)+interval_width(index)/2;
+    }
   } screen;
   struct RetainedInventory {
     std::uint64_t objects=0,logical=0,stored=0;
@@ -2182,6 +2191,21 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     frontier->advance(selected);
     return selected!=0;
   }
+  // Zero charge for the rebound native root deliberately underprices the
+  // target. Only a complete exact cold price may prove no smaller image.
+  bool cold_lower_bound_not_smaller(std::uint64_t saved) const {
+    const auto remaining=original.root.stored-screen.root_stored;
+    const auto lower=packed_rebuild_size(build.next,original.root.count,remaining-(std::min)(remaining,saved));
+    return lower>=cold->publication_limit;
+  }
+  std::uint64_t screen_record(const Entry& entry) {
+    if(!cold->eligible(entry.id))fail("compression sample outside data range");
+    if(!cold_copy_candidate(entry) || entry.stored<=16)return 0;
+    const auto decoded=read_object(original,entry);
+    const auto result=target->encoder.try_cold_encoding(decoded,entry.stored);
+    screen.all_evaluated=screen.all_evaluated && result.evaluated;
+    return result.smaller?entry.stored-result.smaller->payload.size():0;
+  }
   void measure_compression() {
     auto& work=screen;
     if(!work.samples) {
@@ -2191,24 +2215,47 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
       work.count=end-work.start;
       work.samples=(std::min)(work.count,2*static_cast<std::uint64_t>(std::bit_width(work.count)));
     }
-    // Divide the live data ranks into disjoint intervals and sample one
-    // record from each. All multiplication stays within the live count.
-    const auto width=work.count/work.samples,remainder=work.count%work.samples;
-    const auto extra=work.completed<remainder?1U:0U;
-    const auto begin=width*work.completed+(std::min)(work.completed,remainder);
-    const auto entry=entry_at_rank(original,work.start+begin+(width+extra)/2);
-    if(!cold->eligible(entry.id))fail("compression sample outside data range");
-    work.compared+=record_header_bytes+entry.stored;
-    if(entry.generation>cold->after_generation && entry.stored>16) {
-      const auto decoded=read_object(original,entry);
-      const auto result=target->encoder.try_cold_encoding(decoded,entry.stored);
-      if(result.smaller)work.saved+=entry.stored-result.smaller->payload.size();
+    if(work.exact) {
+      // The initial disjoint intervals already evaluated these midpoints.
+      // Price at most one additional checked record per cooperative step.
+      while(work.exact_sample<work.samples && work.exact_next==work.midpoint(work.exact_sample)) {
+        ++work.exact_next;++work.exact_sample;
+      }
+      if(work.exact_next<work.count) {
+        const auto entry=entry_at_rank(original,work.start+work.exact_next++);
+        work.saved=add(work.saved,screen_record(entry));
+        if(!work.all_evaluated)phase=PagedRewritePhase::verifying_source;
+        return;
+      }
+      if(work.saved>original.root.stored-work.root_stored)fail("compression screen price exceeds inventory");
+      phase=cold_lower_bound_not_smaller(work.saved)?PagedRewritePhase::declined:PagedRewritePhase::verifying_source;
+      return;
     }
+    // Disjoint rank intervals have exactly one midpoint apiece.
+    const auto entry=entry_at_rank(original,work.start+work.midpoint(work.completed));
+    work.compared+=record_header_bytes+entry.stored;
+    const auto saved=screen_record(entry);
+    work.saved+=saved;
+    if(work.count<=64)work.estimated_saved+=saved*work.interval_width(work.completed);
     if(++work.completed==work.samples) {
-      // Limit private full-image writes on weak samples. The proof remains
-      // advisory. Final publication requires a verified smaller image.
-      phase=work.saved>=round_up_divide(work.compared,32)?
-          PagedRewritePhase::verifying_source:PagedRewritePhase::declined;
+      // Keep the existing advisory threshold. An estimated allocation loss
+      // may only trigger a bounded exact follow-up, never reject by itself.
+      if(work.saved<round_up_divide(work.compared,32)) {
+        phase=PagedRewritePhase::declined;return;
+      }
+      if(cold->publication_limit && work.all_evaluated && work.count<=64 &&
+          original.mirrored && original.unit==kStoreCommitUnit && build.next.unit==original.unit &&
+          cold_lower_bound_not_smaller(work.estimated_saved)) {
+        // Only fetch the checked root price when even the preliminary
+        // estimate retaining that charge predicts no smaller image.
+        const auto root=entry_at_rank(original,0);
+        if(root.id!=1 || root.stored>original.root.stored)fail("compression screen root inventory");
+        work.root_stored=root.stored;
+        if(cold_lower_bound_not_smaller(work.estimated_saved)) {
+          work.exact=true;return;
+        }
+      }
+      phase=PagedRewritePhase::verifying_source;
     }
   }
   void begin_copy(const State& current) {

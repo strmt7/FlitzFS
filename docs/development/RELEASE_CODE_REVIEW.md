@@ -2037,6 +2037,23 @@ for the full product criteria.
 | [Shadow evaluator](../../tools/dev/evaluate_transform_shadow.py) | `769ff3b0d084dc9b9cffebea142eba5fccaa4e09` | 1–130 | Reconciles complete selected costs, all candidate minima, owner and base closure, unchanged original numeric receipt. |
 | [Evaluator controls](../../tools/dev/test_evaluate_transform_shadow.py) | `e2e54c94f608454be1e6dcbad33244dfabdf8037` | 1–44 | Exact and inconsistent candidate, dependency and subtotal controls. |
 
+### December 5 actual funded cold allocation screening
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Screen state and exact proof](../../src/paged_store.cpp) | `f583f85bef2afd03fb58fd4b9cd533250e2639e6` | 1–4,289 | Existing disjoint midpoint ratio remains; bounded small/coarse follow-up skips sampled ranks, fails open on incomplete codec trials, and declines only on an exact optimistic whole-image lower bound. Checked root price fetched only if needed; no private writes or charge on decline. |
+| [Private cold screen contract](../../include/flitzfs/paged_store.hpp) | `0ac3b594df7a3b04c1a659d0ec4d48e7ccffce66` | 1–636 | Explicit occupied-boundary value, zero disables optional proof; no persisted format or public selection authority. |
+| [Native session boundary](../../src/native_session.cpp) | `d8ff82ae370c99716f88aa2530d6a3aa12bfc697` | 1–2,562 | Same existing occupied-image comparison at staging and final independent publication; screened mode only, no funding reservation change, exact checkpoint staleness retained. |
+| [Native rebuild forwarding](../../src/native_filesystem.cpp) | `bc451b35ee60571395b9d2b9858da5abc2c09b46` | 1–3,257 | Bound only when applicable, preserve other preparation modes and byte codecs. |
+| [Native private signature](../../include/flitzfs/native_filesystem.hpp) | `7a3d87da67e07c12b85fe6d33c2f20731e2550c7` | 1–947 | Default-disabled private bound, existing callers unchanged. |
+| [Actual cold-stage fixture](../../tests/native_cold_stage_fixture.hpp) | `aff20986f366d7635d631e3c790b16eb5360e1a8` | 1–245 | All-data checked price, sample and exact lower bounds, genuine input-funded closed/resume lifecycle, retained and current bytes, no immediate reoffer, four deterministic controls. |
+| [Shared selected corpus helpers](../../tests/native_named_selection_fixture.hpp) | `059214dc6c6f8c67d072730764f2f4b8327c6290` | 1–59 | Common bounded RAM construction, named ingestion, grouping settlement and exact retained/selected verification. |
+| [Transform diagnostic refactor](../../tests/native_transform_shadow_fixture.hpp) | `f11483e30ae7e6dd768d1e14cb06c34ce88155df` | 1–285 | Same selected image, supported and proposed price path; shared fixture machinery, no output change. |
+| [Diagnostic routing](../../tests/profile_numeric_scale.cpp) | `5b88b25693b575e94845eb1f53a4eace9a4d8305` | 1–531 | Explicit named cold and synthetic control routes; original selected profiles intact. |
+| [Cold allocation control registration](../../CMakeLists.txt) | `9895a98809f3bcc3af4b7d24daecbc27c5345f21` | 1–1,624 | Bounded deterministic control, explicit both-codec unavailable skip. |
+| [Cold receipt evaluator](../../tools/dev/evaluate_cold_allocation.py) | `529e7d1efaf51359a8867230af6f2f567e9eae68` | 1–70 | Reconciles exact inventory/sample math, actual published selection and no-go write/settlement boundaries for all named arms. |
+| [Receipt controls](../../tools/dev/test_evaluate_cold_allocation.py) | `8a4995227f3da580089e2c59baf9bf3c5e9f5842` | 1–46 | Exact no-op, estimate-only rejection, inappropriate write and publication checks. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

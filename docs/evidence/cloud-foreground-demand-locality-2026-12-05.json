@@ -6396,8 +6396,50 @@
       {
         "id": 145846654632,
         "name": "windows-mount",
-        "status": "in_progress",
-        "conclusion": null
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145848732369,
+        "name": "windows-write-mount (restart)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145848732379,
+        "name": "windows-write-mount (ram-handoff)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145848732391,
+        "name": "windows-write-mount (delete)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145848732396,
+        "name": "windows-write-mount (crash)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145848732410,
+        "name": "windows-write-mount (crash-restart)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145848732412,
+        "name": "windows-write-mount (mutations)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145848732463,
+        "name": "windows-write-mount (basic)",
+        "status": "completed",
+        "conclusion": "success"
       }
     ],
     "workflow_snapshot": [
@@ -6468,12 +6510,6 @@
         "conclusion": "success"
       },
       {
-        "id": 47573299910,
-        "name": "Safe CPU and native callback checks",
-        "status": "in_progress",
-        "conclusion": null
-      },
-      {
         "id": 47573299936,
         "name": "Official dependency release inventory",
         "status": "completed",
@@ -6484,8 +6520,16 @@
         "name": "Relocated self-contained CPU qualification",
         "status": "completed",
         "conclusion": "success"
+      },
+      {
+        "id": 47573299910,
+        "name": "Safe CPU and native callback checks",
+        "status": "completed",
+        "conclusion": "success"
       }
     ],
-    "note": "All native entries passed, including two regex pass reasons; 15 mixed read rows and two selected summaries exact. Other workflow state is an observation, not final qualification."
+    "note": "All 291 native entries passed, including two regex pass reasons; 15 mixed read rows and two selected summaries exact. All thirteen safe jobs and fourteen workflows completed successfully. No owner release qualification.",
+    "passed_safe_jobs": 13,
+    "passed_workflows": 14
   }
 }
