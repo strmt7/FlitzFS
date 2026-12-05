@@ -47,4 +47,38 @@ inline std::array<Bytes,8> numeric_collective_inputs(std::string_view cohort,boo
     if(inputs[i]==inputs[j])throw std::runtime_error("numeric fixture contains exact duplicate files");
   return inputs;
 }
+inline std::array<Bytes,8> numeric_heldout_inputs(std::string_view cohort,bool related) {
+  constexpr std::array<std::string_view,4> names{"stride8","crossed","degenerate","reordered"};
+  const auto where=std::ranges::find(names,cohort);
+  if(where==names.end())throw std::invalid_argument("unknown lane holdout");
+  const auto kind=static_cast<unsigned>(where-names.begin());
+  if(kind>=2 && related)throw std::invalid_argument("degenerate and reordered are negative-only controls");
+  std::array<Bytes,8> inputs;
+  for(unsigned i=0;i<inputs.size();++i)for(unsigned block=0;block<2;++block) {
+    const auto seed=821873+kind*31991+block*113;
+    auto bytes=data(kNativeExtentBytes,seed+((!related && kind!=3)?i*10181:0));
+    const auto independent=data(kNativeExtentBytes,seed+77431+i*7013);
+    for(std::size_t at=0;at<bytes.size();at+=8) {
+      const auto row=at/8;
+      if(kind==0 && related && i) {
+        add_little_endian(std::span(bytes).subspan(at,2),i*11+(row+i)%7);
+        add_little_endian(std::span(bytes).subspan(at+4,2),i*19+(5*row+i)%7);
+      }else if(kind==1 && related && i) {
+        add_little_endian(std::span(bytes).subspan(at,2),i*17+(row+i)%5);
+        std::copy_n(independent.begin()+at+2,2,bytes.begin()+at+2);
+      }else if(kind==2) {
+        const auto value=static_cast<std::uint16_t>(row%64+i*3);
+        bytes[at]=static_cast<std::byte>(value);
+        bytes[at+1]=static_cast<std::byte>(value>>8);
+        bytes[at+4]=bytes[at];bytes[at+5]=bytes[at+1];
+      }else if(kind==3) {
+        std::rotate(bytes.begin()+at,bytes.begin()+at+2*(i%4),bytes.begin()+at+8);
+      }
+    }
+    if(kind==3)std::rotate(bytes.begin(),bytes.begin()+8*((i+1)*137),bytes.end());
+    bytes.back()|=std::byte{0x80};
+    inputs[i].insert(inputs[i].end(),bytes.begin(),bytes.end());
+  }
+  return inputs;
+}
 } // namespace native_fixture

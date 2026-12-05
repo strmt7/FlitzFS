@@ -1266,11 +1266,12 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
     NativeVolumeHeadLayout head_layout=NativeVolumeHeadLayout::legacy,
     PagedStoreBankLayout image_layout=PagedStoreBankLayout::shared,bool byte_planes=false,
     std::optional<NativeHybridControls> seal_controls={},bool fragment_nominations=false,
-    const native_fixture::NamedCorpusFixture* named=nullptr,std::uint32_t unit=4096,bool transforms=false,bool base_shadow=false) {
+    const native_fixture::NamedCorpusFixture* named=nullptr,std::uint32_t unit=4096,bool transforms=false,bool base_shadow=false,std::optional<bool> ordinal_policy={}) {
   if(!store_zstd_available())return 0;
   const StoreCompressionOptions policy{StoreCompressionMode::automatic,3,true,byte_planes};
   NativeMaintenancePolicy maintenance;
   maintenance.fragment_nominations=fragment_nominations;
+  maintenance.ordinal_lane_nominations=ordinal_policy.value_or(false);
   constexpr NativeImageStorage storage{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes};
   const auto name=[named](std::size_t i){return named?named->files()[i].path:"pack-profile-"+std::to_string(i);};
   Fixture f(unit,0,true,policy,layout,head_layout,image_layout);
@@ -1339,6 +1340,31 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
     if(selected)volume.image=std::move(target);
   };
 
+  const auto finish_groups=[&](Fixture& volume,NativeGroupMaintenance& groups,std::string_view arm) {
+    if(!ordinal_policy)return volume.finish(groups);
+    std::uint64_t peak_samples=0,peak_grant=0,peak_bytes=0;
+    for(unsigned i=0;i<6000;++i) {
+      const auto step=volume.step(groups);
+      require(step.phase!=Phase::failed && step.ordinal_lane_retained_samples<=step.ordinal_lane_granted_samples,
+          "ordinal controller failed or exceeded its observation grant");
+      peak_samples=(std::max)(peak_samples,step.ordinal_lane_retained_samples);
+      peak_grant=(std::max)(peak_grant,step.ordinal_lane_granted_samples);
+      peak_bytes=(std::max)(peak_bytes,step.ordinal_lane_granted_bytes);
+      if(step.phase==Phase::idle) {
+        require(!step.ordinal_lane_retained_samples,"completed group scan retained ordinal observations");
+        if(!*ordinal_policy)require(!step.ordinal_lane_samples && !step.ordinal_lane_postings &&
+            !step.ordinal_lane_groups && !peak_grant,"default unexpectedly admitted ordinal hints");
+        std::cout<<"ordinal_controller arm="<<arm<<" enabled="<<*ordinal_policy
+            <<" samples="<<step.ordinal_lane_samples<<" postings="<<step.ordinal_lane_postings
+            <<" nominations="<<step.ordinal_lane_groups<<" peak_samples="<<peak_samples
+            <<" peak_grant="<<peak_grant<<" peak_granted_bytes="<<peak_bytes
+            <<" published="<<step.published_groups<<" attempted="<<step.attempted_groups<<'\n';
+        return step;
+      }
+    }
+    throw std::runtime_error("ordinal group profile did not quiesce");
+  };
+
   f.session.reset();
   const auto prior=NativeFilesystemSnapshot::open_image(f.image,storage);
   const auto before=settled_image(prior,2,"independent_preserved");
@@ -1354,7 +1380,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
     NativeMaintenanceProgress progress;
     {
       NativeGroupMaintenance groups(*cold_first.session,maintenance);
-      progress=cold_first.finish(groups);
+      progress=finish_groups(cold_first,groups,"cold_then_group");
     }
     const auto read_bytes=cold_first.image->read_bytes-read_start,write_bytes=cold_first.image->write_bytes-write_start;
     cold_first.session.reset();
@@ -1371,7 +1397,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
   const auto before_read_calls=f.image->read_calls;
   {
     NativeGroupMaintenance groups(*f.session,maintenance);
-    outcome=f.finish(groups);
+    outcome=finish_groups(f,groups,"group_only");
     const auto reads=f.image->read_calls,writes=f.image->writes;
     require(f.step(groups).phase==Phase::idle && f.image->read_calls==reads && f.image->writes==writes,
         "completed similarity packing did more backing I/O");
@@ -1420,9 +1446,12 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
 }
 // Fixed synthetic binary families, not a real model/tensor corpus. All
 // transforms are integer/byte operations so each host gets the same bytes.
-void profile_numeric_collective(std::string_view cohort,std::uint32_t unit,bool related,bool base_shadow=false) {
+void profile_numeric_collective(std::string_view cohort,std::uint32_t unit,bool related,bool base_shadow=false,
+    std::optional<bool> ordinal_policy={}) {
   require(store_zstd_available() && (unit==4096 || unit==65536),"numeric profile needs pinned codecs and supported geometry");
-  const auto inputs=numeric_collective_inputs(cohort,related);
+  const bool training=cohort=="calibrated" || cohort=="sparse" || cohort=="quantized" || cohort=="mixed";
+  require(training || ordinal_policy.has_value(),"held-out numerical profile requires an explicit policy");
+  const auto inputs=training?numeric_collective_inputs(cohort,related):numeric_heldout_inputs(cohort,related);
   constexpr unsigned count=8,blocks=2;
   const bool mixed=cohort=="mixed";
   std::cout<<"numeric_collective cohort="<<cohort<<" unit="<<unit<<" related="<<related
@@ -1451,18 +1480,92 @@ void profile_numeric_collective(std::string_view cohort,std::uint32_t unit,bool 
     }
   }
   profile_similarity_packing(inputs,0,true,NativeIndexedDataLayout::inline_small_files,NativeVolumeHeadLayout::compact,
-      PagedStoreBankLayout::compact,true,{},true,nullptr,unit,true,base_shadow);
+      PagedStoreBankLayout::compact,true,{},true,nullptr,unit,true,base_shadow,ordinal_policy);
 }
 
-void profile_named_base_plane(const std::filesystem::path& filename,std::uint32_t unit) {
+void profile_named_collective(const std::filesystem::path& filename,std::uint32_t unit,std::optional<bool> ordinal_policy={}) {
   require(store_zstd_available() && (unit==4096 || unit==65536),"named base shadow requires pinned codecs and supported geometry");
   const native_fixture::NamedCorpusFixture corpus(filename);
   std::vector<Bytes> inputs;
   inputs.reserve(corpus.files().size());
   for(const auto& file:corpus.files())inputs.push_back(corpus.read(file));
-  std::cout<<"named_base_plane unit="<<unit<<" files="<<inputs.size()<<'\n';
+  std::cout<<(ordinal_policy?"named_ordinal":"named_base_plane")<<" unit="<<unit<<" files="<<inputs.size()<<'\n';
   profile_similarity_packing(inputs,0,true,NativeIndexedDataLayout::inline_small_files,NativeVolumeHeadLayout::compact,
-      PagedStoreBankLayout::compact,true,{},true,&corpus,unit,true,true);
+      PagedStoreBankLayout::compact,true,{},true,&corpus,unit,true,!ordinal_policy,ordinal_policy);
+}
+
+void indexed_ordinal_lane_admission() {
+  constexpr std::uint32_t unit=4096;
+  const StoreCompressionOptions encoding=store_zstd_available()?
+      StoreCompressionOptions{StoreCompressionMode::automatic,3,true}:StoreCompressionOptions{StoreCompressionMode::raw,1,false};
+  Fixture f(unit,0,true,encoding,NativeIndexedDataLayout::inline_small_files,
+      NativeVolumeHeadLayout::compact,PagedStoreBankLayout::compact);
+  const auto inputs=numeric_collective_inputs("quantized",true);
+  for(unsigned i=0;i<inputs.size();++i)put(*f.session,"lane-"+std::to_string(i),inputs[i]);
+  NativeMaintenancePolicy policy;policy.ordinal_lane_nominations=true;
+  NativeGroupMaintenance controller(*f.session,policy);
+  // Find one tight *ordinary-admitted* observation before retaining a
+  // sample. Foreground admission prevents these probes from doing I/O.
+  std::uint64_t tight=0;
+  const auto read_start=f.image->read_calls,write_start=f.image->calls;
+  for(unsigned i=0;i<256 && !tight;++i) {
+    auto observed=f.clock.next();observed.foreground_pending=true;
+    observed.physical_available=observed.physical_total/16+64*(33ULL*kNativeExtentBytes+2048ULL*i);
+    const auto result=controller.advance(observed,f.clock.now);
+    if(result.deferral==Defer::foreground && !result.ordinal_lane_granted_samples)tight=observed.physical_available;
+    require(result.phase!=Phase::failed && !result.ordinal_lane_samples &&
+        f.image->read_calls==read_start && f.image->calls==write_start,"tight ordinal grant probe did work");
+  }
+  require(tight,"no ordinary-admitted tight ordinal grant control");
+  NativeMaintenanceProgress sampled;
+  for(unsigned i=0;i<64 && !sampled.ordinal_lane_retained_samples;++i)sampled=f.step(controller);
+  require(sampled.ordinal_lane_retained_samples && sampled.ordinal_lane_granted_samples>=2 &&
+      sampled.ordinal_lane_retained_samples<=sampled.ordinal_lane_granted_samples,
+      "ordinal sample was not admitted under its explicit grant");
+  const auto samples=sampled.ordinal_lane_samples,retained=sampled.ordinal_lane_retained_samples;
+  const auto reads=f.image->read_calls,writes=f.image->calls;
+  auto busy=f.clock.next();busy.cpu_busy_ticks=1000;
+  const auto cpu=controller.advance(busy,f.clock.now);
+  require(cpu.deferral==Defer::cpu && cpu.ordinal_lane_samples==samples && cpu.ordinal_lane_retained_samples==retained,
+      "busy CPU changed an ordinal observation");
+  auto foreground=f.clock.next();foreground.foreground_pending=true;
+  const auto pending=controller.advance(foreground,f.clock.now);
+  require(pending.deferral==Defer::foreground && pending.ordinal_lane_samples==samples &&
+      pending.ordinal_lane_retained_samples==retained && f.image->read_calls==reads && f.image->calls==writes,
+      "busy or foreground changed an ordinal observation");
+  auto continued=foreground;continued.sequence=++f.clock.sequence;continued.foreground_pending=false;continued.continued=true;
+  const auto retry=controller.advance(continued,f.clock.now);
+  // The existing controller can spend remaining credit on an ordinary
+  // scan quantum. An optional key may be sampled only from those bytes;
+  // it cannot introduce a write or an uncounted extra payload sample.
+  require(retry.ordinal_lane_samples>=samples && retry.sampled_extents>=pending.sampled_extents &&
+      retry.ordinal_lane_samples-samples<=retry.sampled_extents-pending.sampled_extents &&
+      retry.ordinal_lane_retained_samples<=retry.ordinal_lane_granted_samples && f.image->calls==writes,
+      "continued opportunity exceeded its ordinary sample or publication grant");
+  const auto continued_samples=retry.ordinal_lane_samples,continued_reads=f.image->read_calls;
+  auto narrowed=f.clock.next();narrowed.foreground_pending=true;narrowed.physical_available=tight;
+  const auto shed=controller.advance(narrowed,f.clock.now);
+  require(shed.deferral==Defer::foreground && !shed.ordinal_lane_retained_samples && !shed.ordinal_lane_granted_samples &&
+      shed.ordinal_lane_samples==continued_samples && f.image->read_calls==continued_reads && f.image->calls==writes,
+      "optional grant refusal retained lane hints or did provider work");
+  auto low=f.clock.next();low.physical_available=1;
+  const auto refused=controller.advance(low,f.clock.now);
+  require(refused.deferral==Defer::memory && !refused.ordinal_lane_granted_bytes && !refused.ordinal_lane_retained_samples,
+      "memory refusal retained ordinal hints");
+  const auto finished=f.finish(controller);
+  require(finished.ordinal_lane_groups && finished.published_groups && !finished.ordinal_lane_retained_samples,
+      "re-admitted ordinal work did not settle");
+  controller.cancel();
+  const auto cancelled=controller.progress();
+  require(!cancelled.ordinal_lane_retained_samples && !cancelled.ordinal_lane_granted_bytes,
+      "cancelled ordinal controller retained its grant");
+  const auto verified=NativeFilesystemSnapshot::open_image(f.image,{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes});
+  verified.verify_all();
+  for(unsigned i=0;i<inputs.size();++i)require(verified.read("lane-"+std::to_string(i),0,inputs[i].size())==inputs[i],
+      "ordinal pressure and reset changed input");
+  std::cout<<"ordinal_admission tight_physical="<<tight<<" samples="<<finished.ordinal_lane_samples
+      <<" postings="<<finished.ordinal_lane_postings<<" nominations="<<finished.ordinal_lane_groups
+      <<" published="<<finished.published_groups<<" retained=0 cpu_exact=1\n";
 }
 
 void profile_short_pack_family(bool regression=false) {
@@ -6139,6 +6242,17 @@ int main(int argc,char** argv){try{
     indexed_packed_subset();
     profile_short_pack_family(true);
     indexed_pack_family_with_distinct_matches();
+  } else if(argc==2 && std::string_view(argv[1])=="--indexed-ordinal-lanes") {
+    indexed_ordinal_lane_admission();
+  } else if(argc==6 && std::string_view(argv[1])=="--profile-numeric-ordinal") {
+    const std::string_view unit=argv[3],relation=argv[4],policy=argv[5];
+    require((unit=="4096" || unit=="65536") && (relation=="related" || relation=="unrelated") &&
+        (policy=="default" || policy=="ordinal"),"ordinal numerical profile geometry/relation/policy");
+    profile_numeric_collective(argv[2],unit=="4096"?4096U:65536U,relation=="related",false,policy=="ordinal");
+  } else if(argc==5 && std::string_view(argv[1])=="--profile-named-ordinal") {
+    const std::string_view unit=argv[3],policy=argv[4];
+    require((unit=="4096" || unit=="65536") && (policy=="default" || policy=="ordinal"),"named ordinal geometry/policy");
+    profile_named_collective(argv[2],unit=="4096"?4096U:65536U,policy=="ordinal");
   } else if(argc==5 && (std::string_view(argv[1])=="--profile-numeric-collective" ||
       std::string_view(argv[1])=="--profile-numeric-base-plane")) {
     const std::string_view unit=argv[3],relation=argv[4];
@@ -6149,7 +6263,7 @@ int main(int argc,char** argv){try{
   } else if(argc==4 && std::string_view(argv[1])=="--profile-named-base-plane") {
     const std::string_view unit=argv[3];
     require(unit=="4096" || unit=="65536","named base shadow geometry");
-    profile_named_base_plane(argv[2],unit=="4096"?4096U:65536U);
+    profile_named_collective(argv[2],unit=="4096"?4096U:65536U);
   } else if(argc==2 && std::string_view(argv[1])=="--profile-short-pack-family") {
     profile_short_pack_family();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-pack-distinct-short-extents") {

@@ -1893,6 +1893,16 @@ for the full product criteria.
 | [Complete lane receipt evaluator](../../tools/dev/evaluate_numeric_lane.py) | `322a75f8a97f91f71bb14d05e352acd0ef6e4e9b` | 1–95 | Require each unordered pair, exact geometry, bounded features, checked frame and signed protected prices; exclude exact duplicate pairs and preserve held-out/negative results. |
 | [Lane receipt parser controls](../../tools/dev/test_evaluate_numeric_lane.py) | `33995450eedb56956351048e07219c43c31eaf0b` | 1–38 | New profitable/duplicate synthetic controls and seven malformed receipt cases. |
 
+| [Explicit ordinal policy and progress fields](../../include/flitzfs/native_maintenance.hpp) | `081f95abe088ad6ad89345dfa3a0d4652475eea6` | 1–149 | Default off, no stored keys; annotate current observations, postings, cluster and conservative grant diagnostics. |
+| [Ordinal bounded controller integration](../../src/native_maintenance.cpp) | `7f95b922c97773917f9cba7cbf9cc569d2f0eb97` | 1–2,047 | Preserve ordinary admission, exact live revision/content scope, deterministic disjoint bounded clusters, separate optional candidate order and window/grant/reset retirement. Reuse ordinary exact group path and preserve default/census behavior. |
+| [Shared frozen ordinal composite primitive](../../src/native_group_ordinal.hpp) | `537086c3587252d0ab524707b6452a0e4d04251f` | 1–57 | Same bit-exact frozen 24 bands and 36 same-lane composites, short input returns zero and no source or decoding dependency. |
+| [Shared independent held-out numerical fixtures](../../tests/native_numeric_fixture.hpp) | `738a8a3eb65b9d2f27eb09ed323cf92944e79734` | 1–84 | Move the exact existing holdout generator; no seed or input change. |
+| [Current shared ordinal primitive shadow](../../tests/profile_numeric_lane.cpp) | `8b0d5e91f07434acd0d372d7757955bd5cf9d3ed` | 1–176 | Use the product candidate primitive and exact composite enumerator; all prior shadow receipts match and partial extent is refused. |
+| [Complete ordinal controller profiles and pressure](../../tests/test_native_group_maintenance.cpp) | `f90a3323e5aef8c09aba36343af970395831db32` | 1–6,397 | Explicit matched policy/geometry modes, actual grant peaks and selected complete images, ordinary-admitted tight refusal, continuation bound and independent reset readback. |
+| [Ordinal admission CTest](../../CMakeLists.txt) | `6f02ed1ffd3cf2b724445f197a1d50bee0405f59` | 1–1,577 | Register finite CPU group pressure regression, preserve existing lanes. |
+| [Matched ordinal receipt evaluator](../../tools/dev/evaluate_ordinal_controller.py) | `f69cd516937a0416dd0e16e49f8e3f562846a24c` | 1–121 | Reconcile actual complete protected arms, exact controls, measured grant and provider deltas; reject any collective size regression. |
+| [Ordinal controller receipt controls](../../tools/dev/test_evaluate_ordinal_controller.py) | `ec661abe1570d4313374f09ebba8965cc31c5e52` | 1–56 | Complete synthetic positive and independent/negative drift, grant and readback refusal controls. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

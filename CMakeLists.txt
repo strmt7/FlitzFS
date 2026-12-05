@@ -534,6 +534,8 @@ if(FLITZFS_BUILD_TESTS)
   add_test(NAME bounded_native_automatic_group_maintenance COMMAND flitzfs_native_group_maintenance_tests)
   add_test(NAME bounded_native_indexed_group_maintenance COMMAND flitzfs_native_group_maintenance_tests --indexed)
   add_test(NAME bounded_native_indexed_cold_copy COMMAND flitzfs_native_group_maintenance_tests --indexed-cold-copy)
+  add_test(NAME bounded_native_indexed_ordinal_lanes COMMAND flitzfs_native_group_maintenance_tests --indexed-ordinal-lanes)
+  set_tests_properties(bounded_native_indexed_ordinal_lanes PROPERTIES TIMEOUT 45)
   set_tests_properties(bounded_native_indexed_cold_copy PROPERTIES TIMEOUT 30
     SKIP_REGULAR_EXPRESSION "indexed_cold_copy skipped=zstd_unavailable")
   add_test(NAME bounded_native_indexed_group_yield COMMAND flitzfs_native_group_maintenance_tests --indexed-yield-order)

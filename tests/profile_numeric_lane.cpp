@@ -1,6 +1,7 @@
 #include "native_numeric_fixture.hpp"
 #include "native_corpus_fixture.hpp"
 #include "../src/native_group_codec.hpp"
+#include "../src/native_group_ordinal.hpp"
 #include "../src/native_indexed_volume.hpp"
 #include "../src/store_codec.hpp"
 #include <bit>
@@ -14,50 +15,17 @@ using namespace flitzfs::detail;
 using namespace native_fixture;
 void require(bool ok,const char* message) {if(!ok)throw std::runtime_error(message);}
 
-// Shadow only. Each of six fixed aligned 16-bit lanes supplies four bands
-// of 32 circular-difference signs. An exact match is a nomination, not proof.
-using LaneKeys=std::array<std::uint32_t,24>;
-std::uint16_t lane_word(std::span<const std::byte> bytes,std::size_t at) noexcept {
-  return static_cast<std::uint16_t>(std::to_integer<unsigned>(bytes[at])|
-      (std::to_integer<unsigned>(bytes[at+1])<<8));
-}
-LaneKeys ordinal_lanes(std::span<const std::byte> bytes) {
-  require(bytes.size()==kNativeExtentBytes,"ordinal lane needs a complete extent");
-  LaneKeys keys{};std::size_t next=0;
-  for(const unsigned stride:{4U,8U})for(unsigned lane=0;lane<stride;lane+=2)for(unsigned band=0;band<4;++band) {
-    std::uint64_t rng=0x9e3779b97f4a7c15ULL^(std::uint64_t(stride)<<32)^band;
-    const auto sample=[&] {
-      rng^=rng<<13;rng^=rng>>7;rng^=rng<<17;
-      return lane_word(bytes,(rng%(bytes.size()/stride))*stride+lane);
-    };
-    std::uint32_t bits=0,bins=0,near=0;
-    for(unsigned i=0;i<32;++i) {
-      const auto a=sample(),b=sample();
-      bins|=1U<<(a>>12);bins|=1U<<(b>>12);
-      const auto d=static_cast<std::uint16_t>(b-a);
-      if(d<32768)bits|=1U<<i;
-      if(d<256 || d>=65280 || (d>=32512 && d<33024))++near;
-    }
-    const auto ones=std::popcount(bits);
-    if(ones>=8 && ones<=24 && std::popcount(bins)>=8 && near<=8)keys[next]=bits;
-    ++next;
-  }
-  require(next==keys.size(),"ordinal lane geometry changed");
-  return keys;
-}
+using LaneKeys=NativeOrdinalLaneKeys;
 template<class Keys>unsigned match_count(const Keys& a,const Keys& b) {
   unsigned n=0;
   for(std::size_t i=0;i<a.size();++i)if(a[i] && a[i]==b[i])++n;
   return n;
 }
-unsigned matching_lane_pairs(const LaneKeys& a,const LaneKeys& b) noexcept {
+unsigned matching_lane_pairs(const LaneKeys& a,const LaneKeys& b) {
+  std::array<std::uint64_t,kNativeOrdinalCompositeCount> keys{};
+  native_group_ordinal_composites(a,[&](unsigned index,std::uint64_t key){keys[index]=key;});
   unsigned count=0;
-  for(std::size_t lane=0;lane<a.size();lane+=4) {
-    unsigned common=0;
-    for(std::size_t band=0;band<4;++band)
-      if(a[lane+band] && a[lane+band]==b[lane+band])++common;
-    count+=common*(common?common-1:0)/2;
-  }
+  native_group_ordinal_composites(b,[&](unsigned index,std::uint64_t key){count+=keys[index]==key;});
   return count;
 }
 struct Sample {
@@ -66,43 +34,9 @@ struct Sample {
   std::string file;
   unsigned block=0;
 };
-std::array<Bytes,8> heldout_inputs(std::string_view cohort,bool related) {
-  constexpr std::array<std::string_view,4> names{"stride8","crossed","degenerate","reordered"};
-  const auto where=std::ranges::find(names,cohort);
-  require(where!=names.end(),"unknown lane holdout");
-  const auto kind=static_cast<unsigned>(where-names.begin());
-  require(kind<2 || !related,"degenerate and reordered are negative-only controls");
-  std::array<Bytes,8> inputs;
-  for(unsigned i=0;i<inputs.size();++i)for(unsigned block=0;block<2;++block) {
-    const auto seed=821873+kind*31991+block*113;
-    auto bytes=data(kNativeExtentBytes,seed+((!related && kind!=3)?i*10181:0));
-    const auto independent=data(kNativeExtentBytes,seed+77431+i*7013);
-    for(std::size_t at=0;at<bytes.size();at+=8) {
-      const auto row=at/8;
-      if(kind==0 && related && i) {
-        add_little_endian(std::span(bytes).subspan(at,2),i*11+(row+i)%7);
-        add_little_endian(std::span(bytes).subspan(at+4,2),i*19+(5*row+i)%7);
-      }else if(kind==1 && related && i) {
-        add_little_endian(std::span(bytes).subspan(at,2),i*17+(row+i)%5);
-        std::copy_n(independent.begin()+at+2,2,bytes.begin()+at+2);
-      }else if(kind==2) {
-        const auto value=static_cast<std::uint16_t>(row%64+i*3);
-        bytes[at]=static_cast<std::byte>(value);
-        bytes[at+1]=static_cast<std::byte>(value>>8);
-        bytes[at+4]=bytes[at];bytes[at+5]=bytes[at+1];
-      }else if(kind==3) {
-        std::rotate(bytes.begin()+at,bytes.begin()+at+2*(i%4),bytes.begin()+at+8);
-      }
-    }
-    if(kind==3)std::rotate(bytes.begin(),bytes.begin()+8*((i+1)*137),bytes.end());
-    bytes.back()|=std::byte{0x80};
-    inputs[i].insert(inputs[i].end(),bytes.begin(),bytes.end());
-  }
-  return inputs;
-}
 std::vector<Sample> synthetic(std::string_view cohort,bool related) {
   const bool training=cohort=="calibrated" || cohort=="sparse" || cohort=="quantized" || cohort=="mixed";
-  auto inputs=training?numeric_collective_inputs(cohort,related):heldout_inputs(cohort,related);
+  auto inputs=training?numeric_collective_inputs(cohort,related):numeric_heldout_inputs(cohort,related);
   std::vector<Sample> samples;
   for(unsigned i=0;i<inputs.size();++i)for(unsigned b=0;b<2;++b) {
     const auto family=related?(cohort=="mixed"?i/4:0U):i;
@@ -172,7 +106,7 @@ void profile(std::string_view cohort,std::string_view relation,std::span<const S
   constexpr auto base_id=kNativeGroupBaseBit+1;
   for(std::size_t i=0;i<samples.size();++i) {
     const auto& sample=samples[i];auto& row=index[i];
-    row.lanes=ordinal_lanes(sample.bytes);
+    row.lanes=native_group_ordinal_keys(sample.bytes);
     row.modular=native_group_delta_signatures(sample.bytes);
     row.shifted=native_group_shift_features(sample.bytes);
     for(std::size_t band=0;band<row.positional.size();++band)
@@ -217,12 +151,14 @@ void profile(std::string_view cohort,std::string_view relation,std::span<const S
 void controls() {
   auto a=data(kNativeExtentBytes,91),b=a;
   for(std::size_t at=0;at<b.size();at+=4)add_little_endian(std::span(b).subspan(at,2),71+(at/4)%3);
-  const auto x=ordinal_lanes(a),y=ordinal_lanes(b);
+  const auto x=native_group_ordinal_keys(a),y=native_group_ordinal_keys(b);
   require(match_count(x,y)>0,"small lane calibration produced no nomination");
-  const auto zero=ordinal_lanes(Bytes(kNativeExtentBytes));
+  require(std::ranges::none_of(native_group_ordinal_keys(std::span(a).first(a.size()-1)),[](auto k){return k!=0;}),
+      "partial extent admitted ordinal keys");
+  const auto zero=native_group_ordinal_keys(Bytes(kNativeExtentBytes));
   require(std::ranges::none_of(zero,[](auto k){return k!=0;}),"degenerate zero lane admitted");
-  require(match_count(x,ordinal_lanes(data(kNativeExtentBytes,93)))==0,"fixed unrelated control nominated");
-  require(x==ordinal_lanes(a),"lane keys changed across repeated observation");
+  require(match_count(x,native_group_ordinal_keys(data(kNativeExtentBytes,93)))==0,"fixed unrelated control nominated");
+  require(x==native_group_ordinal_keys(a),"lane keys changed across repeated observation");
   std::cout<<"PASS lane ordinal controls\n";
 }
 } // namespace

@@ -636,8 +636,11 @@ retire the catalog it intends to reopen. The correction measures
 the funded group checkpoint directly, adds one fixed funding file
 and prints the actual checkpoint and failure unit. The corrected
 portable model reproduces the exact previous query/group result;
-the hosted correction remains open. Then exercise memory refusal
-while an outer storage operation takes precedence.
+the corrected exact hosted SDK callback run also passes 699 checks
+and reproduces every listed portable query/group result, with actual
+4 KiB backing, verified readback and equal final handle count.
+Next exercise memory refusal while an outer storage operation takes
+precedence.
 [Failed hosted and corrected model receipt](../evidence/cloud-memory-census-checkpoint-correction-2026-12-05.json)
 [Successor policy and preflight](../evidence/cloud-memory-catalog-callback-policy-2026-12-05.json)
 The separate binary/numerical experiment now exercises actual
@@ -691,7 +694,7 @@ This is not a comparison against the full existing masked-XOR/
 fragment controller and overlapping pair gains cannot be added.
 [Exact ordinal lane shadow](../evidence/cloud-numeric-lane-shadow-2026-12-05.json)
 
-Implement the next candidate as an explicit CPU current-window
+The implementation now uses an explicit CPU current-window
 grant, not a stored feature or an unbounded all-pair search:
 
 1. Measure ordinal keys only on already-read complete extents.
@@ -711,7 +714,35 @@ grant, not a stored feature or an unbounded all-pair search:
    selection and exact readback, record group/base count, actual
    protected allocation, range reads, maintenance traffic and
    resource/refusal behavior. Avoid a new format even if this
-   advisory path wins. Neither changes the
+   advisory path wins.
+
+The 36 matched complete-image comparisons select six smaller
+grouped images and 30 ties, with no regression at either geometry
+or any of the three tested group/cold orderings. In the prespecified
+group-then-cold order, totals fall from 51,855,360 to 44,605,440
+protected bytes (7,249,920 saved). Quantized 4 KiB drops from six
+bases to two (835,584 to 270,336 bytes); 64 KiB from four to two
+(1,310,720 to 655,360). The distinct stride8 and crossed holdouts
+each recover both full eight-member extent families. The latter
+changes one independently random lane, so it incurs larger read
+cost. Relative to default, the full matrix adds 6,500,339
+group-maintenance read bytes, 2,375,680 write bytes and 854,279
+group-then-cold short-range read bytes; this is not a latency win.
+All unrelated and public controls preserve every non-timing
+selected/provider field with zero new nominations. The explicit
+policy retains at most 16 measured samples in the observed
+63-sample, 149,184-byte conservative grant. Tight ordinary-admitted
+memory refusal releases optional hints without provider work.
+[Exact controller and pressure evidence](../evidence/cloud-ordinal-controller-2026-12-05.json)
+
+Next handle optional hint retirement at the serialized Windows
+outer storage-admission boundary, where a reaper or compaction
+can take precedence over group admission. Then run matched
+CPU range-read traces on the actual new numerical groups (whole
+file, hot repeated ranges, cross-member reuse and interleaved
+cold bases), and compare lifetime/maintenance cost before any
+default promotion. The owner and physical/device release gates
+remain unchanged. Neither changes the
 mounted default.
 [Exact numerical profiles](../evidence/cloud-numeric-collective-2026-12-05.json) The remaining
 installed release gates still require the owner's qualified

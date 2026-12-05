@@ -12,6 +12,29 @@ encoding. A qualified Windows adviser can contribute independently verified
 device candidates during preparation.
 No thread, timer, online model, driver, mount or service starts implicitly.
 
+### Explicit CPU-only discovery grants
+
+The default policy does not construct the optional exact catalog
+ID census or ordinal lane hints. Set
+`NativeMaintenancePolicy::catalog_census_maximum_ids` to opt in to
+the former; the separately validated demand threshold is
+`catalog_census_minimum_empty_per_step=2`. Set
+`ordinal_lane_nominations=true` to opt in to the latter. Both
+use only the unused portion of the same observed CPU allowance
+and do not reduce the selected ordinary grant. The lane keys and
+the census allocation are advisory, not decoding dependencies.
+[Catalog controller policy](evidence/cloud-catalog-census-demand-policy-2026-12-05.json) ·
+[Current-window ordinal discovery](INDEXED_NATIVE_VOLUME.md#optional-current-window-ordinal-lane-discovery)
+
+The ordinal policy computes keys only from ordinary sampled
+extents and uses no extra provider read to obtain them. It
+expires current-window hints on a refused grant, window
+retirement, reset or cancellation. It competes in the existing
+CPU candidate ranking, with a separately tracked temporary
+candidate order and unchanged exact native publication checks.
+Keep the policy explicit until complete read/maintenance cost
+and owner qualification justify a default decision.
+
 ### Device startup and batch sizing
 
 A serial copy-search batch can include a complete worker phase profile when

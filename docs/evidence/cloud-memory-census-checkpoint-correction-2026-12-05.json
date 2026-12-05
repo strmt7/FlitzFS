@@ -45,6 +45,49 @@
     "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "scope": "Windows x64 MinGW SDK syntax, not MSVC execution"
   },
-  "exact_hosted": "pending",
+  "exact_hosted": {
+    "commit": "0e6cbfdab85221f002dd8e61c163a97c37011393",
+    "tree": "a47f15b0272f6bc585db91e04b36b02ce6c491d9",
+    "run": 47525490914,
+    "job": 145691010798,
+    "job_conclusion": "success",
+    "artifact": 15935876435,
+    "artifact_sha256": "ad8f7102d3b8ca3b181311135ca4ab945f01b0590480b0cbd4305521435b3709",
+    "last_test_log_sha256": "8a10b27b6744bf8ce5d88b48b94e87256dc660fedd809ddcc20d2b9e3aafbeea",
+    "test": "bounded_winfsp_indexed_memory_census",
+    "passed": true,
+    "checks": 699,
+    "seconds": 0.43,
+    "actual_failure_unit": 4096,
+    "seed_catalog_bytes": 163840,
+    "owner_stores": 4,
+    "ordinary": {
+      "queries": 93,
+      "positive": 64,
+      "empty": 29,
+      "nominations": 1,
+      "steps": 0,
+      "misses": 0,
+      "groups": 1,
+      "savings": 122880
+    },
+    "selected": {
+      "queries": 66,
+      "positive": 64,
+      "empty": 2,
+      "nominations": 1,
+      "steps": 1,
+      "misses": 172,
+      "groups": 1,
+      "savings": 122880
+    },
+    "handles_before": 166,
+    "handles_after": 166,
+    "peak_commit_bytes": 27582464,
+    "independent_cpu_readback": true,
+    "installed_mount": false,
+    "core_jobs_passed": 13,
+    "core_jobs_total": 13
+  },
   "release": false
 }

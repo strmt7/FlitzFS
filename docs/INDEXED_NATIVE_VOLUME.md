@@ -538,6 +538,34 @@ keep similarity sampling separate from stored byte layout.
 [RubikFS at FAST ’26](https://www.usenix.org/conference/fast26/presentation/huang) ·
 [ParaSync at FAST ’26](https://www.usenix.org/conference/fast26/presentation/zhang-zhihao-parasync)
 
+### Optional current-window ordinal lane discovery
+
+`NativeMaintenancePolicy::ordinal_lane_nominations` explicitly enables
+a separate CPU advisory path. It is off by default. It uses complete
+extents already sampled by the ordinary indexed scanner: six aligned
+16-bit lanes at strides four and eight, four fixed 32-pair circular
+order bands per lane. Two nonzero matching bands from the same lane
+form a nomination key. Low-diversity, imbalanced and near-boundary
+bands are refused. Keys do not imply equality or stored authority.
+
+The controller funds a bounded current-window observation cap from
+the unused part of the same admitted CPU memory allowance, without
+reducing ordinary scan, representative, packing or preparation grants.
+It retains exact live object/revision/content bindings, sorts
+composite postings, nominates deterministic disjoint groups and
+skips sets already covered by ordinary buckets. It uses the existing
+checked group pricing and independent reconstruction before any
+publication. Neither keys nor candidate order are persisted;
+window retirement, cancellation, memory refusal and image change
+discard optional state. The path performs no extra source reads
+to compute a key.
+
+The protected byte and read-cost tradeoffs are measured independently
+of the pair shadow; the current explicit policy has no new decoding
+capability or mounted default.
+[Exact controller evidence](evidence/cloud-ordinal-controller-2026-12-05.json) ·
+[Pair shadow](evidence/cloud-numeric-lane-shadow-2026-12-05.json)
+
 ### Packed XOR members
 
 Capability 5 admits `FLTXGM03` after the ordinary grouped extent header. Its

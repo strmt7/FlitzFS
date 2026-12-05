@@ -1286,8 +1286,12 @@ Before enabling automatic retirement, implement these steps.
     the exact funded group checkpoint rather than all storage
     quiescence, adds a fourth sparse funding input, and retains
     phase/deferral/catalog/owner geometry diagnostics. Its corrected
-    portable model is exact; await the new hosted callback result
-    before claiming Windows qualification.
+    portable model is exact. The corrected exact Windows SDK callback
+    run also passed 699 checks, with 93 to 66 actual queries, 64
+    positives preserved, 29 to 2 empty queries, one 122,880-byte
+    group and verified readback; process handles return to 166.
+    All 13 exact hosted core jobs passed. The callback test itself
+    does not establish owner-device installation.
     [Correction and failed hosted receipt](../evidence/cloud-memory-census-checkpoint-correction-2026-12-05.json)
     The fixed numerical cohort is complete: actual group-then-cold
     saves 5,496,832 of 7,503,872 complete protected bytes at 4 KiB
@@ -1323,6 +1327,24 @@ Before enabling automatic retirement, implement these steps.
     actual complete-image benefit beyond the full current
     controller, not additive overlapping pair savings.
     [Ordinal lane shadow evidence](../evidence/cloud-numeric-lane-shadow-2026-12-05.json)
+    The explicit current-window controller now converts this
+    discovery candidate into actual complete-image benefit:
+    36 matched pairs, six wins/30 ties, no size regression in
+    any collective order. Fixed group-then-cold saves 7,249,920
+    protected bytes; the quantized 4 KiB case reduces six bases
+    to two and both independent numerical holdouts benefit.
+    All unrelated/public provider and selected results remain
+    exact, zero new nominations. Total group-maintenance reads
+    rise 6,500,339 bytes and writes 2,375,680; short-range reads
+    rise 854,279 in the group-first order. Keep the explicit
+    policy and measure actual reuse/read economics before any
+    default. Tight ordinary-admitted pressure sheds the extra
+    hints, and resumed group work verifies every byte.
+    [Actual ordinal controller evidence](../evidence/cloud-ordinal-controller-2026-12-05.json)
+    Next integrate optional hint release on an outer Windows
+    storage admission refusal, without cancelling ordinary
+    group work, then profile exact matched read traces and
+    lifetime costs of the selected groups.
     Keep the mounted default off and owner-device gates open.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)

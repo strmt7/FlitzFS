@@ -61,6 +61,9 @@ struct NativeMaintenancePolicy {
   /// Require this many actual empty provider results per census construction step.
   /// Zero preserves the explicit eager census; no demand is retained across a replaced binding.
   std::uint32_t catalog_census_minimum_empty_per_step=0;
+  /// Opt-in ephemeral ordinal lane nominations on already-read current-window extents.
+  /// Admit only from otherwise unused CPU group allowance; no persisted catalog keys.
+  bool ordinal_lane_nominations=false;
 };
 enum class NativeMaintenancePhase {idle,scanning,candidates,preparing,publishing,deferred,failed};
 enum class NativeMaintenanceDeferral {none,observation,foreground,cpu,memory,duty,other_maintenance,capacity};
@@ -100,6 +103,10 @@ struct NativeMaintenanceProgress {
   std::uint64_t coherence_census_bytes=0;
   /// Observed empty actual query results in the current admitted binding, capped at its demand threshold.
   std::uint64_t coherence_census_demand=0;
+  /// Current-window ordinal observations, composite postings and nominated clusters.
+  std::uint64_t ordinal_lane_samples=0,ordinal_lane_postings=0,ordinal_lane_groups=0;
+  /// Current retained observations and conservative full scratch grant, not persisted bytes.
+  std::uint64_t ordinal_lane_retained_samples=0,ordinal_lane_granted_samples=0,ordinal_lane_granted_bytes=0;
 };
 // An optional, separately admitted adviser can stage source incrementally.
 // A batch grant counts the aggregate non-base members across staged groups.

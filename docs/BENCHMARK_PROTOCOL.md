@@ -1819,6 +1819,29 @@ pairs from nomination recall. Do not add overlapping pair savings
 or confuse this shadow with automatically selected whole images.
 [Exact lane receipt](evidence/cloud-numeric-lane-shadow-2026-12-05.json)
 
+### Compare the explicit ordinal current-window controller
+
+Run the same synthetic cohort/relation matrix at both failure
+units with `--profile-numeric-ordinal COHORT UNIT RELATION POLICY`,
+where `POLICY` is `default` or `ordinal`. For the four named
+revision corpora use `--profile-named-ordinal CORPUS.flstree UNIT
+POLICY`. Save logs as `COHORT-UNIT-RELATION-POLICY.log` (use
+`named` for the public corpora), then run
+`python3 tools/dev/evaluate_ordinal_controller.py LOG_DIRECTORY`.
+
+Both treatments use the same actual bounded native group/cold
+paths and independent selected CPU readback. Reconcile complete
+protected image plus selector, actual selected record mix, ordinary
+and optional observation counts, granted scratch, maintenance
+reads/writes and short-range read cost. Require unchanged independent
+arms, no complete-size regression in any collective order, and
+strict non-timing provider/result parity on unrelated/public arms.
+The optional pressure test exercises busy/foreground refusal,
+continued ordinary sample credit, an ordinary-admitted tight grant,
+low memory, re-admission and cancellation. No mounted default or
+new decoding feature is enabled by this result.
+[Exact matched controller matrix](evidence/cloud-ordinal-controller-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

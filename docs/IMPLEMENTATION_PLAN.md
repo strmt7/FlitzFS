@@ -1798,6 +1798,16 @@ Windows host, an SDK callback fixture attached three edited extents to
 an existing group in one verified AMD batch.
 [Incremental discovery evidence](evidence/indexed-change-discovery-2026-11-20.json)
 
+The explicit current-window ordinal lane policy adds a bounded
+in-memory nomination family without new stored signatures. It
+preserves ordinary admission budgets and existing live checked
+group production, then discards the extra observations at the
+window/owner/resource boundary. The held-out numerical comparison
+prices actual complete images and independent readback, including
+changed short-range and group-maintenance costs; default and
+unrelated/public controls retain their existing selection.
+[Ordinal controller evidence](evidence/cloud-ordinal-controller-2026-12-05.json)
+
 RubikFS provides evidence for evaluating similarity and access hotness
 together. MedFS shows why selective delta maintenance should account for write
 traffic as well as the stored representation. FlitzFS uses its own live

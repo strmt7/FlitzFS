@@ -2,6 +2,7 @@
 #include "flitzfs/native_session.hpp"
 #include "flitzfs/gpu_anchor_match.hpp"
 #include "native_group_codec.hpp"
+#include "native_group_ordinal.hpp"
 #include "native_maintenance_source.hpp"
 #include "optimization_feature_wire.hpp"
 #include "record_digest.hpp"
@@ -21,13 +22,14 @@ using ContentLookup=detail::IndexedContentLookup;
 constexpr std::uint64_t million=1000000,fixed_scratch=16ULL*kNativeExtentBytes,member_scratch=8ULL*kNativeExtentBytes;
 constexpr unsigned positional_bands=8;
 constexpr unsigned fragment_band=kCoherenceBandCount;
+constexpr unsigned ordinal_lane_band=fragment_band+1;
 constexpr std::uint64_t yield_scale=1024;
 
 std::size_t discovery_family(unsigned band) noexcept {
   if(band<positional_bands)return 0;
   if(band<kCoherenceMaskedBand)return 1;
   if(band<kCoherenceModularBand)return 2;
-  return band==fragment_band?4:3;
+  return band==ordinal_lane_band?5:band==fragment_band?4:3;
 }
 constexpr std::size_t xor_reference_tiles=8,xor_planes=8;
 using XorReferencePlane=std::array<std::uint64_t,anchor_match::xor_plane_bytes/sizeof(std::uint64_t)>;
@@ -225,14 +227,25 @@ struct NativeGroupMaintenance::Impl {
     std::uint64_t score=0;
     std::size_t members=0;
   };
+  struct OrdinalObservation {
+    std::uint64_t object,revision;
+    Digest content;
+    detail::NativeOrdinalLaneKeys keys;
+  };
+  struct OrdinalRun {std::size_t first,last;std::uint64_t bytes;};
+  // Worst-case current-window keys, sorted postings, candidate-run capacity,
+  // disjoint cluster membership and retained vector growth. No catalog I/O.
+  static constexpr std::uint64_t ordinal_sample_charge=2*sizeof(OrdinalObservation)+
+      detail::kNativeOrdinalCompositeCount*(sizeof(PackingPosting)+sizeof(OrdinalRun))+
+      4*sizeof(std::uint64_t)+2*sizeof(Candidate)+256;
   std::weak_ptr<detail::NativeMaintenanceSource> source;
   std::shared_ptr<const void> reservation;
   NativeMaintenancePolicy policy;NativeMaintenanceProgress state;
   const bool automatic_compression;
   // Each discovery family starts with the same neutral prior.
   // Update only from settled indexed trials under the existing work grant.
-  std::array<std::uint64_t,5> yield_by_family{
-      yield_scale/2,yield_scale/2,yield_scale/2,yield_scale/2,yield_scale/2};
+  std::array<std::uint64_t,6> yield_by_family{
+      yield_scale/2,yield_scale/2,yield_scale/2,yield_scale/2,yield_scale/2,yield_scale/2};
   GroupTrial group_trial;
   Phase phase=Phase::idle;StoreIdentity image{};NativeExtentSelection cursor{};
   bool first=true,stopped=false;unsigned pending_history=0;
@@ -257,6 +270,10 @@ struct NativeGroupMaintenance::Impl {
   std::map<Band,Bucket> buckets;
   std::vector<Candidate> candidate_order;
   std::size_t candidate_index=0,band_offset=0;
+  std::vector<OrdinalObservation> ordinal_observations;
+  std::vector<Candidate> ordinal_order;
+  std::size_t ordinal_index=0,ordinal_grant=0;
+
   std::uint64_t coherence_after=0,coherence_binding=0;
   std::optional<std::uint64_t> census_failed_binding,census_demand_binding;
   std::uint64_t census_empty_queries=0;
@@ -321,8 +338,20 @@ struct NativeGroupMaintenance::Impl {
         (writer.maintenance_has_candidates() &&
         (image!=image_id || completed_sequence!=writer.maintenance_content_sequence() || new_coherence(owner,image_id)));
   }
+  void discard_ordinal_lanes() noexcept {
+    if(!ordinal_grant && !ordinal_observations.capacity() && !ordinal_order.capacity())return;
+    std::vector<OrdinalObservation>{}.swap(ordinal_observations);
+    std::vector<Candidate>{}.swap(ordinal_order);
+    for(auto it=buckets.lower_bound({ordinal_lane_band,0});it!=buckets.end() && it->first.first==ordinal_lane_band;)
+      it=buckets.erase(it);
+    ordinal_index=ordinal_grant=0;
+  }
+  void set_ordinal_grant(std::size_t grant) noexcept {
+    if(!grant || ordinal_observations.capacity()>grant)discard_ordinal_lanes();
+    ordinal_grant=grant;
+  }
   void reset_index(bool keep_relocated_samples=false) noexcept {
-    discard_catalog_census();census_failed_binding.reset();census_demand_binding.reset();census_empty_queries=0;
+    discard_ordinal_lanes();discard_catalog_census();census_failed_binding.reset();census_demand_binding.reset();census_empty_queries=0;
     work.reset();staged_groups.clear();staged_objects.clear();deferred_batch_objects.clear();
     sampling_metadata.reset();
     staged_extents=staged_search_members=staged_scan_extents=0;
@@ -377,6 +406,9 @@ struct NativeGroupMaintenance::Impl {
   }
   NativeMaintenanceProgress progress() const noexcept {
     auto result=state;
+    result.ordinal_lane_retained_samples=ordinal_observations.size();
+    result.ordinal_lane_granted_samples=ordinal_grant;
+    result.ordinal_lane_granted_bytes=ordinal_grant*ordinal_sample_charge;
     if(const auto owner=source.lock()) {
       if(owner->writer)result.append_shortfall_bytes=owner->group_append_shortfall(
           owner->writer->maintenance_identity(),owner->writer->recompression_generation());
@@ -520,7 +552,7 @@ struct NativeGroupMaintenance::Impl {
       return false;
     }
   }
-  Feature measure(NativeContentToken token,std::span<const std::byte> bytes,bool indexed) {
+  Feature measure(NativeContentToken token,std::span<const std::byte> bytes,bool indexed,bool ordinal=false) {
     Feature feature;
     feature.token=token;
     feature.measured=true;
@@ -541,6 +573,20 @@ struct NativeGroupMaintenance::Impl {
       feature.projected=feature.deltas_sampled=true;
       if(std::ranges::any_of(feature.projections,[](auto signature){return signature!=0;}))
         feature.reference_sample=sample_xor_reference(bytes);
+    }
+    if(ordinal && ordinal_grant && (indexed_member_candidate(token) || token.exact_base)) {
+      auto keys=detail::native_group_ordinal_keys(bytes);
+      if(std::ranges::any_of(keys,[](auto key){return key!=0;})) {
+        const auto prior=std::ranges::find(ordinal_observations,token.object,&OrdinalObservation::object);
+        if(prior!=ordinal_observations.end()) {
+          *prior={token.object,token.revision,feature.content,keys};
+          ++state.ordinal_lane_samples;
+        }else if(ordinal_observations.size()<ordinal_grant) {
+          if(ordinal_observations.capacity()<ordinal_grant)ordinal_observations.reserve(ordinal_grant);
+          ordinal_observations.push_back({token.object,token.revision,feature.content,keys});
+          ++state.ordinal_lane_samples;
+        }
+      }
     }
     return feature;
   }
@@ -628,6 +674,88 @@ struct NativeGroupMaintenance::Impl {
       ++state.fragment_nominations;
     }
   }
+  static bool candidate_precedes(const Candidate& a,const Candidate& b) noexcept {
+    if(a.score!=b.score)return a.score>b.score;
+    return a.members==b.members?a.band<b.band:a.members>b.members;
+  }
+  bool indexed_candidates_pending() const noexcept {
+    return candidate_index<candidate_order.size() || ordinal_index<ordinal_order.size();
+  }
+  Band next_indexed_candidate() noexcept {
+    if(ordinal_index<ordinal_order.size() && (candidate_index==candidate_order.size() ||
+        candidate_precedes(ordinal_order[ordinal_index],candidate_order[candidate_index])))
+      return ordinal_order[ordinal_index++].band;
+    return candidate_order[candidate_index++].band;
+  }
+  void nominate_ordinal_lanes() {
+    if(!ordinal_grant || ordinal_observations.size()<2)return;
+    std::vector<PackingPosting> postings;
+    postings.reserve(ordinal_observations.size()*detail::kNativeOrdinalCompositeCount);
+    for(const auto& observation:ordinal_observations) {
+      const auto current=features.find(observation.object);
+      if(current==features.end() || current->second.token.revision!=observation.revision ||
+          current->second.content!=observation.content ||
+          (!indexed_member_candidate(current->second.token) && !current->second.token.exact_base))continue;
+      detail::native_group_ordinal_composites(observation.keys,[&](unsigned index,std::uint64_t key) {
+        postings.emplace_back(Band{index,key},observation.object);
+      });
+    }
+    state.ordinal_lane_postings+=postings.size();
+    std::ranges::sort(postings);
+    std::vector<OrdinalRun> runs;
+    runs.reserve(postings.size()/2);
+    for(std::size_t run_begin=0;run_begin<postings.size();) {
+      auto last=run_begin+1;
+      while(last<postings.size() && postings[last].first==postings[run_begin].first)++last;
+      if(last-run_begin>=2) {
+        std::uint64_t bytes=0;
+        for(auto i=run_begin;i<last;++i) {
+          const auto& token=features.at(postings[i].second).token;
+          if(automatic_compression && indexed_member_candidate(token))bytes+=token.stored_payload_bytes;
+        }
+        runs.push_back({run_begin,last,bytes});
+      }
+      run_begin=last;
+    }
+    std::ranges::sort(runs,[&](const auto& a,const auto& b) {
+      if(a.bytes!=b.bytes)return a.bytes>b.bytes;
+      const auto na=a.last-a.first,nb=b.last-b.first;
+      return na==nb?postings[a.first].first<postings[b.first].first:na>nb;
+    });
+    std::vector<std::uint64_t> assigned;
+    assigned.reserve(ordinal_observations.size());
+    for(const auto& run:runs) {
+      // Grow only for unassigned members. Reserving the entire overlapping
+      // run would retain quadratic vector capacity across small disjoint
+      // clusters, despite their bounded total membership.
+      std::vector<std::uint64_t> ids;
+      for(auto i=run.first;i<run.last;++i) {
+        const auto id=postings[i].second;
+        if(std::ranges::find(assigned,id)==assigned.end())ids.push_back(id);
+      }
+      if(ids.size()<2 || std::ranges::none_of(ids,[&](auto id){return indexed_member_candidate(features.at(id).token);}))
+        continue;
+      // Ordinary bands already nominate complete covered sets. A new
+      // candidate may join members from different ordinary subsets.
+      const auto covered=std::ranges::any_of(buckets,[&](const auto& entry) {
+        const auto& [band,bucket]=entry;
+        return band.first<ordinal_lane_band && bucket.ids.size()>=ids.size() &&
+            std::ranges::all_of(ids,[&](auto id){return std::ranges::find(bucket.ids,id)!=bucket.ids.end();});
+      });
+      // Even a covered set claims its members for this bounded disjoint
+      // scan, avoiding repeated subset checks across equivalent composites.
+      assigned.insert(assigned.end(),ids.begin(),ids.end());
+      if(covered)continue;
+      std::uint64_t bytes=0;
+      for(const auto id:ids) {
+        const auto& token=features.at(id).token;
+        if(automatic_compression && indexed_member_candidate(token))bytes+=token.stored_payload_bytes;
+      }
+      const Band band{ordinal_lane_band,ids.front()};
+      buckets.emplace(band,Bucket{std::move(ids),bytes,false});
+      ++state.ordinal_lane_groups;
+    }
+  }
   void rank_buckets(bool indexed) {
     sampling_metadata.reset();
     buckets.clear();
@@ -665,17 +793,17 @@ struct NativeGroupMaintenance::Impl {
       if(!features.contains(id))add_bands(id,feature,true);
     }
     if(indexed && fragments_admitted)nominate_fragments();
-    candidate_order.clear();
+    if(indexed)nominate_ordinal_lanes();
+    candidate_order.clear();ordinal_order.clear();
     for(const auto& [band,bucket]:buckets) {
       if(bucket.ids.size()<2)continue;
       const auto score=bucket.incumbent_bytes*yield_by_family[discovery_family(band.first)]/yield_scale;
-      candidate_order.push_back({band,score,bucket.ids.size()});
+      auto& order=band.first==ordinal_lane_band?ordinal_order:candidate_order;
+      order.push_back({band,score,bucket.ids.size()});
     }
-    std::ranges::sort(candidate_order,[](const Candidate& a,const Candidate& b) {
-      if(a.score!=b.score)return a.score>b.score;
-      return a.members==b.members?a.band<b.band:a.members>b.members;
-    });
-    candidate_index=band_offset=0;phase=Phase::candidates;
+    std::ranges::sort(candidate_order,candidate_precedes);
+    std::ranges::sort(ordinal_order,candidate_precedes);
+    candidate_index=band_offset=ordinal_index=0;phase=Phase::candidates;
   }
   void learn_candidate_yield(const NativeSharedBaseCommit& result) noexcept {
     if(!group_trial.incumbent_bytes)return;
@@ -722,7 +850,7 @@ struct NativeGroupMaintenance::Impl {
         representatives.insert(position,std::move(node));
     }
     trim_representatives(maximum);
-    buckets.clear();candidate_order.clear();
+    discard_ordinal_lanes();buckets.clear();candidate_order.clear();
     coherence_after=0;coherence_query=0;coherence_alternate.reset();
     packing_after=affinity_pack_after=0;packing_window.reset();affinity_index.reset();
   }
@@ -938,7 +1066,7 @@ struct NativeGroupMaintenance::Impl {
   }
   void propose_indexed_group(NativeFilesystemWriter& writer,std::size_t maximum_members,
       std::size_t remaining_extents,bool collect_batch,std::size_t packing_members=0) {
-    const auto band=candidate_order[candidate_index++].band;
+    const auto band=next_indexed_candidate();
     if(band.first==fragment_band && !fragments_admitted)return;
     const auto& bucket=buckets.at(band);
     const auto& ids=bucket.ids;
@@ -1408,7 +1536,7 @@ struct NativeGroupMaintenance::Impl {
             features.insert_or_assign(token.object,std::move(matched));
             ++state.reused_features;
           } else {
-            auto feature=measure(token,sample->payload.value(),true);
+            auto feature=measure(token,sample->payload.value(),true,ordinal_grant!=0);
             if(indexed_member_candidate(feature.token) || feature.token.exact_base)
               features.insert_or_assign(token.object,std::move(feature));
             else {
@@ -1422,7 +1550,7 @@ struct NativeGroupMaintenance::Impl {
       } else {extent_scan_exhausted=true;rank_buckets(true);}
       return;
     }
-    if(candidate_index<candidate_order.size()) {
+    if(indexed_candidates_pending()) {
       propose_indexed_group(writer,maximum,maximum_members-staged_extents,collect_batch,maximum_packed_members);
       return;
     }
@@ -1773,13 +1901,41 @@ NativeMaintenanceProgress NativeGroupMaintenance::advance(const NativeMaintenanc
   // existing scan window or the memory grant for its ordinary alternatives.
   const bool assembled_prefix=(sections || staged_reference) && source->automatic_compression &&
       store_zstd_available() && fits(group_memory_budget(*resources,indexed,true,packing_members!=0,true));
+  const auto preserves_ordinary_grant=[&](const detail::MaintenanceResources& reduced) {
+    const auto scan=group_memory_budget(reduced,indexed,sections);
+    const auto packs=group_memory_budget(reduced,indexed,sections,true);
+    return scan.members==maximum_members && scan.representatives==maximum_representatives &&
+        (!packing_members || (packs.members==packing_members && fits(packs))) &&
+        (!staged_reference || fits(group_memory_budget(reduced,indexed,true,packing_members!=0))) &&
+        (!assembled_prefix || fits(group_memory_budget(reduced,indexed,true,packing_members!=0,true)));
+  };
+  const bool ordinary_cpu=!search.maximum_members && !search.collect_batch && !search.reply &&
+      search.replies.empty() && search.pending_prefix.empty();
+  std::size_t ordinal_grant=0;
+  if(p.policy.ordinal_lane_nominations && indexed && ordinary_cpu) {
+    // Price the largest current-window observation set in the unused grant.
+    // The ordinary scan, packing and preparation shape cannot shrink.
+    auto upper=(std::min)(maximum_members,kNativeMaxDirtyExtents);
+    while(ordinal_grant<upper) {
+      const auto trial=ordinal_grant+(upper-ordinal_grant+1)/2;
+      const auto charge=trial*Impl::ordinal_sample_charge;
+      auto reduced=*resources;
+      if(charge<reduced.memory_allowance) {
+        reduced.memory_allowance-=charge;
+        if(preserves_ordinary_grant(reduced)){ordinal_grant=trial;continue;}
+      }
+      upper=trial-1;
+    }
+    if(ordinal_grant<2)ordinal_grant=0;
+    else resources->memory_allowance-=ordinal_grant*Impl::ordinal_sample_charge;
+  }
+  p.set_ordinal_grant(ordinal_grant);
   std::size_t census_grant=0;
   if(p.policy.catalog_census_maximum_ids && source->coherence) {
     const auto& catalog=*source->coherence;
     const auto objects=catalog.info().objects;
     if(indexed && catalog.image()==image && objects>1 && objects<=p.policy.catalog_census_maximum_ids &&
-        !search.maximum_members && !search.collect_batch && !search.reply && search.replies.empty() &&
-        search.pending_prefix.empty()) {
+        ordinary_cpu) {
       // The checked metadata path is already part of the ordinary group's
       // fixed scratch. Charge the additional ID allocation against the same
       // allowance, and retain it only if every selected ordinary grant fits.
@@ -1787,12 +1943,7 @@ NativeMaintenanceProgress NativeGroupMaintenance::advance(const NativeMaintenanc
       if(charge<resources->memory_allowance) {
         auto reduced=*resources;
         reduced.memory_allowance-=charge;
-        const auto scan=group_memory_budget(reduced,indexed,sections);
-        const auto packs=group_memory_budget(reduced,indexed,sections,true);
-        if(scan.members==maximum_members && scan.representatives==maximum_representatives &&
-            (!packing_members || (packs.members==packing_members && fits(packs))) &&
-            (!staged_reference || fits(group_memory_budget(reduced,indexed,true,packing_members!=0))) &&
-            (!assembled_prefix || fits(group_memory_budget(reduced,indexed,true,packing_members!=0,true)))) {
+        if(preserves_ordinary_grant(reduced)) {
           census_grant=static_cast<std::size_t>(objects);
           *resources=reduced;
         }
@@ -1805,6 +1956,7 @@ NativeMaintenanceProgress NativeGroupMaintenance::advance(const NativeMaintenanc
   const bool discovering=p.discovery_pending(writer,*source,image);
   const bool reclaiming=source->coherence_pending();
   if(!discovering && !reclaiming) {
+    p.set_ordinal_grant(0);
     if(source->group_append_shortfall(image,writer.recompression_generation()))return p.defer(Defer::capacity);
     p.state.phase=Phase::idle;p.state.deferral=Defer::none;return p.progress();
   }
