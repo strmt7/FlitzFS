@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "base_commit": "d31216a205dea8d37502831eab620d8bbae1fc90",
+  "base_tree": "daeda93833e17dcb05912fddbd7745ea295e8d6e",
+  "profile_source_sha256": "c7de70ea20e15ec3aa78a10de4e55eb8106858848013a64a8ee27e0e7da390a9",
+  "method": [
+    "Queue 16, 64 or 128 retiring files with 65 sparse extents and a retained inline file after every four source files. Compare standalone and packed inode layouts at 4 KiB and 64 KiB.",
+    "Both product revisions use the same compiled profile object. Price the quote without foreground work, then repeat with a pending signal as soon as a backing read follows checked-root verification.",
+    "When the marker needs backing I/O, the signal becomes pending during the marker read. When the root verification cached the marker, the signal becomes pending during the first inode check.",
+    "All complete quotes agree on the two batches per inode and use the same backing reads. The candidate performs one additional poll per inspected marker. Compare invocation counts and modeled read bytes as resource observations.",
+    "Compare selected sequence and durable image and selector digests. Check a retained reader and confirm zero image backing writes and fences across each measurement."
+  ],
+  "outcomes": {
+    "marker_already_cached": 4,
+    "yielded_after_marker_read": 8
+  },
+  "columns": [
+    "layout",
+    "queued_inodes",
+    "failure_unit",
+    "candidate_inspected_inodes_after_arrival",
+    "baseline_arrival_read_calls",
+    "candidate_arrival_read_calls",
+    "baseline_arrival_read_bytes",
+    "candidate_arrival_read_bytes",
+    "complete_read_bytes_both_arms",
+    "read_calls_before_first_marker"
+  ],
+  "matched_rows": [
+    [
+      "packed",
+      16,
+      4096,
+      1,
+      17,
+      17,
+      37125,
+      37125,
+      71586,
+      11
+    ],
+    [
+      "standalone",
+      16,
+      4096,
+      1,
+      16,
+      16,
+      36788,
+      36788,
+      70493,
+      11
+    ],
+    [
+      "packed",
+      16,
+      65536,
+      1,
+      17,
+      17,
+      37125,
+      37125,
+      71586,
+      11
+    ],
+    [
+      "standalone",
+      16,
+      65536,
+      1,
+      16,
+      16,
+      36788,
+      36788,
+      70493,
+      11
+    ],
+    [
+      "packed",
+      64,
+      4096,
+      0,
+      29,
+      17,
+      79769,
+      58098,
+      447334,
+      15
+    ],
+    [
+      "standalone",
+      64,
+      4096,
+      0,
+      24,
+      17,
+      63048,
+      58098,
+      279417,
+      15
+    ],
+    [
+      "packed",
+      64,
+      65536,
+      0,
+      28,
+      17,
+      79769,
+      58098,
+      447334,
+      15
+    ],
+    [
+      "standalone",
+      64,
+      65536,
+      0,
+      23,
+      17,
+      63048,
+      58098,
+      279417,
+      15
+    ],
+    [
+      "packed",
+      128,
+      4096,
+      0,
+      29,
+      17,
+      82020,
+      58108,
+      1213264,
+      15
+    ],
+    [
+      "standalone",
+      128,
+      4096,
+      0,
+      24,
+      17,
+      65333,
+      58108,
+      525366,
+      15
+    ],
+    [
+      "packed",
+      128,
+      65536,
+      0,
+      28,
+      17,
+      82020,
+      58108,
+      1213264,
+      15
+    ],
+    [
+      "standalone",
+      128,
+      65536,
+      0,
+      23,
+      17,
+      65333,
+      58108,
+      525366,
+      15
+    ]
+  ],
+  "profile_stdout_sha256": {
+    "packed.16.4096": [
+      "05ccfa5dad9f681cddc22c663952992149f4f7b80cff83bbaf7ac990f9669635",
+      "8a2732a3a1dee352ee14de0a4fb75be914b78df99ca2d4b0d2d3c9090c9f8a71"
+    ],
+    "standalone.16.4096": [
+      "c97cb25d9998e25d352785f23ef22a890f6b96cd3f39c42012b39bc8442187e2",
+      "c515ce211c1bad0146c5613bc5e27a1278c5a317511a639b388ad8ce7995095c"
+    ],
+    "packed.16.65536": [
+      "61812a48c525e4954f6dcc192e76381e56d7e21e8d3cdf52ed4210fe9e31d80a",
+      "dfcf048b7822a442927aa644e104d6df97461407f0906ffbb39151e27acaf758"
+    ],
+    "standalone.16.65536": [
+      "caf52951a057c2790f4531d65ad17f52d9a91f26a78cf9c8d780a19a650e7553",
+      "7d5513ab90d8393430c9bb41e720ea579e42370df6ace446f2b65ea5203aafde"
+    ],
+    "packed.64.4096": [
+      "55810da8d803d96dca2d8b9ac3088a91755aabd299f2c8498246950c45db61fa",
+      "c7275765b3d28949bcc6946a4e445c264a441c2f547551dd5f477ddb6e86d145"
+    ],
+    "standalone.64.4096": [
+      "5e681e52ea257940bba62dc997313b506d9328bc5317fe5017b7f171a0fa5aa0",
+      "91d713bd54028a630d70baa1c00b9d3581329cb4d21d4087dc42fae0f852aeab"
+    ],
+    "packed.64.65536": [
+      "b25c94ee424147526fcfbbf6adefcd7106a34446781c0a50a6715a922edf538b",
+      "38ffa2a12aee2f6db20e712d1373f598431b4608237c36f39dfd285488100ea9"
+    ],
+    "standalone.64.65536": [
+      "fd7cf6d04c602440b1ab1d8f0e4f63714a9e9ba03a1018a3b47ddc217f7981dd",
+      "b156854a0e0311fa86e36b16cfed889a50e15091cb7104970bf7b26fd185dae1"
+    ],
+    "packed.128.4096": [
+      "ae6da421094057160675100b2922eebac049a28580c7b25836cba44fe310ba98",
+      "49efeff9e7a53003fc76f9880030138ed5fecdd1beaf46f4e8ab3b58dc839c9b"
+    ],
+    "standalone.128.4096": [
+      "428ee9f957f7435416622929488f090d2412eccb8a6659f575ae7c4992cc34f3",
+      "dd97c4b8eb2834ba4c1f1a409e304dad78be7a376056b03e34dddca96720a7ae"
+    ],
+    "packed.128.65536": [
+      "8f492ed182a6db7c6e45692f979c55c23baa0f397a17ed690b4fded06fab3778",
+      "57ec2f9be16dfa1a1861de581c1ba15bd275cc9b55367b2395252f424ada910e"
+    ],
+    "standalone.128.65536": [
+      "67815d519fbe5d57c1c41ef875bb39520cbe6e5353f2c9fb251eb34c2b3dc88d",
+      "bcde7c71e0205739c8259322d91adc1844077e65e644889fadb0effdc7318b43"
+    ]
+  },
+  "observed_date_utc": "2026-12-05",
+  "candidate_source_blobs": {
+    "include/flitzfs/native_session.hpp": "bf8ab5a22f8704eb63e5bc95b64d84f81745a1ac",
+    "src/native_indexed_volume.cpp": "7e6e0902eef2cab30a03327a61f12c652e01e96e",
+    "tests/test_native_volume_file.cpp": "810dca4588eb236ed585080629434161ca58e8bf"
+  },
+  "verification": {
+    "exact_regression_against_baseline": "The same compiled test rejects the former quote at the new marker-to-inode boundary.",
+    "raw_tests_passed": 6,
+    "sanitizer_tests_passed": 6,
+    "sanitizers": "Clang 23.1.7 ASan and UBSan",
+    "windows_x64_syntax_and_documentation_checks": 2,
+    "logs_sha256": {
+      "final-baseline-test.log": "ae6981dd5ebb63db2833a7ae98c55ffed0bf065525cc477b71b3692848796755",
+      "final-raw-test.log": "85b08952c8156aa242c7ec98f19ab2c10f69c5b81d145ff2cb725f54a74006c6",
+      "final-asan-test.log": "42881405231665d1784e9b6da15b16e50e121ada9bc7c4ef17dbcc3e6ad0107f",
+      "final-windows-frontend.log": "7ada01fcbff15b1917ff65fea3d672fa8a031b990fd437aaeb7f926b28350d2e"
+    }
+  },
+  "scope": "The replay measures modeled read work during a cooperative quote. Installed Windows callback wait and sustained mixed contention require separate measurements."
+}

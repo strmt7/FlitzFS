@@ -458,5 +458,112 @@
         "retained_sha256": "97175c8b7d8632230878f6e5427c1862cb3d7ed9980272a3343de961c2a2c40f"
       }
     ]
-  }
+  },
+  "hosted_mounted": {
+    "run": 47452193576,
+    "job": 145467204966,
+    "artifact": 15904272755,
+    "source_commit": "3311a5d1486e9cbdc0d641baa4e15e58866d6a55",
+    "archive_sha256": "94e15f381d3d1f77c4f77bc144b37895d9cf2c461c791556222b1a0f9ec40d13",
+    "archive_size_bytes": 32295,
+    "archive_member_count": 71,
+    "sidecar_sha256": {
+      "reaper-pressure-owner.bin": "f95d2aece51016c5f15781587b61f6c55a08d23582b29282a268e959737952e1",
+      "reaper-pressure-client.bin": "0d8a231586a7ed20c5f737c808a5a121885fcb4e9f8d2658856e357ec24ed2d5",
+      "reaper-pressure-arrival-owner.bin": "4030e52cac70245bce3b985607cbdc6ff56a3fbeac09f23d3cd8e073f8fbb625",
+      "reaper-pressure-arrival-client.bin": "bd6f590409cb55abf31e189e4bc219a27dcda86347ad704f2df848623e967410"
+    },
+    "source_process": 6664,
+    "client_process": 2144,
+    "provider_ceiling_and_recovered_eof": 38797312,
+    "queued_inodes": 3,
+    "reaped_batches": 7,
+    "initial_shortfall": 131072,
+    "retired_bytes": 917504,
+    "retirement_fences": 2,
+    "pinned_deferrals": 1,
+    "provider_refusals": 2,
+    "recovered_checkpoint": 595,
+    "recovered_sequence": 297,
+    "payload_blake3": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421",
+    "foreground": {
+      "qpc_frequency": 10000000,
+      "source_release": 7238016198,
+      "client_begin": 7238016696,
+      "client_queued": 7238029505,
+      "provider_sample_end": 7238029505,
+      "quote_return": 7238029570,
+      "client_end": 7238047908,
+      "inspected_inodes": 0,
+      "remaining_batches_lower_bound": 3
+    },
+    "verification_scope": "The disposable Windows job checked the backing and fresh writable reopen. The archived sidecars independently reconcile both actors, the timing and the recovery result."
+  },
+  "hosted_workflow_jobs": [
+    {
+      "name": "sanitizers",
+      "id": 145456536911,
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (ubuntu-24.04, OFF)",
+      "id": 145456537145,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-native",
+      "id": 145456537177,
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (ubuntu-24.04, ON)",
+      "id": 145456537245,
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (windows-2025-vs2026, OFF)",
+      "id": 145456537335,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-mount",
+      "id": 145464605288,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (crash-restart)",
+      "id": 145467204915,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (restart)",
+      "id": 145467204938,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (basic)",
+      "id": 145467204966,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (mutations)",
+      "id": 145467204999,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (delete)",
+      "id": 145467205000,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (crash)",
+      "id": 145467205014,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (ram-handoff)",
+      "id": 145467205031,
+      "conclusion": "success"
+    }
+  ]
 }

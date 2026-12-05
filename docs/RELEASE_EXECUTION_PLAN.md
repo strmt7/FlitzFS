@@ -684,6 +684,14 @@ checks verified the same selected data and batch counts. Include phase-bound
 foreground arrivals on the installed trace to separate initial metadata cost
 from the shorter inode walk. [Backlog page reuse](evidence/cloud-reaper-inode-page-reuse-2026-12-05.json)
 
+The CPU marker-read replay now yields before the inode check in all eight
+shapes with a backing read for the first marker. Four smaller controls have
+the marker cached and complete the first inode before the next poll. All 12
+complete quotes use the same backing reads. Carry both arrival phases into
+the repeated Win32 trace and record their actual interruption points, work
+remaining, read and write costs, and recovered bytes at the fixed ceiling.
+[Matched marker arrivals](evidence/cloud-reaper-marker-arrival-2026-12-05.json)
+
 Staged reclamation now combines adjacent source reads during copy and both
 independent target checks. The matched RAM fixtures record provider call
 counts and complete read, write and image bytes for the mounted trace.

@@ -4617,21 +4617,27 @@ void dense_reaper_multi_inode_reserve(std::uint32_t failure_unit,bool large_firs
         const auto admissions=backing->admission_calls();
         require(session.retirement_backlog(names.size(),[] {return true;})==NativeRetirementBacklog{3,0,3} &&
             backing->bytes.read_calls==reads,"yield before the backlog audit performed a read");
-        const auto start_bytes=backing->bytes.read_bytes;
-        unsigned polls=0;
-        const auto partial=session.retirement_backlog(names.size(),[&polls] {return ++polls==3;});
-        // The first two polls admit the checked root and the first inode.
-        require(partial==prefix && polls==3,"backlog yield lost the checked first inode");
-        const auto prefix_bytes=backing->bytes.read_bytes-start_bytes;
+        const auto yield_at=[&](unsigned boundary) {
+          unsigned polls=0;
+          return session.retirement_backlog(names.size(),[&] {return ++polls==boundary;});
+        };
+        // The owner polls before root verification, before the marker and before its inode.
+        const auto marker_start=backing->bytes.read_bytes;
+        require(yield_at(3)==NativeRetirementBacklog{3,0,3},"backlog yield after the marker checked an inode");
+        const auto marker_bytes=backing->bytes.read_bytes-marker_start;
+        const auto prefix_start=backing->bytes.read_bytes;
+        require(yield_at(4)==prefix,"backlog yield lost the checked first inode");
+        const auto prefix_bytes=backing->bytes.read_bytes-prefix_start;
         const auto full_start=backing->bytes.read_bytes;
         const auto cooperative=session.retirement_backlog(names.size(),[] {return false;});
         const auto complete_bytes=backing->bytes.read_bytes-full_start;
         require(cooperative==backlog &&
             backing->bytes.calls==writes && backing->bytes.flushes==fences && backing->admission_calls()==admissions &&
             session.snapshot().sequence()==selected.sequence(),"cooperative backlog changed the selected checkpoint");
-        require(prefix_bytes && complete_bytes>prefix_bytes,"backlog yield did not avoid the remaining inode reads");
+        require(marker_bytes && prefix_bytes>marker_bytes && complete_bytes>prefix_bytes,
+            "backlog yield did not avoid the remaining inode reads");
         std::cout<<"cooperative_reaper_backlog unit="<<failure_unit<<" large_first="<<large_first<<" interleaved="<<interleaved
-            <<" prefix_bytes="<<prefix_bytes<<" complete_bytes="<<complete_bytes<<'\n';
+            <<" marker_bytes="<<marker_bytes<<" prefix_bytes="<<prefix_bytes<<" complete_bytes="<<complete_bytes<<'\n';
       }
     }
     unsigned reaped=0,refusals=0,offers=0;

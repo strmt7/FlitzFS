@@ -2810,6 +2810,8 @@ NativeRetirementBacklog IndexedVolumeView::retirement_backlog(
     for(const auto& marker:page) {
       if(domain(marker.id)!=retirement_domain)
         fail(Code::corrupt,"indexed retirement count exceeds its marker range");
+      // A foreground request may have arrived while the marker page was read.
+      if(should_yield && should_yield())return result;
       const auto inode=referenced_inode(marker.id&ordinal_mask,InodeReference::allow_retiring,&inode_pages);
       if(inode.directory || inode.lifetime!=IndexedLifetime::retiring)
         fail(Code::corrupt,"indexed retirement marker has no retiring file");

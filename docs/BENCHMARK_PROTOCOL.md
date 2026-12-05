@@ -2273,6 +2273,14 @@ before page reuse and 1.21 MB afterward at both failure units. Backing read
 calls at 64 KiB fell from 1,299 to 715. The standalone control read
 525,366 bytes in both arms. [Backlog counts and read measurements](evidence/cloud-reaper-inode-page-reuse-2026-12-05.json)
 
+To isolate an arrival during the marker read, record backing calls at the
+poll after root verification. On the next quote signal pending foreground
+work after the first read beyond that count. The 16-inode controls already
+cached their first marker. In the 64- and 128-inode shapes, the first marker
+needed a backing read and the quote yielded before checking its inode.
+Check the complete retry, the retained payload and durable digests.
+[Matched arrivals and cached-marker controls](evidence/cloud-reaper-marker-arrival-2026-12-05.json)
+
 ### Measure Cleanup allocation at a full provider ceiling
 
 Run `--dense-session` to cap the provider at the acknowledged EOF after

@@ -770,10 +770,14 @@ execution and mounted client behavior in the Windows hardware run.
    and its hosted repetition each completed all nine arms. Both runs retained
    their archived read and write records. Keep any later failed client I/O and
    the source exit phase in the receipt. During repeated arrivals, record
-   whether each quote yielded before root verification or after a checked
-   prefix. Track reads already incurred as well as writes and fences. A fresh
+   whether each quote yielded before root verification, after the marker read
+   or after a checked prefix. The 64- and 128-file CPU controls now verify a
+   marker-read yield before the first inode. The smaller controls already have
+   the marker cached, and its inode check finishes before the next yield poll.
+   Track reads already incurred as well as writes and fences. A fresh
    quote at the same valid checkpoint should recover the exact remaining batch
    count before the owner admits a retirement turn.
+   [Marker-read CPU evidence](../evidence/cloud-reaper-marker-arrival-2026-12-05.json) ·
    [Scheduled read protocol](../BENCHMARK_PROTOCOL.md#replay-scheduled-reads-during-interior-reclamation) ·
    [Hosted scheduled read evidence](../evidence/cloud-mounted-retirement-load-2026-12-04.json) ·
    [Mixed replay source and local checks](../evidence/cloud-mounted-retirement-mixed-2026-12-04.json) ·

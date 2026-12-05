@@ -148,10 +148,11 @@
   "cloud_refused_append_observation": "docs/evidence/cloud-refused-append-observation-2026-12-04.json",
   "cloud_reaper_inode_page_reuse": "docs/evidence/cloud-reaper-inode-page-reuse-2026-12-05.json",
   "cloud_cpu_integration": "docs/evidence/cloud-cpu-integration-2026-12-05.json",
+  "cloud_reaper_marker_arrival": "docs/evidence/cloud-reaper-marker-arrival-2026-12-05.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "3311a5d1486e9cbdc0d641baa4e15e58866d6a55",
-    "published_tree": "5f4d80c59cd806c37f7fea8a7b4c02a6942a8c5e",
+    "published_through": "d31216a205dea8d37502831eab620d8bbae1fc90",
+    "published_tree": "daeda93833e17dcb05912fddbd7745ea295e8d6e",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
