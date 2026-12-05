@@ -56,12 +56,19 @@ this exact decline. Actual publication still uses the independent
 verified selected-image comparison.
 [Actual funded allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json)
 
-For larger heterogeneous inventories, a separate test-only shadow
-compares the existing count-stratified cold sample ratio against
-equal strata in checked protected-byte price (payload plus record
-header), without changing the tree or gate. Its potential gains and
-additional sampled decoded work require actual funded confirmation.
-[Cold sampling evidence](evidence/cloud-cold-sampling-shadow-2026-12-05.json)
+For screened cold inventories larger than 64 data records, use
+equal protected-byte intervals (payload plus record header) at the
+same nominal sample count. Checked subtree count/stored aggregates
+locate each interval midpoint without a whole-inventory allocation.
+A single last-interval receipt avoids repeating the codec trial
+when adjacent byte midpoints select the same record. Integer
+represented savings are rounded down per interval; compare the
+sum to the same 1/32 threshold. The original small rank and exact
+small-coarse no-gain proof remain unchanged. This is still an
+advisory screen, not final codec choice, durable credit or
+publication authority.
+[Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json) ·
+[Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 
 ## Memory and capacity
 

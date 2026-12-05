@@ -1112,11 +1112,43 @@ The feasible byte shadow recovers four material cases, projects
 50 publications and 9,838,592 complete bytes (+24,576), with
 13,074,432 fewer private target allocation bytes. Do not infer
 actual byte-sampler results from this feasibility shadow.
-Compare actual candidate staging, provider lookups, work and final
-selected allocation; independently confirm the equal-byte candidate
-on separate frozen Zstandard/LZ4 publisher revisions and identical
-controls before any advisory-gate change. Preserve the small-count
-exact proof and final publication/credit boundary.
+The third, separately frozen confirmation uses eighteen actual
+Zstandard/LZ4 release-source files (2,015,985 bytes), a new control
+seed and the same four sizes/orders/geometries. It preserves all
+21 material rank admissions, drops one nonmaterial and adds two
+others. Forty-two of its 48 actual rank arms have input credit.
+The implementation uses equal protected-byte midpoint lookup for
+more than 64 data records with existing checked subtree count/stored
+sums.
+Keep the same nominal sample count; reuse only the last interval
+charge/saving for repeated positions (no payload). Use conservative
+integer per-interval floor and the existing 1/32 threshold. Small
+count and exact small-coarse proof remain unchanged.
+
+The complete matched actual Release comparison has 144 arms,
+120 funded in both policies, 82 rank and 76 byte publications.
+Four material and four nonmaterial images newly publish; fourteen
+nonmaterial rank admissions are declined. The other 122 decisions
+tie; no material rank publication is lost. Complete savings rise
+from 13,000,704 to 13,221,888 bytes (+221,184). Private target
+writes fall by 6,299,648 bytes, target reads by 17,329,250 and
+source reads by 4,873,733; advice and selector writes fall by
+786,432 and 294,912. Preserve 3,579,904 input-credit bytes.
+Source read bytes increase in 95 individual arms; 25 improve and
+24 tie. Thus the aggregate provider benefit does not establish
+per-workload or installed latency nonregression. The dedicated
+dominant-record control prices three distinct records across 14
+nominal intervals, with no repeated payload or private write.
+[Actual protected-byte screening](../evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
+
+Next isolate repeated codec work on admitted copies. Across the
+76 actual byte publications, the selected-price receipts identify
+600 fully evaluated no-gain sampled records (10,054,184 logical
+bytes) that the existing copy trials again. Test a bounded
+immutable-source no-win receipt, with no payload retention and
+unchanged independent copy verification/coverage. Require actual
+trial counts and exact selected bytes before promotion. Preserve the
+small-count exact proof and final publication/credit boundary.
 [Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 [Adaptive transform evidence](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 [Foreground demand locality](../evidence/cloud-foreground-demand-locality-2026-12-05.json)

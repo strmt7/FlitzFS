@@ -1,4 +1,4 @@
-"""Build frozen mixed cold-sampling fixtures from four exact publisher inputs."""
+"""Build frozen mixed cold-sampling fixtures from exact publisher inputs."""
 
 import argparse
 import hashlib
@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import struct
 
-from build_frozen_corpus import ROOT, append_record, require
+from build_frozen_corpus import ROOT, append_record, publisher_bytes, require
 
 COHORTS = {"training": ("cmake", "sqlite"), "holdout": ("go-postgresql", "gdal")}
 SIZES = (8192, 65536, 16384, 28672)
@@ -58,19 +58,24 @@ def ordered(named, noise, order):
             for rows in (named, noise) if i < len(rows)]
 
 
-def build(paths, expected, output):
-    """Write only fresh fixtures; return compact exact identities for the matrix."""
+def encode_rows(rows):
+    """Encode a bounded inert named corpus; all source bytes remain unchanged."""
+    data = bytearray(b"FLSTREE1"+struct.pack("<I", len(rows)))
+    for name, content in rows:
+        append_record(data, name, content, MAX_MIXED_FIXTURE_BYTES)
+    return data
+
+
+def write_matrix(cohorts, output):
+    """Write a new mixed matrix and return its compact exact identities."""
     output.mkdir()
     manifest = {}
-    for label, names in COHORTS.items():
-        named = [record for name in names for record in read_fixture(paths[name], name, expected[name])]
+    for label, named in cohorts.items():
         for size in SIZES:
             noise = controls(label, size)
             for order in ORDERS:
                 rows = ordered(named, noise, order)
-                data = bytearray(b"FLSTREE1"+struct.pack("<I", len(rows)))
-                for name, content in rows:
-                    append_record(data, name, content, MAX_MIXED_FIXTURE_BYTES)
+                data = encode_rows(rows)
                 key = f"{label}-{size}-{order}"
                 with (output/f"{key}.flstree").open("xb") as file:
                     file.write(data)
@@ -82,12 +87,56 @@ def build(paths, expected, output):
     return manifest
 
 
+def build(paths, expected, output):
+    """Verify four original fixtures and write the primary/boundary matrix."""
+    cohorts = {label: [record for name in names for record in read_fixture(paths[name], name, expected[name])]
+               for label, names in COHORTS.items()}
+    return write_matrix(cohorts, output)
+
+
+def confirmation_records(manifest):
+    """Fetch and verify the frozen independent codec-publisher data only."""
+    records = manifest["records"]
+    require(len(records) == 18 and len({r["name"] for r in records}) == 18,
+            "changed independent publisher inventory")
+    rows = []
+    publishers = {"meta/zstd", "lz4/lz4"}
+    for r in records:
+        repo, path, commit = r["publisher"], r["path"], r["commit"]
+        require(repo in publishers and path.startswith("lib/") and 0 < r["bytes"] <= 1024*1024,
+                "independent publisher input outside frozen scope")
+        data = publisher_bytes(dict(url=f"https://github.com/{repo}/blob/{commit}/{path}", git_blob=r["git_blob"]),
+                               publishers, r["bytes"])
+        require(len(data) == r["bytes"] and digest(data) == r["sha256"], "independent publisher bytes differ")
+        rows.append((r["name"], data))
+    encoded = encode_rows(rows)
+    require(len(encoded) == manifest["fixture_bytes"] and digest(encoded) == manifest["fixture_sha256"],
+            "independent publisher fixture differs")
+    return [("codec/"+name, content) for name, content in rows]
+
+
+def build_confirmation(frozen, output):
+    """Rebuild the separate, already frozen independent confirmation matrix."""
+    rows = confirmation_records(frozen["publisher_manifest"])
+    result = write_matrix({"third": rows}, output)
+    require(result == frozen["fixture_identities"], "independent mixed fixture differs")
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--confirmation", action="store_true", help="rebuild frozen independent publisher confirmation")
     for name in ("cmake", "sqlite", "go-postgresql", "gdal"):
-        parser.add_argument(name.replace("-", "_"), type=Path)
+        parser.add_argument(name.replace("-", "_"), type=Path, nargs="?")
     args = parser.parse_args()
+    inputs = (args.cmake, args.sqlite, args.go_postgresql, args.gdal)
+    if args.confirmation:
+        require(not any(inputs), "confirmation does not take local input fixtures")
+        evidence = json.loads((ROOT/"docs/evidence/cloud-cold-sampling-shadow-2026-12-05.json").read_text())
+        print(json.dumps(build_confirmation(evidence["independent_confirmation_frozen"], args.output), indent=2))
+        return
+    require(all(inputs), "four original input fixtures required")
     evidence = json.loads((ROOT/"docs/evidence/cloud-adaptive-transform-shadow-2026-12-05.json").read_text())
     expected = {name: value["fixture_sha256"] for name, value in evidence["named_text_design"].items()}
     expected["gdal"] = evidence["gdal_manifest"]["fixture_sha256"]

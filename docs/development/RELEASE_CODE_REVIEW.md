@@ -2064,6 +2064,18 @@ for the full product criteria.
 | [Cold sample evaluator](../../tools/dev/evaluate_cold_sampling.py) | `9005cdcbc8b68d672840c0523123e345b1e6e23e` | 1–101 | Exact charge and rank receipt reconciliation, disjoint ordinal/protected strata, exact fractional thresholds, unique decode work, separate material and complete price. |
 | [Sampling arithmetic controls](../../tools/dev/test_cold_sampling.py) | `37c14d78846f08c32228723a8180d385754a277e` | 1–56 | Stratification boundaries, tied prices, duplicate byte midpoints, exact source digest refusal and order-invariant payload controls. |
 
+### December 5 checked protected-byte cold screening
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Checked aggregate sample traversal](../../src/paged_store.cpp) | `503d6d578ef9f3ec8aae11ced8351b1002b552a2` | 1–4,365 | Fuses rank and stored prefix sums from checked refs, descends exact payload-plus-header charge, preserves the small rank/complete-price proof, and represents equal byte intervals at the old nominal count for larger inventories. Reuses the last exact interval saving for repeated positions, splits integer products before division, no new payload or publication authority. |
+| [Independent vector price and actual controls](../../tests/native_cold_stage_fixture.hpp) | `c916c48cb6a1516174f00f91e2ace94ebe82d60e` | 1–314 | Independent cumulative-price benchmark, exact integer gate and unique sampled bytes, genuine funded stage and retained/selected readback, large heterogeneous success and dominant-record repeated midpoint controls; original small receipts unchanged. |
+| [Diagnostic dispatch](../../tests/profile_numeric_scale.cpp) | `db8b1f8408e5ab194066bc60dd674d63d9fe6743` | 1–537 | Explicit large-count control, original diagnostic routes retained. |
+| [Control registration](../../CMakeLists.txt) | `0e919b1a465572cb0882960b08b56f1d45ae83a1` | 1–1,627 | Separate bounded codec-dependent large sample control and exact skip. |
+| [Independent confirmation fixture](../../tools/dev/build_cold_sampling_corpus.py) | `1aa28130a78f65271b1f93014a911c1afe7fb0b0` | 1–148 | Common bounded matrix encoder, frozen official source blob and SHA verification, separate confirmation seed and full fixture digest, no executable source or overwrite. |
+| [Actual stage comparator](../../tools/dev/evaluate_cold_sampling.py) | `31326f1fc7575c3cd8ebe55a3128d1c71cd90de6` | 1–175 | Preserves original primary/boundary scoring, separate confirmation, reconciles every raw integer byte sample and actual funded publication, write/settlement boundaries and signed work deltas. |
+| [Publisher and stage receipt controls](../../tools/dev/test_cold_sampling.py) | `5b3656dfaa430b15fd14a040bab1ea0a036d83fd` | 1–92 | Exact independent publisher binding, repeated sample arithmetic and actual stage gate/charge refusal controls. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

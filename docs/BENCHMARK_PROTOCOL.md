@@ -2124,6 +2124,9 @@ studies, then create the mixed control fixtures in a new directory:
 python3 tools/dev/build_cold_sampling_corpus.py MIXED_DIR CMAKE.flstree SQLITE.flstree GO_POSTGRESQL.flstree GDAL.flstree
 build-cloud-codecs/flitzfs_numeric_scale_tests --named-cold-sampling MIXED_DIR/holdout-16384-interleave.flstree 4096
 python3 tools/dev/evaluate_cold_sampling.py PRIMARY_LOG_DIRECTORY BOUNDARY_LOG_DIRECTORY
+python3 tools/dev/build_cold_sampling_corpus.py --confirmation CONFIRMATION_DIR
+build-cloud-codecs/flitzfs_numeric_scale_tests --cold-byte-sampling-control
+python3 tools/dev/evaluate_cold_sampling.py PRIMARY_LOG_DIRECTORY BOUNDARY_LOG_DIRECTORY --confirmation CONFIRMATION_LOG_DIRECTORY --funded-baseline RANK_STAGE_LOG_DIRECTORY --funded-candidate BYTE_STAGE_LOG_DIRECTORY
 ```
 
 Primary sizes are 8/64 KiB; training-derived boundary sizes are
@@ -2141,9 +2144,19 @@ data protected-price saving at least 1/32 and full mirrored saving
 at least one mirrored isolation-unit pair and 1/32 of complete
 source allocation. Report other positive complete outcomes separately.
 Equal-byte strata recover seven missed material cases but require
-additional decoded work. This is a gate-sizing shadow, not a
-production gate or an installed throughput measurement.
-[Cold sampling evidence](evidence/cloud-cold-sampling-shadow-2026-12-05.json)
+additional decoded work. The independent confirmation uses exact
+eighteen Zstandard/LZ4 release-source files as inert data with a
+separate control seed. The actual funded comparison uses the same
+selected image, checked input, group advice and publication grant
+for rank and protected-byte staging. Freeze baseline logs before
+changing the implementation; report exact gate decisions from
+integer floors, all signed selected-size and provider-work deltas,
+unfunded arms and material/nonmaterial transitions. The synthetic
+large-count control also checks a dominant record spanning repeated
+byte midpoints. Do not infer installed throughput or physical
+device writes from modeled callback counters.
+[Cold sampling evidence](evidence/cloud-cold-sampling-shadow-2026-12-05.json) ·
+[Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
 
 ### Attribute identical-base representation differences
 

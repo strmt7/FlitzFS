@@ -1489,8 +1489,20 @@ Before enabling automatic retirement, implement these steps.
     78 by funding, publishes 57 and saves 9,814,016 bytes; 18 lack
     credit. The feasible byte shadow projects +24,576 complete bytes
     and -13,074,432 private target allocation, four recovered
-    material cases. Next confirm actual byte staging and independent
-    pinned Zstandard/LZ4 revisions without tuning on the new holdout.
+    material cases. The separate pinned Zstandard/LZ4 confirmation
+    (48 arms, 21 material) loses none; one nonmaterial removed,
+    two others admitted. Across 144 real matched arms, 120 have
+    identical funding; rank publishes 82 and protected-byte 76.
+    Four material and four nonmaterial gains, fourteen nonmaterial
+    losses, 122 ties. Complete savings +221,184, target writes
+    -6,299,648, target reads -17,329,250, source reads -4,873,733
+    aggregate (95 individual source-read increases), advice writes
+    -786,432, selector -294,912, settled input -3,579,904.
+    Keep small rank/price proof and final authority unchanged.
+    Next test reuse of exactly evaluated no-win sample decisions;
+    600 predicted repeated trials across actual admitted copies,
+    no new payload slots or persisted capability.
+    [Actual protected-byte screen](../evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
     [Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
     [Actual cold allocation screen](../evidence/cloud-cold-allocation-screen-2026-12-05.json)
     [Adaptive transform evidence](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)

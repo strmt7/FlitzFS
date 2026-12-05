@@ -51,9 +51,17 @@ complete allocation alone justifies a threshold change. Confirm
 actual funded staging and independent publisher data, including the
 current official [Zstandard 1.6.0](https://github.com/meta/zstd/releases/tag/v1.6.0)
 and [LZ4 1.11.1](https://github.com/lz4/lz4/releases/tag/v1.11.1)
-publisher revisions, before promoting a bounded checked aggregate
-sampler. These versions are already part of the dependency research;
-their source files are experimental data only.
+publisher revisions. These versions are already part of the
+dependency research; their source files are experimental data only.
+The independent 48-arm confirmation and combined 144 actual funded
+comparison retain every material rank admission and recover four
+additional material publications. Complete allocation and aggregate
+provider work improve, despite more sampled reads in many arms.
+The product uses checked aggregate byte midpoints only above 64
+data records, with the previous small proof and funding boundary
+unchanged. Next measure repeated exact no-gain codec trials rather
+than adding another representation.
+[Actual protected-byte screen](../evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
 [Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 [Exact adaptive transform shadow](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 

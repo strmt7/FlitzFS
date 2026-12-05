@@ -534,22 +534,66 @@ Successor first_entry_after(Ref reference,std::uint64_t after,std::uint64_t last
   }
   return {};
 }
-std::uint64_t rank_before(const State& s,std::uint64_t id) {
-  std::uint64_t count=0;
+// Checked count and protected record charge preceding an object domain.
+// Reference sums avoid opening any fully covered child subtree.
+struct SamplingPrefix {
+  std::uint64_t count=0,stored=0;
+  void include(std::uint64_t objects,std::uint64_t payload) {
+    count=add(count,objects);stored=add(stored,payload);
+  }
+  std::uint64_t charge() const {
+    return add(multiply(count,record_header_bytes),stored);
+  }
+};
+SamplingPrefix sampling_prefix_before(const State& s,std::uint64_t id) {
+  SamplingPrefix prefix;
   auto ref=s.root;
   while(ref.count && id>ref.first) {
-    if(id>ref.last)return add(count,ref.count);
+    if(id>ref.last){prefix.include(ref.count,ref.stored);break;}
     const auto node=read_node(s,ref);
     if(!ref.height) {
       const auto first=std::ranges::lower_bound(node.entries,id,{},&Entry::id);
-      return add(count,static_cast<std::uint64_t>(first-node.entries.begin()));
+      for(auto entry=node.entries.begin();entry!=first;++entry)prefix.include(1,entry->stored);
+      break;
     }
     auto child=node.children.begin();
-    for(;child!=node.children.end() && child->last<id;++child)count=add(count,child->count);
+    for(;child!=node.children.end() && child->last<id;++child)prefix.include(child->count,child->stored);
     if(child==node.children.end())fail("compression sampling rank");
     ref=*child;
   }
-  return count;
+  return prefix;
+}
+std::uint64_t sampling_charge(const Ref& ref) {
+  return add(multiply(ref.count,record_header_bytes),ref.stored);
+}
+std::uint64_t sampling_charge(const Entry& entry) noexcept {
+  return record_header_bytes+std::uint64_t{entry.stored};
+}
+struct ChargeSample {Entry entry;std::uint64_t within;};
+// Input: protected-byte ordinal in the checked live record inventory.
+// Output: selected record and its intra-record byte ordinal.
+ChargeSample entry_at_charge(const State& s,std::uint64_t offset) {
+  if(offset>=sampling_charge(s.root))fail("compression sampling charge bounds");
+  auto ref=s.root;
+  for(;;) {
+    const auto node=read_node(s,ref);
+    if(!ref.height) {
+      for(const auto& entry:node.entries) {
+        const auto price=sampling_charge(entry);
+        if(offset<price)return {entry,offset};
+        offset-=price;
+      }
+      fail("compression sampling charge leaf");
+    }
+    auto child=node.children.begin();
+    for(;child!=node.children.end();++child) {
+      const auto price=sampling_charge(*child);
+      if(offset<price)break;
+      offset-=price;
+    }
+    if(child==node.children.end())fail("compression sampling charge branch");
+    ref=*child;
+  }
 }
 Entry entry_at_rank(const State& s,std::uint64_t rank) {
   if(rank>=s.root.count)fail("compression sampling bounds");
@@ -1878,13 +1922,15 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
   struct CompressionScreen {
     std::uint64_t start=0,count=0,samples=0,completed=0,compared=0,saved=0;
     std::uint64_t estimated_saved=0,root_stored=0,exact_next=0,exact_sample=0;
+    std::uint64_t byte_start=0,byte_count=0,last_end=0,last_charge=0,last_saved=0;
     bool all_evaluated=true,exact=false;
 
+    std::uint64_t domain() const noexcept {return byte_count?byte_count:count;}
     std::uint64_t interval_width(std::uint64_t index) const noexcept {
-      return count/samples+(index<count%samples?1U:0U);
+      return domain()/samples+(index<domain()%samples?1U:0U);
     }
     std::uint64_t midpoint(std::uint64_t index) const noexcept {
-      return count/samples*index+(std::min)(index,count%samples)+interval_width(index)/2;
+      return domain()/samples*index+(std::min)(index,domain()%samples)+interval_width(index)/2;
     }
   } screen;
   struct RetainedInventory {
@@ -2209,11 +2255,41 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
   void measure_compression() {
     auto& work=screen;
     if(!work.samples) {
-      work.start=rank_before(original,cold->first_object);
-      const auto end=rank_before(original,cold->past_last_object);
-      if(end<=work.start) {phase=PagedRewritePhase::declined;return;}
-      work.count=end-work.start;
+      const auto first=sampling_prefix_before(original,cold->first_object);
+      const auto end=sampling_prefix_before(original,cold->past_last_object);
+      work.start=first.count;
+      if(end.count<=work.start) {phase=PagedRewritePhase::declined;return;}
+      work.count=end.count-work.start;
       work.samples=(std::min)(work.count,2*static_cast<std::uint64_t>(std::bit_width(work.count)));
+      // Preserve the existing small-count gate and exact coarse proof.
+      // For larger inventories, represent equal protected-byte intervals
+      // with the same nominal number of checked samples.
+      if(work.count>64) {
+        work.byte_start=first.charge();
+        const auto past=end.charge();
+        if(past<=work.byte_start)fail("compression sampling byte domain");
+        work.byte_count=past-work.byte_start;
+      }
+    }
+    if(work.byte_count) {
+      const auto position=add(work.byte_start,work.midpoint(work.completed));
+      if(!work.last_charge || position>=work.last_end) {
+        const auto sample=entry_at_charge(original,position);
+        work.last_charge=sampling_charge(sample.entry);
+        work.last_end=add(position,work.last_charge-sample.within);
+        work.last_saved=screen_record(sample.entry);
+      }
+      // A record can represent several adjacent intervals. Reuse its checked
+      // saving without another traversal or codec trial. Split the product
+      // to avoid overflow; integer floor is conservative at the threshold.
+      const auto width=work.interval_width(work.completed);
+      const auto saving=add(multiply(width/work.last_charge,work.last_saved),
+          multiply(width%work.last_charge,work.last_saved)/work.last_charge);
+      work.saved=add(work.saved,saving);
+      if(++work.completed==work.samples)
+        phase=work.saved>=round_up_divide(work.byte_count,32)?
+            PagedRewritePhase::verifying_source:PagedRewritePhase::declined;
+      return;
     }
     if(work.exact) {
       // The initial disjoint intervals already evaluated these midpoints.

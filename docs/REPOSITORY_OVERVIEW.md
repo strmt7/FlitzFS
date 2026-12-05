@@ -856,9 +856,13 @@ most 64 checked records; exact no-allocation-gain proof prevents
 three unproductive private rewrites before charging credit. Larger
 heterogeneous selected inventories also reveal that equal
 protected-byte sampling can recover seven material cold
-opportunities missed by rank sampling. This remains a sizing and
-screening shadow; actual funded comparison and independent
-confirmation precede any production gate change.
+opportunities missed by rank sampling. A separate pinned
+Zstandard/LZ4 confirmation and 144 actual funded comparisons now
+qualify checked protected-byte sampling for more than 64 data
+records. Four material publications are recovered, total complete
+savings +221,184 and private target writes -6,299,648. Individual
+sample reads may increase; aggregate source/target reads fall.
+[Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
 [Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 [Actual cold allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json)
 [Adaptive transform evidence](evidence/cloud-adaptive-transform-shadow-2026-12-05.json)

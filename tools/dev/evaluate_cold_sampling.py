@@ -41,11 +41,11 @@ def policies(rows,n):
         byte=receipt(b,ratio_byte(b)),hybrid_mean=receipt(hr+hb,(r1+b1)/2),
         hybrid_min=receipt(hr+hb,min(r1,b1))),F(sum(saved),total)
 
-def evaluate(directory, sizes):
+def evaluate(directory, sizes, cohorts=("training", "holdout")):
     """Require the full named matrix and reconcile every exact selected record."""
     reports=[]
     files=[directory/f"{cohort}-{size}-{order}-{unit}.log"
-           for cohort in ("training","holdout") for size in sizes
+           for cohort in cohorts for size in sizes
            for order in ("named-first","named-last","interleave") for unit in (4096,65536)]
     for f in sorted(files):
         lines=f.read_text().splitlines()
@@ -76,7 +76,7 @@ def evaluate(directory, sizes):
         require([a['summary']['arm'] for a in arms]==['independent','grouped'],'missing arms')
         reports.append(dict(name=f.name,sha256=hashlib.sha256(f.read_bytes()).hexdigest(),arms=arms))
     totals={}
-    for cohort in ('training','holdout'):
+    for cohort in cohorts:
         t={}
         for r in reports:
             if not r['name'].startswith(cohort+'-'):continue
@@ -88,13 +88,87 @@ def evaluate(directory, sizes):
                         unique=v['unique'],decoded=v['decoded'],abs_error_ppm=abs(a['exact_ratio_ppm']-v['ratio_ppm']))
         totals[cohort]=t
     return dict(schema=1,totals=totals,reports=reports)
+def stage_rows(path):
+    """Read the exact two real funded-stage arms in their selected order."""
+    raw = path.read_bytes()
+    rows = [fields(line) for line in raw.decode().splitlines() if line.startswith("cold_stage ")]
+    require([r["arm"] for r in rows] == ["independent", "grouped"], "missing actual stage arms")
+    return rows, hashlib.sha256(raw).hexdigest()
+
+
+def compare_stage_arm(shadow, before, after):
+    """Check fixed source/funding identity, integer byte gate and actual publication."""
+    s = shadow["summary"]
+    for k in ("original", "shadow", "data_records", "grouped_records", "rank_samples",
+              "rank_compared", "rank_saved", "rank_admit"):
+        require(before[k] == after[k] == s[k], f"actual stage source drift: {k}")
+    for k in ("arm", "unit", "input", "settled", "funded", "groups", "members", "bases"):
+        require(before[k] == after[k], f"actual stage funding or binding drift: {k}")
+    require(before["exact"] == after["exact"] == 1 and s["data_records"] > 64, "invalid actual selected stage")
+    rows = shadow["rows"]
+    byte = shadow["policies"]["byte"]
+    charge = sum(r["stored"]+128 for r in rows)
+    saving = sum(width*(rows[i]["stored"]-rows[i]["cold"])//(rows[i]["stored"]+128)
+                 for i, width in byte["slots"])
+    admit = int(saving >= (charge+31)//32)
+    require(admit == byte["admit"] and after["byte_admit"] == admit and
+            after["byte_compared"] == charge and after["byte_saved"] == saving and
+            after["byte_unique"] == byte["unique"] and after["byte_decoded"] == byte["decoded"],
+            "checked protected-byte gate differs from frozen price")
+    for r, policy in ((before, before["rank_admit"]), (after, admit)):
+        expected = int(r["funded"] and policy and r["shadow"] < r["original"])
+        require(r["published"] == expected == r["ready"] and
+                r["selected"] == (r["shadow"] if expected else r["original"]), "actual selected decision differs")
+        require(not r["source_writes"] and not r["source_fences"], "source was modified during stage")
+        require(r["phase11"] == (r["rank_samples"] if r["funded"] else 0), "nominal sample count changed")
+        if not expected:
+            require(r["next_settlement"] == r["settled"] and
+                    all(not r[f"{area}_{metric}"] for area in ("target", "advice", "head")
+                        for metric in ("writes", "fences")), "decline crossed write boundary")
+    if before["published"] and after["published"]:
+        for k in ("target_writes", "advice_writes", "head_writes", "next_settlement"):
+            require(before[k] == after[k], f"unchanged publication work drift: {k}")
+    delta = {key: before[key]-after[key] for key in ("selected", "source_reads", "source_calls", "target_reads",
+             "target_calls", "target_writes", "advice_reads", "advice_writes", "head_reads", "head_writes",
+             "next_settlement")}
+    kind = "tie"
+    if before["published"] != after["published"]:
+        kind = ("material_" if shadow["material"] else "nonmaterial_")+("gain" if after["published"] else "loss")
+    return dict(delta=delta, kind=kind)
+
+
+def compare_stages(reports, baseline, candidate):
+    """Reconcile real rank and protected-byte stage receipts for every frozen arm."""
+    totals, changes, files = Counter(), Counter(), []
+    for f in reports:
+        before, before_hash = stage_rows(baseline/f["name"])
+        after, after_hash = stage_rows(candidate/f["name"])
+        arms = []
+        for shadow, old, new in zip(f["arms"], before, after):
+            result = compare_stage_arm(shadow, old, new)
+            totals.update(result["delta"])
+            changes.update([result["kind"]])
+            arms.append(dict(arm=old["arm"], material=shadow["material"], before=old, after=new, **result))
+        files.append(dict(name=f["name"], baseline_sha256=before_hash, candidate_sha256=after_hash, arms=arms))
+    return dict(schema=1, receipts=len(files)*2, totals=totals, changes=changes, reports=files)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("primary",type=Path)
     parser.add_argument("boundary",type=Path)
+    parser.add_argument("--confirmation",type=Path)
+    parser.add_argument("--funded-baseline",type=Path)
+    parser.add_argument("--funded-candidate",type=Path)
     args=parser.parse_args()
-    print(json.dumps(dict(primary=evaluate(args.primary,(8192,65536)),
-                          boundary=evaluate(args.boundary,(16384,28672))),indent=2))
+    require(bool(args.funded_baseline) == bool(args.funded_candidate), "both actual stage directories required")
+    result=dict(primary=evaluate(args.primary,(8192,65536)),boundary=evaluate(args.boundary,(16384,28672)))
+    if args.confirmation:
+        result["confirmation"]=evaluate(args.confirmation,(8192,16384,28672,65536),("third",))
+    if args.funded_baseline:
+        result["actual_stages"]=compare_stages([f for v in result.values() for f in v["reports"]],
+                                               args.funded_baseline,args.funded_candidate)
+    print(json.dumps(result,indent=2))
 
 
 if __name__=="__main__":

@@ -30769,4 +30769,143 @@
     "python_unit_tests": 5
   },
   "owner_device_or_gpu_qualification": false
+,
+  "hosted_regression": {
+    "commit": "27787bef085e4eb3dadfd783ae56f125150e78dd",
+    "run": 47581480424,
+    "native_job": 145866685306,
+    "artifact": 15959316920,
+    "artifact_sha256": "04783f15a4384533e9a39c26bf8e6951f86db6cc51823eabd206a1e3c0878f6a",
+    "lasttest_sha256": "d36a0f8f155df9a8d16e05502ff35ef4292467a3652288c25e41941134b55c86",
+    "entries": 293,
+    "passed": 293,
+    "cold_allocation_exact_rows": 5,
+    "actual_mixed_sampling_hosted": false,
+    "safe_jobs": [
+      {
+        "id": 145866685025,
+        "name": "sanitizers",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145866685261,
+        "name": "cpu (ubuntu-24.04, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145866685306,
+        "name": "windows-native",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145866685327,
+        "name": "cpu (ubuntu-24.04, ON)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145866685341,
+        "name": "cpu (windows-2025-vs2026, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145872194964,
+        "name": "windows-mount",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145873744060,
+        "name": "windows-write-mount (mutations)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145873744078,
+        "name": "windows-write-mount (crash)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145873744087,
+        "name": "windows-write-mount (restart)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145873744096,
+        "name": "windows-write-mount (basic)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145873744101,
+        "name": "windows-write-mount (ram-handoff)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145873744111,
+        "name": "windows-write-mount (delete)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145873744199,
+        "name": "windows-write-mount (crash-restart)",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "workflows": [
+      {
+        "id": 47581480379,
+        "name": "Commit-bound source evidence",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47581480414,
+        "name": "Isolated semantic source routing",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47581480378,
+        "name": "Bounded locked-RAM host-probe qualification",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47581480401,
+        "name": "Experimental Windows volume application qualification",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47581480386,
+        "name": "Pinned compression-mechanism reference checks",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47581480380,
+        "name": "Relocated self-contained CPU qualification",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47581480424,
+        "name": "Safe CPU and native callback checks",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "passed_safe_jobs": 13,
+    "passed_workflows": 7
+  }
 }
