@@ -45,6 +45,7 @@ experiments changes the mounted compression default.
 [Foreground demand locality](evidence/cloud-foreground-demand-locality-2026-12-05.json) ·
 [Adaptive transform sizing](evidence/cloud-adaptive-transform-shadow-2026-12-05.json) ·
 [Actual funded cold allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json) ·
+[Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json) ·
 [Detailed CPU continuation](development/CPU_CONTINUATION_2026-12-01.md)
 
 Do not close a stable release gate on RAM-model provider counters or

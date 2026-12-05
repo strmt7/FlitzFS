@@ -2054,6 +2054,16 @@ for the full product criteria.
 | [Cold receipt evaluator](../../tools/dev/evaluate_cold_allocation.py) | `529e7d1efaf51359a8867230af6f2f567e9eae68` | 1–70 | Reconciles exact inventory/sample math, actual published selection and no-go write/settlement boundaries for all named arms. |
 | [Receipt controls](../../tools/dev/test_evaluate_cold_allocation.py) | `8a4995227f3da580089e2c59baf9bf3c5e9f5842` | 1–46 | Exact no-op, estimate-only rejection, inappropriate write and publication checks. |
 
+### December 5 heterogeneous cold sampling shadow
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Selected data sampling fixture](../../tests/native_cold_sampling_fixture.hpp) | `b65f94fb9f9c9a48a025c7724816293d15a40b65` | 1–51 | Actual preserved compacted independent/grouped selected data, exact file and prior verification, complete all-data cold prices and role/identity receipts. No product authority. |
+| [Named diagnostic route](../../tests/profile_numeric_scale.cpp) | `c407d833375f686536e9078f1d93a26ef782fcf9` | 1–534 | Explicit selected cold sample shadow route and raw capability skip. Existing tests unchanged. |
+| [Frozen heterogeneous corpus builder](../../tools/dev/build_cold_sampling_corpus.py) | `bb41b0053be23dc297d4e61a9f2afd7a84a1cb00` | 1–99 | Exact prior fixture SHA, bounded record parsing, independently labeled deterministic controls, insertion-order variants, fresh bounded output only. |
+| [Cold sample evaluator](../../tools/dev/evaluate_cold_sampling.py) | `9005cdcbc8b68d672840c0523123e345b1e6e23e` | 1–101 | Exact charge and rank receipt reconciliation, disjoint ordinal/protected strata, exact fractional thresholds, unique decode work, separate material and complete price. |
+| [Sampling arithmetic controls](../../tools/dev/test_cold_sampling.py) | `37c14d78846f08c32228723a8180d385754a277e` | 1–56 | Stratification boundaries, tied prices, duplicate byte midpoints, exact source digest refusal and order-invariant payload controls. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

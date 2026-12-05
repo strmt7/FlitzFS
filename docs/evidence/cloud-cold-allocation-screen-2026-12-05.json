@@ -3636,4 +3636,199 @@
     "python_unit_tests": 4
   },
   "owner_device_or_gpu_qualification": false
+,
+  "hosted_regression": {
+    "commit": "faea85b899787fe3d9db2bd841a4952c3aea086e",
+    "run": 47578865747,
+    "native_job": 145858460794,
+    "artifact": 15958425354,
+    "artifact_sha256": "a380ac1df0163517dbaa13d1afa94d3fe449bab33c8f139565bd47d9da22bc5a",
+    "lasttest_sha256": "817fad440ddf2032ce0b7e111025ac7c9db79e7f194fecde38f0cf35422e9e1a",
+    "entries": 293,
+    "passed": 293,
+    "cold_allocation_exact_rows": 5,
+    "safe_jobs": [
+      {
+        "id": 145858460530,
+        "name": "sanitizers",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145858460739,
+        "name": "cpu (windows-2025-vs2026, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145858460794,
+        "name": "windows-native",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145858460888,
+        "name": "cpu (ubuntu-24.04, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145858461088,
+        "name": "cpu (ubuntu-24.04, ON)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145862737310,
+        "name": "windows-mount",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145864247231,
+        "name": "windows-write-mount (delete)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145864247239,
+        "name": "windows-write-mount (crash-restart)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145864247254,
+        "name": "windows-write-mount (basic)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145864247257,
+        "name": "windows-write-mount (restart)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145864247267,
+        "name": "windows-write-mount (mutations)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145864247268,
+        "name": "windows-write-mount (crash)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145864247323,
+        "name": "windows-write-mount (ram-handoff)",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "workflows": [
+      {
+        "id": 47578865764,
+        "name": "Commit-bound source evidence",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865821,
+        "name": "RAM durability model",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865809,
+        "name": "Official dependency release inventory",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865758,
+        "name": "Native compressed-store RAM comparison",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865801,
+        "name": "Native Windows metadata process-interruption recovery",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865773,
+        "name": "Compact root-3 Windows process-interruption recovery",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865766,
+        "name": "Bounded locked-RAM host-probe qualification",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865772,
+        "name": "Native store process-interruption recovery",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865716,
+        "name": "Isolated semantic source routing",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865730,
+        "name": "Windows runtime digest and same-source RAM comparison",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865713,
+        "name": "Pinned compression-mechanism reference checks",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865755,
+        "name": "Relocated self-contained CPU qualification",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865714,
+        "name": "Experimental Windows volume application qualification",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47578865747,
+        "name": "Safe CPU and native callback checks",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "application_attempts": [
+      {
+        "run": 47578865714,
+        "job": 145858460630,
+        "conclusion": "failure",
+        "cpu_application_checks": 818,
+        "diagnostic": "GUI command 101 completed its readiness wait; WM_SETTEXT control 112 message 12 returned Win32 1460 after 1015 ms at the per-message 1000 ms boundary, child bounded cancellation/retirement. No integrity assertion failed."
+      },
+      {
+        "run": 47578865714,
+        "job": 145863288709,
+        "conclusion": "success",
+        "retry": "same exact commit; no code or timeout change"
+      }
+    ],
+    "passed_safe_jobs": 13,
+    "passed_workflows": 14
+  }
 }

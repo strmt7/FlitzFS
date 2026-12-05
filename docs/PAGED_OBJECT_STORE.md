@@ -56,6 +56,13 @@ this exact decline. Actual publication still uses the independent
 verified selected-image comparison.
 [Actual funded allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json)
 
+For larger heterogeneous inventories, a separate test-only shadow
+compares the existing count-stratified cold sample ratio against
+equal strata in checked protected-byte price (payload plus record
+header), without changing the tree or gate. Its potential gains and
+additional sampled decoded work require actual funded confirmation.
+[Cold sampling evidence](evidence/cloud-cold-sampling-shadow-2026-12-05.json)
+
 ## Memory and capacity
 
 For native foreground partial reads, the generation-bound query scope

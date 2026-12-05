@@ -853,7 +853,13 @@ tie. No new codec or reader capability is warranted. The supported
 cold copy now realizes 1,449,984 complete bytes across thirteen
 actual funded publications. The small-coarse follow-up prices at
 most 64 checked records; exact no-allocation-gain proof prevents
-three unproductive private rewrites before charging credit.
+three unproductive private rewrites before charging credit. Larger
+heterogeneous selected inventories also reveal that equal
+protected-byte sampling can recover seven material cold
+opportunities missed by rank sampling. This remains a sizing and
+screening shadow; actual funded comparison and independent
+confirmation precede any production gate change.
+[Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 [Actual cold allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json)
 [Adaptive transform evidence](evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 These are verified model and hosted callback results, not installed

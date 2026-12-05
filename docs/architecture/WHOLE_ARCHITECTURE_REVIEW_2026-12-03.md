@@ -1087,11 +1087,37 @@ to the persisted format, reader capability, credit ceiling or final
 independent publication proof.
 [Actual funded allocation screen](../evidence/cloud-cold-allocation-screen-2026-12-05.json)
 
-Next compare larger protected-byte heterogeneous selected
-inventories with the existing count-stratified gate, using a frozen
-holdout and the same full allocation price. Separate sample CPU work,
-admission and complete savings; do not promote a different sampling
-policy or a new format on estimated benefit alone.
+The larger heterogeneous study now prices 11,103 checked data
+records (846 grouped members) in 96 independently read-back selected
+images. Freeze actual paired publisher cohorts, 64 explicitly
+generated unrelated controls, insertion order and mirrored geometry;
+the secondary near-threshold sizes were derived only from training
+before viewing primary holdout results. Of 57 material cases, rank
+sampling admits 46 and equal protected-byte strata admit 53 with no
+lost material case previously admitted by rank. Seven recovered
+boundary holdout cases total 1,744,896 complete bytes. Compared with
+rank, byte sampling projects 622,592 more complete selected bytes
+saved and 5,718,016 fewer private target bytes with 10,619,235 more
+sampled logical bytes decoded. The fifteen rank nonmaterial
+admissions are avoided, but byte sampling adds three other
+nonmaterial admissions. Weighted rank changes no decisions.
+Hybrid mean loses three previously admitted material cases and
+conservative minimum loses more; reject both.
+
+Actual rank staging matches all 96 selected-price receipts. Of
+78 funded arms, rank publishes 57, saving 9,814,016 complete
+bytes. Eighteen arms have no remaining ordinary input credit;
+some grouped advisory scans legitimately consume that credit.
+The feasible byte shadow recovers four material cases, projects
+50 publications and 9,838,592 complete bytes (+24,576), with
+13,074,432 fewer private target allocation bytes. Do not infer
+actual byte-sampler results from this feasibility shadow.
+Compare actual candidate staging, provider lookups, work and final
+selected allocation; independently confirm the equal-byte candidate
+on separate frozen Zstandard/LZ4 publisher revisions and identical
+controls before any advisory-gate change. Preserve the small-count
+exact proof and final publication/credit boundary.
+[Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 [Adaptive transform evidence](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 [Foreground demand locality](../evidence/cloud-foreground-demand-locality-2026-12-05.json)
 [Actual scale read evidence](../evidence/cloud-scale-selected-read-trace-2026-12-05.json) ·

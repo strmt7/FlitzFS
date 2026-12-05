@@ -2115,6 +2115,36 @@ These are modeled actual callback counters, not physical SSD
 or installed latency results.
 [Actual funded cold-stage evidence](evidence/cloud-cold-allocation-screen-2026-12-05.json)
 
+### Compare bounded cold screening on heterogeneous selected data
+
+Rebuild the four exact publisher fixtures used in the preceding
+studies, then create the mixed control fixtures in a new directory:
+
+```sh
+python3 tools/dev/build_cold_sampling_corpus.py MIXED_DIR CMAKE.flstree SQLITE.flstree GO_POSTGRESQL.flstree GDAL.flstree
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-cold-sampling MIXED_DIR/holdout-16384-interleave.flstree 4096
+python3 tools/dev/evaluate_cold_sampling.py PRIMARY_LOG_DIRECTORY BOUNDARY_LOG_DIRECTORY
+```
+
+Primary sizes are 8/64 KiB; training-derived boundary sizes are
+16/28 KiB. Each treatment retains the same 64 separate deterministic
+unrelated controls (not publisher data), named files, and three
+insertion orders. Run both mirrored geometries and actual
+independent/grouped selections, preserving the prior readback.
+Each receipt records all selected data-record charges, including
+grouped members, and exact complete rebuilt price. Score existing
+rank midpoints, interval-width weighted rank, equal protected-byte
+strata, and two predeclared half-rank/half-byte hybrids at the same
+nominal sample count. Deduplicate repeated codec work and report
+unique sampled logical bytes. A material case must have actual
+data protected-price saving at least 1/32 and full mirrored saving
+at least one mirrored isolation-unit pair and 1/32 of complete
+source allocation. Report other positive complete outcomes separately.
+Equal-byte strata recover seven missed material cases but require
+additional decoded work. This is a gate-sizing shadow, not a
+production gate or an installed throughput measurement.
+[Cold sampling evidence](evidence/cloud-cold-sampling-shadow-2026-12-05.json)
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

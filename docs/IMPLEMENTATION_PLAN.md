@@ -394,8 +394,13 @@ or the size comparison establishes its opportunity.
   independent/grouped publications. A bounded, exact small-coarse
   follow-up rejects three allocation no-ops before private writes
   or funding settlement; the estimated price alone never rejects.
-  Next qualify larger heterogeneous stored-byte inventories against
-  the current count-stratified screen and exact allocation objective.
+  The frozen heterogeneous shadow recovers seven material missed
+  cases with equal protected-byte strata (1,744,896 complete bytes)
+  without losing existing material admissions. Its extra decoded
+  work and three new nonmaterial admissions remain tradeoffs.
+  Confirm actual funded staging, checked aggregate lookup and
+  an independent new publisher holdout before changing the screen.
+  [Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json)
   [Actual cold allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json)
   [Adaptive transform evidence](evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
   [Foreground demand locality](evidence/cloud-foreground-demand-locality-2026-12-05.json)

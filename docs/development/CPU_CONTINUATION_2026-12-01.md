@@ -1477,8 +1477,21 @@ Before enabling automatic retirement, implement these steps.
     508,400 source read bytes and 14 screen turns); the other
     twelve winners remain receipt-exact. Net source reads fall by
     4,024,113 bytes and 1,847,296 input credit bytes remain unspent.
-    Next test
-    larger heterogeneous record inventories and sample price.
+    The larger heterogeneous shadow covers 96 verified selections
+    and 11,103 data records, including 846 grouped members. Equal
+    protected-byte strata recover seven missed material cases
+    (1,744,896 complete bytes), retain all previous material
+    admissions, avoid fifteen nonmaterial rank admissions but add
+    three others. Net projected complete savings +622,592 and
+    private target bytes -5,718,016; sampled decoded bytes
+    +10,619,235. Weighted rank decisions tie; reject hybrids with
+    material losses. Real rank staging on all 96 matched arms admits
+    78 by funding, publishes 57 and saves 9,814,016 bytes; 18 lack
+    credit. The feasible byte shadow projects +24,576 complete bytes
+    and -13,074,432 private target allocation, four recovered
+    material cases. Next confirm actual byte staging and independent
+    pinned Zstandard/LZ4 revisions without tuning on the new holdout.
+    [Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
     [Actual cold allocation screen](../evidence/cloud-cold-allocation-screen-2026-12-05.json)
     [Adaptive transform evidence](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
     [Foreground demand locality](../evidence/cloud-foreground-demand-locality-2026-12-05.json)

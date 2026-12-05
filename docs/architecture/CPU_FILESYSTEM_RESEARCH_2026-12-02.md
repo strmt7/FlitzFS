@@ -42,6 +42,19 @@ allocation. Retain the proven rank gate, then admit only a bounded
 exact no-gain proof before private writes, never a rejection from
 an estimate. All thirteen smaller-image publications remain exact.
 [Actual funded allocation screen](../evidence/cloud-cold-allocation-screen-2026-12-05.json)
+
+A subsequent 96-arm heterogeneous selected-price experiment finds
+that sample weighting by protected bytes reduces ratio-estimation
+error and recovers seven material boundary cases; it also increases
+sampled decode bytes. Neither the two primary endpoints nor exact
+complete allocation alone justifies a threshold change. Confirm
+actual funded staging and independent publisher data, including the
+current official [Zstandard 1.6.0](https://github.com/meta/zstd/releases/tag/v1.6.0)
+and [LZ4 1.11.1](https://github.com/lz4/lz4/releases/tag/v1.11.1)
+publisher revisions, before promoting a bounded checked aggregate
+sampler. These versions are already part of the dependency research;
+their source files are experimental data only.
+[Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 [Exact adaptive transform shadow](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 
 | Source | Result relevant to FlitzFS | Implementation decision |
