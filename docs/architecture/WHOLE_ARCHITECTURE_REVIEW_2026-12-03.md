@@ -548,13 +548,39 @@ Positive, stale, pressure/rebuild, tight-grant and explicit-cap
 controls preserve byte-exact live publication.
 [Admitted census evidence](../evidence/cloud-catalog-controller-census-2026-12-05.json)
 
-The next test is held-out owner histories with different public
-source distributions and actual late positive nominations, plus
-multi-step census interruption while retaining the ordinary
-bounded grant. Compare the one-step/short-catalog subset against
-a demand-funded or larger optional grant before considering
-any default. Keep the isolated large-catalog savings separate
-from installed latency and physical-durability qualification.
+The held-out CMake/Go source histories use the same controller
+binary with independently seeded noise and frozen publisher
+revision files. Another 36 matched pairs remove all 19,307 empty
+actual queries, retain all 2,274 positive returns and save
+39,407,616 read bytes after 258,048 construction bytes.
+Twenty-one completed single-step censuses peak at 864 retained
+bytes; 40 windows improve and 104 tie. The 64 KiB held-out histories
+have no actual catalog work and incur no census. Combined with
+the original matrix, 72 pairs save 85,276,672 read bytes without
+changing data, grouping or size.
+
+The fixed public CMake and Go late-nomination samples tell the
+other half of the story. A controlled primary or secondary shift
+preserves one profitable 122,880-byte group from a live persisted
+key, while a stale nomination never publishes. All 12 paired
+cases return the same checked representatives and final bytes,
+yet eager census construction adds 2,048 read bytes per pair.
+An expanded modular fixture interrupts an incomplete census,
+rejects partial proof, releases its grant and rebuilds in two
+new steps before preserving the profitable live group.
+[Held-out and interruption evidence](../evidence/cloud-catalog-census-heldout-2026-12-05.json)
+
+Do not promote eager census universally. Admit an optional
+first construction only after measured repeated actual empty
+provider results within the exact immutable binding. Compare
+predeclared thresholds (including zero eager control and sparse
+positive cases), one-step cost, and multi-step catalog scale;
+count neither positive postings nor cached-only absence as
+provider demand. Freeze the rule before further held-out
+measurement, preserve existing memory and foreground gates,
+and retain the installed/default policy until qualification.
+This is a demand-funded advisory acceleration, not a membership
+filter controlling data authority.
 
 This follows the independent lesson from upstream
 [RocksDB's January 2025 memory guidance](https://github.com/facebook/rocksdb/wiki/Memory-usage-in-RocksDB)

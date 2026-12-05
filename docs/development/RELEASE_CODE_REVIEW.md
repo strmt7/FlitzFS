@@ -1852,6 +1852,12 @@ for the full product criteria.
 | [Matched actual census evaluator](../../tools/dev/evaluate_catalog_census_controller.py) | `c658be565f4b35d01f9392a9c70237bcf736c73c` | 1–165 | Match all positive, collision, nomination, query-key and nonquery work; reconcile provider and owner read/turn deltas, census construction and zero-I/O proofs, retained grant and ready per owner. |
 | [Actual census evaluator controls](../../tools/dev/test_evaluate_catalog_census_controller.py) | `b7dfacc8f7088f4f1e914c615a03909c3a9cdefb` | 1–63 | Reject changed positive results, query work, unaccounted construction/retained grant, and independent selected data or read counter drift. |
 
+| [Public late-nomination and partial controller census controls](../../tests/test_native_group_maintenance.cpp) | `0f280a5d3b0c4f911487f87fee499a880c69cd04` | 1–6,100 | Pair exact publisher-source primary and secondary shift controls under same ordinary spare allowance; verify positive/collision/nomination and full selected sizes, measure group reads, exercise incomplete census interruption, ordinary continued lookup, memory discard and complete rebuild. |
+| [Explicit held-out cohort selection](../../tools/dev/evaluate_catalog_census_controller.py) | `15f0e8bce77e9924668ba56308b3b5456de2bbd6` | 1–169 | Keep exact original default report; accept distinct supported public source cohorts under identical work, byte and lifecycle reconciliation. |
+| [Held-out evaluator scope controls](../../tools/dev/test_evaluate_catalog_census_controller.py) | `a6b450eed253af01d343901466f9b8d1de20e322` | 1–68 | Reject absent, duplicate or unsupported cohort selection while preserving exact work and cost tests. |
+| [Reproducible independent held-out noise fixture](../../tools/dev/mix_catalog_heldout_corpus.py) | `a40c3f47c8a1fa95c3753d69da6e1a2ba6e2f2ad` | 1–48 | Verify frozen source digest and preserve source order and bytes; reserve new noise namespace and append twenty-four cohort-seeded fixed-size members within the explicit output limit. |
+| [Independent fixture generator controls](../../tools/dev/test_mix_catalog_heldout_corpus.py) | `54b6bb36f55770cd7ca9f0e3c143c4ea531dd841` | 1–41 | Verify exact original records, deterministic cohort-bound distinct noise, source digest refusal and reserved namespace collision. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

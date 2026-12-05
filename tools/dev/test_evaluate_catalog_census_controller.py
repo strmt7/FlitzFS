@@ -2,7 +2,7 @@
 
 import unittest
 
-from evaluate_catalog_census_controller import compare_work, match_replay
+from evaluate_catalog_census_controller import compare_work, evaluate, match_replay
 from evaluate_catalog_turn_io import METRICS
 
 
@@ -23,6 +23,11 @@ class CatalogCensusControllerTest(unittest.TestCase):
     def compare(self, **overrides):
         return compare_work(overrides.get("base", self.base), overrides.get("trial", self.trial),
                             self.former, overrides.get("current", self.current), overrides.get("census", self.census))
+
+    def test_reject_unknown_or_duplicate_source_cohorts(self):
+        for cohorts in ((), ("cmake", "cmake"), ("unrecognized",)):
+            with self.assertRaisesRegex(ValueError, "distinct supported"):
+                evaluate(None, None, cohorts)
 
     def test_reconcile_actual_cost_and_checked_results(self):
         result = self.compare()

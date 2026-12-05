@@ -11,6 +11,7 @@ from evaluate_catalog_turn_io import CATEGORIES, METRICS, MODES, reconcile_windo
 OUTCOMES = ("representatives", "empty", "alternate_collisions", "nominations")
 CENSUS = ("steps", "ready", "misses", "peak_bytes", "retained_bytes")
 ALLOWED = (*CATEGORIES, "census_build")
+SUPPORTED_COHORTS = (*COHORTS, "cmake", "go")
 TRACE_PREFIXES = ("catalog_turns ", "catalog_receipts ", "catalog_shadow ", "catalog_census ")
 
 
@@ -134,10 +135,12 @@ def aggregate(windows):
             "peak_bytes": max((w["census"]["peak_bytes"] for w in windows), default=0)}
 
 
-def evaluate(directory, baseline):
-    """Reconcile every matched three-policy, two-cohort owner history."""
+def evaluate(directory, baseline, cohorts=COHORTS):
+    """Reconcile every matched three-policy history for explicit distinct cohorts."""
+    require(cohorts and len(set(cohorts)) == len(cohorts) and set(cohorts) <= set(SUPPORTED_COHORTS),
+            "cohorts must be distinct supported source distributions")
     arms = []
-    for cohort in COHORTS:
+    for cohort in cohorts:
         for unit in UNITS:
             for cadence in CADENCES:
                 for mode in MODES:
@@ -157,8 +160,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("baseline", type=Path)
+    parser.add_argument("--cohorts", nargs="+", choices=SUPPORTED_COHORTS, default=COHORTS)
     args = parser.parse_args()
-    print(json.dumps(evaluate(args.directory, args.baseline), indent=2))
+    print(json.dumps(evaluate(args.directory, args.baseline, args.cohorts), indent=2))
 
 
 if __name__ == "__main__":

@@ -1476,6 +1476,98 @@ No installed performance or default promotion is inferred from
 these exact named-corpus measurements.
 [Admitted census evidence](evidence/cloud-catalog-controller-census-2026-12-05.json)
 
+
+### Hold out different public source distributions
+
+The catalog census grant was selected using the PostgreSQL/SQLite
+histories, not these CMake and Go revision-ordered source
+distributions. Their exact previously frozen fixture digests are
+recorded in the [source geometry evidence](evidence/cloud-seal-cohort-geometry-2026-12-04.json).
+Build each held-out mixed fixture using
+`python3 tools/dev/mix_catalog_heldout_corpus.py SOURCE SOURCE_SHA256 COHORT OUTPUT`.
+The verified original file order and bytes are preserved; append
+24 independent 256 KiB noise members with cohort-bound SHAKE-256
+seeds in a separately reserved namespace. Do not reuse the
+training noise stream. No source data is selected from the
+observed treatment outcomes.
+
+Run both `--advice-credit-catalog-receipts` and
+`--advice-credit-catalog-census` on the exact same controller binary,
+fixture, unit, cadence and advice policy. The evaluator
+`--cohorts cmake go` uses the same strict work and provider
+reconciliation as before; its original default still reproduces
+the previous training report byte for byte.
+
+| Held-out cohort | Failure unit | Baseline actual lookups | Census actual lookups | Net group read saving |
+| --- | ---: | ---: | ---: | ---: |
+| CMake | 4 KiB | 15,559 | 1,514 | 28,764,160 |
+| CMake | 64 KiB | 0 | 0 | 0 |
+| Go | 4 KiB | 6,022 | 760 | 10,643,456 |
+| Go | 64 KiB | 0 | 0 | 0 |
+
+The 36 matched pairs cover 144 windows in each treatment and
+180 independently verified selections per treatment. Forty
+windows improve, 104 tie; 10 whole pairs improve and 26 tie.
+All 19,307 previously empty actual queries become exact absence
+proofs, and all 2,274 checked representative returns remain.
+Twenty-one one-step completed censuses read 258,048 construction
+bytes and peak at 864 retained ID bytes. Their largest observed
+construction turn reads 26,624 bytes. Net savings are 39,407,616
+group read bytes, 38,484 read calls and 8,580 opportunities;
+writes, fences, selected data and all nonquery work are identical.
+The 64 KiB source histories have no actual catalog query work,
+so the trial constructs nothing there. This is not evidence
+that all 64 KiB workloads lack catalog value.
+
+Across the original and held-out matched matrices combined,
+72 pairs and 288 quiet windows per treatment preserve all
+4,814 checked positive returns, replace 41,957 empty actual
+queries and save 85,276,672 bytes after construction. One hundred
+windows improve and 188 tie, none regresses. The named histories
+still add no new useful catalog nominations; test actual
+late-discovery controls separately.
+
+For the positive held-out control, extract the first 65,536 bytes
+of the declared current CMake `Modules/FindPython/Support.cmake`
+and Go `go/parser/parser.go` target files, without choosing a
+sample based on the result. Use
+`flitzfs_native_group_maintenance_tests --profile-public-coherence-census SAMPLE`
+for a controlled 67-byte shift, and
+`--profile-public-secondary-coherence-census SAMPLE` for the
+same shift plus a controlled 2 KiB edit that preserves an older
+secondary rolling key. Each sample and variant has three paired
+histories: prior catalog without rolling key, persisted live
+rolling key, and persisted stale binding. Both treatments use
+the same admitted memory observation with a 16 KiB spare reserve.
+
+All 12 public positive-control pairs retain the same checked
+representative returns (18/21/11), nominations (0/1/1), selected
+groups (0/1/0), exact recovered bytes and complete sizes
+(2,543,616 / 2,420,736 / 2,543,616). The useful late match saves
+122,880 complete bytes; the stale nomination publishes nothing.
+However each eager census reads exactly 2,048 additional group
+bytes. Two cases have no empty actual query and the stale case
+has only one. This is a real cost regression for these sparse
+positive workloads, despite identical compression quality.
+The synthetic secondary control has the same result.
+
+The expanded modular control attaches 320 unrelated advisory
+bindings, making the first census step necessarily incomplete.
+It supplies no proof; a continued observation issues no census
+step, foreground/busy observations read nothing, and low memory
+discards the array. Two subsequent fresh steps rebuild the whole
+census; three total steps produce one complete census and a
+byte-exact profitable group. The ordinary fallback and fresh
+controller release controls remain intact.
+
+The next explicit demand-funded policy should compare fixed
+minimum observed empty-provider query thresholds, per immutable
+catalog binding, before the optional first construction step.
+Do not count cached-only misses or returned representatives as
+demand. Preserve the eager opt-in control for paired measurement;
+the mounted/default policy remains unchanged.
+[Held-out census evidence](evidence/cloud-catalog-census-heldout-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

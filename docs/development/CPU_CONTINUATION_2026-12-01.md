@@ -1216,14 +1216,32 @@ Before enabling automatic retirement, implement these steps.
     independent selections, nonquery work, writes, fences and
     group/scrub outcomes match. Sixty windows save reads and 84 tie.
     [Admitted census proof](../evidence/cloud-catalog-controller-census-2026-12-05.json)
-    Next hold out other public source distributions and
-    late-nomination fixtures; test multi-step construction under
-    the same serialized memory/foreground lifecycle, and compare
-    a one-step threshold with demand-funded catalog policy.
-    Only consider any default after the held-out measurements
-    preserve actual positive candidates, full ownership cost,
-    and independently selected content. No new decoding or
-    data authority from advisory membership.
+    The held-out CMake/Go matrix uses separately seeded noise
+    and the existing frozen publisher revisions on the exact
+    same binary. All 36 pairs preserve data and checked positives,
+    replace 19,307 empty actual queries and save 39,407,616
+    additional read bytes; 40 windows improve, 104 tie. The
+    64 KiB held-out histories have no actual catalog work.
+    Four fixed public source/shift cases each have three paired
+    prior/live/stale catalog arms. The actual useful late group
+    saves 122,880 complete bytes in both treatments, but the
+    eager census costs 2,048 extra read bytes in every sparse
+    positive-control pair. The multi-step interruption control
+    proves no partial membership, releases on memory refusal
+    and rebuilds complete in two new steps.
+    [Held-out census proof](../evidence/cloud-catalog-census-heldout-2026-12-05.json)
+    Next implement a separate opt-in demand-funded census:
+    (1) count only actual successful provider queries returning
+    no representative or alternate row, by exact catalog binding;
+    (2) require a predeclared minimum repeat count before one
+    fresh construction step, keeping zero as the existing eager
+    census control and the overall policy disabled by default;
+    (3) compare thresholds against complete matched training and
+    held-out owner costs, sparse positive controls and multi-step
+    interruption, preserving existing grant and live authority;
+    (4) freeze a candidate before further held-out measurement.
+    Do not set a mounted default from negative-only data or
+    claim installed performance without owner-device evidence.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
