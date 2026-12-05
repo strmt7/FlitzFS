@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 170,671 lines with no pending
+coverage. The current inventory has 504 files and 170,703 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1751,6 +1751,7 @@ for the full product criteria.
 | [Mounted repeated arrival receipt controls](../../tools/ci/test_windows_write_probe.py) | `184c5e1b1a1796e9657b56845f3b0ee91ba7e592` | 1–668 | Check backward decoding, missing repeat records, overlapping intervals and repeated or short ranges. |
 | [Clean dense reopen fence reuse](../../src/dense_volume_backing.cpp) | `99b9a2d0bb926dbb1908b7bb4e3aebf3c9f5ed76` | 1–1,623 | Credit the just-completed initial fence only for an already-settled managed reopen. Continue verifying settlement and preserve publication fences for repairs and ownership changes. |
 | [Dense reopen fault controls](../../tests/test_native_volume_file.cpp) | `25a3587d8c9fa75812fc69e7c64bd9c888fb4997` | 1–7,175 | Check all three healthy fences at both failure units. Recover selected data independently before checking the fresh repair's five flushes and exact peer bytes. |
+| [Paired edit locality replay](../../tests/profile_dense_rewrite.cpp) | `4ebdc1987c86b86ec1e559bb63bf5cce77ec6fc1` | 1–887 | Preserve each file's ordered mutations while varying pair reuse. Validate balanced active cycles and distinct targets, and retain exact selected and held CPU recovery. |
 
 ### Verification after review
 

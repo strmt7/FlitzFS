@@ -208,5 +208,174 @@
     "windows_log_sha256": "5c4d54847f5942075c6b6e1f6d1ccd36f75ff33bd36448a0afaccf39319642be",
     "repair_fences_per_damaged_peer": 5
   },
-  "limits": "CPU backing models establish ordered fences and exact recovery for this allocation geometry. Physical media and installed Windows latency require their own qualification."
+  "limits": "CPU backing models establish ordered fences and exact recovery for this allocation geometry. Physical media and installed Windows latency require their own qualification.",
+  "hosted_native": {
+    "run": 47461042202,
+    "job": 145486375728,
+    "artifact": 15908540811,
+    "source_commit": "4c881187e1edb0f2c79a8adf4d4d2c50c18a69bb",
+    "archive_sha256": "cb0d54d1672a3c4f1e064aed72357919fd6029544863a93fcf1bb86d6da6b0bf",
+    "last_test_sha256": "d9b6c3890db4dca7bc075cacd9343043e9f75093503e3c138f01deb38d05bd65",
+    "passed_tests": 261,
+    "fence_checks": [
+      {
+        "failure_unit": 4096,
+        "fences": 3,
+        "refused": 12,
+        "cpu_recovered": 12,
+        "healthy_read_bytes": 1313150,
+        "healthy_read_calls": 130,
+        "healthy_writes": 0
+      },
+      {
+        "failure_unit": 65536,
+        "fences": 3,
+        "refused": 12,
+        "cpu_recovered": 12,
+        "healthy_read_bytes": 1313150,
+        "healthy_read_calls": 118,
+        "healthy_writes": 0
+      }
+    ]
+  },
+  "hosted_mounted": {
+    "run": 47461042202,
+    "job": 145494331454,
+    "artifact": 15908661353,
+    "source_commit": "4c881187e1edb0f2c79a8adf4d4d2c50c18a69bb",
+    "archive_sha256": "775a761e58e3927a698185fe4a96a803fcbc90726191796296d55b900657884e",
+    "archive_size_bytes": 32914,
+    "archive_member_count": 73,
+    "sidecar_sha256": {
+      "reaper-pressure-owner.bin": "2b8783e488f1cf17256000b032f979af475201d96828a59a54cdb32f957f8c45",
+      "reaper-pressure-client.bin": "aa6c1a413a167620be2761292a3d7bffbc25ab9db35018fb501f861872c168d0",
+      "reaper-pressure-arrival-owner.bin": "7aa932a93d16cf5960182fff30a4676d4b21e2f377ad05b449c6ed6970a88dfc",
+      "reaper-pressure-arrival-client.bin": "cff9130a9acc843e9025d15f1e647430eb88ea9e508bf2c60a6fcc5a06ab996a",
+      "reaper-pressure-repeat-owner.bin": "85c4c7eaa4b0fe698503f31744fcf1c0ac3ce67f7b946ca588bc0150d544a272",
+      "reaper-pressure-repeat-client.bin": "0a55f6057622cf3bda395c530a89ec1b68ffc795002f7da227e6e24881285b53"
+    },
+    "source_process": 3172,
+    "client_process": 1480,
+    "provider_ceiling_and_recovered_eof": 38797312,
+    "queued_inodes": 3,
+    "reaped_batches": 7,
+    "initial_shortfall": 131072,
+    "retired_bytes": 917504,
+    "retirement_fences": 2,
+    "pinned_deferrals": 1,
+    "provider_refusals": 2,
+    "recovered_checkpoint": 595,
+    "recovered_sequence": 297,
+    "payload_blake3": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421",
+    "foreground": [
+      {
+        "qpc_frequency": 10000000,
+        "source_release": 6980058906,
+        "client_begin": 6980059049,
+        "client_queued": 6980083700,
+        "provider_sample_end": 6980083701,
+        "quote_return": 6980083786,
+        "client_end": 6980085012,
+        "queued_inodes": 3,
+        "inspected_inodes": 0,
+        "remaining_batches_lower_bound": 3,
+        "offset": 0,
+        "read_bytes": 4096
+      },
+      {
+        "qpc_frequency": 10000000,
+        "source_release": 6980117672,
+        "client_begin": 6980117794,
+        "client_queued": 6980142595,
+        "provider_sample_end": 6980142595,
+        "quote_return": 6980142658,
+        "client_end": 6980143411,
+        "queued_inodes": 3,
+        "inspected_inodes": 0,
+        "remaining_batches_lower_bound": 3,
+        "offset": 4096,
+        "read_bytes": 4096
+      }
+    ]
+  },
+  "hosted_workflow_jobs": [
+    {
+      "name": "sanitizers",
+      "id": 145486375278,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (ubuntu-24.04, OFF)",
+      "id": 145486375524,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (ubuntu-24.04, ON)",
+      "id": 145486375606,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (windows-2025-vs2026, OFF)",
+      "id": 145486375722,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-native",
+      "id": 145486375728,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-mount",
+      "id": 145492898000,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (crash)",
+      "id": 145494331453,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (basic)",
+      "id": 145494331454,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (ram-handoff)",
+      "id": 145494331459,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (restart)",
+      "id": 145494331471,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (crash-restart)",
+      "id": 145494331476,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (mutations)",
+      "id": 145494331483,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (delete)",
+      "id": 145494331517,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ]
 }

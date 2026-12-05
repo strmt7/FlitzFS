@@ -1263,6 +1263,15 @@ Before enabling automatic retirement, implement these steps.
     Before changing defaults, measure discovery I/O and backing publication
     together and retain any missed size wins in the report.
     [CMake protection geometry and retirement](../BENCHMARK_PROTOCOL.md#cmake-module-evolution-and-protection-geometry)
+29. Hold the write counts and final contents fixed across two interleavings
+    of edits to the same four files. Track reuse between reopens alongside
+    pre-settlement obsolete bytes and settled physical extent. Select any
+    threshold from the development cases and freeze it before evaluating the
+    held-out project cohort. Attribute the final capacity, sampled extent,
+    publication traffic and repair properties before changing the scheduler.
+    The existing in-memory extent change history also needs an explicit
+    restart rule before a cross-reopen signal can inform production advice.
+    [Paired locality replay](../BENCHMARK_PROTOCOL.md#compare-paired-edit-locality-at-equal-input-and-final-contents)
 
 ### E06 · Protected representation and evolution
 

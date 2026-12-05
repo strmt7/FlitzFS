@@ -480,6 +480,7 @@ struct ReopenTrace {
   std::array<unsigned,8> writes{};
   unsigned cycles=0;
   std::optional<unsigned> memory_seal_cycle;
+  std::optional<std::array<unsigned,8>> edit_pair_starts;
   std::vector<std::string_view> spread_files;
   bool sequenced=false,learning=false,report_locality=false,handle_ranges=false,floor_screen=false,pack_floor_screen=false;
   bool automatic_pack_floor=false,hold_seal=false;
@@ -501,6 +502,23 @@ ReopenTrace reopen_trace(std::string_view edits) {
   } while(true);
   if(!trace.sequenced)trace.writes.fill(trace.writes.front());
   return trace;
+}
+
+void pair_edit_cycles(ReopenTrace& trace,bool alternate) {
+  const auto active=std::ranges::count_if(trace.writes,[](unsigned writes){return writes!=0;});
+  require(active>=2 && active%2==0,"paired edits require an even number of active reopens");
+  const auto writes=*std::ranges::find_if(trace.writes,[](unsigned count){return count!=0;});
+  require(writes%2==0 && std::ranges::all_of(trace.writes,[=](unsigned count){return !count || count==writes;}),
+      "paired edits require the same even write count on every active reopen");
+  auto& starts=trace.edit_pair_starts.emplace();
+  const auto active_half=static_cast<unsigned>(active/2);
+  unsigned active_cycle=0;
+  for(unsigned cycle=0;cycle<trace.cycles;++cycle) {
+    if(!trace.writes[cycle])continue;
+    const auto second=alternate?active_cycle%2!=0:active_cycle>=active_half;
+    starts[cycle]=second?2:0;
+    ++active_cycle;
+  }
 }
 
 void trace_scrub(NativeFileSession& session,const DenseTailRam& backing,unsigned cycle,bool reopen) {
@@ -538,8 +556,12 @@ void replay_lifetime(const NamedCorpusFixture& corpus,
     std::cout<<"lifetime_baseline file_bytes="<<backing->extent()<<" written_bytes="<<backing->bytes.write_bytes
         <<" fences="<<backing->bytes.flushes<<'\n';
   unsigned completed_writes=0;
+  const auto paired=trace.edit_pair_starts.has_value();
+  std::array<unsigned,4> member_writes{};
+  const auto member_seed_range=static_cast<unsigned>(trace.writes.size())*later_writes;
   for(unsigned cycle=0;cycle<trace.cycles;++cycle) {
     const auto writes=trace.writes[cycle];
+    const auto pair_start=paired?(*trace.edit_pair_starts)[cycle]:0;
     const Io before_resume(*backing);
     {
       auto session=NativeVolumeFile::resume(backing,id(10),codec);
@@ -566,11 +588,14 @@ void replay_lifetime(const NamedCorpusFixture& corpus,
           std::vector<std::optional<NativeFileHandle>> handles(expected.size());
           const auto edit_base=trace.sequenced?completed_writes:cycle*later_writes;
           for(unsigned trial=0;trial<writes;++trial) {
-            const auto index=(completed_writes+trial)%expected.size();
+            const auto index=paired?pair_start+trial%2:(completed_writes+trial)%expected.size();
             auto& handle=handles[index];
             auto& file=expected[index];
             if(!handle)handle=session.open(corpus.files()[file.index].path,{true,true,false});
-            const auto changed=data(change_bytes,153701+edit_base+trial);
+            // Pair ordering varies the reuse interval while each file receives the same ordered edits.
+            const auto edit=paired?static_cast<unsigned>(index)*member_seed_range+member_writes[index]++:
+                edit_base+trial;
+            const auto changed=data(change_bytes,153701+edit);
             require(session.write(*handle,change_offset,changed).bytes==changed.size(),"resumed write length");
             std::ranges::copy(changed,file.payload.begin()+change_offset);
           }
@@ -585,12 +610,14 @@ void replay_lifetime(const NamedCorpusFixture& corpus,
         if(trace.report_locality) {
           const auto after_input=session.workload_info().committed_input_bytes;
           const auto space=session.indexed_volume_space();
-          const auto touched=(std::min)(std::size_t{writes},expected.size());
+          const auto touched=(std::min)(std::size_t{writes},paired?std::size_t{2}:expected.size());
           require(after_input>=before_input && after_input-before_input==writes*change_bytes,
               "committed input differed from the edit schedule");
           std::cout<<"edit_locality cycle="<<cycle+1<<" files="<<touched<<" extents="<<2*touched
               <<" committed_input="<<after_input-before_input<<" obsolete_bytes="<<space.obsolete_bytes
-              <<" image_free_bytes="<<space.free_bytes<<'\n';
+              <<" image_free_bytes="<<space.free_bytes;
+          if(paired)std::cout<<" edited_member_mask="<<(writes?3U<<pair_start:0);
+          std::cout<<'\n';
         }
         check_exact(corpus,retained,previous,retired_prefix);
       }
@@ -833,9 +860,14 @@ int main(int argc,char** argv) {
         trace.hold_seal=true;
         option.remove_suffix(std::string_view("-held").size());
       }
-      if(option=="spread") {
+      const auto paired=option=="clustered-pairs" || option=="alternating-pairs";
+      if(option=="spread" || paired) {
         require(trace.sequenced && argc>9,"spread requires an edit sequence and at least one additional file");
         trace.spread_files.assign(argv+9,argv+argc);
+        if(paired) {
+          require(trace.spread_files.size()==3,"paired edits require four distinct files");
+          pair_edit_cycles(trace,option=="alternating-pairs");
+        }
       }else require(argc==9 && (option=="learning" || option=="repeat" || option=="first-warm" ||
           option=="first-warm-floor" || option=="first-warm-pack-floor" || option=="first-warm-auto-pack-floor"),
           "invalid reopen trace option");

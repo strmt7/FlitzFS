@@ -1254,6 +1254,37 @@ longer traces and vary edit locality before promoting a quiet-window
 threshold.
 [Quiet-window evidence](evidence/cloud-seal-quiet-windows-2026-12-04.json)
 
+### Compare paired edit locality at equal input and final contents
+
+Use a revision-cohort fixture containing four retained files large enough
+for a write crossing a native extent boundary. Arrange the target and
+three additional paths as two pairs. Each active reopen writes the same
+even number of edits, divided equally between the two files. The paired
+variants preserve each file's ordered byte sequence and the per-cycle
+input while varying the interval between visits.
+
+```sh
+python3 tools/dev/build_frozen_corpus.py cmake revision-cohorts "$fixture"
+target='current/cmake/Modules/FindPython/Support.cmake'
+first_peer='prior/cmake/Modules/FindPython/Support.cmake'
+second='current/cmake/Modules/ExternalProject.cmake'
+second_peer='prior/cmake/Modules/ExternalProject.cmake'
+for order in clustered-pairs alternating-pairs; do
+  flitzfs_dense_rewrite_profile "$fixture" "$target" 4096 independent '' \
+    8,8,8,8,0,0,0,0 8 "$order" "$first_peer" "$second" "$second_peer"
+done
+```
+
+Each active epoch reports the edited-member bitmask alongside the existing
+committed-input and obsolete-byte counters. Compare the mirror and all
+nine seal positions at both failure units. During fitting, use observations
+available through the offered reopen. Freeze the rule on CMake and SQLite
+before scoring the combined Go and PostgreSQL fixture. Keep the eight
+sampled extents, terminal extent, backing writes, fences and seal peak as
+separate measurements. The first 20 CMake arms passed exact recovery and
+the two orders produced identical final file digests.
+[Paired replay design and pilot](evidence/cloud-paired-seal-locality-2026-12-05.json)
+
 ### Check quiet sealing against a later burst and a retained reader
 
 Build the ordered CMake revision fixture from the frozen source manifest.

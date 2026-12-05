@@ -1,0 +1,260 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "base_commit": "4c881187e1edb0f2c79a8adf4d4d2c50c18a69bb",
+  "base_tree": "eeb3e9f366025c76eebee5e6355ec3ed4eddf17c",
+  "candidate_profile_blob": "4ebdc1987c86b86ec1e559bb63bf5cce77ec6fc1",
+  "profile_binary_sha256": "264be1d504cda1c283b83cf5329ca32dc0d55136d3694d708cef058787eea9ba",
+  "design": {
+    "training": [
+      "cmake",
+      "sqlite"
+    ],
+    "holdout": [
+      "go-postgresql"
+    ],
+    "datasets": {
+      "cmake": {
+        "fixture_sha256": "c8128afcc50878d960f4282e025f0b851ad4570faf611995cfa1925c8cb33d3a",
+        "file_count": 20,
+        "logical_bytes": 988832,
+        "targets_in_pair_order": [
+          {
+            "path": "current/cmake/Modules/FindPython/Support.cmake",
+            "bytes": 226437
+          },
+          {
+            "path": "prior/cmake/Modules/FindPython/Support.cmake",
+            "bytes": 223009
+          },
+          {
+            "path": "current/cmake/Modules/ExternalProject.cmake",
+            "bytes": 116946
+          },
+          {
+            "path": "prior/cmake/Modules/ExternalProject.cmake",
+            "bytes": 115520
+          }
+        ]
+      },
+      "sqlite": {
+        "fixture_sha256": "6368bb426c451d224986e82847d29664ceaa5503d8cc726e80b8155dccfff4f1",
+        "file_count": 6,
+        "logical_bytes": 1007019,
+        "targets_in_pair_order": [
+          {
+            "path": "current/sqlite/src/json.c",
+            "bytes": 184604
+          },
+          {
+            "path": "prior/sqlite/src/json.c",
+            "bytes": 184489
+          },
+          {
+            "path": "current/sqlite/src/pager.c",
+            "bytes": 305013
+          },
+          {
+            "path": "prior/sqlite/src/pager.c",
+            "bytes": 305013
+          }
+        ]
+      },
+      "go-postgresql": {
+        "fixture_sha256": "7998b5196a5621d5c5cf047f54907137b24c04c9dc081ccc666730c52c67b18e",
+        "file_count": 16,
+        "logical_bytes": 1269627,
+        "targets_in_pair_order": [
+          {
+            "path": "current/go/go/parser/parser.go",
+            "bytes": 74811
+          },
+          {
+            "path": "prior/go/go/parser/parser.go",
+            "bytes": 75256
+          },
+          {
+            "path": "current/postgresql/heapam.c",
+            "bytes": 309664
+          },
+          {
+            "path": "prior/postgresql/heapam.c",
+            "bytes": 308661
+          }
+        ]
+      }
+    },
+    "source_cohort_receipt": "docs/evidence/cloud-seal-cohort-geometry-2026-12-04.json",
+    "failure_units": [
+      4096,
+      65536
+    ],
+    "schedules": {
+      "quiet_tail": [
+        8,
+        8,
+        8,
+        8,
+        0,
+        0,
+        0,
+        0
+      ],
+      "continued_edits": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    "orders": [
+      "clustered-pairs",
+      "alternating-pairs"
+    ],
+    "seal_opportunities": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "scoring": [
+      "Make each online choice using the current append and seal price plus completed observations through that reopen. Freeze chosen parameters before reading holdout labels.",
+      "Compare occupied size summed over equal-pacing settled checkpoints, final EOF and peak staging separately. Also retain backend reads, writes, fences and refused offers.",
+      "Check exact selected and held data in every arm. The paired trajectories must produce identical final file digests and commit the same logical input."
+    ]
+  },
+  "pilot": {
+    "verified_arms": 20,
+    "paired_cmake_4k_quiet_tail": {
+      "clustered-pairs": {
+        "final_digests": [
+          "9babe2a29b2817476e9f01098a2665b15ede8e44c9ee27530c53dca046782c4a",
+          "33dfa9376623795a0100183da938df6f80ca8d17c932d490bc680913eda9a479",
+          "0cf75921ab0980d0b8315f5082fa523e4957c54fba579635020ee3f351b1f92b",
+          "c5b31a50d3c8ae95e3ec7201f1ec26ea86a879f3bcfce0eb755dc7552d35ddfc"
+        ],
+        "logs_sha256": {
+          "cmake.4096.quiet_tail.clustered-pairs.0.log": "3dcfe2ddc7bed2cf1be5b2649bf0520d9426cf981da33e244216e40cdc8cfb8a",
+          "cmake.4096.quiet_tail.clustered-pairs.1.log": "81cee50b0b771bcf2001bafb845b6d9ac81d6b99cfa7adfae3e47a0282fb3cc3",
+          "cmake.4096.quiet_tail.clustered-pairs.2.log": "99c722058a9f9542b80a08366d82203ed470ffc6d326d60a6a2dd21b4f7a9780",
+          "cmake.4096.quiet_tail.clustered-pairs.3.log": "ef631f4584f999eef9ca31340e7bb4f4403c1346e298a8b42edd9e2f652f3c1a",
+          "cmake.4096.quiet_tail.clustered-pairs.4.log": "b80b0c7700dbae8a4b47c13a7fdaf7cd3f9319d3dede375dbe13705012eb2220",
+          "cmake.4096.quiet_tail.clustered-pairs.5.log": "ba21952cb5069d3ab6c148eba992f164cc5aeea629e500447bdb55a79b16945d",
+          "cmake.4096.quiet_tail.clustered-pairs.6.log": "4b97c0812b68e4cfa61d452214be3b9db0a50813c569bb2c991dd1824fa415fb",
+          "cmake.4096.quiet_tail.clustered-pairs.7.log": "53878495bbf7ee9daf530b2634884ea24c58c3828e8e145799a163cec1d55659",
+          "cmake.4096.quiet_tail.clustered-pairs.8.log": "e2c9fb4c974a65fc386c648f44f8878e9d6fb9be9598fdcd11cf9dcf827c8e01",
+          "cmake.4096.quiet_tail.clustered-pairs.mirror.log": "1ad5e4ebc3e5d85535401f0db08ca94e90d26502fc959aabae5bb1dc1a2db594"
+        }
+      },
+      "alternating-pairs": {
+        "final_digests": [
+          "9babe2a29b2817476e9f01098a2665b15ede8e44c9ee27530c53dca046782c4a",
+          "33dfa9376623795a0100183da938df6f80ca8d17c932d490bc680913eda9a479",
+          "0cf75921ab0980d0b8315f5082fa523e4957c54fba579635020ee3f351b1f92b",
+          "c5b31a50d3c8ae95e3ec7201f1ec26ea86a879f3bcfce0eb755dc7552d35ddfc"
+        ],
+        "logs_sha256": {
+          "cmake.4096.quiet_tail.alternating-pairs.0.log": "5f1058595c2fb166bb6df7ed4a51abdc3aca442912c05e14743ba8b888956084",
+          "cmake.4096.quiet_tail.alternating-pairs.1.log": "6973ff18253272ade2b339399d23dd7b097d5c952d0c990c226d93fac32224b9",
+          "cmake.4096.quiet_tail.alternating-pairs.2.log": "d91418cef4038c96eab081a3dc675c1fd33e3c51a8c354c847d9b75a05643e7f",
+          "cmake.4096.quiet_tail.alternating-pairs.3.log": "d396a7dd33777e7bb3c0a3ea7b938a4bd59487b480e4037ed06035feaa306b05",
+          "cmake.4096.quiet_tail.alternating-pairs.4.log": "838d7b54b06c5cf10aa42150161a34d8fc33e56f46112e34421fa77c7849fa02",
+          "cmake.4096.quiet_tail.alternating-pairs.5.log": "6c41c5f414959952588631cc5170ef3e6291f48b8eafb23f120b91bfcc2df083",
+          "cmake.4096.quiet_tail.alternating-pairs.6.log": "4c3d753cf539f2cb65828cacc7ab92d1e147eaa9661860669069e2123a99efc8",
+          "cmake.4096.quiet_tail.alternating-pairs.7.log": "8faa75abca82d94a449694e427d7612e31371e5ea49864f94d34d2f5138b6383",
+          "cmake.4096.quiet_tail.alternating-pairs.8.log": "a587ef53c7c195ad207d53b6d0332fedbac17ec58ec44175759317a6327691fb",
+          "cmake.4096.quiet_tail.alternating-pairs.mirror.log": "69135635b24f968e2d1450dc9611951a201b785a2e5751a4b1ec3bbc6b8ccf8d"
+        }
+      }
+    },
+    "historical_controls_sha256": {
+      "repeat": "7c87fa6b678333dd97e6be6709e4ff345809479968b5ed262547daaba76272aa",
+      "spread": "53f250263a3c2307da8019879a7747e3f6e85d1a29678b2b575fab4df186d1ba"
+    },
+    "rejected_input_log_sha256": {
+      "unbalanced-active-count": "396178a3a697813b67dcdbbb75475febabb9c994c72de51942e712a5ffcf2f69",
+      "unequal-per-pair-writes": "cd9f5546b8a13b97bf4abde3d1fb16388473739da4a5d9e1be7233e1a8a71703"
+    }
+  },
+  "source_routing": {
+    "run": 47461042209,
+    "retry_job": 145487855431,
+    "retry_artifact": 15907024041,
+    "archive_sha256": "4e2afa737aee667cc4597fa829fb95e9c558efeafbfc4463f06910016312509a",
+    "source_inventory_sha256": "7899a633e2157107ecb656558ae4a56b5d81d0bcf0ca74cd5882cac9142ba9e7",
+    "matched_source_files": 31,
+    "relevant_searches": [
+      {
+        "query": "compression codec selection allocation budget stored decoded digest and decompression",
+        "receipt_sha256": "178a16d9662bdb82c1be13eb5310c1366021070669a62fb96519822f6ee3cc4e",
+        "native_response_sha256": "c44378dad13d448a5c8a0fff7e80faa781c1988e969135ad5e76341b444ed76c",
+        "relevant_hits": [
+          {
+            "path": "src/store_codec.cpp",
+            "start_line": 248,
+            "end_line": 262
+          },
+          {
+            "path": "src/store_codec.cpp",
+            "start_line": 220,
+            "end_line": 249
+          },
+          {
+            "path": "src/paged_store.cpp",
+            "start_line": 1824,
+            "end_line": 1843
+          }
+        ]
+      },
+      {
+        "query": "compacted copy source preservation destination identity and safe reclamation",
+        "receipt_sha256": "71b842e34ff72409d3527089153be2385514d014348ae683cfe7ed5923626f6a",
+        "native_response_sha256": "6822f21b0b47fdc2195388ea32441964d875fd07bcf2c68763e27e581460a3fa",
+        "relevant_hits": [
+          {
+            "path": "include/flitzfs/native_filesystem.hpp",
+            "start_line": 607,
+            "end_line": 617
+          },
+          {
+            "path": "src/paged_store.cpp",
+            "start_line": 2487,
+            "end_line": 2499
+          },
+          {
+            "path": "include/flitzfs/native_filesystem.hpp",
+            "start_line": 628,
+            "end_line": 634
+          }
+        ]
+      }
+    ],
+    "retry_resources": {
+      "memory.events": "low 0\nhigh 0\nmax 532\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "memory.peak": "3221225472",
+      "pids.events": "max 0",
+      "pids.peak": "118"
+    },
+    "initial_attempt": {
+      "artifact": 15906394736,
+      "archive_sha256": "9e699b16b93d9cdbfb486a4eb78eb1cab5fb98fb0a387ca41fe0dd8e580d595b",
+      "failure": "index refused new threads",
+      "resources": {
+        "memory.events": "low 0\nhigh 0\nmax 543\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+        "memory.peak": "3221225472",
+        "pids.events": "max 124",
+        "pids.peak": "256"
+      }
+    }
+  },
+  "matrix_status": "Training and held-out policy evaluation in progress."
+}
