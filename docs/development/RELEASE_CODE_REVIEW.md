@@ -1781,6 +1781,10 @@ for the full product criteria.
 | [Modeled provider revision](../../tests/dense_file_fixture.hpp) | `695020ceaeecb583f204717c006d11b57d3ccc15` | 1–118 | Optionally report a revision and advance it on all mutating operations, including failures; allow a bounded read/sample observation hook. |
 | [Matched selected ownership profile](../../tests/test_native_volume_file.cpp) | `aad71ef9acba389dbf48366ffc00ee53e13ff0a7` | 1–7,360 | Check exact image and selector budgets, stale and foreign observations, two revision changes, unavailable capacity, retained data, rotation and full-audit comparison across both geometries and layouts. |
 
+| [Prospective ownership budget profiles](../../tests/test_native_volume_file.cpp) | `7ab1d70583c7e9de5b64a905f0083f36e08f90b4` | 1–7,410 | Use only the prior measured audit for fixed budget caps; reconcile every admitted result, refusal and matched fallback; preserve the ordinary bounded fixture. |
+| [Prospective ownership evaluator](../../tools/dev/evaluate_ownership_budget.py) | `e70419be6d093a7a37c2f42b210c16e752bf5c51` | 1–142 | Validate fixed case and policy coverage, prior-audit dependence, exact fallback arithmetic and immutable training binding before held-out scoring. |
+| [Ownership scoring regressions](../../tools/dev/test_evaluate_ownership_budget.py) | `76b5c550a28eaee8d7087d39135fe0b476d3f09a` | 1–55 | Verify the fixed matrix and refusal cost; reject incomplete, repeated and noncausal rows. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

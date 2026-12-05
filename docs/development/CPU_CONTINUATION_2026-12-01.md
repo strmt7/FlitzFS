@@ -539,11 +539,16 @@ execution and mounted client behavior in the Windows hardware run.
    256-file profile reduces summed matched reads by 51.7% for inline and
    25.9% for packed inodes. The packed overwrite cases still cost more
    than full verification. Before changing admission, measure the cost of
-   a deferred comparison under a prospective full-audit budget, qualify
-   provider continuity across the required fences and extend the retained
-   source binding to a real installed-client trace. Unknown continuity or
+   a deferred comparison under a prospective full-audit budget. The
+   training replay of 256 bounded arms selects three quarters of the
+   earlier full-audit bytes as both read and changed-record caps. Freeze
+   that exact rule before the 128-file interior-overwrite holdout and
+   retain the full-only and unrestricted comparators. Qualify provider
+   continuity across the required fences and extend the retained source
+   binding to a real installed-client trace. Unknown continuity or
    rotation keeps full verification. No startup decision uses the shadow.
    [Selected ownership evidence](../evidence/cloud-dense-selected-ownership-shadow-2026-12-05.json) ·
+   [Prospective budget training](../evidence/cloud-ownership-budget-admission-2026-12-05.json) ·
    [Indexed implementation plan](../IMPLEMENTATION_PLAN.md#4-e01--scalable-native-inode-name-and-extent-storage) ·
    [Namespace code](../../src/native_indexed_volume.cpp) ·
    [Writable admission](../../src/volume_head.cpp) ·

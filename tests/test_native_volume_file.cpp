@@ -2177,7 +2177,8 @@ void dense_directory_cuts() {
 constexpr std::array<std::size_t,4> dense_first_group_replica_digests{
     48,kStoreCommitUnit+48,2*kStoreCommitUnit+48,3*kStoreCommitUnit+48};
 
-void dense_selected_ownership_shadow(std::uint32_t failure_unit,bool packed,unsigned population=48) {
+void dense_selected_ownership_shadow(std::uint32_t failure_unit,bool packed,unsigned population=48,
+    bool budget_profile=false,bool interior_edit=false) {
   const auto physical_limit=(population>48?128ULL:64ULL)*1024*1024;
   const PagedStoreLimits image_limit{(population>48?96ULL:32ULL)*1024*1024};
   const auto backing=std::make_shared<DenseTailRam>();
@@ -2209,7 +2210,9 @@ void dense_selected_ownership_shadow(std::uint32_t failure_unit,bool packed,unsi
   require(session.managed_foreground()->data_layout==(packed?NativeIndexedDataLayout::packed_small_file_inodes:
       NativeIndexedDataLayout::inline_small_files),"dense ownership fixture selected another inode layout");
   auto prior=session.snapshot();
+  const auto prior_audit_start=backing->bytes.read_bytes;
   prior.verify_all();
+  auto prior_full_bytes=backing->bytes.read_bytes-prior_audit_start;
   const NativeDenseOwnershipBudget ample{4096,kNativeMaxReadBytes,8*kNativeMaxReadBytes,kVolumeHeadBytes};
   const auto counters=[&] {return std::array<std::uint64_t,4>{backing->bytes.read_bytes,backing->bytes.writes,
       backing->bytes.flushes,backing->growth_samples()};};
@@ -2259,6 +2262,31 @@ void dense_selected_ownership_shadow(std::uint32_t failure_unit,bool packed,unsi
         exact->comparison.changed_objects==result->comparison.changed_objects &&
         counters()==std::array<std::uint64_t,4>{retry[0]+result->comparison.backing_read_bytes+kVolumeHeadBytes,
           retry[1],retry[2],retry[3]+1},"exact image allowance did not reproduce the selected observation");
+    struct BudgetTrial {unsigned quarters;bool object_cap,admitted;std::uint64_t cap,read_bytes;};
+    std::vector<BudgetTrial> trials;
+    if(budget_profile) {
+      // Choose only from the measured earlier full audit, never the later
+      // full-audit label or the completed candidate's read count.
+      for(const auto quarters:{1U,2U,3U,4U})for(const bool object_cap:{false,true}) {
+        auto prospective=ample;
+        const auto cap=prior_full_bytes*quarters/4;
+        prospective.maximum_image_read_bytes=cap;
+        if(object_cap)prospective.maximum_object_work_bytes=cap;
+        const auto trial_start=counters();
+        const auto admitted=session.observe_dense_ownership_shadow(prior,current,prospective);
+        const auto trial_end=counters();
+        require(trial_end[1]==trial_start[1] && trial_end[2]==trial_start[2],"prospective ownership budget mutated storage");
+        const auto read=trial_end[0]-trial_start[0];
+        if(admitted)require(admitted->comparison.current.roots==result->comparison.current.roots &&
+            admitted->comparison.changed_objects==result->comparison.changed_objects &&
+            read==admitted->comparison.backing_read_bytes+kVolumeHeadBytes &&
+            admitted->comparison.backing_read_bytes<=cap &&
+            (!object_cap || admitted->comparison.object_work_bytes<=cap) && trial_end[3]==trial_start[3]+1,
+            "prospective ownership budget changed an admitted result");
+        else require(read<=cap && trial_end[3]==trial_start[3],"prospective refusal exceeded its read cap or sampled a provider");
+        trials.push_back({quarters,object_cap,bool(admitted),cap,read});
+      }
+    }
     const auto full_start=counters();
     current.verify_all();
     const auto full=backing->bytes.read_bytes-full_start[0];
@@ -2272,6 +2300,16 @@ void dense_selected_ownership_shadow(std::uint32_t failure_unit,bool packed,unsi
         <<" allocation_revision="<<allocation_revision<<" owned_bytes="<<result->allocation.space.owned_payload_bytes
         <<" file_end="<<result->allocation.space.file_end<<" provider_end="<<result->allocation.provider.provider_file_end<<'\n';
     require(backing->bytes.writes==before[1] && backing->bytes.flushes==before[2],"ownership observation or full audit mutated storage");
+    for(const auto& trial:trials) {
+      const auto fallback=trial.admitted?0:full+kVolumeHeadBytes;
+      std::cout<<"ownership_budget population="<<population<<" unit="<<failure_unit<<" packed="<<packed
+          <<" interior_edit="<<interior_edit<<" operation="<<operation<<" quarters="<<trial.quarters
+          <<" object_cap="<<trial.object_cap<<" prior_full_bytes="<<prior_full_bytes<<" cap_bytes="<<trial.cap
+          <<" admitted="<<trial.admitted<<" comparison_read_bytes="<<trial.read_bytes
+          <<" fallback_read_bytes="<<fallback<<" total_read_bytes="<<trial.read_bytes+fallback
+          <<" full_total_bytes="<<full+kVolumeHeadBytes<<'\n';
+    }
+    prior_full_bytes=full;
     prior=std::move(current);
   };
   const auto new_bytes=data(23,901);
@@ -2281,10 +2319,11 @@ void dense_selected_ownership_shadow(std::uint32_t failure_unit,bool packed,unsi
   require(prior.read("Left/new",0,128)==new_bytes,"selected create bytes differ");
   auto updated=original;
   const auto edit=data(3119,902);
-  std::copy(edit.begin(),edit.end(),updated.begin()+kNativeExtentBytes-19);
+  const auto edit_offset=interior_edit?32U:kNativeExtentBytes-19;
+  std::copy(edit.begin(),edit.end(),updated.begin()+edit_offset);
   mutate("overwrite",[&] {
     const auto handle=session.open("Left/payload",{true,true,false});
-    session.write(handle,kNativeExtentBytes-19,edit);
+    session.write(handle,edit_offset,edit);
     session.cleanup(handle,false);session.close(handle);
   },[&](const auto& held) {
     require(held.read("Left/payload",0,static_cast<std::uint32_t>(original.size()))==original,"earlier overwrite snapshot changed its bytes");
@@ -7214,6 +7253,17 @@ int main(int argc,char** argv){
       const auto population=std::string_view(argv[1])=="--dense-selected-ownership"?48U:256U;
       for(const auto unit:{4096U,65536U})for(const bool packed:{false,true})dense_selected_ownership_shadow(unit,packed,population);
       std::cout<<"PASS: "<<checks<<" selected dense ownership checks\n";
+      return 0;
+    }
+    if(argc==2 && (std::string_view(argv[1])=="--profile-dense-ownership-budget-training" ||
+        std::string_view(argv[1])=="--profile-dense-ownership-budget-holdout")) {
+      const auto holdout=std::string_view(argv[1])=="--profile-dense-ownership-budget-holdout";
+      for(const auto population:{48U,256U,128U}) {
+        if((population==128)!=holdout)continue;
+        for(const auto unit:{4096U,65536U})for(const bool packed:{false,true})
+          dense_selected_ownership_shadow(unit,packed,population,true,holdout);
+      }
+      std::cout<<"PASS: "<<checks<<" prospective ownership budget checks\n";
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session-cuts") {

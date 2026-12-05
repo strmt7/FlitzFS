@@ -657,6 +657,37 @@ than the full audit. Price changed-record work and the cost of a deferred
 comparison before proposing a real startup decision.
 [Selected ownership and allocator evidence](evidence/cloud-dense-selected-ownership-shadow-2026-12-05.json)
 
+### Price a failed ownership comparison before fallback
+
+Use the same dense ownership replay but cap image reads at one quarter,
+one half, three quarters or all of the earlier measured full-audit bytes.
+For each cap, run one arm with only the image-read cap and a second with
+both the changed-record-work and image-read cap. This uses only the
+completed earlier audit, not the current operation's future full-audit
+measurement. Each successful comparison must reproduce the unrestricted
+result; each refusal must stay within the read cap and avoid selector or
+provider sampling. Add the matched full-audit and selector cost to the
+actual refused reads when scoring a fallback. This is a byte-count model,
+not a measurement of latency after an actual mounted fallback.
+
+```sh
+flitzfs_native_volume_file_tests --profile-dense-ownership-budget-training > "$training"
+python3 tools/dev/evaluate_ownership_budget.py training "$training" "$freeze" "$train_report"
+# Only after freezing on the 48- and 256-file cross-extent cases:
+flitzfs_native_volume_file_tests --profile-dense-ownership-budget-holdout > "$holdout"
+python3 tools/dev/evaluate_ownership_budget.py holdout "$holdout" "$freeze" "$held_report" --training-log "$training"
+```
+
+The 32 training cases (256 budget arms) select a three-quarter cap for
+both read and changed-record budgets. It admits 24 cases, with 270,080
+wasted read bytes in refused cases, and reduces modeled total reads from
+14,770,864 (full-only) to 10,146,684. The unrestricted shadow would use
+10,351,904 bytes but has no prospective read bound derived from the earlier
+audit. The independent 128-file interior-overwrite geometry remains held
+out until the training freeze is committed. Do not change the startup
+policy; compare the held-out result before extending the experiment.
+[Ownership budget training and freeze](evidence/cloud-ownership-budget-admission-2026-12-05.json)
+
 ### Share packed audit scratch between frames and object-tree pages
 
 Compare the original frame cache with one eighth and one quarter of the
