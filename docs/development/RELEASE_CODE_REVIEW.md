@@ -1799,6 +1799,10 @@ for the full product criteria.
 | [Advice cadence reconciliation](../../tools/dev/evaluate_advice_cadence.py) | `b1ab8e88d9d8b532cf5931ff53c517d9826360f3` | 1–154 | Verify fixed arm coverage, matched input and owner counts, exact restart flooring and funding transitions, no repeated/unfunded I/O, separate sampled allocation and provider totals. |
 | [Advice cadence scoring controls](../../tools/dev/test_evaluate_advice_cadence.py) | `1ecfc43e39f0f7e228be26a994b22011664f8205` | 1–62 | Reject repeated fields/windows, historical input reuse, spurious writes or reads, incorrect mapping and unreconciled provider counters. |
 
+| [High-credit advice lifecycle](../../tests/profile_dense_rewrite.cpp) | `24b01de0580e7db0f2e3884782400d3a4ab3494f` | 1–1,175 | Reuse matched offer/group/scrub/audit helpers with byte-identical low-credit and legacy controls; cross real full-file saves, bulk retirement, fresh input, bounded scrub probes and exact recovery. |
+| [High-credit advice reconciliation](../../tools/dev/evaluate_advice_credit.py) | `6f50b06f90bc99737b14574752d05ea692414304` | 1–140 | Bind fixed initial import, owner cadence, exact new funding and mapped state, separate bulk/quiet traffic, and count only actual reopened cursor witnesses. |
+| [High-credit evaluator controls](../../tools/dev/test_evaluate_advice_credit.py) | `559888450719a38d425168dd0b1756aa860b7752` | 1–83 | Refuse reused old input and incorrect fresh settlement, require real reopen cursor evidence, reconcile totals and bound scrub offers. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

@@ -1135,9 +1135,21 @@ Before enabling automatic retirement, implement these steps.
     group/scrub counts. Continuous and two-window owners map advice in the
     second window, tie at final EOF and use additional reads/writes/fences.
     None of these low-input arms published a durable advice checkpoint.
-    Next extend the same crossed policy/owner matrix to a high-credit edit
-    history that actually publishes and restores group/scrub progress.
-    [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
+    A separate 24-arm high-credit replay now crosses busy-import retirement
+    with real full-file saves and four quiet windows. One-window owners
+    trade smaller EOF for 33.1 MB more aggregate reads and lose 12 durable
+    scrub cursor restores. Two-window owners materialize from fresh input,
+    match eight scrub checkpoints and four restores, avoid historical
+    group credit and save 25.6 MB of reads. Continuous owners tie final
+    sizes and checkpoint counts. All 120 selections independently match.
+    Next price the redundant preinitialization of a verified fresh dense
+    journal. Only after direct complete-slot creation retains the paired
+    recovery invariant, evaluate initialization with the first verified
+    useful scrub checkpoint rather than an empty journal, without granting
+    old foreground input credit. Keep the eager default and exact existing
+    format until separately matched evidence supports a product change.
+    [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
+    · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
     · [Deferred advice evidence](../evidence/cloud-deferred-packed-advice-2026-12-03.json)
     · [Combined comparison](../evidence/cloud-packed-control-interactions-2026-12-03.json)

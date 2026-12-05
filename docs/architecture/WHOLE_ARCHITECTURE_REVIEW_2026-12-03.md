@@ -439,11 +439,30 @@ every window retains the 128 KiB reduction at all 54 matched samples and
 reduces provider traffic; reopen every two windows or remain continuous
 and the second window funds the journal, after which matched EOFs tie.
 Both delayed paid arms have extra lifetime provider writes and fences.
-The small input histories did not fund any durable group/scrub progress;
-they cannot price advice's eventual reuse value. Extend this experiment
-with a fixed higher-credit edit trace and verified checkpoint restores
-before introducing an adaptive materialization policy.
+The small input histories did not fund any durable group/scrub progress.
+The high-credit follow-up separates the two purposes of advice after a
+busy owner retires. One-window deferred owners lose 12 real reopened
+scrub cursor restores and read more despite smaller EOF. Two-window
+owners pay from fresh input: they restore the same four scrub cursors
+as eager without granting bulk input for group persistence. They
+save aggregate reads/writes/fences and reduce three of four final sizes.
+The current group and verification funding authorities are therefore
+not interchangeable, and a single materialization rule is not an
+unconditional lifetime winner.
+
+A possible next mechanism is a purpose-funded initial advisory state.
+First measure whether the new, demonstrably unmapped dense area needs
+two zero slot writes before its two complete slot records. Keep exact
+first/peer publication checks, full-provider refusal and every modeled
+interruption. If direct creation proves equivalent and lowers the
+logical initialization cost, evaluate an initial verified scrub cursor
+instead of an empty journal. Credit only fresh verified bytes, check
+the current image and cursor, and settle historical foreground input
+at the checked current floor rather than granting it to group learning.
+Retain two distinct funding accounts and measure real recovery and
+provider costs before selecting a policy.
 [Owner cadence proof](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
+· [High-credit proof](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
 
 The mixed Go release replay adds a 4 KiB retention gradient. With the
 same memory seal, grouped images save 128 KiB when the earlier revision

@@ -678,12 +678,88 @@ void replay_lifetime(const NamedCorpusFixture& corpus,
   }
 }
 
+bool offer_cadence_advice(NativeFileSession& session,const DenseTailRam& backing,unsigned window) {
+  const Io before_offer(backing);
+  const bool funded=session.deferred_advice_pending();
+  const bool materialized=session.advance_deferred_advice();
+  const auto info=session.optimization_info();
+  require(!funded || materialized,"funded cadence advice did not materialize");
+  require(funded || (backing.bytes.read_bytes==before_offer.read && backing.bytes.write_bytes==before_offer.written &&
+      backing.bytes.flushes==before_offer.barriers),"unfunded cadence offer performed backing I/O");
+  std::cout<<"advice_offer window="<<window<<" funded="<<funded<<" materialized="<<materialized
+      <<" ready="<<(info.phase==NativeOptimizationPhase::ready)<<" deferred="<<info.deferred_materialization
+      <<" settled_input="<<info.settled_input_bytes.value_or(0);
+  before_offer.report(backing);std::cout<<'\n';
+  return info.phase==NativeOptimizationPhase::ready;
+}
+
+void advance_cadence_groups(NativeGroupMaintenance& groups,NativeMaintenanceObservation& observed,
+    const DenseTailRam& backing,unsigned window) {
+  constexpr unsigned maximum_group_turns=4000;
+  const auto previous=groups.progress();
+  const Io before_groups(backing);
+  unsigned turns=0;
+  while(groups.pending() && turns<maximum_group_turns) {
+    ++turns;++observed.sequence;observed.captured_ms+=10000;
+    require(groups.advance(observed,observed.captured_ms).phase!=NativeMaintenancePhase::failed,"cadence group failed");
+  }
+  const auto progress=groups.progress();
+  require(!groups.pending(),"cadence group work exceeded its bound");
+  std::cout<<"advice_groups window="<<window<<" turns="<<turns
+      <<" samples="<<progress.sampled_extents-previous.sampled_extents<<" reused="<<progress.reused_features-previous.reused_features
+      <<" groups="<<progress.published_groups-previous.published_groups<<" restored="<<progress.checkpoints_restored-previous.checkpoints_restored
+      <<" checkpoints="<<progress.checkpoints_published-previous.checkpoints_published;
+  before_groups.report(backing);std::cout<<'\n';
+}
+
+void advance_cadence_scrub(NativeFileSession& session,const DenseTailRam& backing,unsigned window,
+    unsigned maximum_scrub_turns,std::string_view label="advice_scrub") {
+  // Give both arms the same maximum number of scrub opportunities. A
+  // checkpoint does not end the window; only idle or completed scrub does.
+  const Io before_scrub(backing);
+  const auto saved=session.optimization_snapshot().state.payload_scrub;
+  const bool matching=saved && saved->position.image==session.volume_info().selection.image_identity;
+  std::uint64_t first=0,verified=0;
+  unsigned steps=0,checkpoints=0,records=0;
+  constexpr std::uint64_t stamp=133800000000000000ULL;
+  using Scrub=PagedPayloadScrubState;
+  while(steps<maximum_scrub_turns) {
+    ++steps;
+    const auto result=session.scrub_indexed_payload(stamp+window*10'000'000ULL);
+    require(result.state==Scrub::idle || result.state==Scrub::checked || result.state==Scrub::complete,
+        "cadence scrub reported unexpected damage");
+    if(!first)first=result.first_examined_object_id;
+    verified+=result.verified_record_bytes;records+=result.examined_objects;
+    checkpoints+=session.checkpoint_indexed_payload_scrub();
+    if(result.state!=Scrub::checked)break;
+  }
+  std::cout<<label<<" window="<<window<<" turns="<<steps<<" records="<<records<<" verified_bytes="<<verified
+      <<" matching_cursor="<<matching<<" saved_after="<<(matching?saved->position.after:0)
+      <<" first_object="<<first<<" checkpoints="<<checkpoints;
+  before_scrub.report(backing);std::cout<<'\n';
+}
+
+struct AdviceVerification { std::uint64_t advice_bytes,checked_reads,map_reads; };
+AdviceVerification verify_cadence_window(const NamedCorpusFixture& corpus,const DenseTailRam& backing,
+    std::span<const EditedFile> expected) {
+  auto copy=DenseTailRam::replay(backing);
+  {
+    const auto independently=NativeVolumeFile::inspect(copy,id(10));
+    check_exact(corpus,independently.filesystem(),expected);
+  }
+  require(!copy->bytes.calls,"cadence independent reader wrote");
+  const auto checked_reads=copy->bytes.read_bytes;
+  auto mapped=detail::DenseVolumeBacking::open(copy,false);
+  const auto advice_bytes=mapped->mapped_bytes(kVolumeHeadBytes,kOptimizationAreaBytes);
+  require(!copy->bytes.calls,"cadence mapping observation wrote");
+  return {advice_bytes,checked_reads,copy->bytes.read_bytes-checked_reads};
+}
+
 // Matched complete named-corpus arrival. Each quiet window has half the
 // advisory bootstrap charge, and only the owner lifetime changes. All
 // resulting namespace and file bytes are checked through a fresh reader.
 void run_advice_cadence(const NamedCorpusFixture& corpus,unsigned unit,NativeDenseAdvicePolicy advice,unsigned cadence) {
   constexpr std::uint64_t window_bytes=kOptimizationAreaBytes;
-  constexpr unsigned maximum_group_turns=4000;
   auto backing=std::make_shared<DenseTailRam>();
   backing->bytes.failure_unit=unit;backing->bytes.capacity=capacity;
   std::vector<Bytes> contents;
@@ -744,71 +820,15 @@ void run_advice_cadence(const NamedCorpusFixture& corpus,unsigned unit,NativeDen
     before_write.report(*backing);std::cout<<'\n';
     const auto storage=settle(*session,Mode::release_backing,identity,*backing);
     require(storage.phase_owned && !storage.pinned,"cadence storage did not settle");
-    const Io before_offer(*backing);
-    const bool funded=session->deferred_advice_pending();
-    const bool materialized=session->advance_deferred_advice();
-    const auto info=session->optimization_info();
-    require(!funded || materialized,"funded cadence advice did not materialize");
-    require(funded || (backing->bytes.read_bytes==before_offer.read && backing->bytes.write_bytes==before_offer.written &&
-        backing->bytes.flushes==before_offer.barriers),"unfunded cadence offer performed backing I/O");
-    if(info.phase==NativeOptimizationPhase::ready && !first_ready)first_ready=windows;
-    std::cout<<"advice_offer window="<<windows<<" funded="<<funded<<" materialized="<<materialized
-        <<" ready="<<(info.phase==NativeOptimizationPhase::ready)<<" deferred="<<info.deferred_materialization
-        <<" settled_input="<<info.settled_input_bytes.value_or(0);
-    before_offer.report(*backing);std::cout<<'\n';
-    const auto previous=groups->progress();
-    const Io before_groups(*backing);
-    unsigned turns=0;
-    while(groups->pending() && turns<maximum_group_turns) {
-      ++turns;++observed.sequence;observed.captured_ms+=10000;
-      require(groups->advance(observed,observed.captured_ms).phase!=NativeMaintenancePhase::failed,"cadence group failed");
-    }
-    const auto progress=groups->progress();
-    require(!groups->pending(),"cadence group work exceeded its bound");
-    std::cout<<"advice_groups window="<<windows<<" turns="<<turns
-        <<" samples="<<progress.sampled_extents-previous.sampled_extents<<" reused="<<progress.reused_features-previous.reused_features
-        <<" groups="<<progress.published_groups-previous.published_groups<<" restored="<<progress.checkpoints_restored-previous.checkpoints_restored
-        <<" checkpoints="<<progress.checkpoints_published-previous.checkpoints_published;
-    before_groups.report(*backing);std::cout<<'\n';
-    // Give both arms the same maximum number of scrub opportunities. A
-    // checkpoint does not end the window; only idle or completed scrub does.
-    const Io before_scrub(*backing);
-    const auto saved=session->optimization_snapshot().state.payload_scrub;
-    const bool matching=saved && saved->position.image==session->volume_info().selection.image_identity;
-    std::uint64_t first=0,verified=0;
-    unsigned steps=0,checkpoints=0,records=0;
-    constexpr unsigned maximum_scrub_turns=8;
-    constexpr std::uint64_t stamp=133800000000000000ULL;
-    using Scrub=PagedPayloadScrubState;
-    while(steps<maximum_scrub_turns) {
-      ++steps;
-      const auto result=session->scrub_indexed_payload(stamp+windows*10'000'000ULL);
-      require(result.state==Scrub::idle || result.state==Scrub::checked || result.state==Scrub::complete,
-          "cadence scrub reported unexpected damage");
-      if(!first)first=result.first_examined_object_id;
-      verified+=result.verified_record_bytes;records+=result.examined_objects;
-      checkpoints+=session->checkpoint_indexed_payload_scrub();
-      if(result.state!=Scrub::checked)break;
-    }
-    std::cout<<"advice_scrub window="<<windows<<" turns="<<steps<<" records="<<records<<" verified_bytes="<<verified
-        <<" matching_cursor="<<matching<<" saved_after="<<(matching?saved->position.after:0)
-        <<" first_object="<<first<<" checkpoints="<<checkpoints;
-    before_scrub.report(*backing);std::cout<<'\n';
+    if(offer_cadence_advice(*session,*backing,windows) && !first_ready)first_ready=windows;
+    advance_cadence_groups(*groups,observed,*backing,windows);
+    advance_cadence_scrub(*session,*backing,windows,8);
     const auto final_storage=settle(*session,Mode::release_backing,identity,*backing);
     require(final_storage.phase_owned && !final_storage.pinned,"cadence group settlement was not complete");
-    auto copy=DenseTailRam::replay(*backing);
-    {
-      const auto independently=NativeVolumeFile::inspect(copy,id(10));
-      check_exact(corpus,independently.filesystem(),expected);
-    }
-    require(!copy->bytes.calls,"cadence independent reader wrote");
-    const auto checked_reads=copy->bytes.read_bytes;
-    auto mapped=detail::DenseVolumeBacking::open(copy,false);
-    const auto advice_bytes=mapped->mapped_bytes(kVolumeHeadBytes,kOptimizationAreaBytes);
-    require(!copy->bytes.calls,"cadence mapping observation wrote");
+    const auto [advice_bytes,checked_reads,map_reads]=verify_cadence_window(corpus,*backing,expected);
     std::cout<<"advice_window window="<<windows<<" owner="<<owners<<" input="<<acknowledged
         <<" file_bytes="<<backing->extent()<<" advice_bytes="<<advice_bytes<<" verified_reads="<<checked_reads
-        <<" map_reads="<<copy->bytes.read_bytes-checked_reads<<" read_calls="<<backing->bytes.read_calls-before_window.read_calls;
+        <<" map_reads="<<map_reads<<" read_calls="<<backing->bytes.read_calls-before_window.read_calls;
     before_window.report(*backing);std::cout<<'\n';
     if(cadence && windows%cadence==0) {groups.reset();session.reset();}
   }
@@ -820,6 +840,118 @@ void run_advice_cadence(const NamedCorpusFixture& corpus,unsigned unit,NativeDen
       <<" read_calls="<<backing->bytes.read_calls<<" written_bytes="<<backing->bytes.write_bytes
       <<" fences="<<backing->bytes.flushes<<" image_digest=";
   print_digest(backing->bytes.stable);std::cout<<"\nPASS advice_cadence_exact=1\n";
+}
+
+
+// Bulk import plus actual small changes in full-file saves builds credit
+// without an advisory offer. The next four equal quiet windows separate
+// continuity, retirement before idle, and funding in a fresh owner.
+void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDenseAdvicePolicy advice,unsigned cadence) {
+  constexpr auto window_bytes=kOptimizationAreaBytes;
+  constexpr unsigned quiet_windows=4,bulk_passes=3,scrub_turns=96;
+  constexpr std::uint64_t credit_capacity=320ULL*1024*1024;
+  constexpr PagedStoreLimits credit_limits{128ULL*1024*1024};
+  auto backing=std::make_shared<DenseTailRam>();
+  backing->bytes.failure_unit=unit;backing->bytes.capacity=credit_capacity;
+  std::vector<EditedFile> expected;
+  std::vector<std::size_t> noise;
+  for(std::size_t i=0;i<corpus.files().size();++i) {
+    const auto& file=corpus.files()[i];
+    expected.push_back({i,corpus.read(file)});
+    if(file.path.starts_with("mixed-noise/")) {
+      require(file.bytes==2*window_bytes,"unexpected high-credit noise member geometry");
+      noise.push_back(i);
+    }
+  }
+  require(noise.size()==24 && corpus.logical_bytes()<=8ULL*1024*1024,
+      "high-credit replay requires the fixed mixed corpus");
+  const Io before_bulk(*backing);
+  std::optional<NativeFileSession> session(NativeVolumeFile::create_dense(backing,credit_capacity,id(10),id(11),credit_limits,codec,
+      NativeDispositionPolicy::aggregate,{},advice));
+  std::optional<NativeGroupMaintenance> groups;
+  NativeMaintenancePolicy policy;policy.work_share_ppm=50000;
+  NativeMaintenanceObservation observed{.physical_total=16ULL<<30,.physical_available=12ULL<<30,
+      .commit_limit=32ULL<<30,.commit_available=24ULL<<30,.cpu_total_ticks=1000,.cpu_window_ms=1000,.valid=true};
+  unsigned identity=14,owners=1,first_ready=0;
+  std::uint64_t acknowledged=0;
+  const auto write=[&](std::size_t i,std::span<const std::byte> payload) {
+    const auto handle=session->open(corpus.files()[i].path,{true,true,false});
+    require(session->write(handle,0,payload).bytes==payload.size(),"high-credit write was not acknowledged");
+    session->cleanup(handle,false);session->close(handle);
+    acknowledged+=payload.size();
+  };
+  std::cout<<"credit_cadence unit="<<unit<<" mode="<<(advice==NativeDenseAdvicePolicy::eager?"eager":"deferred")
+      <<" cadence="<<cadence<<" files="<<expected.size()<<" input_bytes="<<corpus.logical_bytes()
+      <<" quiet_windows="<<quiet_windows<<" bulk_passes="<<bulk_passes
+      <<" physical_limit="<<credit_capacity<<" image_limit="<<credit_limits.maximum_physical_bytes<<'\n';
+  for(const auto& directory:corpus.directories())session->create_entry(directory,true);
+  for(std::size_t i=0;i<expected.size();++i) {
+    session->create_entry(corpus.files()[i].path);
+    if(!expected[i].payload.empty())write(i,expected[i].payload);
+  }
+  // Each full-file save changes one byte, while all other bytes match the
+  // immediately previous save. Credit comes only from acknowledged real writes.
+  for(unsigned pass=0;pass<bulk_passes;++pass)for(const auto i:noise) {
+    expected[i].payload[pass*31]^=std::byte{1};
+    write(i,expected[i].payload);
+  }
+  session->flush();
+  const auto bulk_input=corpus.logical_bytes()+bulk_passes*noise.size()*2*window_bytes;
+  require(acknowledged==bulk_input && session->workload_info().committed_input_bytes==acknowledged,
+      "high-credit bulk input was not exact");
+  const auto bulk=verify_cadence_window(corpus,*backing,expected);
+  require(bulk.advice_bytes==(advice==NativeDenseAdvicePolicy::eager?window_bytes:0),
+      "busy import unexpectedly materialized advice");
+  std::cout<<"credit_bulk input="<<acknowledged<<" file_bytes="<<backing->extent()
+      <<" advice_bytes="<<bulk.advice_bytes<<" pending="<<session->deferred_advice_pending()
+      <<" verified_reads="<<bulk.checked_reads<<" map_reads="<<bulk.map_reads
+      <<" read_calls="<<backing->bytes.read_calls-before_bulk.read_calls;
+  before_bulk.report(*backing);std::cout<<'\n';
+  if(cadence)session.reset();
+  for(unsigned window=1;window<=quiet_windows;++window) {
+    const Io before_window(*backing);
+    const bool reopened=!session;
+    if(reopened) {
+      ++owners;
+      session.emplace(NativeVolumeFile::resume(backing,id(10),codec,NativeDispositionPolicy::aggregate,{},advice));
+    }
+    if(!groups)groups.emplace(*session,policy);
+    const auto info=session->optimization_info();
+    std::cout<<"credit_owner window="<<window<<" owner="<<owners<<" reopened="<<reopened
+        <<" deferred="<<info.deferred_materialization<<" loss_baseline="<<info.loss_input_baseline.value_or(0)
+        <<" settled_input="<<info.settled_input_bytes.value_or(0)<<'\n';
+    // Probe the prior cursor before any mutation can change its image.
+    advance_cadence_scrub(*session,*backing,window,1,"credit_scrub_probe");
+    const auto i=noise[window-1];
+    expected[i].payload[window*127]^=std::byte{1};
+    const Io before_write(*backing);
+    write(i,std::span(expected[i].payload).first(window_bytes));session->flush();
+    require(acknowledged==bulk_input+window*window_bytes &&
+        session->workload_info().committed_input_bytes==acknowledged,"quiet credit input was not exact");
+    std::cout<<"advice_foreground window="<<window<<" input="<<window_bytes;
+    before_write.report(*backing);std::cout<<'\n';
+    const auto storage=settle(*session,Mode::release_backing,identity,*backing);
+    require(storage.phase_owned && !storage.pinned,"high-credit storage did not settle");
+    if(offer_cadence_advice(*session,*backing,window) && !first_ready)first_ready=window;
+    advance_cadence_groups(*groups,observed,*backing,window);
+    // Preserve the selected image of the scrub cursor into the next owner.
+    const auto group_storage=settle(*session,Mode::release_backing,identity,*backing);
+    require(group_storage.phase_owned && !group_storage.pinned,"high-credit group storage did not settle");
+    advance_cadence_scrub(*session,*backing,window,scrub_turns);
+    const auto checked=verify_cadence_window(corpus,*backing,expected);
+    std::cout<<"credit_window window="<<window<<" owner="<<owners<<" input="<<acknowledged
+        <<" file_bytes="<<backing->extent()<<" advice_bytes="<<checked.advice_bytes
+        <<" verified_reads="<<checked.checked_reads<<" map_reads="<<checked.map_reads
+        <<" read_calls="<<backing->bytes.read_calls-before_window.read_calls;
+    before_window.report(*backing);std::cout<<'\n';
+    if(cadence && window%cadence==0) {groups.reset();session.reset();}
+  }
+  groups.reset();session.reset();
+  std::cout<<"credit_final windows="<<quiet_windows<<" owners="<<owners<<" first_ready="<<first_ready
+      <<" input="<<acknowledged<<" file_bytes="<<backing->extent()<<" read_bytes="<<backing->bytes.read_bytes
+      <<" read_calls="<<backing->bytes.read_calls<<" written_bytes="<<backing->bytes.write_bytes
+      <<" fences="<<backing->bytes.flushes<<" image_digest=";
+  print_digest(backing->bytes.stable);std::cout<<"\nPASS advice_credit_exact=1\n";
 }
 
 void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,std::string_view arm,
@@ -961,13 +1093,14 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
 }
 int main(int argc,char** argv) {
   try {
-    if(argc==6 && std::string_view(argv[1])=="--advice-cadence") {
+    if(argc==6 && (std::string_view(argv[1])=="--advice-cadence" || std::string_view(argv[1])=="--advice-credit")) {
       const std::string_view unit=argv[3],policy=argv[4],cadence=argv[5];
       require(unit=="4096" || unit=="65536","invalid advice cadence failure unit");
       require(policy=="eager" || policy=="deferred","invalid advice cadence policy");
       require(cadence=="0" || cadence=="1" || cadence=="2","invalid advisory owner cadence");
       require(store_zstd_available(),"advice cadence requires pinned CPU codecs");
-      run_advice_cadence(NamedCorpusFixture(argv[2]),unit=="4096"?4096:65536,
+      const auto run_profile=std::string_view(argv[1])=="--advice-cadence"?run_advice_cadence:run_advice_credit;
+      run_profile(NamedCorpusFixture(argv[2]),unit=="4096"?4096:65536,
           policy=="eager"?NativeDenseAdvicePolicy::eager:NativeDenseAdvicePolicy::deferred_funded,
           cadence=="0"?0:cadence=="1"?1:2);
       return 0;

@@ -109,7 +109,19 @@
       "unmatched_refs": 0
     }
   },
-  "native_hosted_status": "not yet run on exact published source",
+  "native_hosted_status": {
+    "commit": "3942ef6f65f6375d143d380f7e861d1502d66f9c",
+    "run": 47506174720,
+    "job": 145630851119,
+    "conclusion": "success",
+    "all_native_tests_passed": 264,
+    "deferred_core_assertions_passed": 668,
+    "driver_free_callback_settlement_new_owner": 262144,
+    "driver_free_callback_settlement_reopened_owner": 262253,
+    "artifact": 15927038217,
+    "archive_sha256": "25f8b342e53ae535c9c66ff7b5c6d3e140e3a280a4791149e6489ebb20fb27dd",
+    "scope": "Actual hosted native callbacks and modeled dense provider; no installed-client qualification."
+  },
   "limits": [
     "The small-volume saving persists only while the area is unmapped; mature or lifecycle superiority is not established.",
     "Late placement has measured read/write/fence penalties in prior scratch traces.",

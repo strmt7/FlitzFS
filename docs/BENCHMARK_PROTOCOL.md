@@ -1086,6 +1086,59 @@ fixed scrub opportunity schedule sufficient to produce persisted
 checkpoints before considering a value-based policy.
 [Integrated cadence results](evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
 
+### Cross busy-import retirement with useful advice
+
+Use the fixed mixed PostgreSQL and SQLite fixtures from the
+[earlier quiet-lifetime study](evidence/cloud-quiet-lifetime-2026-12-03.json).
+For each of the same two failure units, eager/deferred policies and three
+owner cadences, run:
+
+```text
+flitzfs_dense_rewrite_profile --advice-credit FIXTURE.flstree UNIT MODE CADENCE
+```
+
+The complete import includes 24 mixed-noise files of 262,144 bytes
+each. Three full-file saves per member each change one byte, crediting
+only real acknowledged writes. No advice offer occurs during import.
+Cadence 0 retains the bulk owner; 1 and 2 retire it before the first
+quiet offer. Four quiet windows each write 131,072 bytes with an actual
+small edit, probe the scrub cursor before mutation, settle, offer advice,
+run group work (at most 4,000 turns), settle and offer up to 96 scrub turns.
+Cadence 1 reopens every quiet window; cadence 2 reopens every two.
+Use the final 128 MiB image / 320 MiB outer caps for **all** arms.
+The initial 32 MiB image cap rejected the 64 KiB bulk import; no earlier
+4 KiB arm is included in the final comparison.
+
+Name the 24 logs `COHORT-UNIT-CADENCE-MODE.log` with cohort `postgres`
+or `sqlite`; reconcile using
+`python3 tools/dev/evaluate_advice_credit.py LOG_DIRECTORY`.
+Bulk and quiet reads, writes, requests and fences remain separately
+attributed. A restored scrub cursor must be witnessed on an actual
+reopen against the same image, with the first examined object after
+the saved position.
+
+| Owner lifetime | Deferred − eager final EOF total | Owner read delta | Owner write delta | Fence delta |
+| --- | ---: | ---: | ---: | ---: |
+| Continuous | 0 | −2,231,954 | −35,168 | −3 |
+| One quiet window | −1,245,184 | +33,114,281 | −4,553,024 | −91 |
+| Two quiet windows | −720,896 | −25,550,315 | −2,977,760 | −49 |
+
+The 24 arms independently verified 120 selections. All three paired
+cadences publish the same 17 groups in aggregate per policy. Continuous
+owners retain bulk credit and tie checkpoint outcomes and final size.
+One-window deferred owners never map advice: eager has 12 group restores,
+four scrub checkpoints and 12 witnessed reopened cursor restores;
+deferred has none. Deferred scrub reads rise by 61,168,760 bytes.
+Two-window deferred owners initialize from fresh input in window two.
+Both policies publish eight scrub checkpoints and restore four scrub
+cursors; deferred retains no old group-scan credit and publishes no
+group checkpoint, versus nine eager checkpoints and four restores.
+Three of four final EOFs are smaller and one ties. Group persistence
+does not repay its full modeled provider cost in this specific trace.
+Do not conflate actual repeated verification with progress, and do not
+generalize to stable large multi-corpus catalogs or installed time.
+[High-credit results](evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on
