@@ -386,9 +386,12 @@ or the size comparison establishes its opportunity.
   trace and bounded shadow reject multiple open lifetime regions;
   within-batch ordering still has holdout losses. Preserve the allocator
   and retain fixed-budget recurring-demand LRU only after the exact
-  mixed/scale comparisons. Price adaptive lossless word residuals on
-  already selected base/ordinary frames against admitted cold codecs
-  before changing a reader capability.
+  mixed/scale comparisons. Adaptive word residual, global bit plane and
+  local block trials on 478 actual selected records yield only 40 KiB
+  of additional fine-geometry allocation savings on GDAL. Reject the
+  new capability; test actual supported cold staging and screening
+  against matched independent/grouped selected images instead.
+  [Adaptive transform evidence](evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
   [Foreground demand locality](evidence/cloud-foreground-demand-locality-2026-12-05.json)
   [Effective release placement](evidence/cloud-effective-release-placement-2026-12-05.json)
   [Partial member cache evidence](evidence/cloud-partial-member-cache-2026-12-05.json)

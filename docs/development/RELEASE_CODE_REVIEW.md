@@ -2025,6 +2025,18 @@ for the full product criteria.
 | [Frozen phase-changing read diagnostic](../../tests/profile_numeric_scale.cpp) | `d28596b3de02e4ef5cac1aa33372d86f585874b3` | 1–515 | Optional fifth trace with hot/full/interleaved/family/full/interleaved, same original receipts and exact logical bytes. |
 | [Mixed metadata control registration](../../CMakeLists.txt) | `0c93747a60e3a41693984029874a9db981c4a4b6` | 1–1,620 | Exact selected mixed trace CTest and codec-unavailable skip; existing route, read and metadata controls preserved. |
 
+### December 5 adaptive transform sizing
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Test registration](../../CMakeLists.txt) | `7e6ae66d0550715ef58bfd531f363ce7068c132d` | 1–1,621 | Bounded transform control, prior diagnostics and raw codec skip retained. |
+| [Selected record transform fixture](../../tests/native_transform_shadow_fixture.hpp) | `ddb4a9964929217fbe08df5419f355b199e7e3d2` | 1–320 | Exact marker, word and incomplete-tail inverse; full cold encoder/selector charge; checked selected dependency closure and retained file verification. Test-only; no persisted decoder feature. |
+| [Scale diagnostic](../../tests/profile_numeric_scale.cpp) | `6c2558f4c977117dd028a0602b526dc12e7e3b9b` | 1–524 | Typed mutually exclusive diagnostic modes and named holdout route, unchanged baseline selection receipts. |
+| [GDAL rebuild](../../tools/dev/build_gdal_transform_corpus.py) | `5477fafc146af336e16f2ac759ebe18b6e5c76a3` | 1–46 | Exact published blob, byte, record inventory and fixture digest verification; new output only. |
+| [GDAL rebuild controls](../../tools/dev/test_build_gdal_transform_corpus.py) | `fe19e29ef98f13f69250daedd9252a685ed79535` | 1–33 | Offline exact reconstruction and mismatched fixture refusal. |
+| [Shadow evaluator](../../tools/dev/evaluate_transform_shadow.py) | `769ff3b0d084dc9b9cffebea142eba5fccaa4e09` | 1–130 | Reconciles complete selected costs, all candidate minima, owner and base closure, unchanged original numeric receipt. |
+| [Evaluator controls](../../tools/dev/test_evaluate_transform_shadow.py) | `e2e54c94f608454be1e6dcbad33244dfabdf8037` | 1–44 | Exact and inconsistent candidate, dependency and subtotal controls. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

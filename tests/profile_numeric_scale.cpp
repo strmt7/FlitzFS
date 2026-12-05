@@ -1,6 +1,7 @@
 #include "native_fs_fixture.hpp"
 #include "native_scale_layout_fixture.hpp"
 #include "native_read_trace_fixture.hpp"
+#include "native_transform_shadow_fixture.hpp"
 #include "flitzfs/native_maintenance.hpp"
 #include "flitzfs/native_session.hpp"
 #include "../src/record_digest.hpp"
@@ -153,19 +154,22 @@ void profile_scale_reads(const Ram& source,std::span<const File> files,StoreComp
       [&](std::size_t i){return std::span(files[i].bytes);},traces,"selected",policy,storage,false);
 }
 
+enum class ScaleDiagnostic {none,layout,trace,mixed,transform};
 struct ProtectedImage {
   std::uint64_t bytes;
   NativeSharedBaseInfo groups;
 };
 ProtectedImage compact(const NativeFilesystemSnapshot& source,std::span<const File> files,
-    std::uint32_t unit,unsigned target_id,StoreCompressionOptions selected_encoding,bool layout=false,bool trace=false,bool mixed=false) {
+    std::uint32_t unit,unsigned target_id,StoreCompressionOptions selected_encoding,ScaleDiagnostic diagnostic=ScaleDiagnostic::none) {
   auto target=ram(unit);
   (void)NativeFilesystemWriter::compact(source,target,id(target_id),selected_encoding);
   const auto snapshot=NativeFilesystemSnapshot::open_image(target,storage);
   verify(snapshot,files);
   require(target->durable_matches_live(),"scale target is not durably verified");
-  if(layout)scale_layout_fixture::inspect(target,snapshot,files,capacity);
-  if(trace)profile_scale_reads(*target,files,selected_encoding,mixed);
+  if(diagnostic==ScaleDiagnostic::layout)scale_layout_fixture::inspect(target,snapshot,files,capacity);
+  if(diagnostic==ScaleDiagnostic::trace || diagnostic==ScaleDiagnostic::mixed)
+    profile_scale_reads(*target,files,selected_encoding,diagnostic==ScaleDiagnostic::mixed);
+  if(diagnostic==ScaleDiagnostic::transform)transform_shadow::inspect(target,capacity);
   return {target->extent(),snapshot.shared_base_info()};
 }
 
@@ -231,7 +235,7 @@ void compatible_group() {
         "compatible group did not retain the smaller outer modular member and one prefix");
   }
   const auto current=NativeFilesystemSnapshot::open_image(backing,storage);
-  const auto after=compact(current,files,4096,3,encoding,true);
+  const auto after=compact(current,files,4096,3,encoding,ScaleDiagnostic::layout);
   verify(pinned,files);verify(current,files);
   require(after.groups.members==files.size() && after.groups.bases==1 && after.bytes<baseline.bytes &&
       backing->durable_matches_live(),"compatible group failed exact protected allocation");
@@ -240,7 +244,7 @@ void compatible_group() {
 }
 
 void profile(std::string_view cohort,unsigned families,std::uint32_t unit,bool related,bool spread,bool ordinal,
-    bool history=false,bool deferred=false,unsigned width=members,bool raw_mode=false,bool layout=false,bool trace=false,bool mixed=false) {
+    bool history=false,bool deferred=false,unsigned width=members,bool raw_mode=false,ScaleDiagnostic diagnostic=ScaleDiagnostic::none) {
   const auto files=inputs(cohort,families,related,width);
   const auto selected_encoding=raw_mode?StoreCompressionOptions{StoreCompressionMode::raw,1,false}:encoding;
   auto head=ram(unit),backing=ram(unit);
@@ -312,7 +316,7 @@ void profile(std::string_view cohort,unsigned families,std::uint32_t unit,bool r
   session.reset();
   verify(prior,files);
   const auto current=NativeFilesystemSnapshot::open_image(backing,storage);
-  const auto after=compact(current,files,unit,3,selected_encoding,layout,trace,mixed);
+  const auto after=compact(current,files,unit,3,selected_encoding,diagnostic);
   const auto selected=current.shared_base_info();
   require(after.groups.members==selected.members && after.groups.bases==selected.bases &&
       backing->durable_matches_live() && head->durable_matches_live(),"scale compaction changed referenced inventory");
@@ -484,6 +488,9 @@ unsigned number(std::string_view value) {
 
 int main(int argc,char** argv) {
   try {
+    if(argc==4 && std::string_view(argv[1])=="--named-transform-shadow") {
+      transform_shadow::named::profile(argv[2],argv[3]);return 0;
+    }
     if(argc==2 && std::string_view(argv[1])=="--compatible-group") {compatible_group();return 0;}
     if(argc==2 && (std::string_view(argv[1])=="--history-pressure" ||
         std::string_view(argv[1])=="--deferred-history-pressure" ||
@@ -491,12 +498,14 @@ int main(int argc,char** argv) {
       const auto mode=std::string_view(argv[1]);
       history_pressure(mode!="--history-pressure",mode=="--deferred-history-pressure-fine");return 0;
     }
-    require(argc>=7 && argc<=9,"usage: numeric-scale COHORT FAMILIES UNIT RELATION ORDER POLICY [MEMBERS [raw|layout|trace|mixed]]");
+    require(argc>=7 && argc<=9,"usage: numeric-scale COHORT FAMILIES UNIT RELATION ORDER POLICY [MEMBERS [raw|layout|trace|mixed|transform]]");
     const auto families=number(argv[2]),unit=number(argv[3]),width=argc>=8?number(argv[7]):members;
-    const auto diagnostic=argc==9?std::string_view(argv[8]):std::string_view{};
-    const bool raw_mode=diagnostic=="raw",layout=diagnostic=="layout",mixed=diagnostic=="mixed",
-        trace=diagnostic=="trace" || mixed;
-    require(argc!=9 || raw_mode || layout || trace,"invalid scale mode");
+    const auto option=argc==9?std::string_view(argv[8]):std::string_view{};
+    const bool raw_mode=option=="raw";
+    const auto diagnostic=option=="layout"?ScaleDiagnostic::layout:
+        option=="trace"?ScaleDiagnostic::trace:option=="mixed"?ScaleDiagnostic::mixed:
+        option=="transform"?ScaleDiagnostic::transform:ScaleDiagnostic::none;
+    require(argc!=9 || raw_mode || diagnostic!=ScaleDiagnostic::none,"invalid scale mode");
     const std::string_view cohort=argv[1],relation=argv[4],order=argv[5],mode=argv[6];
     require((cohort=="stride8" || cohort=="crossed" || cohort=="crossed_alt" || cohort=="stride8_var" || cohort=="crossed_var" || cohort=="crossed_final" || cohort=="crossed_dual") &&
         (families==4 || families==8 || families==32 || families==64 || families==96)
@@ -510,6 +519,6 @@ int main(int argc,char** argv) {
       return 0;
     }
     profile(cohort,families,unit,relation=="related",order=="spread",mode!="default",
-        mode=="ordinal_history" || mode=="ordinal_deferred",mode=="ordinal_deferred",width,raw_mode,layout,trace,mixed);
+        mode=="ordinal_history" || mode=="ordinal_deferred",mode=="ordinal_deferred",width,raw_mode,diagnostic);
   } catch(const std::exception& error) {std::cerr<<error.what()<<'\n';return 1;}
 }

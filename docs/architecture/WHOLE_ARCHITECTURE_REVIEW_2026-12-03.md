@@ -1051,12 +1051,23 @@ profiles add six improved and 30 tied phase-changing rows, saving
 selected/maintenance receipts are unchanged. These are modeled
 provider counters, not installed latency or physical device savings.
 
-Next measure adaptive word-level residual/transpose cold encoding on
-actual ordinary and shared-base selected frames (widths 2/4/8),
-including incomplete-word tails, exact per-record outer price and
-complete rebuilt protection charge against the strongest existing
-cold codec. Do not add a format or default without a material
-held-out win; keep current loader/codec capabilities fixed.
+The actual adaptive transform shadow priced 478 selected ordinary/base
+records, 8,604 global and 119,123 local trials including exact inverse
+checks, incomplete-word tails and full mirrored rebuild charge.
+Twelve numerical selections and named CMake/SQLite/Go/PostgreSQL
+arms offer no gain over the strongest admitted existing cold codec.
+The separate GDAL 3.13.3 binary holdout has 30 improved record
+prices, but only 40,960 additional complete bytes across both fine
+independent/grouped arms; coarse geometry ties. Global bit planes
+and 4 KiB local selection add no complete allocation savings.
+Reject a new reader capability at this scale. Existing cold sizing
+alone saves 1,449,984 complete bytes across the named selections:
+next measure actual staged cold copy, selection and screening on the
+same independent/grouped inputs and retained snapshots. The
+eligible-frame shadow is not an actual cold publication or an
+all-record estimate; separately account for grouped members,
+source read, target write, and no-op admission costs.
+[Adaptive transform evidence](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 [Foreground demand locality](../evidence/cloud-foreground-demand-locality-2026-12-05.json)
 [Actual scale read evidence](../evidence/cloud-scale-selected-read-trace-2026-12-05.json) ·
 [Qualified fine settlement and price retry](../evidence/cloud-fine-delayed-settlement-2026-12-05.json) ·

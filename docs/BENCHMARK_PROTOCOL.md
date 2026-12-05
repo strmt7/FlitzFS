@@ -2057,6 +2057,34 @@ direct, batch or original whole-read change. Report any positive
 or negative range deltas. The fixed four-leaf grant is not expanded.
 [Foreground demand locality evidence](evidence/cloud-foreground-demand-locality-2026-12-05.json)
 
+### Price reversible transform candidates on selected records
+
+Use the optional final `transform` diagnostic on the same selected
+numerical profile (original two receipts must remain exact). Rebuild
+the independent binary holdout into a new path, then run both named
+selected arms with each 4/64 KiB geometry:
+
+```sh
+python3 tools/dev/build_gdal_transform_corpus.py gdal-binary.flstree
+build-cloud-codecs/flitzfs_numeric_scale_tests crossed_var 8 4096 related spread ordinal_deferred 0 transform
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-transform-shadow gdal-binary.flstree 4096
+python3 tools/dev/evaluate_transform_shadow.py NUMERIC_LOG_DIRECTORY NAMED_LOG_DIRECTORY
+```
+
+The evaluator requires the frozen 12 numerical and eight named logs,
+including numerical `.baseline` files from the original two-receipt
+runs. Named text fixtures use the frozen paired-revision design;
+named arms retain the earlier independent reader and verify every
+file in the selected clone. Score ordinary and shared-base records
+with complete marker/tail preservation, exact inverse and existing
+cold preset eligibility. Charge the proposed four-byte envelope and
+one selector byte per 4 KiB local block when applicable. The largest
+reporting unit is the complete mirrored rebuilt image; group member
+records and dependencies remain unchanged. The shadow never writes
+a proposed codec and does not establish actual cold-copy benefit,
+throughput, or a new default.
+[Adaptive transform evidence](evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

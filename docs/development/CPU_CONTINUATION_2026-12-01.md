@@ -1457,10 +1457,16 @@ Before enabling automatic retirement, implement these steps.
     reads, recovery and selected bytes retain their contracts. Across
     2,148 scale, small and new phase-changing rows, 72 improve and
     2,076 tie; 30,760,960 range bytes and 7,510 calls are saved,
-    including mixed transitions, with no byte/call losses. Next
-    price adaptive word-level residual-transpose transforms on actual
-    selected ordinary/base records against strongest admitted cold
-    encoding before considering a format change.
+    including mixed transitions, with no byte/call losses. The next
+    actual transform shadow covers 478 ordinary/base records with
+    8,604 global and 119,123 local trials, exact inverses and complete
+    reprice. Existing supported cold sizing saves 1,449,984 bytes;
+    proposed global byte residuals add only 40,960 fine GDAL bytes,
+    no numeric/text or coarse savings. Additional bit/local modes
+    yield no complete savings. Retain the diagnostic, reject the
+    new representation. Next verify real supported cold copy,
+    screen, retained readers and complete target allocation.
+    [Adaptive transform evidence](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
     [Foreground demand locality](../evidence/cloud-foreground-demand-locality-2026-12-05.json)
     No new format/default or installed lifetime claim.
     [Effective release placement](../evidence/cloud-effective-release-placement-2026-12-05.json)

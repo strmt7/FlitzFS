@@ -846,8 +846,12 @@ Actual release membership across both recovery roots and reader pins
 now rejects multiple lifetime streams at matched modeled capacity;
 fixed-budget foreground demand history now admits recency without
 new lookup-leaf storage; broad replacement policies were rejected.
-The next work prices adaptive standalone/base transforms against
-existing checked encodings.
+Adaptive standalone/base transform sizing adds only 40 KiB beyond
+the existing cold portfolio on the independent GDAL fine-geometry
+holdout; the remaining selected numerical/text and coarse controls
+tie. No new codec or reader capability is warranted. Next qualify
+actual supported cold staging and screening on matched selections.
+[Adaptive transform evidence](evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 These are verified model and hosted callback results, not installed
 performance or a default/release decision. See the
 [whole architecture review](architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md)

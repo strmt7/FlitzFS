@@ -14,6 +14,21 @@ contexts against a stronger independent codec portfolio.
 
 ## Compression and layout
 
+The official [Python-Blosc2 4.17.0 documentation](https://blosc.org/python-blosc2/)
+and [chunk filter format](https://blosc.org/c-blosc2/format/chunk_format.html)
+motivate a lossless word residual followed by byte/bit transposition;
+the [upstream change log](https://github.com/Blosc/c-blosc2/blob/main/ANNOUNCE.md)
+also reinforces exact incomplete-tail handling. This is not an
+implementation dependency or a claim about Blosc2 performance.
+The independent binary holdout uses the official
+[GDAL stable publisher release](https://gdal.org/en/stable/download.html)
+and [autotest data statement](https://github.com/OSGeo/gdal/blob/master/autotest/README.md),
+with pinned Git blobs and SHA-256 for ten exact files. The measured
+full mirrored savings beyond existing cold are only 40 KiB in fine
+geometry, none coarse and no incremental bit/local benefit.
+Prioritize actual supported cold staging over a new format.
+[Exact adaptive transform shadow](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
+
 | Source | Result relevant to FlitzFS | Implementation decision |
 | --- | --- | --- |
 | [RubikFS, FAST 2026](https://www.usenix.org/conference/fast26/presentation/huang) | Groups similar and similarly accessed chunks. Fixed-size chunking bounds the extra reads caused by misaligned chunk boundaries. Its comparison uses immutable images and a configured FEMU storage model. | Compare similarity groups with the same read offsets across each alternative. Include warm and cold access, relocated byte runs, per-group index bytes, and later rewrites. |

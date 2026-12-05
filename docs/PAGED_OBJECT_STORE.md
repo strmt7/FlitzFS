@@ -35,6 +35,13 @@ modeled million-name inventory and independent readback.
 [Million-name evidence](evidence/cloud-indexed-million-reopen-2026-12-01.json) ·
 [Release gates](RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
 
+The adaptive word/bit/locally selected transform experiment prices
+complete mirrored images without persisting a new encoding. Only
+40 KiB of extra fine-geometry GDAL allocation savings survive the
+strongest existing cold codec; no change to record markers,
+format capabilities or the decoder is made.
+[Adaptive transform evidence](evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
+
 ## Memory and capacity
 
 For native foreground partial reads, the generation-bound query scope

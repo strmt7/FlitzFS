@@ -6351,5 +6351,141 @@
     "native_filesystem.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "paged_store.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "profile_numeric_scale.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "hosted_regression": {
+    "commit": "b110ed8cdd22d33bacdbacbba9cc1f91cae8fdf6",
+    "run": 47573299910,
+    "native_job": 145840846792,
+    "artifact": 15956186233,
+    "artifact_sha256": "c4cdc0d5c9c08570b8ea00c37b9c7309a2caf07a177fe03c24ecc0c77703c1b5",
+    "lasttest_sha256": "28895a7ab2c7364bcbfec99762fe8387e4bed1ca9a8b7752c7d66e5368b56470",
+    "entries": 291,
+    "passed": 291,
+    "exact_mixed_rows": 17,
+    "safe_jobs": [
+      {
+        "id": 145840846792,
+        "name": "windows-native",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145840846886,
+        "name": "cpu (windows-2025-vs2026, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145840846959,
+        "name": "cpu (ubuntu-24.04, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145840846961,
+        "name": "sanitizers",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145840847077,
+        "name": "cpu (ubuntu-24.04, ON)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145846654632,
+        "name": "windows-mount",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "workflow_snapshot": [
+      {
+        "id": 47573299838,
+        "name": "Isolated semantic source routing",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299800,
+        "name": "Experimental Windows volume application qualification",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299783,
+        "name": "Pinned compression-mechanism reference checks",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299752,
+        "name": "Native compressed-store RAM comparison",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299930,
+        "name": "Native Windows metadata process-interruption recovery",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299924,
+        "name": "Bounded locked-RAM host-probe qualification",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299831,
+        "name": "Compact root-3 Windows process-interruption recovery",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299821,
+        "name": "Native store process-interruption recovery",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299811,
+        "name": "Windows runtime digest and same-source RAM comparison",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299850,
+        "name": "Commit-bound source evidence",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299810,
+        "name": "RAM durability model",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299910,
+        "name": "Safe CPU and native callback checks",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 47573299936,
+        "name": "Official dependency release inventory",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47573299730,
+        "name": "Relocated self-contained CPU qualification",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "note": "All native entries passed, including two regex pass reasons; 15 mixed read rows and two selected summaries exact. Other workflow state is an observation, not final qualification."
   }
 }
