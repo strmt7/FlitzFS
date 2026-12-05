@@ -1003,8 +1003,10 @@ class NativeFileSession final {
   std::optional<NativeDenseSealFunding> idle_seal_funding(std::uint64_t bytes) const noexcept;
   bool idle_seal_funded(std::uint64_t bytes) const noexcept;
   bool reserve_idle_seal(std::uint64_t bytes);
+  enum class OptimizationBinding {legacy_create,legacy_resume,legacy_rebuild,
+      funded_create,funded_resume,funded_rebuild,dense_materialize};
   NativeOptimizationInfo bind_optimization_area(std::shared_ptr<StoreByteIo>,
-      std::uint64_t,unsigned,bool create,bool rebuild,bool budgeted=false);
+      std::uint64_t,unsigned,OptimizationBinding);
   static void admit_replacement(const Impl&,const std::shared_ptr<StoreByteIo>&,StoreIdentity,bool owned_file_target=false);
   static bool handoff_contexts_resolved(const Impl&) noexcept;
   static void admit_handoff_contexts(const Impl&);

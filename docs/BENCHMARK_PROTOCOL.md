@@ -1139,6 +1139,52 @@ Do not conflate actual repeated verification with progress, and do not
 generalize to stable large multi-corpus catalogs or installed time.
 [High-credit results](evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
 
+### Price fresh dense advisory pair initialization
+
+Use the same deferred policy fixture and exact 262,144-byte input
+charge. The two 64 KiB slots occupy 128 KiB after every successful arm.
+On the [source parent](evidence/cloud-direct-deferred-advice-2026-12-05.json),
+apply only the test instrumentation from the
+[separate-record experiment patch](evidence/cloud-direct-deferred-advice-separate.patch)
+to measure the zero-prepared baseline:
+`git apply --unidiff-zero --include=tests/test_native_volume_file.cpp PATCH`.
+Apply the full patch with `git apply --unidiff-zero PATCH` instead for the direct but separated experiment.
+These are isolated source snapshots, not changes to main. Build and
+run `flitzfs_native_volume_file_tests --deferred-dense-advice`.
+The integrated source runs the batched initial dense path, the same
+small fixture and additional cross-directory tests.
+
+| Geometry | Initialization | Provider write bytes | Offer fences | Provider cut boundaries |
+| --- | --- | ---: | ---: | ---: |
+| 4 KiB | Zero prepared, separated | 262,432 | 4 | 10 |
+| 4 KiB | Direct, separated | 131,648 | 6 | 12 |
+| 4 KiB | Direct, batched | 131,360 | 3 | 7 |
+| 64 KiB | Zero prepared, separated | 262,528 | 4 | 10 |
+| 64 KiB | Direct, separated | 131,840 | 6 | 12 |
+| 64 KiB | Direct, batched | 131,456 | 3 | 7 |
+
+The extra mapping fences in separated direct creation illustrate why
+the upper advisory protocol must be considered with the lower allocator.
+Only a new, verified-unmapped dense area can upload both complete slot
+records before one upper flush. The allocator durably writes both
+payloads before publishing either changed mapping, fences and checks
+its directory peers, and the advisory writer checks both decoded
+records. Ordinary creation, update and resume retain the historical
+protocol. Batched creation saves exactly 131,072 provider write bytes
+and one fence versus baseline; read totals and final EOF match.
+
+The small batched fixture checks 42 concrete interruptions; all mapped
+same-group branches recover both exact records. The cross-directory
+fixture recycles two physical locations containing valid older
+same-volume sequence-2 records, retires their logical mapping, and
+places sequence-1 records across two directories. All 60 concrete
+cuts preserve exact retained user ranges and allow a fresh write.
+Four extra valid mixed-directory controls retain only one new mapping
+in both orders and recover the exact degraded sequence-1 record,
+never the stale physical history. This provider model does not
+qualify actual disk interruption or installed latency.
+[Direct initialization evidence](evidence/cloud-direct-deferred-advice-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

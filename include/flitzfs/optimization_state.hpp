@@ -108,10 +108,13 @@ class OptimizationStateWriter final {
  private:
   friend class NativeFileSession;
   enum class BudgetResult { unchanged,published,deferred };
+  // Only the native volume's reserved, verified-unmapped dense region
+  // may bypass zero preparation. Its reopen exposes the full logical area.
+  enum class InitialSlots {zero_prepared,direct_fresh_dense};
   static OptimizationStateWriter create_state(std::shared_ptr<StoreByteIo>,StoreIdentity,
-      OptimizationState,unsigned limit);
+      OptimizationState,unsigned limit,InitialSlots=InitialSlots::zero_prepared);
   static OptimizationStateWriter create_budgeted(std::shared_ptr<StoreByteIo>,StoreIdentity,
-      std::uint64_t settled_input,unsigned limit);
+      std::uint64_t settled_input,unsigned limit,InitialSlots=InitialSlots::zero_prepared);
   static OptimizationStateWriter resume_budgeted(std::shared_ptr<StoreByteIo>,StoreIdentity,
       std::uint64_t sequence,std::uint64_t current_input,unsigned limit);
   BudgetResult publish_budgeted(OptimizationState,std::uint64_t current_input,

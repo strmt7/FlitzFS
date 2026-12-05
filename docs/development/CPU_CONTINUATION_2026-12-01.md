@@ -1142,12 +1142,34 @@ Before enabling automatic retirement, implement these steps.
     match eight scrub checkpoints and four restores, avoid historical
     group credit and save 25.6 MB of reads. Continuous owners tie final
     sizes and checkpoint counts. All 120 selections independently match.
-    Next price the redundant preinitialization of a verified fresh dense
-    journal. Only after direct complete-slot creation retains the paired
-    recovery invariant, evaluate initialization with the first verified
-    useful scrub checkpoint rather than an empty journal, without granting
-    old foreground input credit. Keep the eager default and exact existing
-    format until separately matched evidence supports a product change.
+    The matched initialization comparison now separates zero-prepared,
+    direct separated, and direct batched records. The opt-in verified empty
+    dense path batches both complete records under the allocator's existing
+    payload-before-mapping publication. This saves exactly 128 KiB of
+    provider writes and one fence, with the same reads, EOF and funding
+    charge. All 42 small-area and 60 split-directory concrete cuts, plus
+    four valid one-directory visibility controls, preserve exact data and
+    permit a fresh user write. Generic creation and updates remain unchanged.
+    [Initialization evidence](../evidence/cloud-direct-deferred-advice-2026-12-05.json)
+
+    Next evaluate a third explicit purpose-funded policy without changing
+    either existing mode:
+    - Capture fresh verified scrub bytes and a current image/cursor
+      receipt on the admitted serialized scrub owner. A stale, rotated or
+      retired receipt must not choose a new advisory owner.
+    - After the existing verification charge can fund the **initial**
+      complete pair, seed that pair with the actual scrub cursor rather
+      than first creating an empty journal and publishing it a second
+      time. Settle input at independently checked current committed
+      bytes; do not reclaim historical group-scan credit.
+    - Exercise under-threshold, exact threshold, stale and full-provider
+      refusals, every publication cut, independent recovery and actual
+      cursor resume on a fresh owner at both failure units. Keep existing
+      input-only and eager behavior as controls.
+    - Repeat the high-credit owner-cadence matrix with the new explicit
+      policy. Attribute separately any extra initial publication, saved
+      repeated scrub reads, group activity and final allocation. No
+      default switch or format change without a separate qualification.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

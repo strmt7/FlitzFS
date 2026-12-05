@@ -389,8 +389,13 @@ struct OptimizationStateWriter::Impl {
         current.snapshot.sequence==selected.sequence&&current.snapshot.state==selected.state&&
         1-current.slot==repair_first,"pending budget repair changed outside owner");
   }
-  void pair(const OptimizationSnapshot& next,unsigned first=0,bool work_funded=false) {
+  enum class PairFences {separate,fresh_dense_batch};
+  void pair(const OptimizationSnapshot& next,unsigned first=0,bool work_funded=false,
+      PairFences fences=PairFences::separate) {
     require(work_funded||remaining,"optimization publication allowance exhausted");
+    const bool batch=fences==PairFences::fresh_dense_batch;
+    if(batch)require(!io->extent() && !selected.sequence && next.sequence==1 && !first && !work_funded,
+        "batched advisory creation requires an empty dense region");
     // Prepare both slot digests before touching the backing. Their payload is shared.
     auto record=encode(next,first);
     const auto peer=1-first;
@@ -400,7 +405,7 @@ struct OptimizationStateWriter::Impl {
     io->admit_write(kOptimizationAreaBytes);
     if(!work_funded)--remaining;
     io->write_exact(first*kStoreCommitUnit,record);
-    io->flush();
+    if(!batch)io->flush();
     put(record,slot_at,peer,4);
     std::ranges::copy(peer_digest,record.begin()+digest_at);
     io->write_exact(peer*kStoreCommitUnit,record);
@@ -430,20 +435,28 @@ OptimizationStateWriter OptimizationStateWriter::create(std::shared_ptr<StoreByt
   return create_state(std::move(io),volume,{},limit);
 }
 OptimizationStateWriter OptimizationStateWriter::create_budgeted(std::shared_ptr<StoreByteIo> io,
-    StoreIdentity volume,std::uint64_t settled,unsigned limit) {
+    StoreIdentity volume,std::uint64_t settled,unsigned limit,InitialSlots slots) {
   OptimizationState state;state.settled_input_bytes=settled;
-  return create_state(std::move(io),volume,std::move(state),limit);
+  return create_state(std::move(io),volume,std::move(state),limit,slots);
 }
 OptimizationStateWriter OptimizationStateWriter::create_state(std::shared_ptr<StoreByteIo> io,
-    StoreIdentity volume,OptimizationState state,unsigned limit) {
+    StoreIdentity volume,OptimizationState state,unsigned limit,InitialSlots slots) {
   require(volume!=StoreIdentity{},"missing optimization volume identity");
   auto p=std::make_unique<Impl>(std::move(io),limit);contract(*p->io);
   require(!p->io->extent(),"optimization creation requires a new empty backend");
-  p->io->admit_write(kOptimizationAreaBytes);
+  const bool prepare=slots==InitialSlots::zero_prepared;
+  if(prepare)p->io->admit_write(kOptimizationAreaBytes);
   OptimizationSnapshot initial;initial.code=OptimizationReadCode::available;initial.volume=volume;initial.sequence=1;
   initial.state=std::move(state);
-  const Bytes empty(kStoreCommitUnit);
-  p->io->write_exact(0,empty);p->io->write_exact(kStoreCommitUnit,empty);p->pair(initial);
+  if(prepare) {
+    const Bytes empty(kStoreCommitUnit);
+    p->io->write_exact(0,empty);p->io->write_exact(kStoreCommitUnit,empty);
+  }
+  // A verified unmapped dense region has no prior advisory peer to protect.
+  // Its allocator fences both complete payloads before publishing their
+  // mappings. Batch only this initial pair; ordinary updates retain their
+  // separate peer fences and every path checks the complete pair readback.
+  p->pair(initial,0,false,prepare?Impl::PairFences::separate:Impl::PairFences::fresh_dense_batch);
   return OptimizationStateWriter(std::move(p));
 }
 OptimizationStateWriter OptimizationStateWriter::resume(std::shared_ptr<StoreByteIo> io,StoreIdentity volume,

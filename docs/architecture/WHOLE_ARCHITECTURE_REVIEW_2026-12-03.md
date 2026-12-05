@@ -451,16 +451,24 @@ not interchangeable, and a single materialization rule is not an
 unconditional lifetime winner.
 
 A possible next mechanism is a purpose-funded initial advisory state.
-First measure whether the new, demonstrably unmapped dense area needs
-two zero slot writes before its two complete slot records. Keep exact
-first/peer publication checks, full-provider refusal and every modeled
-interruption. If direct creation proves equivalent and lowers the
-logical initialization cost, evaluate an initial verified scrub cursor
-instead of an empty journal. Credit only fresh verified bytes, check
-the current image and cursor, and settle historical foreground input
-at the checked current floor rather than granting it to group learning.
-Retain two distinct funding accounts and measure real recovery and
-provider costs before selecting a policy.
+The initial direct-creation experiment shows why the allocator is
+the correct authority: removing zero writes but separating each
+complete record's flush doubles the mapping work and adds two fences.
+Batch both complete records only in a demonstrably unmapped reserved
+dense area, because the allocator fences their payloads before
+publishing either mapping. The settled result writes 128 KiB less and
+uses one fewer fence than zero-prepared creation. Exact cut and
+independent split-directory visibility controls retain validated
+degraded or complete new records, including reused physical slots
+with valid stale history. The current input charge is unchanged.
+
+With that restricted initialization primitive, evaluate an initial
+verified scrub cursor rather than an empty journal. Credit only fresh
+verified bytes, check the current image and cursor, and settle historical
+foreground input at the checked current floor rather than granting it
+to group learning. Retain two distinct funding accounts and measure
+actual recovery and provider costs before selecting a policy.
+[Direct initialization proof](../evidence/cloud-direct-deferred-advice-2026-12-05.json)
 [Owner cadence proof](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
 · [High-credit proof](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
 

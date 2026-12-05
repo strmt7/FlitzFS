@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "CPU modeled opt-in fresh dense advisory journal initialization. No generic create/update or default product policy change, no encoding change or actual physical durability claim.",
+  "source_parent": "79ff011ffaa0371db7c010a5cc6f21919e07a19e",
+  "source_tree": "bdc28f605e870574eb0c683183f3e84759171bf7",
+  "changed_source_blobs": {
+    "include/flitzfs/native_session.hpp": "3a56980a3caca942df7cfdc9d72f4ae1ac592f0c",
+    "include/flitzfs/optimization_state.hpp": "226098549e44a94f87aa7b08380f098fb5237160",
+    "src/native_session.cpp": "32e76c421894031a2898c1bf67ddccbc4f70e5a8",
+    "src/optimization_state.cpp": "de44248bfcceca805054ef6cfe6cce36b9c0c38b",
+    "tests/test_native_volume_file.cpp": "97d66b4291f49a4fe6905619ed528e1ba952814e"
+  },
+  "unchanged_dense_allocator_blob": "7cc08e7f22ff88cdc5e0d530f80f2911893067e0",
+  "method": {
+    "same_input_charge_bytes": 262144,
+    "same_advice_area_bytes": 131072,
+    "same_small_payload_prefix_bytes": 109,
+    "baseline_test_blob": "0849ce6af9f503ad8c1087a966d6231eb247820f",
+    "failure_units": [
+      4096,
+      65536
+    ],
+    "variants": [
+      "existing two zero records then separated complete records",
+      "two complete records with separated upper peer fences",
+      "two complete records with one initial upper flush behind verified dense allocation publication"
+    ],
+    "authority": "DenseVolumeBacking::write_exact fully initializes each aligned new slot. State::publish fences all pending payload writes before publishing changed directory owners, then fences and verifies both directory peers. Only the private new unmapped dense binding may batch initial records; all ordinary updates retain separate peer fences.",
+    "baseline_source_tree": "e8fd9bf030da75097a46057b2d45e83b5afb097f",
+    "separate_source_tree": "d453b9e9e455357faac652a9e85a0b65daa0af39",
+    "separate_exact_patch": "docs/evidence/cloud-direct-deferred-advice-separate.patch",
+    "separate_patch_sha256": "585c54f9330f3831ac9f8f3fa08bef31a9271b6eaffb10870346ba4976362bb5",
+    "baseline_binary_sha256": "10fed54f5a324ca2edfdd9d0aa4d85fa2762213333ac6d6e4b87c69b8861cf3b",
+    "separate_binary_sha256": "8e5f20b787f3250b17d06503e9ae37bb9d51bb7ab433292c5060de46de9085ba",
+    "patch_reconstructed_both_source_trees": true
+  },
+  "small_profile": {
+    "baseline": [
+      {
+        "unit": 4096,
+        "eager_bytes": 720896,
+        "deferred_bytes": 589824,
+        "saved_bytes": 131072,
+        "funded_bytes": 1310720,
+        "charge": 262144,
+        "cut_boundaries": 10,
+        "unmapped_cuts": 16,
+        "mapped_cuts": 14,
+        "offer_reads": 164960,
+        "offer_writes": 262432,
+        "offer_fences": 4,
+        "ready_cuts": 2,
+        "repair_cuts": 12,
+        "exact_readback": 1,
+        "conservative_reopen": 1
+      },
+      {
+        "unit": 65536,
+        "eager_bytes": 1179648,
+        "deferred_bytes": 1048576,
+        "saved_bytes": 131072,
+        "funded_bytes": 1966080,
+        "charge": 262144,
+        "cut_boundaries": 10,
+        "unmapped_cuts": 16,
+        "mapped_cuts": 14,
+        "offer_reads": 165056,
+        "offer_writes": 262528,
+        "offer_fences": 4,
+        "ready_cuts": 2,
+        "repair_cuts": 12,
+        "exact_readback": 1,
+        "conservative_reopen": 1
+      }
+    ],
+    "direct_separate": [
+      {
+        "unit": 4096,
+        "eager_bytes": 720896,
+        "deferred_bytes": 589824,
+        "saved_bytes": 131072,
+        "funded_bytes": 1310720,
+        "charge": 262144,
+        "cut_boundaries": 12,
+        "unmapped_cuts": 10,
+        "mapped_cuts": 26,
+        "offer_reads": 165408,
+        "offer_writes": 131648,
+        "offer_fences": 6,
+        "ready_cuts": 8,
+        "repair_cuts": 18,
+        "exact_readback": 1,
+        "conservative_reopen": 1
+      },
+      {
+        "unit": 65536,
+        "eager_bytes": 1179648,
+        "deferred_bytes": 1048576,
+        "saved_bytes": 131072,
+        "funded_bytes": 1966080,
+        "charge": 262144,
+        "cut_boundaries": 12,
+        "unmapped_cuts": 10,
+        "mapped_cuts": 26,
+        "offer_reads": 165600,
+        "offer_writes": 131840,
+        "offer_fences": 6,
+        "ready_cuts": 8,
+        "repair_cuts": 18,
+        "exact_readback": 1,
+        "conservative_reopen": 1
+      }
+    ],
+    "selected_batch": [
+      {
+        "unit": 4096,
+        "eager_bytes": 720896,
+        "deferred_bytes": 589824,
+        "saved_bytes": 131072,
+        "funded_bytes": 1310720,
+        "charge": 262144,
+        "cut_boundaries": 7,
+        "unmapped_cuts": 13,
+        "mapped_cuts": 8,
+        "offer_reads": 164960,
+        "offer_writes": 131360,
+        "offer_fences": 3,
+        "ready_cuts": 8,
+        "repair_cuts": 0,
+        "exact_readback": 1,
+        "conservative_reopen": 1
+      },
+      {
+        "unit": 65536,
+        "eager_bytes": 1179648,
+        "deferred_bytes": 1048576,
+        "saved_bytes": 131072,
+        "funded_bytes": 1966080,
+        "charge": 262144,
+        "cut_boundaries": 7,
+        "unmapped_cuts": 13,
+        "mapped_cuts": 8,
+        "offer_reads": 165056,
+        "offer_writes": 131456,
+        "offer_fences": 3,
+        "ready_cuts": 8,
+        "repair_cuts": 0,
+        "exact_readback": 1,
+        "conservative_reopen": 1
+      }
+    ]
+  },
+  "cross_directory_profile": {
+    "records": [
+      {
+        "unit": 4096,
+        "cut_boundaries": 10,
+        "absent": 19,
+        "one_peer": 0,
+        "both_peers": 11,
+        "split_controls": 2,
+        "stale_reused": 1,
+        "independent_exact": 1,
+        "continued_write": 1
+      },
+      {
+        "unit": 65536,
+        "cut_boundaries": 10,
+        "absent": 19,
+        "one_peer": 0,
+        "both_peers": 11,
+        "split_controls": 2,
+        "stale_reused": 1,
+        "independent_exact": 1,
+        "continued_write": 1
+      }
+    ],
+    "fixture": "Two free physical slots in distinct existing directory groups hold valid same-volume sequence-2 advisory bytes. Both old logical mappings are retired inside a live logical extent. Stage complete sequence-1 records before one dense flush; independently reopen every concrete provider interruption and acknowledge a further write.",
+    "concrete_cut_count": 60,
+    "split_directory_visibility_controls": 4,
+    "visibility_note": "Concrete stride fault model exposes neither or both new mappings. Two extra valid mixed-directory controls per failure unit select only the first or only the second new peer; both must decode exactly sequence 1 in degraded form. Neither may expose stale sequence 2.",
+    "fixture_correction": {
+      "initial_failure": "dense read exceeds logical extent on a retired terminal range; fixture only",
+      "log_sha256": "acd34ccb1b8dcaec848e5ce4274b62525f2ac25b35cbe8d5614ea22f41e53575",
+      "fix": "place the retained sentinel above the retired logical pair to keep the hole inside the live extent"
+    }
+  },
+  "local_validation": {
+    "raw_focused_assertions": 2128,
+    "generic_optimization_crash_model_passed": true,
+    "raw": {
+      "selected_tests_passed": 11,
+      "focused_assertions": 2128,
+      "binary_sha256": "5a1c74ac59a000191f34234e1c844d5e7ddc1b6d88a1e7dc7bf664a87508c41d",
+      "ctest_log_sha256": "783fae8303e5ed0b65d7d319d4575b6dfe9208a8ae5112c228c1f0ade54d5443",
+      "last_test_log_sha256": "07430883e6e2f0d45edd156ec84b01df432a22acf26f5b63807f64e3f9d1c31e"
+    },
+    "codecs": {
+      "selected_tests_passed": 11,
+      "focused_assertions": 2128,
+      "binary_sha256": "1491f3255899d859fdbbdd52e2646d7156a53b85c701204d5357b37d3e02acce",
+      "ctest_log_sha256": "a62ac73ee2749741bf2479974720bf1a22ceac118210e742bf4aa080cdb30b09",
+      "last_test_log_sha256": "04ea158ca9456b97462cce1ec804bf9b04942ceb32a78b2b837fe51935f384b8"
+    },
+    "sanitizers": {
+      "selected_tests_passed": 11,
+      "focused_assertions": 2128,
+      "binary_sha256": "e85bf7d97b1aa3a168bf9befd784cb789071447f33670b71dd9ede8c7af6a1b0",
+      "ctest_log_sha256": "8b01b0e9ba1a31da4f561b8687c3bac81795b63e9bb5bebbf8985b7e07ce2b3d",
+      "last_test_log_sha256": "b27c25af4810b6ffd2eda037e4a0f87ff0410a64735652c4a013ed7211349035"
+    },
+    "matched_all_focused_rows": true,
+    "source_review_inventory": {
+      "files": 515,
+      "lines": 173333,
+      "missing": 0,
+      "markdown_files": 184,
+      "local_references": 5050,
+      "unmatched": 0
+    }
+  },
+  "native_hosted_status": "pending exact published source",
+  "limits": [
+    "The 131072-byte write saving and one-fence reduction are for the matched small dense offer; actual media latency unmeasured.",
+    "Do not lower current input-funding charge or introduce verification funding in this change.",
+    "Generic and already mapped advice retain the historical paired write protocol."
+  ],
+  "source_routing": {
+    "commit": "79ff011ffaa0371db7c010a5cc6f21919e07a19e",
+    "run": 47508092041,
+    "artifact": 15928115646,
+    "archive_sha256": "40054584c8a80d64af9f045b97699691ef67756fd170b5f260d29aa569356a19",
+    "source_inventory_sha256": "9a95daabb683d0b6d4ef891290a2a64cef65c16379bf921e8acf0a454f2d805e",
+    "matched_parent_files": 31,
+    "untouched_live_files": 29,
+    "scoped_modified_inventory_files": [
+      "include/flitzfs/optimization_state.hpp",
+      "src/native_session.cpp"
+    ],
+    "queries": {
+      "1": {
+        "receipt_sha256": "49d4a5e0f52d018a8abca56f302f68e07abac7ca284665dd40b21aaa4e2b8312",
+        "native_response_sha256": "1504af65724c84cb1368de9c7f6b47318a1d0224c8da465456babf76c4a34a5f"
+      },
+      "3": {
+        "receipt_sha256": "5ed515ff9c190e7c3770b6f10f7972567c2a509917848c4315799803f578767e",
+        "native_response_sha256": "f6d6165ca90f56daf48e595f8bc8f86098fc17ae48b0aae6e52fc8dca6059fcc"
+      },
+      "4": {
+        "receipt_sha256": "66e2c0a809c7bc0699da1a9d260be62f8122032ef205c24c4afb215b1175e212",
+        "native_response_sha256": "d8a976dc870f1b3b6ecc44b5915bda59c14951e2e770bd9aec787adc04d5dbc5"
+      }
+    }
+  },
+  "windows_frontend": {
+    "compiler": "LLVM-MinGW 2026-12-02 x64 UCRT, documentation warnings as errors",
+    "passed_translation_units": [
+      "src/native_session.cpp",
+      "src/optimization_state.cpp",
+      "src/native_volume_file.cpp",
+      "src/windows/winfsp_native.cpp",
+      "tests/test_native_volume_file.cpp",
+      "tests/test_winfsp_controller.cpp"
+    ],
+    "scratch_sdk_compatibility_header_only": true,
+    "syntax_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

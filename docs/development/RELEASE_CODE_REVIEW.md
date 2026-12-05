@@ -1803,6 +1803,12 @@ for the full product criteria.
 | [High-credit advice reconciliation](../../tools/dev/evaluate_advice_credit.py) | `6f50b06f90bc99737b14574752d05ea692414304` | 1–140 | Bind fixed initial import, owner cadence, exact new funding and mapped state, separate bulk/quiet traffic, and count only actual reopened cursor witnesses. |
 | [High-credit evaluator controls](../../tools/dev/test_evaluate_advice_credit.py) | `559888450719a38d425168dd0b1756aa860b7752` | 1–83 | Refuse reused old input and incorrect fresh settlement, require real reopen cursor evidence, reconcile totals and bound scrub offers. |
 
+| [Explicit advisory binding modes](../../include/flitzfs/native_session.hpp) | `3a56980a3caca942df7cfdc9d72f4ae1ac592f0c` | 1–1,034 | Replace positional create/rebuild/budget booleans with seven closed owner modes; isolate dense materialization. |
+| [Fresh dense initialization contract](../../include/flitzfs/optimization_state.hpp) | `226098549e44a94f87aa7b08380f098fb5237160` | 1–140 | Private-only slot preparation policy; generic creation retains its default. |
+| [Dense funded bind](../../src/native_session.cpp) | `32e76c421894031a2898c1bf67ddccbc4f70e5a8` | 1–2,519 | Select direct initial creation only for the private reserved empty dense area, preserve every legacy/funded binding guard and checked input settlement. |
+| [Initial paired publication timing](../../src/optimization_state.cpp) | `de44248bfcceca805054ef6cfe6cce36b9c0c38b` | 1–631 | Pre-encode both peer digests and admit full empty area before writes; only the new dense pair batches its initial fence, with exact complete readback and unchanged separate fences for updates. |
+| [Direct initialization and stale reused slots](../../tests/test_native_volume_file.cpp) | `97d66b4291f49a4fe6905619ed528e1ba952814e` | 1–7,716 | Measure matched offer provider bytes/fences and recovered settlement; split physical directory groups, retain stale valid bytes, check every cut and both valid one-directory visibility controls, and prove fresh user writes. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

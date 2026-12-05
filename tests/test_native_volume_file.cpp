@@ -2394,6 +2394,144 @@ void dense_selected_ownership_shadow(std::uint32_t failure_unit,bool packed,unsi
   }
 }
 
+// Exercise the allocator authority beneath the batched fresh advisory pair.
+// Both reused physical slots contain an older valid record for this volume,
+// but their two logical mappings belong to different directory groups.
+void deferred_advice_cross_directory(std::uint32_t failure_unit) {
+  constexpr auto unit=kStoreCommitUnit;
+  constexpr std::uint64_t group_slots=4091;
+  constexpr auto group_end=(4+group_slots)*unit;
+  constexpr auto capacity=group_end+3*unit;
+  constexpr auto stale_at=(group_slots+1)*unit;
+  constexpr auto tail_witness=stale_at+2*unit;
+  const auto volume=id(191);
+  const auto witness=data(unit,1901);
+  const Bytes zero(unit);
+  auto reference=empty(failure_unit);
+  auto reference_writer=OptimizationStateWriter::create(reference,volume,2);
+  const auto expected=reference->stable;
+  OptimizationState old;
+  old.profiles.push_back({1,65536,1001,100,200,1,1,500000});
+  reference_writer.publish(old);
+  const auto stale=reference->stable;
+  require(expected.size()==2*unit && stale.size()==expected.size() && stale!=expected,
+      "cross-directory advice reference did not create distinct valid peers");
+  auto seed=std::make_shared<DenseStrideRam>(capacity);seed->failure_unit=failure_unit;
+  {
+    auto dense=detail::DenseVolumeBacking::create(seed,volume,capacity,capacity);
+    for(std::uint64_t i=0;i<group_slots-1;++i) {
+      const bool last=i==group_slots-2;
+      // Keep the retired logical pair inside the live address space.
+      dense->write_exact(last?tail_witness:(i+2)*unit,
+          i==0 || last?std::span<const std::byte>(witness):std::span<const std::byte>(zero));
+    }
+    dense->write_exact(stale_at,stale);dense->flush();
+    dense->reclaim_range(stale_at,2*unit);dense->flush();
+    require(seed->extent()==capacity && !dense->mapped_bytes(0,2*unit) && !dense->mapped_bytes(stale_at,2*unit),
+        "cross-directory fixture did not leave two unmapped logical slots");
+    Bytes physical(2*unit);
+    seed->read_exact(group_end-unit,std::span(physical).first(unit));
+    seed->read_exact(group_end+2*unit,std::span(physical).last(unit));
+    require(physical==stale,"cross-directory fixture lost stale physical advisory bytes");
+  }
+  const auto stage=[&](const std::shared_ptr<DenseStrideRam>& trial) {
+    try {
+      auto dense=detail::DenseVolumeBacking::open(trial,true);
+      dense->admit_contiguous_growth(dense->extent(),0,2*unit);
+      dense->write_exact(0,std::span(expected).first(unit));
+      dense->write_exact(unit,std::span(expected).last(unit));
+      dense->flush();
+      return true;
+    }catch(const std::exception&) {
+      if(!trial->hit)throw;
+      return false;
+    }
+  };
+  const auto verify=[&](const detail::DenseVolumeBacking& dense,bool changed=false) {
+    Bytes actual(2*unit);
+    dense.read_exact(0,actual);
+    unsigned mapped=0;
+    for(unsigned slot=0;slot<2;++slot) {
+      const auto bytes=dense.mapped_bytes(slot*unit,unit);
+      require(!bytes || bytes==unit,"cross-directory advisory mapping split a commit unit");
+      const auto part=std::span(actual).subspan(slot*unit,unit);
+      if(bytes) {
+        ++mapped;
+        require(std::ranges::equal(part,std::span(expected).subspan(slot*unit,unit)),
+            "stable directory exposed stale or torn advisory bytes");
+      }else require(std::ranges::equal(part,zero),"unmapped advisory slot exposed stale physical bytes");
+    }
+    auto state=empty(failure_unit);state->stable=state->live=actual;
+    const auto observed=read_optimization_state(*state,volume);
+    if(mapped)require(observed.code==OptimizationReadCode::available && observed.sequence==1 &&
+        observed.state==OptimizationState{} && observed.degraded==(mapped==1),
+        "cross-directory ready or degraded advice selected old history");
+    else require(observed.code!=OptimizationReadCode::available,"unmapped peer granted advice");
+    dense.read_exact(stale_at,actual);
+    require(std::all_of(actual.begin(),actual.end(),[](auto byte){return byte==std::byte{};}),
+        "fresh advice resurrected the prior logical owner");
+    Bytes first(unit),last(unit);dense.read_exact(2*unit,first);dense.read_exact(tail_witness,last);
+    auto expected_first=witness;
+    if(changed)expected_first.front()^=std::byte{1};
+    require(first==expected_first && last==witness,"cross-directory advice changed retained user ranges");
+    return mapped;
+  };
+  auto control=seed->replay();require(stage(control),"cross-directory advice control failed");
+  const auto boundaries=control->calls;
+  {
+    auto dense=detail::DenseVolumeBacking::open(control->replay(),false);
+    require(verify(*dense)==2,"successful batched advice did not map both peers");
+    Bytes physical(2*unit);
+    control->read_exact(group_end-unit,std::span(physical).first(unit));
+    control->read_exact(group_end+2*unit,std::span(physical).last(unit));
+    require(physical==expected,"successful batched advice did not reuse the two distinct physical groups");
+  }
+  std::array<unsigned,3> mapped_cuts{};
+  for(std::size_t cut=0;cut<boundaries;++cut)for(unsigned failure=0;failure<3;++failure) {
+    auto trial=seed->replay();trial->cut=cut;trial->failure=failure;
+    require(!stage(trial) && trial->hit,"cross-directory advice missed a provider interruption");
+    auto durable=trial->replay();
+    unsigned mapped;
+    {
+      auto dense=detail::DenseVolumeBacking::open(durable,false);
+      mapped=verify(*dense);++mapped_cuts[mapped];
+      require(!durable->calls,"read-only cross-directory advice recovery wrote");
+    }
+    {
+      auto writer=detail::DenseVolumeBacking::open(durable,true);
+      require(verify(*writer)==mapped,"writable recovery changed selected advice ownership");
+      const auto changed=witness.front()^std::byte{1};
+      writer->write_exact(2*unit,{&changed,1});writer->flush();
+    }
+    auto reopened=detail::DenseVolumeBacking::open(durable->replay(),false);
+    require(verify(*reopened,true)==mapped,"fresh cross-directory writer changed recovered advice");
+  }
+  require(mapped_cuts[0] && mapped_cuts[2],"cross-directory cuts did not exercise absent and complete mapping");
+  // The stride provider's flush model can commit both directory writes
+  // together. Independently retain one group's two prior valid records
+  // while the other group is new; check both possible visibility orders.
+  for(const auto directory:{2*unit,group_end}) {
+    auto mixed=control->replay();Bytes earlier(2*unit);
+    seed->read_exact(directory,earlier);mixed->write_exact(directory,earlier);mixed->flush();
+    auto durable=mixed->replay();
+    {
+      auto reader=detail::DenseVolumeBacking::open(durable,false);
+      require(verify(*reader)==1 && !durable->calls,"one-group visibility did not retain the exact degraded peer");
+    }
+    {
+      auto writer=detail::DenseVolumeBacking::open(durable,true);
+      require(verify(*writer)==1,"one-group writable replay changed the retained peer");
+      const auto changed=witness.front()^std::byte{1};
+      writer->write_exact(2*unit,{&changed,1});writer->flush();
+    }
+    auto checked=detail::DenseVolumeBacking::open(durable->replay(),false);
+    require(verify(*checked,true)==1,"one-group visibility did not permit a fresh user write");
+  }
+  std::cout<<"deferred_advice_cross_directory unit="<<failure_unit<<" cut_boundaries="<<boundaries
+      <<" absent="<<mapped_cuts[0]<<" one_peer="<<mapped_cuts[1]<<" both_peers="<<mapped_cuts[2]
+      <<" split_controls=2 stale_reused=1 independent_exact=1 continued_write=1\n";
+}
+
 void deferred_dense_advice_policy(std::uint32_t failure_unit) {
   constexpr auto physical_limit=16ULL*1024*1024;
   constexpr PagedStoreLimits image_limit{8ULL*1024*1024};
@@ -2476,11 +2614,17 @@ void deferred_dense_advice_policy(std::uint32_t failure_unit) {
   };
   auto funded=DenseTailRam::replay(*deferred);
   std::size_t boundaries=0;
+  std::uint64_t offer_reads=0,offer_writes=0,offer_fences=0;
   {
     auto session=reopen(funded,policy);fund(session);
     const auto before=funded->bytes.calls;
+    const auto reads_before=funded->bytes.read_bytes,writes_before=funded->bytes.write_bytes;
+    const auto fences_before=funded->bytes.flushes;
     require(session.advance_deferred_advice(),"funded dense advice did not materialize");
     boundaries=funded->bytes.calls-before;
+    offer_reads=funded->bytes.read_bytes-reads_before;
+    offer_writes=funded->bytes.write_bytes-writes_before;
+    offer_fences=funded->bytes.flushes-fences_before;
     const auto info=session.optimization_info();
     require(boundaries && !info.deferred_materialization && info.phase==NativeOptimizationPhase::ready &&
         info.settled_input_bytes==prefix.size()+charge && info.binding_attempts==1 && info.owned_area_bytes==kOptimizationAreaBytes,
@@ -2507,7 +2651,7 @@ void deferred_dense_advice_policy(std::uint32_t failure_unit) {
     require(session.snapshot().read("payload",0,static_cast<std::uint32_t>(expected.size()))==expected,
         "full optional advice refusal changed selected user bytes");
   }
-  unsigned unmapped_cuts=0,mapped_cuts=0;
+  unsigned unmapped_cuts=0,mapped_cuts=0,ready_cuts=0,repair_cuts=0;
   for(std::size_t cut=0;cut<boundaries;++cut)for(unsigned failure=0;failure<3;++failure) {
     auto backing=DenseTailRam::replay(*deferred);
     {
@@ -2529,7 +2673,12 @@ void deferred_dense_advice_policy(std::uint32_t failure_unit) {
           !session.deferred_advice_pending(),"unmapped interrupted advice reused old input after restart");
     } else {
       ++mapped_cuts;
-      require(!session.optimization_info().deferred_materialization,"partially allocated advice was treated as unmapped");
+      const auto info=session.optimization_info();
+      require(!info.deferred_materialization,"partially allocated advice was treated as unmapped");
+      if(info.settled_input_bytes)require(*info.settled_input_bytes==expected.size(),
+          "interrupted creation recovered a different input settlement");
+      ready_cuts+=info.phase==NativeOptimizationPhase::ready;
+      repair_cuts+=info.repair_pending;
     }
     append(session,expected.size(),std::span(payload).first(1));
     require(session.snapshot().read("payload",expected.size(),1)==Bytes{payload.front()},
@@ -2538,6 +2687,8 @@ void deferred_dense_advice_policy(std::uint32_t failure_unit) {
   std::cout<<"deferred_dense_advice unit="<<failure_unit<<" eager_bytes="<<eager_size<<" deferred_bytes="<<deferred_size
       <<" saved_bytes="<<eager_size-deferred_size<<" funded_bytes="<<funded->extent()<<" charge="<<charge
       <<" cut_boundaries="<<boundaries<<" unmapped_cuts="<<unmapped_cuts<<" mapped_cuts="<<mapped_cuts
+      <<" offer_reads="<<offer_reads<<" offer_writes="<<offer_writes<<" offer_fences="<<offer_fences
+      <<" ready_cuts="<<ready_cuts<<" repair_cuts="<<repair_cuts
       <<" exact_readback=1 conservative_reopen=1\n";
 }
 
@@ -7414,7 +7565,10 @@ int main(int argc,char** argv){
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--deferred-dense-advice") {
-      for(const auto unit:{4096U,65536U})deferred_dense_advice_policy(unit);
+      for(const auto unit:{4096U,65536U}) {
+        deferred_dense_advice_policy(unit);
+        deferred_advice_cross_directory(unit);
+      }
       std::cout<<"PASS: "<<checks<<" deferred dense advice checks\n";
       return 0;
     }

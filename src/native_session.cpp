@@ -1289,17 +1289,22 @@ NativeOptimizationInfo NativeFileSession::optimization_info() const noexcept {
   return out;
 }
 NativeOptimizationInfo NativeFileSession::create_optimization_area(std::shared_ptr<StoreByteIo> area,unsigned limit) {
-  return bind_optimization_area(std::move(area),0,limit,true,false);
+  return bind_optimization_area(std::move(area),0,limit,OptimizationBinding::legacy_create);
 }
 NativeOptimizationInfo NativeFileSession::resume_optimization_area(std::shared_ptr<StoreByteIo> area,
     std::uint64_t sequence,unsigned limit) {
-  return bind_optimization_area(std::move(area),sequence,limit,false,false);
+  return bind_optimization_area(std::move(area),sequence,limit,OptimizationBinding::legacy_resume);
 }
 NativeOptimizationInfo NativeFileSession::rebuild_optimization_area(std::shared_ptr<StoreByteIo> area,unsigned limit) {
-  return bind_optimization_area(std::move(area),0,limit,true,true);
+  return bind_optimization_area(std::move(area),0,limit,OptimizationBinding::legacy_rebuild);
 }
 NativeOptimizationInfo NativeFileSession::bind_optimization_area(std::shared_ptr<StoreByteIo> area,
-    std::uint64_t sequence,unsigned limit,bool create,bool rebuild,bool budgeted) {
+    std::uint64_t sequence,unsigned limit,OptimizationBinding mode) {
+  using Binding=OptimizationBinding;
+  const bool direct=mode==Binding::dense_materialize;
+  const bool budgeted=direct||mode==Binding::funded_create||mode==Binding::funded_resume||mode==Binding::funded_rebuild;
+  const bool create=mode!=Binding::legacy_resume&&mode!=Binding::funded_resume;
+  const bool rebuild=mode==Binding::legacy_rebuild||mode==Binding::funded_rebuild;
   auto& self=ready();
   const bool failed=self.optimization&&
       (self.optimization->phase==NativeOptimizationPhase::unavailable||
@@ -1316,6 +1321,7 @@ NativeOptimizationInfo NativeFileSession::bind_optimization_area(std::shared_ptr
       self.owns_optimization_backend(area)||
       area==self.volume->head_io||area==self.volume->active_io||area==self.volume->candidate_io)
     fail(E::invalid_options,"new distinct provider-reserved advisory binding required");
+  if(direct && area->extent())fail(E::invalid_options,"direct dense advice requires a newly unmapped reservation");
   std::optional<std::uint64_t> input,settled;
   if(budgeted) {
     const auto cached=self.writer.workload_info();
@@ -1351,7 +1357,8 @@ NativeOptimizationInfo NativeFileSession::bind_optimization_area(std::shared_ptr
   try {
     if(budgeted) {
       if(create)bound.writer.emplace(OptimizationStateWriter::create_budgeted(
-          bound.backing,self.volume->volume_id,*settled,limit));
+          bound.backing,self.volume->volume_id,*settled,limit,direct?
+              OptimizationStateWriter::InitialSlots::direct_fresh_dense:OptimizationStateWriter::InitialSlots::zero_prepared));
       else bound.writer.emplace(OptimizationStateWriter::resume_budgeted(
           bound.backing,self.volume->volume_id,sequence,*input,limit));
       if(!create)self.cold_coverage=bound.writer->cold_coverage_checkpoint();
@@ -1439,7 +1446,7 @@ bool NativeFileSession::advance_deferred_advice() {
   // reference out only during the existing funded bind; retain it on refusal.
   auto area=std::exchange(self.deferred_advice,{});
   try {
-    const auto info=create_budgeted_optimization_area(area);
+    const auto info=bind_optimization_area(area,0,1,OptimizationBinding::dense_materialize);
     if(!self.optimization)self.deferred_advice=std::move(area);
     return info.phase==NativeOptimizationPhase::ready;
   }catch(...) {
@@ -1449,11 +1456,11 @@ bool NativeFileSession::advance_deferred_advice() {
 }
 NativeOptimizationInfo NativeFileSession::create_budgeted_optimization_area(
     std::shared_ptr<StoreByteIo> area,unsigned limit) {
-  return bind_optimization_area(std::move(area),0,limit,true,false,true);
+  return bind_optimization_area(std::move(area),0,limit,OptimizationBinding::funded_create);
 }
 NativeOptimizationInfo NativeFileSession::resume_budgeted_optimization_area(
     std::shared_ptr<StoreByteIo> area,std::uint64_t sequence,unsigned limit) {
-  return bind_optimization_area(std::move(area),sequence,limit,false,false,true);
+  return bind_optimization_area(std::move(area),sequence,limit,OptimizationBinding::funded_resume);
 }
 bool NativeFileSession::prepare_budgeted_optimization_rebuild() {
   auto& self=ready();
@@ -1476,7 +1483,7 @@ bool NativeFileSession::prepare_budgeted_optimization_rebuild() {
 }
 NativeOptimizationInfo NativeFileSession::rebuild_budgeted_optimization_area(
     std::shared_ptr<StoreByteIo> area,unsigned limit) {
-  return bind_optimization_area(std::move(area),0,limit,true,true,true);
+  return bind_optimization_area(std::move(area),0,limit,OptimizationBinding::funded_rebuild);
 }
 NativeOptimizationBudgetPublication NativeFileSession::publish_budgeted_optimization_state(const OptimizationState& state) {
   auto& self=ready();

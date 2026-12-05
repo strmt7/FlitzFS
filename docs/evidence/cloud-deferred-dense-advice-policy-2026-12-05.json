@@ -115,6 +115,7 @@
     "job": 145630851119,
     "conclusion": "success",
     "all_native_tests_passed": 264,
+    "full_hosted_core_jobs_passed": 13,
     "deferred_core_assertions_passed": 668,
     "driver_free_callback_settlement_new_owner": 262144,
     "driver_free_callback_settlement_reopened_owner": 262253,
