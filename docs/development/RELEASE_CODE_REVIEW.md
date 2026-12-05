@@ -1766,6 +1766,9 @@ for the full product criteria.
 | [Mounted attachment build profile](../../tools/ci/build_windows_native.ps1) | `91eb540ec207960060ec7b494024e53e69aa599e` | 1–102 | Admit the app attachment probe only within the existing mounted CPU configuration and build both targets serially. |
 | [Actual application attachment qualification](../../.github/workflows/ci.yml) | `a871afd18f02ecf19c32cfb53bef0d260eff1333` | 1–730 | Run the optional mounted test only after disposable WinFsp provisioning and existing mounted profiles; retain the bounded supervisor output and receipt. |
 
+| [Independent mounted attachment client](../../tests/windows_volume_attachment_tests.cpp) | `2f9852b0c5da953702ee310143d5e3a877434413` | 1–955 | Retain the actual junction witness and use bounded independent Win32 children so the production self-origin guard remains unchanged. Check generated path, reparse identity, exact bytes and child exit. |
+| [Attachment client supervisor linkage](../../CMakeLists.txt) | `233fb1117d6ff4a3c6d2992daac8523dfe06e78b` | 1–1,550 | Link the existing bounded CPU process supervisor into the actual attachment fixture; no change to production application or storage format. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

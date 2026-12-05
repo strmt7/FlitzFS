@@ -1395,7 +1395,13 @@ Before enabling automatic retirement, implement these steps.
    Windows mount job. It uses the application controller, an exclusive
    Win32 write and flush, a share-delete observer on the underlying host
    junction, explicit recheck, and an exact read after a fresh remount.
-   Both Windows frontend variants pass; the mounted result is pending.
+   The first native build and existing three mounted probes passed. The
+   new check stopped at a same-process mounted file open before observing
+   the junction. The production origin guard excludes such opens. The
+   revised test runs separate creation-time-job clients for write and read,
+   records their exact exits, and keeps the junction observer in the owner
+   process. Both frontend variants pass; native independent-client retry
+   is pending.
    [Hosted directory witness](../evidence/cloud-windows-mount-retirement-2026-12-01.json) ·
    [Actual junction check](../evidence/cloud-mounted-application-retirement-2026-12-05.json)
 3. Exercise attach, collisions, recovery, detach, tray shutdown, reattach

@@ -1527,7 +1527,7 @@ if(FLITZFS_BUILD_VOLUME_APP)
     # GUI qualification is explicit and separate from normal CTest.
     if(FLITZFS_BUILD_EXPLORER_APP)
       add_executable(flitzfs_volume_attachment_tests tests/windows_volume_attachment_tests.cpp)
-      target_link_libraries(flitzfs_volume_attachment_tests PRIVATE flitzfs_volume_app_core flitzfs_volume_app_mount user32)
+      target_link_libraries(flitzfs_volume_attachment_tests PRIVATE flitzfs_volume_app_core flitzfs_volume_app_mount flitzfs_process user32)
       target_compile_options(flitzfs_volume_attachment_tests PRIVATE /W4 /permissive- /utf-8)
       add_custom_command(TARGET flitzfs_volume_attachment_tests POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${FLITZFS_WINFSP_DLL}" "$<TARGET_FILE_DIR:flitzfs_volume_attachment_tests>")

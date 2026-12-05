@@ -2,6 +2,7 @@
 #include "memory_volume_factory.hpp"
 #include "volume_app_winfsp.hpp"
 #include "windows_app_budget.hpp"
+#include "bounded_process.hpp"
 #include "flitzfs/native_volume_file.hpp"
 #include "../src/store_file.hpp"
 #include "volume_range_fixture.hpp"
@@ -289,16 +290,69 @@ VolumeControllerView await(VolumeController& controller,Predicate predicate) {
 }
 
 
-// Open the host junction itself, not the contents of the mounted filesystem.
-// Keep a real share-delete observer through an ordinary application detach.
-void mounted_retirement() {
+bool mounted_retirement_admitted() {
   const auto environment=[](const wchar_t* name,std::wstring_view expected) {
     wchar_t value[16]{};
     const auto length=GetEnvironmentVariableW(name,value,static_cast<DWORD>(std::size(value)));
     return length && length<std::size(value) && std::wstring_view(value,length)==expected;
   };
-  require(environment(L"GITHUB_ACTIONS",L"true") && environment(L"FLITZFS_ALLOW_DISPOSABLE_WRITE",L"1"),
-      "Actual attachment retirement requires the isolated mounted CI lane");
+  return environment(L"GITHUB_ACTIONS",L"true") && environment(L"FLITZFS_ALLOW_DISPOSABLE_WRITE",L"1");
+}
+
+// This child owns no dispatcher or image. Actual Create/Open must originate
+// outside the mount host; the production self-origin guard remains enabled.
+int mounted_retirement_client(std::wstring_view action,const std::wstring& mount) {
+  require(mounted_retirement_admitted(),"Mounted client requires the isolated CI lane");
+  BOOL assigned=FALSE;
+  require(IsProcessInJob(GetCurrentProcess(),nullptr,&assigned) && assigned,"Mounted client requires an owned process job");
+  wchar_t temporary[MAX_PATH]{};
+  const auto length=GetTempPath2W(static_cast<DWORD>(std::size(temporary)),temporary);
+  require(length && length<std::size(temporary) && mount.starts_with(std::wstring_view(temporary,length)),
+      "Mounted client target is outside its generated temp directory");
+  const auto leaf=std::wstring_view(mount).substr(length);
+  require(leaf.starts_with(L"FlitzFS-") && leaf.size()==40 &&
+      std::ranges::all_of(leaf.substr(8),[](wchar_t ch){return (ch>=L'0' && ch<=L'9') || (ch>=L'a' && ch<=L'f');}),
+      "Mounted client target is not an owned generated leaf");
+  require(action==L"write" || action==L"read","Invalid mounted client action");
+  const auto create=action==L"write";
+  const auto path=mount+std::wstring(test_name);
+  const auto error=[] {const auto code=GetLastError();return static_cast<int>(code?code:ERROR_GEN_FAILURE);};
+  {
+    FixtureHandle junction(CreateFileW(mount.c_str(),FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
+    if(junction.value==INVALID_HANDLE_VALUE)return error();
+    FILE_ATTRIBUTE_TAG_INFO tag{};
+    if(!GetFileInformationByHandleEx(junction.value,FileAttributeTagInfo,&tag,sizeof(tag)))return error();
+    if(!(tag.FileAttributes&FILE_ATTRIBUTE_REPARSE_POINT) || tag.ReparseTag!=IO_REPARSE_TAG_MOUNT_POINT)
+      return ERROR_INVALID_REPARSE_DATA;
+    if(!junction.close())return error();
+  }
+  FixtureHandle file(CreateFileW(path.c_str(),create?GENERIC_READ|GENERIC_WRITE:GENERIC_READ,
+      FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,create?CREATE_NEW:OPEN_EXISTING,
+      FILE_ATTRIBUTE_NORMAL,nullptr));
+  if(file.value==INVALID_HANDLE_VALUE)return error();
+  if(create) {
+    DWORD written=0;
+    if(!WriteFile(file.value,contents.data(),static_cast<DWORD>(contents.size()),&written,nullptr))return error();
+    if(written!=contents.size())return ERROR_WRITE_FAULT;
+    if(!FlushFileBuffers(file.value))return error();
+  } else {
+    LARGE_INTEGER size{};
+    std::string result(contents.size(),'\0');
+    DWORD read=0;
+    if(!GetFileSizeEx(file.value,&size) || !ReadFile(file.value,result.data(),static_cast<DWORD>(result.size()),&read,nullptr))
+      return error();
+    if(size.QuadPart!=static_cast<LONGLONG>(contents.size()) || read!=result.size() || result!=contents)
+      return ERROR_INVALID_DATA;
+  }
+  return file.close()?0:error();
+}
+
+// Open the host junction itself, not the contents of the mounted filesystem.
+// Keep a real share-delete observer through an ordinary application detach.
+void mounted_retirement(const app_fixture::Budget& budget) {
+  require(mounted_retirement_admitted(),"Actual attachment retirement requires the isolated mounted CI lane");
   Window window;
   VolumeController controller(window.handle,make_winfsp_memory_attachment(load_volume_app_winfsp));
   const auto submit=[&](VolumeCommandKind kind) {
@@ -310,25 +364,18 @@ void mounted_retirement() {
   const auto lookup=[](const std::wstring& path) {
     return GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES?GetLastError():ERROR_SUCCESS;
   };
+  std::wstring executable(32768,L'\0');
+  const auto length=GetModuleFileNameW(nullptr,executable.data(),static_cast<DWORD>(executable.size()));
+  require(length && length<executable.size(),"Mounted client executable identity unavailable");
+  executable.resize(length);
   const auto exact_file=[&](const std::wstring& mount,bool create) {
-    const auto path=mount+std::wstring(test_name);
-    FixtureHandle file(CreateFileW(path.c_str(),create?GENERIC_READ|GENERIC_WRITE:GENERIC_READ,
-        FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,create?CREATE_NEW:OPEN_EXISTING,
-        FILE_ATTRIBUTE_NORMAL,nullptr));
-    require(file.value!=INVALID_HANDLE_VALUE,"Mounted attachment could not open the generated file");
-    if(create) {
-      DWORD written=0;
-      require(WriteFile(file.value,contents.data(),static_cast<DWORD>(contents.size()),&written,nullptr) &&
-          written==contents.size() && FlushFileBuffers(file.value),"Mounted attachment write or flush failed");
-    } else {
-      LARGE_INTEGER size{};
-      std::string result(contents.size(),'\0');
-      DWORD read=0;
-      require(GetFileSizeEx(file.value,&size) && size.QuadPart==static_cast<LONGLONG>(contents.size()) &&
-          ReadFile(file.value,result.data(),static_cast<DWORD>(result.size()),&read,nullptr) &&
-          read==result.size() && result==contents,"Mounted remount did not return the acknowledged bytes");
-    }
-    require(file.close(),"Mounted data handle did not close");
+    const auto result=run_bounded_process(executable,{L"--mounted-attachment-client",create?L"write":L"read",mount},
+        {static_cast<std::size_t>((std::min)(budget.child_memory_mib(64),128ULL)),2000,15000,16});
+    std::cout<<"mounted_attachment_client action="<<(create?"write":"read")<<" host="<<GetCurrentProcessId()
+        <<" child="<<result.process_id<<" exit="<<result.exit_code<<" confirmed="<<result.exit_confirmed
+        <<" timed_out="<<result.timed_out<<" peak="<<result.peak_committed_bytes<<std::endl;
+    require(result.process_id && result.process_id!=GetCurrentProcessId() && result.exit_confirmed &&
+        !result.timed_out && !result.cancelled && !result.exit_code,"Independent mounted client failed");
   };
   submit(VolumeCommandKind::attach);
   const auto first=state(VolumeAttachmentState::attached).attachment.location;
@@ -880,6 +927,8 @@ void disposable_file_lifecycle(const std::filesystem::path& base) {
 
 int wmain(int argc,wchar_t** argv) {
   try {
+    if(argc==4 && std::wstring_view(argv[1])==L"--mounted-attachment-client")
+      return mounted_retirement_client(argv[2],argv[3]);
     app_fixture::Budget budget;
     require(!GetModuleHandleW(L"winfsp-x64.dll"),"WinFsp SDK loaded before explicit runtime binding");
     require(load_volume_app_winfsp().complete() && GetModuleHandleW(L"winfsp-x64.dll"),
@@ -890,7 +939,7 @@ int wmain(int argc,wchar_t** argv) {
       lifecycle();
     }
     else if(argc==2 && std::wstring_view(argv[1])==L"--memory-volume-file")file_lifecycle_in_memory();
-    else if(argc==2 && std::wstring_view(argv[1])==L"--disposable-mounted-retirement")mounted_retirement();
+    else if(argc==2 && std::wstring_view(argv[1])==L"--disposable-mounted-retirement")mounted_retirement(budget);
     else if(argc==3 && std::wstring_view(argv[1])==L"--mount-retirement-witness") {
       mount_retirement_witness(std::filesystem::path(argv[2]));
       check_detach_after_observer();

@@ -50,5 +50,35 @@
     "Close the junction observer, require original leaf absence before completing detach, remount at a new path and read back the acknowledged bytes.",
     "Retire the second unobserved mount, explicitly discard the volume and confirm controller and process-tree retirement."
   ],
-  "hosted_status": "pending exact published source"
+  "hosted_status": "first native attempt refused at same-process mounted file open; independent-client retry pending",
+  "first_native_attempt": {
+    "commit": "2fcc1f92043e1344e0068aa56df5accd1c435450",
+    "tree": "ab668c4bfa6ecb27ae5c0f02fc4873b95b3277d5",
+    "run": 47496663225,
+    "job": 145605130464,
+    "artifact": 15923816118,
+    "archive_sha256": "adc5d390173866a0111f0a9f17aba23923c07c07115791e8065d8ff32b86dab6",
+    "output_sha256": "5eafe259daeaeb3d8435ddaa2f1ddb52985b789e1fd7b178d5a2cebc77ea9890",
+    "process_receipt_sha256": "7c1c7ddb5502532c239314c857c7360979051dcb650b7fb0359012a4a521e7a0",
+    "native_build_passed": true,
+    "existing_three_mount_profiles_passed": true,
+    "failure": "Mounted attachment could not open the generated file; before junction observer; last error not captured",
+    "exit_code": 1,
+    "exit_confirmed": true,
+    "tree_retired": true,
+    "residual_children": 0,
+    "peak_job_bytes": 4231168,
+    "diagnosis": "The fixture used the host process for mounted Create/Open. Production WinFspOriginGuard rejects this origin deliberately. The exact Win32 error was not recorded in the first run; the new fixture uses separate creation-time-job clients and records their exit codes instead of changing production origin admission."
+  },
+  "second_attempt": {
+    "source_parent": "2fcc1f92043e1344e0068aa56df5accd1c435450",
+    "changed_blobs": {
+      "tests/windows_volume_attachment_tests.cpp": "2f9852b0c5da953702ee310143d5e3a877434413",
+      "CMakeLists.txt": "233fb1117d6ff4a3c6d2992daac8523dfe06e78b"
+    },
+    "memory_syntax_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "file_variant_syntax_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "origin_guard_blob": "b95cf29f781341d7c4a8f061fe39f141bdfffcae",
+    "client_contract": "One separate supervised client per write/read, bounded to the generated leaf, validates the host junction tag before file I/O, exits with exact Win32 error or zero; parent records both process IDs and confirmed exit."
+  }
 }
