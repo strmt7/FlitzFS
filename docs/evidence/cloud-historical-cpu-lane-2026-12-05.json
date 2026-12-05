@@ -1,0 +1,484 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Historical raw CPU compatibility. Linux tmpfs model; Windows frontend syntax only until native hosted execution. No mounted driver or installed client qualification.",
+  "source_parent": "1f334ee7be4dbe40203afd60c320e037d9f4e439",
+  "source_tree": "1a56e12d3aa32791f48b28748b48b38026df25f7",
+  "historical_commit": "566026560a3bb804d758539866a9972a2695da70",
+  "historical_tree": "0625d4795a1f43ce33718beae87adce62feb3cac",
+  "gcc_only_patch_source": "6ea1b1c63b1b1e31571bb645b53e41732df7f8f6",
+  "changed_blobs": {
+    "tools/dev/packed_inode_compatibility.cpp": "c3e9316b0f21542227562af6445545f4dbf0b1d9",
+    "tools/dev/run_packed_inode_compatibility.py": "9db751f37e32f3eefae845c3808d72fd9208a6d4",
+    "tools/dev/test_run_packed_inode_compatibility.py": "d4a8e00418c01a3355a25351f72765763f6938b6",
+    "tools/dev/compatibility/CMakeLists.txt": "218280e81a7e69f4793f243b24055d67c5431781",
+    ".github/workflows/historical-cpu-compatibility.yml": "26ad979d48132e145a355e1b104413af4ab75322"
+  },
+  "build": {
+    "cmake": "4.5.1",
+    "compiler": "14.2.0",
+    "profile": "Release raw-only, one worker, same CMake harness for both source trees",
+    "executables_sha256": {
+      "prepacked": "c62f012cd1155b63517ab85af43d2539bb481fb3ef497858614e4e36590570f6",
+      "current": "6618ba3a8400875ac08feba97fdd190f8998fac467244288bf6748f877466941",
+      "cli": "85eb5947645cd0a6c8a137992bc76d4937019c05a342bfb0c0f6cddea00b9b61"
+    }
+  },
+  "log_sha256": {
+    "historical-gcc.patch": "c9e96045ab8b2730ae9d049f5ab2097e45890af48eb0aae183f6658711d37e50",
+    "current-configure.log": "b3ed2c0a706ee1239cd428d3e89dfdc41c135162808218732f77f374b92914e3",
+    "current-build.log": "e4e847fe697a47b3eb174bcdcc5a6c53067dcf5a802e56faaf874f973650c269",
+    "prepacked-configure.log": "9cf61166f32eb27ed99ffbe10191acc6fe35a448d27672f2049deecd7be33ba6",
+    "prepacked-build.log": "b24160eab70c81fe2fd76ffe7ba3a96d43fddd5f12d62375fb3c0a1ba855e4d2",
+    "linux-compatibility.json": "2e7be9d6b0220d9449be8a3957334d1c0393c79dd02ed87c488eca60a2b95036",
+    "linux-compatibility.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "windows-prepacked-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "windows-current-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "results": {
+    "layouts": 4,
+    "cases": 32,
+    "read_exact": 44,
+    "read_refused": 20,
+    "writable_exact": 44,
+    "writable_refused": 20,
+    "repaired_before_edit": 4,
+    "exact_full_and_range_cli_exports": 32,
+    "source_images_matching_prior_receipt": 32,
+    "current_writer_attach_fences_lower_by_one": 16,
+    "all_other_writer_fields_matching_prior": true,
+    "windows_frontend_syntax_count": 2,
+    "disposable_admission_regressions_passed": 3
+  },
+  "prior_receipt": "docs/evidence/cloud-packed-inode-writable-reopen-2026-12-04.json",
+  "fence_change_columns": [
+    "failure_unit",
+    "case",
+    "prior_attach_fences",
+    "current_attach_fences"
+  ],
+  "fence_change_rows": [
+    [
+      4096,
+      "prepacked_producer",
+      4,
+      3
+    ],
+    [
+      4096,
+      "current_inline_producer",
+      4,
+      3
+    ],
+    [
+      4096,
+      "partial",
+      4,
+      3
+    ],
+    [
+      4096,
+      "resumed",
+      4,
+      3
+    ],
+    [
+      4096,
+      "continuous",
+      4,
+      3
+    ],
+    [
+      4096,
+      "cut_at_first_write",
+      4,
+      3
+    ],
+    [
+      4096,
+      "cut_before_final_fence",
+      9,
+      8
+    ],
+    [
+      4096,
+      "cut_after_final_fence",
+      4,
+      3
+    ],
+    [
+      65536,
+      "prepacked_producer",
+      4,
+      3
+    ],
+    [
+      65536,
+      "current_inline_producer",
+      4,
+      3
+    ],
+    [
+      65536,
+      "partial",
+      4,
+      3
+    ],
+    [
+      65536,
+      "resumed",
+      4,
+      3
+    ],
+    [
+      65536,
+      "continuous",
+      4,
+      3
+    ],
+    [
+      65536,
+      "cut_at_first_write",
+      4,
+      3
+    ],
+    [
+      65536,
+      "cut_before_final_fence",
+      9,
+      8
+    ],
+    [
+      65536,
+      "cut_after_final_fence",
+      4,
+      3
+    ]
+  ],
+  "case_columns": [
+    "name",
+    "source_sha256",
+    "activation",
+    "physical_bytes",
+    "checkpoint",
+    "namespace_sequence",
+    "current_attach_fences"
+  ],
+  "layouts": [
+    {
+      "failure_unit": 4096,
+      "backing_layout": "linear",
+      "cases": [
+        [
+          "prepacked_producer",
+          "6f40f804943a3a5d9fa920366be0c8a16bbfee1b57940b28f1e0a9cb98d30742",
+          "inline",
+          1384448,
+          105,
+          52,
+          3
+        ],
+        [
+          "current_inline_producer",
+          "6f40f804943a3a5d9fa920366be0c8a16bbfee1b57940b28f1e0a9cb98d30742",
+          "inline",
+          1384448,
+          105,
+          52,
+          3
+        ],
+        [
+          "partial",
+          "d2ae79da0c674177ba01f582e8717a9854664f336cf7adbd2d62b6da7d278a2d",
+          "packed",
+          1400832,
+          107,
+          52,
+          3
+        ],
+        [
+          "resumed",
+          "3a54a3514c9812e905298a39e61a02a6314ae9f7a7ef96649352c286ab3eaa61",
+          "packed",
+          1449984,
+          113,
+          52,
+          3
+        ],
+        [
+          "continuous",
+          "3a54a3514c9812e905298a39e61a02a6314ae9f7a7ef96649352c286ab3eaa61",
+          "packed",
+          1449984,
+          113,
+          52,
+          3
+        ],
+        [
+          "cut_at_first_write",
+          "6f40f804943a3a5d9fa920366be0c8a16bbfee1b57940b28f1e0a9cb98d30742",
+          "inline",
+          1384448,
+          105,
+          52,
+          3
+        ],
+        [
+          "cut_before_final_fence",
+          "1dcde5d69154e316143d871c5b4e96a873251780bd9d9cbd50c3042268fe2148",
+          "packed",
+          1400832,
+          107,
+          52,
+          8
+        ],
+        [
+          "cut_after_final_fence",
+          "d2ae79da0c674177ba01f582e8717a9854664f336cf7adbd2d62b6da7d278a2d",
+          "packed",
+          1400832,
+          107,
+          52,
+          3
+        ]
+      ]
+    },
+    {
+      "failure_unit": 4096,
+      "backing_layout": "packed",
+      "cases": [
+        [
+          "prepacked_producer",
+          "6c4cff06fb2cd94e076d1353b327f9ebeeaa1c64c304b90ccf4ac322604a0885",
+          "inline",
+          1703936,
+          105,
+          52,
+          3
+        ],
+        [
+          "current_inline_producer",
+          "6c4cff06fb2cd94e076d1353b327f9ebeeaa1c64c304b90ccf4ac322604a0885",
+          "inline",
+          1703936,
+          105,
+          52,
+          3
+        ],
+        [
+          "partial",
+          "17eff034f753851c965b8c7de1d39acc679aaec1bdc59045c2ad263d877f1464",
+          "packed",
+          1769472,
+          107,
+          52,
+          3
+        ],
+        [
+          "resumed",
+          "9d5de8caa872bd77d5be7eb69066682ac80bbe4c8adcc2e24e8a72a6b81d368a",
+          "packed",
+          1835008,
+          113,
+          52,
+          3
+        ],
+        [
+          "continuous",
+          "b2c6fa8734787871694c49823ee5e67aa438b18cf17c78b0c83a674dc2c6840a",
+          "packed",
+          1769472,
+          113,
+          52,
+          3
+        ],
+        [
+          "cut_at_first_write",
+          "6c4cff06fb2cd94e076d1353b327f9ebeeaa1c64c304b90ccf4ac322604a0885",
+          "inline",
+          1703936,
+          105,
+          52,
+          3
+        ],
+        [
+          "cut_before_final_fence",
+          "6d81f0718ba9e073c242aaa97a179a9bc1500b34e6fd77878b1a298d47e3ad05",
+          "packed",
+          1769472,
+          107,
+          52,
+          8
+        ],
+        [
+          "cut_after_final_fence",
+          "17eff034f753851c965b8c7de1d39acc679aaec1bdc59045c2ad263d877f1464",
+          "packed",
+          1769472,
+          107,
+          52,
+          3
+        ]
+      ]
+    },
+    {
+      "failure_unit": 65536,
+      "backing_layout": "linear",
+      "cases": [
+        [
+          "prepacked_producer",
+          "58524d9cc2ad36658d58d1b26323ecd863de67addc582f4add74b166b6c6374b",
+          "inline",
+          7471104,
+          105,
+          52,
+          3
+        ],
+        [
+          "current_inline_producer",
+          "58524d9cc2ad36658d58d1b26323ecd863de67addc582f4add74b166b6c6374b",
+          "inline",
+          7471104,
+          105,
+          52,
+          3
+        ],
+        [
+          "partial",
+          "e26018b1a9a2af6c80a373255b289d8ee2594a1629cba9cf0585a7c9bab31ce8",
+          "packed",
+          7602176,
+          107,
+          52,
+          3
+        ],
+        [
+          "resumed",
+          "eaa6c6a872e913733b41ed75b66cc1a0be50efbd6bd1a7c3a3e984691699f8ba",
+          "packed",
+          7995392,
+          113,
+          52,
+          3
+        ],
+        [
+          "continuous",
+          "eaa6c6a872e913733b41ed75b66cc1a0be50efbd6bd1a7c3a3e984691699f8ba",
+          "packed",
+          7995392,
+          113,
+          52,
+          3
+        ],
+        [
+          "cut_at_first_write",
+          "58524d9cc2ad36658d58d1b26323ecd863de67addc582f4add74b166b6c6374b",
+          "inline",
+          7471104,
+          105,
+          52,
+          3
+        ],
+        [
+          "cut_before_final_fence",
+          "7f1d2a2cdb499b479ae9da0e33ae2345c21e1ef6903984e5ef858763cccfdf2b",
+          "packed",
+          7602176,
+          107,
+          52,
+          8
+        ],
+        [
+          "cut_after_final_fence",
+          "e26018b1a9a2af6c80a373255b289d8ee2594a1629cba9cf0585a7c9bab31ce8",
+          "packed",
+          7602176,
+          107,
+          52,
+          3
+        ]
+      ]
+    },
+    {
+      "failure_unit": 65536,
+      "backing_layout": "packed",
+      "cases": [
+        [
+          "prepacked_producer",
+          "c3d8e8a8f361e73b0ca442e88a90d76755862736128b0b70839c563ae9ca10b1",
+          "inline",
+          7733248,
+          105,
+          52,
+          3
+        ],
+        [
+          "current_inline_producer",
+          "c3d8e8a8f361e73b0ca442e88a90d76755862736128b0b70839c563ae9ca10b1",
+          "inline",
+          7733248,
+          105,
+          52,
+          3
+        ],
+        [
+          "partial",
+          "d157710949d0f9cff4aadb097b6b2cf43f1fed839d93e8ffba38ee37d1c37280",
+          "packed",
+          7864320,
+          107,
+          52,
+          3
+        ],
+        [
+          "resumed",
+          "288e5b0a7b88f202ddb776383801ae7850ed123617a271c60c8bff4d550042db",
+          "packed",
+          8257536,
+          113,
+          52,
+          3
+        ],
+        [
+          "continuous",
+          "288e5b0a7b88f202ddb776383801ae7850ed123617a271c60c8bff4d550042db",
+          "packed",
+          8257536,
+          113,
+          52,
+          3
+        ],
+        [
+          "cut_at_first_write",
+          "c3d8e8a8f361e73b0ca442e88a90d76755862736128b0b70839c563ae9ca10b1",
+          "inline",
+          7733248,
+          105,
+          52,
+          3
+        ],
+        [
+          "cut_before_final_fence",
+          "0fc586ecd1731823f66fdd0c159ac4015bcbca328c97894f6c5e3c49bc10b684",
+          "packed",
+          7864320,
+          107,
+          52,
+          8
+        ],
+        [
+          "cut_after_final_fence",
+          "d157710949d0f9cff4aadb097b6b2cf43f1fed839d93e8ffba38ee37d1c37280",
+          "packed",
+          7864320,
+          107,
+          52,
+          3
+        ]
+      ]
+    }
+  ],
+  "full_export_sha256": "4fa66ad1287d9ac7d87392e4978c503f9ea607f415458356a9af74ed130277f4",
+  "range_export_sha256": "abb2ef9e82f92bc6a8f64d4a6d8d3d95693745fe7732e6de49938ac8094a31e9",
+  "native_hosted_status": "pending workflow on exact published source"
+}

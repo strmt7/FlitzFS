@@ -1756,6 +1756,12 @@ for the full product criteria.
 | [Paired locality runner and evaluator](../../tools/dev/replay_seal_locality.py) | `ab1c39e596e5ec6ba459084e91ca6ee1797187df` | 1–345 | Verify input and executable binding and all exact-recovery arm comparisons. Fit only training observations, freeze before holdout, and retain metric deltas and raw log digests. |
 | [Paired locality regressions](../../tools/dev/test_replay_seal_locality.py) | `c131c8fe0dc6f9cf653d3116668a5de583f474b2` | 1–78 | Exercise causal decision inputs, overlap weighting, immutable bindings and malformed or incomplete trace rejection. |
 
+| [Binary compatibility fixture](../../tools/dev/packed_inode_compatibility.cpp) | `c3e9316b0f21542227562af6445545f4dbf0b1d9` | 1–285 | Emit exact durable bytes through binary Windows standard output; both Linux builds and Windows syntax checks pass. |
+| [Compatibility platform admission](../../tools/dev/run_packed_inode_compatibility.py) | `9db751f37e32f3eefae845c3808d72fd9208a6d4` | 1–316 | Keep Linux file limits and introduce the explicit disposable Windows job admission, whole-model output budget, confirmed retirement and original failure receipt. |
+| [Shared compatibility build](../../tools/dev/compatibility/CMakeLists.txt) | `218280e81a7e69f4793f243b24055d67c5431781` | 1–28 | Use the same raw CMake fixture for both exact native sources, with static MSVC runtime and the migration feature only in the current build. |
+| [Disposable fixture regression](../../tools/dev/test_run_packed_inode_compatibility.py) | `d4a8e00418c01a3355a25351f72765763f6938b6` | 1–57 | Check refusal before creation, retained partial output and original timeout, and model-cap overflow. |
+| [Hosted historical CPU workflow](../../.github/workflows/historical-cpu-compatibility.yml) | `26ad979d48132e145a355e1b104413af4ab75322` | 1–96 | Pin the earlier source, stage CMake, supervise both serial builds, and retain exact source and compatibility receipts without a driver. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

@@ -1,0 +1,96 @@
+name: Historical native CPU compatibility
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/dev/compatibility/CMakeLists.txt'
+      - 'tools/dev/packed_inode_compatibility.cpp'
+      - 'tools/dev/run_packed_inode_compatibility.py'
+      - 'tools/dev/test_run_packed_inode_compatibility.py'
+      - '.github/workflows/historical-cpu-compatibility.yml'
+permissions:
+  contents: read
+jobs:
+  windows-historical:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Stage the exact pre-packed-inode source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 566026560a3bb804d758539866a9972a2695da70
+          path: .ci-historical
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15'
+          check-latest: true
+      - name: Check compatibility admission and failure reporting
+        run: python tools/dev/test_run_packed_inode_compatibility.py
+      - name: Stage official checksum-pinned CMake
+        run: python tools/ci/prepare_hosted_tools.py cmake
+      - name: Build both exact source trees with one worker
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP ('flitzfs-historical-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $logs = Join-Path $root 'logs'
+          New-Item -ItemType Directory -Path $logs | Out-Null
+          "FLITZFS_HISTORICAL_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $here = (Get-Location).Path
+          $old = (Resolve-Path '.ci-historical').Path
+          $oldCommit = (git -C $old rev-parse HEAD).Trim()
+          $oldTree = (git -C $old rev-parse 'HEAD^{tree}').Trim()
+          $currentCommit = (git rev-parse HEAD).Trim()
+          $currentTree = (git rev-parse 'HEAD^{tree}').Trim()
+          if ($oldCommit -ne '566026560a3bb804d758539866a9972a2695da70' -or $oldTree -ne '0625d4795a1f43ce33718beae87adce62feb3cac' -or $currentCommit -ne $env:GITHUB_SHA) { throw 'Unexpected source revision' }
+          if ((git -C $old status --porcelain --untracked-files=no) -or (git status --porcelain --untracked-files=no)) { throw 'Tracked source changed' }
+          $cmake = (Get-Command cmake).Source
+          $wrapper = Join-Path $here 'tools/dev/compatibility'
+          $supervisor = Join-Path $here 'tools/dev/windows_run.py'
+          $source = [ordered]@{
+            schema = 1; historical_commit = $oldCommit; historical_tree = $oldTree
+            current_commit = $currentCommit; current_tree = $currentTree
+            harness_blob = (git hash-object tools/dev/packed_inode_compatibility.cpp).Trim()
+            wrapper_blob = (git hash-object tools/dev/compatibility/CMakeLists.txt).Trim()
+            runner_blob = (git hash-object tools/dev/run_packed_inode_compatibility.py).Trim()
+            cmake_version = (& $cmake --version | Select-Object -First 1)
+          }
+          $source | ConvertTo-Json | Out-File -FilePath (Join-Path $root 'source.json') -Encoding utf8 -NoClobber
+          function Invoke-BoundedCMake([string[]]$arguments) {
+            python $supervisor --output-root $logs --timeout 600 --memory-share 4 --cpu-percent 50 --processes 16 -- $cmake @arguments
+            if ($LASTEXITCODE) { throw 'Bounded CMake command failed' }
+          }
+          $preBuild = Join-Path $root 'prepacked-build'
+          Invoke-BoundedCMake @('-S', $wrapper, '-B', $preBuild, '-A', 'x64', "-DFLITZFS_COMPAT_SOURCE=$old")
+          Invoke-BoundedCMake @('--build', $preBuild, '--config', 'Release', '--parallel', '1', '--target', 'flitzfs_compat_fixture', '--', '/nr:false')
+          $currentBuild = Join-Path $root 'current-build'
+          Invoke-BoundedCMake @('-S', $wrapper, '-B', $currentBuild, '-A', 'x64', "-DFLITZFS_COMPAT_SOURCE=$here", '-DFLITZFS_COMPAT_MIGRATE=ON')
+          Invoke-BoundedCMake @('--build', $currentBuild, '--config', 'Release', '--parallel', '1', '--target', 'flitzfs_compat_fixture', 'flitzfs', '--', '/nr:false')
+      - name: Compare historical and current native readers and writers
+        shell: pwsh
+        run: |
+          $root = $env:FLITZFS_HISTORICAL_ROOT
+          python tools/dev/run_packed_inode_compatibility.py `
+            (Join-Path $root 'prepacked-build/Release/flitzfs_compat_fixture.exe') `
+            (Join-Path $root 'current-build/Release/flitzfs_compat_fixture.exe') `
+            (Join-Path $root 'current-build/native/Release/flitzfs.exe') `
+            (Join-Path $root 'compatibility.json') --disposable-root $root --check-range --check-writable
+          if ($LASTEXITCODE) { throw 'Historical compatibility failed' }
+      - name: Retain exact build and compatibility receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: historical-windows-cpu-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/flitzfs-historical-*/source.json
+            ${{ runner.temp }}/flitzfs-historical-*/compatibility.json
+            ${{ runner.temp }}/flitzfs-historical-*/logs/**
+            ${{ runner.temp }}/flitzfs-historical-*/flitzfs-packed-inode-compat-*/**
+          retention-days: 30
+          if-no-files-found: warn

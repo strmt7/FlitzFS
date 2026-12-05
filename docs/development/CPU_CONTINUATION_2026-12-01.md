@@ -1482,7 +1482,17 @@ Before enabling automatic retirement, implement these steps.
    the newly acknowledged edit. Record repairs to the pre-final-fence cuts
    before counting mutation costs. Carry the same acceptance and refusal
    trace into installed Windows qualification.
-   [Writable compatibility evidence](../evidence/cloud-packed-inode-writable-reopen-2026-12-04.json)
+   The same-source CMake wrapper now rebuilds the historical raw reader and
+   current raw reader without hand-linking libraries. All 32 Linux cases
+   recover identical source-image digests to the prior matrix. Every dense
+   current writer attaches with one fewer fence (14 healthy 4→3 and two
+   pre-final-cut 9→8); all other writer fields remain identical. The new
+   driver-free hosted Windows lane uses the exact historical source rather
+   than the GCC-patched Linux copy. Reconcile both Windows executable
+   digests, the exact geometry and all child retirements before extending
+   support claims; installed upgrade and rollback are still open.
+   [Writable compatibility evidence](../evidence/cloud-packed-inode-writable-reopen-2026-12-04.json) ·
+   [Historical CPU lane](../evidence/cloud-historical-cpu-lane-2026-12-05.json)
 
 ### E10 · Candidate materials and delivery
 

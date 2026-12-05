@@ -260,19 +260,15 @@ mkdir "$compat_dir/old-source"
 git archive "$compat_old" | tar -xf - -C "$compat_dir/old-source"
 git show --format= "$compat_gcc" -- src/paged_store.cpp |
   patch --batch -d "$compat_dir/old-source" -p1
-compat_cmake=(-DCMAKE_BUILD_TYPE=Release -DFLITZFS_WITH_ZSTD=OFF -DFLITZFS_WITH_LZ4=OFF)
-cmake -S "$compat_dir/old-source" -B "$compat_dir/old-build" "${compat_cmake[@]}"
-cmake --build "$compat_dir/old-build" --parallel 1 --target flitzfs_core
-cmake -S . -B "$compat_dir/current-build" "${compat_cmake[@]}"
-cmake --build "$compat_dir/current-build" --parallel 1 --target flitzfs
-c++ -std=c++20 -O2 -Wall -Wextra -pthread -I"$compat_dir/old-source/include" -I"$compat_dir/old-source/tests" \
-  tools/dev/packed_inode_compatibility.cpp "$compat_dir/old-build/libflitzfs_core.a" \
-  "$compat_dir/old-build/libflitzfs_blake3.a" -o "$compat_dir/prepacked"
-c++ -std=c++20 -O2 -Wall -Wextra -pthread -DFLITZFS_COMPAT_MIGRATE -Iinclude -Itests \
-  tools/dev/packed_inode_compatibility.cpp "$compat_dir/current-build/libflitzfs_core.a" \
-  "$compat_dir/current-build/libflitzfs_blake3.a" -o "$compat_dir/current"
-python3 tools/dev/run_packed_inode_compatibility.py "$compat_dir/prepacked" \
-  "$compat_dir/current" "$compat_dir/current-build/flitzfs" "$compat_dir/report.json"
+cmake -S tools/dev/compatibility -B "$compat_dir/old-build" \
+  -DCMAKE_BUILD_TYPE=Release -DFLITZFS_COMPAT_SOURCE="$compat_dir/old-source"
+cmake --build "$compat_dir/old-build" --parallel 1 --target flitzfs_compat_fixture
+cmake -S tools/dev/compatibility -B "$compat_dir/current-build" \
+  -DCMAKE_BUILD_TYPE=Release -DFLITZFS_COMPAT_SOURCE="$PWD" -DFLITZFS_COMPAT_MIGRATE=ON
+cmake --build "$compat_dir/current-build" --parallel 1 --target flitzfs_compat_fixture flitzfs
+python3 tools/dev/run_packed_inode_compatibility.py "$compat_dir/old-build/flitzfs_compat_fixture" \
+  "$compat_dir/current-build/flitzfs_compat_fixture" \
+  "$compat_dir/current-build/native/flitzfs" "$compat_dir/report.json"
 ```
 
 Build both fixture executables from the same harness revision. The runner
@@ -290,8 +286,19 @@ original digests. The report records each source digest, reader outcome and
 export digest. When a case fails, the runner prints the retained RAM directory and
 writes `compatibility-failure.json` there. The receipt records the executable
 digests, failing fixture, last invocation and retained files. Copy the
-receipt out before the tmpfs is cleared. Repeat the trace on the installed
-Windows client when qualifying supported upgrade and rollback.
+receipt out before the tmpfs is cleared.
+
+The [hosted historical CPU workflow](../../.github/workflows/historical-cpu-compatibility.yml)
+uses the same wrapper and harness to build the exact pre-packed and current
+sources in an isolated Windows Server guest. It uses binary fixture output,
+checks every child admission and retirement, then verifies the complete
+read/write and range extraction matrix without an SDK or driver. Its explicit
+`--disposable-root` lane is for the workflow's new, qualified guest directory
+only: serialized fixture files hold generated model images, while writable
+reopen and migration use private memory copies. Do not use this lane on the
+owner's PC. The historical Windows source is not patched with the GCC-only
+build fixes. Repeat the trace on the installed Windows client when qualifying
+supported upgrade and rollback.
 [Compatibility evidence](../evidence/cloud-packed-inode-reader-compatibility-2026-12-02.json) ·
 [Range and failure receipt evidence](../evidence/cloud-packed-inode-range-receipts-2026-12-04.json) ·
 [Writable reopen and refusal evidence](../evidence/cloud-packed-inode-writable-reopen-2026-12-04.json)

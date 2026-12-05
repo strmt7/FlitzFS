@@ -7,6 +7,11 @@
 #include <iostream>
 #include <optional>
 #include <string_view>
+#ifdef _WIN32
+#include <cstdio>
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 namespace {
 using namespace flitzfs;
@@ -78,6 +83,10 @@ std::shared_ptr<Ram> load(std::string_view path,unsigned unit) {
   return model;
 }
 void emit(const Ram& backing) {
+#ifdef _WIN32
+  // The serialized volume is binary even when standard output is redirected.
+  require(_setmode(_fileno(stdout),_O_BINARY)!=-1,"cannot set binary fixture output");
+#endif
   require(!backing.stable.empty() && backing.stable.size()<=capacity,"invalid durable fixture size");
   std::cout.write(reinterpret_cast<const char*>(backing.stable.data()),
       static_cast<std::streamsize>(backing.stable.size()));

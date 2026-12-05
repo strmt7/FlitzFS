@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare pre-feature and current CPU readers on owned RAM volume images."""
+"""Compare pre-feature and current CPU readers in owned memory-backed models."""
 
 import argparse
 import hashlib
@@ -7,11 +7,19 @@ import json
 import os
 from pathlib import Path
 import re
-import resource
+import shutil
+import sys
+from contextlib import nullcontext
 import subprocess
 import tempfile
 
+if sys.platform == "linux":
+    import resource
+else:
+    resource = None
 
+
+MODEL_CAPACITY = 64 * 1024**2
 SPARSE = bytes(2 * 65536 - 19) + bytes((17 * i + 9) % 251 for i in range(103))
 
 
@@ -20,17 +28,28 @@ def digest(path):
 
 
 def free_fixture_bytes(root):
+    """Return available bytes and allocation granularity for the admitted platform."""
+    if sys.platform == "win32":
+        return shutil.disk_usage(root).free, 1
     space = os.statvfs(root)
     return space.f_bavail * space.f_frsize, space.f_frsize
 
 
-def run_matrix(programs, root, progress=None, *, check_range=False, check_writable=False):
+def run_matrix(programs, root, progress=None, *, check_range=False, check_writable=False, job_slot=None):
+    """Return exact compatibility cases after bounded sequential child execution."""
+    if resource is None and job_slot is None:
+        raise RuntimeError("Disposable Windows compatibility requires private-job accounting")
     progress = {} if progress is None else progress
     progress["completed_cases"] = 0
     initial_free, _ = free_fixture_bytes(root)
     budget = initial_free // 2
+    if job_slot is not None:
+        # Each emitted model is independently capped at 64 MiB. Charge the
+        # maximum possible serialized outputs rather than treating disk as RAM.
+        budget = min(budget, 4 * MODEL_CAPACITY)
+        progress["windows_job_admission"] = []
     reserve = initial_free - budget
-    original_limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+    original_limits = resource.getrlimit(resource.RLIMIT_FSIZE) if resource else None
 
     def discard(*names):
         for name in names:
@@ -41,25 +60,48 @@ def run_matrix(programs, root, progress=None, *, check_range=False, check_writab
         invocation = {"reader": reader, "arguments": command[1:], "output": output, "phase": "admitting"}
         progress["invocation"] = invocation
         free, block = free_fixture_bytes(root)
-        retained = sum(path.stat().st_blocks * 512 for path in root.iterdir())
+        retained = sum(path.stat().st_size if job_slot is not None else path.stat().st_blocks * 512
+                       for path in root.iterdir())
         # Bound the next file before the child writes it, including CLI exports.
         limit = min(budget - retained, free - reserve) // block * block
-        soft, hard = original_limits
-        if soft != resource.RLIM_INFINITY:
-            limit = min(limit, soft)
+        if original_limits is not None:
+            soft, hard = original_limits
+            if soft != resource.RLIM_INFINITY:
+                limit = min(limit, soft)
         invocation["file_limit_bytes"] = limit
         if limit <= 0:
-            raise RuntimeError(f"Insufficient free RAM fixture space for {reader} {args}")
-        resource.setrlimit(resource.RLIMIT_FSIZE, (limit, hard))
+            lane = "disposable" if job_slot is not None else "RAM"
+            raise RuntimeError(f"Insufficient free {lane} fixture space for {reader} {args}")
+        if job_slot is not None:
+            required = MODEL_CAPACITY if output is not None else len(SPARSE) if reader == "cli" else 0
+            if limit < required:
+                raise RuntimeError(f"Insufficient disposable fixture space for {reader} {args}")
+            invocation["job_before"] = job_slot()
+        else:
+            resource.setrlimit(resource.RLIMIT_FSIZE, (limit, hard))
+        launch_failed = False
         try:
             invocation["phase"] = "running"
-            if output is None:
-                result = subprocess.run(command, cwd=root, capture_output=True, timeout=60)
-            else:
-                with (root / output).open("xb") as stream:
-                    result = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.PIPE, timeout=60)
+            with (root / output).open("xb") if output is not None else nullcontext(subprocess.PIPE) as stream:
+                result = subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.PIPE, timeout=60)
+        except BaseException:
+            launch_failed = True
+            raise
         finally:
-            resource.setrlimit(resource.RLIMIT_FSIZE, original_limits)
+            if job_slot is not None:
+                try:
+                    invocation["job_after"] = job_slot()
+                except Exception as error:
+                    invocation["job_retirement_error"] = str(error)[:400]
+                    if not launch_failed:
+                        raise
+                else:
+                    progress["windows_job_admission"].append({"reader": reader, "action": str(args[0]),
+                        "before": invocation["job_before"], "after": invocation["job_after"]})
+            else:
+                resource.setrlimit(resource.RLIMIT_FSIZE, original_limits)
+        if job_slot is not None and output is not None and (root / output).stat().st_size > MODEL_CAPACITY:
+            raise RuntimeError(f"Serialized model exceeds its capacity: {output}")
         invocation.update(phase="exited", returncode=result.returncode)
         if result.returncode:
             raise RuntimeError(f"{reader} {args} exited {result.returncode}: {result.stderr.decode()}")
@@ -210,7 +252,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("prepacked", "current", "cli", "report"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("--ram-root", type=Path, default=Path("/dev/shm"), help="parent directory on Linux tmpfs")
+    roots = parser.add_mutually_exclusive_group()
+    roots.add_argument("--ram-root", type=Path, help="parent directory on Linux tmpfs (default /dev/shm)")
+    roots.add_argument("--disposable-root", type=Path, help="prequalified disposable hosted Windows fixture directory")
     parser.add_argument("--check-range", action="store_true", help="check the current CLI's selected range recovery")
     parser.add_argument("--check-writable", action="store_true", help="check writable reopen, refusal and an acknowledged edit on a RAM copy")
     args = parser.parse_args()
@@ -221,25 +265,45 @@ def main():
         if not path.is_file() or not os.access(path, os.X_OK):
             raise ValueError(f"Expected a regular executable file at {path}")
     executables = {name: digest(path) for name, path in programs.items()}
-    ram = args.ram_root.resolve(strict=True)
-    filesystem = subprocess.check_output(["stat", "-f", "-c", "%T", ram], text=True, timeout=10).strip()
-    if filesystem != "tmpfs" or not ram.is_dir():
-        raise RuntimeError("Compatibility fixtures require an existing Linux tmpfs directory")
-    address_cap = 6 * 1024**3
-    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
-    limits = [limit for limit in (soft, hard, address_cap) if limit != resource.RLIM_INFINITY]
-    resource.setrlimit(resource.RLIMIT_AS, (min(limits), hard))
-    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    root = Path(tempfile.mkdtemp(prefix="flitzfs-packed-inode-compat-", dir=ram))
+    job_slot = None
+    if sys.platform == "linux" and args.disposable_root is None:
+        ram = (args.ram_root or Path("/dev/shm")).resolve(strict=True)
+        filesystem = subprocess.check_output(["stat", "-f", "-c", "%T", ram], text=True, timeout=10).strip()
+        if filesystem != "tmpfs" or not ram.is_dir():
+            raise RuntimeError("Compatibility fixtures require an existing Linux tmpfs directory")
+        address_cap = 6 * 1024**3
+        soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+        limits = [limit for limit in (soft, hard, address_cap) if limit != resource.RLIM_INFINITY]
+        resource.setrlimit(resource.RLIMIT_AS, (min(limits), hard))
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        parent = ram
+    elif sys.platform == "win32" and args.disposable_root is not None and os.environ.get("GITHUB_ACTIONS") == "true":
+        # The hosted workflow explicitly supplies its new fixture parent. The
+        # environment label alone does not qualify the path or contain children.
+        parent = args.disposable_root.resolve(strict=True)
+        runner_temp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+        if not parent.is_dir() or not parent.is_relative_to(runner_temp) or shutil.disk_usage(parent).free < 2 * 1024**3:
+            raise RuntimeError("Compatibility fixtures require an owned disposable directory with 2 GiB free")
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci"))
+        from check_portable_cpu import contain, wait_for_job_slot
+        contain()
+        job_slot = wait_for_job_slot
+    else:
+        raise RuntimeError("Use Linux tmpfs or the explicit disposable Windows hosted lane")
+    root = Path(tempfile.mkdtemp(prefix="flitzfs-packed-inode-compat-", dir=parent))
     progress = {"phase": "running_matrix"}
     try:
-        rows = run_matrix(programs, root, progress, check_range=args.check_range, check_writable=args.check_writable)
+        rows = run_matrix(programs, root, progress, check_range=args.check_range, check_writable=args.check_writable,
+                          job_slot=job_slot)
         progress["phase"] = "checking_executables"
         if {name: digest(path) for name, path in programs.items()} != executables:
             raise RuntimeError("An executable changed during the compatibility run")
         progress["phase"] = "writing_report"
         with args.report.open("x", encoding="utf-8") as report:
-            json.dump({"schema": 1, "executables_sha256": executables, "layouts": rows}, report, indent=2)
+            evidence = {"schema": 1, "executables_sha256": executables, "layouts": rows}
+            if job_slot is not None:
+                evidence["windows_job_admission"] = progress["windows_job_admission"]
+            json.dump(evidence, report, indent=2)
             report.write("\n")
     except Exception as error:
         print(f"Retained fixture directory {root}", flush=True)
