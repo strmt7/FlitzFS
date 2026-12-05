@@ -1886,6 +1886,13 @@ for the full product criteria.
 | [Base charge receipt reconciliation](../../tools/dev/evaluate_base_plane_shadow.py) | `f0892061e8dd64edbd22395542b9e4d27e95d927` | 1–72 | Bind exact trial scope and geometry; accept only independently verified plane charge, reconcile actual base bytes and modeled full allocation. |
 | [Base sizing receipt controls](../../tools/dev/test_evaluate_base_plane_shadow.py) | `57cd95553ddd7aa4eb89e950e73b7157468a06d6` | 1–44 | Reconciled synthetic row and seven wrong-codec, decode, charge, size and result controls. |
 
+| [Bounded ordinal nomination shadow target](../../CMakeLists.txt) | `cd0474221fc63b60425e58dc09f539c5d8f36e4f` | 1–1,575 | Separate CPU-only profile/control executable, finite CTest control timeout and same prior build targets. |
+| [Shared numerical fixture use](../../tests/test_native_group_maintenance.cpp) | `932ecc100ef9d1a794e2831470ae12ac66209be4` | 1–6,283 | Extract unchanged frozen input generator; all sixteen existing complete-image profiles reproduce exact non-timing fields. |
+| [Frozen reusable numerical fixture](../../tests/native_numeric_fixture.hpp) | `0acaf88637077d50bd69fc87167dba6836f2d493` | 1–50 | Fixed integer/byte-only source seeds and family transforms, no duplicate file inputs, no runtime dependency. |
+| [Exact bounded lane and pair-cost shadow](../../tests/profile_numeric_lane.cpp) | `82e085edab9d06dc5ed4b3f61bf95ba6d8818bcd` | 1–240 | Six aligned lanes, deterministic circular-order samples and conservative composite candidate; verify actual modular delta and strong current wrapped record charges, compare same protected estimator. No product policy. |
+| [Complete lane receipt evaluator](../../tools/dev/evaluate_numeric_lane.py) | `322a75f8a97f91f71bb14d05e352acd0ef6e4e9b` | 1–95 | Require each unordered pair, exact geometry, bounded features, checked frame and signed protected prices; exclude exact duplicate pairs and preserve held-out/negative results. |
+| [Lane receipt parser controls](../../tools/dev/test_evaluate_numeric_lane.py) | `33995450eedb56956351048e07219c43c31eaf0b` | 1–38 | New profitable/duplicate synthetic controls and seven malformed receipt cases. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

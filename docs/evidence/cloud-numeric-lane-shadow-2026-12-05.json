@@ -1,0 +1,561 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Frozen CPU-only ordinal lane nomination shadow with exact current modular-delta and strong record charges; no production policy, persisted key or codec/format change.",
+  "source_commit": "3419fc89418c1afcbc305801d21eafe69100e7fd",
+  "source_tree": "8bf54a74a7fde1f3d912b1fc58ae38602a5fe962",
+  "changed_source_blobs": {
+    "CMakeLists.txt": "cd0474221fc63b60425e58dc09f539c5d8f36e4f",
+    "tests/test_native_group_maintenance.cpp": "932ecc100ef9d1a794e2831470ae12ac66209be4",
+    "tests/native_numeric_fixture.hpp": "0acaf88637077d50bd69fc87167dba6836f2d493",
+    "tests/profile_numeric_lane.cpp": "82e085edab9d06dc5ed4b3f61bf95ba6d8818bcd",
+    "tools/dev/evaluate_numeric_lane.py": "322a75f8a97f91f71bb14d05e352acd0ef6e4e9b",
+    "tools/dev/test_evaluate_numeric_lane.py": "33995450eedb56956351048e07219c43c31eaf0b"
+  },
+  "semantic": {
+    "commit": "7663589c75dde12402210e01b3431f21e6030583",
+    "run": 47523416441,
+    "artifact": 15934011896,
+    "artifact_sha256": "7a9db8e4c4a77387af0119bfdadc87c4d66782a2d0794623b655781816440176",
+    "inventory_sha256": "6d85bdd33e8f8449db5c515a6547d18c0719104e7d62c461c669f036533b88d9",
+    "matching_inventory_paths": 31,
+    "codec_query_sha256": "08e4f1af054361d352e4450797f1c08a2bbf5f7ed8b02c555d475cfe25cff782"
+  },
+  "method": {
+    "protocol": [
+      "Hypothesis for next CPU-only architecture experiment (frozen before shadow measurement):",
+      "- Quantized family produced 14 grouped extents at 4 KiB, 10 at 64 KiB and several separate bases. Actual fixed-base modular delta frames are often only ~5 KiB, much smaller than strong cold independent ~32 KiB. Need distinguish nomination loss from complete allocation economics and group selection ordering; do not change codec or format.",
+      "- Test an ephemeral ordinal lane signature: for stride 4 and 8 with each aligned 16-bit lane, four independent bands of 32 fixed deterministic sample pairs across one 64 KiB extent. Sign of circular modular difference (b-a modulo 65536) separates near-constant calibration shifts from unrelated random lanes without depending on absolute bias. Admit a band only with balanced bits (8..24 ones), at least eight distinct high-nibble bins among 64 endpoints, and <=8 differences within 256 of 0 or half-range. These are frozen shadow choices, not product policy. No stored signature schema change.",
+      "- Compare existing exact modular signature hits and the candidate lane hits on all same-family pairs (each block separately), unrelated controls and cross-family/cross-block negative controls. Measure false nominations and unique extra eligible pairs under the exact existing group codec. Pair-level positives do not establish complete optimal allocation.",
+      "- Freeze held-out synthetic variants independently before measuring: stride 8 with interleaved independently varying calibration shifts; mixed 16-bit lanes where one lane is noise and another changes; reordered/shifted channel controls; high-entropy unrelated and degenerate common-lane controls. No copying model tensor formats, no persistent catalog schema, no GPU.",
+      "- If shadow improves exact profitable pairs and negatives stay bounded, build an explicit in-memory-only nomination grant preserving ordinary scan/representative/preparation budgets, no default change, then matched actual controller profiles under both units. Measure complete occupied bytes, group/base count, read cost, maintenance work, pressure and reset behavior.",
+      "Concrete independent holdout, frozen before any shadow run: stride8 uses independently biased low words at offsets 0/4 with deterministic residual 0..6 and random unchanged high words; crossed uses low-word updates on one lane with a different independently random lane per member; related and separately seeded unrelated versions. Degenerate negative has repeated channel lane and independently seeded high entropy lane. Reordered negative swaps 16-bit lanes in deterministic file-specific order and rotates source rows, keeping full extents and distinct files. Public named revision samples include all full extents, same suffix/block marks intended relatives, all other pairs negative by intent. All 16 synthetic extents per arm; all unordered pairs. Use the exact current modular/shifted/positional keys as a partial existing comparator (does not include current masked XOR/fragment nomination).",
+      "Measure actual existing modular-delta frame and independent exact decoder on all pairs; price strong ordinary/cold wrapped independent records, current exact base marker and group-member wrappers through existing actual codec and exact packed mirrored estimator for 2 vs 3 records, both units. Pair model is not a complete namespace or automatic group optimum. Zero false new profitable nomination is not required: an exact profitable pair can cross intended labels, but extra unprofitable matches and maximum fanout must be bounded. No thresholds tuned before holdout, no product policy adoption from shadow alone.",
+      "Initial training: all 192 intended pairs have actual profitable modular delta in the current strong pair model. Existing modular/shifted/positional comparator finds 146; lane matches all 192, 46 additional quantized pairs, no nonintent or unprofitable match. All additional pairs have >=2 total matching bands. Before holdout, record exact duplicate flag and same-lane two-band composite counts; select this stricter grouping key only if it retains all 46 additional training positives without new unprofitable matches. It forms at most 36 fixed composites per extent (6 lanes x 6 pairs); no threshold retuning on holdout."
+    ],
+    "frozen_selection": [
+      "Select same-lane two-band composites: preserves all 46 new profitable training pairs and no new unprofitable/nonintent matches. No retuning.",
+      "e75e940638a4ce6f988bc2e88ae9458f6602763610a436f348fa14fbe413980d calibrated-related.log",
+      "cc3d070aa71931a76aa493748d9ead00a78fb14ba8a2b3b1fb1abb1a346685cd calibrated-unrelated.log",
+      "97080e1355698c7fd83b0b030c744802da0e59a12c843e78fe5512da021b88d2 mixed-related.log",
+      "fd06e5059b7b549eff96d1e82ee32a08ce6c7473bb04cc5033b4f5137494a94f mixed-unrelated.log",
+      "c83b8f8f644426cab50c23b696a61063655f0b96f66fcf721ebc3bebf18322e5 quantized-related.log",
+      "142c504d09ad1e2c0eb9128ec5b1f4aa8e2c691f2ce1bd1d9b75d69fec679e35 quantized-unrelated.log",
+      "d66d8c6cf702ddd5172185f5c940c149732d189f7f3c3dbed91fa521b5fe12bf sparse-related.log",
+      "2449b742c863569c6ff8ef47efa983c6789f3d8f67343c033aa9bea496390cd4 sparse-unrelated.log"
+    ],
+    "frozen_selection_sha256": "a935e2284e13ec49d434b669312853cb9d973a3e088bb3039dbaa6fd793bd2bc",
+    "command": "flitzfs_numeric_lane_tests COHORT related|unrelated; flitzfs_numeric_lane_tests --named COHORT CORPUS.flstree",
+    "evaluation": "python3 tools/dev/evaluate_numeric_lane.py LOG_DIRECTORY",
+    "comparator_limits": "Existing modular, shifted and positional key matches only; not the complete existing masked-XOR/fragment nomination controller. Exact pair costs use actual bounded ordinary/cold wrapped records, base marker and checked modular member + representative. Current compact mirrored estimator prices two vs three records at both units. Pair savings cannot be added across overlapping pairs or asserted as complete native image savings."
+  },
+  "fixtures": {
+    "public": {
+      "cmake": "c8128afcc50878d960f4282e025f0b851ad4570faf611995cfa1925c8cb33d3a",
+      "go": "5d33d19757672946df67ec24e3975a10bbae642a2534c7b6b2525fe1fc8aa765",
+      "postgresql": "d347a5ccd01a489007c3bd7151a71586eff90262886b38429047282fdcd1672c",
+      "sqlite": "6368bb426c451d224986e82847d29664ceaa5503d8cc726e80b8155dccfff4f1"
+    },
+    "synthetic": "Frozen byte/integer-only training and distinct holdout seeds; not actual model data."
+  },
+  "binaries": {
+    "codec": "b264ab3d303e2f9ef273cc85b12bfa36ca1c6b7e0b6e7a92dc2c58021efcc50a",
+    "sanitizers": "fa0e21bfe3d7579a00cd274b6fc6c97a8f4946dea5b5771a77839b5d6dd6eb8f"
+  },
+  "aggregate": {
+    "profiles": 18,
+    "unordered_pairs": 1811,
+    "exact_duplicates": 4,
+    "nonduplicate_pairs": 1807,
+    "profitable_delta_pairs": 304,
+    "existing_partial_key_profitable": 146,
+    "new_profitable": 158,
+    "new_profitable4": 158,
+    "new_profitable64": 158,
+    "new_unprofitable": 0,
+    "new_nonintent": 0,
+    "max_new_fanout": 7
+  },
+  "groups": {
+    "training": {
+      "total": {
+        "pairs": 960,
+        "duplicates": 0,
+        "intended": 192,
+        "profitable": 192,
+        "old_profitable": 146,
+        "lane_profitable": 192,
+        "new_profitable": 46,
+        "new_unprofitable": 0,
+        "lane_nonintent": 0,
+        "new_profitable4": 46,
+        "new_profitable64": 46
+      },
+      "reports": [
+        {
+          "cohort": "calibrated",
+          "relation": "related",
+          "extents": 16,
+          "log_sha256": "e75e940638a4ce6f988bc2e88ae9458f6602763610a436f348fa14fbe413980d",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 56,
+            "profitable": 56,
+            "old_profitable": 56,
+            "lane_profitable": 56,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 7,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "calibrated",
+          "relation": "unrelated",
+          "extents": 16,
+          "log_sha256": "cc3d070aa71931a76aa493748d9ead00a78fb14ba8a2b3b1fb1abb1a346685cd",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 0,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "sparse",
+          "relation": "related",
+          "extents": 16,
+          "log_sha256": "d66d8c6cf702ddd5172185f5c940c149732d189f7f3c3dbed91fa521b5fe12bf",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 56,
+            "profitable": 56,
+            "old_profitable": 56,
+            "lane_profitable": 56,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 7,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "sparse",
+          "relation": "unrelated",
+          "extents": 16,
+          "log_sha256": "2449b742c863569c6ff8ef47efa983c6789f3d8f67343c033aa9bea496390cd4",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 0,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "quantized",
+          "relation": "related",
+          "extents": 16,
+          "log_sha256": "c83b8f8f644426cab50c23b696a61063655f0b96f66fcf721ebc3bebf18322e5",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 56,
+            "profitable": 56,
+            "old_profitable": 10,
+            "lane_profitable": 56,
+            "new_profitable": 46,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 46,
+            "new_profitable64": 46
+          },
+          "maximum_new_fanout": 7,
+          "maximum_lane_fanout": 7,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "quantized",
+          "relation": "unrelated",
+          "extents": 16,
+          "log_sha256": "142c504d09ad1e2c0eb9128ec5b1f4aa8e2c691f2ce1bd1d9b75d69fec679e35",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 0,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "mixed",
+          "relation": "related",
+          "extents": 16,
+          "log_sha256": "97080e1355698c7fd83b0b030c744802da0e59a12c843e78fe5512da021b88d2",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 24,
+            "profitable": 24,
+            "old_profitable": 24,
+            "lane_profitable": 24,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 3,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "mixed",
+          "relation": "unrelated",
+          "extents": 16,
+          "log_sha256": "fd06e5059b7b549eff96d1e82ee32a08ce6c7473bb04cc5033b4f5137494a94f",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 0,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        }
+      ]
+    },
+    "holdout": {
+      "total": {
+        "pairs": 720,
+        "duplicates": 0,
+        "intended": 112,
+        "profitable": 112,
+        "old_profitable": 0,
+        "lane_profitable": 112,
+        "new_profitable": 112,
+        "new_unprofitable": 0,
+        "lane_nonintent": 0,
+        "new_profitable4": 112,
+        "new_profitable64": 112
+      },
+      "reports": [
+        {
+          "cohort": "stride8",
+          "relation": "related",
+          "extents": 16,
+          "log_sha256": "651f4e5700970a689bbcc220a2f5902180418e9b91f69c035bc6b3990fd69f38",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 56,
+            "profitable": 56,
+            "old_profitable": 0,
+            "lane_profitable": 56,
+            "new_profitable": 56,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 56,
+            "new_profitable64": 56
+          },
+          "maximum_new_fanout": 7,
+          "maximum_lane_fanout": 7,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "stride8",
+          "relation": "unrelated",
+          "extents": 16,
+          "log_sha256": "d4078d35cbe7c36e22ddf372757ccdc7ab7b98fbf35107dacf320a5a953e637f",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 0,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "crossed",
+          "relation": "related",
+          "extents": 16,
+          "log_sha256": "ced96fb9f9505ae29716d5679e1603f4f922290fa32d7257fb3e85e6b149a4aa",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 56,
+            "profitable": 56,
+            "old_profitable": 0,
+            "lane_profitable": 56,
+            "new_profitable": 56,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 56,
+            "new_profitable64": 56
+          },
+          "maximum_new_fanout": 7,
+          "maximum_lane_fanout": 7,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "crossed",
+          "relation": "unrelated",
+          "extents": 16,
+          "log_sha256": "707c429d62c6573c77a36e7c013ab1d06093370a521b3516f6a58b67eae37702",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 0,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "degenerate",
+          "relation": "unrelated",
+          "extents": 16,
+          "log_sha256": "159004b9f070c79a4fd45e5d73b9929d06051ae1316fe183c174de2df742142e",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 0,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "reordered",
+          "relation": "unrelated",
+          "extents": 16,
+          "log_sha256": "4f110d43e3f8e101b4672461d83e63250ca5ac0306516d418a39ec18f11c9459",
+          "counts": {
+            "pairs": 120,
+            "duplicates": 0,
+            "intended": 0,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        }
+      ]
+    },
+    "public": {
+      "total": {
+        "pairs": 131,
+        "duplicates": 4,
+        "intended": 11,
+        "profitable": 0,
+        "old_profitable": 0,
+        "lane_profitable": 0,
+        "new_profitable": 0,
+        "new_unprofitable": 0,
+        "lane_nonintent": 0,
+        "new_profitable4": 0,
+        "new_profitable64": 0
+      },
+      "reports": [
+        {
+          "cohort": "cmake",
+          "relation": "named",
+          "extents": 8,
+          "log_sha256": "e2fa213c90102e8631f90608e77ae889fe75aedacfa1abbf0697df6988e275ae",
+          "counts": {
+            "pairs": 28,
+            "duplicates": 0,
+            "intended": 4,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "go",
+          "relation": "named",
+          "extents": 2,
+          "log_sha256": "b50216c27aaf3fd995b66b9461dc9fc5945b1598cb1e274ea0e5138bc5b66312",
+          "counts": {
+            "pairs": 1,
+            "duplicates": 0,
+            "intended": 1,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "postgresql",
+          "relation": "named",
+          "extents": 9,
+          "log_sha256": "a8a8b6a1eec7904e1b19854e2044e632e5c8b6c33f67b38a546db68e4fac7831",
+          "counts": {
+            "pairs": 36,
+            "duplicates": 0,
+            "intended": 4,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        },
+        {
+          "cohort": "sqlite",
+          "relation": "named",
+          "extents": 12,
+          "log_sha256": "e6b30efc272fc06477f04e257747fe79f4f0c378f8b96a8e7db4d9f0ae11914c",
+          "counts": {
+            "pairs": 66,
+            "duplicates": 4,
+            "intended": 2,
+            "profitable": 0,
+            "old_profitable": 0,
+            "lane_profitable": 0,
+            "new_profitable": 0,
+            "new_unprofitable": 0,
+            "lane_nonintent": 0,
+            "new_profitable4": 0,
+            "new_profitable64": 0
+          },
+          "maximum_new_fanout": 0,
+          "maximum_lane_fanout": 0,
+          "sanitizer_exact": true
+        }
+      ]
+    }
+  },
+  "tests": {
+    "raw": {
+      "passed": 4,
+      "skipped": 1,
+      "log_sha256": "910ce3fa21e69b2b5e1c614c6bce84df8be143f92fa7366801467151d81f8d41"
+    },
+    "codecs": {
+      "passed": 5,
+      "skipped": 0,
+      "log_sha256": "b10bcdd630ab7b8e7ea0faac635413c544db76eea6da3a66008cc6e4beabe089"
+    },
+    "sanitizers": {
+      "passed": 5,
+      "skipped": 0,
+      "log_sha256": "e3631376f305863633dc4ba7d4d7b402a1147b9c210870d092071aca40f6a471"
+    }
+  },
+  "evaluator_tests": {
+    "passed_methods": 2,
+    "malformed_controls": 7
+  },
+  "windows_syntax": {
+    "passed": 2,
+    "logs": {
+      "test_native_group_maintenance.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "profile_numeric_lane.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "exact_prior_numeric_profiles": 16,
+  "exact_sanitizer_profile_logs": 18,
+  "initial_build_failure_sha256": "80f7489697ad919a9cb8ff8a0e9e29153c78e6f866a411a4a3575fb57d032b7c",
+  "determination": "Freeze same-lane two-band composites as the candidate for explicit, bounded in-memory current-window controller experiment. No catalog schema, no persisted keys, no codec change. Preserve ordinary grant and all existing exact publication checks. Test actual selected image, group bases, read/write cost, memory pressure and no-op on unrelated controls.",
+  "release": false
+}

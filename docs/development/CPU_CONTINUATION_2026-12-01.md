@@ -1310,6 +1310,19 @@ Before enabling automatic retirement, implement these steps.
     extend the on-disk plane feature; next measure the ephemeral
     lane nomination recall and exact protected pair cost.
     [Base charge shadow proof](../evidence/cloud-base-plane-shadow-2026-12-05.json)
+    The frozen lane shadow measures 1,807 nonduplicate pairs:
+    158 new profitable modular-delta pairs at both units (46
+    training and 112 held out), zero extra unprofitable or
+    nonintent matches, maximum extra fanout seven. All 18
+    sanitizer logs are exact and the shared numerical fixture
+    refactor reproduces all 16 prior complete-image results.
+    Next implement the explicit CPU current-window nomination
+    grant with bounded same-lane composite postings, existing
+    exact group pricing, memory/refusal/reset lifecycle, no
+    additional catalog format and no enabled default. Require
+    actual complete-image benefit beyond the full current
+    controller, not additive overlapping pair savings.
+    [Ordinal lane shadow evidence](../evidence/cloud-numeric-lane-shadow-2026-12-05.json)
     Keep the mounted default off and owner-device gates open.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)

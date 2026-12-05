@@ -672,7 +672,46 @@ feature on this specialized evidence. Reduce the number of bases
 first: shadow a bounded ephemeral ordinal lane signature across
 independent numerical and negative controls, measuring additional
 exact profitable pairs before considering a new nomination grant.
-[Exact base sizing shadow](../evidence/cloud-base-plane-shadow-2026-12-05.json) Neither changes the
+[Exact base sizing shadow](../evidence/cloud-base-plane-shadow-2026-12-05.json)
+
+The fixed ordinal lane shadow now tests 1,811 unordered pairs
+(including four exact duplicates excluded from recall) across 18
+numerical, negative and public source profiles. Each of six aligned
+16-bit lanes (strides 4 and 8) supplies four 32-sample circular-order
+bands; reject degenerate, low-diversity and near-threshold bands.
+Freeze two matching bands within the same lane before holdout.
+Against the existing modular/shifted/positional key subset, 46
+additional training and 112 held-out pairs have exact modular
+delta frames and positive protected pair-size cost at both units.
+No extra unprofitable or cross-intent nominations were observed;
+maximum extra peer fanout is seven. Public source samples give
+no new nomination. All 18 sanitizer logs match exactly; the
+16 previous complete numerical image profiles remain exact.
+This is not a comparison against the full existing masked-XOR/
+fragment controller and overlapping pair gains cannot be added.
+[Exact ordinal lane shadow](../evidence/cloud-numeric-lane-shadow-2026-12-05.json)
+
+Implement the next candidate as an explicit CPU current-window
+grant, not a stored feature or an unbounded all-pair search:
+
+1. Measure ordinal keys only on already-read complete extents.
+   Retain bounded observations keyed by current live object and
+   revision, with no extra provider reads and no checkpoint change.
+2. Fund actual observation, composite-posting and candidate scratch
+   from the existing allowance without reducing selected ordinary
+   scan, representative, preparation or packing grants. Refuse
+   or discard ephemeral hints under a smaller grant or reset.
+3. Sort bounded same-lane composite postings; form deterministic
+   disjoint candidate clusters and omit those already covered by
+   an ordinary bucket. Price and independently decode through the
+   normal native group path. Do not let a key imply equality,
+   durable authority or group publication.
+4. Replay complete numerical and public source images with default
+   and explicit treatment, at both units. Preserve unrelated
+   selection and exact readback, record group/base count, actual
+   protected allocation, range reads, maintenance traffic and
+   resource/refusal behavior. Avoid a new format even if this
+   advisory path wins. Neither changes the
 mounted default.
 [Exact numerical profiles](../evidence/cloud-numeric-collective-2026-12-05.json) The remaining
 installed release gates still require the owner's qualified

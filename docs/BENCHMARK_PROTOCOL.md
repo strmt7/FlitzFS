@@ -1797,6 +1797,28 @@ text corpora did not. Do not introduce a new feature until its
 complete compatibility and broader benefit are established.
 [Exact base-charge receipt](evidence/cloud-base-plane-shadow-2026-12-05.json)
 
+### Compare bounded ordinal lane candidates before changing discovery
+
+Use `flitzfs_numeric_lane_tests COHORT related|unrelated` on
+calibrated, sparse, quantized and mixed training, stride8/crossed
+held-out related/unrelated, and degenerate/reordered unrelated only.
+Use `flitzfs_numeric_lane_tests --named COHORT CORPUS.flstree`
+for the four frozen public publisher revision fixtures. Save logs
+as `COHORT-RELATION.log` or `COHORT-named.log`, then run
+`python3 tools/dev/evaluate_numeric_lane.py LOG_DIRECTORY`.
+
+Compute the 24 fixed ordinal-band keys (six lanes, four bands), with
+balance/diversity/near-boundary screening. Freeze same-lane two-band
+composites on training; no retuning in holdout. Compare existing
+modular/shifted/positional keys, explicitly not all current discovery
+families. Independently decode current modular delta frames, and
+charge strong ordinary/cold wrapped independent records against
+current base plus representative and member records using the exact
+mirrored packed-size estimator at both units. Exclude exact duplicate
+pairs from nomination recall. Do not add overlapping pair savings
+or confuse this shadow with automatically selected whole images.
+[Exact lane receipt](evidence/cloud-numeric-lane-shadow-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

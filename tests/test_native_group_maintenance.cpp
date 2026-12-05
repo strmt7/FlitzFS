@@ -13,6 +13,7 @@
 #include "anchor_search_fixture.hpp"
 #include "native_fs_fixture.hpp"
 #include "native_corpus_fixture.hpp"
+#include "native_numeric_fixture.hpp"
 #include <bit>
 #include <charconv>
 #include <chrono>
@@ -1421,48 +1422,16 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
 // transforms are integer/byte operations so each host gets the same bytes.
 void profile_numeric_collective(std::string_view cohort,std::uint32_t unit,bool related,bool base_shadow=false) {
   require(store_zstd_available() && (unit==4096 || unit==65536),"numeric profile needs pinned codecs and supported geometry");
-  const std::array<std::string_view,4> names{"calibrated","sparse","quantized","mixed"};
-  const auto where=std::ranges::find(names,cohort);
-  require(where!=names.end(),"unknown numerical cohort");
-  const auto kind=static_cast<unsigned>(where-names.begin());
+  const auto inputs=numeric_collective_inputs(cohort,related);
   constexpr unsigned count=8,blocks=2;
-  std::array<Bytes,count> inputs;
-  for(unsigned i=0;i<count;++i)for(unsigned block=0;block<blocks;++block) {
-    const auto family=kind==3?i/4:0;
-    const auto member=kind==3?i%4:i;
-    const auto seed=91261+kind*65537+family*7777+block*571;
-    auto base=data(kNativeExtentBytes,seed+(!related?10007*(i+1):0));
-    if(kind==2) {
-      // Interleaved channels with stable high bytes and changing low words.
-      for(std::size_t at=0;at<base.size();at+=4) {
-        base[at+2]=static_cast<std::byte>((at/256+block+(!related?i*19:0))&127U);
-        base[at+3]=static_cast<std::byte>(0x3eU+(at/4096)%3);
-      }
-    }
-    auto bytes=base;
-    if(related && member) {
-      if(kind==0 || (kind==3 && family==0))bytes=calibrated_extent(base,member);
-      else if(kind==1 || (kind==3 && family==1)) {
-        for(std::size_t at=4*member;at<bytes.size();at+=256)
-          bytes[at]^=static_cast<std::byte>(1U<<(member%8));
-      }else {
-        for(std::size_t at=0;at<bytes.size();at+=4)
-          add_little_endian(std::span(bytes).subspan(at,2),member*7+(at/4+member)%3);
-      }
-    }
-    // Preserve a full nonzero extent without changing the cohort's relation.
-    bytes.back()|=std::byte{0x80};
-    inputs[i].insert(inputs[i].end(),bytes.begin(),bytes.end());
-  }
-  for(unsigned i=0;i<count;++i)for(unsigned j=0;j<i;++j)
-    require(inputs[i]!=inputs[j],"numeric fixture contains exact duplicate files");
+  const bool mixed=cohort=="mixed";
   std::cout<<"numeric_collective cohort="<<cohort<<" unit="<<unit<<" related="<<related
       <<" files="<<count<<" extents_per_file="<<blocks<<" seed_version=1 cold_planes=1\n";
   // Fixed first representative per family, before automatic discovery.
   // Each successful alternative is independently decoded; this is a frame
   // diagnostic, not a physical-size estimate or a proposed product policy.
   for(unsigned i=1;i<count;++i) {
-    const auto representative=kind==3?4*(i/4):0U;
+    const auto representative=mixed?4*(i/4):0U;
     if(i==representative)continue;
     for(unsigned block=0;block<blocks;++block) {
       const auto member=std::span(inputs[i]).subspan(block*kNativeExtentBytes,kNativeExtentBytes);
