@@ -172,6 +172,29 @@ class Evidence(unittest.TestCase):
                     read_reaper_pressure(root, COMMIT, require_arrival=True)
                 path.write_bytes(original)
 
+            arrival_client.write_bytes(arrival_client.read_bytes() + struct.pack("<2Q", 0, 4096))
+            with self.assertRaisesRegex(ValueError, "arrival receipts missing"):
+                read_reaper_pressure(root, COMMIT, require_repeat=True)
+            repeat_owner = fixture / "reaper-pressure-repeat-owner.bin"
+            repeat_client = fixture / "reaper-pressure-repeat-client.bin"
+            repeat_owner.write_bytes(struct.pack("<40s10Q", COMMIT.encode(), 51, 43, 10**7, 1280, 1330,
+                                                  1340, 1350, 3, 0, 3))
+            repeat_client.write_bytes(struct.pack("<40s7Q", COMMIT.encode(), 51, 43, 10**7, 1320, 1400, 4096, 4096))
+            result = read_reaper_pressure(root, COMMIT, require_repeat=True)
+            self.assertEqual(result["schema"], 3)
+            self.assertEqual((result["foreground"]["offset"], result["repeat_foreground"]["offset"]), (0, 4096))
+            for path, field, value, reason in (
+                (repeat_owner, 3, 1210, "repeated foreground interval"),
+                (repeat_client, 5, 0, "repeated foreground range"),
+                (repeat_client, 6, 3072, "repeated foreground range"),
+            ):
+                original = path.read_bytes()
+                at = 40 + 8 * field
+                path.write_bytes(original[:at] + struct.pack("<Q", value) + original[at+8:])
+                with self.subTest(path=path.name, field=field), self.assertRaisesRegex(ValueError, reason):
+                    read_reaper_pressure(root, COMMIT, require_repeat=True)
+                path.write_bytes(original)
+
     def test_retirement_pressure_binds_the_refused_and_acknowledged_retries(self):
         with TemporaryDirectory() as parent:
             root = Path(parent).resolve()

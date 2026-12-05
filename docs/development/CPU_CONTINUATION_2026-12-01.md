@@ -766,6 +766,14 @@ execution and mounted client behavior in the Windows hardware run.
    ceiling. Keep the read-only observation and retirement writes in the receipt.
    [Mounted recovery](../evidence/cloud-mounted-reaper-probe-2026-12-04.json) ·
    [Foreground-arrival probe](../evidence/cloud-mounted-reaper-arrival-2026-12-04.json)
+   The repeated-provider probe opens two independent uncached read handles
+   before the volume reaches its ceiling. It schedules a 4 KiB read on each
+   successive refusal, validates the two yielded lower bounds and checks a
+   fresh complete quote after each read. Its local receipt tests preserve
+   older single-arrival captures and require both new process records with
+   ordered intervals and distinct ranges. Confirm the exact disposable
+   Windows execution before using the repeat to evaluate scheduling.
+   [Repeated probe and local checks](../evidence/cloud-mounted-reaper-repeated-arrival-2026-12-05.json)
    Two initial scheduled mixed runs each aborted a read. The revised probe
    and its hosted repetition each completed all nine arms. Both runs retained
    their archived read and write records. Keep any later failed client I/O and

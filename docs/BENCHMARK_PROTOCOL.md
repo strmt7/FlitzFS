@@ -2247,15 +2247,19 @@ guest and support a later latency comparison with matched arrival schedules.
 
 For repeated arrivals, keep two foreground read handles open before pricing
 and issue distinct aligned uncached reads on them. Record each read's byte
-range, exact comparison and timing. Release one request in the provider
-sample and another at a known backing-read phase of the backlog walk.
-Use the same capped seed without the timed release to check how many reads
-and samples each arrival adds or prevents. Reconcile each accepted prefix
-against the complete retry at the same checkpoint. Record whether an
-arrival preceded root verification or followed inspected inodes. Count
-writes and fences separately for the quotes and for retirement. Keep the
-held-snapshot bytes, independent recovery and fresh writable reopen in
-all arms.
+range, exact comparison and timing. The same-ceiling probe releases the
+first two requests during the respective provider samples and requires the
+same full quote after each has drained. Its verifier requires both 4 KiB
+requests at offsets 0 and 4,096 and reconciles the clock intervals in order.
+[Repeated provider-sample probe](evidence/cloud-mounted-reaper-repeated-arrival-2026-12-05.json)
+
+For an arrival during the backlog walk, use a seed that requires an actual
+marker backing read. Compare an otherwise identical capped seed without the
+timed release. Reconcile each accepted prefix against the complete retry
+at the same checkpoint. Record whether an arrival preceded root verification
+or followed inspected inodes. Count writes and fences separately for the
+quotes and for retirement. Keep the held-snapshot bytes, independent
+recovery and fresh writable reopen in all arms.
 
 ### Measure backlog queries with packed inode pages
 

@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-05",
+  "base_commit": "a934f18b8980715b0ebf5718f6c5a75c6d6d5e53",
+  "base_tree": "f4a3fbf6d802860d330f793067a97e153ad29baa",
+  "candidate_source_blobs": {
+    "tests/winfsp_write_probe.cpp": "a2693fe9e5935fdb72d674f7dc2bdc6e810b0e8e",
+    "tools/ci/test_windows_write_probe.py": "184c5e1b1a1796e9657b56845f3b0ee91ba7e592",
+    "tools/ci/verify_windows_write_probe.py": "c6d5b5829f19b9ea5f6cca1ac31c511367421ab8"
+  },
+  "baseline_hosted_receipt": "docs/evidence/cloud-cpu-integration-2026-12-05.json",
+  "expected_mounted_trace": {
+    "handles_open_before_pressure": 2,
+    "uncached_read_ranges": [
+      {
+        "offset": 0,
+        "bytes": 4096
+      },
+      {
+        "offset": 4096,
+        "bytes": 4096
+      }
+    ],
+    "provider_refusals": 2,
+    "queued_inodes": 3,
+    "yielded_quote_inspected_inodes": 0,
+    "yielded_quote_batch_lower_bound": 3,
+    "full_quote_batches": 7,
+    "retirement_fences": 2
+  },
+  "method": [
+    "Hold the same pressure ceiling for two refused appends. Release one pre-opened foreground reader from within each provider-space sample and independently verify the read interval and returned bytes.",
+    "The owner checks the same minimum retirement price after both yielded quotes and both complete quotes. It verifies the retained snapshot during the pinned control and records independent recovery and writable reopen at the original file extent.",
+    "Reconcile both source and client receipt pairs, insist on ordered non-overlapping observations and match the expected two disjoint request ranges. The receipt reader also accepts source-bound older captures with one arrival."
+  ],
+  "validation": {
+    "linux_receipt_tests": 14,
+    "windows_amd64_sdk_frontend": "passed, LLVM-MinGW 20261202, pinned WinFsp headers and the exact writable probe observation definition",
+    "log_sha256": {
+      "portable-retirement-validators.log": "787fbe85d844a14f082ac6a8c3e5531c212e3ec130806c9dfa6b6b9d42b438d7",
+      "windows-frontend-final.log": "2dc07dd02df565240f3d7c876d2e556b76a09c8d02f32e5b2582c17dde8fd527"
+    }
+  },
+  "hosted_runtime_status": "Pending exact-source disposable Windows mount execution."
+}

@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 170,581 lines with no pending
+coverage. The current inventory has 504 files and 170,667 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1746,6 +1746,9 @@ for the full product criteria.
 | [Retirement quote yield point](../../src/native_indexed_volume.cpp) | `7e6e0902eef2cab30a03327a61f12c652e01e96e` | 1–3,797 | Validate the marker before checking for a waiting foreground request. Yield with the already inspected prefix before reading the next inode. |
 | [Retirement quote callback contract](../../include/flitzfs/native_session.hpp) | `bf8ab5a22f8704eb63e5bc95b64d84f81745a1ac` | 1–984 | Specify when the serialized owner invokes the prompt, nonreentrant yield check and what the returned bound covers. |
 | [Retirement quote phase controls](../../tests/test_native_volume_file.cpp) | `810dca4588eb236ed585080629434161ca58e8bf` | 1–7,174 | Check deferral before verification, after the first marker and after the first inode at both failure units. Preserve full quotes, independent recovery and retained data. |
+| [Repeated mounted backlog arrivals](../../tests/winfsp_write_probe.cpp) | `a2693fe9e5935fdb72d674f7dc2bdc6e810b0e8e` | 1–3,899 | Bind two pre-opened Win32 read handles and two provider-sample yield points to exact replay, retirement fences and independent writable reopen. |
+| [Mounted repeated arrival receipt reader](../../tools/ci/verify_windows_write_probe.py) | `c6d5b5829f19b9ea5f6cca1ac31c511367421ab8` | 1–678 | Check source and client identities, both intervals, the ordered read ranges and recovery. Preserve single-arrival archive decoding. |
+| [Mounted repeated arrival receipt controls](../../tools/ci/test_windows_write_probe.py) | `184c5e1b1a1796e9657b56845f3b0ee91ba7e592` | 1–668 | Check backward decoding, missing repeat records, overlapping intervals and repeated or short ranges. |
 
 ### Verification after review
 

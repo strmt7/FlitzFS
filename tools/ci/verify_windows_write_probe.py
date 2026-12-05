@@ -222,6 +222,7 @@ REAPER_PRESSURE_OWNER = struct.Struct("<40s11Q")
 REAPER_PRESSURE_CLIENT = struct.Struct("<40s64s5Q")
 REAPER_PRESSURE_ARRIVAL_OWNER = struct.Struct("<40s10Q")
 REAPER_PRESSURE_ARRIVAL_CLIENT = struct.Struct("<40s5Q")
+REAPER_PRESSURE_UNCACHED_CLIENT = struct.Struct("<40s7Q")
 RETIREMENT_MIXED_EPOCHS = 3
 RETIREMENT_MIXED_READ_SPLIT = RETIREMENT_LOAD_READS // 2
 
@@ -541,7 +542,7 @@ def read_retirement_pressure(root: Path, commit: str, *, require_cleanup: bool =
     return {"schema": 2 if with_cleanup else 1, "commit": commit, "profile": "dense-retirement-pressure",
             "complete": True, "arms": arms}
 
-def read_reaper_pressure(root: Path, commit: str, *, require_arrival: bool = False) -> dict:
+def read_reaper_pressure(root: Path, commit: str, *, require_arrival: bool = False, require_repeat: bool = False) -> dict:
     require(SHA.fullmatch(commit) is not None, "invalid mounted reaper source")
     fixtures = list(root.glob("flitzfs-reaper-pressure-*"))
     require(len(fixtures) == 1, "exactly one mounted reaper fixture required")
@@ -571,23 +572,44 @@ def read_reaper_pressure(root: Path, commit: str, *, require_arrival: bool = Fal
               "recovered_sequence": recovered, "payload_digest": digest}
     arrival_owner = fixture / "reaper-pressure-arrival-owner.bin"
     arrival_client = fixture / "reaper-pressure-arrival-client.bin"
-    if require_arrival or arrival_owner.exists() or arrival_client.exists():
-        require(arrival_owner.exists() and arrival_client.exists(), "mounted reaper arrival receipts missing")
+    repeat_owner = fixture / "reaper-pressure-repeat-owner.bin"
+    repeat_client = fixture / "reaper-pressure-repeat-client.bin"
+    repeated = require_repeat or repeat_owner.exists() or repeat_client.exists()
+
+    def read_arrival(owner_path: Path, client_path: Path) -> dict:
+        require(owner_path.exists() and client_path.exists(), "mounted reaper arrival receipts missing")
         (sha, owner, client_id, frequency, released, waiting, sample_end, quote_return,
-         waiting_inodes, inspected, minimum) = retirement_record(arrival_owner, REAPER_PRESSURE_ARRIVAL_OWNER)
+         waiting_inodes, inspected, minimum) = retirement_record(owner_path, REAPER_PRESSURE_ARRIVAL_OWNER)
+        layout = REAPER_PRESSURE_UNCACHED_CLIENT if repeated else REAPER_PRESSURE_ARRIVAL_CLIENT
         (client_sha, client_owner, observed_client, client_frequency, begin,
-         end) = retirement_record(arrival_client, REAPER_PRESSURE_ARRIVAL_CLIENT)
+         end, *read_range) = retirement_record(client_path, layout)
         require((sha, owner, client_id) == (client_sha, client_owner, observed_client) == (owner_commit, source, client),
                 "mounted reaper arrival actor mismatch")
         require(frequency == client_frequency and 1000 <= frequency <= 10**9 and
                 0 < released <= begin <= waiting <= sample_end <= end and sample_end <= quote_return and end > begin,
                 "mounted reaper foreground interval mismatch")
         require((waiting_inodes, inspected, minimum) == (queued, 0, queued), "mounted reaper quote did not yield its queue")
+        foreground = {"frequency": frequency, "released": released, "queued": waiting,
+                      "sample_end": sample_end, "quote_return": quote_return,
+                      "client_begin": begin, "client_end": end, "inspected_inodes": inspected,
+                      "remaining_batches_lower_bound": minimum}
+        if read_range:
+            foreground["offset"], foreground["read_bytes"] = read_range
+        return foreground
+
+    if require_arrival or repeated or arrival_owner.exists() or arrival_client.exists():
         result["schema"] = 2
-        result["foreground"] = {"frequency": frequency, "released": released, "queued": waiting,
-                                "sample_end": sample_end, "quote_return": quote_return,
-                                "client_begin": begin, "client_end": end, "inspected_inodes": inspected,
-                                "remaining_batches_lower_bound": minimum}
+        first = read_arrival(arrival_owner, arrival_client)
+        result["foreground"] = first
+        if repeated:
+            second = read_arrival(repeat_owner, repeat_client)
+            require(first["frequency"] == second["frequency"] and
+                    max(first["client_end"], first["quote_return"]) <= second["released"],
+                    "mounted reaper repeated foreground interval mismatch")
+            require((first["offset"], first["read_bytes"], second["offset"], second["read_bytes"]) == (0, 4096, 4096, 4096),
+                    "mounted reaper repeated foreground range mismatch")
+            result["schema"] = 3
+            result["repeat_foreground"] = second
     return result
 
 def main() -> None:
@@ -599,7 +621,7 @@ def main() -> None:
     require(os.name == "nt", "native Windows support required")
     root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
     if args.profile == "dense-reaper-pressure":
-        result = read_reaper_pressure(root, os.environ["GITHUB_SHA"], require_arrival=True)
+        result = read_reaper_pressure(root, os.environ["GITHUB_SHA"], require_repeat=True)
         print("Windows dense reaper pressure reconciliation: " + json.dumps(result, sort_keys=True))
         return
     if args.profile == "dense-retirement-pressure":
