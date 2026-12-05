@@ -1347,9 +1347,17 @@ Before enabling automatic retirement, implement these steps.
     outer storage admission applies it on fresh invalid
     observation or memory refusal, not replay. The core
     active-group/partial-census tests and identical portable
-    reaper preflights pass; the new actual SDK callback
-    pressure fixture awaits exact hosted execution.
+    reaper preflights pass. The exact initial hosted Windows
+    callback run failed one of 273 entries at the pressure
+    append. Both direct reopen calls omitted FILE_OPEN and
+    selected the staged supersede path; the uncompleted stage
+    correctly refused adoption. Correct both SDK fixture flags.
+    Portable adapter-state preflights now explicitly reproduce
+    that refusal and prove normal prepared append/deletion,
+    reaping, shed and exact data. Exact corrected Windows
+    execution remains pending; this is not installed qualification.
     [Outer owner shed evidence](../evidence/cloud-optional-owner-shed-2026-12-05.json)
+    · [SDK reopen correction](../evidence/cloud-owner-pressure-open-correction-2026-12-05.json)
     The exact matched selected-image traces now compare direct
     snapshot, bounded batch and the existing retained writer
     cache over whole-file, hot, same-block and interleaved

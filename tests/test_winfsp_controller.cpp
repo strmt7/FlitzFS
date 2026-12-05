@@ -538,12 +538,17 @@ void callback_retirement_file(Provider& provider,unsigned n) {
   auto name=L"\\f"+std::to_wstring(n);
   auto* fs=&provider.fs;const auto* table=fs->Interface;
   PVOID context=nullptr;FSP_FSCTL_FILE_INFO info{};
-  require(table->Open(fs,name.data(),FILE_NON_DIRECTORY_FILE,FILE_READ_DATA|FILE_WRITE_DATA,&context,&info)==STATUS_SUCCESS &&
+  // Direct SDK interface calls include the create disposition in the high
+  // byte of CreateOptions. FILE_OPEN (1), not FILE_SUPERSEDE (0).
+  constexpr auto open_existing=FILE_NON_DIRECTORY_FILE|(1U<<24);
+  require(table->Open(fs,name.data(),open_existing,FILE_READ_DATA|FILE_WRITE_DATA,&context,&info)==STATUS_SUCCESS &&
       context,"retirement pressure append open");
   Bytes last(kNativeExtentBytes);last.front()=std::byte{0x6b};
   ULONG count=0;
-  require(table->Write(fs,context,last.data(),initial.size(),static_cast<ULONG>(last.size()),FALSE,FALSE,&count,&info)==STATUS_SUCCESS &&
-      count==last.size(),"retirement pressure append");
+  const auto status=table->Write(fs,context,last.data(),initial.size(),static_cast<ULONG>(last.size()),FALSE,FALSE,&count,&info);
+  if(status!=STATUS_SUCCESS || count!=last.size())
+    std::cout<<"retirement_pressure_append status="<<static_cast<std::uint32_t>(status)<<" transferred="<<count<<'\n';
+  require(status==STATUS_SUCCESS && count==last.size(),"retirement pressure append");
   Bytes out(last.size());
   require(table->Read(fs,context,out.data(),initial.size(),static_cast<ULONG>(out.size()),&count)==STATUS_SUCCESS &&
       count==out.size() && out==last,"retirement pressure append readback");
@@ -553,9 +558,12 @@ void callback_delete_file(Provider& provider,unsigned n) {
   auto name=L"\\f"+std::to_wstring(n);
   auto* fs=&provider.fs;const auto* table=fs->Interface;
   PVOID context=nullptr;FSP_FSCTL_FILE_INFO info{};
-  require(table->Open(fs,name.data(),FILE_NON_DIRECTORY_FILE,DELETE,&context,&info)==STATUS_SUCCESS && context,
+  constexpr auto open_existing=FILE_NON_DIRECTORY_FILE|(1U<<24);
+  require(table->Open(fs,name.data(),open_existing,DELETE,&context,&info)==STATUS_SUCCESS && context,
       "optional hint pressure could not open deletion fixture");
-  require(table->SetDelete(fs,context,name.data(),TRUE)==STATUS_SUCCESS,"optional hint pressure delete intent");
+  const auto status=table->SetDelete(fs,context,name.data(),TRUE);
+  if(status!=STATUS_SUCCESS)std::cout<<"retirement_pressure_delete status="<<static_cast<std::uint32_t>(status)<<'\n';
+  require(status==STATUS_SUCCESS,"optional hint pressure delete intent");
   table->Cleanup(fs,context,name.data(),FspCleanupDelete);table->Close(fs,context);
 }
 // Adds one sampled stall to the selected idle or demand read.

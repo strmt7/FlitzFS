@@ -1922,6 +1922,8 @@ for the full product criteria.
 | [Matched batch cache replay evaluator](../../tools/dev/evaluate_batch_base_reuse.py) | `a9176bd7d7a4eaa4a6fd2f1b81669ec4bc5af9f5` | 1–69 | Exact selected image/profile and all non-batch/independent/negative controls; no provider range regressions; aggregate actual range bytes and calls. |
 | [Batch cache evaluator controls](../../tools/dev/test_evaluate_batch_base_reuse.py) | `c96728184c2744797b78782852c69cdfc02d76a0` | 1–47 | Positive related-batch reduction, control drift, unmatched admission and regression refusal. |
 
+| [Corrected direct SDK pressure reopen](../../tests/test_winfsp_controller.cpp) | `a64fec4dd8401d18d594b1ed0ea899918f29fd8b` | 1–6,879 | Encode ordinary FILE_OPEN disposition for the two direct callback contexts, not the staged supersede path; preserve exact outer retirement pressure and add failure diagnostics. Portable adapter-state preflight passes; exact hosted pending. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

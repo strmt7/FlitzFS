@@ -794,8 +794,15 @@ ordinary group and re-admit a partial demand-funded census after
 shed with exact bytes. The new driver-free SDK fixture creates
 and deletes 65 nonzero extents after retaining hints, forcing
 the storage reaper ahead of the group path; its portable
-preflights pass, exact hosted execution remains pending.
+preflights pass. The initial exact hosted Windows run refused
+one of 273 test entries at the SDK append: the direct callback
+Open did not encode FILE_OPEN, selected a staged supersede and
+correctly refused ordinary adoption. Correct both direct reopen
+flags and retain status diagnostics. Portable prepared-open
+controls reproduce the supersede refusal and exact append and
+delete/reaper path. Exact corrected Windows execution is pending.
 [Outer optional owner evidence](../evidence/cloud-optional-owner-shed-2026-12-05.json)
+· [SDK reopen correction](../evidence/cloud-owner-pressure-open-correction-2026-12-05.json)
 Then run matched
 CPU range-read traces on the actual new numerical groups (whole
 file, hot repeated ranges, cross-member reuse and interleaved

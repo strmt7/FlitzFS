@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Correct direct SDK test Open disposition; no product change, format, default, GPU or release change.",
+  "source_commit": "a7a994a78a6b58568c0e06bdcf12d7d01c5cc0b2",
+  "source_tree": "4184c4c9fa5bdaf43bc95bde0e1d9940773a1218",
+  "changed_source_blobs": {
+    "tests/test_winfsp_controller.cpp": "a64fec4dd8401d18d594b1ed0ea899918f29fd8b"
+  },
+  "hosted_failed": {
+    "commit": "910fb6426e930f2a863c85652ae4b16f3a164531",
+    "run": 47531009606,
+    "job": 145707960473,
+    "test": "bounded_winfsp_indexed_memory_hint_pressure",
+    "test_entries": 273,
+    "failed": 1,
+    "failure": "after 220 checks: retirement pressure append",
+    "job_log_sha256": "e394f3a2ec694824748fc4badbcde66d4db7a6e79e61e21788882c9171eaba64",
+    "seed_catalog": 163840,
+    "peak_commit_bytes": 27385856
+  },
+  "diagnosis": "Direct table->Open used only FILE_NON_DIRECTORY_FILE, so CreateOptions high byte was 0 (FILE_SUPERSEDE). WinFspNativeWritable::Impl::open selects staged overwrite for disposition 0; first Write adoption calls NativeFileSession::adopt_prepared, which correctly refuses a prepared, not overwritten context. Both append and deletion direct-open sites required FILE_OPEN (1<<24), matching existing ordinary-open callbacks.",
+  "correction": "Set ordinary open disposition for append and delete handles, retain original initial 64-extent write/close plus append/readback and subsequent SetDelete/Cleanup/Close; include status and transfer diagnostics for future failures.",
+  "portable_preflight": {
+    "census": {
+      "source_sha256": "816165231774b2afa5e70cf95c18f4667ad9b3e58ba87359e952b5958f57e79d",
+      "log_sha256": "aba08a061963f2932cc9baefa1be55e333868a949d598e6a1c0a2f83d1a5331d",
+      "actual_receipt": [
+        "seed groups=0 checkpoints=1 catalog=163840",
+        "pressure_reopen supersede_adoption_refused=1 ordinary_append_exact=1 deletion_prepared=1",
+        "census=1 query=121 positive=117 empty=4 nominations=0 steps=2 misses=326 groups=1 savings=122880"
+      ]
+    },
+    "ordinal": {
+      "source_sha256": "40a665564887cb30a6a11c9121a7235e17146f819dad962e463c42998c45ec72",
+      "log_sha256": "1ba64592e2b4cda636c86e604f36dee47b7a51304b7cb5d38dc125bc70f60cce",
+      "actual_receipt": [
+        "pressure_reopen supersede_adoption_refused=1 ordinary_append_exact=1 deletion_prepared=1",
+        "ordinal_before=1 groups=2 members=15 exact=1"
+      ]
+    }
+  },
+  "windows_cross_syntax_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "prior_ordinal_hosted": {
+    "commit": "cfdd9d2b6bbd45b8eee374e6dab008b2d544ff9d",
+    "run": 47529443415,
+    "safe_workflow_jobs": 13,
+    "passed": 13
+  },
+  "qualification": "Exact corrected driver-free Windows hosted execution pending. Portable preflight proves adapter transition, append, deletion, reaping, optional shed and exact data, not actual WinFsp callback or installed hardware qualification."
+}

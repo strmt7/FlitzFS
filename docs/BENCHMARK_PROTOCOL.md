@@ -1899,6 +1899,11 @@ Run the driver-free Windows SDK
 `bounded_winfsp_indexed_memory_hint_pressure` separately from
 the existing matched census callback regression. Create a
 65-extent retirement backlog after retaining optional hints.
+For direct SDK interface calls encode the ordinary FILE_OPEN
+disposition in CreateOptions (high byte 1) on both the append
+and deletion reopen. The initial hosted fixture omitted it
+and correctly failed adoption of an uncompleted supersede;
+retain that failed receipt separately from the corrected run.
 The actual storage owner must refuse foreground work without
 dropping hints, refuse a replayed low observation without
 mutation, then shed hints on a fresh low/invalid observation.
@@ -1907,6 +1912,7 @@ persistent catalog and group counters. Restore admitted
 resources, settle ordinary work, and independently verify
 all remaining callback files after owner retirement.
 [Exact owner boundary receipt](evidence/cloud-optional-owner-shed-2026-12-05.json)
+· [SDK fixture correction](evidence/cloud-owner-pressure-open-correction-2026-12-05.json)
 
 ### Price selector and advice together
 
