@@ -1795,6 +1795,10 @@ for the full product criteria.
 | [Deferred advice fault matrix](../../tests/test_native_volume_file.cpp) | `2740481a1b5a8110ddfdcaa2e52b2b9e460de034` | 1–7,562 | Compare exact complete EOF, new and restarted funding, one-byte-short refusal, full provider, every interruption and fresh writer readback at both failure units. |
 | [Deferred advice callback owner](../../tests/test_winfsp_controller.cpp) | `8441ada53773172bd0dfdebaaad88be22dae72bd` | 1–6,509 | Exercise new and restarted synthetic SDK owners, four resource refusals, one exact settlement and independent recovery, using a separate test mode. |
 
+| [Matched advisory owner cadence](../../tests/profile_dense_rewrite.cpp) | `7496688ef4a16c2fccaecbf310c8f6b13fb83418` | 1–1,042 | Fill the same named corpus in fixed acknowledged input windows, retain the CPU group controller within each owner, separate offers and bounded scrub opportunities, and independently audit every selected namespace and mapped extent. |
+| [Advice cadence reconciliation](../../tools/dev/evaluate_advice_cadence.py) | `b1ab8e88d9d8b532cf5931ff53c517d9826360f3` | 1–154 | Verify fixed arm coverage, matched input and owner counts, exact restart flooring and funding transitions, no repeated/unfunded I/O, separate sampled allocation and provider totals. |
+| [Advice cadence scoring controls](../../tools/dev/test_evaluate_advice_cadence.py) | `1ecfc43e39f0f7e228be26a994b22011664f8205` | 1–62 | Reject repeated fields/windows, historical input reuse, spurious writes or reads, incorrect mapping and unreconciled provider counters. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

@@ -1129,9 +1129,15 @@ Before enabling automatic retirement, implement these steps.
     materialize it only after checked 262,144-byte input funding; a fresh
     owner of an unmapped range sets its floor to current committed input,
     not zero. A partially mapped range follows the existing recovery path.
-    Default creation and default reopening remain unchanged. Next compare
-    matched lifetime and settlement costs with the integrated policy before
-    proposing any default, particularly after repeated short sessions.
+    Default creation and default reopening remain unchanged. The integrated
+    48-arm named-corpus replay now shows 128 KiB savings at every short-owner
+    sample (54 matched samples) and all eight end sizes, with equal matched
+    group/scrub counts. Continuous and two-window owners map advice in the
+    second window, tie at final EOF and use additional reads/writes/fences.
+    None of these low-input arms published a durable advice checkpoint.
+    Next extend the same crossed policy/owner matrix to a high-credit edit
+    history that actually publishes and restores group/scrub progress.
+    [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
     · [Deferred advice evidence](../evidence/cloud-deferred-packed-advice-2026-12-03.json)
     · [Combined comparison](../evidence/cloud-packed-control-interactions-2026-12-03.json)

@@ -433,6 +433,18 @@ additional foreground or maintenance service. Do not move the eager
 default without that evidence.
 [Integrated deferred policy](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
 
+The integrated 48-arm replay isolates owner cadence with identical 128 KiB
+arrival windows in four named corpora and two geometries. Reopen after
+every window retains the 128 KiB reduction at all 54 matched samples and
+reduces provider traffic; reopen every two windows or remain continuous
+and the second window funds the journal, after which matched EOFs tie.
+Both delayed paid arms have extra lifetime provider writes and fences.
+The small input histories did not fund any durable group/scrub progress;
+they cannot price advice's eventual reuse value. Extend this experiment
+with a fixed higher-credit edit trace and verified checkpoint restores
+before introducing an adaptive materialization policy.
+[Owner cadence proof](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
+
 The mixed Go release replay adds a 4 KiB retention gradient. With the
 same memory seal, grouped images save 128 KiB when the earlier revision
 stays, 64 KiB when six earlier files retire and zero when all earlier

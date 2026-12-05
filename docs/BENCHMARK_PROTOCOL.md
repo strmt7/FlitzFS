@@ -1045,6 +1045,47 @@ provider reads, writes, fences, EOF, allocation and time to advice
 availability. Keep the default until matched evidence supports a change.
 [Integrated policy evidence](evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
 
+### Compare deferred advice across owner lifetimes
+
+Use the same prepared CMake, SQLite, Go and PostgreSQL named fixtures as
+the [cohort comparison](evidence/cloud-seal-cohort-geometry-2026-12-04.json).
+Build `flitzfs_dense_rewrite_profile` with the pinned CPU codecs. Give
+both policies the same complete initial namespace and fill the files in
+fixture order, 131,072 acknowledged input bytes per quiet window.
+
+```text
+flitzfs_dense_rewrite_profile --advice-cadence FIXTURE.flstree UNIT MODE CADENCE
+```
+
+Run all combinations of failure unit 4096 or 65536, mode `eager` or
+`deferred`, and cadence 0 (continuous owner), 1 (fresh owner every
+window), or 2 (fresh owner every two windows). Name the 48 logs
+`COHORT-UNIT-CADENCE-MODE.log` where cohort is `cmake`, `sqlite`, `go`
+or `postgresql`. Run
+`python3 tools/dev/evaluate_advice_cadence.py LOG_DIRECTORY`. The
+evaluator checks exact restart funding, mapping and provider totals.
+The matrix settles release-backing work, permits up to 4,000 group
+opportunities and offers up to eight scrub turns per window. It audits
+all acknowledged bytes and names independently at every window.
+
+| Owner lifetime | Deferred vs eager sum of sampled EOFs (byte-windows) | Deferred vs eager final EOF total | Owner read delta | Owner write delta | Fence delta |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Continuous | −1,048,576 | 0 | +3,947,360 | +535,168 | +44 |
+| One window | −7,077,888 | −1,048,576 | −21,051,401 | −2,096,864 | −78 |
+| Two windows | −1,048,576 | 0 | +4,215,120 | +535,776 | +48 |
+
+The 48 arms verified 324 independent selections. For each matched
+short-owner sample (54 samples), and all eight corresponding end sizes,
+deferred saves exactly 128 KiB. Continuous and two-window owners map
+advice on the second window and tie at final EOF, with extra I/O. Within
+each paired owner lifetime the group and scrub results match. Neither
+arm published/restored a durable group or scrub checkpoint, so this
+does not quantify advice's benefit under a high-credit workload. Keep
+eager as default; extend the matrix with acknowledged edits and a
+fixed scrub opportunity schedule sufficient to produce persisted
+checkpoints before considering a value-based policy.
+[Integrated cadence results](evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

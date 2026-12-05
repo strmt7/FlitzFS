@@ -195,6 +195,7 @@
     "job": 145622170413,
     "conclusion": "success",
     "all_native_tests_passed": 262,
+    "full_hosted_core_jobs_passed": 13,
     "ownership_assertions_passed": 222,
     "artifact": 15926505127,
     "archive_sha256": "0530f19eb15586a3282758f3be30fb252898bf11cbdcc999b5927ca8d30a455d",
