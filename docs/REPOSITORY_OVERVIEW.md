@@ -829,8 +829,10 @@ The ongoing cloud CPU work has measured collective storage on identical
 file sets rather than assuming pair similarity implies a better filesystem.
 Bounded batch read reuse reduces actual provider traffic; explicit
 cross-window ordinal representatives recover separated numerical families;
-and the new coarse automatic delayed-publication option reduces selected
-allocation and maintenance reads without changing fine/raw eager results.
+and the explicit delayed-publication option qualifies actual 4/64 KiB
+automatic-codec mirrors. It reduces measured maintenance traffic at
+fine geometry with the same selected size and improves coarse allocation;
+raw and intermediate geometry keep eager.
 A selected-image attribution now traces the rejected fine losses to
 same-base member representation costs, not discovery or extra bases.
 The compatible sparse per-member portfolio now prices actual outer

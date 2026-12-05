@@ -276,7 +276,7 @@ struct NativeGroupMaintenance::Impl {
   std::vector<OrdinalObservation> ordinal_observations,ordinal_history;
   std::vector<Candidate> ordinal_order;
   std::size_t ordinal_index=0,ordinal_grant=0,ordinal_history_grant=0;
-  bool defer_ordinal_publication=false;
+  bool defer_ordinal_publication=false,ordinal_prior_match_seen=false;
 
   std::uint64_t coherence_after=0,coherence_binding=0;
   std::optional<std::uint64_t> census_failed_binding,census_demand_binding;
@@ -300,7 +300,11 @@ struct NativeGroupMaintenance::Impl {
   unsigned coherence_query=0;
   struct CoherenceAlternateProbe {Band key;std::uint64_t generation,after=0;};
   std::optional<CoherenceAlternateProbe> coherence_alternate;
-  std::set<Digest> attempted;std::deque<Digest> attempted_order;
+  // Zero means a normal immutable-content attempt. A nonzero value
+  // records the selected generation of one checked equal-allocation tie.
+  // The FIFO owns iterators, not duplicate 32-byte candidate keys.
+  using AttemptHistory=std::map<Digest,std::uint64_t>;
+  AttemptHistory attempted;std::deque<AttemptHistory::iterator> attempted_order;
   std::optional<NativeFilesystemWriter::SharedBaseWork> work;
   std::deque<StagedGroup> staged_groups;
   std::set<std::uint64_t> staged_objects;
@@ -312,6 +316,7 @@ struct NativeGroupMaintenance::Impl {
   bool work_sampled_retry=false;
   std::optional<Digest> work_sampled_key;
   Digest work_key{};std::size_t work_members=0;
+  bool work_price_retry=false;
   Digest prospective_key{};
   std::vector<std::uint64_t> work_ids;
   std::uint64_t last_observation=0,last_capture=0,tokens=1000000,debt=0,predicted=1000000;
@@ -353,12 +358,13 @@ struct NativeGroupMaintenance::Impl {
   void discard_ordinal_lanes() noexcept {
     discard_ordinal_window();
     std::vector<OrdinalObservation>{}.swap(ordinal_history);
-    ordinal_history_grant=0;
+    ordinal_history_grant=0;ordinal_prior_match_seen=false;
   }
   void set_ordinal_grant(std::size_t grant,std::size_t history=0) noexcept {
     if(!grant || ordinal_observations.capacity()>grant || ordinal_history.capacity()>history)
       discard_ordinal_lanes();
     ordinal_grant=grant;ordinal_history_grant=history;
+    if(!history)ordinal_prior_match_seen=false;
   }
   void discard_optional_hints() noexcept {
     discard_ordinal_lanes();discard_catalog_census();
@@ -370,8 +376,8 @@ struct NativeGroupMaintenance::Impl {
     sampling_metadata.reset();
     staged_extents=staged_search_members=staged_scan_extents=0;
     work_batched=batch_draining=false;
-    work_sampled_retry=false;work_sampled_key.reset();group_trial={};
-    features.clear();buckets.clear();attempted.clear();attempted_order.clear();candidate_order.clear();
+    work_sampled_retry=work_price_retry=false;work_sampled_key.reset();group_trial={};
+    features.clear();buckets.clear();attempted_order.clear();attempted.clear();candidate_order.clear();
     candidate_index=band_offset=0;completed_sequence=0;phase=Phase::idle;state.owned_payload_bytes=0;pending_history=0;work_ids.clear();
     floor_generation=0;
     relocated_samples.clear();
@@ -385,14 +391,22 @@ struct NativeGroupMaintenance::Impl {
     update_count=next_update=0;
     updates_need_sweep=false;
   }
+  void forget(const Digest& key) noexcept {
+    const auto found=attempted.find(key);
+    if(found==attempted.end())return;
+    std::erase(attempted_order,found);
+    attempted.erase(found);
+  }
   void remember(const Digest& key) {
-    const auto inserted=attempted.insert(key);
-    if(inserted.second)try{attempted_order.push_back(key);}catch(...){attempted.erase(inserted.first);throw;}
-    if(attempted_order.size()>8*kNativeMaxExtents){attempted.erase(attempted_order.front());attempted_order.pop_front();}
+    const auto inserted=attempted.try_emplace(key,0);
+    if(inserted.second)try{attempted_order.push_back(inserted.first);}catch(...){attempted.erase(inserted.first);throw;}
+    if(attempted_order.size()>8*kNativeMaxExtents) {
+      const auto oldest=attempted_order.front();attempted_order.pop_front();attempted.erase(oldest);
+    }
   }
   void forget_pending() noexcept {
-    if(pending_history){attempted.erase(work_key);std::erase(attempted_order,work_key);}
-    if(pending_history==2){attempted.erase(prospective_key);std::erase(attempted_order,prospective_key);}
+    if(pending_history)forget(work_key);
+    if(pending_history==2)forget(prospective_key);
     pending_history=0;
   }
   bool active_group() const noexcept{return work.has_value() || !staged_groups.empty();}
@@ -740,8 +754,11 @@ struct NativeGroupMaintenance::Impl {
     const bool delayed=defer_ordinal_publication && ordinal_history_grant;
     // The ordinary representative count is a conservative bound even when
     // some rows lack ordinal keys or the current window repeats a row.
-    const bool settle_prior=delayed && (extent_scan_exhausted ||
+    const bool settle_now=delayed && (extent_scan_exhausted ||
         representative_count()+features.size()>ordinal_history_grant);
+    // No prior-only posting scan is needed until a real two-object
+    // composite match has been observed on this funded scan.
+    const bool settle_prior=settle_now && ordinal_prior_match_seen;
     const auto observations=ordinal_observations.size()+ordinal_history.size();
     std::vector<PackingPosting> postings;
     postings.reserve(observations*detail::kNativeOrdinalCompositeCount);
@@ -797,6 +814,7 @@ struct NativeGroupMaintenance::Impl {
       }
       run_begin=last;
     }
+    if(delayed && !runs.empty())ordinal_prior_match_seen=true;
     std::ranges::sort(runs,[&](const auto& a,const auto& b) {
       if(a.bytes!=b.bytes)return a.bytes>b.bytes;
       const auto na=a.last-a.first,nb=b.last-b.first;
@@ -833,7 +851,7 @@ struct NativeGroupMaintenance::Impl {
       assigned.insert(assigned.end(),ids.begin(),ids.end());
       if(covered)continue;
       const bool cross_window=std::ranges::any_of(ids,[&](auto id){return !features.contains(id);});
-      if(delayed && !settle_prior && cross_window && std::ranges::none_of(ids,[&](auto id) {
+      if(delayed && !settle_now && cross_window && std::ranges::none_of(ids,[&](auto id) {
         return indexed_feature(id).token.exact_base;
       })) {
         // Keep the bound observations, not a staged group or decoded data.
@@ -1241,15 +1259,23 @@ struct NativeGroupMaintenance::Impl {
       for(unsigned i=0;i<8;++i)key[8+i]=static_cast<std::byte>(anchor>>(8*i));
       return detail::record_digest(key);
     };
+    const auto can_attempt=[&](const Digest& candidate_digest) {
+      const auto previous=attempted.find(candidate_digest);
+      if(previous==attempted.end())return true;
+      // Reconsider only a checked tie after a later layout generation, at
+      // final settlement. Never re-run a permanent content refusal.
+      return defer_ordinal_publication && ordinal_history_grant && band.first==ordinal_lane_band &&
+          extent_scan_exhausted && previous->second && previous->second!=writer.recompression_generation();
+    };
     const bool compare_references=masked_reference && expected.size()>2;
     bool allow_subset=!compare_references && !compare_packed_pair;
     std::size_t choice=0;
     work_sampled_key.reset();
-    work_sampled_retry=false;
+    work_sampled_retry=work_price_retry=false;
     for(;choice<references.size() && references[choice];++choice) {
       representative=references[choice];
       work_key=candidate_key(std::byte{2},representative);
-      if(attempted.contains(work_key))continue;
+      if(!can_attempt(work_key))continue;
       if(!choice && compare_references) {
         const auto refined=candidate_key(std::byte{3},representative);
         if(attempted.contains(refined))work_sampled_retry=true;
@@ -1270,12 +1296,18 @@ struct NativeGroupMaintenance::Impl {
     work_ids.clear();work_ids.reserve(expected.size());
     for(const auto& token:expected)work_ids.push_back(token.object);
     const auto base=indexed_feature(representative).token.extent;
+    work_price_retry=attempted.contains(work_key);
     remember(work_key);
     const bool batch=collect_batch && !compare_packed_pair;
     const auto mode=compare_packed_pair?NativeFilesystemWriter::SharedBaseMode::compare_packed_pair:
         NativeFilesystemWriter::SharedBaseMode::compare;
     work.emplace(writer.prepare_shared_base(base,selected,expected,
         batch || !staged_groups.empty(),allow_subset,mode));
+    if(work_price_retry) {
+      // Consume eligibility only after the checked preparation starts.
+      attempted.find(work_key)->second=0;
+      ++state.ordinal_lane_price_retries;
+    }
     work_members=expected.size();work_batched=batch;
     group_trial={0,discovery_family(band.first)};
     if(automatic_compression)for(const auto& token:expected)
@@ -1394,7 +1426,7 @@ struct NativeGroupMaintenance::Impl {
     work_members=selected.size();
     group_trial={};
     work_batched=false;
-    work_sampled_retry=false;
+    work_sampled_retry=work_price_retry=false;
     work_sampled_key.reset();
     ++state.attempted_groups;
     phase=Phase::preparing;
@@ -1750,7 +1782,7 @@ struct NativeGroupMaintenance::Impl {
         work.emplace(std::move(next.work));
         for(const auto id:next.ids)staged_objects.erase(id);
         work_ids=std::move(next.ids);
-        work_sampled_key=std::move(next.sampled_key);work_sampled_retry=false;
+        work_sampled_key=std::move(next.sampled_key);work_sampled_retry=work_price_retry=false;
         work_members=next.member_count;work_batched=true;
         group_trial=next.trial;
         staged_extents-=next.member_count;staged_search_members-=next.search_members;
@@ -1793,6 +1825,8 @@ struct NativeGroupMaintenance::Impl {
         if(before.packed_pair_comparison && result.before_compacted_lower_bound)++state.packed_pair_comparisons;
         const bool reselected=before.reference_changed;
         learn_candidate_yield(result);
+        const bool price_tie_eligible=defer_ordinal_publication && ordinal_history_grant &&
+            group_trial.family==discovery_family(ordinal_lane_band);
         group_trial={};
         if(result.applied) {
           account_group(result,previous_end);
@@ -1811,6 +1845,15 @@ struct NativeGroupMaintenance::Impl {
           refresh_base=result.reference;
         } else {
           if(work_sampled_key && !reselected)remember(*work_sampled_key);
+          if(price_tie_eligible && !work_price_retry && result.before_compacted_lower_bound &&
+              result.after_compacted_upper_bound==result.before_compacted_lower_bound) {
+            // Record the actual generation in the existing bounded entry.
+            // No extra key, allocation or inferred generation is needed.
+            if(const auto found=attempted.find(work_key);found!=attempted.end()) {
+              found->second=writer.recompression_generation();
+              ++state.ordinal_lane_price_ties;
+            }
+          }
           ++state.declined_groups;
         }
         work.reset();work_ids.clear();phase=Phase::candidates;
@@ -1829,7 +1872,7 @@ struct NativeGroupMaintenance::Impl {
           account_group(result,before_end);
           // Source physical history remains until separately selected compaction.
           completed_sequence=0;begin_scan(writer);
-        } else {attempted.erase(prospective_key);std::erase(attempted_order,prospective_key);++state.declined_groups;phase=Phase::candidates;}
+        } else {forget(prospective_key);++state.declined_groups;phase=Phase::candidates;}
         work.reset();work_ids.clear();
       }
       state.owned_payload_bytes=owned_payload();return;
@@ -2082,11 +2125,11 @@ NativeMaintenanceProgress NativeGroupMaintenance::advance(const NativeMaintenanc
   // current-window and exact census work.
   const auto ordinal_history_grant=ordinal_grant?
       fund_ordinal((std::min)(maximum_representatives,p.policy.ordinal_lane_maximum_representatives),1):0;
-  // Coarse commit-unit allocation benefits from waiting for more members.
-  // Fine geometry can select a smaller eager reference; raw trials add work.
-  // Keep both on their existing eager route.
+  // Qualify only the two observed mirror geometries. Intermediate/unknown
+  // widths and raw/unavailable-codec resources keep the eager route.
+  const auto isolation=writer.maintenance_mirrored_isolation_unit();
   p.defer_ordinal_publication=p.policy.ordinal_lane_defer_cross_window_publication &&
-      source->automatic_compression && store_zstd_available() && writer.maintenance_pack_floor_preferred();
+      source->automatic_compression && store_zstd_available() && (isolation==4096 || isolation==kStoreCommitUnit);
   p.set_ordinal_grant(ordinal_grant,ordinal_history_grant);
   const bool new_catalog=p.new_coherence(*source,image);
   if(!writer.maintenance_has_candidates())p.reset_index();

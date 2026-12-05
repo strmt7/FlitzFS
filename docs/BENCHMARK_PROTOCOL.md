@@ -1950,8 +1950,8 @@ orders, relations, units and `ordinal_history`/ `ordinal_deferred`;
 save `COHORT-FAMILIES-MEMBERS-UNIT-RELATION-ORDER-POLICY.log`.
 Use `python3 tools/dev/evaluate_ordinal_deferred.py LOG_DIRECTORY --baseline PRIOR_HISTORY_LOGS --require-nonregression`.
 Retain the rejected all-geometry trial separately: it reduced work
-but selected two larger fine-granularity images. The admitted
-policy requires automatic Zstd-capable encoding and actual full
+but selected two larger fine-granularity images. The historical admitted
+policy required automatic Zstd-capable encoding and actual full
 commit-unit mirror isolation; require all fine-geometry and raw
 fallback fields exact to eager, and complete size
 nonregression on coarse geometry, including independent holdout.
@@ -1966,6 +1966,38 @@ checkpoint, retained real deferred candidates and prior binding
 mutation, replay/fresh refusal and owner shed. Revalidate every
 selected and pinned byte. No mounted default or new frame.
 [Exact delayed publication evidence](evidence/cloud-ordinal-deferred-2026-12-05.json)
+
+### Qualify delayed settlement on actual fine and coarse mirrors
+
+The preceding evaluator freezes the historical coarse-only policy.
+The current scope adds crossed_dual (64 families, widths 2, 3 and mixed)
+to the 192 prior codec arms, for 240 actual profiles. Its independent
+seed and dual modular/independent lane recipe are in the fine settlement
+evidence. Run both qualified isolation widths, relations, orders and
+eager/delayed policies; compare every prior arm and current pair:
+
+```sh
+python3 tools/dev/evaluate_fine_delayed.py LOGS --baseline PRIOR_PORTFOLIO --require-nonregression
+python3 tools/dev/evaluate_fine_delayed.py RAW_LINKED_LOGS --raw --require-nonregression
+python3 tools/dev/evaluate_fine_delayed.py RAW_ONLY_LOGS --raw --baseline PRIOR_RAW --require-nonregression
+python3 tools/dev/evaluate_fine_delayed.py INTERMEDIATE_LOGS --unqualified --require-nonregression
+```
+
+Raw scopes add the mixed dual family to the earlier two cohorts (48
+profiles per build). Linked-codec raw and codec-disabled raw are distinct
+resource environments: do not compare their grants or selected receipts
+as if the builds were identical. The unsupported scope uses crossed_dual,
+eight families, width three, actual 8192/16384/32768 isolation (24 profiles).
+Both controls keep all paired fields exact except zero policy-only
+counters. Record the checked tie and retry counts; a retry may start
+only once per retained candidate entry at final settlement after the
+selected generation changes. Run
+`bounded_numeric_dual_price_retry`, `bounded_numeric_fine_deferred_scale`,
+`bounded_numeric_unqualified_deferred_geometry`, and both coarse/fine
+deferred history pressure CTests. Reconcile exact selected and retained
+bytes, recovery/owner shed, and all sanitizer receipts. No mounted
+default, new format or installed performance claim.
+[Exact fine settlement evidence](evidence/cloud-fine-delayed-settlement-2026-12-05.json)
 
 ### Attribute identical-base representation differences
 

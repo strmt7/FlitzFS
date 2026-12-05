@@ -28,8 +28,8 @@ The cloud continuation advances the same E06/E07/E09 architecture
 without the unavailable owner GPU or a new release. Selected native
 images now have an output-funded request-local multi-base read cache,
 an explicit current-window ordinal discovery policy, a separately
-funded representative policy across active scans, and a coarse automatic
-delayed-publication option. The latest matched matrices verify actual
+funded representative policy across active scans, and a qualified 4/64 KiB
+automatic mirrored delayed-publication option. The latest matched matrices verify actual
 complete protected bytes and independent CPU readback. Retain all
 rejected alternatives and maintenance/read tradeoffs; none of these
 experiments changes the mounted compression default.
@@ -38,6 +38,7 @@ experiments changes the mounted compression default.
 [Delayed publication](evidence/cloud-ordinal-deferred-2026-12-05.json) ·
 [Selected-record attribution](evidence/cloud-scale-layout-attribution-2026-12-05.json) ·
 [Compatible member portfolio](evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·
+[Qualified fine settlement](evidence/cloud-fine-delayed-settlement-2026-12-05.json) ·
 [Detailed CPU continuation](development/CPU_CONTINUATION_2026-12-01.md)
 
 Do not close a stable release gate on RAM-model provider counters or
@@ -51,10 +52,10 @@ qualified owner system, proceed in this order:
    existing components; do not install an unqualified driver.
 2. Reproduce the same logical mixed, cold/warm, whole and random
    traces on the installed CPU path. Compare current/eager/history and
-   coarse delayed policies, full protected size, actual callback
+   fine/coarse delayed policies, full protected size, actual callback
    latency, memory, maintenance interference and retained lifetimes.
-   Keep fine geometry and raw fallback eager; no policy promotion
-   from cloud counters alone.
+   Compare both qualified mirror widths and keep raw/intermediate geometry
+   eager; no default promotion from cloud counters alone.
 3. Exercise qualified persistent-backing interruption, acknowledgement,
    recovery, repair, rename/delete and remount with independent
    CPU verification. Separate disposable fault lanes from owner data.

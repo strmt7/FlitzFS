@@ -854,6 +854,8 @@ class NativeFilesystemWriter final {
   bool maintenance_indexed() const noexcept;
   bool maintenance_has_candidates() const noexcept;
   bool maintenance_group_floor_reached() const noexcept;
+  /// @return Selected indexed mirror isolation bytes, or zero without a mirrored indexed checkpoint.
+  std::uint32_t maintenance_mirrored_isolation_unit() const noexcept;
   /// @return Whether the selected indexed checkpoint mirrors at the full commit-unit spacing.
   bool maintenance_pack_floor_preferred() const noexcept;
   bool maintenance_pack_floor_reached(std::span<const NativeContentToken>);

@@ -1477,10 +1477,13 @@ bool NativeFilesystemWriter::maintenance_group_floor_reached() const noexcept {
   // Group publication keeps one record per extent and the namespace record.
   return impl_->objects.paged_if()->compacted_at_record_floor(impl_->indexed->extents+1);
 }
-bool NativeFilesystemWriter::maintenance_pack_floor_preferred() const noexcept {
-  if(!maintenance_indexed())return false;
+std::uint32_t NativeFilesystemWriter::maintenance_mirrored_isolation_unit() const noexcept {
+  if(!maintenance_indexed())return 0;
   const auto layout=impl_->objects.paged_if()->mirrored_write_layout();
-  return layout && layout->isolation_unit==kStoreCommitUnit;
+  return layout?layout->isolation_unit:0;
+}
+bool NativeFilesystemWriter::maintenance_pack_floor_preferred() const noexcept {
+  return maintenance_mirrored_isolation_unit()==kStoreCommitUnit;
 }
 bool NativeFilesystemWriter::maintenance_pack_floor_reached(std::span<const NativeContentToken> members) {
   if(!maintenance_indexed())return false;

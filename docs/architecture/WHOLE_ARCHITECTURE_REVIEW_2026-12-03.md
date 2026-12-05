@@ -924,11 +924,57 @@ write bytes. All 96 unrelated profiles remain byte-identical; fine eager-fallbac
 and peak grant controls remain exact as defined by the frozen evaluator. All eager/delayed size
 pairs remain non-regressing.
 
-Next run an independently held-out all-geometry fine delayed settlement
-matrix with the new representation portfolio and the automatic-codec gate
-unchanged. Keep the current product fine gate until both the full-size and
-read/write/resource comparisons support changing it. This diagnostic is
-not installed latency, universal superiority, or a release decision.
+The next independent all-geometry trial used the same 96 fine arms
+and 48 new dual-lane holdout arms (two modular lanes, an independent
+companion and conserved lane, new seed, pair/triple/mixed widths).
+All 30 fine related pairs tied in protected allocation, member/base
+counts, saving 332,939,746 read bytes, 33,619,968 write bytes and
+678 publications. The new coarse mixed clustered case exposed a
+393,216-byte loss: three complete local families had been priced
+at generation 936 with before==after 26,214,400. Eager saved one
+131,072-byte protected bank pair per family; later final nominations
+in delayed settlement could not bypass the content-attempt key.
+The actual selected-record census verifies all nine missed members.
+
+A price tie is conditioned on the selected layout, not permanent
+content. Store the actual generation in the existing bounded attempt
+entry; at final scan settlement allow one retry after that generation
+changes, consuming eligibility only when checked preparation starts.
+The initial extra marker-key prototype recovered all nine members
+with 24 additional attempts on that holdout. The final generation
+map replaces duplicate FIFO digests with stable iterators, avoiding
+extra marker allocations and false generation inference if the FIFO
+evicts an entry. Retain strict before/after admission. A real
+two-object composite-run witness also gates prior-only posting scans;
+all 60 unrelated pairs are now exact, including posting counts.
+Fresh owner shed clears that witness with the lane observations.
+
+The final 240 actual profiles (120 pairs) have no relative or
+previous-arm loss. Across 30 coarse related pairs, eleven wins save
+10,616,832 protected bytes with 147 additional members and ten bases;
+fine related size/counts remain exact. Both geometry families together
+save 534,503,606 provider read bytes, 154,189 calls, 32,333,824 write
+bytes and 697 publications versus eager, with 2,961,603 additional
+internal postings on related data. There are 685 checked coarse price
+ties and 104 final retries, including exact dual clustered recovery
+of 171 members/41 bases at 22,282,240 backing bytes. Compared with the
+prior shipped policy across its 192 actual arms, three coarse wins
+save another 1,835,008 bytes with 234,973,686 fewer reads and
+23,617,536 fewer writes. Explicit raw linked-codec and no-codec
+controls, and actual intermediate isolation controls, keep eager.
+The opt-in admission qualifies only the two tested mirror widths;
+no mounted default, format or installed performance decision.
+
+Next trace actual selected fine/eager/delayed images across related
+families: whole, repeated member, shared-base cyclic and interleaved
+cold requests through direct, batch and retained APIs; separate open
+cost and verify all bytes. Then measure effective release-volume
+placement on the existing owned dense edit trace, including published
+roots, base dependency lifetimes and held-reader retirement. Compare
+actual write order, online predictors and future-known release
+oracle at matched peak capacity and read cost. Keep loader/codec
+capabilities fixed and no default promotion.
+[Qualified fine settlement and price retry](../evidence/cloud-fine-delayed-settlement-2026-12-05.json) ·
 [Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·
 [Exact delayed publication evidence](../evidence/cloud-ordinal-deferred-2026-12-05.json) ·
 [Selected record attribution](../evidence/cloud-scale-layout-attribution-2026-12-05.json)

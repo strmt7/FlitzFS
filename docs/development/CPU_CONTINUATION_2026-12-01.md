@@ -1415,10 +1415,21 @@ Before enabling automatic retirement, implement these steps.
     and 3,588,096 fewer protected bytes. The 192 shipped-policy
     profiles have 14 wins, 178 exact ties and no losses,
     saving 3,325,952 bytes with 41 additional members and
-    14 additional publications. Next compare full independent
-    fine delayed-policy arms with the new portfolio before
-    changing the geometry gate. No new format or installed
-    lifetime claim.
+    14 additional publications. The independent dual-lane
+    delayed holdout found three complete coarse families whose
+    price tied at generation 936, then was suppressed by the
+    immutable-content attempt key. A bounded generation-aware
+    final retry restores all nine members; use a direct generation
+    value in the existing map and stable FIFO iterators. A match
+    witness removes unrelated prior-only posting work. Across 240
+    final profiles no relative or prior-arm size losses remain.
+    Fine related pairs retain allocation/counts while saving
+    332,939,746 reads and 33,619,968 writes; coarse 11 wins save
+    10,616,832 bytes versus eager. Qualify only actual 4/64 KiB
+    indexed mirrored automatic Zstd-capable isolation; raw and
+    intermediate widths stay eager. Next measure actual selected
+    read traces and effective release-volume placement on the
+    owned edit trace. No new format or installed lifetime claim.
     Keep the mounted ordinal default off and owner gates open.
     [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
     · [Exact batch reuse evidence](../evidence/cloud-batch-base-reuse-2026-12-05.json)
@@ -1427,6 +1438,7 @@ Before enabling automatic retirement, implement these steps.
     · [Delayed publication](../evidence/cloud-ordinal-deferred-2026-12-05.json)
     · [Selected record attribution](../evidence/cloud-scale-layout-attribution-2026-12-05.json)
     · [Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json)
+    · [Qualified fine settlement](../evidence/cloud-fine-delayed-settlement-2026-12-05.json)
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

@@ -588,20 +588,34 @@ optional caches at completed scan, reset, grant refusal and
 serialized owner shed; no signatures are stored or restored.
 
 `ordinal_lane_defer_cross_window_publication` is a third,
-independent opt-in. It requires the representative policy and
-automatic Zstd-capable encoding on the selected checkpoint's
-full commit-unit mirror isolation. Finer isolation and raw
-fallback keep the eager controller. While existing
-representative headroom can retain the current and prior
-bindings, delay a cross-window standalone proposal rather than
-publishing an intermediate base. Local groups and existing-base
-extensions still use eager preparation. Actual retention pressure
-or scan completion permits prior-only nominations and settles
-them through the same checked preparation before eviction or
-completion. No decoded bytes or staged work are retained merely
-to delay a proposal. Fine-geometry eager fallback is intentional:
-the all-geometry trial found two larger complete images despite
-the same selected member/base counts.
+independent opt-in. It requires retained representatives and
+automatic Zstd-capable encoding on an actual indexed mirrored
+checkpoint with 4 KiB or full commit-unit (64 KiB) isolation.
+Raw/unavailable-codec, unmirrored and intermediate/unknown
+isolation widths keep the eager controller.
+
+While existing representative headroom can retain the current
+and prior bindings, delay a cross-window standalone proposal rather
+than publishing an intermediate base. Local groups and existing-base
+extensions remain eager. Retention pressure or scan completion
+settles current and prior bindings through the same checked
+preparation. A prior-only posting scan is warranted only after
+a real two-object composite match was observed on that funded
+scan; the current-key join still handles eligible local candidates
+at settlement. The witness is cleared with the optional lane
+observations.
+
+A checked equal-allocation price refusal is not a permanent content
+refusal. Its existing bounded attempt-history entry retains the
+actual selected generation. At final settlement a changed generation
+permits a single retry while that entry is retained; consume the
+permission when checked preparation starts. Other content and
+non-tie refusals remain unchanged. The FIFO stores map iterators
+instead of duplicate digests. Publication still requires a strictly
+smaller complete protected allocation; no decoded bytes, extra
+candidate keys or persisted policy are retained to delay a proposal.
+The initial fine representation losses were addressed by compatible
+member pricing before this separately measured expansion.
 
 The protected byte and read-cost tradeoffs are measured independently
 of the pair shadow; the current explicit policy has no new decoding
@@ -609,7 +623,8 @@ capability or mounted default.
 [Exact controller evidence](evidence/cloud-ordinal-controller-2026-12-05.json) ·
 [Pair shadow](evidence/cloud-numeric-lane-shadow-2026-12-05.json) ·
 [Cross-window evidence](evidence/cloud-ordinal-history-2026-12-05.json) ·
-[Deferred publication evidence](evidence/cloud-ordinal-deferred-2026-12-05.json)
+[Deferred publication evidence](evidence/cloud-ordinal-deferred-2026-12-05.json) ·
+[Qualified fine settlement and price retry](evidence/cloud-fine-delayed-settlement-2026-12-05.json)
 
 ### Packed XOR members
 

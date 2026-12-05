@@ -151,6 +151,7 @@
   "cloud_reaper_marker_arrival": "docs/evidence/cloud-reaper-marker-arrival-2026-12-05.json",
   "cloud_mounted_reaper_repeated_arrival": "docs/evidence/cloud-mounted-reaper-repeated-arrival-2026-12-05.json",
   "cloud_dense_clean_reopen_fence_reuse": "docs/evidence/cloud-dense-clean-reopen-fence-reuse-2026-12-05.json",
+  "cloud_fine_delayed_settlement": "docs/evidence/cloud-fine-delayed-settlement-2026-12-05.json",
   "cloud_compatible_member_portfolio": "docs/evidence/cloud-compatible-member-portfolio-2026-12-05.json",
   "cloud_scale_layout_attribution": "docs/evidence/cloud-scale-layout-attribution-2026-12-05.json",
   "cloud_ordinal_deferred": "docs/evidence/cloud-ordinal-deferred-2026-12-05.json",
@@ -188,11 +189,12 @@
   "cloud_paired_seal_locality": "docs/evidence/cloud-paired-seal-locality-2026-12-05.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "a614f7bbde03306e0316608411d3b062977c539f",
-    "published_tree": "cf9f6188e83249fbd59b6dcf1a0d7669dbaba226",
+    "published_through": "bfdf11977551cbb3814b12d424524f7942420459",
+    "published_tree": "30f3b577b12f84a2a7c55a6c5f331de7c0656487",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
+      "bfdf11977551cbb3814b12d424524f7942420459": "docs/evidence/cloud-compatible-member-portfolio-2026-12-05.json",
       "a614f7bbde03306e0316608411d3b062977c539f": "docs/evidence/cloud-scale-layout-attribution-2026-12-05.json",
       "8e45c6dd6a2ce40a5ec5b78c63503c24022deeed": "docs/evidence/cloud-ordinal-deferred-2026-12-05.json",
       "5f400534a6c02244f8ac80186ec8573e6f5dd7ac": "docs/evidence/cloud-ordinal-history-2026-12-05.json",

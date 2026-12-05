@@ -250,19 +250,26 @@ the same final allocation with fewer intermediate publications.
 Test actual pair-only, triple, mixed family sizes and separated holdouts
 under the same independent reader, complete allocation and read contract.
 The first all-geometry trial exposed two small but actual fine-granularity
-size losses despite unchanged members/bases. The constrained full
-commit-unit automatic-codec mirror-isolation policy now preserves all fine eager results
-and saves another 10,092,544 protected bytes and 189,723,527 maintenance
-read bytes across the coarse related matrix. The next question is actual
+size losses despite unchanged members/bases. The initial constrained full
+commit-unit automatic-codec mirror-isolation policy preserved all fine eager results
+and saved another 10,092,544 protected bytes and 189,723,527 maintenance
+read bytes across the coarse related matrix. The next question was actual
 fine-geometry record composition, not more discovery. Actual selected
 base/member attribution shows that same-base whole-group prefix selection
 caused the two losses, so the new sparse member portfolio independently
 prices the real outer encoding within a checked base family. It preserves
 the existing representative grants, removes both losses in the isolated
 reconstruction and saves 3,325,952 bytes across the 192 shipped-policy
-profiles without a loss. The full fine delayed-policies matrix is the next
-admission experiment; do not add a codec, persisted index or GPU route.
+profiles without a loss. The full fine delayed-policy matrix now qualifies actual 4 KiB mirrors
+with the existing automatic-codec condition. An independent coarse
+holdout identified layout-dependent price ties, recovered by one
+generation-bound final retry rather than a different reference or codec.
+The 240 actual profiles have no selected size losses, and fine related
+pairs retain size/counts while reducing maintenance reads and writes.
+The next comparison is actual selected read traces and dependency-aware
+placement, not a new codec, persisted index or GPU route.
 [Scale study](../evidence/cloud-numeric-scale-2026-12-05.json) ·
 [Cross-window controller](../evidence/cloud-ordinal-history-2026-12-05.json) ·
 [Delayed publication](../evidence/cloud-ordinal-deferred-2026-12-05.json) ·
-[Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json)
+[Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·
+[Qualified fine settlement](../evidence/cloud-fine-delayed-settlement-2026-12-05.json)

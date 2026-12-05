@@ -1970,6 +1970,20 @@ for the full product criteria.
 | [Per-arm physical comparison](../../tools/dev/evaluate_scale_portfolio.py) | `06581aba47a1f81629fae588e88e96e6801d3531` | 1–91 | Require frozen scope/independent and unrelated control; retain signed selected/provider/grant deltas and relative policy losses. |
 | [Portfolio evaluator checks](../../tools/dev/test_evaluate_scale_portfolio.py) | `90a1e050516f7fd3b8dd7d557c1c77800abc6cbe` | 1–47 | Signed losses and aggregate exact ties, independent/unrelated mismatch refusal, separate size and work. |
 
+
+### December 5 qualified fine settlement and layout price retry
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Selected mirror geometry contract](../../include/flitzfs/native_filesystem.hpp) | `551c442db3a43fca412aefb06b531d37b279d662` | 1–947 | Explicit zero sentinel for unmirrored/nonindexed and preserved full-unit pack-floor predicate. |
+| [Actual native mirror qualification](../../src/native_filesystem.cpp) | `329fb5db9dd826a6ae7e8da15d67e5503850f022` | 1–3,251 | Read selected paged mirrored layout, no inferred requested geometry; unchanged pack-floor behavior. |
+| [Qualified delayed policy and retry telemetry](../../include/flitzfs/native_maintenance.hpp) | `c9c141e08d685174442035d2c20c209525e3b1d4` | 1–171 | Actual 4/64 KiB automatic Zstd mirrors only, explicit opt-in, bounded checked price-tie and retry counters. |
+| [Generation-aware final retry and match witness](../../src/native_maintenance.cpp) | `b5e7bb1f09d9833c542032baa01adf1a2d339e10` | 1–2,227 | Existing bounded attempt key now holds exact price generation, stable FIFO iterators avoid duplicate key storage, consume once after preparation starts, no same-generation or non-tie retries, match witness reset with optional grants; unchanged strict publication. |
+| [Independent dual-lane and fine-pressure fixture](../../tests/profile_numeric_scale.cpp) | `c5bfd1d8e5707944e1242ecadd1fcd7a145b5c07` | 1–471 | New frozen seed/two modular lanes, exact selected dual recovery and fine 192/64 regression, actual intermediate isolation and raw fallback; retry bound and owner/replay/retained checks. |
+| [Qualified fine and dual/unsupported CTests](../../CMakeLists.txt) | `41fa28676779b15ae4f4ff1304b45abec88b3529` | 1–1,614 | Register exact fine settlement, dual price retry, intermediate fallback and fine pressure, explicit codec-unavailable skips. |
+| [Qualified actual matrix evaluator](../../tools/dev/evaluate_fine_delayed.py) | `26144c28cb97cbc5bd40ddd1c6c162b136fc283e` | 1–124 | Complete 240 codec / 48 raw / 24 intermediate scopes, per-arm and paired strict selected nonregression, exact grant/negative/fallback and bounded retry checks. |
+| [Fine-policy evaluator controls](../../tools/dev/test_evaluate_fine_delayed.py) | `ef5b01d736bf0bef380f622c3ae697e9f43f3ff6` | 1–51 | Fine work/size separation, price retry bound, raw/intermediate and unrelated posting drift refusal. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

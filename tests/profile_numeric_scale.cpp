@@ -33,14 +33,14 @@ struct File {
 
 std::vector<File> inputs(std::string_view cohort,unsigned families,bool related,unsigned width=members) {
   const bool alternate=cohort=="crossed_alt",variable_stride=cohort=="stride8_var",variable_cross=cohort=="crossed_var";
-  const bool final_cross=cohort=="crossed_final";
-  const bool crossed=cohort=="crossed" || alternate || variable_cross || final_cross;
+  const bool final_cross=cohort=="crossed_final",dual_cross=cohort=="crossed_dual";
+  const bool crossed=cohort=="crossed" || alternate || variable_cross || final_cross || dual_cross;
   require(crossed || cohort=="stride8" || variable_stride,"unknown scale cohort");
   std::vector<File> result;
   result.reserve(families*(width?width:5));
   std::set<detail::Digest> distinct;
   for(unsigned f=0;f<families;++f) {
-    const unsigned seed=719347+f*131071+1048573*(final_cross?5:variable_cross?4:variable_stride?3:alternate?2:crossed?1:0);
+    const unsigned seed=719347+f*131071+1048573*(dual_cross?6:final_cross?5:variable_cross?4:variable_stride?3:alternate?2:crossed?1:0);
     const auto base=data(kNativeExtentBytes,seed);
     const auto count=width?width:2+f%4;
     for(unsigned m=0;m<count;++m) {
@@ -49,7 +49,11 @@ std::vector<File> inputs(std::string_view cohort,unsigned families,bool related,
         const auto independent=crossed?data(kNativeExtentBytes,seed+7013*m):Bytes{};
         for(std::size_t at=0;at<bytes.size();at+=8) {
           const auto row=at/8;
-          if(final_cross) {
+          if(dual_cross) {
+            add_little_endian(std::span(bytes).subspan(at+2,2),m*43+(3*row+2*m)%11);
+            add_little_endian(std::span(bytes).subspan(at+6,2),m*61+(7*row+m)%13);
+            std::copy_n(independent.begin()+at+4,2,bytes.begin()+at+4);
+          }else if(final_cross) {
             add_little_endian(std::span(bytes).subspan(at+6,2),m*37+(5*row+m)%7);
             std::copy_n(independent.begin()+at,2,bytes.begin()+at);
           }else if(variable_cross) {
@@ -248,8 +252,12 @@ void profile(std::string_view cohort,unsigned families,std::uint32_t unit,bool r
         !outcome.ordinal_lane_retained_representatives,"scale controller did not settle");
     if(!history)require(!outcome.ordinal_lane_history_samples && !outcome.ordinal_lane_history_groups &&
         !peak_history_grant,"current-only scale policy admitted prior ordinal observations");
-    if(!deferred)require(!outcome.ordinal_lane_deferred_groups && !outcome.ordinal_lane_history_only_groups,
-        "eager scale policy unexpectedly delayed publication");
+    require(outcome.ordinal_lane_price_retries<=outcome.ordinal_lane_price_ties,
+        "ordinal price retries exceed checked ties");
+    if(!deferred || raw_mode || (unit!=4096 && unit!=65536))
+      require(!outcome.ordinal_lane_deferred_groups && !outcome.ordinal_lane_history_only_groups &&
+          !outcome.ordinal_lane_price_ties && !outcome.ordinal_lane_price_retries,
+          "eager or unqualified scale policy unexpectedly delayed publication");
     const auto reads=backing->read_calls,writes=backing->writes;
     ++o.sequence;o.captured_ms+=1000;
     require(controller.advance(o,o.captured_ms).phase==Phase::idle && backing->read_calls==reads && backing->writes==writes,
@@ -272,6 +280,14 @@ void profile(std::string_view cohort,unsigned families,std::uint32_t unit,bool r
     require(selected.members==files.size() && selected.bases==families && outcome.published_groups==families &&
         outcome.ordinal_lane_deferred_groups && outcome.ordinal_lane_history_only_groups,
         "delayed settlement lost a family or published an intermediate base");
+  if(!raw_mode && deferred && related && spread && cohort=="crossed_var" && families==64 && width==3 && unit==4096)
+    require(selected.members==files.size() && selected.bases==families && outcome.published_groups==families &&
+        outcome.ordinal_lane_deferred_groups && outcome.ordinal_lane_history_only_groups,
+        "fine delayed settlement lost a complete compatible family");
+  if(!raw_mode && deferred && related && !spread && cohort=="crossed_dual" && families==64 && !width && unit==65536)
+    require(selected.members==171 && selected.bases==41 && after.bytes==22282240 &&
+        outcome.ordinal_lane_price_retries && outcome.ordinal_lane_price_ties>=outcome.ordinal_lane_price_retries,
+        "checked final price retry failed to recover the three lost dual-lane families");
   std::cout<<"numeric_scale cohort="<<cohort<<" families="<<families<<" members_per_family="<<width
       <<" unit="<<unit<<" capacity="<<capacity<<" related="<<related<<" order="<<(spread?"spread":"clustered")
       <<" policy="<<(deferred?"ordinal_deferred":history?"ordinal_history":ordinal?"ordinal":"default")<<" files="<<files.size()
@@ -294,16 +310,18 @@ void profile(std::string_view cohort,unsigned families,std::uint32_t unit,bool r
       <<" history_groups="<<outcome.ordinal_lane_history_groups<<" peak_history="<<peak_history
       <<" peak_history_grant="<<peak_history_grant<<" peak_history_bytes="<<peak_history_bytes;
   if(deferred)std::cout<<" deferred_groups="<<outcome.ordinal_lane_deferred_groups
-      <<" history_only_groups="<<outcome.ordinal_lane_history_only_groups;
+      <<" history_only_groups="<<outcome.ordinal_lane_history_only_groups
+      <<" price_ties="<<outcome.ordinal_lane_price_ties
+      <<" price_retries="<<outcome.ordinal_lane_price_retries;
   std::cout<<'\n';
 }
 // Actual separated prior bindings, replay/foreground preservation, fresh
 // refusal, narrow owner release, and a stale file mutation before the next
 // window. No codec dependency or retained decoded data is required.
-void history_pressure(bool deferred=false) {
+void history_pressure(bool deferred=false,bool fine=false) {
   constexpr unsigned families=64;
   constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
-  const auto width=deferred?3U:2U,unit=deferred?65536U:4096U;
+  const auto width=deferred?3U:2U,unit=deferred && !fine?65536U:4096U;
   const bool delayed_admitted=deferred && store_zstd_available();
   const auto selected_encoding=delayed_admitted?encoding:raw;
   auto all=inputs("stride8",families,true);
@@ -399,16 +417,18 @@ void history_pressure(bool deferred=false) {
   if(delayed_admitted && retained.ordinal_lane_granted_representatives>=families)
     require(done.ordinal_lane_deferred_groups && done.ordinal_lane_history_only_groups,
         "admitted pair-only history did not settle retained deferred candidates");
-  if(!delayed_admitted)require(!done.ordinal_lane_deferred_groups && !done.ordinal_lane_history_only_groups,
-      "eager fallback admitted delayed publication");
+  require(done.ordinal_lane_price_retries<=done.ordinal_lane_price_ties,"pressure retry exceeded checked ties");
+  if(!delayed_admitted)require(!done.ordinal_lane_deferred_groups && !done.ordinal_lane_history_only_groups &&
+      !done.ordinal_lane_price_ties && !done.ordinal_lane_price_retries,"eager fallback admitted delayed publication");
   require(prior.read(files.front().name,0,original.size())==original,"stale history changed a retained snapshot");
   verify(session.snapshot(),files);
-  std::cout<<(deferred?"ordinal_deferred_pressure":"ordinal_history_pressure")
+  std::cout<<(deferred?(fine?"ordinal_deferred_pressure_fine":"ordinal_deferred_pressure"):"ordinal_history_pressure")
       <<" retained="<<retained.ordinal_lane_retained_representatives
       <<" grant="<<retained.ordinal_lane_granted_representatives<<" replay_preserved=1 fresh_shed=1 owner_shed=1"
       <<" history_groups="<<done.ordinal_lane_history_groups<<" published="<<done.published_groups<<" cpu_exact=1";
   if(deferred)std::cout<<" deferred_groups="<<done.ordinal_lane_deferred_groups
-      <<" history_only_groups="<<done.ordinal_lane_history_only_groups;
+      <<" history_only_groups="<<done.ordinal_lane_history_only_groups
+      <<" price_ties="<<done.ordinal_lane_price_ties<<" price_retries="<<done.ordinal_lane_price_retries;
   std::cout<<'\n';
 }
 
@@ -423,8 +443,10 @@ int main(int argc,char** argv) {
   try {
     if(argc==2 && std::string_view(argv[1])=="--compatible-group") {compatible_group();return 0;}
     if(argc==2 && (std::string_view(argv[1])=="--history-pressure" ||
-        std::string_view(argv[1])=="--deferred-history-pressure")) {
-      history_pressure(std::string_view(argv[1])=="--deferred-history-pressure");return 0;
+        std::string_view(argv[1])=="--deferred-history-pressure" ||
+        std::string_view(argv[1])=="--deferred-history-pressure-fine")) {
+      const auto mode=std::string_view(argv[1]);
+      history_pressure(mode!="--history-pressure",mode=="--deferred-history-pressure-fine");return 0;
     }
     require(argc>=7 && argc<=9,"usage: numeric-scale COHORT FAMILIES UNIT RELATION ORDER POLICY [MEMBERS [raw|layout]]");
     const auto families=number(argv[2]),unit=number(argv[3]),width=argc>=8?number(argv[7]):members;
@@ -432,9 +454,9 @@ int main(int argc,char** argv) {
     const bool raw_mode=diagnostic=="raw",layout=diagnostic=="layout";
     require(argc!=9 || raw_mode || layout,"invalid scale store mode");
     const std::string_view cohort=argv[1],relation=argv[4],order=argv[5],mode=argv[6];
-    require((cohort=="stride8" || cohort=="crossed" || cohort=="crossed_alt" || cohort=="stride8_var" || cohort=="crossed_var" || cohort=="crossed_final") &&
+    require((cohort=="stride8" || cohort=="crossed" || cohort=="crossed_alt" || cohort=="stride8_var" || cohort=="crossed_var" || cohort=="crossed_final" || cohort=="crossed_dual") &&
         (families==4 || families==8 || families==32 || families==64 || families==96)
-        && (unit==4096 || unit==65536) && (relation=="related" || relation=="unrelated")
+        && (unit==4096 || unit==8192 || unit==16384 || unit==32768 || unit==65536) && (relation=="related" || relation=="unrelated")
         && (order=="clustered" || order=="spread") &&
         (mode=="default" || mode=="ordinal" || mode=="ordinal_history" || mode=="ordinal_deferred") &&
         (width==0 || (width>=2 && width<=5)),

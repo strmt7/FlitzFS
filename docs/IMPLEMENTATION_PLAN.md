@@ -374,10 +374,13 @@ or the size comparison establishes its opportunity.
   Count the available savings missed at shortlist selection and at
   encoding. The selected-image fine loss attribution and sparse same-base
   member portfolio are now implemented within the existing frame contract.
-  Run a full independent fine delayed-policy comparison before broadening
-  admission; retain the current automatic-codec and protected geometry
-  controls and compare complete settled allocation, provider I/O, and grants.
-  [Compatible portfolio evidence](evidence/cloud-compatible-member-portfolio-2026-12-05.json)
+  The independent fine delayed-policy comparison qualifies actual 4/64 KiB
+  indexed mirrored automatic-codec geometry, with bounded final-generation
+  price-tie retries and exact raw/intermediate controls. Measure actual
+  selected range-read and dependent placement costs before any default
+  promotion.
+  [Compatible portfolio evidence](evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·
+  [Qualified fine settlement](evidence/cloud-fine-delayed-settlement-2026-12-05.json)
   Test one additional restartable representation only after the split
   identifies material headroom. Keep AITDCC A–H for tuning and
   I–P for held-out codec results, with isolated named and revision cohorts

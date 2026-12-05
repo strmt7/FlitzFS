@@ -68,10 +68,10 @@ struct NativeMaintenancePolicy {
   /// At most kOptimizationGroupRepresentatives, with ordinal_lane_nominations enabled.
   /// Zero keeps current-window-only nominations; no signatures persist across scans.
   std::size_t ordinal_lane_maximum_representatives=0;
-  /// Opt-in delayed cross-window publication on full commit-unit-isolated mirrored checkpoints.
+  /// Opt-in delayed cross-window publication on qualified 4 KiB or full commit-unit mirrored checkpoints.
   /// Requires retained ordinal representatives and automatic Zstd-capable encoding.
-  /// Finer geometry and raw fallback keep eager selection.
-  /// Settle before eviction or scan completion.
+  /// Other geometry and raw/unavailable-codec fallback keep eager selection.
+  /// Settle before eviction or scan completion; retry a checked price tie once after layout change.
   bool ordinal_lane_defer_cross_window_publication=false;
 };
 enum class NativeMaintenancePhase {idle,scanning,candidates,preparing,publishing,deferred,failed};
@@ -123,6 +123,8 @@ struct NativeMaintenanceProgress {
       ordinal_lane_granted_representative_bytes=0;
   /// Deferred cross-window nominations and checked prior-only settlement nominations.
   std::uint64_t ordinal_lane_deferred_groups=0,ordinal_lane_history_only_groups=0;
+  // Checked equal-bound refusals and actual once-only final-generation retries.
+  std::uint64_t ordinal_lane_price_ties=0,ordinal_lane_price_retries=0;
 };
 // An optional, separately admitted adviser can stage source incrementally.
 // A batch grant counts the aggregate non-base members across staged groups.

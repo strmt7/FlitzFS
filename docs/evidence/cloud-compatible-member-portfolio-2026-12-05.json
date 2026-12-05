@@ -1250,5 +1250,28 @@
       "use": "Explicit window and dictionary bounds; no pinned decoder update."
     }
   ],
-  "decision": "Adopt sparse compatible portfolio: 14 measured complete size wins,178 exact ties, no losses across192 actual current-policy arms, 3325952 fewer protected bytes, 41 additional members/14 publications and added provider reads/writes. All raw/unrelated/grant controls remain exact. Keep fine policy gated until independent all-geometry delayed study. No installed latency, GPU, universal superiority or release qualification."
+  "decision": "Adopt sparse compatible portfolio: 14 measured complete size wins,178 exact ties, no losses across192 actual current-policy arms, 3325952 fewer protected bytes, 41 additional members/14 publications and added provider reads/writes. All raw/unrelated/grant controls remain exact. Keep fine policy gated until independent all-geometry delayed study. No installed latency, GPU, universal superiority or release qualification.",
+  "hosted_exact": {
+    "commit": "bfdf11977551cbb3814b12d424524f7942420459",
+    "run": 47551021956,
+    "native_job": 145770539636,
+    "artifact": 15945718473,
+    "artifact_sha256": "fba49a55d0a4b41dcdc643a8d2807568bc0efbc86d44d41370a4a458930d971c",
+    "lasttest_sha256": "1eeab94daf46b2ed5274363350a2998494a2083bb93888bb66a6fc0bc89ae2b2",
+    "entries": 283,
+    "passed": 283,
+    "safe_jobs": 13,
+    "passed_safe_jobs": 13,
+    "mixed_group_exact_receipt": true,
+    "mixed_group_receipt": [
+      "scale_layout image=286720 data_payload=260838 metadata_payload=1000 overhead=24882 data_marginal=262144 objects=11",
+      "scale_member family=0 member=0 object=2305843009213693953 method=1 base=2305843009213693956 frame_bytes=152 stored=92",
+      "scale_member family=0 member=1 object=2305843009213693954 method=4 base=2305843009213693956 frame_bytes=45464 stored=31817",
+      "scale_member family=0 member=2 object=2305843009213693955 method=6 base=2305843009213693956 frame_bytes=32966 stored=32966",
+      "scale_base object=2305843009213693956 stored=65544 base_digest=770c642ea8dc0009e493a69a64442ad95d5c68a629a55ee58ce4c0164f6ebdfc source_family=0 source_member=0 families=1 family=0",
+      "scale_family family=0 objects=4 mirrored_payload=260838 marginal=262144",
+      "compatible_group prefixes=1 independent=417792 grouped=286720 cpu_exact=1 retained_exact=1"
+    ],
+    "owner_device_or_gpu_qualification": false
+  }
 }
