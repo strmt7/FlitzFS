@@ -1427,9 +1427,17 @@ Before enabling automatic retirement, implement these steps.
     332,939,746 reads and 33,619,968 writes; coarse 11 wins save
     10,616,832 bytes versus eager. Qualify only actual 4/64 KiB
     indexed mirrored automatic Zstd-capable isolation; raw and
-    intermediate widths stay eager. Next measure actual selected
-    read traces and effective release-volume placement on the
-    owned edit trace. No new format or installed lifetime claim.
+    intermediate widths stay eager. Actual selected-scale read
+    traces now reproduce all 128 selected receipts and 1,536
+    read rows. Fine saves 5,913,429 range bytes; coarse adds
+    117,888,713 range bytes while reducing admission reads by
+    41,363,563. Actual mixed spread hot outliers switch family
+    zero from checked grouped to ordinary records. Next generalize
+    the existing verified partial-extent cache within its bounded
+    allowance, keeping tiled readiness separate and independent
+    recovery/scrub checks. Then measure effective release-volume
+    placement on the owned edit trace. No new format/default
+    or installed lifetime claim.
     Keep the mounted ordinal default off and owner gates open.
     [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
     · [Exact batch reuse evidence](../evidence/cloud-batch-base-reuse-2026-12-05.json)
@@ -1439,6 +1447,7 @@ Before enabling automatic retirement, implement these steps.
     · [Selected record attribution](../evidence/cloud-scale-layout-attribution-2026-12-05.json)
     · [Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json)
     · [Qualified fine settlement](../evidence/cloud-fine-delayed-settlement-2026-12-05.json)
+    · [Actual scale read traces](../evidence/cloud-scale-selected-read-trace-2026-12-05.json)
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

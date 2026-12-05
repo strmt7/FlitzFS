@@ -45,24 +45,34 @@ struct ReadTraceCounters {
   }
 };
 
-template<class Name>
-void profile_numerical_reads(const Ram& source,std::span<const Bytes> inputs,Name name,
-    std::string_view arm,flitzfs::StoreCompressionOptions policy) {
+// Input: exact stable backing, frozen requests, logical input/name lookup
+// and selected storage limits. Output: checked admission/range provider
+// receipt per trace and API. No provider writes are permitted.
+template<class Name,class Input>
+void profile_selected_reads(const Ram& source,std::size_t file_count,Name name,Input input,
+    std::span<const ReadTrace> traces,std::string_view arm,flitzfs::StoreCompressionOptions policy,
+    flitzfs::NativeImageStorage storage,bool resolve_all=true) {
   using namespace flitzfs;
-  constexpr NativeImageStorage storage{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes};
-  for(const auto& trace:numerical_read_traces(inputs))for(const std::string_view mode:{"direct","batch","retained"}) {
+  for(const auto& trace:traces)for(const std::string_view mode:{"direct","batch","retained"}) {
     auto backing=image(source.stable,source.failure_unit);
+    backing->capacity=source.capacity;
     std::optional<NativeFilesystemSnapshot> snapshot;
     snapshot.emplace(NativeFilesystemSnapshot::open_image(backing,storage));
-    std::vector<std::uint64_t> inodes;
-    for(std::size_t i=0;i<inputs.size();++i)inodes.push_back(snapshot->stat(name(i)).inode);
+    std::vector<std::uint64_t> inodes(file_count);
+    if(resolve_all)for(std::size_t i=0;i<file_count;++i)inodes[i]=snapshot->stat(name(i)).inode;
+    for(const auto& request:trace.requests) {
+      if(request.file>=file_count || request.offset>input(request.file).size() ||
+          request.bytes>input(request.file).size()-request.offset)
+        throw std::runtime_error("invalid frozen read trace request");
+      if(!inodes[request.file])inodes[request.file]=snapshot->stat(name(request.file)).inode;
+    }
     std::optional<NativeFilesystemWriter> writer;
     if(mode=="retained") {
       const auto identity=snapshot->identity();
       const auto generation=snapshot->storage_info().generation;
       snapshot.reset();
       writer.emplace(NativeFilesystemWriter::resume(PagedObjectStoreWriter::resume(backing,identity,
-          generation,{kStoreMaxPhysicalBytes},policy)));
+          generation,{storage.maximum_physical_bytes},policy)));
     }
     std::vector<NativeInodeReadRange> ranges;
     std::uint64_t logical=0;
@@ -84,7 +94,7 @@ void profile_numerical_reads(const Ram& source,std::span<const Bytes> inputs,Nam
       throw std::runtime_error("read trace changed backing or returned wrong result count");
     for(std::size_t i=0;i<results.size();++i) {
       const auto& r=trace.requests[i];
-      if(!std::ranges::equal(results[i],std::span(inputs[r.file]).subspan(r.offset,r.bytes)))
+      if(!std::ranges::equal(results[i],input(r.file).subspan(r.offset,r.bytes)))
         throw std::runtime_error("read trace returned different logical bytes");
     }
     std::cout<<"read_trace arm="<<arm<<" mode="<<mode<<" trace="<<trace.name
@@ -94,5 +104,13 @@ void profile_numerical_reads(const Ram& source,std::span<const Bytes> inputs,Nam
         <<" range_read_bytes="<<reads.bytes<<" range_read_calls="<<reads.calls
         <<" range_write_bytes="<<reads.writes<<" range_fences="<<reads.fences<<" exact=1\n";
   }
+}
+template<class Name>
+void profile_numerical_reads(const Ram& source,std::span<const Bytes> inputs,Name name,
+    std::string_view arm,flitzfs::StoreCompressionOptions policy) {
+  using namespace flitzfs;
+  const auto traces=numerical_read_traces(inputs);
+  profile_selected_reads(source,inputs.size(),name,[&](std::size_t i){return std::span(inputs[i]);},
+      traces,arm,policy,{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes});
 }
 } // namespace native_fixture

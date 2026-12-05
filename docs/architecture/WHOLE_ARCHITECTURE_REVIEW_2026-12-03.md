@@ -965,15 +965,48 @@ controls, and actual intermediate isolation controls, keep eager.
 The opt-in admission qualifies only the two tested mirror widths;
 no mounted default, format or installed performance decision.
 
-Next trace actual selected fine/eager/delayed images across related
-families: whole, repeated member, shared-base cyclic and interleaved
-cold requests through direct, batch and retained APIs; separate open
-cost and verify all bytes. Then measure effective release-volume
-placement on the existing owned dense edit trace, including published
-roots, base dependency lifetimes and held-reader retirement. Compare
-actual write order, online predictors and future-known release
-oracle at matched peak capacity and read cost. Keep loader/codec
-capabilities fixed and no default promotion.
+The actual selected scale read study replays all 60 related
+pairs and four unrelated mixed dual-lane controls, 128 selected
+profiles and 1,536 exact trace receipts. It reproduces every original
+selected receipt and measures whole, repeated member, cyclic family
+and interleaved requests through direct, batch and retained APIs.
+Separate admission (including one retained-writer fence) from range
+reads; no backing writes or range fences. All unrelated trace pairs
+are identical.
+
+Fine delayed selections save 5,913,429 range-read bytes across 360
+related trace pairs (93 wins, 234 ties, 33 losses), with 53,708
+additional admission-read bytes. Coarse selections save 41,363,563
+admission-read bytes but add 117,888,713 range-read bytes across the
+other 360 pairs (68 wins, 223 ties, 69 losses). The largest regressions
+are repeated partial reads of the actual first mixed family in
+crossed_var and crossed_dual spread. Eager retains aligned/modular
+members; delayed leaves both ordinary despite a comparable or
+smaller complete image. For crossed_var retained hot, range bytes
+rise 376,799 to 27,506,750; for crossed_dual batch hot, 185,481 to
+16,899,646. The exact selected record census proves the cause is
+representation-dependent caching rather than corrupt data or a
+different request. Do not promote the policy from maintenance or
+size counters alone.
+
+Next test a representation-independent verified partial-extent cache
+using the existing bounded allowance: retain an ordinary/prefixed/
+packed or tiled decoded extent with its actual payload offset and
+tiled flag, same healthy checkpoint and inode/block/object guards.
+Do not use cached bytes as recovery evidence or claim non-tiled
+GPU readiness. Price actual retained frame capacity and preserve
+base-cache grant thresholds. If cyclic family requests still miss,
+only use demonstrably spare base-cache payload allowance for a
+bounded additional member portfolio, evicting it before required
+base capacity. Exercise mutation, stale binding, replica and scrub
+controls on owned fixtures.
+
+Then measure effective release-volume placement on the existing owned
+dense edit trace, including published roots, base dependencies and
+reader retirement. Compare actual write order, online predictors and
+future-known release oracle at matched peak capacity and read cost.
+Keep loader/codec capabilities fixed and no default promotion.
+[Actual scale read evidence](../evidence/cloud-scale-selected-read-trace-2026-12-05.json) ·
 [Qualified fine settlement and price retry](../evidence/cloud-fine-delayed-settlement-2026-12-05.json) ·
 [Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·
 [Exact delayed publication evidence](../evidence/cloud-ordinal-deferred-2026-12-05.json) ·

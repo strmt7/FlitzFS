@@ -1,0 +1,3986 @@
+{
+  "schema": 1,
+  "parent": "ffd4d040f12c3987bc5e83257c2644f344e425b9",
+  "source_tree": "f37f0a9cf0b871b5646cec354b07646dbf8109e5",
+  "protocol": {
+    "text": "# Actual selected scale read study (frozen before measured traces)\n\nAfter the fine delayed settlement source is committed, reuse exact canonical scale inputs and actual independently verified compacted selected image; no synthetic shared-base size estimates. All 60 related pairs across both isolation units, all old/new widths/cohorts/orders, and four unrelated crossed_dual mixed pairs (both units/orders). Run eager/history and delayed for each; 128 actual profiles \u00d7 4 traces \u00d7 3 APIs = 1536 trace rows. Require original two numerical receipt lines byte-identical to the just-qualified Release matrix before comparing read traffic.\n\nFrozen logical requests (independent of representation and policy): canonical family/member coordinates. Whole: first two members of up to 16 evenly spaced families, full 65536 bytes each; max 2 MiB, below the existing 4 MiB batch output cap. Hot: 256 reads of 128 bytes from member 1 of family 0, offset 1234. Family: 256 cyclic 128-byte reads of all members of family 0 at offset 1234. Interleaved: 256 reads across up to 16 evenly spaced families, cycle member ordinal within each family, deterministic seed 0x5e7a128b and 128-byte offsets. Each API uses a fresh clone of the actual stable backing; resolve only requested inodes for the scale study, observe admission separately from range reads. Direct, one-call batch and retained writer. Verify each requested logical range, no writes, no range fences or changed backing. Retained writer admission has its existing one ordering fence, charged separately from reads; direct/batch opens have none. Separate exact whole-file extent size and provider counters, no latency or GPU claim. Existing small numerical read fixture keeps its exact old request/resolution behavior; run prior 576 structured receipts as a regression if helper refactored.\n\nUse aggregate comparisons by geometry, trace, API and cohort, preserving every regression as well as wins, with independent selected size/member/base counters. If delayed yields read-cost change despite same image size, attribute to actual selected method or different base using the read-only layout diagnostic before proposing new code. No product default or release.\n",
+    "sha256": "c681140b23ce4cfb1383a6e5ee759a6b87f193c4be4caa737103bbcfc5a74cb4"
+  },
+  "initial_fixture_correction": {
+    "sha256": "bddbaccbd849046783b1176ee7ecd0f20e35f4cccad2a133416653c276b6be3b",
+    "reason": "Retained writer admission has one existing ordering fence; charge separately and require zero range fences or backing writes."
+  },
+  "profiles": 128,
+  "trace_rows": 1536,
+  "related_pairs": 60,
+  "unrelated_pairs": 4,
+  "provider_counter_columns": ["open_read_bytes", "open_read_calls", "open_fences", "range_read_bytes", "range_read_calls"],
+  "paired_aggregate_savings": {
+    "4096": {
+      "ties": 234,
+      "open_read_bytes": -53708,
+      "open_read_calls": -187,
+      "open_fences": 0,
+      "range_read_bytes": 5913429,
+      "range_read_calls": 2979,
+      "losses": 33,
+      "wins": 93
+    },
+    "65536": {
+      "ties": 223,
+      "open_read_bytes": 41363563,
+      "open_read_calls": 970,
+      "open_fences": 0,
+      "range_read_bytes": -117888713,
+      "range_read_calls": -9985,
+      "losses": 69,
+      "wins": 68
+    }
+  },
+  "related_savings_by_api_trace": {
+    "4096/direct/whole": {
+      "open_read_bytes": 314,
+      "open_read_calls": -10,
+      "open_fences": 0,
+      "range_read_bytes": 421853,
+      "range_read_calls": 136,
+      "wins": 3,
+      "losses": 10,
+      "ties": 17
+    },
+    "4096/batch/whole": {
+      "open_read_bytes": 314,
+      "open_read_calls": -10,
+      "open_fences": 0,
+      "range_read_bytes": 1178540,
+      "range_read_calls": 304,
+      "wins": 10,
+      "losses": 3,
+      "ties": 17
+    },
+    "4096/retained/whole": {
+      "open_read_bytes": -13758,
+      "open_read_calls": -35,
+      "open_fences": 0,
+      "range_read_bytes": 1040108,
+      "range_read_calls": 270,
+      "wins": 7,
+      "losses": 6,
+      "ties": 17
+    },
+    "4096/direct/hot": {
+      "open_read_bytes": 35,
+      "open_read_calls": 1,
+      "open_fences": 0,
+      "range_read_bytes": 193792,
+      "range_read_calls": 512,
+      "wins": 8,
+      "losses": 0,
+      "ties": 22
+    },
+    "4096/batch/hot": {
+      "open_read_bytes": 35,
+      "open_read_calls": 1,
+      "open_fences": 0,
+      "range_read_bytes": 757,
+      "range_read_calls": 257,
+      "wins": 8,
+      "losses": 0,
+      "ties": 22
+    },
+    "4096/retained/hot": {
+      "open_read_bytes": -14037,
+      "open_read_calls": -24,
+      "open_fences": 0,
+      "range_read_bytes": 7413,
+      "range_read_calls": 257,
+      "wins": 7,
+      "losses": 1,
+      "ties": 22
+    },
+    "4096/direct/family": {
+      "open_read_bytes": 53,
+      "open_read_calls": 0,
+      "open_fences": 0,
+      "range_read_bytes": 184064,
+      "range_read_calls": 170,
+      "wins": 8,
+      "losses": 0,
+      "ties": 22
+    },
+    "4096/batch/family": {
+      "open_read_bytes": 53,
+      "open_read_calls": 0,
+      "open_fences": 0,
+      "range_read_bytes": 18035,
+      "range_read_calls": 1,
+      "wins": 8,
+      "losses": 0,
+      "ties": 22
+    },
+    "4096/retained/family": {
+      "open_read_bytes": -14019,
+      "open_read_calls": -25,
+      "open_fences": 0,
+      "range_read_bytes": 24691,
+      "range_read_calls": 1,
+      "wins": 8,
+      "losses": 0,
+      "ties": 22
+    },
+    "4096/direct/interleaved": {
+      "open_read_bytes": 458,
+      "open_read_calls": -20,
+      "open_fences": 0,
+      "range_read_bytes": 3393806,
+      "range_read_calls": 1009,
+      "wins": 6,
+      "losses": 7,
+      "ties": 17
+    },
+    "4096/batch/interleaved": {
+      "open_read_bytes": 458,
+      "open_read_calls": -20,
+      "open_fences": 0,
+      "range_read_bytes": 78209,
+      "range_read_calls": 118,
+      "wins": 10,
+      "losses": 3,
+      "ties": 17
+    },
+    "4096/retained/interleaved": {
+      "open_read_bytes": -13614,
+      "open_read_calls": -45,
+      "open_fences": 0,
+      "range_read_bytes": -627839,
+      "range_read_calls": -56,
+      "wins": 10,
+      "losses": 3,
+      "ties": 17
+    },
+    "65536/direct/whole": {
+      "open_read_bytes": -335,
+      "open_read_calls": 9,
+      "open_fences": 0,
+      "range_read_bytes": -449746,
+      "range_read_calls": -119,
+      "wins": 2,
+      "losses": 10,
+      "ties": 18
+    },
+    "65536/batch/whole": {
+      "open_read_bytes": -335,
+      "open_read_calls": 9,
+      "open_fences": 0,
+      "range_read_bytes": 286365,
+      "range_read_calls": -31,
+      "wins": 6,
+      "losses": 7,
+      "ties": 17
+    },
+    "65536/retained/whole": {
+      "open_read_bytes": 10341353,
+      "open_read_calls": 232,
+      "open_fences": 0,
+      "range_read_bytes": 106685,
+      "range_read_calls": -75,
+      "wins": 8,
+      "losses": 4,
+      "ties": 18
+    },
+    "65536/direct/hot": {
+      "open_read_bytes": 6,
+      "open_read_calls": 0,
+      "open_fences": 0,
+      "range_read_bytes": 17506816,
+      "range_read_calls": 1280,
+      "wins": 5,
+      "losses": 4,
+      "ties": 21
+    },
+    "65536/batch/hot": {
+      "open_read_bytes": 6,
+      "open_read_calls": 0,
+      "open_fences": 0,
+      "range_read_bytes": -33432494,
+      "range_read_calls": -1525,
+      "wins": 3,
+      "losses": 6,
+      "ties": 21
+    },
+    "65536/retained/hot": {
+      "open_read_bytes": 10341694,
+      "open_read_calls": 223,
+      "open_fences": 0,
+      "range_read_bytes": -43840174,
+      "range_read_calls": -4067,
+      "wins": 6,
+      "losses": 5,
+      "ties": 19
+    },
+    "65536/direct/family": {
+      "open_read_bytes": -31,
+      "open_read_calls": 0,
+      "open_fences": 0,
+      "range_read_bytes": -132994,
+      "range_read_calls": 154,
+      "wins": 5,
+      "losses": 6,
+      "ties": 19
+    },
+    "65536/batch/family": {
+      "open_read_bytes": -31,
+      "open_read_calls": 0,
+      "open_fences": 0,
+      "range_read_bytes": -31078006,
+      "range_read_calls": -1744,
+      "wins": 5,
+      "losses": 6,
+      "ties": 19
+    },
+    "65536/retained/family": {
+      "open_read_bytes": 10341657,
+      "open_read_calls": 223,
+      "open_fences": 0,
+      "range_read_bytes": -36250998,
+      "range_read_calls": -3008,
+      "wins": 7,
+      "losses": 4,
+      "ties": 19
+    },
+    "65536/direct/interleaved": {
+      "open_read_bytes": -703,
+      "open_read_calls": 17,
+      "open_fences": 0,
+      "range_read_bytes": -5405441,
+      "range_read_calls": -1206,
+      "wins": 2,
+      "losses": 10,
+      "ties": 18
+    },
+    "65536/batch/interleaved": {
+      "open_read_bytes": -703,
+      "open_read_calls": 17,
+      "open_fences": 0,
+      "range_read_bytes": 6280253,
+      "range_read_calls": -95,
+      "wins": 10,
+      "losses": 3,
+      "ties": 17
+    },
+    "65536/retained/interleaved": {
+      "open_read_bytes": 10340985,
+      "open_read_calls": 240,
+      "open_fences": 0,
+      "range_read_bytes": 8521021,
+      "range_read_calls": 451,
+      "wins": 9,
+      "losses": 4,
+      "ties": 17
+    }
+  },
+  "selected_profile_rows_exact": 128,
+  "actual_family_zero_layout": {
+    "crossed_dual-64-0-65536-related-spread-ordinal_deferred.log": {
+      "sha256": "ba1acaf319f62729c2d261608e98f5880d0af7dc66de71e2f70e23278bdf0464",
+      "selected_family_zero": [
+        {
+          "family": 0,
+          "member": 0,
+          "object": 2305843009213693953,
+          "method": 0,
+          "base": 0,
+          "frame_bytes": 65560,
+          "stored": 65560
+        },
+        {
+          "family": 0,
+          "member": 1,
+          "object": 2305843009213694017,
+          "method": 0,
+          "base": 0,
+          "frame_bytes": 65560,
+          "stored": 65560
+        }
+      ]
+    },
+    "crossed_dual-64-0-65536-related-spread-ordinal_history.log": {
+      "sha256": "68776084f707c8be6c3183d3dfd0c5179e44a3e99417579ae543d9a27039b43a",
+      "selected_family_zero": [
+        {
+          "family": 0,
+          "member": 0,
+          "object": 2305843009213693953,
+          "method": 1,
+          "base": 2305843009213694177,
+          "frame_bytes": 152,
+          "stored": 93
+        },
+        {
+          "family": 0,
+          "member": 1,
+          "object": 2305843009213694017,
+          "method": 4,
+          "base": 2305843009213694177,
+          "frame_bytes": 45464,
+          "stored": 35562
+        }
+      ]
+    },
+    "crossed_var-64-0-65536-related-spread-ordinal_deferred.log": {
+      "sha256": "62f33e500ac80a156e3cbe6c659386701f6507b4e358e1a4ddfec27212e7df98",
+      "selected_family_zero": [
+        {
+          "family": 0,
+          "member": 0,
+          "object": 2305843009213693953,
+          "method": 0,
+          "base": 0,
+          "frame_bytes": 65560,
+          "stored": 65560
+        },
+        {
+          "family": 0,
+          "member": 1,
+          "object": 2305843009213694017,
+          "method": 0,
+          "base": 0,
+          "frame_bytes": 65560,
+          "stored": 65560
+        }
+      ]
+    },
+    "crossed_var-64-0-65536-related-spread-ordinal_history.log": {
+      "sha256": "300e147dd5c23591aec7e3e45b3633aff32aade3964ba99eefdba59239994326",
+      "selected_family_zero": [
+        {
+          "family": 0,
+          "member": 0,
+          "object": 2305843009213693953,
+          "method": 1,
+          "base": 2305843009213694177,
+          "frame_bytes": 152,
+          "stored": 93
+        },
+        {
+          "family": 0,
+          "member": 1,
+          "object": 2305843009213694017,
+          "method": 4,
+          "base": 2305843009213694177,
+          "frame_bytes": 45464,
+          "stored": 31816
+        }
+      ]
+    }
+  },
+  "reports": [
+    {
+      "scope": {
+        "cohort": "stride8",
+        "families": 32,
+        "width": 4,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["1d34d4f721308e2c884c8489fda2661f7bd15494a8dbc88db44a3141212b9737", "9dd10d917e1d2d52cf06eda168a364311712669d3319ceb070cc3556fd154b31"],
+      "selected": [
+        {
+          "grouped": 4464640,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 32,
+          "sha256": "a756490d39fd23039c0358e6303cf8055d92b147140accfd3c10674d860d6b39"
+        },
+        {
+          "grouped": 4464640,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 32,
+          "sha256": "3b2828cb6f0b3ed9a5e1ab0e68d046400fb9b190ebce6267b2fb98276cfb46d2"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2200869, 663, 0, 3333030, 1040],
+        "batch/whole": [2200869, 663, 0, 1136406, 375],
+        "retained/whole": [13390264, 3630, 1, 1703510, 605],
+        "direct/hot": [132800, 39, 0, 25750528, 8192],
+        "batch/hot": [132800, 39, 0, 150313, 287],
+        "retained/hot": [11322195, 3006, 1, 296233, 1055],
+        "direct/family": [332878, 99, 0, 25768128, 8192],
+        "batch/family": [332878, 99, 0, 304848, 542],
+        "retained/family": [11522273, 3066, 1, 450768, 1310],
+        "direct/interleaved": [4335636, 1306, 0, 26739796, 8328],
+        "batch/interleaved": [4335636, 1306, 0, 2042114, 1025],
+        "retained/interleaved": [15525031, 4273, 1, 5776130, 2669]
+      },
+      "delayed_reads": {
+        "direct/whole": [2200869, 663, 0, 3333030, 1040],
+        "batch/whole": [2200869, 663, 0, 1136406, 375],
+        "retained/whole": [13390264, 3630, 1, 1703510, 605],
+        "direct/hot": [132800, 39, 0, 25750528, 8192],
+        "batch/hot": [132800, 39, 0, 150313, 287],
+        "retained/hot": [11322195, 3006, 1, 296233, 1055],
+        "direct/family": [332878, 99, 0, 25768128, 8192],
+        "batch/family": [332878, 99, 0, 304848, 542],
+        "retained/family": [11522273, 3066, 1, 450768, 1310],
+        "direct/interleaved": [4335636, 1306, 0, 26739796, 8328],
+        "batch/interleaved": [4335636, 1306, 0, 2042114, 1025],
+        "retained/interleaved": [15525031, 4273, 1, 5776130, 2669]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8",
+        "families": 32,
+        "width": 4,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["8d0fa102c4b49499ed03dead24fbd55f9ee674d048f843a2c9a45cb1c81caaeb", "0b4b7efa5ec2493fcf4853370591207939c576eb970308a5b998c9afb972b8a6"],
+      "selected": [
+        {
+          "grouped": 4464640,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 32,
+          "sha256": "97cf93d580ad7afa7ca8944c0e6811e8c278f75b7bdb5d19558a8ef8736b4e85"
+        },
+        {
+          "grouped": 4464640,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 32,
+          "sha256": "fcacd0fa655082c3e32bc9f9a07a45522854c3216991df03c5a3bcdb99deafaf"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2207968, 664, 0, 3269231, 1032],
+        "batch/whole": [2207968, 664, 0, 1201981, 390],
+        "retained/whole": [13393347, 3741, 1, 1302141, 506],
+        "direct/hot": [133065, 39, 0, 25743872, 8192],
+        "batch/hot": [133065, 39, 0, 150287, 287],
+        "retained/hot": [11318444, 3116, 1, 296207, 1055],
+        "direct/family": [333938, 99, 0, 26789056, 8320],
+        "batch/family": [333938, 99, 0, 330147, 613],
+        "retained/family": [11519317, 3176, 1, 5669795, 2649],
+        "direct/interleaved": [4349834, 1309, 0, 26751264, 8296],
+        "batch/interleaved": [4349834, 1309, 0, 1452347, 881],
+        "retained/interleaved": [15535213, 4386, 1, 4940603, 2465]
+      },
+      "delayed_reads": {
+        "direct/whole": [2207968, 664, 0, 3269231, 1032],
+        "batch/whole": [2207968, 664, 0, 1201981, 390],
+        "retained/whole": [13393343, 3740, 1, 1302141, 506],
+        "direct/hot": [133065, 39, 0, 25743872, 8192],
+        "batch/hot": [133065, 39, 0, 150287, 287],
+        "retained/hot": [11318440, 3115, 1, 296207, 1055],
+        "direct/family": [333938, 99, 0, 26789056, 8320],
+        "batch/family": [333938, 99, 0, 330147, 613],
+        "retained/family": [11519313, 3175, 1, 5669795, 2649],
+        "direct/interleaved": [4349834, 1309, 0, 26751264, 8296],
+        "batch/interleaved": [4349834, 1309, 0, 1452347, 881],
+        "retained/interleaved": [15535209, 4385, 1, 4940603, 2465]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8",
+        "families": 32,
+        "width": 4,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["ee192de878abc2444788d8407b7712586beabdec53413783e583202b171d6a47", "498ca00b60d4972c41aba4df2eb728be37e2c9e622fcad62aa0b132a80893d20"],
+      "selected": [
+        {
+          "grouped": 4718592,
+          "grouped_head": 131072,
+          "members": 128,
+          "bases": 32,
+          "sha256": "1dda66c23ab4be2f81d4259e1e52d847ee13395fab27af040489249f46955ec7"
+        },
+        {
+          "grouped": 4718592,
+          "grouped_head": 131072,
+          "members": 128,
+          "bases": 32,
+          "sha256": "588ae9bcc03f1fd81ec804c989b3605669e1664bbf9c55a1861c8964a589416a"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2200869, 659, 0, 3333030, 540],
+        "batch/whole": [2200869, 659, 0, 1136406, 132],
+        "retained/whole": [13390264, 1125, 1, 1703510, 362],
+        "direct/hot": [132800, 39, 0, 25750528, 4096],
+        "batch/hot": [132800, 39, 0, 150313, 271],
+        "retained/hot": [11322195, 505, 1, 296233, 1039],
+        "direct/family": [332878, 99, 0, 25768128, 4096],
+        "batch/family": [332878, 99, 0, 304848, 526],
+        "retained/family": [11522273, 565, 1, 450768, 1294],
+        "direct/interleaved": [4335636, 1299, 0, 26739796, 4332],
+        "batch/interleaved": [4335636, 1299, 0, 2042114, 764],
+        "retained/interleaved": [15525031, 1765, 1, 5776130, 2408]
+      },
+      "delayed_reads": {
+        "direct/whole": [2200869, 659, 0, 3333030, 540],
+        "batch/whole": [2200869, 659, 0, 1136406, 132],
+        "retained/whole": [13390264, 1125, 1, 1703510, 362],
+        "direct/hot": [132800, 39, 0, 25750528, 4096],
+        "batch/hot": [132800, 39, 0, 150313, 271],
+        "retained/hot": [11322195, 505, 1, 296233, 1039],
+        "direct/family": [332878, 99, 0, 25768128, 4096],
+        "batch/family": [332878, 99, 0, 304848, 526],
+        "retained/family": [11522273, 565, 1, 450768, 1294],
+        "direct/interleaved": [4335636, 1299, 0, 26739796, 4332],
+        "batch/interleaved": [4335636, 1299, 0, 2042114, 764],
+        "retained/interleaved": [15525031, 1765, 1, 5776130, 2408]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8",
+        "families": 32,
+        "width": 4,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["137f114ee0e4f9a0b1fca3e3719c98486742abb37b3679efd319e93930c86c4b", "f827c44f5d5ced46bc04bc088c23b5e73d4df755c195924a1bfb05fa4c94ead0"],
+      "selected": [
+        {
+          "grouped": 4718592,
+          "grouped_head": 131072,
+          "members": 128,
+          "bases": 32,
+          "sha256": "b6874fa41ac77540fe0f6cd488d0aa375b2a0713ffe352ad6e3624b458a0ecfa"
+        },
+        {
+          "grouped": 4718592,
+          "grouped_head": 131072,
+          "members": 128,
+          "bases": 32,
+          "sha256": "bc34a3540f8eea51fd2ff5fa91fd360d3e211f9612870ad568dfbefddc48c70c"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2207968, 659, 0, 3269231, 524],
+        "batch/whole": [2207968, 659, 0, 1201981, 148],
+        "retained/whole": [13393347, 1236, 1, 1302141, 264],
+        "direct/hot": [133065, 39, 0, 25743872, 4096],
+        "batch/hot": [133065, 39, 0, 150287, 271],
+        "retained/hot": [11318444, 616, 1, 296207, 1039],
+        "direct/family": [333938, 99, 0, 26789056, 4288],
+        "batch/family": [333938, 99, 0, 330147, 533],
+        "retained/family": [11519317, 676, 1, 5669795, 2569],
+        "direct/interleaved": [4349834, 1299, 0, 26751264, 4328],
+        "batch/interleaved": [4349834, 1299, 0, 1452347, 620],
+        "retained/interleaved": [15535213, 1876, 1, 4940603, 2204]
+      },
+      "delayed_reads": {
+        "direct/whole": [2207968, 659, 0, 3269231, 524],
+        "batch/whole": [2207968, 659, 0, 1201981, 148],
+        "retained/whole": [13393343, 1236, 1, 1302141, 264],
+        "direct/hot": [133065, 39, 0, 25743872, 4096],
+        "batch/hot": [133065, 39, 0, 150287, 271],
+        "retained/hot": [11318440, 616, 1, 296207, 1039],
+        "direct/family": [333938, 99, 0, 26789056, 4288],
+        "batch/family": [333938, 99, 0, 330147, 533],
+        "retained/family": [11519313, 676, 1, 5669795, 2569],
+        "direct/interleaved": [4349834, 1299, 0, 26751264, 4328],
+        "batch/interleaved": [4349834, 1299, 0, 1452347, 620],
+        "retained/interleaved": [15535209, 1876, 1, 4940603, 2204]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed",
+        "families": 64,
+        "width": 4,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["36ff1dc1bc2fd948ffcac18b14ff28b905dbc88dcb7e1d81f78cbfa06a7f333b", "d11899e17801ea093717aaa96fd93e6146137b9a382d38bc63860781b006c0a3"],
+      "selected": [
+        {
+          "grouped": 18022400,
+          "grouped_head": 8192,
+          "members": 256,
+          "bases": 64,
+          "sha256": "70bcb6ff8fde0fb6d7318e5a8d691503ba06c3ed972333acaf2b2f271caed669"
+        },
+        {
+          "grouped": 18022400,
+          "grouped_head": 8192,
+          "members": 256,
+          "bases": 64,
+          "sha256": "fac74c76393c6188b8c4436418a69b00169985c4464163f45367464fc424c90c"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2201892, 670, 0, 3876269, 1176],
+        "batch/whole": [2201892, 670, 0, 1591962, 510],
+        "retained/whole": [42668744, 11160, 1, 2469850, 816],
+        "direct/hot": [132805, 39, 0, 33957120, 10240],
+        "batch/hot": [132805, 39, 0, 182370, 295],
+        "retained/hot": [40599657, 10529, 1, 324194, 1063],
+        "direct/family": [332946, 100, 0, 32428608, 9792],
+        "batch/family": [332946, 100, 0, 4858773, 1887],
+        "retained/family": [40799798, 10590, 1, 5000597, 2655],
+        "direct/interleaved": [4337698, 1319, 0, 32609224, 9856],
+        "batch/interleaved": [4337698, 1319, 0, 7597515, 2699],
+        "retained/interleaved": [44804550, 11809, 1, 13883339, 4967]
+      },
+      "delayed_reads": {
+        "direct/whole": [2201892, 670, 0, 3876270, 1176],
+        "batch/whole": [2201892, 670, 0, 1591963, 510],
+        "retained/whole": [42668744, 11160, 1, 2469851, 816],
+        "direct/hot": [132805, 39, 0, 33957120, 10240],
+        "batch/hot": [132805, 39, 0, 182370, 295],
+        "retained/hot": [40599657, 10529, 1, 324194, 1063],
+        "direct/family": [332946, 100, 0, 32428608, 9792],
+        "batch/family": [332946, 100, 0, 4858773, 1887],
+        "retained/family": [40799798, 10590, 1, 5000597, 2655],
+        "direct/interleaved": [4337698, 1319, 0, 32609228, 9856],
+        "batch/interleaved": [4337698, 1319, 0, 7597519, 2699],
+        "retained/interleaved": [44804550, 11809, 1, 13883343, 4967]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed",
+        "families": 64,
+        "width": 4,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["08c57f276810293c388c8f5cdc82355b4fe9c72842d663ccecbed95b99bfac96", "db1ad32bfb7c73ca7d561e915f56bbb14b4cdbed4c427889f5a9938c188b2223"],
+      "selected": [
+        {
+          "grouped": 18022400,
+          "grouped_head": 8192,
+          "members": 256,
+          "bases": 64,
+          "sha256": "2f287e7829d0e1744a244883227dda7979d73a7b60a3c384905eee37aeb846ba"
+        },
+        {
+          "grouped": 18022400,
+          "grouped_head": 8192,
+          "members": 256,
+          "bases": 64,
+          "sha256": "ea5a2c20a8ecef0e11ec63e588178b656afb6de57673067b3f6578bf50446a86"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2209142, 676, 0, 3746149, 1143],
+        "batch/whole": [2209142, 676, 0, 1928247, 591],
+        "retained/whole": [55283898, 14852, 1, 2257271, 763],
+        "direct/hot": [133047, 39, 0, 33981952, 10240],
+        "batch/hot": [133047, 39, 0, 182467, 295],
+        "retained/hot": [53207803, 14215, 1, 373443, 1075],
+        "direct/family": [333906, 99, 0, 32465728, 9792],
+        "batch/family": [333906, 99, 0, 10259687, 3479],
+        "retained/family": [53408662, 14275, 1, 13022951, 4887],
+        "direct/interleaved": [4352100, 1334, 0, 31731696, 9640],
+        "batch/interleaved": [4352100, 1334, 0, 6320569, 2357],
+        "retained/interleaved": [57426856, 15510, 1, 13466553, 4835]
+      },
+      "delayed_reads": {
+        "direct/whole": [2209274, 676, 0, 3773271, 1149],
+        "batch/whole": [2209274, 676, 0, 2141242, 643],
+        "retained/whole": [55284035, 14852, 1, 2257402, 763],
+        "direct/hot": [133055, 39, 0, 33947136, 10240],
+        "batch/hot": [133055, 39, 0, 182331, 295],
+        "retained/hot": [53207816, 14215, 1, 374331, 1075],
+        "direct/family": [333926, 99, 0, 32430912, 9792],
+        "batch/family": [333926, 99, 0, 10250987, 3479],
+        "retained/family": [53408687, 14275, 1, 13015275, 4887],
+        "direct/interleaved": [4352360, 1334, 0, 31973840, 9696],
+        "batch/interleaved": [4352360, 1334, 0, 6320421, 2357],
+        "retained/interleaved": [57427121, 15510, 1, 10395429, 4085]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed",
+        "families": 64,
+        "width": 4,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["2db6228a5ba5dc4ca788dba094382832cd6026814056a69df1bd430dad167ffd", "0170416ae274996f6d85bea31a0826b5f5918944d461eb4e45bfd28ad3e82de9"],
+      "selected": [
+        {
+          "grouped": 18350080,
+          "grouped_head": 131072,
+          "members": 255,
+          "bases": 64,
+          "sha256": "b0b07489d02c44257739825f1f473a39835a6bd34b35e009de03e064855007c6"
+        },
+        {
+          "grouped": 18219008,
+          "grouped_head": 131072,
+          "members": 256,
+          "bases": 64,
+          "sha256": "e187e486a77d03ed03f312833f04c5272ce89b3feeb9dddb7f2e31625e258a3e"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2201957, 659, 0, 3876445, 602],
+        "batch/whole": [2201957, 659, 0, 1591973, 177],
+        "retained/whole": [42833366, 1978, 1, 2469893, 483],
+        "direct/hot": [132808, 39, 0, 33957632, 4864],
+        "batch/hot": [132808, 39, 0, 182372, 274],
+        "retained/hot": [40764217, 1358, 1, 324452, 1042],
+        "direct/family": [332955, 99, 0, 32429120, 4864],
+        "batch/family": [332955, 99, 0, 4858775, 784],
+        "retained/family": [40964364, 1418, 1, 5000855, 1552],
+        "direct/interleaved": [4337827, 1299, 0, 32610632, 4920],
+        "batch/interleaved": [4337827, 1299, 0, 7597677, 1378],
+        "retained/interleaved": [44969236, 2618, 1, 13883757, 3646]
+      },
+      "delayed_reads": {
+        "direct/whole": [2201988, 659, 0, 3876528, 603],
+        "batch/whole": [2201988, 659, 0, 1591981, 178],
+        "retained/whole": [42668928, 1974, 1, 2469869, 484],
+        "direct/hot": [132808, 39, 0, 33957888, 4864],
+        "batch/hot": [132808, 39, 0, 182373, 274],
+        "retained/hot": [40599748, 1354, 1, 324197, 1042],
+        "direct/family": [332958, 99, 0, 32429376, 4864],
+        "batch/family": [332958, 99, 0, 4858776, 784],
+        "retained/family": [40799898, 1414, 1, 5000600, 1552],
+        "direct/interleaved": [4337890, 1299, 0, 32611292, 4912],
+        "batch/interleaved": [4337890, 1299, 0, 7597786, 1370],
+        "retained/interleaved": [44804830, 2614, 1, 13883610, 3638]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed",
+        "families": 64,
+        "width": 4,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["b357bff86ab86f4a76bc1f65a06e0aff79bd6611ede8f96ab0684792a7abb6a5", "7cf0893eb890378a455cddfc6ad5f70ee812151634e687f3c8459c74f3465ec9"],
+      "selected": [
+        {
+          "grouped": 23068672,
+          "grouped_head": 131072,
+          "members": 197,
+          "bases": 64,
+          "sha256": "a96e12623d57f5d6da72ad00854e33e54d82f0585dac688d402cb1abf1f033ff"
+        },
+        {
+          "grouped": 18219008,
+          "grouped_head": 131072,
+          "members": 256,
+          "bases": 64,
+          "sha256": "e56fbc22819e0a99405b5acd0fb579924255b1bec76449e8c990b29a249b0ad2"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2209175, 659, 0, 3751646, 570],
+        "batch/whole": [2209175, 659, 0, 2140977, 309],
+        "retained/whole": [60916625, 2924, 1, 2257041, 429],
+        "direct/hot": [133049, 39, 0, 33951232, 4864],
+        "batch/hot": [133049, 39, 0, 182347, 274],
+        "retained/hot": [58840499, 2304, 1, 373579, 1054],
+        "direct/family": [333911, 99, 0, 32435008, 4928],
+        "batch/family": [333911, 99, 0, 10252008, 2440],
+        "retained/family": [59041361, 2364, 1, 13015528, 3848],
+        "direct/interleaved": [4352165, 1299, 0, 29999800, 4436],
+        "batch/interleaved": [4352165, 1299, 0, 8602534, 1047],
+        "retained/interleaved": [63059615, 3564, 1, 15756966, 3527]
+      },
+      "delayed_reads": {
+        "direct/whole": [2209274, 659, 0, 3773271, 574],
+        "batch/whole": [2209274, 659, 0, 2141242, 309],
+        "retained/whole": [55284035, 2774, 1, 2257402, 429],
+        "direct/hot": [133055, 39, 0, 33947136, 4864],
+        "batch/hot": [133055, 39, 0, 182331, 274],
+        "retained/hot": [53207816, 2154, 1, 374331, 1054],
+        "direct/family": [333926, 99, 0, 32430912, 4928],
+        "batch/family": [333926, 99, 0, 10250987, 2440],
+        "retained/family": [53408687, 2214, 1, 13015275, 3848],
+        "direct/interleaved": [4352360, 1299, 0, 31973840, 4760],
+        "batch/interleaved": [4352360, 1299, 0, 6320421, 1036],
+        "retained/interleaved": [57427121, 3414, 1, 10395429, 2764]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_alt",
+        "families": 96,
+        "width": 4,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["d7a6db6f6c83049e8b026aacb895b47d1bfa1b280731f6c6e0be3ba204f7a051", "77251ef0655ea11d0dd56a50c3ae0a998a46af6d1784c5785b961a1b5532afc2"],
+      "selected": [
+        {
+          "grouped": 28352512,
+          "grouped_head": 8192,
+          "members": 384,
+          "bases": 96,
+          "sha256": "ddf5a328d2dfbc4ff669e3e47bccb75e01a7c916ed7cdb248c0e528b4ef0459c"
+        },
+        {
+          "grouped": 28352512,
+          "grouped_head": 8192,
+          "members": 384,
+          "bases": 96,
+          "sha256": "25e3eab49bfd62899713156b2e0507a9815ea8383f33ee9d2e3af70338043b15"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206048, 664, 0, 3942389, 1202],
+        "batch/whole": [2206048, 664, 0, 1665776, 534],
+        "retained/whole": [65483693, 17088, 1, 2576688, 848],
+        "direct/hot": [132855, 39, 0, 34493184, 10496],
+        "batch/hot": [132855, 39, 0, 184464, 296],
+        "retained/hot": [63410500, 16463, 1, 328336, 1064],
+        "direct/family": [333122, 99, 0, 32939136, 10112],
+        "batch/family": [333122, 99, 0, 5292036, 1952],
+        "retained/family": [63610767, 16523, 1, 5435908, 2720],
+        "direct/interleaved": [4346002, 1310, 0, 33302332, 10100],
+        "batch/interleaved": [4346002, 1310, 0, 8726220, 3042],
+        "retained/interleaved": [67623647, 17734, 1, 15071436, 5324]
+      },
+      "delayed_reads": {
+        "direct/whole": [2206048, 664, 0, 3942458, 1198],
+        "batch/whole": [2206048, 664, 0, 1665779, 532],
+        "retained/whole": [65483707, 17088, 1, 2576691, 846],
+        "direct/hot": [132855, 39, 0, 34493184, 10496],
+        "batch/hot": [132855, 39, 0, 184464, 296],
+        "retained/hot": [63410514, 16463, 1, 328336, 1064],
+        "direct/family": [333122, 99, 0, 32939136, 10112],
+        "batch/family": [333122, 99, 0, 5292036, 1952],
+        "retained/family": [63610781, 16523, 1, 5435908, 2720],
+        "direct/interleaved": [4346002, 1310, 0, 33302896, 10068],
+        "batch/interleaved": [4346002, 1310, 0, 8726304, 3040],
+        "retained/interleaved": [67623661, 17734, 1, 15071520, 5322]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_alt",
+        "families": 96,
+        "width": 4,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["031e369057ae4b6157dd4619596de3cf77aac3825760a86ff1e933b07b4bc259", "729d65409b6e917f8f99f7625fe01dc70a408adc3185a25be76c5d59bb32ede7"],
+      "selected": [
+        {
+          "grouped": 28352512,
+          "grouped_head": 8192,
+          "members": 384,
+          "bases": 96,
+          "sha256": "c5295992880f9c8090179587d48c334ba760af2366a253d3341b24dc89e7ecf6"
+        },
+        {
+          "grouped": 28352512,
+          "grouped_head": 8192,
+          "members": 384,
+          "bases": 96,
+          "sha256": "8f938dbd3457abd896cf81fbfce3022e9f69b256cfae24ac172413cbb8eeaede"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2208795, 664, 0, 3848519, 1200],
+        "batch/whole": [2208795, 664, 0, 2211469, 678],
+        "retained/whole": [84409251, 22624, 1, 2540749, 850],
+        "direct/hot": [133184, 39, 0, 34463232, 10496],
+        "batch/hot": [133184, 39, 0, 184347, 296],
+        "retained/hot": [82333640, 21999, 1, 377371, 1076],
+        "direct/family": [334427, 99, 0, 32923072, 10112],
+        "batch/family": [334427, 99, 0, 10759476, 3736],
+        "retained/family": [82534883, 22059, 1, 13524788, 5144],
+        "direct/interleaved": [4351718, 1304, 0, 32585660, 10056],
+        "batch/interleaved": [4351718, 1304, 0, 6988427, 2586],
+        "retained/interleaved": [86552174, 23264, 1, 11719819, 4474]
+      },
+      "delayed_reads": {
+        "direct/whole": [2209243, 659, 0, 3908775, 1197],
+        "batch/whole": [2209243, 659, 0, 2104158, 645],
+        "retained/whole": [84416420, 22630, 1, 2539934, 843],
+        "direct/hot": [133198, 39, 0, 34438144, 10496],
+        "batch/hot": [133198, 39, 0, 184249, 296],
+        "retained/hot": [82340375, 22010, 1, 377273, 1076],
+        "direct/family": [334483, 99, 0, 32897984, 10112],
+        "batch/family": [334483, 99, 0, 10751048, 3736],
+        "retained/family": [82541660, 22070, 1, 13516360, 5144],
+        "direct/interleaved": [4352614, 1301, 0, 33030900, 10052],
+        "batch/interleaved": [4352614, 1301, 0, 7007679, 2601],
+        "retained/interleaved": [86559791, 23272, 1, 15499199, 5407]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_alt",
+        "families": 96,
+        "width": 4,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["a68c21d7fd27eb347690e17f7d944d65fbdb58a6f3fee5c4430524da509fb46c", "cdccd5f2716409efdedc6e01285d609ec4ecc3a5e69ad855d22f97dc1f0b66a5"],
+      "selected": [
+        {
+          "grouped": 30146560,
+          "grouped_head": 131072,
+          "members": 358,
+          "bases": 90,
+          "sha256": "6da3994dc575d58807a6d5a6d3912f3d8fed2c320b9d071bb7ac7dd705a878b2"
+        },
+        {
+          "grouped": 28704768,
+          "grouped_head": 131072,
+          "members": 383,
+          "bases": 96,
+          "sha256": "4d00b500d280941e13a058231bfe4607a5c87b56d9ce5619dbf7ccae50ee4e50"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206048, 659, 0, 3749126, 565],
+        "batch/whole": [2206048, 659, 0, 1713158, 192],
+        "retained/whole": [68180745, 2783, 1, 1976902, 348],
+        "direct/hot": [132855, 39, 0, 32396544, 4352],
+        "batch/hot": [132855, 39, 0, 176274, 272],
+        "retained/hot": [66107552, 2163, 1, 320146, 1040],
+        "direct/family": [333122, 99, 0, 31366784, 4480],
+        "batch/family": [333122, 99, 0, 5292038, 784],
+        "retained/family": [66307819, 2223, 1, 5435910, 1552],
+        "direct/interleaved": [4346002, 1299, 0, 31569208, 4596],
+        "batch/interleaved": [4346002, 1299, 0, 9463000, 1584],
+        "retained/interleaved": [70320699, 3423, 1, 10073816, 2466]
+      },
+      "delayed_reads": {
+        "direct/whole": [2206176, 659, 0, 3942592, 609],
+        "batch/whole": [2206176, 659, 0, 1715897, 202],
+        "retained/whole": [65640903, 2714, 1, 2635001, 518],
+        "direct/hot": [132859, 39, 0, 34495744, 4864],
+        "batch/hot": [132859, 39, 0, 184474, 274],
+        "retained/hot": [63567586, 2094, 1, 328346, 1042],
+        "direct/family": [333138, 99, 0, 32941696, 4864],
+        "batch/family": [333138, 99, 0, 5292046, 784],
+        "retained/family": [63767865, 2154, 1, 5435918, 1552],
+        "direct/interleaved": [4346258, 1299, 0, 33161512, 4952],
+        "batch/interleaved": [4346258, 1299, 0, 9113052, 1667],
+        "retained/interleaved": [67780985, 3354, 1, 15245276, 3897]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_alt",
+        "families": 96,
+        "width": 4,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["9d92f8f7e6b9be5429cb35b049b2003f37076230fdc98da923755751414649d4", "722f95622718f940ff685521678c52ae5f2b4c896a883aca54cd7077af3efed7"],
+      "selected": [
+        {
+          "grouped": 33030144,
+          "grouped_head": 131072,
+          "members": 325,
+          "bases": 96,
+          "sha256": "1ef4f9211baafc9e3b0d8ac6deda0d44bf25ec6e19e6558022373ba18c1bb5c0"
+        },
+        {
+          "grouped": 32243712,
+          "grouped_head": 131072,
+          "members": 338,
+          "bases": 96,
+          "sha256": "4049b47bcafdd9cfa2c65d91e232b432c1c2561f8bccc681d7f7e6fe6b58ec22"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2208795, 668, 0, 3744694, 575],
+        "batch/whole": [2208795, 668, 0, 2337290, 326],
+        "retained/whole": [85675078, 3884, 1, 2625610, 488],
+        "direct/hot": [133184, 39, 0, 34422016, 4864],
+        "batch/hot": [133184, 39, 0, 184186, 274],
+        "retained/hot": [83599467, 3255, 1, 377210, 1054],
+        "direct/family": [334427, 99, 0, 32881856, 4864],
+        "batch/family": [334427, 99, 0, 10745630, 2483],
+        "retained/family": [83800710, 3315, 1, 13510942, 3891],
+        "direct/interleaved": [4351718, 1316, 0, 31357680, 4660],
+        "batch/interleaved": [4351718, 1316, 0, 8428308, 1129],
+        "retained/interleaved": [87818001, 4532, 1, 16952596, 3943]
+      },
+      "delayed_reads": {
+        "direct/whole": [2208731, 659, 0, 3894495, 610],
+        "batch/whole": [2208731, 659, 0, 2211076, 331],
+        "retained/whole": [85718374, 3895, 1, 2540356, 503],
+        "direct/hot": [133182, 39, 0, 34413056, 4864],
+        "batch/hot": [133182, 39, 0, 184151, 274],
+        "retained/hot": [83642825, 3275, 1, 377175, 1054],
+        "direct/family": [334419, 99, 0, 32872896, 4928],
+        "batch/family": [334419, 99, 0, 10742620, 2547],
+        "retained/family": [83844062, 3335, 1, 13507932, 3955],
+        "direct/interleaved": [4351590, 1299, 0, 31927384, 4832],
+        "batch/interleaved": [4351590, 1299, 0, 8080033, 1153],
+        "retained/interleaved": [87861233, 4535, 1, 16579745, 3961]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 2,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["a0538188c83a8da35e7157e7c0c843ad5d7ec573e4442e7464e8e5945e7f00a5", "bff0a763b16900d45b7178be12915cd157994fcdb4cf019e0bbf8fdfd95cc8a7"],
+      "selected": [
+        {
+          "grouped": 4358144,
+          "grouped_head": 8192,
+          "members": 64,
+          "bases": 32,
+          "sha256": "7302ff9451fa645c6bde04b41cb1740c070c63556060cdaac4afd7682ee03c22"
+        },
+        {
+          "grouped": 4358144,
+          "grouped_head": 8192,
+          "members": 64,
+          "bases": 32,
+          "sha256": "991a1ff315c498ce6513b214417a656ad887230f30285e730bc81108a2060288"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2201342, 661, 0, 3145221, 953],
+        "batch/whole": [2201342, 661, 0, 1109353, 371],
+        "retained/whole": [13137640, 3546, 1, 1127561, 467],
+        "direct/hot": [132798, 39, 0, 23750912, 7424],
+        "batch/hot": [132798, 39, 0, 142502, 284],
+        "retained/hot": [11069096, 2924, 1, 288166, 1052],
+        "direct/family": [199487, 59, 0, 23623680, 7296],
+        "batch/family": [199487, 59, 0, 170150, 412],
+        "retained/family": [11135785, 2944, 1, 315814, 1180],
+        "direct/interleaved": [2201342, 661, 0, 25161768, 7624],
+        "batch/interleaved": [2201342, 661, 0, 1282316, 882],
+        "retained/interleaved": [13137640, 3546, 1, 1427980, 1650]
+      },
+      "delayed_reads": {
+        "direct/whole": [2201342, 661, 0, 3145221, 953],
+        "batch/whole": [2201342, 661, 0, 1109353, 371],
+        "retained/whole": [13137640, 3546, 1, 1127561, 467],
+        "direct/hot": [132798, 39, 0, 23750912, 7424],
+        "batch/hot": [132798, 39, 0, 142502, 284],
+        "retained/hot": [11069096, 2924, 1, 288166, 1052],
+        "direct/family": [199487, 59, 0, 23623680, 7296],
+        "batch/family": [199487, 59, 0, 170150, 412],
+        "retained/family": [11135785, 2944, 1, 315814, 1180],
+        "direct/interleaved": [2201342, 661, 0, 25161768, 7624],
+        "batch/interleaved": [2201342, 661, 0, 1282316, 882],
+        "retained/interleaved": [13137640, 3546, 1, 1427980, 1650]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 2,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["14f0988dc773252a67a983f315c2bed7550714d59961283caa0cb994c2141470", "c3007434d6ac5838e4781a599d09af7b8629a3ce767a6e75136e2e1f30e7cd92"],
+      "selected": [
+        {
+          "grouped": 4358144,
+          "grouped_head": 8192,
+          "members": 64,
+          "bases": 32,
+          "sha256": "3caef856ec5699430e715047a77233bf8d586387d101363e9f63cf80367ce3e6"
+        },
+        {
+          "grouped": 4358144,
+          "grouped_head": 8192,
+          "members": 64,
+          "bases": 32,
+          "sha256": "d34968ae129dc77f117c1966f1baae3689cd63af3f50465a88e82f0bbacfdf84"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2201340, 661, 0, 3136999, 952],
+        "batch/whole": [2201340, 661, 0, 1109354, 372],
+        "retained/whole": [13137657, 3602, 1, 1127562, 468],
+        "direct/hot": [132798, 39, 0, 25847808, 8192],
+        "batch/hot": [132798, 39, 0, 150693, 287],
+        "retained/hot": [11069115, 2980, 1, 296357, 1055],
+        "direct/family": [199487, 59, 0, 24672000, 7680],
+        "batch/family": [199487, 59, 0, 178341, 415],
+        "retained/family": [11135804, 3000, 1, 324005, 1183],
+        "direct/interleaved": [2201340, 661, 0, 25095992, 7616],
+        "batch/interleaved": [2201340, 661, 0, 1282331, 890],
+        "retained/interleaved": [13137657, 3602, 1, 1427995, 1658]
+      },
+      "delayed_reads": {
+        "direct/whole": [2201340, 661, 0, 3136999, 952],
+        "batch/whole": [2201340, 661, 0, 1109354, 372],
+        "retained/whole": [13137657, 3602, 1, 1127562, 468],
+        "direct/hot": [132798, 39, 0, 25847808, 8192],
+        "batch/hot": [132798, 39, 0, 150693, 287],
+        "retained/hot": [11069115, 2980, 1, 296357, 1055],
+        "direct/family": [199487, 59, 0, 24672000, 7680],
+        "batch/family": [199487, 59, 0, 178341, 415],
+        "retained/family": [11135804, 3000, 1, 324005, 1183],
+        "direct/interleaved": [2201340, 661, 0, 25095992, 7616],
+        "batch/interleaved": [2201340, 661, 0, 1282331, 890],
+        "retained/interleaved": [13137657, 3602, 1, 1427995, 1658]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 2,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["82cbf3e58b4d65c7b6955bf58e3d764bbc4d15fb18267a27074f6aaba870d61d", "d9a80fdc310181061a41dbe2c54962946ecbdb82cd90df3742c03199bd2eab56"],
+      "selected": [
+        {
+          "grouped": 4587520,
+          "grouped_head": 131072,
+          "members": 64,
+          "bases": 32,
+          "sha256": "7481f051519cdea2344c74df3bfa2874eb522d11fb73e9863e94d55d1b2953f1"
+        },
+        {
+          "grouped": 4587520,
+          "grouped_head": 131072,
+          "members": 64,
+          "bases": 32,
+          "sha256": "76d6f7a2adf9016cb0420b8ca38acef84e924907203d287691e94bf7cb236825"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2201342, 659, 0, 3145221, 467],
+        "batch/whole": [2201342, 659, 0, 1109353, 125],
+        "retained/whole": [13137640, 1088, 1, 1127561, 221],
+        "direct/hot": [132798, 39, 0, 23750912, 3584],
+        "batch/hot": [132798, 39, 0, 142502, 269],
+        "retained/hot": [11069096, 468, 1, 288166, 1037],
+        "direct/family": [199487, 59, 0, 23623680, 3456],
+        "batch/family": [199487, 59, 0, 170150, 397],
+        "retained/family": [11135785, 488, 1, 315814, 1165],
+        "direct/interleaved": [2201342, 659, 0, 25161768, 3736],
+        "batch/interleaved": [2201342, 659, 0, 1282316, 594],
+        "retained/interleaved": [13137640, 1088, 1, 1427980, 1362]
+      },
+      "delayed_reads": {
+        "direct/whole": [2201342, 659, 0, 3145221, 467],
+        "batch/whole": [2201342, 659, 0, 1109353, 125],
+        "retained/whole": [13137640, 1088, 1, 1127561, 221],
+        "direct/hot": [132798, 39, 0, 23750912, 3584],
+        "batch/hot": [132798, 39, 0, 142502, 269],
+        "retained/hot": [11069096, 468, 1, 288166, 1037],
+        "direct/family": [199487, 59, 0, 23623680, 3456],
+        "batch/family": [199487, 59, 0, 170150, 397],
+        "retained/family": [11135785, 488, 1, 315814, 1165],
+        "direct/interleaved": [2201342, 659, 0, 25161768, 3736],
+        "batch/interleaved": [2201342, 659, 0, 1282316, 594],
+        "retained/interleaved": [13137640, 1088, 1, 1427980, 1362]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 2,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["2c54e9e0de08d0ae7c73de5a1ad303077d905a117f97b3a9bc8cc82604d95c62", "e5dfd832ee04412dd0f2c25f8f7add9f4a53fa8dbcdc27b1fac703f8054b9689"],
+      "selected": [
+        {
+          "grouped": 4587520,
+          "grouped_head": 131072,
+          "members": 64,
+          "bases": 32,
+          "sha256": "7b441bf8f3626ebab1f00c4034693c8397a3f968ad04e06803a6cd5380e354c3"
+        },
+        {
+          "grouped": 4587520,
+          "grouped_head": 131072,
+          "members": 64,
+          "bases": 32,
+          "sha256": "990c2effd754c7817c6f0d2fe85b70853b68c8adb0159f9c775d4ee49f0747b0"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2201340, 659, 0, 3136999, 465],
+        "batch/whole": [2201340, 659, 0, 1109354, 125],
+        "retained/whole": [13137657, 1144, 1, 1127562, 221],
+        "direct/hot": [132798, 39, 0, 25847808, 4096],
+        "batch/hot": [132798, 39, 0, 150693, 271],
+        "retained/hot": [11069115, 524, 1, 296357, 1039],
+        "direct/family": [199487, 59, 0, 24672000, 3712],
+        "batch/family": [199487, 59, 0, 178341, 399],
+        "retained/family": [11135804, 544, 1, 324005, 1167],
+        "direct/interleaved": [2201340, 659, 0, 25095992, 3720],
+        "batch/interleaved": [2201340, 659, 0, 1282331, 594],
+        "retained/interleaved": [13137657, 1144, 1, 1427995, 1362]
+      },
+      "delayed_reads": {
+        "direct/whole": [2201340, 659, 0, 3136999, 465],
+        "batch/whole": [2201340, 659, 0, 1109354, 125],
+        "retained/whole": [13137657, 1144, 1, 1127562, 221],
+        "direct/hot": [132798, 39, 0, 25847808, 4096],
+        "batch/hot": [132798, 39, 0, 150693, 271],
+        "retained/hot": [11069115, 524, 1, 296357, 1039],
+        "direct/family": [199487, 59, 0, 24672000, 3712],
+        "batch/family": [199487, 59, 0, 178341, 399],
+        "retained/family": [11135804, 544, 1, 324005, 1167],
+        "direct/interleaved": [2201340, 659, 0, 25095992, 3720],
+        "batch/interleaved": [2201340, 659, 0, 1282331, 594],
+        "retained/interleaved": [13137657, 1144, 1, 1427995, 1362]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 3,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["17171ad7afc2a6bf2bca0bdb5badc1d93e60ab11f464ed8d9b242a6d85a79445", "def50d480d21624c232824984e0bbc45792ff2f4e6688a0fd6830e5ccc56338e"],
+      "selected": [
+        {
+          "grouped": 4456448,
+          "grouped_head": 8192,
+          "members": 96,
+          "bases": 32,
+          "sha256": "5a3bcf5438dbab4eb2e4e74cecaf28531dcb3e9b49c3ea679437198c989e0869"
+        },
+        {
+          "grouped": 4456448,
+          "grouped_head": 8192,
+          "members": 96,
+          "bases": 32,
+          "sha256": "811b272aa95010f5e1cc8731f3cf939666152e652432cad34618c19453c02a61"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204685, 661, 0, 3254590, 1033],
+        "batch/whole": [2204685, 661, 0, 1134450, 380],
+        "retained/whole": [13366818, 3604, 1, 1169042, 480],
+        "direct/hot": [132942, 39, 0, 25982208, 8448],
+        "batch/hot": [132942, 39, 0, 151218, 288],
+        "retained/hot": [11295075, 2982, 1, 296882, 1056],
+        "direct/family": [266612, 79, 0, 25911259, 8362],
+        "batch/family": [266612, 79, 0, 388819, 712],
+        "retained/family": [11428745, 3022, 1, 534483, 1480],
+        "direct/interleaved": [3273980, 981, 0, 26079130, 8330],
+        "batch/interleaved": [3273980, 981, 0, 1956010, 1105],
+        "retained/interleaved": [14436113, 3924, 1, 2101674, 1873]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204685, 661, 0, 3254590, 1033],
+        "batch/whole": [2204685, 661, 0, 1134450, 380],
+        "retained/whole": [13366818, 3604, 1, 1169042, 480],
+        "direct/hot": [132942, 39, 0, 25982208, 8448],
+        "batch/hot": [132942, 39, 0, 151218, 288],
+        "retained/hot": [11295075, 2982, 1, 296882, 1056],
+        "direct/family": [266612, 79, 0, 25911259, 8362],
+        "batch/family": [266612, 79, 0, 388819, 712],
+        "retained/family": [11428745, 3022, 1, 534483, 1480],
+        "direct/interleaved": [3273980, 981, 0, 26079130, 8330],
+        "batch/interleaved": [3273980, 981, 0, 1956010, 1105],
+        "retained/interleaved": [14436113, 3924, 1, 2101674, 1873]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 3,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["02d6349af659a962c79e0aee98676c0363174839029dbd173e89596a2434152d", "f9fe43c815a2ad8ab2c561ab424c17fd27cc6fe9d44707abdca904d9ffd15536"],
+      "selected": [
+        {
+          "grouped": 4456448,
+          "grouped_head": 8192,
+          "members": 96,
+          "bases": 32,
+          "sha256": "8cef9368bd5d18d4ebf5ab5386f3d7bf0321774d676d5c8ad7c5f5185b141289"
+        },
+        {
+          "grouped": 4456448,
+          "grouped_head": 8192,
+          "members": 96,
+          "bases": 32,
+          "sha256": "ea9f32e02b9830c460410f7ea4da02a891f5ff5bde7a2816dfe2d9ffeae33fb6"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2203769, 661, 0, 3219113, 1032],
+        "batch/whole": [2203769, 661, 0, 1118102, 377],
+        "retained/whole": [13365872, 3691, 1, 1136246, 473],
+        "direct/hot": [132914, 39, 0, 28086784, 9216],
+        "batch/hot": [132914, 39, 0, 159439, 291],
+        "retained/hot": [11295017, 3069, 1, 304591, 1059],
+        "direct/family": [266532, 79, 0, 26565363, 8532],
+        "batch/family": [266532, 79, 0, 396360, 799],
+        "retained/family": [11428635, 3109, 1, 541512, 1567],
+        "direct/interleaved": [3272604, 981, 0, 25711634, 8233],
+        "batch/interleaved": [3272604, 981, 0, 1521823, 1002],
+        "retained/interleaved": [14434707, 4011, 1, 1683359, 1774]
+      },
+      "delayed_reads": {
+        "direct/whole": [2203769, 661, 0, 3219113, 1032],
+        "batch/whole": [2203769, 661, 0, 1118102, 377],
+        "retained/whole": [13365872, 3691, 1, 1136246, 473],
+        "direct/hot": [132914, 39, 0, 28086784, 9216],
+        "batch/hot": [132914, 39, 0, 159439, 291],
+        "retained/hot": [11295017, 3069, 1, 304591, 1059],
+        "direct/family": [266532, 79, 0, 26565363, 8532],
+        "batch/family": [266532, 79, 0, 396360, 799],
+        "retained/family": [11428635, 3109, 1, 541512, 1567],
+        "direct/interleaved": [3272604, 981, 0, 25711634, 8233],
+        "batch/interleaved": [3272604, 981, 0, 1521823, 1002],
+        "retained/interleaved": [14434707, 4011, 1, 1683359, 1774]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 3,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["09439040d2ae689ee838608487b8a88d936f0357e8ccb6d843fcb1c277382f36", "501f69e3927b55f762f28dc32e1064ae62d0e29ae9e9e5e488f8355e3bdd8fdd"],
+      "selected": [
+        {
+          "grouped": 4718592,
+          "grouped_head": 131072,
+          "members": 96,
+          "bases": 32,
+          "sha256": "aad766c2cbf4d144ca67d0e9c495e3fc7b5c8f06a200fcd192448cf45f90cc05"
+        },
+        {
+          "grouped": 4718592,
+          "grouped_head": 131072,
+          "members": 96,
+          "bases": 32,
+          "sha256": "d8ce240338640352bc33908412194bc47e6bfa5ffcf5d28f60beaff230d4e429"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204685, 659, 0, 3254590, 514],
+        "batch/whole": [2204685, 659, 0, 1134450, 133],
+        "retained/whole": [13366818, 1104, 1, 1169042, 233],
+        "direct/hot": [132942, 39, 0, 25982208, 4352],
+        "batch/hot": [132942, 39, 0, 151218, 272],
+        "retained/hot": [11295075, 484, 1, 296882, 1040],
+        "direct/family": [266612, 79, 0, 25911259, 4266],
+        "batch/family": [266612, 79, 0, 388819, 696],
+        "retained/family": [11428745, 524, 1, 534483, 1464],
+        "direct/interleaved": [3273980, 979, 0, 26079130, 4166],
+        "batch/interleaved": [3273980, 979, 0, 1956010, 811],
+        "retained/interleaved": [14436113, 1424, 1, 2101674, 1579]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204685, 659, 0, 3254590, 514],
+        "batch/whole": [2204685, 659, 0, 1134450, 133],
+        "retained/whole": [13366818, 1104, 1, 1169042, 233],
+        "direct/hot": [132942, 39, 0, 25982208, 4352],
+        "batch/hot": [132942, 39, 0, 151218, 272],
+        "retained/hot": [11295075, 484, 1, 296882, 1040],
+        "direct/family": [266612, 79, 0, 25911259, 4266],
+        "batch/family": [266612, 79, 0, 388819, 696],
+        "retained/family": [11428745, 524, 1, 534483, 1464],
+        "direct/interleaved": [3273980, 979, 0, 26079130, 4166],
+        "batch/interleaved": [3273980, 979, 0, 1956010, 811],
+        "retained/interleaved": [14436113, 1424, 1, 2101674, 1579]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 3,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["1a9293613b85a77bfb0654d6ae6fc4316508a2cead265427021f2f492d9bac23", "c28c4228488cf1441fbfb764a803dd5fcd1b4deb833d5281e77cf32c7df7dd00"],
+      "selected": [
+        {
+          "grouped": 4718592,
+          "grouped_head": 131072,
+          "members": 96,
+          "bases": 32,
+          "sha256": "6184921d2fc5de3dbbb24504b277954aa0cf0aea5cfbf2d2e881b3ec79e1971e"
+        },
+        {
+          "grouped": 4718592,
+          "grouped_head": 131072,
+          "members": 96,
+          "bases": 32,
+          "sha256": "808c570d1c8220a8abc8472b379d13d747a887ae12fc33dac33dd3d224fa9be9"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2203771, 659, 0, 3219113, 511],
+        "batch/whole": [2203771, 659, 0, 1118102, 128],
+        "retained/whole": [13365884, 1191, 1, 1136310, 224],
+        "direct/hot": [132916, 39, 0, 28086784, 4864],
+        "batch/hot": [132916, 39, 0, 159439, 274],
+        "retained/hot": [11295029, 571, 1, 305103, 1042],
+        "direct/family": [266534, 79, 0, 26565363, 4351],
+        "batch/family": [266534, 79, 0, 396360, 698],
+        "retained/family": [11428647, 611, 1, 542024, 1466],
+        "direct/interleaved": [3272606, 979, 0, 25711634, 4060],
+        "batch/interleaved": [3272606, 979, 0, 1521823, 699],
+        "retained/interleaved": [14434719, 1511, 1, 1683871, 1471]
+      },
+      "delayed_reads": {
+        "direct/whole": [2203771, 659, 0, 3219113, 511],
+        "batch/whole": [2203771, 659, 0, 1118102, 128],
+        "retained/whole": [13365884, 1191, 1, 1136310, 224],
+        "direct/hot": [132916, 39, 0, 28086784, 4864],
+        "batch/hot": [132916, 39, 0, 159439, 274],
+        "retained/hot": [11295029, 571, 1, 305103, 1042],
+        "direct/family": [266534, 79, 0, 26565363, 4351],
+        "batch/family": [266534, 79, 0, 396360, 698],
+        "retained/family": [11428647, 611, 1, 542024, 1466],
+        "direct/interleaved": [3272606, 979, 0, 25711634, 4060],
+        "batch/interleaved": [3272606, 979, 0, 1521823, 699],
+        "retained/interleaved": [14434719, 1511, 1, 1683871, 1471]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 0,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["58677778e3192f27801fd8ae749d03377e8fc3b95912eb640e92421e99825c40", "38629ed04158a0b20e2101128097d38a8bde8c58e2ca648c40bf72de02451b38"],
+      "selected": [
+        {
+          "grouped": 4513792,
+          "grouped_head": 8192,
+          "members": 112,
+          "bases": 32,
+          "sha256": "924b87727b4c01c298d455f0ea83c34096406d5803c4da2b1d57949a8cd33d4b"
+        },
+        {
+          "grouped": 4513792,
+          "grouped_head": 8192,
+          "members": 112,
+          "bases": 32,
+          "sha256": "c9711ce625f43804444b8af00fca692d7b2a2b3d1b82c997f037cb2926f3959b"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2207807, 659, 0, 3189899, 1000],
+        "batch/whole": [2207807, 659, 0, 1134922, 385],
+        "retained/whole": [13472403, 3636, 1, 1161354, 483],
+        "direct/hot": [133039, 39, 0, 23855872, 7680],
+        "batch/hot": [133039, 39, 0, 142912, 285],
+        "retained/hot": [11397635, 3016, 1, 288832, 1053],
+        "direct/family": [199968, 59, 0, 23728640, 7552],
+        "batch/family": [199968, 59, 0, 170560, 413],
+        "retained/family": [11464564, 3036, 1, 316480, 1181],
+        "direct/interleaved": [3278741, 979, 0, 25561200, 8028],
+        "batch/interleaved": [3278741, 979, 0, 1956115, 1107],
+        "retained/interleaved": [14543337, 3956, 1, 2118419, 1879]
+      },
+      "delayed_reads": {
+        "direct/whole": [2207807, 659, 0, 3189899, 1000],
+        "batch/whole": [2207807, 659, 0, 1134922, 385],
+        "retained/whole": [13472403, 3636, 1, 1161354, 483],
+        "direct/hot": [133039, 39, 0, 23855872, 7680],
+        "batch/hot": [133039, 39, 0, 142912, 285],
+        "retained/hot": [11397635, 3016, 1, 288832, 1053],
+        "direct/family": [199968, 59, 0, 23728640, 7552],
+        "batch/family": [199968, 59, 0, 170560, 413],
+        "retained/family": [11464564, 3036, 1, 316480, 1181],
+        "direct/interleaved": [3278741, 979, 0, 25561200, 8028],
+        "batch/interleaved": [3278741, 979, 0, 1956115, 1107],
+        "retained/interleaved": [14543337, 3956, 1, 2118419, 1879]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 0,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["038af62fa241f9c9a97ac6b2c5b583263dfab2f953d3a59b80da0dc1ddd19880", "47b34638be1e32e61177b8818544ae2b29ee386f7b7532a26d3877098bbecf86"],
+      "selected": [
+        {
+          "grouped": 4513792,
+          "grouped_head": 8192,
+          "members": 112,
+          "bases": 32,
+          "sha256": "fe967c02eb76e738ebf43e3f4ddb359b82d53d97802cc3e009c7142d7895c4f9"
+        },
+        {
+          "grouped": 4513792,
+          "grouped_head": 8192,
+          "members": 112,
+          "bases": 32,
+          "sha256": "efeca44f6eeada6b2ea8df9d33f0c81b6584aad1938e9480331e4593cb66ef5c"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206108, 660, 0, 3163941, 987],
+        "batch/whole": [2206108, 660, 0, 1118473, 375],
+        "retained/whole": [13470250, 3738, 1, 1136713, 471],
+        "direct/hot": [132999, 39, 0, 25923584, 8448],
+        "batch/hot": [132999, 39, 0, 150989, 288],
+        "retained/hot": [11397141, 3117, 1, 296909, 1056],
+        "direct/family": [199888, 59, 0, 24747776, 7936],
+        "batch/family": [199888, 59, 0, 178637, 416],
+        "retained/family": [11464030, 3137, 1, 324557, 1184],
+        "direct/interleaved": [3276112, 980, 0, 25443452, 7964],
+        "batch/interleaved": [3276112, 980, 0, 1628353, 1018],
+        "retained/interleaved": [14540254, 4058, 1, 2757313, 2026]
+      },
+      "delayed_reads": {
+        "direct/whole": [2206108, 660, 0, 3163941, 987],
+        "batch/whole": [2206108, 660, 0, 1118473, 375],
+        "retained/whole": [13470250, 3738, 1, 1136713, 471],
+        "direct/hot": [132999, 39, 0, 25923584, 8448],
+        "batch/hot": [132999, 39, 0, 150989, 288],
+        "retained/hot": [11397141, 3117, 1, 296909, 1056],
+        "direct/family": [199888, 59, 0, 24747776, 7936],
+        "batch/family": [199888, 59, 0, 178637, 416],
+        "retained/family": [11464030, 3137, 1, 324557, 1184],
+        "direct/interleaved": [3276112, 980, 0, 25443452, 7964],
+        "batch/interleaved": [3276112, 980, 0, 1628353, 1018],
+        "retained/interleaved": [14540254, 4058, 1, 2757313, 2026]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 0,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["dd2471a1210f21e55bf5fe4fefb86b332dfa61ae7ea44b421b2585c5c4cd4327", "0bd62934055aedb8c7c9b8f2400b882d0dff8f322420a9cac63393e6c0997f5a"],
+      "selected": [
+        {
+          "grouped": 4718592,
+          "grouped_head": 131072,
+          "members": 112,
+          "bases": 32,
+          "sha256": "659df50dfacbcddeb855988c166cae72552ac104c6d13b1f10b64b7f0832a9e5"
+        },
+        {
+          "grouped": 4718592,
+          "grouped_head": 131072,
+          "members": 112,
+          "bases": 32,
+          "sha256": "27c5f45655b160b6c43d02464080aa4bc35293d5fc067a8f675873e2a9876283"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2207807, 659, 0, 3189899, 508],
+        "batch/whole": [2207807, 659, 0, 1134922, 134],
+        "retained/whole": [13472403, 1109, 1, 1161354, 232],
+        "direct/hot": [133039, 39, 0, 23855872, 3840],
+        "batch/hot": [133039, 39, 0, 142912, 270],
+        "retained/hot": [11397635, 489, 1, 288832, 1038],
+        "direct/family": [199968, 59, 0, 23728640, 3712],
+        "batch/family": [199968, 59, 0, 170560, 398],
+        "retained/family": [11464564, 509, 1, 316480, 1166],
+        "direct/interleaved": [3278741, 979, 0, 25561200, 4112],
+        "batch/interleaved": [3278741, 979, 0, 1956115, 806],
+        "retained/interleaved": [14543337, 1429, 1, 2118419, 1578]
+      },
+      "delayed_reads": {
+        "direct/whole": [2207807, 659, 0, 3189899, 508],
+        "batch/whole": [2207807, 659, 0, 1134922, 134],
+        "retained/whole": [13472403, 1109, 1, 1161354, 232],
+        "direct/hot": [133039, 39, 0, 23855872, 3840],
+        "batch/hot": [133039, 39, 0, 142912, 270],
+        "retained/hot": [11397635, 489, 1, 288832, 1038],
+        "direct/family": [199968, 59, 0, 23728640, 3712],
+        "batch/family": [199968, 59, 0, 170560, 398],
+        "retained/family": [11464564, 509, 1, 316480, 1166],
+        "direct/interleaved": [3278741, 979, 0, 25561200, 4112],
+        "batch/interleaved": [3278741, 979, 0, 1956115, 806],
+        "retained/interleaved": [14543337, 1429, 1, 2118419, 1578]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "stride8_var",
+        "families": 32,
+        "width": 0,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["84a92462a2d251f4b8419538ebbbf1ad8dd3ef8d18a95de3f8e278c22a91904e", "731dc24ad3a4f3e0570e62af0ea5cb52478d1301c5f042635b4a3ac565918a79"],
+      "selected": [
+        {
+          "grouped": 4980736,
+          "grouped_head": 131072,
+          "members": 108,
+          "bases": 30,
+          "sha256": "85541d16f7db94ed6cfdb41c6968a38ea0574e2bd5b6403344448d4fdcefbd87"
+        },
+        {
+          "grouped": 4718592,
+          "grouped_head": 131072,
+          "members": 112,
+          "bases": 32,
+          "sha256": "24bbe58dcb900cc890170c10724681c4972801f66f3e3611e2e34b154c0c05b8"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206204, 659, 0, 3150623, 491],
+        "batch/whole": [2206204, 659, 0, 1247533, 131],
+        "retained/whole": [13855220, 1212, 1, 1265773, 227],
+        "direct/hot": [133002, 39, 0, 25924352, 4352],
+        "batch/hot": [133002, 39, 0, 150992, 272],
+        "retained/hot": [11782018, 592, 1, 296912, 1040],
+        "direct/family": [199894, 59, 0, 24748544, 3968],
+        "batch/family": [199894, 59, 0, 178640, 400],
+        "retained/family": [11848910, 612, 1, 324560, 1168],
+        "direct/interleaved": [3276256, 979, 0, 25369700, 3996],
+        "batch/interleaved": [3276256, 979, 0, 3580391, 780],
+        "retained/interleaved": [14925272, 1532, 1, 4709351, 1788]
+      },
+      "delayed_reads": {
+        "direct/whole": [2206108, 659, 0, 3163947, 501],
+        "batch/whole": [2206108, 659, 0, 1118479, 129],
+        "retained/whole": [13470270, 1210, 1, 1136719, 225],
+        "direct/hot": [132999, 39, 0, 25923584, 4352],
+        "batch/hot": [132999, 39, 0, 150989, 272],
+        "retained/hot": [11397161, 590, 1, 296909, 1040],
+        "direct/family": [199888, 59, 0, 24747776, 3968],
+        "batch/family": [199888, 59, 0, 178637, 400],
+        "retained/family": [11464050, 610, 1, 324557, 1168],
+        "direct/interleaved": [3276112, 979, 0, 25443524, 4068],
+        "batch/interleaved": [3276112, 979, 0, 1628425, 722],
+        "retained/interleaved": [14540274, 1530, 1, 2757385, 1730]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 2,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["e8a6e2bf6e1ce2312956ceaa1d4f9dbae8cfbc38d8aac1d7705b200a17458856", "e350f46357e320524ff0cc6abca8bf7d713fb79a495d1e3ae9434dd98df370dd"],
+      "selected": [
+        {
+          "grouped": 12656640,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "0df25ace589bbfae4b21390302b8748f2cd3819ac143d1d6b0c4cb43fbcf1fd5"
+        },
+        {
+          "grouped": 12656640,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "7e2a1376cc4b7fff82c9857d3b0b1ca4c1e371a11d7aaee9f898bc8618e72f14"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2205639, 694, 0, 3824591, 1160],
+        "batch/whole": [2205639, 694, 0, 1648148, 519],
+        "retained/whole": [31867716, 8417, 1, 1715540, 659],
+        "direct/hot": [132984, 41, 0, 33890048, 9984],
+        "batch/hot": [132984, 41, 0, 182108, 294],
+        "retained/hot": [29795061, 7764, 1, 328028, 1318],
+        "direct/family": [199858, 62, 0, 29828864, 8960],
+        "batch/family": [199858, 62, 0, 209756, 422],
+        "retained/family": [29861935, 7785, 1, 355676, 1446],
+        "direct/interleaved": [2205639, 694, 0, 30596728, 9280],
+        "batch/interleaved": [2205639, 694, 0, 6026441, 2153],
+        "retained/interleaved": [31867716, 8417, 1, 6311625, 3211]
+      },
+      "delayed_reads": {
+        "direct/whole": [2205639, 694, 0, 3840948, 1164],
+        "batch/whole": [2205639, 694, 0, 1648121, 519],
+        "retained/whole": [31867720, 8417, 1, 1756473, 669],
+        "direct/hot": [132984, 41, 0, 33890048, 9984],
+        "batch/hot": [132984, 41, 0, 182108, 294],
+        "retained/hot": [29795065, 7764, 1, 328028, 1318],
+        "direct/family": [199858, 62, 0, 29828864, 8960],
+        "batch/family": [199858, 62, 0, 209756, 422],
+        "retained/family": [29861939, 7785, 1, 355676, 1446],
+        "direct/interleaved": [2205639, 694, 0, 30727584, 9312],
+        "batch/interleaved": [2205639, 694, 0, 6026225, 2153],
+        "retained/interleaved": [31867720, 8417, 1, 6311409, 3211]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 2,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["62f0765060c5d51ff2756b3df993bc61b3c2c1148176778b2e552beba1ba362c", "c4958e0d9f8406f27f092c5d9659017f2e35aebaa5ea26188ab722b86080ebab"],
+      "selected": [
+        {
+          "grouped": 12656640,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "2f4bb3acce1df015bd1f03b3a732892f44d45396144f7ac5737794b84e66a9f4"
+        },
+        {
+          "grouped": 12656640,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "bf5f294ab2cc0f28c069933df5faafed2206578b338872893882ef62b2a7e5be"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2208668, 695, 0, 3831022, 1164],
+        "batch/whole": [2208668, 695, 0, 2237884, 664],
+        "retained/whole": [36073866, 9692, 1, 2305276, 804],
+        "direct/hot": [133087, 41, 0, 35736320, 10496],
+        "batch/hot": [133087, 41, 0, 189320, 296],
+        "retained/hot": [33998285, 9038, 1, 368008, 1328],
+        "direct/family": [200064, 62, 0, 30701312, 9216],
+        "batch/family": [200064, 62, 0, 242128, 431],
+        "retained/family": [34065262, 9059, 1, 388048, 1455],
+        "direct/interleaved": [2208668, 695, 0, 30648176, 9312],
+        "batch/interleaved": [2208668, 695, 0, 5633102, 2065],
+        "retained/interleaved": [36073866, 9692, 1, 5844558, 3105]
+      },
+      "delayed_reads": {
+        "direct/whole": [2208668, 695, 0, 3831022, 1164],
+        "batch/whole": [2208668, 695, 0, 2237884, 664],
+        "retained/whole": [36073866, 9692, 1, 2305276, 804],
+        "direct/hot": [133087, 41, 0, 35736320, 10496],
+        "batch/hot": [133087, 41, 0, 189320, 296],
+        "retained/hot": [33998285, 9038, 1, 368008, 1328],
+        "direct/family": [200064, 62, 0, 30701312, 9216],
+        "batch/family": [200064, 62, 0, 242128, 431],
+        "retained/family": [34065262, 9059, 1, 388048, 1455],
+        "direct/interleaved": [2208668, 695, 0, 30648176, 9312],
+        "batch/interleaved": [2208668, 695, 0, 5633102, 2065],
+        "retained/interleaved": [36073866, 9692, 1, 5844558, 3105]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 2,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["98fff61446bedb48067450cf72c54858a5e67fe19f5cd4c6eade0045aea97134", "19d67267f81caaf1030be46376a25bf3e3b917a699079041aac0da19c235d4a6"],
+      "selected": [
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "1a3c9763d433b97a5913cefe6d14da9a33f7bc771e4ba0d37b0bd169a6ed55ee"
+        },
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "d8874e5edb511a8b3178b6facf5242b2827da36df36094784293124010cc9e7e"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204852, 659, 0, 3085427, 424],
+        "batch/whole": [2204852, 659, 0, 2167078, 145],
+        "retained/whole": [36213642, 1774, 1, 2192902, 243],
+        "direct/hot": [132941, 39, 0, 23378688, 3072],
+        "batch/hot": [132941, 39, 0, 16891488, 1032],
+        "retained/hot": [34141731, 1154, 1, 17032544, 1800],
+        "direct/family": [199791, 59, 0, 23378176, 3072],
+        "batch/family": [199791, 59, 0, 16890976, 1032],
+        "retained/family": [34208581, 1174, 1, 17032032, 1800],
+        "direct/interleaved": [2204852, 659, 0, 24683416, 3392],
+        "batch/interleaved": [2204852, 659, 0, 17539417, 1191],
+        "retained/interleaved": [36213642, 1774, 1, 17688665, 1961]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204852, 659, 0, 3085427, 424],
+        "batch/whole": [2204852, 659, 0, 2167078, 145],
+        "retained/whole": [36213642, 1774, 1, 2192902, 243],
+        "direct/hot": [132941, 39, 0, 23378688, 3072],
+        "batch/hot": [132941, 39, 0, 16891488, 1032],
+        "retained/hot": [34141731, 1154, 1, 17032544, 1800],
+        "direct/family": [199791, 59, 0, 23378176, 3072],
+        "batch/family": [199791, 59, 0, 16890976, 1032],
+        "retained/family": [34208581, 1174, 1, 17032032, 1800],
+        "direct/interleaved": [2204852, 659, 0, 24683416, 3392],
+        "batch/interleaved": [2204852, 659, 0, 17539417, 1191],
+        "retained/interleaved": [36213642, 1774, 1, 17688665, 1961]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 2,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["995df2d574d2d26b66b940bcf4c856e4490f7e5ff9d8ba39951a04814b2ac26b", "02010c19ee8717c2960f49de4f5367278fa95e21a8f64d8659d68a30b20c0b9a"],
+      "selected": [
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "730ddb61c4544514aab3ca41597063f13c20884e320b375e67b098c8a5198c60"
+        },
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "b298d4b7d07a3ebe145e2cf3fc072dfbd377e5d20a206ef9b97815b64a882d3d"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2208393, 659, 0, 3094934, 424],
+        "batch/whole": [2208393, 659, 0, 2248679, 164],
+        "retained/whole": [36216063, 1884, 1, 2340039, 278],
+        "direct/hot": [133018, 39, 0, 25545728, 3584],
+        "batch/hot": [133018, 39, 0, 16899953, 1034],
+        "retained/hot": [34140688, 1264, 1, 17049201, 1804],
+        "direct/family": [199945, 59, 0, 24496640, 3328],
+        "batch/family": [199945, 59, 0, 16907633, 1036],
+        "retained/family": [34207615, 1284, 1, 17048689, 1804],
+        "direct/interleaved": [2208393, 659, 0, 24759472, 3392],
+        "batch/interleaved": [2208393, 659, 0, 17211425, 1110],
+        "retained/interleaved": [36216063, 1884, 1, 17360673, 1880]
+      },
+      "delayed_reads": {
+        "direct/whole": [2208393, 659, 0, 3094934, 424],
+        "batch/whole": [2208393, 659, 0, 2248679, 164],
+        "retained/whole": [36216063, 1884, 1, 2340039, 278],
+        "direct/hot": [133018, 39, 0, 25545728, 3584],
+        "batch/hot": [133018, 39, 0, 16899953, 1034],
+        "retained/hot": [34140688, 1264, 1, 17049201, 1804],
+        "direct/family": [199945, 59, 0, 24496640, 3328],
+        "batch/family": [199945, 59, 0, 16907633, 1036],
+        "retained/family": [34207615, 1284, 1, 17048689, 1804],
+        "direct/interleaved": [2208393, 659, 0, 24759472, 3392],
+        "batch/interleaved": [2208393, 659, 0, 17211425, 1110],
+        "retained/interleaved": [36216063, 1884, 1, 17360673, 1880]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 3,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["186b8974d8b799513f1268a1c1fb39dfb48af38bad1f6d9f9e3d383262e11121", "60739e3abc959cc6017c7677e29716bf3f604afc47bb9051fc34b1c6eb739e6e"],
+      "selected": [
+        {
+          "grouped": 16941056,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "28b8344b4038f47ebc8827e919033751f3bbcf04b867014f49ea5f640dc78734"
+        },
+        {
+          "grouped": 16941056,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "1f54fd96ba5e4fcb38d845b6fce8c8a9865866d7106f899599b0ad0e25d86f3d"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2201897, 661, 0, 3817701, 1170],
+        "batch/whole": [2201897, 661, 0, 1690985, 531],
+        "retained/whole": [40478642, 10574, 1, 1758025, 639],
+        "direct/hot": [132823, 39, 0, 33820416, 9984],
+        "batch/hot": [132823, 39, 0, 181836, 294],
+        "retained/hot": [38409568, 9952, 1, 324940, 1062],
+        "direct/family": [266275, 79, 0, 31188960, 9381],
+        "batch/family": [266275, 79, 0, 3013488, 1230],
+        "retained/family": [38543020, 9992, 1, 3156592, 1998],
+        "direct/interleaved": [3269800, 981, 0, 31647607, 9666],
+        "batch/interleaved": [3269800, 981, 0, 7709614, 2684],
+        "retained/interleaved": [41546545, 10894, 1, 8123054, 3518]
+      },
+      "delayed_reads": {
+        "direct/whole": [2201897, 661, 0, 3817701, 1170],
+        "batch/whole": [2201897, 661, 0, 1690985, 531],
+        "retained/whole": [40478642, 10574, 1, 1758025, 639],
+        "direct/hot": [132823, 39, 0, 33820416, 9984],
+        "batch/hot": [132823, 39, 0, 181836, 294],
+        "retained/hot": [38409568, 9952, 1, 324940, 1062],
+        "direct/family": [266275, 79, 0, 31188960, 9381],
+        "batch/family": [266275, 79, 0, 3013488, 1230],
+        "retained/family": [38543020, 9992, 1, 3156592, 1998],
+        "direct/interleaved": [3269800, 981, 0, 31647607, 9666],
+        "batch/interleaved": [3269800, 981, 0, 7709614, 2684],
+        "retained/interleaved": [41546545, 10894, 1, 8123054, 3518]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 3,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["ebf78a9fdd2f9a9c79e690b62ee6ac67b44f21145d6270cd59d78ab623760944", "d4acb6ba1a9eef7b2608181d645a541cce0e931d06c2a4368a80b077114daa5c"],
+      "selected": [
+        {
+          "grouped": 16941056,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "6ba6dfc86d2f0854868cda05810851382f2fafe535d8d3e28322a44c783bc7b6"
+        },
+        {
+          "grouped": 16941056,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "3626d224d052d24a70f845286873e612665e91267cf6bbcbdd7edf389927736f"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206032, 660, 0, 3818266, 1180],
+        "batch/whole": [2206032, 660, 0, 2256878, 673],
+        "retained/whole": [48888071, 13076, 1, 2315982, 779],
+        "direct/hot": [132961, 39, 0, 35900672, 11008],
+        "batch/hot": [132961, 39, 0, 189962, 298],
+        "retained/hot": [46815000, 12455, 1, 367882, 1074],
+        "direct/family": [266669, 79, 0, 32572702, 9976],
+        "batch/family": [266669, 79, 0, 6503512, 2085],
+        "retained/family": [46948708, 12495, 1, 6648664, 2853],
+        "direct/interleaved": [3275949, 981, 0, 31684054, 9697],
+        "batch/interleaved": [3275949, 981, 0, 6835152, 2460],
+        "retained/interleaved": [49957988, 13397, 1, 7054032, 3246]
+      },
+      "delayed_reads": {
+        "direct/whole": [2205544, 675, 0, 3818366, 1161],
+        "batch/whole": [2205544, 675, 0, 2256850, 671],
+        "retained/whole": [48887480, 13091, 1, 2315698, 777],
+        "direct/hot": [132938, 39, 0, 35887872, 10752],
+        "batch/hot": [132938, 39, 0, 189912, 297],
+        "retained/hot": [46814874, 12455, 1, 365784, 1073],
+        "direct/family": [266616, 79, 0, 32559902, 9806],
+        "batch/family": [266616, 79, 0, 6503462, 2084],
+        "retained/family": [46948552, 12495, 1, 6646566, 2852],
+        "direct/interleaved": [3275221, 1004, 0, 31682404, 9594],
+        "batch/interleaved": [3275221, 1004, 0, 6834914, 2449],
+        "retained/interleaved": [49957157, 13420, 1, 7051746, 3235]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 3,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["d4d98d45af27486dfe841f5e19fc86cfc50e82316fe4a1c5bf56d6f9c0aad210", "a6162eaf420f2f2fc14fabcd8c0c1026e79bfda6d4d15f6e4ee190bc0792fa70"],
+      "selected": [
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 192,
+          "bases": 64,
+          "sha256": "ef201a9e37e572fbc3ae2a41d6e9804278b01a23a4204591123abe7f191cb197"
+        },
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 192,
+          "bases": 64,
+          "sha256": "b7a2a1a2da6ab064f8dc5cdd9229a7a0336d8c1326384962ba96040d6ef69278"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2201897, 659, 0, 3817701, 567],
+        "batch/whole": [2201897, 659, 0, 1690985, 179],
+        "retained/whole": [40478642, 1888, 1, 1758025, 287],
+        "direct/hot": [132823, 39, 0, 33820416, 4352],
+        "batch/hot": [132823, 39, 0, 181836, 272],
+        "retained/hot": [38409568, 1268, 1, 324940, 1040],
+        "direct/family": [266275, 79, 0, 31188960, 4266],
+        "batch/family": [266275, 79, 0, 3013488, 528],
+        "retained/family": [38543020, 1308, 1, 3156592, 1296],
+        "direct/interleaved": [3269800, 979, 0, 31647607, 4523],
+        "batch/interleaved": [3269800, 979, 0, 7709614, 1221],
+        "retained/interleaved": [41546545, 2208, 1, 8123054, 2055]
+      },
+      "delayed_reads": {
+        "direct/whole": [2201897, 659, 0, 3817701, 567],
+        "batch/whole": [2201897, 659, 0, 1690985, 179],
+        "retained/whole": [40478642, 1888, 1, 1758025, 287],
+        "direct/hot": [132823, 39, 0, 33820416, 4352],
+        "batch/hot": [132823, 39, 0, 181836, 272],
+        "retained/hot": [38409568, 1268, 1, 324940, 1040],
+        "direct/family": [266275, 79, 0, 31188960, 4266],
+        "batch/family": [266275, 79, 0, 3013488, 528],
+        "retained/family": [38543020, 1308, 1, 3156592, 1296],
+        "direct/interleaved": [3269800, 979, 0, 31647607, 4523],
+        "batch/interleaved": [3269800, 979, 0, 7709614, 1221],
+        "retained/interleaved": [41546545, 2208, 1, 8123054, 2055]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 3,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["cb7c0420c276bdd81a67423f048e3795df131baea37bdc7da8757fabaf3a7729", "0ab77695fe59b7c88eebe7f3a0bfcf03fd8a64e9e3b05283a632d8244cefddba"],
+      "selected": [
+        {
+          "grouped": 17301504,
+          "grouped_head": 131072,
+          "members": 190,
+          "bases": 64,
+          "sha256": "2363f170cb912446173e4ba173a84140079a1b25ef26509a7d700c93b9408c8f"
+        },
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 192,
+          "bases": 64,
+          "sha256": "d54fa2ba717817a335c0c7ca993fa57c149bfea77554ebf28873e03f1f833151"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2205553, 659, 0, 3818194, 562],
+        "batch/whole": [2205553, 659, 0, 2256839, 313],
+        "retained/whole": [48951176, 2470, 1, 2315975, 419],
+        "direct/hot": [132947, 39, 0, 35887872, 4864],
+        "batch/hot": [132947, 39, 0, 189912, 274],
+        "retained/hot": [46878570, 1850, 1, 368088, 1050],
+        "direct/family": [266625, 79, 0, 29002992, 4181],
+        "batch/family": [266625, 79, 0, 9273952, 1466],
+        "retained/family": [47012248, 1890, 1, 9419360, 2234],
+        "direct/interleaved": [3275230, 979, 0, 31471798, 4486],
+        "batch/interleaved": [3275230, 979, 0, 6997708, 986],
+        "retained/interleaved": [50020853, 2790, 1, 7216844, 1772]
+      },
+      "delayed_reads": {
+        "direct/whole": [2205544, 659, 0, 3818366, 562],
+        "batch/whole": [2205544, 659, 0, 2256850, 313],
+        "retained/whole": [48887480, 2467, 1, 2315698, 419],
+        "direct/hot": [132938, 39, 0, 35887872, 4864],
+        "batch/hot": [132938, 39, 0, 189912, 274],
+        "retained/hot": [46814874, 1847, 1, 365784, 1050],
+        "direct/family": [266616, 79, 0, 32559902, 4606],
+        "batch/family": [266616, 79, 0, 6503462, 1381],
+        "retained/family": [46948552, 1887, 1, 6646566, 2149],
+        "direct/interleaved": [3275221, 979, 0, 31682404, 4566],
+        "batch/interleaved": [3275221, 979, 0, 6834914, 1036],
+        "retained/interleaved": [49957157, 2787, 1, 7051746, 1822]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 0,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["1ff2b9f8c48e423211c3540bbca23ca6becfd2f0f8e136446014d4303dbf8fe4", "9daef17e33ab89a2b2ee82da87075ac77159a898f8d5b94f6be666de35908f1f"],
+      "selected": [
+        {
+          "grouped": 19062784,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "d4c26c0cd275b8cda464ecdc43bafe282e46359e03a3d20f9f7c12e461355d11"
+        },
+        {
+          "grouped": 19062784,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "010417c2ec642aa159f0227ccf6ed32ce5a572ccdb4e22007961275047b1841e"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204757, 674, 0, 3840540, 1162],
+        "batch/whole": [2204757, 674, 0, 1690605, 529],
+        "retained/whole": [44723775, 11673, 1, 1946381, 683],
+        "direct/hot": [132827, 39, 0, 33828096, 9984],
+        "batch/hot": [132827, 39, 0, 181866, 294],
+        "retained/hot": [42651845, 11038, 1, 327530, 1062],
+        "direct/family": [199545, 59, 0, 29766016, 8960],
+        "batch/family": [199545, 59, 0, 209642, 422],
+        "retained/family": [42718563, 11058, 1, 355306, 1190],
+        "direct/interleaved": [2204757, 674, 0, 30724320, 9296],
+        "batch/interleaved": [2204757, 674, 0, 6557785, 2349],
+        "retained/interleaved": [44723775, 11673, 1, 7104857, 3215]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204757, 674, 0, 3840540, 1162],
+        "batch/whole": [2204757, 674, 0, 1690605, 529],
+        "retained/whole": [44723775, 11673, 1, 1946381, 683],
+        "direct/hot": [132827, 39, 0, 33828096, 9984],
+        "batch/hot": [132827, 39, 0, 181866, 294],
+        "retained/hot": [42651845, 11038, 1, 327530, 1062],
+        "direct/family": [199545, 59, 0, 29766016, 8960],
+        "batch/family": [199545, 59, 0, 209642, 422],
+        "retained/family": [42718563, 11058, 1, 355306, 1190],
+        "direct/interleaved": [2204757, 674, 0, 30724320, 9296],
+        "batch/interleaved": [2204757, 674, 0, 6557785, 2349],
+        "retained/interleaved": [44723775, 11673, 1, 7104857, 3215]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 0,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["c6b4ae3553b7740b59c4926886eb4004f850ecac2fbd143d85aea42ee4c2d152", "d65fa7da10e7a02a32955b51e779742c1d9b106dc0f6ba495ca9093dd6851e0e"],
+      "selected": [
+        {
+          "grouped": 19062784,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "8b39599d73b60c9bda3bcdd201324401f900176e5a52ac56515fdb306ec0a5d1"
+        },
+        {
+          "grouped": 19062784,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "182235f72f151988e1b2134f49e7372c82f47bbb201957c470dd6860d333c77d"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206985, 676, 0, 3872961, 1175],
+        "batch/whole": [2206985, 676, 0, 2247926, 669],
+        "retained/whole": [49124729, 13098, 1, 2315286, 777],
+        "direct/hot": [133014, 39, 0, 35922944, 10752],
+        "batch/hot": [133014, 39, 0, 190049, 297],
+        "retained/hot": [47050758, 12461, 1, 368481, 1073],
+        "direct/family": [199919, 59, 0, 30829056, 9344],
+        "batch/family": [199919, 59, 0, 243073, 432],
+        "retained/family": [47117663, 12481, 1, 388737, 1200],
+        "direct/interleaved": [2206985, 676, 0, 30983688, 9400],
+        "batch/interleaved": [2206985, 676, 0, 5664620, 2104],
+        "retained/interleaved": [49124729, 13098, 1, 5867628, 2886]
+      },
+      "delayed_reads": {
+        "direct/whole": [2207175, 675, 0, 3686841, 1130],
+        "batch/whole": [2207175, 675, 0, 1820009, 561],
+        "retained/whole": [49127442, 13102, 1, 1928265, 679],
+        "direct/hot": [133018, 39, 0, 35898368, 10752],
+        "batch/hot": [133018, 39, 0, 189953, 297],
+        "retained/hot": [47053285, 12466, 1, 367873, 1073],
+        "direct/family": [199929, 59, 0, 30804096, 9344],
+        "batch/family": [199929, 59, 0, 242849, 432],
+        "retained/family": [47120196, 12486, 1, 388001, 1200],
+        "direct/interleaved": [2207175, 675, 0, 29494728, 9040],
+        "batch/interleaved": [2207175, 675, 0, 5633439, 2057],
+        "retained/interleaved": [49127442, 13102, 1, 5844127, 2841]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 0,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["3a132f73c9ba07cb41b648268cef76245dff461181b0b562fdd26b61ab280165", "0ee6f6d6b60f7bd5fb5f27bbef3099786dce1c5e683f120b53027a3aea46f301"],
+      "selected": [
+        {
+          "grouped": 20185088,
+          "grouped_head": 131072,
+          "members": 196,
+          "bases": 50,
+          "sha256": "d4e4b82f57b23ca57addf795409ef0fd6cc21b92e9781fbd648bdce7615f4d0a"
+        },
+        {
+          "grouped": 20185088,
+          "grouped_head": 131072,
+          "members": 196,
+          "bases": 50,
+          "sha256": "2f4870b800d23a4a643b4328dd97748f56a7088d24bd0c28b76507c82312fb8d"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204758, 659, 0, 3219227, 450],
+        "batch/whole": [2204758, 659, 0, 2159575, 163],
+        "retained/whole": [45679943, 2011, 1, 2226967, 271],
+        "direct/hot": [132828, 39, 0, 33826816, 4352],
+        "batch/hot": [132828, 39, 0, 181861, 272],
+        "retained/hot": [43608013, 1391, 1, 327781, 1040],
+        "direct/family": [199546, 59, 0, 29764736, 4224],
+        "batch/family": [199546, 59, 0, 209637, 400],
+        "retained/family": [43674731, 1411, 1, 355557, 1168],
+        "direct/interleaved": [2204758, 659, 0, 25753816, 3600],
+        "batch/interleaved": [2204758, 659, 0, 16809825, 1411],
+        "retained/interleaved": [45679943, 2011, 1, 17111393, 2217]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204758, 659, 0, 3219227, 451],
+        "batch/whole": [2204758, 659, 0, 2143191, 160],
+        "retained/whole": [45680091, 2007, 1, 2226967, 272],
+        "direct/hot": [132828, 39, 0, 33826816, 4352],
+        "batch/hot": [132828, 39, 0, 181861, 272],
+        "retained/hot": [43608161, 1387, 1, 327781, 1040],
+        "direct/family": [199546, 59, 0, 29764736, 4224],
+        "batch/family": [199546, 59, 0, 209637, 400],
+        "retained/family": [43674879, 1407, 1, 355557, 1168],
+        "direct/interleaved": [2204758, 659, 0, 25753816, 3608],
+        "batch/interleaved": [2204758, 659, 0, 16736097, 1401],
+        "retained/interleaved": [45680091, 2007, 1, 17127777, 2229]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "width": 0,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["6828f001fc14bc420272b9c0ea6d4bd4d0d3a098309befda42e204c80875848e", "394018f461efb266c051eefaefff24dcd6eb7028a6df77490a5fda86f77181b7"],
+      "selected": [
+        {
+          "grouped": 21233664,
+          "grouped_head": 131072,
+          "members": 179,
+          "bases": 49,
+          "sha256": "273b4c09891e9f7aa13b65c9123a76ee237fe91deadbb88360fdb13e97e93d00"
+        },
+        {
+          "grouped": 20316160,
+          "grouped_head": 131072,
+          "members": 192,
+          "bases": 48,
+          "sha256": "003a07f62fec2078f1e6bdd2f9e1ab5ddaa234ec7234a919012a28856f91f671"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206890, 659, 0, 3136412, 433],
+        "batch/whole": [2206890, 659, 0, 2175138, 156],
+        "retained/whole": [47715750, 2290, 1, 2856930, 414],
+        "direct/hot": [133012, 39, 0, 35889664, 4864],
+        "batch/hot": [133012, 39, 0, 189919, 274],
+        "retained/hot": [45641872, 1670, 1, 376799, 1052],
+        "direct/family": [199914, 59, 0, 30795776, 4480],
+        "batch/family": [199914, 59, 0, 242943, 409],
+        "retained/family": [45708774, 1690, 1, 405247, 1181],
+        "direct/interleaved": [2206890, 659, 0, 25091296, 3464],
+        "batch/interleaved": [2206890, 659, 0, 16326295, 1093],
+        "retained/interleaved": [47715750, 2290, 1, 21682327, 3133]
+      },
+      "delayed_reads": {
+        "direct/whole": [2206890, 659, 0, 3086709, 424],
+        "batch/whole": [2206890, 659, 0, 2208084, 155],
+        "retained/whole": [45817016, 2223, 1, 2889876, 413],
+        "direct/hot": [133012, 39, 0, 25467136, 3584],
+        "batch/hot": [133012, 39, 0, 16899646, 1034],
+        "retained/hot": [43743138, 1603, 1, 27506750, 4356],
+        "direct/family": [199914, 59, 0, 24433792, 3328],
+        "batch/family": [199914, 59, 0, 16907998, 1037],
+        "retained/family": [43810040, 1623, 1, 22264030, 3077],
+        "direct/interleaved": [2206890, 659, 0, 24693672, 3392],
+        "batch/interleaved": [2206890, 659, 0, 17269134, 1125],
+        "retained/interleaved": [45817016, 2223, 1, 22920078, 3237]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 2,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["b47322d431c4985dfe8d1fb1540bb8ccd29a8abcb85c91b871026dc58c3aab8b", "00794173cdd20831bfa80015883ca9dcdf06fe46a245e991f24fabf4031628fb"],
+      "selected": [
+        {
+          "grouped": 11616256,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "963c634b7c7fe8d0f3347c4262b85b220adc340719ef427f7ecd66421d001459"
+        },
+        {
+          "grouped": 11616256,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "7e66457acca56a7f02f74b35244e301b9b684f49501a1120511342df6e381e36"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2205639, 684, 0, 3693595, 1126],
+        "batch/whole": [2205639, 684, 0, 1517152, 485],
+        "retained/whole": [29797656, 7890, 1, 1584544, 593],
+        "direct/hot": [132984, 40, 0, 31786752, 9472],
+        "batch/hot": [132984, 40, 0, 173892, 292],
+        "retained/hot": [27725001, 7246, 1, 319812, 1060],
+        "direct/family": [199858, 61, 0, 28777216, 8704],
+        "batch/family": [199858, 61, 0, 201540, 420],
+        "retained/family": [27791875, 7267, 1, 347460, 1188],
+        "direct/interleaved": [2205639, 684, 0, 29548760, 9008],
+        "batch/interleaved": [2205639, 684, 0, 4978473, 1881],
+        "retained/interleaved": [29797656, 7890, 1, 5263657, 2683]
+      },
+      "delayed_reads": {
+        "direct/whole": [2205639, 685, 0, 3709894, 1131],
+        "batch/whole": [2205639, 685, 0, 1517067, 486],
+        "retained/whole": [29797184, 7891, 1, 1625419, 604],
+        "direct/hot": [132984, 40, 0, 31786752, 9472],
+        "batch/hot": [132984, 40, 0, 173892, 292],
+        "retained/hot": [27724529, 7246, 1, 319812, 1060],
+        "direct/family": [199858, 61, 0, 28777216, 8704],
+        "batch/family": [199858, 61, 0, 201540, 420],
+        "retained/family": [27791403, 7267, 1, 347460, 1188],
+        "direct/interleaved": [2205639, 685, 0, 29679152, 9048],
+        "batch/interleaved": [2205639, 685, 0, 4977793, 1889],
+        "retained/interleaved": [29797184, 7891, 1, 5262977, 2691]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 2,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["5581e976037bf14a5173450be867c0a7e46606679ac97d955b6031e990a95083", "69e7197db3bd259f161476d7a4c847ad6ae2bef6aa2792535e942852c604dc89"],
+      "selected": [
+        {
+          "grouped": 11616256,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "6494f40cf9351335ad6571dcca424244dd425e6fffeaacb35a601c73c5fa3d61"
+        },
+        {
+          "grouped": 11616256,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "87a8565442a03d3f730629b3de216903daf32007093457e26cb990486af8431e"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2208668, 688, 0, 3700222, 1129],
+        "batch/whole": [2208668, 688, 0, 2107084, 630],
+        "retained/whole": [34004542, 9160, 1, 2174476, 738],
+        "direct/hot": [133087, 40, 0, 33633024, 9984],
+        "batch/hot": [133087, 40, 0, 181104, 294],
+        "retained/hot": [31928961, 8512, 1, 359792, 1070],
+        "direct/family": [200064, 61, 0, 29649664, 8960],
+        "batch/family": [200064, 61, 0, 233912, 429],
+        "retained/family": [31995938, 8533, 1, 379832, 1197],
+        "direct/interleaved": [2208668, 688, 0, 29601776, 9032],
+        "batch/interleaved": [2208668, 688, 0, 4586702, 1800],
+        "retained/interleaved": [34004542, 9160, 1, 4798158, 2584]
+      },
+      "delayed_reads": {
+        "direct/whole": [2208668, 688, 0, 3700222, 1129],
+        "batch/whole": [2208668, 688, 0, 2107084, 630],
+        "retained/whole": [34004542, 9160, 1, 2174476, 738],
+        "direct/hot": [133087, 40, 0, 33633024, 9984],
+        "batch/hot": [133087, 40, 0, 181104, 294],
+        "retained/hot": [31928961, 8512, 1, 359792, 1070],
+        "direct/family": [200064, 61, 0, 29649664, 8960],
+        "batch/family": [200064, 61, 0, 233912, 429],
+        "retained/family": [31995938, 8533, 1, 379832, 1197],
+        "direct/interleaved": [2208668, 688, 0, 29601776, 9032],
+        "batch/interleaved": [2208668, 688, 0, 4586702, 1800],
+        "retained/interleaved": [34004542, 9160, 1, 4798158, 2584]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 2,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["d6bc1a5fc25283e846d0df5f6eda69b903bd7ac041a6ff5a72808f6a2bb40c04", "68f5bd398f25c0af4eea5c2be6a62a42b6ea1664e094c22391a713dd2a5545b7"],
+      "selected": [
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "5d89da328c7e40b937b0b09763f2dfbe6ac4755ebc13025d7d66e7223d756db8"
+        },
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "f413f01e7c27bd6ec4dbe722dc1c120fc07fffe8d08a3c712668d1e84b701a90"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204852, 659, 0, 3085427, 424],
+        "batch/whole": [2204852, 659, 0, 2167078, 145],
+        "retained/whole": [36213642, 1774, 1, 2192902, 243],
+        "direct/hot": [132941, 39, 0, 23378688, 3072],
+        "batch/hot": [132941, 39, 0, 16891488, 1032],
+        "retained/hot": [34141731, 1154, 1, 17032544, 1800],
+        "direct/family": [199791, 59, 0, 23378176, 3072],
+        "batch/family": [199791, 59, 0, 16890976, 1032],
+        "retained/family": [34208581, 1174, 1, 17032032, 1800],
+        "direct/interleaved": [2204852, 659, 0, 24683416, 3392],
+        "batch/interleaved": [2204852, 659, 0, 17539417, 1191],
+        "retained/interleaved": [36213642, 1774, 1, 17688665, 1961]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204852, 659, 0, 3085427, 424],
+        "batch/whole": [2204852, 659, 0, 2167078, 145],
+        "retained/whole": [36213642, 1774, 1, 2192902, 243],
+        "direct/hot": [132941, 39, 0, 23378688, 3072],
+        "batch/hot": [132941, 39, 0, 16891488, 1032],
+        "retained/hot": [34141731, 1154, 1, 17032544, 1800],
+        "direct/family": [199791, 59, 0, 23378176, 3072],
+        "batch/family": [199791, 59, 0, 16890976, 1032],
+        "retained/family": [34208581, 1174, 1, 17032032, 1800],
+        "direct/interleaved": [2204852, 659, 0, 24683416, 3392],
+        "batch/interleaved": [2204852, 659, 0, 17539417, 1191],
+        "retained/interleaved": [36213642, 1774, 1, 17688665, 1961]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 2,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["071ce3a522dfab1e18bf09eb5f1cc4649f219621caf2d92224924f54b4b0e721", "dff6189a89d8ac60a67f636657992ccdb2ea54a6ef6e254f94551eb4b1dc6acd"],
+      "selected": [
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "01655a2cca728690b4d06ed225983295bf50348ccdca829c8de98987997ed46d"
+        },
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "62a1ca48f177881f5f59315529ba62b35388b70654876ebb86cd01040c9dd8bb"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2208393, 659, 0, 3094934, 424],
+        "batch/whole": [2208393, 659, 0, 2248679, 164],
+        "retained/whole": [36216063, 1884, 1, 2340039, 278],
+        "direct/hot": [133018, 39, 0, 25545728, 3584],
+        "batch/hot": [133018, 39, 0, 16899953, 1034],
+        "retained/hot": [34140688, 1264, 1, 17049201, 1804],
+        "direct/family": [199945, 59, 0, 24496640, 3328],
+        "batch/family": [199945, 59, 0, 16907633, 1036],
+        "retained/family": [34207615, 1284, 1, 17048689, 1804],
+        "direct/interleaved": [2208393, 659, 0, 24759472, 3392],
+        "batch/interleaved": [2208393, 659, 0, 17211425, 1110],
+        "retained/interleaved": [36216063, 1884, 1, 17360673, 1880]
+      },
+      "delayed_reads": {
+        "direct/whole": [2208393, 659, 0, 3094934, 424],
+        "batch/whole": [2208393, 659, 0, 2248679, 164],
+        "retained/whole": [36216063, 1884, 1, 2340039, 278],
+        "direct/hot": [133018, 39, 0, 25545728, 3584],
+        "batch/hot": [133018, 39, 0, 16899953, 1034],
+        "retained/hot": [34140688, 1264, 1, 17049201, 1804],
+        "direct/family": [199945, 59, 0, 24496640, 3328],
+        "batch/family": [199945, 59, 0, 16907633, 1036],
+        "retained/family": [34207615, 1284, 1, 17048689, 1804],
+        "direct/interleaved": [2208393, 659, 0, 24759472, 3392],
+        "batch/interleaved": [2208393, 659, 0, 17211425, 1110],
+        "retained/interleaved": [36216063, 1884, 1, 17360673, 1880]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 3,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["7399dde22be785a85ccc0e4276a8e1d977692de2985ac3921b8027421c0c322d", "db490bedfcf7178ffe90e17c79c30b5d178b0a61c104e0b527f9980359f12fe0"],
+      "selected": [
+        {
+          "grouped": 14819328,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "df7b39108a3416a0bae2c1af1d35ad35a42ad266fb506054d3afc976b5836a2c"
+        },
+        {
+          "grouped": 14819328,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "67c915899a3990462aeeeb15f7b4fef3ad4331b2cb9f8454762874bc63534f5b"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2201897, 669, 0, 3687084, 1139],
+        "batch/whole": [2201897, 669, 0, 1560368, 498],
+        "retained/whole": [36226542, 9528, 1, 1627408, 606],
+        "direct/hot": [132823, 40, 0, 31716608, 9472],
+        "batch/hot": [132823, 40, 0, 173618, 292],
+        "retained/hot": [34157468, 8899, 1, 316722, 1060],
+        "direct/family": [266275, 82, 0, 29774645, 9041],
+        "batch/family": [266275, 82, 0, 4282805, 1646],
+        "retained/family": [34290920, 8941, 1, 4425909, 2414],
+        "direct/interleaved": [3269800, 996, 0, 30303014, 9340],
+        "batch/interleaved": [3269800, 996, 0, 6365021, 2342],
+        "retained/interleaved": [37294445, 9855, 1, 6778461, 3176]
+      },
+      "delayed_reads": {
+        "direct/whole": [2201897, 669, 0, 3687084, 1139],
+        "batch/whole": [2201897, 669, 0, 1560368, 498],
+        "retained/whole": [36226542, 9528, 1, 1627408, 606],
+        "direct/hot": [132823, 40, 0, 31716608, 9472],
+        "batch/hot": [132823, 40, 0, 173618, 292],
+        "retained/hot": [34157468, 8899, 1, 316722, 1060],
+        "direct/family": [266275, 82, 0, 29774645, 9041],
+        "batch/family": [266275, 82, 0, 4282805, 1646],
+        "retained/family": [34290920, 8941, 1, 4425909, 2414],
+        "direct/interleaved": [3269800, 996, 0, 30303014, 9340],
+        "batch/interleaved": [3269800, 996, 0, 6365021, 2342],
+        "retained/interleaved": [37294445, 9855, 1, 6778461, 3176]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 3,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["2c3c4855a4e7e2c8b5c822ba8dd29881a46ecbe78e90de436dc976f42e1f741e", "fb2315823d8f407d670de8d0c3310ab62b032757df45b4841366a8709565258b"],
+      "selected": [
+        {
+          "grouped": 14819328,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "dec3331ce3a80b3b6395bf6dc7f4a5df56d8926f057d7a70c1d20de5777386b1"
+        },
+        {
+          "grouped": 14819328,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "bbb20269d0c5131cc3021f730526870c7c33bdf764776d5f4273c270e89ee998"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206032, 707, 0, 3687617, 1129],
+        "batch/whole": [2206032, 707, 0, 2126229, 640],
+        "retained/whole": [44634419, 12041, 1, 2185333, 778],
+        "direct/hot": [132961, 42, 0, 33797632, 10240],
+        "batch/hot": [132961, 42, 0, 181747, 295],
+        "retained/hot": [42561348, 11376, 1, 359667, 1327],
+        "direct/family": [266669, 86, 0, 31156942, 9466],
+        "batch/family": [266669, 86, 0, 8459176, 2752],
+        "retained/family": [42695056, 11420, 1, 8604328, 3776],
+        "direct/interleaved": [3275949, 1050, 0, 30339241, 9263],
+        "batch/interleaved": [3275949, 1050, 0, 5490339, 2133],
+        "retained/interleaved": [45704336, 12384, 1, 5709219, 3175]
+      },
+      "delayed_reads": {
+        "direct/whole": [2205544, 707, 0, 3687717, 1129],
+        "batch/whole": [2205544, 707, 0, 2126201, 640],
+        "retained/whole": [44633828, 12041, 1, 2185049, 778],
+        "direct/hot": [132938, 42, 0, 33784832, 10240],
+        "batch/hot": [132938, 42, 0, 181697, 295],
+        "retained/hot": [42561222, 11376, 1, 357569, 1327],
+        "direct/family": [266616, 86, 0, 31144142, 9466],
+        "batch/family": [266616, 86, 0, 8459126, 2752],
+        "retained/family": [42694900, 11420, 1, 8602230, 3776],
+        "direct/interleaved": [3275221, 1050, 0, 30337591, 9263],
+        "batch/interleaved": [3275221, 1050, 0, 5490101, 2133],
+        "retained/interleaved": [45703505, 12384, 1, 5706933, 3175]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 3,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["6b1dd5eda0be74120966e8f3c4849d0c45da8a19cc065251649dc6e254ca67d3", "5ff4d68e5fca39d52c773dcb23512d761dde90e5326aa3c0bd57e56e419424d2"],
+      "selected": [
+        {
+          "grouped": 15073280,
+          "grouped_head": 131072,
+          "members": 192,
+          "bases": 64,
+          "sha256": "c14cb5a3fbe86665a2f7342256fb670ba424feede7999fe56cc7eba39ef33b63"
+        },
+        {
+          "grouped": 15073280,
+          "grouped_head": 131072,
+          "members": 192,
+          "bases": 64,
+          "sha256": "658f9583e3099ab1e4311506398380de06aec40c3b02b5e2a16d018809a55cd8"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2201897, 659, 0, 3687084, 566],
+        "batch/whole": [2201897, 659, 0, 1560368, 178],
+        "retained/whole": [36226542, 1804, 1, 1627408, 286],
+        "direct/hot": [132823, 39, 0, 31716608, 4352],
+        "batch/hot": [132823, 39, 0, 173618, 272],
+        "retained/hot": [34157468, 1184, 1, 316722, 1040],
+        "direct/family": [266275, 79, 0, 29774645, 4266],
+        "batch/family": [266275, 79, 0, 4282805, 696],
+        "retained/family": [34290920, 1224, 1, 4425909, 1464],
+        "direct/interleaved": [3269800, 979, 0, 30303014, 4523],
+        "batch/interleaved": [3269800, 979, 0, 6365021, 1221],
+        "retained/interleaved": [37294445, 2124, 1, 6778461, 2055]
+      },
+      "delayed_reads": {
+        "direct/whole": [2201897, 659, 0, 3687084, 566],
+        "batch/whole": [2201897, 659, 0, 1560368, 178],
+        "retained/whole": [36226542, 1804, 1, 1627408, 286],
+        "direct/hot": [132823, 39, 0, 31716608, 4352],
+        "batch/hot": [132823, 39, 0, 173618, 272],
+        "retained/hot": [34157468, 1184, 1, 316722, 1040],
+        "direct/family": [266275, 79, 0, 29774645, 4266],
+        "batch/family": [266275, 79, 0, 4282805, 696],
+        "retained/family": [34290920, 1224, 1, 4425909, 1464],
+        "direct/interleaved": [3269800, 979, 0, 30303014, 4523],
+        "batch/interleaved": [3269800, 979, 0, 6365021, 1221],
+        "retained/interleaved": [37294445, 2124, 1, 6778461, 2055]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 3,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["954a9da63dc2b93d7a81f7eb59cb65236cb1d8569b765aa420c5971da7fc66ab", "4cdd7833141bcf9ddf6b32b58cc8b36c8ec295438d4420e5f3d3936e507f98e5"],
+      "selected": [
+        {
+          "grouped": 15204352,
+          "grouped_head": 131072,
+          "members": 190,
+          "bases": 64,
+          "sha256": "8955f0c33007046fb81168dd95254680a11a07893460e7dde137dcc3a29d8195"
+        },
+        {
+          "grouped": 15073280,
+          "grouped_head": 131072,
+          "members": 192,
+          "bases": 64,
+          "sha256": "f02b3ef70261f44bc007e5bfe619dcd54ca4873ea5c036370bbe5cd45eaf09a2"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2205550, 659, 0, 3687437, 557],
+        "batch/whole": [2205550, 659, 0, 2126181, 308],
+        "retained/whole": [40756904, 2175, 1, 2185221, 414],
+        "direct/hot": [132944, 39, 0, 33784832, 4864],
+        "batch/hot": [132944, 39, 0, 181697, 274],
+        "retained/hot": [38684298, 1555, 1, 359105, 1050],
+        "direct/family": [266622, 79, 0, 28304717, 4181],
+        "batch/family": [266622, 79, 0, 9265737, 1466],
+        "retained/family": [38817976, 1595, 1, 9410377, 2234],
+        "direct/interleaved": [3275227, 979, 0, 30168326, 4486],
+        "batch/interleaved": [3275227, 979, 0, 5694956, 986],
+        "retained/interleaved": [41826581, 2495, 1, 5913324, 1772]
+      },
+      "delayed_reads": {
+        "direct/whole": [2205544, 659, 0, 3687717, 557],
+        "batch/whole": [2205544, 659, 0, 2126201, 308],
+        "retained/whole": [44633828, 2355, 1, 2185049, 414],
+        "direct/hot": [132938, 39, 0, 33784832, 4864],
+        "batch/hot": [132938, 39, 0, 181697, 274],
+        "retained/hot": [42561222, 1735, 1, 357569, 1050],
+        "direct/family": [266616, 79, 0, 31144142, 4606],
+        "batch/family": [266616, 79, 0, 8459126, 1717],
+        "retained/family": [42694900, 1775, 1, 8602230, 2485],
+        "direct/interleaved": [3275221, 979, 0, 30337591, 4491],
+        "batch/interleaved": [3275221, 979, 0, 5490101, 961],
+        "retained/interleaved": [45703505, 2675, 1, 5706933, 1747]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 0,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["3da44755ee9ff6795f4cca8e7d75a64fe75eb1b7728864553c1174ea7fe00610", "7aa96f73da8a05f3b00d0478fe5b3cea759a10bcd3cfd162589516a1abda818e"],
+      "selected": [
+        {
+          "grouped": 16359424,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "a0641ba8dd35ab3019580a88f812c925892280e866d1e2869a12f860458218bf"
+        },
+        {
+          "grouped": 16359424,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "d40da6fa8e9b2f8e1b4f4fc7b295d8c6fd296df7f31cf7c8d5c6415240690362"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204757, 661, 0, 3710069, 1162],
+        "batch/whole": [2204757, 661, 0, 1560134, 499],
+        "retained/whole": [39325163, 10293, 1, 1815910, 653],
+        "direct/hot": [132827, 39, 0, 31723264, 9728],
+        "batch/hot": [132827, 39, 0, 173644, 293],
+        "retained/hot": [37253233, 9671, 1, 319308, 1061],
+        "direct/family": [199545, 59, 0, 28713600, 8960],
+        "batch/family": [199545, 59, 0, 201420, 421],
+        "retained/family": [37319951, 9691, 1, 347084, 1189],
+        "direct/interleaved": [2204757, 661, 0, 29680552, 9296],
+        "batch/interleaved": [2204757, 661, 0, 5514017, 2125],
+        "retained/interleaved": [39325163, 10293, 1, 6061089, 2991]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204757, 661, 0, 3710069, 1162],
+        "batch/whole": [2204757, 661, 0, 1560134, 499],
+        "retained/whole": [39325163, 10293, 1, 1815910, 653],
+        "direct/hot": [132827, 39, 0, 31723264, 9728],
+        "batch/hot": [132827, 39, 0, 173644, 293],
+        "retained/hot": [37253233, 9671, 1, 319308, 1061],
+        "direct/family": [199545, 59, 0, 28713600, 8960],
+        "batch/family": [199545, 59, 0, 201420, 421],
+        "retained/family": [37319951, 9691, 1, 347084, 1189],
+        "direct/interleaved": [2204757, 661, 0, 29680552, 9296],
+        "batch/interleaved": [2204757, 661, 0, 5514017, 2125],
+        "retained/interleaved": [39325163, 10293, 1, 6061089, 2991]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 0,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["7aeaf053037ad08c8d8c2081e5cd6045d361ceb0fe9001b82ed787a34f9cd03e", "e8b41fb7a75b7e5215016e8b688c4d67024db6c70ac6fd010e17e99cb4763fbf"],
+      "selected": [
+        {
+          "grouped": 16359424,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "127263033770b84710760e7c16d05e89bdf9c7ffbae8956c64bdd5ef52926c80"
+        },
+        {
+          "grouped": 16359424,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "17887dd494f9b70a2a97aa00506207f1e70a5782aaee3fe8a627a9e71459344f"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206985, 692, 0, 3742301, 1170],
+        "batch/whole": [2206985, 692, 0, 2117266, 635],
+        "retained/whole": [43722821, 11733, 1, 2184626, 743],
+        "direct/hot": [133014, 41, 0, 33842176, 10752],
+        "batch/hot": [133014, 41, 0, 181921, 552],
+        "retained/hot": [41648850, 11082, 1, 360353, 1328],
+        "direct/family": [199919, 62, 0, 29788672, 9472],
+        "batch/family": [199919, 62, 0, 234945, 559],
+        "retained/family": [41715755, 11103, 1, 380609, 1327],
+        "direct/interleaved": [2206985, 692, 0, 29938408, 9360],
+        "batch/interleaved": [2206985, 692, 0, 4619340, 1832],
+        "retained/interleaved": [43722821, 11733, 1, 4822348, 2614]
+      },
+      "delayed_reads": {
+        "direct/whole": [2207175, 693, 0, 3555919, 1127],
+        "batch/whole": [2207175, 693, 0, 1689087, 528],
+        "retained/whole": [43725666, 11740, 1, 1797343, 646],
+        "direct/hot": [133018, 40, 0, 33795840, 10496],
+        "batch/hot": [133018, 40, 0, 181740, 296],
+        "retained/hot": [41651509, 11087, 1, 359660, 1072],
+        "direct/family": [199929, 62, 0, 29752832, 9472],
+        "batch/family": [199929, 62, 0, 234636, 559],
+        "retained/family": [41718420, 11109, 1, 379788, 1327],
+        "direct/interleaved": [2207175, 693, 0, 28447352, 9016],
+        "batch/interleaved": [2207175, 693, 0, 4586063, 1793],
+        "retained/interleaved": [43725666, 11740, 1, 4796751, 2577]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 0,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["e450d393b731c76a22f8d0e1b9e8e8321b085eaee9d81ef14a596bd392ce402e", "8b629b6c120f7f76c372a12063db48bcab1c23397dd55eacfaf069f2f60eff85"],
+      "selected": [
+        {
+          "grouped": 17694720,
+          "grouped_head": 131072,
+          "members": 196,
+          "bases": 50,
+          "sha256": "3acb2aa99c93502350ec6c78c75b6f8ee41e5a38d8cf1fa1d073e3cdaf76b251"
+        },
+        {
+          "grouped": 17563648,
+          "grouped_head": 131072,
+          "members": 200,
+          "bases": 52,
+          "sha256": "6313ca4f9b661f45a5430c57740cc7a2117e1f1434dbc13d6a8e183ba046c363"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204758, 659, 0, 3202395, 451],
+        "batch/whole": [2204758, 659, 0, 2125977, 159],
+        "retained/whole": [40736003, 1878, 1, 2168793, 261],
+        "direct/hot": [132828, 39, 0, 31722496, 4352],
+        "batch/hot": [132828, 39, 0, 173641, 272],
+        "retained/hot": [38664073, 1258, 1, 319561, 1040],
+        "direct/family": [199546, 59, 0, 28712832, 4224],
+        "batch/family": [199546, 59, 0, 201417, 400],
+        "retained/family": [38730791, 1278, 1, 347337, 1168],
+        "direct/interleaved": [2204758, 659, 0, 25619160, 3608],
+        "batch/interleaved": [2204758, 659, 0, 16590877, 1381],
+        "retained/interleaved": [40736003, 1878, 1, 16941597, 2199]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204758, 659, 0, 3286366, 473],
+        "batch/whole": [2204758, 659, 0, 2059778, 165],
+        "retained/whole": [40534459, 1878, 1, 2127170, 273],
+        "direct/hot": [132828, 39, 0, 31722496, 4352],
+        "batch/hot": [132828, 39, 0, 173641, 272],
+        "retained/hot": [38462529, 1258, 1, 319561, 1040],
+        "direct/family": [199546, 59, 0, 28712832, 4224],
+        "batch/family": [199546, 59, 0, 201417, 400],
+        "retained/family": [38529247, 1278, 1, 347337, 1168],
+        "direct/interleaved": [2204758, 659, 0, 26290928, 3784],
+        "batch/interleaved": [2204758, 659, 0, 15034873, 1379],
+        "retained/interleaved": [40534459, 1878, 1, 15492089, 2223]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_final",
+        "families": 64,
+        "width": 0,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["92612390a2a7f0fd986efd94d1ecf2bfafe70cb35b913b594251a57583413c11", "c9d9589c8b6bbfd2f2bf38078d0e25c18ff21c3a922b9bebb3960445c70be870"],
+      "selected": [
+        {
+          "grouped": 19136512,
+          "grouped_head": 131072,
+          "members": 179,
+          "bases": 49,
+          "sha256": "2fa6e3074807b6768d4d6cf2fc4b32a1bae6be52cb61631f22025f14db690145"
+        },
+        {
+          "grouped": 17694720,
+          "grouped_head": 131072,
+          "members": 196,
+          "bases": 50,
+          "sha256": "d0b155e22e3c78061d82d121a36e8df8e469c51cf55bab3df54d0350e088ce26"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206986, 659, 0, 3128390, 433],
+        "batch/whole": [2206986, 659, 0, 2167018, 156],
+        "retained/whole": [43309517, 2186, 1, 2848810, 414],
+        "direct/hot": [133015, 39, 0, 33810944, 4864],
+        "batch/hot": [133015, 39, 0, 181799, 274],
+        "retained/hot": [41235546, 1566, 1, 368679, 1052],
+        "direct/family": [199920, 59, 0, 29757440, 4480],
+        "batch/family": [199920, 59, 0, 234823, 409],
+        "retained/family": [41302451, 1586, 1, 397127, 1181],
+        "direct/interleaved": [2206986, 659, 0, 25027120, 3464],
+        "batch/interleaved": [2206986, 659, 0, 16318175, 1093],
+        "retained/interleaved": [43309517, 2186, 1, 21674207, 3133]
+      },
+      "delayed_reads": {
+        "direct/whole": [2206890, 659, 0, 3170777, 443],
+        "batch/whole": [2206890, 659, 0, 2166420, 167],
+        "retained/whole": [40736468, 2100, 1, 2299348, 291],
+        "direct/hot": [133012, 39, 0, 33856000, 4864],
+        "batch/hot": [133012, 39, 0, 181975, 274],
+        "retained/hot": [38662590, 1480, 1, 360663, 1050],
+        "direct/family": [199914, 59, 0, 29812992, 4480],
+        "batch/family": [199914, 59, 0, 234871, 409],
+        "retained/family": [38729492, 1500, 1, 380791, 1177],
+        "direct/interleaved": [2206890, 659, 0, 25366216, 3544],
+        "batch/interleaved": [2206890, 659, 0, 15690906, 1094],
+        "retained/interleaved": [40736468, 2100, 1, 15902362, 1878]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 2,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["8e3415d1e58919f6dc96b394e910aaeab1b6327aca5520bfe2f6ee7e77727cbb", "5b55e4489160f1b6912d6a3da9680d986905d3c6c325ed0369332edc1e53f415"],
+      "selected": [
+        {
+          "grouped": 13131776,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "1a6a6ada088d8fd2afa61e3f0a7e4d01879074b9c4cd7a63684785ad5641403f"
+        },
+        {
+          "grouped": 13131776,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "72729dc2ddc1a3c3b1fb2c497a5b491e3e39f21c4559c12dbf509d2b20aaacad"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2205639, 661, 0, 3884397, 1191],
+        "batch/whole": [2205639, 661, 0, 1707954, 532],
+        "retained/whole": [32824016, 8635, 1, 1775346, 640],
+        "direct/hot": [132984, 39, 0, 34848768, 10240],
+        "batch/hot": [132984, 39, 0, 185853, 295],
+        "retained/hot": [30751361, 8013, 1, 331773, 1063],
+        "direct/family": [199858, 59, 0, 30308224, 9088],
+        "batch/family": [199858, 59, 0, 213501, 423],
+        "retained/family": [30818235, 8033, 1, 359421, 1191],
+        "direct/interleaved": [2205639, 661, 0, 31075176, 9528],
+        "batch/interleaved": [2205639, 661, 0, 6504889, 2257],
+        "retained/interleaved": [32824016, 8635, 1, 6790073, 3059]
+      },
+      "delayed_reads": {
+        "direct/whole": [2205639, 661, 0, 3900770, 1199],
+        "batch/whole": [2205639, 661, 0, 1707943, 534],
+        "retained/whole": [32824100, 8635, 1, 1816295, 652],
+        "direct/hot": [132984, 39, 0, 34848768, 10240],
+        "batch/hot": [132984, 39, 0, 185853, 295],
+        "retained/hot": [30751445, 8013, 1, 331773, 1063],
+        "direct/family": [199858, 59, 0, 30308224, 9088],
+        "batch/family": [199858, 59, 0, 213501, 423],
+        "retained/family": [30818319, 8033, 1, 359421, 1191],
+        "direct/interleaved": [2205639, 661, 0, 31206160, 9592],
+        "batch/interleaved": [2205639, 661, 0, 6504801, 2259],
+        "retained/interleaved": [32824100, 8635, 1, 6789985, 3061]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 2,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["b69a3d1ec2d47d432c11cd6741c3ab5f50b73c25bd1c59a01d62f7ac85aad87e", "336ad1bc67bdf8721e58a148cc0fd17603b4264e88fbbe3a6bea4964e42b7f2b"],
+      "selected": [
+        {
+          "grouped": 13131776,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "4ecfc014a0e91305c41c97685506a8fadcc36f8654e396aa927e8a06e8626c0c"
+        },
+        {
+          "grouped": 13131776,
+          "grouped_head": 8192,
+          "members": 128,
+          "bases": 64,
+          "sha256": "11f55edd541de88b7d999a19ee6e533c1b15d0c9d04179efade62b3d5d3918d3"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2208668, 693, 0, 3890848, 1208],
+        "batch/whole": [2208668, 693, 0, 2297710, 678],
+        "retained/whole": [37030114, 9937, 1, 2365102, 786],
+        "direct/hot": [133087, 40, 0, 36695040, 11008],
+        "batch/hot": [133087, 40, 0, 193065, 298],
+        "retained/hot": [34954533, 9284, 1, 371753, 1074],
+        "direct/family": [200064, 61, 0, 31180672, 9600],
+        "batch/family": [200064, 61, 0, 245873, 433],
+        "retained/family": [35021510, 9305, 1, 391793, 1201],
+        "direct/interleaved": [2208668, 693, 0, 31126784, 9664],
+        "batch/interleaved": [2208668, 693, 0, 6111710, 2177],
+        "retained/interleaved": [37030114, 9937, 1, 6323166, 2961]
+      },
+      "delayed_reads": {
+        "direct/whole": [2208668, 693, 0, 3890848, 1208],
+        "batch/whole": [2208668, 693, 0, 2297710, 678],
+        "retained/whole": [37030114, 9937, 1, 2365102, 786],
+        "direct/hot": [133087, 40, 0, 36695040, 11008],
+        "batch/hot": [133087, 40, 0, 193065, 298],
+        "retained/hot": [34954533, 9284, 1, 371753, 1074],
+        "direct/family": [200064, 61, 0, 31180672, 9600],
+        "batch/family": [200064, 61, 0, 245873, 433],
+        "retained/family": [35021510, 9305, 1, 391793, 1201],
+        "direct/interleaved": [2208668, 693, 0, 31126784, 9664],
+        "batch/interleaved": [2208668, 693, 0, 6111710, 2177],
+        "retained/interleaved": [37030114, 9937, 1, 6323166, 2961]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 2,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["67abf13b06065849b96848d06e562c21788d5ee9d8bbf3e68289731ff228b9f3", "491eb2afd1b0130fa8885d26a5ecb849216525f02212ae746b0e45828c979bde"],
+      "selected": [
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "db80876acd356a19744d70c479d917387b6f26c85eefd0b23488fac9aeb73922"
+        },
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "b9bc84038b8362776ad2c566ff3c0c15ca1b08a8c719b68fa2a15c49aca1e815"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204852, 659, 0, 3085427, 424],
+        "batch/whole": [2204852, 659, 0, 2167078, 145],
+        "retained/whole": [36213642, 1774, 1, 2192902, 243],
+        "direct/hot": [132941, 39, 0, 23378688, 3072],
+        "batch/hot": [132941, 39, 0, 16891488, 1032],
+        "retained/hot": [34141731, 1154, 1, 17032544, 1800],
+        "direct/family": [199791, 59, 0, 23378176, 3072],
+        "batch/family": [199791, 59, 0, 16890976, 1032],
+        "retained/family": [34208581, 1174, 1, 17032032, 1800],
+        "direct/interleaved": [2204852, 659, 0, 24683416, 3392],
+        "batch/interleaved": [2204852, 659, 0, 17539417, 1191],
+        "retained/interleaved": [36213642, 1774, 1, 17688665, 1961]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204852, 659, 0, 3085427, 424],
+        "batch/whole": [2204852, 659, 0, 2167078, 145],
+        "retained/whole": [36213642, 1774, 1, 2192902, 243],
+        "direct/hot": [132941, 39, 0, 23378688, 3072],
+        "batch/hot": [132941, 39, 0, 16891488, 1032],
+        "retained/hot": [34141731, 1154, 1, 17032544, 1800],
+        "direct/family": [199791, 59, 0, 23378176, 3072],
+        "batch/family": [199791, 59, 0, 16890976, 1032],
+        "retained/family": [34208581, 1174, 1, 17032032, 1800],
+        "direct/interleaved": [2204852, 659, 0, 24683416, 3392],
+        "batch/interleaved": [2204852, 659, 0, 17539417, 1191],
+        "retained/interleaved": [36213642, 1774, 1, 17688665, 1961]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 2,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["2a2a2e1fe9e073230a72bd3cb213cf9aa86580740fee9ff50236b36c553dc68e", "5f019ba809052d82505411f7fbaf32666e182c933059d9820b807b20a979a164"],
+      "selected": [
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "5f63ee08d9216d64f83dcb23246539d072a7572e1f67ed880a02804377147e28"
+        },
+        {
+          "grouped": 17170432,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "ca3a2b6db285b0f3d91d804b56141de9e400e267ad76ab796d70c52c309fb5c8"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2208393, 659, 0, 3094934, 424],
+        "batch/whole": [2208393, 659, 0, 2248679, 164],
+        "retained/whole": [36216063, 1884, 1, 2340039, 278],
+        "direct/hot": [133018, 39, 0, 25545728, 3584],
+        "batch/hot": [133018, 39, 0, 16899953, 1034],
+        "retained/hot": [34140688, 1264, 1, 17049201, 1804],
+        "direct/family": [199945, 59, 0, 24496640, 3328],
+        "batch/family": [199945, 59, 0, 16907633, 1036],
+        "retained/family": [34207615, 1284, 1, 17048689, 1804],
+        "direct/interleaved": [2208393, 659, 0, 24759472, 3392],
+        "batch/interleaved": [2208393, 659, 0, 17211425, 1110],
+        "retained/interleaved": [36216063, 1884, 1, 17360673, 1880]
+      },
+      "delayed_reads": {
+        "direct/whole": [2208393, 659, 0, 3094934, 424],
+        "batch/whole": [2208393, 659, 0, 2248679, 164],
+        "retained/whole": [36216063, 1884, 1, 2340039, 278],
+        "direct/hot": [133018, 39, 0, 25545728, 3584],
+        "batch/hot": [133018, 39, 0, 16899953, 1034],
+        "retained/hot": [34140688, 1264, 1, 17049201, 1804],
+        "direct/family": [199945, 59, 0, 24496640, 3328],
+        "batch/family": [199945, 59, 0, 16907633, 1036],
+        "retained/family": [34207615, 1284, 1, 17048689, 1804],
+        "direct/interleaved": [2208393, 659, 0, 24759472, 3392],
+        "batch/interleaved": [2208393, 659, 0, 17211425, 1110],
+        "retained/interleaved": [36216063, 1884, 1, 17360673, 1880]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 3,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["f5ec18d097e1f83e22561e68e0a4154c46f370ce384e69177a5b0ad2a0cf23d7", "27c2beea8c665ce0ff543f6426bd83807397c6266779637c73047eea9d70a2fd"],
+      "selected": [
+        {
+          "grouped": 18014208,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "f3f94a638c0d5f7dfe24d4f294699b83baf7f7d61f83576d6f04390c4879f489"
+        },
+        {
+          "grouped": 18014208,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "0f21096289e65e8efd0e79d8a74c4a94bdc93a73855b497f5d239328323e158b"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2201897, 660, 0, 3877439, 1185],
+        "batch/whole": [2201897, 660, 0, 1750723, 546],
+        "retained/whole": [42618290, 11138, 1, 1817763, 654],
+        "direct/hot": [132823, 39, 0, 34778880, 10240],
+        "batch/hot": [132823, 39, 0, 185580, 295],
+        "retained/hot": [40549216, 10517, 1, 328684, 1063],
+        "direct/family": [266275, 79, 0, 31899220, 9636],
+        "batch/family": [266275, 79, 0, 6407380, 2241],
+        "retained/family": [40682668, 10557, 1, 6550484, 3009],
+        "direct/interleaved": [3269800, 981, 0, 32316875, 9836],
+        "batch/interleaved": [3269800, 981, 0, 8378882, 2854],
+        "retained/interleaved": [43686193, 11459, 1, 8792322, 3688]
+      },
+      "delayed_reads": {
+        "direct/whole": [2201897, 660, 0, 3877439, 1185],
+        "batch/whole": [2201897, 660, 0, 1750723, 546],
+        "retained/whole": [42618290, 11138, 1, 1817763, 654],
+        "direct/hot": [132823, 39, 0, 34778880, 10240],
+        "batch/hot": [132823, 39, 0, 185580, 295],
+        "retained/hot": [40549216, 10517, 1, 328684, 1063],
+        "direct/family": [266275, 79, 0, 31899220, 9636],
+        "batch/family": [266275, 79, 0, 6407380, 2241],
+        "retained/family": [40682668, 10557, 1, 6550484, 3009],
+        "direct/interleaved": [3269800, 981, 0, 32316875, 9836],
+        "batch/interleaved": [3269800, 981, 0, 8378882, 2854],
+        "retained/interleaved": [43686193, 11459, 1, 8792322, 3688]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 3,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["7260d1230efd4bf3e6b30e35b9849cbcf5e27b44acc9086a85c963ae93d2f741", "99369442462326fd4a496b526066744cbd243d80917cbabd47332f058cb2dd22"],
+      "selected": [
+        {
+          "grouped": 18014208,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "5310bf12ed34022c50edef819e092fc0c23a79360611d6fb3147b31458f89528"
+        },
+        {
+          "grouped": 18014208,
+          "grouped_head": 8192,
+          "members": 192,
+          "bases": 64,
+          "sha256": "9c72a73e686c0b90eb3ccb152a6636994e84d44aa104634964d9a05cb09cf62b"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206032, 662, 0, 3878070, 1190],
+        "batch/whole": [2206032, 662, 0, 2316682, 688],
+        "retained/whole": [51027371, 13625, 1, 2375786, 794],
+        "direct/hot": [132961, 39, 0, 36859648, 11008],
+        "batch/hot": [132961, 39, 0, 193708, 298],
+        "retained/hot": [48954300, 13002, 1, 371628, 1074],
+        "direct/family": [266669, 79, 0, 33283387, 9976],
+        "batch/family": [266669, 79, 0, 10585621, 3262],
+        "retained/family": [49088008, 13042, 1, 10730773, 4030],
+        "direct/interleaved": [3275949, 983, 0, 32353662, 9861],
+        "batch/interleaved": [3275949, 983, 0, 7504760, 2635],
+        "retained/interleaved": [52097288, 13946, 1, 7723640, 3421]
+      },
+      "delayed_reads": {
+        "direct/whole": [2205544, 661, 0, 3878170, 1187],
+        "batch/whole": [2205544, 661, 0, 2316654, 687],
+        "retained/whole": [51026780, 13624, 1, 2375502, 793],
+        "direct/hot": [132938, 39, 0, 36846848, 11008],
+        "batch/hot": [132938, 39, 0, 193658, 298],
+        "retained/hot": [48954174, 13002, 1, 369530, 1074],
+        "direct/family": [266616, 79, 0, 33270587, 9976],
+        "batch/family": [266616, 79, 0, 10585571, 3262],
+        "retained/family": [49087852, 13042, 1, 10728675, 4030],
+        "direct/interleaved": [3275221, 982, 0, 32352012, 9839],
+        "batch/interleaved": [3275221, 982, 0, 7504522, 2629],
+        "retained/interleaved": [52096457, 13945, 1, 7721354, 3415]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 3,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["b28f390c8818febd62ad5463391fcdbeeb40cba52e91e7ce60b49039f50b36f7", "b4a35824db87e0119abcf65074f95314e12900941550bd0bffbbdccdae41e4cc"],
+      "selected": [
+        {
+          "grouped": 24772608,
+          "grouped_head": 131072,
+          "members": 21,
+          "bases": 7,
+          "sha256": "bc0515001502bbc5854bf564e80b1bd70db97104721199cc57c031982c120dbf"
+        },
+        {
+          "grouped": 24772608,
+          "grouped_head": 131072,
+          "members": 21,
+          "bases": 7,
+          "sha256": "60733cf6b7c60e87225cf5f62c68ef6fea49a2e4c164ea7dd9f0f49153d7cb69"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2200948, 659, 0, 3220987, 471],
+        "batch/whole": [2200948, 659, 0, 2132571, 153],
+        "retained/whole": [52004520, 2281, 1, 2175387, 255],
+        "direct/hot": [132804, 39, 0, 32793344, 4096],
+        "batch/hot": [132804, 39, 0, 177824, 271],
+        "retained/hot": [49936376, 1661, 1, 323744, 1039],
+        "direct/family": [266196, 79, 0, 29913684, 4095],
+        "batch/family": [266196, 79, 0, 6399624, 780],
+        "retained/family": [50069768, 1701, 1, 6545544, 1548],
+        "direct/interleaved": [3268371, 979, 0, 25930030, 3774],
+        "batch/interleaved": [3268371, 979, 0, 16699146, 1260],
+        "retained/interleaved": [53071943, 2601, 1, 17099018, 2090]
+      },
+      "delayed_reads": {
+        "direct/whole": [2200948, 659, 0, 3220987, 471],
+        "batch/whole": [2200948, 659, 0, 2132571, 153],
+        "retained/whole": [52004520, 2281, 1, 2175387, 255],
+        "direct/hot": [132804, 39, 0, 32793344, 4096],
+        "batch/hot": [132804, 39, 0, 177824, 271],
+        "retained/hot": [49936376, 1661, 1, 323744, 1039],
+        "direct/family": [266196, 79, 0, 29913684, 4095],
+        "batch/family": [266196, 79, 0, 6399624, 780],
+        "retained/family": [50069768, 1701, 1, 6545544, 1548],
+        "direct/interleaved": [3268371, 979, 0, 25930030, 3774],
+        "batch/interleaved": [3268371, 979, 0, 16699146, 1260],
+        "retained/interleaved": [53071943, 2601, 1, 17099018, 2090]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 3,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["7a1c9f290aa1d1e05149dd5b10c85fd1f40905c50b45eb2abb7338a15e92f5bb", "c71c6bddb773dc23b75b8182c0841d52f5c69be2106af592af066eee392be001"],
+      "selected": [
+        {
+          "grouped": 25165824,
+          "grouped_head": 131072,
+          "members": 11,
+          "bases": 4,
+          "sha256": "cbe9ffed4b57e5d35170e989c86cc5851a74bdc86349060228f47856be625bef"
+        },
+        {
+          "grouped": 24772608,
+          "grouped_head": 131072,
+          "members": 21,
+          "bases": 7,
+          "sha256": "7dc7761644558d006f19dcc36ccc58bfc2505093546e70c35fbf17d78acbc697"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204500, 659, 0, 3194195, 444],
+        "batch/whole": [2204500, 659, 0, 2219529, 165],
+        "retained/whole": [52610692, 2466, 1, 2450793, 313],
+        "direct/hot": [132917, 39, 0, 34679552, 4096],
+        "batch/hot": [132917, 39, 0, 185192, 271],
+        "retained/hot": [50539109, 1846, 1, 339560, 1041],
+        "direct/family": [266529, 79, 0, 27946600, 3754],
+        "batch/family": [266529, 79, 0, 9269232, 1463],
+        "retained/family": [50672721, 1886, 1, 9415408, 2231],
+        "direct/interleaved": [3273649, 979, 0, 25229260, 3488],
+        "batch/interleaved": [3273649, 979, 0, 16616452, 1095],
+        "retained/interleaved": [53679841, 2786, 1, 16844548, 1883]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204947, 659, 0, 3233898, 452],
+        "batch/whole": [2204947, 659, 0, 2198240, 168],
+        "retained/whole": [52007605, 2449, 1, 2470432, 326],
+        "direct/hot": [132930, 39, 0, 34750976, 4352],
+        "batch/hot": [132930, 39, 0, 185471, 272],
+        "retained/hot": [49935588, 1829, 1, 339583, 1042],
+        "direct/family": [266570, 79, 0, 31174715, 4094],
+        "batch/family": [266570, 79, 0, 10577384, 1715],
+        "retained/family": [50069228, 1869, 1, 10723304, 2483],
+        "direct/interleaved": [3274320, 979, 0, 25793962, 3557],
+        "batch/interleaved": [3274320, 979, 0, 16002926, 1080],
+        "retained/interleaved": [53076978, 2769, 1, 16230766, 1868]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 0,
+        "unit": 4096,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["3cad79972c654d7502037729d494dddecd6ba9c330df0c10460ad46cad2ab600", "834ec78e9cd47ffdce2c82419b38660f2a89587da7522890766cef4ed883f419"],
+      "selected": [
+        {
+          "grouped": 20357120,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "2176fef0d5322833fb020b3660e8a07474f46faf565eb9bf298c1e014f845c3d"
+        },
+        {
+          "grouped": 20357120,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "febd2262b11b4442ac018d457927b1cdd6a66a9fb63c829c65851872cb49745a"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204757, 673, 0, 3900273, 1179],
+        "batch/whole": [2204757, 673, 0, 1750338, 545],
+        "retained/whole": [47313311, 12340, 1, 2006114, 699],
+        "direct/hot": [132827, 39, 0, 34786048, 10240],
+        "batch/hot": [132827, 39, 0, 185608, 295],
+        "retained/hot": [45241381, 11706, 1, 331272, 1063],
+        "direct/family": [199545, 59, 0, 30244992, 9088],
+        "batch/family": [199545, 59, 0, 213384, 423],
+        "retained/family": [45308099, 11726, 1, 359048, 1191],
+        "direct/interleaved": [2204757, 673, 0, 31202184, 9432],
+        "batch/interleaved": [2204757, 673, 0, 7035649, 2470],
+        "retained/interleaved": [47313311, 12340, 1, 7582721, 3336]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204757, 673, 0, 3900273, 1179],
+        "batch/whole": [2204757, 673, 0, 1750338, 545],
+        "retained/whole": [47313311, 12340, 1, 2006114, 699],
+        "direct/hot": [132827, 39, 0, 34786048, 10240],
+        "batch/hot": [132827, 39, 0, 185608, 295],
+        "retained/hot": [45241381, 11706, 1, 331272, 1063],
+        "direct/family": [199545, 59, 0, 30244992, 9088],
+        "batch/family": [199545, 59, 0, 213384, 423],
+        "retained/family": [45308099, 11726, 1, 359048, 1191],
+        "direct/interleaved": [2204757, 673, 0, 31202184, 9432],
+        "batch/interleaved": [2204757, 673, 0, 7035649, 2470],
+        "retained/interleaved": [47313311, 12340, 1, 7582721, 3336]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 0,
+        "unit": 4096,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["fb663946bbf4f9c91b00b917694cb2fecae38bf19be4932a8793c7199eb44522", "fbe6964589c29461afb2e6723200e4363345ded14b7b61a011b2c2ec56d0b86e"],
+      "selected": [
+        {
+          "grouped": 20357120,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "cd8854fe1814aaf731a9de9e7e86b83fdd8797ecd5e6df2b462e2d0653980579"
+        },
+        {
+          "grouped": 20357120,
+          "grouped_head": 8192,
+          "members": 224,
+          "bases": 64,
+          "sha256": "b0fba3999b37a486ebc0f586d719ddbbd4b84b647c942e494a538a996671f2d5"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206985, 675, 0, 3932736, 1186],
+        "batch/whole": [2206985, 675, 0, 2307701, 681],
+        "retained/whole": [51713789, 13761, 1, 2375061, 789],
+        "direct/hot": [133014, 39, 0, 36881920, 11008],
+        "batch/hot": [133014, 39, 0, 193795, 298],
+        "retained/hot": [49639818, 13125, 1, 372227, 1074],
+        "direct/family": [199919, 59, 0, 31308544, 9472],
+        "batch/family": [199919, 59, 0, 246819, 433],
+        "retained/family": [49706723, 13145, 1, 392483, 1201],
+        "direct/interleaved": [2206985, 675, 0, 31461888, 9488],
+        "batch/interleaved": [2206985, 675, 0, 6142820, 2207],
+        "retained/interleaved": [51713789, 13761, 1, 6345828, 2989]
+      },
+      "delayed_reads": {
+        "direct/whole": [2207175, 675, 0, 3746608, 1144],
+        "batch/whole": [2207175, 675, 0, 1879776, 575],
+        "retained/whole": [51716830, 13765, 1, 1988032, 693],
+        "direct/hot": [133018, 39, 0, 36857344, 11008],
+        "batch/hot": [133018, 39, 0, 193699, 298],
+        "retained/hot": [49642673, 13129, 1, 371619, 1074],
+        "direct/family": [199929, 59, 0, 31283584, 9472],
+        "batch/family": [199929, 59, 0, 246595, 433],
+        "retained/family": [49709584, 13149, 1, 391747, 1201],
+        "direct/interleaved": [2207175, 675, 0, 29972864, 9152],
+        "batch/interleaved": [2207175, 675, 0, 6111575, 2169],
+        "retained/interleaved": [51716830, 13765, 1, 6322263, 2953]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 0,
+        "unit": 4096,
+        "relation": "unrelated",
+        "order": "clustered"
+      },
+      "hashes": ["27fe3c97c8720d034f1787bdf2027bcb26ec12ccae926bc23c00fde5614c4074", "a6b3621135f968c866b0abb8c4b57fdd2621d96e8fbc0a0f99a291323057562f"],
+      "selected": [
+        {
+          "grouped": 29614080,
+          "grouped_head": 8192,
+          "members": 0,
+          "bases": 0,
+          "sha256": "9528f2086be4644ccd6c18d9d251e726a53a02e62c3c5b5fa5f9696c7da11749"
+        },
+        {
+          "grouped": 29614080,
+          "grouped_head": 8192,
+          "members": 0,
+          "bases": 0,
+          "sha256": "695c4b0841e87c998ea38d3f55084030920b54f8f06ebf582908a5e20ca55f48"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204423, 659, 0, 3135578, 928],
+        "batch/whole": [2204423, 659, 0, 2200393, 635],
+        "retained/whole": [61623295, 16110, 1, 2242729, 737],
+        "direct/hot": [132803, 39, 0, 23401728, 6912],
+        "batch/hot": [132803, 39, 0, 16891578, 4872],
+        "retained/hot": [59551675, 15490, 1, 17033658, 5640],
+        "direct/family": [199511, 59, 0, 23401216, 6912],
+        "batch/family": [199511, 59, 0, 16891066, 4872],
+        "retained/family": [59618383, 15510, 1, 17033146, 5640],
+        "direct/interleaved": [2204423, 659, 0, 25084624, 7424],
+        "batch/interleaved": [2204423, 659, 0, 18055661, 5159],
+        "retained/interleaved": [61623295, 16110, 1, 18558189, 6015]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204423, 659, 0, 3135578, 928],
+        "batch/whole": [2204423, 659, 0, 2200393, 635],
+        "retained/whole": [61623295, 16110, 1, 2242729, 737],
+        "direct/hot": [132803, 39, 0, 23401728, 6912],
+        "batch/hot": [132803, 39, 0, 16891578, 4872],
+        "retained/hot": [59551675, 15490, 1, 17033658, 5640],
+        "direct/family": [199511, 59, 0, 23401216, 6912],
+        "batch/family": [199511, 59, 0, 16891066, 4872],
+        "retained/family": [59618383, 15510, 1, 17033146, 5640],
+        "direct/interleaved": [2204423, 659, 0, 25084624, 7424],
+        "batch/interleaved": [2204423, 659, 0, 18055661, 5159],
+        "retained/interleaved": [61623295, 16110, 1, 18558189, 6015]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 0,
+        "unit": 4096,
+        "relation": "unrelated",
+        "order": "spread"
+      },
+      "hashes": ["471fcc4aefc337a8e5652f14ee4a35ea35f9ff8c6f6ae45ba37fab09f9566a12", "13dd7381fd85f7d27ccf142f51e30e113b6a218a98a18bc4dbe77b040275e646"],
+      "selected": [
+        {
+          "grouped": 29614080,
+          "grouped_head": 8192,
+          "members": 0,
+          "bases": 0,
+          "sha256": "d169be3a1ccd4f2a815d940b84b89a7397a128f13313ced46960c5dd16d1364b"
+        },
+        {
+          "grouped": 29614080,
+          "grouped_head": 8192,
+          "members": 0,
+          "bases": 0,
+          "sha256": "4100c193f1b3f9f32afdcee212ff88182a0dc133962811093954b6dd06c8b670"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206427, 675, 0, 3094453, 908],
+        "batch/whole": [2206427, 675, 0, 2249030, 647],
+        "retained/whole": [61623478, 16328, 1, 2365094, 767],
+        "direct/hot": [132983, 39, 0, 25463552, 7424],
+        "batch/hot": [132983, 39, 0, 16899632, 4874],
+        "retained/hot": [59550034, 15692, 1, 17049904, 5644],
+        "direct/family": [199871, 59, 0, 24430208, 7168],
+        "batch/family": [199871, 59, 0, 16907984, 4877],
+        "retained/family": [59616922, 15712, 1, 17050064, 5645],
+        "direct/interleaved": [2206427, 675, 0, 24755624, 7264],
+        "batch/interleaved": [2206427, 675, 0, 17269120, 4981],
+        "retained/interleaved": [61623478, 16328, 1, 17460352, 5761]
+      },
+      "delayed_reads": {
+        "direct/whole": [2206427, 675, 0, 3094453, 908],
+        "batch/whole": [2206427, 675, 0, 2249030, 647],
+        "retained/whole": [61623478, 16328, 1, 2365094, 767],
+        "direct/hot": [132983, 39, 0, 25463552, 7424],
+        "batch/hot": [132983, 39, 0, 16899632, 4874],
+        "retained/hot": [59550034, 15692, 1, 17049904, 5644],
+        "direct/family": [199871, 59, 0, 24430208, 7168],
+        "batch/family": [199871, 59, 0, 16907984, 4877],
+        "retained/family": [59616922, 15712, 1, 17050064, 5645],
+        "direct/interleaved": [2206427, 675, 0, 24755624, 7264],
+        "batch/interleaved": [2206427, 675, 0, 17269120, 4981],
+        "retained/interleaved": [61623478, 16328, 1, 17460352, 5761]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 0,
+        "unit": 65536,
+        "relation": "related",
+        "order": "clustered"
+      },
+      "hashes": ["5c4ae86750b3117c52666ea7ee620dbf711889cba6ee7cf010cf3b10f99ba706", "417d84f7d436aa283e84f44312f9cf72dbdbf52091e340a02bc79e63b78ed9c2"],
+      "selected": [
+        {
+          "grouped": 22282240,
+          "grouped_head": 131072,
+          "members": 171,
+          "bases": 41,
+          "sha256": "73dfea22abe0f7a0dc339a9a45a8b5e00d923a4254887a76b9381f8413c28b95"
+        },
+        {
+          "grouped": 22282240,
+          "grouped_head": 131072,
+          "members": 171,
+          "bases": 41,
+          "sha256": "377a0e5dbafccedb7daf9ac6b50df247d711c0393e6923cfd256e5e70b534e89"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204758, 659, 0, 3184960, 448],
+        "batch/whole": [2204758, 659, 0, 2200394, 154],
+        "retained/whole": [49321613, 2138, 1, 3119754, 470],
+        "direct/hot": [132828, 39, 0, 25501440, 3584],
+        "batch/hot": [132828, 39, 0, 16899780, 1034],
+        "retained/hot": [47249683, 1518, 1, 17045700, 1802],
+        "direct/family": [199546, 59, 0, 25500928, 3584],
+        "batch/family": [199546, 59, 0, 16899268, 1034],
+        "retained/family": [47316401, 1538, 1, 17045188, 1802],
+        "direct/interleaved": [2204758, 659, 0, 25479680, 3584],
+        "batch/interleaved": [2204758, 659, 0, 17940974, 1290],
+        "retained/interleaved": [49321613, 2138, 1, 24886254, 3718]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204758, 659, 0, 3184960, 448],
+        "batch/whole": [2204758, 659, 0, 2200394, 154],
+        "retained/whole": [49321669, 2134, 1, 3119754, 470],
+        "direct/hot": [132828, 39, 0, 25501440, 3584],
+        "batch/hot": [132828, 39, 0, 16899780, 1034],
+        "retained/hot": [47249739, 1514, 1, 17045700, 1802],
+        "direct/family": [199546, 59, 0, 25500928, 3584],
+        "batch/family": [199546, 59, 0, 16899268, 1034],
+        "retained/family": [47316457, 1534, 1, 17045188, 1802],
+        "direct/interleaved": [2204758, 659, 0, 25479680, 3584],
+        "batch/interleaved": [2204758, 659, 0, 17940974, 1290],
+        "retained/interleaved": [49321669, 2134, 1, 24886254, 3718]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 0,
+        "unit": 65536,
+        "relation": "related",
+        "order": "spread"
+      },
+      "hashes": ["e0c96c69b7f5b804cb0d4a2aa063f59cba6b09b17c7870364d2753f7733645f4", "9daf8ad199753a8e4d29cfe52c3c03f94b175d7ca221c1430fc35e5b5e2a127e"],
+      "selected": [
+        {
+          "grouped": 23199744,
+          "grouped_head": 131072,
+          "members": 150,
+          "bases": 36,
+          "sha256": "2c6854b5f7465c8add2643983254f9008ce48ae54009a78db518feb822cf90c5"
+        },
+        {
+          "grouped": 23199744,
+          "grouped_head": 131072,
+          "members": 147,
+          "bases": 33,
+          "sha256": "fb6a75ffa6c6e71c18fb954b4795aedc52d0598fcc161effaf0cde6c2158f91f"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206986, 659, 0, 3213992, 451],
+        "batch/whole": [2206986, 659, 0, 2178892, 156],
+        "retained/whole": [50818699, 2352, 1, 2770572, 392],
+        "direct/hot": [133015, 39, 0, 34753536, 4352],
+        "batch/hot": [133015, 39, 0, 185481, 272],
+        "retained/hot": [48744728, 1732, 1, 339593, 1042],
+        "direct/family": [199920, 59, 0, 29180160, 3968],
+        "batch/family": [199920, 59, 0, 222121, 403],
+        "retained/family": [48811633, 1752, 1, 368041, 1171],
+        "direct/interleaved": [2206986, 659, 0, 25711936, 3608],
+        "batch/interleaved": [2206986, 659, 0, 16387393, 1107],
+        "retained/interleaved": [50818699, 2352, 1, 16631617, 1899]
+      },
+      "delayed_reads": {
+        "direct/whole": [2206887, 659, 0, 3168629, 444],
+        "batch/whole": [2206887, 659, 0, 2216276, 157],
+        "retained/whole": [50618856, 2335, 1, 2758708, 381],
+        "direct/hot": [133009, 39, 0, 25467136, 3584],
+        "batch/hot": [133009, 39, 0, 16899646, 1034],
+        "retained/hot": [48544978, 1715, 1, 17052990, 1804],
+        "direct/family": [199911, 59, 0, 24433792, 3328],
+        "batch/family": [199911, 59, 0, 16907998, 1037],
+        "retained/family": [48611880, 1735, 1, 17053150, 1805],
+        "direct/interleaved": [2206887, 659, 0, 25349032, 3552],
+        "batch/interleaved": [2206887, 659, 0, 17334670, 1141],
+        "retained/interleaved": [50618856, 2335, 1, 17578126, 1933]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 0,
+        "unit": 65536,
+        "relation": "unrelated",
+        "order": "clustered"
+      },
+      "hashes": ["53f58fd83f3a706400f9cd20e7c0b45acf1b76d9ed8b7cdbf69f619c0fe406af", "6cb1c9bb7044ebfb9d49eac3e5ad5351390a8b36af866ccd2118b36248a2c66a"],
+      "selected": [
+        {
+          "grouped": 29884416,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "927c660801ef75d603cedd2a488f97dd2c35ed6c5afab1f51b921d195219e26e"
+        },
+        {
+          "grouped": 29884416,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "1323eeb39126188d5fccb474f18a21334ddbd923ebdc021228cb1587f8d3cfd4"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2204423, 659, 0, 3135578, 436],
+        "batch/whole": [2204423, 659, 0, 2200393, 154],
+        "retained/whole": [61623295, 2587, 1, 2242729, 256],
+        "direct/hot": [132803, 39, 0, 23401728, 3072],
+        "batch/hot": [132803, 39, 0, 16891578, 1032],
+        "retained/hot": [59551675, 1967, 1, 17033658, 1800],
+        "direct/family": [199511, 59, 0, 23401216, 3072],
+        "batch/family": [199511, 59, 0, 16891066, 1032],
+        "retained/family": [59618383, 1987, 1, 17033146, 1800],
+        "direct/interleaved": [2204423, 659, 0, 25084624, 3488],
+        "batch/interleaved": [2204423, 659, 0, 18055661, 1318],
+        "retained/interleaved": [61623295, 2587, 1, 18558189, 2174]
+      },
+      "delayed_reads": {
+        "direct/whole": [2204423, 659, 0, 3135578, 436],
+        "batch/whole": [2204423, 659, 0, 2200393, 154],
+        "retained/whole": [61623295, 2587, 1, 2242729, 256],
+        "direct/hot": [132803, 39, 0, 23401728, 3072],
+        "batch/hot": [132803, 39, 0, 16891578, 1032],
+        "retained/hot": [59551675, 1967, 1, 17033658, 1800],
+        "direct/family": [199511, 59, 0, 23401216, 3072],
+        "batch/family": [199511, 59, 0, 16891066, 1032],
+        "retained/family": [59618383, 1987, 1, 17033146, 1800],
+        "direct/interleaved": [2204423, 659, 0, 25084624, 3488],
+        "batch/interleaved": [2204423, 659, 0, 18055661, 1318],
+        "retained/interleaved": [61623295, 2587, 1, 18558189, 2174]
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_dual",
+        "families": 64,
+        "width": 0,
+        "unit": 65536,
+        "relation": "unrelated",
+        "order": "spread"
+      },
+      "hashes": ["f408a35818931e93caf1652713e5a9244a983255ebc27845444ad0522c2c24be", "3106f9d3316ee250b8c5e4886ae5cf3c5714223a26e5f14f326732532174e48a"],
+      "selected": [
+        {
+          "grouped": 29884416,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "fc9312f07c4ca439b031807ce7bbaffe24674d03d4a9a633e8642d4fd56b3600"
+        },
+        {
+          "grouped": 29884416,
+          "grouped_head": 131072,
+          "members": 0,
+          "bases": 0,
+          "sha256": "0337d3edc697556d054a5e917e699e2970af6f99c9b232ad8d90cad7d86ac857"
+        }
+      ],
+      "eager_reads": {
+        "direct/whole": [2206427, 659, 0, 3094453, 426],
+        "batch/whole": [2206427, 659, 0, 2249030, 165],
+        "retained/whole": [61623478, 2789, 1, 2365094, 285],
+        "direct/hot": [132983, 39, 0, 25463552, 3584],
+        "batch/hot": [132983, 39, 0, 16899632, 1034],
+        "retained/hot": [59550034, 2169, 1, 17049904, 1804],
+        "direct/family": [199871, 59, 0, 24430208, 3328],
+        "batch/family": [199871, 59, 0, 16907984, 1037],
+        "retained/family": [59616922, 2189, 1, 17050064, 1805],
+        "direct/interleaved": [2206427, 659, 0, 24755624, 3408],
+        "batch/interleaved": [2206427, 659, 0, 17269120, 1125],
+        "retained/interleaved": [61623478, 2789, 1, 17460352, 1905]
+      },
+      "delayed_reads": {
+        "direct/whole": [2206427, 659, 0, 3094453, 426],
+        "batch/whole": [2206427, 659, 0, 2249030, 165],
+        "retained/whole": [61623478, 2789, 1, 2365094, 285],
+        "direct/hot": [132983, 39, 0, 25463552, 3584],
+        "batch/hot": [132983, 39, 0, 16899632, 1034],
+        "retained/hot": [59550034, 2169, 1, 17049904, 1804],
+        "direct/family": [199871, 59, 0, 24430208, 3328],
+        "batch/family": [199871, 59, 0, 16907984, 1037],
+        "retained/family": [59616922, 2189, 1, 17050064, 1805],
+        "direct/interleaved": [2206427, 659, 0, 24755624, 3408],
+        "batch/interleaved": [2206427, 659, 0, 17269120, 1125],
+        "retained/interleaved": [61623478, 2789, 1, 17460352, 1905]
+      }
+    }
+  ],
+  "validation": {
+    "codecs": {
+      "ctest_entries": 14,
+      "ctest_skipped": 0,
+      "ctest_sha256": "2dda03964799670ae8a12106c0341d92098f569ee2b25272602f7010fee962c5",
+      "exact_profiles": 128,
+      "exact_profile_names": null
+    },
+    "raw": {
+      "ctest_entries": 14,
+      "ctest_skipped": 11,
+      "ctest_sha256": "ce160d11d18e928e4893179b66fce1f883e2c4bad5bb2537a75f1070fadedcb5",
+      "exact_profiles": 0,
+      "exact_profile_names": null
+    },
+    "sanitizers": {
+      "ctest_entries": 14,
+      "ctest_skipped": 0,
+      "ctest_sha256": "7e255aac5990c04f01c809efcb410b022d2ceb91a8865c536e19d0573ec6741f",
+      "exact_profiles": 16,
+      "exact_profile_names": ["crossed_alt-96-4-65536-related-clustered-ordinal_deferred.log", "crossed_alt-96-4-65536-related-clustered-ordinal_history.log", "crossed_dual-64-0-4096-unrelated-clustered-ordinal_deferred.log", "crossed_dual-64-0-4096-unrelated-clustered-ordinal_history.log", "crossed_dual-64-0-4096-unrelated-spread-ordinal_deferred.log", "crossed_dual-64-0-4096-unrelated-spread-ordinal_history.log", "crossed_dual-64-0-65536-related-spread-ordinal_deferred.log", "crossed_dual-64-0-65536-related-spread-ordinal_history.log", "crossed_dual-64-0-65536-unrelated-clustered-ordinal_deferred.log", "crossed_dual-64-0-65536-unrelated-clustered-ordinal_history.log", "crossed_dual-64-0-65536-unrelated-spread-ordinal_deferred.log", "crossed_dual-64-0-65536-unrelated-spread-ordinal_history.log", "crossed_var-64-0-65536-related-spread-ordinal_deferred.log", "crossed_var-64-0-65536-related-spread-ordinal_history.log", "crossed_var-64-3-4096-related-spread-ordinal_deferred.log", "crossed_var-64-3-4096-related-spread-ordinal_history.log"]
+    }
+  },
+  "prior_small_trace_regression": {
+    "profiles_per_lane": 24,
+    "structured_rows_per_lane": 576,
+    "normalization": "Only work_ns and final PASS check count.",
+    "logs": {
+      "codecs": {
+        "crossed-4096-related-default.log": "a356ac6382e9daa760c7a422259f68a0835d7075dae0794aa9ca200de594f8e0",
+        "crossed-4096-related-ordinal.log": "ce3388803eab4ac6fcbb4e07c10dd97b3d8e70a28c2e2aeb9e733645e884d594",
+        "crossed-4096-unrelated-default.log": "1db13f76ab8be2975e78decd6b85a2d6bbc73cb7cba7a3b30c8896d7c259a81a",
+        "crossed-4096-unrelated-ordinal.log": "e8fb073874e0218668715acf95199f9fff02f88bd0f80462b542058822f43dfa",
+        "crossed-65536-related-default.log": "afa40b540d23e4eb160f738bbfde67e1d8f8588a2846fdfb2f3a3db6d5642a80",
+        "crossed-65536-related-ordinal.log": "3ac4ad09c4173abf66e476e2d8dc4c8a5d73687faf80f96ea6dc9152f2ec85a5",
+        "crossed-65536-unrelated-default.log": "7770e56eaa2c22c48977069f506d823b72950c6b4e1b5a9cee6c5fcbeb6d78aa",
+        "crossed-65536-unrelated-ordinal.log": "374bee667eb3357f0d4284ab2b37438e0b129c501a960a2b0d1d68539fd56a14",
+        "quantized-4096-related-default.log": "4e6053e6c4c0039696dcb5960d4bd4f968947aff356d3c4d553c4fe949dc2e09",
+        "quantized-4096-related-ordinal.log": "0e0e72348fe6a5af0935cbce9e06529999076d26cd513c67b53a1507d43e505b",
+        "quantized-4096-unrelated-default.log": "3136dcae85106b043927052bab031e945a695722d07b2cd68cb97f1cf52a5921",
+        "quantized-4096-unrelated-ordinal.log": "9339f1fa3d425a37c861de32bdb9528254325530e74684c7fd1169e787b66b25",
+        "quantized-65536-related-default.log": "6f2ddb97c01c870d9d586fc91fc9675edb44b17c04c1ef3eb1edc925d9243d03",
+        "quantized-65536-related-ordinal.log": "67bd4eeb71c7f93042bc2c65c4a4e031915b772cec83e06a1118cc065a3479c6",
+        "quantized-65536-unrelated-default.log": "ad40d62a0b038fbb0f4351f31472492c79f715bc63d78c61c4454d566306d2a1",
+        "quantized-65536-unrelated-ordinal.log": "07b482791eaecb105e8b59552c57aea26dc23f73443e2980d7ca30130e3ee327",
+        "stride8-4096-related-default.log": "d415c5fc633d912cbebdc0e218dbe75996a197041a221eadf36a1613e3f2836a",
+        "stride8-4096-related-ordinal.log": "a24638550f3981b8faaa775be46be69dd09ee93fe132b60aa0af9665107be86d",
+        "stride8-4096-unrelated-default.log": "c5e8f6182172e73709ebf0cffa120851b1f4d7877de6522bbe8f41b8fb7c3709",
+        "stride8-4096-unrelated-ordinal.log": "f0b7602b103259122a2cc6867ca72555a089a9164bf33c37980e81aa169175f8",
+        "stride8-65536-related-default.log": "99d8a22293468d701c14d9d656a76a42345760f9bed47205d15725566bcfd320",
+        "stride8-65536-related-ordinal.log": "21a72f7920f9f68035939b80d39b0495da46f9aeec8e54b9f38751215ba8fb31",
+        "stride8-65536-unrelated-default.log": "2e121361d7374c4bf60e9e9974f369ac448c23c2fe3b5ada31db44505bc0212e",
+        "stride8-65536-unrelated-ordinal.log": "c35656be85283935efd24dad5f53fe0725dece2d466088dce458b513c72e4a95"
+      },
+      "sanitizers": {
+        "crossed-4096-related-default.log": "5621d3be7cca05be8d8cec7d661155313159a5bf514b43f8b565e9a2aa1a2359",
+        "crossed-4096-related-ordinal.log": "b851b84cc65cdf9fff1bc4afc0ad831371710b35268251a1e244f70cc12b24d2",
+        "crossed-4096-unrelated-default.log": "08a9e9ef1f3ef84e42542bd96a27e0df3ba76063279c062348aaeee556201ffb",
+        "crossed-4096-unrelated-ordinal.log": "5e1ca11e97e47a447129f6b8f69c2f6ed012643fc57d9bef87af11e66e6f15b8",
+        "crossed-65536-related-default.log": "e1a9c4ff4f948a73c324dcffdc5e486a285016d4498c0cec7a086ce7d23ba337",
+        "crossed-65536-related-ordinal.log": "3c615146d06dff3cf21c1503b707a8f0e390aeba2aa456d27412e1b319a2a560",
+        "crossed-65536-unrelated-default.log": "a9941442480c6912c5904c6021cc73b5518f7e485ad6d42e391f3186e2cae61c",
+        "crossed-65536-unrelated-ordinal.log": "9dad32dec7ac55e681b8cf2e721280f371d0b46dce4e07fdb306ad5a2bf7ea1c",
+        "quantized-4096-related-default.log": "ba8344e1b9cd4c283de5f98eecbe8ce23a3ade2249d02f4e566e8a0cad63ef9f",
+        "quantized-4096-related-ordinal.log": "60fba6e3f6f645658f37e605dde6b385325b081e94dd2fa597ca738c7e67f4ce",
+        "quantized-4096-unrelated-default.log": "d6590ef5b898b3328346a847b51d289347c7945a665326a17b3e7287f6742134",
+        "quantized-4096-unrelated-ordinal.log": "5b98b945068e4664f2eb60342acf152ae7f7394caba1f5f06ea8a5f738a6713b",
+        "quantized-65536-related-default.log": "f16697bcfedeaa6ff244bacb529e824f6b5000e549a2855ebfddfb04db337baa",
+        "quantized-65536-related-ordinal.log": "b2972449ef409a9ba9529bf8758aed28d4e155232bb674546088d69a46e19a9f",
+        "quantized-65536-unrelated-default.log": "ae930ed2c4a435b5d6cc018620b69d8dd659eaebbc5ab8634f84d73b36722de9",
+        "quantized-65536-unrelated-ordinal.log": "9426371f28f9cd51ebbc86d130c22c03898d9be57a0042071584534411d903da",
+        "stride8-4096-related-default.log": "2826da0f4876c1c4807389490d58fbc2b20597a24121ed79e344e51ae2b715b1",
+        "stride8-4096-related-ordinal.log": "a8e0e60b13e389af8ec3489650d58c526cb817d5ece9560922f6e67c930a9a7a",
+        "stride8-4096-unrelated-default.log": "6ae5b757da6b0f2877258596c713c98743bca8a13593fdcf94c355d4c983fdb0",
+        "stride8-4096-unrelated-ordinal.log": "0b50a060975a4f2fbcaac3fb04384f92f4a0869731a92175c546dfeb8484f0fd",
+        "stride8-65536-related-default.log": "0005ad7186d8323da565f0d9efc17ca89e5ded23d0902c6e82914fdff5ae1aa6",
+        "stride8-65536-related-ordinal.log": "5e1a49639d8f8d075e214b80a7a121cd8e6192368e333d99dfd19a070f0e655b",
+        "stride8-65536-unrelated-default.log": "9989a011306016f915fb663a132fbf62e3081aa805e3e62c39b3df7da5da91e4",
+        "stride8-65536-unrelated-ordinal.log": "af3de1e720db7e5ee65466a630781a66f062b062c4f39cbe744a56e213e6e461"
+      }
+    }
+  },
+  "windows_cross_syntax": {
+    "profile_numeric_scale.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "test_native_group_maintenance.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "owner_device_or_gpu_qualification": false
+}

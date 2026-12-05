@@ -2151,5 +2151,36 @@
     "safe_jobs": 13,
     "passed_safe_jobs": 13
   },
-  "decision": "Keep qualified explicit fine and coarse policy. 240 actual profiles, no relative/prior selected size losses, 11 coarse wins 10616832 protected bytes; all30 fine related pairs preserve allocation/counts with 332939746 fewer read and 33619968 fewer write bytes. Actual prior-arm improvement 1835008 and 234973686 fewer read bytes. All unrelated, raw and intermediate controls exact. No default/release or installed performance claim; next actual scale read and effective release-volume placement studies."
+  "decision": "Keep qualified explicit fine and coarse policy. 240 actual profiles, no relative/prior selected size losses, 11 coarse wins 10616832 protected bytes; all30 fine related pairs preserve allocation/counts with 332939746 fewer read and 33619968 fewer write bytes. Actual prior-arm improvement 1835008 and 234973686 fewer read bytes. All unrelated, raw and intermediate controls exact. No default/release or installed performance claim; next actual scale read and effective release-volume placement studies.",
+  "hosted_exact": {
+    "commit": "ffd4d040f12c3987bc5e83257c2644f344e425b9",
+    "run": 47557894331,
+    "native_job": 145792229127,
+    "artifact": 15949840180,
+    "artifact_sha256": "9171d4d7686dc7da5519116ab433641edc0b6cf46df101f3e7fa7b10692efdb4",
+    "lasttest_sha256": "b19c860d803d1f6a0dfa3eca22c61b5177a587efc7a496826025bd0cb695681e",
+    "entries": 287,
+    "passed": 287,
+    "exact_selected_and_pressure_receipts": {
+      "bounded_numeric_fine_deferred_scale": [
+        "numeric_scale cohort=crossed_var families=64 members_per_family=3 unit=4096 capacity=536870912 related=1 order=spread policy=ordinal_deferred files=192 logical_bytes=12582912 input_digest=62dc26c6728a70d4e976d40eac120e8aee55340ec5a50fcd2b73479b260bbb15",
+        "numeric_scale_profile independent=25395200 independent_head=8192 grouped=16941056 grouped_head=8192 ingested=41558016 maintained=62332928 members=192 bases=64 published=64 attempted=64 sampled=256 reused=0 ordinal_samples=192 postings=309678 nominations=2080 peak_samples=63 peak_grant=63 peak_granted_bytes=149184 maintenance_reads=75805806 maintenance_calls=22550 maintenance_writes=21299200 minimum_saving=8445952 cpu_exact=1 retained_exact=1 idle_io=0 history_samples=253 history_groups=2080 peak_history=189 peak_history_grant=207 peak_history_bytes=490176 deferred_groups=125 history_only_groups=1891 price_ties=0 price_retries=0"
+      ],
+      "bounded_numeric_dual_price_retry": [
+        "numeric_scale cohort=crossed_dual families=64 members_per_family=0 unit=65536 capacity=536870912 related=1 order=clustered policy=ordinal_deferred files=224 logical_bytes=14680064 input_digest=3ff2e9e9b2e46a84f3323588f78f1ea49e1722dbc992af23ee3702fddc14c4f4",
+        "numeric_scale_profile independent=29884416 independent_head=131072 grouped=22282240 grouped_head=131072 ingested=88473600 maintained=108527616 members=171 bases=41 published=41 attempted=90 sampled=265 reused=0 ordinal_samples=224 postings=97170 nominations=806 peak_samples=63 peak_grant=63 peak_granted_bytes=149184 maintenance_reads=78842916 maintenance_calls=11866 maintenance_writes=20389888 minimum_saving=7602176 cpu_exact=1 retained_exact=1 idle_io=0 history_samples=105 history_groups=306 peak_history=96 peak_history_grant=207 peak_history_bytes=490176 deferred_groups=11 history_only_groups=301 price_ties=30 price_retries=24"
+      ],
+      "bounded_numeric_unqualified_deferred_geometry": [
+        "numeric_scale cohort=crossed_dual families=8 members_per_family=3 unit=8192 capacity=536870912 related=1 order=spread policy=ordinal_deferred files=24 logical_bytes=1572864 input_digest=8200c8840fefa4632b8bdc8c9aff5aa0901119811001bdb8d19312fede0acf43",
+        "numeric_scale_profile independent=3211264 independent_head=16384 grouped=2293760 grouped_head=16384 ingested=3981312 maintained=6422528 members=24 bases=8 published=8 attempted=8 sampled=32 reused=0 ordinal_samples=24 postings=3885 nominations=36 peak_samples=24 peak_grant=63 peak_granted_bytes=149184 maintenance_reads=6734293 maintenance_calls=1322 maintenance_writes=2506752 minimum_saving=917504 cpu_exact=1 retained_exact=1 idle_io=0 history_samples=8 history_groups=0 peak_history=8 peak_history_grant=207 peak_history_bytes=490176 deferred_groups=0 history_only_groups=0 price_ties=0 price_retries=0"
+      ],
+      "bounded_numeric_fine_deferred_pressure": [
+        "ordinal_deferred_pressure_fine retained=63 grant=207 replay_preserved=1 fresh_shed=1 owner_shed=1 history_groups=2144 published=64 cpu_exact=1 deferred_groups=249 history_only_groups=1955 price_ties=0 price_retries=0"
+      ],
+      "bounded_numeric_deferred_history_pressure": [
+        "ordinal_deferred_pressure retained=63 grant=207 replay_preserved=1 fresh_shed=1 owner_shed=1 history_groups=2144 published=64 cpu_exact=1 deferred_groups=249 history_only_groups=1955 price_ties=0 price_retries=0"
+      ]
+    },
+    "owner_device_or_gpu_qualification": false
+  }
 }

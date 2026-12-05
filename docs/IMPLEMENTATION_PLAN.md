@@ -378,7 +378,11 @@ or the size comparison establishes its opportunity.
   indexed mirrored automatic-codec geometry, with bounded final-generation
   price-tie retries and exact raw/intermediate controls. Measure actual
   selected range-read and dependent placement costs before any default
-  promotion.
+  promotion. The actual 128-profile read study identifies two ordinary
+  partial-read hot outliers; qualify a representation-independent
+  verified partial-extent cache within the existing allowance, preserving
+  tiled readiness and independent recovery/scrub authority.
+  [Selected read evidence](evidence/cloud-scale-selected-read-trace-2026-12-05.json)
   [Compatible portfolio evidence](evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·
   [Qualified fine settlement](evidence/cloud-fine-delayed-settlement-2026-12-05.json)
   Test one additional restartable representation only after the split

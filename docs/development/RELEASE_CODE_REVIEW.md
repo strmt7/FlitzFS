@@ -1984,6 +1984,17 @@ for the full product criteria.
 | [Qualified actual matrix evaluator](../../tools/dev/evaluate_fine_delayed.py) | `26144c28cb97cbc5bd40ddd1c6c162b136fc283e` | 1–124 | Complete 240 codec / 48 raw / 24 intermediate scopes, per-arm and paired strict selected nonregression, exact grant/negative/fallback and bounded retry checks. |
 | [Fine-policy evaluator controls](../../tools/dev/test_evaluate_fine_delayed.py) | `ef5b01d736bf0bef380f622c3ae697e9f43f3ff6` | 1–51 | Fine work/size separation, price retry bound, raw/intermediate and unrelated posting drift refusal. |
 
+
+### December 5 actual selected scale read traces
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Reusable checked selected-read fixture](../../tests/native_read_trace_fixture.hpp) | `9b17007c2fe79ee956fcdf5be5ed8ec535c4804b` | 1–116 | Exact provider clone capacity and storage limits, frozen logical range validation, requested/all inode resolution, read-only data/backing checks; separate admission from range counters. |
+| [Canonical scale trace selection](../../tests/profile_numeric_scale.cpp) | `219c42180ce3a26ce8939aa7eb33315e1e1f6e7b` | 1–503 | Whole/hot/family/interleaved fixed coordinates, bounded output, actual verified compacted backing and unchanged two-row selected receipt. |
+| [Actual scale read CTests](../../CMakeLists.txt) | `11dcbc367c3f605df5f0da0375bc50cacbae533d` | 1–1,618 | Related/unrelated exact CPU read-only controls with explicit codec-unavailable skip. |
+| [Selected-image read comparison](../../tools/dev/evaluate_scale_read_trace.py) | `7adc6816e5cc6b41e71cbc7ed17aeeb9d56b628b` | 1–95 | Complete 128 profiles/1536 rows, exact source-selected receipt before data interpretation, checked logical/fence/write scope, signed admission/range costs and unrelated equality. |
+| [Read receipt negative controls](../../tools/dev/test_evaluate_scale_read_trace.py) | `cd47c1436516ac9550c3200abff16524d4307432` | 1–51 | Reject missing/duplicate/wrong-scope, write/fence/data mismatch and unrelated drift; preserve both admission and range regression signs. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

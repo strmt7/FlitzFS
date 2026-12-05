@@ -1999,6 +1999,41 @@ bytes, recovery/owner shed, and all sanitizer receipts. No mounted
 default, new format or installed performance claim.
 [Exact fine settlement evidence](evidence/cloud-fine-delayed-settlement-2026-12-05.json)
 
+### Compare actual selected scale reads
+
+Use the same qualified scale receipt scope, but select all related
+pairs plus the unrelated crossed_dual mixed scope at both isolation
+widths and orders (128 actual profiles). Add the trailing `trace`
+argument instead of `layout`, for example:
+
+```sh
+flitzfs_numeric_scale_tests crossed_var 64 65536 related spread ordinal_deferred 0 trace
+python3 tools/dev/evaluate_scale_read_trace.py TRACE_LOGS QUALIFIED_SCALE_LOGS
+```
+
+The logical requests are fixed by canonical family coordinates:
+whole (first two members of up to 16 evenly spaced families,
+2 MiB maximum), hot (256×128 bytes from family-zero member one),
+family (cyclic all members of family zero), and interleaved
+(256×128 bytes across up to 16 families and varied member ordinals
+and offsets). Each direct, batch and retained API clones the actual
+independently verified selected compacted backing; resolve only
+requested inodes, charge admission separately, require exact logical
+bytes and no backing writes or range fences. The retained admission
+has its existing one ordering fence. Compare original two scale
+receipt rows byte for byte before reading trace metrics. Publish all
+signed range and admission differences, including regressions; the
+unrelated rows must stay exact. The old small eight-file trace
+retains its request and inode-resolution behavior.
+
+The actual study identifies hot ordinary records under delayed
+settlement as the largest coarse read regressions. Compare the
+existing one-member slot generalized to verified partial extents
+before proposing more cache memory; keep tiled readiness separate
+and independent recovery/scrub checks. No default or installed
+latency claim.
+[Exact scale read evidence](evidence/cloud-scale-selected-read-trace-2026-12-05.json)
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

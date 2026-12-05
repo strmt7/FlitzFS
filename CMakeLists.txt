@@ -551,6 +551,10 @@ if(FLITZFS_BUILD_TESTS)
   add_test(NAME bounded_numeric_scale_layout_unrelated COMMAND flitzfs_numeric_scale_tests crossed_var 8 4096 unrelated spread ordinal_history 3 layout)
   set_tests_properties(bounded_numeric_scale_layout bounded_numeric_scale_layout_unrelated PROPERTIES TIMEOUT 90
     SKIP_REGULAR_EXPRESSION "numeric_scale skipped=zstd_unavailable")
+  add_test(NAME bounded_numeric_scale_read_trace COMMAND flitzfs_numeric_scale_tests crossed_var 8 4096 related spread ordinal_deferred 3 trace)
+  add_test(NAME bounded_numeric_scale_read_trace_unrelated COMMAND flitzfs_numeric_scale_tests crossed_dual 8 65536 unrelated spread ordinal_deferred 3 trace)
+  set_tests_properties(bounded_numeric_scale_read_trace bounded_numeric_scale_read_trace_unrelated PROPERTIES TIMEOUT 120
+    SKIP_REGULAR_EXPRESSION "numeric_scale skipped=zstd_unavailable")
   add_test(NAME bounded_numeric_fine_deferred_scale COMMAND flitzfs_numeric_scale_tests crossed_var 64 4096 related spread ordinal_deferred 3)
   add_test(NAME bounded_numeric_dual_price_retry COMMAND flitzfs_numeric_scale_tests crossed_dual 64 65536 related clustered ordinal_deferred 0)
   add_test(NAME bounded_numeric_unqualified_deferred_geometry COMMAND flitzfs_numeric_scale_tests crossed_dual 8 8192 related spread ordinal_deferred 3)

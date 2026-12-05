@@ -266,10 +266,14 @@ holdout identified layout-dependent price ties, recovered by one
 generation-bound final retry rather than a different reference or codec.
 The 240 actual profiles have no selected size losses, and fine related
 pairs retain size/counts while reducing maintenance reads and writes.
-The next comparison is actual selected read traces and dependency-aware
-placement, not a new codec, persisted index or GPU route.
+The actual selected read traces now reveal a representation-dependent
+partial-read cache limitation: same-size or smaller coarse selections may
+leave a hot member ordinary, causing repeated provider reads. Address the
+verified CPU partial-read cache and then dependency-aware placement; do
+not add a codec, persisted index or GPU route to solve this issue.
 [Scale study](../evidence/cloud-numeric-scale-2026-12-05.json) ·
 [Cross-window controller](../evidence/cloud-ordinal-history-2026-12-05.json) ·
 [Delayed publication](../evidence/cloud-ordinal-deferred-2026-12-05.json) ·
 [Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·
-[Qualified fine settlement](../evidence/cloud-fine-delayed-settlement-2026-12-05.json)
+[Qualified fine settlement](../evidence/cloud-fine-delayed-settlement-2026-12-05.json) ·
+[Selected scale reads](../evidence/cloud-scale-selected-read-trace-2026-12-05.json)

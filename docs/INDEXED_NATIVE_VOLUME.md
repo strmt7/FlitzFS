@@ -624,7 +624,16 @@ capability or mounted default.
 [Pair shadow](evidence/cloud-numeric-lane-shadow-2026-12-05.json) ·
 [Cross-window evidence](evidence/cloud-ordinal-history-2026-12-05.json) ·
 [Deferred publication evidence](evidence/cloud-ordinal-deferred-2026-12-05.json) ·
-[Qualified fine settlement and price retry](evidence/cloud-fine-delayed-settlement-2026-12-05.json)
+[Qualified fine settlement and price retry](evidence/cloud-fine-delayed-settlement-2026-12-05.json) ·
+[Actual selected scale read costs](evidence/cloud-scale-selected-read-trace-2026-12-05.json)
+
+Size and maintenance savings do not imply lower range-read traffic.
+The current retained/one-call batch cache retains a partially read
+tiled group member, not every independently decoded extent.
+The measured coarse mixed-family outliers motivate a checked
+representation-independent partial-extent cache within the existing
+read allowance; no change to cache behavior is implied by this diagnostic.
+
 
 ### Packed XOR members
 
