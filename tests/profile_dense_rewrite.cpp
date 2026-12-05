@@ -678,6 +678,15 @@ void replay_lifetime(const NamedCorpusFixture& corpus,
   }
 }
 
+std::string_view advice_mode_name(NativeDenseAdvicePolicy mode) {
+  switch(mode) {
+    case NativeDenseAdvicePolicy::eager:return "eager";
+    case NativeDenseAdvicePolicy::deferred_funded:return "deferred";
+    case NativeDenseAdvicePolicy::deferred_input_or_scrub:return "scrub";
+  }
+  throw std::invalid_argument("unknown dense advice profile policy");
+}
+
 bool offer_cadence_advice(NativeFileSession& session,const DenseTailRam& backing,unsigned window) {
   const Io before_offer(backing);
   const bool funded=session.deferred_advice_pending();
@@ -730,7 +739,15 @@ void advance_cadence_scrub(NativeFileSession& session,const DenseTailRam& backin
         "cadence scrub reported unexpected damage");
     if(!first)first=result.first_examined_object_id;
     verified+=result.verified_record_bytes;records+=result.examined_objects;
-    checkpoints+=session.checkpoint_indexed_payload_scrub();
+    const bool reserved=session.optimization_info().deferred_scrub_funding;
+    const bool checkpoint=session.checkpoint_indexed_payload_scrub();
+    checkpoints+=checkpoint;
+    if(checkpoint && reserved) {
+      const auto info=session.optimization_info();
+      std::cout<<"advice_scrub_materialized window="<<window<<" phase="<<label<<" verified_bytes="<<verified
+          <<" sequence="<<info.sequence<<" settled_input="<<info.settled_input_bytes.value_or(0)
+          <<" binding_attempts="<<info.binding_attempts<<'\n';
+    }
     if(result.state!=Scrub::checked)break;
   }
   std::cout<<label<<" window="<<window<<" turns="<<steps<<" records="<<records<<" verified_bytes="<<verified
@@ -778,7 +795,7 @@ void run_advice_cadence(const NamedCorpusFixture& corpus,unsigned unit,NativeDen
   unsigned identity=14,windows=0,owners=0,first_ready=0;
   std::size_t item=0;
   std::uint64_t acknowledged=0;
-  std::cout<<"advice_cadence unit="<<unit<<" mode="<<(advice==NativeDenseAdvicePolicy::eager?"eager":"deferred")
+  std::cout<<"advice_cadence unit="<<unit<<" mode="<<advice_mode_name(advice)
       <<" cadence="<<cadence<<" files="<<contents.size()<<" input_bytes="<<corpus.logical_bytes()<<'\n';
   while(acknowledged<corpus.logical_bytes()) {
     ++windows;
@@ -823,6 +840,7 @@ void run_advice_cadence(const NamedCorpusFixture& corpus,unsigned unit,NativeDen
     if(offer_cadence_advice(*session,*backing,windows) && !first_ready)first_ready=windows;
     advance_cadence_groups(*groups,observed,*backing,windows);
     advance_cadence_scrub(*session,*backing,windows,8);
+    if(!first_ready && session->optimization_info().phase==NativeOptimizationPhase::ready)first_ready=windows;
     const auto final_storage=settle(*session,Mode::release_backing,identity,*backing);
     require(final_storage.phase_owned && !final_storage.pinned,"cadence group settlement was not complete");
     const auto [advice_bytes,checked_reads,map_reads]=verify_cadence_window(corpus,*backing,expected);
@@ -880,7 +898,7 @@ void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDens
     session->cleanup(handle,false);session->close(handle);
     acknowledged+=payload.size();
   };
-  std::cout<<"credit_cadence unit="<<unit<<" mode="<<(advice==NativeDenseAdvicePolicy::eager?"eager":"deferred")
+  std::cout<<"credit_cadence unit="<<unit<<" mode="<<advice_mode_name(advice)
       <<" cadence="<<cadence<<" files="<<expected.size()<<" input_bytes="<<corpus.logical_bytes()
       <<" quiet_windows="<<quiet_windows<<" bulk_passes="<<bulk_passes
       <<" physical_limit="<<credit_capacity<<" image_limit="<<credit_limits.maximum_physical_bytes<<'\n';
@@ -922,6 +940,7 @@ void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDens
         <<" settled_input="<<info.settled_input_bytes.value_or(0)<<'\n';
     // Probe the prior cursor before any mutation can change its image.
     advance_cadence_scrub(*session,*backing,window,1,"credit_scrub_probe");
+    if(!first_ready && session->optimization_info().phase==NativeOptimizationPhase::ready)first_ready=window;
     const auto i=noise[window-1];
     expected[i].payload[window*127]^=std::byte{1};
     const Io before_write(*backing);
@@ -938,6 +957,7 @@ void run_advice_credit(const NamedCorpusFixture& corpus,unsigned unit,NativeDens
     const auto group_storage=settle(*session,Mode::release_backing,identity,*backing);
     require(group_storage.phase_owned && !group_storage.pinned,"high-credit group storage did not settle");
     advance_cadence_scrub(*session,*backing,window,scrub_turns);
+    if(!first_ready && session->optimization_info().phase==NativeOptimizationPhase::ready)first_ready=window;
     const auto checked=verify_cadence_window(corpus,*backing,expected);
     std::cout<<"credit_window window="<<window<<" owner="<<owners<<" input="<<acknowledged
         <<" file_bytes="<<backing->extent()<<" advice_bytes="<<checked.advice_bytes
@@ -1096,12 +1116,13 @@ int main(int argc,char** argv) {
     if(argc==6 && (std::string_view(argv[1])=="--advice-cadence" || std::string_view(argv[1])=="--advice-credit")) {
       const std::string_view unit=argv[3],policy=argv[4],cadence=argv[5];
       require(unit=="4096" || unit=="65536","invalid advice cadence failure unit");
-      require(policy=="eager" || policy=="deferred","invalid advice cadence policy");
+      require(policy=="eager" || policy=="deferred" || policy=="scrub","invalid advice cadence policy");
       require(cadence=="0" || cadence=="1" || cadence=="2","invalid advisory owner cadence");
       require(store_zstd_available(),"advice cadence requires pinned CPU codecs");
       const auto run_profile=std::string_view(argv[1])=="--advice-cadence"?run_advice_cadence:run_advice_credit;
       run_profile(NamedCorpusFixture(argv[2]),unit=="4096"?4096:65536,
-          policy=="eager"?NativeDenseAdvicePolicy::eager:NativeDenseAdvicePolicy::deferred_funded,
+          policy=="eager"?NativeDenseAdvicePolicy::eager:policy=="deferred"?NativeDenseAdvicePolicy::deferred_funded:
+              NativeDenseAdvicePolicy::deferred_input_or_scrub,
           cadence=="0"?0:cadence=="1"?1:2);
       return 0;
     }

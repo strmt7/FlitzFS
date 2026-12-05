@@ -1217,10 +1217,52 @@ retires after six 1 MiB file writes and must pay from verified work
 under the ordinary foreground/CPU admission. A fresh owner resumes
 the persisted cursor; independently read all six files. Actual
 installed-client timing and physical interruption remain separate gates.
-Next replay the fixed high-credit three-cadence matrix with this
-third policy, keeping the two original arms matched and measuring
-first ready window, retained scrub work, group credit, EOF and I/O.
 [Verified scrub evidence](evidence/cloud-verified-scrub-advice-2026-12-05.json)
+
+### Compare three explicit advice policies
+
+Repeat the exact high-credit matrix above with `MODE=scrub` in
+addition to `eager` and `deferred`. Use all 36 logs and
+`python3 tools/dev/evaluate_advice_credit.py --include-scrub LOG_DIRECTORY`.
+The evaluator checks the first useful pair's actual verified
+work, sequence one, one binding and the exact fresh input floor.
+The previous two-mode evaluator invocation retains its original
+output format. All three arms independently check the same input
+and selected namespace at bulk completion and every quiet window.
+
+| Owner lifetime | Scrub-funded vs control | Final EOF delta | Owner reads delta | Owner writes delta | Fences delta |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Continuous | Eager | 0 | −2,231,954 | −559,456 | −7 |
+| Continuous | Input-only | 0 | 0 | 0 | 0 |
+| One window | Eager | −720,896 | −22,920,643 | −4,026,400 | −67 |
+| One window | Input-only | +524,288 | −56,034,924 | +526,624 | +24 |
+| Two windows | Eager | −720,896 | −19,868,571 | −4,026,400 | −61 |
+| Two windows | Input-only | 0 | +5,681,744 | −524,352 | −8 |
+
+All 12 triples verify 180 selections and publish the same 17 groups
+per policy at each cadence. Each of the eight restarted purpose
+arms seeds from verified work in window one and settles exactly
+bulk input plus 131,072. One-window purpose owners retain all 12
+actual reopened scrub cursors and four scrub checkpoints, with the
+same measured verification bytes as eager and 61,459,117 fewer
+scrub read bytes than input-only. Two-window purpose owners
+restore the same four cursors as both controls; their earlier
+publication avoids an empty initial pair and records 5,386,416
+more verified record bytes than input-only under the same scrub
+opportunity limit. Do not infer unique coverage or installed speed
+from either total alone. No old group-scan credit is granted.
+
+Repeat `--advice-cadence` with the two deferred policies on the
+four low-input named corpora and all units/cadences. These 48
+additional arms independently verify 324 selections; every
+matched log is byte-identical after replacing only `mode=scrub`
+with `mode=deferred`, including final image digest. All four
+continuous high-credit pairs also match after that normalization.
+The 12 prior eager high-credit logs and four previously unmapped
+input-only logs remain byte-identical. These findings support
+the **explicit** purpose-aware policy, but do not select a new
+product default or a universal size/speed winner.
+[Three-policy evidence](evidence/cloud-purpose-advice-replay-2026-12-05.json)
 
 ### Price selector and advice together
 

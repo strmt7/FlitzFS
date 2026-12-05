@@ -470,10 +470,26 @@ credit. If fresh input can already pay creation, the same receipt
 seeds the cursor without forfeiting remaining input. The matched
 portable fault matrix confirms both routes, one complete sequence-one
 pair, conservative interrupted reopen, exact user bytes and resumed
-scrub work. Retain these separate funding accounts; compare all
-three policies on the high-credit owner matrix before selecting a
-product policy.
-[Purpose-funded policy proof](../evidence/cloud-verified-scrub-advice-2026-12-05.json)
+scrub work. Retain these separate funding accounts. The 36-arm high-credit
+comparison confirms the short-owner trade: the purpose mode restores
+all 12 durable scrub cursors and saves 56.0 MB of reads against
+input-only at one extra 128 KiB area per case. It also reduces total
+reads/writes/fences and final size against eager in aggregate. In
+two-window owners, it initializes earlier and writes less, but
+verifies more record bytes and reads more than input-only. All
+continuous and 48 low-credit deferred arms match by normalized
+receipt. These are matched CPU-provider effects, not a default
+selection or industry-wide performance claim.
+
+The next architectural distinction is catalog persistence versus
+in-memory group discovery. All three policies select the same
+group counts in these histories despite different persisted feature
+restores. Measure the actual checked catalog lookup costs, avoided
+sampling and subsequent owner reuse under the same scrub authority;
+test an admission rule from observations available before publication.
+Do not price merely the number of restored features as a benefit.
+[Three-policy proof](../evidence/cloud-purpose-advice-replay-2026-12-05.json)
+· [Purpose-funded policy proof](../evidence/cloud-verified-scrub-advice-2026-12-05.json)
 
 Resumable scrub itself is an established design requirement. OpenZFS
 2.4 periodically persists a paused scrub's progress and resumes after

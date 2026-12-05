@@ -220,7 +220,20 @@
       "unmatched": 0
     }
   },
-  "native_hosted_status": "pending exact published source",
+  "native_hosted_status": {
+    "commit": "7f0f35da12c3618144d5038c86ba1c0e525462a3",
+    "run": 47509611674,
+    "job": 145641673278,
+    "conclusion": "success",
+    "all_native_tests_passed": 264,
+    "focused_assertions_passed": 2128,
+    "matched_focused_rows": true,
+    "driver_free_callback_settlement_new_owner": 262144,
+    "driver_free_callback_settlement_reopened_owner": 262253,
+    "artifact": 15928882643,
+    "archive_sha256": "b0b1571e7fd13569330a4b5d2f763df172f9d15a94baca64f85b3b3727e0ce4d",
+    "scope": "Actual hosted native callback and modeled provider tests; not installed-client qualification."
+  },
   "limits": [
     "The 131072-byte write saving and one-fence reduction are for the matched small dense offer; actual media latency unmeasured.",
     "Do not lower current input-funding charge or introduce verification funding in this change.",

@@ -34,13 +34,29 @@ def load_credit_arm(path, unit, cadence, mode):
     require(header["quiet_windows"] == QUIET_WINDOWS and header["bulk_passes"] == BULK_PASSES
             and header["files"] >= NOISE_MEMBERS and header["physical_limit"] == 320 * 1024 * 1024
             and header["image_limit"] == 128 * 1024 * 1024, f"{path}: changed fixture geometry")
+    require(mode in (*MODES, "scrub"), f"{path}: unknown policy")
+    purpose = mode == "scrub"
+    deferred_mode = mode != "eager"
     bulk_input = header["input_bytes"] + BULK_PASSES * NOISE_MEMBERS * 2 * WINDOW_BYTES
-    require(bulk["input"] == bulk_input and bulk["pending"] == int(mode == "deferred")
+    require(bulk["input"] == bulk_input and bulk["pending"] == int(deferred_mode)
             and bulk["advice_bytes"] == (WINDOW_BYTES if mode == "eager" else 0),
             f"{path}: incorrect busy-import input or advice")
     require(all([entry["window"] for entry in rows.get(kind, [])] == list(range(1, QUIET_WINDOWS + 1))
                 for kind in WINDOW_ROWS), f"{path}: missing/out-of-order quiet window")
-    first_ready = 1 if mode == "eager" or cadence == 0 else (2 if cadence == 2 else 0)
+    first_ready = 1 if mode == "eager" or cadence == 0 or purpose else (2 if cadence == 2 else 0)
+    scrub_materializations = rows.get("advice_scrub_materialized", [])
+    scrub_funded = purpose and bool(cadence)
+    if scrub_funded:
+        require(len(scrub_materializations) == 1, f"{path}: missing/repeated first useful scrub pair")
+        initial = scrub_materializations[0]
+        require(initial["window"] == 1 and initial["phase"] == "advice_scrub"
+                and initial["sequence"] == 1 and initial["binding_attempts"] == 1
+                and initial["settled_input"] == bulk_input + WINDOW_BYTES
+                and 64 * WINDOW_BYTES <= initial["verified_bytes"] <= rows["advice_scrub"][0]["verified_bytes"]
+                and rows["advice_scrub"][0]["checkpoints"] >= 1,
+                f"{path}: wrong verified-only first settlement or work receipt")
+    else:
+        require(not scrub_materializations, f"{path}: unexpected scrub-funded initial pair")
     owners = 1 + (QUIET_WINDOWS // cadence if cadence else 0)
     require((final["windows"], final["owners"], final["first_ready"], final["input"]) ==
             (QUIET_WINDOWS, owners, first_ready, bulk_input + QUIET_WINDOWS * WINDOW_BYTES),
@@ -52,9 +68,10 @@ def load_credit_arm(path, unit, cadence, mode):
         owner, probe, foreground, offer, group, scrub, sampled = (rows[key][index] for key in WINDOW_ROWS)
         reopened = int(bool(cadence and index % cadence == 0))
         owner_id = index // cadence + 2 if cadence else 1
-        deferred = int(mode == "deferred" and (not first_ready or window <= first_ready))
+        deferred = int(deferred_mode and (not first_ready or window <= first_ready))
         ready = int(bool(first_ready and window >= first_ready))
-        funded = int(mode == "deferred" and window == first_ready)
+        ready_before_offer = int(bool(ready and not (scrub_funded and window == 1)))
+        funded = int(deferred_mode and window == first_ready and not scrub_funded)
         require((owner["owner"], owner["reopened"], owner["deferred"]) == (owner_id, reopened, deferred),
                 f"{path}: incorrect owner transition")
         if deferred:
@@ -63,7 +80,7 @@ def load_credit_arm(path, unit, cadence, mode):
         require(sampled["owner"] == owner_id and sampled["input"] == bulk_input + window * WINDOW_BYTES
                 and foreground["input"] == WINDOW_BYTES, f"{path}: changed acknowledged quiet input")
         require((offer["funded"], offer["materialized"], offer["ready"], offer["deferred"], sampled["advice_bytes"]) ==
-                (funded, funded, ready, int(mode == "deferred" and not ready), ready * WINDOW_BYTES),
+                (funded, funded, ready_before_offer, int(deferred_mode and not ready_before_offer), ready * WINDOW_BYTES),
                 f"{path}: incorrect materialization")
         if funded:
             require(offer["settled_input"] == (bulk_input if cadence else 0) + 2 * WINDOW_BYTES,
@@ -79,7 +96,7 @@ def load_credit_arm(path, unit, cadence, mode):
     confirmed_restores = sum(owner["reopened"] and probe["matching_cursor"]
                              and probe["first_object"] > probe["saved_after"]
                              for owner, probe in zip(rows["credit_owner"], rows["credit_scrub_probe"]))
-    return {
+    report = {
         "receipt_sha256": hashlib.sha256(raw).hexdigest(),
         "files": header["files"], "bulk_input": bulk_input, "input_bytes": final["input"],
         "owners": owners, "first_ready": first_ready,
@@ -99,41 +116,62 @@ def load_credit_arm(path, unit, cadence, mode):
         "confirmed_reopened_scrub_cursors": confirmed_restores,
         "image_digest": final["image_digest"],
     }
+    if purpose:
+        report["first_scrub_materialization"] = scrub_materializations[0] if scrub_funded else None
+    return report
 
 
-def evaluate(directory):
-    """Compare all 24 matched arms; keep bulk and quiet costs separate."""
+def evaluate(directory, include_scrub=False):
+    """Compare the historical 24 arms or the extended 36-arm purpose matrix."""
+    modes = (*MODES, "scrub") if include_scrub else MODES
     pairs = []
     for cohort in COHORTS:
         for unit in UNITS:
             for cadence in CADENCES:
                 arms = {mode: load_credit_arm(directory / f"{cohort}-{unit}-{cadence}-{mode}.log",
-                                              unit, cadence, mode) for mode in MODES}
+                                              unit, cadence, mode) for mode in modes}
                 eager, deferred = (arms[mode] for mode in MODES)
-                require(all(eager[k] == deferred[k] for k in ("bulk_input", "input_bytes", "files", "owners")),
+                require(all(eager[k] == arms[mode][k] for mode in modes[1:]
+                            for k in ("bulk_input", "input_bytes", "files", "owners")),
                         "unmatched busy or quiet input")
-                delta = {key: deferred[key] - eager[key] for key in (
+                delta_keys = (
                     "bulk_file_bytes", "final_file_bytes", "quiet_file_byte_windows",
                     *IO, *(f"quiet_{key}" for key in IO), "group_turns", "group_groups",
                     "group_samples", "group_reused", "group_restored", "group_checkpoints",
                     "scrub_records", "scrub_verified_bytes", "scrub_read_bytes", "scrub_checkpoints",
-                    "confirmed_reopened_scrub_cursors")}
-                pairs.append({"cohort": cohort, "failure_unit": unit, "owner_cadence": cadence,
-                              **arms, "deferred_minus_eager": delta})
+                    "confirmed_reopened_scrub_cursors")
+                delta = {key: deferred[key] - eager[key] for key in delta_keys}
+                result = {"cohort": cohort, "failure_unit": unit, "owner_cadence": cadence,
+                          **arms, "deferred_minus_eager": delta}
+                if include_scrub:
+                    result["scrub_minus_eager"] = {key: arms["scrub"][key] - eager[key] for key in delta_keys}
+                    result["scrub_minus_deferred"] = {key: arms["scrub"][key] - deferred[key] for key in delta_keys}
+                pairs.append(result)
     summary = {}
     for cadence in CADENCES:
         for unit in UNITS:
             subset = [pair for pair in pairs if pair["owner_cadence"] == cadence and pair["failure_unit"] == unit]
             summary[f"{unit}-{cadence}"] = {key: sum(row["deferred_minus_eager"][key] for row in subset)
                                              for key in subset[0]["deferred_minus_eager"]}
-    return {"arms": len(pairs) * 2, "matched_pairs": len(pairs), "summary": summary, "pairs": pairs}
+    result = {"arms": len(pairs) * len(modes), "matched_pairs": len(pairs), "summary": summary, "pairs": pairs}
+    if include_scrub:
+        result["matched_triples"] = len(pairs)
+        result["purpose_summary"] = {
+            f"{unit}-{cadence}": {
+                comparison: {key: sum(row[comparison][key] for row in pairs
+                                      if row["owner_cadence"] == cadence and row["failure_unit"] == unit)
+                             for key in pairs[0][comparison]}
+                for comparison in ("scrub_minus_eager", "scrub_minus_deferred")}
+            for cadence in CADENCES for unit in UNITS}
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("directory", type=Path, help="directory of the 24 high-credit profile logs")
+    parser.add_argument("directory", type=Path, help="directory of the high-credit profile logs")
+    parser.add_argument("--include-scrub", action="store_true", help="require the matched third purpose-funded arm")
     args = parser.parse_args()
-    print(json.dumps(evaluate(args.directory), indent=2))
+    print(json.dumps(evaluate(args.directory, args.include_scrub), indent=2))
 
 
 if __name__ == "__main__":

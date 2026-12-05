@@ -1820,6 +1820,10 @@ for the full product criteria.
 | [Verified scrub fault matrix](../../tests/test_native_volume_file.cpp) | `9889424ee2e8ff26d4b34f6bf9fa1b8c3b89b63d` | 1–7,880 | Test both funding routes, same-generation threshold and stale refusal, existing input-only control, full provider and exact independent recovery across all cuts and both geometries. |
 | [Driver-free verified scrub owner](../../tests/test_winfsp_controller.cpp) | `81f80c40b632213650482ccfd7049b74d73e9388` | 1–6,596 | Exercise actual indexed callback producer, retirement, resource refusal, initial cursor and fresh resume through the existing maintenance owner, and independent exact reads. |
 
+| [Three-policy advice replay](../../tests/profile_dense_rewrite.cpp) | `545e557c2a227b3e930a21f54278e9fd6cb2a968` | 1–1,196 | Add the explicit scrub mode, report a cached exact first materialization only when it occurs, keep prior profile output and independently verified workload identical. |
+| [Purpose-funded replay reconciliation](../../tools/dev/evaluate_advice_credit.py) | `0a277a9bf0fa39c4adac7f600c0b9ecf1c849672` | 1–178 | Preserve two-arm evaluator output; require an exact one-time verified receipt, current input settlement, matched three-arm history and separate useful-work/provider comparisons. |
+| [Purpose replay evaluator controls](../../tools/dev/test_evaluate_advice_credit.py) | `b91c0f183467a074263a23e81360e384b333b501` | 1–103 | Reject missing initial receipt, old-input settlement and below-threshold verified work; preserve earlier input and counter controls. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

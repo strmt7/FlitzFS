@@ -1163,11 +1163,22 @@ Before enabling automatic retirement, implement these steps.
     exact independent recovery and actual cursor restore. The driver-free
     native SDK test uses the ordinary admitted scrub checkpoint owner.
     [Verified scrub evidence](../evidence/cloud-verified-scrub-advice-2026-12-05.json)
-    Next repeat the fixed high-credit owner-cadence matrix with all three
-    modes. Keep exact same input and paired controls; separately attribute
-    initial publication, retained scrub verification, group credit, final
-    allocation and provider work. No product default switch or format
-    change without separate qualification.
+    The fixed three-policy replay now verifies 36 high-credit arms and
+    48 additional low-credit controls (504 independent selections total).
+    Short restarted purpose owners retain all 12 reopened scrub cursors
+    and save 56.0 MB of reads versus input-only at 128 KiB extra per
+    volume; versus eager they save 22.9 MB of reads and 720,896 aggregate
+    final bytes. Two-window purpose owners tie input-only final size,
+    restore the same four scrub cursors, save writes/fences and verify
+    more record bytes. The continuous and low-credit deferred pairs
+    produce byte-identical logs after mode-label normalization.
+    [Three-policy evidence](../evidence/cloud-purpose-advice-replay-2026-12-05.json)
+    Next attribute group-catalog persistence independently of scrub:
+    measure checked catalog lookup/restore bytes and actual avoided
+    sampling work across matched owner histories; use prior evidence to
+    test a prospective value gate rather than a retrospective winner.
+    Keep in-memory discovery, existing exact publication authority,
+    eager default and format unchanged pending qualification.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
