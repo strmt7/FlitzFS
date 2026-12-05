@@ -4811,9 +4811,23 @@ void indexed_modular_catalog_discovery(ModularCatalogCase scenario) {
       {StoreCompressionMode::raw,1,false}));
   f.session->bind_indexed_coherence(backing,limits);
   NativeGroupMaintenance controller(*f.session);
+  struct ReceiptCounts {
+    std::uint64_t queries=0,representatives=0,nominations=0;
+    bool valid=true;
+  } receipts;
+  const NativeCatalogQueryObserver observer{&receipts,[](void* context,const NativeCatalogQueryReceipt& receipt) noexcept {
+    auto& counts=*static_cast<ReceiptCounts*>(context);
+    ++counts.queries;
+    if(receipt.representative)++counts.representatives;
+    if(receipt.nominated)++counts.nominations;
+    counts.valid=counts.valid && receipt.fingerprint && receipt.image==id(1) &&
+        receipt.catalog_generation && (!receipt.nominated || receipt.representative) &&
+        (!receipt.alternate_cursor || (receipt.alternate_after && *receipt.alternate_cursor>*receipt.alternate_after));
+  }};
   for(unsigned i=0;i<1000 && controller.pending();++i) {
     auto observed=f.clock.next();
     observed.physical_available=observed.physical_total/16+64*(33ULL*kNativeExtentBytes);
+    observed.catalog_query_observer=&observer;
     const auto prior=controller.progress().coherence_lookups;
     const auto next=controller.advance(observed,f.clock.now);
     require(next.phase!=Phase::failed && next.coherence_lookups<=prior+1,
@@ -4825,6 +4839,9 @@ void indexed_modular_catalog_discovery(ModularCatalogCase scenario) {
       progress.published_groups==(grouped?1U:0U) && progress.attempted_groups==(grouped?1U:0U) &&
       (scenario==ModularCatalogCase::masked_only?!progress.coherence_matches:progress.coherence_matches>0),
       "numeric catalog missed a live nomination or used a stale binding");
+  require(receipts.valid && receipts.queries==progress.coherence_lookups &&
+      receipts.nominations==progress.coherence_matches && receipts.representatives>=receipts.nominations,
+      "catalog observer lost a checked result or useful nomination");
   controller.cancel();
   f.session.reset();
   const auto after=compacted_bytes(3);
@@ -4832,6 +4849,7 @@ void indexed_modular_catalog_discovery(ModularCatalogCase scenario) {
   require(grouped?after<before:after==before,"numeric catalog compacted size changed unexpectedly");
   std::cout<<"modular_catalog_discovery scenario="<<static_cast<unsigned>(scenario)
       <<" intervening_extents="<<intervening<<" lookups="<<progress.coherence_lookups
+      <<" returned_representatives="<<receipts.representatives<<" nominations="<<receipts.nominations
       <<" groups="<<progress.published_groups<<" catalog_bytes="<<backing->extent()
       <<" complete_before="<<before+overhead<<" complete_after="<<after+overhead<<" byte_exact=true\n";
 }

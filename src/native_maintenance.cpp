@@ -739,7 +739,8 @@ struct NativeGroupMaintenance::Impl {
     // the selected bytes before publication.
     rank_buckets(true);
   }
-  bool query_coherence(detail::NativeMaintenanceSource& owner,std::size_t maximum_representatives) {
+  bool query_coherence(detail::NativeMaintenanceSource& owner,std::size_t maximum_representatives,
+      const NativeCatalogQueryObserver* observer) {
     const auto& catalog=owner.coherence;
     if(!catalog)return false;
     if(catalog->image()!=image){owner.retire_coherence();return false;}
@@ -785,10 +786,11 @@ struct NativeGroupMaintenance::Impl {
         if(coherence_alternate && (coherence_alternate->key!=key || coherence_alternate->generation!=generation))
           coherence_alternate.reset();
         std::optional<OptimizationGroupFeature> hit;
+        std::optional<std::uint64_t> alternate_cursor;
+        const auto alternate_after=coherence_alternate?std::optional{coherence_alternate->after}:std::nullopt;
         bool cached_empty=false;
         try {
-          cached_empty=catalog->cached_miss(key.first,key.second,
-              coherence_alternate?std::optional{coherence_alternate->after}:std::nullopt);
+          cached_empty=catalog->cached_miss(key.first,key.second,alternate_after);
           if(cached_empty)++state.coherence_cached_misses;
           else ++state.coherence_lookups;
           if(coherence_alternate) {
@@ -796,6 +798,7 @@ struct NativeGroupMaintenance::Impl {
                 catalog->next_alternate(key.first,key.second,coherence_alternate->after);
             if(next) {
               coherence_alternate->after=next->cursor;
+              alternate_cursor=next->cursor;
               hit=std::move(next->representative);
             }else {coherence_alternate.reset();++coherence_query;}
           }else {
@@ -806,7 +809,12 @@ struct NativeGroupMaintenance::Impl {
         }
         catch(const std::bad_alloc&){throw;}
         catch(const std::exception&){owner.retire_coherence();++state.coherence_failures;return true;}
+        const auto prior_matches=state.coherence_matches;
         if(hit)accept_coherence_candidate(*hit,key,maximum_representatives);
+        if(!cached_empty && observer && observer->observe)
+          observer->observe(observer->context,{image,catalog->backing_identity(),owner.coherence_binding,
+              generation,owner.writer->recompression_generation(),key.first,key.second,alternate_after,
+              alternate_cursor,hit?&*hit:nullptr,state.coherence_matches!=prior_matches});
         // Keep the existing limit of one lookup that can read the provider.
         if(!cached_empty || ++cached_misses==max_cached_misses)return true;
       }
@@ -1304,7 +1312,7 @@ struct NativeGroupMaintenance::Impl {
   }
   void step_indexed(NativeFilesystemWriter& writer,std::size_t maximum_members,
       std::size_t maximum_representatives,bool collect_batch,detail::NativeMaintenanceSource& owner,
-      std::size_t maximum_packed_members=0) {
+      std::size_t maximum_packed_members=0,const NativeCatalogQueryObserver* observer=nullptr) {
     // The budget limits one trial and one scan window. Existing anchors can
     // accept further windows without rewriting earlier members.
     const auto maximum=(std::min)(maximum_members,kNativeMaxDirtyExtents);
@@ -1370,7 +1378,7 @@ struct NativeGroupMaintenance::Impl {
       emit_batch();
       return;
     }
-    if(query_coherence(owner,maximum_representatives))return;
+    if(query_coherence(owner,maximum_representatives,observer))return;
     // Settle the AMD batch before closing this scan or deciding whether an
     // updated extent still needs a sweep to find distant candidates.
     if((update_count || extent_scan_exhausted) && !staged_groups.empty() && !batch_draining) {
@@ -1404,7 +1412,8 @@ struct NativeGroupMaintenance::Impl {
   }
   void step(NativeFilesystemWriter& writer,std::size_t maximum_members,std::size_t maximum_representatives,
       NativeGroupSearchOpportunity search,detail::NativeMaintenanceSource& owner,
-      bool sections,std::size_t packing_members,bool staged_reference,bool assembled_prefix) {
+      bool sections,std::size_t packing_members,bool staged_reference,bool assembled_prefix,
+      const NativeCatalogQueryObserver* observer) {
     const bool can_batch=search.collect_batch && writer.maintenance_indexed();
     const bool collect_batch=can_batch && search.maximum_members;
     if(!staged_groups.empty() && !batch_draining) {
@@ -1421,7 +1430,7 @@ struct NativeGroupMaintenance::Impl {
         deferred_batch_objects.clear();
       }
       if(refresh_base) {
-        step_indexed(writer,maximum_members,maximum_representatives,false,owner);
+        step_indexed(writer,maximum_members,maximum_representatives,false,owner,0,observer);
         return;
       }
       if(staged_groups.empty()) {
@@ -1530,7 +1539,7 @@ struct NativeGroupMaintenance::Impl {
       return;
     }
     if(writer.maintenance_indexed()) {
-      step_indexed(writer,maximum_members,maximum_representatives,can_batch && !batch_draining,owner,packing_members);
+      step_indexed(writer,maximum_members,maximum_representatives,can_batch && !batch_draining,owner,packing_members,observer);
       return;
     }
     if(phase==Phase::scanning) {
@@ -1764,7 +1773,7 @@ NativeMaintenanceProgress NativeGroupMaintenance::advance(const NativeMaintenanc
       if(!indexed || observed.continued || p.active_group() ||
           !p.checkpoint_step(writer,*source,maximum_representatives,new_catalog))
         p.step(writer,maximum_members,maximum_representatives,search,*source,sections,packing_members,
-            staged_reference,assembled_prefix);
+            staged_reference,assembled_prefix,observed.catalog_query_observer);
       p.prefer_coherence=true;
       p.state.phase=p.phase;
     }

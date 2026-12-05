@@ -1,0 +1,1116 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Opt-in synchronous CPU diagnostic observer and exact read-only shadow reuse. Every provider query still executes; no admission, format, default or selected-data change. No installed performance or release claim.",
+  "source_parent": "ee9ee842fd6ca798281894f9b36cb4d7ae8094b5",
+  "source_tree": "ebfd13148faf16eac415aa26181ad4381099badb",
+  "changed_source_blobs": {
+    "include/flitzfs/native_maintenance.hpp": "bb004245098fee3236ce52151c57e6d872677528",
+    "src/native_maintenance.cpp": "4ae3055c56adfa9f2efee16b4474d3492d274d13",
+    "tests/profile_dense_rewrite.cpp": "c683e75bb79eb05b88bcf2aad29eb682f21a25fb",
+    "tests/test_native_group_maintenance.cpp": "3cc9973781244250b67ee69bfb348461f6d6eb80",
+    "tools/dev/evaluate_catalog_receipts.py": "f1b154ba3ea79fbf77d852e3b66ae596a410619c",
+    "tools/dev/test_evaluate_catalog_receipts.py": "195a7564ca7452f85c13821bcfc578424038cf10"
+  },
+  "baseline_receipt": "docs/evidence/cloud-catalog-turn-attribution-2026-12-05.json",
+  "baseline_lookup_turn_read_bytes": 48080416,
+  "fixtures_sha256": {
+    "postgres": "f37bf1fbde7b812bbf12234ab1885518c41ec7da357b1707bd2ddc50a60037be",
+    "sqlite": "fe83e6f4ab3a8c73d0221ebe3b15348ab927b9fa303d186b603d397f5f747ee8"
+  },
+  "binary_sha256": "89d1158e262718fa427143eaf183bcec78aeb01e6d3587aa4649c5c1e6b65d7b",
+  "method": {
+    "query_scope": "Within one quiet window: image, backing, owner catalog binding, catalog generation, live generation, band, full fingerprint, optional input alternate cursor. No retained result is supplied to the controller.",
+    "outcomes": "Actual successful provider query only. A primary collision filtered by find is indistinguishable from absent; alternate collision has a cursor without a representative. Nomination counted only if controller state gains a usable feature.",
+    "shadows": "Three fixed-size direct-mapped caches (64/256/512), nested power-of-two hash slot sizes. Full representative and output cursor equality on exact key match, including negative outcomes. Count full observed lookup-turn reads as an upper bound only.",
+    "matching": "All 36 replay arms match prior non-duty observed-event categories and all independent data, provider counters and selected outcomes; one prior duty turn disappears and one new zero-work duty turn occurs in another arm.",
+    "limits": "No modeled cache avoids I/O, proves physical durability, predicts actual CPU latency or considers OS cache. This is not a positive-nomination named corpus; separate positive and stale controls are required."
+  },
+  "arms": 36,
+  "quiet_windows": 144,
+  "independent_selections": 180,
+  "aggregate": {
+    "representatives": 2540,
+    "empty": 22650,
+    "alternate_collisions": 0,
+    "nominations": 0,
+    "shadow": {
+      "64": {
+        "hits": 313,
+        "lookup_turn_read_bytes": 349024,
+        "mismatches": 0
+      },
+      "256": {
+        "hits": 1304,
+        "lookup_turn_read_bytes": 2378592,
+        "mismatches": 0
+      },
+      "512": {
+        "hits": 2136,
+        "lookup_turn_read_bytes": 4047808,
+        "mismatches": 0
+      }
+    }
+  },
+  "segments": {
+    "0-eager-initial": {
+      "representatives": 127,
+      "empty": 1342,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 18,
+          "lookup_turn_read_bytes": 21240,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 110,
+          "lookup_turn_read_bytes": 209656,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 177,
+          "lookup_turn_read_bytes": 345136,
+          "mismatches": 0
+        }
+      }
+    },
+    "0-eager-later": {
+      "representatives": 381,
+      "empty": 3243,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 44,
+          "lookup_turn_read_bytes": 51432,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 63,
+          "lookup_turn_read_bytes": 90344,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 70,
+          "lookup_turn_read_bytes": 99472,
+          "mismatches": 0
+        }
+      }
+    },
+    "0-deferred-initial": {
+      "representatives": 127,
+      "empty": 1167,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 19,
+          "lookup_turn_read_bytes": 23288,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 147,
+          "lookup_turn_read_bytes": 285432,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 248,
+          "lookup_turn_read_bytes": 490544,
+          "mismatches": 0
+        }
+      }
+    },
+    "0-deferred-later": {
+      "representatives": 381,
+      "empty": 2249,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 42,
+          "lookup_turn_read_bytes": 39144,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 56,
+          "lookup_turn_read_bytes": 67816,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 61,
+          "lookup_turn_read_bytes": 72848,
+          "mismatches": 0
+        }
+      }
+    },
+    "0-scrub-initial": {
+      "representatives": 127,
+      "empty": 1167,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 19,
+          "lookup_turn_read_bytes": 23288,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 147,
+          "lookup_turn_read_bytes": 285432,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 248,
+          "lookup_turn_read_bytes": 490544,
+          "mismatches": 0
+        }
+      }
+    },
+    "0-scrub-later": {
+      "representatives": 381,
+      "empty": 2249,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 42,
+          "lookup_turn_read_bytes": 39144,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 56,
+          "lookup_turn_read_bytes": 67816,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 61,
+          "lookup_turn_read_bytes": 72848,
+          "mismatches": 0
+        }
+      }
+    },
+    "1-eager-initial": {
+      "representatives": 127,
+      "empty": 1342,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 18,
+          "lookup_turn_read_bytes": 21240,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 110,
+          "lookup_turn_read_bytes": 209656,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 177,
+          "lookup_turn_read_bytes": 345136,
+          "mismatches": 0
+        }
+      }
+    },
+    "1-eager-later": {
+      "representatives": 381,
+      "empty": 4801,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 48,
+          "lookup_turn_read_bytes": 57576,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 346,
+          "lookup_turn_read_bytes": 667880,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 647,
+          "lookup_turn_read_bytes": 1279120,
+          "mismatches": 0
+        }
+      }
+    },
+    "1-deferred-initial": {
+      "representatives": 0,
+      "empty": 0,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        }
+      }
+    },
+    "1-deferred-later": {
+      "representatives": 0,
+      "empty": 0,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        }
+      }
+    },
+    "1-scrub-initial": {
+      "representatives": 0,
+      "empty": 0,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        }
+      }
+    },
+    "1-scrub-later": {
+      "representatives": 0,
+      "empty": 0,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        }
+      }
+    },
+    "2-eager-initial": {
+      "representatives": 127,
+      "empty": 1342,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 18,
+          "lookup_turn_read_bytes": 21240,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 110,
+          "lookup_turn_read_bytes": 209656,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 177,
+          "lookup_turn_read_bytes": 345136,
+          "mismatches": 0
+        }
+      }
+    },
+    "2-eager-later": {
+      "representatives": 381,
+      "empty": 3748,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 45,
+          "lookup_turn_read_bytes": 51432,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 159,
+          "lookup_turn_read_bytes": 284904,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 270,
+          "lookup_turn_read_bytes": 507024,
+          "mismatches": 0
+        }
+      }
+    },
+    "2-deferred-initial": {
+      "representatives": 0,
+      "empty": 0,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        }
+      }
+    },
+    "2-deferred-later": {
+      "representatives": 0,
+      "empty": 0,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        }
+      }
+    },
+    "2-scrub-initial": {
+      "representatives": 0,
+      "empty": 0,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        }
+      }
+    },
+    "2-scrub-later": {
+      "representatives": 0,
+      "empty": 0,
+      "alternate_collisions": 0,
+      "nominations": 0,
+      "shadow": {
+        "64": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "256": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        },
+        "512": {
+          "hits": 0,
+          "lookup_turn_read_bytes": 0,
+          "mismatches": 0
+        }
+      }
+    }
+  },
+  "window_fields": [
+    "window",
+    "representatives",
+    "empty",
+    "alternate_collisions",
+    "nominations",
+    "64_hits",
+    "64_read_bytes",
+    "64_mismatches",
+    "256_hits",
+    "256_read_bytes",
+    "256_mismatches",
+    "512_hits",
+    "512_read_bytes",
+    "512_mismatches"
+  ],
+  "arm_receipts": [
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "receipt_sha256": "2ef0a04b0c2568b03e476acb83f5248bb022a61584ae45f0deba1c20653bfee0",
+      "baseline_sha256": "2fca0d80b61593fe32f8bd17ab3e7a66a7bb90c720120f1ba1e8225281fd3b55",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 21, 368, 0, 0, 3, 6144, 0, 49, 100352, 0, 85, 174080, 0],
+        [2, 21, 232, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 21, 232, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 21, 231, 0, 0, 1, 2048, 0, 1, 2048, 0, 1, 2048, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "receipt_sha256": "7d7185fd0cfcddd323aefd377355a7522374a2b71b98ec8e7248c11d7756dd0e",
+      "baseline_sha256": "f5aa149ea96949edc7d9bd82550c586499d11a40507c80e5c2a7ef27f4a4920c",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 21, 368, 0, 0, 3, 6144, 0, 49, 100352, 0, 85, 174080, 0],
+        [2, 21, 232, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 21, 232, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 21, 231, 0, 0, 1, 2048, 0, 1, 2048, 0, 1, 2048, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "receipt_sha256": "4fd0517f9431f3db654e024f5f93c1061926d07bfb854ed5140b1de22708cd0c",
+      "baseline_sha256": "4fead293821cdcb07395807ef1211265141ab9a5b9eaa5ef3cc1c96b6b6c6423",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 21, 368, 0, 0, 3, 6144, 0, 49, 100352, 0, 85, 174080, 0],
+        [2, 21, 232, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 21, 232, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 21, 231, 0, 0, 1, 2048, 0, 1, 2048, 0, 1, 2048, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "receipt_sha256": "6be37f824578c7f71206acb96737e93b7889091133f24180e1a981975a469ffd",
+      "baseline_sha256": "bb651c18d8a8cb2684a983f198db1d1a36aac82916813c4e5efbeb26f02374d6",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 21, 368, 0, 0, 3, 6144, 0, 49, 100352, 0, 85, 174080, 0],
+        [2, 21, 313, 0, 0, 2, 4096, 0, 40, 81920, 0, 63, 129024, 0],
+        [3, 21, 313, 0, 0, 2, 4096, 0, 40, 81920, 0, 63, 129024, 0],
+        [4, 21, 313, 0, 0, 2, 4096, 0, 40, 81920, 0, 63, 129024, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "receipt_sha256": "2f14df5734af721c1621ee5e80c9d4d0a974b3a723042258a6e8f0656b786957",
+      "baseline_sha256": "ac8f906a7cb7606b823d6e143d0ec1bd950e8568d29e05bd3fa27e25e16c204c",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "receipt_sha256": "e22fc20c0a8d3e01fca495d1522a5929bc21fd81edb291693718bd662cf89829",
+      "baseline_sha256": "7cf511e34d4a12b57b1b80126c1ebdec092e6058a9ba7abb4785b198cb2cc385",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "receipt_sha256": "6e583648167641adb49b00dda80b27998d30ffd70ab79b6bc1b008c689fabf17",
+      "baseline_sha256": "f7b240d1945095718bd635121a20c14b78ae38c7f1d5fb619921cc6211fb9894",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 21, 368, 0, 0, 3, 6144, 0, 49, 100352, 0, 85, 174080, 0],
+        [2, 21, 232, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 21, 313, 0, 0, 2, 4096, 0, 40, 81920, 0, 63, 129024, 0],
+        [4, 21, 218, 0, 0, 1, 2048, 0, 2, 4096, 0, 3, 6144, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "receipt_sha256": "bdc5e3829347b8ea397dd211e11f7d25a571c5eef0b2552e93c305e016823b21",
+      "baseline_sha256": "112c450c343095827c4e6f0d1c3822fb217d8213cc18cd04b92535395d8bc8e7",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "receipt_sha256": "43161b99369bfc841f13a0506db72bb36aa2e5412c5c4c02e3b62b1a55212db4",
+      "baseline_sha256": "91f5e421959373c04eaa6560687c6def33144bd6e6ef237b4d2c794ba9a93e61",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "receipt_sha256": "d9e7f427a03c605fa041f9e11559d2f8b460f1c20c0728425f57ba4715c7434e",
+      "baseline_sha256": "c6394ca165b8acf6bd7d0a5e1bba4a89c364df0a9e3d01f29a2a5be9ce7773eb",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "receipt_sha256": "ece1c9bd0262bd583f5764aaeee30f2e6ea37817d641cbcb196c4b8ec60efe1e",
+      "baseline_sha256": "9bf1a9f3579b5b854ea8970de4597e46ecb645e7bd6d5d97d727a2af88607f1e",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "receipt_sha256": "1c408ab61766ec773caa5fe507c244dc9af4fe3481bd8ee96d260811a90270ce",
+      "baseline_sha256": "ad45fe1193b038bbb80dc67db4fbfbb323167ff0d128859c0b78ba2a1d7ae745",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "receipt_sha256": "628811aa035279bb08c7e754df81b2a719c83b1292c3f9e8130c62d030803333",
+      "baseline_sha256": "bf7c9d3db6ac1686d783c998be4ecfd6be8ec6d64398973823eaa3dcf161037b",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "receipt_sha256": "87f51cd8fb6bf08da26cf025120329bfcde204f76c7a220ba264592474954df1",
+      "baseline_sha256": "0db67c6d8ec83fd514fe30d79bec82839ea731ec98059e6ee14e4babc9ae61fe",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "receipt_sha256": "7255037cd5570586244e8bab63c1778e1b975fd73094153f0f065ca760efc46a",
+      "baseline_sha256": "3f6ca3854a79deb0d26529ba865fe740b0277a193b96a7032d8a05f1e4e09a14",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "receipt_sha256": "9804fc33fa9428edb611f1b3b62b79ee07fb0b8a67da859dc6a522229889cc7d",
+      "baseline_sha256": "b32eaf86ff3b942321138bc00fb416501962e6b18b3d719abde3cd081fbd396e",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "receipt_sha256": "3f8010c8ac71f1383eff35dea1430a4395ab5805d08f81d550e0b36af80c7e2b",
+      "baseline_sha256": "50ecb2982991deccd1d6f5badd88b1947ff23b259ee1ec388eca55b32e83e19b",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "postgres",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "receipt_sha256": "62b50b88ad3370268b4ea5988f3d260d247b595b074086c679e43c8ffd5e78dd",
+      "baseline_sha256": "32046a9df832b321f54511b5b8e68165cf13fa3bbaf678cd1baed15d1ef6c31e",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "receipt_sha256": "50d430bf258a933603209fa4687116b7d94165e0888f9c0903991e668e1137ed",
+      "baseline_sha256": "0ef7c36f0129598beedd2bf3af7c19f29b095445e23b010211eeb6241ce0348b",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 41, 567, 0, 0, 4, 4720, 0, 7, 10864, 0, 9, 14960, 0],
+        [2, 41, 578, 0, 0, 4, 6768, 0, 6, 10864, 0, 6, 10864, 0],
+        [3, 41, 583, 0, 0, 4, 8816, 0, 6, 12912, 0, 7, 14960, 0],
+        [4, 41, 588, 0, 0, 4, 6768, 0, 6, 10864, 0, 8, 14960, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "receipt_sha256": "7522295df7d0ce434466f6602772387414ed651fc9021e54c15ee2d9d7d367ff",
+      "baseline_sha256": "b969b6aa123068d4411cc6fd73bf764da5b313fefe24918296bffc9b6c262c41",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 41, 392, 0, 0, 5, 6768, 0, 44, 86640, 0, 80, 160368, 0],
+        [2, 41, 249, 0, 0, 3, 2672, 0, 3, 2672, 0, 3, 2672, 0],
+        [3, 41, 253, 0, 0, 3, 2672, 0, 3, 2672, 0, 3, 2672, 0],
+        [4, 41, 253, 0, 0, 4, 4720, 0, 5, 6768, 0, 6, 8816, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "receipt_sha256": "a0ecc591944dbb816cb9db15819b451bcb58df14ade5557d6301eaae1ab10f75",
+      "baseline_sha256": "554540f104e578dea5a59d2e6d5e82307428b2af7f58fb00559d526aafddf9c2",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 41, 392, 0, 0, 5, 6768, 0, 44, 86640, 0, 80, 160368, 0],
+        [2, 41, 249, 0, 0, 3, 2672, 0, 3, 2672, 0, 3, 2672, 0],
+        [3, 41, 253, 0, 0, 3, 2672, 0, 3, 2672, 0, 3, 2672, 0],
+        [4, 41, 253, 0, 0, 4, 4720, 0, 5, 6768, 0, 6, 8816, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "receipt_sha256": "884a6db727e8ace3605cd22dd18e81c809196956468e5d78090b7b5481e068f8",
+      "baseline_sha256": "c90314e34ee757b746740c8ad44fdd036eb34bb5578f7c68522e897c2def3b03",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 41, 567, 0, 0, 4, 4720, 0, 7, 10864, 0, 9, 14960, 0],
+        [2, 41, 878, 0, 0, 3, 4720, 0, 22, 43632, 0, 66, 133744, 0],
+        [3, 41, 881, 0, 0, 3, 4720, 0, 22, 43632, 0, 73, 148080, 0],
+        [4, 41, 882, 0, 0, 3, 4720, 0, 20, 39536, 0, 70, 141936, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "receipt_sha256": "62f109eeaeeef5fb136c7c47e4030a32310348ed6c99f6717ba0cd1c308559ef",
+      "baseline_sha256": "c8b2a4c21be4ff2689da41c812adc94d3294c4b317a7bbb44c5299162bd683eb",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "receipt_sha256": "e12046387c1674fe480afb7320d9c5bd335ffcae2d645ea7b66fbb707d6f4cc5",
+      "baseline_sha256": "e3bad8bb8c89b48185efe1ad8a392d2ad357638d767b1ae37276b05abb9a8fe2",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "receipt_sha256": "20bcb318b65cd416ec3b4f72512abf7ff8988d279b90aa8c7dce2eb80a7fce7a",
+      "baseline_sha256": "4860eadb24228bf62ccf2a37c7f68f79651a7f5094750b7e327d5312e628b119",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 41, 567, 0, 0, 4, 4720, 0, 7, 10864, 0, 9, 14960, 0],
+        [2, 41, 578, 0, 0, 4, 6768, 0, 6, 10864, 0, 6, 10864, 0],
+        [3, 41, 881, 0, 0, 3, 4720, 0, 22, 43632, 0, 73, 148080, 0],
+        [4, 41, 587, 0, 0, 3, 4720, 0, 5, 8816, 0, 9, 17008, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "receipt_sha256": "eb39ca15dce7163fa7ea666f1c7c376f2b7fa0fbf720953a878d47ff12476ae6",
+      "baseline_sha256": "04e9df2ea8b070174f392fe7ddb05886702be0bf63e2d347e0f54280598f31de",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "receipt_sha256": "2181344e4a6f0152be29c04836814b11649f3ec1c07f12d45ee65407e0fb9d4c",
+      "baseline_sha256": "8148655689ee47402d02f7ae8326ec5a97d017988a95ae8dcfbef1346c11a3d4",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "receipt_sha256": "a510ee16a461926807251f5634db10ca2a28a7c9025bcf59afc320c530cb648f",
+      "baseline_sha256": "65d8d6b6c88883dd97e906f6afddfa14276b504bf45a2ba38b2e69916d0c31ad",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 65, 407, 0, 0, 11, 10376, 0, 54, 98440, 0, 83, 156096, 0],
+        [2, 65, 264, 0, 0, 10, 8328, 0, 14, 16520, 0, 15, 16832, 0],
+        [3, 65, 267, 0, 0, 10, 8328, 0, 14, 16520, 0, 15, 16832, 0],
+        [4, 65, 268, 0, 0, 11, 10376, 0, 16, 20616, 0, 18, 22976, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "receipt_sha256": "7be7ab6ac78c290ce997e94427ddf267def8321498ea4b86f3f148a585619e25",
+      "baseline_sha256": "45694429876a0a79745ccf695115ccdbdbc503aeb863755ac9d3423038cc0953",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 65, 407, 0, 0, 11, 10376, 0, 54, 98440, 0, 83, 156096, 0],
+        [2, 65, 264, 0, 0, 10, 8328, 0, 14, 16520, 0, 15, 16832, 0],
+        [3, 65, 267, 0, 0, 10, 8328, 0, 14, 16520, 0, 15, 16832, 0],
+        [4, 65, 268, 0, 0, 11, 10376, 0, 16, 20616, 0, 18, 22976, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "receipt_sha256": "c94463a8976872c162ff5d6c8a79d5e87fcc1f4bcd04ec1285b5378dca817541",
+      "baseline_sha256": "1d831afb547247cbbdc060386327730e78dc36c9430a03c26b04ae822192d2de",
+      "pacing_turn_drift": [
+        {
+          "window": 1,
+          "turn_delta": -1
+        }
+      ],
+      "windows": [
+        [1, 65, 407, 0, 0, 11, 10376, 0, 54, 98440, 0, 83, 156096, 0],
+        [2, 65, 264, 0, 0, 10, 8328, 0, 14, 16520, 0, 15, 16832, 0],
+        [3, 65, 267, 0, 0, 10, 8328, 0, 14, 16520, 0, 15, 16832, 0],
+        [4, 65, 268, 0, 0, 11, 10376, 0, 16, 20616, 0, 18, 22976, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "receipt_sha256": "36106d515ae84ae3adafa3ac52497a18e39b1ffeb8afd3fcce692e6d68ecb08d",
+      "baseline_sha256": "4a9bc8335b2590115329d3e781c65b3487ed3b0712e6b10b0074f3b8d164a445",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 65, 407, 0, 0, 11, 10376, 0, 54, 98440, 0, 83, 156096, 0],
+        [2, 65, 407, 0, 0, 11, 10376, 0, 54, 98440, 0, 83, 156096, 0],
+        [3, 65, 407, 0, 0, 11, 10376, 0, 54, 98440, 0, 83, 156096, 0],
+        [4, 65, 407, 0, 0, 11, 10376, 0, 54, 98440, 0, 83, 156096, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "receipt_sha256": "3d90d9f19b2a8e7d988cf9677fd1144494dcdc100281f4bb2eda84c6b631971d",
+      "baseline_sha256": "48fbd71265b0b1d85d9fdab017cbf324c7ff0fcdda3ef1857d6656495035a30b",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "receipt_sha256": "fee95d30fa0bca2cbb357d808933a60985d2729ad182c02b0c25f17d9f22bb02",
+      "baseline_sha256": "3c98dedc3faec527b1301bee4d0cdfb19ac8d2c445d236a37c1c7d33b9baacf7",
+      "pacing_turn_drift": [
+        {
+          "window": 1,
+          "turn_delta": 1
+        }
+      ],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "receipt_sha256": "f68dfb21769a5a2994aa33c8fbf2272f392b7404c4d69ca823f5dc27b163ca40",
+      "baseline_sha256": "7e6bcb46e7a415d8877469134a077dcac7a1cf7e2de746704c6a17f08de6eefd",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 65, 407, 0, 0, 11, 10376, 0, 54, 98440, 0, 83, 156096, 0],
+        [2, 65, 264, 0, 0, 10, 8328, 0, 14, 16520, 0, 15, 16832, 0],
+        [3, 65, 407, 0, 0, 11, 10376, 0, 54, 98440, 0, 83, 156096, 0],
+        [4, 65, 268, 0, 0, 11, 10376, 0, 16, 20616, 0, 18, 22976, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "receipt_sha256": "11c84a74dbd49beb34031fcac0a0e2816767dec241269065ef730bc50a3ad65f",
+      "baseline_sha256": "baf3f9b0f9d51bb4201d11adbbb18e7c41c8c012612c852e68aa0f2a4611f023",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "sqlite",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "receipt_sha256": "ed14c5190109148532580ce1e382313d5d7c544d5b52505cc0843f1ea9838bea",
+      "baseline_sha256": "660e2efed849405b76191eea272d745afe87b3a553a0810ab5f3f41a3c4a7676",
+      "pacing_turn_drift": [],
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    }
+  ],
+  "repeated_evaluator_sha256": "f891809cea44ee815f5b6a59de407402f3ea5211cf7f2eb3725f1a5e433f6448",
+  "positive_controls": {
+    "log_sha256": "6dcf87084028192b87bbf484431c788eb000bf938c0e2d5b7f88b86d17267de6",
+    "checks": 14030,
+    "modular_cases": [
+      {
+        "scenario": "available",
+        "queries": 21,
+        "representatives": 21,
+        "nominations": 1,
+        "groups": 1,
+        "complete_before": 2019328,
+        "complete_after": 1896448
+      },
+      {
+        "scenario": "masked_only",
+        "queries": 5,
+        "representatives": 5,
+        "nominations": 0,
+        "groups": 0,
+        "complete_before": 2015232,
+        "complete_after": 2015232
+      },
+      {
+        "scenario": "stale",
+        "queries": 12,
+        "representatives": 11,
+        "nominations": 1,
+        "groups": 0,
+        "complete_before": 2019328,
+        "complete_after": 2019328
+      }
+    ],
+    "independent_exact": true
+  },
+  "local_tests": {
+    "selected_regressions": {
+      "codecs": {
+        "passed": 12,
+        "sha256": "d680e2e5370e7a85e8fd5c2ce10074a2e35135a297f1b76aa6c953ead54b79ea"
+      },
+      "raw": {
+        "passed": 12,
+        "sha256": "7b4a018d4dac9fb6435e6abaf1b3617b92aed94f89eb84d822991e2ba60e0e5f"
+      },
+      "sanitizers-exact": {
+        "passed": 12,
+        "sha256": "9ed4eec9a6b4d4f755b24cb22525880aa88cf53cb802d33ed38edd12c1b4b30c"
+      }
+    },
+    "evaluator_tests": 11,
+    "windows_cross_syntax_translation_units": 3
+  },
+  "prior_hosted": {
+    "purpose_funded_source_commit": "4dcfc5d2e969325369b12deac67881f6f8b53f4f",
+    "workflow_run": 47511209751,
+    "all_13_jobs_passed": true
+  },
+  "research": [
+    {
+      "source": "https://github.com/facebook/rocksdb/wiki/Memory-usage-in-RocksDB",
+      "updated": "2025-01-23",
+      "relevance": "Index and membership filter memory trade against other cache capacity."
+    },
+    {
+      "source": "https://rocksdb.org/blog/2025/09/24/unified-memory-tracking.html",
+      "published": "2025-09-24",
+      "relevance": "Account for metadata, compression and construction scratch within a shared budget."
+    },
+    {
+      "source": "https://rocksdb.org/blog/2021/12/29/ribbon-filter.html",
+      "published": "2021-12-29",
+      "relevance": "Compact probabilistic membership trades construction CPU and scratch; not a drop-in FlitzFS design."
+    }
+  ],
+  "next": "Measure bounded complete checked sorted object-ID membership (primary exact ID and alternate suffix range), with checked metadata construction traffic and memory charged; preserve positive payload checks, generation invalidation and normal fallback. No product result-cache promotion.",
+  "release_qualified": false
+}

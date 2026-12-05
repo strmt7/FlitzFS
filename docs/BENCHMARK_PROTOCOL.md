@@ -1313,6 +1313,62 @@ positive nomination controls; do not suppress useful candidates
 from these negative-only histories.
 [Catalog turn evidence](evidence/cloud-catalog-turn-attribution-2026-12-05.json)
 
+
+### Distinguish checked catalog results from useful nominations
+
+Use `--advice-credit-catalog-receipts` with the same fixture, failure
+unit, policy and owner cadence. The observer receives a checked actual
+primary or alternate query, its exact immutable binding, a borrowed
+representative (if any), an alternate cursor (if any), and whether
+live discovery added a nomination. Cached index-only misses are not
+provider queries. A primary collision filtered by the provider is
+indistinguishable from a primary absence; a collided alternate row
+has a cursor but no returned representative.
+
+The profiler keeps three independent, fixed-size direct-mapped
+shadows (64, 256 and 512 entries), fresh per quiet window. Every key
+includes the image, catalog backing, binding, catalog generation,
+live generation, band, fingerprint and optional alternate cursor.
+Every repeated checked result compares the entire returned feature
+and alternate cursor, not merely its hash. Real queries always run;
+the measured reads on matching lookup turns are a hypothetical
+upper bound before cache construction, admission, lookup and pacing
+costs. No payload read or useful nomination is suppressed.
+
+Reconcile with
+`python3 tools/dev/evaluate_catalog_receipts.py RECEIPT_DIR TURN_TRACE_DIR`.
+Exact prior provider and discovery work is required in every non-duty
+category, as well as the independent data and selected sizes; only
+observed zero-work pacing turns may differ. Shadow hits and read
+bytes must be bounded by the actual queried turns and nondecreasing
+across these nested capacities, with zero receipt mismatches. The
+existing live, masked-only and stale modular catalog fixtures separately
+exercise returned representatives, useful nominations and independent
+publication validation.
+
+| Checked outcome or shadow capacity | Count | Hypothetically reusable lookup-turn read bytes |
+| --- | ---: | ---: |
+| Actual query returned representative | 2,540 | — |
+| No returned row or representative | 22,650 | — |
+| Alternate collision with cursor | 0 | — |
+| New useful nominations | 0 | — |
+| 64-entry shadow | 313 | 349,024 |
+| 256-entry shadow | 1,304 | 2,378,592 |
+| 512-entry shadow | 2,136 | 4,047,808 |
+
+All 36 arms and 144 windows reconcile exactly to the preceding
+observed-event trace except two zero-work duty count differences
+(one fewer and one more). All 180 independent selections match.
+The largest shadow covers only 8.5% of queried turns and 8.4% of
+their read bytes; later one-window eager histories cover 647 of
+5,182 turns and 1,279,120 of 10,119,608 bytes. The positive, masked-only
+and stale modular controls return 21/5/11 representatives with
+1/0/1 new nominations respectively and publish 1/0/0 groups. The
+stale nomination is not a live publication. No shadow result
+mismatch occurs. Prefer measuring an exact checked ID census and
+its build cost instead of implementing a full receipt cache.
+[Checked receipt evidence](evidence/cloud-catalog-receipt-shadow-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

@@ -4,6 +4,24 @@ namespace flitzfs {
 class NativeFileSession;
 struct NativeDenseReclaimQuery;
 struct NativeDenseInteriorOpportunity;
+struct OptimizationGroupFeature;
+/// One completed, checked catalog provider query (not a cached index miss).
+/// The representative, if present, is borrowed only during the observer call.
+struct NativeCatalogQueryReceipt {
+  StoreIdentity image{},backing{};
+  std::uint64_t binding=0,catalog_generation=0,live_generation=0;
+  std::uint32_t band=0;
+  std::uint64_t fingerprint=0;
+  std::optional<std::uint64_t> alternate_after,alternate_cursor;
+  const OptimizationGroupFeature* representative=nullptr;
+  bool nominated=false;
+};
+/// Caller-owned diagnostic observer. Synchronous, non-reentrant, nonthrowing;
+/// neither the observer nor borrowed receipt data is retained by the controller.
+struct NativeCatalogQueryObserver {
+  void* context=nullptr;
+  void (*observe)(void*,const NativeCatalogQueryReceipt&) noexcept=nullptr;
+};
 // Trusted host collector input, not authentication or a memory reservation.
 // CPU fields describe one real observation window in the same counter domain.
 struct NativeMaintenanceObservation {
@@ -24,6 +42,8 @@ struct NativeMaintenanceObservation {
   std::uint64_t dense_refused_append_runs=0;
   /// When nonzero, sample a refused reaper append and inspect at most this many queued inodes.
   std::size_t dense_reaper_backlog_inodes=0;
+  /// Optional diagnostics for actual successful catalog queries in this opportunity.
+  const NativeCatalogQueryObserver* catalog_query_observer=nullptr;
 };
 struct NativeMaintenancePolicy {
   std::uint32_t maximum_age_ms=250,memory_share_divisor=64,maximum_cpu_window_ms=2000;

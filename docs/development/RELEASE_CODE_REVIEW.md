@@ -1828,6 +1828,13 @@ for the full product criteria.
 | [Matched catalog traffic evaluator](../../tools/dev/evaluate_catalog_turn_io.py) | `4b91234886fbd4addc507c5fe20452fdce9c2e17` | 1–144 | Require exact baseline data and provider outcome, allow only witnessed pacing-count variation, reconcile each window and aggregate actual lookup/sample/publication categories. |
 | [Catalog attribution controls](../../tools/dev/test_evaluate_catalog_turn_io.py) | `0a8a4658e378b5cc2ef4ca6172780f62d86b7040` | 1–52 | Reject missing or repeated categories, counter mismatches, unproven lookup and duty work, and any nonpacing difference from the reference; verify generator aggregation. |
 
+| [Borrowed checked catalog receipt](../../include/flitzfs/native_maintenance.hpp) | `bb004245098fee3236ce52151c57e6d872677528` | 1–128 | Document exact scoped provider results, distinct alternate cursor, synchronous non-owning observer and opt-in observation pointer. |
+| [Actual query receipt transport](../../src/native_maintenance.cpp) | `4ae3055c56adfa9f2efee16b4474d3492d274d13` | 1–1,813 | Pass one optional observer through the admitted indexed step; retain exact alternate input and output before cursor mutation, report nomination after acceptance, never skip provider work or cached-miss bounds. |
+| [Bounded exact receipt shadow](../../tests/profile_dense_rewrite.cpp) | `c683e75bb79eb05b88bcf2aad29eb682f21a25fb` | 1–1,353 | Compare full returned records and cursor under complete immutable binding across fixed direct-mapped capacities; attribute actual whole-turn reads and never use a cached result. |
+| [Live and stale receipt controls](../../tests/test_native_group_maintenance.cpp) | `3cc9973781244250b67ee69bfb348461f6d6eb80` | 1–5,844 | Observe existing positive, masked-only and stale modular queries; reconcile all actual successful queries and nominations to controller results, retain exact independent data and publication controls. |
+| [Receipt replay evaluator](../../tools/dev/evaluate_catalog_receipts.py) | `f1b154ba3ea79fbf77d852e3b66ae596a410619c` | 1–108 | Reconcile all checked query outcomes, exact non-duty categories and immutable repeated results; check monotonic bounded shadow counts and report segmented matched totals. |
+| [Checked receipt evaluator controls](../../tools/dev/test_evaluate_catalog_receipts.py) | `195a7564ca7452f85c13821bcfc578424038cf10` | 1–36 | Reject lost query or nomination, missing capacity, out-of-range or nonmonotonic shadow results and mismatched receipts. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

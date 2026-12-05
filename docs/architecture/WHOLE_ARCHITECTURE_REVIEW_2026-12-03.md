@@ -493,14 +493,41 @@ excludes owner attach. A positive returned posting may already
 be known or fail to add a usable nomination; zero new nominations
 is not evidence of universal irrelevance.
 
-Distinguish returned postings, absent queries, collision rows and
-exact repeated keys. A bounded receipt cache tied to an immutable
-catalog binding could reuse the checked nomination result, while
-the live candidate and data publication remain independently
-verified. If uncached absence dominates, compare a bounded checked
-ID census instead. Require matched positive late-nomination
-controls before suppressing any lookup. Do not price restored
-feature count alone as saved work.
+The checked receipt trace now distinguishes 2,540 actual returned
+representatives from 22,650 provider queries returning none.
+There are no collided alternate rows in this matrix; the primary
+API cannot distinguish absence from a filtered primary collision.
+A 512-entry exact shadow matches only 2,136 queries (4.05 MB of
+lookup-turn reads), with smaller caches matching substantially
+less. The positive modular fixture returns 21 representatives
+and one useful nomination leading to a real group; a stale
+nomination publishes no group. No actual query is bypassed.
+Prefer testing checked absence proofs over caching entire results.
+Keep live candidate and data publication independently verified.
+[Receipt evidence](../evidence/cloud-catalog-receipt-shadow-2026-12-05.json)
+
+The next design comparison should separate three bounded memory
+options: full checked metadata leaves (the existing retained index),
+an exact sorted object-ID census for absence-only range checks, and
+full query results. An ID census skips no positive posting payload
+verification: it may prove an exact primary ID or alternate suffix
+range empty, never assert the full fingerprint or live extent.
+Measure construction reads, peak temporary and retained memory,
+catalog generation invalidation, and per-turn opportunity cost.
+Do not reuse a proof across catalog replacement, owner replacement
+or incomplete enumeration. For a large catalog, decline the census
+under the existing memory grant and keep ordinary lookups.
+
+This follows the independent lesson from upstream
+[RocksDB's January 2025 memory guidance](https://github.com/facebook/rocksdb/wiki/Memory-usage-in-RocksDB)
+and [September 2025 unified memory tracking](https://rocksdb.org/blog/2025/09/24/unified-memory-tracking.html):
+avoid pricing membership hints separately from retained indexes,
+construction scratch and other memory consumers. Its
+[Ribbon filter](https://rocksdb.org/blog/2021/12/29/ribbon-filter.html)
+trades construction CPU and scratch for smaller probabilistic filters.
+FlitzFS's immediate candidate is an exact, small-scope range proof,
+not a copied persistent filter or a new decoding dependency.
+
 [Catalog turn proof](../evidence/cloud-catalog-turn-attribution-2026-12-05.json)
 [Three-policy proof](../evidence/cloud-purpose-advice-replay-2026-12-05.json)
 · [Purpose-funded policy proof](../evidence/cloud-verified-scrub-advice-2026-12-05.json)

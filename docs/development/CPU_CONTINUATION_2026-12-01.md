@@ -1182,13 +1182,28 @@ Before enabling automatic retirement, implement these steps.
     extra duty turn has zero work; all data, provider and outcome
     fields remain identical.
     [Catalog turn evidence](../evidence/cloud-catalog-turn-attribution-2026-12-05.json)
-    Next distinguish positive returned postings from empty provider
-    results, collided alternate rows and repeated exact query keys.
-    Test scoped nomination receipt reuse or an exact key membership
-    census using positive as well as negative controls. Only after
-    matched evidence consider any admission heuristic; no quality
-    compromise from these negative-only histories. Keep in-memory
-    discovery, current authority, eager default and format unchanged.
+    The checked receipt trace accounts for all 25,190 actual
+    queries: 2,540 return a representative, 22,650 return none
+    (including any filtered primary collision), zero alternate
+    collisions and zero new nominations in the named corpus.
+    Exact 64/256/512-entry shadows match 313/1,304/2,136 queries,
+    representing only 0.35/2.38/4.05 MB of observed read traffic;
+    every actual query still runs. Three positive/masked/stale
+    modular controls account for 1/0/1 nominations and 1/0/0
+    published groups.
+    [Checked receipt proof](../evidence/cloud-catalog-receipt-shadow-2026-12-05.json)
+    Next price a checked sorted object-ID census against the
+    existing four-leaf index cache, not a full receipt cache:
+    (1) enumerate an admitted immutable snapshot by bounded ID
+    pages, verify exact count, order and binding before any use;
+    (2) compare primary and alternate empty-range decisions to
+    actual checked queries, including positive and stale controls;
+    (3) record peak scratch, retained bytes, construction I/O and
+    repeated-window break-even; (4) only then test an opt-in
+    budgeted admission policy, preserving checked positive payloads,
+    ordinary fallback, independent verification and eager default.
+    Large or changed catalogs must fall back, not silently truncate
+    or reuse partial membership. No quality or format compromise.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
