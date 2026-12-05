@@ -2532,6 +2532,166 @@ void deferred_advice_cross_directory(std::uint32_t failure_unit) {
       <<" split_controls=2 stale_reused=1 independent_exact=1 continued_write=1\n";
 }
 
+void verified_scrub_advice(std::uint32_t failure_unit) {
+  constexpr PagedStoreLimits limits{32ULL*1024*1024};
+  constexpr std::uint64_t capacity=96ULL*1024*1024;
+  constexpr auto mode=NativeDenseAdvicePolicy::deferred_input_or_scrub;
+  constexpr auto input_charge=2*kOptimizationAreaBytes,verification_charge=64*kOptimizationAreaBytes;
+  constexpr std::uint64_t stamp=133800000000000000ULL;
+  const auto volume=id(192),image_id=id(193);
+  const auto payload=data(6U*1024*1024,1902);
+  const auto append=[&](NativeFileSession& session,std::uint64_t offset,std::span<const std::byte> bytes) {
+    const auto handle=session.open("payload",{true,true,false});
+    require(session.write(handle,offset,bytes).bytes==bytes.size(),"verified scrub fixture write was not acknowledged");
+    session.cleanup(handle,false);session.close(handle);session.flush();
+  };
+  const auto verify=[&](const NativeFilesystemSnapshot& value) {
+    require(value.stat("payload").logical_bytes==payload.size(),"verified scrub fixture changed payload size");
+    for(std::size_t offset=0;offset<payload.size();offset+=kNativeMaxReadBytes) {
+      const auto count=(std::min)(payload.size()-offset,std::size_t{kNativeMaxReadBytes});
+      const auto actual=value.read("payload",offset,static_cast<std::uint32_t>(count));
+      require(std::ranges::equal(actual,std::span(payload).subspan(offset,count)),"verified scrub fixture changed payload bytes");
+    }
+  };
+  const auto mapped=[&](const DenseTailRam& backing) {
+    auto dense=detail::DenseVolumeBacking::open(DenseTailRam::replay(backing),false);
+    return dense->mapped_bytes(kVolumeHeadBytes,kOptimizationAreaBytes);
+  };
+  struct Proof {OptimizationPayloadScrub cursor;std::uint64_t bytes;unsigned steps;};
+  const auto collect=[&](NativeFileSession& session,const DenseTailRam& backing) {
+    std::uint64_t verified=0;
+    for(unsigned step=1;step<=256;++step) {
+      const auto result=session.scrub_indexed_payload(stamp);
+      require(result.state==PagedPayloadScrubState::checked && result.resumable,"verified scrub proof did not reach a resumable checked object");
+      verified+=result.verified_record_bytes;
+      if(verified>=verification_charge)return Proof{{*result.resumable,stamp},verified,step};
+      const auto reads=backing.bytes.read_bytes,calls=backing.bytes.calls;
+      require(!session.checkpoint_indexed_payload_scrub() && backing.bytes.read_bytes==reads && backing.bytes.calls==calls,
+          "under-threshold verified scrub offer performed backing I/O");
+    }
+    throw std::runtime_error("verified scrub proof exceeded bounded object work");
+  };
+  const auto check_materialized=[&](NativeFileSession& session,const Proof& proof,std::uint64_t settlement) {
+    const auto info=session.optimization_info();
+    require(info.phase==NativeOptimizationPhase::ready && info.sequence==1 && info.settled_input_bytes==settlement &&
+        !info.deferred_materialization && !info.deferred_scrub_funding && info.binding_attempts==1,
+        "verified scrub did not retain one exact initial advisory binding");
+    require(session.optimization_snapshot().state.payload_scrub==proof.cursor,
+        "verified scrub initial pair did not contain its current cursor");
+  };
+  auto original=std::make_shared<DenseTailRam>();original->bytes.failure_unit=failure_unit;original->bytes.capacity=capacity;
+  std::shared_ptr<DenseTailRam> seed;
+  {
+    auto session=NativeVolumeFile::create_dense(original,capacity,volume,image_id,limits,raw,NativeDispositionPolicy::aggregate,{},mode);
+    require(session.optimization_info().deferred_scrub_funding,"purpose-funded reservation was not visible");
+    session.create_entry("payload");
+    for(std::size_t offset=0;offset<payload.size();offset+=512*1024)
+      append(session,offset,std::span(payload).subspan(offset,512*1024));
+    require(session.workload_info().committed_input_bytes==payload.size() && session.deferred_advice_pending() && !mapped(*original),
+        "verified scrub source did not retain the funded but unmapped reservation");
+    seed=DenseTailRam::replay(*original);
+    const auto proof=collect(session,*original);
+    require(session.checkpoint_indexed_payload_scrub(),"input-funded first pair did not merge its verified cursor");
+    check_materialized(session,proof,input_charge);
+  }
+  const auto reopen=[&](const std::shared_ptr<DenseTailRam>& backing,NativeDenseAdvicePolicy policy=NativeDenseAdvicePolicy::deferred_input_or_scrub) {
+    return NativeVolumeFile::resume(backing,volume,raw,NativeDispositionPolicy::aggregate,{},policy);
+  };
+  {
+    auto control=DenseTailRam::replay(*seed);auto session=reopen(control,NativeDenseAdvicePolicy::deferred_funded);
+    (void)collect(session,*control);
+    const auto reads=control->bytes.read_bytes,calls=control->bytes.calls;
+    require(!session.checkpoint_indexed_payload_scrub() && control->bytes.read_bytes==reads &&
+        control->bytes.calls==calls && !mapped(*control) && !session.optimization_info().deferred_scrub_funding,
+        "input-only policy accepted a purpose-funded scrub offer");
+  }
+  auto funded=DenseTailRam::replay(*seed);
+  Proof proof{};
+  std::size_t boundaries=0;
+  std::uint64_t writes=0,fences=0;
+  {
+    auto session=reopen(funded);
+    require(!session.deferred_advice_pending() && session.optimization_info().loss_input_baseline==payload.size(),
+        "restarted verified scrub fixture reused historical foreground input");
+    proof=collect(session,*funded);
+    const auto before=funded->bytes.calls,written=funded->bytes.write_bytes,barriers=funded->bytes.flushes;
+    require(session.checkpoint_indexed_payload_scrub(),"verified work did not seed an unfunded empty advice area");
+    boundaries=funded->bytes.calls-before;writes=funded->bytes.write_bytes-written;fences=funded->bytes.flushes-barriers;
+    check_materialized(session,proof,payload.size());
+    const auto calls=funded->bytes.calls,reads=funded->bytes.read_bytes;
+    require(!session.checkpoint_indexed_payload_scrub() && funded->bytes.calls==calls && funded->bytes.read_bytes==reads,
+        "verified first pair reused its work receipt");
+    verify(session.snapshot());
+  }
+  require(mapped(*funded)==kOptimizationAreaBytes,"verified scrub initial pair did not allocate both complete slots");
+  {
+    auto backing=DenseTailRam::replay(*funded);auto session=reopen(backing);
+    check_materialized(session,proof,payload.size());
+    const auto resumed=session.scrub_indexed_payload(stamp+1);
+    require(resumed.state==PagedPayloadScrubState::checked && resumed.first_examined_object_id>proof.cursor.position.after,
+        "fresh owner did not resume the verified initial scrub cursor");
+    verify(session.snapshot());
+  }
+  {
+    auto stale=DenseTailRam::replay(*seed);auto session=reopen(stale);
+    (void)collect(session,*stale);
+    const auto changed=payload.front()^std::byte{1};
+    append(session,0,{&changed,1});
+    const auto reads=stale->bytes.read_bytes,calls=stale->bytes.calls;
+    require(!session.checkpoint_indexed_payload_scrub() && stale->bytes.read_bytes==reads && stale->bytes.calls==calls &&
+        session.optimization_info().deferred_materialization && !session.optimization_info().binding_attempts,
+        "stale writer generation granted initial scrub authority");
+    (void)session.scrub_indexed_payload(stamp+1);
+    require(!session.checkpoint_indexed_payload_scrub() && !mapped(*stale) &&
+        session.snapshot().read("payload",0,1)==Bytes{changed},"stale scrub receipt or foreground mutation was reused");
+  }
+  {
+    auto full=DenseTailRam::replay(*seed);auto session=reopen(full);
+    (void)collect(session,*full);full->bytes.capacity=full->extent();
+    const auto before=full->bytes.calls;
+    require(!session.checkpoint_indexed_payload_scrub() && full->bytes.calls==before &&
+        !session.optimization_info().deferred_materialization && session.optimization_info().binding_attempts==1,
+        "full provider did not retain the failed optional verified creation");
+    full->bytes.capacity=capacity;verify(session.snapshot());
+  }
+  unsigned absent=0,ready=0;
+  for(std::size_t cut=0;cut<boundaries;++cut)for(unsigned failure=0;failure<3;++failure) {
+    auto backing=DenseTailRam::replay(*seed);
+    {
+      auto session=reopen(backing);
+      const auto checked=collect(session,*backing);
+      require(checked.cursor==proof.cursor,"verified cut fixture changed its current scrub proof");
+      const auto target=backing->bytes.calls+cut;
+      backing->bytes.fail_at=target;backing->bytes.failure=failure;
+      (void)session.checkpoint_indexed_payload_scrub();
+      require(backing->bytes.calls>target && !session.optimization_info().deferred_materialization,
+          "verified scrub cut did not reach its admitted provider operation");
+    }
+    const auto read_copy=DenseTailRam::replay(*backing);
+    verify(NativeVolumeFile::inspect(read_copy,volume).filesystem());
+    require(!read_copy->bytes.calls,"verified scrub read-only recovery wrote");
+    const auto owned=mapped(*backing);
+    auto writable=DenseTailRam::replay(*backing);auto session=reopen(writable);
+    if(!owned) {
+      ++absent;const auto info=session.optimization_info();
+      const auto calls=writable->bytes.calls,reads=writable->bytes.read_bytes;
+      require(info.deferred_materialization && info.loss_input_baseline==payload.size() &&
+          !session.deferred_advice_pending() && !session.checkpoint_indexed_payload_scrub() &&
+          writable->bytes.calls==calls && writable->bytes.read_bytes==reads,
+          "unmapped cut reused historical verified or foreground credit");
+    }else {
+      ++ready;check_materialized(session,proof,payload.size());
+    }
+    append(session,payload.size(),std::span(payload).first(1));
+    require(session.snapshot().read("payload",payload.size(),1)==Bytes{payload.front()},
+        "fresh writer could not acknowledge data after verified advice interruption");
+  }
+  require(boundaries && absent && ready,"verified scrub cuts did not exercise absent and ready advice");
+  std::cout<<"verified_scrub_advice unit="<<failure_unit<<" verified_bytes="<<proof.bytes<<" objects="<<proof.steps
+      <<" input="<<payload.size()<<" written_bytes="<<writes<<" fences="<<fences<<" cut_boundaries="<<boundaries
+      <<" absent_cuts="<<absent<<" ready_cuts="<<ready<<" exact_initial_cursor=1 fresh_restore=1 stale_refusal=1\n";
+}
+
 void deferred_dense_advice_policy(std::uint32_t failure_unit) {
   constexpr auto physical_limit=16ULL*1024*1024;
   constexpr PagedStoreLimits image_limit{8ULL*1024*1024};
@@ -7563,6 +7723,10 @@ int main(int argc,char** argv){
       }
       std::cout<<"PASS: "<<checks<<" prospective ownership budget checks\n";
       return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--verified-scrub-advice") {
+      for(const auto unit:{4096U,65536U})verified_scrub_advice(unit);
+      std::cout<<"PASS: "<<checks<<" verified scrub advice checks\n";return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--deferred-dense-advice") {
       for(const auto unit:{4096U,65536U}) {

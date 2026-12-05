@@ -1152,24 +1152,22 @@ Before enabling automatic retirement, implement these steps.
     permit a fresh user write. Generic creation and updates remain unchanged.
     [Initialization evidence](../evidence/cloud-direct-deferred-advice-2026-12-05.json)
 
-    Next evaluate a third explicit purpose-funded policy without changing
-    either existing mode:
-    - Capture fresh verified scrub bytes and a current image/cursor
-      receipt on the admitted serialized scrub owner. A stale, rotated or
-      retired receipt must not choose a new advisory owner.
-    - After the existing verification charge can fund the **initial**
-      complete pair, seed that pair with the actual scrub cursor rather
-      than first creating an empty journal and publishing it a second
-      time. Settle input at independently checked current committed
-      bytes; do not reclaim historical group-scan credit.
-    - Exercise under-threshold, exact threshold, stale and full-provider
-      refusals, every publication cut, independent recovery and actual
-      cursor resume on a fresh owner at both failure units. Keep existing
-      input-only and eager behavior as controls.
-    - Repeat the high-credit owner-cadence matrix with the new explicit
-      policy. Attribute separately any extra initial publication, saved
-      repeated scrub reads, group activity and final allocation. No
-      default switch or format change without a separate qualification.
+    The third explicit `deferred_input_or_scrub` mode now seeds a first
+    useful cursor with the complete direct pair, either on existing fresh
+    input funding or from 8 MiB of verified current-generation work.
+    The latter settles all current input rather than granting old group
+    credit. It consumes the verification receipt once; stale generation,
+    unresolved ownership and lost proof cannot fund another first pair.
+    The portable fixture verifies both routes, input-only control, stale
+    and full-provider refusals and all 42 initial publication cuts with
+    exact independent recovery and actual cursor restore. The driver-free
+    native SDK test uses the ordinary admitted scrub checkpoint owner.
+    [Verified scrub evidence](../evidence/cloud-verified-scrub-advice-2026-12-05.json)
+    Next repeat the fixed high-credit owner-cadence matrix with all three
+    modes. Keep exact same input and paired controls; separately attribute
+    initial publication, retained scrub verification, group credit, final
+    allocation and provider work. No product default switch or format
+    change without separate qualification.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

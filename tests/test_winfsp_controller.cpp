@@ -14,6 +14,7 @@
 #include "dense_file_fixture.hpp"
 #include "native_corpus_fixture.hpp"
 #include "native_security_fixture.hpp"
+#include "../src/dense_volume_backing.hpp"
 #include "../src/native_group_codec.hpp"
 #include "../src/native_indexed_volume.hpp"
 #include "../src/native_capture.hpp"
@@ -2310,6 +2311,88 @@ void dense_file_retirement_with_due_scrub() {
       <<" same_observation_handoff=1 first_released="<<first_released
       <<" continued="<<continued<<" continued_bytes="<<before_continuation-backing->extent()
       <<" observed_objects="<<checked_objects<<" exact_generation=1 independent_bytes=1\n";
+}
+
+void dense_verified_scrub_advice_callbacks() {
+  using Scrub=PagedPayloadScrubState;
+  constexpr PagedStoreLimits limits{32ULL*1024*1024};
+  constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
+  constexpr auto mode=NativeDenseAdvicePolicy::deferred_input_or_scrub;
+  constexpr std::uint64_t capacity=96ULL*1024*1024,input=6ULL*1024*1024;
+  const auto volume=id(90);
+  auto backing=std::make_shared<DenseTailRam>();backing->bytes.capacity=capacity;
+  {
+    Provider provider;Provider::active=&provider;
+    WinFspNativeSession writer(WinFspNativeWritable::create_file_volume(backing,volume,id(1),limits,raw,capacity,mode),
+        provider.api());
+    require(writer.start(plan())==STATUS_SUCCESS,"verified advice producer did not start");
+    for(unsigned i=0;i<6;++i)callback_file(provider,i,data(1024*1024,1920+i));
+    writer.stop();require(writer.write_restart_ready(),"verified advice producer did not retire");
+  }
+  const auto advisory=[&] {
+    auto dense=detail::DenseVolumeBacking::open(DenseTailRam::replay(*backing),false);
+    Bytes bytes(kOptimizationAreaBytes);dense->read_exact(kVolumeHeadBytes,bytes);
+    auto area=native_fixture::image(std::move(bytes));
+    return read_optimization_state(*area,volume);
+  };
+  require(advisory().code!=OptimizationReadCode::available,"busy producer unexpectedly created advice");
+  OptimizationPayloadScrub saved;
+  std::uint64_t verified_bytes=0;
+  const auto phase=[&](bool restart) {
+    Provider provider;Provider::active=&provider;
+    WinFspNativeSession session(WinFspNativeWritable::resume_file_volume(backing,volume,raw,{},mode),provider.api());
+    require(session.start(plan())==STATUS_SUCCESS,"verified advice scrub owner did not start");
+    NativeMaintenanceObservation observed{
+        .physical_total=16ULL<<30,.physical_available=12ULL<<30,.commit_limit=32ULL<<30,.commit_available=24ULL<<30,
+        .cpu_total_ticks=1000,.cpu_window_ms=1000,.valid=true};
+    const auto advance=[&] {
+      ++observed.sequence;observed.captured_ms+=1000;
+      return session.advance_background_maintenance(observed,observed.captured_ms,{},WinFspMaintenanceContinuation::none,true);
+    };
+    const auto refuse=[&](NativeMaintenanceDeferral why) {
+      const auto calls=backing->bytes.calls,reads=backing->bytes.read_calls;
+      const auto result=advance();
+      require(result.progress.deferral==why && !result.deferred_advice && backing->bytes.calls==calls &&
+          backing->bytes.read_calls==reads,"refused scrub opportunity touched the advisory backing");
+    };
+    observed.foreground_pending=true;refuse(NativeMaintenanceDeferral::foreground);observed.foreground_pending=false;
+    observed.cpu_busy_ticks=observed.cpu_total_ticks;refuse(NativeMaintenanceDeferral::cpu);observed.cpu_busy_ticks=0;
+    bool verified=false;
+    for(unsigned turn=0;turn<512 && !verified;++turn) {
+      const auto result=advance();const auto& step=result.payload_scrub;
+      if(!step.examined_objects)continue;
+      require(step.state==Scrub::checked || step.state==Scrub::complete,"verified scrub owner reported unexpected payload damage");
+      if(restart) {
+        require(step.first_examined_object_id>saved.position.after && step.first_examined_object_id<=saved.position.through &&
+            !step.verified_checkpoint && !result.deferred_advice,"fresh SDK owner did not resume the verified initial cursor");
+        verified=true;
+      }else {
+        verified_bytes+=step.verified_record_bytes;
+        if(result.deferred_advice) {
+          const auto& info=*result.deferred_advice;
+          require(verified_bytes>=64*kOptimizationAreaBytes && step.resumable && info.phase==NativeOptimizationPhase::ready &&
+              info.sequence==1 && info.settled_input_bytes==input && info.binding_attempts==1,
+              "CPU scrub owner reused input or did not seed exactly one first pair");
+          const auto state=advisory();
+          require(state.code==OptimizationReadCode::available && !state.degraded && state.sequence==1 &&
+              state.state.payload_scrub && state.state.payload_scrub->position==*step.resumable &&
+              state.state.settled_input_bytes==input,"SDK initial advisory cursor did not match checked work");
+          saved=*state.state.payload_scrub;verified=true;
+        }
+      }
+    }
+    require(verified,"CPU scrub owner did not materialize or resume its verified advice");
+    session.stop();require(session.write_restart_ready(),"verified scrub owner did not retire");
+  };
+  phase(false);const auto writes=backing->bytes.write_bytes;phase(true);
+  require(backing->bytes.write_bytes==writes,"fresh SDK scrub owner rewrote its initial cursor");
+  const auto checked=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),volume);
+  checked.filesystem().verify_all();
+  for(unsigned i=0;i<6;++i)
+    require(checked.filesystem().read("f"+std::to_string(i),0,1024*1024)==data(1024*1024,1920+i),
+        "independent SDK recovery lost verified scrub fixture bytes");
+  std::cout<<"Native volume-session evidence: winfsp_verified_scrub_advice verified_bytes="<<verified_bytes
+      <<" settled_input="<<input<<" fresh_restore=1 independent_exact=1\n";
 }
 
 void volume_file_scrub_checkpoint() {
@@ -6245,6 +6328,10 @@ int main(int argc,char** argv){try {
   app_fixture::Budget budget(true,profile_installed_read || narrow_installed_read || narrow_missing_read ||
       later_installed_read || profile_existing_prefix ||
       profile_automatic_sealed_read || profile_paired_sealed_read);DWORD before=0,after=0;
+  if(argc==2 && std::string_view(argv[1])=="--verified-scrub-advice") {
+    dense_verified_scrub_advice_callbacks();
+    return 0;
+  }
   if(argc==2 && std::string_view(argv[1])=="--deferred-dense-advice") {
     dense_deferred_advice_callbacks(false);
     dense_deferred_advice_callbacks(true);

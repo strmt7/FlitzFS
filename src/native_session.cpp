@@ -104,7 +104,7 @@ struct NativeFileSession::Impl {
   static_assert(sizeof(OptimizationOwner)<=64);
   struct ScrubWork {
     StoreIdentity image{};
-    std::uint64_t started=0,verified_record_bytes=0;
+    std::uint64_t started=0,verified_record_bytes=0,generation=0;
     bool restore_attempted=false;
     std::optional<OptimizationPayloadScrub> checkpoint;
   } scrub;
@@ -131,6 +131,7 @@ struct NativeFileSession::Impl {
   // Retire data/advisory writers before the head owner.
   std::unique_ptr<OptimizationOwner> optimization;
   std::shared_ptr<StoreByteIo> deferred_advice;
+  bool deferred_scrub_funding=false;
   std::array<std::unique_ptr<OptimizationOwner>,max_optimization_bindings-1> prior_optimization;
   unsigned optimization_bindings=0;
   bool budget_mode=false;
@@ -1091,6 +1092,7 @@ PagedPayloadScrubResult NativeFileSession::scrub_indexed_payload(std::uint64_t u
   auto& self=ready();
   auto& work=self.scrub;
   auto* advice=self.scrub_advice();
+  const bool initial=!advice && self.deferred_advice && self.deferred_scrub_funding;
   const auto fresh=[utc](std::uint64_t started) {
     return started && utc>=started && utc-started<age_limit;
   };
@@ -1100,6 +1102,7 @@ PagedPayloadScrubResult NativeFileSession::scrub_indexed_payload(std::uint64_t u
     if(saved && fresh(saved->pass_started_utc) && self.writer.restore_indexed_payload_scrub(saved->position)) {
       work.image=saved->position.image;
       work.started=saved->pass_started_utc;
+      work.generation=saved->position.generation;
     }
   }
   auto result=self.writer.scrub_indexed_payload(budget);
@@ -1111,13 +1114,14 @@ PagedPayloadScrubResult NativeFileSession::scrub_indexed_payload(std::uint64_t u
     return result;
   }
   const auto& position=*result.resumable;
-  if(!work.started || work.image!=position.image) {
+  if(!work.started || work.image!=position.image || (initial && work.generation!=position.generation)) {
     work.started=utc;
     work.image=position.image;
     work.verified_record_bytes=0;
   }
+  work.generation=position.generation;
   work.verified_record_bytes+=(std::min)(result.verified_record_bytes,verification_cost-work.verified_record_bytes);
-  if(advice && work.verified_record_bytes==verification_cost && fresh(work.started))
+  if((advice || initial) && work.verified_record_bytes==verification_cost && fresh(work.started))
     work.checkpoint=OptimizationPayloadScrub{position,work.started};
   return result;
 }
@@ -1125,11 +1129,23 @@ bool NativeFileSession::checkpoint_indexed_payload_scrub() {
   auto& self=ready();
   auto* advice=self.scrub_advice();
   auto& work=self.scrub;
-  if(!advice || !work.checkpoint)return false;
+  const bool initial=!advice && self.deferred_advice && self.deferred_scrub_funding;
+  if((!advice && !initial) || !work.checkpoint)return false;
   const auto progress=*work.checkpoint;
   work.checkpoint.reset();
   work.verified_record_bytes=0;
   if(progress.position.image!=self.volume->active_id)return false;
+  if(initial) {
+    // A first journal spends this work proof once. It cannot survive a
+    // changed writer generation, an image handoff or unresolved maintenance.
+    if(!deferred_advice_context_ready() || progress.position.image!=self.writer.maintenance_identity() ||
+        progress.position.generation!=self.writer.recompression_generation())return false;
+    try {
+      const auto mode=deferred_advice_pending()?OptimizationBinding::dense_materialize:
+          OptimizationBinding::dense_scrub_materialize;
+      return materialize_deferred_advice(mode,progress).phase==NativeOptimizationPhase::ready;
+    }catch(const std::exception&) {return false;}
+  }
   try{
     if(!advice->publish_payload_scrub(progress,self.current_cold_coverage()))return false;
     self.optimization->phase=NativeOptimizationPhase::ready;
@@ -1271,6 +1287,7 @@ NativeOptimizationInfo NativeFileSession::optimization_info() const noexcept {
   out.budgeted=self.budget_mode;out.loss_input_baseline=self.budget_loss_input;
   if(self.deferred_advice) {
     out.deferred_materialization=true;
+    out.deferred_scrub_funding=self.deferred_scrub_funding;
     out.reserved_bytes=kOptimizationAreaBytes;
   }
   if(!self.optimization)return out;
@@ -1299,9 +1316,10 @@ NativeOptimizationInfo NativeFileSession::rebuild_optimization_area(std::shared_
   return bind_optimization_area(std::move(area),0,limit,OptimizationBinding::legacy_rebuild);
 }
 NativeOptimizationInfo NativeFileSession::bind_optimization_area(std::shared_ptr<StoreByteIo> area,
-    std::uint64_t sequence,unsigned limit,OptimizationBinding mode) {
+    std::uint64_t sequence,unsigned limit,OptimizationBinding mode,std::optional<OptimizationPayloadScrub> initial_scrub) {
   using Binding=OptimizationBinding;
-  const bool direct=mode==Binding::dense_materialize;
+  const bool scrub_funded=mode==Binding::dense_scrub_materialize;
+  const bool direct=mode==Binding::dense_materialize||scrub_funded;
   const bool budgeted=direct||mode==Binding::funded_create||mode==Binding::funded_resume||mode==Binding::funded_rebuild;
   const bool create=mode!=Binding::legacy_resume&&mode!=Binding::funded_resume;
   const bool rebuild=mode==Binding::legacy_rebuild||mode==Binding::funded_rebuild;
@@ -1322,13 +1340,17 @@ NativeOptimizationInfo NativeFileSession::bind_optimization_area(std::shared_ptr
       area==self.volume->head_io||area==self.volume->active_io||area==self.volume->candidate_io)
     fail(E::invalid_options,"new distinct provider-reserved advisory binding required");
   if(direct && area->extent())fail(E::invalid_options,"direct dense advice requires a newly unmapped reservation");
+  if((scrub_funded && !initial_scrub) || (initial_scrub && (!direct || !self.deferred_scrub_funding ||
+      initial_scrub->position.image!=self.writer.maintenance_identity() ||
+      initial_scrub->position.generation!=self.writer.recompression_generation())))
+    fail(E::invalid_options,"first scrub advice requires a fresh current verification receipt");
   std::optional<std::uint64_t> input,settled;
   if(budgeted) {
     const auto cached=self.writer.workload_info();
     if(!cached.enabled)fail(E::invalid_options,"budgeted advice needs native workload provenance");
     // Cached input can decline work, never fund it. Fresh checked input below
     // remains mandatory before any new record write.
-    if(create&&self.budget_loss_input&&
+    if(create&&!scrub_funded&&self.budget_loss_input&&
         !(self.volume->budget_new&&!self.volume->budget_bootstrap_claimed)&&
         (cached.committed_input_bytes<*self.budget_loss_input||
          cached.committed_input_bytes-*self.budget_loss_input<2*kOptimizationAreaBytes))
@@ -1337,7 +1359,12 @@ NativeOptimizationInfo NativeFileSession::bind_optimization_area(std::shared_ptr
     if(!actual.enabled)fail(E::invalid_options,"checked workload provenance unavailable");
     input=actual.committed_input_bytes;
     self.budget_mode=true;
-    if(create) {
+    if(create && scrub_funded) {
+      // Verified reads pay only the first useful pair, not foreground input.
+      // Forfeit all past input rather than granting a fresh group-scan budget.
+      if(!self.budget_loss_input || *input<*self.budget_loss_input)return optimization_info();
+      settled=*input;
+    }else if(create) {
       const bool bootstrap=self.volume->budget_new&&!self.volume->budget_bootstrap_claimed;
       if(!self.budget_loss_input)self.budget_loss_input=*input;
       const auto baseline=*self.budget_loss_input;
@@ -1356,9 +1383,13 @@ NativeOptimizationInfo NativeFileSession::bind_optimization_area(std::shared_ptr
   if(budgeted){self.volume->budget_bootstrap_claimed=true;self.budget_loss_input=*input;}
   try {
     if(budgeted) {
-      if(create)bound.writer.emplace(OptimizationStateWriter::create_budgeted(
-          bound.backing,self.volume->volume_id,*settled,limit,direct?
-              OptimizationStateWriter::InitialSlots::direct_fresh_dense:OptimizationStateWriter::InitialSlots::zero_prepared));
+      if(create) {
+        const auto cold=initial_scrub?self.current_cold_coverage():std::nullopt;
+        bound.writer.emplace(OptimizationStateWriter::create_budgeted(
+            bound.backing,self.volume->volume_id,*settled,limit,direct?
+                OptimizationStateWriter::InitialSlots::direct_fresh_dense:OptimizationStateWriter::InitialSlots::zero_prepared,
+            std::move(initial_scrub),cold));
+      }
       else bound.writer.emplace(OptimizationStateWriter::resume_budgeted(
           bound.backing,self.volume->volume_id,sequence,*input,limit));
       if(!create)self.cold_coverage=bound.writer->cold_coverage_checkpoint();
@@ -1417,23 +1448,28 @@ NativeOptimizationInfo NativeFileSession::publish_optimization_state(const Optim
   }
   return optimization_info(); // No allocation after successful publication.
 }
-void NativeFileSession::defer_dense_advice(std::shared_ptr<StoreByteIo> area,std::uint64_t input_baseline) {
+void NativeFileSession::defer_dense_advice(std::shared_ptr<StoreByteIo> area,std::uint64_t input_baseline,
+    NativeDenseAdvicePolicy policy) {
   auto& self=ready();
   const auto input=self.writer.workload_info();
   if(!area || area->extent() || !self.volume || !self.volume->head || self.volume->pending || self.recompression ||
       self.deferred_advice || self.optimization || self.owns_optimization_backend(area) ||
       area==self.volume->head_io || area==self.volume->active_io || area==self.volume->candidate_io ||
-      !input.enabled || input_baseline>input.committed_input_bytes)
+      !input.enabled || input_baseline>input.committed_input_bytes ||
+      (policy!=NativeDenseAdvicePolicy::deferred_funded && policy!=NativeDenseAdvicePolicy::deferred_input_or_scrub))
     fail(E::invalid_options,"deferred advice needs its own unmapped dense area and checked input baseline");
   self.deferred_advice=std::move(area);
+  self.deferred_scrub_funding=policy==NativeDenseAdvicePolicy::deferred_input_or_scrub;
   self.budget_mode=true;
   self.volume->budget_bootstrap_claimed=true;
   self.budget_loss_input=input_baseline;
 }
+bool NativeFileSession::deferred_advice_context_ready() const noexcept {
+  return idle_compaction_context_ready() && impl_->deferred_advice && !impl_->optimization && !impl_->volume->pending &&
+      !impl_->recompression && impl_->budget_loss_input && !indexed_payload_repair_pending() && !indexed_capacity_repair_generation();
+}
 bool NativeFileSession::deferred_advice_pending() const noexcept {
-  if(!idle_compaction_context_ready() || !impl_->deferred_advice || impl_->optimization || impl_->volume->pending ||
-      impl_->recompression || !impl_->budget_loss_input || indexed_payload_repair_pending() || indexed_capacity_repair_generation())
-    return false;
+  if(!deferred_advice_context_ready())return false;
   const auto input=impl_->writer.workload_info();
   const auto baseline=*impl_->budget_loss_input;
   return input.enabled && input.committed_input_bytes>=baseline &&
@@ -1441,14 +1477,18 @@ bool NativeFileSession::deferred_advice_pending() const noexcept {
 }
 bool NativeFileSession::advance_deferred_advice() {
   if(!deferred_advice_pending())return false;
+  return materialize_deferred_advice(OptimizationBinding::dense_materialize).phase==NativeOptimizationPhase::ready;
+}
+NativeOptimizationInfo NativeFileSession::materialize_deferred_advice(OptimizationBinding mode,
+    std::optional<OptimizationPayloadScrub> initial_scrub) {
   auto& self=ready();
   // The reserved area is already excluded from every other owner. Move its
   // reference out only during the existing funded bind; retain it on refusal.
   auto area=std::exchange(self.deferred_advice,{});
   try {
-    const auto info=bind_optimization_area(area,0,1,OptimizationBinding::dense_materialize);
+    const auto info=bind_optimization_area(area,0,1,mode,std::move(initial_scrub));
     if(!self.optimization)self.deferred_advice=std::move(area);
-    return info.phase==NativeOptimizationPhase::ready;
+    return info;
   }catch(...) {
     if(!self.optimization)self.deferred_advice=std::move(area);
     throw;

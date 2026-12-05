@@ -111,8 +111,12 @@ struct NativeVolumeRootMetadata {
   std::span<const std::byte> security;
 };
 // Cached diagnostics, not provider authentication or OS authorization.
-/// Optional dense advisory materialization policy. Neither mode changes file data encoding.
-enum class NativeDenseAdvicePolicy {eager,deferred_funded};
+/// Optional dense advisory materialization policy. No mode changes file data encoding.
+enum class NativeDenseAdvicePolicy {
+  eager, ///< Initialize the journal during dense creation (the default).
+  deferred_funded, ///< Require fresh committed foreground input before materializing.
+  deferred_input_or_scrub ///< Also allow fresh verified work to seed the first useful scrub cursor.
+};
 enum class NativeOptimizationPhase {unbound,ready,unavailable,terminal};
 struct NativeOptimizationInfo {
   NativeOptimizationPhase phase=NativeOptimizationPhase::unbound;
@@ -125,6 +129,7 @@ struct NativeOptimizationInfo {
   unsigned binding_attempts=0;
   // Cached budget diagnostics, never current-input or publication authority.
   bool budgeted=false,repair_pending=false,deferred_materialization=false;
+  bool deferred_scrub_funding=false; ///< Reserved unmapped area also accepts fresh scrub work.
   std::optional<std::uint64_t> settled_input_bytes,loss_input_baseline;
 };
 enum class NativeOptimizationBudgetProgress { unchanged,published,deferred };
@@ -614,6 +619,7 @@ class NativeFileSession final {
   /// @return Scan progress, verified bytes and an optional resumable position.
   PagedPayloadScrubResult scrub_indexed_payload(std::uint64_t utc=0,const PagedPayloadScrubBudget& budget={});
   /// Publish a staged scrub position after an admitted scan while foreground work is idle.
+  /// An explicit deferred-input-or-scrub reservation can seed its first useful pair here.
   /// @return Whether the advisory checkpoint was durably published.
   bool checkpoint_indexed_payload_scrub();
   /// Observe persistent work on the serialized session owner.
@@ -677,7 +683,7 @@ class NativeFileSession final {
   // Separately controlled input-funded advisory protocol. No normal-I/O caller.
   NativeOptimizationInfo create_budgeted_optimization_area(std::shared_ptr<StoreByteIo>,
       unsigned publication_limit=1);
-  /// @return Whether checked foreground input could fund an unmapped dense advisory area on an idle turn.
+  /// @return Whether fresh foreground input could fund an unmapped dense advisory area on an idle turn.
   /// This cached query issues no provider I/O and does not grant publication authority.
   bool deferred_advice_pending() const noexcept;
   /// Materialize the deferred dense advisory area on the serialized, already admitted idle owner.
@@ -978,7 +984,7 @@ class NativeFileSession final {
       NativeVolumePlacement=NativeVolumePlacement::external,NativeIndexedDataLayout=NativeIndexedDataLayout::extents,
       NativeVolumeHeadLayout=NativeVolumeHeadLayout::legacy,PagedStoreBankLayout=PagedStoreBankLayout::shared);
   friend class NativeVolumeFile;
-  void defer_dense_advice(std::shared_ptr<StoreByteIo>,std::uint64_t input_baseline);
+  void defer_dense_advice(std::shared_ptr<StoreByteIo>,std::uint64_t input_baseline,NativeDenseAdvicePolicy);
   friend class WinFspNativeWritable;
   // Cached identity and generation for work captured under the Windows owner.
   std::pair<StoreIdentity,std::uint64_t> read_ahead_checkpoint() const noexcept;
@@ -1004,9 +1010,11 @@ class NativeFileSession final {
   bool idle_seal_funded(std::uint64_t bytes) const noexcept;
   bool reserve_idle_seal(std::uint64_t bytes);
   enum class OptimizationBinding {legacy_create,legacy_resume,legacy_rebuild,
-      funded_create,funded_resume,funded_rebuild,dense_materialize};
+      funded_create,funded_resume,funded_rebuild,dense_materialize,dense_scrub_materialize};
+  bool deferred_advice_context_ready() const noexcept;
+  NativeOptimizationInfo materialize_deferred_advice(OptimizationBinding,std::optional<OptimizationPayloadScrub> = {});
   NativeOptimizationInfo bind_optimization_area(std::shared_ptr<StoreByteIo>,
-      std::uint64_t,unsigned,OptimizationBinding);
+      std::uint64_t,unsigned,OptimizationBinding,std::optional<OptimizationPayloadScrub> = {});
   static void admit_replacement(const Impl&,const std::shared_ptr<StoreByteIo>&,StoreIdentity,bool owned_file_target=false);
   static bool handoff_contexts_resolved(const Impl&) noexcept;
   static void admit_handoff_contexts(const Impl&);

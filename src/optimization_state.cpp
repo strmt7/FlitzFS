@@ -435,8 +435,12 @@ OptimizationStateWriter OptimizationStateWriter::create(std::shared_ptr<StoreByt
   return create_state(std::move(io),volume,{},limit);
 }
 OptimizationStateWriter OptimizationStateWriter::create_budgeted(std::shared_ptr<StoreByteIo> io,
-    StoreIdentity volume,std::uint64_t settled,unsigned limit,InitialSlots slots) {
+    StoreIdentity volume,std::uint64_t settled,unsigned limit,InitialSlots slots,
+    std::optional<OptimizationPayloadScrub> scrub,std::optional<OptimizationColdCoverage> cold) {
+  require((!scrub || slots==InitialSlots::direct_fresh_dense) && (!cold || scrub),
+      "initial scrub advice requires a fresh verified dense pair");
   OptimizationState state;state.settled_input_bytes=settled;
+  state.payload_scrub=std::move(scrub);state.cold_coverage=std::move(cold);
   return create_state(std::move(io),volume,std::move(state),limit,slots);
 }
 OptimizationStateWriter OptimizationStateWriter::create_state(std::shared_ptr<StoreByteIo> io,

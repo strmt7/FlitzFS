@@ -114,7 +114,8 @@ class OptimizationStateWriter final {
   static OptimizationStateWriter create_state(std::shared_ptr<StoreByteIo>,StoreIdentity,
       OptimizationState,unsigned limit,InitialSlots=InitialSlots::zero_prepared);
   static OptimizationStateWriter create_budgeted(std::shared_ptr<StoreByteIo>,StoreIdentity,
-      std::uint64_t settled_input,unsigned limit,InitialSlots=InitialSlots::zero_prepared);
+      std::uint64_t settled_input,unsigned limit,InitialSlots=InitialSlots::zero_prepared,
+      std::optional<OptimizationPayloadScrub> initial_scrub={},std::optional<OptimizationColdCoverage> initial_cold={});
   static OptimizationStateWriter resume_budgeted(std::shared_ptr<StoreByteIo>,StoreIdentity,
       std::uint64_t sequence,std::uint64_t current_input,unsigned limit);
   BudgetResult publish_budgeted(OptimizationState,std::uint64_t current_input,

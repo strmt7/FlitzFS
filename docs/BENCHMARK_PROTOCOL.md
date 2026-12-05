@@ -1185,6 +1185,43 @@ never the stale physical history. This provider model does not
 qualify actual disk interruption or installed latency.
 [Direct initialization evidence](evidence/cloud-direct-deferred-advice-2026-12-05.json)
 
+### Verify purpose-funded first scrub advice
+
+The third explicit policy, `deferred_input_or_scrub`, can initialize
+an unmapped dense journal directly with the first useful verified
+scrub cursor. The existing input-only deferred mode and the eager
+default do not change. Accumulate the existing 8 MiB of actual
+verified record bytes on the same image and generation. Consume the
+current resumable cursor once on the admitted idle scrub owner.
+If fresh foreground input already pays the 262,144-byte charge, keep
+that same input settlement and seed the cursor. Otherwise, verification
+pays for the first 128 KiB complete pair; settle foreground input at
+the independently checked current position, granting no historical
+group credit. Never create an empty pair and then rewrite it merely
+to seed that cursor.
+
+Run `ctest -R '^bounded_native_volume_file_verified_scrub_advice$'`
+in raw, codec and sanitizer builds. Both geometries use a 6 MiB
+raw payload and check threshold, input-only control, stale-generation
+and full-provider refusals, same-owner input-paid seeding and fresh
+reopen without input credit. The first useful cursor is at sequence one.
+The modeled verification reaches 8,408,560 checked record bytes in
+65 objects; the resulting direct offer writes 131,360 bytes at 4 KiB
+or 132,512 at 64 KiB with three fences. All 42 provider interruption
+branches preserve independent exact bytes and a subsequent user write.
+Unmapped branches cannot replay either earlier work receipt.
+
+On a driver-free native Windows build, run
+`bounded_winfsp_verified_scrub_advice`. Its real SDK callback owner
+retires after six 1 MiB file writes and must pay from verified work
+under the ordinary foreground/CPU admission. A fresh owner resumes
+the persisted cursor; independently read all six files. Actual
+installed-client timing and physical interruption remain separate gates.
+Next replay the fixed high-credit three-cadence matrix with this
+third policy, keeping the two original arms matched and measuring
+first ready window, retained scrub work, group credit, EOF and I/O.
+[Verified scrub evidence](evidence/cloud-verified-scrub-advice-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

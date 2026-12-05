@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Explicit CPU dense advice materialization paid by checked foreground input or fresh verified scrub work. Existing eager and input-only policies unchanged; no encoding change, installed service time or real media durability claim.",
+  "source_parent": "7f0f35da12c3618144d5038c86ba1c0e525462a3",
+  "source_tree": "05e73d91a12df9a3a2ba2540f3b73b354e7f0fa4",
+  "changed_source_blobs": {
+    "CMakeLists.txt": "394c6314bd92a7f287d9fd60d25a397e163d7485",
+    "include/flitzfs/native_session.hpp": "5b754900e079f2d4701cffd5313df2ffbc8fc3f1",
+    "include/flitzfs/native_volume_file.hpp": "f015151e614ef080f9af0978a3a6c43bdc6dcc3c",
+    "include/flitzfs/optimization_state.hpp": "d957e45ae8d73b9379cdf64def435144176df074",
+    "src/native_session.cpp": "2791df634ec72fe7f6718e40796ab36860909500",
+    "src/native_volume_file.cpp": "28be33e3cbc8bfa1ef467e7680683c8a118eccbb",
+    "src/optimization_state.cpp": "9abd77d183abb1c6118080ee4dee44f5b54b14ed",
+    "src/windows/winfsp_native.cpp": "c9d40bf200a8a276aa91d97ac4861e5c8bac68a0",
+    "tests/test_native_volume_file.cpp": "9889424ee2e8ff26d4b34f6bf9fa1b8c3b89b63d",
+    "tests/test_winfsp_controller.cpp": "81f80c40b632213650482ccfd7049b74d73e9388"
+  },
+  "prior_direct_initialization": "docs/evidence/cloud-direct-deferred-advice-2026-12-05.json",
+  "prior_high_credit_study": "docs/evidence/cloud-deferred-advice-high-credit-2026-12-05.json",
+  "policy": {
+    "default": "eager, unchanged",
+    "input_only": "deferred_funded, unchanged",
+    "new_explicit": "deferred_input_or_scrub",
+    "verification_threshold_bytes": 8388608,
+    "fresh_input_charge_bytes": 262144,
+    "reserved_logical_area_bytes": 131072,
+    "receipt": "Only independently verified resumable objects; accumulate for an unmapped initial pair on the same image and writer generation. Take and consume the current cursor once; no grant from stale generation, selected image change or unresolved maintenance.",
+    "funded_input_and_verified_cursor": "If current fresh input can already pay creation, retain normal input settlement and seed the verified cursor directly.",
+    "verified_only": "Settle the independently checked current committed input in the first pair, not the historical baseline; do not grant past input credit to group scans.",
+    "publication": "Create a complete initial pair with the verified cursor at sequence one using the restricted direct dense allocation path, not an empty pair followed by a second publication.",
+    "full_provider": "Retain admitted failed owner, no writes at exact refusal and no immediate repeat.",
+    "restart": "Mapped pairs use existing checked recovery; unmapped reserve starts at current committed input and must re-earn verified work on fresh owner."
+  },
+  "fixture": {
+    "logical_payload_bytes": 6291456,
+    "physical_limit": 100663296,
+    "image_limit": 33554432,
+    "failure_units": [
+      4096,
+      65536
+    ],
+    "same_owner_settled_input_bytes": 262144,
+    "reopened_settled_input_bytes": 6291456
+  },
+  "measurements": [
+    {
+      "unit": 4096,
+      "verified_bytes": 8408560,
+      "objects": 65,
+      "input": 6291456,
+      "written_bytes": 131360,
+      "fences": 3,
+      "cut_boundaries": 7,
+      "absent_cuts": 13,
+      "ready_cuts": 8,
+      "exact_initial_cursor": 1,
+      "fresh_restore": 1,
+      "stale_refusal": 1
+    },
+    {
+      "unit": 65536,
+      "verified_bytes": 8408560,
+      "objects": 65,
+      "input": 6291456,
+      "written_bytes": 132512,
+      "fences": 3,
+      "cut_boundaries": 7,
+      "absent_cuts": 13,
+      "ready_cuts": 8,
+      "exact_initial_cursor": 1,
+      "fresh_restore": 1,
+      "stale_refusal": 1
+    }
+  ],
+  "modeled_creation_cuts": 42,
+  "controls": [
+    "Under-threshold checkpoint offers perform no provider I/O, exact verified threshold reached on checked current object.",
+    "Existing input-only mode performs the same verification without creating an unmapped journal.",
+    "Fresh input can pay the first pair and retain the earned cursor; restarted verified-only owner forfeits all historical input.",
+    "A foreground generation change consumes the stale proof without I/O or binding; the next checked object cannot reuse accumulated work.",
+    "Full backing refuses optional writes and retains one attempted owner.",
+    "Every actual creation cut preserves exact independent readback and a fresh acknowledged user write; unmapped branches cannot reuse old verification or input, and mapped branches retain the exact cursor.",
+    "Fresh ready owner resumes after saved object; no second initial publication or repeated offer."
+  ],
+  "local_validation": {
+    "raw_focused_assertions": 7184,
+    "raw": {
+      "selected_tests_passed": 12,
+      "focused_assertions": 7184,
+      "binary_sha256": "2642325b4a616a14931f75f839da5cdcae69f7dcb10e7f71f897ff5cacf09041",
+      "ctest_log_sha256": "b515fe460116ccfab946e9f85d3870cada4eb63d40cab244c76433ea7752d36e",
+      "last_test_log_sha256": "bb1f38e7d2c1e06e920151b41b1fa6f71b2af068d21b64c9b0fe0337f9333606"
+    },
+    "codecs": {
+      "selected_tests_passed": 12,
+      "focused_assertions": 7184,
+      "binary_sha256": "d2a1e25fd025d7e34711041f235256a2fe37967b4d26d1e0271158f33e3edc94",
+      "ctest_log_sha256": "2992ae12e344a8436372b6a385152aaa216a93e5d5d98b336b56a5e46135ed1e",
+      "last_test_log_sha256": "d0c66090e5546658bbfeaa08d819f6b4524cd2ed83dd08970c1dce2c9463b394"
+    },
+    "sanitizers": {
+      "selected_tests_passed": 12,
+      "focused_assertions": 7184,
+      "binary_sha256": "fa379365f88864d0cb58a4cd70cff0136acf183b72f7d85534154c8789a75cb5",
+      "ctest_log_sha256": "19dbd05d7ac1aec0d3b7b4ccfa2f505be39a4cb258d273da93c63dafea0998cd",
+      "last_test_log_sha256": "2554f1d896f41034e8496a34b30829e8cad2eeef64c907ee98a243c45c914997"
+    },
+    "matched_focused_rows": true,
+    "source_review_inventory": {
+      "files": 515,
+      "lines": 173644,
+      "missing": 0,
+      "markdown_files": 184,
+      "local_references": 5064,
+      "unmatched": 0
+    }
+  },
+  "native_hosted_status": "pending exact published source",
+  "limits": [
+    "No change to production default selection.",
+    "Provider model verified bytes and writes are not measured installed wall time.",
+    "Repeat the high-credit matched owner histories with all three policies to price scrub persistence independently of group input before broader adoption."
+  ],
+  "source_routing": {
+    "commit": "7f0f35da12c3618144d5038c86ba1c0e525462a3",
+    "run": 47509611679,
+    "artifact": 15928545754,
+    "archive_sha256": "44a4ea3d1d5b5602e1a68e1632817fdf7b35bd5fedb254b9e1d308be26b99749",
+    "source_inventory_sha256": "a7437c498364a0091cd89a55e650ee94bb9df2ec30493da39697307e7eac2556",
+    "matched_parent_files": 31,
+    "unchanged_live_files": 25,
+    "scoped_modified_inventory_files": 6,
+    "queries": {
+      "1": {
+        "receipt_sha256": "1d129fccf37c28919c4c7579373f840710fe39d9c99a38709327fb9c9d40a0ab",
+        "native_response_sha256": "8bd9f532b61b6a2853f663fea9f3558390ce97a983726ccf0bb20b26281e3913"
+      },
+      "3": {
+        "receipt_sha256": "40f85806ff37866382ebb816d0b0e5ddb9a1b7d2a742fcec3f738265f9803903",
+        "native_response_sha256": "16f1c20c63e5d9a84060abc70c83f6da2fa31c77cac1fb9969dc86000268c5d8"
+      },
+      "4": {
+        "receipt_sha256": "bd9ca357a04d034ee7fd1b5f86752f1790cc0de26e953a413e7eb75629034dd2",
+        "native_response_sha256": "e779f31b6942b9b3f3c41ffee90d8033ac70d4205ee3484026cf6770b57da6b8"
+      },
+      "5": {
+        "receipt_sha256": "9a1e4159c13131e64fb9a90370baaa1b45d8ca1620b89e8eb1c04709145033df",
+        "native_response_sha256": "e9f88b33219e28d5eb2629eb43769eae07a4a329e7414d66e79cd4b54a08225a"
+      }
+    }
+  },
+  "research_context": {
+    "observed": "2026-12-05",
+    "primary_sources": [
+      {
+        "url": "https://openzfs.github.io/openzfs-docs/man/v2.4/8/zpool-scrub.8.html",
+        "fact": "Paused scrub progress is periodically persisted and can resume after restart/export-import."
+      },
+      {
+        "url": "https://btrfs.readthedocs.io/en/latest/btrfs-scrub.html",
+        "fact": "Cancelled or interrupted scrub resumes from a saved status position."
+      },
+      {
+        "url": "https://btrfs.readthedocs.io/en/latest/Kernel-by-version.html",
+        "section": "6.19 (Feb 2026)",
+        "fact": "Scrub interruption behavior and last progress tracking after errors were improved."
+      }
+    ],
+    "inference": "Persisting useful verified work matters independently of input-funded group learning; these are design precedents, not comparative FlitzFS performance evidence."
+  },
+  "windows_frontend": {
+    "compiler": "LLVM-MinGW 2026-12-02 x86_64 UCRT, documentation warnings as errors",
+    "passed_translation_units": [
+      "src/native_session.cpp",
+      "src/native_volume_file.cpp",
+      "src/optimization_state.cpp",
+      "src/windows/winfsp_native.cpp",
+      "tests/test_native_volume_file.cpp",
+      "tests/test_winfsp_controller.cpp"
+    ],
+    "scratch_sdk_compatibility_header_only": true,
+    "syntax_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

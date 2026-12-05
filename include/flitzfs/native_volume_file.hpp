@@ -114,7 +114,7 @@ class NativeVolumeFile final {
   /// @param[in] foreground CPU codec policy for ordinary writes.
   /// @param[in] disposition Policy for delete requests on live handles.
   /// @param[in] root Optional initial root metadata.
-  /// @param[in] advice Explicit materialization policy for optional advisory metadata; eager remains the default.
+  /// @param[in] advice Explicit advisory policy; eager remains default, and the opt-in scrub mode can seed a verified cursor.
   /// @return Owning writable session bound to the packed allocation map.
   static NativeFileSession create_dense(std::shared_ptr<StoreByteIo> empty,
       std::uint64_t physical_limit,StoreIdentity volume,StoreIdentity image,PagedStoreLimits limits,
@@ -126,7 +126,7 @@ class NativeVolumeFile final {
   /// @param[in] foreground CPU codec policy for ordinary writes.
   /// @param[in] disposition Policy for delete requests on live handles.
   /// @param[in] startup_repair_identity Optional source of a fresh image identity for paired rebuild repair.
-  /// @param[in] advice With deferred funding, an unmapped dense area starts from current committed input on reopen.
+  /// @param[in] advice Either deferred mode starts an unmapped dense area from current committed input on reopen.
   /// @return Owning writable session after any required startup recovery and verification.
   static NativeFileSession resume(std::shared_ptr<StoreByteIo> existing,
       std::optional<StoreIdentity> expected_volume=std::nullopt,StoreCompressionOptions foreground={},

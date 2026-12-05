@@ -462,12 +462,32 @@ independent split-directory visibility controls retain validated
 degraded or complete new records, including reused physical slots
 with valid stale history. The current input charge is unchanged.
 
-With that restricted initialization primitive, evaluate an initial
-verified scrub cursor rather than an empty journal. Credit only fresh
-verified bytes, check the current image and cursor, and settle historical
-foreground input at the checked current floor rather than granting it
-to group learning. Retain two distinct funding accounts and measure
-actual recovery and provider costs before selecting a policy.
+With that restricted initialization primitive, the third explicit
+policy seeds an initial verified scrub cursor rather than an empty
+journal. It uses fresh work on the same image and writer generation;
+the verified-only route settles current input and grants no old group
+credit. If fresh input can already pay creation, the same receipt
+seeds the cursor without forfeiting remaining input. The matched
+portable fault matrix confirms both routes, one complete sequence-one
+pair, conservative interrupted reopen, exact user bytes and resumed
+scrub work. Retain these separate funding accounts; compare all
+three policies on the high-credit owner matrix before selecting a
+product policy.
+[Purpose-funded policy proof](../evidence/cloud-verified-scrub-advice-2026-12-05.json)
+
+Resumable scrub itself is an established design requirement. OpenZFS
+2.4 periodically persists a paused scrub's progress and resumes after
+restart or export/import. Btrfs saves its starting position in a status
+file; the Linux 6.19 notes (February 2026) explicitly address preserving
+scrub progress across interruption and errors. These precedents support
+measuring **repeated verified work**, not merely an apparent cursor
+or cached percentage. FlitzFS's proposed distinction is its bounded
+first useful in-volume advisory allocation, separately paid by verified
+work or foreground credit; the sources do not establish comparative
+speed, footprint or a unique industry first.
+[OpenZFS 2.4 manual](https://openzfs.github.io/openzfs-docs/man/v2.4/8/zpool-scrub.8.html)
+· [Btrfs scrub manual](https://btrfs.readthedocs.io/en/latest/btrfs-scrub.html)
+· [Btrfs Linux 6.19 notes](https://btrfs.readthedocs.io/en/latest/Kernel-by-version.html)
 [Direct initialization proof](../evidence/cloud-direct-deferred-advice-2026-12-05.json)
 [Owner cadence proof](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
 · [High-credit proof](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)

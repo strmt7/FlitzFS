@@ -1700,5 +1700,11 @@
     "Retire after busy import and every quiet window: deferred stays unmapped; all four final EOFs are smaller, but it loses 12 group restores and 12 witnessed cursor restores. Scrub reads increase by 61168760 bytes; total owner reads increase 33114281 bytes while writes fall 4553024 and fences fall 91.",
     "Retire after bulk then every two windows: freshly funded deferred materializes on the second quiet window and retains four reopened scrub-cursor witnesses and eight scrub checkpoints, matching eager. It does not reuse bulk input for group checkpoints: no deferred group restores versus four eager. Three of four final EOFs shrink and one ties; aggregate reads, writes and fences decline.",
     "Persisted scrub and input-funded group catalog have different value and funding. Test a smaller direct empty-area initialization and a purpose-funded initial scrub checkpoint without granting historical input credit. No eager-default promotion supported."
-  ]
+  ],
+  "hosted_source_validation": {
+    "commit": "79ff011ffaa0371db7c010a5cc6f21919e07a19e",
+    "run": 47508092077,
+    "full_core_jobs_passed": 13,
+    "scope": "Exact published source CPU/native workflows; opt-in profile arms separately measured locally."
+  }
 }

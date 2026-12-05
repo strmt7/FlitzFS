@@ -1809,6 +1809,17 @@ for the full product criteria.
 | [Initial paired publication timing](../../src/optimization_state.cpp) | `de44248bfcceca805054ef6cfe6cce36b9c0c38b` | 1–631 | Pre-encode both peer digests and admit full empty area before writes; only the new dense pair batches its initial fence, with exact complete readback and unchanged separate fences for updates. |
 | [Direct initialization and stale reused slots](../../tests/test_native_volume_file.cpp) | `97d66b4291f49a4fe6905619ed528e1ba952814e` | 1–7,716 | Measure matched offer provider bytes/fences and recovered settlement; split physical directory groups, retain stale valid bytes, check every cut and both valid one-directory visibility controls, and prove fresh user writes. |
 
+| [Verified scrub policy test registration](../../CMakeLists.txt) | `394c6314bd92a7f287d9fd60d25a397e163d7485` | 1–1,563 | Register the bounded portable and driver-free native callback cases separately. |
+| [Purpose-funded advisory contract](../../include/flitzfs/native_session.hpp) | `5b754900e079f2d4701cffd5313df2ffbc8fc3f1` | 1–1,042 | Document three explicit modes, reserved scrub diagnostic, and private receipt/materialization ownership. |
+| [Dense policy API documentation](../../include/flitzfs/native_volume_file.hpp) | `f015151e614ef080f9af0978a3a6c43bdc6dcc3c` | 1–257 | Describe default and optional verified cursor founding and conservative unmapped reopen. |
+| [Initial scrub state construction](../../include/flitzfs/optimization_state.hpp) | `d957e45ae8d73b9379cdf64def435144176df074` | 1–141 | Allow a private initial scrub/cold state only at the fresh dense pair constructor. |
+| [Verified initial advisory funding](../../src/native_session.cpp) | `2791df634ec72fe7f6718e40796ab36860909500` | 1–2,559 | Keep unmapped proof on exact image/generation, consume it once, choose existing checked input funding when available or settle all current input when paid by verification; retain attempted owner on failure. |
+| [Purpose-funded dense factory and reopen](../../src/native_volume_file.cpp) | `28be33e3cbc8bfa1ef467e7680683c8a118eccbb` | 1–1,306 | Pass the explicit mode only for true dense unmapped reservation; preserve mapped recovery and eager creation. |
+| [Initial useful verified cursor](../../src/optimization_state.cpp) | `9abd77d183abb1c6118080ee4dee44f5b54b14ed` | 1–635 | Encode the actual scrub and current cold coverage only in the direct fresh dense pair, with the existing readback and validation. |
+| [Admitted scrub owner receipt](../../src/windows/winfsp_native.cpp) | `c9d40bf200a8a276aa91d97ac4861e5c8bac68a0` | 1–2,329 | Report initial materialization only from the existing CPU scrub checkpoint after foreground recheck; leave ordinary callback flow unchanged. |
+| [Verified scrub fault matrix](../../tests/test_native_volume_file.cpp) | `9889424ee2e8ff26d4b34f6bf9fa1b8c3b89b63d` | 1–7,880 | Test both funding routes, same-generation threshold and stale refusal, existing input-only control, full provider and exact independent recovery across all cuts and both geometries. |
+| [Driver-free verified scrub owner](../../tests/test_winfsp_controller.cpp) | `81f80c40b632213650482ccfd7049b74d73e9388` | 1–6,596 | Exercise actual indexed callback producer, retirement, resource refusal, initial cursor and fresh resume through the existing maintenance owner, and independent exact reads. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

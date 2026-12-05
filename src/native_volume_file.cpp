@@ -1103,11 +1103,11 @@ NativeFileSession NativeVolumeFile::create_dense(std::shared_ptr<StoreByteIo> em
 NativeFileSession NativeVolumeFile::create_regions(Regions region,StoreIdentity volume,StoreIdentity image,
     PagedStoreLimits limits,StoreCompressionOptions foreground,NativeDispositionPolicy disposition,
     std::optional<NativeVolumeRootMetadata> root,NativeDenseAdvicePolicy advice) {
-  const bool defer=advice==NativeDenseAdvicePolicy::deferred_funded && static_cast<const Region&>(*region.advice).owner->dense_file;
+  const bool defer=advice!=NativeDenseAdvicePolicy::eager && static_cast<const Region&>(*region.advice).owner->dense_file;
   auto session=NativeFileSession::create_indexed_volume(std::move(region.head),volume,std::move(region.image),
       image,limits,foreground,disposition,std::move(root),region.selection.placement,
       NativeIndexedDataLayout::inline_small_files);
-  if(defer)session.defer_dense_advice(std::move(region.advice),0);
+  if(defer)session.defer_dense_advice(std::move(region.advice),0,advice);
   else session.create_budgeted_optimization_area(std::move(region.advice));
   region.configure_catalog(session);
   session.bind_persistent_reclamation(std::move(region.reclaimer));
@@ -1131,11 +1131,11 @@ NativeFileSession NativeVolumeFile::resume_regions(Regions region,StoreCompressi
       selected.epoch,region.resolver(),foreground,disposition,true,target,admission,retain_verified);
   if(region.reclaimer)region.reclaimer->adopt_startup_repair(selected,session.volume_info().selection);
   auto& area=static_cast<Region&>(*region.advice);
-  if(dense && advice==NativeDenseAdvicePolicy::deferred_funded && !area.allocation_extent()) {
+  if(dense && advice!=NativeDenseAdvicePolicy::eager && !area.allocation_extent()) {
     // Unmapped does not distinguish intentional absence from lost optional
     // history across owners. Reestablish a conservative current-input floor.
     area.fixed_extent.store(0,std::memory_order_release);
-    session.defer_dense_advice(std::move(region.advice),session.workload_info().committed_input_bytes);
+    session.defer_dense_advice(std::move(region.advice),session.workload_info().committed_input_bytes,advice);
   }else if(const auto sequence=region.advice_sequence())
     session.resume_budgeted_optimization_area(std::move(region.advice),sequence);
   if(dense)dense->finish_reopen();

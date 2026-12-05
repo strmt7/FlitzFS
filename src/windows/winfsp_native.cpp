@@ -653,8 +653,10 @@ struct WinFspNativeWritable::Impl {
       result.progress.deferral=Deferral::memory;
       return result;
     }
-    if(!foreground.load(std::memory_order_acquire))session.checkpoint_indexed_payload_scrub();
-    else if(result.payload_scrub.state==S::idle) {
+    if(!foreground.load(std::memory_order_acquire)) {
+      const bool reserved=session.optimization_info().deferred_materialization;
+      if(session.checkpoint_indexed_payload_scrub() && reserved)result.deferred_advice=session.optimization_info();
+    }else if(result.payload_scrub.state==S::idle) {
       result.progress.phase=Phase::deferred;
       result.progress.deferral=Deferral::foreground;
       return result;
