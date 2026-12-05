@@ -541,11 +541,14 @@ execution and mounted client behavior in the Windows hardware run.
    than full verification. Before changing admission, measure the cost of
    a deferred comparison under a prospective full-audit budget. The
    training replay of 256 bounded arms selects three quarters of the
-   earlier full-audit bytes as both read and changed-record caps. Freeze
-   that exact rule before the 128-file interior-overwrite holdout and
-   retain the full-only and unrestricted comparators. Qualify provider
-   continuity across the required fences and extend the retained source
-   binding to a real installed-client trace. Unknown continuity or
+   earlier full-audit bytes as both read and changed-record caps. That
+   exact rule was frozen before the 128-file interior-overwrite holdout,
+   where it reduces total modeled read cost including fallback by 27.9%
+   versus full-only and beats unrestricted shadow by 164,840 bytes.
+   Preserve both baselines, the prior-audit cost and same selected owner.
+   Measure actual fallback service time and the history lifetime on the
+   qualified provider. Qualify continuity across the required fences and
+   extend the retained source binding to a real installed-client trace. Unknown continuity or
    rotation keeps full verification. No startup decision uses the shadow.
    [Selected ownership evidence](../evidence/cloud-dense-selected-ownership-shadow-2026-12-05.json) ·
    [Prospective budget training](../evidence/cloud-ownership-budget-admission-2026-12-05.json) ·

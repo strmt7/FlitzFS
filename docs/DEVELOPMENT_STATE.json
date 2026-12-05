@@ -158,11 +158,12 @@
   "cloud_paired_seal_locality": "docs/evidence/cloud-paired-seal-locality-2026-12-05.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "2900c78c7707937c536def8f78fb71d80ea4208c",
-    "published_tree": "473616d1c2fe4e700c47e4f039430f73b457c894",
+    "published_through": "ec985db6d1053769a9e8fb8f1a11d967db56df7d",
+    "published_tree": "9b3be61d4b0e2f974fc3d1b3268253de8610dbe4",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
+      "ec985db6d1053769a9e8fb8f1a11d967db56df7d": "docs/evidence/cloud-ownership-budget-admission-2026-12-05.json",
       "2900c78c7707937c536def8f78fb71d80ea4208c": "docs/evidence/cloud-dense-selected-ownership-shadow-2026-12-05.json",
       "9c9ebee7d7da7664449ea5a8f208caa0b6a4095d": "docs/evidence/cloud-mounted-application-retirement-2026-12-05.json",
       "5a154e3f961e3c52dabef30e467372e1e287a3df": "docs/evidence/cloud-mounted-application-retirement-2026-12-05.json",

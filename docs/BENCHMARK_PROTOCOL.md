@@ -683,10 +683,16 @@ both read and changed-record budgets. It admits 24 cases, with 270,080
 wasted read bytes in refused cases, and reduces modeled total reads from
 14,770,864 (full-only) to 10,146,684. The unrestricted shadow would use
 10,351,904 bytes but has no prospective read bound derived from the earlier
-audit. The independent 128-file interior-overwrite geometry remains held
-out until the training freeze is committed. Do not change the startup
-policy; compare the held-out result before extending the experiment.
-[Ownership budget training and freeze](evidence/cloud-ownership-budget-admission-2026-12-05.json)
+audit. The rule was committed before executing the independent 128-file
+interior-overwrite cases. Their 128 arms pass all exact checks, and the
+frozen cap uses 4,941,416 bytes including fallback, versus 6,856,208 for
+full-only and 5,106,256 for unrestricted shadow. It admits 12 of 16 cases
+with 135,040 wasted bytes; the larger dual cap ties it. Across the training
+and held-out matrix, no rule changes startup admission. This is a candidate
+read-cost bound for a future qualified provider-continuity proof; measure
+actual fallback service time and audit-history validity on the installed
+client before using it.
+[Ownership budget training, freeze and held-out evidence](evidence/cloud-ownership-budget-admission-2026-12-05.json)
 
 ### Share packed audit scratch between frames and object-tree pages
 
