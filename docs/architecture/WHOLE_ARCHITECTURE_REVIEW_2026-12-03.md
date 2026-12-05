@@ -629,8 +629,16 @@ positive query returns, one nomination and 122,880 bytes lower-bound
 group saving while reducing actual empty queries from 29 to 2.
 The 172 census proofs are not interchangeable with the 27 avoided
 actual empty queries because the census also replaces cache-only proofs.
-Exact hosted Windows callback qualification is pending; then
-exercise memory refusal while a storage operation takes precedence.
+The first exact hosted Windows callback fixture failed its seed
+catalog observation (run 47523416246, job 145684523956). The
+initial fixture waited for all storage maintenance, which can
+retire the catalog it intends to reopen. The correction measures
+the funded group checkpoint directly, adds one fixed funding file
+and prints the actual checkpoint and failure unit. The corrected
+portable model reproduces the exact previous query/group result;
+the hosted correction remains open. Then exercise memory refusal
+while an outer storage operation takes precedence.
+[Failed hosted and corrected model receipt](../evidence/cloud-memory-census-checkpoint-correction-2026-12-05.json)
 [Successor policy and preflight](../evidence/cloud-memory-catalog-callback-policy-2026-12-05.json)
 The separate binary/numerical experiment now exercises actual
 complete compact-layout mirrored images, not a hypothetical pair

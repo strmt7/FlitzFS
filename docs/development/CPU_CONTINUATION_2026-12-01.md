@@ -1281,6 +1281,14 @@ Before enabling automatic retirement, implement these steps.
     admission refuses memory. The earlier demand-policy source
     passed all 13 hosted jobs (run 47519736956).
     [Memory successor policy evidence](../evidence/cloud-memory-catalog-callback-policy-2026-12-05.json)
+    The first hosted callback regression failed its seed catalog
+    check. Preserve that failure: the corrected fixture stops at
+    the exact funded group checkpoint rather than all storage
+    quiescence, adds a fourth sparse funding input, and retains
+    phase/deferral/catalog/owner geometry diagnostics. Its corrected
+    portable model is exact; await the new hosted callback result
+    before claiming Windows qualification.
+    [Correction and failed hosted receipt](../evidence/cloud-memory-census-checkpoint-correction-2026-12-05.json)
     The fixed numerical cohort is complete: actual group-then-cold
     saves 5,496,832 of 7,503,872 complete protected bytes at 4 KiB
     and 5,505,024 of 9,437,184 at 64 KiB relative to the best

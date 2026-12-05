@@ -4821,10 +4821,23 @@ void memory_catalog_census_callbacks() {
       require(result.progress.phase!=NativeMaintenancePhase::failed,"owned memory census callback maintenance failed");
       return result;
     };
-    const auto settle=[&](WinFspNativeSession& session) {
+    // Stop at the exact completed group checkpoint. Letting unrelated
+    // storage compaction run to global quiescence may select a new image and
+    // intentionally retire the catalog this fixture is about to reopen.
+    const auto settle_group=[&](WinFspNativeSession& session,bool seed) {
       NativeMaintenanceProgress progress;
-      for(unsigned i=0;session.background_maintenance_pending() && i<2000;++i)progress=next(session).progress;
-      require(!session.background_maintenance_pending(),"owned memory census callback maintenance did not settle");
+      for(unsigned i=0;session.background_maintenance_pending() && i<2000;++i) {
+        const auto result=next(session);
+        progress=result.progress;
+        if(seed?progress.checkpoints_published && progress.coherence_catalog_bytes:
+            result.continuation==WinFspMaintenanceContinuation::group && progress.phase==NativeMaintenancePhase::idle &&
+            progress.published_groups)break;
+      }
+      std::cout<<"memory_census_checkpoint seed="<<seed<<" phase="<<static_cast<unsigned>(progress.phase)
+          <<" deferral="<<static_cast<unsigned>(progress.deferral)<<" checkpoints="<<progress.checkpoints_published
+          <<" catalog="<<progress.coherence_catalog_bytes<<" groups="<<progress.published_groups
+          <<" sampled="<<progress.sampled_extents<<" stores="<<backing.domain->usage().stores
+          <<" unit="<<backing.image->contract().write_failure_unit_bytes<<'\n';
       return progress;
     };
     {
@@ -4833,8 +4846,9 @@ void memory_catalog_census_callbacks() {
       require(session.start(plan())==STATUS_SUCCESS,"could not start census seed callback owner");
       callback_file(initial,0,original);callback_file(initial,1,other);
       callback_file(initial,2,funding);callback_file(initial,3,funding);callback_file(initial,4,funding);
+      callback_file(initial,30,funding);
       for(unsigned i=0;i<8;++i)callback_file(initial,20+i,data(kNativeExtentBytes,7701+i));
-      const auto seeded=settle(session);
+      const auto seeded=settle_group(session,true);
       require(seeded.checkpoints_published==1 && seeded.coherence_catalog_bytes && !seeded.published_groups,
           "callback seed did not publish the funded independent catalog");
       for(unsigned i=0;i<8;++i)callback_file(initial,5+i,data(kNativeExtentBytes,4201+i));
@@ -4866,7 +4880,7 @@ void memory_catalog_census_callbacks() {
       require(session.start(plan())==STATUS_SUCCESS,"could not start census successor callback owner");
       observed.physical_available=observed.physical_total/16+64*(33ULL*kNativeExtentBytes+16384);
       observed.catalog_query_observer=&observer;
-      progress=settle(session);
+      progress=settle_group(session,false);
       require(receipts.valid && receipts.queries==progress.coherence_lookups &&
           receipts.nominations==progress.coherence_matches && receipts.positive>=receipts.nominations &&
           progress.published_groups==1 && progress.minimum_compacted_bytes_saved && !progress.coherence_failures,
@@ -4885,7 +4899,7 @@ void memory_catalog_census_callbacks() {
     require(fs.shared_base_info().members==2 && fs.read("f0",0,original.size())==original &&
         fs.read("f1",0,other.size())==other && fs.read("f13",0,related.size())==related &&
         fs.read("f2",0,funding.size())==funding && fs.read("f3",0,funding.size())==funding &&
-        fs.read("f4",0,funding.size())==funding,
+        fs.read("f4",0,funding.size())==funding && fs.read("f30",0,funding.size())==funding,
         "independent memory head changed selected callback content");
     for(unsigned i=0;i<8;++i) {
       require(fs.read("f"+std::to_string(5+i),0,kNativeExtentBytes)==data(kNativeExtentBytes,4201+i) &&

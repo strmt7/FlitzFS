@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Correct the driver-free Windows callback fixture checkpoint and funding. No product policy or format change. Exact hosted successor validation remains pending.",
+  "source_commit": "8df3b20989a421582d845fce0e397969aeb6100e",
+  "source_tree": "57282539e502a6f09c0fb0d37162a69ea57d6fd1",
+  "changed_source_blob": "9a84dcd9c1dbb2ae1252813cdf39b6ce9ee5681d",
+  "failed_hosted": {
+    "commit": "7663589c75dde12402210e01b3431f21e6030583",
+    "run": 47523416246,
+    "windows_native_job": 145684523956,
+    "log_sha256": "66e9912f65c994365a268a6d2279318b56701515077feaa474865f300075a81c",
+    "test": "bounded_winfsp_indexed_memory_census",
+    "result": "failed after 350 checks: callback seed did not publish the funded independent catalog",
+    "elapsed_test_seconds": 0.19,
+    "other_tests": "268 other native CTest entries were not reported failed; exact correction not yet executed on Windows."
+  },
+  "diagnosis": "The portable preflight passed, but the initial test waited until all memory-owner storage maintenance was quiescent. A storage handoff can intentionally retire the selected catalog, so full storage quiescence is the wrong seed boundary; the exact cause of the observed failure is not isolated by its original short message. The initial three 3 MiB funding inputs also left little catalog-write slack.",
+  "correction": "Add fourth fixed 3 MiB sparse funding file; verify it on independent reopen. Measure immediately at completed funded group checkpoint, before unrelated compaction can retire it. Successor ends at completed group result rather than full storage quiescence. Print phase, deferral, checkpoints, catalog bytes, group count, samples, owned stores and actual failure unit on each checkpoint for exact hosted diagnosis. Preserve strict query-positive, actual-empty, group-quality and complete readback checks.",
+  "corrected_portable_model": {
+    "source_sha256": "1bb8e5fa748b12cd2a54fd2b52b381fb35c5fe06b4be646e473a3817dc26f607",
+    "binary_sha256": "59c41aaeb8b119389f1f2abd9fd62c356742acca19508a1cf94727ac82747bf2",
+    "log_sha256": "009f96555cf350948feb28ef9c8e86ea8927eadc5ed3a774d9ba34df3eac9eff",
+    "scope": "Compact layout Linux RAM provider, no Windows callbacks, no memory owner storage maintenance.",
+    "seed_catalog_bytes": 163840,
+    "ordinary": {
+      "queries": 93,
+      "positive": 64,
+      "empty": 29,
+      "groups": 1,
+      "savings": 122880
+    },
+    "selected": {
+      "queries": 66,
+      "positive": 64,
+      "empty": 2,
+      "steps": 1,
+      "census_misses": 172,
+      "groups": 1,
+      "savings": 122880
+    }
+  },
+  "windows_syntax": {
+    "passed": 1,
+    "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scope": "Windows x64 MinGW SDK syntax, not MSVC execution"
+  },
+  "exact_hosted": "pending",
+  "release": false
+}

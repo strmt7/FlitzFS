@@ -1880,6 +1880,8 @@ for the full product criteria.
 | [Exact numerical receipt comparison](../../tools/dev/evaluate_numeric_collective.py) | `8313a6d1a5f9145197765f23696599992b8a34d7` | 1–111 | Require frozen complete matrix, each protected allocation/checksum report, method/object/byte reconciliation and verified grouping outcome; do not silently merge repeated rows. |
 | [Numerical receipt parser controls](../../tools/dev/test_evaluate_numeric_collective.py) | `7b5e4695fb94a4f3340600eff8d01e758433f51b` | 1–56 | Reconciled synthetic report and eight malformed/inconsistent controls, no measurement claims. |
 
+| [Corrected census ownership-checkpoint fixture](../../tests/test_winfsp_controller.cpp) | `9a84dcd9c1dbb2ae1252813cdf39b6ce9ee5681d` | 1–6,718 | Retain first hosted failure, measure actual completed group checkpoint instead of possible unrelated storage handoff, add and verify funding input and detailed checkpoint diagnostics. Strict positive/query/group/content invariants are preserved. Correction hosted execution pending. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain
