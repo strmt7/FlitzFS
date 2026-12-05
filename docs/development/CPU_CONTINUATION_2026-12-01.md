@@ -1400,8 +1400,14 @@ Before enabling automatic retirement, implement these steps.
    the junction. The production origin guard excludes such opens. The
    revised test runs separate creation-time-job clients for write and read,
    records their exact exits, and keeps the junction observer in the owner
-   process. Both frontend variants pass; native independent-client retry
-   is pending.
+   process. The native retry passed: the genuine mount-point tag was
+   observed, Windows returned access denied while the observer remained,
+   the owner stayed blocked and rejected discard/remount, and an explicit
+   path recheck completed detach only after absence. A fresh mount returned
+   the acknowledged bytes; both paths, clients and owner retired. Keep the
+   separate driver-free six attachment and 40 recovery checks. The installed
+   Windows 11 Explorer restart and exact supported provider lifecycle still
+   require the owner-device trace.
    [Hosted directory witness](../evidence/cloud-windows-mount-retirement-2026-12-01.json) ·
    [Actual junction check](../evidence/cloud-mounted-application-retirement-2026-12-05.json)
 3. Exercise attach, collisions, recovery, detach, tray shutdown, reattach

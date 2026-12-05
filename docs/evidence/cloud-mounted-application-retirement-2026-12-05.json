@@ -50,7 +50,7 @@
     "Close the junction observer, require original leaf absence before completing detach, remount at a new path and read back the acknowledged bytes.",
     "Retire the second unobserved mount, explicitly discard the volume and confirm controller and process-tree retirement."
   ],
-  "hosted_status": "first native attempt refused at same-process mounted file open; independent-client retry pending",
+  "hosted_status": "success; existing mounted profiles and actual app junction check passed",
   "first_native_attempt": {
     "commit": "2fcc1f92043e1344e0068aa56df5accd1c435450",
     "tree": "ab668c4bfa6ecb27ae5c0f02fc4873b95b3277d5",
@@ -80,5 +80,62 @@
     "file_variant_syntax_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "origin_guard_blob": "b95cf29f781341d7c4a8f061fe39f141bdfffcae",
     "client_contract": "One separate supervised client per write/read, bounded to the generated leaf, validates the host junction tag before file I/O, exits with exact Win32 error or zero; parent records both process IDs and confirmed exit."
+  },
+  "second_native_attempt": {
+    "commit": "5a154e3f961e3c52dabef30e467372e1e287a3df",
+    "tree": "7c6ce99739963c629b80f0461e4c6bee570f211a",
+    "run": 47498773806,
+    "job": 145612773076,
+    "artifact": 15924741280,
+    "archive_sha256": "093a98fcf35bcd06c8400335c30987248e641a1ca65fb7cfd92c0c01bbde20b2",
+    "output_sha256": "098f5de5cf2e5f7c7d102ee969ffad4d00f684c76a3b737711610a67fdd1c875",
+    "process_receipt_sha256": "72f3727da3e6eb0ffede30e10147198fb51acd89255fcc8036610b24d5dad619",
+    "existing_mount_profiles_passed": 3,
+    "clients": [
+      {
+        "action": "write",
+        "host_pid": 1156,
+        "client_pid": 5496,
+        "exit_code": 0,
+        "exit_confirmed": true,
+        "peak_committed_bytes": 2826240
+      },
+      {
+        "action": "read",
+        "host_pid": 1156,
+        "client_pid": 2888,
+        "exit_code": 0,
+        "exit_confirmed": true,
+        "peak_committed_bytes": 2846720
+      }
+    ],
+    "junction_tag": 2684354563,
+    "junction_attributes": 1040,
+    "held_path_error": 5,
+    "blocked_retained": true,
+    "explicit_recheck_required": true,
+    "fresh_mount_path": true,
+    "exact_acknowledged_win32_bytes": true,
+    "both_mount_paths_absent": true,
+    "controller_retired": true,
+    "owner_exit_confirmed": true,
+    "process_tree_retired": true,
+    "residual_children": 0,
+    "outer_peak_job_bytes": 7282688,
+    "fixture_peak_commit_bytes": 5980160,
+    "scope": "Disposable Windows Server guest, memory-backed selected volume, no installed client or physical power-loss qualification."
+  },
+  "driver_free_explorer_requalification": {
+    "run": 47498773502,
+    "artifact": 15923279982,
+    "archive_sha256": "c1a28e4b8b9ce46eca57fb5ee440c494c12eb1537a7dc9fcbc3cf76494fea2a6",
+    "qualification_sha256": "113c342d2f17e36c058e3efb011148cd28c5373166bee5b8b31f766aeb33cdc7",
+    "source_commit": "5a154e3f961e3c52dabef30e467372e1e287a3df",
+    "source_tree": "7c6ce99739963c629b80f0461e4c6bee570f211a",
+    "attachment_harness_sha256": "bdcab6ea88e195bad7a531481ba29476beaddb654df6a5776a6cd4d5380cd706",
+    "attachment_cases": 6,
+    "standalone_recovery_cases": 40,
+    "confirmed_retired_trees": 47,
+    "owned_residual_children_terminated": 1
   }
 }

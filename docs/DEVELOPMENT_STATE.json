@@ -156,11 +156,12 @@
   "cloud_paired_seal_locality": "docs/evidence/cloud-paired-seal-locality-2026-12-05.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "2fcc1f92043e1344e0068aa56df5accd1c435450",
-    "published_tree": "ab668c4bfa6ecb27ae5c0f02fc4873b95b3277d5",
+    "published_through": "5a154e3f961e3c52dabef30e467372e1e287a3df",
+    "published_tree": "7c6ce99739963c629b80f0461e4c6bee570f211a",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
+      "5a154e3f961e3c52dabef30e467372e1e287a3df": "docs/evidence/cloud-mounted-application-retirement-2026-12-05.json",
       "2fcc1f92043e1344e0068aa56df5accd1c435450": "docs/evidence/cloud-mounted-application-retirement-2026-12-05.json",
       "60697545bb770bb8e83c9c2cf4ef67f7e592ce2f": "docs/evidence/cloud-historical-cpu-lane-2026-12-05.json",
       "2b5666896cdb0e01537cab79eb9ed385d1a680a4": "docs/evidence/cloud-historical-cpu-lane-2026-12-05.json",

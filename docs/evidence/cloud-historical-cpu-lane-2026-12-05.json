@@ -555,5 +555,12 @@
       }
     ],
     "regressions_passed": 3
+  },
+  "full_cpu_native_validation": {
+    "run": 47495194445,
+    "source_commit": "2b5666896cdb0e01537cab79eb9ed385d1a680a4",
+    "source_tree": "74f287590a013f45f7d62784393e73084ddf412d",
+    "jobs_succeeded": 13,
+    "scope": "Existing hosted Linux and Windows CPU/native qualification; driver-backed checks only in disposable guests."
   }
 }
