@@ -1945,6 +1945,17 @@ for the full product criteria.
 | [Measured delayed-publication comparison](../../tools/dev/evaluate_ordinal_deferred.py) | `ea95e1b155046f0a7a9e69948435db2aad49d31e` | 1–86 | Preserve all initial losses, strict final nonregression, exact prior eager/fine/raw/negative controls, separate selected size and maintenance cost plus grant checks. |
 | [Delayed receipt validation controls](../../tools/dev/test_evaluate_ordinal_deferred.py) | `f5236ab41624277331a83998893c3c3cffabac76` | 1–67 | Positive/negative size deltas, exact scope/raw/fine fallback, invalid binding/grant/prior-only and unrelated drift refusals. |
 
+
+### December 5 selected-image layout attribution
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Selected-image layout fixture CTests](../../CMakeLists.txt) | `599d2b826c5a5a64c18ad71963d28d7fa1a7dee1` | 1–1,604 | Related and unrelated diagnostic cases use exact independently decoded compacted images; codec absence explicitly skips. |
+| [Read-only selected layout census](../../tests/native_scale_layout_fixture.hpp) | `eacb06009cddcb1c8f9b5b96a9be54c5e7e156e5` | 1–124 | Inventory bounds and ordering, actual stored mirrored charge, checked base identity and member digests, non-additive marginal accounting, no mutation. |
+| [Optional selected layout output](../../tests/profile_numeric_scale.cpp) | `0a9187db9d5b00dcdd7486c25fe1325383b1faeb` | 1–378 | Only compacted verified result emits diagnostics after counters; prior two-row output preserved when off and exact filtered rows when on. |
+| [Exact selected-record attribution](../../tools/dev/evaluate_scale_layout.py) | `acf38da8f61f70bccc634552d986ee8aa5516758` | 1–115 | Strict canonical scope, coordinate and object uniqueness, dependencies, digests and full allocation; signed base/member and selector differences. |
+| [Layout evaluation validation controls](../../tools/dev/test_evaluate_scale_layout.py) | `ac608795d8d00140a78607c08ad8cf70cbe53101` | 1–58 | Same-base method delta, signed loss and digest difference, invalid inventory, charge and scope rejection. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

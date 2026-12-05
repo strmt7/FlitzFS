@@ -1400,17 +1400,24 @@ Before enabling automatic retirement, implement these steps.
     fields exactly preserve eager, and seven coarse related
     wins save 10,092,544 bytes, 189,723,527 provider read
     bytes and 543 attempts, with 151 additional members and
-    3,424,256 additional write bytes. Next attribute the
-    rejected fine-geometry losses to actual selected base/member
-    frame/placement economics, then test pair-seeded full-cohort
-    alternatives without intermediate publication. Installed
-    lifetime costs remain owner work.
+    3,424,256 additional write bytes. The actual selected
+    record attribution replays all 24 original crossed_var receipts;
+    both fine losses preserve base digests and member counts.
+    The 143,680 and 108,924 mirrored member payload increases,
+    plus measured metadata and allocation overhead, explain the
+    entire 262,144-byte regression. Next implement a bounded
+    same-base compatible per-member portfolio using actual outer
+    encoded costs, with exact method telemetry and complete
+    protected-size admission. Do not enable delayed fine
+    publication or add a format. Installed lifetime costs remain
+    owner work.
     Keep the mounted ordinal default off and owner gates open.
     [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
     · [Exact batch reuse evidence](../evidence/cloud-batch-base-reuse-2026-12-05.json)
     · [Scale study](../evidence/cloud-numeric-scale-2026-12-05.json)
     · [Representative controller](../evidence/cloud-ordinal-history-2026-12-05.json)
     · [Delayed publication](../evidence/cloud-ordinal-deferred-2026-12-05.json)
+    · [Selected record attribution](../evidence/cloud-scale-layout-attribution-2026-12-05.json)
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

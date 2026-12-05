@@ -879,11 +879,36 @@ remain eager; settle any prior-only candidate through the checked
 preparation before eviction or scan completion. No fixed unseen
 cohort-size assumption or additional scratch grant. On refusal
 clear optional observations, not previously admitted checked
-work. Next attribute the two rejected fine-geometry results to
-actual reference/member record bytes versus aligned allocation,
-then price a pair-seeded full-cohort alternative without separate
-publication only if the measured representation explains it.
-[Exact delayed publication evidence](../evidence/cloud-ordinal-deferred-2026-12-05.json)
+work. The exact selected-record attribution reproduced all 24 original
+crossed_var receipts across pair/triple/mixed widths, orders and geometry.
+In the two rejected fine spread cases, base digests and charges are
+identical. For triples, 64 second members switch from modular delta to
+prefixed Zstd, adding 143,680 mirrored payload bytes; metadata falls 42
+and overhead rises 3,818, yielding the exact 147,456-byte growth.
+For mixed widths, the same method switch adds 108,926 mirrored bytes
+across second and fourth members, offset by two bytes elsewhere;
+metadata rises 140 and overhead rises 5,624, yielding 114,688.
+No additional retained reference, member or selector explains the loss.
+
+The next design is a compositional representation portfolio: independently
+price compatible alternatives for each member after binding the actual
+base identity and applying the store's real outer encoding. A prefixed
+member may combine with a modular-delta member **only** within the same
+base/generation/digest family, with a root capability that decodes every
+selected method. Never mix members across reference families or packed
+slices. Compare complete protected allocation between portfolios, retaining
+the existing strict before/after admission. Return exact selected-method
+telemetry. Prefer reusing checked prepared encodings, and budget any
+additional simultaneously retained variant storage explicitly; no new
+persistent capability is required. The full-group alternative remains the
+control. First test the same-base portfolio on the two original losses;
+then run independent pair/triple/mixed cohorts, raw and unrelated
+controls, interruption/replica and bounded resource tests. Keep fine
+delayed admission disabled until independent nonregression and owner
+cost qualification. A different base-reference heuristic would not
+address this measured cause.
+[Exact delayed publication evidence](../evidence/cloud-ordinal-deferred-2026-12-05.json) ·
+[Selected record attribution](../evidence/cloud-scale-layout-attribution-2026-12-05.json)
 
 
 

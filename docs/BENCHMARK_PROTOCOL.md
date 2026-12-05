@@ -1967,6 +1967,35 @@ mutation, replay/fresh refusal and owner shed. Revalidate every
 selected and pinned byte. No mounted default or new frame.
 [Exact delayed publication evidence](evidence/cloud-ordinal-deferred-2026-12-05.json)
 
+### Attribute identical-base representation differences
+
+Run the numerical scale fixture with the optional final `layout` argument,
+for example:
+
+```sh
+build-cloud-codecs/flitzfs_numeric_scale_tests crossed_var 64 4096 related spread ordinal_history 3 layout > eager.log
+build-cloud-codecs/flitzfs_numeric_scale_tests crossed_var 64 4096 related spread ordinal_deferred 3 layout > delayed.log
+python3 tools/dev/evaluate_scale_layout.py eager.log delayed.log
+```
+
+The diagnostic runs only on the independently verified compacted selection,
+after maintenance counters have been captured. It enumerates the actual
+selected store, reconciles mirrored base/member and metadata payload
+charges plus allocation overhead, verifies native base ID/generation/digest
+and decoded member digests, and reports family marginals. Marginals are not
+additive: padding and shared dependencies can overlap. A positive signed
+delta means the delayed arm is larger. Compare the original two scale rows
+before accepting diagnostic results. The shipped fine policy must produce
+eager-equivalent results; the earlier rejected all-geometry trial is
+reproducible only in an owned scratch executable as described by the
+[evidence recipe](evidence/cloud-scale-layout-attribution-2026-12-05.json).
+The next compatible-member portfolio must price actual outer encoded
+payloads with identical base bindings and compare full allocation, not
+minimize inner frame length or select an unrelated base by hindsight.
+Freeze independent held-out families and retain losses, actual provider
+counters, complete selected and retained bytes, and bounded-resource and
+failure outcomes. No default change is implied.
+
 ### Shed optional hints on the actual serialized owner boundary
 
 Run `bounded_native_indexed_optional_owner_shed` in raw, codec

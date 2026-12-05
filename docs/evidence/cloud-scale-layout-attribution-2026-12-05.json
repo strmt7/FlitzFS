@@ -1,0 +1,2594 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "source_commit": "8e45c6dd6a2ce40a5ec5b78c63503c24022deeed",
+  "source_tree": "93dbd75709213b69ffb3bf7329b4894753ca6d20",
+  "changed_source_blobs": {
+    "CMakeLists.txt": "599d2b826c5a5a64c18ad71963d28d7fa1a7dee1",
+    "tests/native_scale_layout_fixture.hpp": "eacb06009cddcb1c8f9b5b96a9be54c5e7e156e5",
+    "tests/profile_numeric_scale.cpp": "0a9187db9d5b00dcdd7486c25fe1325383b1faeb",
+    "tools/dev/evaluate_scale_layout.py": "acf38da8f61f70bccc634552d986ee8aa5516758",
+    "tools/dev/test_evaluate_scale_layout.py": "ac608795d8d00140a78607c08ad8cf70cbe53101"
+  },
+  "scope": "Diagnostic of independently CPU-verified complete protected compacted images. No product policy, format, default, GPU, or release change.",
+  "rejected_replay": {
+    "profiles": 24,
+    "pairs": 12,
+    "all_original_receipts_exact": true,
+    "reconstruction_blob": "8780284b722eee275cdbf4f1d30f09438db8a0f3",
+    "recipe": [
+      "Build the source_commit with pinned Release codecs. In owned scratch, copy src/native_maintenance.cpp.",
+      "Remove the single Impl member bool defer_ordinal_publication=false; replace the nominate_ordinal_lanes delayed initializer with policy.ordinal_lane_defer_cross_window_publication && ordinal_history_grant.",
+      "Remove the three-line comment and two-line assignment of p.defer_ordinal_publication immediately before p.set_ordinal_grant. Verify the scratch copy's Git blob is exactly reconstruction_blob; do not edit the product or enable fine policy.",
+      "Compile this scratch source with the exact flitzfs_core CMake Release defines/includes/flags plus src include directory. Build the current test harness (layout option) separately, and link the checked scratch controller object before the pinned core/blake3/Zstd/LZ4 static archives.",
+      "Run crossed_var 64 with widths 2,3,0; units 4096,65536; related, both clustered and spread; ordinal_history and ordinal_deferred; layout. Compare the two original scale rows byte-for-byte to the original rejected receipts before interpreting diagnostic rows."
+    ],
+    "original_log_hashes": {
+      "crossed_var-64-2-4096-related-clustered-ordinal_history.log": {
+        "diagnostic_sha256": "49e3defe925bb981f1781c2395318812775fc15d90aa4f37714fe9569d7f71df",
+        "original_receipt_sha256": "0df25ace589bbfae4b21390302b8748f2cd3819ac143d1d6b0c4cb43fbcf1fd5"
+      },
+      "crossed_var-64-2-4096-related-clustered-ordinal_deferred.log": {
+        "diagnostic_sha256": "b7311985d973183ffa71b0c2b3ec095279f109d36f94716f09649e850daba924",
+        "original_receipt_sha256": "1726229a20e1c1ddfcbe96b1068af653b67747bc13333c62d2eef73068852ba4"
+      },
+      "crossed_var-64-2-4096-related-spread-ordinal_history.log": {
+        "diagnostic_sha256": "82e1ef0eeca8d986111e2c8a85cf9acb171f49d49371ae1be1fcaaa48d36864a",
+        "original_receipt_sha256": "2f4bb3acce1df015bd1f03b3a732892f44d45396144f7ac5737794b84e66a9f4"
+      },
+      "crossed_var-64-2-4096-related-spread-ordinal_deferred.log": {
+        "diagnostic_sha256": "e0f22f9357237e52f830938104fa27a84365d7d0c4d266d3c4aa2c074de497a3",
+        "original_receipt_sha256": "1a06c8cece06d81c25d7ec9665f9947c353dd832a99cc5fe43d48b0d95b1f9d7"
+      },
+      "crossed_var-64-2-65536-related-clustered-ordinal_history.log": {
+        "diagnostic_sha256": "86eccbb6c0c88f38924e79281ddcc244ccb9e66f7b3b5641a0cd7c4459c9cbbf",
+        "original_receipt_sha256": "1a3c9763d433b97a5913cefe6d14da9a33f7bc771e4ba0d37b0bd169a6ed55ee"
+      },
+      "crossed_var-64-2-65536-related-clustered-ordinal_deferred.log": {
+        "diagnostic_sha256": "2d81d28db7ea4f35d2defa210f820ec000276e30ed9fc42f7b9c25c97977cba3",
+        "original_receipt_sha256": "215ad9cb2218ce4d884cccdb69e9d323149a7c3d936ae163efe39500a27e6c7c"
+      },
+      "crossed_var-64-2-65536-related-spread-ordinal_history.log": {
+        "diagnostic_sha256": "7946b62c6b7b8cb770bb1768e27674e7133dc7693a4d4bcaebfc24515469790b",
+        "original_receipt_sha256": "730ddb61c4544514aab3ca41597063f13c20884e320b375e67b098c8a5198c60"
+      },
+      "crossed_var-64-2-65536-related-spread-ordinal_deferred.log": {
+        "diagnostic_sha256": "476f0075f8aa9c945f003da6c1e3934fcf7ea008070c9a5242e86a466581d82c",
+        "original_receipt_sha256": "6f75489d87f896cf7ab86f4bf940ce7e7f85393a3fce842322d303deabdc534d"
+      },
+      "crossed_var-64-3-4096-related-clustered-ordinal_history.log": {
+        "diagnostic_sha256": "39ba228eb29e94c2bd18d72cf468fab260abc50801c839787e40571ec325fd13",
+        "original_receipt_sha256": "d87f8df1dc9f079f5194b9a8a053858ff231d356542166fcb4347765b63f2b56"
+      },
+      "crossed_var-64-3-4096-related-clustered-ordinal_deferred.log": {
+        "diagnostic_sha256": "25bb7ee93e9fc8ff2a4d9b3d7cf8dd6477e4bffb47be7bb2d2a328448d949c04",
+        "original_receipt_sha256": "6dde9cae9f261ddfe465aff6bb1c71483fca28430921791e8c120308e14fc779"
+      },
+      "crossed_var-64-3-4096-related-spread-ordinal_history.log": {
+        "diagnostic_sha256": "1e4c106e052ada6e8cd8dd2bbe9ff3cc826eafe7064f232a82593847fe3322b5",
+        "original_receipt_sha256": "6ba6dfc86d2f0854868cda05810851382f2fafe535d8d3e28322a44c783bc7b6"
+      },
+      "crossed_var-64-3-4096-related-spread-ordinal_deferred.log": {
+        "diagnostic_sha256": "1f3530ce4d1d5215b102f4968b0650a13665161734c100889ac4978dc7611442",
+        "original_receipt_sha256": "50d6ba3b42fb7b3002e27b0b22bc4d72f23ba236251417849140b8bc700b3520"
+      },
+      "crossed_var-64-3-65536-related-clustered-ordinal_history.log": {
+        "diagnostic_sha256": "e52b21af89a9fb5f4de22573ea49c7fd01a5cff8fc62a5674be720f9183a09b8",
+        "original_receipt_sha256": "713c204bffd18b2f0ea5c4baea9c9fa90ab07455e8f9e506e68954546542cb1f"
+      },
+      "crossed_var-64-3-65536-related-clustered-ordinal_deferred.log": {
+        "diagnostic_sha256": "eca819d3cdf2734549697282cdbad880beb5bfa919bdeab0ff8746a2e1dbde97",
+        "original_receipt_sha256": "fee3bd31229a68a7e63ec9a7eceba24ede5554a5d9549dc74a735ea51f0a0c1f"
+      },
+      "crossed_var-64-3-65536-related-spread-ordinal_history.log": {
+        "diagnostic_sha256": "880e2579661c65b9b543f111bc015246244f7567f053f91e2bd796e1bd8e27e9",
+        "original_receipt_sha256": "aff6c18a86d26db53563be56e22540daa2355cce178511f82883206a286061e7"
+      },
+      "crossed_var-64-3-65536-related-spread-ordinal_deferred.log": {
+        "diagnostic_sha256": "088141ef8316a2949be7f2459f987b9c54e02a38413f6ba43ff14688737a9024",
+        "original_receipt_sha256": "9c880f9fe1f41945346eabf1c6d0475294f4a8706802777581f361d4365044d2"
+      },
+      "crossed_var-64-0-4096-related-clustered-ordinal_history.log": {
+        "diagnostic_sha256": "2a264c21e0b6f7ec71a029fd965a16c81d2ee382377faea859ea822da94eed76",
+        "original_receipt_sha256": "6ebe71e2d7ca44de7a2e10ca98533757171fa9dd1964e334fe23a88dd04c181a"
+      },
+      "crossed_var-64-0-4096-related-clustered-ordinal_deferred.log": {
+        "diagnostic_sha256": "3ec1c901efba0526906e996638214b3b44bf504807fff7c423b554bddc1ab892",
+        "original_receipt_sha256": "23c687b8f76f7ac9255d4d288948b0ab21085f4d501feb86f58713480bf62bae"
+      },
+      "crossed_var-64-0-4096-related-spread-ordinal_history.log": {
+        "diagnostic_sha256": "5e5341f1f88775aeb125adcb0d36c9d3859b1d728fdc0d7df283999d7916acb9",
+        "original_receipt_sha256": "d53f53a9a12fe551073b16279f6f9b3a34d34d76675448d994c868710558c8b9"
+      },
+      "crossed_var-64-0-4096-related-spread-ordinal_deferred.log": {
+        "diagnostic_sha256": "a19df3ffcb02013d176f5655d3e942cce633ba9710664dd8750c69a94ccaa619",
+        "original_receipt_sha256": "4759cdcbce13f6ba398e8a33833ef44ecc441524bf8e81d35587e3ee9d238dbb"
+      },
+      "crossed_var-64-0-65536-related-clustered-ordinal_history.log": {
+        "diagnostic_sha256": "01ce362212b772c7eca22aa6f7848e9fccdd9811065e547a08ad69f32ddded7b",
+        "original_receipt_sha256": "a42456343f213a8ff14f8ace9a6575928f59b300165bdee2b534e850682a737f"
+      },
+      "crossed_var-64-0-65536-related-clustered-ordinal_deferred.log": {
+        "diagnostic_sha256": "76612eb19b85e7a1e77eb1d4409fa87ebffa371eaefba24c845a474393b19044",
+        "original_receipt_sha256": "cf5d62a26a4e0e7273b750fbf50b262c7b196483fc713592f7d2d918f1bf8c67"
+      },
+      "crossed_var-64-0-65536-related-spread-ordinal_history.log": {
+        "diagnostic_sha256": "b72bdfa78a171625348787dff0cb3da71f6e7259d2f3685189ad71a9d9dfaada",
+        "original_receipt_sha256": "799ff5597b68dc9a8e2806f0c78a274c7ad08edd07efb22486993d8f23dcd0a5"
+      },
+      "crossed_var-64-0-65536-related-spread-ordinal_deferred.log": {
+        "diagnostic_sha256": "b14600a10646c63f2b58bf6b329127acc59c1fac321341deb52e9498c3639e36",
+        "original_receipt_sha256": "134eb36424f1ebaa1fb21dc71cccef14f047abe3c44f50cb32e489d9f0d39a78"
+      }
+    },
+    "initial_diagnostic_refusal": {
+      "reason": "The encoded member frame size is not the decoded extent size. The original diagnostic rejected rather than accepting a mismatched header; corrected it to check actual inner frame length and decoded digest.",
+      "log_sha256": "2fef3be1a96e84179f0f756219d64ffd2921130425aac0a2929884bfe64322ec"
+    }
+  },
+  "method_legend": {
+    "1": "aligned patches",
+    "4": "modular delta",
+    "6": "prefixed Zstandard",
+    "0": "ordinary extent"
+  },
+  "reports": [
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 2,
+        "unit": 4096,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "clustered",
+        "files": 128,
+        "logical_bytes": 8388608,
+        "input_digest": "e01fe6be3263dc93642fc8cfb2b3fddab81211f85434cad7400ba4dd6b411952"
+      },
+      "global_delta": {
+        "image": 0,
+        "data_payload": 2,
+        "metadata_payload": 0,
+        "overhead": -2,
+        "data_marginal": 0,
+        "objects": 0
+      },
+      "selector_delta": 0,
+      "complete_delta": 0,
+      "base_payload_delta": 0,
+      "member_payload_delta": 2,
+      "families_changed": 23,
+      "base_digest_changed": 0,
+      "log_sha256": [
+        "49e3defe925bb981f1781c2395318812775fc15d90aa4f37714fe9569d7f71df",
+        "b7311985d973183ffa71b0c2b3ec095279f109d36f94716f09649e850daba924"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          1,
+          1,
+          64,
+          0
+        ],
+        [
+          1,
+          4,
+          4,
+          64,
+          2
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [
+        [
+          31,
+          10,
+          0,
+          false
+        ],
+        [
+          32,
+          -8,
+          0,
+          false
+        ],
+        [
+          35,
+          -2,
+          0,
+          false
+        ],
+        [
+          37,
+          -8,
+          0,
+          false
+        ],
+        [
+          38,
+          -6,
+          0,
+          false
+        ],
+        [
+          39,
+          -6,
+          0,
+          false
+        ],
+        [
+          40,
+          -4,
+          0,
+          false
+        ],
+        [
+          41,
+          -4,
+          0,
+          false
+        ],
+        [
+          42,
+          -8,
+          0,
+          false
+        ],
+        [
+          43,
+          -6,
+          0,
+          false
+        ],
+        [
+          44,
+          -10,
+          0,
+          false
+        ],
+        [
+          46,
+          -6,
+          0,
+          false
+        ],
+        [
+          47,
+          -2,
+          0,
+          false
+        ],
+        [
+          49,
+          -4,
+          0,
+          false
+        ],
+        [
+          52,
+          -12,
+          0,
+          false
+        ],
+        [
+          53,
+          8,
+          0,
+          false
+        ],
+        [
+          54,
+          96,
+          0,
+          false
+        ],
+        [
+          55,
+          2,
+          0,
+          false
+        ],
+        [
+          56,
+          -6,
+          0,
+          false
+        ],
+        [
+          57,
+          -4,
+          0,
+          false
+        ],
+        [
+          58,
+          -10,
+          0,
+          false
+        ],
+        [
+          60,
+          -14,
+          0,
+          false
+        ],
+        [
+          61,
+          6,
+          0,
+          false
+        ]
+      ],
+      "selected_image_eager": {
+        "image": 12656640,
+        "data_payload": 12477540,
+        "metadata_payload": 22526,
+        "overhead": 156574,
+        "data_marginal": 12484608,
+        "objects": 328
+      },
+      "selected_image_delayed": {
+        "image": 12656640,
+        "data_payload": 12477542,
+        "metadata_payload": 22526,
+        "overhead": 156572,
+        "data_marginal": 12484608,
+        "objects": 328
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 2,
+        "unit": 4096,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "spread",
+        "files": 128,
+        "logical_bytes": 8388608,
+        "input_digest": "e01fe6be3263dc93642fc8cfb2b3fddab81211f85434cad7400ba4dd6b411952"
+      },
+      "global_delta": {
+        "image": 0,
+        "data_payload": 0,
+        "metadata_payload": 0,
+        "overhead": 0,
+        "data_marginal": 0,
+        "objects": 0
+      },
+      "selector_delta": 0,
+      "complete_delta": 0,
+      "base_payload_delta": 0,
+      "member_payload_delta": 0,
+      "families_changed": 0,
+      "base_digest_changed": 0,
+      "log_sha256": [
+        "82e1ef0eeca8d986111e2c8a85cf9acb171f49d49371ae1be1fcaaa48d36864a",
+        "e0f22f9357237e52f830938104fa27a84365d7d0c4d266d3c4aa2c074de497a3"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          1,
+          1,
+          64,
+          0
+        ],
+        [
+          1,
+          4,
+          4,
+          64,
+          0
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [],
+      "selected_image_eager": {
+        "image": 12656640,
+        "data_payload": 12477564,
+        "metadata_payload": 22552,
+        "overhead": 156524,
+        "data_marginal": 12476416,
+        "objects": 328
+      },
+      "selected_image_delayed": {
+        "image": 12656640,
+        "data_payload": 12477564,
+        "metadata_payload": 22552,
+        "overhead": 156524,
+        "data_marginal": 12476416,
+        "objects": 328
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 2,
+        "unit": 65536,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "clustered",
+        "files": 128,
+        "logical_bytes": 8388608,
+        "input_digest": "e01fe6be3263dc93642fc8cfb2b3fddab81211f85434cad7400ba4dd6b411952"
+      },
+      "global_delta": {
+        "image": 0,
+        "data_payload": 0,
+        "metadata_payload": 0,
+        "overhead": 0,
+        "data_marginal": 0,
+        "objects": 0
+      },
+      "selector_delta": 0,
+      "complete_delta": 0,
+      "base_payload_delta": 0,
+      "member_payload_delta": 0,
+      "families_changed": 0,
+      "base_digest_changed": 0,
+      "log_sha256": [
+        "86eccbb6c0c88f38924e79281ddcc244ccb9e66f7b3b5641a0cd7c4459c9cbbf",
+        "2d81d28db7ea4f35d2defa210f820ec000276e30ed9fc42f7b9c25c97977cba3"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          0,
+          0,
+          64,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          64,
+          0
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [],
+      "selected_image_eager": {
+        "image": 17170432,
+        "data_payload": 16783360,
+        "metadata_payload": 20952,
+        "overhead": 366120,
+        "data_marginal": 16777216,
+        "objects": 263
+      },
+      "selected_image_delayed": {
+        "image": 17170432,
+        "data_payload": 16783360,
+        "metadata_payload": 20952,
+        "overhead": 366120,
+        "data_marginal": 16777216,
+        "objects": 263
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 2,
+        "unit": 65536,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "spread",
+        "files": 128,
+        "logical_bytes": 8388608,
+        "input_digest": "e01fe6be3263dc93642fc8cfb2b3fddab81211f85434cad7400ba4dd6b411952"
+      },
+      "global_delta": {
+        "image": 0,
+        "data_payload": 0,
+        "metadata_payload": 0,
+        "overhead": 0,
+        "data_marginal": 0,
+        "objects": 0
+      },
+      "selector_delta": 0,
+      "complete_delta": 0,
+      "base_payload_delta": 0,
+      "member_payload_delta": 0,
+      "families_changed": 0,
+      "base_digest_changed": 0,
+      "log_sha256": [
+        "7946b62c6b7b8cb770bb1768e27674e7133dc7693a4d4bcaebfc24515469790b",
+        "476f0075f8aa9c945f003da6c1e3934fcf7ea008070c9a5242e86a466581d82c"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          0,
+          0,
+          64,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          64,
+          0
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [],
+      "selected_image_eager": {
+        "image": 17170432,
+        "data_payload": 16783360,
+        "metadata_payload": 20760,
+        "overhead": 366312,
+        "data_marginal": 16777216,
+        "objects": 262
+      },
+      "selected_image_delayed": {
+        "image": 17170432,
+        "data_payload": 16783360,
+        "metadata_payload": 20760,
+        "overhead": 366312,
+        "data_marginal": 16777216,
+        "objects": 262
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 3,
+        "unit": 4096,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "clustered",
+        "files": 192,
+        "logical_bytes": 12582912,
+        "input_digest": "62dc26c6728a70d4e976d40eac120e8aee55340ec5a50fcd2b73479b260bbb15"
+      },
+      "global_delta": {
+        "image": 0,
+        "data_payload": 0,
+        "metadata_payload": 0,
+        "overhead": 0,
+        "data_marginal": 0,
+        "objects": 0
+      },
+      "selector_delta": 0,
+      "complete_delta": 0,
+      "base_payload_delta": 0,
+      "member_payload_delta": 0,
+      "families_changed": 0,
+      "base_digest_changed": 0,
+      "log_sha256": [
+        "39ba228eb29e94c2bd18d72cf468fab260abc50801c839787e40571ec325fd13",
+        "25bb7ee93e9fc8ff2a4d9b3d7cf8dd6477e4bffb47be7bb2d2a328448d949c04"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          1,
+          1,
+          64,
+          0
+        ],
+        [
+          1,
+          6,
+          6,
+          64,
+          0
+        ],
+        [
+          2,
+          6,
+          6,
+          64,
+          0
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [],
+      "selected_image_eager": {
+        "image": 17088512,
+        "data_payload": 16842172,
+        "metadata_payload": 33214,
+        "overhead": 213126,
+        "data_marginal": 16842752,
+        "objects": 460
+      },
+      "selected_image_delayed": {
+        "image": 17088512,
+        "data_payload": 16842172,
+        "metadata_payload": 33214,
+        "overhead": 213126,
+        "data_marginal": 16842752,
+        "objects": 460
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 3,
+        "unit": 4096,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "spread",
+        "files": 192,
+        "logical_bytes": 12582912,
+        "input_digest": "62dc26c6728a70d4e976d40eac120e8aee55340ec5a50fcd2b73479b260bbb15"
+      },
+      "global_delta": {
+        "image": 147456,
+        "data_payload": 143680,
+        "metadata_payload": -42,
+        "overhead": 3818,
+        "data_marginal": 147456,
+        "objects": 0
+      },
+      "selector_delta": 0,
+      "complete_delta": 147456,
+      "base_payload_delta": 0,
+      "member_payload_delta": 143680,
+      "families_changed": 64,
+      "base_digest_changed": 0,
+      "log_sha256": [
+        "1e4c106e052ada6e8cd8dd2bbe9ff3cc826eafe7064f232a82593847fe3322b5",
+        "1f3530ce4d1d5215b102f4968b0650a13665161734c100889ac4978dc7611442"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          1,
+          1,
+          64,
+          0
+        ],
+        [
+          1,
+          4,
+          6,
+          64,
+          143680
+        ],
+        [
+          2,
+          6,
+          6,
+          64,
+          0
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [
+        [
+          0,
+          2300,
+          0,
+          false
+        ],
+        [
+          1,
+          2196,
+          0,
+          false
+        ],
+        [
+          2,
+          2238,
+          0,
+          false
+        ],
+        [
+          3,
+          2308,
+          0,
+          false
+        ],
+        [
+          4,
+          2276,
+          0,
+          false
+        ],
+        [
+          5,
+          2276,
+          0,
+          false
+        ],
+        [
+          6,
+          2210,
+          0,
+          false
+        ],
+        [
+          7,
+          2240,
+          0,
+          false
+        ],
+        [
+          8,
+          2264,
+          0,
+          false
+        ],
+        [
+          9,
+          2270,
+          0,
+          false
+        ],
+        [
+          10,
+          2230,
+          0,
+          false
+        ],
+        [
+          11,
+          2250,
+          0,
+          false
+        ],
+        [
+          12,
+          2214,
+          0,
+          false
+        ],
+        [
+          13,
+          2304,
+          0,
+          false
+        ],
+        [
+          14,
+          2162,
+          0,
+          false
+        ],
+        [
+          15,
+          2316,
+          0,
+          false
+        ],
+        [
+          16,
+          2224,
+          0,
+          false
+        ],
+        [
+          17,
+          2282,
+          0,
+          false
+        ],
+        [
+          18,
+          2254,
+          0,
+          false
+        ],
+        [
+          19,
+          2278,
+          0,
+          false
+        ],
+        [
+          20,
+          2290,
+          0,
+          false
+        ],
+        [
+          21,
+          2330,
+          0,
+          false
+        ],
+        [
+          22,
+          2224,
+          0,
+          false
+        ],
+        [
+          23,
+          2298,
+          0,
+          false
+        ],
+        [
+          24,
+          2264,
+          0,
+          false
+        ],
+        [
+          25,
+          2176,
+          0,
+          false
+        ],
+        [
+          26,
+          2194,
+          0,
+          false
+        ],
+        [
+          27,
+          2272,
+          0,
+          false
+        ],
+        [
+          28,
+          2210,
+          0,
+          false
+        ],
+        [
+          29,
+          2310,
+          0,
+          false
+        ],
+        [
+          30,
+          2152,
+          0,
+          false
+        ],
+        [
+          31,
+          2306,
+          0,
+          false
+        ],
+        [
+          32,
+          2344,
+          0,
+          false
+        ],
+        [
+          33,
+          2134,
+          0,
+          false
+        ],
+        [
+          34,
+          2276,
+          0,
+          false
+        ],
+        [
+          35,
+          2254,
+          0,
+          false
+        ],
+        [
+          36,
+          2232,
+          0,
+          false
+        ],
+        [
+          37,
+          2214,
+          0,
+          false
+        ],
+        [
+          38,
+          2216,
+          0,
+          false
+        ],
+        [
+          39,
+          2248,
+          0,
+          false
+        ],
+        [
+          40,
+          2232,
+          0,
+          false
+        ],
+        [
+          41,
+          2198,
+          0,
+          false
+        ],
+        [
+          42,
+          2180,
+          0,
+          false
+        ],
+        [
+          43,
+          2226,
+          0,
+          false
+        ],
+        [
+          44,
+          2238,
+          0,
+          false
+        ],
+        [
+          45,
+          2248,
+          0,
+          false
+        ],
+        [
+          46,
+          2286,
+          0,
+          false
+        ],
+        [
+          47,
+          2242,
+          0,
+          false
+        ],
+        [
+          48,
+          2192,
+          0,
+          false
+        ],
+        [
+          49,
+          2248,
+          0,
+          false
+        ],
+        [
+          50,
+          2150,
+          0,
+          false
+        ],
+        [
+          51,
+          2286,
+          0,
+          false
+        ],
+        [
+          52,
+          2224,
+          0,
+          false
+        ],
+        [
+          53,
+          2256,
+          0,
+          false
+        ],
+        [
+          54,
+          2284,
+          0,
+          false
+        ],
+        [
+          55,
+          2306,
+          0,
+          false
+        ],
+        [
+          56,
+          2318,
+          0,
+          false
+        ],
+        [
+          57,
+          2196,
+          0,
+          false
+        ],
+        [
+          58,
+          2140,
+          0,
+          false
+        ],
+        [
+          59,
+          2250,
+          0,
+          false
+        ],
+        [
+          60,
+          2208,
+          0,
+          false
+        ],
+        [
+          61,
+          2238,
+          0,
+          false
+        ],
+        [
+          62,
+          2280,
+          0,
+          false
+        ],
+        [
+          63,
+          2218,
+          0,
+          false
+        ]
+      ],
+      "selected_image_eager": {
+        "image": 16941056,
+        "data_payload": 16698490,
+        "metadata_payload": 33130,
+        "overhead": 209436,
+        "data_marginal": 16695296,
+        "objects": 459
+      },
+      "selected_image_delayed": {
+        "image": 17088512,
+        "data_payload": 16842170,
+        "metadata_payload": 33088,
+        "overhead": 213254,
+        "data_marginal": 16842752,
+        "objects": 459
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 3,
+        "unit": 65536,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "clustered",
+        "files": 192,
+        "logical_bytes": 12582912,
+        "input_digest": "62dc26c6728a70d4e976d40eac120e8aee55340ec5a50fcd2b73479b260bbb15"
+      },
+      "global_delta": {
+        "image": 0,
+        "data_payload": 0,
+        "metadata_payload": 0,
+        "overhead": 0,
+        "data_marginal": 0,
+        "objects": 0
+      },
+      "selector_delta": 0,
+      "complete_delta": 0,
+      "base_payload_delta": 0,
+      "member_payload_delta": 0,
+      "families_changed": 0,
+      "base_digest_changed": 0,
+      "log_sha256": [
+        "e52b21af89a9fb5f4de22573ea49c7fd01a5cff8fc62a5674be720f9183a09b8",
+        "eca819d3cdf2734549697282cdbad880beb5bfa919bdeab0ff8746a2e1dbde97"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          1,
+          1,
+          64,
+          0
+        ],
+        [
+          1,
+          6,
+          6,
+          64,
+          0
+        ],
+        [
+          2,
+          6,
+          6,
+          64,
+          0
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [],
+      "selected_image_eager": {
+        "image": 17301504,
+        "data_payload": 16842172,
+        "metadata_payload": 33214,
+        "overhead": 426118,
+        "data_marginal": 16777216,
+        "objects": 460
+      },
+      "selected_image_delayed": {
+        "image": 17301504,
+        "data_payload": 16842172,
+        "metadata_payload": 33214,
+        "overhead": 426118,
+        "data_marginal": 16777216,
+        "objects": 460
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 3,
+        "unit": 65536,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "spread",
+        "files": 192,
+        "logical_bytes": 12582912,
+        "input_digest": "62dc26c6728a70d4e976d40eac120e8aee55340ec5a50fcd2b73479b260bbb15"
+      },
+      "global_delta": {
+        "image": -1835008,
+        "data_payload": -1885746,
+        "metadata_payload": 602,
+        "overhead": 50136,
+        "data_marginal": -1835008,
+        "objects": 15
+      },
+      "selector_delta": 0,
+      "complete_delta": -1835008,
+      "base_payload_delta": 1835232,
+      "member_payload_delta": -3720978,
+      "families_changed": 15,
+      "base_digest_changed": 14,
+      "log_sha256": [
+        "880e2579661c65b9b543f111bc015246244f7567f053f91e2bd796e1bd8e27e9",
+        "088141ef8316a2949be7f2459f987b9c54e02a38413f6ba43ff14688737a9024"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          0,
+          1,
+          14,
+          -1833078
+        ],
+        [
+          0,
+          1,
+          1,
+          50,
+          0
+        ],
+        [
+          1,
+          0,
+          6,
+          14,
+          -912568
+        ],
+        [
+          1,
+          4,
+          6,
+          1,
+          2300
+        ],
+        [
+          1,
+          6,
+          6,
+          49,
+          0
+        ],
+        [
+          2,
+          0,
+          6,
+          15,
+          -977632
+        ],
+        [
+          2,
+          6,
+          6,
+          49,
+          0
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [
+        [
+          0,
+          -62888,
+          0,
+          false
+        ],
+        [
+          50,
+          -130190,
+          -131072,
+          true
+        ],
+        [
+          51,
+          -130186,
+          -131072,
+          true
+        ],
+        [
+          52,
+          -130222,
+          -131072,
+          true
+        ],
+        [
+          53,
+          -130186,
+          -131072,
+          true
+        ],
+        [
+          54,
+          -130186,
+          -131072,
+          true
+        ],
+        [
+          55,
+          -130222,
+          -131072,
+          true
+        ],
+        [
+          56,
+          -130194,
+          -131072,
+          true
+        ],
+        [
+          57,
+          -130202,
+          -131072,
+          true
+        ],
+        [
+          58,
+          -130202,
+          -131072,
+          true
+        ],
+        [
+          59,
+          -130222,
+          -131072,
+          true
+        ],
+        [
+          60,
+          -130222,
+          -131072,
+          true
+        ],
+        [
+          61,
+          -130202,
+          -131072,
+          true
+        ],
+        [
+          62,
+          -130202,
+          -131072,
+          true
+        ],
+        [
+          63,
+          -130220,
+          -131072,
+          true
+        ]
+      ],
+      "selected_image_eager": {
+        "image": 19136512,
+        "data_payload": 18727916,
+        "metadata_payload": 32486,
+        "overhead": 376110,
+        "data_marginal": 18612224,
+        "objects": 444
+      },
+      "selected_image_delayed": {
+        "image": 17301504,
+        "data_payload": 16842170,
+        "metadata_payload": 33088,
+        "overhead": 426246,
+        "data_marginal": 16777216,
+        "objects": 459
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 0,
+        "unit": 4096,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "clustered",
+        "files": 224,
+        "logical_bytes": 14680064,
+        "input_digest": "a1f363aa7ff04564fd59f0adc4a662e8ff20c25c35c434b0ce575bb7b6e3aee3"
+      },
+      "global_delta": {
+        "image": 0,
+        "data_payload": 0,
+        "metadata_payload": 0,
+        "overhead": 0,
+        "data_marginal": 0,
+        "objects": 0
+      },
+      "selector_delta": 0,
+      "complete_delta": 0,
+      "base_payload_delta": 0,
+      "member_payload_delta": 0,
+      "families_changed": 0,
+      "base_digest_changed": 0,
+      "log_sha256": [
+        "2a264c21e0b6f7ec71a029fd965a16c81d2ee382377faea859ea822da94eed76",
+        "3ec1c901efba0526906e996638214b3b44bf504807fff7c423b554bddc1ab892"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          1,
+          1,
+          64,
+          0
+        ],
+        [
+          1,
+          4,
+          4,
+          18,
+          0
+        ],
+        [
+          1,
+          6,
+          6,
+          46,
+          0
+        ],
+        [
+          2,
+          6,
+          6,
+          48,
+          0
+        ],
+        [
+          3,
+          6,
+          6,
+          32,
+          0
+        ],
+        [
+          4,
+          6,
+          6,
+          16,
+          0
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [],
+      "selected_image_eager": {
+        "image": 19185664,
+        "data_payload": 18911736,
+        "metadata_payload": 38334,
+        "overhead": 235594,
+        "data_marginal": 18907136,
+        "objects": 524
+      },
+      "selected_image_delayed": {
+        "image": 19185664,
+        "data_payload": 18911736,
+        "metadata_payload": 38334,
+        "overhead": 235594,
+        "data_marginal": 18907136,
+        "objects": 524
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 0,
+        "unit": 4096,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "spread",
+        "files": 224,
+        "logical_bytes": 14680064,
+        "input_digest": "a1f363aa7ff04564fd59f0adc4a662e8ff20c25c35c434b0ce575bb7b6e3aee3"
+      },
+      "global_delta": {
+        "image": 114688,
+        "data_payload": 108924,
+        "metadata_payload": 140,
+        "overhead": 5624,
+        "data_marginal": 106496,
+        "objects": 1
+      },
+      "selector_delta": 0,
+      "complete_delta": 114688,
+      "base_payload_delta": 0,
+      "member_payload_delta": 108924,
+      "families_changed": 64,
+      "base_digest_changed": 0,
+      "log_sha256": [
+        "5e5341f1f88775aeb125adcb0d36c9d3859b1d728fdc0d7df283999d7916acb9",
+        "a19df3ffcb02013d176f5655d3e942cce633ba9710664dd8750c69a94ccaa619"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          1,
+          1,
+          64,
+          -2
+        ],
+        [
+          1,
+          4,
+          4,
+          16,
+          0
+        ],
+        [
+          1,
+          4,
+          6,
+          46,
+          103090
+        ],
+        [
+          1,
+          6,
+          6,
+          2,
+          0
+        ],
+        [
+          2,
+          6,
+          6,
+          48,
+          0
+        ],
+        [
+          3,
+          4,
+          6,
+          9,
+          5836
+        ],
+        [
+          3,
+          6,
+          6,
+          23,
+          0
+        ],
+        [
+          4,
+          6,
+          6,
+          16,
+          0
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [
+        [
+          0,
+          2,
+          8192,
+          false
+        ],
+        [
+          1,
+          2194,
+          0,
+          false
+        ],
+        [
+          2,
+          2238,
+          8192,
+          false
+        ],
+        [
+          3,
+          2308,
+          8192,
+          false
+        ],
+        [
+          4,
+          -10,
+          8192,
+          false
+        ],
+        [
+          5,
+          2274,
+          0,
+          false
+        ],
+        [
+          6,
+          2210,
+          8192,
+          false
+        ],
+        [
+          7,
+          2240,
+          8192,
+          false
+        ],
+        [
+          8,
+          -6,
+          8192,
+          false
+        ],
+        [
+          9,
+          2266,
+          0,
+          false
+        ],
+        [
+          10,
+          2230,
+          8192,
+          false
+        ],
+        [
+          11,
+          2250,
+          8192,
+          false
+        ],
+        [
+          12,
+          -2,
+          8192,
+          false
+        ],
+        [
+          13,
+          2296,
+          0,
+          false
+        ],
+        [
+          14,
+          2084,
+          8192,
+          false
+        ],
+        [
+          15,
+          2316,
+          8192,
+          false
+        ],
+        [
+          16,
+          4,
+          8192,
+          false
+        ],
+        [
+          17,
+          2282,
+          0,
+          false
+        ],
+        [
+          18,
+          2262,
+          8192,
+          false
+        ],
+        [
+          19,
+          2278,
+          8192,
+          false
+        ],
+        [
+          20,
+          6,
+          8192,
+          false
+        ],
+        [
+          21,
+          2328,
+          0,
+          false
+        ],
+        [
+          22,
+          2224,
+          8192,
+          false
+        ],
+        [
+          23,
+          2298,
+          8192,
+          false
+        ],
+        [
+          24,
+          4,
+          8192,
+          false
+        ],
+        [
+          25,
+          2230,
+          0,
+          false
+        ],
+        [
+          26,
+          2196,
+          8192,
+          false
+        ],
+        [
+          27,
+          2276,
+          8192,
+          false
+        ],
+        [
+          28,
+          -4,
+          8192,
+          false
+        ],
+        [
+          29,
+          2306,
+          0,
+          false
+        ],
+        [
+          30,
+          2808,
+          8192,
+          false
+        ],
+        [
+          31,
+          2302,
+          8192,
+          false
+        ],
+        [
+          32,
+          2,
+          8192,
+          false
+        ],
+        [
+          33,
+          2126,
+          0,
+          false
+        ],
+        [
+          34,
+          2854,
+          8192,
+          false
+        ],
+        [
+          35,
+          2254,
+          8192,
+          false
+        ],
+        [
+          36,
+          -2,
+          8192,
+          false
+        ],
+        [
+          37,
+          2208,
+          0,
+          false
+        ],
+        [
+          38,
+          2740,
+          8192,
+          false
+        ],
+        [
+          39,
+          2254,
+          8192,
+          false
+        ],
+        [
+          40,
+          0,
+          8192,
+          false
+        ],
+        [
+          41,
+          2186,
+          0,
+          false
+        ],
+        [
+          42,
+          2694,
+          8192,
+          false
+        ],
+        [
+          43,
+          2226,
+          8192,
+          false
+        ],
+        [
+          44,
+          -2,
+          8192,
+          false
+        ],
+        [
+          45,
+          2232,
+          0,
+          false
+        ],
+        [
+          46,
+          3072,
+          16384,
+          false
+        ],
+        [
+          47,
+          2240,
+          8192,
+          false
+        ],
+        [
+          48,
+          6,
+          8192,
+          false
+        ],
+        [
+          49,
+          2240,
+          0,
+          false
+        ],
+        [
+          50,
+          2626,
+          8192,
+          false
+        ],
+        [
+          51,
+          2284,
+          8192,
+          false
+        ],
+        [
+          52,
+          -10,
+          8192,
+          false
+        ],
+        [
+          53,
+          2254,
+          0,
+          false
+        ],
+        [
+          54,
+          3082,
+          16384,
+          false
+        ],
+        [
+          55,
+          2310,
+          8192,
+          false
+        ],
+        [
+          56,
+          10,
+          8192,
+          false
+        ],
+        [
+          57,
+          2194,
+          0,
+          false
+        ],
+        [
+          58,
+          2872,
+          8192,
+          false
+        ],
+        [
+          59,
+          2240,
+          8192,
+          false
+        ],
+        [
+          60,
+          -10,
+          8192,
+          false
+        ],
+        [
+          61,
+          2232,
+          0,
+          false
+        ],
+        [
+          62,
+          818,
+          8192,
+          false
+        ],
+        [
+          63,
+          2,
+          8192,
+          false
+        ]
+      ],
+      "selected_image_eager": {
+        "image": 19079168,
+        "data_payload": 18807396,
+        "metadata_payload": 38020,
+        "overhead": 233752,
+        "data_marginal": 18808832,
+        "objects": 523
+      },
+      "selected_image_delayed": {
+        "image": 19193856,
+        "data_payload": 18916320,
+        "metadata_payload": 38160,
+        "overhead": 239376,
+        "data_marginal": 18915328,
+        "objects": 524
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 0,
+        "unit": 65536,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "clustered",
+        "files": 224,
+        "logical_bytes": 14680064,
+        "input_digest": "a1f363aa7ff04564fd59f0adc4a662e8ff20c25c35c434b0ce575bb7b6e3aee3"
+      },
+      "global_delta": {
+        "image": 0,
+        "data_payload": -2,
+        "metadata_payload": 0,
+        "overhead": 2,
+        "data_marginal": 0,
+        "objects": 0
+      },
+      "selector_delta": 0,
+      "complete_delta": 0,
+      "base_payload_delta": 0,
+      "member_payload_delta": -2,
+      "families_changed": 4,
+      "base_digest_changed": 2,
+      "log_sha256": [
+        "01ce362212b772c7eca22aa6f7848e9fccdd9811065e547a08ad69f32ddded7b",
+        "76612eb19b85e7a1e77eb1d4409fa87ebffa371eaefba24c845a474393b19044"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          0,
+          0,
+          13,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          1,
+          -130934
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          130936
+        ],
+        [
+          0,
+          1,
+          1,
+          49,
+          -2
+        ],
+        [
+          1,
+          0,
+          0,
+          13,
+          0
+        ],
+        [
+          1,
+          0,
+          4,
+          1,
+          -67482
+        ],
+        [
+          1,
+          4,
+          0,
+          1,
+          67480
+        ],
+        [
+          1,
+          4,
+          4,
+          1,
+          0
+        ],
+        [
+          1,
+          6,
+          6,
+          48,
+          0
+        ],
+        [
+          2,
+          6,
+          6,
+          48,
+          0
+        ],
+        [
+          3,
+          6,
+          6,
+          32,
+          0
+        ],
+        [
+          4,
+          6,
+          6,
+          16,
+          0
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [
+        [
+          18,
+          -4,
+          0,
+          false
+        ],
+        [
+          20,
+          -67328,
+          -131072,
+          true
+        ],
+        [
+          54,
+          2,
+          0,
+          false
+        ],
+        [
+          56,
+          67328,
+          131072,
+          true
+        ]
+      ],
+      "selected_image_eager": {
+        "image": 20316160,
+        "data_payload": 19858084,
+        "metadata_payload": 38058,
+        "overhead": 420018,
+        "data_marginal": 19791872,
+        "objects": 510
+      },
+      "selected_image_delayed": {
+        "image": 20316160,
+        "data_payload": 19858082,
+        "metadata_payload": 38058,
+        "overhead": 420020,
+        "data_marginal": 19791872,
+        "objects": 510
+      }
+    },
+    {
+      "scope": {
+        "cohort": "crossed_var",
+        "families": 64,
+        "members_per_family": 0,
+        "unit": 65536,
+        "capacity": 536870912,
+        "related": 1,
+        "order": "spread",
+        "files": 224,
+        "logical_bytes": 14680064,
+        "input_digest": "a1f363aa7ff04564fd59f0adc4a662e8ff20c25c35c434b0ce575bb7b6e3aee3"
+      },
+      "global_delta": {
+        "image": -917504,
+        "data_payload": -910358,
+        "metadata_payload": 102,
+        "overhead": -7248,
+        "data_marginal": -917504,
+        "objects": -1
+      },
+      "selector_delta": 0,
+      "complete_delta": -917504,
+      "base_payload_delta": -131088,
+      "member_payload_delta": -779270,
+      "families_changed": 33,
+      "base_digest_changed": 1,
+      "log_sha256": [
+        "b72bdfa78a171625348787dff0cb3da71f6e7259d2f3685189ad71a9d9dfaada",
+        "b14600a10646c63f2b58bf6b329127acc59c1fac321341deb52e9498c3639e36"
+      ],
+      "method_transition_columns": [
+        "member_ordinal",
+        "eager_method",
+        "delayed_method",
+        "count",
+        "mirrored_payload_delta"
+      ],
+      "method_transitions": [
+        [
+          0,
+          0,
+          0,
+          15,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          130934
+        ],
+        [
+          0,
+          1,
+          1,
+          48,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          15,
+          0
+        ],
+        [
+          1,
+          4,
+          0,
+          1,
+          67488
+        ],
+        [
+          1,
+          6,
+          6,
+          48,
+          0
+        ],
+        [
+          2,
+          6,
+          6,
+          48,
+          0
+        ],
+        [
+          3,
+          0,
+          6,
+          9,
+          -586620
+        ],
+        [
+          3,
+          6,
+          6,
+          23,
+          0
+        ],
+        [
+          4,
+          0,
+          6,
+          6,
+          -391072
+        ],
+        [
+          4,
+          6,
+          6,
+          10,
+          0
+        ]
+      ],
+      "family_change_columns": [
+        "family",
+        "mirrored_payload_delta",
+        "nonadditive_marginal_delta",
+        "base_digest_changed"
+      ],
+      "family_changes": [
+        [
+          0,
+          67334,
+          131072,
+          true
+        ],
+        [
+          1,
+          -2,
+          0,
+          false
+        ],
+        [
+          3,
+          -65188,
+          0,
+          false
+        ],
+        [
+          5,
+          -2,
+          0,
+          false
+        ],
+        [
+          7,
+          -65168,
+          0,
+          false
+        ],
+        [
+          9,
+          -4,
+          0,
+          false
+        ],
+        [
+          11,
+          -65188,
+          0,
+          false
+        ],
+        [
+          13,
+          -2,
+          0,
+          false
+        ],
+        [
+          15,
+          -65188,
+          0,
+          false
+        ],
+        [
+          19,
+          -65152,
+          0,
+          false
+        ],
+        [
+          21,
+          -2,
+          0,
+          false
+        ],
+        [
+          23,
+          -65188,
+          0,
+          false
+        ],
+        [
+          25,
+          -2,
+          0,
+          false
+        ],
+        [
+          29,
+          -2,
+          0,
+          false
+        ],
+        [
+          30,
+          -65188,
+          -131072,
+          false
+        ],
+        [
+          33,
+          -2,
+          0,
+          false
+        ],
+        [
+          34,
+          -65188,
+          -131072,
+          false
+        ],
+        [
+          37,
+          -2,
+          0,
+          false
+        ],
+        [
+          38,
+          -65188,
+          -131072,
+          false
+        ],
+        [
+          41,
+          -4,
+          0,
+          false
+        ],
+        [
+          42,
+          -65186,
+          -131072,
+          false
+        ],
+        [
+          43,
+          2,
+          0,
+          false
+        ],
+        [
+          46,
+          -65186,
+          -131072,
+          false
+        ],
+        [
+          47,
+          2,
+          0,
+          false
+        ],
+        [
+          49,
+          -2,
+          0,
+          false
+        ],
+        [
+          50,
+          -65152,
+          -131072,
+          false
+        ],
+        [
+          51,
+          2,
+          0,
+          false
+        ],
+        [
+          54,
+          -65150,
+          -131072,
+          false
+        ],
+        [
+          55,
+          2,
+          0,
+          false
+        ],
+        [
+          58,
+          -65184,
+          -131072,
+          false
+        ],
+        [
+          59,
+          2,
+          0,
+          false
+        ],
+        [
+          62,
+          -65184,
+          -131072,
+          false
+        ],
+        [
+          63,
+          2,
+          0,
+          false
+        ]
+      ],
+      "selected_image_eager": {
+        "image": 21364736,
+        "data_payload": 20903086,
+        "metadata_payload": 37578,
+        "overhead": 424072,
+        "data_marginal": 20840448,
+        "objects": 508
+      },
+      "selected_image_delayed": {
+        "image": 20447232,
+        "data_payload": 19992728,
+        "metadata_payload": 37680,
+        "overhead": 416824,
+        "data_marginal": 19922944,
+        "objects": 507
+      }
+    }
+  ],
+  "actual_current": {
+    "profiles": 8,
+    "all_codec_and_sanitizer_diagnostic_rows_exact": true,
+    "all_original_selected_rows_exact": true,
+    "log_sha256": {
+      "crossed_var-64-0-4096-related-spread-ordinal_deferred.log": "ba1578337631376c9dbeaea77f8d2e2c4b1551b22ffd51ebde3eb3c5dbb5518e",
+      "crossed_var-64-0-4096-related-spread-ordinal_history.log": "5e5341f1f88775aeb125adcb0d36c9d3859b1d728fdc0d7df283999d7916acb9",
+      "crossed_var-64-0-65536-related-spread-ordinal_deferred.log": "b14600a10646c63f2b58bf6b329127acc59c1fac321341deb52e9498c3639e36",
+      "crossed_var-64-0-65536-related-spread-ordinal_history.log": "b72bdfa78a171625348787dff0cb3da71f6e7259d2f3685189ad71a9d9dfaada",
+      "crossed_var-64-3-4096-related-spread-ordinal_deferred.log": "f95852de990462df922b2499703b44e0e429b6d5ac7aa4c4a71dbcceb4c61835",
+      "crossed_var-64-3-4096-related-spread-ordinal_history.log": "1e4c106e052ada6e8cd8dd2bbe9ff3cc826eafe7064f232a82593847fe3322b5",
+      "crossed_var-64-3-65536-related-spread-ordinal_deferred.log": "088141ef8316a2949be7f2459f987b9c54e02a38413f6ba43ff14688737a9024",
+      "crossed_var-64-3-65536-related-spread-ordinal_history.log": "880e2579661c65b9b543f111bc015246244f7567f053f91e2bd796e1bd8e27e9"
+    },
+    "validation": {
+      "codecs": {
+        "passed": 7,
+        "skipped": 0,
+        "test_log_sha256": "bd928229bcae0840ddc7df07c3fa511b89de90593c9fbf6ae149c07009555d94",
+        "build_log_sha256": "9c4a031799b82e60ad5c7091208ff938404f2f8cfcc6dde34dd21a9651358ad9"
+      },
+      "raw": {
+        "passed": 2,
+        "skipped": 5,
+        "test_log_sha256": "276ead97e56daeaa0c834e8d155df78078b923342ac368e586bd22bd8e4da6e1",
+        "build_log_sha256": "cd048bfef9f2652dfa0d8f9acfe33bff7a25b42ef6487ca2d9af5ca9ae2acd93"
+      },
+      "sanitizers": {
+        "passed": 7,
+        "skipped": 0,
+        "test_log_sha256": "6490cae125da4e3141931b16502137f262d59843875f7e8b4c927361e4720676",
+        "build_log_sha256": "106785ebdd13641244ce43a4fbb9d9bbecafe914d13b4ab050d12da03d836c40"
+      }
+    },
+    "python_evaluator_controls": 4,
+    "windows_syntax_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "decision": "Both 4 KiB losses retain identical selected base contents, charge and inventory. Same-base whole-group prefix selection raises mirrored member costs by 252,604 bytes, explaining the full 262,144-byte physical growth with metadata and alignment. Next price compatible same-base members independently using actual outer storage encoding, preserve complete-family admission and bounds; keep fine delay disabled."
+}
