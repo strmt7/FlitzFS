@@ -17,6 +17,7 @@
 #include <ranges>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <utility>
 
@@ -3507,14 +3508,17 @@ PagedStoreInfo PagedObjectStoreWriter::commit_native(std::span<const StoreMutati
       (std::numeric_limits<std::uint64_t>::max)()).storage;
 }
 std::optional<PagedStoreInfo> PagedObjectStoreWriter::commit_if_compacted_smaller(
-    std::span<const StoreMutation> mutations,std::uint64_t rebound_object,PagedCompactedSizes& sizes,
-    std::span<const std::span<const StoreMutation>> alternatives,std::size_t& selected) {
+    std::span<const CompactedFamily> families,std::uint64_t rebound_object,PagedCompactedSizes& sizes,
+    std::size_t& selected,std::vector<std::uint64_t>& selected_compatible) {
   selected=0;
-  CompactedAdmission admission{rebound_object,sizes,alternatives};
-  const auto result=commit_impl(mutations,kStoreMaxObjects,kStoreMaxTransactionBytes,
+  selected_compatible.clear();
+  if(families.empty() || families.front().primary.empty())fail("empty compacted family");
+  CompactedAdmission admission{rebound_object,sizes,families,{}};
+  const auto result=commit_impl(families.front().primary,kStoreMaxObjects,kStoreMaxTransactionBytes,
       (std::numeric_limits<std::uint64_t>::max)(),{},&admission);
   if(!result.write_bytes_upper_bound)return {};
   selected=admission.selected;
+  selected_compatible=std::move(admission.selected_compatible);
   return result.storage;
 }
 PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
@@ -3530,13 +3534,43 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
   bool consider_lz4_allocation=false;
   const auto sorted=ordered_mutations(mutations,maximum_operations,maximum_input,
       !compacted && old.mirrored?&consider_lz4_allocation:nullptr);
-  std::vector<std::vector<const StoreMutation*>> alternatives;
-  if(compacted)for(const auto batch:compacted->alternatives) {
-    auto alternate=ordered_mutations(batch,maximum_operations,maximum_input);
-    if(!alternate.empty() && !std::ranges::equal(sorted,alternate,[](const auto* first,const auto* second) {
-      return first->id==second->id && first->erase==second->erase;
-    }))fail("alternate compacted transaction changes object membership");
-    alternatives.push_back(std::move(alternate));
+  const auto same_encoding_input=[](const StoreMutation& first,const StoreMutation& second) {
+    return first.lz4_literal_prefix_bytes==second.lz4_literal_prefix_bytes &&
+        first.bytes==second.bytes && first.lz4_candidate==second.lz4_candidate;
+  };
+  struct OrderedFamily {
+    std::vector<const StoreMutation*> primary,compatible;
+    std::span<StoreMutation> owned_compatible;
+    std::size_t primary_precedence,compatible_precedence;
+  };
+  std::vector<OrderedFamily> families;
+  if(compacted)for(const auto& family:compacted->families) {
+    auto primary=families.empty()?sorted:ordered_mutations(family.primary,maximum_operations,maximum_input);
+    auto compatible=ordered_mutations(family.compatible,maximum_operations,maximum_input);
+    const auto same_membership=[](const auto& first,const auto& second) {
+      return std::ranges::equal(first,second,[](const auto* a,const auto* b){return a->id==b->id && a->erase==b->erase;});
+    };
+    if(!primary.empty() && !same_membership(sorted,primary))
+      fail("alternate compacted family changes object membership");
+    if(!compatible.empty()) {
+      auto position=primary.begin();
+      bool rebound=false;
+      for(const auto* alternate:compatible) {
+        position=std::ranges::lower_bound(position,primary.end(),alternate->id,{},&StoreMutation::id);
+        if(position==primary.end() || (*position)->id!=alternate->id || (*position)->erase || alternate->erase ||
+            !alternate->lz4_candidate.empty() || alternate->lz4_literal_prefix_bytes)
+          fail("compatible family changes object membership or carries codec advice");
+        if(alternate->id==compacted->rebound_object) {
+          if((*position)->bytes.size()!=alternate->bytes.size())fail("compatible root charge changed");
+          rebound=true;
+        }else if(alternate->bytes.size()>(*position)->bytes.size() || same_encoding_input(**position,*alternate))
+          fail("invalid independent compacted replacement");
+        ++position;
+      }
+      if(!rebound || compatible.size()<2)fail("incomplete compatible family");
+    }
+    families.push_back({std::move(primary),std::move(compatible),family.compatible,
+        family.primary_precedence,family.compatible_precedence});
   }
   // Metadata reads/I/O failures fence; caller argument/admission failures do not.
   Node checked_compacted_root;
@@ -3572,8 +3606,8 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
             (*rebound)->bytes.size():std::size_t{0};
       };
       auto minimum_rebound=rebound_length(sorted);
-      for(const auto& alternate:alternatives)if(!alternate.empty())
-        minimum_rebound=(std::min)(minimum_rebound,rebound_length(alternate));
+      for(const auto& family:families)if(!family.primary.empty())
+        minimum_rebound=(std::min)(minimum_rebound,rebound_length(family.primary));
       const auto best_possible=packed_rebuild_size(old,inventory.after_count,
           add(inventory.retained_bytes,minimum_rebound));
       if(best_possible>=inventory.before) {
@@ -3611,8 +3645,7 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
         continue;
       }
       const auto* previous=incumbent.empty()?nullptr:incumbent[i];
-      const bool reuse=previous && mutation.lz4_literal_prefix_bytes==previous->lz4_literal_prefix_bytes &&
-          mutation.bytes==previous->bytes && mutation.lz4_candidate==previous->lz4_candidate;
+      const bool reuse=previous && same_encoding_input(mutation,*previous);
       const auto index=result.objects.size();
       // Alternatives have the same sorted IDs and erasures. An empty slot
       // borrows the checked entry until the variant wins and takes its bytes.
@@ -3636,23 +3669,104 @@ PagedStoreWriteResult PagedObjectStoreWriter::commit_impl(
   auto [objects,changes,stored,has_pending_lz4]=prepare(sorted,owned);
   if(compacted) {
     try {
+      // Price a reference family one object at a time. A compatible member
+      // must beat the outer stored length, not merely the inner frame length.
+      // Consume only its funded sparse input; no full alternate batch is
+      // cloned. Prepare a changed root before optional members so allocation
+      // refusal leaves the primary representation intact.
+      struct CompatibleChoice {
+        std::vector<const StoreMutation*> inputs;
+        std::vector<std::uint64_t> objects;
+      };
+      const auto choose_compatible=[&](const OrderedFamily& family,PreparedChanges& candidate,
+          std::span<const StoreMutation* const> incumbent,std::span<const PreparedObject> checked) {
+        CompatibleChoice choice;
+        if(family.compatible.empty())return choice;
+        const auto primary_root=std::ranges::find_if(family.primary,[&](const auto* mutation) {
+          return mutation->id==compacted->rebound_object;
+        });
+        const auto alternate_root=std::ranges::find_if(family.compatible,[&](const auto* mutation) {
+          return mutation->id==compacted->rebound_object;
+        });
+        const auto root_pos=static_cast<std::size_t>(primary_root-family.primary.begin());
+        const auto root_index=static_cast<std::size_t>(std::count_if(family.primary.begin(),primary_root,
+            [](const auto* mutation){return !mutation->erase;}));
+        const auto consume=[&](const StoreMutation* mutation) {
+          auto& input=family.owned_compatible[static_cast<std::size_t>(mutation-family.owned_compatible.data())];
+          return prepare_owned_object(plan.next,p.encoder,input);
+        };
+        std::optional<PreparedObject> root;
+        try {
+          choice.inputs=family.primary;
+          choice.objects.reserve(family.compatible.size()-1);
+          if(!same_encoding_input(**primary_root,**alternate_root))
+            root.emplace(consume(*alternate_root));
+        }catch(const std::bad_alloc&) {return CompatibleChoice{};}
+        std::size_t index=0;
+        auto alternative=family.compatible.begin();
+        for(std::size_t i=0;i<family.primary.size();++i) {
+          const auto& original=*family.primary[i];
+          const auto position=index;
+          index+=!original.erase;
+          if(alternative==family.compatible.end() || (*alternative)->id!=original.id)continue;
+          const auto* alternate=*alternative++;
+          if(i==root_pos)continue;
+          auto& current=candidate.objects[position];
+          const auto& primary=current.entry.id?current:checked[position];
+          const auto* previous=incumbent.empty()?nullptr:incumbent[i];
+          const bool reuse=previous && same_encoding_input(*alternate,*previous);
+          std::optional<PreparedObject> encoded;
+          if(!reuse)try{encoded.emplace(consume(alternate));}
+          catch(const std::bad_alloc&){continue;}
+          const auto& replacement=reuse?checked[position]:*encoded;
+          if(replacement.entry.stored>=primary.entry.stored)continue;
+          candidate.stored=candidate.stored-primary.entry.stored+replacement.entry.stored;
+          candidate.changes[i].entry=replacement.entry;
+          current=reuse?PreparedObject{}:std::move(*encoded);
+          // Consumed inputs cannot be compared/reused by a later family.
+          choice.inputs[i]=reuse?previous:nullptr;
+          choice.objects.push_back(alternate->id);
+        }
+        if(choice.objects.empty())return CompatibleChoice{};
+        if(root) {
+          candidate.changes[root_pos].entry=root->entry;
+          candidate.objects[root_index]=std::move(*root);
+          choice.inputs[root_pos]=nullptr;
+        }
+        return choice;
+      };
+      PreparedChanges initial{std::move(objects),std::move(changes),stored,has_pending_lz4};
+      auto initial_choice=choose_compatible(families.front(),initial,{},{});
+      objects=std::move(initial.objects);
+      changes=std::move(initial.changes);
+      stored=initial.stored;
+      auto precedence=initial_choice.objects.empty()?families.front().primary_precedence:families.front().compatible_precedence;
+      compacted->selected_compatible=std::move(initial_choice.objects);
+      auto incumbent_owned=std::move(initial_choice.inputs);
+      std::span<const StoreMutation* const> incumbent=incumbent_owned.empty()?
+          std::span<const StoreMutation* const>(sorted):incumbent_owned;
       compacted->sizes=compacted_sizes_after(old,inventory,changes,compacted->rebound_object);
-      std::span<const StoreMutation* const> incumbent=sorted;
-      for(std::size_t i=0;i<alternatives.size();++i) {
-        if(alternatives[i].empty())continue;
+      for(std::size_t i=1;i<families.size();++i) {
+        const auto& family=families[i];
+        if(family.primary.empty())continue;
         std::optional<PreparedChanges> variant;
-        try{variant.emplace(prepare(alternatives[i],{},incumbent,objects));}
+        try{variant.emplace(prepare(family.primary,{},incumbent,objects));}
         catch(const std::bad_alloc&){continue;}
+        auto choice=choose_compatible(family,*variant,incumbent,objects);
         const auto sizes=compacted_sizes_after(old,inventory,variant->changes,compacted->rebound_object);
-        if(std::pair{sizes.after_upper,variant->stored}<std::pair{compacted->sizes.after_upper,stored}) {
+        const auto rank=choice.objects.empty()?family.primary_precedence:family.compatible_precedence;
+        if(std::tuple{sizes.after_upper,variant->stored,rank}<std::tuple{compacted->sizes.after_upper,stored,precedence}) {
+          precedence=rank;
           compacted->sizes=sizes;
-          compacted->selected=i+1;
+          compacted->selected=i;
+          compacted->selected_compatible=std::move(choice.objects);
           stored=variant->stored;
           for(std::size_t object=0;object<objects.size();++object)
             if(!variant->objects[object].entry.id)variant->objects[object]=std::move(objects[object]);
           objects=std::move(variant->objects);
           changes=std::move(variant->changes);
-          incumbent=alternatives[i];
+          incumbent_owned=std::move(choice.inputs);
+          incumbent=incumbent_owned.empty()?std::span<const StoreMutation* const>(family.primary):incumbent_owned;
         }
       }
       if(old.degraded_metadata)fail("metadata replica lost during compacted size admission");

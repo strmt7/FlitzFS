@@ -544,6 +544,9 @@ if(FLITZFS_BUILD_TESTS)
   add_test(NAME bounded_numeric_deferred_scale COMMAND flitzfs_numeric_scale_tests crossed 64 65536 related spread ordinal_deferred)
   set_tests_properties(bounded_numeric_deferred_scale PROPERTIES TIMEOUT 120
     SKIP_REGULAR_EXPRESSION "numeric_scale skipped=zstd_unavailable")
+  add_test(NAME bounded_numeric_compatible_group COMMAND flitzfs_numeric_scale_tests --compatible-group)
+  set_tests_properties(bounded_numeric_compatible_group PROPERTIES TIMEOUT 90
+    SKIP_REGULAR_EXPRESSION "numeric_scale skipped=zstd_unavailable")
   add_test(NAME bounded_numeric_scale_layout COMMAND flitzfs_numeric_scale_tests crossed_var 8 4096 related spread ordinal_history 3 layout)
   add_test(NAME bounded_numeric_scale_layout_unrelated COMMAND flitzfs_numeric_scale_tests crossed_var 8 4096 unrelated spread ordinal_history 3 layout)
   set_tests_properties(bounded_numeric_scale_layout bounded_numeric_scale_layout_unrelated PROPERTIES TIMEOUT 90

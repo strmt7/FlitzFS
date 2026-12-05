@@ -2566,37 +2566,53 @@ NativeSharedBaseCommit IndexedSharedBasePreparation::finish(PagedObjectStoreWrit
   section=alternate_reference(section_reference_,section_root,false);
   if(!direct_pack)packed=alternate_reference(packed_reference_,packed_root,true);
   if(compare_packed_pair_ && packed.empty())return result;
-  std::size_t prefixed_members=0,section_prefixed_members=0,replaced_advice=0;
   const auto prefix_variant=[&](std::span<const StoreMutation> original,std::optional<PrefixedReference>& trial,
-      IndexedVolumeRoot& root,std::size_t& count,bool track_advice)->std::vector<StoreMutation> {
+      IndexedVolumeRoot& root)->std::vector<StoreMutation> {
     if(original.empty() || !trial || trial->frames.size()!=members_.size())return {};
     try {
-      std::map<std::uint64_t,Bytes> replacements;
+      std::vector<StoreMutation> replacements;
+      replacements.reserve(members_.size()+1);
       for(std::size_t i=0;i<members_.size();++i) {
         auto& frame=trial->frames[i];
         if(frame.empty())continue;
-        if(track_advice)replaced_advice+=members_[i].advised;
+        if(frame.size()<extent_header)fail(Code::corrupt,"compatible group member frame is short");
         bind_native_group_member(std::span(frame).subspan(extent_header),anchor,generation,NativeGroupMethod::prefixed_zstd);
-        replacements.emplace(members_[i].object,std::move(frame));
+        const auto object=members_[i].object;
+        const auto incumbent=std::ranges::find(original,object,&StoreMutation::id);
+        if(incumbent==original.end() || incumbent->erase || !magic(incumbent->bytes,member_magic) ||
+            incumbent->bytes.size()<extent_header || frame.size()>incumbent->bytes.size() ||
+            !std::ranges::equal(std::span(frame).first(extent_header),std::span(incumbent->bytes).first(extent_header)))
+          fail(Code::corrupt,"compatible group member binding differs");
+        const auto incumbent_reference=read_native_group_header(std::span(incumbent->bytes).subspan(extent_header),
+            NativeGroupMethod::prefixed_zstd);
+        const auto after=read_native_group_header(std::span(frame).subspan(extent_header),NativeGroupMethod::prefixed_zstd);
+        if(after.method!=NativeGroupMethod::prefixed_zstd ||
+            incumbent_reference.base_id!=after.base_id || incumbent_reference.base_generation!=after.base_generation ||
+            incumbent_reference.base_digest!=after.base_digest || incumbent_reference.decoded_digest!=after.decoded_digest)
+          fail(Code::corrupt,"compatible group member content differs");
+        if(frame!=incumbent->bytes)replacements.push_back({object,false,std::move(frame)});
       }
-      count=replacements.size();
+      if(replacements.empty())return {};
       root.format=(std::max)(root.format,prefixed_zstd_capability);
-      replacements.emplace(namespace_object,encode_root(root));
-      return replace_records(original,replacements);
-    }catch(const std::bad_alloc&) {
-      return {};
-    }
+      replacements.push_back({namespace_object,false,encode_root(root)});
+      return replacements;
+    }catch(const std::bad_alloc&) {return {};}
   };
-  prefixed=prefix_variant(proposed,prefixed_reference_,prefixed_root,prefixed_members,true);
+  prefixed=prefix_variant(proposed,prefixed_reference_,prefixed_root);
   auto section_prefixed_root=section_root;
-  auto section_prefixed=prefix_variant(section,prefixed_sections_,section_prefixed_root,section_prefixed_members,false);
-  enum Variant : std::size_t { section_copy=1,nominated_prefix,packed_slice,section_prefix };
+  auto section_prefixed=prefix_variant(section,prefixed_sections_,section_prefixed_root);
+  enum Variant : std::size_t { section_copy=1,packed_slice };
   (void)check_group_storage(source);
   std::size_t selected=0;
+  std::vector<std::uint64_t> selected_compatible;
   try {
     PagedCompactedSizes sizes;
-    const std::array<std::span<const StoreMutation>,4> alternatives{section,prefixed,packed,section_prefixed};
-    const auto published=writer.commit_if_compacted_smaller(proposed,namespace_object,sizes,alternatives,selected);
+    // Each pair shares a fully checked base binding and object membership.
+    // Choose actual outer costs within that family before comparing complete
+    // protected allocation with a different base or packed representation.
+    const std::array<PagedObjectStoreWriter::CompactedFamily,3> families{{
+        {proposed,prefixed,0,2},{section,section_prefixed,1,4},{packed,{},3,3}}};
+    const auto published=writer.commit_if_compacted_smaller(families,namespace_object,sizes,selected,selected_compatible);
     result.before_compacted_lower_bound=sizes.before;
     result.after_compacted_upper_bound=sizes.after_upper;
     if(!published)return result;
@@ -2605,18 +2621,17 @@ NativeSharedBaseCommit IndexedSharedBasePreparation::finish(PagedObjectStoreWrit
     if(writer.poisoned())fail(Code::storage_failure,"indexed shared-base publication failed after admission");
     throw NativeFsError(Code::limit,error.what(),error.append_shortfall_bytes());
   }
-  result.section_reference=selected==section_copy || selected==section_prefix;
+  result.section_reference=selected==section_copy;
   result.packed_reference=packed_only_ || selected==packed_slice;
   const bool replaced_reference=result.section_reference || result.packed_reference;
-  result.prefixed_zstd_members=selected==section_prefix?section_prefixed_members:
-      selected==nominated_prefix?prefixed_members:0;
-  result.advised_members=replaced_reference?0:
-      progress_.selected_advice_members-(selected==nominated_prefix?replaced_advice:0);
+  result.prefixed_zstd_members=selected_compatible.size();
+  const auto replaced_advice=static_cast<std::size_t>(std::ranges::count_if(members_,[&](const Member& member) {
+    return member.advised && std::ranges::binary_search(selected_compatible,member.object);
+  }));
+  result.advised_members=replaced_reference?0:progress_.selected_advice_members-replaced_advice;
   if(result.packed_reference)current=packed_root;
-  else if(selected==section_prefix)current=section_prefixed_root;
-  else if(result.section_reference)current=section_root;
-  else if(selected==nominated_prefix)current=prefixed_root;
-  else current=next;
+  else if(result.section_reference)current=selected_compatible.empty()?section_root:section_prefixed_root;
+  else current=selected_compatible.empty()?next:prefixed_root;
   result.transaction.sequence=current.sequence;
   auto reference_index=base_index_;
   if(!replaced_reference && reference_member_) {

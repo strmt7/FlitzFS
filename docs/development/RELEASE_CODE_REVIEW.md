@@ -1956,6 +1956,20 @@ for the full product criteria.
 | [Exact selected-record attribution](../../tools/dev/evaluate_scale_layout.py) | `acf38da8f61f70bccc634552d986ee8aa5516758` | 1–115 | Strict canonical scope, coordinate and object uniqueness, dependencies, digests and full allocation; signed base/member and selector differences. |
 | [Layout evaluation validation controls](../../tools/dev/test_evaluate_scale_layout.py) | `ac608795d8d00140a78607c08ad8cf70cbe53101` | 1–58 | Same-base method delta, signed loss and digest difference, invalid inventory, charge and scope rejection. |
 
+
+### December 5 sparse compatible member portfolio
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Private compatible-family contract](../../include/flitzfs/paged_store.hpp) | `05e432ab8cfa4ca51cd333c5ca6d88afa663cd38` | 1–628 | Sparse owned independent replacements, unchanged membership/root charge, explicit old tie precedence and exact selected IDs; no format or public API. |
+| [Prepared family pricing and ownership](../../src/paged_store.cpp) | `31fc66f9d274b5033ac10ae370dddfa772a58919` | 1–4,188 | Validate all sorted family shapes before provider reads; consume funded compatible input, check actual outer entry cost, keep original on tie; exact root/ID selection and no reuse of consumed input; strict existing compacted admission. |
+| [Shared-base compatible composition](../../src/native_indexed_volume.cpp) | `81745841aa541ddffb01dba75aa500b4d7ba0313` | 1–3,826 | Verify native extent/base generation/digest and decoded member digest before sparse selection, never mix packed or different reference families; correct prefix/advice counts and root capability. |
+| [Existing prefix grant accounting](../../src/native_maintenance.cpp) | `2800208b2d1b8985decbd84ce85f646ec156bb8c` | 1–2,184 | No new fixed grant; sparse candidate consumes staged funded input and its potential encoded replacement. |
+| [Actual mixed-method direct cohort](../../tests/profile_numeric_scale.cpp) | `3ffdc5db63e5c6a3fa480711a58d6b2166db3a1e` | 1–449 | Bounded checked three-member proposal, selected methods and exact base identities/decoded digests, release writer before compaction, retained/current verification and complete allocation. |
+| [Mixed-method CTest](../../CMakeLists.txt) | `c40c4fbbdcdc85e4d52f542797c8ef4dec74cbf6` | 1–1,607 | Direct exact selected prefix/member telemetry; codec-unavailable skip. |
+| [Per-arm physical comparison](../../tools/dev/evaluate_scale_portfolio.py) | `06581aba47a1f81629fae588e88e96e6801d3531` | 1–91 | Require frozen scope/independent and unrelated control; retain signed selected/provider/grant deltas and relative policy losses. |
+| [Portfolio evaluator checks](../../tools/dev/test_evaluate_scale_portfolio.py) | `90a1e050516f7fd3b8dd7d557c1c77800abc6cbe` | 1–47 | Signed losses and aggregate exact ties, independent/unrelated mismatch refusal, separate size and work. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

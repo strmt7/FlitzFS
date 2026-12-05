@@ -535,13 +535,26 @@ class PagedObjectStoreWriter final {
     std::uint64_t matching_record_bytes=0;
   };
   PagedStoreInfo commit_staged(std::vector<StoreMutation>,AppendObservation* append=nullptr);
-  std::optional<PagedStoreInfo> commit_if_compacted_smaller(std::span<const StoreMutation>,
-      std::uint64_t rebound_object,PagedCompactedSizes&,std::span<const std::span<const StoreMutation>> alternatives,
-      std::size_t& selected);
+  // A family has one reference identity. The owned compatible list contains
+  // only checked independent member replacements and their rebound root;
+  // staged payloads may be consumed during pricing, not published on refusal.
+  struct CompactedFamily {
+    std::span<const StoreMutation> primary;
+    std::span<StoreMutation> compatible;
+    std::size_t primary_precedence=0,compatible_precedence=0;
+  };
+  // Inputs: equivalent object membership in every family, checked independent
+  // representation alternatives within each family, and the rebound root.
+  // Outputs: strict compacted admission, selected family and actual compatible
+  // object IDs; no selection on refusal.
+  std::optional<PagedStoreInfo> commit_if_compacted_smaller(std::span<const CompactedFamily>,
+      std::uint64_t rebound_object,PagedCompactedSizes&,std::size_t& selected,
+      std::vector<std::uint64_t>& selected_compatible);
   struct CompactedAdmission {
     std::uint64_t rebound_object;
     PagedCompactedSizes& sizes;
-    std::span<const std::span<const StoreMutation>> alternatives;
+    std::span<const CompactedFamily> families;
+    std::vector<std::uint64_t> selected_compatible;
     std::size_t selected=0;
   };
   PagedStoreWriteResult commit_impl(std::span<const StoreMutation>,std::size_t maximum_operations,

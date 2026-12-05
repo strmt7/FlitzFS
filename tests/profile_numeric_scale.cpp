@@ -122,6 +122,76 @@ ProtectedImage compact(const NativeFilesystemSnapshot& source,std::span<const Fi
   return {target->extent(),snapshot.shared_base_info()};
 }
 
+// Direct full-cohort publication isolates same-base representation pricing
+// from discovery order. The pinned independent selection must remain exact.
+void compatible_group() {
+  if(!store_zstd_available()) {
+    std::cout<<"numeric_scale skipped=zstd_unavailable\n";
+    return;
+  }
+  const auto files=inputs("crossed_var",1,true,3);
+  auto head=ram(4096),backing=ram(4096);
+  {
+    auto session=NativeFileSession::create_indexed_volume(head,id(90),backing,id(1),
+        {capacity},encoding,NativeDispositionPolicy::aggregate,{},NativeVolumePlacement::external,
+        NativeIndexedDataLayout::inline_small_files,NativeVolumeHeadLayout::compact,PagedStoreBankLayout::compact);
+    for(const auto& file:files)put(session,file);
+  }
+  const auto pinned=NativeFilesystemSnapshot::open_image(backing,storage);
+  const auto baseline=compact(pinned,files,4096,2,encoding);
+  std::size_t prefix_count=0;
+  {
+    const auto frozen=PagedObjectStoreSnapshot::open(backing,{capacity});
+    auto writer=PagedObjectStoreWriter::resume(backing,id(1),frozen.info().generation,{capacity},encoding);
+    const auto source=writer.snapshot();
+    const detail::IndexedVolumeView view(source,source.read(1));
+    auto root=view.root();
+    std::array<NativeExtentSelection,3> selected;
+    for(std::size_t i=0;i<files.size();++i)selected[i]={view.resolve(files[i].name).inode,0};
+    detail::IndexedSharedBasePreparation work(source,root,selected.front(),selected,{},false,false);
+    work.admit_variants(true,true,true,true);
+    require(!work.advance({},nullptr),"compatible cohort did not enter encoding");
+    std::weak_ptr<const void> window;
+    for(std::size_t peer=1;peer<selected.size();++peer)
+      require(work.stage_search(selected.size()-1,window,NativeSharedBaseSearchPurpose::section_comparison),
+          "compatible cohort did not stage checked inputs");
+    bool ready=false;
+    for(std::size_t step=0;step<8*selected.size() && !ready;++step)ready=work.advance({},nullptr);
+    require(ready,"compatible cohort exceeded bounded preparation");
+    const auto result=work.finish(writer,source,root);
+    prefix_count=result.prefixed_zstd_members;
+    require(result.applied && !result.packed_reference && result.members==files.size(),
+        "compatible cohort did not publish a complete shared base");
+    const auto store=writer.snapshot();
+    const detail::NativeNameIndex names(store);
+    std::array<detail::NativeGroupMethod,3> methods{};
+    std::optional<detail::NativeGroupReference> first;
+    for(std::size_t i=0;i<selected.size();++i) {
+      const auto object=names.find(detail::native_extent_key(selected[i].inode,0));
+      require(object.has_value(),"compatible member missing");
+      const auto frame=store.read(*object,kNativeExtentBytes+detail::kIndexedExtentHeaderBytes);
+      const auto reference=detail::read_native_group_header(std::span(frame).subspan(detail::kIndexedExtentHeaderBytes),
+          detail::NativeGroupMethod::prefixed_zstd);
+      if(!first)first=reference;
+      require(reference.base_id==first->base_id && reference.base_generation==first->base_generation &&
+          reference.base_digest==first->base_digest && reference.decoded_digest==detail::record_digest(files[i].bytes),
+          "compatible portfolio changed the shared base/member binding");
+      methods[i]=reference.method;
+    }
+    require(methods[0]==detail::NativeGroupMethod::aligned_patches &&
+        methods[1]==detail::NativeGroupMethod::modular_delta &&
+        methods[2]==detail::NativeGroupMethod::prefixed_zstd && result.prefixed_zstd_members==1,
+        "compatible group did not retain the smaller outer modular member and one prefix");
+  }
+  const auto current=NativeFilesystemSnapshot::open_image(backing,storage);
+  const auto after=compact(current,files,4096,3,encoding,true);
+  verify(pinned,files);verify(current,files);
+  require(after.groups.members==files.size() && after.groups.bases==1 && after.bytes<baseline.bytes &&
+      backing->durable_matches_live(),"compatible group failed exact protected allocation");
+  std::cout<<"compatible_group prefixes="<<prefix_count<<" independent="<<baseline.bytes
+      <<" grouped="<<after.bytes<<" cpu_exact=1 retained_exact=1\n";
+}
+
 void profile(std::string_view cohort,unsigned families,std::uint32_t unit,bool related,bool spread,bool ordinal,
     bool history=false,bool deferred=false,unsigned width=members,bool raw_mode=false,bool layout=false) {
   const auto files=inputs(cohort,families,related,width);
@@ -351,6 +421,7 @@ unsigned number(std::string_view value) {
 
 int main(int argc,char** argv) {
   try {
+    if(argc==2 && std::string_view(argv[1])=="--compatible-group") {compatible_group();return 0;}
     if(argc==2 && (std::string_view(argv[1])=="--history-pressure" ||
         std::string_view(argv[1])=="--deferred-history-pressure")) {
       history_pressure(std::string_view(argv[1])=="--deferred-history-pressure");return 0;

@@ -833,6 +833,8 @@ and the new coarse automatic delayed-publication option reduces selected
 allocation and maintenance reads without changing fine/raw eager results.
 A selected-image attribution now traces the rejected fine losses to
 same-base member representation costs, not discovery or extra bases.
+The compatible sparse per-member portfolio now prices actual outer
+representations while preserving complete family admission and grants.
 These are verified model and hosted callback results, not installed
 performance or a default/release decision. See the
 [whole architecture review](architecture/WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md)

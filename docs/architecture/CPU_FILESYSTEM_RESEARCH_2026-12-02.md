@@ -54,6 +54,41 @@ write time and apply a held-out edit trace. Replay at 4 KiB and 64 KiB
 with the same protection, group membership and read requests. Report
 whole-file provider traffic separately from device writes. [Replay design](WHOLE_ARCHITECTURE_REVIEW_2026-12-03.md#5-measure-independently-reclaimable-regions-in-the-existing-trace)
 
+### December 5 primary-source cross-check
+
+[MINOS (FAST 2027 accepted prepublication)](https://www.usenix.org/conference/fast27/presentation/guo)
+models how much spare capacity a finite number of storage streams needs
+when blocks have different invalidation distances. Its authors report
+lower garbage-collection traffic across 170 traces. This is a storage
+stream model, not an installed FlitzFS comparison. Our adaptation is
+to classify by **effective release volume**: count subsequent acknowledged
+logical bytes until the final referencing member, checkpoint and pin
+release the record, rather than until the first file edit. Freeze actual
+write order and use a future-known release-volume oracle only as a
+diagnostic upper bound; compare online edit-recency and dependency-aware
+predictors at matched peak capacity, region count and read cost. Report
+provider copy bytes, not device-level write amplification.
+[Prepublication paper, Sections 1–3](https://www.usenix.org/system/files/conference/fast27/fast27spring_prepub-guo.pdf)
+
+[PolarStore (FAST 2026)](https://www.usenix.org/conference/fast26/presentation/hu)
+reports a deployed database-specific combination of software and device
+compression. This reinforces the need to price the complete layered
+representation, not just a shorter inner frame. It is a distinct
+hardware/data environment and its reported ratio is not a comparison
+against FlitzFS. The CPU compatible-member portfolio uses actual outer
+encoded costs with the existing checked base identities.
+
+[WideCDC (FAST 2027 accepted prepublication)](https://www.usenix.org/conference/fast27/presentation/udayashankar)
+improves vectorized content boundary discovery by considering wider byte
+regions. Use it as an external discovery comparator for relocated-byte
+corpora if the present independent coverage audit identifies missed runs;
+do not replace the bounded readable extent representation on this evidence.
+The [Zstandard format revision 0.4.6, December 2, 2026](https://github.com/meta/zstd/blob/dev/doc/zstd_compression_format.md)
+clarifies the exact window boundary and when a raw dictionary ceases to be
+addressable. Retain the existing explicit prefix/window/digest checks
+and pinned decoder; the development specification is not a dependency
+upgrade or proof of random-access support.
+
 ## Durable ownership
 
 - Microsoft documents the file-cache boundary of `FlushFileBuffers` and

@@ -2590,5 +2590,46 @@
     "python_evaluator_controls": 4,
     "windows_syntax_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
-  "decision": "Both 4 KiB losses retain identical selected base contents, charge and inventory. Same-base whole-group prefix selection raises mirrored member costs by 252,604 bytes, explaining the full 262,144-byte physical growth with metadata and alignment. Next price compatible same-base members independently using actual outer storage encoding, preserve complete-family admission and bounds; keep fine delay disabled."
+  "decision": "Both 4 KiB losses retain identical selected base contents, charge and inventory. Same-base whole-group prefix selection raises mirrored member costs by 252,604 bytes, explaining the full 262,144-byte physical growth with metadata and alignment. Next price compatible same-base members independently using actual outer storage encoding, preserve complete-family admission and bounds; keep fine delay disabled.",
+  "hosted_exact": {
+    "commit": "a614f7bbde03306e0316608411d3b062977c539f",
+    "run": 47545391975,
+    "native_job": 145752745486,
+    "artifact": 15944610008,
+    "artifact_sha256": "5ec4ed782fbd779493261b134f2163e320c1887533c14095ede1131453c024de",
+    "lasttest_sha256": "87fdbfc49a05373ad8c82b5b5f749382029321bebbb582f27080ad1339fe79c4",
+    "entries": 282,
+    "passed": 282,
+    "safe_jobs": 13,
+    "passed_safe_jobs": 13,
+    "verified_layouts": {
+      "bounded_numeric_scale_layout": {
+        "layout": {
+          "image": 2162688,
+          "data_payload": 2105232,
+          "metadata_payload": 4416,
+          "overhead": 53040,
+          "data_marginal": 2105344,
+          "objects": 60
+        },
+        "members": 24,
+        "bases": 8,
+        "receipt_sha256": "467e82964a19fc1e80da01d8766ee20aa71ff6c2e9be8f08f4103fed4740da90"
+      },
+      "bounded_numeric_scale_layout_unrelated": {
+        "layout": {
+          "image": 3186688,
+          "data_payload": 3146880,
+          "metadata_payload": 4136,
+          "overhead": 35672,
+          "data_marginal": 3145728,
+          "objects": 52
+        },
+        "members": 0,
+        "bases": 0,
+        "receipt_sha256": "0e745d66f036e2c9ece627d001c51de6a852a60af5cb17c4b815c86b02892585"
+      }
+    },
+    "owner_device_or_gpu_qualification": false
+  }
 }

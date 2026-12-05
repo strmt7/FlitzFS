@@ -37,6 +37,7 @@ experiments changes the mounted compression default.
 [Representative controller](evidence/cloud-ordinal-history-2026-12-05.json) ·
 [Delayed publication](evidence/cloud-ordinal-deferred-2026-12-05.json) ·
 [Selected-record attribution](evidence/cloud-scale-layout-attribution-2026-12-05.json) ·
+[Compatible member portfolio](evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·
 [Detailed CPU continuation](development/CPU_CONTINUATION_2026-12-01.md)
 
 Do not close a stable release gate on RAM-model provider counters or

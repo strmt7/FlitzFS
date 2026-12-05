@@ -6436,5 +6436,27 @@
     "windows_native_entries": 278,
     "history_pressure_checks": 855
   },
-  "decision": "Keep explicit coarse automatic policy; no size losses in final matrix, 10,092,544 additional protected bytes saved, 189,723,527 fewer maintenance read bytes and 543 fewer attempts; additional selected members increase writes by 3,424,256. Fine/all-geometry rejected losses need actual base/member reference attribution. No installed latency or universal superiority claim; no release."
+  "decision": "Keep explicit coarse automatic policy; no size losses in final matrix, 10,092,544 additional protected bytes saved, 189,723,527 fewer maintenance read bytes and 543 fewer attempts; additional selected members increase writes by 3,424,256. Fine/all-geometry rejected losses need actual base/member reference attribution. No installed latency or universal superiority claim; no release.",
+  "hosted_exact": {
+    "commit": "8e45c6dd6a2ce40a5ec5b78c63503c24022deeed",
+    "run": 47544577855,
+    "native_job": 145750204362,
+    "artifact": 15943935737,
+    "artifact_sha256": "21a342be529b4d1616a4bd1df40b3eceb6db64b7c4e509c45feb63a442c7db66",
+    "lasttest_sha256": "bf852cd348e22ea0a631c03a78c1d886798a0771457df210a8ea743ecd7febb1",
+    "entries": 280,
+    "passed": 280,
+    "exact_coarse_scale_receipt": [
+      "numeric_scale cohort=crossed families=64 members_per_family=4 unit=65536 capacity=536870912 related=1 order=spread policy=ordinal_deferred files=256 logical_bytes=16777216 input_digest=1dc16c805f3c2c23e5b816aa179d231990212baadeb891db7a6cd2a942428a23",
+      "numeric_scale_profile independent=34078720 independent_head=131072 grouped=18219008 grouped_head=131072 ingested=101056512 maintained=126222336 members=256 bases=64 published=64 attempted=64 sampled=320 reused=0 ordinal_samples=256 postings=387465 nominations=2080 peak_samples=63 peak_grant=63 peak_granted_bytes=149184 maintenance_reads=92252633 maintenance_calls=14561 maintenance_writes=25690112 minimum_saving=15859712 cpu_exact=1 retained_exact=1 idle_io=0 history_samples=301 history_groups=2080 peak_history=207 peak_history_grant=207 peak_history_bytes=490176 deferred_groups=173 history_only_groups=1050"
+    ],
+    "exact_pressure_receipt": [
+      "ordinal_deferred_pressure retained=63 grant=207 replay_preserved=1 fresh_shed=1 owner_shed=1 history_groups=2144 published=64 cpu_exact=1 deferred_groups=249 history_only_groups=1955"
+    ],
+    "owner_device_or_gpu_qualification": false,
+    "workflows": 14,
+    "passed_workflows": 14,
+    "safe_jobs": 13,
+    "passed_safe_jobs": 13
+  }
 }

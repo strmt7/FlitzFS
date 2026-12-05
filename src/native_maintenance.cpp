@@ -63,6 +63,9 @@ GroupMemoryBudget group_memory_budget(const detail::MaintenanceResources& resour
   const auto available=resources.memory_allowance-scratch;
   // A complete CPU or AMD search window can retain a packed candidate and
   // its proposed index edits while the foreground continues.
+  // Prefix funding covers the staged member alternative and its encoded
+  // replacement. A sparse compatible family consumes that staged input
+  // during pricing; it never clones a complete alternate mutation batch.
   const auto member_bytes=member_scratch+(packing?kNativeExtentBytes:0)+
       (sections?4*kNativeExtentBytes:0)+(prefixed?2*kNativeExtentBytes:0)+
       (assembled_prefix?2*kNativeExtentBytes:0);

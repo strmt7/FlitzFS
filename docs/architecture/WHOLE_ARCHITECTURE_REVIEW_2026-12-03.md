@@ -890,23 +890,46 @@ across second and fourth members, offset by two bytes elsewhere;
 metadata rises 140 and overhead rises 5,624, yielding 114,688.
 No additional retained reference, member or selector explains the loss.
 
-The next design is a compositional representation portfolio: independently
-price compatible alternatives for each member after binding the actual
-base identity and applying the store's real outer encoding. A prefixed
-member may combine with a modular-delta member **only** within the same
-base/generation/digest family, with a root capability that decodes every
-selected method. Never mix members across reference families or packed
-slices. Compare complete protected allocation between portfolios, retaining
-the existing strict before/after admission. Return exact selected-method
-telemetry. Prefer reusing checked prepared encodings, and budget any
-additional simultaneously retained variant storage explicitly; no new
-persistent capability is required. The full-group alternative remains the
-control. First test the same-base portfolio on the two original losses;
-then run independent pair/triple/mixed cohorts, raw and unrelated
-controls, interruption/replica and bounded resource tests. Keep fine
-delayed admission disabled until independent nonregression and owner
-cost qualification. A different base-reference heuristic would not
-address this measured cause.
+The resulting compositional representation portfolio independently prices
+compatible members after binding the actual base identity and applying the
+real outer encoding. A prefix and modular-delta member can combine only
+within one base/generation/digest family, with an identical-length rebound
+root that decodes all chosen methods. Reference families or packed slices
+remain separate. Selection uses the strict complete protected allocation
+bound and returns the actual selected prefix IDs.
+
+The initial full-batch candidate with an extra fixed two-extent scratch
+reservation removed both fine losses, but reduced a coarse mixed spread
+representative grant from 207 to 151, missed six members, and grew that
+image by 262,144 bytes relative to its frozen baseline. Reject that design.
+Instead retain a sparse owned list of only changed compatible records and
+the root, consuming their staged payloads during pricing. Existing
+per-member prefix funding covers the staged input and its possible encoded
+replacement, without a cloned complete alternate mutation batch or an
+additional fixed grant. Reusing an unchanged checked prepared object is
+still allowed; a consumed input is never a reuse authority.
+
+The final scratch reconstruction preserves the full coarse grant and all
+192 previously grouped mixed-spread members, shrinking that arm by
+131,072 bytes. Across all 24 diagnostic profiles there are 15 wins, nine
+ties, no losses and 3,588,096 fewer protected bytes. Both earlier fine
+loss pairs now tie exactly at complete allocation. The direct three-member
+fixture selects aligned patches, modular delta and prefixed Zstandard under
+one base; 417,792 independent bytes become 286,720 protected bytes, with
+exact retained and current CPU readback. Across 192 actual shipped-policy
+profiles there are 14 wins, 178 byte-identical receipts and no losses;
+3,325,952 fewer protected bytes, 41 more selected members and 14 more bases
+and publications, 4,386,191 additional read bytes and 5,488,640 additional
+write bytes. All 96 unrelated profiles remain byte-identical; fine eager-fallback pairs
+and peak grant controls remain exact as defined by the frozen evaluator. All eager/delayed size
+pairs remain non-regressing.
+
+Next run an independently held-out all-geometry fine delayed settlement
+matrix with the new representation portfolio and the automatic-codec gate
+unchanged. Keep the current product fine gate until both the full-size and
+read/write/resource comparisons support changing it. This diagnostic is
+not installed latency, universal superiority, or a release decision.
+[Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json) ·
 [Exact delayed publication evidence](../evidence/cloud-ordinal-deferred-2026-12-05.json) ·
 [Selected record attribution](../evidence/cloud-scale-layout-attribution-2026-12-05.json)
 

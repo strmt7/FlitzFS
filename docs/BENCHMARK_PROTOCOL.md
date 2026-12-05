@@ -1989,12 +1989,25 @@ before accepting diagnostic results. The shipped fine policy must produce
 eager-equivalent results; the earlier rejected all-geometry trial is
 reproducible only in an owned scratch executable as described by the
 [evidence recipe](evidence/cloud-scale-layout-attribution-2026-12-05.json).
-The next compatible-member portfolio must price actual outer encoded
-payloads with identical base bindings and compare full allocation, not
-minimize inner frame length or select an unrelated base by hindsight.
-Freeze independent held-out families and retain losses, actual provider
-counters, complete selected and retained bytes, and bounded-resource and
-failure outcomes. No default change is implied.
+The compatible-member portfolio now prices actual outer encoded payloads
+with identical base bindings and compares full allocation, rather than
+minimizing inner frame length or selecting an unrelated base by hindsight.
+Run the actual direct binding control `bounded_numeric_compatible_group`
+and the previous 192 codec / 32 raw scale profiles. Compare each arm to
+its frozen prior result with:
+
+```sh
+python3 tools/dev/evaluate_scale_portfolio.py PRIOR_LOGS CANDIDATE_LOGS --require-nonregression
+python3 tools/dev/evaluate_scale_portfolio.py PRIOR_RAW CANDIDATE_RAW --raw --require-nonregression
+```
+
+Both per-arm and relative eager/delayed losses remain visible. The initial
+extra fixed scratch trial is retained because a reduced grant lost members;
+the sparse owned replacement list uses existing funded prefix buffers.
+[Exact compatible member evidence](evidence/cloud-compatible-member-portfolio-2026-12-05.json).
+Next freeze independent fine delayed-policy families and retain losses,
+actual provider counters, selected/retained bytes, resource and failure
+outcomes. No default change is implied.
 
 ### Shed optional hints on the actual serialized owner boundary
 

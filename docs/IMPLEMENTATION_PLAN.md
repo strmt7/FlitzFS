@@ -372,8 +372,14 @@ or the size comparison establishes its opportunity.
 - For larger revisions, pair current exact sharing, Zstandard, grouped
   and assembled-prefix variants with a bounded exact neighborhood oracle.
   Count the available savings missed at shortlist selection and at
-  encoding. Test one additional restartable representation only after the
-  split identifies a material headroom. Keep AITDCC A–H for tuning and
+  encoding. The selected-image fine loss attribution and sparse same-base
+  member portfolio are now implemented within the existing frame contract.
+  Run a full independent fine delayed-policy comparison before broadening
+  admission; retain the current automatic-codec and protected geometry
+  controls and compare complete settled allocation, provider I/O, and grants.
+  [Compatible portfolio evidence](evidence/cloud-compatible-member-portfolio-2026-12-05.json)
+  Test one additional restartable representation only after the split
+  identifies material headroom. Keep AITDCC A–H for tuning and
   I–P for held-out codec results, with isolated named and revision cohorts
   for namespace and cross-file behavior.
 - For each winner measure cold and cached range reads, dependency

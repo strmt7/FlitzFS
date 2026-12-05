@@ -254,9 +254,15 @@ size losses despite unchanged members/bases. The constrained full
 commit-unit automatic-codec mirror-isolation policy now preserves all fine eager results
 and saves another 10,092,544 protected bytes and 189,723,527 maintenance
 read bytes across the coarse related matrix. The next question is actual
-fine-geometry reference/record selection, not more discovery. Do not add
-a codec, persisted index or GPU route to solve this unrelated publication
-problem.
+fine-geometry record composition, not more discovery. Actual selected
+base/member attribution shows that same-base whole-group prefix selection
+caused the two losses, so the new sparse member portfolio independently
+prices the real outer encoding within a checked base family. It preserves
+the existing representative grants, removes both losses in the isolated
+reconstruction and saves 3,325,952 bytes across the 192 shipped-policy
+profiles without a loss. The full fine delayed-policies matrix is the next
+admission experiment; do not add a codec, persisted index or GPU route.
 [Scale study](../evidence/cloud-numeric-scale-2026-12-05.json) ·
 [Cross-window controller](../evidence/cloud-ordinal-history-2026-12-05.json) ·
-[Delayed publication](../evidence/cloud-ordinal-deferred-2026-12-05.json)
+[Delayed publication](../evidence/cloud-ordinal-deferred-2026-12-05.json) ·
+[Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json)

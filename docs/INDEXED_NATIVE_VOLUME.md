@@ -806,11 +806,24 @@ The CPU reader for these members requires the linked Zstandard codec.
 When an eligible complete group leaves enough residual data for a different
 representation to matter, idle preparation can try prefix encoding one
 member at a time. Candidates that reduce the member frame size are decoded
-independently and compared with the original bytes. The complete transaction
-then compares the ordinary reference, the assembled reference and the prefix
-variant under the actual store codec. It orders them by the complete compacted
-size bound, followed by stored payload bytes on ties. Publication uses the
-existing membership, source-generation and mirrored commit checks.
+independently and compared with the original bytes. Shorter inner frames do
+not necessarily have smaller outer stored payloads. At publication, bind each
+alternative to the same extent coordinates, base object/generation, base digest
+and decoded member digest as its primary record. Pass only changed compatible
+records and their rebound root to the store, rather than cloning the entire
+alternate mutation batch.
+
+Within a reference family, choose an independent member only when its actual
+outer encoded stored length is strictly smaller. Consume the already funded
+sparse candidate input during pricing. Keep the primary on a tie; select the
+compatible root only if at least one member wins. The root's logical rebound
+charge and all object membership remain identical. Ordinary and assembled
+reference families and packed slices are still compared separately, by the
+complete compacted bound, then stored payload bytes and the existing stable
+tie precedence. Never mix records from different bases. Return the actual
+selected prefix member count and retain the existing source-generation and
+mirrored commit checks. No new frame or persisted selection policy.
+[Selected compatible portfolio evidence](evidence/cloud-compatible-member-portfolio-2026-12-05.json)
 
 The new member uses the existing shared dependency and reverse reference.
 Removing a file, restoring a checkpoint or compacting the image keeps the

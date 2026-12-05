@@ -1405,12 +1405,20 @@ Before enabling automatic retirement, implement these steps.
     both fine losses preserve base digests and member counts.
     The 143,680 and 108,924 mirrored member payload increases,
     plus measured metadata and allocation overhead, explain the
-    entire 262,144-byte regression. Next implement a bounded
-    same-base compatible per-member portfolio using actual outer
-    encoded costs, with exact method telemetry and complete
-    protected-size admission. Do not enable delayed fine
-    publication or add a format. Installed lifetime costs remain
-    owner work.
+    entire 262,144-byte regression. The sparse compatible
+    per-member portfolio uses actual outer costs and exact
+    selected IDs within a checked base family, with complete
+    protected-size admission. The initial extra fixed scratch
+    grant lost six members; consuming sparse staged alternatives
+    instead retains the full existing grant. The final 24
+    reconstructed profiles give 15 wins, nine ties, no losses,
+    and 3,588,096 fewer protected bytes. The 192 shipped-policy
+    profiles have 14 wins, 178 exact ties and no losses,
+    saving 3,325,952 bytes with 41 additional members and
+    14 additional publications. Next compare full independent
+    fine delayed-policy arms with the new portfolio before
+    changing the geometry gate. No new format or installed
+    lifetime claim.
     Keep the mounted ordinal default off and owner gates open.
     [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
     · [Exact batch reuse evidence](../evidence/cloud-batch-base-reuse-2026-12-05.json)
@@ -1418,6 +1426,7 @@ Before enabling automatic retirement, implement these steps.
     · [Representative controller](../evidence/cloud-ordinal-history-2026-12-05.json)
     · [Delayed publication](../evidence/cloud-ordinal-deferred-2026-12-05.json)
     · [Selected record attribution](../evidence/cloud-scale-layout-attribution-2026-12-05.json)
+    · [Compatible member portfolio](../evidence/cloud-compatible-member-portfolio-2026-12-05.json)
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
