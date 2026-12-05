@@ -1247,13 +1247,21 @@ Before enabling automatic retirement, implement these steps.
     exact selected result under the fixed tolerance, and warm
     checked metadata makes it 51,200 bytes better than eager.
     [Frozen threshold selection](../evidence/cloud-catalog-census-demand-training-2026-12-05.json)
-    Next run only the selected threshold 2 on the 36 previously
-    frozen CMake/Go held-out histories, with unchanged policy,
-    corpus, baseline and selection rule. Require exact outcomes,
-    no window regression and >=95% prior eager held-out net
-    saving. Then exercise the explicit selected policy on the
-    actual driver-free WinFsp memory owner with independent CPU
-    readback and resource/retirement gates. Keep default off.
+    The frozen selected threshold 2 then passed all 36 held-out
+    CMake/Go histories without retuning: 39,458,816 read bytes
+    saved, 51,200 more than eager, with no window regression.
+    The combined selected training/holdout net saving is
+    85,379,072 bytes, with all 4,814 actual positive returns
+    and exact selected content preserved. Sparse public pairs
+    are neutral, not merely byte-exact.
+    [Selected held-out proof](../evidence/cloud-catalog-census-demand-heldout-2026-12-05.json)
+    Next exercise the explicit selected policy on the actual
+    driver-free WinFsp memory owner under serialized resource
+    observations, pressure and retirement, with independent CPU
+    readback. Advance the bounded prefix parameter shadow
+    under the existing 2 MiB allocation cap and frame format
+    to address actual compression size, not only discovery cost.
+    Keep the mounted default off and owner-device gates open.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

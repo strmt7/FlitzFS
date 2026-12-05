@@ -1,0 +1,651 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Previously frozen selected threshold 2 on independent CMake/Go source histories. No retuning, production source/default/format/data authority/release change.",
+  "source_commit": "5db140b39dbea31438c6a575d3cc8719f5b0d0eb",
+  "source_tree": "54af16b722453d876207aba73f5a574ac1972818",
+  "selection_commit": "61205374da1fdc2dc46324a55ee2cfccba95b4d1",
+  "selection_tree": "4caa6f12221a2ca427789e67e5db2d799745cdda",
+  "selection_receipt": "docs/evidence/cloud-catalog-census-demand-training-2026-12-05.json",
+  "baseline_receipt": "docs/evidence/cloud-catalog-census-heldout-2026-12-05.json",
+  "profile_binary_sha256": "4b8d261eb6983c819772298eef2427b09e97ae1cce091b9c2b570bca1b03ebd0",
+  "minimum_empty_per_step": 2,
+  "fixtures": {
+    "cmake": {
+      "cohort": "cmake",
+      "source_sha256": "c8128afcc50878d960f4282e025f0b851ad4570faf611995cfa1925c8cb33d3a",
+      "mixed_sha256": "444f9755e4eccf59e7298057e1154a68812a78c4f5a78ef0b104e7434f33acbf",
+      "fixture_bytes": 7282030,
+      "noise_members": 24,
+      "noise_bytes": 262144
+    },
+    "go": {
+      "cohort": "go",
+      "source_sha256": "5d33d19757672946df67ec24e3975a10bbae642a2534c7b6b2525fe1fc8aa765",
+      "mixed_sha256": "26b092f6ba48883d1a307d722132859dbb70969b1f4b630eb6ad73d4f2615e4d",
+      "fixture_bytes": 6619660,
+      "noise_members": 24,
+      "noise_bytes": 262144
+    }
+  },
+  "method": {
+    "matrix": "36 previously frozen held-out CMake/Go histories, separate cohort-bound noise and publisher source bytes, three advice policies and owner cadences, both failure units; all baseline hashes match the prior held-out receipt.",
+    "qualification": "Apply only frozen threshold 2 after its training selection was committed. Require strict exact positive, query-key, selected data, all nonquery work, writes, fences, EOF and group/scrub outcomes; no window read regression; at least 95% of previous eager held-out net read saving. Do not retune.",
+    "limits": "Measured RAM-provider byte/operation cost, not installed latency or release qualification. The held-out 64KiB sources have no catalog work. Sparse positive-neutrality separately tested before training."
+  },
+  "qualification": {
+    "eager_heldout_net_read_saving": 39407616,
+    "selected_net_read_saving": 39458816,
+    "minimum_retained_percent": 95,
+    "no_window_read_regression": true,
+    "passed_declared_heldout_rule": true,
+    "retuned": false
+  },
+  "aggregate": {
+    "delta": {
+      "turns": -8571,
+      "read_bytes": -39458816,
+      "read_calls": -38534,
+      "written_bytes": 0,
+      "fences": 0,
+      "sampled": 0,
+      "reused": 0,
+      "lookups": -19271,
+      "cached_misses": 19271,
+      "matches": 0,
+      "restored": 0,
+      "checkpoints": 0,
+      "groups": 0
+    },
+    "lookup_read_bytes": [41609384, 1958056],
+    "build_read_bytes": 192512,
+    "steps": 21,
+    "ready": 21,
+    "misses": 130124,
+    "peak_bytes": 864,
+    "baseline_group_read_bytes": 778010804,
+    "trial_group_read_bytes": 738551988,
+    "positive_returns": 2274,
+    "base_empty_actual": 19307,
+    "trial_empty_actual": 36,
+    "windows_smaller_reads": 40,
+    "windows_same_reads": 104,
+    "windows_larger_reads": 0,
+    "arms_smaller_reads": 10,
+    "arms_same_reads": 26
+  },
+  "combined_selected_training_and_holdout": {
+    "matched_pairs": 72,
+    "windows_per_treatment": 288,
+    "independent_selections_per_treatment": 360,
+    "net_read_saving": 85379072,
+    "actual_empty_queries_replaced": 41867,
+    "positive_returns_preserved": 4814,
+    "windows_larger_reads": 0
+  },
+  "window_fields": [
+    "window",
+    "turn_delta",
+    "read_bytes_delta",
+    "read_calls_delta",
+    "actual_lookup_delta",
+    "cached_miss_delta",
+    "baseline_lookup_read_bytes",
+    "trial_lookup_read_bytes",
+    "build_read_bytes",
+    "build_read_calls",
+    "construction_steps",
+    "ready",
+    "census_misses",
+    "peak_id_bytes",
+    "retained_id_bytes",
+    "positive_returns",
+    "base_empty_actual",
+    "trial_empty_actual",
+    "collided_alternate_rows",
+    "nominations"
+  ],
+  "segment_fields": [
+    "turn_delta",
+    "read_bytes_delta",
+    "read_calls_delta",
+    "actual_lookup_delta",
+    "cached_miss_delta",
+    "baseline_lookup_read_bytes",
+    "trial_lookup_read_bytes",
+    "build_read_bytes",
+    "steps",
+    "ready",
+    "misses",
+    "peak_bytes"
+  ],
+  "segments": {
+    "0-eager-initial": [-486, -2252800, -2200, -1102, 1102, 2340432, 58960, 28672, 3, 3, 8004, 864],
+    "0-eager-later": [-1305, -5898240, -5760, -2879, 2879, 6311528, 413288, 0, 0, 0, 16044, 864],
+    "0-deferred-initial": [-392, -1851392, -1808, -898, 898, 1922640, 58960, 12288, 2, 2, 8004, 512],
+    "0-deferred-later": [-815, -3788800, -3700, -1841, 1841, 3990256, 201456, 0, 0, 0, 16122, 512],
+    "0-scrub-initial": [-392, -1851392, -1808, -898, 898, 1922640, 58960, 12288, 2, 2, 8004, 512],
+    "0-scrub-later": [-815, -3788800, -3700, -1841, 1841, 3990256, 201456, 0, 0, 0, 16122, 512],
+    "1-eager-initial": [-486, -2252800, -2200, -1102, 1102, 2340432, 58960, 28672, 3, 3, 8004, 864],
+    "1-eager-later": [-1896, -8687616, -8484, -4263, 4263, 9178728, 429672, 61440, 6, 6, 23340, 864],
+    "1-deferred-initial": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "1-deferred-later": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "1-scrub-initial": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "1-scrub-later": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "2-eager-initial": [-486, -2252800, -2200, -1102, 1102, 2340432, 58960, 28672, 3, 3, 8004, 864],
+    "2-eager-later": [-1498, -6834176, -6674, -3345, 3345, 7272040, 417384, 20480, 2, 2, 18476, 864],
+    "2-deferred-initial": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "2-deferred-later": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "2-scrub-initial": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "2-scrub-later": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  },
+  "arm_receipts": [
+    {
+      "cohort": "cmake",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "baseline_sha256": "b42c0606bceee031917842516a800119f8a73a29c533fa5602b0deb727f9cebb",
+      "receipt_sha256": "4f6b8ad0e0f508cbdcbbd740c08ddd98eeb9c919dce6a629cb9d885bfed80a62",
+      "windows": [
+        [1, -344, -1607680, -1570, -786, 786, 1663040, 32832, 22528, 22, 2, 2, 4388, 864, 864, 64, 788, 2, 0, 0],
+        [2, -337, -1515520, -1480, -742, 742, 1628520, 113000, 0, 0, 0, 0, 2810, 864, 864, 90, 742, 0, 0, 0],
+        [3, -335, -1523712, -1488, -740, 740, 1628520, 104808, 0, 0, 0, 0, 2810, 864, 864, 90, 740, 0, 0, 0],
+        [4, -335, -1517568, -1482, -738, 738, 1622376, 104808, 0, 0, 0, 0, 2810, 864, 864, 90, 738, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "baseline_sha256": "ab50fba3896054d78616cbf024c342c85d9c47caba91253b0bb4251eba08025d",
+      "receipt_sha256": "4be93c85daa1dc7a6c53f71f3793906c9a50d1a4cbbe8192e35fe4231211cc18",
+      "windows": [
+        [1, -250, -1206272, -1178, -582, 582, 1245248, 32832, 6144, 6, 1, 1, 4388, 512, 512, 64, 584, 2, 0, 0],
+        [2, -173, -819200, -800, -397, 397, 856128, 36928, 0, 0, 0, 0, 2836, 512, 512, 64, 397, 0, 0, 0],
+        [3, -172, -819200, -800, -394, 394, 856128, 36928, 0, 0, 0, 0, 2836, 512, 512, 64, 394, 0, 0, 0],
+        [4, -172, -808960, -790, -391, 391, 845888, 36928, 0, 0, 0, 0, 2836, 512, 512, 64, 391, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "baseline_sha256": "8b08ef5249ce8e6b743600be46c1275e06a84999a370bb5111ee610aa63601bd",
+      "receipt_sha256": "001cd7165d91f6de8e26e1d1a60c266de11d0c34c310eb5d0566a19123f3e1ad",
+      "windows": [
+        [1, -250, -1206272, -1178, -582, 582, 1245248, 32832, 6144, 6, 1, 1, 4388, 512, 512, 64, 584, 2, 0, 0],
+        [2, -173, -819200, -800, -397, 397, 856128, 36928, 0, 0, 0, 0, 2836, 512, 512, 64, 397, 0, 0, 0],
+        [3, -172, -819200, -800, -394, 394, 856128, 36928, 0, 0, 0, 0, 2836, 512, 512, 64, 394, 0, 0, 0],
+        [4, -172, -808960, -790, -391, 391, 845888, 36928, 0, 0, 0, 0, 2836, 512, 512, 64, 391, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "baseline_sha256": "aadc4fd70e5fe95faad1b93dc651e1a87d571a8659e4c7e3b634d905f7757a57",
+      "receipt_sha256": "0a8d9ff70be50e522071d6f04f0a1cf7d29c3f12341e356a1d63132ddaba60d2",
+      "windows": [
+        [1, -344, -1607680, -1570, -786, 786, 1663040, 32832, 22528, 22, 2, 2, 4388, 864, 864, 64, 788, 2, 0, 0],
+        [2, -501, -2258944, -2206, -1110, 1110, 2390376, 117096, 14336, 14, 1, 1, 4236, 864, 864, 90, 1112, 2, 0, 0],
+        [3, -501, -2258944, -2206, -1110, 1110, 2390376, 117096, 14336, 14, 1, 1, 4236, 864, 864, 90, 1112, 2, 0, 0],
+        [4, -501, -2258944, -2206, -1110, 1110, 2390376, 117096, 14336, 14, 1, 1, 4236, 864, 864, 90, 1112, 2, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "baseline_sha256": "81bcd1b15aa19b55cf979dc9941811164e22b4b2b71b78ba13f51e91db890d19",
+      "receipt_sha256": "fee6511b4e30b2312866b3f87c94df36065b47877c636368d54f5e859076ecf4",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "baseline_sha256": "e7d1f6daf543beceb7e1552f3e5fe77bd104f9128fb70f368e6c9d7e48f49f77",
+      "receipt_sha256": "0a72457f987403ddc5e6dd20036dd52b038df62fcf0bdbcc545fe3cacb8f23cf",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "baseline_sha256": "8fa929ad822b70da8c3d289c772639a837f9d0a676714c962569539a6a09e553",
+      "receipt_sha256": "80d369ed90e0df88afdd00355e8495815dcb6649fefc93edf83dbf04f75f2604",
+      "windows": [
+        [1, -344, -1607680, -1570, -786, 786, 1663040, 32832, 22528, 22, 2, 2, 4388, 864, 864, 64, 788, 2, 0, 0],
+        [2, -337, -1515520, -1480, -742, 742, 1628520, 113000, 0, 0, 0, 0, 2810, 864, 864, 90, 742, 0, 0, 0],
+        [3, -501, -2258944, -2206, -1110, 1110, 2390376, 117096, 14336, 14, 1, 1, 4236, 864, 864, 90, 1112, 2, 0, 0],
+        [4, -335, -1517568, -1482, -739, 739, 1622376, 104808, 0, 0, 0, 0, 2810, 864, 864, 90, 739, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "baseline_sha256": "fa4b3bd1b9de42d81d512dd59f3521ea1d9e33ecc74e397fb0ca5b09f6315c81",
+      "receipt_sha256": "b9e43acf2f2711401d83cfc13ffc6bfae1718d8539c74f02f5b31bd0e098a485",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "baseline_sha256": "ac87b82082135705f24ef1ea9fa8e7093bcd0b7e1ca331ae34379f3cb1e4986f",
+      "receipt_sha256": "9bf6246e4cf15303cbc47383b5effd93b4b09c7b4fcb87de178fca5b363c8e77",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "baseline_sha256": "eff163cd543d9eae1b5b83d6d28f4e2e64172e221eea7536be6cafcfaa45ccb7",
+      "receipt_sha256": "ddb7aa94f2a5f0a0480f97860a99fe97cea9ab224f0b91422b791ed29d7661f6",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "baseline_sha256": "3f012070bcc034e18c19c2d32d3a0940c088bf88a6dcad05f347370800bc88db",
+      "receipt_sha256": "226264484b13defa06d67c66cc02c11eeeed8ba1ffc4ee20c4bccf2a9adbf6d4",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "baseline_sha256": "e8b26979bfc118571c0dd384da020ebe6e748aaf6f36b4d078af3e03cb6ad665",
+      "receipt_sha256": "01f5924df2dc253e7c26fd0420e7ee2cabd510fa3d9d1489a5a2659a427a69b3",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "baseline_sha256": "65ffec674b793c9bd5b2907518ce61a544275d229c30be9bbac50cb845ef8918",
+      "receipt_sha256": "c1ed62292c9d82bba7fa3566e69f83ec538d99ff8ba2fd5c4fc872a763fb3d56",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "baseline_sha256": "77a9d431b7c6ed06e9789290b4e71b1edd00e2fd24a96939001dd9757dea34ff",
+      "receipt_sha256": "6d60d6357fdfcdfe08944e80b0e406b9703bd68f3ab90b611221c2645dfb204e",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "baseline_sha256": "23638709181705503d82c0586790618d9891a61a290e26ec65e616efaa918f32",
+      "receipt_sha256": "69c1ba9fde8cd7e8179db59ff2992c0db28695b6ca807ab3f1924e950f37dacf",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "baseline_sha256": "212c23e3f66df0cc079831e9e2cc4f51e9db7ccf0df3906ff1aee6d2a8fe529f",
+      "receipt_sha256": "7d469879f93461ccada5594888b4793e9449a6f73de3260b82b742ed1a98fca5",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "baseline_sha256": "387199a88fa3f20a0d0ab13656106c6dc61f77798e2f9c4b9b070c0bab9e7a24",
+      "receipt_sha256": "e0d261971db5a7c0b000dd796f86f87ecab6b983d8545bbfa0afc40197e8bd20",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "cmake",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "baseline_sha256": "65bcdeafbf6717dc14eb18cc30073349c38e2218d88f8497c9bd6f009f06fb48",
+      "receipt_sha256": "3f52c910666ba0e51a7e3391921f7a2c9748f061b24b4c56ac2634bc7888fa3c",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "baseline_sha256": "d7ac68fa7d5e590d1d2e69f8eff9ab220076e2256a99d929f3aa802ee4fd458f",
+      "receipt_sha256": "85d060f00346019a4f1470044b5c76c6540371c128b9c150c584ac022472a093",
+      "windows": [
+        [1, -142, -645120, -630, -316, 316, 677392, 26128, 6144, 6, 1, 1, 3616, 512, 512, 38, 318, 2, 0, 0],
+        [2, -100, -450560, -440, -222, 222, 480784, 30224, 0, 0, 0, 0, 2538, 512, 512, 38, 222, 0, 0, 0],
+        [3, -100, -450560, -440, -220, 220, 480784, 30224, 0, 0, 0, 0, 2538, 512, 512, 38, 220, 0, 0, 0],
+        [4, -98, -440320, -430, -217, 217, 470544, 30224, 0, 0, 0, 0, 2538, 512, 512, 38, 217, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "baseline_sha256": "1678eedcba6b04664bcf3b31358fc824d6ead7000ebfdfc6899a7c39cf231eb3",
+      "receipt_sha256": "ae043f8473e881195f53bd851e000b0df4bb6cd28b07f3ef705edf235bfab6b7",
+      "windows": [
+        [1, -142, -645120, -630, -316, 316, 677392, 26128, 6144, 6, 1, 1, 3616, 512, 512, 38, 318, 2, 0, 0],
+        [2, -100, -450560, -440, -222, 222, 480784, 30224, 0, 0, 0, 0, 2538, 512, 512, 38, 222, 0, 0, 0],
+        [3, -100, -450560, -440, -220, 220, 480784, 30224, 0, 0, 0, 0, 2538, 512, 512, 38, 220, 0, 0, 0],
+        [4, -98, -440320, -430, -217, 217, 470544, 30224, 0, 0, 0, 0, 2538, 512, 512, 38, 217, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 4096,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "baseline_sha256": "e35b278a098c2013da4eaf1ef68b130fe27c09390bbefe4d73e7e4de15f94d3e",
+      "receipt_sha256": "dd5ca5ef73726af0fec153c3f519ae6719cc87615d1a2c75a4c2ccf39c6f356b",
+      "windows": [
+        [1, -142, -645120, -630, -316, 316, 677392, 26128, 6144, 6, 1, 1, 3616, 512, 512, 38, 318, 2, 0, 0],
+        [2, -100, -450560, -440, -222, 222, 480784, 30224, 0, 0, 0, 0, 2538, 512, 512, 38, 222, 0, 0, 0],
+        [3, -100, -450560, -440, -220, 220, 480784, 30224, 0, 0, 0, 0, 2538, 512, 512, 38, 220, 0, 0, 0],
+        [4, -98, -440320, -430, -217, 217, 470544, 30224, 0, 0, 0, 0, 2538, 512, 512, 38, 217, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "baseline_sha256": "37a1255706a62a482cd1af702d2793b5f4e6ba6e90e4789ccbe12a88a51cbac8",
+      "receipt_sha256": "ffcc2a763a61f9fdca52650a88bddc1a271ecc5d7c7313e44f8a590cbe127ccd",
+      "windows": [
+        [1, -142, -645120, -630, -316, 316, 677392, 26128, 6144, 6, 1, 1, 3616, 512, 512, 38, 318, 2, 0, 0],
+        [2, -131, -636928, -622, -311, 311, 669200, 26128, 6144, 6, 1, 1, 3544, 512, 512, 38, 313, 2, 0, 0],
+        [3, -131, -636928, -622, -311, 311, 669200, 26128, 6144, 6, 1, 1, 3544, 512, 512, 38, 313, 2, 0, 0],
+        [4, -131, -636928, -622, -311, 311, 669200, 26128, 6144, 6, 1, 1, 3544, 512, 512, 38, 313, 2, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "baseline_sha256": "86b1054c716b6e355e82d8bc215219b9568d8f7e7d93f6e543329475b580f2d2",
+      "receipt_sha256": "2b0e2c2a7987dc6fc87f4de2292bd64294f4a268f8266b83c2b8a38a776f4ad8",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 4096,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "baseline_sha256": "5301e135df5044b71d3b2c50cdfcfe926a31ac48e324b91d48709a9cef8ce3db",
+      "receipt_sha256": "598c23c59f954627310bfe162549d80f585b972ef2ba811ab4b4c3f53056f266",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "baseline_sha256": "0e5bf51bd512b5da599e85463822318d6eeb78aeed40e358a98bea61aceecb83",
+      "receipt_sha256": "3fe0ba050745934c938f6dcd19ffb04c428ac092138110b7a08f51159e5b02c6",
+      "windows": [
+        [1, -142, -645120, -630, -316, 316, 677392, 26128, 6144, 6, 1, 1, 3616, 512, 512, 38, 318, 2, 0, 0],
+        [2, -100, -450560, -440, -222, 222, 480784, 30224, 0, 0, 0, 0, 2538, 512, 512, 38, 222, 0, 0, 0],
+        [3, -131, -636928, -622, -311, 311, 669200, 26128, 6144, 6, 1, 1, 3544, 512, 512, 38, 313, 2, 0, 0],
+        [4, -94, -454656, -444, -221, 221, 480784, 26128, 0, 0, 0, 0, 2538, 512, 512, 38, 221, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "baseline_sha256": "dae85b0fe14487e5f97a18f38cc27e62da6dbcb3b263ff9593d8e0c5c4c9aadb",
+      "receipt_sha256": "de174e047e4e25da045a9fea1c55c70eed8c30ef87ee10c9263f951fa6477aab",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 4096,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "baseline_sha256": "ecc8e094a166950f77c5a90cd6bad3e857567ef848c163922fa9a5cf1d73f4ce",
+      "receipt_sha256": "01b698970c00d9d7bd342596f644c9f5aa50a0238b719ee678705febb9103d0a",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "eager",
+      "baseline_sha256": "43a25cc4327b26482ff4dec09c202ea961517cba3ecfda88f0bf0c7f4d62ae78",
+      "receipt_sha256": "26a432734eb509e72d2216c6562af8c8588ef98f5d45c67e9c12fc1629c56e57",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "deferred",
+      "baseline_sha256": "43f3ce17973997962b7a5bbf3b62630fcae86ad132e89f1d2d55c7a575179b89",
+      "receipt_sha256": "0969a305a7d0510e9b6de0d7e583dced0178d609d45a7c3917383c9e15c6e255",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 65536,
+      "owner_cadence": 0,
+      "mode": "scrub",
+      "baseline_sha256": "968ebc42083a8aedbe0dbe0e516e02c7ee63f391eb71487c327bf197c3548ac7",
+      "receipt_sha256": "e809086046a26a08d5a83384d0dfd36b88aff5753bab8d03529947639f6f4fa2",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "eager",
+      "baseline_sha256": "1b2af8e2520096fcc837473682bcbf04cccb16c3abf8f38908703c360749b932",
+      "receipt_sha256": "43b2714b2fec1fffd822361f3bbf89d4736f42dd86688b3965d5fa862db24a5c",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "deferred",
+      "baseline_sha256": "af5061c03adac3923fdde6dabe0f3821d3e2182bb928c835bafe563e941738d1",
+      "receipt_sha256": "978baa2457192c2c2be53f5106b6ed9df4e0e228b97880cff25d4829ed047ffd",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 65536,
+      "owner_cadence": 1,
+      "mode": "scrub",
+      "baseline_sha256": "d3c269b49a04de1028044a9e7b768c39fcff6bd13e6d43c8533c3e82570d4988",
+      "receipt_sha256": "f5f417d393ec5afdb0726b2be017cc04e256be2201ce42710f5a3e113fa0bf22",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "eager",
+      "baseline_sha256": "c81d107e30bc2694f677af02b974a50ee3fd9a6a32facce165b20d52b7f00411",
+      "receipt_sha256": "ae448e3daa9c170374101f03e477be47167694dfd5d896b4a0635481b08f3bab",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "deferred",
+      "baseline_sha256": "07652201e3ed269bf705a893a39e03b864bc64ed3f24ffa32fcbf42ead435c08",
+      "receipt_sha256": "0f9860320c2644f0b728b361f396ca1a5c9952c2cee8a90008d476d2325a5e85",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    },
+    {
+      "cohort": "go",
+      "failure_unit": 65536,
+      "owner_cadence": 2,
+      "mode": "scrub",
+      "baseline_sha256": "debe03c383232e8192eda18ac151459099f13b16e481037eb94a89a7e6d36457",
+      "receipt_sha256": "c13402b8aa16c9dbac5b62538cc60f57f5de79624ae029595a8374691a380eed",
+      "windows": [
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      ]
+    }
+  ],
+  "report_sha256": "d8a1d240d706c2cecf49cbbe97af0480e7eb38c6aed1c176103b6fd786a56c5e",
+  "next": "Driver-free WinFsp explicit memory-owner CPU policy qualification and bounded existing-format Zstandard prefix portfolio on complete protected allocation. Keep mounted default off and owner-device gates open.",
+  "release_qualified": false
+}

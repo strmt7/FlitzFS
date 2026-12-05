@@ -592,12 +592,22 @@ before running the CMake/Go threshold holdout, without retuning.
 [Training selection](../evidence/cloud-catalog-census-demand-training-2026-12-05.json)
 [Demand policy evidence](../evidence/cloud-catalog-census-demand-policy-2026-12-05.json)
 
-After exact held-out qualification, exercise the selected
-explicit policy through the existing driver-free WinFsp memory
-owner and serialized CPU observations, without changing the
-mounted default. The remaining installed release gates still
-require the owner's qualified device. This is demand-funded
-advisory acceleration, not a data authority or decoding dependency.
+The selected threshold 2 also passes the independently committed
+CMake/Go holdout, without retuning: 39,458,816 read bytes saved
+after 192,512 construction bytes, 51,200 better than eager.
+All 36 pairs preserve the same checked positives, group/scrub
+results and selected content, with no window read regression.
+Combined selected training/holdout savings are 85,379,072 bytes;
+the sparse public late-nomination controls remain neutral.
+[Selected held-out result](../evidence/cloud-catalog-census-demand-heldout-2026-12-05.json)
+
+Next exercise the selected explicit policy through the existing
+driver-free WinFsp memory owner and serialized CPU observations,
+and advance the bounded prefix-encoding portfolio in the existing
+frame format. Neither changes the mounted default. The remaining
+installed release gates still require the owner's qualified
+device. Demand-funded advisory acceleration is not a data
+authority or decoding dependency.
 
 This follows the independent lesson from upstream
 [RocksDB's January 2025 memory guidance](https://github.com/facebook/rocksdb/wiki/Memory-usage-in-RocksDB)

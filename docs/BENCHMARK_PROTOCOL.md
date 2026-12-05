@@ -1670,10 +1670,42 @@ The best eligible result is threshold **2**. Threshold 8 is
 284,672 bytes behind it, exceeding the 229,345-byte tolerance;
 threshold 16 is 821,248 bytes behind. The committed selector
 therefore freezes **2 empty actual results per construction
-step** for the subsequent held-out test. The CMake/Go selected
-threshold replay has not yet run. This is not a mounted/default
+step** for the subsequent held-out test. At the training selection commit, the CMake/Go selected
+threshold replay had not yet run. This is not a mounted/default
 promotion or a claim about installed read latency.
 [Frozen training selection](evidence/cloud-catalog-census-demand-training-2026-12-05.json)
+
+#### Selected threshold held-out result
+
+Only the frozen threshold 2 was run after the selection commit.
+All 36 held-out CMake/Go histories and 144 quiet windows match
+their exact prior ordinary baseline, with the same independent
+selected results and all checked positive, group/scrub and
+nonquery work. There are no window regressions. The 64 KiB
+held-out sources again have no actual catalog work.
+
+| Held-out treatment | Actual lookup count | Lookup read bytes | Construction read bytes | Net group read saving |
+| --- | ---: | ---: | ---: | ---: |
+| Eager reference | 2,274 | 1,943,720 | 258,048 | 39,407,616 |
+| Frozen threshold 2 | 2,310 | 1,958,056 | 192,512 | 39,458,816 |
+
+The selected threshold passes the declared >=95% retained-saving
+rule and is 51,200 bytes better than eager in this independent
+matrix. It preserves all 2,274 checked positive returns,
+replaces 19,271 actual empty queries, completes 21 one-step
+censuses and peaks at 864 retained ID bytes. It saves 38,534 read
+calls and 8,571 group opportunities. Forty windows improve and
+104 tie; the two CMake and Go source distributions have no
+selected-quality or size regression. No threshold is retuned.
+
+Across the selected training and held-out treatments combined,
+the net group read saving is 85,379,072 bytes, 41,867 actual
+empty queries are replaced, and all 4,814 positive returns are
+preserved. The sparse public late-nomination controls incurred
+no construction or extra reads. This qualifies the explicit
+CPU policy in these modeled provider histories, not installed
+latency, a mounted default or a release.
+[Selected held-out evidence](evidence/cloud-catalog-census-demand-heldout-2026-12-05.json)
 
 ### Price selector and advice together
 
