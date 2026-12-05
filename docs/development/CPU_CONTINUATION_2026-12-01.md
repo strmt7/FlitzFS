@@ -1274,10 +1274,18 @@ Before enabling automatic retirement, implement these steps.
     The 160 exact training arms select a simple four-reopen, 64 KiB margin
     rule for the non-locality candidate. The overlap-weighted rule is worse
     on the primary training objective; all 64 KiB cases decline the seal.
-    Freeze both rules before the 80 held-out Go/PostgreSQL arms. Compare
-    read/write/fence costs and terminal EOF separately. Do not promote any
-    rule until the independently measured result and installed-client
-    service bound justify it.
+    Both rules were frozen before the 80 held-out Go/PostgreSQL arms, all
+    of which passed exact recovery. The overlap rule reduces held-out
+    sampled regret and terminal EOF versus the simple rule, at the cost of
+    additional reads, writes and peak staging. Its training regret is worse.
+    Keep both policies diagnostic. For a further independent validation,
+    change pair cardinality, hot-member recurrence and quiet-window length
+    without fitting on the held-out cohort. Compare against the quiet-only
+    baseline and measure full provider traffic and retained-reader release.
+    A production signal must explicitly expire with the writer's indexed
+    change sequence (or carry qualified restart identity), stay bounded,
+    and share existing seal funding and idle admission. Installed-client
+    service and staging-cost bounds remain required before promotion.
     [Paired locality replay](../BENCHMARK_PROTOCOL.md#compare-paired-edit-locality-at-equal-input-and-final-contents)
 
 ### E06 · Protected representation and evolution

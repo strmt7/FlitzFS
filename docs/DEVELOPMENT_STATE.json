@@ -154,11 +154,12 @@
   "cloud_paired_seal_locality": "docs/evidence/cloud-paired-seal-locality-2026-12-05.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "e4d8e2d5c8d94b664e5363179a08d73b5d652ee5",
-    "published_tree": "58de59bac43527d486a4680c3f9394746a40e4f0",
+    "published_through": "9133e514ffa9f18e57a4dcbca4211e8988b5d7d2",
+    "published_tree": "e4e833fab56facc7cd82c4647b562434406ebd54",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_by_commit": {
+      "9133e514ffa9f18e57a4dcbca4211e8988b5d7d2": "docs/evidence/cloud-paired-seal-locality-2026-12-05.json",
       "e4d8e2d5c8d94b664e5363179a08d73b5d652ee5": "docs/evidence/cloud-paired-seal-locality-2026-12-05.json",
       "4c881187e1edb0f2c79a8adf4d4d2c50c18a69bb": "docs/evidence/cloud-dense-clean-reopen-fence-reuse-2026-12-05.json",
       "a68469cfeed1b296607774f2a78fd05341f05b26": "docs/evidence/cloud-mounted-reaper-repeated-arrival-2026-12-05.json",

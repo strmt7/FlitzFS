@@ -1288,8 +1288,28 @@ selected non-locality rule waits four completed reopens and requires at
 least 64 KiB of projected savings. It matches the offline minimum sampled
 EOF in training but not the terminal EOF. The fitted locality variant has
 196,608 more byte-samples of regret. The first-funded comparator increases
-sampled EOF by 1,835,008 byte-samples relative to never sealing. These are
-not timing measurements or a reason to enable automatic sealing.
+sampled EOF by 1,835,008 byte-samples relative to never sealing. On the
+independent combined Go/PostgreSQL fixture, the frozen overlap rule improves
+sampled regret by 720,896 byte-samples and terminal EOF by 896 KiB relative
+to the simple rule. It also adds 2,397,459 read bytes, 73,248 write bytes,
+and a 896 KiB higher reported staging peak. The complete 240-arm matrix
+passes exact recovery, with all 64 KiB offers declining. The two policies
+are not interchangeable across workloads.
+
+| Partition and rule | Sampled EOF delta (byte-samples) | Terminal EOF delta (bytes) | Provider write delta (bytes) | Sampled regret (byte-samples) |
+| --- | ---: | ---: | ---: | ---: |
+| Training: simple | -2,359,296 | -393,216 | 14,681,619 | 0 |
+| Training: overlap | -2,162,688 | -393,216 | 14,610,720 | 196,608 |
+| Holdout: simple | -2,490,368 | +524,288 | 9,340,000 | 1,507,328 |
+| Holdout: overlap | -3,211,264 | -393,216 | 9,413,248 | 786,432 |
+
+Each delta is relative to the mirror arm and summed across the matching
+cases; regret is relative to the offline best for each case. Eight equal
+settled samples are not elapsed time or physical usage over time. In the
+held-out cases the overlap rule has twice the seal publications of the
+quiet-only comparator; both show the same aggregate terminal EOF reduction.
+The extra size-time benefit of overlap weighting therefore needs a separate
+staging and service-cost justification. Do not promote either rule yet.
 
 To reproduce the fixed training and held-out matrix (one worker), build the
 profile with pinned CPU codecs and use a new owned work directory:
@@ -1308,7 +1328,7 @@ The tool binds the executable and fixture design, verifies exact recovery,
 refuses mismatched existing bindings and retains incomplete arm outputs.
 An exclusive training-policy receipt is required before executing holdout.
 Preserve the original logs and use a new work directory for changed inputs.
-[Design, training and frozen policy](evidence/cloud-paired-seal-locality-2026-12-05.json)
+[Design, training, frozen policy and held-out results](evidence/cloud-paired-seal-locality-2026-12-05.json)
 
 ### Check quiet sealing against a later burst and a retained reader
 
