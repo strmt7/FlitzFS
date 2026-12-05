@@ -64,6 +64,10 @@ struct NativeMaintenancePolicy {
   /// Opt-in ephemeral ordinal lane nominations on already-read current-window extents.
   /// Admit only from otherwise unused CPU group allowance; no persisted catalog keys.
   bool ordinal_lane_nominations=false;
+  /// Additional opt-in bound for ordinal observations of ordinary live representatives.
+  /// At most kOptimizationGroupRepresentatives, with ordinal_lane_nominations enabled.
+  /// Zero keeps current-window-only nominations; no signatures persist across scans.
+  std::size_t ordinal_lane_maximum_representatives=0;
 };
 enum class NativeMaintenancePhase {idle,scanning,candidates,preparing,publishing,deferred,failed};
 enum class NativeMaintenanceDeferral {none,observation,foreground,cpu,memory,duty,other_maintenance,capacity};
@@ -103,10 +107,15 @@ struct NativeMaintenanceProgress {
   std::uint64_t coherence_census_bytes=0;
   /// Observed empty actual query results in the current admitted binding, capped at its demand threshold.
   std::uint64_t coherence_census_demand=0;
-  /// Current-window ordinal observations, composite postings and nominated clusters.
+  /// Current-window observations and all ordinal composite postings and nominated clusters.
   std::uint64_t ordinal_lane_samples=0,ordinal_lane_postings=0,ordinal_lane_groups=0;
   /// Current retained observations and conservative full scratch grant, not persisted bytes.
   std::uint64_t ordinal_lane_retained_samples=0,ordinal_lane_granted_samples=0,ordinal_lane_granted_bytes=0;
+  /// Additional cross-window observations admitted and clusters including a prior representative.
+  std::uint64_t ordinal_lane_history_samples=0,ordinal_lane_history_groups=0;
+  /// Retained representative observations and their separate conservative scratch grant.
+  std::uint64_t ordinal_lane_retained_representatives=0,ordinal_lane_granted_representatives=0,
+      ordinal_lane_granted_representative_bytes=0;
 };
 // An optional, separately admitted adviser can stage source incrementally.
 // A batch grant counts the aggregate non-base members across staged groups.
@@ -140,7 +149,7 @@ class NativeGroupMaintenance final {
   bool pending() const noexcept;
   bool active_group() const noexcept;
   void release_staged_groups() noexcept;
-  /// Shed optional current-window lane hints and exact catalog ID census.
+  /// Shed optional current-window and representative lane hints and exact catalog ID census.
   /// Called by the serialized owner when other maintenance refuses resources.
   /// Does not cancel ordinary group work or retire the persisted catalog.
   void release_optional_discovery_hints() noexcept;

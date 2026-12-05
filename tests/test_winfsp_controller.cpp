@@ -4861,7 +4861,8 @@ void memory_outer_hint_pressure(WinFspNativeSession& session,MemoryVolumeBacking
     return result.state==WinFspMaintenanceState::advanced && result.continuation!=WinFspMaintenanceContinuation::group &&
         progress.coherence_census_steps==prior.coherence_census_steps && progress.coherence_lookups==prior.coherence_lookups &&
         progress.coherence_catalog_bytes==prior.coherence_catalog_bytes && progress.ordinal_lane_samples==prior.ordinal_lane_samples &&
-        progress.sampled_extents==prior.sampled_extents && progress.attempted_groups==prior.attempted_groups &&
+        progress.ordinal_lane_history_samples==prior.ordinal_lane_history_samples &&
+        progress.ordinal_lane_history_groups==prior.ordinal_lane_history_groups && progress.sampled_extents==prior.sampled_extents && progress.attempted_groups==prior.attempted_groups &&
         progress.published_groups==prior.published_groups && backing.head->extent()==head && backing.image->extent()==image &&
         backing.image_identity==identity && current.capacity==usage.capacity && current.reserved==usage.reserved &&
         current.resident==usage.resident && current.stores==usage.stores;
@@ -4874,7 +4875,9 @@ void memory_outer_hint_pressure(WinFspNativeSession& session,MemoryVolumeBacking
       foreground.progress.coherence_census_bytes==prior.coherence_census_bytes &&
       foreground.progress.coherence_census_demand==prior.coherence_census_demand &&
       foreground.progress.ordinal_lane_retained_samples==prior.ordinal_lane_retained_samples &&
-      foreground.progress.ordinal_lane_granted_bytes==prior.ordinal_lane_granted_bytes,
+      foreground.progress.ordinal_lane_granted_bytes==prior.ordinal_lane_granted_bytes &&
+      foreground.progress.ordinal_lane_retained_representatives==prior.ordinal_lane_retained_representatives &&
+      foreground.progress.ordinal_lane_granted_representative_bytes==prior.ordinal_lane_granted_representative_bytes,
       "foreground storage refusal changed optional hints or selected backing");
   observed.foreground_pending=false;observed.physical_available=1;
   const auto replay=advance(false);
@@ -4882,7 +4885,9 @@ void memory_outer_hint_pressure(WinFspNativeSession& session,MemoryVolumeBacking
       replay.progress.coherence_census_bytes==prior.coherence_census_bytes &&
       replay.progress.coherence_census_demand==prior.coherence_census_demand &&
       replay.progress.ordinal_lane_retained_samples==prior.ordinal_lane_retained_samples &&
-      replay.progress.ordinal_lane_granted_bytes==prior.ordinal_lane_granted_bytes,
+      replay.progress.ordinal_lane_granted_bytes==prior.ordinal_lane_granted_bytes &&
+      replay.progress.ordinal_lane_retained_representatives==prior.ordinal_lane_retained_representatives &&
+      replay.progress.ordinal_lane_granted_representative_bytes==prior.ordinal_lane_granted_representative_bytes,
       "replayed low observation shed hints or changed storage");
   observed.valid=!invalid;
   const auto fresh=advance(true);
@@ -4891,11 +4896,16 @@ void memory_outer_hint_pressure(WinFspNativeSession& session,MemoryVolumeBacking
   require(unchanged(fresh) &&
       fresh.progress.deferral==(invalid?NativeMaintenanceDeferral::observation:NativeMaintenanceDeferral::memory) &&
       !fresh.progress.coherence_census_bytes && !fresh.progress.coherence_census_demand &&
-      !fresh.progress.ordinal_lane_retained_samples && !fresh.progress.ordinal_lane_granted_bytes,
+      !fresh.progress.ordinal_lane_retained_samples && !fresh.progress.ordinal_lane_granted_bytes &&
+      !fresh.progress.ordinal_lane_retained_representatives && !fresh.progress.ordinal_lane_granted_representative_bytes,
       "fresh outer resource refusal retained optional hints or did storage work");
   std::cout<<"memory_outer_hint_pressure invalid="<<invalid<<" census_before="<<prior.coherence_census_bytes
       <<" ordinal_before="<<prior.ordinal_lane_retained_samples<<" catalog="<<prior.coherence_catalog_bytes
-      <<" replay_preserved=1 shed=1 selected_unchanged=1\n";
+      <<" replay_preserved=1 shed=1 selected_unchanged=1";
+  if(prior.ordinal_lane_retained_representatives)
+    std::cout<<" history_before="<<prior.ordinal_lane_retained_representatives
+        <<" history_grant="<<prior.ordinal_lane_granted_representatives;
+  std::cout<<'\n';
 }
 
 // Exercise the explicit policy on a new SDK callback owner of the same
@@ -5030,16 +5040,20 @@ void memory_catalog_census_callbacks(bool pressure_only=false) {
       ordinary.progress.minimum_compacted_bytes_saved==selected.progress.minimum_compacted_bytes_saved &&
       MemoryVolumeDomain::cleanup_healthy(),"explicit callback census changed checked positive or selected quality");
 }
-void memory_ordinal_hint_callbacks() {
+void memory_ordinal_hint_callbacks(bool history=false) {
   auto backing=MemoryVolumeBacking::create(true);
   const StoreCompressionOptions encoding{StoreCompressionMode::automatic,3,false};
   NativeMaintenancePolicy policy;policy.ordinal_lane_nominations=true;
+  if(history)policy.ordinal_lane_maximum_representatives=kOptimizationGroupRepresentatives;
   const auto inputs=numeric_collective_inputs("quantized",true);
+  std::vector<Bytes> controls;
+  if(history)for(unsigned i=0;i<64;++i)controls.push_back(data(kNativeExtentBytes,780173+1279*i));
   NativeMaintenanceObservation observed{1,1000,16ULL<<30,12ULL<<30,32ULL<<30,24ULL<<30,1000,0,1000,true};
   {
     Provider provider;Provider::active=&provider;
     WinFspNativeSession session(WinFspNativeWritable::create_indexed_memory(backing,encoding,policy),provider.api());
     require(session.start(plan())==STATUS_SUCCESS,"could not start ordinal hint callback owner");
+    for(unsigned i=0;i<controls.size();++i)callback_file(provider,100+i,controls[i]);
     for(unsigned i=0;i<inputs.size();++i)callback_file(provider,i,inputs[i]);
     const auto next=[&] {
       ++observed.sequence;observed.captured_ms+=observed.cpu_window_ms;
@@ -5050,9 +5064,10 @@ void memory_ordinal_hint_callbacks() {
     NativeMaintenanceProgress retained;
     for(unsigned i=0;session.background_maintenance_pending() && i<2000;++i) {
       retained=next().progress;
-      if(retained.ordinal_lane_retained_samples)break;
+      if(history?retained.ordinal_lane_retained_representatives:retained.ordinal_lane_retained_samples)break;
     }
-    require(retained.ordinal_lane_retained_samples && retained.ordinal_lane_granted_bytes && !retained.published_groups,
+    require((history?retained.ordinal_lane_retained_representatives && retained.ordinal_lane_granted_representative_bytes:
+        retained.ordinal_lane_retained_samples && retained.ordinal_lane_granted_bytes) && !retained.published_groups,
         "outer ordinal pressure lacks retained observations");
     callback_retirement_file(provider,99);callback_delete_file(provider,99);
     memory_outer_hint_pressure(session,backing,observed,retained,true);
@@ -5062,7 +5077,8 @@ void memory_ordinal_hint_callbacks() {
       if(result.continuation==WinFspMaintenanceContinuation::group && done.phase==NativeMaintenancePhase::idle &&
           done.published_groups)break;
     }
-    require(done.published_groups && !done.ordinal_lane_retained_samples,"ordinal owner did not settle after outer shed");
+    require(done.published_groups && !done.ordinal_lane_retained_samples && !done.ordinal_lane_retained_representatives,
+        "ordinal owner did not settle after outer shed");
     session.stop();require(session.write_restart_ready() && !provider.fs.UserContext,"ordinal pressure owner did not retire");
   }
   backing.release_unselected_after_join();
@@ -5073,9 +5089,13 @@ void memory_ordinal_hint_callbacks() {
   require(fs.shared_base_info().members>=2,"ordinal pressure did not preserve a published group");
   for(unsigned i=0;i<inputs.size();++i)require(fs.read("f"+std::to_string(i),0,inputs[i].size())==inputs[i],
       "outer ordinal pressure changed selected content");
+  for(unsigned i=0;i<controls.size();++i)require(fs.read("f"+std::to_string(100+i),0,controls[i].size())==controls[i],
+      "outer ordinal history pressure changed a control file");
   rejected([&]{(void)fs.stat("f99");},"ordinal pressure deletion still visible");
   backing.domain->verify_resident();
-  std::cout<<"memory_ordinal_hint_pressure members="<<fs.shared_base_info().members<<" cpu_verified=1\n";
+  if(history)std::cout<<"memory_ordinal_history_pressure controls="<<controls.size()<<" members="<<fs.shared_base_info().members
+      <<" cpu_verified=1\n";
+  else std::cout<<"memory_ordinal_hint_pressure members="<<fs.shared_base_info().members<<" cpu_verified=1\n";
 }
 
 void memory_hybrid_placement() {
@@ -6740,6 +6760,7 @@ int main(int argc,char** argv){try {
       std::string_view(argv[1])=="--read-only-memory" || std::string_view(argv[1])=="--indexed-memory" ||
       std::string_view(argv[1])=="--indexed-memory-census" ||
       std::string_view(argv[1])=="--indexed-memory-hint-pressure" ||
+      std::string_view(argv[1])=="--indexed-memory-history-pressure" ||
       std::string_view(argv[1])=="--live-indexed-grouping")))
     native_rng_initialization();
   // A long native PDH-only control initializes process-wide OS handles
@@ -6810,6 +6831,9 @@ int main(int argc,char** argv){try {
   }else if(argc==2 && std::string_view(argv[1])=="--indexed-memory-hint-pressure") {
     memory_catalog_census_callbacks(true);memory_ordinal_hint_callbacks();
     require(MemoryVolumeDomain::cleanup_healthy(),"optional hint pressure owners did not clean up");
+  }else if(argc==2 && std::string_view(argv[1])=="--indexed-memory-history-pressure") {
+    memory_ordinal_hint_callbacks(true);
+    require(MemoryVolumeDomain::cleanup_healthy(),"ordinal history pressure owner did not clean up");
   }else if(indexed_startup) {
     (void)indexed_windows_reopen_profile();
   }else if(volume_file) {

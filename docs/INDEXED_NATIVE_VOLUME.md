@@ -565,16 +565,34 @@ It retains exact live object/revision/content bindings, sorts
 composite postings, nominates deterministic disjoint groups and
 skips sets already covered by ordinary buckets. It uses the existing
 checked group pricing and independent reconstruction before any
-publication. Neither keys nor candidate order are persisted;
-window retirement, cancellation, memory refusal and image change
+publication. Neither keys nor candidate order are persisted.
+With the current-window-only policy, window retirement releases
+the observations. Cancellation, memory refusal and image change
 discard optional state. The path performs no extra source reads
 to compute a key.
+
+An independent opt-in `ordinal_lane_maximum_representatives`
+extends discovery across active scan windows. It requires
+`ordinal_lane_nominations`, is zero by default, and may not exceed
+the existing ordinary representative limit. Fund it only after
+ordinary, current-window and exact census grants. Transfer a
+signature only when its object, revision and content match an
+existing ordinary representative; prefer exact bases under
+bounded eviction. Compute a refreshed base's signature only
+from the payload the normal controller already read. Historical
+postings are admitted only for a matching current key; a cluster
+must include an eligible current member. Additional historical
+standalone tokens use the same incremental checked preparation,
+not an unchecked reuse of decoded data. The controller clears both
+optional caches at completed scan, reset, grant refusal and
+serialized owner shed; no signatures are stored or restored.
 
 The protected byte and read-cost tradeoffs are measured independently
 of the pair shadow; the current explicit policy has no new decoding
 capability or mounted default.
 [Exact controller evidence](evidence/cloud-ordinal-controller-2026-12-05.json) ·
-[Pair shadow](evidence/cloud-numeric-lane-shadow-2026-12-05.json)
+[Pair shadow](evidence/cloud-numeric-lane-shadow-2026-12-05.json) ·
+[Cross-window evidence](evidence/cloud-ordinal-history-2026-12-05.json)
 
 ### Packed XOR members
 

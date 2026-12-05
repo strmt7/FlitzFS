@@ -1913,6 +1913,33 @@ order effects using the same input digest and group savings
 relative to each order's own independent baseline.
 [Exact scale evidence](evidence/cloud-numeric-scale-2026-12-05.json)
 
+### Qualify separately admitted cross-window ordinal discovery
+
+Replay all previous scale arms plus `ordinal_history`. Freeze an
+additional crossed_alt holdout of 96 four-member families with
+a separate seed and lane transformation before measuring.
+Use both protection units, relations and ingestion orders.
+Run `python3 tools/dev/evaluate_ordinal_history.py LOG_DIRECTORY --baseline PRIOR_SCALE_LOGS`.
+Require exact previous current/default profiles, identical
+independent controls, zero selected size regressions and
+unchanged unrelated provider/selected fields. Check current
+and representative grants separately. Charge actual complete
+image/selector, members, bases, publications, maintenance reads,
+writes and calls. Preserve the initial unfiltered posting
+pilot and compare against the current-key filtered implementation.
+
+Run `bounded_numeric_history_pressure` with actual separated
+bindings, resource replay/foreground, fresh memory refusal,
+idempotent owner release and a changed retained file before
+the next scan window. Verify both pinned and current data.
+The explicit Windows SDK
+`bounded_winfsp_indexed_memory_history_pressure` seeds 64
+independent files, retains prior-window observations, queues
+the actual 65-extent reaper, and checks fresh shed vs replay;
+verify all remaining files. No persisted signatures, mounted
+default, installed performance or release claim.
+[Exact cross-window evidence](evidence/cloud-ordinal-history-2026-12-05.json)
+
 ### Shed optional hints on the actual serialized owner boundary
 
 Run `bounded_native_indexed_optional_owner_shed` in raw, codec

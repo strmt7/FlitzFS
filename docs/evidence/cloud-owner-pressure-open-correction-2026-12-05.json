@@ -47,5 +47,26 @@
     "safe_workflow_jobs": 13,
     "passed": 13
   },
-  "qualification": "Exact corrected driver-free Windows hosted execution pending. Portable preflight proves adapter transition, append, deletion, reaping, optional shed and exact data, not actual WinFsp callback or installed hardware qualification."
+  "qualification": "Exact corrected driver-free Windows hosted test passed all 274 entries, including 794 real SDK controller checks in the pressure mode. Not installed owner hardware or physical qualification.",
+  "hosted_corrected": {
+    "commit": "0a69cf119dbdca196af1e22019f63c2a11e9a7ee",
+    "run": 47534324903,
+    "job": 145718265830,
+    "artifact": 15938677866,
+    "artifact_sha256": "b5a67c634f60ac82b7e950a25ba1dab5ac8b7f745e414cc0d5e2d4b1404b8c5d",
+    "last_test_sha256": "a4c89b085457a2012f96ca6866f9199deacaa8d055b68e07f1859c861527cded",
+    "test_entries": 274,
+    "passed": 274,
+    "actual_controller_checks": 794,
+    "peak_commit_bytes": 27811840,
+    "receipts": [
+      "memory_outer_hint_pressure invalid=0 census_before=512 ordinal_before=0 catalog=163840 replay_preserved=1 shed=1 selected_unchanged=1",
+      "memory_catalog_census enabled=1 queries=121 positive=117 empty=4 nominations=0 steps=2 misses=326 groups=1 savings=122880 cpu_verified=1",
+      "memory_outer_hint_pressure invalid=1 census_before=0 ordinal_before=1 catalog=0 replay_preserved=1 shed=1 selected_unchanged=1",
+      "memory_ordinal_hint_pressure members=16 cpu_verified=1",
+      "controller_handles before=166 after=166"
+    ],
+    "safe_workflow_jobs": 13,
+    "safe_workflow_passed": 13
+  }
 }

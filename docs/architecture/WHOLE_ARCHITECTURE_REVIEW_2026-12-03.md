@@ -811,11 +811,39 @@ additional historical standalone members only in this ordinal
 proposal: the existing checked preparation revalidates
 every bound object/generation and decoded payload before
 publication. This is necessary when a two-member group ties at
-64 KiB but a larger family saves allocation. Clear on grant
-shrink, foreground mutation/reset, completed scan and outer
-owner pressure; no persisted keys, new format or changed
+64 KiB but a larger family saves allocation. Revalidate changed bindings before use; clear on grant shrink,
+reset, completed scan and outer owner pressure; no persisted keys, new format or changed
 ordinary/default route. Reconcile old full profiles and a new
 independent spread holdout before any adoption.
+
+The separately opt-in representative index now implements that
+design. Current-key filtering keeps identical pilot selection and
+provider fields while reducing emitted postings from 1,707,624
+to 971,100. The 72 complete selected-image profiles preserve all
+32 earlier current/default receipts, with 12 related size wins
+and 12 unrelated ties for the additional policy. Total protected
+saving versus current-only is 92,528,640 bytes (79,863,808 for
+spread and 12,664,832 for contiguous). New independent 384-file
+crossed_alt spread recovers 384/96 members/bases at 4 KiB and
+325/96 at 64 KiB, saving 22,396,928 and 17,956,864 bytes.
+Actual high-resource current grant remains 63/149,184 bytes;
+representative grant is 207/490,176 bytes, with observed peak
+207, separately charged after earlier work. Core pressure
+clears retained prior signatures on fresh refusal/owner shed,
+preserves replay and foreground, and verifies a changed prior
+binding and pinned data.
+
+This is a space improvement, not a general speed improvement:
+the 12 related arms add 659,439,366 maintenance read bytes,
+160,219,136 write bytes, 163,014 calls and 741 publications.
+The next comparison must reduce publication count and the
+remaining 64 KiB spread gap without harming pair-only families
+or final protected bytes. Study a bounded deferred settlement
+phase using admitted live bindings, with eviction/refusal and
+exact pair/triple controls; keep eager history as comparator.
+No mounted default or persisted format is promoted.
+[Exact representative controller evidence](../evidence/cloud-ordinal-history-2026-12-05.json)
+
 
 
 
@@ -837,7 +865,10 @@ Open did not encode FILE_OPEN, selected a staged supersede and
 correctly refused ordinary adoption. Correct both direct reopen
 flags and retain status diagnostics. Portable prepared-open
 controls reproduce the supersede refusal and exact append and
-delete/reaper path. Exact corrected Windows execution is pending.
+delete/reaper path. The corrected exact driver-free Windows
+run passed all 274 entries and the pressure mode's 794 actual
+SDK controller checks, including fresh shed, replay preservation,
+unchanged selected backing, 16 ordinal members and stable handles.
 [Outer optional owner evidence](../evidence/cloud-optional-owner-shed-2026-12-05.json)
 · [SDK reopen correction](../evidence/cloud-owner-pressure-open-correction-2026-12-05.json)
 Then run matched

@@ -216,3 +216,40 @@ reopen frequency and rewrite cost when evaluating workloads for cold sealing.
    throughput reflects delivered work. Promote a representation or route after
    it wins its declared workload bounds and passes the recovery and compatibility gates.
    [Release acceptance](../RELEASE_EXECUTION_PLAN.md#current-gate-ledger)
+
+## December 5: separate discovery coverage from publication timing
+
+The December 1 DirectStorage 1.4 release and current developer guidance
+were rechecked. Zstd's GPU path is a resource-declared D3D12 decode route,
+not evidence that a system-memory filesystem read is faster. Keep codec
+and transform resources separately admitted and charge any future
+device path through delivered, independently verified bytes.
+[Microsoft release](https://devblogs.microsoft.com/directx/directstorage-1-4-and-the-game-asset-conditioning-library-1-2-are-now-available/) ·
+[Developer guidance](https://github.com/microsoft/DirectStorage/blob/main/Docs/DeveloperGuidance.md)
+
+RubikFS's immutable similarity ordering and ZipLLM's model-family
+analysis motivate discovering separated related data; MedFS's writable
+delta-maintenance study motivates charging the subsequent publications.
+These are design inputs, not comparable FlitzFS measurements. Zstd's
+dictionary training API takes sample sets, and its CLI exposes a training
+memory limit. The earlier prefix portfolio did not establish
+a net protected-allocation benefit for a new dictionary format.
+[RubikFS, FAST 2026](https://www.usenix.org/conference/fast26/presentation/huang) ·
+[ZipLLM, NSDI 2026](https://www.usenix.org/conference/nsdi26/presentation/wang-zirui) ·
+[MedFS, FAST 2025](https://www.usenix.org/conference/fast25/presentation/wu) ·
+[Zstd dictionary API](https://github.com/meta/zstd/blob/dev/lib/zdict.h) ·
+[Zstd CLI manual](https://github.com/meta/zstd/blob/dev/programs/zstd.1.md) ·
+[Prefix portfolio](../evidence/cloud-prefix-portfolio-2026-12-05.json)
+
+Our same-file-set scale profiles establish a concrete writable tradeoff:
+bounded historical ordinal observations recover 92,528,640 additional
+protected bytes across 12 related comparisons, but add 741 group
+publications and substantial provider work. The distinct next question
+is whether a checked, memory-bounded delayed settlement can preserve
+the same final allocation with fewer intermediate publications.
+Test actual pair-only, triple, mixed family sizes and separated holdouts
+under the same independent reader, complete allocation and read contract.
+Do not add a codec, persisted index or GPU route to solve this unrelated
+publication problem.
+[Scale study](../evidence/cloud-numeric-scale-2026-12-05.json) ·
+[Cross-window controller](../evidence/cloud-ordinal-history-2026-12-05.json)

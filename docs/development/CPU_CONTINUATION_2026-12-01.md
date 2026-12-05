@@ -1354,8 +1354,12 @@ Before enabling automatic retirement, implement these steps.
     correctly refused adoption. Correct both SDK fixture flags.
     Portable adapter-state preflights now explicitly reproduce
     that refusal and prove normal prepared append/deletion,
-    reaping, shed and exact data. Exact corrected Windows
-    execution remains pending; this is not installed qualification.
+    reaping, shed and exact data. Corrected exact driver-free
+    Windows run passed all 274 entries; the pressure mode
+    checked 794 real SDK controller operations, stable handles,
+    unchanged selected image, fresh shed and replay preservation,
+    one 122,880-byte census group saving and 16 ordinal members.
+    This is not installed-owner qualification.
     [Outer owner shed evidence](../evidence/cloud-optional-owner-shed-2026-12-05.json)
     · [SDK reopen correction](../evidence/cloud-owner-pressure-open-correction-2026-12-05.json)
     The exact matched selected-image traces now compare direct
@@ -1378,16 +1382,23 @@ Before enabling automatic retirement, implement these steps.
     savings: 128-file training spread creates extra bases or
     loses members, and 256-file held-out spread finds zero
     groups versus 254 members/65 bases when contiguous.
-    Implement a separate opt-in bounded ordinal representative
-    index across active scan windows, charged after existing
-    grants, using only exact revalidated live bindings and
-    already-read data. Preserve current/default results, test
-    pressure and stale updates, and freeze a second independent
-    spread holdout. Installed lifetime costs remain owner work.
+    The separate opt-in bounded ordinal representative index
+    now recovers 92,528,640 protected bytes over current-only
+    in 12 related comparisons (72 exact profiles); all 12
+    unrelated comparisons and all previous current/default
+    receipts are unchanged. New 384-file spread holdout
+    recovers 384 members at 4 KiB and 325 at 64 KiB.
+    The additional 659,439,366 read and 160,219,136 write bytes
+    and 741 publications make publication timing the next
+    bottleneck. Compare deferred checked settlement using
+    bounded retention, paired/triple/variable-family controls
+    and the eager history comparator, without losing any
+    protected bytes. Installed lifetime costs remain owner work.
     Keep the mounted ordinal default off and owner gates open.
     [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
     · [Exact batch reuse evidence](../evidence/cloud-batch-base-reuse-2026-12-05.json)
     · [Scale study](../evidence/cloud-numeric-scale-2026-12-05.json)
+    · [Representative controller](../evidence/cloud-ordinal-history-2026-12-05.json)
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
