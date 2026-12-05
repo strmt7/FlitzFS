@@ -1742,6 +1742,38 @@ aligned frame bytes but zero further modeled allocated bytes.
 Do not deploy the higher parser grid based on this result.
 [Exact profile evidence](evidence/cloud-prefix-portfolio-2026-12-05.json)
 
+### Price numerical families with actual group and cold ordering
+
+Generate four fixed synthetic bit-pattern cohorts (calibrated,
+sparse, quantized, mixed), each eight 128 KiB files, with independently
+seeded unrelated controls. Train on calibrated/sparse and apply
+the unchanged protocol to quantized/mixed. Run both allocation units:
+
+```sh
+logs=$(mktemp -d)
+for cohort in calibrated sparse quantized mixed; do
+  for unit in 4096 65536; do
+    for relation in related unrelated; do
+      flitzfs_native_group_maintenance_tests --profile-numeric-collective \
+        "$cohort" "$unit" "$relation" > "$logs/$cohort-$unit-$relation.log"
+    done
+  done
+done
+python3 tools/dev/evaluate_numeric_collective.py "$logs"
+```
+
+Compare the actual complete selected compact-layout mirrored images
+and selector of preserved independent, reencoded level 3/9, cold-only,
+group-only and both orderings, with the existing cold byte-plane
+policy explicit. The fixed first-family representative frame
+diagnostic independently decodes each available method. The
+selected data record mix reconciles every mirrored stored byte to
+the protected image. Verify every file, retained source, short range
+and idle no-I/O. Compare fixed group-then-cold against the strongest
+independent arm and retain range/maintenance read and write costs;
+do not mistake synthetic results for owner or GPU performance.
+[Exact numerical matrix](evidence/cloud-numeric-collective-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

@@ -92,6 +92,17 @@ and shared-base methods against ordinary independent encoding,
 with full owner lifetime and read costs. Do not copy its model
 or claim its results for arbitrary files.
 
+The fixed synthetic numerical matrix now compares ordinary, strong
+cold and collective orderings with actual protected image and selector
+bytes. The four related cohorts save 73.25% at 4 KiB and 58.33% at
+64 KiB with fixed group-then-cold over the strongest independent
+arm; all unrelated controls tie. This is evidence for the existing
+lossless collective path on these inputs, not a general model
+compression or GPU performance claim. Quantized input reveals costly
+multiple base records and increased short-range reads; measure the
+base charge and nomination recall separately rather than raising
+parser levels. [Complete numerical receipt](../evidence/cloud-numeric-collective-2026-12-05.json)
+
 ## What saved space in the CPU screening
 
 The existing frozen PostgreSQL and SQLite revision corpora include short-file

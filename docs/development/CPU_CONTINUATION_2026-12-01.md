@@ -1281,6 +1281,18 @@ Before enabling automatic retirement, implement these steps.
     admission refuses memory. The earlier demand-policy source
     passed all 13 hosted jobs (run 47519736956).
     [Memory successor policy evidence](../evidence/cloud-memory-catalog-callback-policy-2026-12-05.json)
+    The fixed numerical cohort is complete: actual group-then-cold
+    saves 5,496,832 of 7,503,872 complete protected bytes at 4 KiB
+    and 5,505,024 of 9,437,184 at 64 KiB relative to the best
+    independent control. Eight unrelated arms select zero group
+    members and tie. All sixteen instrumented profiles match exact
+    frame sizes, selected record mixes, occupied bytes and provider
+    costs. The quantized held-out result identifies two next tasks:
+    price the existing base payload through an equivalent wrapped
+    byte-plane trial without extending the current capability, and
+    shadow robust ephemeral ordinal lane nominations with held-out
+    high-entropy and degenerate controls before any policy change.
+    [Numerical group/cold proof](../evidence/cloud-numeric-collective-2026-12-05.json)
     Keep the mounted default off and owner-device gates open.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)

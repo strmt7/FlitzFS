@@ -632,10 +632,33 @@ actual empty queries because the census also replaces cache-only proofs.
 Exact hosted Windows callback qualification is pending; then
 exercise memory refusal while a storage operation takes precedence.
 [Successor policy and preflight](../evidence/cloud-memory-catalog-callback-policy-2026-12-05.json)
-For compression, shift attention from increasingly expensive text
-parsers toward a separate numerical/binary revision cohort and the
-existing reversible delta/plane methods, priced on complete group
-allocation. Neither changes the mounted default. The remaining
+The separate binary/numerical experiment now exercises actual
+complete compact-layout mirrored images, not a hypothetical pair
+model. Four 1 MiB related cohorts (calibrated, sparse, quantized,
+mixed) and their unrelated controls run at 4 and 64 KiB.
+Fixed group-then-cold is best or tied against the alternatives
+and saves 5,496,832 of 7,503,872 protected bytes (73.25%) at 4 KiB,
+and 5,505,024 of 9,437,184 (58.33%) at 64 KiB against the strongest
+independent arm including existing cold byte planes. All eight
+unrelated arms tie the independent size without grouped members.
+These are controlled synthetic numerical families, not model-weight
+or installed storage claims. All 16 sanitizer profiles reproduce
+exact frames, chosen record mix and provider costs.
+
+The quantized held-out family exposes two architectural opportunities.
+All 14 fixed-base delta trials produce 4,600–6,056-byte frames, yet the
+4 KiB group-then-cold image has six bases costing 661,890 mirrored
+stored bytes, only 14 of 16 grouped extents, and 915,601 short-range
+read bytes versus 599,320 for cold-only. At 64 KiB only ten extents
+group in the group-first path. First shadow the base-payload cost
+with the existing byte-plane trial on an equivalent wrapped extent;
+the current base marker is not accepted by the current plane decoder,
+so no extension can silently reuse that capability. Then shadow a
+bounded ephemeral ordinal lane signature across independent numerical
+and negative controls, measuring additional exact profitable pairs
+before considering a new nomination grant. Neither changes the
+mounted default.
+[Exact numerical profiles](../evidence/cloud-numeric-collective-2026-12-05.json) The remaining
 installed release gates still require the owner's qualified
 device. Demand-funded advisory acceleration is not a data
 authority or decoding dependency.

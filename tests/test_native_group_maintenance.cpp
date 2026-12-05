@@ -1075,7 +1075,7 @@ std::vector<StoreObjectInfo> profile_object_records(const PagedObjectStoreSnapsh
 }
 
 void profile_protected_layout(const std::shared_ptr<Ram>& backing,
-    std::uint64_t selector_bytes,std::string_view arm) {
+    std::uint64_t selector_bytes,std::string_view arm,bool transforms=false) {
   const auto snapshot=PagedObjectStoreSnapshot::open(backing,{kStoreMaxPhysicalBytes});
   const auto info=snapshot.info();
   require(info.mirrored_payloads && info.physical_end==backing->extent(),
@@ -1083,11 +1083,27 @@ void profile_protected_layout(const std::shared_ptr<Ram>& backing,
   auto records=profile_object_records(snapshot,64);
   require(snapshot.rebuilt_size(records)==info.physical_end,"packed accounting does not reconcile with the image");
   std::uint64_t data_bytes=0,metadata_bytes=0;
+  std::array<std::uint64_t,9> counts{},stored{};
   constexpr auto domain_mask=~(detail::kNativeIndexedInodeLimit-1);
   for(auto& record:records) {
     const auto bytes=2ULL*record.stored_payload_bytes;
     if((record.id&domain_mask)==detail::kNativeIndexedDataObject) {
       data_bytes+=bytes;
+      if(transforms) {
+        const auto frame=snapshot.read(record.id);
+        require(frame.size()>=8,"diagnostic extent record too short");
+        const std::string_view magic(reinterpret_cast<const char*>(frame.data()),8);
+        std::size_t bucket=0;
+        if(magic=="FLTXPD01") {
+          require(frame.size()>detail::kIndexedExtentHeaderBytes,"diagnostic group record too short");
+          bucket=static_cast<std::size_t>(detail::read_native_group_header(
+              std::span(frame).subspan(detail::kIndexedExtentHeaderBytes),detail::NativeGroupMethod::prefixed_zstd).method);
+        }else if(magic=="FLTXPD02")bucket=7;
+        else if(magic=="FLTXPA01")bucket=8;
+        else require(magic=="FLTXPE01","unknown diagnostic data record");
+        require(bucket<counts.size(),"unknown diagnostic group method");
+        ++counts[bucket];stored[bucket]+=bytes;
+      }
       record.stored_payload_bytes=0;
     } else metadata_bytes+=bytes;
   }
@@ -1101,6 +1117,12 @@ void profile_protected_layout(const std::shared_ptr<Ram>& backing,
       <<" record_index_and_padding_bytes="<<info.physical_end-info.stored_payload_bytes
       <<" zero_data_layout_bytes="<<without_data
       <<" zero_payload_layout_bytes="<<snapshot.rebuilt_size(records)+selector_bytes<<'\n';
+  if(transforms) {
+    constexpr std::array<std::string_view,9> names{"ordinary","aligned","anchor","xor","delta","sparse_xor","prefix","slice","base"};
+    for(std::size_t i=0;i<counts.size();++i)if(counts[i])
+      std::cout<<"numeric_records arm="<<arm<<" method="<<names[i]<<" objects="<<counts[i]
+          <<" mirrored_stored_bytes="<<stored[i]<<'\n';
+  }
 }
 
 bool reconcile_profile_image(Fixture& volume,const std::shared_ptr<Ram>& target,unsigned identity=5) {
@@ -1193,14 +1215,14 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
     NativeVolumeHeadLayout head_layout=NativeVolumeHeadLayout::legacy,
     PagedStoreBankLayout image_layout=PagedStoreBankLayout::shared,bool byte_planes=false,
     std::optional<NativeHybridControls> seal_controls={},bool fragment_nominations=false,
-    const native_fixture::NamedCorpusFixture* named=nullptr) {
+    const native_fixture::NamedCorpusFixture* named=nullptr,std::uint32_t unit=4096,bool transforms=false) {
   if(!store_zstd_available())return 0;
   const StoreCompressionOptions policy{StoreCompressionMode::automatic,3,true,byte_planes};
   NativeMaintenancePolicy maintenance;
   maintenance.fragment_nominations=fragment_nominations;
   constexpr NativeImageStorage storage{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes};
   const auto name=[named](std::size_t i){return named?named->files()[i].path:"pack-profile-"+std::to_string(i);};
-  Fixture f(4096,0,true,policy,layout,head_layout,image_layout);
+  Fixture f(unit,0,true,policy,layout,head_layout,image_layout);
   if(named) {
     for(const auto& directory:named->directories())f.session->create_entry(directory,true);
   }
@@ -1242,24 +1264,24 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
   };
   const auto settled_image=[&](const NativeFilesystemSnapshot& source,unsigned target,
       std::string_view arm,int reencode_level=0) {
-    auto backing=ram(4096);
+    auto backing=ram(unit);
     if(reencode_level)
       (void)NativeFilesystemWriter::recompress(source,backing,id(target),
           {StoreCompressionMode::automatic,reencode_level,true});
     else (void)NativeFilesystemWriter::compact(source,backing,id(target),policy);
     const auto result=check_image(backing);
-    if(compare_reencoding)profile_protected_layout(backing,f.head->extent(),arm);
+    if(compare_reencoding)profile_protected_layout(backing,f.head->extent(),arm,transforms);
     return result;
   };
   const auto cold_copy=[&](Fixture& volume,std::string_view order) {
-    auto target=ram(4096);
+    auto target=ram(unit);
     const auto retained=volume.session->snapshot();
     const auto reads=volume.image->read_bytes;
     const bool selected=reconcile_profile_image(volume,target);
     const auto source_reads=volume.image->read_bytes-reads;
     const auto [bytes,range_bytes]=check_image(target);
     verify(retained);
-    profile_protected_layout(target,volume.head->extent(),order);
+    profile_protected_layout(target,volume.head->extent(),order,transforms);
     std::cout<<"cold_order arm="<<order<<" settled="<<bytes<<" selector="<<volume.head->extent()
         <<" source_read_bytes="<<source_reads<<" target_write_bytes="<<target->write_bytes
         <<" range_read_bytes="<<range_bytes<<" selected="<<selected<<" cpu_exact=1\n";
@@ -1275,7 +1297,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
       std::cout<<"independent_reencode level="<<level<<" image_bytes="<<image_bytes
           <<" selector_bytes="<<f.head->extent()<<" range_read_bytes="<<range_bytes<<" cpu_exact=1\n";
     }
-    Fixture cold_first(image(f.head->stable,4096),image(f.image->stable,4096),policy);
+    Fixture cold_first(image(f.head->stable,unit),image(f.image->stable,unit),policy);
     cold_copy(cold_first,"cold_only");
     const auto read_start=cold_first.image->read_bytes,write_start=cold_first.image->write_bytes;
     NativeMaintenanceProgress progress;
@@ -1344,6 +1366,73 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
         "singleton ranking did more than its sparse retained-family lookups");
   }
   return members;
+}
+// Fixed synthetic binary families, not a real model/tensor corpus. All
+// transforms are integer/byte operations so each host gets the same bytes.
+void profile_numeric_collective(std::string_view cohort,std::uint32_t unit,bool related) {
+  require(store_zstd_available() && (unit==4096 || unit==65536),"numeric profile needs pinned codecs and supported geometry");
+  const std::array<std::string_view,4> names{"calibrated","sparse","quantized","mixed"};
+  const auto where=std::ranges::find(names,cohort);
+  require(where!=names.end(),"unknown numerical cohort");
+  const auto kind=static_cast<unsigned>(where-names.begin());
+  constexpr unsigned count=8,blocks=2;
+  std::array<Bytes,count> inputs;
+  for(unsigned i=0;i<count;++i)for(unsigned block=0;block<blocks;++block) {
+    const auto family=kind==3?i/4:0;
+    const auto member=kind==3?i%4:i;
+    const auto seed=91261+kind*65537+family*7777+block*571;
+    auto base=data(kNativeExtentBytes,seed+(!related?10007*(i+1):0));
+    if(kind==2) {
+      // Interleaved channels with stable high bytes and changing low words.
+      for(std::size_t at=0;at<base.size();at+=4) {
+        base[at+2]=static_cast<std::byte>((at/256+block+(!related?i*19:0))&127U);
+        base[at+3]=static_cast<std::byte>(0x3eU+(at/4096)%3);
+      }
+    }
+    auto bytes=base;
+    if(related && member) {
+      if(kind==0 || (kind==3 && family==0))bytes=calibrated_extent(base,member);
+      else if(kind==1 || (kind==3 && family==1)) {
+        for(std::size_t at=4*member;at<bytes.size();at+=256)
+          bytes[at]^=static_cast<std::byte>(1U<<(member%8));
+      }else {
+        for(std::size_t at=0;at<bytes.size();at+=4)
+          add_little_endian(std::span(bytes).subspan(at,2),member*7+(at/4+member)%3);
+      }
+    }
+    // Preserve a full nonzero extent without changing the cohort's relation.
+    bytes.back()|=std::byte{0x80};
+    inputs[i].insert(inputs[i].end(),bytes.begin(),bytes.end());
+  }
+  for(unsigned i=0;i<count;++i)for(unsigned j=0;j<i;++j)
+    require(inputs[i]!=inputs[j],"numeric fixture contains exact duplicate files");
+  std::cout<<"numeric_collective cohort="<<cohort<<" unit="<<unit<<" related="<<related
+      <<" files="<<count<<" extents_per_file="<<blocks<<" seed_version=1 cold_planes=1\n";
+  // Fixed first representative per family, before automatic discovery.
+  // Each successful alternative is independently decoded; this is a frame
+  // diagnostic, not a physical-size estimate or a proposed product policy.
+  for(unsigned i=1;i<count;++i) {
+    const auto representative=kind==3?4*(i/4):0U;
+    if(i==representative)continue;
+    for(unsigned block=0;block<blocks;++block) {
+      const auto member=std::span(inputs[i]).subspan(block*kNativeExtentBytes,kNativeExtentBytes);
+      const auto base=std::span(inputs[representative]).subspan(block*kNativeExtentBytes,kNativeExtentBytes);
+      constexpr auto id=detail::kNativeGroupBaseBit+1;
+      const auto report=[&](std::string_view name,const std::optional<Bytes>& frame) {
+        if(frame)require(std::ranges::equal(detail::decode_native_group_member(*frame,base,
+            detail::NativeGroupMethod::prefixed_zstd),member),"numeric diagnostic changed member");
+        std::cout<<"numeric_pair file="<<i<<" block="<<block<<" method="<<name
+            <<" frame_bytes="<<(frame?frame->size():0)<<" exact="<<bool(frame)<<'\n';
+      };
+      report("aligned",detail::encode_native_group_member(member,base,id,1));
+      report("xor",detail::encode_native_group_xor(member,base,id,1,kNativeExtentBytes));
+      report("sparse_xor",detail::encode_native_group_sparse_xor(member,base,id,1,kNativeExtentBytes));
+      report("delta",detail::encode_native_group_delta(member,base,id,1,kNativeExtentBytes));
+      report("prefix",detail::encode_native_group_prefix(member,base,id,1,kNativeExtentBytes));
+    }
+  }
+  profile_similarity_packing(inputs,0,true,NativeIndexedDataLayout::inline_small_files,NativeVolumeHeadLayout::compact,
+      PagedStoreBankLayout::compact,true,{},true,nullptr,unit,true);
 }
 
 void profile_short_pack_family(bool regression=false) {
@@ -6020,6 +6109,11 @@ int main(int argc,char** argv){try{
     indexed_packed_subset();
     profile_short_pack_family(true);
     indexed_pack_family_with_distinct_matches();
+  } else if(argc==5 && std::string_view(argv[1])=="--profile-numeric-collective") {
+    const std::string_view unit=argv[3],relation=argv[4];
+    require((unit=="4096" || unit=="65536") && (relation=="related" || relation=="unrelated"),
+        "numeric collective profile geometry/relation");
+    profile_numeric_collective(argv[2],unit=="4096"?4096U:65536U,relation=="related");
   } else if(argc==2 && std::string_view(argv[1])=="--profile-short-pack-family") {
     profile_short_pack_family();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-pack-distinct-short-extents") {

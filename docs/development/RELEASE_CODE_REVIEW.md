@@ -1876,6 +1876,10 @@ for the full product criteria.
 | [Owned memory census callback comparison](../../tests/test_winfsp_controller.cpp) | `2f8c732d48e490fd695d8b7a13d7d9609738fc6d` | 1–6,704 | Seed and retire one callback owner, reopen explicit/default policy, compare checked positive results and actual empty reduction; independent selected-head verification of every file. Windows execution pending. |
 | [Separate Windows native regression](../../CMakeLists.txt) | `acc2167964d0b1b9b8dc1dc32471602e112fbd9d` | 1–1,571 | Register the independent driver-free callback test with a finite timeout; no changes to other lanes. |
 
+| [Numerical group/cold ordering and actual transform attribution](../../tests/test_native_group_maintenance.cpp) | `eb2ccb0fd3b89f4f6dc460438a9e4f27cb5254cf` | 1–6,247 | Parameterize only the existing profile geometry; frozen deterministic related and independent numerical inputs, complete original/selected/read-range comparisons and diagnostics with independently decoded frames and actual record mix. Existing callers retain prior output and geometry. |
+| [Exact numerical receipt comparison](../../tools/dev/evaluate_numeric_collective.py) | `8313a6d1a5f9145197765f23696599992b8a34d7` | 1–111 | Require frozen complete matrix, each protected allocation/checksum report, method/object/byte reconciliation and verified grouping outcome; do not silently merge repeated rows. |
+| [Numerical receipt parser controls](../../tools/dev/test_evaluate_numeric_collective.py) | `7b5e4695fb94a4f3340600eff8d01e758433f51b` | 1–56 | Reconciled synthetic report and eight malformed/inconsistent controls, no measurement claims. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain
