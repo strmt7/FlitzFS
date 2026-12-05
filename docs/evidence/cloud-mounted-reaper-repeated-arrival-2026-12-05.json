@@ -41,5 +41,355 @@
       "windows-frontend-final.log": "2dc07dd02df565240f3d7c876d2e556b76a09c8d02f32e5b2582c17dde8fd527"
     }
   },
-  "hosted_runtime_status": "Pending exact-source disposable Windows mount execution."
+  "hosted_runtime_status": "Passed the exact-source repeated-provider replay on a disposable Windows guest.",
+  "hosted_mounted": {
+    "run": 47457659517,
+    "job": 145482645902,
+    "artifact": 15906673768,
+    "source_commit": "a68469cfeed1b296607774f2a78fd05341f05b26",
+    "archive_sha256": "87a9a1493eb4cc058b89d1830b485b6733382c6b6fc3b79915284c67dc2c8078",
+    "archive_size_bytes": 32887,
+    "archive_member_count": 73,
+    "sidecar_sha256": {
+      "reaper-pressure-owner.bin": "593be47ad5a2c92dca10960a580c0068d199a7a54d168359409cdd42df0ee534",
+      "reaper-pressure-client.bin": "4c7cd8bb3e489c9b81673bd44bdd0db52f23ff4d299019e7a50d3af20fed8819",
+      "reaper-pressure-arrival-owner.bin": "c63ed2412c79b697ab5da42e6217c350904dd1f3b050bb9372c1fd50e49022a8",
+      "reaper-pressure-arrival-client.bin": "94177930514e89ce15bac9f184c26524006e5e79199532e67047b04a90489078",
+      "reaper-pressure-repeat-owner.bin": "3de9d680961de33971aca917bc432444acb6f4739cb583f48fe580a99c427738",
+      "reaper-pressure-repeat-client.bin": "c3862fb3d9b8743f8a6ebe04211998f3b294c1f0babd85fc171299e3b8ca3852"
+    },
+    "source_process": 8380,
+    "client_process": 7108,
+    "provider_ceiling_and_recovered_eof": 38797312,
+    "queued_inodes": 3,
+    "reaped_batches": 7,
+    "initial_shortfall": 131072,
+    "retired_bytes": 917504,
+    "retirement_fences": 2,
+    "pinned_deferrals": 1,
+    "provider_refusals": 2,
+    "recovered_checkpoint": 595,
+    "recovered_sequence": 297,
+    "payload_blake3": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421",
+    "foreground": [
+      {
+        "qpc_frequency": 10000000,
+        "source_release": 1760972201,
+        "client_begin": 1760972383,
+        "client_queued": 1761000620,
+        "provider_sample_end": 1761000620,
+        "quote_return": 1761000707,
+        "client_end": 1761002182,
+        "queued_inodes": 3,
+        "inspected_inodes": 0,
+        "remaining_batches_lower_bound": 3,
+        "offset": 0,
+        "read_bytes": 4096
+      },
+      {
+        "qpc_frequency": 10000000,
+        "source_release": 1761040501,
+        "client_begin": 1761040646,
+        "client_queued": 1761057686,
+        "provider_sample_end": 1761057686,
+        "quote_return": 1761057814,
+        "client_end": 1761058852,
+        "queued_inodes": 3,
+        "inspected_inodes": 0,
+        "remaining_batches_lower_bound": 3,
+        "offset": 4096,
+        "read_bytes": 4096
+      }
+    ]
+  },
+  "hosted_workflow_jobs": [
+    {
+      "name": "cpu (ubuntu-24.04, ON)",
+      "id": 145475092737,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "sanitizers",
+      "id": 145475093034,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-native",
+      "id": 145475093064,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (windows-2025-vs2026, OFF)",
+      "id": 145475093172,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (ubuntu-24.04, OFF)",
+      "id": 145475093244,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-mount",
+      "id": 145480846310,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (basic)",
+      "id": 145482645902,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (delete)",
+      "id": 145482645935,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (restart)",
+      "id": 145482646043,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (mutations)",
+      "id": 145482646049,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (crash-restart)",
+      "id": 145482646099,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (ram-handoff)",
+      "id": 145482646177,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (crash)",
+      "id": 145482646221,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "archived_single_arrival_compatibility": {
+    "scope": "Archived binary receipt compatibility. The sparse length placeholder supplies only the observed extent for the parser check. The original hosted jobs carry the backing and recovery evidence.",
+    "verified": [
+      {
+        "source_commit": "7876eb8ac345370120f9e5314f4003e8b193a18b",
+        "archive_sha256": "2a14c4142327a56bf18719a20e7934a404d360d28ad2872d4a12cd30c8303865",
+        "decoded_schema": 2,
+        "actor_and_recovery_coordinates_match": true
+      },
+      {
+        "source_commit": "3311a5d1486e9cbdc0d641baa4e15e58866d6a55",
+        "archive_sha256": "94e15f381d3d1f77c4f77bc144b37895d9cf2c461c791556222b1a0f9ec40d13",
+        "decoded_schema": 2,
+        "actor_and_recovery_coordinates_match": true
+      }
+    ]
+  },
+  "candidate_marker_phase_fixture": {
+    "scope": "Raw CPU dense paired-file model with a fixed 64 MiB physical limit. The preparation tests identify a fixture for a future mounted backlog-phase arrival.",
+    "production_reference": "a934f18b8980715b0ebf5718f6c5a75c6d6d5e53",
+    "queued_sparse_extents": [
+      129,
+      65,
+      65
+    ],
+    "kept_inline_file_bytes": 17,
+    "expected_total_batches": 7,
+    "modeled_scope": [
+      "Hold exactly three retiring files while placing the kept files before or after the retiring-file writes.",
+      "Compare reads before the first marker, reads during the marker, the yielded queue and the complete quote.",
+      "Clone durable bytes for writable reopen. Verify the same EOF, selected generation, stable digest and exact held and live payload.",
+      "The selected 32-file control retained zero backing writes during both quoting and the measured reopen."
+    ],
+    "source_sha256": {
+      "marker-shape.cpp": "bdb35d9a13149a3a3fe848a2e693fd191c5a06f4c293fc14839cbadba374d288",
+      "marker-shape-reopen.cpp": "fbb1a19ee3fa97ffb36097144d7457a5b5462626b4d431df698900e7fca11c7b",
+      "reopen-fence-role.cpp": "887adcc7607e2662f5003e770ecd637621af20460e79a68a27b7856ae56861c6"
+    },
+    "geometry": {
+      "live_grid": {
+        "rows": [
+          [4096, 0, "early", 9568256, 9, 0, 0, 1],
+          [4096, 128, "early", 21692416, 11, 2, 8192, 0],
+          [4096, 128, "late", 19464192, 9, 2, 8192, 0],
+          [4096, 256, "early", 30867456, 11, 2, 8192, 0],
+          [4096, 256, "late", 29687808, 9, 2, 8192, 0],
+          [4096, 32, "early", 13172736, 9, 2, 8192, 0],
+          [4096, 32, "late", 11796480, 9, 0, 0, 1],
+          [65536, 0, "early", 36569088, 9, 0, 0, 1],
+          [65536, 32, "early", 44957696, 9, 2, 8192, 0],
+          [65536, 32, "late", 44957696, 9, 0, 0, 1]
+        ],
+        "log_sha256": {
+          "marker-shape-4096-0-early.log": "b45b017b8b7970d94788ab02b8ff5de6f5be8c7cb09480bb69a7ae2d0eeb4d19",
+          "marker-shape-4096-128-early.log": "f970dd27e7a16e35c26c91d0052b4b7a4a9bd0ff1c642afc0d564c20ef7a5faf",
+          "marker-shape-4096-128-late.log": "3623cfb3a1a1f8dd062c3e69bb836a5b87528000d73d5227bbdc09b475d49b88",
+          "marker-shape-4096-256-early.log": "e4df042831a3a8f6cb802a2961131d1007d17334c5dcca30549e46d12d4f6607",
+          "marker-shape-4096-256-late.log": "74676fc975692d843409f3d4ba6dd7b2a0c447d4102b359d89dad2239db70b56",
+          "marker-shape-4096-32-early.log": "6327b92f7b50c671603e0dd89c4202c6f41b97681c9d2bedb3817bc0b57abff7",
+          "marker-shape-4096-32-late.log": "1a6e2214174299ca8a16cbf027f364a5cab29483ca5d33d61d0e54594ec965e7",
+          "marker-shape-65536-0-early.log": "d7f36465de2f5cd3ee7a1a30b1e57f8406319901e5c9803367dfdd755054ad58",
+          "marker-shape-65536-128-early.log": "f44f9e1eaae1b61a8061206236da4dd9253a721845d833c501e5a5e98312cf76",
+          "marker-shape-65536-128-late.log": "f44f9e1eaae1b61a8061206236da4dd9253a721845d833c501e5a5e98312cf76",
+          "marker-shape-65536-256-early.log": "f44f9e1eaae1b61a8061206236da4dd9253a721845d833c501e5a5e98312cf76",
+          "marker-shape-65536-256-late.log": "f44f9e1eaae1b61a8061206236da4dd9253a721845d833c501e5a5e98312cf76",
+          "marker-shape-65536-32-early.log": "8e3ae619e5a25e15b082fd6c802685f394ebbdbfc35fa85f4ed6d9fc35b47473",
+          "marker-shape-65536-32-late.log": "388aeee0b190cb110323639b23e7d2a5797188fe4bf3aa7091dc192bd175da20"
+        },
+        "capacity_refusals": [
+          {
+            "unit": 65536,
+            "inline": 128,
+            "order": "early",
+            "refusal": "physical_capacity"
+          },
+          {
+            "unit": 65536,
+            "inline": 128,
+            "order": "late",
+            "refusal": "physical_capacity"
+          },
+          {
+            "unit": 65536,
+            "inline": 256,
+            "order": "early",
+            "refusal": "physical_capacity"
+          },
+          {
+            "unit": 65536,
+            "inline": 256,
+            "order": "late",
+            "refusal": "physical_capacity"
+          }
+        ]
+      },
+      "refined_live_grid": {
+        "rows": [
+          [4096, 16, "early", 10485760, 9, 0, 0, 1],
+          [4096, 16, "late", 10616832, 9, 0, 0, 1],
+          [4096, 24, "early", 11993088, 11, 0, 0, 1],
+          [4096, 24, "late", 11206656, 9, 0, 0, 1],
+          [4096, 32, "early", 13172736, 9, 2, 8192, 0],
+          [4096, 32, "late", 11796480, 9, 0, 0, 1],
+          [4096, 8, "early", 10027008, 9, 0, 0, 1],
+          [4096, 8, "late", 10092544, 9, 0, 0, 1],
+          [65536, 16, "early", 40763392, 9, 0, 0, 1],
+          [65536, 16, "late", 40763392, 9, 0, 0, 1],
+          [65536, 24, "early", 42860544, 11, 0, 0, 1],
+          [65536, 24, "late", 42860544, 9, 0, 0, 1],
+          [65536, 32, "early", 44957696, 9, 2, 8192, 0],
+          [65536, 32, "late", 44957696, 9, 0, 0, 1],
+          [65536, 8, "early", 38666240, 9, 0, 0, 1],
+          [65536, 8, "late", 38666240, 9, 0, 0, 1]
+        ],
+        "log_sha256": {
+          "refined-marker-shape-4096-16-early.log": "4582821ab46e1b9ec4abe32139e813f4a0867845ac82d230c8d62bffbb5204f6",
+          "refined-marker-shape-4096-16-late.log": "ef2b733f2aed80d6c73f49a787236f220ace268d41d0d738aa30ed31255a6daa",
+          "refined-marker-shape-4096-24-early.log": "4b0cfb02ca29a4a2cb2adb34cb2d1e3db0ef5186abf13ca077a33395ba9bb506",
+          "refined-marker-shape-4096-24-late.log": "511dd06d376eb6c9951964515f18bf3f2afc75e1bed059dd10044efc2960dd0b",
+          "refined-marker-shape-4096-32-early.log": "6327b92f7b50c671603e0dd89c4202c6f41b97681c9d2bedb3817bc0b57abff7",
+          "refined-marker-shape-4096-32-late.log": "1a6e2214174299ca8a16cbf027f364a5cab29483ca5d33d61d0e54594ec965e7",
+          "refined-marker-shape-4096-8-early.log": "b19c39da62f7290d01cab1fd47d5ce7204da190b58cefaf1ece5ca43a713816a",
+          "refined-marker-shape-4096-8-late.log": "f41fb208e762c93eeb35f27eac31dad79cbf9bbc9dc44da3f96a8aa8ff50e3cf",
+          "refined-marker-shape-65536-16-early.log": "9aad7258804cac95fd187de10f475b1927ea457649c6efa68c167be65e5c8d11",
+          "refined-marker-shape-65536-16-late.log": "74c2a123628535d0205cd4e9d6b4e0617137e9734d648b845923f150724a67cc",
+          "refined-marker-shape-65536-24-early.log": "1c4dc89bc74605baff1fda8046803cb7e37258c590e01d31321e420eb90c968d",
+          "refined-marker-shape-65536-24-late.log": "bf628ecd9ca23708fa71d96346acc23f9d9ef09f72de8a42595d63f260f63525",
+          "refined-marker-shape-65536-32-early.log": "8e3ae619e5a25e15b082fd6c802685f394ebbdbfc35fa85f4ed6d9fc35b47473",
+          "refined-marker-shape-65536-32-late.log": "388aeee0b190cb110323639b23e7d2a5797188fe4bf3aa7091dc192bd175da20",
+          "refined-marker-shape-65536-8-early.log": "5388e7466d07510384f72e7c7c795b7a779289a30dc8b1edf3de8f55ee3db9d5",
+          "refined-marker-shape-65536-8-late.log": "618f0517981e61c9e1868de89bd1896de9bb50289cc1bc9af459fb5f3b8cc924"
+        }
+      },
+      "matched_reopen": {
+        "rows": [
+          {
+            "unit": 4096,
+            "inline": 32,
+            "order": "early",
+            "eof": 13172736,
+            "root_reads": 9,
+            "marker_reads": 2,
+            "marker_bytes": 8192,
+            "yielded_inspected": 0,
+            "reopen_writes": 0,
+            "reopen_fences": 4
+          },
+          {
+            "unit": 4096,
+            "inline": 32,
+            "order": "late",
+            "eof": 11796480,
+            "root_reads": 9,
+            "marker_reads": 0,
+            "marker_bytes": 0,
+            "yielded_inspected": 1,
+            "reopen_writes": 0,
+            "reopen_fences": 4
+          },
+          {
+            "unit": 65536,
+            "inline": 32,
+            "order": "early",
+            "eof": 44957696,
+            "root_reads": 9,
+            "marker_reads": 2,
+            "marker_bytes": 8192,
+            "yielded_inspected": 0,
+            "reopen_writes": 0,
+            "reopen_fences": 4
+          },
+          {
+            "unit": 65536,
+            "inline": 32,
+            "order": "late",
+            "eof": 44957696,
+            "root_reads": 9,
+            "marker_reads": 0,
+            "marker_bytes": 0,
+            "yielded_inspected": 1,
+            "reopen_writes": 0,
+            "reopen_fences": 4
+          }
+        ],
+        "log_sha256": {
+          "exact-reopen-marker-shape-4096-32-early.log": "220e3134793c9499275c20807847ca21b0b4fe5e6313ca1425b1090c092621b4",
+          "exact-reopen-marker-shape-4096-32-late.log": "284d963b7e8f1c20893e364de8894f2486ddabec8da7fa3b07c1bdc139955584",
+          "exact-reopen-marker-shape-65536-32-early.log": "ebb56dcd8c58c33c4275c7ab94e6e45eaa88eba27f70a253f59f682e9a3e5f7d",
+          "exact-reopen-marker-shape-65536-32-late.log": "3d93685fac933821c7a0676ac20a4ea02da18da8575146ef204f9eb9cb50724c"
+        }
+      }
+    },
+    "baseline_reopen_physical_fence_order": [
+      "Dense recovered allocation",
+      "Image checkpoint",
+      "Volume selector",
+      "Budgeted optimization state"
+    ],
+    "fence_trace_sha256": "bf60b17b98cf9ad0a544690f74c855c19603aa3c2e9aed4884cac38b5c466aa1",
+    "live_columns": [
+      "unit",
+      "inline",
+      "order",
+      "eof",
+      "root_reads",
+      "marker_reads",
+      "marker_bytes",
+      "yielded_inspected"
+    ]
+  }
 }

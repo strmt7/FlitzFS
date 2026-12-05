@@ -12,7 +12,7 @@ review and implementation in one development thread on `main`.
 ## Completed source ranges
 
 All 490 baseline files and all 153,975 baseline lines have complete review
-coverage. The current inventory has 504 files and 170,667 lines with no pending
+coverage. The current inventory has 504 files and 170,671 lines with no pending
 source ranges. Add a row after reading the canonical source and examining relevant
 callers, failure paths and tests. When a blob changes, inspect its changed
 ranges and recheck affected calls before carrying coverage to the new blob.
@@ -1749,6 +1749,8 @@ for the full product criteria.
 | [Repeated mounted backlog arrivals](../../tests/winfsp_write_probe.cpp) | `a2693fe9e5935fdb72d674f7dc2bdc6e810b0e8e` | 1–3,899 | Bind two pre-opened Win32 read handles and two provider-sample yield points to exact replay, retirement fences and independent writable reopen. |
 | [Mounted repeated arrival receipt reader](../../tools/ci/verify_windows_write_probe.py) | `c6d5b5829f19b9ea5f6cca1ac31c511367421ab8` | 1–678 | Check source and client identities, both intervals, the ordered read ranges and recovery. Preserve single-arrival archive decoding. |
 | [Mounted repeated arrival receipt controls](../../tools/ci/test_windows_write_probe.py) | `184c5e1b1a1796e9657b56845f3b0ee91ba7e592` | 1–668 | Check backward decoding, missing repeat records, overlapping intervals and repeated or short ranges. |
+| [Clean dense reopen fence reuse](../../src/dense_volume_backing.cpp) | `99b9a2d0bb926dbb1908b7bb4e3aebf3c9f5ed76` | 1–1,623 | Credit the just-completed initial fence only for an already-settled managed reopen. Continue verifying settlement and preserve publication fences for repairs and ownership changes. |
+| [Dense reopen fault controls](../../tests/test_native_volume_file.cpp) | `25a3587d8c9fa75812fc69e7c64bd9c888fb4997` | 1–7,175 | Check all three healthy fences at both failure units. Recover selected data independently before checking the fresh repair's five flushes and exact peer bytes. |
 
 ### Verification after review
 

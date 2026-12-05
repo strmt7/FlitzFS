@@ -1,0 +1,212 @@
+{
+  "schema": 1,
+  "observed_date_utc": "2026-12-05",
+  "base_commit": "a68469cfeed1b296607774f2a78fd05341f05b26",
+  "base_tree": "c8d546e7a57484974661107c638b8480c2b60798",
+  "candidate_source_blobs": {
+    "src/dense_volume_backing.cpp": "99b9a2d0bb926dbb1908b7bb4e3aebf3c9f5ed76",
+    "tests/test_native_volume_file.cpp": "25a3587d8c9fa75812fc69e7c64bd9c888fb4997"
+  },
+  "method": [
+    "Trace the four existing physical flushes in a clean writable reopen to the allocator, image, selector and advisory roles.",
+    "Reuse the flush that already fenced the recovered allocation for the first image fence in the same settled call. Keep all ownership readback checks, selector and advisory fences.",
+    "The optimization is restricted to managed reopen when allocator settlement completes without repair or pending backing publication. Independent writer repair continues to fence and verify the repaired peer.",
+    "Inject one changed anchor or first-group directory peer after each active fence. Check writable refusal, read back the exact acknowledged payload with the independent CPU reader, then allow a fresh owner to repair the same bytes."
+  ],
+  "matched_prototype": {
+    "source_commit": "a68469cfeed1b296607774f2a78fd05341f05b26",
+    "scope": "Scratch alternative for clean managed reopen. This is local CPU evidence for selecting the next source change.",
+    "prototype_sha256": "3eeaaddce0fdf0429e2e94f72e1a33b4d15122b58ff18da38c211008c40bc2e5",
+    "matched_allocation_faults": {
+      "baseline": [
+        {
+          "unit": 4096,
+          "fences": 4,
+          "refused": 16,
+          "cpu_recovered": 16,
+          "healthy_read_bytes": 1313150,
+          "healthy_read_calls": 130,
+          "healthy_writes": 0,
+          "all_successful_peer_repairs_fences": 5
+        },
+        {
+          "unit": 65536,
+          "fences": 4,
+          "refused": 16,
+          "cpu_recovered": 16,
+          "healthy_read_bytes": 1313150,
+          "healthy_read_calls": 118,
+          "healthy_writes": 0,
+          "all_successful_peer_repairs_fences": 5
+        }
+      ],
+      "candidate": [
+        {
+          "unit": 4096,
+          "fences": 3,
+          "refused": 12,
+          "cpu_recovered": 12,
+          "healthy_read_bytes": 1313150,
+          "healthy_read_calls": 130,
+          "healthy_writes": 0,
+          "all_successful_peer_repairs_fences": 5
+        },
+        {
+          "unit": 65536,
+          "fences": 3,
+          "refused": 12,
+          "cpu_recovered": 12,
+          "healthy_read_bytes": 1313150,
+          "healthy_read_calls": 118,
+          "healthy_writes": 0,
+          "all_successful_peer_repairs_fences": 5
+        }
+      ]
+    },
+    "matched_cpu_regressions": {
+      "dense-session": {
+        "baseline": {
+          "result": "PASS: 3262 dense volume session checks",
+          "sha256": "836f512cce42dd09cf6f91896677716c190c521e749f0329bc824e175d928402"
+        },
+        "candidate": {
+          "result": "PASS: 3246 dense volume session checks",
+          "sha256": "bc647eb2a4168c34522254e0561684466ba53f7c4a87bd926b0c3c492248507d"
+        }
+      },
+      "dense-session-cuts": {
+        "baseline": {
+          "result": "PASS: 106194 dense publication recovery checks",
+          "sha256": "c2510b8717a7b4769d8d9f1f5c1488083c651dc2ec543ce86f5377cdd6991e42"
+        },
+        "candidate": {
+          "result": "PASS: 106194 dense publication recovery checks",
+          "sha256": "c2510b8717a7b4769d8d9f1f5c1488083c651dc2ec543ce86f5377cdd6991e42"
+        }
+      },
+      "packed-range-reclaim": {
+        "baseline": {
+          "result": "PASS: 6095 packed owned-range checks",
+          "sha256": "21349a7a052dff7be205f36adcd2a604587864bdfc6de0f5b1a076a0c821313d"
+        },
+        "candidate": {
+          "result": "PASS: 6095 packed owned-range checks",
+          "sha256": "21349a7a052dff7be205f36adcd2a604587864bdfc6de0f5b1a076a0c821313d"
+        }
+      },
+      "dense-reaper-backlog": {
+        "baseline": {
+          "result": "PASS: 3043 dense multiple-inode reaper reserve checks",
+          "sha256": "afeb641d76dc781c3561e8b6d155513bc7eca20348a3bdf7f033626d0164bb95"
+        },
+        "candidate": {
+          "result": "PASS: 3043 dense multiple-inode reaper reserve checks",
+          "sha256": "afeb641d76dc781c3561e8b6d155513bc7eca20348a3bdf7f033626d0164bb95"
+        }
+      }
+    }
+  },
+  "exact_regression": {
+    "baseline_rejected": true,
+    "baseline_log_sha256": "1472fc03376b06a909ca63a1e6aba70206d100ef919dcc02da4a5916883a1a80",
+    "test_names": [
+      "bounded_native_volume_file_repair_recovery",
+      "bounded_native_volume_file_range_publication_cuts",
+      "bounded_native_volume_file_packed_range",
+      "bounded_native_volume_file_dense_allocation",
+      "bounded_native_volume_file_dense_session",
+      "bounded_native_volume_file_dense_reaper_backlog",
+      "bounded_native_volume_file_dense_session_cuts"
+    ],
+    "profiles": {
+      "raw": {
+        "tests_passed": 7,
+        "selected_cases": [
+          {
+            "failure_unit": 4096,
+            "fences": 3,
+            "refused": 12,
+            "cpu_recovered": 12,
+            "healthy_read_bytes": 1313150,
+            "healthy_read_calls": 130,
+            "healthy_writes": 0
+          },
+          {
+            "failure_unit": 65536,
+            "fences": 3,
+            "refused": 12,
+            "cpu_recovered": 12,
+            "healthy_read_bytes": 1313150,
+            "healthy_read_calls": 118,
+            "healthy_writes": 0
+          }
+        ],
+        "logs_sha256": {
+          "build": "ceddf244303b5ee9c3ef702ab414e7a843f0179b86f2f6123efeacce873ac8bd",
+          "test": "6c2abcb44b7cf3fc361929df1fe47fb48770423a152755de1bc7bb7b8951d1b7",
+          "fences": "d2cee29d43fd37f26c5749451874b47c6b1d425d9d3627915c4d4c261de32a99"
+        }
+      },
+      "codecs": {
+        "tests_passed": 7,
+        "selected_cases": [
+          {
+            "failure_unit": 4096,
+            "fences": 3,
+            "refused": 12,
+            "cpu_recovered": 12,
+            "healthy_read_bytes": 1313150,
+            "healthy_read_calls": 130,
+            "healthy_writes": 0
+          },
+          {
+            "failure_unit": 65536,
+            "fences": 3,
+            "refused": 12,
+            "cpu_recovered": 12,
+            "healthy_read_bytes": 1313150,
+            "healthy_read_calls": 118,
+            "healthy_writes": 0
+          }
+        ],
+        "logs_sha256": {
+          "build": "04933c59f1ab6b190e06d50f656db0b7fb66bc6b2543b289c980e4e594b90740",
+          "test": "cf0b4c191f5d3baa8966b0e333fea96204834321c9b60ef78a92b9651cf3f3af",
+          "fences": "4f8a68be900b358d7fb23422e10e5ecc80837a6147a4af3474fd5e859b94da91"
+        }
+      },
+      "sanitizers": {
+        "tests_passed": 7,
+        "selected_cases": [
+          {
+            "failure_unit": 4096,
+            "fences": 3,
+            "refused": 12,
+            "cpu_recovered": 12,
+            "healthy_read_bytes": 1313150,
+            "healthy_read_calls": 130,
+            "healthy_writes": 0
+          },
+          {
+            "failure_unit": 65536,
+            "fences": 3,
+            "refused": 12,
+            "cpu_recovered": 12,
+            "healthy_read_bytes": 1313150,
+            "healthy_read_calls": 118,
+            "healthy_writes": 0
+          }
+        ],
+        "logs_sha256": {
+          "build": "ceddf244303b5ee9c3ef702ab414e7a843f0179b86f2f6123efeacce873ac8bd",
+          "test": "7160b25c379d5e4438cc126e31e32813afe73c432826811d386da5ba9a26022b",
+          "fences": "18c30666a3f2756d86e3b5aea1f8e8477183365cd611f07483079fc3cf2b7c3c"
+        }
+      }
+    },
+    "windows_x64_frontends_checked": 2,
+    "windows_log_sha256": "5c4d54847f5942075c6b6e1f6d1ccd36f75ff33bd36448a0afaccf39319642be",
+    "repair_fences_per_damaged_peer": 5
+  },
+  "limits": "CPU backing models establish ordered fences and exact recovery for this allocation geometry. Physical media and installed Windows latency require their own qualification."
+}

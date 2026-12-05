@@ -240,6 +240,14 @@ fences and bind a durable summary before testing faster admission.
 [Packed retirement fence validation](evidence/cloud-dense-retirement-fences-2026-12-01.json) ·
 [Fenced inventory evidence](evidence/windows-fenced-indexed-reopen-audit-2026-11-26.json)
 
+In a clean managed packed reopen, the same immediate physical flush now
+serves allocator settlement and the image fence. The model performed three
+physical flushes with identical backing reads and zero writes at both failure
+units. Fresh repairs continued to use five flushes, with exact CPU recovery
+at every remaining interruption point. Attribute these flushes separately
+from the inventory audit on the supported installed backing.
+[Clean reopen fence and repair evidence](evidence/cloud-dense-clean-reopen-fence-reuse-2026-12-05.json)
+
 The portable CPU reference now compares complete stored replica frames in
 bulk and reuses matching metadata digest checks. The namespace audit derives
 the canonical key and UTF-16 length in one pass. The matched Linux runs kept

@@ -794,10 +794,11 @@ struct DenseVolumeBacking::Impl {
     read_fallback.reset();
   }
 
-  void begin_writes() {
+  // Report whether this call fenced an already-settled allocation map without repair.
+  bool begin_writes() {
     // The ordinary file may still contain a previous owner's cached writes.
     // Make recovered ownership stable before writing any data into its holes.
-    if (!open_allocation) return;
+    if (!open_allocation) return false;
     flush_physical();
     verify_open_allocation(*open_allocation);
     if (anchor_repair) write(*anchor_repair * unit, anchor_record(geometry, anchor));
@@ -812,6 +813,7 @@ struct DenseVolumeBacking::Impl {
     if (anchor.move) recover_move();
     if (repaired) verify_settled_allocation();
     open_allocation.reset();
+    return !repaired;
   }
 
   void write_directory(std::uint64_t index, unsigned slot, std::uint64_t sequence) {
@@ -955,11 +957,12 @@ struct DenseVolumeBacking::Impl {
     while (occupied_groups && groups[occupied_groups - 1].directory.physical.empty()) --occupied_groups;
   }
 
-  void publish() {
+  void publish(bool reuse_reopen_fence = false) {
     // Retirement can change directory ownership after the last completed
     // physical flush, without writing data. Both directory fences still
     // precede reuse. New writes need a leading fence before changing a peer.
-    if (dirty_groups.empty() || !pending_release || physical_writes_pending) flush_physical();
+    const auto already_fenced = reuse_reopen_fence && append_accounting_ready();
+    if (!already_fenced && (dirty_groups.empty() || !pending_release || physical_writes_pending)) flush_physical();
     if (!dirty_groups.empty()) {
       // Data reaches stable storage before either directory records its owners.
       // Separate barriers keep one usable peer during a directory update.
@@ -1261,8 +1264,8 @@ void DenseVolumeBacking::write_exact(std::uint64_t at, std::span<const std::byte
 void DenseVolumeBacking::flush() {
   state_->check_writer();
   try {
-    state_->begin_writes();
-    state_->publish();
+    const auto settled_reopen = state_->begin_writes();
+    state_->publish(settled_reopen && state_->verify_reopen_fences);
   } catch (...) {
     state_->fenced = true;
     throw;

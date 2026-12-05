@@ -2251,11 +2251,20 @@ range, exact comparison and timing. The same-ceiling probe releases the
 first two requests during the respective provider samples and requires the
 same full quote after each has drained. Its verifier requires both 4 KiB
 requests at offsets 0 and 4,096 and reconciles the clock intervals in order.
+Both archived intervals passed. The quote inspected zero queued inodes at
+each yield and recovered all seven batches on retry. The fresh writable
+reopen retained the original 38,797,312-byte EOF.
 [Repeated provider-sample probe](evidence/cloud-mounted-reaper-repeated-arrival-2026-12-05.json)
 
 For an arrival during the backlog walk, use a seed that requires an actual
 marker backing read. Compare an otherwise identical capped seed without the
-timed release. Reconcile each accepted prefix against the complete retry
+timed release. A raw CPU replay found an ordered 32-file control. At the
+64 KiB failure unit, writing the small files before or after the three sparse
+files reached the same 44,957,696-byte EOF. The first placement required two
+marker reads totaling 8 KiB, while the second reused its cached marker.
+A fresh writable reopen preserved both outcomes. Use each configured
+seed's observed marker phase to release the reader.
+Reconcile each accepted prefix against the complete retry
 at the same checkpoint. Record whether an arrival preceded root verification
 or followed inspected inodes. Count writes and fences separately for the
 quotes and for retirement. Keep the held-snapshot bytes, independent

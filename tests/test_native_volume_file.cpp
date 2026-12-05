@@ -2327,9 +2327,9 @@ void dense_claim_after_retirement_fence() {
       <<" fresh_reuse=1 clean_retirement_fences=2\n";
 }
 
-void dense_reopen_allocation_fences() {
+void dense_reopen_allocation_fences(std::uint32_t failure_unit) {
   const auto seed=std::make_shared<DenseTailRam>();
-  seed->bytes.failure_unit=4096;
+  seed->bytes.failure_unit=failure_unit;
   const auto contents=data(12289,719);
   {
     auto session=NativeVolumeFile::create_dense(seed,seed->bytes.capacity,id(90),id(91),limits,raw);
@@ -2346,7 +2346,7 @@ void dense_reopen_allocation_fences() {
     require(session.snapshot().read("payload",0,50000)==contents && !healthy->bytes.writes,
         "healthy packed reopen changed acknowledged bytes or allocation");
   }
-  require(fences>=2,"packed reopen did not exercise both backing fences");
+  require(fences==3,"clean packed reopen did not reuse its first backing fence");
 
   // The damage affects one allocator replica. Inner selectors and payloads
   // stay byte-identical through the in-memory dense run map.
@@ -2368,13 +2368,14 @@ void dense_reopen_allocation_fences() {
       require(rescue.filesystem().read("payload",0,50000)==contents,
           "allocator peer loss prevented exact independent CPU recovery");
     }
+    const auto repair_fences=damaged->bytes.flushes;
     const auto repaired=NativeVolumeFile::resume(damaged,id(90),raw);
     require(repaired.snapshot().read("payload",0,50000)==contents && damaged->bytes.writes &&
-        damaged->bytes.stable.at(offset)==seed->bytes.stable.at(offset),
+        damaged->bytes.stable.at(offset)==seed->bytes.stable.at(offset) && damaged->bytes.flushes-repair_fences==5,
         "fresh packed reopen did not repair the already degraded allocation");
   }
   const auto cases=fences*dense_first_group_replica_digests.size();
-  std::cout<<"dense_reopen_allocation_fences fences="<<fences<<" refused="<<refused
+  std::cout<<"dense_reopen_allocation_fences failure_unit="<<failure_unit<<" fences="<<fences<<" refused="<<refused
       <<" cpu_recovered="<<cases<<" healthy_read_bytes="<<reopen_reads
       <<" healthy_read_calls="<<reopen_calls<<" healthy_writes=0\n";
   require(refused==cases,"packed reopen admitted a changed allocation checkpoint");
@@ -7007,7 +7008,7 @@ int main(int argc,char** argv){
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session") {
-      dense_reopen_allocation_fences();
+      for(const auto unit:{4096U,65536U})dense_reopen_allocation_fences(unit);
       inspect_packed_allocation_health();
       paired_retirement_requires_both_selectors();
       dense_retirement_fences();

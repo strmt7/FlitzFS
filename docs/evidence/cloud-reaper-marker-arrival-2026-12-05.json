@@ -241,5 +241,199 @@
       "final-windows-frontend.log": "7ada01fcbff15b1917ff65fea3d672fa8a031b990fd437aaeb7f926b28350d2e"
     }
   },
-  "scope": "The replay measures modeled read work during a cooperative quote. Installed Windows callback wait and sustained mixed contention require separate measurements."
+  "scope": "The replay measures modeled read work during a cooperative quote. Installed Windows callback wait and sustained mixed contention require separate measurements.",
+  "hosted_native": {
+    "run": 47456721557,
+    "job": 145471915516,
+    "artifact": 15905112814,
+    "source_commit": "a934f18b8980715b0ebf5718f6c5a75c6d6d5e53",
+    "archive_sha256": "4a281a98d3637e9cbc32803c26c192095c7f3ea17020453013175b8d637ced7d",
+    "last_test_sha256": "6300efdbb47a461814ad27900343db906218117f038d0e895cef8ded7190f6ac",
+    "passed_tests": 261,
+    "phase_controls": [
+      {
+        "unit": 4096,
+        "large_first": 0,
+        "interleaved": 0,
+        "marker_bytes": 25320,
+        "prefix_bytes": 28189,
+        "complete_bytes": 31953
+      },
+      {
+        "unit": 4096,
+        "large_first": 0,
+        "interleaved": 1,
+        "marker_bytes": 25320,
+        "prefix_bytes": 28553,
+        "complete_bytes": 31615
+      },
+      {
+        "unit": 4096,
+        "large_first": 1,
+        "interleaved": 0,
+        "marker_bytes": 25320,
+        "prefix_bytes": 30183,
+        "complete_bytes": 33947
+      },
+      {
+        "unit": 4096,
+        "large_first": 1,
+        "interleaved": 1,
+        "marker_bytes": 25320,
+        "prefix_bytes": 30157,
+        "complete_bytes": 33947
+      },
+      {
+        "unit": 65536,
+        "large_first": 0,
+        "interleaved": 0,
+        "marker_bytes": 25320,
+        "prefix_bytes": 28189,
+        "complete_bytes": 31953
+      },
+      {
+        "unit": 65536,
+        "large_first": 0,
+        "interleaved": 1,
+        "marker_bytes": 25320,
+        "prefix_bytes": 28553,
+        "complete_bytes": 31615
+      },
+      {
+        "unit": 65536,
+        "large_first": 1,
+        "interleaved": 0,
+        "marker_bytes": 25320,
+        "prefix_bytes": 30183,
+        "complete_bytes": 33947
+      },
+      {
+        "unit": 65536,
+        "large_first": 1,
+        "interleaved": 1,
+        "marker_bytes": 25320,
+        "prefix_bytes": 30157,
+        "complete_bytes": 33947
+      }
+    ]
+  },
+  "hosted_mounted": {
+    "run": 47456721557,
+    "job": 145481327739,
+    "artifact": 15905298387,
+    "source_commit": "a934f18b8980715b0ebf5718f6c5a75c6d6d5e53",
+    "archive_sha256": "99f889f14c1ad1e89de89aa7623d4102f743c89c293648e95148b71099fad0d9",
+    "archive_size_bytes": 32283,
+    "archive_member_count": 71,
+    "sidecar_sha256": {
+      "reaper-pressure-owner.bin": "7af153e06049bf37a793d5e33646ed9a6f56365bede4557134e35abd29a0d184",
+      "reaper-pressure-client.bin": "033875e968d74bd61fbedb6a2504391be6a7f3539b744782e1725364edeb4e77",
+      "reaper-pressure-arrival-owner.bin": "06e3dce7dfaaf8ea9c2748a276c41078182dcaae9a6bf297164ae33ebc3c3fea",
+      "reaper-pressure-arrival-client.bin": "3e9b982de565733c572ae18a80e57a6eee4fbd9fdd21fb9aa3fdecd1432cfe6c"
+    },
+    "source_process": 5484,
+    "client_process": 5680,
+    "provider_ceiling_and_recovered_eof": 38797312,
+    "queued_inodes": 3,
+    "reaped_batches": 7,
+    "initial_shortfall": 131072,
+    "retired_bytes": 917504,
+    "retirement_fences": 2,
+    "pinned_deferrals": 1,
+    "provider_refusals": 2,
+    "recovered_checkpoint": 595,
+    "recovered_sequence": 297,
+    "payload_blake3": "f11afe4d9d0df8b53c832c4407644acc68bb8d325be8333c563a6c1e27a11421",
+    "foreground": {
+      "qpc_frequency": 10000000,
+      "source_release": 3149225925,
+      "client_begin": 3149226230,
+      "client_queued": 3149249225,
+      "provider_sample_end": 3149249225,
+      "quote_return": 3149249312,
+      "client_end": 3149257704,
+      "inspected_inodes": 0,
+      "remaining_batches_lower_bound": 3
+    }
+  },
+  "hosted_workflow_jobs": [
+    {
+      "name": "sanitizers",
+      "id": 145471915331,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-native",
+      "id": 145471915516,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (ubuntu-24.04, OFF)",
+      "id": 145471915518,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (windows-2025-vs2026, OFF)",
+      "id": 145471915526,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "cpu (ubuntu-24.04, ON)",
+      "id": 145471915604,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-mount",
+      "id": 145479028512,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (restart)",
+      "id": 145481327651,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (crash-restart)",
+      "id": 145481327722,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (basic)",
+      "id": 145481327739,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (mutations)",
+      "id": 145481327743,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (ram-handoff)",
+      "id": 145481327773,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (crash)",
+      "id": 145481327869,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-write-mount (delete)",
+      "id": 145481327887,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ]
 }

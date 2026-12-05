@@ -771,9 +771,12 @@ execution and mounted client behavior in the Windows hardware run.
    successive refusal, validates the two yielded lower bounds and checks a
    fresh complete quote after each read. Its local receipt tests preserve
    older single-arrival captures and require both new process records with
-   ordered intervals and distinct ranges. Confirm the exact disposable
-   Windows execution before using the repeat to evaluate scheduling.
-   [Repeated probe and local checks](../evidence/cloud-mounted-reaper-repeated-arrival-2026-12-05.json)
+   ordered intervals and distinct ranges. The exact disposable Windows pilot
+   reconciled all six binary records and recovered the seven-batch queue at the
+   original ceiling. Carry those checks into a marker-read release using the
+   matched 32-file CPU seed. Price the extra metadata and retain the warmed
+   marker control at the same 64 KiB EOF.
+   [Repeated mounted trace and marker-read seed](../evidence/cloud-mounted-reaper-repeated-arrival-2026-12-05.json)
    Two initial scheduled mixed runs each aborted a read. The revised probe
    and its hosted repetition each completed all nine arms. Both runs retained
    their archived read and write records. Keep any later failed client I/O and

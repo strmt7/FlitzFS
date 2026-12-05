@@ -230,6 +230,16 @@ startup flush checks the settled allocation against the physical records.
 An allocator failure during advisory binding also prevents writable admission
 because that journal shares the packed backing.
 
+On a clean managed reopen, the allocator's first physical flush can also
+serve the image fence in the same call. The backing still verifies the
+settled allocation before proceeding to the selector and advisory fences.
+A reopen that repairs an allocator peer keeps its repair flushes and
+readback. In the 4 KiB and 64 KiB CPU models, this path reduced healthy reopen
+from four physical flushes to three with the same backing reads and no
+backing writes. Each remaining fence refused a changed peer, and a fresh
+writer repaired it in five physical flushes after independent CPU recovery.
+[Clean reopen and repair comparison](evidence/cloud-dense-clean-reopen-fence-reuse-2026-12-05.json)
+
 The allocator reads each directory peer separately and shares the checksum
 and ownership decode when the records match byte for byte. Across three
 four-group RAM fixtures with different fragmentation, median CPU time for
