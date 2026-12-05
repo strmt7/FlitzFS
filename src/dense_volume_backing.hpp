@@ -147,6 +147,10 @@ class DenseVolumeBacking final : public NativeVolumeRangeIo, public std::enable_
   void reclaim_range(std::uint64_t offset, std::uint64_t bytes) override;
   NativeDenseFileSpace file_space() const;
   std::optional<NativeDenseProviderSpace> observe_provider_space() const;
+  // Observe the settled map and live provider under the same allocator lock.
+  // The revision binds only this live allocator and is advisory.
+  std::optional<NativeDenseOwnershipBinding> ownership_binding() const;
+  std::optional<NativeDenseOwnershipState> observe_ownership_state(NativeDenseOwnershipBinding) const;
   bool tail_work_pending(std::uint64_t budget) const;
   bool tail_shorten_pending(std::uint64_t budget) const;
   bool advance_tail(std::uint64_t budget);

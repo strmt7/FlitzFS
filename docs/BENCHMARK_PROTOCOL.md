@@ -611,6 +611,52 @@ matched writable attaches reproduced the same provider traffic and
 both durable digests as their unmetered controls.
 [Matched attach role measurements](evidence/cloud-indexed-attach-read-roles-2026-12-04.json)
 
+### Compare selected ownership with settled allocator context
+
+Run the original indexed ownership comparison and the dense selected-owner
+control on the same raw CPU build. The latter binds the changed-object
+comparison to the current writer, selected image and epoch, actual paired
+selector, settled allocation revision and one live provider capacity sample.
+The prior view is independently audited and held through the mutation.
+Both the shadow and complete-audit arms use the same selector and provider
+observation; preparation of the two snapshots is outside the measured
+image-read budget.
+
+```sh
+ctest --test-dir "$build" --no-tests=error --output-on-failure --parallel 1 \
+  -R '^bounded_native_(indexed_ownership_shadow|volume_file_dense_selected_ownership)$'
+flitzfs_native_volume_file_tests --profile-dense-selected-ownership
+```
+
+The bounded test uses 48 small files and a cross-extent payload; the profile
+uses 256 small files. Each covers create, cross-boundary overwrite, move
+and unlink, both failure units and inline or packed inodes. Compare the
+following summed provider reads across eight matching operations per row:
+
+| Population and layout | Changed ownership + selector | Full audit + selector | Cases using fewer bytes |
+| --- | ---: | ---: | ---: |
+| 48 inline | 2,458,224 | 2,924,394 | 6/8 |
+| 48 packed | 2,580,484 | 2,811,542 | 6/8 |
+| 256 inline | 2,595,860 | 5,370,274 | 8/8 |
+| 256 packed | 2,717,336 | 3,664,654 | 6/8 |
+
+Each selector observation reads 131,072 bytes and samples provider capacity
+once. The same checkpoint needs zero additional image reads. A stale or
+foreign current view and a selector budget one byte short refuse without
+provider access. An image-read budget one byte short performs no selector
+or provider sample. Unknown provider content revision is recorded as zero;
+a nonzero revision must match before and after the complete observation.
+Rotation, missing provider capacity and selector read failure refuse the
+shadow. Every supported mutation keeps the old view exact and the selected
+image independently readable. No comparison writes or fences the backing.
+
+The full audit still owns writable admission, and neither a zero provider
+revision nor this in-process observation proves cross-restart continuity.
+In particular, packed overwrites at both observed populations cost more
+than the full audit. Price changed-record work and the cost of a deferred
+comparison before proposing a real startup decision.
+[Selected ownership and allocator evidence](evidence/cloud-dense-selected-ownership-shadow-2026-12-05.json)
+
 ### Share packed audit scratch between frames and object-tree pages
 
 Compare the original frame cache with one eighth and one quarter of the

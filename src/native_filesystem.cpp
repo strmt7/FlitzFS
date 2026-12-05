@@ -2142,6 +2142,21 @@ bool NativeFilesystemSnapshot::matches_indexed_checkpoint(const NativeFilesystem
       impl_->indexed->root()==other.impl_->indexed->root() && image_storage()==other.image_storage() &&
       impl_->objects.paged_if()->same_checkpoint(*other.impl_->objects.paged_if());
 }
+std::optional<detail::PagedObjectDifference> NativeFilesystemSnapshot::compare_indexed_ownership(
+    const NativeFilesystemSnapshot& baseline,std::size_t steps,std::uint64_t object_work,std::uint64_t read_bytes) const {
+  if(!impl_ || !baseline.impl_ || !impl_->indexed || !baseline.impl_->indexed || impl_->sealed || baseline.impl_->sealed)
+    return {};
+  return impl_->indexed->compare_ownership(*baseline.impl_->indexed,{steps,object_work,read_bytes});
+}
+bool NativeFilesystemWriter::matches_current_indexed_checkpoint(const NativeFilesystemSnapshot& snapshot) const {
+  if(poisoned() || !impl_->indexed || !snapshot.impl_ || !snapshot.impl_->indexed || snapshot.impl_->sealed ||
+      *impl_->indexed!=snapshot.impl_->indexed->root())return false;
+  const auto current=impl_->objects.snapshot_for_staging();
+  const auto* paged=current.paged_if();
+  const auto* candidate=snapshot.impl_->objects.paged_if();
+  return paged && candidate && paged->backing_for_volume_head()==candidate->backing_for_volume_head() &&
+      paged->same_checkpoint(*candidate);
+}
 std::optional<NativeContentToken> NativeFilesystemSnapshot::indexed_extent_token(NativeExtentSelection extent) const {
   if(!impl_ || !impl_->indexed)fail(Code::invalid_operation,"content binding requires an indexed snapshot");
   return impl_->indexed->content_at(extent);

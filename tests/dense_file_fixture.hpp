@@ -11,15 +11,23 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   struct FlushDamage {std::size_t after; std::size_t offset;};
   Ram bytes;
   bool truncate_qualified=true;
+  // Zero deliberately models providers without byte-continuity observations.
+  // The fixture can opt in to a process-local revision for controlled tests.
+  std::uint64_t reported_revision=0;
   std::optional<FlushDamage> flush_damage;
   std::function<void()> before_flush;
   std::function<void()> before_growth_sample;
+  std::function<void()> before_read;
   std::uint64_t extent() const override {
     const std::lock_guard lock(mutex_);
     return bytes.extent();
   }
   StoreIoContract contract() const noexcept override {return {bytes.failure_unit,true,false,truncate_qualified};}
   bool concurrent_reads_supported() const noexcept override {return true;}
+  std::uint64_t content_revision() const override {
+    const std::lock_guard lock(mutex_);
+    return reported_revision;
+  }
   void admit_write(std::uint64_t end) override {
     const std::lock_guard lock(mutex_);
     ++admission_calls_;
@@ -42,16 +50,19 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   }
   void read_exact(std::uint64_t offset,std::span<std::byte> out) const override {
     const std::lock_guard lock(mutex_);
+    if(before_read)before_read();
     bytes.read_exact(offset,out);
   }
   void write_exact(std::uint64_t offset,std::span<const std::byte> in) override {
     const std::lock_guard lock(mutex_);
+    advance_revision();
     if(!in.empty() && (offset>admitted_end_ || in.size()>admitted_end_-offset))
       throw std::runtime_error("modeled backing write exceeds latest admission");
     bytes.write_exact(offset,in);
   }
   void flush() override {
     const std::lock_guard lock(mutex_);
+    advance_revision();
     if(before_flush)before_flush();
     bytes.flush();
     if(flush_damage && bytes.flushes==flush_damage->after) {
@@ -71,6 +82,7 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
   }
   void shorten_file(std::uint64_t expected,std::uint64_t retained) override {
     const std::lock_guard lock(mutex_);
+    advance_revision();
     if(!truncate_qualified || bytes.extent()!=expected || retained>=expected)
       throw std::runtime_error("unqualified or stale modeled extent");
     const auto fail=bytes.calls++==bytes.fail_at;
@@ -95,6 +107,7 @@ class DenseTailRam final : public StoreByteIo, public detail::DenseFileTailIo {
     return io;
   }
  private:
+  void advance_revision() noexcept {if(reported_revision)++reported_revision;}
   std::uint64_t admitted_end_=0;
   std::uint64_t peak_admitted_end_=0;
   std::uint64_t admission_calls_=0;

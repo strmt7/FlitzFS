@@ -137,5 +137,12 @@
     "standalone_recovery_cases": 40,
     "confirmed_retired_trees": 47,
     "owned_residual_children_terminated": 1
+  },
+  "full_cpu_native_validation": {
+    "run": 47498773806,
+    "source_commit": "5a154e3f961e3c52dabef30e467372e1e287a3df",
+    "source_tree": "7c6ce99739963c629b80f0461e4c6bee570f211a",
+    "jobs_succeeded": 13,
+    "scope": "Existing CPU/native qualification and the actual junction witness in a disposable Windows guest."
   }
 }

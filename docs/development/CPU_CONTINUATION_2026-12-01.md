@@ -531,6 +531,19 @@ execution and mounted client behavior in the Windows hardware run.
    exact read allowance and an allowance one byte lower. Include selector
    and open reads separately in startup figures. Keep the full audit as the
    oracle while adding allocator and provider observations to the comparison.
+   That integrated shadow now checks the current writer's exact root and
+   backing identity; it separately reads both selector slots and samples
+   the settled allocation revision and provider ceiling. It retains the
+   audited prior view through create, overwrite, move and unlink. Both
+   failure units and inode layouts match independent recovery, and the
+   256-file profile reduces summed matched reads by 51.7% for inline and
+   25.9% for packed inodes. The packed overwrite cases still cost more
+   than full verification. Before changing admission, measure the cost of
+   a deferred comparison under a prospective full-audit budget, qualify
+   provider continuity across the required fences and extend the retained
+   source binding to a real installed-client trace. Unknown continuity or
+   rotation keeps full verification. No startup decision uses the shadow.
+   [Selected ownership evidence](../evidence/cloud-dense-selected-ownership-shadow-2026-12-05.json) ·
    [Indexed implementation plan](../IMPLEMENTATION_PLAN.md#4-e01--scalable-native-inode-name-and-extent-storage) ·
    [Namespace code](../../src/native_indexed_volume.cpp) ·
    [Writable admission](../../src/volume_head.cpp) ·

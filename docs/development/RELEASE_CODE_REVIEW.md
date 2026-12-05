@@ -1769,6 +1769,18 @@ for the full product criteria.
 | [Independent mounted attachment client](../../tests/windows_volume_attachment_tests.cpp) | `2f9852b0c5da953702ee310143d5e3a877434413` | 1–955 | Retain the actual junction witness and use bounded independent Win32 children so the production self-origin guard remains unchanged. Check generated path, reparse identity, exact bytes and child exit. |
 | [Attachment client supervisor linkage](../../CMakeLists.txt) | `233fb1117d6ff4a3c6d2992daac8523dfe06e78b` | 1–1,550 | Link the existing bounded CPU process supervisor into the actual attachment fixture; no change to production application or storage format. |
 
+| [Selected ownership test registration](../../CMakeLists.txt) | `4d27a520e57a1f6d897a286e6d7721f54e1e2379` | 1–1,553 | Register the bounded 48-file, four-geometry ownership diagnostic. |
+| [Native ownership comparison helpers](../../include/flitzfs/native_filesystem.hpp) | `1ffc700e15b50f081e151dc43a3309023402c9be` | 1–945 | Keep snapshot comparison and current-writer matching private to the existing ownership layer. |
+| [Selected ownership diagnostic contract](../../include/flitzfs/native_session.hpp) | `16479cbe9b9126286eb7cded30aa733ee0b10e57` | 1–1,022 | Document separate image and selector budgets, current and baseline bindings, local allocator and provider revisions, and no admission authority. |
+| [Writer checkpoint binding](../../src/native_filesystem.cpp) | `0df0a1dc26b6e99718dae6b185f1184cdfda3cbe` | 1–3,248 | Match the current cached namespace root, exact paged checkpoint and same backing before forwarding to the existing changed-object verifier. |
+| [Serialized selected ownership shadow](../../src/native_session.cpp) | `3d6c80affec79391aa8ff75c49ab28867a664e94` | 1–2,469 | Validate current owner and budgets before work; carry changed-root observation and current allocation binding through one read-only call. |
+| [Paired selector and allocation binding](../../src/native_volume_file.cpp) | `ade40297219c6ce6059bded15102b1f79fa4034d` | 1–1,295 | Require same active region, settled phase and exact selected identity before sampling; recheck provider and allocator binding after the paired selector read. |
+| [Selected owner observation interface](../../src/native_volume_file_reclaimer.hpp) | `cddf7dbe4cd101a55146c31d73fd84a64bab3b7a` | 1–127 | Expose the private reclaimer binding and combined sampling only to the owner. |
+| [Settled allocation and provider observation](../../src/dense_volume_backing.cpp) | `7cc08e7f22ff88cdc5e0d530f80f2911893067e0` | 1–1,639 | Sample capacity and allocation under the same shared lock; require the captured local revision and any available content revision to remain unchanged. |
+| [Settled ownership binding contract](../../src/dense_volume_backing.hpp) | `091434367a2adc7dd2f14039442866eca8d544fe` | 1–165 | Keep the observation explicitly advisory and scoped to the live allocator. |
+| [Modeled provider revision](../../tests/dense_file_fixture.hpp) | `695020ceaeecb583f204717c006d11b57d3ccc15` | 1–118 | Optionally report a revision and advance it on all mutating operations, including failures; allow a bounded read/sample observation hook. |
+| [Matched selected ownership profile](../../tests/test_native_volume_file.cpp) | `aad71ef9acba389dbf48366ffc00ee53e13ff0a7` | 1–7,360 | Check exact image and selector budgets, stale and foreign observations, two revision changes, unavailable capacity, retained data, rotation and full-audit comparison across both geometries and layouts. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

@@ -146,6 +146,19 @@ parity audit. Sealed reopen calls fell from 661 to 563 for PostgreSQL and from
 readback. This isolates backing-call overhead within the existing proof.
 [Reopen pilot evidence](../evidence/cloud-paired-stripe-audit-2026-12-03.json)
 
+The subsequent integrated dense ownership shadow binds earlier audited and
+current writer snapshots to the same physical image owner and exact current
+paged root. It separately reads both selector copies and samples the settled
+allocator revision and provider ceiling. A known provider revision has to
+remain unchanged across the observation; zero continues to mean unknown.
+With both failure units and identical selector/provider costs, the 256-file
+control reduces total read bytes by 51.7% for inline and 25.9% for packed
+inodes across create, overwrite, move and unlink. The 48-file cases save
+less, and packed overwrites still cost more than a full inventory. This is
+an in-process diagnostic, not durable admission authority. Use measured
+changed-record work, full-audit cost and retained-owner continuity before
+building an actual faster attach decision. [Integrated ownership evidence](../evidence/cloud-dense-selected-ownership-shadow-2026-12-05.json)
+
 New seals now pair target reads during verification before root publication.
 Each unit retains its own digest, tail and byte-for-byte source checks.
 The paired verification kept the original buffers and used a fixed array

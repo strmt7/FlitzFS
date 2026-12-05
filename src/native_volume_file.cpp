@@ -365,6 +365,23 @@ std::optional<NativeDenseProviderSpace> NativeVolumeFileReclaimer::observe_dense
   if(!dense || phase_==Phase::failed || phase_==Phase::uncertain)return {};
   return dense->observe_provider_space();
 }
+std::optional<NativeDenseOwnershipBinding> NativeVolumeFileReclaimer::dense_ownership_binding(
+    const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,NativeDenseInteriorSource source) const {
+  const auto* dense=active_->owner->dense_file;
+  if(!dense || phase_!=Phase::idle || image.get()!=active_.get() || head.degraded || head.selection.sealed_range ||
+      head.selection.image_identity!=source.image || head.selection.epoch!=source.epoch)return {};
+  return dense->ownership_binding();
+}
+std::optional<NativeDenseOwnershipState> NativeVolumeFileReclaimer::observe_dense_ownership_state(
+    const NativeVolumeHeadInfo& head,const std::shared_ptr<StoreByteIo>& image,NativeDenseInteriorSource source,
+    NativeDenseOwnershipBinding expected) const {
+  if(dense_ownership_binding(head,image,source)!=expected)return {};
+  const auto* dense=active_->owner->dense_file;
+  const auto state=dense->observe_ownership_state(expected);
+  if(!state)return {};
+  NativeVolumeHeadView::verify_paired_file_selection(*head_,head.selection);
+  return dense->ownership_binding()==expected?state:std::nullopt;
+}
 NativeDenseSealWorkspaceQuotes NativeVolumeFileReclaimer::compare_dense_seal_workspaces(
     const NativeFileSession& session,bool include_file,std::uint64_t private_workspace_bytes,
     std::optional<std::uint64_t> maximum_run_visits) const {

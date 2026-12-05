@@ -904,6 +904,22 @@ std::optional<NativeDenseProviderSpace> NativeFileSession::observe_dense_provide
   if(poisoned() || !impl_->persistent_reclaimer)return {};
   return impl_->persistent_reclaimer->observe_dense_provider_space();
 }
+std::optional<detail::NativeDenseOwnershipShadow> NativeFileSession::observe_dense_ownership_shadow(
+    const NativeFilesystemSnapshot& baseline,const NativeFilesystemSnapshot& current,NativeDenseOwnershipBudget budget) const {
+  if(budget.maximum_selector_read_bytes<kVolumeHeadBytes)return {};
+  const auto source=dense_interior_source({});
+  if(!source || !impl_->writer.matches_current_indexed_checkpoint(current))return {};
+  const auto& volume=*impl_->volume;
+  const auto binding=impl_->persistent_reclaimer->dense_ownership_binding(volume.head->info(),volume.active_io,*source);
+  if(!binding)return {};
+  const auto compared=current.compare_indexed_ownership(baseline,budget.maximum_steps,budget.maximum_object_work_bytes,
+      budget.maximum_image_read_bytes);
+  if(!compared || compared->current.image!=source->image || compared->current.generation!=source->generation ||
+      !dense_interior_source(source))return {};
+  const auto allocation=impl_->persistent_reclaimer->observe_dense_ownership_state(volume.head->info(),volume.active_io,*source,*binding);
+  if(!allocation)return {};
+  return detail::NativeDenseOwnershipShadow{*source,*compared,*allocation,kVolumeHeadBytes};
+}
 std::optional<NativeDenseSealFootprint> NativeFileSession::estimate_dense_seal_footprint() const {
   return estimate_dense_seal_footprint(0);
 }

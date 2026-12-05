@@ -1,0 +1,193 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "CPU memory-backed dense selected-owner diagnostic. Full audit remains authoritative; no installed-client startup timing or physical-durability qualification.",
+  "source_parent": "9c9ebee7d7da7664449ea5a8f208caa0b6a4095d",
+  "source_tree": "ce1d7e8df7969f4c2feeefbd0d478c40f6a291d0",
+  "changed_source_blobs": {
+    "CMakeLists.txt": "4d27a520e57a1f6d897a286e6d7721f54e1e2379",
+    "include/flitzfs/native_filesystem.hpp": "1ffc700e15b50f081e151dc43a3309023402c9be",
+    "include/flitzfs/native_session.hpp": "16479cbe9b9126286eb7cded30aa733ee0b10e57",
+    "src/dense_volume_backing.cpp": "7cc08e7f22ff88cdc5e0d530f80f2911893067e0",
+    "src/dense_volume_backing.hpp": "091434367a2adc7dd2f14039442866eca8d544fe",
+    "src/native_filesystem.cpp": "0df0a1dc26b6e99718dae6b185f1184cdfda3cbe",
+    "src/native_session.cpp": "3d6c80affec79391aa8ff75c49ab28867a664e94",
+    "src/native_volume_file.cpp": "ade40297219c6ce6059bded15102b1f79fa4034d",
+    "src/native_volume_file_reclaimer.hpp": "cddf7dbe4cd101a55146c31d73fd84a64bab3b7a",
+    "tests/dense_file_fixture.hpp": "695020ceaeecb583f204717c006d11b57d3ccc15",
+    "tests/test_native_volume_file.cpp": "aad71ef9acba389dbf48366ffc00ee53e13ff0a7"
+  },
+  "source_routing": {
+    "commit": "5a154e3f961e3c52dabef30e467372e1e287a3df",
+    "run": 47498773458,
+    "artifact": 15924096747,
+    "archive_sha256": "b7a0239672d5590dc5e4740b2a571764b6425143d3772e27344c70e681510956",
+    "source_inventory_sha256": "cd1a79550a346e87e5f11ccb377a13d9e3729d72ae707aa053ef97c5000aebd1",
+    "matched_source_files": 31,
+    "search_receipts": {
+      "native_namespace": "78bea873cef67c69d48619b1bda8b6697c36ff5acf5f2d184792144c3c9a407d",
+      "replicated_checkpoint": "fb410374806c9985bd462d4fd2cf1fd2d690729ce8b55b2266864d848481953f",
+      "source_ownership": "720095ceb6436dcec5776dc0e66e027c8dda32247cd8b157b3a51f89b88215c2"
+    }
+  },
+  "method": {
+    "populations": [48, 256],
+    "failure_units": [4096, 65536],
+    "inode_layouts": ["inline", "packed"],
+    "operations": ["create", "cross-extent overwrite", "move", "unlink"],
+    "same_selector_bytes": 131072,
+    "provider_capacity_samples_per_complete_arm": 1,
+    "snapshot_opening_and_initial_baseline_audit_excluded": true,
+    "max_fixture_model_bytes": 134217728,
+    "prior_snapshot_held_through_mutation": true,
+    "full_audit_remains_admission_authority": true
+  },
+  "controls": {
+    "same_checkpoint_image_read_bytes": 0,
+    "paired_selector_budget_one_byte_short_no_backing_access": true,
+    "stale_current_and_foreign_baseline_and_current_refused": true,
+    "exact_image_read_allowance_reproduced": true,
+    "one_byte_short_image_allowance_no_selector_or_provider_sample": true,
+    "provider_unavailable_refused_before_selector": true,
+    "known_provider_revision_change_during_sample_refused": true,
+    "known_provider_revision_change_during_selector_read_refused": true,
+    "unknown_revision_recorded_zero": true,
+    "selector_read_refusal_no_mutation": true,
+    "allocation_revision_advances_on_changed_owned_bytes": true,
+    "rotation_rejects_old_image_and_recovers_retained_bytes": true,
+    "all_mutations_prior_exact_and_selected_independently_readable": true,
+    "comparison_and_full_audit_writes_and_fences": 0
+  },
+  "measurement_columns": ["population", "unit", "packed", "operation", "image_read_bytes", "selector_read_bytes", "full_audit_bytes", "full_total_bytes", "changed_objects", "steps", "allocation_revision", "owned_bytes", "file_end", "provider_end"],
+  "measurements": [
+    [48, 4096, 0, "create", 102339, 131072, 234694, 365766, 5, 64, 35, 2293760, 2555904, 67108864],
+    [48, 4096, 0, "overwrite", 384164, 131072, 234694, 365766, 4, 64, 38, 2490368, 2752512, 67108864],
+    [48, 4096, 0, "move", 114500, 131072, 234694, 365766, 7, 64, 38, 2490368, 2752512, 67108864],
+    [48, 4096, 0, "unlink", 103821, 131072, 233827, 364899, 6, 64, 40, 2621440, 2883584, 67108864],
+    [48, 4096, 1, "create", 121957, 131072, 220524, 351596, 5, 22, 39, 2555904, 2818048, 67108864],
+    [48, 4096, 1, "overwrite", 390532, 131072, 220524, 351596, 4, 22, 41, 2686976, 2949120, 67108864],
+    [48, 4096, 1, "move", 129360, 131072, 220524, 351596, 7, 22, 42, 2752512, 3014656, 67108864],
+    [48, 4096, 1, "unlink", 124105, 131072, 219911, 350983, 6, 22, 43, 2818048, 3080192, 67108864],
+    [48, 65536, 0, "create", 102339, 131072, 234694, 365766, 5, 64, 216, 14155776, 14417920, 67108864],
+    [48, 65536, 0, "overwrite", 384164, 131072, 234694, 365766, 4, 64, 220, 14417920, 14680064, 67108864],
+    [48, 65536, 0, "move", 114500, 131072, 234694, 365766, 7, 64, 222, 14548992, 14811136, 67108864],
+    [48, 65536, 0, "unlink", 103821, 131072, 233827, 364899, 6, 64, 228, 14942208, 15204352, 67108864],
+    [48, 65536, 1, "create", 121957, 131072, 220524, 351596, 5, 22, 230, 15073280, 15335424, 67108864],
+    [48, 65536, 1, "overwrite", 390532, 131072, 220524, 351596, 4, 22, 234, 15335424, 15597568, 67108864],
+    [48, 65536, 1, "move", 129360, 131072, 220524, 351596, 7, 22, 236, 15466496, 15728640, 67108864],
+    [48, 65536, 1, "unlink", 124105, 131072, 219911, 350983, 6, 22, 242, 15859712, 16121856, 67108864],
+    [256, 4096, 0, "create", 123423, 131072, 540429, 671501, 6, 85, 255, 16711680, 16973824, 134217728],
+    [256, 4096, 0, "overwrite", 389730, 131072, 540429, 671501, 4, 85, 258, 16908288, 17170432, 134217728],
+    [256, 4096, 0, "move", 135584, 131072, 540429, 671501, 8, 85, 258, 16908288, 17170432, 134217728],
+    [256, 4096, 0, "unlink", 124905, 131072, 539562, 670634, 7, 85, 260, 17039360, 17301504, 134217728],
+    [256, 4096, 1, "create", 142937, 131072, 327163, 458235, 6, 50, 275, 18022400, 18284544, 134217728],
+    [256, 4096, 1, "overwrite", 396034, 131072, 327163, 458235, 4, 50, 278, 18219008, 18481152, 134217728],
+    [256, 4096, 1, "move", 150332, 131072, 327163, 458235, 8, 50, 279, 18284544, 18546688, 134217728],
+    [256, 4096, 1, "unlink", 145077, 131072, 326550, 457622, 7, 50, 280, 18350080, 18612224, 134217728],
+    [256, 65536, 0, "create", 123423, 131072, 540429, 671501, 6, 85, 1048, 68681728, 68943872, 134217728],
+    [256, 65536, 0, "overwrite", 389730, 131072, 540429, 671501, 4, 85, 1052, 68943872, 69206016, 134217728],
+    [256, 65536, 0, "move", 135584, 131072, 540429, 671501, 8, 85, 1054, 69074944, 69337088, 134217728],
+    [256, 65536, 0, "unlink", 124905, 131072, 539562, 670634, 7, 85, 1060, 69468160, 69730304, 134217728],
+    [256, 65536, 1, "create", 142937, 131072, 327163, 458235, 6, 50, 1114, 73007104, 73269248, 134217728],
+    [256, 65536, 1, "overwrite", 396034, 131072, 327163, 458235, 4, 50, 1118, 73269248, 73531392, 134217728],
+    [256, 65536, 1, "move", 150332, 131072, 327163, 458235, 8, 50, 1120, 73400320, 73662464, 134217728],
+    [256, 65536, 1, "unlink", 145077, 131072, 326550, 457622, 7, 50, 1126, 73793536, 74055680, 134217728]
+  ],
+  "summaries": [
+    {
+      "population": 48,
+      "packed": false,
+      "cases": 8,
+      "shadow_total_read_bytes": 2458224,
+      "full_total_read_bytes": 2924394,
+      "lower_read_cases": 6,
+      "reduction_percent": 15.9407
+    },
+    {
+      "population": 48,
+      "packed": true,
+      "cases": 8,
+      "shadow_total_read_bytes": 2580484,
+      "full_total_read_bytes": 2811542,
+      "lower_read_cases": 6,
+      "reduction_percent": 8.2182
+    },
+    {
+      "population": 256,
+      "packed": false,
+      "cases": 8,
+      "shadow_total_read_bytes": 2595860,
+      "full_total_read_bytes": 5370274,
+      "lower_read_cases": 8,
+      "reduction_percent": 51.6624
+    },
+    {
+      "population": 256,
+      "packed": true,
+      "cases": 8,
+      "shadow_total_read_bytes": 2717336,
+      "full_total_read_bytes": 3664654,
+      "lower_read_cases": 6,
+      "reduction_percent": 25.8501
+    }
+  ],
+  "large_profile": {
+    "checks_passed": 268,
+    "report_sha256": "e32b92f45f6ba7b3cd2ffd6f7d2a28f2e387ddb23f7b8d6cea84acea52d66ff5",
+    "resource_sha256": "ab58b4c5a3cb2a39a7cc9d675024b5a396cb04b553f8c55433d164d81b338a0b",
+    "resource": {
+      "returncode": 0,
+      "elapsed_seconds": 37.199601897998946,
+      "peak_rss_kib": 301776,
+      "user_seconds": 20.043517,
+      "system_seconds": 17.044246
+    },
+    "same_measurement_rows_as_preliminary": true
+  },
+  "local_validation": {
+    "raw": {
+      "tests_passed": 9,
+      "selected_ownership_checks": 222,
+      "build_log_sha256": "2cd894d0df07a40ff2195d3083e13c62e9aa33c95bc4fc711630a4570efd58e5",
+      "ctest_log_sha256": "fade418e25c884fa50eec996957a1852154acc1b2a0e6a8979ac2cf9d03dcbc8",
+      "lasttest_log_sha256": "f558cc17cc72ce2eb9aab709cda833b49187607bfd17ebcfbcef8fc5269e0e9d",
+      "executables_sha256": {
+        "flitzfs_native_volume_file_tests": "793c514b888738e4508da55ff445f75f0b30375d0414128792b86637ec54e4c9",
+        "flitzfs_native_indexed_volume_tests": "23c02c0534d534e80185ada6147d0530bfafdfdb6b97377af0657c0234ea0cbe"
+      }
+    },
+    "codecs": {
+      "tests_passed": 9,
+      "selected_ownership_checks": 222,
+      "build_log_sha256": "2b401af9db9bea5bc644c1e24e8aa0a48b180605379b91b0e65a76b1839c9754",
+      "ctest_log_sha256": "d6a7e5344d40a170205beaf9ccbead2ed5d2f06a95d6f65ebf072de9d5cdee17",
+      "lasttest_log_sha256": "12ee8453213853c70051329c1b13bccb009020cbb315a952570a81e9cc0faa77",
+      "executables_sha256": {
+        "flitzfs_native_volume_file_tests": "c738ded21514310293903fb2efeb6cc5fbf0bb46fc844f67558f6e36822f58fc",
+        "flitzfs_native_indexed_volume_tests": "935608d5ba8aa0d1646262b0f8d5f84b045f6282b4904714c02e432e279233f5"
+      }
+    },
+    "asan": {
+      "tests_passed": 9,
+      "selected_ownership_checks": 222,
+      "build_log_sha256": "a30dc157cab781808756c862683e2bf72878bd487371b695149c42eeb2dbe9bc",
+      "ctest_log_sha256": "9c9488ec12d916e6be2e188f6e5f61f01ee58a7e2ce4d89cfadf230c79b57d1f",
+      "lasttest_log_sha256": "b34cdd61092cc6ad53d2ee8278e901e6ba3186bbd4ba9a31881a0b9880a6a0f4",
+      "executables_sha256": {
+        "flitzfs_native_volume_file_tests": "5649797cee6878793b6b093026cdd5edeeebb075d816fca40f0a485688bb7366",
+        "flitzfs_native_indexed_volume_tests": "ced0881bfa52ef04f2ebe7164cb9b93a4348013dfb5d62a9613ede5154618bac"
+      }
+    }
+  },
+  "windows_frontend": {
+    "compiler": "LLVM-MinGW 2026-12-02 x86_64 UCRT; documentation warnings are errors",
+    "passed_translation_units": {
+      "src/native_filesystem.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/native_session.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/native_volume_file.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/dense_volume_backing.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests/test_native_volume_file.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "native_hosted_status": "pending exact published candidate source"
+}

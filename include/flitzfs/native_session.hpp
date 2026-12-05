@@ -222,6 +222,32 @@ struct NativeDenseInteriorSource {
   std::uint64_t epoch=0,generation=0;
   bool operator==(const NativeDenseInteriorSource&) const = default;
 };
+/// Independent budgets for a read-only comparison of selected indexed ownership.
+struct NativeDenseOwnershipBudget {
+  std::size_t maximum_steps=0;
+  std::uint64_t maximum_object_work_bytes=0,maximum_image_read_bytes=0;
+  /// Selector bytes are charged separately from the two image snapshots.
+  std::uint64_t maximum_selector_read_bytes=0;
+};
+namespace detail {
+struct NativeDenseOwnershipBinding {
+  // The allocation revision is local to this live allocator. Zero provider
+  // revision means continuity is unknown, not a verified unchanged backing.
+  std::uint64_t allocation_revision=0,provider_content_revision=0;
+  bool operator==(const NativeDenseOwnershipBinding&) const=default;
+};
+struct NativeDenseOwnershipState {
+  NativeDenseFileSpace space;
+  NativeDenseProviderSpace provider;
+  NativeDenseOwnershipBinding binding;
+};
+struct NativeDenseOwnershipShadow {
+  NativeDenseInteriorSource source;
+  PagedObjectDifference comparison;
+  NativeDenseOwnershipState allocation;
+  std::uint64_t selector_read_bytes=0;
+};
+}
 /// Point-in-time ownership of the currently selected dense image.
 struct NativeDenseReaderOwnership {
   NativeDenseInteriorSource source;
@@ -472,6 +498,18 @@ class NativeFileSession final {
   /// @return Current EOF and sampled maximum file end, or empty when unavailable.
   /// @throws std::runtime_error If the provider cannot query the opened volume or its lifetime ends.
   std::optional<NativeDenseProviderSpace> observe_dense_provider_space() const;
+  /// Compare an independently audited earlier snapshot with the current selected indexed checkpoint.
+  /// Call on the serialized session owner. Open and audit the input views separately;
+  /// this observation never replaces writable admission or the full CPU audit.
+  /// @param[in] baseline Retained, independently audited snapshot of this exact image backing.
+  /// @param[in] current Snapshot of the writer's exact current checkpoint.
+  /// @param[in] budget Tree, changed-record, image-read and separate selector-read limits.
+  /// @return Complete changed ownership and settled allocator/provider observation, or empty if unavailable.
+  /// @throws NativeFsError If the comparison or paired selector detects inconsistent storage.
+  /// Provider observation failures can also propagate. No write admission is implied.
+  std::optional<detail::NativeDenseOwnershipShadow> observe_dense_ownership_shadow(
+      const NativeFilesystemSnapshot& baseline,const NativeFilesystemSnapshot& current,
+      NativeDenseOwnershipBudget budget) const;
   /// Estimate the file-backed seal from the current allocation and rewrite plan.
   /// Call on the serialized session owner. This issues no provider I/O or admission.
   /// @return Settled dense footprint and current funding quote, or empty if no seal can be priced.

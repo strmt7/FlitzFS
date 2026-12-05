@@ -517,6 +517,8 @@ class NativeFilesystemSnapshot final {
   void verify_reopened_compaction_checkpoint(const NativeFilesystemSnapshot& audited) const;
   bool has_degraded_indexed_payloads() const noexcept;
   bool matches_indexed_checkpoint(const NativeFilesystemSnapshot&) const noexcept;
+  std::optional<detail::PagedObjectDifference> compare_indexed_ownership(const NativeFilesystemSnapshot&,
+      std::size_t,std::uint64_t,std::uint64_t) const;
   std::optional<NativeContentToken> indexed_extent_token(NativeExtentSelection) const;
   struct Impl;
   static NativeFilesystemSnapshot open_storage(detail::NativeObjectSnapshot);
@@ -822,6 +824,7 @@ class NativeFilesystemWriter final {
   friend class NativeVolumeHeadWriter;
   friend class detail::NativeVolumeFileReclaimer;
   friend class detail::PagedPhysicalInspection;
+  bool matches_current_indexed_checkpoint(const NativeFilesystemSnapshot&) const;
   bool supports_leased_lz4_capture() const noexcept;
   std::unique_ptr<detail::NativeLz4CaptureLease> lease_native_lz4_capture(
       std::uint64_t inode,std::uint64_t offset,std::size_t maximum_encoded) const;

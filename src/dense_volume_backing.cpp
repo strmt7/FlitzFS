@@ -1594,6 +1594,22 @@ std::optional<NativeDenseProviderSpace> DenseVolumeBacking::observe_provider_spa
   return state_->sample_provider_space();
 }
 
+std::optional<NativeDenseOwnershipBinding> DenseVolumeBacking::ownership_binding() const {
+  const std::shared_lock lock(state_->mutex);
+  if(!state_->append_accounting_ready() || state_->membership_revision==maximum_sequence)return {};
+  return NativeDenseOwnershipBinding{state_->membership_revision,state_->physical->content_revision()};
+}
+std::optional<NativeDenseOwnershipState> DenseVolumeBacking::observe_ownership_state(NativeDenseOwnershipBinding expected) const {
+  const std::shared_lock lock(state_->mutex);
+  if(!state_->append_accounting_ready() || state_->membership_revision==maximum_sequence ||
+      expected!=NativeDenseOwnershipBinding{state_->membership_revision,state_->physical->content_revision()})return {};
+  const auto provider=state_->sample_provider_space();
+  if(!provider)return {};
+  const auto space=file_space();
+  if(provider->file_end!=space.file_end || state_->physical->content_revision()!=expected.provider_content_revision)return {};
+  return NativeDenseOwnershipState{space,*provider,expected};
+}
+
 bool DenseVolumeBacking::tail_work_pending(std::uint64_t budget) const {
   return state_->tail_settled() &&
       (state_->anchor.move || state_->shorten_to(budget).has_value() || state_->tail_move(budget).has_value());

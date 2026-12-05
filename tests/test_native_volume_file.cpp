@@ -2177,6 +2177,184 @@ void dense_directory_cuts() {
 constexpr std::array<std::size_t,4> dense_first_group_replica_digests{
     48,kStoreCommitUnit+48,2*kStoreCommitUnit+48,3*kStoreCommitUnit+48};
 
+void dense_selected_ownership_shadow(std::uint32_t failure_unit,bool packed,unsigned population=48) {
+  const auto physical_limit=(population>48?128ULL:64ULL)*1024*1024;
+  const PagedStoreLimits image_limit{(population>48?96ULL:32ULL)*1024*1024};
+  const auto backing=std::make_shared<DenseTailRam>();
+  backing->bytes.failure_unit=failure_unit;
+  backing->bytes.capacity=physical_limit;
+  const auto volume=id(176);
+  auto session=NativeVolumeFile::create_dense(backing,physical_limit,volume,id(177),image_limit,raw);
+  const auto put=[&](std::string_view name,const Bytes& bytes) {
+    session.create_entry(name,false);
+    const auto handle=session.open(name,{true,true,false});
+    session.write(handle,0,bytes);
+    session.cleanup(handle,false);
+    session.close(handle);
+  };
+  session.create_entry("Left",true);
+  session.create_entry("Right",true);
+  for(unsigned i=0;i<population;++i)put("Left/f"+std::to_string(100+i),data(17+i%7,500+i));
+  const auto original=data(kNativeExtentBytes+4096,900);
+  put("Left/payload",original);
+  if(packed) {
+    std::uint64_t after=0;
+    for(unsigned step_index=0;;++step_index) {
+      const auto step=session.advance_packed_inode_migration(after,8*kStoreCommitUnit);
+      if(step.complete)break;
+      require(step.scanned_through>after && step_index<population,"dense ownership migration did not advance");
+      after=step.scanned_through;
+    }
+  }
+  require(session.managed_foreground()->data_layout==(packed?NativeIndexedDataLayout::packed_small_file_inodes:
+      NativeIndexedDataLayout::inline_small_files),"dense ownership fixture selected another inode layout");
+  auto prior=session.snapshot();
+  prior.verify_all();
+  const NativeDenseOwnershipBudget ample{4096,kNativeMaxReadBytes,8*kNativeMaxReadBytes,kVolumeHeadBytes};
+  const auto counters=[&] {return std::array<std::uint64_t,4>{backing->bytes.read_bytes,backing->bytes.writes,
+      backing->bytes.flushes,backing->growth_samples()};};
+  const auto no_changes=counters();
+  auto zero=ample;zero.maximum_image_read_bytes=0;
+  const auto identical=session.observe_dense_ownership_shadow(prior,prior,zero);
+  require(identical && !identical->comparison.changed_objects && !identical->comparison.backing_read_bytes &&
+      identical->selector_read_bytes==kVolumeHeadBytes && !identical->allocation.binding.provider_content_revision &&
+      counters()==std::array<std::uint64_t,4>{no_changes[0]+kVolumeHeadBytes,no_changes[1],no_changes[2],no_changes[3]+1},
+      "same selected checkpoint required more than its paired selector and provider sample");
+  auto allocation_revision=identical->allocation.binding.allocation_revision;
+  auto owned_bytes=identical->allocation.space.owned_payload_bytes;
+  const auto mutate=[&](std::string_view operation,const auto& change,const auto& verify_prior) {
+    change();
+    verify_prior(prior);
+    auto current=session.snapshot();
+    const auto before=counters();
+    auto limited=ample;limited.maximum_selector_read_bytes=kVolumeHeadBytes-1;
+    require(!session.observe_dense_ownership_shadow(prior,current,limited) && counters()==before,
+        "selector budget refusal did image or provider work");
+    require(!session.observe_dense_ownership_shadow(prior,prior,ample) && counters()==before,
+        "stale current snapshot performed ownership work");
+    const auto result=session.observe_dense_ownership_shadow(prior,current,ample);
+    require(result && result->comparison.changed_objects && result->comparison.backing_read_bytes &&
+        result->comparison.current.image==current.identity() && result->comparison.current.generation==current.storage_info().generation &&
+        result->comparison.baseline.image==prior.identity() && result->comparison.baseline.generation==prior.storage_info().generation &&
+        result->source.epoch==session.volume_info().selection.epoch && result->source.image==current.identity() &&
+        result->allocation.space.file_end==backing->extent() && result->allocation.provider.file_end==backing->extent() &&
+        result->allocation.provider.provider_file_end==physical_limit && result->allocation.binding.allocation_revision>=allocation_revision &&
+        counters()==std::array<std::uint64_t,4>{before[0]+result->comparison.backing_read_bytes+kVolumeHeadBytes,
+          before[1],before[2],before[3]+1},"selected ownership comparison lost its checkpoint or allocation binding");
+    require(result->allocation.space.owned_payload_bytes==owned_bytes ||
+        result->allocation.binding.allocation_revision>allocation_revision,"changed allocation did not advance its local revision");
+    allocation_revision=result->allocation.binding.allocation_revision;
+    owned_bytes=result->allocation.space.owned_payload_bytes;
+    limited=ample;limited.maximum_image_read_bytes=result->comparison.backing_read_bytes-1;
+    const auto refusal=counters();
+    require(!session.observe_dense_ownership_shadow(prior,current,limited) &&
+        backing->bytes.read_bytes-refusal[0]<=limited.maximum_image_read_bytes && backing->bytes.writes==refusal[1] &&
+        backing->bytes.flushes==refusal[2] && backing->growth_samples()==refusal[3],
+        "image-read refusal sampled another provider or exceeded the budget");
+    limited.maximum_image_read_bytes=result->comparison.backing_read_bytes;
+    const auto retry=counters();
+    const auto exact=session.observe_dense_ownership_shadow(prior,current,limited);
+    require(exact && exact->comparison.backing_read_bytes==result->comparison.backing_read_bytes &&
+        exact->comparison.current.roots==result->comparison.current.roots &&
+        exact->comparison.changed_objects==result->comparison.changed_objects &&
+        counters()==std::array<std::uint64_t,4>{retry[0]+result->comparison.backing_read_bytes+kVolumeHeadBytes,
+          retry[1],retry[2],retry[3]+1},"exact image allowance did not reproduce the selected observation");
+    const auto full_start=counters();
+    current.verify_all();
+    const auto full=backing->bytes.read_bytes-full_start[0];
+    const auto full_context=session.observe_dense_ownership_shadow(current,current,zero);
+    require(full_context && !full_context->comparison.backing_read_bytes &&
+        counters()==std::array<std::uint64_t,4>{full_start[0]+full+kVolumeHeadBytes,full_start[1],full_start[2],full_start[3]+1},
+        "complete audit context did not use the same selector/provider observation");
+    std::cout<<"selected_ownership population="<<population<<" unit="<<failure_unit<<" packed="<<packed<<" operation="<<operation
+        <<" image_read_bytes="<<result->comparison.backing_read_bytes<<" selector_read_bytes="<<result->selector_read_bytes
+        <<" full_audit_bytes="<<full<<" full_total_bytes="<<full+kVolumeHeadBytes<<" changed_objects="<<result->comparison.changed_objects<<" steps="<<result->comparison.steps
+        <<" allocation_revision="<<allocation_revision<<" owned_bytes="<<result->allocation.space.owned_payload_bytes
+        <<" file_end="<<result->allocation.space.file_end<<" provider_end="<<result->allocation.provider.provider_file_end<<'\n';
+    require(backing->bytes.writes==before[1] && backing->bytes.flushes==before[2],"ownership observation or full audit mutated storage");
+    prior=std::move(current);
+  };
+  const auto new_bytes=data(23,901);
+  mutate("create",[&] {put("Left/new",new_bytes);},[&](const auto& held) {
+    require(held.list("Left").size()==population+1,"earlier create snapshot changed its namespace");
+  });
+  require(prior.read("Left/new",0,128)==new_bytes,"selected create bytes differ");
+  auto updated=original;
+  const auto edit=data(3119,902);
+  std::copy(edit.begin(),edit.end(),updated.begin()+kNativeExtentBytes-19);
+  mutate("overwrite",[&] {
+    const auto handle=session.open("Left/payload",{true,true,false});
+    session.write(handle,kNativeExtentBytes-19,edit);
+    session.cleanup(handle,false);session.close(handle);
+  },[&](const auto& held) {
+    require(held.read("Left/payload",0,static_cast<std::uint32_t>(original.size()))==original,"earlier overwrite snapshot changed its bytes");
+  });
+  require(prior.read("Left/payload",0,static_cast<std::uint32_t>(updated.size()))==updated,"selected overwrite bytes differ");
+  mutate("move",[&] {
+    const auto handle=session.open("Left/new",{true,true,true});
+    session.rename(handle,"Right/new");session.cleanup(handle,false);session.close(handle);
+  },[&](const auto& held) {
+    require(held.read("Left/new",0,128)==new_bytes && held.list("Right").empty(),"earlier move snapshot changed its namespace");
+  });
+  require(prior.read("Right/new",0,128)==new_bytes,"selected moved bytes differ");
+  mutate("unlink",[&] {
+    const auto handle=session.open("Right/new",{true,true,true});
+    session.set_delete(handle,true);session.cleanup(handle,true);session.close(handle);
+  },[&](const auto& held) {
+    require(held.read("Right/new",0,128)==new_bytes,"earlier unlink snapshot lost its file");
+  });
+  require(prior.list("Right").empty(),"selected unlink retained its name");
+  const auto foreign=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),volume);
+  const auto foreign_start=counters();
+  require(!session.observe_dense_ownership_shadow(foreign.filesystem(),prior,ample) &&
+      !session.observe_dense_ownership_shadow(prior,foreign.filesystem(),ample) && counters()==foreign_start,
+      "same identity from a different backing admitted ownership comparison");
+  backing->bytes.capacity=backing->extent()-1;
+  const auto unavailable=counters();
+  require(!session.observe_dense_ownership_shadow(prior,prior,zero) &&
+      counters()==std::array<std::uint64_t,4>{unavailable[0],unavailable[1],unavailable[2],unavailable[3]+1},
+      "unavailable live provider supplied ownership authority or selector I/O");
+  backing->bytes.capacity=physical_limit;
+  backing->reported_revision=1;
+  const auto known=session.observe_dense_ownership_shadow(prior,prior,zero);
+  require(known && known->allocation.binding.provider_content_revision==1,"known provider revision was not returned");
+  backing->before_growth_sample=[&]{++backing->reported_revision;};
+  const auto changed_revision=counters();
+  require(!session.observe_dense_ownership_shadow(prior,prior,zero) &&
+      counters()==std::array<std::uint64_t,4>{changed_revision[0],changed_revision[1],changed_revision[2],changed_revision[3]+1},
+      "changing provider revision produced an observation or selector read");
+  backing->before_growth_sample={};
+  const auto revised=session.observe_dense_ownership_shadow(prior,prior,zero);
+  require(revised && revised->allocation.binding.provider_content_revision==2,"revised provider observation was not reestablished");
+  backing->before_read=[&]{++backing->reported_revision;};
+  const auto changed_during_selector=counters();
+  require(!session.observe_dense_ownership_shadow(prior,prior,zero) &&
+      counters()==std::array<std::uint64_t,4>{changed_during_selector[0]+kVolumeHeadBytes,changed_during_selector[1],
+        changed_during_selector[2],changed_during_selector[3]+1},"post-selector provider revision change produced an observation");
+  backing->before_read={};
+  const auto failing_selector=counters();
+  backing->bytes.maximum_read_bytes=1;
+  rejects([&]{(void)session.observe_dense_ownership_shadow(prior,prior,zero);},"selector read refusal produced ownership authority");
+  backing->bytes.maximum_read_bytes=(std::numeric_limits<std::size_t>::max)();
+  require(backing->bytes.writes==failing_selector[1] && backing->bytes.flushes==failing_selector[2],
+      "selector read refusal mutated the backing");
+  require(foreign.filesystem().read("Left/payload",0,static_cast<std::uint32_t>(updated.size()))==updated &&
+      foreign.filesystem().list("Right").empty(),"independent selected ownership recovery differs");
+  if(population==48 && failure_unit==4096 && !packed) {
+    require(stage_compaction(session,178)==Reclaim::ready && session.advance_persistent_reclamation({})==Reclaim::published,
+        "ownership fixture did not publish a distinct image");
+    auto rotated=session.snapshot();
+    const auto rotation=counters();
+    require(rotated.identity()!=prior.identity() && !session.observe_dense_ownership_shadow(prior,rotated,ample) &&
+        counters()==rotation,"rotated image reused the earlier ownership observation");
+    require(prior.read("Left/payload",0,static_cast<std::uint32_t>(updated.size()))==updated,
+        "rotated ownership fixture lost the retained image");
+    prior=std::move(rotated);
+    release_inactive(session);
+    require(session.observe_dense_ownership_shadow(prior,prior,zero).has_value(),"new selected image could not observe its own checkpoint");
+  }
+}
+
 void dense_anchor_creation_fences() {
   constexpr auto unit=kStoreCommitUnit;
   const auto original=data(unit,727);
@@ -7029,6 +7207,13 @@ int main(int argc,char** argv){
       dense_reclaim_growth_forecast();
       dense_seal_workspace_alignment();
       std::cout<<"PASS: "<<checks<<" dense volume session checks\n";
+      return 0;
+    }
+    if(argc==2 && (std::string_view(argv[1])=="--dense-selected-ownership" ||
+        std::string_view(argv[1])=="--profile-dense-selected-ownership")) {
+      const auto population=std::string_view(argv[1])=="--dense-selected-ownership"?48U:256U;
+      for(const auto unit:{4096U,65536U})for(const bool packed:{false,true})dense_selected_ownership_shadow(unit,packed,population);
+      std::cout<<"PASS: "<<checks<<" selected dense ownership checks\n";
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session-cuts") {

@@ -102,8 +102,15 @@ ctest --test-dir build-cloud-codecs --no-tests=error --output-on-failure \
 
 For the ownership comparison, build `flitzfs_native_indexed_volume_tests`
 and run `bounded_native_indexed_ownership_shadow`. It compares live churn
-and modeled commit interruptions with a full CPU audit. For the packing
-oracle, pass `--profile-indexed-named-pack-oracle` and a `FLSTREE1` fixture to
+and modeled commit interruptions with a full CPU audit. Build
+`flitzfs_native_volume_file_tests` and run
+`bounded_native_volume_file_dense_selected_ownership` to add the live
+selected-image, allocator, paired selector and provider sample binding.
+The optional `--profile-dense-selected-ownership` mode uses 256 small files
+and a cross-boundary payload within a 128 MiB model. It does not change
+writable admission. [Matched ownership protocol](../BENCHMARK_PROTOCOL.md#compare-selected-ownership-with-settled-allocator-context)
+
+For the packing oracle, pass `--profile-indexed-named-pack-oracle` and a `FLSTREE1` fixture to
 `flitzfs_native_group_maintenance_tests`. It enumerates the fitting subsets
 of two to eight eligible short extents on a frozen checkpoint and verifies
 every admitted pack after compaction. The evidence identifies the two
