@@ -1443,6 +1443,65 @@ void volume_file_callbacks() {
       cpu.filesystem().read("f0",0,static_cast<std::uint32_t>(payload.size()))==payload,
       "fresh CPU model reopen lost original or subsequent callback bytes");
 }
+void dense_deferred_advice_callbacks(bool restart) {
+  constexpr PagedStoreLimits limits{8ULL*1024*1024};
+  constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
+  constexpr auto mode=NativeDenseAdvicePolicy::deferred_funded;
+  constexpr auto charge=2*kOptimizationAreaBytes;
+  auto backing=std::make_shared<DenseTailRam>();
+  backing->bytes.failure_unit=4096;
+  Provider provider,resumed;Provider::active=&provider;
+  auto adapter=WinFspNativeWritable::create_file_volume(backing,id(90),id(1),limits,raw,backing->bytes.capacity,mode);
+  auto session=std::make_unique<WinFspNativeSession>(std::move(adapter),provider.api());
+  require(session->start(plan())==STATUS_SUCCESS,"deferred advisory callback owner did not start");
+  const auto prefix=data(109,1803),funding=data(restart?charge:charge-prefix.size(),1804);
+  callback_file(provider,0,prefix);
+  if(restart) {
+    session->stop();
+    require(session->write_restart_ready(),"unmapped advisory owner did not retire");
+    session.reset();
+    backing=DenseTailRam::replay(*backing);Provider::active=&resumed;
+    session=std::make_unique<WinFspNativeSession>(
+        WinFspNativeWritable::resume_file_volume(backing,id(90),raw,{},mode),resumed.api());
+    require(session->start(plan())==STATUS_SUCCESS,"unmapped advisory callback owner did not reopen");
+  }
+  NativeMaintenanceObservation observed{
+      .physical_total=16ULL<<30,.physical_available=12ULL<<30,.commit_limit=32ULL<<30,.commit_available=24ULL<<30,
+      .cpu_total_ticks=1000,.cpu_window_ms=1000,.valid=true};
+  const auto turn=[&](std::uint64_t age=0) {
+    ++observed.sequence;observed.captured_ms+=1000;
+    return session->advance_background_maintenance(observed,observed.captured_ms+age);
+  };
+  const auto reads=backing->bytes.read_calls,writes=backing->bytes.calls;
+  require(!turn().deferred_advice && backing->bytes.read_calls==reads && backing->bytes.calls==writes,
+      "unfunded CPU maintenance turn performed advisory I/O");
+  callback_file(restart?resumed:provider,1,funding);
+  require(session->background_maintenance_pending(),"funded advisory creation was not visible to the CPU owner");
+  const auto blocked=[&](NativeMaintenanceDeferral expected,std::uint64_t age=0) {
+    const auto calls=backing->bytes.calls,reads_before=backing->bytes.read_calls;
+    const auto result=turn(age);
+    require(!result.deferred_advice && result.progress.deferral==expected && backing->bytes.calls==calls &&
+        backing->bytes.read_calls==reads_before,"refused advisory opportunity performed backing I/O");
+  };
+  observed.foreground_pending=true;blocked(NativeMaintenanceDeferral::foreground);observed.foreground_pending=false;
+  blocked(NativeMaintenanceDeferral::observation,1000);
+  observed.cpu_busy_ticks=observed.cpu_total_ticks;blocked(NativeMaintenanceDeferral::cpu);observed.cpu_busy_ticks=0;
+  const auto available=observed.physical_available;observed.physical_available=0;
+  blocked(NativeMaintenanceDeferral::memory);observed.physical_available=available;
+  const auto settled=prefix.size()+funding.size();
+  const auto offered=turn();
+  require(offered.deferred_advice && offered.deferred_advice->phase==NativeOptimizationPhase::ready &&
+      offered.deferred_advice->settled_input_bytes==settled && offered.deferred_advice->binding_attempts==1 &&
+      !offered.deferred_advice->deferred_materialization,"CPU owner failed to settle exactly one advisory offer");
+  require(!turn().deferred_advice,"CPU owner repeated the funded advisory offer");
+  session->stop();
+  require(session->write_restart_ready(),"deferred advisory callback owner did not retire");
+  const auto checked=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),id(90));
+  checked.filesystem().verify_all();
+  require(checked.filesystem().read("f0",0,kNativeMaxReadBytes)==prefix &&
+      checked.filesystem().read("f1",0,kNativeMaxReadBytes)==funding,"independent replay lost funded callback data");
+  std::cout<<"Native volume-session evidence: winfsp_dense_deferred_advice restart="<<restart<<" settled_input="<<settled<<'\n';
+}
 void dense_refused_append_observation() {
   constexpr PagedStoreLimits limits{8ULL*1024*1024};
   constexpr StoreCompressionOptions raw{StoreCompressionMode::raw,1,false};
@@ -6186,6 +6245,11 @@ int main(int argc,char** argv){try {
   app_fixture::Budget budget(true,profile_installed_read || narrow_installed_read || narrow_missing_read ||
       later_installed_read || profile_existing_prefix ||
       profile_automatic_sealed_read || profile_paired_sealed_read);DWORD before=0,after=0;
+  if(argc==2 && std::string_view(argv[1])=="--deferred-dense-advice") {
+    dense_deferred_advice_callbacks(false);
+    dense_deferred_advice_callbacks(true);
+    return 0;
+  }
   if(argc==2 && std::string_view(argv[1])=="--paired-near-full-seal") {
     (void)volume_file_sealed_callbacks(PairedWorkspaceFixture::locked_memory,4096,true);
     return 0;

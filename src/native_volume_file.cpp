@@ -1096,29 +1096,32 @@ NativeFileSession NativeVolumeFile::create(std::shared_ptr<StoreByteIo> empty,St
 NativeFileSession NativeVolumeFile::create_dense(std::shared_ptr<StoreByteIo> empty,
     std::uint64_t physical_limit,StoreIdentity volume,StoreIdentity image,PagedStoreLimits limits,
     StoreCompressionOptions foreground,NativeDispositionPolicy disposition,
-    std::optional<NativeVolumeRootMetadata> root) {
+    std::optional<NativeVolumeRootMetadata> root,NativeDenseAdvicePolicy advice) {
   return create_regions(new_regions(std::move(empty),volume,limits,physical_limit),volume,image,limits,
-      foreground,disposition,std::move(root));
+      foreground,disposition,std::move(root),advice);
 }
 NativeFileSession NativeVolumeFile::create_regions(Regions region,StoreIdentity volume,StoreIdentity image,
     PagedStoreLimits limits,StoreCompressionOptions foreground,NativeDispositionPolicy disposition,
-    std::optional<NativeVolumeRootMetadata> root) {
+    std::optional<NativeVolumeRootMetadata> root,NativeDenseAdvicePolicy advice) {
+  const bool defer=advice==NativeDenseAdvicePolicy::deferred_funded && static_cast<const Region&>(*region.advice).owner->dense_file;
   auto session=NativeFileSession::create_indexed_volume(std::move(region.head),volume,std::move(region.image),
       image,limits,foreground,disposition,std::move(root),region.selection.placement,
       NativeIndexedDataLayout::inline_small_files);
-  session.create_budgeted_optimization_area(std::move(region.advice));
+  if(defer)session.defer_dense_advice(std::move(region.advice),0);
+  else session.create_budgeted_optimization_area(std::move(region.advice));
   region.configure_catalog(session);
   session.bind_persistent_reclamation(std::move(region.reclaimer));
   return session;
 }
 NativeFileSession NativeVolumeFile::resume(std::shared_ptr<StoreByteIo> existing,
     std::optional<StoreIdentity> expected,StoreCompressionOptions foreground,NativeDispositionPolicy disposition,
-    const std::function<StoreIdentity()>& startup_repair_identity) {
-  return resume_regions(open_regions(std::move(existing),true,expected),foreground,disposition,startup_repair_identity);
+    const std::function<StoreIdentity()>& startup_repair_identity,NativeDenseAdvicePolicy advice) {
+  return resume_regions(open_regions(std::move(existing),true,expected),foreground,disposition,startup_repair_identity,{},{},advice);
 }
 NativeFileSession NativeVolumeFile::resume_regions(Regions region,StoreCompressionOptions foreground,
     NativeDispositionPolicy disposition,const std::function<StoreIdentity()>& startup_repair_identity,
-    const detail::IndexedReopenAdmission& admission,const std::function<void(StoreIdentity)>& retain_verified) {
+    const detail::IndexedReopenAdmission& admission,const std::function<void(StoreIdentity)>& retain_verified,
+    NativeDenseAdvicePolicy advice) {
   const auto& selected=region.selection;
   auto* const dense=static_cast<const Region&>(*region.head).owner->dense_file;
   NativeStartupRepairProvider target;
@@ -1127,7 +1130,13 @@ NativeFileSession NativeVolumeFile::resume_regions(Regions region,StoreCompressi
   auto session=NativeFileSession::resume_volume_impl(std::move(region.head),selected.volume_identity,
       selected.epoch,region.resolver(),foreground,disposition,true,target,admission,retain_verified);
   if(region.reclaimer)region.reclaimer->adopt_startup_repair(selected,session.volume_info().selection);
-  if(const auto sequence=region.advice_sequence())
+  auto& area=static_cast<Region&>(*region.advice);
+  if(dense && advice==NativeDenseAdvicePolicy::deferred_funded && !area.allocation_extent()) {
+    // Unmapped does not distinguish intentional absence from lost optional
+    // history across owners. Reestablish a conservative current-input floor.
+    area.fixed_extent.store(0,std::memory_order_release);
+    session.defer_dense_advice(std::move(region.advice),session.workload_info().committed_input_bytes);
+  }else if(const auto sequence=region.advice_sequence())
     session.resume_budgeted_optimization_area(std::move(region.advice),sequence);
   if(dense)dense->finish_reopen();
   region.configure_catalog(session);
@@ -1283,13 +1292,15 @@ NativeFileSession NativeVolumeFile::create(const std::filesystem::path& path,Sto
 }
 NativeFileSession NativeVolumeFile::create_dense(const std::filesystem::path& path,StoreIoContract contract,
     std::uint64_t physical_limit,StoreIdentity volume,StoreIdentity image,PagedStoreLimits limits,
-    StoreCompressionOptions foreground,NativeDispositionPolicy disposition,std::optional<NativeVolumeRootMetadata> root) {
+    StoreCompressionOptions foreground,NativeDispositionPolicy disposition,std::optional<NativeVolumeRootMetadata> root,
+    NativeDenseAdvicePolicy advice) {
   return create_dense(create_backing(path,contract,limits,{},physical_limit),physical_limit,volume,image,limits,
-      foreground,disposition,std::move(root));
+      foreground,disposition,std::move(root),advice);
 }
 NativeFileSession NativeVolumeFile::resume(const std::filesystem::path& path,StoreIoContract contract,
-    std::optional<StoreIdentity> expected,StoreCompressionOptions foreground,NativeDispositionPolicy disposition) {
-  return resume(reopen_backing(path,contract),expected,foreground,disposition);
+    std::optional<StoreIdentity> expected,StoreCompressionOptions foreground,NativeDispositionPolicy disposition,
+    NativeDenseAdvicePolicy advice) {
+  return resume(reopen_backing(path,contract),expected,foreground,disposition,{},advice);
 }
 #endif
 } // namespace flitzfs

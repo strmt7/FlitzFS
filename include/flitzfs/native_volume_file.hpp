@@ -114,22 +114,24 @@ class NativeVolumeFile final {
   /// @param[in] foreground CPU codec policy for ordinary writes.
   /// @param[in] disposition Policy for delete requests on live handles.
   /// @param[in] root Optional initial root metadata.
+  /// @param[in] advice Explicit materialization policy for optional advisory metadata; eager remains the default.
   /// @return Owning writable session bound to the packed allocation map.
   static NativeFileSession create_dense(std::shared_ptr<StoreByteIo> empty,
       std::uint64_t physical_limit,StoreIdentity volume,StoreIdentity image,PagedStoreLimits limits,
       StoreCompressionOptions foreground={},NativeDispositionPolicy disposition=NativeDispositionPolicy::aggregate,
-      std::optional<NativeVolumeRootMetadata> root={});
+      std::optional<NativeVolumeRootMetadata> root={},NativeDenseAdvicePolicy advice=NativeDenseAdvicePolicy::eager);
   /// Reopen the selected indexed image for writes after retirement of the previous owner.
   /// @param[in,out] existing Qualified backing retained by the new session.
   /// @param[in] expected_volume Required identity when supplied.
   /// @param[in] foreground CPU codec policy for ordinary writes.
   /// @param[in] disposition Policy for delete requests on live handles.
   /// @param[in] startup_repair_identity Optional source of a fresh image identity for paired rebuild repair.
+  /// @param[in] advice With deferred funding, an unmapped dense area starts from current committed input on reopen.
   /// @return Owning writable session after any required startup recovery and verification.
   static NativeFileSession resume(std::shared_ptr<StoreByteIo> existing,
       std::optional<StoreIdentity> expected_volume=std::nullopt,StoreCompressionOptions foreground={},
       NativeDispositionPolicy disposition=NativeDispositionPolicy::aggregate,
-      const std::function<StoreIdentity()>& startup_repair_identity={});
+      const std::function<StoreIdentity()>& startup_repair_identity={},NativeDenseAdvicePolicy advice=NativeDenseAdvicePolicy::eager);
   /// Audit the selected volume through the independent read-only path.
   /// @param[in] existing Stable backing retained by the returned view.
   /// @param[in] expected_volume Required identity when supplied.
@@ -198,21 +200,23 @@ class NativeVolumeFile final {
   /// @param[in] foreground CPU codec policy for ordinary writes.
   /// @param[in] disposition Policy for delete requests on live handles.
   /// @param[in] root Optional initial root metadata.
+  /// @param[in] advice Explicit policy for the optional dense advisory area.
   /// @return Owning session retaining the exclusive ordinary-file handle and packed allocation map.
   static NativeFileSession create_dense(const std::filesystem::path& path,StoreIoContract contract,
       std::uint64_t physical_limit,StoreIdentity volume,StoreIdentity image,PagedStoreLimits limits,
       StoreCompressionOptions foreground={},NativeDispositionPolicy disposition=NativeDispositionPolicy::aggregate,
-      std::optional<NativeVolumeRootMetadata> root={});
+      std::optional<NativeVolumeRootMetadata> root={},NativeDenseAdvicePolicy advice=NativeDenseAdvicePolicy::eager);
   /// Reopen a closed local Windows volume through an exclusive file handle.
   /// @param[in] path Native path to the existing volume file.
   /// @param[in] contract Independently qualified I/O promises that fit live file geometry.
   /// @param[in] expected_volume Required identity when supplied.
   /// @param[in] foreground CPU codec policy for ordinary writes.
   /// @param[in] disposition Policy for delete requests on live handles.
+  /// @param[in] advice Optional deferred funding policy for an unmapped dense area.
   /// @return Owning session after verification and admitted startup recovery.
   static NativeFileSession resume(const std::filesystem::path& path,StoreIoContract contract,
       std::optional<StoreIdentity> expected_volume=std::nullopt,StoreCompressionOptions foreground={},
-      NativeDispositionPolicy disposition=NativeDispositionPolicy::aggregate);
+      NativeDispositionPolicy disposition=NativeDispositionPolicy::aggregate,NativeDenseAdvicePolicy advice=NativeDenseAdvicePolicy::eager);
 #endif
 
  private:
@@ -234,13 +238,14 @@ class NativeVolumeFile final {
   static Regions new_regions(std::shared_ptr<StoreByteIo>,StoreIdentity,PagedStoreLimits,
       std::optional<std::uint64_t> dense_physical_limit={});
   static NativeFileSession create_regions(Regions,StoreIdentity,StoreIdentity,PagedStoreLimits,
-      StoreCompressionOptions,NativeDispositionPolicy,std::optional<NativeVolumeRootMetadata>);
+      StoreCompressionOptions,NativeDispositionPolicy,std::optional<NativeVolumeRootMetadata>,
+      NativeDenseAdvicePolicy=NativeDenseAdvicePolicy::eager);
   static Regions open_regions(std::shared_ptr<StoreByteIo>,bool writable,std::optional<StoreIdentity> expected,
       bool retain_read_authority=false);
   static Regions open_ranges(const std::shared_ptr<Owner>&,std::optional<StoreIdentity> expected);
   static NativeFileSession resume_regions(Regions,StoreCompressionOptions,NativeDispositionPolicy,
       const std::function<StoreIdentity()>& startup_repair_identity,const detail::IndexedReopenAdmission& admission={},
-      const std::function<void(StoreIdentity)>& retain_verified={});
+      const std::function<void(StoreIdentity)>& retain_verified={},NativeDenseAdvicePolicy=NativeDenseAdvicePolicy::eager);
 #ifdef _WIN32
   static std::shared_ptr<StoreByteIo> create_backing(const std::filesystem::path&,StoreIoContract,PagedStoreLimits,
       std::wstring_view expected_volume={},std::optional<std::uint64_t> dense_physical_limit={});

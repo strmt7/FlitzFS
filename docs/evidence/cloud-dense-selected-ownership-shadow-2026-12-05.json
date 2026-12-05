@@ -189,5 +189,15 @@
       "tests/test_native_volume_file.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   },
-  "native_hosted_status": "pending exact published candidate source"
+  "native_hosted_status": {
+    "commit": "2900c78c7707937c536def8f78fb71d80ea4208c",
+    "run": 47503384001,
+    "job": 145622170413,
+    "conclusion": "success",
+    "all_native_tests_passed": 262,
+    "ownership_assertions_passed": 222,
+    "artifact": 15926505127,
+    "archive_sha256": "0530f19eb15586a3282758f3be30fb252898bf11cbdcc999b5927ca8d30a455d",
+    "scope": "Driver-free hosted native Windows callbacks; not installed-client or physical qualification."
+  }
 }

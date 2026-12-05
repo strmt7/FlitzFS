@@ -1021,6 +1021,30 @@ replays in `grouped-deferred-cold` mode at both failure units.
 [Deferred advice evidence](evidence/cloud-deferred-packed-advice-2026-12-03.json) ·
 [Exact scratch patch](evidence/cloud-deferred-packed-advice-shadow.patch)
 
+The integrated opt-in successor does **not** reuse the scratch shadow's
+zero-input restart assumption. An unmapped area cannot prove whether
+earlier optional work was lost. For a new session the baseline is zero;
+on explicit deferred reopening it is the current committed input. The
+existing funded path must independently verify the charge, and only an
+admitted, serialized idle owner may materialize the area. Partially mapped
+areas do not enroll again. Default eager creation and default reopening
+are unchanged; this is not an on-disk format change.
+
+Run `ctest -R '^bounded_native_volume_file_deferred_dense_advice$'` in raw,
+codec-enabled and sanitizer configurations. The deterministic fixture
+compares complete eager/deferred physical EOF for the same 109 bytes at
+each modeled failure unit, checks the one-byte-short and exact funding
+boundaries, and tests 60 cuts during materialization, independent reads
+and further writable recovery. On a driver-free Windows native build,
+`bounded_winfsp_deferred_dense_advice` checks the callback maintenance offer,
+resource refusals and independent readback. The 128 KiB result is a
+pre-funding saving, not a promise to reduce mature or total lifetime
+footprint. For subsequent policy evaluation, pair eager/deferred histories
+on identical input, include frequent restart/quiet periods and count
+provider reads, writes, fences, EOF, allocation and time to advice
+availability. Keep the default until matched evidence supports a change.
+[Integrated policy evidence](evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

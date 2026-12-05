@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Opt-in dense advisory materialization using the ordinary CPU maintenance ownership path. Raw, codec and address/undefined-behavior sanitizer models; no installed-client performance, physical durability or default promotion.",
+  "source_parent": "9fedceee038ee3e2f9297b7dc6557167d61cc3d5",
+  "source_tree": "d0f76e12767b4bd3bb98915a09415b6e042400a5",
+  "changed_source_blobs": {
+    "CMakeLists.txt": "15e42e8ae50921ceff9a2262cd5aef5b6bfe9ab6",
+    "include/flitzfs/native_session.hpp": "aebc71e72e053424d0bf1dfc5877b4606c50c594",
+    "include/flitzfs/native_volume_file.hpp": "3be13b4c90bc0d57734370fa317dea41d83eb999",
+    "src/native_session.cpp": "c400454418ddf7c5090522d1e258807ef1d96658",
+    "src/native_volume_file.cpp": "e2aa30f7807827d08744865dda2b1c772d619fb3",
+    "src/windows/winfsp_native.cpp": "f7f4466a9992b22d053790de87f7f0147e194a07",
+    "src/windows/winfsp_native.hpp": "6a977febd2ec72b557aaac899912519220c0df8f",
+    "tests/test_native_volume_file.cpp": "2740481a1b5a8110ddfdcaa2e52b2b9e460de034",
+    "tests/test_winfsp_controller.cpp": "8441ada53773172bd0dfdebaaad88be22dae72bd"
+  },
+  "prior_shadow": "docs/evidence/cloud-deferred-packed-advice-2026-12-03.json",
+  "source_routing": {
+    "commit": "2900c78c7707937c536def8f78fb71d80ea4208c",
+    "run": 47503383995,
+    "artifact": 15926166705,
+    "archive_sha256": "4dbda3e4351c14595352384fa6807f84ba8fb82d59b9e7a75b874a51529ed6ca",
+    "source_inventory_sha256": "6056d9adc4ad23bdf5b2d604fded9a43da05ab8374b970e61628694e645b35e9",
+    "matched_source_files": 31,
+    "query_receipts": [
+      "c2c633bba33ba15b3d2220200112857636b71f959b0a08d760515210d2ee9550",
+      "9ab4808fe45ecb98de2c3df8ca0cb7723b6d9a0993bc37e838655f62321f6f00"
+    ]
+  },
+  "policy": {
+    "default": "eager (unchanged)",
+    "explicit": "deferred_funded",
+    "logical_reserved_bytes": 131072,
+    "input_charge_bytes": 262144,
+    "new_owner_baseline": 0,
+    "explicit_unmapped_reopen_baseline": "current committed input; cannot prove no earlier spending",
+    "partially_mapped_reopen": "existing advice recovery; never re-enroll as unmapped",
+    "foreground_path": "no new advisory materialization",
+    "idle_owner": "storage and active groups retain priority; fresh CPU/memory/foreground admission; independently checked input before creation",
+    "full_provider": "no optional publication writes; retained attempted owner, no immediate repeat",
+    "format_change": false
+  },
+  "fixture": {
+    "physical_limit": 16777216,
+    "image_limit": 8388608,
+    "prefix_bytes": 109,
+    "failure_modes_per_boundary": 3,
+    "exact_recovery_and_additional_acknowledgement": true
+  },
+  "measurements": [
+    {
+      "failure_unit": 4096,
+      "eager_file_end": 720896,
+      "deferred_file_end": 589824,
+      "saved_bytes": 131072,
+      "funded_file_end": 1310720,
+      "offer_boundaries": 10,
+      "unmapped_cuts": 16,
+      "mapped_cuts": 14
+    },
+    {
+      "failure_unit": 65536,
+      "eager_file_end": 1179648,
+      "deferred_file_end": 1048576,
+      "saved_bytes": 131072,
+      "funded_file_end": 1966080,
+      "offer_boundaries": 10,
+      "unmapped_cuts": 16,
+      "mapped_cuts": 14
+    }
+  ],
+  "total_modeled_offer_cuts": 60,
+  "controls": [
+    "new owner one-byte-short without backing I/O and exact first funding",
+    "unmapped reopen requires entirely fresh charge",
+    "default reopen of absent advice remains unbound",
+    "alternate advisory binding refused while reserved",
+    "full backing refuses writes with exact user payload",
+    "all 60 cuts preserve independent payload and allow further acknowledgement",
+    "mapped ready reopen retains settled input and does not repeat"
+  ],
+  "local_validation": {
+    "raw": {
+      "selected_tests_passed": 9,
+      "deferred_policy_assertions": 668,
+      "ctest_log_sha256": "4a025e27910f710ae2c886a8404dac6cca2646090bab549b685706a1e0f23b88",
+      "binary_sha256": "4669d3e0e661676a6b45d38b1881c8d9ed3e0e9c6fb3230958d44ae44b7adf07"
+    },
+    "codecs": {
+      "selected_tests_passed": 9,
+      "deferred_policy_assertions": 668,
+      "ctest_log_sha256": "6e079a9efc5e43b685f8143e727811210562ca318aeeb8b632533f10c2a8a332",
+      "binary_sha256": "a8af1276dd5c61f1a81b70f71bbca7a26158eefaa31fc51d7500fd080581c292"
+    },
+    "sanitizers": {
+      "selected_tests_passed": 9,
+      "deferred_policy_assertions": 668,
+      "ctest_log_sha256": "25a42df27617523a9c767d65df2c73f20c802d9955f697ce3d8946cc6788bdd4",
+      "binary_sha256": "0c04060c52db38d97be1e9d2aa69a1bcc947d515278aa35d781262f004323600"
+    },
+    "matched_deferred_rows": true,
+    "source_review_inventory": {
+      "files": 511,
+      "lines": 172427,
+      "missing_full_blob_reviews": 0,
+      "markdown_files": 184,
+      "local_refs": 5023,
+      "unmatched_refs": 0
+    }
+  },
+  "native_hosted_status": "not yet run on exact published source",
+  "limits": [
+    "The small-volume saving persists only while the area is unmapped; mature or lifecycle superiority is not established.",
+    "Late placement has measured read/write/fence penalties in prior scratch traces.",
+    "No promotion to app default or on-disk encoding change.",
+    "Retain prospective matched lifetime tests (restarts, quiet periods, full controller interference) and actual provider/installed-host qualification."
+  ],
+  "windows_frontend": {
+    "compiler": "LLVM-MinGW 2026-12-02 x86_64 UCRT, Doxygen warnings as errors",
+    "passed_translation_units": [
+      "src/native_session.cpp",
+      "src/native_volume_file.cpp",
+      "src/windows/winfsp_native.cpp",
+      "tests/test_native_volume_file.cpp",
+      "tests/test_winfsp_controller.cpp"
+    ],
+    "syntax_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "private_syntax_compat_sha256": "7a9da912e4a96cf107855f9aae1a3eaf5d8e60c2e9643aa28f71991c9b759924",
+    "compatibility_note": "Scratch-only SDK intrinsic and libc++ atomic shared_ptr compatibility for frontend checking. Native MSVC execution requires the exact hosted test."
+  }
+}

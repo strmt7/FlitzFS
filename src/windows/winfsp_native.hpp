@@ -100,6 +100,8 @@ struct WinFspMaintenanceResult {
   /// Refused append repriced under the provider ceiling sampled in this opportunity.
   std::optional<NativeDenseAppendEstimate> dense_refused_append{};
   std::optional<NativeRetirementBacklog> dense_reaper_backlog{};
+  /// Present after an admitted CPU offer to materialize a deferred advisory area.
+  std::optional<NativeOptimizationInfo> deferred_advice{};
 };
 class WinFspNativeWritable final {
  public:
@@ -133,15 +135,16 @@ class WinFspNativeWritable final {
   // The same indexed callback profile over one qualified volume file.
   static std::unique_ptr<WinFspNativeWritable> create_file_volume(std::shared_ptr<StoreByteIo> empty,
       StoreIdentity volume,StoreIdentity image,PagedStoreLimits,StoreCompressionOptions foreground={},
-      std::optional<std::uint64_t> dense_physical_limit={});
+      std::optional<std::uint64_t> dense_physical_limit={},NativeDenseAdvicePolicy advice=NativeDenseAdvicePolicy::eager);
   static std::unique_ptr<WinFspNativeWritable> resume_file_volume(std::shared_ptr<StoreByteIo> existing,
       std::optional<StoreIdentity> expected_volume=std::nullopt,StoreCompressionOptions foreground={},
-      const std::function<void(StoreIdentity)>& retain_verified={});
+      const std::function<void(StoreIdentity)>& retain_verified={},NativeDenseAdvicePolicy advice=NativeDenseAdvicePolicy::eager);
   static std::unique_ptr<WinFspNativeWritable> create_file_volume(const std::filesystem::path&,StoreIoContract,
       StoreIdentity volume,StoreIdentity image,PagedStoreLimits,StoreCompressionOptions foreground={},
-      std::optional<std::uint64_t> dense_physical_limit={});
+      std::optional<std::uint64_t> dense_physical_limit={},NativeDenseAdvicePolicy advice=NativeDenseAdvicePolicy::eager);
   static std::unique_ptr<WinFspNativeWritable> resume_file_volume(const std::filesystem::path&,StoreIoContract,
-      std::optional<StoreIdentity> expected_volume=std::nullopt,StoreCompressionOptions foreground={});
+      std::optional<StoreIdentity> expected_volume=std::nullopt,StoreCompressionOptions foreground={},
+      NativeDenseAdvicePolicy advice=NativeDenseAdvicePolicy::eager);
   static std::unique_ptr<WinFspNativeWritable> resume_indexed_retired(
       std::shared_ptr<StoreByteIo> head,StoreIdentity volume_identity,std::uint64_t expected_epoch,
       const NativeVolumeImageResolver&,StoreCompressionOptions foreground={},

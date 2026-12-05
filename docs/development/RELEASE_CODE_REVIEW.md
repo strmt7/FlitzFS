@@ -1785,6 +1785,16 @@ for the full product criteria.
 | [Prospective ownership evaluator](../../tools/dev/evaluate_ownership_budget.py) | `e70419be6d093a7a37c2f42b210c16e752bf5c51` | 1–142 | Validate fixed case and policy coverage, prior-audit dependence, exact fallback arithmetic and immutable training binding before held-out scoring. |
 | [Ownership scoring regressions](../../tools/dev/test_evaluate_ownership_budget.py) | `76b5c550a28eaee8d7087d39135fe0b476d3f09a` | 1–55 | Verify the fixed matrix and refusal cost; reject incomplete, repeated and noncausal rows. |
 
+| [Deferred advice test registration](../../CMakeLists.txt) | `15e42e8ae50921ceff9a2262cd5aef5b6bfe9ab6` | 1–1,558 | Register the core two-geometry fault matrix and the independent driver-free callback test with bounded timeouts. |
+| [Deferred advice API](../../include/flitzfs/native_session.hpp) | `aebc71e72e053424d0bf1dfc5877b4606c50c594` | 1–1,032 | Distinguish an unmapped reserved area from an attempted owned binding; document cached eligibility and the admitted serialized operation. |
+| [Dense materialization policy contract](../../include/flitzfs/native_volume_file.hpp) | `3be13b4c90bc0d57734370fa317dea41d83eb999` | 1–257 | Add explicit eager/default and deferred parameters to both backing and ordinary-file overloads, including conservative reopen semantics. |
+| [Funded advisory ownership](../../src/native_session.cpp) | `c400454418ddf7c5090522d1e258807ef1d96658` | 1–2,512 | Reserve the exact area, deny alternate binding, require cached and independently checked input, retain an attempted owner and prevent repeat creation. |
+| [Dense creation and reopen policy](../../src/native_volume_file.cpp) | `e2aa30f7807827d08744865dda2b1c772d619fb3` | 1–1,306 | Detect actual dense placement and fully unmapped advice using allocation authority; preserve default and mapped recovery paths. |
+| [Admitted deferred CPU maintenance](../../src/windows/winfsp_native.cpp) | `f7f4466a9992b22d053790de87f7f0147e194a07` | 1–2,327 | Keep storage and active-group priorities, use fresh resource admission plus a second foreground check, and publish a diagnostic only after the admitted offer. |
+| [Callback advisory contract](../../src/windows/winfsp_native.hpp) | `6a977febd2ec72b557aaac899912519220c0df8f` | 1–294 | Forward the opt-in without changing default callers and append the maintenance receipt without changing older result field positions. |
+| [Deferred advice fault matrix](../../tests/test_native_volume_file.cpp) | `2740481a1b5a8110ddfdcaa2e52b2b9e460de034` | 1–7,562 | Compare exact complete EOF, new and restarted funding, one-byte-short refusal, full provider, every interruption and fresh writer readback at both failure units. |
+| [Deferred advice callback owner](../../tests/test_winfsp_controller.cpp) | `8441ada53773172bd0dfdebaaad88be22dae72bd` | 1–6,509 | Exercise new and restarted synthetic SDK owners, four resource refusals, one exact settlement and independent recovery, using a separate test mode. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

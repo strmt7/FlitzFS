@@ -2394,6 +2394,153 @@ void dense_selected_ownership_shadow(std::uint32_t failure_unit,bool packed,unsi
   }
 }
 
+void deferred_dense_advice_policy(std::uint32_t failure_unit) {
+  constexpr auto physical_limit=16ULL*1024*1024;
+  constexpr PagedStoreLimits image_limit{8ULL*1024*1024};
+  constexpr auto charge=2*kOptimizationAreaBytes;
+  constexpr auto policy=NativeDenseAdvicePolicy::deferred_funded;
+  const auto volume=id(181),image_id=id(182);
+  const auto prefix=data(109,1801);
+  const auto payload=data(static_cast<std::uint32_t>(charge),1802);
+  const auto append=[&](NativeFileSession& session,std::uint64_t offset,std::span<const std::byte> bytes) {
+    const auto handle=session.open("payload",{true,true,false});
+    require(session.write(handle,offset,bytes).bytes==bytes.size(),"deferred advice foreground write was not acknowledged");
+    session.cleanup(handle,false);session.close(handle);session.flush();
+  };
+  const auto make=[&](NativeDenseAdvicePolicy mode) {
+    auto backing=std::make_shared<DenseTailRam>();
+    backing->bytes.failure_unit=failure_unit;backing->bytes.capacity=physical_limit;
+    auto session=NativeVolumeFile::create_dense(backing,physical_limit,volume,image_id,image_limit,raw,
+        NativeDispositionPolicy::aggregate,{},mode);
+    const auto info=session.optimization_info();
+    if(mode==policy)require(info.deferred_materialization && info.budgeted && info.loss_input_baseline==0 &&
+        !info.owned_area_bytes && info.reserved_bytes==kOptimizationAreaBytes && !info.binding_attempts,
+        "unmapped advice did not retain its reserved owner and zero bootstrap credit");
+    else require(info.phase==NativeOptimizationPhase::ready && info.owned_area_bytes==kOptimizationAreaBytes,
+        "default eager advisory owner changed");
+    session.create_entry("payload");append(session,0,prefix);
+    const auto reads=backing->bytes.read_bytes,calls=backing->bytes.calls;
+    require(!session.deferred_advice_pending() && !session.advance_deferred_advice() &&
+        backing->bytes.read_bytes==reads && backing->bytes.calls==calls,"unfunded advice offer performed backing work");
+    if(mode==policy)rejects([&]{(void)session.create_budgeted_optimization_area(empty(failure_unit));},
+        "deferred reservation permitted a different advisory owner");
+    require(session.snapshot().read("payload",0,128)==prefix,"small advisory policy control changed payload");
+    return backing;
+  };
+  {
+    // Exercise the zero baseline in a newly constructed owner, without a restart.
+    auto fresh=std::make_shared<DenseTailRam>();
+    fresh->bytes.failure_unit=failure_unit;fresh->bytes.capacity=physical_limit;
+    auto session=NativeVolumeFile::create_dense(fresh,physical_limit,volume,image_id,image_limit,raw,
+        NativeDispositionPolicy::aggregate,{},policy);
+    session.create_entry("payload");append(session,0,std::span(payload).first(payload.size()-1));
+    const auto calls=fresh->bytes.calls,reads=fresh->bytes.read_bytes;
+    require(!session.deferred_advice_pending() && !session.advance_deferred_advice() &&
+        fresh->bytes.calls==calls && fresh->bytes.read_bytes==reads,"fresh one-byte-short offer performed backing work");
+    append(session,payload.size()-1,std::span(payload).last(1));
+    require(session.deferred_advice_pending() && session.advance_deferred_advice() &&
+        session.optimization_info().settled_input_bytes==charge,"new owner did not settle the exact bootstrap charge");
+  }
+  const auto eager=make(NativeDenseAdvicePolicy::eager);
+  const auto deferred=make(policy);
+  const auto mapped=[&](const DenseTailRam& backing) {
+    auto copy=DenseTailRam::replay(backing);
+    auto dense=detail::DenseVolumeBacking::open(copy,false);
+    return dense->mapped_bytes(kVolumeHeadBytes,kOptimizationAreaBytes);
+  };
+  const auto eager_size=eager->extent(),deferred_size=deferred->extent();
+  require(eager_size==deferred_size+kOptimizationAreaBytes && mapped(*eager)==kOptimizationAreaBytes && !mapped(*deferred),
+      "deferred advice did not save exactly its unmapped allocation");
+  for(const auto& backing:{eager,deferred}) {
+    const auto checked=NativeVolumeFile::inspect(DenseTailRam::replay(*backing),volume);
+    require(checked.filesystem().read("payload",0,128)==prefix,"independent small advisory control lost payload");
+  }
+  const auto reopen=[&](const std::shared_ptr<DenseTailRam>& backing,NativeDenseAdvicePolicy mode) {
+    return NativeVolumeFile::resume(backing,volume,raw,NativeDispositionPolicy::aggregate,{},mode);
+  };
+  {
+    auto legacy=DenseTailRam::replay(*deferred);
+    auto session=reopen(legacy,NativeDenseAdvicePolicy::eager);
+    require(!session.optimization_info().deferred_materialization && session.optimization_info().phase==NativeOptimizationPhase::unbound &&
+        !session.deferred_advice_pending() && session.snapshot().read("payload",0,128)==prefix,
+        "default reader changed absent advisory compatibility");
+  }
+  const auto fund=[&](NativeFileSession& session) {
+    require(session.optimization_info().deferred_materialization &&
+        session.optimization_info().loss_input_baseline==prefix.size() && !session.deferred_advice_pending(),
+        "reopen reused earlier input for an unmapped advisory area");
+    append(session,prefix.size(),std::span(payload).first(payload.size()-1));
+    require(!session.deferred_advice_pending(),"one-byte-short deferred advice became funded");
+    append(session,prefix.size()+payload.size()-1,std::span(payload).last(1));
+    require(session.deferred_advice_pending(),"fresh exact input did not fund deferred advice");
+  };
+  auto funded=DenseTailRam::replay(*deferred);
+  std::size_t boundaries=0;
+  {
+    auto session=reopen(funded,policy);fund(session);
+    const auto before=funded->bytes.calls;
+    require(session.advance_deferred_advice(),"funded dense advice did not materialize");
+    boundaries=funded->bytes.calls-before;
+    const auto info=session.optimization_info();
+    require(boundaries && !info.deferred_materialization && info.phase==NativeOptimizationPhase::ready &&
+        info.settled_input_bytes==prefix.size()+charge && info.binding_attempts==1 && info.owned_area_bytes==kOptimizationAreaBytes,
+        "funded creation lost its exact conservative input settlement");
+    const auto calls=funded->bytes.calls,reads=funded->bytes.read_bytes;
+    require(!session.deferred_advice_pending() && !session.advance_deferred_advice() && funded->bytes.calls==calls &&
+        funded->bytes.read_bytes==reads,"materialized advice offered another creation");
+  }
+  require(mapped(*funded)==kOptimizationAreaBytes,"both advisory slots were not allocated");
+  auto expected=prefix;expected.insert(expected.end(),payload.begin(),payload.end());
+  {
+    auto session=reopen(DenseTailRam::replay(*funded),policy);
+    require(session.optimization_info().phase==NativeOptimizationPhase::ready &&
+        session.optimization_info().settled_input_bytes==prefix.size()+charge && !session.deferred_advice_pending() &&
+        session.snapshot().read("payload",0,static_cast<std::uint32_t>(expected.size()))==expected,
+        "mapped advice or acknowledged data changed through reopen");
+  }
+  {
+    auto full=DenseTailRam::replay(*deferred);auto session=reopen(full,policy);fund(session);
+    full->bytes.capacity=full->extent();const auto before=full->bytes.calls;
+    require(!session.advance_deferred_advice() && full->bytes.calls==before && !session.deferred_advice_pending(),
+        "full backing wrote optional advice or retained an immediate retry");
+    full->bytes.capacity=physical_limit;
+    require(session.snapshot().read("payload",0,static_cast<std::uint32_t>(expected.size()))==expected,
+        "full optional advice refusal changed selected user bytes");
+  }
+  unsigned unmapped_cuts=0,mapped_cuts=0;
+  for(std::size_t cut=0;cut<boundaries;++cut)for(unsigned failure=0;failure<3;++failure) {
+    auto backing=DenseTailRam::replay(*deferred);
+    {
+      auto session=reopen(backing,policy);fund(session);
+      const auto target=backing->bytes.calls+cut;
+      backing->bytes.fail_at=target;backing->bytes.failure=failure;
+      (void)session.advance_deferred_advice();
+      require(backing->bytes.calls>target && !session.deferred_advice_pending(),"optional advice cut did not reach its exact provider operation");
+    }
+    const auto read_copy=DenseTailRam::replay(*backing);
+    const auto recovered=NativeVolumeFile::inspect(read_copy,volume);
+    require(recovered.filesystem().read("payload",0,static_cast<std::uint32_t>(expected.size()))==expected && !read_copy->bytes.calls,
+        "interrupted optional advice altered committed user data");
+    const auto bytes=mapped(*backing);
+    auto writable=DenseTailRam::replay(*backing);auto session=reopen(writable,policy);
+    if(!bytes) {
+      ++unmapped_cuts;
+      require(session.optimization_info().deferred_materialization && session.optimization_info().loss_input_baseline==expected.size() &&
+          !session.deferred_advice_pending(),"unmapped interrupted advice reused old input after restart");
+    } else {
+      ++mapped_cuts;
+      require(!session.optimization_info().deferred_materialization,"partially allocated advice was treated as unmapped");
+    }
+    append(session,expected.size(),std::span(payload).first(1));
+    require(session.snapshot().read("payload",expected.size(),1)==Bytes{payload.front()},
+        "fresh writer could not acknowledge data after optional advice cut");
+  }
+  std::cout<<"deferred_dense_advice unit="<<failure_unit<<" eager_bytes="<<eager_size<<" deferred_bytes="<<deferred_size
+      <<" saved_bytes="<<eager_size-deferred_size<<" funded_bytes="<<funded->extent()<<" charge="<<charge
+      <<" cut_boundaries="<<boundaries<<" unmapped_cuts="<<unmapped_cuts<<" mapped_cuts="<<mapped_cuts
+      <<" exact_readback=1 conservative_reopen=1\n";
+}
+
 void dense_anchor_creation_fences() {
   constexpr auto unit=kStoreCommitUnit;
   const auto original=data(unit,727);
@@ -7264,6 +7411,11 @@ int main(int argc,char** argv){
           dense_selected_ownership_shadow(unit,packed,population,true,holdout);
       }
       std::cout<<"PASS: "<<checks<<" prospective ownership budget checks\n";
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--deferred-dense-advice") {
+      for(const auto unit:{4096U,65536U})deferred_dense_advice_policy(unit);
+      std::cout<<"PASS: "<<checks<<" deferred dense advice checks\n";
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-session-cuts") {

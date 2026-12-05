@@ -1124,7 +1124,16 @@ Before enabling automatic retirement, implement these steps.
     advice, the 4 KiB revision files matched the sealed size and reopened
     with fewer reads. The 64 KiB revision files retained the full 128 KiB
     advice saving.
-    [Deferred advice evidence](../evidence/cloud-deferred-packed-advice-2026-12-03.json)
+    The integrated opt-in dense policy now reserves the same logical range
+    without mapping either slot. The serialized CPU maintenance owner may
+    materialize it only after checked 262,144-byte input funding; a fresh
+    owner of an unmapped range sets its floor to current committed input,
+    not zero. A partially mapped range follows the existing recovery path.
+    Default creation and default reopening remain unchanged. Next compare
+    matched lifetime and settlement costs with the integrated policy before
+    proposing any default, particularly after repeated short sessions.
+    [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
+    · [Deferred advice evidence](../evidence/cloud-deferred-packed-advice-2026-12-03.json)
     · [Combined comparison](../evidence/cloud-packed-control-interactions-2026-12-03.json)
 13. The read-only dense estimate now prices staging and fully packed
     outcomes both with existing advice and with its missing slots filled.

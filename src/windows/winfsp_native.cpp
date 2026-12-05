@@ -814,6 +814,25 @@ struct WinFspNativeWritable::Impl {
     }
     return {State::unchanged};
   }
+  WinFspMaintenanceResult advance_deferred_advice(const NativeMaintenanceObservation& observed,std::uint64_t now) {
+    using State=WinFspMaintenanceState;
+    using Phase=NativeMaintenancePhase;
+    using Deferral=NativeMaintenanceDeferral;
+    if(foreground.load(std::memory_order_acquire))return {State::busy};
+    const auto admission=admit_indexed_opportunity(observed,now);
+    if(admission.deferral!=Deferral::none)return {State::advanced,{Phase::deferred,admission.deferral}};
+    if(foreground.load(std::memory_order_acquire))return {State::advanced,{Phase::deferred,Deferral::foreground}};
+    try {
+      (void)session.advance_deferred_advice();
+      WinFspMaintenanceResult result{State::advanced,{Phase::idle}};
+      result.deferred_advice=session.optimization_info();
+      return result;
+    }catch(const std::bad_alloc&) {return {State::advanced,{Phase::deferred,Deferral::memory}};}
+    catch(...) {
+      if(session.poisoned())offline.store(true,std::memory_order_release);
+      throw;
+    }
+  }
   WinFspMaintenanceResult advance_directory_backfill(const NativeMaintenanceObservation& observed,std::uint64_t now) {
     using State=WinFspMaintenanceState;
     using Phase=NativeMaintenancePhase;
@@ -1477,18 +1496,18 @@ std::unique_ptr<WinFspNativeWritable> WinFspNativeWritable::create_indexed_memor
 }
 std::unique_ptr<WinFspNativeWritable> WinFspNativeWritable::create_file_volume(std::shared_ptr<StoreByteIo> empty,
     StoreIdentity volume,StoreIdentity image,PagedStoreLimits limits,StoreCompressionOptions foreground,
-    std::optional<std::uint64_t> dense_physical_limit) {
+    std::optional<std::uint64_t> dense_physical_limit,NativeDenseAdvicePolicy advice) {
   const auto profile=detail::volume_file_profile(empty.get());
   const auto security=owner_security();const auto stamp=native_cleanup_utc();
   const NativeVolumeRootMetadata root{{stamp,stamp,stamp,stamp,FILE_ATTRIBUTE_DIRECTORY},security};
   auto regions=NativeVolumeFile::new_regions(std::move(empty),volume,limits,dense_physical_limit);
   auto session=NativeVolumeFile::create_regions(std::move(regions),volume,image,limits,foreground,
-      NativeDispositionPolicy::windows_global,root);
+      NativeDispositionPolicy::windows_global,root,advice);
   return from_indexed_session(std::move(session),volume,stamp,{},profile);
 }
 std::unique_ptr<WinFspNativeWritable> WinFspNativeWritable::resume_file_volume(std::shared_ptr<StoreByteIo> existing,
     std::optional<StoreIdentity> expected,StoreCompressionOptions foreground,
-    const std::function<void(StoreIdentity)>& retain_verified) {
+    const std::function<void(StoreIdentity)>& retain_verified,NativeDenseAdvicePolicy advice) {
   const auto profile=detail::volume_file_profile(existing.get());
   auto regions=NativeVolumeFile::open_regions(std::move(existing),true,expected);
   const auto volume=regions.selection.volume_identity;
@@ -1497,18 +1516,18 @@ std::unique_ptr<WinFspNativeWritable> WinFspNativeWritable::resume_file_volume(s
     admit_windows_inode(state,security,indexed_file_info,created);
   };
   auto session=NativeVolumeFile::resume_regions(std::move(regions),foreground,
-      NativeDispositionPolicy::windows_global,fresh_volume_identity,admit,retain_verified);
+      NativeDispositionPolicy::windows_global,fresh_volume_identity,admit,retain_verified,advice);
   return from_indexed_session(std::move(session),volume,created,{},profile);
 }
 std::unique_ptr<WinFspNativeWritable> WinFspNativeWritable::create_file_volume(const std::filesystem::path& path,
     StoreIoContract contract,StoreIdentity volume,StoreIdentity image,PagedStoreLimits limits,
-    StoreCompressionOptions foreground,std::optional<std::uint64_t> dense_physical_limit) {
+    StoreCompressionOptions foreground,std::optional<std::uint64_t> dense_physical_limit,NativeDenseAdvicePolicy advice) {
   return create_file_volume(NativeVolumeFile::create_backing(path,contract,limits,{},dense_physical_limit),
-      volume,image,limits,foreground,dense_physical_limit);
+      volume,image,limits,foreground,dense_physical_limit,advice);
 }
 std::unique_ptr<WinFspNativeWritable> WinFspNativeWritable::resume_file_volume(const std::filesystem::path& path,
-    StoreIoContract contract,std::optional<StoreIdentity> expected,StoreCompressionOptions foreground) {
-  return resume_file_volume(NativeVolumeFile::reopen_backing(path,contract),expected,foreground);
+    StoreIoContract contract,std::optional<StoreIdentity> expected,StoreCompressionOptions foreground,NativeDenseAdvicePolicy advice) {
+  return resume_file_volume(NativeVolumeFile::reopen_backing(path,contract),expected,foreground,{},advice);
 }
 std::unique_ptr<WinFspNativeWritable> WinFspNativeWritable::resume_indexed_retired(
     std::shared_ptr<StoreByteIo> head,StoreIdentity volume,std::uint64_t epoch,
@@ -1612,7 +1631,7 @@ bool WinFspNativeWritable::background_maintenance_pending(bool scrub_due) const 
       (scrub_due && impl_->session.indexed_payload_scrub_eligible()) ||
       impl_->session.retirement_pending() || impl_->session.persistent_reclamation_pending(file_mode) ||
       impl_->private_seal_pending(file_mode) ||
-      impl_->session.directory_backfill_pending() ||
+      impl_->session.directory_backfill_pending() || impl_->session.deferred_advice_pending() ||
       (impl_->memory_backing && (impl_->memory_backing->coherence_retirement_pending() ||
       impl_->memory_backing->compaction_pending(impl_->session,allow_cold))) ||
       (impl_->groups && (impl_->groups->pending() ||
@@ -1902,6 +1921,9 @@ WinFspMaintenanceResult WinFspNativeWritable::advance_background_maintenance(
           return report_advice(offer_group(impl_->advance_directory_backfill(observed,now)));
         impl_->directory_backfill_yield=false;
       }
+      if(impl_->session.deferred_advice_pending() && !search.collect_batch && !search.maximum_members &&
+          search.pending_prefix.empty())
+        return report_advice(impl_->advance_deferred_advice(observed,now));
     }
     if(observed.continued || (storage.state!=WinFspMaintenanceState::unchanged &&
         (storage.progress.deferral!=NativeMaintenanceDeferral::other_maintenance || !impl_->groups || !impl_->groups->pending()))) {

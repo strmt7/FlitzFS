@@ -111,6 +111,8 @@ struct NativeVolumeRootMetadata {
   std::span<const std::byte> security;
 };
 // Cached diagnostics, not provider authentication or OS authorization.
+/// Optional dense advisory materialization policy. Neither mode changes file data encoding.
+enum class NativeDenseAdvicePolicy {eager,deferred_funded};
 enum class NativeOptimizationPhase {unbound,ready,unavailable,terminal};
 struct NativeOptimizationInfo {
   NativeOptimizationPhase phase=NativeOptimizationPhase::unbound;
@@ -122,7 +124,7 @@ struct NativeOptimizationInfo {
   std::uint64_t owned_area_bytes=0;
   unsigned binding_attempts=0;
   // Cached budget diagnostics, never current-input or publication authority.
-  bool budgeted=false,repair_pending=false;
+  bool budgeted=false,repair_pending=false,deferred_materialization=false;
   std::optional<std::uint64_t> settled_input_bytes,loss_input_baseline;
 };
 enum class NativeOptimizationBudgetProgress { unchanged,published,deferred };
@@ -675,6 +677,13 @@ class NativeFileSession final {
   // Separately controlled input-funded advisory protocol. No normal-I/O caller.
   NativeOptimizationInfo create_budgeted_optimization_area(std::shared_ptr<StoreByteIo>,
       unsigned publication_limit=1);
+  /// @return Whether checked foreground input could fund an unmapped dense advisory area on an idle turn.
+  /// This cached query issues no provider I/O and does not grant publication authority.
+  bool deferred_advice_pending() const noexcept;
+  /// Materialize the deferred dense advisory area on the serialized, already admitted idle owner.
+  /// @return True only when the existing funded creation path publishes a ready area.
+  /// A failed admitted area retains its owner and requires the existing recovery rules.
+  bool advance_deferred_advice();
   NativeOptimizationInfo resume_budgeted_optimization_area(std::shared_ptr<StoreByteIo>,
       std::uint64_t expected_sequence,unsigned publication_limit=1);
   // Explicit failed-funded-advice preflight. May establish a verified loss
@@ -969,6 +978,7 @@ class NativeFileSession final {
       NativeVolumePlacement=NativeVolumePlacement::external,NativeIndexedDataLayout=NativeIndexedDataLayout::extents,
       NativeVolumeHeadLayout=NativeVolumeHeadLayout::legacy,PagedStoreBankLayout=PagedStoreBankLayout::shared);
   friend class NativeVolumeFile;
+  void defer_dense_advice(std::shared_ptr<StoreByteIo>,std::uint64_t input_baseline);
   friend class WinFspNativeWritable;
   // Cached identity and generation for work captured under the Windows owner.
   std::pair<StoreIdentity,std::uint64_t> read_ahead_checkpoint() const noexcept;

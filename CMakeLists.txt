@@ -736,6 +736,9 @@ if(FLITZFS_BUILD_TESTS)
   add_test(NAME bounded_native_volume_file_dense_reaper_backlog
     COMMAND flitzfs_native_volume_file_tests --dense-reaper-backlog)
   set_tests_properties(bounded_native_volume_file_dense_reaper_backlog PROPERTIES TIMEOUT 120)
+  add_test(NAME bounded_native_volume_file_deferred_dense_advice
+    COMMAND flitzfs_native_volume_file_tests --deferred-dense-advice)
+  set_tests_properties(bounded_native_volume_file_deferred_dense_advice PROPERTIES TIMEOUT 120)
   add_test(NAME bounded_native_volume_file_dense_selected_ownership
     COMMAND flitzfs_native_volume_file_tests --dense-selected-ownership)
   set_tests_properties(bounded_native_volume_file_dense_selected_ownership PROPERTIES TIMEOUT 90)
@@ -1061,6 +1064,8 @@ if(FLITZFS_BUILD_WINFSP)
     add_test(NAME bounded_winfsp_compact_selector COMMAND flitzfs_winfsp_controller_tests --selector-footprint)
     add_test(NAME bounded_winfsp_memory_remount COMMAND flitzfs_winfsp_controller_tests --memory-remount)
     add_test(NAME bounded_winfsp_volume_file COMMAND flitzfs_winfsp_controller_tests --volume-file)
+    add_test(NAME bounded_winfsp_deferred_dense_advice COMMAND flitzfs_winfsp_controller_tests --deferred-dense-advice)
+    set_tests_properties(bounded_winfsp_deferred_dense_advice PROPERTIES TIMEOUT 30)
     set_tests_properties(bounded_winfsp_volume_file PROPERTIES TIMEOUT 35)
     set_tests_properties(bounded_winfsp_memory_remount PROPERTIES TIMEOUT 45)
     set_tests_properties(bounded_winfsp_controller bounded_winfsp_memory_volume bounded_winfsp_readonly_memory

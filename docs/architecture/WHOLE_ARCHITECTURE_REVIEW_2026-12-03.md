@@ -420,6 +420,19 @@ proven misses in the same opportunity while retaining one possible
 provider lookup. All matched windows reached idle with the same
 completed storage traffic and grouping results.
 
+Separate the durable advisory allocation decision from the protected-image
+decision. The integrated opt-in policy retains an unmapped logical range
+and saves 128 KiB until a fresh idle offer can pay the 262,144-byte
+input charge. An unmapped restart does not establish a history of zero
+spending, so reset its funding floor to current committed input; a mapped
+or partially mapped range retains the existing recovery rules. This
+conservatism may delay useful advice for frequently reopened small
+volumes. Compare equal input across short-lived and continuously open
+owners, including time to useful advice, allocation-slot savings and
+additional foreground or maintenance service. Do not move the eager
+default without that evidence.
+[Integrated deferred policy](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)
+
 The mixed Go release replay adds a 4 KiB retention gradient. With the
 same memory seal, grouped images save 128 KiB when the earlier revision
 stays, 64 KiB when six earlier files retire and zero when all earlier

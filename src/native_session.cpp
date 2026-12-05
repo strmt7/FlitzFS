@@ -130,6 +130,7 @@ struct NativeFileSession::Impl {
   std::unique_ptr<VolumeOwner> volume;
   // Retire data/advisory writers before the head owner.
   std::unique_ptr<OptimizationOwner> optimization;
+  std::shared_ptr<StoreByteIo> deferred_advice;
   std::array<std::unique_ptr<OptimizationOwner>,max_optimization_bindings-1> prior_optimization;
   unsigned optimization_bindings=0;
   bool budget_mode=false;
@@ -150,6 +151,7 @@ struct NativeFileSession::Impl {
   }
   // Current and prior areas remain unavailable as image/compaction targets.
   bool owns_optimization_backend(const std::shared_ptr<StoreByteIo>& io) const noexcept {
+    if(deferred_advice==io && deferred_advice)return true;
     if(optimization&&optimization->backing==io)return true;
     for(const auto& prior:prior_optimization)if(prior&&prior->backing==io)return true;
     return false;
@@ -1267,6 +1269,10 @@ NativeOptimizationInfo NativeFileSession::optimization_info() const noexcept {
   out.binding_attempts=self.optimization_bindings;
   out.owned_area_bytes=std::uint64_t(self.optimization_bindings)*kOptimizationAreaBytes;
   out.budgeted=self.budget_mode;out.loss_input_baseline=self.budget_loss_input;
+  if(self.deferred_advice) {
+    out.deferred_materialization=true;
+    out.reserved_bytes=kOptimizationAreaBytes;
+  }
   if(!self.optimization)return out;
   const auto& area=*self.optimization;
   out.phase=area.phase;out.read_code=area.read_code;out.reserved_bytes=kOptimizationAreaBytes;
@@ -1299,7 +1305,7 @@ NativeOptimizationInfo NativeFileSession::bind_optimization_area(std::shared_ptr
       (self.optimization->phase==NativeOptimizationPhase::unavailable||
        self.optimization->phase==NativeOptimizationPhase::terminal||
        (self.optimization->writer&&self.optimization->writer->poisoned()));
-  if(!self.volume||!self.volume->head||self.recompression||
+  if(!self.volume||!self.volume->head||self.recompression||self.deferred_advice||
       (budgeted&&self.volume->pending)||
       (!budgeted&&self.budget_mode)||
       (budgeted&&rebuild&&self.optimization&&self.optimization->writer&&
@@ -1403,6 +1409,43 @@ NativeOptimizationInfo NativeFileSession::publish_optimization_state(const Optim
     throw; // Never fence data or retire file contexts for advisory failure.
   }
   return optimization_info(); // No allocation after successful publication.
+}
+void NativeFileSession::defer_dense_advice(std::shared_ptr<StoreByteIo> area,std::uint64_t input_baseline) {
+  auto& self=ready();
+  const auto input=self.writer.workload_info();
+  if(!area || area->extent() || !self.volume || !self.volume->head || self.volume->pending || self.recompression ||
+      self.deferred_advice || self.optimization || self.owns_optimization_backend(area) ||
+      area==self.volume->head_io || area==self.volume->active_io || area==self.volume->candidate_io ||
+      !input.enabled || input_baseline>input.committed_input_bytes)
+    fail(E::invalid_options,"deferred advice needs its own unmapped dense area and checked input baseline");
+  self.deferred_advice=std::move(area);
+  self.budget_mode=true;
+  self.volume->budget_bootstrap_claimed=true;
+  self.budget_loss_input=input_baseline;
+}
+bool NativeFileSession::deferred_advice_pending() const noexcept {
+  if(!idle_compaction_context_ready() || !impl_->deferred_advice || impl_->optimization || impl_->volume->pending ||
+      impl_->recompression || !impl_->budget_loss_input || indexed_payload_repair_pending() || indexed_capacity_repair_generation())
+    return false;
+  const auto input=impl_->writer.workload_info();
+  const auto baseline=*impl_->budget_loss_input;
+  return input.enabled && input.committed_input_bytes>=baseline &&
+      input.committed_input_bytes-baseline>=2*kOptimizationAreaBytes;
+}
+bool NativeFileSession::advance_deferred_advice() {
+  if(!deferred_advice_pending())return false;
+  auto& self=ready();
+  // The reserved area is already excluded from every other owner. Move its
+  // reference out only during the existing funded bind; retain it on refusal.
+  auto area=std::exchange(self.deferred_advice,{});
+  try {
+    const auto info=create_budgeted_optimization_area(area);
+    if(!self.optimization)self.deferred_advice=std::move(area);
+    return info.phase==NativeOptimizationPhase::ready;
+  }catch(...) {
+    if(!self.optimization)self.deferred_advice=std::move(area);
+    throw;
+  }
 }
 NativeOptimizationInfo NativeFileSession::create_budgeted_optimization_area(
     std::shared_ptr<StoreByteIo> area,unsigned limit) {
