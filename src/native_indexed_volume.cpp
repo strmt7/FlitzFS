@@ -2982,15 +2982,27 @@ std::vector<Bytes> IndexedVolumeView::read_inode_ranges(std::span<const NativeIn
   const auto query=store_.scoped_query();
   InodePageCache pages;
   IndexedSharedBaseRead base;
+  // Charge the requested output, not the possibly shortened EOF result.
+  // A full batch retains the existing single-frame scratch fallback.
+  std::size_t allowance=kNativeMaxReadBytes;
+  for(const auto& range:ranges)allowance-=(std::min)(allowance,std::size_t(range.bytes));
+  IndexedSharedBaseCache cache(allowance);
+  auto* retained=ranges.size()>1 && cache.enabled()?&cache:nullptr;
   std::vector<Bytes> result;
   result.reserve(ranges.size());
   for(const auto& range:ranges) {
     const auto selected=load_inode(store_,root_,range.inode,false,[&]{return pages.read(store_,root_,range.inode);});
-    result.push_back(read_with_base(selected,range.offset,range.bytes,base,nullptr,nullptr,nullptr));
+    result.push_back(read_with_base(selected,range.offset,range.bytes,base,retained,nullptr,nullptr));
   }
   return result;
 }
+IndexedSharedBaseCache::IndexedSharedBaseCache(std::size_t budget) noexcept {
+  constexpr auto tile=kNativeExtentBytes+sizeof(TiledMember);
+  budget=(std::min)(budget,std::size_t{kNativeMaxReadBytes});
+  if(budget>tile)capacity_=(budget-tile)/(base_size+sizeof(IndexedSharedBaseRead));
+}
 bool IndexedSharedBaseCache::bind(const PagedObjectStoreSnapshot& source) noexcept {
+  if(!enabled())return false;
   const auto info=source.info();
   if(!info.mirrored_payloads || info.degraded_roots || info.degraded_metadata || info.degraded_payloads) {
     clear();
@@ -3015,16 +3027,18 @@ const IndexedSharedBaseRead* IndexedSharedBaseCache::find(std::uint64_t object,s
 }
 
 void IndexedSharedBaseCache::remember(IndexedSharedBaseRead& entry) noexcept {
-  // Retained storage fits the existing memory envelope of one native read.
-  // Cache allocation failure leaves the request-local verified frame usable.
-  constexpr auto capacity=(kNativeMaxReadBytes-kNativeExtentBytes-sizeof(TiledMember))/
-      (base_size+sizeof(IndexedSharedBaseRead));
-  if(frames_.size()==capacity) {
+  // Allocate only on a successful group decode; reserve metadata once so
+  // geometric vector growth cannot consume the output-funded allowance.
+  // Allocation refusal leaves the request-local verified frame usable.
+  if(!enabled())return;
+  if(frames_.size()==capacity_) {
     std::rotate(frames_.begin(),frames_.begin()+1,frames_.end());
     frames_.back()=std::move(entry);
   } else {
-    try{frames_.push_back(std::move(entry));}
-    catch(const std::bad_alloc&){clear();return;}
+    try {
+      if(frames_.empty())frames_.reserve(capacity_);
+      frames_.push_back(std::move(entry));
+    } catch(const std::bad_alloc&){clear();return;}
   }
   entry={};
 }

@@ -144,6 +144,16 @@ order with the same per-range integrity, sparse-hole and EOF behavior as
 `read_inode`. A failed range throws before results are returned. The
 single-control-thread rule covers both paths.
 
+On a healthy mirrored checkpoint, a multi-range call can retain multiple
+verified shared bases and one partially read tiled member within the unused
+portion of its 4 MiB requested-output allowance. The grant charges requests
+before EOF shortening; if there is insufficient room for two bases and
+the tile allowance, the original single-frame request-local scratch is
+used. Cache storage is allocated only after successful group decoding.
+The cache is discarded between calls and on observed degradation. It does
+not change record authority, request order or the independent inventory
+verification path.
+
 The paged object store independently checks both mirrored records. Changes
 to a page and any standalone representation share the existing transaction
 with names, extents and lifetime markers. A split or merge therefore

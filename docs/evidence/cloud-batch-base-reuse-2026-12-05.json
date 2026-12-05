@@ -1,0 +1,264 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "scope": "Indexed snapshot range batches share a bounded verified multi-base cache from unused existing requested-output credit. No persisted cache, reordered result, owner default/format/GPU or release change.",
+  "source_commit": "06b40c000f2102093c286b94bd92b824d0069c3a",
+  "source_tree": "669689ca555fbd5f8e566fd9a3bb766d093d17d8",
+  "changed_source_blobs": {
+    "CMakeLists.txt": "b39dff02b8e8c542fb66201242d0de376b06fa82",
+    "src/native_indexed_volume.cpp": "3fefdd754aef0df53cef2f6af6ec8457dff45554",
+    "src/native_indexed_volume.hpp": "8bc61e7b02373b21f0a039c364f02d85c5d3b6f0",
+    "tests/test_native_indexed_volume.cpp": "a617ead58ab3067916015ec5ee26a3a13a82d2cc",
+    "tools/dev/evaluate_batch_base_reuse.py": "a9176bd7d7a4eaa4a6fd2f1b81669ec4bc5af9f5",
+    "tools/dev/test_evaluate_batch_base_reuse.py": "c96728184c2744797b78782852c69cdfc02d76a0"
+  },
+  "method": {
+    "budget": "4 MiB less total requested logical bytes before EOF shortening; require room for >=2 base frames plus one tiled member and metadata. Reserve bounded metadata only after successful verified group decode; allocation refusal keeps original scratch fallback.",
+    "cache": "Existing generation/identity-bound verified base LRU, local to one healthy mirrored batch; no cross-call retention; clear on observed degradation. Original single-frame scratch remains for full output and low grant.",
+    "fixture": "Three actual replicated base groups, six cyclic ranges, per-base one read on sufficient grant, two reads on two-base grant and full output fallback; fresh query rereads, survive one replica, refuse both unavailable."
+  },
+  "matrix": {
+    "profiles": 24,
+    "traces": 576,
+    "byte_wins": 18,
+    "call_wins": 18,
+    "ties": 558,
+    "regressions": 0,
+    "selected_profiles_exact": true,
+    "unchanged_non_batch_cold_only_unrelated": true,
+    "aggregate_provider_savings": {
+      "range_read_bytes": 142486504,
+      "range_read_calls": 23439
+    },
+    "related_group_then_cold_batches": [
+      {
+        "policy": "default",
+        "trace": "whole",
+        "before": {
+          "range_read_bytes": 5862031,
+          "range_read_calls": 1044
+        },
+        "after": {
+          "range_read_bytes": 5087998,
+          "range_read_calls": 904
+        },
+        "saved": {
+          "range_read_bytes": 774033,
+          "range_read_calls": 140
+        }
+      },
+      {
+        "policy": "default",
+        "trace": "hot",
+        "before": {
+          "range_read_bytes": 84498110,
+          "range_read_calls": 15378
+        },
+        "after": {
+          "range_read_bytes": 84498110,
+          "range_read_calls": 15378
+        },
+        "saved": {
+          "range_read_bytes": 0,
+          "range_read_calls": 0
+        }
+      },
+      {
+        "policy": "default",
+        "trace": "same_block",
+        "before": {
+          "range_read_bytes": 91181570,
+          "range_read_calls": 16707
+        },
+        "after": {
+          "range_read_bytes": 70170724,
+          "range_read_calls": 13288
+        },
+        "saved": {
+          "range_read_bytes": 21010846,
+          "range_read_calls": 3419
+        }
+      },
+      {
+        "policy": "default",
+        "trace": "interleaved",
+        "before": {
+          "range_read_bytes": 93167566,
+          "range_read_calls": 17234
+        },
+        "after": {
+          "range_read_bytes": 72489973,
+          "range_read_calls": 13434
+        },
+        "saved": {
+          "range_read_bytes": 20677593,
+          "range_read_calls": 3800
+        }
+      },
+      {
+        "policy": "ordinal",
+        "trace": "whole",
+        "before": {
+          "range_read_bytes": 6714924,
+          "range_read_calls": 1239
+        },
+        "after": {
+          "range_read_bytes": 1489788,
+          "range_read_calls": 399
+        },
+        "saved": {
+          "range_read_bytes": 5225136,
+          "range_read_calls": 840
+        }
+      },
+      {
+        "policy": "ordinal",
+        "trace": "hot",
+        "before": {
+          "range_read_bytes": 1043852,
+          "range_read_calls": 3149
+        },
+        "after": {
+          "range_read_bytes": 1043852,
+          "range_read_calls": 3149
+        },
+        "saved": {
+          "range_read_bytes": 0,
+          "range_read_calls": 0
+        }
+      },
+      {
+        "policy": "ordinal",
+        "trace": "same_block",
+        "before": {
+          "range_read_bytes": 11651404,
+          "range_read_calls": 5005
+        },
+        "after": {
+          "range_read_bytes": 11651404,
+          "range_read_calls": 5005
+        },
+        "saved": {
+          "range_read_bytes": 0,
+          "range_read_calls": 0
+        }
+      },
+      {
+        "policy": "ordinal",
+        "trace": "interleaved",
+        "before": {
+          "range_read_bytes": 106810884,
+          "range_read_calls": 20370
+        },
+        "after": {
+          "range_read_bytes": 12011988,
+          "range_read_calls": 5130
+        },
+        "saved": {
+          "range_read_bytes": 94798896,
+          "range_read_calls": 15240
+        }
+      }
+    ]
+  },
+  "validation": {
+    "raw": {
+      "passed": 24,
+      "skipped": 1,
+      "regression_sha256": "7d8a4db78f42aa6c20eec0fa04fc3bc50ff4d8e3a48c1db89cdfdf7e2480a097",
+      "actual_fixture": [
+        "indexed_batch_base_reuse unit=4096 bases=3 admitted_reads_per_base=1 constrained_reads_per_base=2 full_budget_reads_per_base=2 cpu_exact=1",
+        "indexed_batch_base_reuse unit=65536 bases=3 admitted_reads_per_base=1 constrained_reads_per_base=2 full_budget_reads_per_base=2 cpu_exact=1"
+      ],
+      "fixture_sha256": "c2f99bf2792fed5f01e9b61413f3c381c442ecd37258ebdf465251f81f58d78c",
+      "query_pages_sha256": "85c00e10e3b47a5960a16f9f2b86383faac71071aa983f1e4e354a4602b226cf"
+    },
+    "codecs": {
+      "passed": 25,
+      "skipped": 0,
+      "regression_sha256": "33a3ddeb7f2237c39b466cb90861ac340a9be89d66364d6d3751db0507036251",
+      "actual_fixture": [
+        "indexed_batch_base_reuse unit=4096 bases=3 admitted_reads_per_base=1 constrained_reads_per_base=2 full_budget_reads_per_base=2 cpu_exact=1",
+        "indexed_batch_base_reuse unit=65536 bases=3 admitted_reads_per_base=1 constrained_reads_per_base=2 full_budget_reads_per_base=2 cpu_exact=1"
+      ],
+      "fixture_sha256": "c2f99bf2792fed5f01e9b61413f3c381c442ecd37258ebdf465251f81f58d78c",
+      "query_pages_sha256": "85c00e10e3b47a5960a16f9f2b86383faac71071aa983f1e4e354a4602b226cf"
+    },
+    "sanitizers": {
+      "passed": 25,
+      "skipped": 0,
+      "regression_sha256": "bb195731bc76c040f23d88afd33eda980866748ff06e01501ac7d40abeec0b36",
+      "actual_fixture": [
+        "indexed_batch_base_reuse unit=4096 bases=3 admitted_reads_per_base=1 constrained_reads_per_base=2 full_budget_reads_per_base=2 cpu_exact=1",
+        "indexed_batch_base_reuse unit=65536 bases=3 admitted_reads_per_base=1 constrained_reads_per_base=2 full_budget_reads_per_base=2 cpu_exact=1"
+      ],
+      "fixture_sha256": "c2f99bf2792fed5f01e9b61413f3c381c442ecd37258ebdf465251f81f58d78c",
+      "query_pages_sha256": "85c00e10e3b47a5960a16f9f2b86383faac71071aa983f1e4e354a4602b226cf",
+      "initial_two_base_fixture_sha256": "e026fdf87172003c5eea181e3fb174bbcd482521e902e63876ce52ea5e75351e",
+      "final_three_base_ctest_sha256": "2f8703724b106d18926e085444c37762ef003d974eb517cf818461059f9fe4e8",
+      "regression_note": "The broad sanitizer lane used the initial two-base fixture; the exact final three-base bounded-eviction fixture was separately rebuilt and rerun directly and through CTest. Production source and other regressions unchanged."
+    }
+  },
+  "codec_logs": {
+    "crossed-4096-related-default.log": "415e3b8bb261bb9180d2c5a4508d23d45dadb5ae4ccf61e816e1caad7fa2531d",
+    "crossed-4096-related-ordinal.log": "f669d88c0274ab934f9351f47ba2145b882c3c258ba52d47d7553597f6bc6af7",
+    "crossed-4096-unrelated-default.log": "8dfe5c418ec01d50db2104617a19c43e880e7d0f210f8b0762dfc477aa148a99",
+    "crossed-4096-unrelated-ordinal.log": "f4aa7752dfb461429c51c9b968aaa7828af6f40acc635779ba00feb2b7584bdf",
+    "crossed-65536-related-default.log": "86ba42913347c647851bda319c69a00866209c426495aa97a3326a7c307deee1",
+    "crossed-65536-related-ordinal.log": "be9633b3ccec0bad244ef10ba30c6af00151ae2350422c147b1444268544c695",
+    "crossed-65536-unrelated-default.log": "ed1075c7cfb7aebaccf3c3647880481a577b0c57012c7101f1833bb9a83adec3",
+    "crossed-65536-unrelated-ordinal.log": "1f03968b7bf48cfe956684f2dd376f368ed6ee9cbc378163e88dd12815edbb1d",
+    "quantized-4096-related-default.log": "d267ddaf7ad10dcf1908276d1364000fce41ca9209815e013ee7ce6c94332612",
+    "quantized-4096-related-ordinal.log": "a773aec00152636798518db00110266b3f02c91e90d984b4146b945d5b3a7953",
+    "quantized-4096-unrelated-default.log": "b188e2a4a1ee6b4e14ec6c8e42cfa9f1f95d2e0ec17b944ad821ac7bfd958a19",
+    "quantized-4096-unrelated-ordinal.log": "bbc9665b5941cb4c6dd9ac3f1b7de98ec345def8b92418ea2e80525cf9c3a0a0",
+    "quantized-65536-related-default.log": "f9c46f349eb72bff17b04348bfb68845271efe9c46af961130c049a8bb579c37",
+    "quantized-65536-related-ordinal.log": "50c48a4803f3a773c9052411744c123041cefc824990aff717f5f069119fba22",
+    "quantized-65536-unrelated-default.log": "eb4caf6fddfb559221ec279e10acf5130b5427f0b480b48627bbcd249650a1a9",
+    "quantized-65536-unrelated-ordinal.log": "089d27d2adf801ef1afae7420ccd7fb4f497f11c25613128caaadc887997b886",
+    "stride8-4096-related-default.log": "1810b539bbd7bcd6abdba6bc23ad461fa8b54f0161040e305f95a0e53a494ae2",
+    "stride8-4096-related-ordinal.log": "69c151240a78c0534215f3448744097000e0db31832d9cd0f2ec77db56e59728",
+    "stride8-4096-unrelated-default.log": "ab962d6feb5825754b748cec906c462583cb1661e47eba599fc899f6902e07c5",
+    "stride8-4096-unrelated-ordinal.log": "06fdf1e3da3b42032c5566b9b47949844d735119f33b0421a8274c79e663374b",
+    "stride8-65536-related-default.log": "badd9cd6740956498d37b2a2f47801e86c16c76107ed10d96bddbfd2060994f0",
+    "stride8-65536-related-ordinal.log": "38892a43a9d25a4692740e8d3af9222facfdb64714ee4772eff2a04ecdeb2162",
+    "stride8-65536-unrelated-default.log": "f0cbb4dc64d223db93767fd79ecf134c19ef5d6ed8e411df5b1e89edb7e2fd6b",
+    "stride8-65536-unrelated-ordinal.log": "4a79c04b07fe62ae0737aae73fa46d0f1b1788b0ec9b914cda9e1474b74f2ae7"
+  },
+  "sanitizer_logs": {
+    "crossed-4096-related-default.log": "1e17d154c6d2bb102b98bb18ef7ce7243dc69e00ba725e3cc2df5311627e3bac",
+    "crossed-4096-related-ordinal.log": "85d7a17615c88d0f343d144d0b1225e38272558cbd5b0dac688f2cfa16847902",
+    "crossed-4096-unrelated-default.log": "c3ae03dad27c313cf24e9397a471df3721dd252d94078b3d3f9329339f0ac567",
+    "crossed-4096-unrelated-ordinal.log": "ebeeb54032f6f625dd5eb6c063fcc4509579a4803c3701c4b8f532150e6f847a",
+    "crossed-65536-related-default.log": "4891d6ec1f4be37940e3616546f01f4b1243d541438317ebe6803104b4fa3a74",
+    "crossed-65536-related-ordinal.log": "f2419506e98281c89530de72f351ae04ff21a9e12e4b6eedff269a573111aa6f",
+    "crossed-65536-unrelated-default.log": "76a3aedb20a2bd4b620def3e5e8db207c5bd747123e80016dec20835634b1450",
+    "crossed-65536-unrelated-ordinal.log": "4047ad27bbb4b21583c9a2a90095953c7f0bb8b8eb0d5c3800da26845be5dde8",
+    "quantized-4096-related-default.log": "55c3429ee65cf0fc0aaaed8f8a094b0ef1b3792f0aaf75b461c94ee03c0f536c",
+    "quantized-4096-related-ordinal.log": "e4e6dd72535a46b6a20132c2a8f060067ead719e82100639f0374d1967b7202c",
+    "quantized-4096-unrelated-default.log": "438922bf28cc4cdb3022d9ae3cd2db5f47857a7042b7f8d4b82a14dab6bb3e51",
+    "quantized-4096-unrelated-ordinal.log": "8a80344e76ee4446cf1eb16938a9ef1f19a3395609df19f7d4e909272e4afd6f",
+    "quantized-65536-related-default.log": "8fbce8e7aa169fe3352efefb21a8abd1ed5f2121060030a19f79e7d30341af7e",
+    "quantized-65536-related-ordinal.log": "2257a36218f74843d50e36d2d4734921099888e677d3e11fa4913db44fd6e501",
+    "quantized-65536-unrelated-default.log": "216dee9012f5ebb6f0a2b91906208b5e99e56f757cdc1131d04d7def107e3d22",
+    "quantized-65536-unrelated-ordinal.log": "4dbc0f8cd5d2d65cd3bb142ce929c3b80c96ec6b3491aa0984c1edaa2715e48f",
+    "stride8-4096-related-default.log": "ecdd659913eab5450d0aead7c91f86b53020bea7a20969dac8e5aaba5c89a814",
+    "stride8-4096-related-ordinal.log": "b5c8d24f7a15f0b6ec075fc85b5fd01f3316f9145fd25e79ad4e7f8947108e97",
+    "stride8-4096-unrelated-default.log": "1102bc680c083760595204ced458589bcaf0d85af1d5ac30ea3e068340336f4d",
+    "stride8-4096-unrelated-ordinal.log": "037a962df152dd12ca8e23f5523522adc6dfa8e0199d28c10cf8a02888e4a94a",
+    "stride8-65536-related-default.log": "2d8e73a6cfd8da54a860f186f13e0f7f7988021b80ccdaa6c5831a269b2349ab",
+    "stride8-65536-related-ordinal.log": "8931ee5ca875ce928a5eef30d6cf23bf29d684a0cb00cf527b0002b08ef97fe0",
+    "stride8-65536-unrelated-default.log": "780f2761e8a6ca82612a78404a6d75947569089279fa8cfe916b25ab12bd4362",
+    "stride8-65536-unrelated-ordinal.log": "fda0848383f5880e0c1a0cc73816c9954d58a19b982ad50db4bd2e34d7103f38"
+  },
+  "codec_evaluation_sha256": "27a6959efed6c244ce7db44360b5bc5b26611f201e8cde8f2bd84529d8946d58",
+  "sanitizer_evaluation_sha256": "0483acd9868ffb5555c29e3be70645616d9a4dc4d2cd8005da42e9d43838b4ad",
+  "sanitizer_exact_structured_profiles": 24,
+  "continuation_check_count_differences": 8,
+  "windows_cross_syntax": {
+    "native_indexed_volume.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "test_native_indexed_volume.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "python_evaluator_controls": 8,
+  "decision": "Adopt bounded batch reuse; maintain ordinal policy opt-in. Actual selected-image size unchanged; ordinal interleaved batch provider bytes 106,810,884 to 12,011,988 (88.8%). Next profile same complete family corpus in clustered vs spread discovery windows; installed performance and owner release gates remain open."
+}

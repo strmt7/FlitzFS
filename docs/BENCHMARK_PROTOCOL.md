@@ -1866,6 +1866,26 @@ fences. Retain the explicit ordinal policy until installed
 measurements establish a useful operating point.
 [Exact selected-image trace evidence](evidence/cloud-ordinal-read-trace-2026-12-05.json)
 
+### Compare output-funded request-local multi-base reuse
+
+Run `bounded_native_indexed_batch_base_reuse` at both provider
+units. Alternate three actual mirrored shared bases across six
+ranges: the normal batch reads each base once, a grant funding
+only two bases evicts the cyclic sequence, and a full requested
+output grant uses the original one-base scratch. A fresh batch
+checks the bases again; retain single-copy recovery and both-copy
+refusal. Also run the existing `--query-pages` and packed/native
+range regressions.
+
+Replay the 24 frozen selected-image profiles and run
+`python3 tools/dev/evaluate_batch_base_reuse.py BEFORE AFTER`.
+Require exact selected image profiles and unchanged direct,
+retained, cold-only and unrelated traces. Compare batch bytes
+and calls, including complete requested-output accounting;
+do not count shortened EOF as cache funding. No ordering,
+mounted compression policy, format or durability change.
+[Exact batch reuse evidence](evidence/cloud-batch-base-reuse-2026-12-05.json)
+
 ### Shed optional hints on the actual serialized owner boundary
 
 Run `bounded_native_indexed_optional_owner_shed` in raw, codec

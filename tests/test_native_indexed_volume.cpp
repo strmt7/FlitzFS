@@ -772,6 +772,78 @@ NativeFilesystemWriter resume_writer(const std::shared_ptr<Ram>& ram,std::uint64
       PagedObjectStoreWriter::resume(ram,identity(),generation,limits,raw));
 }
 
+// Alternation must decode each verified base only once per admitted batch,
+// but no previous query or unused EOF output may enlarge its cache grant.
+void indexed_batch_base_reuse(std::uint32_t unit) {
+  auto backing=empty();
+  backing->failure_unit=unit;
+  auto writer=new_writer(backing);
+  std::array<Bytes,6> payloads{data(kNativeExtentBytes,2891),{},data(kNativeExtentBytes,6203),{},
+      data(kNativeExtentBytes,9349),{}};
+  payloads[1]=payloads[0];
+  payloads[3]=payloads[2];
+  payloads[5]=payloads[4];
+  payloads[1][741]^=std::byte{19};
+  payloads[3][851]^=std::byte{31};
+  payloads[5][961]^=std::byte{43};
+  const auto created=writer.apply(std::array{file_create("a"),file_write("a",0,payloads[0]),
+      file_create("ap"),file_write("ap",0,payloads[1]),file_create("b"),file_write("b",0,payloads[2]),
+      file_create("bp"),file_write("bp",0,payloads[3]),
+      file_create("c"),file_write("c",0,payloads[4]),file_create("cp"),file_write("cp",0,payloads[5])});
+  const auto& inodes=created.created_inodes;
+  for(unsigned i:{0U,2U,4U}) {
+    const std::array<NativeExtentSelection,2> group{{{inodes.at(i),0},{inodes.at(i+1),0}}};
+    require(writer.compress_shared_base(group.front(),group).members==group.size(),
+        "alternating range fixture did not publish both members");
+  }
+  const auto snapshot=writer.snapshot();
+  const auto store=PagedObjectStoreSnapshot::open(backing,limits);
+  std::vector<PagedPhysicalRecord> bases;
+  PagedPhysicalInspection::visit(store,[&](const auto& r) {
+    if((r.object_id&kNativeGroupBaseBit) && r.stored_bytes==kNativeExtentBytes+8)bases.push_back(r);
+  });
+  require(bases.size()==3 && std::ranges::all_of(bases,[](const auto& r){return r.peer!=0;}),"alternating fixture lacks replicated bases");
+  constexpr std::uint32_t bytes=128;
+  const std::array<NativeInodeReadRange,6> ranges{{{inodes[0],700,bytes},{inodes[2],800,bytes},
+      {inodes[4],900,bytes},{inodes[1],700,bytes},{inodes[3],800,bytes},{inodes[5],900,bytes}}};
+  const auto slice=[&](unsigned i,unsigned offset) {
+    return Bytes(payloads[i].begin()+offset,payloads[i].begin()+offset+bytes);
+  };
+  const std::vector expected{slice(0,700),slice(2,800),slice(4,900),
+      slice(1,700),slice(3,800),slice(5,900)};
+  auto full=std::vector(ranges.begin(),ranges.end());
+  full.push_back({inodes[0],kNativeExtentBytes,kNativeMaxReadBytes-6*bytes});
+  auto constrained=full;
+  // A grant of 3.5 extents funds two bases and one tile, but not three
+  // bases. The cyclic sequence must evict and reread each base.
+  constrained.back().bytes-=3*kNativeExtentBytes+kNativeExtentBytes/2;
+  auto full_expected=expected;
+  full_expected.emplace_back();
+  for(const auto& base:bases) {
+    backing->corrupt_read_offset=base.primary+base.header_bytes;
+    backing->matching_reads=0;
+    require(snapshot.read_inode_ranges(ranges)==expected && backing->matching_reads==1,
+        "admitted alternating batch reread its verified base");
+    require(snapshot.read_inode_ranges(ranges)==expected && backing->matching_reads==2,
+        "subsequent range batch retained earlier verified data");
+    backing->matching_reads=0;
+    require(snapshot.read_inode_ranges(constrained)==full_expected && backing->matching_reads==2,
+        "bounded two-base cache did not evict cyclic entries");
+    backing->matching_reads=0;
+    require(snapshot.read_inode_ranges(full)==full_expected && backing->matching_reads==2,
+        "fully funded output did not use the single-base fallback");
+  }
+  auto recovered=image(backing->stable,unit);
+  const auto reader=NativeFilesystemSnapshot::open_image(recovered,indexed);
+  recovered->unreadable_offsets[0]=bases[0].primary+bases[0].header_bytes;
+  require(reader.read_inode_ranges(ranges)==expected && reader.storage_info().degraded_checkpoint,
+      "alternating batch did not preserve checked surviving-replica read");
+  recovered->unreadable_offsets[1]=bases[0].peer+bases[0].header_bytes;
+  refuses(NativeFsErrorCode::storage_failure,[&]{(void)reader.read_inode_ranges(ranges);});
+  std::cout<<"indexed_batch_base_reuse unit="<<unit
+      <<" bases=3 admitted_reads_per_base=1 constrained_reads_per_base=2 full_budget_reads_per_base=2 cpu_exact=1\n";
+}
+
 void indexed_query_page_lifetime(std::uint32_t unit) {
   auto backing=empty();
   backing->failure_unit=unit;
@@ -3711,6 +3783,10 @@ int main(int argc,char** argv) {
     }
     if(argc==2 && std::string_view(argv[1])=="--full-directory-listing") {
       indexed_full_directory_listing();
+      return 0;
+    }
+    if(argc==2 && std::string_view(argv[1])=="--batch-base-reuse") {
+      for(auto unit:{4096U,65536U})indexed_batch_base_reuse(unit);
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--query-pages") {

@@ -235,11 +235,14 @@ struct IndexedSharedBaseRead {
   std::optional<NativeGroupBase> base;
 };
 
-// A serialized writer can retain verified bases and a partially read tiled
-// member at its current checkpoint. Inventory audits check stored copies
-// independently and use a request-local cache for base decoding.
+// Verified bases and a partially read tiled member are bound to one healthy
+// checkpoint. A serialized writer retains its cache; a bounded range batch
+// can fund a request-local cache from its unused output allowance. Inventory
+// audits still check stored copies independently.
 class IndexedSharedBaseCache final {
  public:
+  explicit IndexedSharedBaseCache(std::size_t budget=kNativeMaxReadBytes) noexcept;
+  bool enabled() const noexcept {return capacity_>=2;}
   bool bind(const PagedObjectStoreSnapshot&) noexcept;
   const IndexedSharedBaseRead* find(std::uint64_t object,std::uint64_t generation) noexcept;
   void remember(IndexedSharedBaseRead&) noexcept;
@@ -257,6 +260,7 @@ class IndexedSharedBaseCache final {
   StoreIdentity image_{};
   std::uint64_t checkpoint_=0;
   std::vector<IndexedSharedBaseRead> frames_;
+  std::size_t capacity_=0;
 };
 
 class IndexedVolumeView final {

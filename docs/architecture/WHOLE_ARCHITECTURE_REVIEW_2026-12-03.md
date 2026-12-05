@@ -759,6 +759,29 @@ mixed groups, degradation, earlier generations and unrelated
 controls before adopting.
 [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
 
+The output-funded multi-base cache now integrates that reuse
+in the actual indexed snapshot batch, not merely a shadow.
+Charge total requested output against the existing 4 MiB
+allowance; enable the request-local verified cache only when
+the remainder funds two bases and the one-tile allowance.
+Reserve bounded metadata after successful group decoding, keep
+the existing single-base scratch for full requests or refusal,
+and clear on checkpoint degradation. No reorder, cache across
+calls, or decoder/format change. The 24 matched selected-image
+profiles reproduce all previous non-batch/independent/negative
+fields exactly: 18 of 576 traces reduce both range bytes and
+calls, 558 tie. Related batches save 142,486,504 provider bytes
+and 23,439 calls in total; ordinal interleaved batch drops
+106,810,884 to 12,011,988 bytes (88.8%). With the new cache the
+ordinal interleaved result is also much lower than the default
+72,489,973 bytes, while retaining its complete image-size gain.
+Do not combine the different logical traces into an installed
+performance claim. Next test family-contiguous versus spread
+ingestion across multiple ordinary sample windows before
+considering bounded cross-window ordinal evidence.
+[Exact output-funded cache evidence](../evidence/cloud-batch-base-reuse-2026-12-05.json)
+
+
 
 The next owner boundary now has a narrow idempotent optional
 shed operation: invalidate lane observations/order and checked

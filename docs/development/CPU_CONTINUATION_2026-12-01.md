@@ -1358,12 +1358,19 @@ Before enabling automatic retirement, implement these steps.
     and independent/unrelated controls remain exact. For six
     related group-then-cold profiles, ordinal retained hot
     provider bytes drop 85.34 MB to 1.89 MB, while uncached
-    direct and alternating-base batch costs rise. Next improve
-    the exact interleaved batch bottleneck under a combined
-    output/cache budget, then measure broader family windows
-    and installed lifetime costs. Keep the mounted ordinal
-    default off and owner-device gates open.
+    direct and alternating-base batch costs rise. To address
+    that exact bottleneck, the indexed batch now uses available
+    requested-output credit for request-local multi-base reuse;
+    18 of 576 exact paired traces save 142,486,504 bytes and
+    23,439 calls with zero regressions. Ordinal interleaved batch
+    traffic falls 106.81 MB to 12.01 MB. Direct and writer
+    behavior, selected data and all unrelated controls are exact.
+    Next measure broader separated family windows with matched
+    same-file-set ingestion order before extending discovery,
+    and installed lifetime costs when owner hardware returns.
+    Keep the mounted ordinal default off and owner gates open.
     [Selected read traces](../evidence/cloud-ordinal-read-trace-2026-12-05.json)
+    · [Exact batch reuse evidence](../evidence/cloud-batch-base-reuse-2026-12-05.json)
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)
     [Integrated policy evidence](../evidence/cloud-deferred-dense-advice-policy-2026-12-05.json)

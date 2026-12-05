@@ -1915,6 +1915,13 @@ for the full product criteria.
 | [Matched read trace reconciliation](../../tools/dev/evaluate_ordinal_read_trace.py) | `72f3cdc8c546b4d8830fbb8ceba7ce14ef1ae0e6` | 1–84 | Exact complete matrix with scope/counter checks, read-only and control parity, previous non-timing image comparison, related aggregate deltas. |
 | [Read trace evaluator controls](../../tools/dev/test_evaluate_ordinal_read_trace.py) | `87b19f6ee1f49f955906bbdeb88ffa337c2f6012` | 1–43 | Complete matrix, missing/duplicate traces, wrong scope/bytes, invalid counters and write/fence/exactness refusals. |
 
+| [Output-funded verified batch base reuse](../../src/native_indexed_volume.cpp) | `3fefdd754aef0df53cef2f6af6ec8457dff45554` | 1–3,811 | Conservative requested bytes charge, healthy checkpoint admission, explicit two-base minimum, retained capacity allocation bound, preserved single-frame scratch and exact existing decoder. |
+| [Bounded shared-base cache declaration](../../src/native_indexed_volume.hpp) | `8bc61e7b02373b21f0a039c364f02d85c5d3b6f0` | 1–369 | Explicit budget constructor, minimum useful capacity, existing cache identity/generation, tiled member and clear semantics preserved. |
+| [Actual alternating shared-base range fixture](../../tests/test_native_indexed_volume.cpp) | `a617ead58ab3067916015ec5ee26a3a13a82d2cc` | 1–3,805 | Three actual replicated bases at both units, one read each under full cache allowance, two under constrained cyclic eviction or full requested-output refusal; fresh batches, surviving replica and both-copy refusal. |
+| [Bounded batch-cache CTest](../../CMakeLists.txt) | `b39dff02b8e8c542fb66201242d0de376b06fa82` | 1–1,583 | Independent finite two-unit actual-image fixture, prior query and group tests unchanged. |
+| [Matched batch cache replay evaluator](../../tools/dev/evaluate_batch_base_reuse.py) | `a9176bd7d7a4eaa4a6fd2f1b81669ec4bc5af9f5` | 1–69 | Exact selected image/profile and all non-batch/independent/negative controls; no provider range regressions; aggregate actual range bytes and calls. |
+| [Batch cache evaluator controls](../../tools/dev/test_evaluate_batch_base_reuse.py) | `c96728184c2744797b78782852c69cdfc02d76a0` | 1–47 | Positive related-batch reduction, control drift, unmatched admission and regression refusal. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain
