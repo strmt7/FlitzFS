@@ -1774,6 +1774,29 @@ independent arm and retain range/maintenance read and write costs;
 do not mistake synthetic results for owner or GPU performance.
 [Exact numerical matrix](evidence/cloud-numeric-collective-2026-12-05.json)
 
+### Shadow the existing shared-base charge without changing the format
+
+Run `--profile-numeric-base-plane COHORT UNIT related|unrelated`
+with the same numerical matrix, and
+`--profile-named-base-plane CORPUS.flstree UNIT` for the four
+frozen public revision fixtures at both units. Save the named
+logs as `COHORT-UNIT-named.log` and numerical logs as above;
+run `python3 tools/dev/evaluate_base_plane_shadow.py LOG_DIRECTORY`.
+
+The existing base record has an 8-byte marker, while the existing
+plane decoder requires a 24-byte ordinary extent marker. Extract
+the checked full shared payload and price only a synthetic
+equivalent ordinary extent through the unchanged bounded cold
+encoder. Independently decode the resulting wrapper. Substitute
+only a smaller plane charge in the exact same record list and
+recompute mirrored packed size plus selector. No equivalent
+wrapper is a valid current shared-base codec; no record is written
+by the shadow. Compare actual base counts and stored bytes.
+Only quantized input improved the modeled total; the four public
+text corpora did not. Do not introduce a new feature until its
+complete compatibility and broader benefit are established.
+[Exact base-charge receipt](evidence/cloud-base-plane-shadow-2026-12-05.json)
+
 ### Price selector and advice together
 
 The four combinations of selector size and advice timing were measured on

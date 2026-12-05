@@ -1882,6 +1882,10 @@ for the full product criteria.
 
 | [Corrected census ownership-checkpoint fixture](../../tests/test_winfsp_controller.cpp) | `9a84dcd9c1dbb2ae1252813cdf39b6ce9ee5681d` | 1–6,718 | Retain first hosted failure, measure actual completed group checkpoint instead of possible unrelated storage handoff, add and verify funding input and detailed checkpoint diagnostics. Strict positive/query/group/content invariants are preserved. Correction hosted execution pending. |
 
+| [Checked shared-base charge shadow](../../tests/test_native_group_maintenance.cpp) | `05edae1e417fd7e5d0e01f3542a265e8096d9f88` | 1–6,314 | Reuse actual selected protected records, construct only a synthetic equivalent wrapper and use existing bounded exact codecs; reprice the same record list without any data or decoder change. |
+| [Base charge receipt reconciliation](../../tools/dev/evaluate_base_plane_shadow.py) | `f0892061e8dd64edbd22395542b9e4d27e95d927` | 1–72 | Bind exact trial scope and geometry; accept only independently verified plane charge, reconcile actual base bytes and modeled full allocation. |
+| [Base sizing receipt controls](../../tools/dev/test_evaluate_base_plane_shadow.py) | `57cd95553ddd7aa4eb89e950e73b7157468a06d6` | 1–44 | Reconciled synthetic row and seven wrong-codec, decode, charge, size and result controls. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

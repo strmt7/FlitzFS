@@ -9,6 +9,7 @@
 #include "../src/native_maintenance_source.hpp"
 #include "../src/native_name_index.hpp"
 #include "../src/record_digest.hpp"
+#include "../src/store_codec.hpp"
 #include "anchor_search_fixture.hpp"
 #include "native_fs_fixture.hpp"
 #include "native_corpus_fixture.hpp"
@@ -1074,8 +1075,39 @@ std::vector<StoreObjectInfo> profile_object_records(const PagedObjectStoreSnapsh
   return records;
 }
 
+// Hypothetical old-record charge only: the existing byte-plane decoder
+// accepts the ordinary extent marker, not the shared-base marker. Preserve
+// the real base and its current encoding; no alternative is written.
+std::uint32_t profile_base_plane_charge(const StoreObjectInfo& record,std::span<const std::byte> base,
+    std::string_view arm) {
+  require(base.size()==8+kNativeExtentBytes,"base shadow requires an exact full shared payload");
+  Bytes wrapped(detail::kIndexedExtentHeaderBytes+kNativeExtentBytes);
+  std::memcpy(wrapped.data(),"FLTXPE01",8);
+  const auto ordinal=record.id&(detail::kNativeIndexedInodeLimit-1);
+  for(unsigned i=0;i<8;++i)wrapped[8+i]=static_cast<std::byte>(ordinal>>(8*i));
+  std::ranges::copy(base.subspan(8),wrapped.begin()+detail::kIndexedExtentHeaderBytes);
+  detail::StoreCodecEncoder encoder({StoreCompressionMode::automatic,3,true,true});
+  detail::StoreCodecDecoder decoder;
+  const auto trial=encoder.try_cold_encoding(wrapped,record.stored_payload_bytes);
+  auto charge=record.stored_payload_bytes;
+  std::uint32_t codec=0,candidate=0;
+  if(trial.smaller) {
+    const auto& encoded=*trial.smaller;
+    codec=encoded.codec;candidate=static_cast<std::uint32_t>(encoded.payload.size());
+    require(std::ranges::equal(decoder.decode(codec,encoded.payload,static_cast<std::uint32_t>(wrapped.size()),
+        detail::store_codec_features(codec)),wrapped),"base shadow equivalent payload changed bytes");
+    if(detail::store_codec_features(codec))charge=(std::min)(charge,candidate);
+  }
+  require(encoder.peak_bytes()<=detail::kStoreEncoderMemoryCap && decoder.peak_bytes()<=detail::kStoreDecoderMemoryCap,
+      "base shadow exceeded existing codec allocator bounds");
+  std::cout<<"base_plane_trial arm="<<arm<<" object="<<record.id<<" original="<<record.stored_payload_bytes
+      <<" wrapped_bytes="<<wrapped.size()<<" candidate="<<candidate<<" codec="<<codec<<" charge="<<charge
+      <<" evaluated="<<trial.evaluated<<" exact="<<bool(trial.smaller)<<'\n';
+  return charge;
+}
+
 void profile_protected_layout(const std::shared_ptr<Ram>& backing,
-    std::uint64_t selector_bytes,std::string_view arm,bool transforms=false) {
+    std::uint64_t selector_bytes,std::string_view arm,bool transforms=false,bool base_shadow=false) {
   const auto snapshot=PagedObjectStoreSnapshot::open(backing,{kStoreMaxPhysicalBytes});
   const auto info=snapshot.info();
   require(info.mirrored_payloads && info.physical_end==backing->extent(),
@@ -1084,12 +1116,15 @@ void profile_protected_layout(const std::shared_ptr<Ram>& backing,
   require(snapshot.rebuilt_size(records)==info.physical_end,"packed accounting does not reconcile with the image");
   std::uint64_t data_bytes=0,metadata_bytes=0;
   std::array<std::uint64_t,9> counts{},stored{};
+  auto shadow_records=base_shadow?records:std::vector<StoreObjectInfo>{};
+  std::uint64_t shadow_bases=0,shadow_wins=0,shadow_stored=0;
   constexpr auto domain_mask=~(detail::kNativeIndexedInodeLimit-1);
-  for(auto& record:records) {
+  for(std::size_t at=0;at<records.size();++at) {
+    auto& record=records[at];
     const auto bytes=2ULL*record.stored_payload_bytes;
     if((record.id&domain_mask)==detail::kNativeIndexedDataObject) {
       data_bytes+=bytes;
-      if(transforms) {
+      if(transforms || base_shadow) {
         const auto frame=snapshot.read(record.id);
         require(frame.size()>=8,"diagnostic extent record too short");
         const std::string_view magic(reinterpret_cast<const char*>(frame.data()),8);
@@ -1103,12 +1138,27 @@ void profile_protected_layout(const std::shared_ptr<Ram>& backing,
         else require(magic=="FLTXPE01","unknown diagnostic data record");
         require(bucket<counts.size(),"unknown diagnostic group method");
         ++counts[bucket];stored[bucket]+=bytes;
+        if(base_shadow && bucket==8) {
+          ++shadow_bases;
+          const auto charge=profile_base_plane_charge(record,frame,arm);
+          if(charge<record.stored_payload_bytes)++shadow_wins;
+          shadow_stored+=2ULL*charge;
+          shadow_records[at].stored_payload_bytes=charge;
+        }
       }
       record.stored_payload_bytes=0;
     } else metadata_bytes+=bytes;
   }
   require(data_bytes+metadata_bytes==info.stored_payload_bytes &&
       info.stored_payload_bytes<=info.physical_end,"protected payload totals do not reconcile");
+  if(base_shadow) {
+    const auto modeled=snapshot.rebuilt_size(shadow_records)+selector_bytes;
+    require(modeled<=info.physical_end+selector_bytes,"base charge shadow increased protected bytes");
+    std::cout<<"base_plane_shadow arm="<<arm<<" bases="<<shadow_bases<<" wins="<<shadow_wins
+        <<" original_base_bytes="<<stored[8]<<" modeled_base_bytes="<<shadow_stored
+        <<" actual_total="<<info.physical_end+selector_bytes<<" modeled_total="<<modeled
+        <<" saved="<<info.physical_end+selector_bytes-modeled<<'\n';
+  }
   const auto without_data=snapshot.rebuilt_size(records)+selector_bytes;
   for(auto& record:records)record.stored_payload_bytes=0;
   std::cout<<"protected_layout arm="<<arm<<" objects="<<info.objects
@@ -1215,7 +1265,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
     NativeVolumeHeadLayout head_layout=NativeVolumeHeadLayout::legacy,
     PagedStoreBankLayout image_layout=PagedStoreBankLayout::shared,bool byte_planes=false,
     std::optional<NativeHybridControls> seal_controls={},bool fragment_nominations=false,
-    const native_fixture::NamedCorpusFixture* named=nullptr,std::uint32_t unit=4096,bool transforms=false) {
+    const native_fixture::NamedCorpusFixture* named=nullptr,std::uint32_t unit=4096,bool transforms=false,bool base_shadow=false) {
   if(!store_zstd_available())return 0;
   const StoreCompressionOptions policy{StoreCompressionMode::automatic,3,true,byte_planes};
   NativeMaintenancePolicy maintenance;
@@ -1270,7 +1320,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
           {StoreCompressionMode::automatic,reencode_level,true});
     else (void)NativeFilesystemWriter::compact(source,backing,id(target),policy);
     const auto result=check_image(backing);
-    if(compare_reencoding)profile_protected_layout(backing,f.head->extent(),arm,transforms);
+    if(compare_reencoding)profile_protected_layout(backing,f.head->extent(),arm,transforms,base_shadow);
     return result;
   };
   const auto cold_copy=[&](Fixture& volume,std::string_view order) {
@@ -1281,7 +1331,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
     const auto source_reads=volume.image->read_bytes-reads;
     const auto [bytes,range_bytes]=check_image(target);
     verify(retained);
-    profile_protected_layout(target,volume.head->extent(),order,transforms);
+    profile_protected_layout(target,volume.head->extent(),order,transforms,base_shadow);
     std::cout<<"cold_order arm="<<order<<" settled="<<bytes<<" selector="<<volume.head->extent()
         <<" source_read_bytes="<<source_reads<<" target_write_bytes="<<target->write_bytes
         <<" range_read_bytes="<<range_bytes<<" selected="<<selected<<" cpu_exact=1\n";
@@ -1369,7 +1419,7 @@ std::uint64_t profile_similarity_packing(std::span<const Bytes> inputs,std::size
 }
 // Fixed synthetic binary families, not a real model/tensor corpus. All
 // transforms are integer/byte operations so each host gets the same bytes.
-void profile_numeric_collective(std::string_view cohort,std::uint32_t unit,bool related) {
+void profile_numeric_collective(std::string_view cohort,std::uint32_t unit,bool related,bool base_shadow=false) {
   require(store_zstd_available() && (unit==4096 || unit==65536),"numeric profile needs pinned codecs and supported geometry");
   const std::array<std::string_view,4> names{"calibrated","sparse","quantized","mixed"};
   const auto where=std::ranges::find(names,cohort);
@@ -1432,7 +1482,18 @@ void profile_numeric_collective(std::string_view cohort,std::uint32_t unit,bool 
     }
   }
   profile_similarity_packing(inputs,0,true,NativeIndexedDataLayout::inline_small_files,NativeVolumeHeadLayout::compact,
-      PagedStoreBankLayout::compact,true,{},true,nullptr,unit,true);
+      PagedStoreBankLayout::compact,true,{},true,nullptr,unit,true,base_shadow);
+}
+
+void profile_named_base_plane(const std::filesystem::path& filename,std::uint32_t unit) {
+  require(store_zstd_available() && (unit==4096 || unit==65536),"named base shadow requires pinned codecs and supported geometry");
+  const native_fixture::NamedCorpusFixture corpus(filename);
+  std::vector<Bytes> inputs;
+  inputs.reserve(corpus.files().size());
+  for(const auto& file:corpus.files())inputs.push_back(corpus.read(file));
+  std::cout<<"named_base_plane unit="<<unit<<" files="<<inputs.size()<<'\n';
+  profile_similarity_packing(inputs,0,true,NativeIndexedDataLayout::inline_small_files,NativeVolumeHeadLayout::compact,
+      PagedStoreBankLayout::compact,true,{},true,&corpus,unit,true,true);
 }
 
 void profile_short_pack_family(bool regression=false) {
@@ -6109,11 +6170,17 @@ int main(int argc,char** argv){try{
     indexed_packed_subset();
     profile_short_pack_family(true);
     indexed_pack_family_with_distinct_matches();
-  } else if(argc==5 && std::string_view(argv[1])=="--profile-numeric-collective") {
+  } else if(argc==5 && (std::string_view(argv[1])=="--profile-numeric-collective" ||
+      std::string_view(argv[1])=="--profile-numeric-base-plane")) {
     const std::string_view unit=argv[3],relation=argv[4];
     require((unit=="4096" || unit=="65536") && (relation=="related" || relation=="unrelated"),
         "numeric collective profile geometry/relation");
-    profile_numeric_collective(argv[2],unit=="4096"?4096U:65536U,relation=="related");
+    profile_numeric_collective(argv[2],unit=="4096"?4096U:65536U,relation=="related",
+        std::string_view(argv[1])=="--profile-numeric-base-plane");
+  } else if(argc==4 && std::string_view(argv[1])=="--profile-named-base-plane") {
+    const std::string_view unit=argv[3];
+    require(unit=="4096" || unit=="65536","named base shadow geometry");
+    profile_named_base_plane(argv[2],unit=="4096"?4096U:65536U);
   } else if(argc==2 && std::string_view(argv[1])=="--profile-short-pack-family") {
     profile_short_pack_family();
   } else if(argc==2 && std::string_view(argv[1])=="--indexed-pack-distinct-short-extents") {

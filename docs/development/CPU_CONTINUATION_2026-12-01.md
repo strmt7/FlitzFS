@@ -1301,6 +1301,15 @@ Before enabling automatic retirement, implement these steps.
     shadow robust ephemeral ordinal lane nominations with held-out
     high-entropy and degenerate controls before any policy change.
     [Numerical group/cold proof](../evidence/cloud-numeric-collective-2026-12-05.json)
+    The base-charge shadow is complete on all 16 numerical and
+    eight public source profile arms: 173 trials, 93 exact
+    candidates, 28 smaller plane charges. Primary group-then-cold
+    quantized modeled savings total 401,408 bytes at the two
+    geometries; every named source and other numerical family
+    ties. All 24 instrumented shadow receipts match. Do not
+    extend the on-disk plane feature; next measure the ephemeral
+    lane nomination recall and exact protected pair cost.
+    [Base charge shadow proof](../evidence/cloud-base-plane-shadow-2026-12-05.json)
     Keep the mounted default off and owner-device gates open.
     [High-credit evidence](../evidence/cloud-deferred-advice-high-credit-2026-12-05.json)
     · [Owner cadence evidence](../evidence/cloud-deferred-advice-owner-cadence-2026-12-05.json)

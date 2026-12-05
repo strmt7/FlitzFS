@@ -658,13 +658,21 @@ All 14 fixed-base delta trials produce 4,600–6,056-byte frames, yet the
 4 KiB group-then-cold image has six bases costing 661,890 mirrored
 stored bytes, only 14 of 16 grouped extents, and 915,601 short-range
 read bytes versus 599,320 for cold-only. At 64 KiB only ten extents
-group in the group-first path. First shadow the base-payload cost
-with the existing byte-plane trial on an equivalent wrapped extent;
-the current base marker is not accepted by the current plane decoder,
-so no extension can silently reuse that capability. Then shadow a
-bounded ephemeral ordinal lane signature across independent numerical
-and negative controls, measuring additional exact profitable pairs
-before considering a new nomination grant. Neither changes the
+group in the group-first path. The equivalent-wrapper base-plane shadow now completes that first
+comparison. It makes no production format change: the current base
+marker is not accepted by the existing plane decoder. Across 24
+profiles and 173 bounded trials, 93 candidates decode exactly; 28
+plane charges are smaller, all on the quantized related input.
+The primary group-then-cold modeled total falls from 835,584 to
+565,248 at 4 KiB and 1,310,720 to 1,179,648 at 64 KiB. All 33
+primary bases in the four public publisher-revision text corpora
+give no plane win, as do the other numerical families. All 24
+instrumented shadow receipts match exactly. Do not add a persisted
+feature on this specialized evidence. Reduce the number of bases
+first: shadow a bounded ephemeral ordinal lane signature across
+independent numerical and negative controls, measuring additional
+exact profitable pairs before considering a new nomination grant.
+[Exact base sizing shadow](../evidence/cloud-base-plane-shadow-2026-12-05.json) Neither changes the
 mounted default.
 [Exact numerical profiles](../evidence/cloud-numeric-collective-2026-12-05.json) The remaining
 installed release gates still require the owner's qualified
