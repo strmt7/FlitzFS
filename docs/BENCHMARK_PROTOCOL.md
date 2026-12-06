@@ -2258,6 +2258,27 @@ both 4 KiB/64 KiB geometries and both multi-version ingestion orders;
 validate group counts against the previous mixed selected inventory.
 [Exact section placement evidence](evidence/cloud-group-section-placement-2026-12-06.json)
 
+### Compare same-base inner and outer foreground method prices
+
+Reuse the 16 exact selected profiles in the section-placement study.
+Keep the actual base and membership; independently decode every
+existing method candidate and its outer foreground frame, without a
+cold outer trial or new base. Compare the actual selected encoding,
+minimum inner-frame length (tie by stored size), and minimum outer
+stored price. The existing control preserves the actual member if
+inner-length selection would increase stored bytes.
+
+```sh
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-group-outer-price MULTIVERSION_DIR/family-major.flstree 4096
+python3 tools/dev/evaluate_group_outer_price.py MIXED_LOG_DIRECTORY MULTIVERSION_LOG_DIRECTORY
+```
+
+Require the exact prior group/packed inventory, no changed file bytes,
+nonexpanding complete mirrored allocation and independent timing.
+The [exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json)
+reports both the negligible extra outer-price benefit and the stronger
+existing prefix-method control; it does not qualify a product change.
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

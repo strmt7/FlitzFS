@@ -1553,10 +1553,19 @@ Before enabling automatic retirement, implement these steps.
     in any of 129 groups (sizes up to six). Do not adopt. The same
     existing base/section portfolio improves 80 groups, 54,928
     stored and 90,112 complete 4 KiB mirrored bytes beyond the
-    group-only cold baseline; coarse ties. Next qualify exact
-    foreground outer stored member-method election against the
-    current inner-length policy, actual funded group publication
-    and access/resource tradeoffs. No new codec or membership.
+    group-only cold baseline; coarse ties. Separate foreground
+    same-base method shadow: 1,338 actual candidate outer encodes,
+    311 members, three added outer-score wins totaling only 20
+    stored bytes and no complete allocation saving, with 70,339
+    extra inner bytes. Reject exhaustive outer scoring. Stronger
+    existing inner control: all 82 gains anchor→prefix-Zstd,
+    66,925 stored/122,880 complete fine-unit bytes, coarse ties.
+    Next qualify explicit opt-in ordinary CPU same-base prefix
+    pass under existing reference grant, one independently re-read
+    member per step, preserve ordinary candidate and drop optional
+    frames on fresh revocation; actual funded publication and
+    access/resource tradeoffs. No new format or default switch.
+    [Exact outer-price shadow](../evidence/cloud-group-outer-price-2026-12-06.json)
     [Shared-base section placement](../evidence/cloud-group-section-placement-2026-12-06.json)
     [Exact winning recipe](../evidence/cloud-cold-winning-recipe-2026-12-06.json)
     [Actual success capacity](../evidence/cloud-cold-success-capacity-2026-12-06.json)

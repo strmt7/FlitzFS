@@ -18,6 +18,32 @@ inline std::uint64_t word(std::span<const std::byte> b,std::size_t off) {
 }
 struct Member {std::size_t index;Bytes record,decoded;std::uint64_t generation;};
 struct Group {std::vector<Member> members;bool packed=false;};
+// Input: checked selected object inventory. Output: actual shared groups and
+// count of packed-slice members excluded from these same-base shadows.
+inline auto collect_groups(const PagedObjectStoreSnapshot& store,const std::vector<StoreObjectInfo>& rows) {
+  std::map<std::uint64_t,Group> groups;
+  std::size_t packed_members=0;
+  for(std::size_t i=0;i<rows.size();++i) {
+    if(rows[i].id<=detail::kNativeIndexedDataObject||rows[i].id>=2*detail::kNativeIndexedDataObject)continue;
+    auto record=store.read(rows[i].id,extent+header);
+    if(magic(record,"FLTXPD02")){groups[word(record,24)].packed=true;++packed_members;continue;}
+    if(!magic(record,"FLTXPD01"))continue;
+    const auto ref=detail::read_native_group_header(std::span(record).subspan(header),NativeGroupMethod::prefixed_zstd);
+    groups[ref.base_id].members.push_back({i,std::move(record),{},ref.base_generation});
+  }
+  return std::pair{std::move(groups),packed_members};
+}
+// Input: exact member and selected candidate base. Output: existing bounded
+// native method alternatives in the same deterministic portfolio order.
+template<class Consider> void visit_methods(std::span<const std::byte> bytes,std::span<const std::byte> base,
+    std::uint64_t base_id,std::uint64_t generation,const detail::NativeGroupAnchorIndex& anchors,Consider&& consider) {
+  consider(detail::encode_native_group_member(bytes,base,base_id,generation),NativeGroupMethod::aligned_patches);
+  consider(anchors.encode(bytes,base,base_id,generation,extent),NativeGroupMethod::anchor_copies);
+  consider(detail::encode_native_group_xor(bytes,base,base_id,generation,extent),NativeGroupMethod::packed_xor);
+  consider(detail::encode_native_group_sparse_xor(bytes,base,base_id,generation,extent),NativeGroupMethod::sparse_xor);
+  consider(detail::encode_native_group_delta(bytes,base,base_id,generation,extent),NativeGroupMethod::modular_delta);
+  consider(detail::encode_native_group_prefix(bytes,base,base_id,generation,extent),NativeGroupMethod::prefixed_zstd);
+}
 struct Less {bool operator()(std::span<const std::byte> a,std::span<const std::byte> b) const noexcept {return std::ranges::lexicographical_compare(a,b);}};
 struct Seen {std::size_t members=0,last=0,order=0;};
 struct SectionBases {Bytes all,tail,head;std::size_t shared_bytes=0;};
@@ -91,7 +117,7 @@ inline Price price_base(std::span<const std::byte> base,const Group& group,std::
   detail::NativeGroupAnchorIndex anchors(base);
   for(const auto& m:group.members) {
     std::optional<StoreObjectInfo> best;
-    auto consider=[&](std::optional<Bytes> frame){
+    auto consider=[&](std::optional<Bytes> frame,NativeGroupMethod){
       if(!frame || frame->size()>=extent)return;
       checked(detail::decode_native_group_member(*frame,base,NativeGroupMethod::prefixed_zstd)==m.decoded,"section member independent decode drift");
       Bytes record(m.record.begin(),m.record.begin()+header);record.insert(record.end(),frame->begin(),frame->end());
@@ -99,12 +125,7 @@ inline Price price_base(std::span<const std::byte> base,const Group& group,std::
       if(!best || row.stored_payload_bytes<best->stored_payload_bytes)best=row;
     };
     auto bytes=std::span<const std::byte>(m.decoded);const auto generation=m.generation;
-    consider(detail::encode_native_group_member(bytes,base,base_id,generation));
-    consider(anchors.encode(bytes,base,base_id,generation,extent));
-    consider(detail::encode_native_group_xor(bytes,base,base_id,generation,extent));
-    consider(detail::encode_native_group_sparse_xor(bytes,base,base_id,generation,extent));
-    consider(detail::encode_native_group_delta(bytes,base,base_id,generation,extent));
-    consider(detail::encode_native_group_prefix(bytes,base,base_id,generation,extent));
+    visit_methods(bytes,base,base_id,generation,anchors,consider);
     if(!best)return {};
     price.stored+=best->stored_payload_bytes;price.records.emplace_back(m.index,*best);
   }
@@ -119,16 +140,7 @@ inline void inspect(const NamedCorpusFixture& corpus,const NativeFilesystemSnaps
   auto exact=NativeFilesystemSnapshot::open_image(selected,storage);verify(corpus,exact);
   auto store=PagedObjectStoreSnapshot::open(selected,{capacity});const auto rows=cold_stage::inventory(store);
   checked(store.rebuilt_size(rows)==store.info().physical_end,"section original image price");
-  std::map<std::uint64_t,Group> groups;
-  std::size_t packed_members=0;
-  for(std::size_t i=0;i<rows.size();++i) {
-    if(rows[i].id<=detail::kNativeIndexedDataObject||rows[i].id>=2*detail::kNativeIndexedDataObject)continue;
-    auto record=store.read(rows[i].id,extent+header);
-    if(magic(record,"FLTXPD02")){groups[word(record,24)].packed=true;++packed_members;continue;}
-    if(!magic(record,"FLTXPD01"))continue;
-    const auto ref=detail::read_native_group_header(std::span(record).subspan(header),NativeGroupMethod::prefixed_zstd);
-    groups[ref.base_id].members.push_back({i,std::move(record),{},ref.base_generation});
-  }
+  auto [groups,packed_members]=collect_groups(store,rows);
   auto original=rows,control=rows,tail=rows,head=rows,best=rows;
   detail::StoreCodecEncoder encoder(codec);detail::StoreCodecDecoder decoder;std::size_t count=0,packed=0,member_count=0,tail_wins=0,head_wins=0,any_wins=0,control_gain=0;
   std::uint64_t original_charge=0,control_charge=0,tail_charge=0,head_charge=0,best_charge=0;

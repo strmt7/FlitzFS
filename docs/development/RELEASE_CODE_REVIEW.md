@@ -2133,6 +2133,16 @@ for the full product criteria.
 | [Group and complete allocation receipt evaluator](../../tools/dev/evaluate_group_section_placement.py) | `e128f3ba6f7fefdd5d9fe89229dfb771374a7d9c` | 1–95 | Exact prior mixed selected inventory, unique ordered groups, every per-base choice and aggregate cost, complete nonexpanding image and separate timing. |
 | [Group cost and source reconstruction controls](../../tools/dev/test_evaluate_group_section_placement.py) | `d0dc677fed4ac52c9f0eb0ea85d1a120445e63de` | 1–45 | Exact strongest control and variant minima, invalid/changed inventory or price refusal, deterministic alternate order and drift rejection. |
 
+### December 6 same-base foreground outer-price shadow
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Exact selected member inner/outer pricing](../../tests/native_group_outer_price_fixture.hpp) | `a1cce370f09558460631cdd3960d11991281750f` | 1–76 | Actual base and membership retained, six existing method candidates, independently checked member and foreground outer decode, strongest actual/minimum-inner control, complete mirrored price; no production writes. |
+| [Shared diagnostic group inventory and method portfolio](../../tests/native_group_section_placement_fixture.hpp) | `7c875b3d123486c808e213bbcb54c45b0ddc06f2` | 1–193 | Single checked selected group collection and deterministic six-method visitor; previous section variant measurements unchanged. |
+| [Outer-price diagnostic dispatch](../../tests/profile_numeric_scale.cpp) | `35cf2bacad29741711f432eb2ca809ca4d345a21` | 1–554 | Explicit named test route and raw skip, no product runtime dependencies. |
+| [Exact prior selected inventory and price closure](../../tools/dev/evaluate_group_outer_price.py) | `481fccb186e30549d158b67270b6641704f46c20` | 1–87 | Binds base/member count and complete selected image, actual/inner/outer cost, extra larger-frame logical work and separate timing. |
+| [Outer-price negative controls](../../tools/dev/test_evaluate_group_outer_price.py) | `2e9eafd6944fbb961d4ed63f5bb35ec9c93549a5` | 1–21 | Exact inner-control minimum and larger-frame requirement, invalid method/price and changed group identity refusal. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

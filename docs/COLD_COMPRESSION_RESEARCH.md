@@ -36,9 +36,13 @@ actual grouped files, including four Zstandard releases and unrelated
 LZ4 source families. Removing unique filler or moving zero padding
 produces no added complete-size win against the strongest existing
 base/method control. Keep the current synthetic base. The observed
-90,112-byte fine-unit control advantage motivates exact foreground
-outer stored-price election of existing member methods rather than a
-new decoder or an unpriced dictionary dependency.
+90,112-byte fine-unit control advantage motivates the next exact
+foreground comparison. That shadow rejects exhaustive outer-price
+scoring (zero complete added bytes); its existing inner-method
+control finds 82 anchor-to-prefix-Zstd improvements, 122,880 complete
+fine-unit bytes. Qualify an optional ordinary CPU prefix pass rather
+than a new decoder or an unpriced dependency.
+[Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json)
 
 ## Optimization priority
 

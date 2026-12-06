@@ -429,9 +429,15 @@ or the size comparison establishes its opportunity.
   311 independently decoded members, including actual four-release
   groups of up to six. The strongest existing base/method portfolio
   saves 90,112 complete 4 KiB mirrored bytes beyond the group-only
-  cold baseline; coarse ties. Next isolate foreground outer stored
-  price versus inner-frame length, then actual funded publication,
-  read and resource checks. No new format/default from this shadow.
+  cold baseline; coarse ties. The exact foreground outer-price shadow
+  adds only 20 stored bytes saved, zero complete saving and 70,339
+  extra inner bytes across 311 members: reject exhaustive scoring.
+  The existing inner-method control recovers 82 anchor-to-prefix
+  members, 66,925 stored/122,880 complete fine-unit bytes. Next test
+  an opt-in ordinary CPU same-base prefix pass under the existing
+  reference memory grant, independently checked member rereads,
+  drop on revocation and exact final transaction comparison.
+  [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json)
   [Shared-base section placement](evidence/cloud-group-section-placement-2026-12-06.json)
   [Exact winning recipe](evidence/cloud-cold-winning-recipe-2026-12-06.json)
   [Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json)

@@ -880,8 +880,11 @@ The shared-only synthetic-base removal and padding alternatives yield
 zero added wins across 129 actual shared bases and 311 independently
 verified members, including a new four-release publisher corpus.
 The strongest existing method control saves 90,112 complete fine-unit
-bytes in the shadow, motivating a stored-aware method study, not a new
-persisted representation.
+bytes in the shadow. Exhaustive foreground outer-price election
+adds no complete saving; all 82 existing inner-method control gains
+are anchor-to-prefix-Zstd. The next candidate is an explicitly funded
+ordinary CPU prefix variant, not a new persisted representation.
+[Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json) ·
 [Shared-base section placement](evidence/cloud-group-section-placement-2026-12-06.json) ·
 [Exact winning recipe](evidence/cloud-cold-winning-recipe-2026-12-06.json) ·
 [Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json) ·

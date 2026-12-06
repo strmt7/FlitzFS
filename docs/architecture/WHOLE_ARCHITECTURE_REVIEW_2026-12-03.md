@@ -1244,12 +1244,27 @@ The stronger existing same-base/section method control does improve
 80 groups, saving 54,928 stored payload bytes and 90,112 complete
 mirrored bytes at 4 KiB beyond the group-only cold baseline, with no
 coarse complete-size improvement. This is an allocation shadow, not
-an implemented native rewrite. Next isolate ordinary foreground group
-method election by exact outer stored price versus inner-frame length,
-then measure actual funded group publication and read costs on the
-same and held-out multi-version groups. Do not introduce a new inner
-format, alter membership or claim benefit until the complete price and
-independent source/target verification agree.
+an implemented native rewrite.
+The distinct same-base foreground outer-price shadow compares the
+actual selected encoding and smallest inner-frame alternative with
+all six existing methods, without an outer cold trial. Across the same
+129 bases/311 members, 1,338 candidate outer encodes find only three
+additional wins (20 stored bytes, zero complete allocation saving,
+70,339 extra inner logical bytes). Reject exhaustive outer-price
+selection. The stronger existing inner-method control saves 66,925
+stored and 122,880 complete fine-unit bytes (coarse ties); all 82
+member improvements are existing anchor-copy to prefix-Zstd.
+
+The ordinary CPU preparation releases its partial decoded window,
+while existing prefix comparison is funded on full staged windows.
+Next qualify an explicit opt-in ordinary CPU same-base prefix pass,
+using one independently re-read member per cooperative step and the
+existing conservative optional reference grant, with immediate shed
+on fresh resource revocation. Retain the ordinary group as a separate
+candidate and use the existing complete transaction comparator. No
+new format or default enablement; qualify actual funded group size,
+source reads, CPU interference and held-out data before promotion.
+[Exact outer-price shadow](../evidence/cloud-group-outer-price-2026-12-06.json)
 [Shared-base section placement](../evidence/cloud-group-section-placement-2026-12-06.json)
 [Exact winning recipe](../evidence/cloud-cold-winning-recipe-2026-12-06.json)
 [Actual success capacity](../evidence/cloud-cold-success-capacity-2026-12-06.json)
