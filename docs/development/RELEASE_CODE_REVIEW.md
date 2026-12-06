@@ -2218,6 +2218,16 @@ for the full product criteria.
 | [Portable comparator controls](../../tools/ci/test_check_ntfs_population.py) | `ea25396b28529a1b562c802fa496a4273691ab45` | 1–96 | Exact pair and negative controls for operation order, content, mode, lengths, inventory, mounted prefix and frozen population summary. |
 | [Driver-free application qualification](../../.github/workflows/volume-app.yml) | `3d7ee870cf2da1a95e98cc45201891c540153e82` | 1–218 | Runs the common witness in the existing portable Windows application job and retains its process and per-file receipts independently of GUI outcomes. |
 
+### December 6 historical codec-dependent compatibility
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Historical/current fixture](../../tools/dev/packed_inode_compatibility.cpp) | `d67bf6fa354b40c8900b238fc0c7e5213f1a0077` | 1–370 | Preserve raw fixture bytes; add explicit codec policy, two-extent-and-tail payload, cross-boundary acknowledged edit, retained readers and same-source raw-only read/attach refusal without writes or fences. |
+| [Compatibility runner](../../tools/dev/run_packed_inode_compatibility.py) | `38a4ff2ec0d4fdc42c82d296f37dde83c6abc1b5` | 1–356 | Reuse independent extract/range check, stream fixture digests, require raw refusal for codec profiles, retain exact raw output and Python 3.9 minimum. |
+| [Runner admission controls](../../tools/dev/test_run_packed_inode_compatibility.py) | `4eddf28c47cd78d88ae16264ccb82755002e4338` | 1–76 | Preserve bounded output/failure ownership and check explicit codec profile and required raw-reader route. |
+| [Same-source fixture build](../../tools/dev/compatibility/CMakeLists.txt) | `1953c223ef5a5502da98a8a40ea3998e5fa98bbc` | 1–31 | Keep raw default and require both pinned codecs in the explicit codec build; independent current and historical sources. |
+| [Historical native Windows workflow](../../.github/workflows/historical-cpu-compatibility.yml) | `03b387c81d3c744f2ae395db59ed5b6d20416a74` | 1–159 | Pin and build one pair of CPU codec archives for both sources, record exact source and input materials, run raw then both codec profiles with bounded children and retain separate reports. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

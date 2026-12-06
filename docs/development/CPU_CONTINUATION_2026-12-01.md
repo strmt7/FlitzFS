@@ -2062,6 +2062,21 @@ Before enabling automatic retirement, implement these steps.
    upgrade and rollback are still open.
    [Writable compatibility evidence](../evidence/cloud-packed-inode-writable-reopen-2026-12-04.json) ·
    [Historical CPU lane](../evidence/cloud-historical-cpu-lane-2026-12-05.json)
+8. Extend the same historical matrix beyond raw-only builds. The
+   December 6 Linux replay has 32 raw, 32 Zstandard and 32 LZ4 cases.
+   The raw layout report matches the earlier reference exactly.
+   Both compressed profiles add a file crossing two complete extents
+   and a tail, check full and range extraction and acknowledge an
+   eight-byte cross-extent edit while preserving the held reader.
+   Every historical/current inline producer pair is byte-identical.
+   A same-source raw reader and writer refuse all 64 compressed
+   cases with zero writes and fences. All 24 short inodes migrate
+   continuously or after restart; the first and final fence cuts
+   retain the expected activation. The native Windows lane now
+   builds both sources with the same pinned static CPU codecs and
+   records their input identities. Await that exact hosted result;
+   installed upgrade and rollback still need the owner client.
+   [Codec compatibility](../evidence/cloud-historical-codec-compatibility-2026-12-06.json)
 
 ### E10 · Candidate materials and delivery
 
@@ -2227,11 +2242,15 @@ use the existing 1,024-file population client, not a new workload. The
 portable verifier fixes the 4,109-operation sequence, checks the earlier
 independent population digest, reconciles each final file's queried
 compression mode and length, and can match the first population cycle of
-a complete mounted transcript. Local syntax and receipt controls precede
-the native hosted run. Retain unavailability when the runner lacks native
-NTFS compression, and do not interpret the per-file sums as protected
-volume occupancy or real-host performance.
-[Common NTFS witness](../evidence/cloud-ntfs-population-witness-2026-12-06.json)
+a complete mounted transcript. The exact hosted `4089a31` build
+verified both arms on 4 KiB NTFS and retired its process. Downloaded
+transcripts and all per-file length/mode inventories revalidated
+against the frozen independent digest; the seeded per-file storage
+sums tie. Keep unavailability if another runner lacks the capability;
+do not interpret the sums as protected volume occupancy or real-host
+performance.
+[Common NTFS witness](../evidence/cloud-ntfs-population-witness-2026-12-06.json) ·
+[Native hosted pair](../evidence/hosted-ntfs-population-witness-2026-12-06.json)
 
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache

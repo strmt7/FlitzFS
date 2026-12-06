@@ -52,6 +52,25 @@ class DisposableAdmission(unittest.TestCase):
             self.assertEqual((root / "linear-4096-old.inline").read_bytes(), bytes(17))
             self.assertEqual(self.slot.call_count, 2)
 
+    def test_codec_profile_requires_raw_reader_before_launch(self):
+        with TemporaryDirectory() as directory, patch.object(compatibility.subprocess, "run") as launch:
+            root = Path(directory)
+            with self.assertRaisesRegex(ValueError, "same-source raw reader"):
+                compatibility.run_matrix(self.programs, root, self.progress, job_slot=self.slot, profile="zstd")
+            self.assertEqual(list(root.iterdir()), [])
+            launch.assert_not_called()
+            self.slot.assert_not_called()
+
+    def test_codec_profile_bound_to_child_invocation(self):
+        self.programs["raw_reader"] = Path("raw")
+        with TemporaryDirectory() as directory, \
+                patch.object(compatibility, "free_fixture_bytes", return_value=(512 * 1024**2, 1)), \
+                patch.object(compatibility.subprocess, "run", side_effect=subprocess.TimeoutExpired("owned fixture", 60)) as launch:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                compatibility.run_matrix(self.programs, Path(directory), self.progress,
+                                         job_slot=self.slot, profile="lz4")
+            self.assertEqual(launch.call_args.args[0], ["prepacked", "make", "4096", "linear", "--profile=lz4"])
+
 
 if __name__ == "__main__":
     unittest.main()

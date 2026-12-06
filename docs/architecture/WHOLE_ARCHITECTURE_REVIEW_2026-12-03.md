@@ -122,10 +122,20 @@ same native client functions, freezes their operation plan and previous
 independent digest, and records native compression/EOF/allocation per
 final file. The portable comparator can join the native pair to the
 exact mounted population prefix while keeping the later interruption
-and retirement cycles separate. Native hosted execution is the next
-qualification boundary; the real-host comparative and durability
-campaigns remain open.
-[Common population receipt](../evidence/cloud-ntfs-population-witness-2026-12-06.json)
+and retirement cycles separate. The exact `4089a31` hosted pair
+passed both modes and produced the same 4,109 operations and frozen
+digest. Its seeded per-file storage sums tie; the real-host
+comparative and durability campaigns remain open.
+[Common population receipt](../evidence/cloud-ntfs-population-witness-2026-12-06.json) ·
+[Native hosted pair](../evidence/hosted-ntfs-population-witness-2026-12-06.json)
+
+Keep codec capability separate from format activation in the historical
+adapter. The 96-case raw/Zstandard/LZ4 replay now verifies the same
+selected filesystem and an external cross-extent payload across
+pre-feature/current writers, retained readers and incremental packing.
+All 64 codec-dependent images refuse in the raw-only build with no
+writes or fences; the previous raw case matrix is unchanged.
+[Historical codec compatibility](../evidence/cloud-historical-codec-compatibility-2026-12-06.json)
 
 ### 2. Scope the reopen proof before designing a faster attach
 

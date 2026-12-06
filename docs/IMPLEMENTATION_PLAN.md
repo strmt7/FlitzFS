@@ -2830,6 +2830,12 @@ acknowledged value. [Scope and evidence](INDEXED_NATIVE_VOLUME.md#incremental-pa
    exact old-format reads on supported software, preserved open handles
    and matching namespace and metadata. Repeat cut points at every
    write or barrier on each backing being qualified.
+   The December 6 reference extends the four-geometry historical
+   matrix from 32 raw cases to 96 across raw, Zstandard and LZ4.
+   Preserve the exact raw baseline, required-codec refusal and
+   independently verified cross-extent edit through activation and
+   restart. Repeat the same-source pinned builds on Windows.
+   [Historical codec compatibility](evidence/cloud-historical-codec-compatibility-2026-12-06.json)
 5. **Qualify reclamation and compatible export.** Use the existing
    handoff and retention proof. Release old bytes only after independent
    recovered readback and expiration of every relevant reader pin.
@@ -3087,8 +3093,9 @@ exact readback and resource/process containment. **Planning effort:** 3–6 pers
    filesystem controls on qualified comparable backings. Preserve the operating
    system, volume, capacity, corpus and workload configuration in each receipt.
    The shared populated client now has a driver-free NTFS pair runner and
-   portable receipt comparison for its 4,109 common operations. Verify the
-   native result, then compare the exact mounted population prefix and
+   portable receipt comparison for its 4,109 common operations; both
+   hosted NTFS modes passed with exact transcripts. Compare the exact
+   mounted population prefix and
    independently verify the later lifecycle. Extend the same adapters to
    representative corpora and matched repeated real-host trials.
    [Common population witness](BENCHMARK_PROTOCOL.md#common-native-ntfs-population-witness)

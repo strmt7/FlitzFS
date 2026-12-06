@@ -296,6 +296,47 @@ writes `compatibility-failure.json` there. The receipt records the executable
 digests, failing fixture, last invocation and retained files. Copy the
 receipt out before the tmpfs is cleared.
 
+### Add codec-dependent compatibility profiles
+
+The default raw profile remains byte-compatible with the prior report.
+To exercise actual Zstandard and LZ4 dependencies, build both historical
+and current sources from the same harness with
+`FLITZFS_COMPAT_CODECS=ON`. Supply the same pinned static archives and
+headers used for the ordinary CPU build; the wrapper requires both
+codecs rather than permitting a silent raw fallback.
+Keep the raw current fixture from the preceding command for refusal
+checks.
+
+```bash
+codec_args=(-DFLITZFS_COMPAT_CODECS=ON
+  -DFLITZFS_ZSTD_INCLUDE="$zstd_include" -DFLITZFS_ZSTD_LIBRARY="$zstd_library"
+  -DFLITZFS_LZ4_INCLUDE="$lz4_include" -DFLITZFS_LZ4_LIBRARY="$lz4_library")
+cmake -S tools/dev/compatibility -B "$compat_dir/old-codecs" \
+  -DCMAKE_BUILD_TYPE=Release -DFLITZFS_COMPAT_SOURCE="$compat_dir/old-source" "${codec_args[@]}"
+cmake --build "$compat_dir/old-codecs" --parallel 1 --target flitzfs_compat_fixture
+cmake -S tools/dev/compatibility -B "$compat_dir/current-codecs" \
+  -DCMAKE_BUILD_TYPE=Release -DFLITZFS_COMPAT_SOURCE="$PWD" \
+  -DFLITZFS_COMPAT_MIGRATE=ON "${codec_args[@]}"
+cmake --build "$compat_dir/current-codecs" --parallel 1 --target flitzfs_compat_fixture flitzfs
+for profile in zstd lz4; do
+  python3 tools/dev/run_packed_inode_compatibility.py \
+    "$compat_dir/old-codecs/flitzfs_compat_fixture" "$compat_dir/current-codecs/flitzfs_compat_fixture" \
+    "$compat_dir/current-codecs/native/flitzfs" "$compat_dir/$profile.json" \
+    --profile "$profile" --raw-reader "$compat_dir/current-build/flitzfs_compat_fixture" \
+    --check-range --check-writable
+done
+```
+
+Each added profile creates a nonuniform file crossing two complete
+extents and a tail. Verify full extraction, range recovery and an eight-byte
+write spanning the extent boundary, plus the original sparse and packed
+inode checks. Both enabled readers verify the applicable images; the
+same-source codec-disabled reader and writer must refuse every compressed
+fixture without writes or fences. Keep the previous raw image hashes and
+record each actual archive/header digest. The expanded driver-free Windows
+workflow builds the pinned archives once and reuses them across both
+native sources. [Local 96-case evidence](../evidence/cloud-historical-codec-compatibility-2026-12-06.json)
+
 The [hosted historical CPU workflow](../../.github/workflows/historical-cpu-compatibility.yml)
 uses the same wrapper and harness to build the exact pre-packed and current
 sources in an isolated Windows Server guest. It uses binary fixture output,

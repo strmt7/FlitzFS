@@ -4659,7 +4659,14 @@ operations of a populated mounted trace byte for byte. Verify the full
 mounted lifecycle separately. This fixture qualifies operation order
 and accounting; its seeded corpus is not a representative compression
 cohort. No elapsed time or installed performance claim is produced.
-[Local qualification and pending native result](evidence/cloud-ntfs-population-witness-2026-12-06.json)
+The hosted `4089a31` native result passed both arms on 4 KiB NTFS:
+1,435,541 logical bytes, 1,503,336 standard allocation bytes and
+1,435,541 reported stored bytes in each arm. The 688,707-byte
+transcripts matched exactly; all 2,048 final file compression
+observations matched their intended modes. This is a tied seeded
+correctness control, not a ranking.
+[Local qualification](evidence/cloud-ntfs-population-witness-2026-12-06.json) ·
+[Verified hosted receipt](evidence/hosted-ntfs-population-witness-2026-12-06.json)
 
 ## Measurements and anti-bias rules
 

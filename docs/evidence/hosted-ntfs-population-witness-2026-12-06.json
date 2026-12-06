@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T05:12:55+00:00",
+  "commit": "4089a31adf5795c27578be953b2d3e2ca423ee00",
+  "tree": "a68464747846389d4997b18b67b94530d21b8093",
+  "workflow": {
+    "run_id": 47611457932,
+    "job_id": 145961851439,
+    "artifact_id": 15971782217,
+    "artifact_sha256": "b0103e7ada18a4df930f1eb665d6e857efc4505699b158cd85dbd0c36283563a",
+    "step": "Qualify the common plain and native-compressed NTFS population witness",
+    "result": "success"
+  },
+  "native_receipt": {
+    "schema": 1,
+    "source_commit": "4089a31adf5795c27578be953b2d3e2ca423ee00",
+    "source_tree": "a68464747846389d4997b18b67b94530d21b8093",
+    "harness_sha256": "4c74bbda78ba76f04b55c2ef408c3d5764e1feb0a32673bac6457b59d661232c",
+    "process_receipt": "local-run-ce89b58d9259434daa32c2aa154c7c85/result.json",
+    "scope": "driver-free NTFS correctness and per-file accounting; not a latency or volume-occupancy comparison",
+    "volume_serial": 3627369555,
+    "allocation_unit": 4096,
+    "final_blake3": "24b7b9b2afa3ee9c8043d757ccb4229c4321e8af5352b9800d6a599b8b70faa4",
+    "status": "matched",
+    "pair": {
+      "operations": 4109,
+      "transcript_sha256": "70a4dbb2649f59b5d2e88ace3b7afa448585dd0d35dc2b404b1fee7125aa21a5",
+      "plain": {
+        "files": 1024,
+        "logical_bytes": 1435541,
+        "standard_allocation_bytes": 1503336,
+        "compressed_file_size_bytes": 1435541,
+        "allocation_receipt_sha256": "a54afff0350c85eafbacb6dc6e548e8ff9f4f2625d5dce13eede0f91cacfcee3"
+      },
+      "compressed": {
+        "files": 1024,
+        "logical_bytes": 1435541,
+        "standard_allocation_bytes": 1503336,
+        "compressed_file_size_bytes": 1435541,
+        "allocation_receipt_sha256": "ba13c1d25a3ad1f2c21075e77cd3833ab13cfe4448b05a718df864ab5ab6da10"
+      }
+    }
+  },
+  "process": {
+    "creation_time_job": true,
+    "exit_confirmed": true,
+    "exit_code": 0,
+    "tree_retired": true,
+    "residual_children": 0,
+    "timed_out": false
+  },
+  "artifact_files": {
+    "compressed-allocation.jsonl": {
+      "bytes": 111715,
+      "sha256": "ba13c1d25a3ad1f2c21075e77cd3833ab13cfe4448b05a718df864ab5ab6da10"
+    },
+    "compressed-client.jsonl": {
+      "bytes": 688707,
+      "sha256": "70a4dbb2649f59b5d2e88ace3b7afa448585dd0d35dc2b404b1fee7125aa21a5"
+    },
+    "output.log": {
+      "bytes": 964,
+      "sha256": "496bf545b690349a05450dda563ef4b415aa4360556adc75072648b328925e1a"
+    },
+    "result.json": {
+      "bytes": 808,
+      "sha256": "67c05231f94dbfb651dc3202ffde64dc558e81010b0df54292127f616e2fe48e"
+    },
+    "ntfs-population.json": {
+      "bytes": 1289,
+      "sha256": "1782426b5599c10321aec6caca67358c5d161430f386e46ba7295eedf0d582e2"
+    },
+    "plain-allocation.jsonl": {
+      "bytes": 109665,
+      "sha256": "a54afff0350c85eafbacb6dc6e548e8ff9f4f2625d5dce13eede0f91cacfcee3"
+    },
+    "plain-client.jsonl": {
+      "bytes": 688707,
+      "sha256": "70a4dbb2649f59b5d2e88ace3b7afa448585dd0d35dc2b404b1fee7125aa21a5"
+    }
+  },
+  "revalidation": "Read bounded named ZIP members; exact current verifier matches both transcripts, per-file mode/length/amount inventories, native summary and commit/tree. Digest matches immutable independent November 24 population result.",
+  "scope": "Hosted driver-free NTFS correctness; both arms tie on logical and per-file allocation/stored measures for this seeded corpus. Not installed Windows 11, complete volume occupation, comparative latency or broad compression claim."
+}

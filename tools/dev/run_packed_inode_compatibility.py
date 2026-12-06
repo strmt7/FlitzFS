@@ -21,10 +21,15 @@ else:
 
 MODEL_CAPACITY = 64 * 1024**2
 SPARSE = bytes(2 * 65536 - 19) + bytes((17 * i + 9) % 251 for i in range(103))
+CODED = bytes(((i // 32) ^ ((i // 4096) * 17) ^ (i % 7)) % 251 for i in range(2 * 65536 + 257))
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    value = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            value.update(block)
+    return value.hexdigest()
 
 
 def free_fixture_bytes(root):
@@ -35,10 +40,15 @@ def free_fixture_bytes(root):
     return space.f_bavail * space.f_frsize, space.f_frsize
 
 
-def run_matrix(programs, root, progress=None, *, check_range=False, check_writable=False, job_slot=None):
+def run_matrix(programs, root, progress=None, *, check_range=False, check_writable=False,
+               job_slot=None, profile="raw"):
     """Return exact compatibility cases after bounded sequential child execution."""
     if resource is None and job_slot is None:
         raise RuntimeError("Disposable Windows compatibility requires private-job accounting")
+    if profile not in ("raw", "zstd", "lz4"):
+        raise ValueError("Unknown compatibility codec profile")
+    if profile != "raw" and "raw_reader" not in programs:
+        raise ValueError("Codec compatibility requires a same-source raw reader")
     progress = {} if progress is None else progress
     progress["completed_cases"] = 0
     initial_free, _ = free_fixture_bytes(root)
@@ -57,6 +67,8 @@ def run_matrix(programs, root, progress=None, *, check_range=False, check_writab
 
     def execute(reader, args, output=None):
         command = [str(programs[reader]), *map(str, args)]
+        if profile != "raw" and reader in ("prepacked", "current", "raw_reader"):
+            command.append(f"--profile={profile}")
         invocation = {"reader": reader, "arguments": command[1:], "output": output, "phase": "admitting"}
         progress["invocation"] = invocation
         free, block = free_fixture_bytes(root)
@@ -73,7 +85,8 @@ def run_matrix(programs, root, progress=None, *, check_range=False, check_writab
             lane = "disposable" if job_slot is not None else "RAM"
             raise RuntimeError(f"Insufficient free {lane} fixture space for {reader} {args}")
         if job_slot is not None:
-            required = MODEL_CAPACITY if output is not None else len(SPARSE) if reader == "cli" else 0
+            export_bytes = max(len(SPARSE), len(CODED)) if profile != "raw" else len(SPARSE)
+            required = MODEL_CAPACITY if output is not None else export_bytes if reader == "cli" else 0
             if limit < required:
                 raise RuntimeError(f"Insufficient disposable fixture space for {reader} {args}")
             invocation["job_before"] = job_slot()
@@ -114,6 +127,21 @@ def run_matrix(programs, root, progress=None, *, check_range=False, check_writab
         counts = {key: int(value) for key, value in (field.split("=", 1) for field in fields)}
         return {"status": status, **counts}
 
+    def export(name, path, member, expected, suffix, *, offset=None):
+        """Check independent selected extraction without changing the source fixture."""
+        leaf = name + suffix
+        initial = digest(path)
+        args = ["volume-extract", path, member, leaf]
+        if offset is not None:
+            args = ["volume-salvage", path, member, leaf, "--range", offset, len(expected)]
+        execute("cli", args)
+        exported = root / leaf
+        if exported.read_bytes() != expected or digest(path) != initial:
+            raise RuntimeError(f"CPU extraction changed the fixture or exported different bytes for {name}: {member}")
+        value = digest(exported)
+        discard(leaf)
+        return value
+
     def inspect_both(name, unit, activation):
         progress["fixture"] = name
         path = root / name
@@ -124,20 +152,22 @@ def run_matrix(programs, root, progress=None, *, check_range=False, check_writab
             observed = observe(reader, "inspect", unit, path, refusal)
             expected_status = "unsupported_indexed_root" if refusal else "exact"
             if (observed["status"] != expected_status or observed.get("writes") != 0 or
-                    observed.get("fences") != 0 or digest(path) != initial):
+                    observed.get("fences") != 0 or digest(path) != initial or
+                    (not refusal and observed.get("files") != 25 + (profile != "raw"))):
                 raise RuntimeError(f"{reader} returned a different recovery result for {name}: {observed}")
             observations[reader] = observed
         if activation == "inline" and observations["prepacked"] != observations["current"]:
             raise RuntimeError(f"Readers selected different inline checkpoints for {name}")
-        leaf = name + ".export"
-        execute("cli", ["volume-extract", path, "Data/sparse", leaf])
-        exported = root / leaf
-        if exported.read_bytes() != SPARSE or digest(path) != initial:
-            raise RuntimeError(f"CPU extraction changed the fixture or exported different sparse bytes for {name}")
-        export_digest = digest(exported)
-        discard(leaf)
+        export_digest = export(name, path, "Data/sparse", SPARSE, ".export")
         record = {"file": name, "sha256": initial, "physical_bytes": path.stat().st_size,
                   "activation": activation, "readers": observations, "cli_export_sha256": export_digest}
+        if profile != "raw":
+            result = execute("raw_reader", ["codec-refusal", unit, path]).stdout.decode().strip()
+            expected = "codec_required writes=0 fences=0 attach_writes=0 attach_fences=0"
+            if result != expected or digest(path) != initial:
+                raise RuntimeError(f"Raw-only codec refusal did not preserve {name}: {result}")
+            record["raw_reader_refusal"] = result
+            record["cli_codec_export_sha256"] = export(name, path, "Data/z-coded", CODED, ".coded-export")
         if check_writable:
             writers = {}
             for reader, inspected in observations.items():
@@ -161,13 +191,12 @@ def run_matrix(programs, root, progress=None, *, check_range=False, check_writab
             record["writable_readers"] = writers
         if check_range:
             offset, length = 2 * 65536 - 30, 96
-            leaf = name + ".range"
-            execute("cli", ["volume-salvage", path, "Data/sparse", leaf, "--range", offset, length])
-            exported = root / leaf
-            if exported.read_bytes() != SPARSE[offset:offset + length] or digest(path) != initial:
-                raise RuntimeError(f"CPU range recovery changed the fixture or exported different sparse bytes for {name}")
-            record["cli_range_export_sha256"] = digest(exported)
-            discard(leaf)
+            record["cli_range_export_sha256"] = export(
+                name, path, "Data/sparse", SPARSE[offset:offset + length], ".range", offset=offset)
+            if profile != "raw":
+                offset = 65536 - 30
+                record["cli_codec_range_export_sha256"] = export(
+                    name, path, "Data/z-coded", CODED[offset:offset + length], ".coded-range", offset=offset)
         progress["completed_cases"] += 1
         return record
 
@@ -182,7 +211,7 @@ def run_matrix(programs, root, progress=None, *, check_range=False, check_writab
             raise RuntimeError(f"migration changed its input or returned invalid evidence: {message}")
         activation, *numbers = match.groups()
         fields = ("packed_rows", "writes_and_fences", "steps", "generation", "checkpoint", "sequence")
-        return {**dict(zip(fields, map(int, numbers), strict=True)), "migration": stop,
+        return {**dict(zip(fields, map(int, numbers))), "migration": stop,
                 **inspect_both(name, unit, activation)}
 
     rows = []
@@ -257,10 +286,19 @@ def main():
     roots.add_argument("--disposable-root", type=Path, help="prequalified disposable hosted Windows fixture directory")
     parser.add_argument("--check-range", action="store_true", help="check the current CLI's selected range recovery")
     parser.add_argument("--check-writable", action="store_true", help="check writable reopen, refusal and an acknowledged edit on a RAM copy")
+    parser.add_argument("--profile", choices=("raw", "zstd", "lz4"), default="raw",
+                        help="raw preserves the original fixture; other profiles require both CPU codecs")
+    parser.add_argument("--raw-reader", type=Path, help="same-source raw fixture required for codec profiles")
     args = parser.parse_args()
     if args.report.exists():
         raise FileExistsError(args.report)
     programs = {name: getattr(args, name).resolve(strict=True) for name in ("prepacked", "current", "cli")}
+    if args.profile != "raw":
+        if args.raw_reader is None:
+            parser.error("--raw-reader is required for codec profiles")
+        programs["raw_reader"] = args.raw_reader.resolve(strict=True)
+    elif args.raw_reader is not None:
+        parser.error("--raw-reader is only used for codec profiles")
     for path in programs.values():
         if not path.is_file() or not os.access(path, os.X_OK):
             raise ValueError(f"Expected a regular executable file at {path}")
@@ -294,13 +332,15 @@ def main():
     progress = {"phase": "running_matrix"}
     try:
         rows = run_matrix(programs, root, progress, check_range=args.check_range, check_writable=args.check_writable,
-                          job_slot=job_slot)
+                          job_slot=job_slot, profile=args.profile)
         progress["phase"] = "checking_executables"
         if {name: digest(path) for name, path in programs.items()} != executables:
             raise RuntimeError("An executable changed during the compatibility run")
         progress["phase"] = "writing_report"
         with args.report.open("x", encoding="utf-8") as report:
             evidence = {"schema": 1, "executables_sha256": executables, "layouts": rows}
+            if args.profile != "raw":
+                evidence["codec_profile"] = args.profile
             if job_slot is not None:
                 evidence["windows_job_admission"] = progress["windows_job_admission"]
             json.dump(evidence, report, indent=2)

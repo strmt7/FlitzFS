@@ -25,6 +25,18 @@ jobs:
           ref: 566026560a3bb804d758539866a9972a2695da70
           path: .ci-historical
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: meta/zstd
+          ref: 916e8e70b33317d469a41ee837e47317807815c8
+          path: .ci-deps/zstd
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: lz4/lz4
+          ref: aa4647fad575d01a874aaaadcdbe8e6a40e072f5
+          path: .ci-deps/lz4
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.15'
@@ -50,6 +62,13 @@ jobs:
           $currentTree = (git rev-parse 'HEAD^{tree}').Trim()
           if ($oldCommit -ne '566026560a3bb804d758539866a9972a2695da70' -or $oldTree -ne '0625d4795a1f43ce33718beae87adce62feb3cac' -or $currentCommit -ne $env:GITHUB_SHA) { throw 'Unexpected source revision' }
           if ((git -C $old status --porcelain --untracked-files=no) -or (git status --porcelain --untracked-files=no)) { throw 'Tracked source changed' }
+          $codecSources = [ordered]@{}
+          foreach ($codec in @('zstd', 'lz4')) {
+            $pin = if ($codec -eq 'zstd') { '916e8e70b33317d469a41ee837e47317807815c8' } else { 'aa4647fad575d01a874aaaadcdbe8e6a40e072f5' }
+            $selected = (git -C ".ci-deps/$codec" rev-parse HEAD).Trim()
+            if ($LASTEXITCODE -or $selected -ne $pin -or (git -C ".ci-deps/$codec" status --porcelain --untracked-files=no)) { throw 'Historical codec source differs' }
+            $codecSources[$codec] = @{ commit = $selected; tree = (git -C ".ci-deps/$codec" rev-parse 'HEAD^{tree}').Trim() }
+          }
           $cmake = (Get-Command cmake).Source
           $wrapper = Join-Path $here 'tools/dev/compatibility'
           $supervisor = Join-Path $here 'tools/dev/windows_run.py'
@@ -60,6 +79,7 @@ jobs:
             wrapper_blob = (git hash-object tools/dev/compatibility/CMakeLists.txt).Trim()
             runner_blob = (git hash-object tools/dev/run_packed_inode_compatibility.py).Trim()
             cmake_version = (& $cmake --version | Select-Object -First 1)
+            codec_sources = $codecSources
           }
           $source | ConvertTo-Json | Out-File -FilePath (Join-Path $root 'source.json') -Encoding utf8 -NoClobber
           function Invoke-BoundedCMake([string[]]$arguments) {
@@ -72,6 +92,38 @@ jobs:
           $currentBuild = Join-Path $root 'current-build'
           Invoke-BoundedCMake @('-S', $wrapper, '-B', $currentBuild, '-A', 'x64', "-DFLITZFS_COMPAT_SOURCE=$here", '-DFLITZFS_COMPAT_MIGRATE=ON')
           Invoke-BoundedCMake @('--build', $currentBuild, '--config', 'Release', '--parallel', '1', '--target', 'flitzfs_compat_fixture', 'flitzfs', '--', '/nr:false')
+          # Build one pair of static CPU codec archives for both exact native sources.
+          $runtime = @('-DCMAKE_POLICY_DEFAULT_CMP0091=NEW', '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded')
+          $zstdBuild = Join-Path $root 'zstd-build'
+          $lz4Build = Join-Path $root 'lz4-build'
+          Invoke-BoundedCMake (@('-S', (Join-Path $here '.ci-deps/zstd/build/cmake'), '-B', $zstdBuild, '-A', 'x64',
+            '-DZSTD_BUILD_PROGRAMS=OFF', '-DZSTD_BUILD_TESTS=OFF', '-DZSTD_BUILD_SHARED=OFF', '-DZSTD_BUILD_STATIC=ON',
+            '-DZSTD_MULTITHREAD_SUPPORT=OFF', '-DZSTD_LEGACY_SUPPORT=ON', '-DZSTD_LEGACY_LEVEL=5',
+            '-DACTIVATE_MULTITHREADED_COMPILATION=OFF', '-DZSTD_USE_STATIC_RUNTIME=ON') + $runtime)
+          Invoke-BoundedCMake @('--build', $zstdBuild, '--config', 'Release', '--target', 'libzstd_static', '--parallel', '1', '--', '/nr:false')
+          Invoke-BoundedCMake (@('-S', (Join-Path $here '.ci-deps/lz4/build/cmake'), '-B', $lz4Build, '-A', 'x64',
+            '-DBUILD_SHARED_LIBS=OFF', '-DBUILD_STATIC_LIBS=ON', '-DLZ4_BUILD_CLI=OFF', '-DLZ4_BUILD_LEGACY_LZ4C=OFF',
+            '-DLZ4_BUILD_MULTITHREAD=OFF', '-DLZ4_STATIC_MULTITHREAD=OFF', '-DLZ4_BUNDLED_MODE=ON') + $runtime)
+          Invoke-BoundedCMake @('--build', $lz4Build, '--config', 'Release', '--target', 'lz4_static', '--parallel', '1', '--', '/nr:false')
+          $zstd = @(Get-ChildItem $zstdBuild -Filter zstd_static.lib -Recurse -File)
+          $lz4 = @(Get-ChildItem $lz4Build -Filter lz4.lib -Recurse -File)
+          if ($zstd.Count -ne 1 -or $lz4.Count -ne 1) { throw 'Expected one static library per codec' }
+          $zstdHeaders = (Resolve-Path .ci-deps/zstd/lib).Path
+          $lz4Headers = (Resolve-Path .ci-deps/lz4/lib).Path
+          $inputFiles = @($zstd[0].FullName, $lz4[0].FullName, (Join-Path $zstdHeaders 'zstd.h'),
+                          (Join-Path $zstdHeaders 'zstd_errors.h'), (Join-Path $lz4Headers 'lz4.h'))
+          $inputFiles | ForEach-Object { @{ name = (Split-Path $_ -Leaf); bytes = (Get-Item $_).Length;
+              sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $_).Hash.ToLowerInvariant() } } |
+            ConvertTo-Json | Out-File -FilePath (Join-Path $root 'codec-inputs.json') -Encoding utf8 -NoClobber
+          $codecArgs = @('-DFLITZFS_COMPAT_CODECS=ON', "-DFLITZFS_ZSTD_INCLUDE=$zstdHeaders",
+            "-DFLITZFS_ZSTD_LIBRARY=$($zstd[0].FullName)", "-DFLITZFS_LZ4_INCLUDE=$lz4Headers",
+            "-DFLITZFS_LZ4_LIBRARY=$($lz4[0].FullName)")
+          $preCodec = Join-Path $root 'prepacked-codecs-build'
+          $currentCodec = Join-Path $root 'current-codecs-build'
+          Invoke-BoundedCMake (@('-S', $wrapper, '-B', $preCodec, '-A', 'x64', "-DFLITZFS_COMPAT_SOURCE=$old") + $codecArgs)
+          Invoke-BoundedCMake @('--build', $preCodec, '--config', 'Release', '--parallel', '1', '--target', 'flitzfs_compat_fixture', '--', '/nr:false')
+          Invoke-BoundedCMake (@('-S', $wrapper, '-B', $currentCodec, '-A', 'x64', "-DFLITZFS_COMPAT_SOURCE=$here", '-DFLITZFS_COMPAT_MIGRATE=ON') + $codecArgs)
+          Invoke-BoundedCMake @('--build', $currentCodec, '--config', 'Release', '--parallel', '1', '--target', 'flitzfs_compat_fixture', 'flitzfs', '--', '/nr:false')
       - name: Compare historical and current native readers and writers
         shell: pwsh
         run: |
@@ -82,6 +134,15 @@ jobs:
             (Join-Path $root 'current-build/native/Release/flitzfs.exe') `
             (Join-Path $root 'compatibility.json') --disposable-root $root --check-range --check-writable
           if ($LASTEXITCODE) { throw 'Historical compatibility failed' }
+          foreach ($profile in @('zstd', 'lz4')) {
+            python tools/dev/run_packed_inode_compatibility.py `
+              (Join-Path $root 'prepacked-codecs-build/Release/flitzfs_compat_fixture.exe') `
+              (Join-Path $root 'current-codecs-build/Release/flitzfs_compat_fixture.exe') `
+              (Join-Path $root 'current-codecs-build/native/Release/flitzfs.exe') `
+              (Join-Path $root "compatibility-$profile.json") --disposable-root $root --check-range --check-writable `
+              --profile $profile --raw-reader (Join-Path $root 'current-build/Release/flitzfs_compat_fixture.exe')
+            if ($LASTEXITCODE) { throw "Historical $profile compatibility failed" }
+          }
       - name: Retain exact build and compatibility receipts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -90,6 +151,8 @@ jobs:
           path: |
             ${{ runner.temp }}/flitzfs-historical-*/source.json
             ${{ runner.temp }}/flitzfs-historical-*/compatibility.json
+            ${{ runner.temp }}/flitzfs-historical-*/compatibility-*.json
+            ${{ runner.temp }}/flitzfs-historical-*/codec-inputs.json
             ${{ runner.temp }}/flitzfs-historical-*/logs/**
             ${{ runner.temp }}/flitzfs-historical-*/flitzfs-packed-inode-compat-*/**
           retention-days: 30

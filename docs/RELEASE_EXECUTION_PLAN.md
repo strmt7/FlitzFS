@@ -1039,6 +1039,17 @@ matched across directions for each failure unit and codec profile, including
 the sanitizer and portable-digest controls.
 [Cross-revision CPU replay evidence](evidence/cloud-cpu-cross-revision-2026-12-01.json)
 
+The historical pre-packed-inode CPU matrix now covers raw, Zstandard
+and LZ4. All 96 Linux cases preserve the selected namespace, with
+the original 32-case raw report unchanged. The compressed profiles
+require the actual codecs (64 raw-only read and attach refusals with
+no writes/fences), verify complete and range extraction across an
+extent boundary, and independently recover the acknowledged edit.
+Retain the separate historical source and build identities; the
+expanded native hosted lane is pending and installed upgrade/rollback
+remain open.
+[Historical codec evidence](evidence/cloud-historical-codec-compatibility-2026-12-06.json)
+
 [Windows helper](WINDOWS_VOLUME_APP.md) · [Compatibility and migration package](IMPLEMENTATION_PLAN.md#12-e09--multi-release-readers-and-gradual-format-migration) ·
 [Package lifecycle](IMPLEMENTATION_PLAN.md#13-e10--safe-dependency-setup-packaging-and-supported-volume-workflows)
 
@@ -1130,10 +1141,13 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    1,024-file client on ordinary NTFS sibling directories in the driver-free
    application lane. Require its two transcripts and 4,109 operations to
    match the frozen independent population digest; keep the full per-file
-   allocation inventory. Check the native result before running the same
-   witness on the supported client. This is correctness, with no timing
-   or complete-volume storage claim.
-   [Population pair qualification](evidence/cloud-ntfs-population-witness-2026-12-06.json)
+   allocation inventory. The hosted `4089a31` pair passed with matching
+   transcripts, the frozen independent digest, both verified NTFS modes
+   and clean process retirement. Next repeat on the supported client;
+   the seeded per-file amounts tie and there is no timing or
+   complete-volume storage claim.
+   [Population pair qualification](evidence/cloud-ntfs-population-witness-2026-12-06.json) ·
+   [Native hosted pair](evidence/hosted-ntfs-population-witness-2026-12-06.json)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped
