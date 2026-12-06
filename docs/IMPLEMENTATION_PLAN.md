@@ -2996,10 +2996,11 @@ source-pinned tools, helper/tray and module verification.
    the supported update policy. Distinguish a local digest from vendor provenance.
    The source-bound CPU Explorer bundle now includes its project, static
    library and pinned WinFsp notices and corresponding-source reference.
-   Its Credits menu displays the WinFsp attribution. Verify the exact native
-   package and menu, then complete owner licensing/redistribution review,
+   Its Credits menu displays the WinFsp attribution. The exact native
+   package and menu model passed. Complete owner licensing/redistribution review,
    full component inventory and signed installer qualification.
-   [Notice qualification](evidence/cloud-winfsp-notices-2026-12-06.json)
+   [Notice qualification](evidence/cloud-winfsp-notices-2026-12-06.json) ·
+   [Native notices](evidence/hosted-winfsp-notices-2026-12-06.json)
 10. Keep user documentation concise: what works, creation/mount choices, temporary
     versus persistent data, recovery and meaningful status. Put algorithms,
     budgets, traces and development instructions in linked technical guides.

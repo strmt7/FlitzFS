@@ -397,6 +397,78 @@ NativeMaintenanceProgress discover_groups(NativeFileSession& session,bool* settl
   return groups.progress();
 }
 
+// Ingest the exact named tree. The copy-only reference explicitly flushes
+// each file, while the historical edit profiles retain their original schedule.
+void ingest_named(NativeFileSession& session,const NamedCorpusFixture& corpus,bool flush_each) {
+  for(const auto& directory:corpus.directories())session.create_entry(directory,true);
+  for(const auto& file:corpus.files()) {
+    const auto bytes=corpus.read(file);
+    session.create_entry(file.path);
+    const auto handle=session.open(file.path,{true,true,false});
+    require(session.write(handle,0,bytes).bytes==bytes.size(),"initial durable source write differs");
+    if(flush_each)session.flush(handle);
+    session.cleanup(handle,false);
+    session.close(handle);
+  }
+}
+
+// Compare the same copy-only workload as the native NTFS named reference.
+// Do not manufacture foreground credit or force a cold layout: report what
+// the existing reclamation policy actually selects at this checkpoint.
+void profile_named_copy_reference(const NamedCorpusFixture& corpus,unsigned unit,std::string_view arm) {
+  require(store_zstd_available(),"named copy reference requires pinned CPU codecs");
+  require(corpus.files().size()<=32 && corpus.logical_bytes()<=8ULL*1024*1024,
+      "named copy reference exceeds the admitted fixture");
+  const bool grouping=arm=="grouped" || arm=="grouped-cold";
+  const bool cold=arm=="independent-cold" || arm=="grouped-cold";
+  require(grouping || cold || arm=="independent","unknown named copy reference arm");
+  auto backing=std::make_shared<DenseTailRam>();
+  backing->bytes.failure_unit=unit;
+  backing->bytes.capacity=capacity;
+  unsigned identity=14;
+  std::cout<<"named_copy_reference arm="<<arm<<" failure_unit="<<unit<<" files="<<corpus.files().size()
+      <<" directories="<<corpus.directories().size()<<" logical_bytes="<<corpus.logical_bytes()<<'\n';
+  bool sealed=false;
+  {
+    auto session=NativeVolumeFile::create_dense(backing,capacity,id(10),id(11),limits,codec);
+    const Io before_copy(*backing);
+    const auto empty=backing->extent();
+    ingest_named(session,corpus,true);
+    const auto acknowledged=session.workload_info().committed_input_bytes;
+    require(acknowledged==corpus.logical_bytes(),"copy reference acknowledged unexpected bytes");
+    std::cout<<"named_copy_input empty_bytes="<<empty<<" file_bytes="<<backing->extent()
+        <<" acknowledged="<<acknowledged;
+    before_copy.report(*backing);
+    std::cout<<'\n';
+    const Io before_groups(*backing);
+    const auto groups=grouping?discover_groups(session):NativeMaintenanceProgress{};
+    std::cout<<"named_copy_groups selected="<<groups.published_groups
+        <<" minimum_compacted_bytes_saved="<<groups.minimum_compacted_bytes_saved
+        <<" file_bytes="<<backing->extent();
+    before_groups.report(*backing);
+    std::cout<<'\n';
+    const auto mode=cold?Mode::include_cold:Mode::release_backing;
+    const Io before_settle(*backing);
+    const auto result=settle(session,mode,identity,*backing);
+    require(result.phase_owned && !result.pinned && !session.persistent_reclamation_pending(mode),
+        "named copy reference did not settle");
+    require(session.workload_info().committed_input_bytes==acknowledged,
+        "named copy reference gained unacknowledged input");
+    sealed=result.sealed;
+    print_settlement(result,"named_copy_settlement",before_settle,*backing);
+  }
+  const auto file=DenseTailRam::replay(*backing);
+  const auto final=NativeVolumeFile::inspect(file,id(10));
+  require(final.info().selection.sealed_range.has_value()==sealed,"copy reference selection changed on reopen");
+  check_exact(corpus,final.filesystem(),{});
+  const auto groups=final.filesystem().shared_base_info();
+  std::cout<<"named_copy_reopen shared_members="<<groups.members<<" shared_bases="<<groups.bases
+      <<" read_bytes="<<file->bytes.read_bytes<<'\n';
+  print_selected_footprint("named_copy_footprint",file,final);
+  require(!file->bytes.writes && !file->bytes.flushes,"copy reference independent inspection wrote");
+  std::cout<<"PASS named_copy_exact=1 independent_reopen_writes=0\n";
+}
+
 enum class SealWorkspace {file,required_memory,trial_memory};
 void settle_cold(NativeFileSession& session,unsigned& identity,const std::shared_ptr<DenseTailRam>& backing,
     std::string_view label,SealWorkspace workspace=SealWorkspace::file,
@@ -1226,15 +1298,7 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
     std::cout<<"edit_target path="<<files[file.index].path<<'\n';
   {
     auto session=NativeVolumeFile::create_dense(backing,capacity,id(10),id(11),limits,codec);
-    for(const auto& directory:corpus.directories())session.create_entry(directory,true);
-    for(const auto& file:files) {
-      const auto bytes=corpus.read(file);
-      session.create_entry(file.path);
-      const auto handle=session.open(file.path,{true,true,false});
-      require(session.write(handle,0,bytes).bytes==bytes.size(),"initial durable source write differs");
-      session.cleanup(handle,false);
-      session.close(handle);
-    }
+    ingest_named(session,corpus,false);
     write_history(session,target,expected.front().payload,true,history_writes);
     require(expected.front().payload==original.front().payload,"sizing history changed frozen contents");
     const Io before_groups(*backing);
@@ -1329,6 +1393,12 @@ void run(const NamedCorpusFixture& corpus,std::string_view target,unsigned unit,
 }
 int main(int argc,char** argv) {
   try {
+    if(argc==5 && std::string_view(argv[1])=="--named-copy-reference") {
+      const std::string_view unit=argv[3];
+      require(unit=="4096" || unit=="65536","invalid named copy failure unit");
+      profile_named_copy_reference(NamedCorpusFixture(argv[2]),unit=="4096"?4096:65536,argv[4]);
+      return 0;
+    }
     const bool demand_mode=argc==7 && std::string_view(argv[1])=="--advice-credit-catalog-census-demand";
     if(demand_mode || (argc==6 && (std::string_view(argv[1])=="--advice-cadence" || std::string_view(argv[1])=="--advice-credit" ||
         std::string_view(argv[1])=="--advice-credit-catalog-io" ||

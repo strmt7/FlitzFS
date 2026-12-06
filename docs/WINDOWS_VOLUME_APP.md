@@ -70,6 +70,16 @@ signed deployment, kernel compatibility and transactional upgrade
 qualification remain release work.
 [Notice qualification](evidence/cloud-winfsp-notices-2026-12-06.json)
 
+The exact hosted `84f447b` CPU menu model and Explorer package job passed.
+The native artifact includes all nine Explorer notice/source files, with
+the pinned WinFsp publisher license matching byte-for-byte. All 48
+Explorer process trees retired, and the observed installed driver state
+was unchanged. The existing eight-file CPU notice archive also passed.
+Five pre-existing checkout text notices use Windows CRLF; the WinFsp
+license, pinned codec notices and generated source references match the
+local byte captures exactly.
+[Native notices](evidence/hosted-winfsp-notices-2026-12-06.json)
+
 The driver-free qualification also exercises explicitly selected
 same-source package copies side by side. It writes each component
 exclusively, publishes the completeness manifest last and reopens every

@@ -1044,10 +1044,12 @@ counts and complete read, write and image bytes for the mounted trace.
   [Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
   The hosted CPU Explorer profile now stages all nine notice/source files
   as manifest-bound components, with exact pinned WinFsp license bytes and
-  in-app and documentation attribution. The actual native receipt and
-  final licensing/redistribution review remain open; these are development
+  in-app and documentation attribution. The exact native menu, notice
+  payload and package receipts passed. Final licensing/redistribution
+  review remains open; these are development
   artifacts, not approved installer or standalone DLL distributions.
-  [Notice qualification](evidence/cloud-winfsp-notices-2026-12-06.json)
+  [Notice qualification](evidence/cloud-winfsp-notices-2026-12-06.json) ·
+  [Native notices](evidence/hosted-winfsp-notices-2026-12-06.json)
 - Freeze compatible CPU-reader goldens for every supported volume format.
   The proposed support contract is current software reading at least three
   preceding release lines once those releases exist. Document the precise
@@ -1191,6 +1193,11 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    supported-client targets with complete volume and protection costs.
    [Named NTFS witness](evidence/cloud-named-ntfs-reference-2026-12-06.json) ·
    [Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
+   The identical copy-only input now has 32 protected RAM dense profiles
+   and exact repeats. No artificial edits or extra credit. Fixed
+   control placement dominates small settled images; preserve actual
+   cold refusal at 64 KiB and separate reclaim from encoded savings.
+   [Copy-only density reference](evidence/cloud-named-copy-density-2026-12-06.json)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped

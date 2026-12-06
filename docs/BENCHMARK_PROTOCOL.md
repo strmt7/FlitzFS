@@ -4742,6 +4742,53 @@ the file rounding reported by NTFS; it excludes filesystem metadata and
 protection costs.
 [Hosted reconciled receipt](evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
 
+### Copy-only protected dense backing reference
+
+Replay exactly the four named NTFS inputs into the actual CPU dense
+volume using the RAM durability provider. The copy-only mode creates the
+directories and writes and flushes each original file once. It must not
+manufacture edit history or additional foreground credit. Compare
+independently encoded and grouped data, each with ordinary settlement
+and with the existing cold offer. Report the actual selected layout,
+not an assumed seal. Verify all selected file bytes and names through an
+independent reopen without writing.
+
+```sh
+for unit in 4096 65536; do
+  for arm in independent grouped independent-cold grouped-cold; do
+    flitzfs_dense_rewrite_profile --named-copy-reference "$fixture" "$unit" "$arm"
+  done
+done
+```
+
+All 32 initial profiles and their exact transcript repeats passed.
+The four paired historical edit controls also remained byte-identical.
+
+| Cohort | Unit | Independent ordinary | Grouped ordinary | Independent cold | Grouped cold |
+|---|---:|---:|---:|---:|---:|
+| CMake | 4 KiB | 1,152 | 1,024 | 1,024 | 960 |
+| Go | 4 KiB | 960 | 896 | 960 | 896 |
+| PostgreSQL | 4 KiB | 1,984 | 1,152 | 1,216 | 1,024 |
+| SQLite | 4 KiB | 2,048 | 1,088 | 1,216 | 1,024 |
+| CMake | 64 KiB | 1,280 | 1,280 | 1,280 | 1,280 |
+| Go | 64 KiB | 1,152 | 1,152 | 1,152 | 1,152 |
+| PostgreSQL | 64 KiB | 1,664 | 1,536 | 1,664 | 1,536 |
+| SQLite | 64 KiB | 1,536 | 1,536 | 1,536 | 1,536 |
+
+Amounts are complete modeled protected backing KiB. The cold offer
+selects sealing only for CMake, PostgreSQL and SQLite at 4 KiB. The
+ordinary independent PostgreSQL/SQLite arms do not trigger reclamation,
+so their initial history remains in the total; those differences are
+not attributable to grouping alone. Fixed image, volume head, advice
+and allocator controls account for 64.1–71.4% of the four 4 KiB
+grouped-cold files. Keep the selected object, fixed control, stripe,
+retained history and all provider I/O rows separate. The adjacent NTFS
+table contains guest per-file allocations, not complete protected-volume
+occupancy; these results cannot establish comparative speed or size
+superiority.
+[Exact copy-only receipt](evidence/cloud-named-copy-density-2026-12-06.json)
+
+
 ## Measurements and anti-bias rules
 
 1. Pin source, binary/tool/runtime hashes, parameters, seeds, corpus, Windows

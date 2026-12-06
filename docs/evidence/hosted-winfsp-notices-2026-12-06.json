@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T06:24:22.323618+00:00",
+  "source_commit": "84f447bec1800581c72214fb892c6216e1f0e3d8",
+  "source_tree": "21e08080ab6021c66d69fcd7e4156bac420aded5",
+  "workflow_run": 47617076218,
+  "jobs": {
+    "application": {
+      "id": 145979536124,
+      "conclusion": "success",
+      "native_menu_model_step": "success",
+      "notice_reuse_step": "success"
+    },
+    "explorer-cpu": {
+      "id": 145979536253,
+      "conclusion": "success",
+      "unchanged_driver_state_step": "success"
+    }
+  },
+  "explorer": {
+    "artifact_id": 15974405665,
+    "archive_sha256": "e1d5089b63bc54e0e144ade86f1f58b59980708bb30ddcbf044d0cb624ebd5e3",
+    "manifest_sha256": "991ce1b0b5de112de43380d11d3950d4361e2d8c1f5c33794e356d85ecff70bb",
+    "receipt_sha256": "409f853995e0553947122ce0651730ddcc881c859e34076717677d9520c56f80",
+    "records": [
+      {
+        "file": "FlitzFS-LICENSE.txt",
+        "bytes": 35184,
+        "sha256": "6f1e622c82a380075843bb084a7ec3b1f1d12a4a02526d75e78b0924a860aa75",
+        "source_repository": "strmt7/FlitzFS",
+        "source_revision": "84f447bec1800581c72214fb892c6216e1f0e3d8"
+      },
+      {
+        "file": "BLAKE3-LICENSE-Apache2.txt",
+        "bytes": 11563,
+        "sha256": "3da8137480af96e14b27ac9474c6a76a0102596493e5ab075ba98c7ffc64d552",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "BLAKE3-LICENSE-LLVM.txt",
+        "bytes": 12486,
+        "sha256": "b944109ea368e9bf114cb87a21a7ccf11edb6621fe0bd8357ae51dced0afbbb3",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "BLAKE3-LICENSE-CC0.txt",
+        "bytes": 7169,
+        "sha256": "f4e7f373b9b996950337e8d41a4a2939c2d90b7725e9baf3d5084a22717ad328",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "Unicode-LICENSE.txt",
+        "bytes": 2034,
+        "sha256": "8437ba5f4e4c8ae0268c3df5cf106006f2d045ff3452eedd1f27e8eb26c5f327",
+        "source_repository": "unicode.org",
+        "source_revision": "18.0.0"
+      },
+      {
+        "file": "Zstandard-LICENSE.txt",
+        "bytes": 1549,
+        "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+        "source_repository": "meta/zstd",
+        "source_revision": "916e8e70b33317d469a41ee837e47317807815c8"
+      },
+      {
+        "file": "LZ4-LICENSE.txt",
+        "bytes": 646,
+        "sha256": "4bc9c403f6b679cc076dee210e0e21c27b4e8f6d3fb43d85364c76657bfaaac5",
+        "source_repository": "lz4/lz4",
+        "source_revision": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+      },
+      {
+        "file": "WinFsp-LICENSE.txt",
+        "bytes": 36658,
+        "sha256": "68ae2fa9d8e6110ebdc9a236beecf118e279f8a26530daf09c9e682c231f7879",
+        "source_repository": "winfsp/winfsp",
+        "source_revision": "ada6de157df4fa99f5a866b6ac7af66918d6d838"
+      },
+      {
+        "file": "SOURCE.txt",
+        "bytes": 811,
+        "sha256": "314725479dcd03f5a3dea40674d1002dcf2eee7c3aa5f0bfb42c632371b1d1d2",
+        "source_repository": "strmt7/FlitzFS",
+        "source_revision": "84f447bec1800581c72214fb892c6216e1f0e3d8"
+      }
+    ],
+    "processes_retired": 48,
+    "lifecycle": {
+      "scope": "same-source disposable side-by-side package lifecycle; no installed update",
+      "prior": "Relocated Explorer helper",
+      "replacement": "Replacement Explorer helper",
+      "incomplete": "Incomplete replacement",
+      "bundle_sha256": "991ce1b0b5de112de43380d11d3950d4361e2d8c1f5c33794e356d85ecff70bb",
+      "partial_refused": true,
+      "replacement_retired": true,
+      "prior_preserved": true,
+      "unrelated_sha256": "8a101fd7875eb16b2f3a6969590a6e0a402e974795f8352879872cfcea69da4f",
+      "cases": [
+        {
+          "case": "side-by-side replacement",
+          "exit_code": 0,
+          "tree_retired": true,
+          "receipt": "local-run-6bfcc1c35eac4fbeb6f40800d7cd9a31/result.json"
+        },
+        {
+          "case": "previous package reselection",
+          "exit_code": 0,
+          "tree_retired": true,
+          "receipt": "local-run-e09d0687151f4d0f9aea2deebc557f55/result.json"
+        }
+      ]
+    },
+    "cross_host_exact_bytes": [
+      "Zstandard-LICENSE.txt",
+      "LZ4-LICENSE.txt",
+      "WinFsp-LICENSE.txt",
+      "SOURCE.txt"
+    ],
+    "checkout_crlf_only": [
+      "FlitzFS-LICENSE.txt",
+      "BLAKE3-LICENSE-Apache2.txt",
+      "BLAKE3-LICENSE-LLVM.txt",
+      "BLAKE3-LICENSE-CC0.txt",
+      "Unicode-LICENSE.txt"
+    ]
+  },
+  "application": {
+    "artifact_id": 15973669586,
+    "archive_sha256": "b7bae8545fd098a2ba2de13fd09e2b2a7f06ba4c9f1f81a02f946534606eed5c",
+    "receipt_sha256": "e7d9dac289484165d9f40cc349b00a96f1ba74d22ff8343216a5a9ce4f13c779",
+    "records": [
+      {
+        "file": "FlitzFS-LICENSE.txt",
+        "bytes": 35184,
+        "sha256": "6f1e622c82a380075843bb084a7ec3b1f1d12a4a02526d75e78b0924a860aa75",
+        "source_repository": "strmt7/FlitzFS",
+        "source_revision": "84f447bec1800581c72214fb892c6216e1f0e3d8"
+      },
+      {
+        "file": "BLAKE3-LICENSE-Apache2.txt",
+        "bytes": 11563,
+        "sha256": "3da8137480af96e14b27ac9474c6a76a0102596493e5ab075ba98c7ffc64d552",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "BLAKE3-LICENSE-LLVM.txt",
+        "bytes": 12486,
+        "sha256": "b944109ea368e9bf114cb87a21a7ccf11edb6621fe0bd8357ae51dced0afbbb3",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "BLAKE3-LICENSE-CC0.txt",
+        "bytes": 7169,
+        "sha256": "f4e7f373b9b996950337e8d41a4a2939c2d90b7725e9baf3d5084a22717ad328",
+        "source_repository": "BLAKE3-team/BLAKE3",
+        "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+      },
+      {
+        "file": "Unicode-LICENSE.txt",
+        "bytes": 2034,
+        "sha256": "8437ba5f4e4c8ae0268c3df5cf106006f2d045ff3452eedd1f27e8eb26c5f327",
+        "source_repository": "unicode.org",
+        "source_revision": "18.0.0"
+      },
+      {
+        "file": "Zstandard-LICENSE.txt",
+        "bytes": 1549,
+        "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+        "source_repository": "meta/zstd",
+        "source_revision": "916e8e70b33317d469a41ee837e47317807815c8"
+      },
+      {
+        "file": "LZ4-LICENSE.txt",
+        "bytes": 646,
+        "sha256": "4bc9c403f6b679cc076dee210e0e21c27b4e8f6d3fb43d85364c76657bfaaac5",
+        "source_repository": "lz4/lz4",
+        "source_revision": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+      },
+      {
+        "file": "SOURCE.txt",
+        "bytes": 514,
+        "sha256": "652bd46f3af50f4d277f5409e10c1b67db02f114966ebfa8da082756e021005f",
+        "source_repository": "strmt7/FlitzFS",
+        "source_revision": "84f447bec1800581c72214fb892c6216e1f0e3d8"
+      }
+    ],
+    "cross_host_exact_bytes": [
+      "Zstandard-LICENSE.txt",
+      "LZ4-LICENSE.txt",
+      "SOURCE.txt"
+    ],
+    "checkout_crlf_only": [
+      "FlitzFS-LICENSE.txt",
+      "BLAKE3-LICENSE-Apache2.txt",
+      "BLAKE3-LICENSE-LLVM.txt",
+      "BLAKE3-LICENSE-CC0.txt",
+      "Unicode-LICENSE.txt"
+    ]
+  },
+  "scope": "Exact native development notice inventory and content, actual menu model and explicit relocated loader checks. Five existing checkout text notices have the expected CRLF normalization; WinFsp publisher license, codec notices and generated source references match byte-for-byte. No installed update, licensing approval, driver setup or release."
+}

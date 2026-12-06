@@ -263,6 +263,21 @@ files into every candidate profile.
 [Context retirement evidence](../evidence/cloud-context-retirement-review-2026-12-03.json) ·
 [Primary comparison research](CPU_FILESYSTEM_RESEARCH_2026-12-02.md#compression-and-layout)
 
+The December 6 copy-only cross-reference uses the exact same named
+revision sets verified by the hosted NTFS runner. At 4 KiB, the best
+admitted dense sizes are 960/896/1,024/1,024 KiB for CMake, Go,
+PostgreSQL and SQLite; fixed control components consume 64.1–71.4%
+of those files. At 64 KiB, three of the four complete-size grouping
+controls tie, even when encoded payload falls. There is no cold
+selection at that unit. This narrows the near-term architecture:
+co-design compact allocator/control placement and the retained
+history trigger before investing in a new encoding for small trees.
+Measure an empty-to-populated fixed-control intercept, require exact
+reopen and both failure units, and retain group and ordinary
+compaction as distinct actions. No smaller allocation geometry may
+be selected by an assumed physical failure unit.
+[Copy-only density reference](../evidence/cloud-named-copy-density-2026-12-06.json)
+
 The paired RAM trace now prices a base held by two different checkpoints.
 The first rewrite detaches one member. The second retires the last live
 reference. Both retained checkpoints still share the same physical base, and

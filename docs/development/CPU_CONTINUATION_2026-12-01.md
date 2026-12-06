@@ -2159,10 +2159,12 @@ Before enabling automatic retirement, implement these steps.
    and source files. The pinned publisher WinFsp license is byte-exact,
    the existing CPU app notices remain identical, and the Credits menu
    provides the exact attribution and an explicit source link. Seven
-   portable tests pass on Python 3.9 and 3.12; native menu and package
-   receipts remain pending. Do not infer permission to distribute a
+   portable tests pass on Python 3.9 and 3.12; the native menu and
+   nine-file package receipts passed, with all 48 process trees retired.
+   Do not infer permission to distribute a
    detached DLL from the installer exception.
-   [Notice qualification](../evidence/cloud-winfsp-notices-2026-12-06.json)
+   [Notice qualification](../evidence/cloud-winfsp-notices-2026-12-06.json) ·
+   [Native notices](../evidence/hosted-winfsp-notices-2026-12-06.json)
 3. Bind signing, exact install, update and removal inputs to the owner
    candidate. S1 and S10 require complete source, materials, image formats,
    dependencies, signatures, support tuples and clean and offline
@@ -2302,6 +2304,16 @@ accounting separate from the seeded mutation trace, mounted recovery
 and installed real-host compression measurements.
 [Named NTFS witness](../evidence/cloud-named-ntfs-reference-2026-12-06.json) ·
 [Hosted reconciled receipt](../evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json)
+
+The same named cohort now has copy-only CPU dense references at both
+modeled failure units, without the earlier edit schedule. All 32 arms
+and their repeated transcripts match exact reopened names and bytes.
+Four paired historical schedules remain byte-identical. Fixed controls
+account for 64.1–71.4% of the 4 KiB grouped-cold settled backing. Prioritize
+small-image control/allocator placement and history admission against
+these frozen controls; do not treat guest NTFS file allocation as
+equivalent physical-volume occupancy.
+[Copy-only density reference](../evidence/cloud-named-copy-density-2026-12-06.json)
 
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache

@@ -2276,6 +2276,14 @@ for the full product criteria.
 
 The [WinFsp license](../../third_party/winfsp-license.txt) is preserved byte-for-byte; [publisher and qualification receipt](../evidence/cloud-winfsp-notices-2026-12-06.json). The actual native package and menu and final distribution review remain open.
 
+### December 6 named copy-only density reference
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Dense rewrite and named copy profiler](../../tests/profile_dense_rewrite.cpp) | `7e7b25a900ac069e58302e58df77a83078c5a071` | 1–1508 | Share the exact tree ingestion; keep the previous edit schedule byte-for-byte. Explicit per-file flush, one copy-only workload, independent/grouped and ordinary/cold settlement, exact acknowledged bytes and independent CPU reopen. Attribute actual selected footprint and backing work without forcing layout or funding. |
+
+[Copy-only density evidence](../evidence/cloud-named-copy-density-2026-12-06.json)
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain
