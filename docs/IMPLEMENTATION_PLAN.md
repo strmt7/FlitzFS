@@ -449,6 +449,15 @@ or the size comparison establishes its opportunity.
   batch reads measure lower bytes and mixed CPU. Next evaluate
   competition with outer cold encoding before designing an explicit
   typed semantic recoding proof inside a single private rebuild.
+  Actual same-layout pricing confirms 81 of 84 prefix gains after
+  cold; three anchors remain cheaper by 29 bytes in total, no
+  added complete benefit from the competing election. Net 55,546
+  stored / 90,112 complete bytes beyond ordinary cold, five fine-unit
+  wins; held-out CMake/zlib and coarse profiles tie. Defer semantic
+  recoding integration rather than broaden the source verifier.
+  Next test a deterministic coordinate-preserving numerical lane
+  mosaic base with existing member/outer methods and actual price.
+  [Settled inner/outer cold competition](evidence/cloud-group-settled-cold-2026-12-06.json)
   [Actual settled-prefix recoding](evidence/cloud-group-settled-prefix-2026-12-06.json)
   [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
   [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json)

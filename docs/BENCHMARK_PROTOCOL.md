@@ -2317,6 +2317,25 @@ report provider bytes/calls and process CPU separately. This
 [Actual settled-prefix recoding](evidence/cloud-group-settled-prefix-2026-12-06.json) verifies exact actual private
 size, not an installed rewrite or a general latency claim.
 
+### Competing settled inner and outer cold prices
+
+On the same 20 frozen settled-prefix profiles, use:
+
+```sh
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-group-settled-cold HOLDOUT_DIR/family-major.flstree 4096
+python3 tools/dev/evaluate_group_settled_cold.py PRIOR_LOG_DIRECTORY HOLDOUT_LOG_DIRECTORY
+```
+
+Bind the existing exact selected profile and prefix proposals. Run
+ordinary all-data cold pricing, then the exact outer cold portfolio
+for each independently checked prefix candidate. Preserve ordinary
+cold prices for unchanged records; compare fixed prefix-then-cold
+and strict per-member minimum (ordinary on ties), including actual
+root capability price and full mirrored allocation. The
+[Settled inner/outer cold competition](evidence/cloud-group-settled-cold-2026-12-06.json) is an allocation
+shadow, not funded publication; do not widen the exact existing
+source verifier on a marginal result.
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

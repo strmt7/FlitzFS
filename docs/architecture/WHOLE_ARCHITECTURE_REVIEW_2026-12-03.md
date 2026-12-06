@@ -1309,6 +1309,35 @@ contracts unchanged unless individually qualified. No generic
 mutation callback or second installed append. Strict complete
 allocation improvement, bounded resources, stale/fault recovery
 and owner compatibility remain necessary before promotion.
+
+The exact all-data outer cold competition now reproduces all 20
+settled profiles and all 84 foreground proposals. It applies the
+existing cold portfolio to each baseline data object and only the
+new prefix frame for each proposed replacement, independently
+decodes the chosen outer encoding, and prices the same root
+identity/capability. 81 prefix alternatives remain smaller, three
+original anchors win by 29 total stored bytes; fixed prefix-then-cold
+and competing election tie on complete allocation. The complete
+ordinary cold total is 51,912,704; the combined alternative is
+51,822,592, a 90,112-byte fine-unit gain (five wins, 15 ties).
+Additional stored gain 55,546; no new CMake/zlib complete cold
+win and no coarse win. Grouped cloud price work rises 1.86% in
+aggregate, but this is not an actual funded stage or installed
+latency. Defer the new semantic rewrite authority: the new held-out
+gains do not justify changing strict byte-preserving recovery.
+
+A different structural hypothesis targets common information
+across numerical fields rather than another wrapper/decoder:
+select each fixed-width aligned lane of a synthetic base from
+actual group members using a frozen sampled modular residual
+score, with actual incumbent on ties. Compare whole-lane and
+bounded-block mosaics against the exact stronger existing actual
+base/section/method control. Independently decode every member and
+price complete protected allocation including the materialized base;
+qualify unrelated and real text controls, no format change. This can
+recover shared lane information scattered across different snapshots
+without requiring a new dependency chain or layout metadata.
+[Settled inner/outer cold competition](../evidence/cloud-group-settled-cold-2026-12-06.json)
 [Actual settled-prefix recoding](../evidence/cloud-group-settled-prefix-2026-12-06.json)
 [Ordinary prefix controller shadow](../evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
 [Exact outer-price shadow](../evidence/cloud-group-outer-price-2026-12-06.json)

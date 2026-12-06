@@ -1,0 +1,2650 @@
+{
+  "schema": 1,
+  "parent": "8f1c347b27c3b43b97d70bf35f717e8b49f10bfe",
+  "source_tree": "c2080f878bbfb0ff3da4f7266f3c9806b61045f5",
+  "production_source_changed": false,
+  "protocol": {
+    "text": "# Competing inner prefix and outer cold encoding on settled immutable layout\nThe actual fixed-layout experiment reproduces 84 existing anchor-to-prefix wins in 95 trials across 20 profiles, 70,100 stored/131,072 complete fine-unit bytes, no regression, exact readers and metadata. Before any production authority change, compare actual ordinary cold codec portfolio and the same prefix proposals without creating another installed rewrite. Reuse exact all-data cold_stage::price on the baseline compact source identity, no sampling or funding claims. Freeze same 20 profiles, both mirror widths and both independent source cohorts. For each already qualified exact shorter/lower-foreground anchor-to-prefix frame only, run usual cold codec portfolio with its exact foreground encoded limit; independently decode all selected outer results. Keep existing cold control for every unchanged record; compare fixed prefix-then-cold versus exact competing minimum stored cost per candidate (ties preserve original cold member); account for unchanged or raised root capability using exact rebound record price. Complete mirror allocation through rebuilt_size, same root identity and membership, unchanged metadata and base. Distinguish complete fixed order, exact per-member competition, extra trials and candidate selection, CPU and strict complete improvement over old cold. If fixed order loses, cannot adopt it. If competition shows negligible added useful bytes or excessive work, reject integration; otherwise design a separately typed one-stream semantic proof, no generic mutation callback, no relaxed ordinary/recovery handoff verifier. Preserve existing source revisions when semantics permit. Diagnose changes to sampling/funding separately after the exact portfolio qualification. This is a test-only allocation shadow on real verified images, no production writes beyond the existing diagnostic private recode.\n",
+    "sha256": "3374bc253a8bf6a48dc771ace4b26fa39594aab087572c70ca556dcbe547ab79"
+  },
+  "source": "cloud-group-settled-prefix-2026-12-06.json",
+  "report": {
+    "prior": {
+      "totals": {
+        "4096": {
+          "trials": 89,
+          "foreground_wins": 82,
+          "kept": 79,
+          "tied": 0,
+          "lost": 3,
+          "baseline_stored": 199791,
+          "prefix_stored": 146717,
+          "chosen_stored": 146688,
+          "baseline": 21676032,
+          "prefix_foreground": 21553152,
+          "ordinary_cold": 20824064,
+          "fixed_cold": 20733952,
+          "competing_cold": 20733952,
+          "selected_cold": 20733952,
+          "ordinary_ticks": 8736387,
+          "prefix_ticks": 594573,
+          "competing_ticks": 15819
+        },
+        "65536": {
+          "trials": 0,
+          "foreground_wins": 0,
+          "kept": 0,
+          "tied": 0,
+          "lost": 0,
+          "baseline_stored": 0,
+          "prefix_stored": 0,
+          "chosen_stored": 0,
+          "baseline": 27525120,
+          "prefix_foreground": 27525120,
+          "ordinary_cold": 26214400,
+          "fixed_cold": 26214400,
+          "competing_cold": 26214400,
+          "selected_cold": 26214400,
+          "ordinary_ticks": 22989982,
+          "prefix_ticks": 55804,
+          "competing_ticks": 33
+        }
+      },
+      "reports": [
+        {
+          "name": "family-major-4096.log",
+          "sha256": "046a3e0a78982ce642fb02015932c9e3034d1d3fd4958b70440f1bd23f57dd23",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 67,
+                "ordinary_before": 800992,
+                "ordinary_after": 682395,
+                "baseline": 1687552,
+                "prefix_foreground": 1687552,
+                "ordinary_cold": 1449984,
+                "fixed_cold": 1449984,
+                "competing_cold": 1449984,
+                "selected_cold": 1449984,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 4018259,
+                "prefix_ticks": 9787,
+                "competing_ticks": 3,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 16,
+                "packed": 4,
+                "members": 52,
+                "packed_members": 13,
+                "trials": 9,
+                "foreground_wins": 8,
+                "kept": 8,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 39149,
+                "prefix_stored": 29015,
+                "chosen_stored": 29015,
+                "data_records": 87,
+                "ordinary_before": 356881,
+                "ordinary_after": 315788,
+                "baseline": 802816,
+                "prefix_foreground": 778240,
+                "ordinary_cold": 720896,
+                "fixed_cold": 704512,
+                "competing_cold": 704512,
+                "selected_cold": 704512,
+                "capability_before": 9,
+                "capability_fixed": 9,
+                "capability_competing": 9,
+                "exact": 1
+              },
+              "members": [
+                {
+                  "object": 2305843009213693955,
+                  "foreground": 5274,
+                  "ordinary_cold": 5010,
+                  "prefix_foreground": 3437,
+                  "prefix_cold": 3406,
+                  "competing": 3406,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694014,
+                  "foreground": 1178,
+                  "ordinary_cold": 1162,
+                  "prefix_foreground": 743,
+                  "prefix_cold": 743,
+                  "competing": 743,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693959,
+                  "foreground": 11766,
+                  "ordinary_cold": 10666,
+                  "prefix_foreground": 8609,
+                  "prefix_cold": 8580,
+                  "competing": 8580,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693964,
+                  "foreground": 8050,
+                  "ordinary_cold": 7333,
+                  "prefix_foreground": 5422,
+                  "prefix_cold": 5392,
+                  "competing": 5392,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694015,
+                  "foreground": 1395,
+                  "ordinary_cold": 1336,
+                  "prefix_foreground": 917,
+                  "prefix_cold": 911,
+                  "competing": 911,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693956,
+                  "foreground": 7752,
+                  "ordinary_cold": 7105,
+                  "prefix_foreground": 5206,
+                  "prefix_cold": 5179,
+                  "competing": 5179,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693961,
+                  "foreground": 4165,
+                  "ordinary_cold": 3868,
+                  "prefix_foreground": 2835,
+                  "prefix_cold": 2807,
+                  "competing": 2807,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694019,
+                  "foreground": 2853,
+                  "ordinary_cold": 2669,
+                  "prefix_foreground": 2003,
+                  "prefix_cold": 1997,
+                  "competing": 1997,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "ordinary_ticks": 672767,
+                "prefix_ticks": 69357,
+                "competing_ticks": 3024,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "family-major-65536.log",
+          "sha256": "877c3e00f6e8678caad50302f83b5cd3c61f9d8929815755bf77725b0ff463ff",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 67,
+                "ordinary_before": 800992,
+                "ordinary_after": 682395,
+                "baseline": 1966080,
+                "prefix_foreground": 1966080,
+                "ordinary_cold": 1703936,
+                "fixed_cold": 1703936,
+                "competing_cold": 1703936,
+                "selected_cold": 1703936,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 3880176,
+                "prefix_ticks": 7527,
+                "competing_ticks": 3,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 1,
+                "packed": 0,
+                "members": 4,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 68,
+                "ordinary_before": 758275,
+                "ordinary_after": 646914,
+                "baseline": 1835008,
+                "prefix_foreground": 1835008,
+                "ordinary_cold": 1703936,
+                "fixed_cold": 1703936,
+                "competing_cold": 1703936,
+                "selected_cold": 1703936,
+                "capability_before": 8,
+                "capability_fixed": 8,
+                "capability_competing": 8,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 3718747,
+                "prefix_ticks": 9121,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "holdout-16384-interleave-4096.log",
+          "sha256": "790b679500e0e62bc09fdc891470eed4c94ceaa9e89bbe4cb8acb664b31bf3ab",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 113,
+                "ordinary_before": 2039545,
+                "ordinary_after": 1915728,
+                "baseline": 4218880,
+                "prefix_foreground": 4218880,
+                "ordinary_cold": 3964928,
+                "fixed_cold": 3964928,
+                "competing_cold": 3964928,
+                "selected_cold": 3964928,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2648520,
+                "prefix_ticks": 7769,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 13,
+                "packed": 0,
+                "members": 26,
+                "packed_members": 0,
+                "trials": 11,
+                "foreground_wins": 9,
+                "kept": 8,
+                "tied": 0,
+                "lost": 1,
+                "baseline_stored": 5029,
+                "prefix_stored": 3749,
+                "chosen_stored": 3735,
+                "data_records": 126,
+                "ordinary_before": 1851314,
+                "ordinary_after": 1757048,
+                "baseline": 3842048,
+                "prefix_foreground": 3842048,
+                "ordinary_cold": 3653632,
+                "fixed_cold": 3653632,
+                "competing_cold": 3653632,
+                "selected_cold": 3653632,
+                "capability_before": 4,
+                "capability_fixed": 8,
+                "capability_competing": 8,
+                "exact": 1
+              },
+              "members": [
+                {
+                  "object": 2305843009213693986,
+                  "foreground": 540,
+                  "ordinary_cold": 520,
+                  "prefix_foreground": 346,
+                  "prefix_cold": 341,
+                  "competing": 341,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693983,
+                  "foreground": 386,
+                  "ordinary_cold": 369,
+                  "prefix_foreground": 283,
+                  "prefix_cold": 277,
+                  "competing": 277,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693985,
+                  "foreground": 470,
+                  "ordinary_cold": 458,
+                  "prefix_foreground": 368,
+                  "prefix_cold": 368,
+                  "competing": 368,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693956,
+                  "foreground": 405,
+                  "ordinary_cold": 394,
+                  "prefix_foreground": 284,
+                  "prefix_cold": 279,
+                  "competing": 279,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693984,
+                  "foreground": 582,
+                  "ordinary_cold": 571,
+                  "prefix_foreground": 395,
+                  "prefix_cold": 389,
+                  "competing": 389,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693987,
+                  "foreground": 804,
+                  "ordinary_cold": 780,
+                  "prefix_foreground": 569,
+                  "prefix_cold": 562,
+                  "competing": 562,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693961,
+                  "foreground": 618,
+                  "ordinary_cold": 590,
+                  "prefix_foreground": 379,
+                  "prefix_cold": 373,
+                  "competing": 373,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693965,
+                  "foreground": 595,
+                  "ordinary_cold": 584,
+                  "prefix_foreground": 389,
+                  "prefix_cold": 383,
+                  "competing": 383,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694016,
+                  "foreground": 811,
+                  "ordinary_cold": 763,
+                  "prefix_foreground": 777,
+                  "prefix_cold": 777,
+                  "competing": 763,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "ordinary_ticks": 1953476,
+                "prefix_ticks": 55125,
+                "competing_ticks": 742,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "holdout-16384-interleave-65536.log",
+          "sha256": "cf9ad5b22b5a139d4683c04de9e34e2721276dc6eeb6e2d34c77b2f1781603c5",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 113,
+                "ordinary_before": 2039545,
+                "ordinary_after": 1915728,
+                "baseline": 4456448,
+                "prefix_foreground": 4456448,
+                "ordinary_cold": 4194304,
+                "fixed_cold": 4194304,
+                "competing_cold": 4194304,
+                "selected_cold": 4194304,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2567666,
+                "prefix_ticks": 8324,
+                "competing_ticks": 3,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 113,
+                "ordinary_before": 2039545,
+                "ordinary_after": 1915728,
+                "baseline": 4456448,
+                "prefix_foreground": 4456448,
+                "ordinary_cold": 4194304,
+                "fixed_cold": 4194304,
+                "competing_cold": 4194304,
+                "selected_cold": 4194304,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2705275,
+                "prefix_ticks": 7069,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "holdout-28672-named-first-4096.log",
+          "sha256": "15b18a6a3c08f0c7a7766d57eb84eeed64c28875a3bfad04d48b5c4d6ad068cf",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 113,
+                "ordinary_before": 2825979,
+                "ordinary_after": 2702165,
+                "baseline": 5791744,
+                "prefix_foreground": 5791744,
+                "ordinary_cold": 5537792,
+                "fixed_cold": 5537792,
+                "competing_cold": 5537792,
+                "selected_cold": 5537792,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2787264,
+                "prefix_ticks": 7865,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 13,
+                "packed": 0,
+                "members": 26,
+                "packed_members": 0,
+                "trials": 11,
+                "foreground_wins": 9,
+                "kept": 8,
+                "tied": 0,
+                "lost": 1,
+                "baseline_stored": 5027,
+                "prefix_stored": 3749,
+                "chosen_stored": 3735,
+                "data_records": 126,
+                "ordinary_before": 2637741,
+                "ordinary_after": 2543479,
+                "baseline": 5414912,
+                "prefix_foreground": 5414912,
+                "ordinary_cold": 5226496,
+                "fixed_cold": 5226496,
+                "competing_cold": 5226496,
+                "selected_cold": 5226496,
+                "capability_before": 4,
+                "capability_fixed": 8,
+                "capability_competing": 8,
+                "exact": 1
+              },
+              "members": [
+                {
+                  "object": 2305843009213693974,
+                  "foreground": 541,
+                  "ordinary_cold": 520,
+                  "prefix_foreground": 346,
+                  "prefix_cold": 341,
+                  "competing": 341,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693971,
+                  "foreground": 386,
+                  "ordinary_cold": 369,
+                  "prefix_foreground": 283,
+                  "prefix_cold": 277,
+                  "competing": 277,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693973,
+                  "foreground": 470,
+                  "ordinary_cold": 455,
+                  "prefix_foreground": 368,
+                  "prefix_cold": 368,
+                  "competing": 368,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693955,
+                  "foreground": 405,
+                  "ordinary_cold": 395,
+                  "prefix_foreground": 284,
+                  "prefix_cold": 279,
+                  "competing": 279,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693972,
+                  "foreground": 582,
+                  "ordinary_cold": 572,
+                  "prefix_foreground": 395,
+                  "prefix_cold": 389,
+                  "competing": 389,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693995,
+                  "foreground": 813,
+                  "ordinary_cold": 763,
+                  "prefix_foreground": 777,
+                  "prefix_cold": 777,
+                  "competing": 763,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693975,
+                  "foreground": 801,
+                  "ordinary_cold": 780,
+                  "prefix_foreground": 569,
+                  "prefix_cold": 562,
+                  "competing": 562,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693958,
+                  "foreground": 617,
+                  "ordinary_cold": 590,
+                  "prefix_foreground": 379,
+                  "prefix_cold": 373,
+                  "competing": 373,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693960,
+                  "foreground": 593,
+                  "ordinary_cold": 583,
+                  "prefix_foreground": 389,
+                  "prefix_cold": 383,
+                  "competing": 383,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "ordinary_ticks": 1905812,
+                "prefix_ticks": 57529,
+                "competing_ticks": 710,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "holdout-28672-named-first-65536.log",
+          "sha256": "ef932c632f46c9456ae2a35ff9650c9de4dc91ed93b30d5bb025add7603b1f02",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 113,
+                "ordinary_before": 2825979,
+                "ordinary_after": 2702165,
+                "baseline": 6029312,
+                "prefix_foreground": 6029312,
+                "ordinary_cold": 5767168,
+                "fixed_cold": 5767168,
+                "competing_cold": 5767168,
+                "selected_cold": 5767168,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2828128,
+                "prefix_ticks": 8154,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 113,
+                "ordinary_before": 2825979,
+                "ordinary_after": 2702165,
+                "baseline": 6029312,
+                "prefix_foreground": 6029312,
+                "ordinary_cold": 5767168,
+                "fixed_cold": 5767168,
+                "competing_cold": 5767168,
+                "selected_cold": 5767168,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2766920,
+                "prefix_ticks": 8104,
+                "competing_ticks": 5,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "third-28672-interleave-4096.log",
+          "sha256": "4856b369ac08bae35b9f21ca8f0b64885db2366967b31fd8e276ee924bced26c",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 105,
+                "ordinary_before": 2341871,
+                "ordinary_after": 2267837,
+                "baseline": 4800512,
+                "prefix_foreground": 4800512,
+                "ordinary_cold": 4653056,
+                "fixed_cold": 4653056,
+                "competing_cold": 4653056,
+                "selected_cold": 4653056,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2983929,
+                "prefix_ticks": 7670,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 15,
+                "packed": 2,
+                "members": 32,
+                "packed_members": 4,
+                "trials": 14,
+                "foreground_wins": 14,
+                "kept": 14,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 49496,
+                "prefix_stored": 36565,
+                "chosen_stored": 36565,
+                "data_records": 122,
+                "ordinary_before": 2167197,
+                "ordinary_after": 2126216,
+                "baseline": 4464640,
+                "prefix_foreground": 4431872,
+                "ordinary_cold": 4382720,
+                "fixed_cold": 4358144,
+                "competing_cold": 4358144,
+                "selected_cold": 4358144,
+                "capability_before": 9,
+                "capability_fixed": 9,
+                "capability_competing": 9,
+                "exact": 1
+              },
+              "members": [
+                {
+                  "object": 2305843009213694002,
+                  "foreground": 5274,
+                  "ordinary_cold": 5011,
+                  "prefix_foreground": 3437,
+                  "prefix_cold": 3407,
+                  "competing": 3407,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693980,
+                  "foreground": 704,
+                  "ordinary_cold": 693,
+                  "prefix_foreground": 517,
+                  "prefix_cold": 511,
+                  "competing": 511,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693975,
+                  "foreground": 1446,
+                  "ordinary_cold": 1409,
+                  "prefix_foreground": 1077,
+                  "prefix_cold": 1072,
+                  "competing": 1072,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693977,
+                  "foreground": 2411,
+                  "ordinary_cold": 2324,
+                  "prefix_foreground": 1601,
+                  "prefix_cold": 1596,
+                  "competing": 1596,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693974,
+                  "foreground": 2341,
+                  "ordinary_cold": 2263,
+                  "prefix_foreground": 1554,
+                  "prefix_cold": 1548,
+                  "competing": 1548,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693976,
+                  "foreground": 2416,
+                  "ordinary_cold": 2328,
+                  "prefix_foreground": 1583,
+                  "prefix_cold": 1578,
+                  "competing": 1578,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693973,
+                  "foreground": 1162,
+                  "ordinary_cold": 1139,
+                  "prefix_foreground": 859,
+                  "prefix_cold": 853,
+                  "competing": 853,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694008,
+                  "foreground": 11766,
+                  "ordinary_cold": 10670,
+                  "prefix_foreground": 8609,
+                  "prefix_cold": 8581,
+                  "competing": 8581,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694005,
+                  "foreground": 8053,
+                  "ordinary_cold": 7335,
+                  "prefix_foreground": 5422,
+                  "prefix_cold": 5393,
+                  "competing": 5393,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694003,
+                  "foreground": 7750,
+                  "ordinary_cold": 7105,
+                  "prefix_foreground": 5206,
+                  "prefix_cold": 5179,
+                  "competing": 5179,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694006,
+                  "foreground": 6055,
+                  "ordinary_cold": 5614,
+                  "prefix_foreground": 4217,
+                  "prefix_cold": 4190,
+                  "competing": 4190,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693987,
+                  "foreground": 2853,
+                  "ordinary_cold": 2666,
+                  "prefix_foreground": 2003,
+                  "prefix_cold": 1997,
+                  "competing": 1997,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693984,
+                  "foreground": 746,
+                  "ordinary_cold": 706,
+                  "prefix_foreground": 472,
+                  "prefix_cold": 464,
+                  "competing": 464,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693989,
+                  "foreground": 239,
+                  "ordinary_cold": 233,
+                  "prefix_foreground": 202,
+                  "prefix_cold": 196,
+                  "competing": 196,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "ordinary_ticks": 1122776,
+                "prefix_ticks": 103258,
+                "competing_ticks": 3426,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "third-28672-interleave-65536.log",
+          "sha256": "2fe3d39d760684728a1130eb6e6efb31f3a55470f61e24eff798ce8dfac1be29",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 105,
+                "ordinary_before": 2341871,
+                "ordinary_after": 2267837,
+                "baseline": 5111808,
+                "prefix_foreground": 5111808,
+                "ordinary_cold": 4980736,
+                "fixed_cold": 4980736,
+                "competing_cold": 4980736,
+                "selected_cold": 4980736,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2831558,
+                "prefix_ticks": 6221,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 1,
+                "packed": 0,
+                "members": 3,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 106,
+                "ordinary_before": 2324251,
+                "ordinary_after": 2255450,
+                "baseline": 4980736,
+                "prefix_foreground": 4980736,
+                "ordinary_cold": 4849664,
+                "fixed_cold": 4849664,
+                "competing_cold": 4849664,
+                "selected_cold": 4849664,
+                "capability_before": 8,
+                "capability_fixed": 8,
+                "capability_competing": 8,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2623978,
+                "prefix_ticks": 6205,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "third-8192-interleave-4096.log",
+          "sha256": "8c8391f4fb9df52b667286a31d31173d5faa0168abda93f7f7f171db178a16a5",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 105,
+                "ordinary_before": 1031152,
+                "ordinary_after": 957118,
+                "baseline": 2179072,
+                "prefix_foreground": 2179072,
+                "ordinary_cold": 2031616,
+                "fixed_cold": 2031616,
+                "competing_cold": 2031616,
+                "selected_cold": 2031616,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2517935,
+                "prefix_ticks": 6142,
+                "competing_ticks": 3,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 15,
+                "packed": 2,
+                "members": 32,
+                "packed_members": 4,
+                "trials": 14,
+                "foreground_wins": 14,
+                "kept": 14,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 49496,
+                "prefix_stored": 36565,
+                "chosen_stored": 36565,
+                "data_records": 122,
+                "ordinary_before": 856478,
+                "ordinary_after": 815497,
+                "baseline": 1843200,
+                "prefix_foreground": 1810432,
+                "ordinary_cold": 1761280,
+                "fixed_cold": 1736704,
+                "competing_cold": 1736704,
+                "selected_cold": 1736704,
+                "capability_before": 9,
+                "capability_fixed": 9,
+                "capability_competing": 9,
+                "exact": 1
+              },
+              "members": [
+                {
+                  "object": 2305843009213694002,
+                  "foreground": 5274,
+                  "ordinary_cold": 5011,
+                  "prefix_foreground": 3437,
+                  "prefix_cold": 3407,
+                  "competing": 3407,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693980,
+                  "foreground": 704,
+                  "ordinary_cold": 693,
+                  "prefix_foreground": 517,
+                  "prefix_cold": 511,
+                  "competing": 511,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693975,
+                  "foreground": 1446,
+                  "ordinary_cold": 1409,
+                  "prefix_foreground": 1077,
+                  "prefix_cold": 1072,
+                  "competing": 1072,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693977,
+                  "foreground": 2411,
+                  "ordinary_cold": 2324,
+                  "prefix_foreground": 1601,
+                  "prefix_cold": 1596,
+                  "competing": 1596,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693974,
+                  "foreground": 2341,
+                  "ordinary_cold": 2263,
+                  "prefix_foreground": 1554,
+                  "prefix_cold": 1548,
+                  "competing": 1548,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693976,
+                  "foreground": 2416,
+                  "ordinary_cold": 2328,
+                  "prefix_foreground": 1583,
+                  "prefix_cold": 1578,
+                  "competing": 1578,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693973,
+                  "foreground": 1162,
+                  "ordinary_cold": 1139,
+                  "prefix_foreground": 859,
+                  "prefix_cold": 853,
+                  "competing": 853,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694008,
+                  "foreground": 11766,
+                  "ordinary_cold": 10670,
+                  "prefix_foreground": 8609,
+                  "prefix_cold": 8581,
+                  "competing": 8581,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694005,
+                  "foreground": 8053,
+                  "ordinary_cold": 7335,
+                  "prefix_foreground": 5422,
+                  "prefix_cold": 5393,
+                  "competing": 5393,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694003,
+                  "foreground": 7750,
+                  "ordinary_cold": 7105,
+                  "prefix_foreground": 5206,
+                  "prefix_cold": 5179,
+                  "competing": 5179,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694006,
+                  "foreground": 6055,
+                  "ordinary_cold": 5614,
+                  "prefix_foreground": 4217,
+                  "prefix_cold": 4190,
+                  "competing": 4190,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693987,
+                  "foreground": 2853,
+                  "ordinary_cold": 2666,
+                  "prefix_foreground": 2003,
+                  "prefix_cold": 1997,
+                  "competing": 1997,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693984,
+                  "foreground": 746,
+                  "ordinary_cold": 706,
+                  "prefix_foreground": 472,
+                  "prefix_cold": 464,
+                  "competing": 464,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693989,
+                  "foreground": 239,
+                  "ordinary_cold": 233,
+                  "prefix_foreground": 202,
+                  "prefix_cold": 196,
+                  "competing": 196,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "ordinary_ticks": 807524,
+                "prefix_ticks": 103363,
+                "competing_ticks": 3765,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "third-8192-interleave-65536.log",
+          "sha256": "d5ac296c00e56d119bfab6963240594364d4e8b3386efa4c8534654d9d273345",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 105,
+                "ordinary_before": 1031152,
+                "ordinary_after": 957118,
+                "baseline": 2490368,
+                "prefix_foreground": 2490368,
+                "ordinary_cold": 2359296,
+                "fixed_cold": 2359296,
+                "competing_cold": 2359296,
+                "selected_cold": 2359296,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2516904,
+                "prefix_ticks": 6245,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 1,
+                "packed": 0,
+                "members": 3,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 106,
+                "ordinary_before": 1013532,
+                "ordinary_after": 944731,
+                "baseline": 2359296,
+                "prefix_foreground": 2359296,
+                "ordinary_cold": 2228224,
+                "fixed_cold": 2228224,
+                "competing_cold": 2228224,
+                "selected_cold": 2228224,
+                "capability_before": 8,
+                "capability_fixed": 8,
+                "capability_competing": 8,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2417062,
+                "prefix_ticks": 6644,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "training-16384-named-last-4096.log",
+          "sha256": "972adb51b3b45a6bb8d6f28dbc83bd1c67b15dc2e1035b7fdc3d6182f52b2e30",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 110,
+                "ordinary_before": 1571935,
+                "ordinary_after": 1499192,
+                "baseline": 3276800,
+                "prefix_foreground": 3276800,
+                "ordinary_cold": 3129344,
+                "fixed_cold": 3129344,
+                "competing_cold": 3129344,
+                "selected_cold": 3129344,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2590864,
+                "prefix_ticks": 9816,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 20,
+                "packed": 0,
+                "members": 40,
+                "packed_members": 0,
+                "trials": 12,
+                "foreground_wins": 12,
+                "kept": 11,
+                "tied": 0,
+                "lost": 1,
+                "baseline_stored": 8575,
+                "prefix_stored": 5832,
+                "chosen_stored": 5831,
+                "data_records": 130,
+                "ordinary_before": 1327013,
+                "ordinary_after": 1289913,
+                "baseline": 2793472,
+                "prefix_foreground": 2785280,
+                "ordinary_cold": 2719744,
+                "fixed_cold": 2711552,
+                "competing_cold": 2711552,
+                "selected_cold": 2711552,
+                "capability_before": 4,
+                "capability_fixed": 8,
+                "capability_competing": 8,
+                "exact": 1
+              },
+              "members": [
+                {
+                  "object": 2305843009213694054,
+                  "foreground": 199,
+                  "ordinary_cold": 194,
+                  "prefix_foreground": 181,
+                  "prefix_cold": 181,
+                  "competing": 181,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694018,
+                  "foreground": 1712,
+                  "ordinary_cold": 1658,
+                  "prefix_foreground": 1149,
+                  "prefix_cold": 1143,
+                  "competing": 1143,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694039,
+                  "foreground": 521,
+                  "ordinary_cold": 507,
+                  "prefix_foreground": 329,
+                  "prefix_cold": 323,
+                  "competing": 323,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694055,
+                  "foreground": 265,
+                  "ordinary_cold": 255,
+                  "prefix_foreground": 224,
+                  "prefix_cold": 218,
+                  "competing": 218,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694056,
+                  "foreground": 220,
+                  "ordinary_cold": 212,
+                  "prefix_foreground": 195,
+                  "prefix_cold": 195,
+                  "competing": 195,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694040,
+                  "foreground": 910,
+                  "ordinary_cold": 894,
+                  "prefix_foreground": 648,
+                  "prefix_cold": 642,
+                  "competing": 642,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694031,
+                  "foreground": 1081,
+                  "ordinary_cold": 1048,
+                  "prefix_foreground": 617,
+                  "prefix_cold": 611,
+                  "competing": 611,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694032,
+                  "foreground": 1440,
+                  "ordinary_cold": 1385,
+                  "prefix_foreground": 852,
+                  "prefix_cold": 846,
+                  "competing": 846,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694033,
+                  "foreground": 1034,
+                  "ordinary_cold": 992,
+                  "prefix_foreground": 649,
+                  "prefix_cold": 644,
+                  "competing": 644,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694034,
+                  "foreground": 1125,
+                  "ordinary_cold": 1072,
+                  "prefix_foreground": 683,
+                  "prefix_cold": 678,
+                  "competing": 678,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694022,
+                  "foreground": 192,
+                  "ordinary_cold": 185,
+                  "prefix_foreground": 183,
+                  "prefix_cold": 177,
+                  "competing": 177,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694020,
+                  "foreground": 180,
+                  "ordinary_cold": 173,
+                  "prefix_foreground": 174,
+                  "prefix_cold": 174,
+                  "competing": 173,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "ordinary_ticks": 803514,
+                "prefix_ticks": 66309,
+                "competing_ticks": 1068,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "training-16384-named-last-65536.log",
+          "sha256": "a74a205801ff1beb0ad4ade478dbe0884decd3434665e4effc12b0bc00de840f",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 110,
+                "ordinary_before": 1571935,
+                "ordinary_after": 1499192,
+                "baseline": 3538944,
+                "prefix_foreground": 3538944,
+                "ordinary_cold": 3407872,
+                "fixed_cold": 3407872,
+                "competing_cold": 3407872,
+                "selected_cold": 3407872,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2674317,
+                "prefix_ticks": 5811,
+                "competing_ticks": 3,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 110,
+                "ordinary_before": 1571935,
+                "ordinary_after": 1499192,
+                "baseline": 3538944,
+                "prefix_foreground": 3538944,
+                "ordinary_cold": 3407872,
+                "fixed_cold": 3407872,
+                "competing_cold": 3407872,
+                "selected_cold": 3407872,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2572960,
+                "prefix_ticks": 5368,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "training-8192-named-first-4096.log",
+          "sha256": "d386f41357c9e5088b2cdb3d20c0f07cb3ed2c4d583f8151344ff5cbe5d4dd49",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 110,
+                "ordinary_before": 1047669,
+                "ordinary_after": 974931,
+                "baseline": 2228224,
+                "prefix_foreground": 2228224,
+                "ordinary_cold": 2080768,
+                "fixed_cold": 2080768,
+                "competing_cold": 2080768,
+                "selected_cold": 2080768,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2838754,
+                "prefix_ticks": 6223,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 18,
+                "packed": 2,
+                "members": 36,
+                "packed_members": 13,
+                "trials": 10,
+                "foreground_wins": 10,
+                "kept": 10,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 8217,
+                "prefix_stored": 5481,
+                "chosen_stored": 5481,
+                "data_records": 130,
+                "ordinary_before": 795815,
+                "ordinary_after": 758077,
+                "baseline": 1728512,
+                "prefix_foreground": 1728512,
+                "ordinary_cold": 1654784,
+                "fixed_cold": 1654784,
+                "competing_cold": 1654784,
+                "selected_cold": 1654784,
+                "capability_before": 9,
+                "capability_fixed": 9,
+                "capability_competing": 9,
+                "exact": 1
+              },
+              "members": [
+                {
+                  "object": 2305843009213693990,
+                  "foreground": 199,
+                  "ordinary_cold": 194,
+                  "prefix_foreground": 181,
+                  "prefix_cold": 181,
+                  "competing": 181,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693954,
+                  "foreground": 1713,
+                  "ordinary_cold": 1658,
+                  "prefix_foreground": 1149,
+                  "prefix_cold": 1143,
+                  "competing": 1143,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693975,
+                  "foreground": 522,
+                  "ordinary_cold": 507,
+                  "prefix_foreground": 329,
+                  "prefix_cold": 323,
+                  "competing": 323,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693991,
+                  "foreground": 265,
+                  "ordinary_cold": 255,
+                  "prefix_foreground": 224,
+                  "prefix_cold": 218,
+                  "competing": 218,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693992,
+                  "foreground": 220,
+                  "ordinary_cold": 212,
+                  "prefix_foreground": 195,
+                  "prefix_cold": 195,
+                  "competing": 195,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693976,
+                  "foreground": 911,
+                  "ordinary_cold": 894,
+                  "prefix_foreground": 648,
+                  "prefix_cold": 642,
+                  "competing": 642,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693967,
+                  "foreground": 1081,
+                  "ordinary_cold": 1048,
+                  "prefix_foreground": 617,
+                  "prefix_cold": 611,
+                  "competing": 611,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693968,
+                  "foreground": 1440,
+                  "ordinary_cold": 1385,
+                  "prefix_foreground": 852,
+                  "prefix_cold": 846,
+                  "competing": 846,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693969,
+                  "foreground": 1034,
+                  "ordinary_cold": 992,
+                  "prefix_foreground": 649,
+                  "prefix_cold": 644,
+                  "competing": 644,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693970,
+                  "foreground": 1124,
+                  "ordinary_cold": 1072,
+                  "prefix_foreground": 683,
+                  "prefix_cold": 678,
+                  "competing": 678,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "ordinary_ticks": 810061,
+                "prefix_ticks": 72890,
+                "competing_ticks": 1077,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "training-8192-named-first-65536.log",
+          "sha256": "22597b708f57ee548c9fc8c74396634aae6e23769934823d3c1d729a12740092",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 110,
+                "ordinary_before": 1047669,
+                "ordinary_after": 974931,
+                "baseline": 2490368,
+                "prefix_foreground": 2490368,
+                "ordinary_cold": 2359296,
+                "fixed_cold": 2359296,
+                "competing_cold": 2359296,
+                "selected_cold": 2359296,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2661981,
+                "prefix_ticks": 6423,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 110,
+                "ordinary_before": 1047669,
+                "ordinary_after": 974931,
+                "baseline": 2490368,
+                "prefix_foreground": 2490368,
+                "ordinary_cold": 2359296,
+                "fixed_cold": 2359296,
+                "competing_cold": 2359296,
+                "selected_cold": 2359296,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 2541263,
+                "prefix_ticks": 5845,
+                "competing_ticks": 5,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "version-major-4096.log",
+          "sha256": "e6a550e26df7956eec51e9424c55db6c002c0cc4a2f943e4cd8e61992d55a6af",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 67,
+                "ordinary_before": 800998,
+                "ordinary_after": 682403,
+                "baseline": 1687552,
+                "prefix_foreground": 1687552,
+                "ordinary_cold": 1449984,
+                "fixed_cold": 1449984,
+                "competing_cold": 1449984,
+                "selected_cold": 1449984,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 4215995,
+                "prefix_ticks": 10966,
+                "competing_ticks": 3,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 15,
+                "packed": 3,
+                "members": 53,
+                "packed_members": 10,
+                "trials": 8,
+                "foreground_wins": 6,
+                "kept": 6,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 34802,
+                "prefix_stored": 25761,
+                "chosen_stored": 25761,
+                "data_records": 85,
+                "ordinary_before": 346993,
+                "ordinary_after": 307561,
+                "baseline": 786432,
+                "prefix_foreground": 761856,
+                "ordinary_cold": 704512,
+                "fixed_cold": 688128,
+                "competing_cold": 688128,
+                "selected_cold": 688128,
+                "capability_before": 9,
+                "capability_fixed": 9,
+                "capability_competing": 9,
+                "exact": 1
+              },
+              "members": [
+                {
+                  "object": 2305843009213693959,
+                  "foreground": 5274,
+                  "ordinary_cold": 5010,
+                  "prefix_foreground": 3437,
+                  "prefix_cold": 3406,
+                  "competing": 3406,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213694002,
+                  "foreground": 842,
+                  "ordinary_cold": 820,
+                  "prefix_foreground": 403,
+                  "prefix_cold": 397,
+                  "competing": 397,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693961,
+                  "foreground": 11764,
+                  "ordinary_cold": 10667,
+                  "prefix_foreground": 8609,
+                  "prefix_cold": 8580,
+                  "competing": 8580,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693964,
+                  "foreground": 8050,
+                  "ordinary_cold": 7333,
+                  "prefix_foreground": 5422,
+                  "prefix_cold": 5392,
+                  "competing": 5392,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693960,
+                  "foreground": 7752,
+                  "ordinary_cold": 7104,
+                  "prefix_foreground": 5206,
+                  "prefix_cold": 5179,
+                  "competing": 5179,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693963,
+                  "foreground": 4164,
+                  "ordinary_cold": 3868,
+                  "prefix_foreground": 2835,
+                  "prefix_cold": 2807,
+                  "competing": 2807,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "ordinary_ticks": 660457,
+                "prefix_ticks": 66742,
+                "competing_ticks": 2007,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "version-major-65536.log",
+          "sha256": "41cabdda227ed8f9b0166439e8393956ad039fe0265030efe14e0f79869ae60c",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 67,
+                "ordinary_before": 800998,
+                "ordinary_after": 682403,
+                "baseline": 1966080,
+                "prefix_foreground": 1966080,
+                "ordinary_cold": 1703936,
+                "fixed_cold": 1703936,
+                "competing_cold": 1703936,
+                "selected_cold": 1703936,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 3865924,
+                "prefix_ticks": 6239,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 1,
+                "packed": 0,
+                "members": 4,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 68,
+                "ordinary_before": 758278,
+                "ordinary_after": 646920,
+                "baseline": 1835008,
+                "prefix_foreground": 1835008,
+                "ordinary_cold": 1703936,
+                "fixed_cold": 1703936,
+                "competing_cold": 1703936,
+                "selected_cold": 1703936,
+                "capability_before": 8,
+                "capability_fixed": 8,
+                "capability_competing": 8,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 3643777,
+                "prefix_ticks": 7448,
+                "competing_ticks": 3,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "holdout": {
+      "totals": {
+        "4096": {
+          "trials": 4,
+          "foreground_wins": 2,
+          "kept": 2,
+          "tied": 0,
+          "lost": 0,
+          "baseline_stored": 8730,
+          "prefix_stored": 6287,
+          "chosen_stored": 6287,
+          "baseline": 1622016,
+          "prefix_foreground": 1613824,
+          "ordinary_cold": 1466368,
+          "fixed_cold": 1466368,
+          "competing_cold": 1466368,
+          "selected_cold": 1466368,
+          "ordinary_ticks": 1237429,
+          "prefix_ticks": 37021,
+          "competing_ticks": 593
+        },
+        "65536": {
+          "trials": 2,
+          "foreground_wins": 0,
+          "kept": 0,
+          "tied": 0,
+          "lost": 0,
+          "baseline_stored": 0,
+          "prefix_stored": 0,
+          "chosen_stored": 0,
+          "baseline": 3670016,
+          "prefix_foreground": 3670016,
+          "ordinary_cold": 3407872,
+          "fixed_cold": 3407872,
+          "competing_cold": 3407872,
+          "selected_cold": 3407872,
+          "ordinary_ticks": 6239353,
+          "prefix_ticks": 25658,
+          "competing_ticks": 7
+        }
+      },
+      "reports": [
+        {
+          "name": "family-major-4096.log",
+          "sha256": "bfd8d87c10219fefb8bf4877f3570f63c80233816539eb80b14753f27bcf9e9b",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 72,
+                "ordinary_before": 900106,
+                "ordinary_after": 773675,
+                "baseline": 1884160,
+                "prefix_foreground": 1884160,
+                "ordinary_cold": 1630208,
+                "fixed_cold": 1630208,
+                "competing_cold": 1630208,
+                "selected_cold": 1630208,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 4026561,
+                "prefix_ticks": 8462,
+                "competing_ticks": 2,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 16,
+                "packed": 2,
+                "members": 61,
+                "packed_members": 6,
+                "trials": 1,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 90,
+                "ordinary_before": 357481,
+                "ordinary_after": 320487,
+                "baseline": 802816,
+                "prefix_foreground": 802816,
+                "ordinary_cold": 729088,
+                "fixed_cold": 729088,
+                "competing_cold": 729088,
+                "selected_cold": 729088,
+                "capability_before": 9,
+                "capability_fixed": 9,
+                "capability_competing": 9,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 586564,
+                "prefix_ticks": 11203,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "family-major-65536.log",
+          "sha256": "076373069f1248e2b854bab81fabd1fbbf8936ac906d5d9947f38a96f36d2d55",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 72,
+                "ordinary_before": 900106,
+                "ordinary_after": 773675,
+                "baseline": 2228224,
+                "prefix_foreground": 2228224,
+                "ordinary_cold": 1966080,
+                "fixed_cold": 1966080,
+                "competing_cold": 1966080,
+                "selected_cold": 1966080,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 3854941,
+                "prefix_ticks": 6526,
+                "competing_ticks": 2,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 3,
+                "packed": 0,
+                "members": 12,
+                "packed_members": 0,
+                "trials": 1,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 75,
+                "ordinary_before": 763610,
+                "ordinary_after": 657738,
+                "baseline": 1835008,
+                "prefix_foreground": 1835008,
+                "ordinary_cold": 1703936,
+                "fixed_cold": 1703936,
+                "competing_cold": 1703936,
+                "selected_cold": 1703936,
+                "capability_before": 8,
+                "capability_fixed": 8,
+                "capability_competing": 8,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 3141089,
+                "prefix_ticks": 13861,
+                "competing_ticks": 4,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "version-major-4096.log",
+          "sha256": "13c008d714f9deceffe89213c63a9753874cbabbd1bc7fe101654cb271a7997d",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 4096,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 72,
+                "ordinary_before": 900107,
+                "ordinary_after": 773679,
+                "baseline": 1884160,
+                "prefix_foreground": 1884160,
+                "ordinary_cold": 1630208,
+                "fixed_cold": 1630208,
+                "competing_cold": 1630208,
+                "selected_cold": 1630208,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 3882322,
+                "prefix_ticks": 8363,
+                "competing_ticks": 3,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 4096,
+                "bases": 17,
+                "packed": 2,
+                "members": 61,
+                "packed_members": 6,
+                "trials": 3,
+                "foreground_wins": 2,
+                "kept": 2,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 8730,
+                "prefix_stored": 6287,
+                "chosen_stored": 6287,
+                "data_records": 91,
+                "ordinary_before": 365578,
+                "ordinary_after": 325515,
+                "baseline": 819200,
+                "prefix_foreground": 811008,
+                "ordinary_cold": 737280,
+                "fixed_cold": 737280,
+                "competing_cold": 737280,
+                "selected_cold": 737280,
+                "capability_before": 9,
+                "capability_fixed": 9,
+                "capability_competing": 9,
+                "exact": 1
+              },
+              "members": [
+                {
+                  "object": 2305843009213694015,
+                  "foreground": 1636,
+                  "ordinary_cold": 1585,
+                  "prefix_foreground": 991,
+                  "prefix_cold": 985,
+                  "competing": 985,
+                  "exact": 1
+                },
+                {
+                  "object": 2305843009213693972,
+                  "foreground": 7860,
+                  "ordinary_cold": 7145,
+                  "prefix_foreground": 5330,
+                  "prefix_cold": 5302,
+                  "competing": 5302,
+                  "exact": 1
+                }
+              ],
+              "timing": {
+                "ordinary_ticks": 650865,
+                "prefix_ticks": 25818,
+                "competing_ticks": 589,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        },
+        {
+          "name": "version-major-65536.log",
+          "sha256": "88176f9d5224a7ef80eefc45e2280385bb8a7c3f854dd37bb34fc3c269e9648f",
+          "arms": [
+            {
+              "summary": {
+                "arm": "independent",
+                "unit": 65536,
+                "bases": 0,
+                "packed": 0,
+                "members": 0,
+                "packed_members": 0,
+                "trials": 0,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 72,
+                "ordinary_before": 900107,
+                "ordinary_after": 773679,
+                "baseline": 2228224,
+                "prefix_foreground": 2228224,
+                "ordinary_cold": 1966080,
+                "fixed_cold": 1966080,
+                "competing_cold": 1966080,
+                "selected_cold": 1966080,
+                "capability_before": 2,
+                "capability_fixed": 2,
+                "capability_competing": 2,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 3881873,
+                "prefix_ticks": 8131,
+                "competing_ticks": 17,
+                "ticks_per_second": 1000000
+              }
+            },
+            {
+              "summary": {
+                "arm": "grouped",
+                "unit": 65536,
+                "bases": 3,
+                "packed": 0,
+                "members": 12,
+                "packed_members": 0,
+                "trials": 1,
+                "foreground_wins": 0,
+                "kept": 0,
+                "tied": 0,
+                "lost": 0,
+                "baseline_stored": 0,
+                "prefix_stored": 0,
+                "chosen_stored": 0,
+                "data_records": 75,
+                "ordinary_before": 763613,
+                "ordinary_after": 657745,
+                "baseline": 1835008,
+                "prefix_foreground": 1835008,
+                "ordinary_cold": 1703936,
+                "fixed_cold": 1703936,
+                "competing_cold": 1703936,
+                "selected_cold": 1703936,
+                "capability_before": 8,
+                "capability_fixed": 8,
+                "capability_competing": 8,
+                "exact": 1
+              },
+              "members": [],
+              "timing": {
+                "ordinary_ticks": 3098264,
+                "prefix_ticks": 11797,
+                "competing_ticks": 3,
+                "ticks_per_second": 1000000
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "aggregate": {
+    "trials": 95,
+    "foreground_wins": 84,
+    "kept": 81,
+    "tied": 0,
+    "lost": 3,
+    "baseline_stored": 208521,
+    "prefix_stored": 153004,
+    "chosen_stored": 152975,
+    "baseline": 54493184,
+    "prefix_foreground": 54362112,
+    "ordinary_cold": 51912704,
+    "fixed_cold": 51822592,
+    "competing_cold": 51822592,
+    "selected_cold": 51822592,
+    "ordinary_ticks": 39203151,
+    "prefix_ticks": 713056,
+    "competing_ticks": 16452,
+    "profiles": 20,
+    "complete_wins": 5,
+    "complete_ties": 15,
+    "stored_saved": 55546,
+    "complete_saved": 90112,
+    "extra_competing_stored_saved": 29,
+    "extra_competing_complete_saved": 0,
+    "grouped_price_cpu_fraction": 0.018608402166448303
+  },
+  "qualification": {
+    "scope": "exact all-data cold allocation shadow on prior verified settled layout; no funded work or target publication",
+    "source_review": {
+      "files": 597,
+      "lines": 184720,
+      "unreviewed_files": 0
+    },
+    "test_selection": [
+      "bounded_numeric_scale_seed",
+      "bounded_numeric_scale_history",
+      "bounded_numeric_history_pressure",
+      "bounded_numeric_deferred_scale",
+      "bounded_numeric_compatible_group",
+      "bounded_numeric_scale_layout",
+      "bounded_numeric_scale_layout_unrelated",
+      "bounded_numeric_scale_read_trace",
+      "bounded_numeric_scale_read_trace_unrelated",
+      "bounded_numeric_metadata_mixed",
+      "bounded_numeric_transform_shadow",
+      "bounded_numeric_cold_allocation",
+      "bounded_numeric_cold_byte_sampling",
+      "bounded_numeric_fine_deferred_scale",
+      "bounded_numeric_dual_price_retry",
+      "bounded_numeric_unqualified_deferred_geometry",
+      "bounded_numeric_fine_deferred_pressure",
+      "bounded_numeric_deferred_history_pressure",
+      "bounded_native_indexed_cold_copy",
+      "bounded_native_cold_relocation",
+      "bounded_native_cold_coverage",
+      "bounded_native_screened_cold"
+    ],
+    "ctest": {
+      "codecs": {
+        "name": "test-codecs.log",
+        "sha256": "7a77705abd8f68a4f6ac96069e3ab948dc2b1bc4065f9e7e1b23c8752ac8ec94",
+        "passed": 22,
+        "skipped": 0
+      },
+      "raw": {
+        "name": "test-raw.log",
+        "sha256": "e9e4064d93ed76cc3a6de6f726fce2dfbbc498350427a2d06b5c18340fdfc6c2",
+        "passed": 6,
+        "skipped": 16
+      },
+      "sanitizers": {
+        "name": "test-sanitizers.log",
+        "sha256": "6e9ea84388d167f36cc9711cba273c1a1e6d4da5de4f63ab624525cf30b660a3",
+        "passed": 22,
+        "skipped": 0
+      }
+    },
+    "sanitizer_actual_profiles": [
+      {
+        "name": "family-major-4096.log",
+        "sha256": "ef45bb22058b2c8ac024d09147895ff6715bf49d3daf753deb9b933cb1d77ac4"
+      },
+      {
+        "name": "holdout-28672-named-first-4096.log",
+        "sha256": "fc5e6aeba368c4fa09d9076905bde18a3d48a43698b56aad8bf8ae8c44d0d077"
+      },
+      {
+        "name": "holdout-version-major-4096.log",
+        "sha256": "3455768d944087ee32185fc1a7707d967279d0033535076af709ffc529f7a99d"
+      },
+      {
+        "name": "holdout-version-major-65536.log",
+        "sha256": "bb40dea96a634ae8b69722003921b6a77eb7e7bad4c4f7ed58a271bd0ab524c6"
+      },
+      {
+        "name": "third-8192-interleave-4096.log",
+        "sha256": "7ce6cd06890c7478527422dbf779634be7bbc23713fd3b12e1505af86fcf5df3"
+      },
+      {
+        "name": "training-16384-named-last-4096.log",
+        "sha256": "6bfaf8ce28b93496719650e527e719ea596d56fadda81afe6bfd7df42f0fe40d"
+      }
+    ],
+    "sanitizer_exact_excluding_cpu": 6,
+    "prior_actual_recoding_control": [
+      {
+        "name": "family-major-4096.log",
+        "sha256": "9ab0f8c11ba21943b2668f86587f400e42ac4821665bb6518c4f3c9669f5469a"
+      },
+      {
+        "name": "holdout-28672-named-first-4096.log",
+        "sha256": "bf5b0ac248f4c5ee76df0ca3c874a7932a2d7e02f1d35eb172464bed741f0168"
+      },
+      {
+        "name": "third-8192-interleave-4096.log",
+        "sha256": "5640ce02e08a01856837d868d0c0eaed1b3ab55690c75f0b1bf7dfa5289fc510"
+      },
+      {
+        "name": "training-16384-named-last-4096.log",
+        "sha256": "56565eb28926452a838047a97d476cab8e6a9f9f369c6f4749c00c4230116979"
+      }
+    ],
+    "prior_actual_recoding_exact_excluding_cpu": 4,
+    "raw_diagnostic": {
+      "name": "raw-diagnostic.log",
+      "sha256": "d935aaa65212b4a8ae98eeaaac6eb51b510cb596d06115c172fabe0e40e289a1"
+    },
+    "windows_cross_syntax": {
+      "name": "windows-syntax.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "python_unit_tests": 5,
+    "documentation_audit": {
+      "markdown_files": 184,
+      "local_references": 5519,
+      "missing_paths": 0,
+      "unmatched_anchors": 0
+    }
+  },
+  "disposition": "Defer production semantic recoding; preserve strict byte-preserving source and recovery verifiers. No complete new publisher holdout or coarse gain.",
+  "next": "Coordinate-preserving synthetic numerical lane mosaic with actual complete price and existing member/outer decoder portfolio; strong incumbent and unrelated/public source controls.",
+  "owner_device_or_gpu_qualification": false,
+  "release": false
+}

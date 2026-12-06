@@ -47,6 +47,7 @@ experiments changes the mounted compression default.
 [Actual funded cold allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json) ·
 [Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json) ·
 [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json) ·
+[Settled inner/outer cold competition](evidence/cloud-group-settled-cold-2026-12-06.json) ·
 [Actual settled-prefix recoding](evidence/cloud-group-settled-prefix-2026-12-06.json) ·
 [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json) ·
 [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json) ·

@@ -53,7 +53,15 @@ The [Actual settled-prefix recoding](evidence/cloud-group-settled-prefix-2026-12
 requests read fewer bytes, but direct retrieval CPU can rise.
 Do not add a second installed append/rewrite. Next compare the
 exact competing inner and outer cold prices and design an explicit
-semantic recoding proof within one existing private rewrite.
+semantic recoding proof within one existing private rewrite. The
+[Settled inner/outer cold competition](evidence/cloud-group-settled-cold-2026-12-06.json) now finds
+90,112 complete bytes beyond ordinary all-data cold (five fine-unit
+wins; the new publisher holdout and coarse profiles tie). Exact
+member competition preserves three original anchors for 29 further
+stored bytes and no added allocation win. Defer production semantic
+recoding; the added complete saving does not justify changing the
+byte-preserving verifier on this evidence. Instead shadow a
+coordinate-preserving lane mosaic base for related numerical data.
 [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
 [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json)
 

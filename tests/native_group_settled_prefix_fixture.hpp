@@ -55,26 +55,30 @@ inline void read_comparison(const NamedCorpusFixture& corpus,const std::shared_p
   }
 }
 
-// Input: settled native snapshot and mirrored geometry. Output: a test-only
-// private recoding and compact copy with all unrelated objects unchanged.
-inline void inspect(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot& source,
-    std::uint32_t unit,unsigned target_id,std::string_view arm) {
-  auto selected=ram(unit);
-  (void)NativeFilesystemWriter::compact(source,selected,id(target_id),codec);
-  const auto baseline=NativeFilesystemSnapshot::open_image(selected,storage);
-  verify(corpus,baseline);
-  const auto store=PagedObjectStoreSnapshot::open(selected,{capacity});
-  const auto rows=cold_stage::inventory(store);
-  checked(store.rebuilt_size(rows)==store.info().physical_end,"settled prefix baseline price");
+struct Counts {std::size_t bases=0,packed=0,members=0,packed_members=0,trials=0;};
+struct Proposal {
+  Counts counts;
+  std::vector<Replacement> changes;
+  std::vector<StoreObjectInfo> predicted;
+  detail::IndexedVolumeRoot root;
+  Bytes root_bytes;
+  std::uint32_t capability_before=0;
+  std::uint64_t stored_saved=0;
+  bool raises() const noexcept {return root.format!=capability_before;}
+};
+// Input: exact selected object inventory and source. Output: only checked,
+// strictly shorter/lower foreground-price anchor-to-prefix replacements.
+inline Proposal propose(const PagedObjectStoreSnapshot& store,const std::vector<StoreObjectInfo>& rows) {
   auto [groups,packed_members]=section::collect_groups(store,rows);
   const detail::IndexedVolumeView original(store,store.read(1));
-  auto new_root=original.root();
-  std::vector<Replacement> changes;
-  auto predicted=rows;
+  Proposal result;
+  result.capability_before=original.root().format;
+  auto& new_root=result.root;new_root=original.root();
+  auto& changes=result.changes;auto& predicted=result.predicted;predicted=rows;
   detail::StoreCodecEncoder encoder(codec);detail::StoreCodecDecoder decoder;
-  std::size_t trials=0,packed=0,members=0;
-  std::uint64_t stored_saved=0;
-  const auto start=std::clock();
+  auto& [bases,packed,members,excluded,trials]=result.counts;
+  excluded=packed_members;
+  auto& stored_saved=result.stored_saved;
   for(const auto& [base_id,group]:groups) {
     if(group.packed){++packed;continue;}
     const auto base_info=store.stat(base_id);
@@ -110,14 +114,34 @@ inline void inspect(const NamedCorpusFixture& corpus,const NativeFilesystemSnaps
     }
   }
   if(!changes.empty())new_root.format=(std::max)(new_root.format,prefix_capability);
-  const auto root_bytes=detail::rebind_indexed_volume_root(new_root,id(target_id));
-  const bool raises=new_root.format!=original.root().format;
-  if(raises) {
+  bases=groups.size()-packed;
+  auto& root_bytes=result.root_bytes;root_bytes=detail::rebind_indexed_volume_root(new_root,original.root().identity);
+  if(result.raises()) {
     const auto outer=encoder.encode(root_bytes);
     auto& root=predicted.front();checked(root.id==1,"settled prefix root inventory");
     root.logical_bytes=static_cast<std::uint32_t>(root_bytes.size());
     root.stored_payload_bytes=static_cast<std::uint32_t>(outer.payload.size());
   }
+  return result;
+}
+
+// Input: settled native snapshot and mirrored geometry. Output: a test-only
+// private recoding and compact copy with all unrelated objects unchanged.
+inline void inspect(const NamedCorpusFixture& corpus,const NativeFilesystemSnapshot& source,
+    std::uint32_t unit,unsigned target_id,std::string_view arm) {
+  auto selected=ram(unit);
+  (void)NativeFilesystemWriter::compact(source,selected,id(target_id),codec);
+  const auto baseline=NativeFilesystemSnapshot::open_image(selected,storage);
+  verify(corpus,baseline);
+  const auto store=PagedObjectStoreSnapshot::open(selected,{capacity});
+  const auto rows=cold_stage::inventory(store);
+  checked(store.rebuilt_size(rows)==store.info().physical_end,"settled prefix baseline price");
+  const auto start=std::clock();
+  const auto trial=propose(store,rows);
+  const auto& [bases,packed,members,packed_members,trials]=trial.counts;
+  const auto& changes=trial.changes;const auto& predicted=trial.predicted;
+  const auto& new_root=trial.root;const auto& root_bytes=trial.root_bytes;
+  const bool raises=trial.raises();
   const auto projected=store.rebuilt_size(predicted);
   const auto trial_end=std::clock();
   // Never mutate the original backing. A different private workspace takes
@@ -179,9 +203,9 @@ inline void inspect(const NamedCorpusFixture& corpus,const NativeFilesystemSnaps
   verify(corpus,baseline);
   checked(selected->durable_matches_live(),"settled prefix source changed");
   const auto end=std::clock();
-  std::cout<<"settled_prefix arm="<<arm<<" unit="<<unit<<" bases="<<groups.size()-packed<<" packed="<<packed
+  std::cout<<"settled_prefix arm="<<arm<<" unit="<<unit<<" bases="<<bases<<" packed="<<packed
     <<" members="<<members<<" packed_members="<<packed_members<<" trials="<<trials<<" wins="<<changes.size()
-    <<" stored_saved="<<stored_saved<<" capability_before="<<original.root().format<<" capability_after="<<new_root.format
+    <<" stored_saved="<<trial.stored_saved<<" capability_before="<<trial.capability_before<<" capability_after="<<new_root.format
     <<" baseline="<<store.info().physical_end<<" predicted="<<projected<<" actual="<<actual<<" private_writes="<<writes
     <<" private_fences="<<fences<<" exact=1\n";
   std::cout<<"settled_prefix_cpu trial_ticks="<<(trial_end-start)<<" total_ticks="<<(end-start)

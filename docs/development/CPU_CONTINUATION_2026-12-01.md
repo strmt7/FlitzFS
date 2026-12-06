@@ -1579,6 +1579,16 @@ Before enabling automatic retirement, implement these steps.
     full outer cold competition; preserve strict byte-preserving
     handoff/recovery, add only separately typed semantic proof if
     actual one-stream integration is justified.
+    Exact full cold competition: 81 of 84 candidates still win,
+    three original anchor alternatives 29 bytes cheaper in total;
+    no new complete election win. 55,546 stored / 90,112 complete
+    bytes beyond ordinary cold across 20 profiles; five fine wins,
+    no coarse or new publisher holdout complete win. +1.86% grouped
+    cloud pricing CPU, not installed. Defer semantic rewrite
+    integration; retain strict byte-preserving verifier. Next
+    test coordinate-preserving synthetic numerical lane mosaics
+    with existing member/outer methods and exact complete price.
+    [Settled inner/outer cold competition](../evidence/cloud-group-settled-cold-2026-12-06.json)
     [Actual settled-prefix recoding](../evidence/cloud-group-settled-prefix-2026-12-06.json)
     [Ordinary prefix controller shadow](../evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
     [Exact outer-price shadow](../evidence/cloud-group-outer-price-2026-12-06.json)

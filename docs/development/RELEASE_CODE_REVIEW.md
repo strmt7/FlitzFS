@@ -2153,6 +2153,16 @@ for the full product criteria.
 | [Actual price and paired read evaluator](../../tools/dev/evaluate_group_settled_prefix.py) | `117ccff466b6c16d04a044291f9c9a366affe625` | 1–91 | Prior complete prices and selected inventories, exact capability and private write closure, paired provider and timing receipts; new holdout exact nonexpansion. |
 | [Negative receipt controls](../../tools/dev/test_evaluate_group_settled_prefix.py) | `135aa2dac48fee033b2a6546c8c587948bb7e6cd` | 1–28 | Regression, capability/count/inventory mismatch and incomplete read pairs refused. |
 
+### December 6 fixed-membership inner/outer cold competition
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Shared verified prefix proposals](../../tests/native_group_settled_prefix_fixture.hpp) | `741662535a896496fe4f2d302b9b842a11352ad4` | 1–221 | Extract single immutable checked proposal function with identical source, base, member, foreground price and root proof; four earlier private recoding/read profiles reproduce. |
+| [Exact competing cold member price](../../tests/native_group_settled_cold_fixture.hpp) | `82afa42d5825a23f148b748641ac8d6afe8507f3` | 1–82 | Existing all-data cold baseline; only qualified prefix body outer trials; independent decode and unchanged data/metadata/root inventory, exact full mirrored price; no publication. |
+| [Settled cold diagnostic dispatch](../../tests/profile_numeric_scale.cpp) | `de343eb128338784c7b30f0834432219f9739d0b` | 1–562 | Explicit named route and unchanged prior options, raw refusal. |
+| [Prior actual and exact cold cost evaluator](../../tools/dev/evaluate_group_settled_cold.py) | `4ac1c75a7694392a14705480d274f166d775d544` | 1–86 | Exact prior profile/inventory, individual strict price competition, capability and whole allocation, separate timings. |
+| [Competing price negative controls](../../tools/dev/test_evaluate_group_settled_cold.py) | `3a08f51e8579763164941290fcab955acdc335e6` | 1–25 | Invalid member cost, capability, actual inventory or selection rejected. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

@@ -890,7 +890,12 @@ experiments on 20 profiles now confirm 84 prefix-method wins
 without changing group membership, 131,072 complete fine-unit
 bytes saved (six wins, 14 ties). Matched read-back is exact;
 provider read bytes decrease and CPU varies. Continue with outer
-cold competition, not a relaxed handoff verifier.
+cold competition, not a relaxed handoff verifier. The exact outer
+cold competition reduces the additional complete gain to 90,112
+bytes across five fine-unit profiles; the new holdout ties. Defer
+semantic rewrite integration, preserve byte-preserving recovery,
+and test numerical lane mosaics with existing representations.
+[Settled inner/outer cold competition](evidence/cloud-group-settled-cold-2026-12-06.json) ·
 [Actual settled-prefix recoding](evidence/cloud-group-settled-prefix-2026-12-06.json) ·
 [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json) ·
 [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json) ·

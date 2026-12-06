@@ -8,6 +8,7 @@
 #include "native_group_section_placement_fixture.hpp"
 #include "native_group_outer_price_fixture.hpp"
 #include "native_group_settled_prefix_fixture.hpp"
+#include "native_group_settled_cold_fixture.hpp"
 #include "flitzfs/native_maintenance.hpp"
 #include "flitzfs/native_session.hpp"
 #include "../src/record_digest.hpp"
@@ -499,6 +500,9 @@ int main(int argc,char** argv) {
     }
     if(argc==2 && std::string_view(argv[1])=="--cold-allocation-control") {
       native_fixture::cold_stage::control();return 0;
+    }
+    if(argc==4 && std::string_view(argv[1])=="--named-group-settled-cold") {
+      group_settled_cold::profile(argv[2],argv[3]);return 0;
     }
     if(argc==4 && std::string_view(argv[1])=="--named-group-settled-prefix") {
       group_settled_prefix::profile(argv[2],argv[3]);return 0;
