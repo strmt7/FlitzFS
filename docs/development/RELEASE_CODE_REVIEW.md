@@ -2314,6 +2314,14 @@ The [WinFsp license](../../third_party/winfsp-license.txt) is preserved byte-for
 
 [Package-lineage qualification](../evidence/cloud-explorer-package-lineage-2026-12-06.json)
 
+### December 6 historical SDK transport correction
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Package build orchestrator](../../tools/ci/build_explorer_lineage.ps1) | `71b89e04b6cd466149418a825c7b2e91460e8b93` | 1–60 | The first hosted attempt staged the SDK but found a null pipeline entry before its JSON receipt. Require one structured string record and preserve the same provenance and environment scope. |
+
+[Hosted setup receipt](../evidence/hosted-explorer-lineage-sdk-transport-2026-12-06.json)
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

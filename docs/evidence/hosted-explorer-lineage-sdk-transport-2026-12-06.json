@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T08:00:34.020029+00:00",
+  "tested_commit": "dfe0cbc58b2e180c44f3f960936f9cc818f8160c",
+  "tested_tree": "1a066ad0e179eb4a86bd2a7190eb5d3b9bc1de3c",
+  "workflow": {
+    "run_id": 47625411825,
+    "job_id": 146005668310,
+    "conclusion": "failure",
+    "completed_steps": [
+      "current and historical source checkouts",
+      "CMake and four pinned CPU codec checkouts",
+      "driver-state observation",
+      "eight portable stage tests",
+      "historical BLAKE3 source verification",
+      "historical WinFsp v2.2 SDK extraction"
+    ],
+    "failed_step": "Build both native CPU packages independently",
+    "failure": "ConvertFrom-Json: Cannot bind argument to parameter 'InputObject' because it is null.",
+    "failure_at": "build_explorer_lineage.ps1:33",
+    "observed_driver_state_before_after": [],
+    "native_lineage_executed": false,
+    "artifact_uploaded": false
+  },
+  "correction": {
+    "candidate_source_tree": "97c8518120528bf436acfc6756b3485c2effb398",
+    "build_orchestrator_blob": "71b89e04b6cd466149418a825c7b2e91460e8b93",
+    "rule": "Select the single JSON object among string pipeline records, not the first position. Null entries are ignored; zero or multiple structured receipts refuse the build.",
+    "native_recheck": "pending"
+  },
+  "scope": "Hosted CPU package setup failure and exact-source orchestration correction; not an installed version or release test."
+}

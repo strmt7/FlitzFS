@@ -106,7 +106,11 @@ and selects the retained historical version again. Both directions of
 native CPU recovery use the other version's fixture generator, without
 WinFsp dependencies in the relocated recovery directory. Only qualification
 receipts and current notice text are retained. The eight portable stage tests
-pass on Python 3.9 and 3.12; actual native lineage qualification is pending.
+pass on Python 3.9 and 3.12 and the first hosted Windows run. The first
+SDK setup returned null pipeline entries before its valid receipt; the
+orchestrator now selects the single structured record. Actual native
+lineage qualification is pending.
+[Hosted setup receipt](evidence/hosted-explorer-lineage-sdk-transport-2026-12-06.json)
 The historical bundle predates the current notice inventory and is not
 approved for redistribution. Installed upgrade, rollback and removal
 remain separate release gates.

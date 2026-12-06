@@ -30,7 +30,11 @@ function Build-LineagePackage([string]$Root, [string]$Commit, [string]$Provenanc
         $env:GITHUB_ENV = $null
         $sdkOutput = @(& ./tools/ci/prepare_winfsp_sdk.ps1)
         $sdkOutput | Write-Output
-        $sdk = $sdkOutput[0] | ConvertFrom-Json
+        # The extractor can emit null pipeline entries before its single
+        # structured receipt. Do not bind to the first array position.
+        $sdkRecords = @($sdkOutput | Where-Object { $_ -is [string] -and $_.StartsWith('{') })
+        if ($sdkRecords.Count -ne 1) { throw 'Expected one WinFsp SDK receipt.' }
+        $sdk = ConvertFrom-Json -InputObject $sdkRecords[0]
         $env:FLITZFS_WINFSP_SDK = $sdk.sdk
         $env:FLITZFS_WINFSP_PROVENANCE = $sdk.provenance
         $script = Join-Path $Root 'tools/ci/build_windows_native.ps1'
