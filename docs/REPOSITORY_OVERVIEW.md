@@ -869,7 +869,14 @@ improve on the cloud, while full unpaired timings are slightly
 slower; no universal latency claim is made. An actual-capacity
 shadow retains 399 of 470 successful published-cohort samples
 under a test-only 128 KiB/8-slot grant; no product payload cache
-is enabled without explicit heap-grant and CPU qualification.
+is enabled. The candidate-local winning recipe instead reproduces
+470 winning frames using 470 rather than 2,660 preset attempts.
+Across 160 actual stages, the receipt replaces 616 full searches
+with exact single-preset replays; every prior selected/funding/
+provider receipt remains unchanged. Paired cloud stage CPU improves
+6.05% in aggregate across 27 published repetitions; individual
+profiles can be slower, and no installed latency claim is made.
+[Exact winning recipe](evidence/cloud-cold-winning-recipe-2026-12-06.json) ·
 [Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json) ·
 [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json) ·
 [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)

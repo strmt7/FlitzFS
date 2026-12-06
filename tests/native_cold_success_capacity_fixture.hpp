@@ -19,12 +19,9 @@ inline void inspect(const NamedCorpusFixture& corpus,const NativeFilesystemSnaps
   const auto store=PagedObjectStoreSnapshot::open(selected,{capacity});
   const auto p=cold_stage::price(store,codec);
   checked(p.data.size()>64,"success capacity cohort must exceed small screen");
-  std::vector<std::uint64_t> cumulative;
-  std::uint64_t total=0;
-  for(auto i:p.data){total+=128+p.rows[i].stored_payload_bytes;cumulative.push_back(total);}
   std::array<std::optional<Cached>,8> cache;
   constexpr std::size_t cap=2*kStoreCommitUnit;
-  std::size_t charged=sizeof(cache),peak=charged,retained=0,last=p.data.size(),unique=0,wins=0;
+  std::size_t charged=sizeof(cache),peak=charged,retained=0,wins=0;
   detail::StoreCodecEncoder encoder(codec);
   detail::StoreCodecDecoder decoder;
   std::uint64_t payload=0,capacity_sum=0,retained_logical=0;
@@ -32,14 +29,8 @@ inline void inspect(const NamedCorpusFixture& corpus,const NativeFilesystemSnaps
     <<" shadow="<<p.shadow_end<<" data_records="<<p.data.size()<<" grouped_records="<<p.grouped
     <<" rank_samples="<<p.samples<<" byte_admit="<<p.byte_admits()<<" slot_bytes="<<sizeof(cache[0])
     <<" control_bytes="<<sizeof(cache)<<" cap="<<cap<<" exact=1\n";
-  for(std::size_t j=0;j<p.samples;++j) {
-    const auto width=total/p.samples,remainder=total%p.samples;
-    const auto length=width+(j<remainder),midpoint=width*j+(std::min<std::uint64_t>)(j,remainder)+length/2;
-    const auto index=static_cast<std::size_t>(std::ranges::upper_bound(cumulative,midpoint)-cumulative.begin());
-    checked(index<p.data.size(),"success capacity sample bounds");
-    if(index==last)continue;
-    last=index;++unique;
-    const auto i=p.data[index];const auto& row=p.rows[i];
+  const auto unique=cold_stage::visit_byte_samples(p,[&](std::size_t index,std::size_t i) {
+    const auto& row=p.rows[i];
     auto frame=store.read(row.id,kNativeExtentBytes+detail::kIndexedExtentHeaderBytes);
     std::size_t bytes=0,allocation=0;bool kept=false;
     if(row.stored_payload_bytes>16) {
@@ -62,7 +53,7 @@ inline void inspect(const NamedCorpusFixture& corpus,const NativeFilesystemSnaps
     std::cout<<"cold_success_sample ordinal="<<index<<" object="<<row.id<<" logical="<<row.logical_bytes
       <<" old="<<row.stored_payload_bytes<<" cold="<<p.shadow[i].stored_payload_bytes
       <<" winning_payload="<<bytes<<" actual_capacity="<<allocation<<" retained="<<kept<<'\n';
-  }
+  });
   for(auto& slot:cache)if(slot) {
     const auto current=std::ranges::find(p.rows,slot->id,&StoreObjectInfo::id);
     checked(current!=p.rows.end() && current->logical_bytes==slot->logical &&

@@ -1513,10 +1513,33 @@ Before enabling automatic retirement, implement these steps.
     capacity bytes. Test-only 128 KiB/8-slot cache retains 399
     wins (22,179,178 logical bytes), peak charge 130,982, exact
     independent re-read and decode. 64/256 KiB retain 279/455
-    with eight slots. Next design revocable separately accounted
-    heap admission, unchanged fallback on denial, shed before
-    bounded retry on incomplete work; qualify resource pressure
-    and actual cold stage CPU/writes before product enablement.
+    with eight slots. Payload retention would require a revocable
+    separately accounted heap grant, unchanged fallback on
+    denial and resource/CPU qualification before enablement.
+    The competing no-payload winning recipe reproduces all 470
+    published-cohort winning frames; 2,660 exhaustive preset
+    attempts become 470 exact replays. Six alternate Zstd 1.5.7
+    profiles reproduce 57 own frames. The staged path uses an
+    optional <=12 KiB table bound to the checked source digest,
+    no retained payload and ordinary fallback. All 160 actual
+    stages exact: large full searches 8,971→8,501, small 498→352;
+    616 exact winning replays, no failed attempts, previous 601
+    no-gain reuses unchanged. Unpaired published CPU large
+    230.669419→207.265488 seconds, small 20.057228→15.555686.
+    Paired vCPU-pinned published repetitions 73.561764→69.113622s
+    (6.05%, 18/27 faster, median 88.073 ms, one profile slower).
+    Keep the no-payload design and reject a new payload cache
+    without a distinct demonstrated benefit.
+    The separate hosted semantic provider used all 256 permitted
+    tasks on two attempts (40/56 task refusals, 3 GiB peak,
+    no OOM kill); all thirteen safe CPU/native jobs succeeded.
+    Next qualify a private explicitly supervised official daemon
+    with documented intra/inter-op CPU thread settings before
+    model work, exact startup/reap receipts and the same source
+    inventory and search validation. Do not raise host caps or
+    silently accept a partial index. If still refused, qualify
+    bounded incremental source admission independently.
+    [Exact winning recipe](../evidence/cloud-cold-winning-recipe-2026-12-06.json)
     [Actual success capacity](../evidence/cloud-cold-success-capacity-2026-12-06.json)
     [Exact cold trial reuse](../evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
     [Actual protected-byte screen](../evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)

@@ -53,6 +53,15 @@ struct ColdStoreEncoding {
   std::optional<EncodedStoreObject> smaller;
   bool evaluated=false; // An incomplete trial leaves its generation eligible.
 };
+// Ephemeral winning-preset receipt, not a stored codec or format field.
+struct ColdStoreRecipe {
+  std::uint32_t codec=0,level=0,exclusive_limit=0,stored=0;
+  Digest encoded_digest{};
+};
+struct ColdTrialObservation {
+  std::optional<ColdStoreRecipe> winning;
+  std::uint32_t preset_calls=0;
+};
 class StoreCodecDecoder final {
  public:
   explicit StoreCodecDecoder(std::size_t allocation_cap=kStoreDecoderMemoryCap);
@@ -84,7 +93,18 @@ class StoreCodecEncoder final {
   // Used only after independently verifying the supplied LZ4 alternative.
   std::optional<EncodedStoreObject> compare_lz4_with_cpu(std::span<const std::byte> input,std::size_t candidate_bytes);
   EncodedStoreObject encode_with_matches(std::vector<std::byte> input,std::span<const StoreMatchProposal> matches);
-  ColdStoreEncoding try_cold_encoding(std::span<const std::byte> input,std::size_t old_size);
+  /// @param input Independently checked decoded object.
+  /// @param old_size Original stored payload length, as an exclusive upper bound.
+  /// @param observation Optional output of actual preset calls and fully evaluated winning recipe.
+  /// @return Verified smaller encoding and completeness; incomplete trials remain eligible.
+  ColdStoreEncoding try_cold_encoding(std::span<const std::byte> input,std::size_t old_size,
+      ColdTrialObservation* observation=nullptr);
+  /// @param input Independently checked decoded object from the exact screened checkpoint.
+  /// @param old_size Original stored payload length.
+  /// @param recipe Ephemeral winning preset, size and encoded digest from a complete trial.
+  /// @return Independently verified exact encoded frame, or empty on refusal/mismatch.
+  std::optional<EncodedStoreObject> replay_cold_encoding(std::span<const std::byte> input,
+      std::size_t old_size,const ColdStoreRecipe& recipe);
   std::size_t peak_bytes() const noexcept;
  private:
   EncodedStoreObject encode_compressed(std::span<const std::byte> input,bool cpu_fast);

@@ -2210,6 +2210,31 @@ separately across configurations. This is not product copy CPU
 timing or a production memory grant.
 [Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json)
 
+### Verify exact winning-preset replay
+
+Use the 46 profiles from the capacity study. This route performs
+an ordinary complete cold search, captures the actual winning
+preset and trial-specific output bound, then replays it in a
+separate bounded context and checks exact encoded/decoded identity.
+Timing rows are separate from deterministic receipts.
+
+```sh
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-cold-recipe-shadow MIXED_DIR/holdout-28672-named-first.flstree 4096
+python3 tools/dev/evaluate_cold_recipe.py shadow RECIPE_LOG_DIRECTORY
+python3 tools/dev/evaluate_cold_recipe.py stage PRIOR_NO_GAIN_STAGE_DIRECTORY RECIPE_STAGE_DIRECTORY
+```
+
+The actual staged experiment compares all 160 frozen arms. The
+evaluator binds the previous exact log hashes, independent selected
+sample inventories and all old stage fields. Only actual full-search
+counts and new single-preset attempts may differ for ready stages.
+Require no complete receipt from a declined candidate and exact
+provider, funding and selected image outcomes. Repeat the predeclared
+paired timing profiles on the same virtual CPU; preserve the full
+unpaired comparison separately. The [exact winning recipe study](evidence/cloud-cold-winning-recipe-2026-12-06.json)
+records the shadow, actual stages, independent refusal controls and
+version-specific replay, not an installed GPU or device claim.
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

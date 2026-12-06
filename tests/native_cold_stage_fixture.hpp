@@ -26,6 +26,27 @@ struct Price {
   bool byte_admits() const noexcept {return byte_compared && byte_saved>=(byte_compared+31)/32;}
 };
 
+// Input: exact large selected data price and a record visitor (ordinal, inventory index).
+// Output: visits each distinct protected-byte midpoint record in order, once.
+template<class Visit> std::size_t visit_byte_samples(const Price& price,Visit&& visit) {
+  checked(price.data.size()>64 && price.samples,"large byte sample domain");
+  std::vector<std::uint64_t> cumulative;
+  std::uint64_t total=0;
+  for(auto i:price.data){total+=128+price.rows[i].stored_payload_bytes;cumulative.push_back(total);}
+  std::size_t last=price.data.size(),unique=0;
+  for(std::size_t j=0;j<price.samples;++j) {
+    const auto width=total/price.samples,remainder=total%price.samples;
+    const auto length=width+(j<remainder),midpoint=width*j+(std::min<std::uint64_t>)(j,remainder)+length/2;
+    const auto index=static_cast<std::size_t>(std::ranges::upper_bound(cumulative,midpoint)-cumulative.begin());
+    checked(index<price.data.size(),"byte sample outside selected inventory");
+    if(index==last)continue;
+    last=index;++unique;
+    visit(index,price.data[index]);
+  }
+  checked(unique==price.byte_unique,"selected sample count differs");
+  return unique;
+}
+
 inline std::vector<StoreObjectInfo> inventory(const PagedObjectStoreSnapshot& store) {
   std::vector<StoreObjectInfo> rows;
   std::uint64_t cursor=0;
@@ -137,7 +158,7 @@ struct Outcome {
   std::uint64_t original=0,selected=0,shadow=0,estimated_lower=0,exact_lower=0;
   bool admitted=false,ready=false,published=false,rank_admits=false,byte_admits=false;
   std::uint64_t screen_steps=0,data_records=0,target_writes=0,advice_writes=0,source_reads=0;
-  std::uint64_t cold_trials=0,cold_reused=0;
+  std::uint64_t cold_trials=0,cold_reused=0,cold_recipe_attempts=0,cold_recipe_reused=0;
   std::size_t samples=0,byte_unique=0,byte_no_gain=0;
 };
 
@@ -198,6 +219,8 @@ template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool
       checked(final_progress.has_value(),"ready cold receipt missing");
       out.cold_trials=final_progress->cold_codec_trials;
       out.cold_reused=final_progress->cold_no_gain_reused;
+      out.cold_recipe_attempts=final_progress->cold_recipe_attempts;
+      out.cold_recipe_reused=final_progress->cold_recipe_reused;
     }
     out.published=out.ready && session->publish_idle_recompression().has_value();
   }
@@ -236,7 +259,8 @@ template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool
     <<" input="<<input.committed_input_bytes<<" settled="<<settled.value()<<" next_settlement="<<session->optimization_info().settled_input_bytes.value()
     <<" groups="<<groups.published_groups<<" members="<<retained.shared_base_info().members<<" bases="<<retained.shared_base_info().bases
     <<" ready="<<out.ready<<" published="<<out.published<<" exact=1";
-  if(out.ready)std::cout<<" cold_trials="<<out.cold_trials<<" cold_reused="<<out.cold_reused;
+  if(out.ready)std::cout<<" cold_trials="<<out.cold_trials<<" cold_reused="<<out.cold_reused
+    <<" cold_recipe_attempts="<<out.cold_recipe_attempts<<" cold_recipe_reused="<<out.cold_recipe_reused;
   if(p.data.size()>64)std::cout<<" byte_compared="<<p.byte_compared<<" byte_saved="<<p.byte_saved
       <<" byte_admit="<<p.byte_admits()<<" byte_unique="<<p.byte_unique<<" byte_decoded="<<p.byte_decoded;
   print_cost("source",measured_source);print_cost("target",measured_target);
@@ -319,8 +343,9 @@ inline void byte_control() {
       benefit.ready && benefit.published && benefit.selected<benefit.original,
       "larger protected-byte cold stage did not publish");
   checked(benefit.cold_reused && benefit.cold_reused==benefit.byte_no_gain &&
-      benefit.cold_trials+benefit.cold_reused==benefit.data_records+benefit.byte_unique,
-      "completed no-gain sample was not reused exactly once");
+      benefit.cold_recipe_reused && benefit.cold_recipe_attempts==benefit.cold_recipe_reused &&
+      benefit.cold_trials+benefit.cold_reused+benefit.cold_recipe_reused==benefit.data_records+benefit.byte_unique,
+      "completed sampled cold decisions were not reused exactly once");
   const auto duplicate=run(LargeControlCorpus(true),4096,false,codec);
   checked(duplicate.admitted && duplicate.data_records>64 && duplicate.byte_unique<duplicate.samples &&
       duplicate.screen_steps==duplicate.samples && !duplicate.byte_admits && !duplicate.ready &&

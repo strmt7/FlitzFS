@@ -2100,6 +2100,22 @@ for the full product criteria.
 | [Frozen sample receipt reconstruction](../../tools/dev/evaluate_cold_trial_reuse.py) | `f24512e0841cb809115c7097e002bf0c5676d920` | 1–115 | One source of selected record identity for both evaluators; prior no-win counts independently reconstructed unchanged. |
 | [Capacity model checks](../../tools/dev/test_evaluate_cold_success_capacity.py) | `bb430b5ece7ee8e558214ad00d8224cc95e4f076` | 1–46 | Actual capacity rather than length, fixed controls, slot limit, identity/capacity/retention refusal and frozen winning inventory. |
 
+### December 6 exact successful cold-preset replay
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Advisory full search and recipe progress](../../include/flitzfs/paged_store.hpp) | `40a9352ddce4a4cd76fbfa3c800de19ca12ad729` | 1–640 | Two candidate-local recipe counters; no persisted interpretation or publication authority. |
+| [Checked candidate winning recipe reuse](../../src/paged_store.cpp) | `92ec8917738fff79ef282955ef5dc522d6497042` | 1–4,453 | Optional <=12 KiB sorted table, current selected source ID and stored-record digest; shared ordinary/mirrored copy trial, independent source decode, complete fallback, unchanged quota/coverage and release before index. |
+| [One exact winning-preset replay](../../src/store_codec.cpp) | `75e91c7009657bbe1fe6d6c42e21feb0153110c6` | 1–676 | Shared bounded preset and reversible plane preparation; optional complete observation, exact upper bound/encoded length/digest, independent CPU verification and ordinary refusal fallback. |
+| [Ephemeral cold recipe contract](../../src/store_codec.hpp) | `bb2bf465a59e918aabfb36b0a347b7c96d213f99` | 1–115 | Documented input/output, no payload or persisted codec meaning; observation only for complete successful trial. |
+| [Exact named recipe shadow](../../tests/native_cold_recipe_fixture.hpp) | `92d1ba1640ee68fb4984ca062ee7232b82202897` | 1–68 | Independent closed selected arms and separately bounded replay context, exact frame/digest, preset counts and separate timing. |
+| [Actual staged recipe receipts](../../tests/native_cold_stage_fixture.hpp) | `7af0f706514e291a6195281fb4b439351daaadeb` | 1–365 | Shared distinct byte midpoint fixture visitor; ready-only counts, exact synthetic closure and preserved existing deterministic provider receipts. |
+| [Retained capacity fixture reuse](../../tests/native_cold_success_capacity_fixture.hpp) | `27e418c1ad88d1d75fe46f4cdb77a1409034c14f` | 1–82 | Shared selected byte midpoint visitor; existing actual vector capacity/charge and readback unchanged. |
+| [Winning recipe diagnostic dispatch](../../tests/profile_numeric_scale.cpp) | `c1751445c449874ae514c1b8e7623cb1525817d8` | 1–546 | Explicit diagnostic only, no runtime product dependencies. |
+| [Winning recipe refusal and exact replay checks](../../tests/test_store_codec.cpp) | `5e017d3c477f1d72f891707ec72cfed4660a72ac` | 1–605 | Intervening independent trial, rejected codec/level/bound/size/digest, changed source, allocation refusal, raw and plane-feature scope, ordinary fallback. |
+| [Recipe evidence evaluator](../../tools/dev/evaluate_cold_recipe.py) | `8b5974db1cff1bbc58f470d15e6b1d4a571bcec9` | 1–162 | Exact frozen source/sample/preset receipt, bound and stage hash, independent winner counts, unchanged selected/provider/funding outcome, separate timing. |
+| [Recipe evidence negative controls](../../tools/dev/test_evaluate_cold_recipe.py) | `ebd38321fb5b9581a2efd2b932861a863ce39b99` | 1–33 | Ready/declined field closure and exact frozen large/small winning counts. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

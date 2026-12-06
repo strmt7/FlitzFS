@@ -580,9 +580,9 @@ struct PagedRewriteProgress {
   PagedRewritePhase phase=PagedRewritePhase::failed;
   std::uint64_t objects=0,completed_in_phase=0,required_write_bytes=0;
   StoreIdentity candidate_identity{};
-  // Advisory cumulative calls to the bounded cold encoder and completed
-  // no-gain decisions reused in this candidate. Neither grants publication.
-  std::uint64_t cold_codec_trials=0,cold_no_gain_reused=0;
+  // Advisory cumulative full cold searches, completed no-gain reuse and
+  // single-preset recipe attempts/successes. None grants publication.
+  std::uint64_t cold_codec_trials=0,cold_no_gain_reused=0,cold_recipe_attempts=0,cold_recipe_reused=0;
 };
 // One control thread. Validate the source owner and checkpoint before using a
 // candidate. The optional indexed compactor reconciles immutable checkpoints.

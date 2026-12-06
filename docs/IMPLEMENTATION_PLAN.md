@@ -413,9 +413,18 @@ or the size comparison establishes its opportunity.
   Before implementation, qualify an explicit revocable heap
   grant, release/retry on incomplete evaluations and independent
   source/target verification, then measure actual CPU benefit.
-  First compare a smaller candidate-local winning-recipe receipt
-  (one exact preset replay, full search on mismatch/refusal)
-  without retaining any payload.
+  The candidate-local winning-recipe receipt reproduces all 470
+  published-cohort winning frames in one preset replay each,
+  rather than 2,660 exhaustive preset attempts. Use the checked
+  source and encoded digest binding, optional <=12 KiB metadata
+  table, no retained payload and the ordinary full search on
+  mismatch or refusal. All 160 actual arms preserve prior receipts;
+  616 full portfolio searches are replaced by exact single-preset
+  replays. Full unpaired published-stage CPU falls 10.15% large /
+  22.44% small; paired published repetitions improve 6.05% in
+  aggregate (18 of 27 faster, one profile slower). This is cloud
+  process CPU, not installed speed. Preserve ordinary fallback.
+  [Exact winning recipe](evidence/cloud-cold-winning-recipe-2026-12-06.json)
   [Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json)
   [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
   [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)

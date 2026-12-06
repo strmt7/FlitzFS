@@ -428,17 +428,45 @@ void independent_lz4_record_oracle() {
 void cold_trial_outcomes() {
   StoreCodecEncoder encoder(StoreCompressionOptions{});
   const auto source=noise(65536);
-  const auto no_gain=encoder.try_cold_encoding(source,source.size());
-  require(no_gain.evaluated==store_zstd_available() && !no_gain.smaller,
+  ColdTrialObservation observation;
+  const auto no_gain=encoder.try_cold_encoding(source,source.size(),&observation);
+  require(no_gain.evaluated==store_zstd_available() && !no_gain.smaller && !observation.winning,
       "cold trial did not distinguish a full output from unavailable encoding");
   require(!encoder.try_cold_encoding({},0).evaluated,"invalid input advanced cold accounting");
   if(!store_zstd_available())return;
   const auto repeated_source=repeated(65536,16384);
-  const auto smaller=encoder.try_cold_encoding(repeated_source,repeated_source.size());
+  const auto smaller=encoder.try_cold_encoding(repeated_source,repeated_source.size(),&observation);
   StoreCodecDecoder decoder;
   require(smaller.evaluated && smaller.smaller &&
       decoder.decode(smaller.smaller->codec,smaller.smaller->payload,65536)==repeated_source,
       "successful cold trial did not complete with exact bytes");
+  require(observation.winning && observation.preset_calls>0,"missing complete winning recipe");
+  const auto recipe=*observation.winning;
+  // Interleave a different record to exercise full context reset.
+  (void)encoder.try_cold_encoding(source,source.size(),&observation);
+  const auto replay=encoder.replay_cold_encoding(repeated_source,repeated_source.size(),recipe);
+  require(replay && replay->codec==smaller.smaller->codec && replay->payload==smaller.smaller->payload &&
+      replay->decoded_digest==smaller.smaller->decoded_digest,"exact winning recipe replay drift");
+  for(unsigned i=0;i<5;++i) {
+    auto bad=recipe;
+    if(i==0)bad.codec=kStoreRaw;
+    if(i==1)bad.level=0;
+    if(i==2)bad.exclusive_limit=bad.stored;
+    if(i==3)bad.stored=0;
+    if(i==4)bad.encoded_digest[0]^=std::byte{1};
+    require(!encoder.replay_cold_encoding(repeated_source,repeated_source.size(),bad),"invalid recipe admitted");
+    const auto fallback=encoder.try_cold_encoding(repeated_source,repeated_source.size());
+    require(fallback.evaluated && fallback.smaller && fallback.smaller->payload==smaller.smaller->payload,
+        "ordinary search changed after refused recipe");
+  }
+  StoreCodecEncoder denied(StoreCompressionOptions{},1);
+  require(!denied.replay_cold_encoding(repeated_source,repeated_source.size(),recipe),"denied recipe memory admitted");
+  auto changed=repeated_source;changed[17]^=std::byte{1};
+  require(!encoder.replay_cold_encoding(changed,changed.size(),recipe),"recipe accepted different decoded source");
+  StoreCodecEncoder raw({StoreCompressionMode::raw,3,false});
+  require(!raw.replay_cold_encoding(repeated_source,repeated_source.size(),recipe) &&
+      !raw.try_cold_encoding(repeated_source,repeated_source.size(),&observation).evaluated && !observation.winning,
+      "raw codec accepted a cold recipe");
 }
 void cold_byte_planes() {
   constexpr StoreCompressionOptions planes{StoreCompressionMode::automatic,3,false,true};
@@ -455,13 +483,18 @@ void cold_byte_planes() {
   }
   StoreCodecEncoder normal({StoreCompressionMode::automatic,3,true}),encoder(planes);
   const auto control=normal.try_cold_encoding(plain,plain.size());
-  const auto result=encoder.try_cold_encoding(plain,plain.size());
+  ColdTrialObservation observation;
+  const auto result=encoder.try_cold_encoding(plain,plain.size(),&observation);
   require(control.smaller && result.evaluated && result.smaller &&
       result.smaller->codec==kStoreZstdBytePlanes &&
       result.smaller->payload.size()<control.smaller->payload.size(),"cold byte planes did not beat the ordinary trial");
   StoreCodecDecoder decoder;
   const auto logical=static_cast<std::uint32_t>(plain.size());
   const auto& payload=result.smaller->payload;
+  require(observation.winning && observation.winning->codec==kStoreZstdBytePlanes,"missing byte-plane recipe");
+  const auto replay=encoder.replay_cold_encoding(plain,plain.size(),*observation.winning);
+  require(replay && replay->payload==payload && replay->decoded_digest==result.smaller->decoded_digest &&
+      !normal.replay_cold_encoding(plain,plain.size(),*observation.winning),"byte-plane recipe or feature scope drift");
   require(decoder.decode(kStoreZstdBytePlanes,payload,logical,kStoreBytePlaneFeature)==plain,
       "byte-plane decoding changed the prefix or incomplete final word");
   rejects([&]{(void)decoder.decode(kStoreZstdBytePlanes,payload,logical);},

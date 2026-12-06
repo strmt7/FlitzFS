@@ -1163,8 +1163,8 @@ report both timing results, and do not claim universal or installed
 latency improvement. No new format or publication authority.
 [Exact cold trial reuse](../evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
 
-The next distinct hypothesis is reuse of successful sampled
-encodings under an explicit bounded memory grant. Reconstruct
+A subsequent study tests reuse of successful sampled encodings
+under an explicit bounded memory grant. Reconstruct
 both ordinary selected arms of 46 named fixture/geometry profiles;
 1,300 unique sample records agree with prior selected prices and
 identities. The 76 earlier published arms have 470 winning frames
@@ -1188,16 +1188,43 @@ and recheck source identity, generation, decoded digest and
 ordinary target verification. Measure actual stage timings and
 memory-pressure refusal against the no-payload baseline before
 enabling it. Preserve the small-count proof and publication/credit
-boundary. A lower-memory competing design is a winning-recipe
-receipt: retain only the successful codec/preset, exact exclusive
-output limit, output length and frame digest in the current
-candidate. Replay that one trial, independently verify its exact
-encoded and decoded identity, and fall back to the exhaustive
-existing trial on refusal or disagreement. It adds a bounded
-metadata receipt rather than retained payload; measure the actual
-preset replay work and CPU benefit against both the existing
-no-gain baseline and the payload-retention ceiling before choosing.
-No new codec, format, installed claim or product change.
+boundary. The lower-memory winning-recipe alternative reproduces
+470 of 470 winning frames in the 76 prior published arms, including
+53 byte-plane/delta-plane frames. It replaces 2,660 exhaustive
+preset attempts with 470 replays (2,190 avoided). Six Zstandard
+1.5.7 profiles reproduce all 57 of their own winning frames; no
+cross-version byte identity is assumed. The pinned Zstandard API
+specifies full session/parameter reset and a new frame from
+compress2, not byte identity across builds.
+
+The screened rewrite retains a lazily allocated sorted table of
+at most 128 source IDs and checked stored-record digests with
+exact winning codec, effective level, exclusive output bound,
+length and encoded digest. The table is bounded below 12 KiB;
+allocation refusal leaves the ordinary path unchanged. Both
+single-record and mirrored batch copies independently read/decode
+the source, then replay one preset, compare exact encoded digest
+and length, and independently verify decoded identity. Refusal or
+disagreement uses the ordinary exhaustive trial. Release the table
+at the end of copying, before index construction. No persisted
+format or revision, cold work quota, coverage or publication
+authority changes.
+
+All 160 matched actual arms preserve the prior selected, funding,
+provider and retained-data receipts. Full portfolio calls fall from
+8,971 to 8,501 in 76 large publications and 498 to 352 in thirteen
+small publications. All 616 recorded winning replays succeed; the
+previous 601 no-gain reuses remain exact. Full unpaired published
+stage process CPU falls from 230.669419 to 207.265488 seconds for
+large arms and 20.057228 to 15.555686 for small arms. The predeclared
+alternating vCPU-pinned confirmation falls from 73.561764 to
+69.113622 process CPU seconds across 27 published repetitions
+(6.05%, 18 faster, median saving 88.073 ms); one profile is slower
+in aggregate. Report both timing results, not universal or
+installed latency improvement.
+Keep the no-payload design; do not add a larger payload cache
+without separate resource and measured benefit justification.
+[Exact winning recipe](../evidence/cloud-cold-winning-recipe-2026-12-06.json)
 [Actual success capacity](../evidence/cloud-cold-success-capacity-2026-12-06.json)
 [Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 [Adaptive transform evidence](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)

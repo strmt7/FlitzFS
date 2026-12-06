@@ -1720,13 +1720,25 @@ struct Rebuild {
     pad_index(next,multiply(pages,next.metadata_bytes),folded);
   }
 };
+struct ColdCopyTrial {
+  const detail::ColdStoreRecipe* recipe=nullptr;
+  bool evaluated=false,no_gain=false,full_trial=false,replay_attempted=false,replayed=false;
+};
 PreparedObject prepare_rebuilt_object(State& target,const Entry& source_entry,ObjectRecord source_record,
-    std::span<const std::byte> decoded,detail::StoreCodecEncoder& encoder,bool reencode,bool* cold_evaluated=nullptr) {
+    std::span<const std::byte> decoded,detail::StoreCodecEncoder& encoder,bool reencode,ColdCopyTrial* cold_trial=nullptr) {
   auto encoded=[&] {
     if(reencode)return encoder.encode(decoded);
-    if(cold_evaluated) {
+    if(cold_trial && !cold_trial->evaluated) {
+      if(cold_trial->recipe) {
+        cold_trial->replay_attempted=true;
+        if(auto result=encoder.replay_cold_encoding(decoded,source_record.payload.size(),*cold_trial->recipe)) {
+          cold_trial->evaluated=cold_trial->replayed=true;
+          return std::move(*result);
+        }
+      }
+      cold_trial->full_trial=true;
       auto trial=encoder.try_cold_encoding(decoded,source_record.payload.size());
-      *cold_evaluated=trial.evaluated;
+      cold_trial->evaluated=trial.evaluated;
       if(trial.smaller)return std::move(*trial.smaller);
     }
     return detail::EncodedStoreObject{get32(source_record.header,12),std::move(source_record.payload),
@@ -1742,13 +1754,13 @@ bool copy_rebuild_object(Rebuild& build,const State& original,const Entry& sourc
     detail::StoreCodecEncoder& encoder,std::uint64_t replacement_id,
     std::span<const std::byte> replacement,bool reencode,
     const std::function<bool(std::uint64_t,std::span<const std::byte>)>* keep=nullptr,
-    bool* cold_evaluated=nullptr) {
+    ColdCopyTrial* cold_trial=nullptr) {
   auto source_record=read_record(original,source_entry);
   auto bytes=decode_record(original,source_entry,source_record.header,source_record.payload);
   if(keep && !(*keep)(source_entry.id,bytes))return false;
   if(source_entry.id==replacement_id)bytes.assign(replacement.begin(),replacement.end());
   auto record=prepare_rebuilt_object(build.next,source_entry,std::move(source_record),bytes,
-      encoder,reencode || source_entry.id==replacement_id,cold_evaluated);
+      encoder,reencode || source_entry.id==replacement_id,cold_trial);
   build.append_payload(record.entry,record.header,record.payload,bytes);
   return true;
 }
@@ -1940,6 +1952,41 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
       return std::binary_search(no_gain.begin(),no_gain.begin()+static_cast<std::ptrdiff_t>(no_gain_count),id);
     }
 
+    // Successful recipes contain only a fixed preset/size/digest receipt.
+    // The checked source record's digest binds its header and stored payload.
+    struct WinningReceipt {
+      std::uint64_t id;
+      Digest source_digest;
+      detail::ColdStoreRecipe recipe;
+    };
+    using WinningReceipts=std::array<WinningReceipt,128>;
+    static_assert(sizeof(WinningReceipts)<=12U*1024U);
+    std::unique_ptr<WinningReceipts> winners;
+    std::size_t winner_count=0;
+    bool winner_memory_refused=false;
+
+    void remember_winner(const Entry& source,const detail::ColdStoreRecipe& recipe) {
+      if(winner_memory_refused)return;
+      if(!winners) {
+        try {winners=std::make_unique<WinningReceipts>();}
+        catch(const std::bad_alloc&) {winner_memory_refused=true;return;}
+      }
+      auto end=winners->begin()+static_cast<std::ptrdiff_t>(winner_count);
+      const auto at=std::lower_bound(winners->begin(),end,source.id,
+          [](const WinningReceipt& r,std::uint64_t id){return r.id<id;});
+      if((at!=end && at->id==source.id) || winner_count==winners->size())return;
+      std::move_backward(at,end,end+1);
+      *at={source.id,source.digest,recipe};
+      ++winner_count;
+    }
+    const detail::ColdStoreRecipe* sampled_winner(const Entry& source) const noexcept {
+      if(!winners)return nullptr;
+      const auto end=winners->begin()+static_cast<std::ptrdiff_t>(winner_count);
+      const auto at=std::lower_bound(winners->begin(),end,source.id,
+          [](const WinningReceipt& r,std::uint64_t id){return r.id<id;});
+      return at!=end && at->id==source.id && at->source_digest==source.digest?&at->recipe:nullptr;
+    }
+
     std::uint64_t domain() const noexcept {return byte_count?byte_count:count;}
     std::uint64_t interval_width(std::uint64_t index) const noexcept {
       return domain()/samples+(index<domain()%samples?1U:0U);
@@ -1967,7 +2014,7 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
   bool reencode=true,replacement_seen=false;
   PagedRewriteMode mode;
   std::uint64_t cold_through=0;
-  std::uint64_t cold_codec_trials=0,cold_no_gain_reused=0;
+  std::uint64_t cold_codec_trials=0,cold_no_gain_reused=0,cold_recipe_attempts=0,cold_recipe_reused=0;
   std::optional<Entry> capacity_damage;
   std::uint64_t capacity_repair_generation=0,original_root_stored=0;
   bool repair_confirmed=false;
@@ -2158,15 +2205,10 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     visit_mirrored_primary_records(original,sources,verification_frames,[&](const Entry& entry,ObjectRecord source) {
       decoded.push_back(decode_record(original,entry,source.header,source.payload));
       const bool improve=cold_copy_candidate(entry);
-      // Cold mode cannot reconcile a changed root; the sample was fully
-      // evaluated against this exact selected record. The copy still reads
-      // and independently decodes the source and preserves its encoding.
-      bool evaluated=improve && reuse_no_gain(entry);
-      const bool trial=improve && !evaluated;
-      if(trial)cold_codec_trials=add(cold_codec_trials,1);
+      auto trial=make_cold_copy_trial(entry);
       auto prepared=prepare_rebuilt_object(build.next,entry,std::move(source),decoded.back(),
-          target->encoder,false,trial?&evaluated:nullptr);
-      if(improve && !evaluated)cold_through=(std::min)(cold_through,entry.generation-1);
+          target->encoder,false,improve?&trial:nullptr);
+      if(improve)finish_cold_copy_trial(entry,trial);
       destinations.push_back(prepared.entry);
       frames.insert(frames.end(),prepared.header.begin(),prepared.header.end());
       frames.insert(frames.end(),prepared.payload.begin(),prepared.payload.end());
@@ -2201,17 +2243,10 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
       }
       if(retention && entry.logical>retention->maximum_object_bytes)fail("oversized advisory record");
       const bool improve=cold_copy_candidate(entry);
-      // Cold mode cannot reconcile a changed root; the sample was fully
-      // evaluated against this exact selected record. The copy still reads
-      // and independently decodes the source and preserves its encoding.
-      bool evaluated=improve && reuse_no_gain(entry);
-      const bool trial=improve && !evaluated;
-      if(trial)cold_codec_trials=add(cold_codec_trials,1);
+      auto trial=make_cold_copy_trial(entry);
       const auto kept=copy_rebuild_object(build,original,entry,target->encoder,replacement.empty()?0:1,
-          replacement,reencode,retention?&retention->keep:nullptr,trial?&evaluated:nullptr);
-      // A failed trial leaves its generation eligible. Foreground replay
-      // never advances the coverage of this copy.
-      if(improve && !evaluated)cold_through=(std::min)(cold_through,entry.generation-1);
+          replacement,reencode,retention?&retention->keep:nullptr,improve?&trial:nullptr);
+      if(improve)finish_cold_copy_trial(entry,trial);
       if(retention && kept)copied.include(entry);
       count(entry);
       --remaining;
@@ -2270,19 +2305,37 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     const auto lower=packed_rebuild_size(build.next,original.root.count,remaining-(std::min)(remaining,saved));
     return lower>=cold->publication_limit;
   }
-  bool reuse_no_gain(const Entry& entry) {
-    if(mode!=PagedRewriteMode::cold_compression || !screen.sampled_no_gain(entry.id))return false;
-    cold_no_gain_reused=add(cold_no_gain_reused,1);
-    return true;
+  ColdCopyTrial make_cold_copy_trial(const Entry& entry) const noexcept {
+    ColdCopyTrial trial;
+    // Screened mode cannot reconcile a changed root. Both outcomes are
+    // advisory only within the exact selected source; the copy independently
+    // reads and decodes its record before any encoding decision.
+    if(mode==PagedRewriteMode::cold_compression && cold_copy_candidate(entry)) {
+      trial.evaluated=trial.no_gain=screen.sampled_no_gain(entry.id);
+      if(!trial.no_gain)trial.recipe=screen.sampled_winner(entry);
+    }
+    return trial;
+  }
+  void finish_cold_copy_trial(const Entry& entry,const ColdCopyTrial& trial) {
+    if(trial.full_trial)cold_codec_trials=add(cold_codec_trials,1);
+    if(trial.no_gain)cold_no_gain_reused=add(cold_no_gain_reused,1);
+    if(trial.replay_attempted)cold_recipe_attempts=add(cold_recipe_attempts,1);
+    if(trial.replayed)cold_recipe_reused=add(cold_recipe_reused,1);
+    // Incomplete work leaves the generation eligible; foreground replay
+    // never advances the coverage of this copy.
+    if(!trial.evaluated)cold_through=(std::min)(cold_through,entry.generation-1);
   }
   std::uint64_t screen_record(const Entry& entry) {
     if(!cold->eligible(entry.id))fail("compression sample outside data range");
     if(!cold_copy_candidate(entry) || entry.stored<=16)return 0;
     const auto decoded=read_object(original,entry);
     cold_codec_trials=add(cold_codec_trials,1);
-    const auto result=target->encoder.try_cold_encoding(decoded,entry.stored);
+    detail::ColdTrialObservation observation;
+    const auto result=target->encoder.try_cold_encoding(decoded,entry.stored,
+        screen.winner_memory_refused?nullptr:&observation);
     screen.all_evaluated=screen.all_evaluated && result.evaluated;
     if(result.evaluated && !result.smaller)screen.remember_no_gain(entry.id);
+    if(observation.winning)screen.remember_winner(entry,*observation.winning);
     return result.smaller?entry.stored-result.smaller->payload.size():0;
   }
   void measure_compression() {
@@ -2555,6 +2608,7 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
         if(retention && retained!=copied)fail("filtered copy selection changed");
         if(projection && priced_projection!=copied_projection)fail("projected inode copy selection changed");
         copy_buffers={};
+        screen.winners.reset(); // Optional recipes end with the actual copy, not publication.
         build.finish_payloads();
         reset(PagedRewritePhase::building_index);
       }
@@ -2662,7 +2716,8 @@ bool PagedObjectStoreWriter::Rewrite::replaces_native_root() const noexcept {ret
 bool PagedObjectStoreWriter::Rewrite::packs_short_inodes() const noexcept {return impl_ && bool(impl_->projection);}
 PagedRewriteProgress PagedObjectStoreWriter::Rewrite::progress() const noexcept {
   return impl_?PagedRewriteProgress{impl_->phase,impl_->original.root.count,impl_->completed,impl_->write_bound,
-      impl_->build.next.id,impl_->cold_codec_trials,impl_->cold_no_gain_reused}:PagedRewriteProgress{};
+      impl_->build.next.id,impl_->cold_codec_trials,impl_->cold_no_gain_reused,impl_->cold_recipe_attempts,
+      impl_->cold_recipe_reused}:PagedRewriteProgress{};
 }
 bool PagedObjectStoreWriter::Rewrite::advance(const PagedObjectStoreWriter& writer) {
   if(!matches(writer)) {impl_.reset();fail("staged rebuild source owner/generation is stale");}

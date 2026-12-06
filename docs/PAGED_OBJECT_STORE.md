@@ -76,11 +76,17 @@ quantum and coverage semantics are unchanged. No payload cache,
 new format or retained cross-generation authority is introduced.
 Candidate-local actual codec-call and no-gain-reuse counts are
 advisory progress only.
-Successful sample reuse remains test-only: a 128 KiB cache
-charged by actual vector capacity and fixed slot metadata retains
-399 of 470 winning frames across the 76 prior large publications.
-A production grant must be explicit and revocable, with unchanged
-ordinary fallback and independent source/target checks.
+Successful sampled payload retention remains test-only. Instead,
+the screened cold copy may reuse a fully evaluated winning recipe
+bound to the exact source ID and checked stored digest. The optional
+sorted table holds at most 128 receipts and is bounded below 12 KiB;
+no encoded payload is retained. On the ordinary independent copy
+read, replay one preset with its original exclusive output bound,
+compare exact encoded length/digest and independently decode. Any
+refusal or disagreement runs the full ordinary trial; existing
+coverage, cold-input quota and publication checks do not change.
+The optional table is released before index construction.
+[Exact winning recipe](evidence/cloud-cold-winning-recipe-2026-12-06.json) ·
 [Actual success capacity](evidence/cloud-cold-success-capacity-2026-12-06.json) ·
 [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json) ·
 [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json) ·
