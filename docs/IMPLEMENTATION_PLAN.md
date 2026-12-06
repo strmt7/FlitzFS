@@ -404,7 +404,13 @@ or the size comparison establishes its opportunity.
   +221,184, private writes -6,299,648 and aggregate source reads
   -4,873,733. Individual sample work can rise. Keep the original
   small rank/price proof, exact funding and publication boundary;
-  next measure bounded no-win trial reuse without a payload cache.
+  the bounded no-win trial receipt now removes 601 actual calls
+  across 160 exact stages without a payload cache. Paired cloud
+  stage CPU improves 4.47% over 27 published repetitions; the
+  full unpaired run is about 1% slower. Next price actual retained
+  vector capacity and digest-bound successful sample reuse as a
+  separate memory/CPU experiment.
+  [Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
   [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
   [Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json)
   [Actual cold allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json)

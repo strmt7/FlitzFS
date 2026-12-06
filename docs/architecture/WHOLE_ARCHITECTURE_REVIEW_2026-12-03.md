@@ -1141,14 +1141,39 @@ dominant-record control prices three distinct records across 14
 nominal intervals, with no repeated payload or private write.
 [Actual protected-byte screening](../evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
 
-Next isolate repeated codec work on admitted copies. Across the
-76 actual byte publications, the selected-price receipts identify
-600 fully evaluated no-gain sampled records (10,054,184 logical
-bytes) that the existing copy trials again. Test a bounded
-immutable-source no-win receipt, with no payload retention and
-unchanged independent copy verification/coverage. Require actual
-trial counts and exact selected bytes before promotion. Preserve the
-small-count exact proof and final publication/credit boundary.
+The next phase isolates repeated codec work on admitted copies.
+A candidate-local sorted receipt retains at most 128 source IDs
+whose cold trial was fully evaluated and returned no smaller
+encoding. The screened mode stays bound to the exact immutable
+source checkpoint. The copy still independently reads and decodes
+the record, preserves its original encoding, and keeps the original
+copy quantum/cold-work grant. Incomplete and winning trials still
+take the original path. No compressed payload is retained.
+
+All 160 matched actual arms preserve every previous selected,
+provider and funding receipt. The 76 large publications reduce
+actual calls from 9,571 to 8,971; thirteen small publications
+reduce 499 to 498. The independent price inventories predict
+exactly the 601 reused decisions. Full unpaired published-stage
+CPU time is about 1% slower; the separate predeclared, alternating,
+vCPU-pinned confirmation (27 published repetitions) falls from
+75.653680 to 72.273978 process CPU seconds, 22 of 27 faster,
+median saving 51.45 ms. Keep the deterministic work reduction,
+report both timing results, and do not claim universal or installed
+latency improvement. No new format or publication authority.
+[Exact cold trial reuse](../evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
+
+The next distinct hypothesis is reuse of successful sampled
+encodings under an explicit bounded memory grant. The exact
+price-only model identifies 470 winning samples (26,395,124
+logical bytes, 8,568,355 payload bytes) across the 76 large
+publications. A per-stage 64/128/256 KiB payload-size-only
+shadow retains 316/414/469 respectively; actual vector capacity
+and metadata must be charged, not just compressed size. Measure
+actual capacity and independently bind decoded digest at copy;
+do not add a payload cache without an explicit memory and
+measured CPU tradeoff. Preserve the small-count exact proof and
+final publication/credit boundary.
 [Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 [Adaptive transform evidence](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)
 [Foreground demand locality](../evidence/cloud-foreground-demand-locality-2026-12-05.json)

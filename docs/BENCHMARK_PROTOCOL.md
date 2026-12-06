@@ -2158,6 +2158,35 @@ device writes from modeled callback counters.
 [Cold sampling evidence](evidence/cloud-cold-sampling-shadow-2026-12-05.json) ·
 [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
 
+### Verify repeated cold-trial work and separate CPU timing
+
+Use the exact same named fixtures and actual selected stages
+before and after the no-gain receipt change. The timing route is
+optional and emits separate timing rows; ordinary deterministic
+receipts include the candidate-local counts for ready stages only:
+
+```sh
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-cold-stage-timing MIXED_DIR/holdout-28672-named-first.flstree 4096
+python3 tools/dev/evaluate_cold_trial_reuse.py BASELINE_STAGE_DIRECTORY CANDIDATE_STAGE_DIRECTORY
+```
+
+Each directory has the frozen large and small log subdirectories.
+The [telemetry-only baseline patch](evidence/cloud-cold-no-gain-baseline-2026-12-06.patch)
+reconstructs the exact instrumented source tree from the prior
+protected-byte commit in a separate scratch checkout/index
+(use `git apply --unidiff-zero` only on that exact parent).
+The evaluator reconstructs the prior selected record/sample
+identity and all provider/selection/funding fields from committed
+evidence. Require unchanged old fields, exact encoder-call
+difference equal to reuse count, and no complete count receipt
+from a declined candidate. The timing scope is actual admission,
+screen, copy and publication, excluding fixture construction,
+full-price shadow and final retained verification. Compare the
+separately predeclared alternating repetitions on the same allowed
+virtual CPU; report the full unpaired result too. These are cloud
+process CPU timings, not installed Windows/GPU latency.
+[Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

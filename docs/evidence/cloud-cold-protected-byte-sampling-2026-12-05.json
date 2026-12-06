@@ -25914,4 +25914,186 @@
     "python_unit_tests": 7
   },
   "owner_device_or_gpu_qualification": false
+,
+  "hosted_regression": {
+    "commit": "2577cdd6086b8a9bfe1d18f786f9e71c3ac14a2d",
+    "run": 47584557067,
+    "native_job": 145876447863,
+    "artifact": 15960940693,
+    "artifact_sha256": "d24b622b49873c18c1e0a21817230d1070a96cf9d0d62b92bc8ed83d68d0217a",
+    "lasttest_sha256": "4c3a949beb93a65593d3ab1e5bcba4e09c01e459e702aed858663a2c18a90ab4",
+    "entries": 294,
+    "passed": 294,
+    "cold_allocation_exact_rows": 5,
+    "cold_byte_sampling_exact_rows": 3,
+    "actual_large_named_hosted": false,
+    "safe_jobs": [
+      {
+        "id": 145876447424,
+        "name": "sanitizers",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145876447802,
+        "name": "cpu (ubuntu-24.04, ON)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145876447855,
+        "name": "cpu (windows-2025-vs2026, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145876447863,
+        "name": "windows-native",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145876447882,
+        "name": "cpu (ubuntu-24.04, OFF)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145880678705,
+        "name": "windows-mount",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145882183865,
+        "name": "windows-write-mount (mutations)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145882183872,
+        "name": "windows-write-mount (basic)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145882183882,
+        "name": "windows-write-mount (ram-handoff)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145882183889,
+        "name": "windows-write-mount (restart)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145882183917,
+        "name": "windows-write-mount (crash-restart)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145882183926,
+        "name": "windows-write-mount (delete)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 145882183931,
+        "name": "windows-write-mount (crash)",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "workflows": [
+      {
+        "id": 47584557182,
+        "name": "Commit-bound source evidence",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557070,
+        "name": "RAM durability model",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557052,
+        "name": "Official dependency release inventory",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557028,
+        "name": "Native compressed-store RAM comparison",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557005,
+        "name": "Compact root-3 Windows process-interruption recovery",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557041,
+        "name": "Bounded locked-RAM host-probe qualification",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557082,
+        "name": "Native Windows metadata process-interruption recovery",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557096,
+        "name": "Native store process-interruption recovery",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557045,
+        "name": "Isolated semantic source routing",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557008,
+        "name": "Windows runtime digest and same-source RAM comparison",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557024,
+        "name": "Experimental Windows volume application qualification",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557134,
+        "name": "Pinned compression-mechanism reference checks",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557017,
+        "name": "Relocated self-contained CPU qualification",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47584557067,
+        "name": "Safe CPU and native callback checks",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "passed_safe_jobs": 13,
+    "passed_workflows": 14
+  }
 }

@@ -1,0 +1,3462 @@
+{
+  "schema": 1,
+  "parent": "2577cdd6086b8a9bfe1d18f786f9e71c3ac14a2d",
+  "source_tree": "9a970666edbdd90eda20674dd1016fa603e7112b",
+  "instrumented_baseline_source_tree": "8cf3f0fd09d5b4bfef3c3094ea8dfcdc71802a23",
+  "instrumented_baseline_patch": "docs/evidence/cloud-cold-no-gain-baseline-2026-12-06.patch",
+  "instrumented_baseline_patch_sha256": "b2c7c02c7481df95d8564a7863f08f885795fb6aec7a4c31ed4a1eadef5819a5",
+  "baseline_executable_sha256": "839d6d5352d47ce63b3d6134386de8d36457b94e8df91d6f9ffc9c0bc5c1f2e5",
+  "candidate_executable_sha256": "f5f306ac57007c522605e737fad003b63d0591d90786e5ad55f03a01c18f4950",
+  "protocol": {
+    "text": "# Reuse exact no-gain cold trials across screen and copy (next architecture experiment)\nThe screened cold pass currently verifies a selected record and runs the bounded cold encoder to estimate admission, then after a successful screen it independently verifies/copies every record and repeats cold trials including those fully evaluated with no smaller encoding. On heterogeneous selected data, protected-byte sampling especially selects large incompressible records; repeating completed no-gain trials consumes CPU without changing the selected image. \nFirst measure how many fully evaluated no-gain samples are repeated in the actual funded published arms of the frozen 144-arm study; use exact per-record selected charges and selected sample slots; include small synthetic controls and prior named 16 arms. Never infer real latency or GPU benefit from the count. Compare a bounded record-identity no-win receipt carried only within one immutable screened rewrite: retain at most 128 checked source IDs (old sample count <=2*bit_width(uint64_t count), plus small proof <=64), reject duplicate or stale receipt, no additional payload cache and no new persisted format. Reuse only complete evaluated no-smaller result; failed/refused trials and successful smaller encodings still execute original copy path. Source checked entry and original source generation remain bound; independently verify/decode every copied record as before, preserve exact stored encoding on reuse, mark coverage evaluated only on fully evaluated receipt. Keep existing copy quantum and cold-work budget deliberately unchanged to isolate CPU trial savings. Screen refusal and non-screened modes unchanged. \nMeasure exact actual trial counts (bounded diagnostic telemetry, separate from publication authority), original and candidate selected/retained data, generation/coverage, selected complete bytes, provider reads/writes/fences/settled input and codec memory. If all matched actual outcomes and provider receipts remain exact, quantify actual saved calls and separately controlled CPU-only time; no claim of physical or GPU throughput. If any encoding/coverage drift or additional memory refusal, reject. Consider successful compressed-buffer reuse only after no-win proof, and never retain volume-sized state or loosen codec caps.\n\nFrozen actual comparison: use all 72 named large fixture/geometry logs (144 arms) from the protected-byte qualification and all 8 original named small logs (16 arms), the same source and funding identities, plus both existing deterministic synthetic controls. Add advisory cumulative progress counters for actual cold codec calls and no-gain reuses; collect only at ready state (declined work is not a complete trial-count receipt). First compile instrumented baseline with no reuse; preserve executable and all raw receipt lines. Confirm every old field is exact against committed previous evidence. Then compile candidate with bounded sorted source ID receipt, preserve old copy-work quantum and independent decode. Require all old stage receipts exact, baseline trials minus candidate equals actual reused count, every existing ready/publication/credit and coverage unchanged. Predicted large published sample reuse 600 across 76 actual copies; exact sample decoded logical bytes 10,054,184. Add stage-only optional process CPU ticks and monotonic wall time around actual begin/advance/publish, separate from exact deterministic receipts; compare aggregate, but avoid installed latency claim. Confirm with alternating baseline/candidate repeated fixed samples if measured time is noisy.\n\nSeparate future hypothesis, not part of no-win change: successful sampled cold frames could reuse already verified encoded buffers with exact decoded digest binding, but only an explicit bounded memory grant and independent copy decode. On 76 admitted large arms the exact shadow has 470 winning samples, 26,395,124 logical bytes, 8,568,355 compressed payload bytes; a per-stage 64/128/256 KiB payload-size-only model could retain 316/414/469 wins respectively. Actual vector capacity may exceed payload due to bounded compression allocation; charge capacity and metadata, not these size-only estimates. This requires separate measurement and cannot be inferred from no-win receipt results.\n\nFreeze timing confirmation before viewing candidate timings: six named fixture/geometry profiles spanning training, boundary holdout, and independent codec-source confirmation (holdout-28672-named-first-4096, holdout-16384-interleave-4096, training-8192-named-first-4096, training-16384-named-last-65536, third-8192-interleave-4096, third-28672-interleave-65536). Three paired repeats each, alternating baseline-first and candidate-first, one CPU worker, same saved executables and timing route. Require exact deterministic stage rows within each implementation; report process CPU ticks only, stage scope excludes corpus construction, complete-price shadow and final retained verification. Do not infer installed latency or GPU speed from cloud timings.\n\nPaired timing only: pin both saved single-thread processes to allowed vCPU 2 (cloud affinity 0\u20134) to avoid migration across virtual cores; no parallel worker. The full baseline/candidate matrices remain ordinary single-worker cloud runs, and timing is reported separately from exact work receipts.\n",
+    "sha256": "7da02ba28d5af9a89cfbd21a9b058a85a57398a1bb81adbce11bc2aa005e6033"
+  },
+  "primary_source": {
+    "url": "https://github.com/meta/zstd/blob/916e8e70b33317d469a41ee837e47317807815c8/lib/zstd.h",
+    "body_sha256": "cad5fadfeea9087daa99d72e9533810dc2dd7b96c6cf5efc4b4be0b49a307af2",
+    "reviewed": "Context session and parameter reset, blocking new-frame compression contract; no source copied."
+  },
+  "actual_reuse": {
+    "large": {
+      "totals": {
+        "base_trials": 9571,
+        "candidate_trials": 8971,
+        "reused": 600,
+        "arms": 144,
+        "funded": 120,
+        "published": 76
+      },
+      "receipts": [
+        {
+          "name": "holdout-16384-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["7feab81ed861bff89af3e35a49b0af55c917ab0ef6280470e95af8a5a2281d45", "605d5e630b380040a3fa13a9d8dd68f8968ed28634db021f7d707c833b31c1ed"],
+          "base_trials": 127,
+          "candidate_trials": 118,
+          "reused": 9,
+          "cpu_ticks": [3159972, 3467778],
+          "wall_ns": [3179819025, 3484095603],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-16384-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["7feab81ed861bff89af3e35a49b0af55c917ab0ef6280470e95af8a5a2281d45", "605d5e630b380040a3fa13a9d8dd68f8968ed28634db021f7d707c833b31c1ed"],
+          "cpu_ticks": [236685, 258958],
+          "wall_ns": [236704883, 259171164],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-16384-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["43fe47b3b0410ca6a0d08f4ce6acbc3c2a69efb0672504225116d4b5ded94920", "5fb1854996702e52c6a68d3fd6ea04435b39925683ceede0cb5af34ce815055d"],
+          "base_trials": 127,
+          "candidate_trials": 118,
+          "reused": 9,
+          "cpu_ticks": [2772617, 3464220],
+          "wall_ns": [2783710699, 3476042212],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-16384-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["43fe47b3b0410ca6a0d08f4ce6acbc3c2a69efb0672504225116d4b5ded94920", "5fb1854996702e52c6a68d3fd6ea04435b39925683ceede0cb5af34ce815055d"],
+          "base_trials": 127,
+          "candidate_trials": 118,
+          "reused": 9,
+          "cpu_ticks": [3099664, 3499977],
+          "wall_ns": [3108604164, 3500084147],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-16384-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["f9dcca8acf57117dcf06bcf0050c9929ffe61e168f1f31479c1dc6fa5d1073de", "acb63a0224916af1d0291b6a389576409e4f50688178d0688f0914c96842373c"],
+          "base_trials": 127,
+          "candidate_trials": 120,
+          "reused": 7,
+          "cpu_ticks": [3199975, 3100254],
+          "wall_ns": [3215654073, 3109197420],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-16384-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["f9dcca8acf57117dcf06bcf0050c9929ffe61e168f1f31479c1dc6fa5d1073de", "acb63a0224916af1d0291b6a389576409e4f50688178d0688f0914c96842373c"],
+          "base_trials": 140,
+          "candidate_trials": 132,
+          "reused": 8,
+          "cpu_ticks": [2188997, 2029040],
+          "wall_ns": [2190701766, 2035723757],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-16384-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["5e8d5f26d36c682b97b3b24fc9263a24d6c03b998018a2b25abe2623304c05db", "732a3e943d6bcae67152de0f19d705e0c351a7ff717580d1dc1073651e96592e"],
+          "base_trials": 127,
+          "candidate_trials": 120,
+          "reused": 7,
+          "cpu_ticks": [3045371, 3437822],
+          "wall_ns": [3054753543, 3445649547],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-16384-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["5e8d5f26d36c682b97b3b24fc9263a24d6c03b998018a2b25abe2623304c05db", "732a3e943d6bcae67152de0f19d705e0c351a7ff717580d1dc1073651e96592e"],
+          "base_trials": 127,
+          "candidate_trials": 120,
+          "reused": 7,
+          "cpu_ticks": [3072737, 3298062],
+          "wall_ns": [3077156911, 3299862664],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-16384-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["9750c8f448866d902be247175d7144e9de240bb21d3b0e67d8b7c47e04e96bb9", "cd77ea0c86eaa8ba83f71db118d22edac22ec8a698c5b1cb2bac3dae222bf622"],
+          "base_trials": 127,
+          "candidate_trials": 120,
+          "reused": 7,
+          "cpu_ticks": [3060587, 3998054],
+          "wall_ns": [3063689679, 4008346925],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-16384-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["9750c8f448866d902be247175d7144e9de240bb21d3b0e67d8b7c47e04e96bb9", "cd77ea0c86eaa8ba83f71db118d22edac22ec8a698c5b1cb2bac3dae222bf622"],
+          "base_trials": 140,
+          "candidate_trials": 132,
+          "reused": 8,
+          "cpu_ticks": [2129660, 3012600],
+          "wall_ns": [2135559911, 3017825822],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-16384-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["e222c10431ffcdd4380dc6767014c92af39dd214ce45d99d03c9cd8812c86681", "4df3ec31cd82172e476340c4d96cfa95dd0e8ed0cb5b327c0e5748513f73ed25"],
+          "base_trials": 127,
+          "candidate_trials": 120,
+          "reused": 7,
+          "cpu_ticks": [2779747, 3515708],
+          "wall_ns": [2781949205, 3516397677],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-16384-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["e222c10431ffcdd4380dc6767014c92af39dd214ce45d99d03c9cd8812c86681", "4df3ec31cd82172e476340c4d96cfa95dd0e8ed0cb5b327c0e5748513f73ed25"],
+          "base_trials": 127,
+          "candidate_trials": 120,
+          "reused": 7,
+          "cpu_ticks": [3478491, 3814870],
+          "wall_ns": [3484192308, 3815581046],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-28672-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["745ecc90e17cd97bbc4d1f884e70f78db92ad2a5644380fc04099adba73a6ab6", "21a707ab1827fbda08e66f6ebd3a09292e9cd227f873d6518f10b9c762b7a908"],
+          "cpu_ticks": [275072, 248406],
+          "wall_ns": [275065390, 248374890],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-28672-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["745ecc90e17cd97bbc4d1f884e70f78db92ad2a5644380fc04099adba73a6ab6", "21a707ab1827fbda08e66f6ebd3a09292e9cd227f873d6518f10b9c762b7a908"]
+        },
+        {
+          "name": "holdout-28672-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["e7f79847cadcbf0f164683aac87f1f28901c23567eb026521980d887232d9c89", "0e8e79ac6be8ca75482040e8604338a76071345ed3486fb264c076357e02886c"],
+          "cpu_ticks": [248865, 267025],
+          "wall_ns": [248845471, 267003129],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-28672-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["e7f79847cadcbf0f164683aac87f1f28901c23567eb026521980d887232d9c89", "0e8e79ac6be8ca75482040e8604338a76071345ed3486fb264c076357e02886c"]
+        },
+        {
+          "name": "holdout-28672-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["d18844795b948057fb7d94e25487840644ece5280532e1a71a6102f80f37a446", "da1e41e124b444ec4a875769e2ef4e059f41c4076c61d85cc9cf683756c70b1d"],
+          "base_trials": 127,
+          "candidate_trials": 118,
+          "reused": 9,
+          "cpu_ticks": [3166983, 3486626],
+          "wall_ns": [3175013200, 3496168035],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-28672-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["d18844795b948057fb7d94e25487840644ece5280532e1a71a6102f80f37a446", "da1e41e124b444ec4a875769e2ef4e059f41c4076c61d85cc9cf683756c70b1d"]
+        },
+        {
+          "name": "holdout-28672-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["60ce6ec33005b6e482b5842a1b701222964ed291ac4a32ff289494dabd0035d8", "806ca5b4f7c2c2de1a2e49252cd01e5b7207d881d4b67434bed5bc9a27c15531"],
+          "base_trials": 127,
+          "candidate_trials": 118,
+          "reused": 9,
+          "cpu_ticks": [3330323, 3447090],
+          "wall_ns": [3339949993, 3455709908],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-28672-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["60ce6ec33005b6e482b5842a1b701222964ed291ac4a32ff289494dabd0035d8", "806ca5b4f7c2c2de1a2e49252cd01e5b7207d881d4b67434bed5bc9a27c15531"]
+        },
+        {
+          "name": "holdout-28672-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["e8357a9c22e4b8e2f0a969fa4428229d3a077c2746a16f9e0474970b166cdf8a", "f884839a68f11a38885403e1ebb2254df1e71321532809cb6bdec93e64796972"],
+          "base_trials": 127,
+          "candidate_trials": 118,
+          "reused": 9,
+          "cpu_ticks": [3308160, 3141422],
+          "wall_ns": [3314329463, 3149111914],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-28672-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["e8357a9c22e4b8e2f0a969fa4428229d3a077c2746a16f9e0474970b166cdf8a", "f884839a68f11a38885403e1ebb2254df1e71321532809cb6bdec93e64796972"]
+        },
+        {
+          "name": "holdout-28672-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["8a694bfc9eade833a20ce6e569a8d41c36edc8e024b44e8602dfda329ab25815", "2dbc72def7819900d9e923385f13ced064ea8b9136f3ecd76d32963d8005bde7"],
+          "base_trials": 127,
+          "candidate_trials": 118,
+          "reused": 9,
+          "cpu_ticks": [3361633, 3054715],
+          "wall_ns": [3361677364, 3056547709],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-28672-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["8a694bfc9eade833a20ce6e569a8d41c36edc8e024b44e8602dfda329ab25815", "2dbc72def7819900d9e923385f13ced064ea8b9136f3ecd76d32963d8005bde7"]
+        },
+        {
+          "name": "holdout-65536-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["4bd42c2d6581eb599cc11ce0820f43371d35aa850ae97159b9cdfa1d60526594", "b5b02addf4697fc55577386f59158d09d870f24080ee46cca86fe4ab42e3740e"],
+          "cpu_ticks": [331724, 375679],
+          "wall_ns": [334359952, 375736371],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-65536-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["4bd42c2d6581eb599cc11ce0820f43371d35aa850ae97159b9cdfa1d60526594", "b5b02addf4697fc55577386f59158d09d870f24080ee46cca86fe4ab42e3740e"]
+        },
+        {
+          "name": "holdout-65536-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["c71337672d2842ff94be79e13877b8317f95e8318e731754182841ae48a1ea25", "34f89e65bb1176924b11d98496a69036d65d9fb50cef0302e5bd78eab5682377"],
+          "cpu_ticks": [371069, 398808],
+          "wall_ns": [375113553, 398916789],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-65536-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["c71337672d2842ff94be79e13877b8317f95e8318e731754182841ae48a1ea25", "34f89e65bb1176924b11d98496a69036d65d9fb50cef0302e5bd78eab5682377"]
+        },
+        {
+          "name": "holdout-65536-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["eee35bd37b57e9e511f799ed41915d21d6e574b640945de2db68dca3d880b913", "fff4671f84998d772a6279c7f9bbef86e3f1098de7fe3ce0ddfeb606fc04dfe6"],
+          "cpu_ticks": [360204, 399268],
+          "wall_ns": [360161443, 398910592],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-65536-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["eee35bd37b57e9e511f799ed41915d21d6e574b640945de2db68dca3d880b913", "fff4671f84998d772a6279c7f9bbef86e3f1098de7fe3ce0ddfeb606fc04dfe6"]
+        },
+        {
+          "name": "holdout-65536-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["a42b7e790993ca1477bca07ffcf7773942ca84e5222a9e9d3598283108d04dcc", "3324cbca0cbaacedd97389911a1191f4d7dbd1cf791e543f217f94afbfd02f07"],
+          "cpu_ticks": [380265, 362428],
+          "wall_ns": [380250399, 362450101],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-65536-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["a42b7e790993ca1477bca07ffcf7773942ca84e5222a9e9d3598283108d04dcc", "3324cbca0cbaacedd97389911a1191f4d7dbd1cf791e543f217f94afbfd02f07"]
+        },
+        {
+          "name": "holdout-65536-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["bec7dd8b99453096ca0015fbf12c126e2f16bc5d19ebf11ec055d1ed4d150e54", "117d6faac29592e22bdb18543d13cea9fa2515b0ad318dfbd8f74ac0dc9fca19"],
+          "base_trials": 127,
+          "candidate_trials": 116,
+          "reused": 11,
+          "cpu_ticks": [5241451, 4153112],
+          "wall_ns": [5258955088, 4163338219],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-65536-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["bec7dd8b99453096ca0015fbf12c126e2f16bc5d19ebf11ec055d1ed4d150e54", "117d6faac29592e22bdb18543d13cea9fa2515b0ad318dfbd8f74ac0dc9fca19"]
+        },
+        {
+          "name": "holdout-65536-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["5cd6f52dc13b7b4d8f25303c0f18c27399c3828d598ac3fd574e50d08cf36e20", "1f90686e72323d171e8f702b70cbd57371633a7a3982592884b5b1376cf37ae5"],
+          "base_trials": 127,
+          "candidate_trials": 116,
+          "reused": 11,
+          "cpu_ticks": [3920546, 3607084],
+          "wall_ns": [3925862250, 3607528433],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-65536-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["5cd6f52dc13b7b4d8f25303c0f18c27399c3828d598ac3fd574e50d08cf36e20", "1f90686e72323d171e8f702b70cbd57371633a7a3982592884b5b1376cf37ae5"]
+        },
+        {
+          "name": "holdout-8192-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["1f866efaef39bc8dcdc1c65fba5ae6de37eb204ce6eb5a8c23bf93e0de2587ac", "edff01768cf6cbee79fe8a15fa1d8a0f92bd8933d02af62b0a9c7c9e96741bc7"],
+          "base_trials": 127,
+          "candidate_trials": 122,
+          "reused": 5,
+          "cpu_ticks": [2967563, 3169960],
+          "wall_ns": [2973261858, 3180583198],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-8192-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["1f866efaef39bc8dcdc1c65fba5ae6de37eb204ce6eb5a8c23bf93e0de2587ac", "edff01768cf6cbee79fe8a15fa1d8a0f92bd8933d02af62b0a9c7c9e96741bc7"],
+          "base_trials": 140,
+          "candidate_trials": 135,
+          "reused": 5,
+          "cpu_ticks": [2350400, 2222520],
+          "wall_ns": [2354195299, 2245441572],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-8192-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["a8937f826c6e493adc4be35140e9fa9256a805ff41be007e9bcc87345cc1c999", "e35ed233dc2cef6e84c384bceb3aafb5a8cb0395b7ac55099b13646e61e62613"],
+          "base_trials": 127,
+          "candidate_trials": 122,
+          "reused": 5,
+          "cpu_ticks": [4129823, 2951746],
+          "wall_ns": [4139317346, 2964154886],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-8192-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["a8937f826c6e493adc4be35140e9fa9256a805ff41be007e9bcc87345cc1c999", "e35ed233dc2cef6e84c384bceb3aafb5a8cb0395b7ac55099b13646e61e62613"],
+          "base_trials": 127,
+          "candidate_trials": 122,
+          "reused": 5,
+          "cpu_ticks": [3128971, 3557177],
+          "wall_ns": [3133403825, 3566226566],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-8192-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["8553c80cc5efb27086c27255845f3b4782fdb95e87b6a3c8ba38e8448de591d2", "1ab1e8d1a3274f651fd77f177798d34e10ecb773d91dc1816895ffe7309c780b"],
+          "base_trials": 127,
+          "candidate_trials": 122,
+          "reused": 5,
+          "cpu_ticks": [3125869, 3473016],
+          "wall_ns": [3136359791, 3479424173],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-8192-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["8553c80cc5efb27086c27255845f3b4782fdb95e87b6a3c8ba38e8448de591d2", "1ab1e8d1a3274f651fd77f177798d34e10ecb773d91dc1816895ffe7309c780b"],
+          "base_trials": 140,
+          "candidate_trials": 134,
+          "reused": 6,
+          "cpu_ticks": [2145875, 2318936],
+          "wall_ns": [2148879434, 2321759527],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-8192-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["65261f4887600bdb3c38e29f6dc3757b84b0e18f3f359b77023f52c4d7f012e6", "86eb35fb6acff7d75bc9b019c7808ee3d2614601a557ac09dac70e1f0c08b93e"],
+          "base_trials": 127,
+          "candidate_trials": 122,
+          "reused": 5,
+          "cpu_ticks": [3136703, 3518246],
+          "wall_ns": [3143638693, 3527870599],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-8192-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["65261f4887600bdb3c38e29f6dc3757b84b0e18f3f359b77023f52c4d7f012e6", "86eb35fb6acff7d75bc9b019c7808ee3d2614601a557ac09dac70e1f0c08b93e"],
+          "base_trials": 127,
+          "candidate_trials": 122,
+          "reused": 5,
+          "cpu_ticks": [3291041, 3534531],
+          "wall_ns": [3308662273, 3536755840],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-8192-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["19da00a5ff7813f74ec01d9672166f90488026780daecdd5b3a0cc355c48e8a4", "520004e1e7d2dc38643db206619a135a826552b2098ca7a1c4976cdbfc3d36b8"],
+          "base_trials": 127,
+          "candidate_trials": 122,
+          "reused": 5,
+          "cpu_ticks": [3232233, 3573303],
+          "wall_ns": [3238514581, 3590185881],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-8192-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["19da00a5ff7813f74ec01d9672166f90488026780daecdd5b3a0cc355c48e8a4", "520004e1e7d2dc38643db206619a135a826552b2098ca7a1c4976cdbfc3d36b8"],
+          "base_trials": 140,
+          "candidate_trials": 134,
+          "reused": 6,
+          "cpu_ticks": [2214568, 2148857],
+          "wall_ns": [2217899025, 2153939019],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-8192-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["665c8cc600cd18127e493e3f107a6e29e8b33f5d358730eacbb961540f58c255", "1f3f35be44e88958b53336f19793f53ebccc1b156860b9ff3be148a09b03c1d2"],
+          "base_trials": 127,
+          "candidate_trials": 122,
+          "reused": 5,
+          "cpu_ticks": [3018975, 3192277],
+          "wall_ns": [3024898621, 3196045045],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "holdout-8192-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["665c8cc600cd18127e493e3f107a6e29e8b33f5d358730eacbb961540f58c255", "1f3f35be44e88958b53336f19793f53ebccc1b156860b9ff3be148a09b03c1d2"],
+          "base_trials": 127,
+          "candidate_trials": 122,
+          "reused": 5,
+          "cpu_ticks": [2824167, 3257901],
+          "wall_ns": [2827017682, 3258089667],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["f738afab07fd61cc03fa5434c534d6e1f8e0b4cd57fb83ffe85e2cd790168b96", "91eb933ba104f37f6610535c54d992ab07c685afc045fa04c24c0514ce0f8b92"],
+          "base_trials": 119,
+          "candidate_trials": 109,
+          "reused": 10,
+          "cpu_ticks": [3295128, 3145835],
+          "wall_ns": [3307193018, 3149293589],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["f738afab07fd61cc03fa5434c534d6e1f8e0b4cd57fb83ffe85e2cd790168b96", "91eb933ba104f37f6610535c54d992ab07c685afc045fa04c24c0514ce0f8b92"],
+          "cpu_ticks": [138875, 120676],
+          "wall_ns": [144273100, 120675244],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["c0ee2f51243b1fe9b8bb813d1016d305c73178787488eb5fac20dfff25045460", "68a484c24329541a935e476aa1ef04762579301888fe2adabe1a74ed90739e72"],
+          "base_trials": 119,
+          "candidate_trials": 109,
+          "reused": 10,
+          "cpu_ticks": [3086480, 3219835],
+          "wall_ns": [3094831394, 3228619198],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["c0ee2f51243b1fe9b8bb813d1016d305c73178787488eb5fac20dfff25045460", "68a484c24329541a935e476aa1ef04762579301888fe2adabe1a74ed90739e72"],
+          "base_trials": 120,
+          "candidate_trials": 111,
+          "reused": 9,
+          "cpu_ticks": [3397052, 2821602],
+          "wall_ns": [3407479318, 2821722098],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["786f393224b356ceed2930ba30227e83951c9e1fd6af9c89ff79061a4bbae349", "029da20043630cbc73b999a5a97d9f8fb3b01e207ab7ad5270ccdb3e39ca22ab"],
+          "base_trials": 119,
+          "candidate_trials": 110,
+          "reused": 9,
+          "cpu_ticks": [3254121, 3373150],
+          "wall_ns": [3258150721, 3381286038],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["786f393224b356ceed2930ba30227e83951c9e1fd6af9c89ff79061a4bbae349", "029da20043630cbc73b999a5a97d9f8fb3b01e207ab7ad5270ccdb3e39ca22ab"],
+          "cpu_ticks": [120772, 113283],
+          "wall_ns": [120769868, 116811896],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["ea5073eaaa33aefe2e6fe6a5acb46bc646a945b0ecedc2a6a4cbbb226edc285e", "07f5aceb9711e6eb6fa985031773a3c5f44a23d64db6d966e6f09555d67ed33e"],
+          "base_trials": 119,
+          "candidate_trials": 110,
+          "reused": 9,
+          "cpu_ticks": [3360301, 3383299],
+          "wall_ns": [3368594837, 3392894999],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["ea5073eaaa33aefe2e6fe6a5acb46bc646a945b0ecedc2a6a4cbbb226edc285e", "07f5aceb9711e6eb6fa985031773a3c5f44a23d64db6d966e6f09555d67ed33e"],
+          "base_trials": 120,
+          "candidate_trials": 110,
+          "reused": 10,
+          "cpu_ticks": [2945864, 2667686],
+          "wall_ns": [2947815043, 2679475815],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["98301cba3518ab7cf94e07101211184abf14046f156e12f2ceda431ee6e2aa8b", "1b6055152a5587a50c3273144ca13c0f09ef149a273317a1f532cc1132deb420"],
+          "base_trials": 119,
+          "candidate_trials": 110,
+          "reused": 9,
+          "cpu_ticks": [3430851, 3312770],
+          "wall_ns": [3444397148, 3321682393],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["98301cba3518ab7cf94e07101211184abf14046f156e12f2ceda431ee6e2aa8b", "1b6055152a5587a50c3273144ca13c0f09ef149a273317a1f532cc1132deb420"],
+          "cpu_ticks": [118435, 136818],
+          "wall_ns": [118434123, 136927487],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["f52b0c94b09d9cbff8e1408864dbbce04fd8ee31d995e2749438eb9cd23f6a50", "3cb196f07327a844f7f531a028f843fcbf5afc91be01a296cb2633b839a21f9b"],
+          "base_trials": 119,
+          "candidate_trials": 110,
+          "reused": 9,
+          "cpu_ticks": [3275119, 3392585],
+          "wall_ns": [3281390966, 3402047977],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-16384-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["f52b0c94b09d9cbff8e1408864dbbce04fd8ee31d995e2749438eb9cd23f6a50", "3cb196f07327a844f7f531a028f843fcbf5afc91be01a296cb2633b839a21f9b"],
+          "base_trials": 120,
+          "candidate_trials": 110,
+          "reused": 10,
+          "cpu_ticks": [3021844, 3050110],
+          "wall_ns": [3022256580, 3055135004],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["93b3be48a8d4a7115667775f81919ede43c5e35bcf585f6b260af16eb10dca59", "c8a09431129b1bde65f350ec1e1871f5b17a1745823b40a92854a49f4a786439"],
+          "base_trials": 119,
+          "candidate_trials": 109,
+          "reused": 10,
+          "cpu_ticks": [3446270, 3377974],
+          "wall_ns": [3470541553, 3386331103],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["93b3be48a8d4a7115667775f81919ede43c5e35bcf585f6b260af16eb10dca59", "c8a09431129b1bde65f350ec1e1871f5b17a1745823b40a92854a49f4a786439"],
+          "cpu_ticks": [134349, 128445],
+          "wall_ns": [134347860, 128443726],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["4ae1ad2a388c0c765d048dda41ec9f53541c6c5e78e0d535b098ac1d1002529d", "7f122ca18a8bc88a2c1bad03835af3309fa4c1c5431b4b0bfae1cb13224bb61c"],
+          "base_trials": 119,
+          "candidate_trials": 109,
+          "reused": 10,
+          "cpu_ticks": [3514478, 3262739],
+          "wall_ns": [3518320491, 3269015662],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["4ae1ad2a388c0c765d048dda41ec9f53541c6c5e78e0d535b098ac1d1002529d", "7f122ca18a8bc88a2c1bad03835af3309fa4c1c5431b4b0bfae1cb13224bb61c"],
+          "cpu_ticks": [144729, 126796],
+          "wall_ns": [144743999, 126802645],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["54531b4c5ab3f955bbc7232edaf2b31e0c5d7eff17c354256f35d3412cec5ce6", "7ab64adf208543414157a7f0c0e24105bf2df65ced76934b1c4f50509e9a132e"],
+          "cpu_ticks": [225067, 251023],
+          "wall_ns": [225444692, 251209161],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["54531b4c5ab3f955bbc7232edaf2b31e0c5d7eff17c354256f35d3412cec5ce6", "7ab64adf208543414157a7f0c0e24105bf2df65ced76934b1c4f50509e9a132e"],
+          "cpu_ticks": [159125, 131728],
+          "wall_ns": [159123847, 131727416],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["f36d7f25c7fbf709e79edc9c4ee4b728f8989f57bb4493b2657c73739a585c4c", "158854be11eb18b4802b22aa992367939c259513d0572703eaffe66469a9ad9a"],
+          "cpu_ticks": [258668, 249734],
+          "wall_ns": [258597922, 249659117],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["f36d7f25c7fbf709e79edc9c4ee4b728f8989f57bb4493b2657c73739a585c4c", "158854be11eb18b4802b22aa992367939c259513d0572703eaffe66469a9ad9a"],
+          "cpu_ticks": [268286, 272026],
+          "wall_ns": [268448225, 272189287],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["af76246ec3e9feda6a22d41a998295dde2f7ec5299fcb7f46e61f9379231c5c8", "43baaac1bd4f6dcb2a10232094ad15101fcabdf56633422610feed638212e8ce"],
+          "base_trials": 119,
+          "candidate_trials": 108,
+          "reused": 11,
+          "cpu_ticks": [3810749, 3223211],
+          "wall_ns": [3828584664, 3228678779],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["af76246ec3e9feda6a22d41a998295dde2f7ec5299fcb7f46e61f9379231c5c8", "43baaac1bd4f6dcb2a10232094ad15101fcabdf56633422610feed638212e8ce"],
+          "cpu_ticks": [132887, 124680],
+          "wall_ns": [132886014, 124689510],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["4066a9971f1d4f28f865604c6ffe05cd6dcf0ea310db005b0c041aa26009dd7e", "95d47b39725e7423a6e55bace02894b9db4e5f41e1c464358a77776b79fa5e60"],
+          "base_trials": 119,
+          "candidate_trials": 108,
+          "reused": 11,
+          "cpu_ticks": [3055374, 3341355],
+          "wall_ns": [3063846797, 3346089516],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-28672-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["4066a9971f1d4f28f865604c6ffe05cd6dcf0ea310db005b0c041aa26009dd7e", "95d47b39725e7423a6e55bace02894b9db4e5f41e1c464358a77776b79fa5e60"],
+          "base_trials": 120,
+          "candidate_trials": 109,
+          "reused": 11,
+          "cpu_ticks": [3363240, 3158533],
+          "wall_ns": [3372891381, 3159342954],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-65536-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["735caa4b7c5a4fb4c8046c4297de971072d4cc76ba5b499a8ccfffb0e67bbcb5", "3169244199f6e0d2c1156d723b434fb29429fc9e2a0e14d0bad5f88cf848ac2c"],
+          "cpu_ticks": [226863, 257160],
+          "wall_ns": [226886350, 267671253],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-65536-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["735caa4b7c5a4fb4c8046c4297de971072d4cc76ba5b499a8ccfffb0e67bbcb5", "3169244199f6e0d2c1156d723b434fb29429fc9e2a0e14d0bad5f88cf848ac2c"]
+        },
+        {
+          "name": "third-65536-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["fbc84836d725e386ae4b3f660bb859294db6e4679b9cde78a42a9a6d32d2af8b", "2d3e07d9a28459bed1748906cd9066497b8b78dc2747e21164f2ef375aa64ddc"],
+          "cpu_ticks": [247334, 248636],
+          "wall_ns": [247325795, 248607513],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-65536-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["fbc84836d725e386ae4b3f660bb859294db6e4679b9cde78a42a9a6d32d2af8b", "2d3e07d9a28459bed1748906cd9066497b8b78dc2747e21164f2ef375aa64ddc"]
+        },
+        {
+          "name": "third-65536-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["403362208895d42f79088b09906ee19d417259f3dc294a94f361b57887cc250c", "c6bb7937149a5bdc5224900da799eecbe043da251239762ae259d3af475bd12a"],
+          "cpu_ticks": [326986, 297772],
+          "wall_ns": [326965613, 297753487],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-65536-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["403362208895d42f79088b09906ee19d417259f3dc294a94f361b57887cc250c", "c6bb7937149a5bdc5224900da799eecbe043da251239762ae259d3af475bd12a"]
+        },
+        {
+          "name": "third-65536-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["131ccf454e5c07c0bb2b923d3fcedcd9c687bd5f926a2c4be265328edf64a359", "cec36a8d4912aac0bd837dd1525fa720354f9ad64ca3dabf13eb3bedb2af7c27"],
+          "cpu_ticks": [336514, 329361],
+          "wall_ns": [337093970, 332053055],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-65536-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["131ccf454e5c07c0bb2b923d3fcedcd9c687bd5f926a2c4be265328edf64a359", "cec36a8d4912aac0bd837dd1525fa720354f9ad64ca3dabf13eb3bedb2af7c27"]
+        },
+        {
+          "name": "third-65536-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["c09732ac9945bc817efe12f5115b6bc35bc6dbde591105d8d2de043295f46f65", "fd3ffce6ac4c3296ddaa3d7aaaba57e141a9c1a2ecd06834dcdaae055b23910b"],
+          "cpu_ticks": [352849, 426091],
+          "wall_ns": [357402658, 426254619],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-65536-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["c09732ac9945bc817efe12f5115b6bc35bc6dbde591105d8d2de043295f46f65", "fd3ffce6ac4c3296ddaa3d7aaaba57e141a9c1a2ecd06834dcdaae055b23910b"]
+        },
+        {
+          "name": "third-65536-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["d32fd4c7ffa8ca88bdbd9b5225556a55c5cb5e463686bcae760990135fbc7bd4", "9c62b43b5f11ebed4fc8f37396b7254a729f4bee1793b5b0fd599cee34034291"],
+          "cpu_ticks": [354052, 370816],
+          "wall_ns": [354153536, 370926989],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-65536-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["d32fd4c7ffa8ca88bdbd9b5225556a55c5cb5e463686bcae760990135fbc7bd4", "9c62b43b5f11ebed4fc8f37396b7254a729f4bee1793b5b0fd599cee34034291"]
+        },
+        {
+          "name": "third-8192-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["684d644132aee9b7620b7e42d32f990dede1af081b8d025b8dd8567cb111ee61", "efeaae12eb2286a8fd9efa2c8602e743b63238398597b3b4ce3a0ef08e096ba8"],
+          "base_trials": 119,
+          "candidate_trials": 112,
+          "reused": 7,
+          "cpu_ticks": [3030136, 3175957],
+          "wall_ns": [3041284145, 3182861195],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-8192-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["684d644132aee9b7620b7e42d32f990dede1af081b8d025b8dd8567cb111ee61", "efeaae12eb2286a8fd9efa2c8602e743b63238398597b3b4ce3a0ef08e096ba8"],
+          "base_trials": 136,
+          "candidate_trials": 128,
+          "reused": 8,
+          "cpu_ticks": [1010030, 1148597],
+          "wall_ns": [1016429823, 1154439248],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-8192-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["3f9bb6f36d4b8c9703dea4994e6a08174e33e20966c8e4ee1dea31d52c663393", "c02a12c9235c73ea16c278bdf6b348d779b33563459fb8a1f94ff02c037ae19a"],
+          "base_trials": 119,
+          "candidate_trials": 112,
+          "reused": 7,
+          "cpu_ticks": [3082813, 3078571],
+          "wall_ns": [3085467444, 3087570869],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-8192-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["3f9bb6f36d4b8c9703dea4994e6a08174e33e20966c8e4ee1dea31d52c663393", "c02a12c9235c73ea16c278bdf6b348d779b33563459fb8a1f94ff02c037ae19a"],
+          "base_trials": 120,
+          "candidate_trials": 113,
+          "reused": 7,
+          "cpu_ticks": [2901689, 3042161],
+          "wall_ns": [2909151757, 3052733844],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-8192-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["e93c6cf075574c58258b9db0693105a9111182a19fc572f4a951ac2cdce1d6b8", "2a2b4e576fc97284e82ae6583548b111c7a39fe93f8650096dae7727f399fc0d"],
+          "base_trials": 119,
+          "candidate_trials": 112,
+          "reused": 7,
+          "cpu_ticks": [3081009, 3259337],
+          "wall_ns": [3090030400, 3264451103],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-8192-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["e93c6cf075574c58258b9db0693105a9111182a19fc572f4a951ac2cdce1d6b8", "2a2b4e576fc97284e82ae6583548b111c7a39fe93f8650096dae7727f399fc0d"],
+          "base_trials": 136,
+          "candidate_trials": 128,
+          "reused": 8,
+          "cpu_ticks": [1075821, 1049411],
+          "wall_ns": [1080137617, 1055665947],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-8192-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["658c90ba92267bfb9f343d2e8563e1f329ef45ca83e8756aa032a19ffd66da99", "4fcbaa9777a4eb072b0822656bd0c26ca356506366e5036a5dd1e988d10ec68d"],
+          "base_trials": 119,
+          "candidate_trials": 112,
+          "reused": 7,
+          "cpu_ticks": [3252902, 3311665],
+          "wall_ns": [3261044936, 3323880783],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-8192-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["658c90ba92267bfb9f343d2e8563e1f329ef45ca83e8756aa032a19ffd66da99", "4fcbaa9777a4eb072b0822656bd0c26ca356506366e5036a5dd1e988d10ec68d"],
+          "base_trials": 120,
+          "candidate_trials": 113,
+          "reused": 7,
+          "cpu_ticks": [2958160, 3065527],
+          "wall_ns": [2967632785, 3065581642],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-8192-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["74c0c54e399b3e8342b61d7450c3322677c7e4a5409991504403723ac40c6039", "d9c166241dda9e1a6f6a425967ce0577a6b1f80bd4402d37abe9082e88b4b22c"],
+          "base_trials": 119,
+          "candidate_trials": 112,
+          "reused": 7,
+          "cpu_ticks": [3130716, 3212014],
+          "wall_ns": [3141066714, 3220676850],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-8192-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["74c0c54e399b3e8342b61d7450c3322677c7e4a5409991504403723ac40c6039", "d9c166241dda9e1a6f6a425967ce0577a6b1f80bd4402d37abe9082e88b4b22c"],
+          "base_trials": 136,
+          "candidate_trials": 127,
+          "reused": 9,
+          "cpu_ticks": [1098186, 1040594],
+          "wall_ns": [1103495566, 1044114034],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-8192-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["ec5a05568dce8e00f84c78758b0c1cf9187da201a57d7135554b104d15b0ac0d", "d081e1da2c3fefb28b526ee671648d74cc2a0e879862e30e73acc8080fbe17c7"],
+          "base_trials": 119,
+          "candidate_trials": 112,
+          "reused": 7,
+          "cpu_ticks": [3131635, 2997282],
+          "wall_ns": [3146344705, 3006442116],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "third-8192-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["ec5a05568dce8e00f84c78758b0c1cf9187da201a57d7135554b104d15b0ac0d", "d081e1da2c3fefb28b526ee671648d74cc2a0e879862e30e73acc8080fbe17c7"],
+          "base_trials": 120,
+          "candidate_trials": 113,
+          "reused": 7,
+          "cpu_ticks": [2856782, 3071506],
+          "wall_ns": [2857223091, 3072364668],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["9a19f912503d7aa388bcdc9d34c3691a03332e9bc30c042c285157fd9dd43d5c", "800667e8ae33a520bf896f31b509e3949125f36e1e486b91ebfb27dbc412a455"],
+          "base_trials": 124,
+          "candidate_trials": 115,
+          "reused": 9,
+          "cpu_ticks": [3218006, 3107837],
+          "wall_ns": [3227265797, 3112880728],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["9a19f912503d7aa388bcdc9d34c3691a03332e9bc30c042c285157fd9dd43d5c", "800667e8ae33a520bf896f31b509e3949125f36e1e486b91ebfb27dbc412a455"],
+          "cpu_ticks": [135276, 134663],
+          "wall_ns": [135273869, 134661840],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["d9a939001e4fd05aac48b349e4308de93a5ecd679dad6a290ccbb7e21acb18f8", "81284607a74e0f13e48cf0d3cbed00954642cb905cee59d1533cd6cc3e19b1d8"],
+          "base_trials": 124,
+          "candidate_trials": 115,
+          "reused": 9,
+          "cpu_ticks": [3226433, 3177833],
+          "wall_ns": [3236040316, 3184752665],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["d9a939001e4fd05aac48b349e4308de93a5ecd679dad6a290ccbb7e21acb18f8", "81284607a74e0f13e48cf0d3cbed00954642cb905cee59d1533cd6cc3e19b1d8"],
+          "base_trials": 124,
+          "candidate_trials": 115,
+          "reused": 9,
+          "cpu_ticks": [3122984, 3153045],
+          "wall_ns": [3127912997, 3166568509],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["5cafe27fb4dcf10055bd4fd816099d731a1efc89535cd7f5d7b6b3a28d2808f2", "9dabd7446a74e1461339f6ac703b3ee24e7744156ab5d983af41bfb0bc2375de"],
+          "base_trials": 124,
+          "candidate_trials": 115,
+          "reused": 9,
+          "cpu_ticks": [3285658, 3221716],
+          "wall_ns": [3292085730, 3232255436],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["5cafe27fb4dcf10055bd4fd816099d731a1efc89535cd7f5d7b6b3a28d2808f2", "9dabd7446a74e1461339f6ac703b3ee24e7744156ab5d983af41bfb0bc2375de"],
+          "cpu_ticks": [129925, 135771],
+          "wall_ns": [129983944, 135779056],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["49c30ca2ff85af21c28d0f3b6d7f3f3b21e6e804afd8defe6913783043408cfc", "737d0ffdebf1f62d270353b9ca6a1b201ed4c7946548a7a938a0adef229ee9d8"],
+          "base_trials": 124,
+          "candidate_trials": 115,
+          "reused": 9,
+          "cpu_ticks": [3306444, 3235527],
+          "wall_ns": [3312801577, 3245653911],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["49c30ca2ff85af21c28d0f3b6d7f3f3b21e6e804afd8defe6913783043408cfc", "737d0ffdebf1f62d270353b9ca6a1b201ed4c7946548a7a938a0adef229ee9d8"],
+          "base_trials": 124,
+          "candidate_trials": 115,
+          "reused": 9,
+          "cpu_ticks": [2999582, 3201669],
+          "wall_ns": [3005682060, 3206235153],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["669d1ae021f4433979e205aef86aa54835567d22a308bb9961faff9c553aa7d8", "17fbac96b4d0cb4b1ba0cb2966a6541e950fda410af8ccfb5ef8de2334c304e2"],
+          "base_trials": 124,
+          "candidate_trials": 115,
+          "reused": 9,
+          "cpu_ticks": [3028771, 3178630],
+          "wall_ns": [3035659771, 3181753978],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["669d1ae021f4433979e205aef86aa54835567d22a308bb9961faff9c553aa7d8", "17fbac96b4d0cb4b1ba0cb2966a6541e950fda410af8ccfb5ef8de2334c304e2"],
+          "cpu_ticks": [180879, 179219],
+          "wall_ns": [180877482, 179216911],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["e9d8d1a597b9fedad6fb31c0d27bb50770f6cf7f540e940dae5287bb41044d1d", "e7f4b01ff5e012224166d1bc265df994c9644e53fb1c29ece935ad3e9cc5a2b0"],
+          "base_trials": 124,
+          "candidate_trials": 115,
+          "reused": 9,
+          "cpu_ticks": [3171536, 3154176],
+          "wall_ns": [3180262805, 3159621254],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-16384-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["e9d8d1a597b9fedad6fb31c0d27bb50770f6cf7f540e940dae5287bb41044d1d", "e7f4b01ff5e012224166d1bc265df994c9644e53fb1c29ece935ad3e9cc5a2b0"],
+          "base_trials": 124,
+          "candidate_trials": 115,
+          "reused": 9,
+          "cpu_ticks": [3199854, 2933645],
+          "wall_ns": [3200526743, 2949566257],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["7bd65e428621c161ccaaffbc242b89d61418d8381eb0846e58b2faafb9edbb18", "20839a9a02dbf3e645d6bda59a26d9e027f2315e5e2e2e8cb90de177a6146cad"],
+          "cpu_ticks": [302759, 299011],
+          "wall_ns": [306150396, 298989266],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["7bd65e428621c161ccaaffbc242b89d61418d8381eb0846e58b2faafb9edbb18", "20839a9a02dbf3e645d6bda59a26d9e027f2315e5e2e2e8cb90de177a6146cad"],
+          "cpu_ticks": [182126, 174920],
+          "wall_ns": [186017872, 174962781],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["798f91926b0467a4ffa9e4b83fb4bafa645aa4e962d8b4ff13ba047fc69d6ad9", "9a1dfa37ee9ba7d18d45489a8f1f601ed3d9d00863b10e1cb73decec62618506"],
+          "cpu_ticks": [290300, 296840],
+          "wall_ns": [290415652, 296830372],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["798f91926b0467a4ffa9e4b83fb4bafa645aa4e962d8b4ff13ba047fc69d6ad9", "9a1dfa37ee9ba7d18d45489a8f1f601ed3d9d00863b10e1cb73decec62618506"],
+          "cpu_ticks": [461418, 279291],
+          "wall_ns": [461411434, 279287986],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["84315423d448938f79901bd08dc29de881c7c44f3c277862d8b33f03a726187f", "51c442224939830e07fe496e7a5cd7365dccdb7278f94b658dc3fd10d2783ef2"],
+          "cpu_ticks": [264018, 235546],
+          "wall_ns": [264025555, 235537606],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["84315423d448938f79901bd08dc29de881c7c44f3c277862d8b33f03a726187f", "51c442224939830e07fe496e7a5cd7365dccdb7278f94b658dc3fd10d2783ef2"],
+          "cpu_ticks": [158896, 145957],
+          "wall_ns": [158893732, 145956071],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["e6d17a4b16aff5f73474e1e070fb9e99ded7e8ad4ae8871adfc6f178ab846f53", "803dc1b7f831abc6920e66986e1265005c7bf8c18e70d6604a9c6068eb22200d"],
+          "cpu_ticks": [255529, 227925],
+          "wall_ns": [255509208, 227930347],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["e6d17a4b16aff5f73474e1e070fb9e99ded7e8ad4ae8871adfc6f178ab846f53", "803dc1b7f831abc6920e66986e1265005c7bf8c18e70d6604a9c6068eb22200d"],
+          "cpu_ticks": [228201, 238627],
+          "wall_ns": [228225016, 238636770],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["d1c47213a89a75ceed4b7c59f7b20521b4dfb20477fb7b79879a9230e2ee771f", "18e32ac3c18e11ab69ec35eb71ddb1811a13c5acd7e5e396a3e61f65438e4207"],
+          "cpu_ticks": [304348, 299541],
+          "wall_ns": [304328045, 299583901],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["d1c47213a89a75ceed4b7c59f7b20521b4dfb20477fb7b79879a9230e2ee771f", "18e32ac3c18e11ab69ec35eb71ddb1811a13c5acd7e5e396a3e61f65438e4207"],
+          "cpu_ticks": [205791, 199256],
+          "wall_ns": [205794469, 199261947],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["ce9458d932dbb235d1c5031f1385bdb2d856a8854260692962602f5fe88e6581", "ef972f427105b2c7cb3cbeb18bce713a995510a363a979b1e35acd49244d6aeb"],
+          "cpu_ticks": [286567, 269981],
+          "wall_ns": [286549687, 269991589],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-28672-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["ce9458d932dbb235d1c5031f1385bdb2d856a8854260692962602f5fe88e6581", "ef972f427105b2c7cb3cbeb18bce713a995510a363a979b1e35acd49244d6aeb"],
+          "cpu_ticks": [306176, 274849],
+          "wall_ns": [306407097, 274846232],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-65536-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["bae59a9eb82de5f1e3f8f30cc7a89e659f712a6ef8dd23ac747814f7ea0fdb0c", "347954cf3a1dfde9e98eb724f498853cbe2e0e86d023525452baea7c1473d850"],
+          "cpu_ticks": [296144, 269213],
+          "wall_ns": [296107875, 271950772],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-65536-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["bae59a9eb82de5f1e3f8f30cc7a89e659f712a6ef8dd23ac747814f7ea0fdb0c", "347954cf3a1dfde9e98eb724f498853cbe2e0e86d023525452baea7c1473d850"]
+        },
+        {
+          "name": "training-65536-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["d331ae9ec47c9e18b81b335832bb81fe19075d1d17b3fb5d00635e88bcee6a23", "6d77c8057fdcf69a2369ff0497bf4e553242b0fc6af5179aa58315cba4f7ab5c"],
+          "cpu_ticks": [265909, 258617],
+          "wall_ns": [265915480, 258598009],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-65536-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["d331ae9ec47c9e18b81b335832bb81fe19075d1d17b3fb5d00635e88bcee6a23", "6d77c8057fdcf69a2369ff0497bf4e553242b0fc6af5179aa58315cba4f7ab5c"]
+        },
+        {
+          "name": "training-65536-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["18a089f177e523e8d5cdc9b39da2fc894528fce235f76239b1feae05508dea56", "129cb2e596cab3ead1872729d1532bdfb426a193b2253a0eb82915b34077d50d"],
+          "cpu_ticks": [299503, 346036],
+          "wall_ns": [299735798, 346019478],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-65536-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["18a089f177e523e8d5cdc9b39da2fc894528fce235f76239b1feae05508dea56", "129cb2e596cab3ead1872729d1532bdfb426a193b2253a0eb82915b34077d50d"]
+        },
+        {
+          "name": "training-65536-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["c6535781647add7b50b89d4f58428ae9f1a2e064349593b5514e23fed4d226a2", "e780dcac8b942513cba7c987c5459b9a77e7ec102efa2b34ed121241be742dc6"],
+          "cpu_ticks": [360879, 352604],
+          "wall_ns": [360792222, 352573942],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-65536-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["c6535781647add7b50b89d4f58428ae9f1a2e064349593b5514e23fed4d226a2", "e780dcac8b942513cba7c987c5459b9a77e7ec102efa2b34ed121241be742dc6"]
+        },
+        {
+          "name": "training-65536-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["588a5e817edfd6772c4799d4dd6f712d6274b42a0fb41a3fe4a695b5b11e3fbf", "3ccbd38a941458e5d4eefd4a2d0cbdac7db0b5fd0363bda119fca18437f64d17"],
+          "cpu_ticks": [311891, 333717],
+          "wall_ns": [312400122, 333735819],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-65536-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["588a5e817edfd6772c4799d4dd6f712d6274b42a0fb41a3fe4a695b5b11e3fbf", "3ccbd38a941458e5d4eefd4a2d0cbdac7db0b5fd0363bda119fca18437f64d17"]
+        },
+        {
+          "name": "training-65536-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["b3b2cebe404df7b5cb85777a8e495d760d13a3314109f4e9080874263e1a5f13", "f16d327c1ff8423f78141d2b8f7f4918a38227fb67886f8424d3fe847a6cb0a5"],
+          "cpu_ticks": [394417, 475745],
+          "wall_ns": [394455037, 475774342],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-65536-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["b3b2cebe404df7b5cb85777a8e495d760d13a3314109f4e9080874263e1a5f13", "f16d327c1ff8423f78141d2b8f7f4918a38227fb67886f8424d3fe847a6cb0a5"]
+        },
+        {
+          "name": "training-8192-interleave-4096.log",
+          "arm": "independent",
+          "hashes": ["5cd2e0d3ffd4ce331c701dd12b4c759f8ed77765ba1add2a15625ae09f448417", "6653a3870f90b130a6fa321d179a536bc4b7ca4d68ef7a38bdd7d41b0dd4ca1b"],
+          "base_trials": 124,
+          "candidate_trials": 119,
+          "reused": 5,
+          "cpu_ticks": [3636952, 3445439],
+          "wall_ns": [3655517385, 3456158659],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-8192-interleave-4096.log",
+          "arm": "grouped",
+          "hashes": ["5cd2e0d3ffd4ce331c701dd12b4c759f8ed77765ba1add2a15625ae09f448417", "6653a3870f90b130a6fa321d179a536bc4b7ca4d68ef7a38bdd7d41b0dd4ca1b"],
+          "base_trials": 146,
+          "candidate_trials": 135,
+          "reused": 11,
+          "cpu_ticks": [992637, 979520],
+          "wall_ns": [994224840, 989639460],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-8192-interleave-65536.log",
+          "arm": "independent",
+          "hashes": ["00c90a8dce485a7da3dac04102c5b8c67827e3553d8baac87b9de90bc2c72279", "0a0e1b6e2de8402f64c09c17564af32953e9a7eeed32fcf8cbc4e9ba9c90c90f"],
+          "base_trials": 124,
+          "candidate_trials": 119,
+          "reused": 5,
+          "cpu_ticks": [3307611, 3581174],
+          "wall_ns": [3312597671, 3584580778],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-8192-interleave-65536.log",
+          "arm": "grouped",
+          "hashes": ["00c90a8dce485a7da3dac04102c5b8c67827e3553d8baac87b9de90bc2c72279", "0a0e1b6e2de8402f64c09c17564af32953e9a7eeed32fcf8cbc4e9ba9c90c90f"],
+          "base_trials": 124,
+          "candidate_trials": 119,
+          "reused": 5,
+          "cpu_ticks": [3548262, 3334669],
+          "wall_ns": [3554419925, 3344548431],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-8192-named-first-4096.log",
+          "arm": "independent",
+          "hashes": ["5cb7e68037a1c1dc5862017560a3fd08080f05303436b2f79a22e77db9fd02fd", "08be6b643adb9f728f6c89ea589a7cb24b49fb70c243927a6a25ea7f520e93ad"],
+          "base_trials": 124,
+          "candidate_trials": 117,
+          "reused": 7,
+          "cpu_ticks": [3247288, 3118496],
+          "wall_ns": [3256186421, 3136803909],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-8192-named-first-4096.log",
+          "arm": "grouped",
+          "hashes": ["5cb7e68037a1c1dc5862017560a3fd08080f05303436b2f79a22e77db9fd02fd", "08be6b643adb9f728f6c89ea589a7cb24b49fb70c243927a6a25ea7f520e93ad"],
+          "base_trials": 146,
+          "candidate_trials": 136,
+          "reused": 10,
+          "cpu_ticks": [1054515, 885881],
+          "wall_ns": [1054586349, 890986184],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-8192-named-first-65536.log",
+          "arm": "independent",
+          "hashes": ["ad7fdbbfe6b8dab3817c3dedb21e47580e6ef8f6123563c4022e3115a6c9affb", "93487ce3e5603cbe7be51d12ecb1a8ec642edc0eefb850332e5548248056b5d5"],
+          "base_trials": 124,
+          "candidate_trials": 117,
+          "reused": 7,
+          "cpu_ticks": [3318258, 3206992],
+          "wall_ns": [3330308823, 3213827268],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-8192-named-first-65536.log",
+          "arm": "grouped",
+          "hashes": ["ad7fdbbfe6b8dab3817c3dedb21e47580e6ef8f6123563c4022e3115a6c9affb", "93487ce3e5603cbe7be51d12ecb1a8ec642edc0eefb850332e5548248056b5d5"],
+          "base_trials": 124,
+          "candidate_trials": 117,
+          "reused": 7,
+          "cpu_ticks": [3133007, 3222814],
+          "wall_ns": [3137510634, 3227661681],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-8192-named-last-4096.log",
+          "arm": "independent",
+          "hashes": ["7517388775e5c2325627e66edf9517fc158f9ad9b9747b3b6ca0ce28240c1c1b", "e0b580034cd2fa068a6495144113557ea0a1c06e9f14103a1f96d5a1aa6b4d94"],
+          "base_trials": 124,
+          "candidate_trials": 117,
+          "reused": 7,
+          "cpu_ticks": [3420100, 3061047],
+          "wall_ns": [3425670415, 3068278528],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-8192-named-last-4096.log",
+          "arm": "grouped",
+          "hashes": ["7517388775e5c2325627e66edf9517fc158f9ad9b9747b3b6ca0ce28240c1c1b", "e0b580034cd2fa068a6495144113557ea0a1c06e9f14103a1f96d5a1aa6b4d94"],
+          "base_trials": 147,
+          "candidate_trials": 137,
+          "reused": 10,
+          "cpu_ticks": [988521, 942649],
+          "wall_ns": [991627414, 949702060],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-8192-named-last-65536.log",
+          "arm": "independent",
+          "hashes": ["08bedb3c85039cdd6f701d1cc44bf8f7387d352e04e1de84f494075ab707e4c0", "467d063a0c3caeb4786601b91f1c16385b2cd04220c2f9640c4ece30ffdb594c"],
+          "base_trials": 124,
+          "candidate_trials": 117,
+          "reused": 7,
+          "cpu_ticks": [3495079, 3015732],
+          "wall_ns": [3501550260, 3020806507],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "training-8192-named-last-65536.log",
+          "arm": "grouped",
+          "hashes": ["08bedb3c85039cdd6f701d1cc44bf8f7387d352e04e1de84f494075ab707e4c0", "467d063a0c3caeb4786601b91f1c16385b2cd04220c2f9640c4ece30ffdb594c"],
+          "base_trials": 124,
+          "candidate_trials": 117,
+          "reused": 7,
+          "cpu_ticks": [2984684, 2880718],
+          "wall_ns": [2985033290, 2881154754],
+          "ticks_per_second": 1000000
+        }
+      ],
+      "timing": {
+        "published_base_cpu_ticks": 228436034,
+        "published_candidate_cpu_ticks": 230669419,
+        "published_count": 76,
+        "published_faster": 37,
+        "declined_base_cpu_ticks": 11370627,
+        "declined_candidate_cpu_ticks": 11322946,
+        "declined_count": 44,
+        "declined_faster": 26
+      }
+    },
+    "small": {
+      "totals": {
+        "base_trials": 499,
+        "candidate_trials": 498,
+        "reused": 1,
+        "arms": 16,
+        "funded": 16,
+        "published": 13
+      },
+      "receipts": [
+        {
+          "name": "cmake-4096.log",
+          "arm": "independent",
+          "hashes": ["afba917c9265b79d4467bd4b930223944182f6f9f9375fd7ed90af09caffca66", "394a83d2d517f1b94745452a20dcc2a7d8e9f70ef135c70cbf55efc71ddd078b"],
+          "base_trials": 38,
+          "candidate_trials": 38,
+          "reused": 0,
+          "cpu_ticks": [2131505, 1950857],
+          "wall_ns": [2142977557, 1954270531],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "cmake-4096.log",
+          "arm": "grouped",
+          "hashes": ["afba917c9265b79d4467bd4b930223944182f6f9f9375fd7ed90af09caffca66", "394a83d2d517f1b94745452a20dcc2a7d8e9f70ef135c70cbf55efc71ddd078b"],
+          "base_trials": 52,
+          "candidate_trials": 51,
+          "reused": 1,
+          "cpu_ticks": [504991, 442064],
+          "wall_ns": [504991834, 442070417],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "cmake-65536.log",
+          "arm": "independent",
+          "hashes": ["65aa25732f2f9b6e52c710f4ffb060d9fb8cd3fe32a463b332c104767111b2a2", "aaecd2f6fb497f987526985d3d1ae8a22469bc9b3a7def7b0d513ac8541ba4fa"],
+          "base_trials": 38,
+          "candidate_trials": 38,
+          "reused": 0,
+          "cpu_ticks": [1833804, 2387611],
+          "wall_ns": [1840361371, 2393920150],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "cmake-65536.log",
+          "arm": "grouped",
+          "hashes": ["65aa25732f2f9b6e52c710f4ffb060d9fb8cd3fe32a463b332c104767111b2a2", "aaecd2f6fb497f987526985d3d1ae8a22469bc9b3a7def7b0d513ac8541ba4fa"],
+          "base_trials": 38,
+          "candidate_trials": 38,
+          "reused": 0,
+          "cpu_ticks": [1804125, 1865022],
+          "wall_ns": [1807445741, 1865130860],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "gdal-4096.log",
+          "arm": "independent",
+          "hashes": ["e75303b66fc730765cf9eab6cd98045dc7ffaf06977dc161785b5dc5a1a20588", "2582dba9811df37be4c224ba9dda3d15489c0a72ae0d94df186e326099a3bbec"],
+          "base_trials": 32,
+          "candidate_trials": 32,
+          "reused": 0,
+          "cpu_ticks": [1949113, 1850211],
+          "wall_ns": [1955659489, 1855530926],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "gdal-4096.log",
+          "arm": "grouped",
+          "hashes": ["e75303b66fc730765cf9eab6cd98045dc7ffaf06977dc161785b5dc5a1a20588", "2582dba9811df37be4c224ba9dda3d15489c0a72ae0d94df186e326099a3bbec"],
+          "base_trials": 33,
+          "candidate_trials": 33,
+          "reused": 0,
+          "cpu_ticks": [1633098, 1636658],
+          "wall_ns": [1644336190, 1636682444],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "gdal-65536.log",
+          "arm": "independent",
+          "hashes": ["f7560cf92b9fee9e8d29e3b0223e84d3eb7995550b598a65d834763a69358a9d", "abb5eda92c766e9e54c01eba0e4db38347eef899750559a0e422d706081c0c0c"],
+          "base_trials": 32,
+          "candidate_trials": 32,
+          "reused": 0,
+          "cpu_ticks": [1665015, 1786625],
+          "wall_ns": [1669508348, 1792935675],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "gdal-65536.log",
+          "arm": "grouped",
+          "hashes": ["f7560cf92b9fee9e8d29e3b0223e84d3eb7995550b598a65d834763a69358a9d", "abb5eda92c766e9e54c01eba0e4db38347eef899750559a0e422d706081c0c0c"],
+          "base_trials": 46,
+          "candidate_trials": 46,
+          "reused": 0,
+          "cpu_ticks": [2161413, 2268764],
+          "wall_ns": [2164500683, 2273969617],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "go-postgresql-4096.log",
+          "arm": "independent",
+          "hashes": ["3b0522fb25835d2b3a492421fa1e4e06a064bcc32e6a153ad3d79a17b76b4812", "00b84e0b674c10c2de41d0e439de714e6a66da17550958833c7899e9c17c2497"],
+          "base_trials": 37,
+          "candidate_trials": 37,
+          "reused": 0,
+          "cpu_ticks": [1669988, 1570677],
+          "wall_ns": [1673446337, 1574232203],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "go-postgresql-4096.log",
+          "arm": "grouped",
+          "hashes": ["3b0522fb25835d2b3a492421fa1e4e06a064bcc32e6a153ad3d79a17b76b4812", "00b84e0b674c10c2de41d0e439de714e6a66da17550958833c7899e9c17c2497"],
+          "base_trials": 51,
+          "candidate_trials": 51,
+          "reused": 0,
+          "cpu_ticks": [548254, 599225],
+          "wall_ns": [548271271, 599471154],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "go-postgresql-65536.log",
+          "arm": "independent",
+          "hashes": ["9ef39ac22eb7e33628560b1322e32deb806ff1f0c91b1048f1abf0118a34f5a6", "a8a7bd924bc19d123447595081c3ba800ca38340057a8784f8a7daca3079dfd9"],
+          "base_trials": 37,
+          "candidate_trials": 37,
+          "reused": 0,
+          "cpu_ticks": [1709827, 1579297],
+          "wall_ns": [1714564040, 1583872686],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "go-postgresql-65536.log",
+          "arm": "grouped",
+          "hashes": ["9ef39ac22eb7e33628560b1322e32deb806ff1f0c91b1048f1abf0118a34f5a6", "a8a7bd924bc19d123447595081c3ba800ca38340057a8784f8a7daca3079dfd9"],
+          "cpu_ticks": [1225052, 1067382],
+          "wall_ns": [1227803715, 1067444816],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "sqlite-4096.log",
+          "arm": "independent",
+          "hashes": ["d2f45f2c1a723f39bf5c8e01d03c717d069a9fc0d2abce4879f1bd13880e4b48", "38ddad872a9b952215d5a08cb2d63450aad2e313ab2525afb199cd65163f72c9"],
+          "base_trials": 28,
+          "candidate_trials": 28,
+          "reused": 0,
+          "cpu_ticks": [1878100, 1713933],
+          "wall_ns": [1883913558, 1717595417],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "sqlite-4096.log",
+          "arm": "grouped",
+          "hashes": ["d2f45f2c1a723f39bf5c8e01d03c717d069a9fc0d2abce4879f1bd13880e4b48", "38ddad872a9b952215d5a08cb2d63450aad2e313ab2525afb199cd65163f72c9"],
+          "base_trials": 37,
+          "candidate_trials": 37,
+          "reused": 0,
+          "cpu_ticks": [404504, 406284],
+          "wall_ns": [404510908, 406299910],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "sqlite-65536.log",
+          "arm": "independent",
+          "hashes": ["08d1d5e751ada73ad443cda7d01f96b9def3c6b601070fe27d2fc3bba85b45dc", "2341352c606de97276beb2d921070156166b5da63bf33c681f0a67cf1d3ca36e"],
+          "cpu_ticks": [958329, 1075212],
+          "wall_ns": [959572979, 1075205120],
+          "ticks_per_second": 1000000
+        },
+        {
+          "name": "sqlite-65536.log",
+          "arm": "grouped",
+          "hashes": ["08d1d5e751ada73ad443cda7d01f96b9def3c6b601070fe27d2fc3bba85b45dc", "2341352c606de97276beb2d921070156166b5da63bf33c681f0a67cf1d3ca36e"],
+          "cpu_ticks": [955258, 985138],
+          "wall_ns": [956589555, 985312363],
+          "ticks_per_second": 1000000
+        }
+      ],
+      "timing": {
+        "published_base_cpu_ticks": 19893737,
+        "published_candidate_cpu_ticks": 20057228,
+        "published_count": 13,
+        "published_faster": 6,
+        "declined_base_cpu_ticks": 3138639,
+        "declined_candidate_cpu_ticks": 3127732,
+        "declined_count": 3,
+        "declined_faster": 1
+      }
+    }
+  },
+  "small_independent_price": {
+    "totals": {
+      "published": 13,
+      "reused": 1,
+      "base_trials": 499,
+      "candidate_trials": 498,
+      "arms": 16,
+      "records": 416
+    },
+    "reports": [
+      {
+        "name": "cmake-4096.log",
+        "sha256": "b8f1fd0885f4d9dd99ea6044843bf174179178abf9d5bf111a167c93b8b46989",
+        "arms": [
+          {
+            "summary": {
+              "arm": "independent",
+              "unit": 4096,
+              "original": 491520,
+              "shadow": 425984,
+              "data_records": 28,
+              "grouped_records": 0,
+              "original_charge": 216656,
+              "shadow_charge": 184746,
+              "rank_samples": 10,
+              "rank_compared": 82259,
+              "rank_saved": 11863,
+              "rank_admit": 1,
+              "files": 20,
+              "logical": 988832,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 23, 61455, 14462, 12196, 0],
+              [2, 27, 64378, 15284, 12902, 0],
+              [3, 31, 8730, 3245, 3029, 0],
+              [4, 35, 8801, 3255, 3041, 0],
+              [5, 39, 9108, 3317, 3078, 0],
+              [6, 43, 9200, 3332, 3101, 0],
+              [7, 47, 5205, 1257, 1156, 0],
+              [8, 51, 5205, 1257, 1156, 0],
+              [9, 55, 4935, 1733, 1672, 0],
+              [10, 59, 4935, 1733, 1672, 0],
+              [11, 63, 65560, 11330, 9216, 0],
+              [12, 63, 65560, 9676, 7825, 0],
+              [13, 63, 65560, 8026, 5752, 0],
+              [14, 63, 26425, 5374, 4625, 0],
+              [15, 67, 65560, 11152, 9071, 0],
+              [16, 67, 65560, 10067, 8147, 0],
+              [17, 67, 65560, 8104, 5852, 0],
+              [18, 67, 29853, 5868, 5004, 0],
+              [19, 71, 24280, 6965, 6192, 0],
+              [20, 75, 24280, 6965, 6192, 0],
+              [21, 79, 65560, 19247, 17126, 0],
+              [22, 79, 50008, 12509, 10607, 0],
+              [23, 83, 65560, 19188, 17062, 0],
+              [24, 83, 51434, 12990, 11006, 0],
+              [25, 87, 30397, 7584, 6636, 0],
+              [26, 91, 30397, 7584, 6636, 0],
+              [27, 95, 7999, 2576, 2397, 0],
+              [28, 99, 7999, 2576, 2397, 0]
+            ]
+          },
+          {
+            "summary": {
+              "arm": "grouped",
+              "unit": 4096,
+              "original": 294912,
+              "shadow": 262144,
+              "data_records": 40,
+              "grouped_records": 28,
+              "original_charge": 116664,
+              "shadow_charge": 100301,
+              "rank_samples": 12,
+              "rank_compared": 39449,
+              "rank_saved": 5258,
+              "rank_admit": 1,
+              "files": 20,
+              "logical": 988832,
+              "exact": 1
+            },
+            "actual_reused": 1,
+            "expected": 1,
+            "record_rows": [
+              [1, 103, 152, 92, 87, 2],
+              [2, 103, 3149, 1709, 1660, 2],
+              [3, 121, 152, 92, 87, 2],
+              [4, 121, 209, 179, 173, 2],
+              [5, 119, 152, 92, 87, 2],
+              [6, 119, 226, 193, 185, 2],
+              [7, 123, 80, 80, 73, 3],
+              [8, 123, 80, 80, 74, 3],
+              [9, 123, 80, 80, 80, 3],
+              [10, 123, 80, 80, 80, 3],
+              [11, 107, 152, 92, 87, 2],
+              [12, 109, 152, 95, 87, 2],
+              [13, 111, 152, 94, 89, 2],
+              [14, 117, 152, 94, 89, 2],
+              [15, 107, 2244, 1080, 1045, 2],
+              [16, 109, 2377, 1439, 1383, 2],
+              [17, 111, 1788, 1033, 993, 2],
+              [18, 117, 2468, 1122, 1071, 2],
+              [19, 115, 152, 92, 87, 2],
+              [20, 115, 152, 92, 87, 2],
+              [21, 101, 152, 92, 87, 2],
+              [22, 105, 152, 95, 87, 2],
+              [23, 101, 709, 518, 505, 2],
+              [24, 105, 1384, 909, 892, 2],
+              [25, 113, 152, 92, 87, 2],
+              [26, 113, 152, 92, 87, 2],
+              [27, 123, 80, 80, 80, 3],
+              [28, 123, 80, 80, 80, 3],
+              [29, 101, 65544, 19239, 17112, 1],
+              [30, 103, 65544, 14460, 12199, 1],
+              [31, 105, 65544, 12503, 10605, 1],
+              [32, 107, 65544, 11323, 9213, 1],
+              [33, 109, 65544, 9664, 7819, 1],
+              [34, 111, 65544, 8015, 5741, 1],
+              [35, 113, 65544, 7581, 6627, 1],
+              [36, 115, 65544, 6966, 6186, 1],
+              [37, 117, 65544, 5377, 4624, 1],
+              [38, 119, 65544, 3352, 3080, 1],
+              [39, 121, 65544, 3276, 3029, 1],
+              [40, 123, 65544, 5040, 4557, 1]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "cmake-65536.log",
+        "sha256": "8b9adfcf52759a1e8db9eadc2b52208206594572bb0bd4f6bee3c702cfe0cd41",
+        "arms": [
+          {
+            "summary": {
+              "arm": "independent",
+              "unit": 65536,
+              "original": 786432,
+              "shadow": 655360,
+              "data_records": 28,
+              "grouped_records": 0,
+              "original_charge": 216656,
+              "shadow_charge": 184746,
+              "rank_samples": 10,
+              "rank_compared": 82259,
+              "rank_saved": 11863,
+              "rank_admit": 1,
+              "files": 20,
+              "logical": 988832,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 23, 61455, 14462, 12196, 0],
+              [2, 27, 64378, 15284, 12902, 0],
+              [3, 31, 8730, 3245, 3029, 0],
+              [4, 35, 8801, 3255, 3041, 0],
+              [5, 39, 9108, 3317, 3078, 0],
+              [6, 43, 9200, 3332, 3101, 0],
+              [7, 47, 5205, 1257, 1156, 0],
+              [8, 51, 5205, 1257, 1156, 0],
+              [9, 55, 4935, 1733, 1672, 0],
+              [10, 59, 4935, 1733, 1672, 0],
+              [11, 63, 65560, 11330, 9216, 0],
+              [12, 63, 65560, 9676, 7825, 0],
+              [13, 63, 65560, 8026, 5752, 0],
+              [14, 63, 26425, 5374, 4625, 0],
+              [15, 67, 65560, 11152, 9071, 0],
+              [16, 67, 65560, 10067, 8147, 0],
+              [17, 67, 65560, 8104, 5852, 0],
+              [18, 67, 29853, 5868, 5004, 0],
+              [19, 71, 24280, 6965, 6192, 0],
+              [20, 75, 24280, 6965, 6192, 0],
+              [21, 79, 65560, 19247, 17126, 0],
+              [22, 79, 50008, 12509, 10607, 0],
+              [23, 83, 65560, 19188, 17062, 0],
+              [24, 83, 51434, 12990, 11006, 0],
+              [25, 87, 30397, 7584, 6636, 0],
+              [26, 91, 30397, 7584, 6636, 0],
+              [27, 95, 7999, 2576, 2397, 0],
+              [28, 99, 7999, 2576, 2397, 0]
+            ]
+          },
+          {
+            "summary": {
+              "arm": "grouped",
+              "unit": 65536,
+              "original": 786432,
+              "shadow": 655360,
+              "data_records": 28,
+              "grouped_records": 0,
+              "original_charge": 216656,
+              "shadow_charge": 184746,
+              "rank_samples": 10,
+              "rank_compared": 82259,
+              "rank_saved": 11863,
+              "rank_admit": 1,
+              "files": 20,
+              "logical": 988832,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 23, 61455, 14462, 12196, 0],
+              [2, 27, 64378, 15284, 12902, 0],
+              [3, 31, 8730, 3245, 3029, 0],
+              [4, 35, 8801, 3255, 3041, 0],
+              [5, 39, 9108, 3317, 3078, 0],
+              [6, 43, 9200, 3332, 3101, 0],
+              [7, 47, 5205, 1257, 1156, 0],
+              [8, 51, 5205, 1257, 1156, 0],
+              [9, 55, 4935, 1733, 1672, 0],
+              [10, 59, 4935, 1733, 1672, 0],
+              [11, 63, 65560, 11330, 9216, 0],
+              [12, 63, 65560, 9676, 7825, 0],
+              [13, 63, 65560, 8026, 5752, 0],
+              [14, 63, 26425, 5374, 4625, 0],
+              [15, 67, 65560, 11152, 9071, 0],
+              [16, 67, 65560, 10067, 8147, 0],
+              [17, 67, 65560, 8104, 5852, 0],
+              [18, 67, 29853, 5868, 5004, 0],
+              [19, 71, 24280, 6965, 6192, 0],
+              [20, 75, 24280, 6965, 6192, 0],
+              [21, 79, 65560, 19247, 17126, 0],
+              [22, 79, 50008, 12509, 10607, 0],
+              [23, 83, 65560, 19188, 17062, 0],
+              [24, 83, 51434, 12990, 11006, 0],
+              [25, 87, 30397, 7584, 6636, 0],
+              [26, 91, 30397, 7584, 6636, 0],
+              [27, 95, 7999, 2576, 2397, 0],
+              [28, 99, 7999, 2576, 2397, 0]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "gdal-4096.log",
+        "sha256": "fad87bb9dd8b9b7489a00f7200eb53d7836e8cb832a80e410ba6cddd8a229332",
+        "arms": [
+          {
+            "summary": {
+              "arm": "independent",
+              "unit": 4096,
+              "original": 1212416,
+              "shadow": 1056768,
+              "data_records": 22,
+              "grouped_records": 0,
+              "original_charge": 590186,
+              "shadow_charge": 512302,
+              "rank_samples": 10,
+              "rank_compared": 314737,
+              "rank_saved": 47447,
+              "rank_admit": 1,
+              "files": 10,
+              "logical": 1159550,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 15, 65560, 60578, 56255, 0],
+              [2, 15, 52078, 48181, 46056, 0],
+              [3, 19, 65560, 25404, 24503, 0],
+              [4, 19, 65560, 32691, 30166, 0],
+              [5, 19, 65560, 29207, 26753, 0],
+              [6, 19, 43989, 16009, 15285, 0],
+              [7, 23, 65560, 38361, 37923, 0],
+              [8, 23, 65560, 37751, 37492, 0],
+              [9, 23, 65560, 38756, 38163, 0],
+              [10, 23, 65560, 37946, 37390, 0],
+              [11, 23, 855, 224, 204, 0],
+              [12, 27, 34970, 5838, 5226, 0],
+              [13, 31, 65560, 41421, 28723, 0],
+              [14, 31, 65560, 53559, 25385, 0],
+              [15, 31, 65456, 18832, 12487, 0],
+              [16, 35, 65560, 18875, 12905, 0],
+              [17, 35, 1488, 723, 288, 0],
+              [18, 39, 42428, 15462, 11370, 0],
+              [19, 43, 132, 132, 121, 0],
+              [20, 43, 54675, 53246, 53106, 0],
+              [21, 47, 43227, 3598, 2174, 0],
+              [22, 51, 34186, 13392, 10327, 0]
+            ]
+          },
+          {
+            "summary": {
+              "arm": "grouped",
+              "unit": 4096,
+              "original": 1179648,
+              "shadow": 1040384,
+              "data_records": 23,
+              "grouped_records": 2,
+              "original_charge": 572220,
+              "shadow_charge": 503612,
+              "rank_samples": 10,
+              "rank_compared": 181452,
+              "rank_saved": 22422,
+              "rank_admit": 1,
+              "files": 10,
+              "logical": 1159550,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 15, 65560, 60578, 56255, 0],
+              [2, 15, 52078, 48181, 46056, 0],
+              [3, 19, 65560, 25404, 24503, 0],
+              [4, 19, 65560, 32691, 30166, 0],
+              [5, 19, 65560, 29207, 26753, 0],
+              [6, 19, 43989, 16009, 15285, 0],
+              [7, 23, 65560, 38361, 37923, 0],
+              [8, 23, 65560, 37751, 37492, 0],
+              [9, 23, 65560, 38756, 38163, 0],
+              [10, 23, 65560, 37946, 37390, 0],
+              [11, 23, 855, 224, 204, 0],
+              [12, 27, 34970, 5838, 5226, 0],
+              [13, 31, 65560, 41421, 28723, 0],
+              [14, 31, 65560, 53559, 25385, 0],
+              [15, 53, 152, 94, 89, 2],
+              [16, 53, 1748, 806, 763, 2],
+              [17, 35, 1488, 723, 288, 0],
+              [18, 39, 42428, 15462, 11370, 0],
+              [19, 43, 132, 132, 121, 0],
+              [20, 43, 54675, 53246, 53106, 0],
+              [21, 47, 43227, 3598, 2174, 0],
+              [22, 51, 34186, 13392, 10327, 0],
+              [23, 53, 65544, 18841, 15850, 1]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "gdal-65536.log",
+        "sha256": "8d085eae1f1d633fab6b1f0dfd457dddd29f416a91805b4209692143da72731b",
+        "arms": [
+          {
+            "summary": {
+              "arm": "independent",
+              "unit": 65536,
+              "original": 1572864,
+              "shadow": 1310720,
+              "data_records": 22,
+              "grouped_records": 0,
+              "original_charge": 590186,
+              "shadow_charge": 512302,
+              "rank_samples": 10,
+              "rank_compared": 314737,
+              "rank_saved": 47447,
+              "rank_admit": 1,
+              "files": 10,
+              "logical": 1159550,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 15, 65560, 60578, 56255, 0],
+              [2, 15, 52078, 48181, 46056, 0],
+              [3, 19, 65560, 25404, 24503, 0],
+              [4, 19, 65560, 32691, 30166, 0],
+              [5, 19, 65560, 29207, 26753, 0],
+              [6, 19, 43989, 16009, 15285, 0],
+              [7, 23, 65560, 38361, 37923, 0],
+              [8, 23, 65560, 37751, 37492, 0],
+              [9, 23, 65560, 38756, 38163, 0],
+              [10, 23, 65560, 37946, 37390, 0],
+              [11, 23, 855, 224, 204, 0],
+              [12, 27, 34970, 5838, 5226, 0],
+              [13, 31, 65560, 41421, 28723, 0],
+              [14, 31, 65560, 53559, 25385, 0],
+              [15, 31, 65456, 18832, 12487, 0],
+              [16, 35, 65560, 18875, 12905, 0],
+              [17, 35, 1488, 723, 288, 0],
+              [18, 39, 42428, 15462, 11370, 0],
+              [19, 43, 132, 132, 121, 0],
+              [20, 43, 54675, 53246, 53106, 0],
+              [21, 47, 43227, 3598, 2174, 0],
+              [22, 51, 34186, 13392, 10327, 0]
+            ]
+          },
+          {
+            "summary": {
+              "arm": "grouped",
+              "unit": 65536,
+              "original": 1441792,
+              "shadow": 1310720,
+              "data_records": 23,
+              "grouped_records": 2,
+              "original_charge": 572220,
+              "shadow_charge": 503612,
+              "rank_samples": 10,
+              "rank_compared": 181452,
+              "rank_saved": 22422,
+              "rank_admit": 1,
+              "files": 10,
+              "logical": 1159550,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 15, 65560, 60578, 56255, 0],
+              [2, 15, 52078, 48181, 46056, 0],
+              [3, 19, 65560, 25404, 24503, 0],
+              [4, 19, 65560, 32691, 30166, 0],
+              [5, 19, 65560, 29207, 26753, 0],
+              [6, 19, 43989, 16009, 15285, 0],
+              [7, 23, 65560, 38361, 37923, 0],
+              [8, 23, 65560, 37751, 37492, 0],
+              [9, 23, 65560, 38756, 38163, 0],
+              [10, 23, 65560, 37946, 37390, 0],
+              [11, 23, 855, 224, 204, 0],
+              [12, 27, 34970, 5838, 5226, 0],
+              [13, 31, 65560, 41421, 28723, 0],
+              [14, 31, 65560, 53559, 25385, 0],
+              [15, 53, 152, 94, 89, 2],
+              [16, 53, 1748, 806, 763, 2],
+              [17, 35, 1488, 723, 288, 0],
+              [18, 39, 42428, 15462, 11370, 0],
+              [19, 43, 132, 132, 121, 0],
+              [20, 43, 54675, 53246, 53106, 0],
+              [21, 47, 43227, 3598, 2174, 0],
+              [22, 51, 34186, 13392, 10327, 0],
+              [23, 53, 65544, 18841, 15850, 1]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "go-postgresql-4096.log",
+        "sha256": "46c24f7367b893a7845b70ffb4c12fabc666d811b63574bc89bd28d9d3a6a98f",
+        "arms": [
+          {
+            "summary": {
+              "arm": "independent",
+              "unit": 4096,
+              "original": 860160,
+              "shadow": 761856,
+              "data_records": 27,
+              "grouped_records": 0,
+              "original_charge": 399115,
+              "shadow_charge": 353334,
+              "rank_samples": 10,
+              "rank_compared": 133113,
+              "rank_saved": 14326,
+              "rank_admit": 1,
+              "files": 16,
+              "logical": 1269627,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 39, 65560, 19040, 16361, 0],
+              [2, 39, 9744, 3634, 3306, 0],
+              [3, 43, 65560, 18993, 16313, 0],
+              [4, 43, 9299, 3472, 3177, 0],
+              [5, 47, 29585, 10463, 9384, 0],
+              [6, 51, 27868, 9854, 8840, 0],
+              [7, 55, 25937, 9531, 8617, 0],
+              [8, 59, 25651, 9404, 8515, 0],
+              [9, 63, 34154, 10638, 9396, 0],
+              [10, 67, 34154, 10638, 9396, 0],
+              [11, 71, 28116, 9612, 8629, 0],
+              [12, 75, 65560, 19856, 17484, 0],
+              [13, 75, 65560, 18939, 16580, 0],
+              [14, 75, 65560, 19668, 17174, 0],
+              [15, 75, 65560, 20796, 18378, 0],
+              [16, 75, 46541, 15949, 14385, 0],
+              [17, 79, 62567, 18816, 16674, 0],
+              [18, 83, 27531, 9350, 8392, 0],
+              [19, 87, 65560, 19914, 17524, 0],
+              [20, 87, 65560, 18958, 16606, 0],
+              [21, 87, 65560, 19736, 17274, 0],
+              [22, 87, 65560, 20739, 18345, 0],
+              [23, 87, 47544, 16324, 14713, 0],
+              [24, 91, 62567, 18816, 16674, 0],
+              [25, 95, 46123, 14620, 13300, 0],
+              [26, 99, 65560, 21021, 18691, 0],
+              [27, 99, 31734, 10334, 9206, 0]
+            ]
+          },
+          {
+            "summary": {
+              "arm": "grouped",
+              "unit": 4096,
+              "original": 516096,
+              "shadow": 466944,
+              "data_records": 39,
+              "grouped_records": 24,
+              "original_charge": 228790,
+              "shadow_charge": 203306,
+              "rank_samples": 12,
+              "rank_compared": 83645,
+              "rank_saved": 9265,
+              "rank_admit": 1,
+              "files": 16,
+              "logical": 1269627,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 107, 152, 92, 87, 2],
+              [2, 123, 152, 95, 87, 2],
+              [3, 107, 486, 401, 392, 2],
+              [4, 123, 176, 150, 150, 2],
+              [5, 117, 152, 92, 87, 2],
+              [6, 117, 795, 615, 588, 2],
+              [7, 121, 152, 92, 87, 2],
+              [8, 121, 843, 593, 583, 2],
+              [9, 115, 152, 92, 87, 2],
+              [10, 115, 152, 92, 87, 2],
+              [11, 119, 152, 92, 87, 2],
+              [12, 103, 152, 92, 87, 2],
+              [13, 109, 152, 95, 87, 2],
+              [14, 105, 152, 94, 89, 2],
+              [15, 101, 152, 94, 89, 2],
+              [16, 113, 152, 94, 89, 2],
+              [17, 111, 152, 92, 87, 2],
+              [18, 119, 192, 163, 163, 2],
+              [19, 103, 471, 382, 369, 2],
+              [20, 109, 818, 582, 571, 2],
+              [21, 105, 666, 469, 456, 2],
+              [22, 101, 650, 537, 518, 2],
+              [23, 113, 1120, 798, 778, 2],
+              [24, 111, 152, 92, 87, 2],
+              [25, 95, 46123, 14620, 13300, 0],
+              [26, 99, 65560, 21021, 18691, 0],
+              [27, 99, 31734, 10334, 9206, 0],
+              [28, 101, 65544, 20785, 18368, 1],
+              [29, 103, 65544, 19849, 17480, 1],
+              [30, 105, 65544, 19655, 17160, 1],
+              [31, 107, 65544, 19033, 16355, 1],
+              [32, 109, 65544, 18925, 16566, 1],
+              [33, 111, 65544, 18815, 16663, 1],
+              [34, 113, 65544, 15934, 14399, 1],
+              [35, 115, 65544, 10632, 9397, 1],
+              [36, 117, 65544, 10423, 9382, 1],
+              [37, 119, 65544, 9574, 8625, 1],
+              [38, 121, 65544, 9531, 8619, 1],
+              [39, 123, 65544, 3669, 3303, 1]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "go-postgresql-65536.log",
+        "sha256": "d5ac09330de85b380497920961eb367093e277b6cf0b6190f1b9ee6a65d677f8",
+        "arms": [
+          {
+            "summary": {
+              "arm": "independent",
+              "unit": 65536,
+              "original": 1179648,
+              "shadow": 1048576,
+              "data_records": 27,
+              "grouped_records": 0,
+              "original_charge": 399115,
+              "shadow_charge": 353334,
+              "rank_samples": 10,
+              "rank_compared": 133113,
+              "rank_saved": 14326,
+              "rank_admit": 1,
+              "files": 16,
+              "logical": 1269627,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 39, 65560, 19040, 16361, 0],
+              [2, 39, 9744, 3634, 3306, 0],
+              [3, 43, 65560, 18993, 16313, 0],
+              [4, 43, 9299, 3472, 3177, 0],
+              [5, 47, 29585, 10463, 9384, 0],
+              [6, 51, 27868, 9854, 8840, 0],
+              [7, 55, 25937, 9531, 8617, 0],
+              [8, 59, 25651, 9404, 8515, 0],
+              [9, 63, 34154, 10638, 9396, 0],
+              [10, 67, 34154, 10638, 9396, 0],
+              [11, 71, 28116, 9612, 8629, 0],
+              [12, 75, 65560, 19856, 17484, 0],
+              [13, 75, 65560, 18939, 16580, 0],
+              [14, 75, 65560, 19668, 17174, 0],
+              [15, 75, 65560, 20796, 18378, 0],
+              [16, 75, 46541, 15949, 14385, 0],
+              [17, 79, 62567, 18816, 16674, 0],
+              [18, 83, 27531, 9350, 8392, 0],
+              [19, 87, 65560, 19914, 17524, 0],
+              [20, 87, 65560, 18958, 16606, 0],
+              [21, 87, 65560, 19736, 17274, 0],
+              [22, 87, 65560, 20739, 18345, 0],
+              [23, 87, 47544, 16324, 14713, 0],
+              [24, 91, 62567, 18816, 16674, 0],
+              [25, 95, 46123, 14620, 13300, 0],
+              [26, 99, 65560, 21021, 18691, 0],
+              [27, 99, 31734, 10334, 9206, 0]
+            ]
+          },
+          {
+            "summary": {
+              "arm": "grouped",
+              "unit": 65536,
+              "original": 1048576,
+              "shadow": 1048576,
+              "data_records": 28,
+              "grouped_records": 2,
+              "original_charge": 378996,
+              "shadow_charge": 335586,
+              "rank_samples": 10,
+              "rank_compared": 149965,
+              "rank_saved": 16625,
+              "rank_admit": 1,
+              "files": 16,
+              "logical": 1269627,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "record_rows": [
+              [1, 39, 65560, 19040, 16361, 0],
+              [2, 39, 9744, 3634, 3306, 0],
+              [3, 43, 65560, 18993, 16313, 0],
+              [4, 43, 9299, 3472, 3177, 0],
+              [5, 47, 29585, 10463, 9384, 0],
+              [6, 51, 27868, 9854, 8840, 0],
+              [7, 55, 25937, 9531, 8617, 0],
+              [8, 59, 25651, 9404, 8515, 0],
+              [9, 63, 34154, 10638, 9396, 0],
+              [10, 67, 34154, 10638, 9396, 0],
+              [11, 71, 28116, 9612, 8629, 0],
+              [12, 75, 65560, 19856, 17484, 0],
+              [13, 75, 65560, 18939, 16580, 0],
+              [14, 75, 65560, 19668, 17174, 0],
+              [15, 101, 152, 94, 89, 2],
+              [16, 75, 46541, 15949, 14385, 0],
+              [17, 79, 62567, 18816, 16674, 0],
+              [18, 83, 27531, 9350, 8392, 0],
+              [19, 87, 65560, 19914, 17524, 0],
+              [20, 87, 65560, 18958, 16606, 0],
+              [21, 87, 65560, 19736, 17274, 0],
+              [22, 101, 650, 537, 518, 2],
+              [23, 87, 47544, 16324, 14713, 0],
+              [24, 91, 62567, 18816, 16674, 0],
+              [25, 95, 46123, 14620, 13300, 0],
+              [26, 99, 65560, 21021, 18691, 0],
+              [27, 99, 31734, 10334, 9206, 0],
+              [28, 101, 65544, 20785, 18368, 1]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "sqlite-4096.log",
+        "sha256": "4a593c6eb7def854630f67bb62b8c6341054e4a6f0ff45fc8eac2fdbbb983a8f",
+        "arms": [
+          {
+            "summary": {
+              "arm": "independent",
+              "unit": 4096,
+              "original": 638976,
+              "shadow": 557056,
+              "data_records": 18,
+              "grouped_records": 0,
+              "original_charge": 305213,
+              "shadow_charge": 264402,
+              "rank_samples": 10,
+              "rank_compared": 173826,
+              "rank_saved": 23200,
+              "rank_admit": 1,
+              "files": 6,
+              "logical": 1007019,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 19, 65560, 18436, 15895, 0],
+              [2, 19, 65560, 18451, 15833, 0],
+              [3, 19, 53441, 14857, 12661, 0],
+              [4, 23, 13974, 4835, 4381, 0],
+              [5, 27, 65560, 20757, 18235, 0],
+              [6, 27, 65560, 20832, 18101, 0],
+              [7, 27, 65560, 21033, 18260, 0],
+              [8, 27, 65560, 19950, 17158, 0],
+              [9, 27, 42893, 13432, 11641, 0],
+              [10, 31, 65560, 18425, 15882, 0],
+              [11, 31, 65560, 18483, 15880, 0],
+              [12, 31, 53556, 14877, 12690, 0],
+              [13, 35, 13974, 4835, 4381, 0],
+              [14, 39, 65560, 20758, 18238, 0],
+              [15, 39, 65560, 20834, 18103, 0],
+              [16, 39, 65560, 21035, 18262, 0],
+              [17, 39, 65560, 19951, 17158, 0],
+              [18, 39, 42893, 13432, 11643, 0]
+            ]
+          },
+          {
+            "summary": {
+              "arm": "grouped",
+              "unit": 4096,
+              "original": 344064,
+              "shadow": 303104,
+              "data_records": 27,
+              "grouped_records": 18,
+              "original_charge": 154601,
+              "shadow_charge": 134052,
+              "rank_samples": 10,
+              "rank_compared": 64540,
+              "rank_saved": 8408,
+              "rank_admit": 1,
+              "files": 6,
+              "logical": 1007019,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "expected": 0,
+            "record_rows": [
+              [1, 49, 152, 92, 87, 2],
+              [2, 53, 152, 95, 87, 2],
+              [3, 55, 152, 94, 89, 2],
+              [4, 57, 152, 92, 87, 2],
+              [5, 45, 152, 92, 87, 2],
+              [6, 43, 152, 95, 87, 2],
+              [7, 41, 152, 94, 89, 2],
+              [8, 47, 152, 94, 89, 2],
+              [9, 51, 152, 94, 89, 2],
+              [10, 49, 230, 198, 192, 2],
+              [11, 53, 291, 265, 256, 2],
+              [12, 55, 242, 219, 212, 2],
+              [13, 57, 152, 92, 87, 2],
+              [14, 45, 152, 92, 87, 2],
+              [15, 43, 152, 95, 87, 2],
+              [16, 41, 152, 94, 89, 2],
+              [17, 47, 152, 94, 89, 2],
+              [18, 51, 152, 94, 89, 2],
+              [19, 41, 65544, 21022, 18247, 1],
+              [20, 43, 65544, 20822, 18072, 1],
+              [21, 45, 65544, 20752, 18225, 1],
+              [22, 47, 65544, 19938, 17144, 1],
+              [23, 49, 65544, 18429, 15885, 1],
+              [24, 51, 65544, 13425, 11640, 1],
+              [25, 53, 65544, 18438, 15814, 1],
+              [26, 55, 65544, 14851, 12660, 1],
+              [27, 57, 65544, 4839, 4386, 1]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "sqlite-65536.log",
+        "sha256": "6c7ee4624941f45da4030d11afcba7f377885781f0f09749bcc04b5bb081b249",
+        "arms": [
+          {
+            "summary": {
+              "arm": "independent",
+              "unit": 65536,
+              "original": 917504,
+              "shadow": 917504,
+              "data_records": 18,
+              "grouped_records": 0,
+              "original_charge": 305213,
+              "shadow_charge": 264402,
+              "rank_samples": 10,
+              "rank_compared": 173826,
+              "rank_saved": 23200,
+              "rank_admit": 1,
+              "files": 6,
+              "logical": 1007019,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "record_rows": [
+              [1, 19, 65560, 18436, 15895, 0],
+              [2, 19, 65560, 18451, 15833, 0],
+              [3, 19, 53441, 14857, 12661, 0],
+              [4, 23, 13974, 4835, 4381, 0],
+              [5, 27, 65560, 20757, 18235, 0],
+              [6, 27, 65560, 20832, 18101, 0],
+              [7, 27, 65560, 21033, 18260, 0],
+              [8, 27, 65560, 19950, 17158, 0],
+              [9, 27, 42893, 13432, 11641, 0],
+              [10, 31, 65560, 18425, 15882, 0],
+              [11, 31, 65560, 18483, 15880, 0],
+              [12, 31, 53556, 14877, 12690, 0],
+              [13, 35, 13974, 4835, 4381, 0],
+              [14, 39, 65560, 20758, 18238, 0],
+              [15, 39, 65560, 20834, 18103, 0],
+              [16, 39, 65560, 21035, 18262, 0],
+              [17, 39, 65560, 19951, 17158, 0],
+              [18, 39, 42893, 13432, 11643, 0]
+            ]
+          },
+          {
+            "summary": {
+              "arm": "grouped",
+              "unit": 65536,
+              "original": 917504,
+              "shadow": 917504,
+              "data_records": 18,
+              "grouped_records": 0,
+              "original_charge": 305213,
+              "shadow_charge": 264402,
+              "rank_samples": 10,
+              "rank_compared": 173826,
+              "rank_saved": 23200,
+              "rank_admit": 1,
+              "files": 6,
+              "logical": 1007019,
+              "exact": 1
+            },
+            "actual_reused": 0,
+            "record_rows": [
+              [1, 19, 65560, 18436, 15895, 0],
+              [2, 19, 65560, 18451, 15833, 0],
+              [3, 19, 53441, 14857, 12661, 0],
+              [4, 23, 13974, 4835, 4381, 0],
+              [5, 27, 65560, 20757, 18235, 0],
+              [6, 27, 65560, 20832, 18101, 0],
+              [7, 27, 65560, 21033, 18260, 0],
+              [8, 27, 65560, 19950, 17158, 0],
+              [9, 27, 42893, 13432, 11641, 0],
+              [10, 31, 65560, 18425, 15882, 0],
+              [11, 31, 65560, 18483, 15880, 0],
+              [12, 31, 53556, 14877, 12690, 0],
+              [13, 35, 13974, 4835, 4381, 0],
+              [14, 39, 65560, 20758, 18238, 0],
+              [15, 39, 65560, 20834, 18103, 0],
+              [16, 39, 65560, 21035, 18262, 0],
+              [17, 39, 65560, 19951, 17158, 0],
+              [18, 39, 42893, 13432, 11643, 0]
+            ]
+          }
+        ]
+      }
+    ],
+    "record_columns": ["object_delta", "generation", "logical", "stored", "cold", "marker_index"],
+    "object_domain_base": 2305843009213693952,
+    "marker_dictionary": ["FLTXPE01", "FLTXPA01", "FLTXPD01", "FLTXPD02"]
+  },
+  "paired_timing": {
+    "totals": {
+      "published": 27,
+      "base_cpu": 75653680,
+      "candidate_cpu": 72273978,
+      "faster": 22
+    },
+    "median_cpu_ticks_saved": 51450,
+    "reports": [
+      {
+        "name": "holdout-16384-interleave-4096",
+        "repeat": 0,
+        "sha256": ["c8528fc51fad9a99d853d406850827242c161524d6d065dba184db186d16f8f5", "5023b95af2207eaf68c6029502f12028d12bdc846c9e92da73ba1e417bc82a3c"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3188891,
+            "candidate_cpu_ticks": 3095716,
+            "base_wall_ns": 3211740196,
+            "candidate_wall_ns": 3105422529
+          }
+        ]
+      },
+      {
+        "name": "holdout-16384-interleave-4096",
+        "repeat": 1,
+        "sha256": ["67dd9428e6719a6914e99aaea3136c61553924386dacd37b1c6f235f9c0152ff", "e4fec5b6a3fce2d9ddd562045cd6ec3f845a4b0d7e4e38b6ed75856a05c51eda"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3194331,
+            "candidate_cpu_ticks": 3074163,
+            "base_wall_ns": 3209602427,
+            "candidate_wall_ns": 3080597891
+          }
+        ]
+      },
+      {
+        "name": "holdout-16384-interleave-4096",
+        "repeat": 2,
+        "sha256": ["c4d5eba112588b380f6f5d78542dea7132a7524dccb69a1a88ae371cb9569375", "fca3fc25db1cdfe2e85e957e0df046951cdd10d139e1b3c32e663191c3249139"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3132915,
+            "candidate_cpu_ticks": 3198076,
+            "base_wall_ns": 3148041078,
+            "candidate_wall_ns": 3212270260
+          }
+        ]
+      },
+      {
+        "name": "holdout-28672-named-first-4096",
+        "repeat": 0,
+        "sha256": ["dbee86122e5f29e2250bfc680ba78fca9dd968d1b3aaa80ea055968654d703eb", "60d3ffb2c4defe022639ee98d35d311f3961147e5de1ec5a436ee9d6a291b086"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3364862,
+            "candidate_cpu_ticks": 3249471,
+            "base_wall_ns": 3366870605,
+            "candidate_wall_ns": 3259499729
+          }
+        ]
+      },
+      {
+        "name": "holdout-28672-named-first-4096",
+        "repeat": 1,
+        "sha256": ["49a4798c45b81c156b97eab30bd7df44891739541efcbc41d016506d4ca3b9e1", "576ad296a248e93de6a1775e1a12815da7c44fed3ddfadd9f58b89d4a8716e62"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3309837,
+            "candidate_cpu_ticks": 3223245,
+            "base_wall_ns": 3322342329,
+            "candidate_wall_ns": 3236058054
+          }
+        ]
+      },
+      {
+        "name": "holdout-28672-named-first-4096",
+        "repeat": 2,
+        "sha256": ["f16694bcee353b7fb4cb1ee72d244b388a394b2a98c457fcdee284b803957fda", "e63564b10543644e039c6751d2b665d3f59d261d3f9390c300d003a39efb714f"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3368557,
+            "candidate_cpu_ticks": 3438249,
+            "base_wall_ns": 3380996168,
+            "candidate_wall_ns": 3444274149
+          }
+        ]
+      },
+      {
+        "name": "third-28672-interleave-65536",
+        "repeat": 0,
+        "sha256": ["10e9173af0401c921ccc4517ee4e442794f020493dc0ed7ad730e4cefc031f1c", "49b6a000008b6456d1c69bfdb7f199452089da5f0f77305afaf6c8bdbf7ffb45"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3996924,
+            "candidate_cpu_ticks": 3141606,
+            "base_wall_ns": 3996961537,
+            "candidate_wall_ns": 3154756872
+          }
+        ]
+      },
+      {
+        "name": "third-28672-interleave-65536",
+        "repeat": 1,
+        "sha256": ["42091ffc7fc3fa82d80adab01cdbf62c2b6deb70e3526491cad5a3fb6eb556fe", "39ef655b82a39315c55550fc138156ffb6f207f5bf27e641eb685a3adb80ed76"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3529298,
+            "candidate_cpu_ticks": 3159920,
+            "base_wall_ns": 3545679601,
+            "candidate_wall_ns": 3180263256
+          }
+        ]
+      },
+      {
+        "name": "third-28672-interleave-65536",
+        "repeat": 2,
+        "sha256": ["c51786dd70b87e72cada31c25660150c1a0f84cebe49dddf1f9c2ba528d80ae8", "2b9d6a1d2abd414820e63f8b42118088e437f891b285b8b4bad09d19dc3be009"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3189201,
+            "candidate_cpu_ticks": 3127276,
+            "base_wall_ns": 3304669579,
+            "candidate_wall_ns": 3143651732
+          }
+        ]
+      },
+      {
+        "name": "third-8192-interleave-4096",
+        "repeat": 0,
+        "sha256": ["89a608458b4d881f61a8e27fce93d2dae31e2193c9080c2aa58eaee9c06245bc", "6a3be22af1417e689dbf0dfd16a47d23f5982adef1d57c817476c3a62752c49d"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3064669,
+            "candidate_cpu_ticks": 3031160,
+            "base_wall_ns": 3080699822,
+            "candidate_wall_ns": 3039060155
+          },
+          {
+            "arm": "grouped",
+            "base_cpu_ticks": 1124132,
+            "candidate_cpu_ticks": 1131944,
+            "base_wall_ns": 1124152992,
+            "candidate_wall_ns": 1131964137
+          }
+        ]
+      },
+      {
+        "name": "third-8192-interleave-4096",
+        "repeat": 1,
+        "sha256": ["350bf709fa8fa84c0fe933b0c85c01bda06d5ffb9a2a6c2fbd9ee44225aa98cd", "59ece358b3f2e83b84d453af9d011b9a11b88f5678c1bd85595399718371624c"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3063840,
+            "candidate_cpu_ticks": 3076215,
+            "base_wall_ns": 3079373727,
+            "candidate_wall_ns": 3084304027
+          },
+          {
+            "arm": "grouped",
+            "base_cpu_ticks": 1130652,
+            "candidate_cpu_ticks": 1115121,
+            "base_wall_ns": 1138998634,
+            "candidate_wall_ns": 1121767053
+          }
+        ]
+      },
+      {
+        "name": "third-8192-interleave-4096",
+        "repeat": 2,
+        "sha256": ["3bcad081ec78a4f910c8c4a6fd8c8c529b987a57525255972e462f71a16d389d", "1108a077982d478b051a22b002e7e3b24414cd16786607da4511a431280941de"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3062810,
+            "candidate_cpu_ticks": 3149123,
+            "base_wall_ns": 3077265767,
+            "candidate_wall_ns": 3156010543
+          },
+          {
+            "arm": "grouped",
+            "base_cpu_ticks": 1117175,
+            "candidate_cpu_ticks": 1114954,
+            "base_wall_ns": 1117264157,
+            "candidate_wall_ns": 1121122088
+          }
+        ]
+      },
+      {
+        "name": "training-16384-named-last-65536",
+        "repeat": 0,
+        "sha256": ["27c939359b8357ba63d76175035a3d1162f1dc46c142dbf4d0b19751bd5b9b2c", "64dd9289b6eaf617ab6f051dbc3193bf6760b15903db367eb09550a532124f6e"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3973586,
+            "candidate_cpu_ticks": 3134317,
+            "base_wall_ns": 3973671286,
+            "candidate_wall_ns": 3149277412
+          },
+          {
+            "arm": "grouped",
+            "base_cpu_ticks": 3120808,
+            "candidate_cpu_ticks": 3069291,
+            "base_wall_ns": 3120861038,
+            "candidate_wall_ns": 3073897189
+          }
+        ]
+      },
+      {
+        "name": "training-16384-named-last-65536",
+        "repeat": 1,
+        "sha256": ["b9d5d0b4900d7d7e13fa77094297737b4af5f4e4c586d7d1bd7720cc005307fb", "008ebab04c83a02d733617684945ead819f55a89cad874d356e7bc45b0607741"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3177941,
+            "candidate_cpu_ticks": 3133345,
+            "base_wall_ns": 3187277282,
+            "candidate_wall_ns": 3143705241
+          },
+          {
+            "arm": "grouped",
+            "base_cpu_ticks": 3135158,
+            "candidate_cpu_ticks": 3083708,
+            "base_wall_ns": 3135225182,
+            "candidate_wall_ns": 3083783222
+          }
+        ]
+      },
+      {
+        "name": "training-16384-named-last-65536",
+        "repeat": 2,
+        "sha256": ["d6ddcfc1df3b6dd67cf50e0d45a30a412084bb4d1516c504f1ac7ad1647e0a57", "3bb76951aea92485a3cd09e3d746a14387a8a0d2c08131dcf7f20438eb13a2d3"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3177567,
+            "candidate_cpu_ticks": 3088565,
+            "base_wall_ns": 3191800198,
+            "candidate_wall_ns": 3108660155
+          },
+          {
+            "arm": "grouped",
+            "base_cpu_ticks": 3528827,
+            "candidate_cpu_ticks": 3138793,
+            "base_wall_ns": 3541866115,
+            "candidate_wall_ns": 3147657846
+          }
+        ]
+      },
+      {
+        "name": "training-8192-named-first-4096",
+        "repeat": 0,
+        "sha256": ["ef674a53dde9c1bc4609ba56f38e84241a0b92cf7a76cd521bfff0114f3c3d20", "6c5d8ed58e8eb7055a6aa5fd1fa03e2e69c4ebdbe8897a1fedbc7aa591ad81bf"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3157397,
+            "candidate_cpu_ticks": 3120473,
+            "base_wall_ns": 3176926678,
+            "candidate_wall_ns": 3130908809
+          },
+          {
+            "arm": "grouped",
+            "base_cpu_ticks": 1229013,
+            "candidate_cpu_ticks": 966262,
+            "base_wall_ns": 1234197150,
+            "candidate_wall_ns": 972411811
+          }
+        ]
+      },
+      {
+        "name": "training-8192-named-first-4096",
+        "repeat": 1,
+        "sha256": ["b4020683ce32060356478912f1af54bbd2f3ec6e029a4e4623936be07941f1b8", "0de04f36da1e07f3e287eda08953e1eeeadca7b1ab0865d07f8db54026caa5d6"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3167846,
+            "candidate_cpu_ticks": 3167350,
+            "base_wall_ns": 3181822079,
+            "candidate_wall_ns": 3188022316
+          },
+          {
+            "arm": "grouped",
+            "base_cpu_ticks": 996826,
+            "candidate_cpu_ticks": 957189,
+            "base_wall_ns": 1004682489,
+            "candidate_wall_ns": 963637842
+          }
+        ]
+      },
+      {
+        "name": "training-8192-named-first-4096",
+        "repeat": 2,
+        "sha256": ["c6b850c9e90d112b4f02e19c47cf64a0e5c5cc92cc2de3c7e128f6cecc5c674c", "2dfe18a8ccf6840328671175e90c4a492adcf89edc7fdf74c2cd95af4c7a74b5"],
+        "arms": [
+          {
+            "arm": "independent",
+            "base_cpu_ticks": 3166611,
+            "candidate_cpu_ticks": 3113150,
+            "base_wall_ns": 3189822003,
+            "candidate_wall_ns": 3121058547
+          },
+          {
+            "arm": "grouped",
+            "base_cpu_ticks": 984006,
+            "candidate_cpu_ticks": 975296,
+            "base_wall_ns": 989455020,
+            "candidate_wall_ns": 981865973
+          }
+        ]
+      }
+    ]
+  },
+  "controls": {
+    "small-control": {
+      "baseline_sha256": "73207f4bf1f8e2bc53ce6ec546493529070cb56b96f46212f97a459a0b7ea0c3",
+      "candidate_sha256": "73207f4bf1f8e2bc53ce6ec546493529070cb56b96f46212f97a459a0b7ea0c3",
+      "actual": {
+        "base_trials": 36,
+        "candidate_trials": 36,
+        "reused": 0
+      },
+      "baseline": [
+        {
+          "arm": "independent",
+          "unit": 65536,
+          "original": 655360,
+          "shadow": 655360,
+          "selected": 655360,
+          "data_records": 11,
+          "grouped_records": 0,
+          "before_charge": 159208,
+          "shadow_charge": 141287,
+          "rank_samples": 8,
+          "rank_compared": 116971,
+          "rank_saved": 13133,
+          "rank_admit": 1,
+          "estimated_saved": 18071,
+          "estimated_lower_end": 655360,
+          "exact_lower_end": 655360,
+          "funded": 1,
+          "input": 1245184,
+          "settled": 0,
+          "next_settlement": 0,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 0,
+          "published": 0,
+          "exact": 1,
+          "source_reads": 291688,
+          "source_calls": 56,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 0,
+          "target_calls": 0,
+          "target_writes": 0,
+          "target_fences": 0,
+          "head_reads": 0,
+          "head_calls": 0,
+          "head_writes": 0,
+          "head_fences": 0,
+          "advice_reads": 0,
+          "advice_calls": 0,
+          "advice_writes": 0,
+          "advice_fences": 0,
+          "phase11": 12
+        },
+        {
+          "arm": "independent",
+          "unit": 65536,
+          "original": 655360,
+          "shadow": 524288,
+          "selected": 524288,
+          "data_records": 9,
+          "grouped_records": 0,
+          "before_charge": 130289,
+          "shadow_charge": 115611,
+          "rank_samples": 8,
+          "rank_compared": 116780,
+          "rank_saved": 12951,
+          "rank_admit": 1,
+          "estimated_saved": 14537,
+          "estimated_lower_end": 524288,
+          "exact_lower_end": 524288,
+          "funded": 1,
+          "input": 1114112,
+          "settled": 0,
+          "next_settlement": 462848,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 1,
+          "published": 1,
+          "exact": 1,
+          "cold_trials": 17,
+          "cold_reused": 0,
+          "source_reads": 1068074,
+          "source_calls": 163,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 817000,
+          "target_calls": 129,
+          "target_writes": 532480,
+          "target_fences": 3,
+          "head_reads": 262144,
+          "head_calls": 4,
+          "head_writes": 131072,
+          "head_fences": 2,
+          "advice_reads": 262144,
+          "advice_calls": 4,
+          "advice_writes": 131072,
+          "advice_fences": 2,
+          "phase0": 10,
+          "phase1": 12,
+          "phase2": 10,
+          "phase3": 1,
+          "phase4": 10,
+          "phase7": 2,
+          "phase8": 1,
+          "phase11": 8
+        },
+        {
+          "arm": "independent",
+          "unit": 4096,
+          "original": 344064,
+          "shadow": 311296,
+          "selected": 311296,
+          "data_records": 11,
+          "grouped_records": 0,
+          "before_charge": 159208,
+          "shadow_charge": 141287,
+          "rank_samples": 8,
+          "rank_compared": 116971,
+          "rank_saved": 13133,
+          "rank_admit": 1,
+          "estimated_saved": 18071,
+          "estimated_lower_end": 311296,
+          "exact_lower_end": 311296,
+          "funded": 1,
+          "input": 1245184,
+          "settled": 0,
+          "next_settlement": 245760,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 1,
+          "published": 1,
+          "exact": 1,
+          "cold_trials": 19,
+          "cold_reused": 0,
+          "source_reads": 1214240,
+          "source_calls": 388,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 972968,
+          "target_calls": 351,
+          "target_writes": 319488,
+          "target_fences": 3,
+          "head_reads": 16384,
+          "head_calls": 4,
+          "head_writes": 8192,
+          "head_fences": 2,
+          "advice_reads": 262144,
+          "advice_calls": 4,
+          "advice_writes": 131072,
+          "advice_fences": 2,
+          "phase0": 12,
+          "phase1": 14,
+          "phase2": 12,
+          "phase3": 1,
+          "phase4": 12,
+          "phase7": 2,
+          "phase8": 1,
+          "phase11": 8
+        },
+        {
+          "arm": "independent",
+          "unit": 65536,
+          "original": 655360,
+          "shadow": 655360,
+          "selected": 655360,
+          "data_records": 11,
+          "grouped_records": 0,
+          "before_charge": 141753,
+          "shadow_charge": 141285,
+          "rank_samples": 8,
+          "rank_compared": 104226,
+          "rank_saved": 389,
+          "rank_admit": 0,
+          "estimated_saved": 638,
+          "estimated_lower_end": 655360,
+          "exact_lower_end": 655360,
+          "funded": 1,
+          "input": 1245184,
+          "settled": 0,
+          "next_settlement": 0,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 0,
+          "published": 0,
+          "exact": 1,
+          "source_reads": 202530,
+          "source_calls": 42,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 0,
+          "target_calls": 0,
+          "target_writes": 0,
+          "target_fences": 0,
+          "head_reads": 0,
+          "head_calls": 0,
+          "head_writes": 0,
+          "head_fences": 0,
+          "advice_reads": 0,
+          "advice_calls": 0,
+          "advice_writes": 0,
+          "advice_fences": 0,
+          "phase11": 8
+        }
+      ],
+      "candidate": [
+        {
+          "arm": "independent",
+          "unit": 65536,
+          "original": 655360,
+          "shadow": 655360,
+          "selected": 655360,
+          "data_records": 11,
+          "grouped_records": 0,
+          "before_charge": 159208,
+          "shadow_charge": 141287,
+          "rank_samples": 8,
+          "rank_compared": 116971,
+          "rank_saved": 13133,
+          "rank_admit": 1,
+          "estimated_saved": 18071,
+          "estimated_lower_end": 655360,
+          "exact_lower_end": 655360,
+          "funded": 1,
+          "input": 1245184,
+          "settled": 0,
+          "next_settlement": 0,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 0,
+          "published": 0,
+          "exact": 1,
+          "source_reads": 291688,
+          "source_calls": 56,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 0,
+          "target_calls": 0,
+          "target_writes": 0,
+          "target_fences": 0,
+          "head_reads": 0,
+          "head_calls": 0,
+          "head_writes": 0,
+          "head_fences": 0,
+          "advice_reads": 0,
+          "advice_calls": 0,
+          "advice_writes": 0,
+          "advice_fences": 0,
+          "phase11": 12
+        },
+        {
+          "arm": "independent",
+          "unit": 65536,
+          "original": 655360,
+          "shadow": 524288,
+          "selected": 524288,
+          "data_records": 9,
+          "grouped_records": 0,
+          "before_charge": 130289,
+          "shadow_charge": 115611,
+          "rank_samples": 8,
+          "rank_compared": 116780,
+          "rank_saved": 12951,
+          "rank_admit": 1,
+          "estimated_saved": 14537,
+          "estimated_lower_end": 524288,
+          "exact_lower_end": 524288,
+          "funded": 1,
+          "input": 1114112,
+          "settled": 0,
+          "next_settlement": 462848,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 1,
+          "published": 1,
+          "exact": 1,
+          "cold_trials": 17,
+          "cold_reused": 0,
+          "source_reads": 1068074,
+          "source_calls": 163,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 817000,
+          "target_calls": 129,
+          "target_writes": 532480,
+          "target_fences": 3,
+          "head_reads": 262144,
+          "head_calls": 4,
+          "head_writes": 131072,
+          "head_fences": 2,
+          "advice_reads": 262144,
+          "advice_calls": 4,
+          "advice_writes": 131072,
+          "advice_fences": 2,
+          "phase0": 10,
+          "phase1": 12,
+          "phase2": 10,
+          "phase3": 1,
+          "phase4": 10,
+          "phase7": 2,
+          "phase8": 1,
+          "phase11": 8
+        },
+        {
+          "arm": "independent",
+          "unit": 4096,
+          "original": 344064,
+          "shadow": 311296,
+          "selected": 311296,
+          "data_records": 11,
+          "grouped_records": 0,
+          "before_charge": 159208,
+          "shadow_charge": 141287,
+          "rank_samples": 8,
+          "rank_compared": 116971,
+          "rank_saved": 13133,
+          "rank_admit": 1,
+          "estimated_saved": 18071,
+          "estimated_lower_end": 311296,
+          "exact_lower_end": 311296,
+          "funded": 1,
+          "input": 1245184,
+          "settled": 0,
+          "next_settlement": 245760,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 1,
+          "published": 1,
+          "exact": 1,
+          "cold_trials": 19,
+          "cold_reused": 0,
+          "source_reads": 1214240,
+          "source_calls": 388,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 972968,
+          "target_calls": 351,
+          "target_writes": 319488,
+          "target_fences": 3,
+          "head_reads": 16384,
+          "head_calls": 4,
+          "head_writes": 8192,
+          "head_fences": 2,
+          "advice_reads": 262144,
+          "advice_calls": 4,
+          "advice_writes": 131072,
+          "advice_fences": 2,
+          "phase0": 12,
+          "phase1": 14,
+          "phase2": 12,
+          "phase3": 1,
+          "phase4": 12,
+          "phase7": 2,
+          "phase8": 1,
+          "phase11": 8
+        },
+        {
+          "arm": "independent",
+          "unit": 65536,
+          "original": 655360,
+          "shadow": 655360,
+          "selected": 655360,
+          "data_records": 11,
+          "grouped_records": 0,
+          "before_charge": 141753,
+          "shadow_charge": 141285,
+          "rank_samples": 8,
+          "rank_compared": 104226,
+          "rank_saved": 389,
+          "rank_admit": 0,
+          "estimated_saved": 638,
+          "estimated_lower_end": 655360,
+          "exact_lower_end": 655360,
+          "funded": 1,
+          "input": 1245184,
+          "settled": 0,
+          "next_settlement": 0,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 0,
+          "published": 0,
+          "exact": 1,
+          "source_reads": 202530,
+          "source_calls": 42,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 0,
+          "target_calls": 0,
+          "target_writes": 0,
+          "target_fences": 0,
+          "head_reads": 0,
+          "head_calls": 0,
+          "head_writes": 0,
+          "head_fences": 0,
+          "advice_reads": 0,
+          "advice_calls": 0,
+          "advice_writes": 0,
+          "advice_fences": 0,
+          "phase11": 8
+        }
+      ]
+    },
+    "byte-control": {
+      "baseline_sha256": "bea621e1f1ea481d6ced52510ba55c4341a2871f69574cbf29c9c5644b4b98df",
+      "candidate_sha256": "f5d5759484add9d510f6255456dc1b65438f713324b1620740ddbc8f94be074c",
+      "actual": {
+        "base_trials": 89,
+        "candidate_trials": 80,
+        "reused": 9
+      },
+      "baseline": [
+        {
+          "arm": "independent",
+          "unit": 4096,
+          "original": 933888,
+          "shadow": 901120,
+          "selected": 901120,
+          "data_records": 75,
+          "grouped_records": 0,
+          "before_charge": 422934,
+          "shadow_charge": 404966,
+          "rank_samples": 14,
+          "rank_compared": 80150,
+          "rank_saved": 3272,
+          "rank_admit": 1,
+          "estimated_saved": 16360,
+          "estimated_lower_end": 901120,
+          "exact_lower_end": 901120,
+          "funded": 1,
+          "input": 1507328,
+          "settled": 0,
+          "next_settlement": 540672,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 1,
+          "published": 1,
+          "exact": 1,
+          "cold_trials": 89,
+          "cold_reused": 0,
+          "byte_compared": 432534,
+          "byte_saved": 17285,
+          "byte_admit": 1,
+          "byte_unique": 14,
+          "byte_decoded": 364880,
+          "source_reads": 2982411,
+          "source_calls": 882,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 2793418,
+          "target_calls": 988,
+          "target_writes": 909312,
+          "target_fences": 3,
+          "head_reads": 16384,
+          "head_calls": 4,
+          "head_writes": 8192,
+          "head_fences": 2,
+          "advice_reads": 262144,
+          "advice_calls": 4,
+          "advice_writes": 131072,
+          "advice_fences": 2,
+          "phase0": 23,
+          "phase1": 25,
+          "phase2": 23,
+          "phase3": 1,
+          "phase4": 23,
+          "phase7": 4,
+          "phase8": 1,
+          "phase11": 14
+        },
+        {
+          "arm": "independent",
+          "unit": 4096,
+          "original": 221184,
+          "shadow": 221184,
+          "selected": 221184,
+          "data_records": 65,
+          "grouped_records": 0,
+          "before_charge": 67736,
+          "shadow_charge": 67736,
+          "rank_samples": 14,
+          "rank_compared": 2268,
+          "rank_saved": 0,
+          "rank_admit": 0,
+          "estimated_saved": 0,
+          "estimated_lower_end": 221184,
+          "exact_lower_end": 221184,
+          "funded": 1,
+          "input": 851968,
+          "settled": 0,
+          "next_settlement": 0,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 0,
+          "published": 0,
+          "exact": 1,
+          "byte_compared": 76056,
+          "byte_saved": 0,
+          "byte_admit": 0,
+          "byte_unique": 3,
+          "byte_decoded": 73800,
+          "source_reads": 164316,
+          "source_calls": 44,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 0,
+          "target_calls": 0,
+          "target_writes": 0,
+          "target_fences": 0,
+          "head_reads": 0,
+          "head_calls": 0,
+          "head_writes": 0,
+          "head_fences": 0,
+          "advice_reads": 0,
+          "advice_calls": 0,
+          "advice_writes": 0,
+          "advice_fences": 0,
+          "phase11": 14
+        }
+      ],
+      "candidate": [
+        {
+          "arm": "independent",
+          "unit": 4096,
+          "original": 933888,
+          "shadow": 901120,
+          "selected": 901120,
+          "data_records": 75,
+          "grouped_records": 0,
+          "before_charge": 422934,
+          "shadow_charge": 404966,
+          "rank_samples": 14,
+          "rank_compared": 80150,
+          "rank_saved": 3272,
+          "rank_admit": 1,
+          "estimated_saved": 16360,
+          "estimated_lower_end": 901120,
+          "exact_lower_end": 901120,
+          "funded": 1,
+          "input": 1507328,
+          "settled": 0,
+          "next_settlement": 540672,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 1,
+          "published": 1,
+          "exact": 1,
+          "cold_trials": 80,
+          "cold_reused": 9,
+          "byte_compared": 432534,
+          "byte_saved": 17285,
+          "byte_admit": 1,
+          "byte_unique": 14,
+          "byte_decoded": 364880,
+          "source_reads": 2982411,
+          "source_calls": 882,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 2793418,
+          "target_calls": 988,
+          "target_writes": 909312,
+          "target_fences": 3,
+          "head_reads": 16384,
+          "head_calls": 4,
+          "head_writes": 8192,
+          "head_fences": 2,
+          "advice_reads": 262144,
+          "advice_calls": 4,
+          "advice_writes": 131072,
+          "advice_fences": 2,
+          "phase0": 23,
+          "phase1": 25,
+          "phase2": 23,
+          "phase3": 1,
+          "phase4": 23,
+          "phase7": 4,
+          "phase8": 1,
+          "phase11": 14
+        },
+        {
+          "arm": "independent",
+          "unit": 4096,
+          "original": 221184,
+          "shadow": 221184,
+          "selected": 221184,
+          "data_records": 65,
+          "grouped_records": 0,
+          "before_charge": 67736,
+          "shadow_charge": 67736,
+          "rank_samples": 14,
+          "rank_compared": 2268,
+          "rank_saved": 0,
+          "rank_admit": 0,
+          "estimated_saved": 0,
+          "estimated_lower_end": 221184,
+          "exact_lower_end": 221184,
+          "funded": 1,
+          "input": 851968,
+          "settled": 0,
+          "next_settlement": 0,
+          "groups": 0,
+          "members": 0,
+          "bases": 0,
+          "ready": 0,
+          "published": 0,
+          "exact": 1,
+          "byte_compared": 76056,
+          "byte_saved": 0,
+          "byte_admit": 0,
+          "byte_unique": 3,
+          "byte_decoded": 73800,
+          "source_reads": 164316,
+          "source_calls": 44,
+          "source_writes": 0,
+          "source_fences": 0,
+          "target_reads": 0,
+          "target_calls": 0,
+          "target_writes": 0,
+          "target_fences": 0,
+          "head_reads": 0,
+          "head_calls": 0,
+          "head_writes": 0,
+          "head_fences": 0,
+          "advice_reads": 0,
+          "advice_calls": 0,
+          "advice_writes": 0,
+          "advice_fences": 0,
+          "phase11": 14
+        }
+      ]
+    }
+  },
+  "control_memory": {
+    "maximum_source_ids": 128,
+    "id_bytes": 8,
+    "additional_id_array_bytes": 1024,
+    "extra_payload_slots": 0,
+    "candidate_progress_counters": 2,
+    "source_binding": "one exact immutable screened rewrite; no persisted or cross-generation receipt"
+  },
+  "next_success_cache_shadow": {
+    "winning_samples": 470,
+    "logical": 26395124,
+    "payload": 8568355,
+    "size_only_capacity_arms": [65536, 131072, 262144],
+    "retained_by_size_only": [316, 414, 469],
+    "capacity_measurement_required": true
+  },
+  "validation": {
+    "codecs": {
+      "ctest_entries": 22,
+      "ctest_skipped": 0,
+      "ctest_sha256": "4a92026fb6c77ee9b8b998fa585a27bf272506ed63219f83cbb4fdf1ca92ea89",
+      "control_small_sha256": "73207f4bf1f8e2bc53ce6ec546493529070cb56b96f46212f97a459a0b7ea0c3",
+      "control_byte_sha256": "f5d5759484add9d510f6255456dc1b65438f713324b1620740ddbc8f94be074c"
+    },
+    "raw": {
+      "ctest_entries": 22,
+      "ctest_skipped": 16,
+      "ctest_sha256": "42b29ea9850fa333aef96d2986be63582fcc9e18ed4aa8e8eca19d27f0abb5c7",
+      "control_small_sha256": "545b7ba96041435b3d73ec2111c6f969894c070be2786847e33a7360953cfcba",
+      "control_byte_sha256": "2e01021f589131cebcadad6148cea1334eca5d3e7442213d109b9a449a1d5c0d"
+    },
+    "sanitizers": {
+      "ctest_entries": 22,
+      "ctest_skipped": 0,
+      "ctest_sha256": "29a7090fa8e0467489e6af2353f29c9d2c442d1620d5bae12d2c378fb140b719",
+      "control_small_sha256": "73207f4bf1f8e2bc53ce6ec546493529070cb56b96f46212f97a459a0b7ea0c3",
+      "control_byte_sha256": "f5d5759484add9d510f6255456dc1b65438f713324b1620740ddbc8f94be074c",
+      "large": [
+        {
+          "name": "holdout-28672-named-first-4096.log",
+          "sha256": "abfbc014d2e1110a0aa9cebbe3c3047761b2d4e394fc2f4c110d79fcf78e9fa5"
+        },
+        {
+          "name": "holdout-28672-named-first-65536.log",
+          "sha256": "48a64d9cbd11a541ca2912aa8ae9f43f6601d36bfbe80a045c0071e02c22ed6d"
+        },
+        {
+          "name": "holdout-65536-named-last-4096.log",
+          "sha256": "7fd5731cdcfd9152bae99272ab5f127f713f014f9bf75a4bd6a22e2b7bdecfd1"
+        },
+        {
+          "name": "holdout-8192-interleave-4096.log",
+          "sha256": "567361adbe1fd2312088dea8277ba55933641c5d2216aade858bd244db4c7769"
+        },
+        {
+          "name": "third-16384-interleave-4096.log",
+          "sha256": "30115ea91be40dddbfe07e7594ceb6483bcc1c63387f3414a14a305ab88e5364"
+        },
+        {
+          "name": "third-28672-interleave-4096.log",
+          "sha256": "624e081ba534ec9ed76e5f99b416dfcdb1618788b7a044deccb670258dc3783d"
+        },
+        {
+          "name": "third-28672-interleave-65536.log",
+          "sha256": "1c51a0ae1cbbb3904f05f626c0a5180571de5fbc23d8611e6d45884a15cb38dd"
+        },
+        {
+          "name": "third-8192-named-first-65536.log",
+          "sha256": "c9f0583b9f0bd97e9bbd861ab7b3a78704af519ed23635c35058e1db2dbf52bf"
+        },
+        {
+          "name": "training-16384-named-first-4096.log",
+          "sha256": "3c730d589b59aa9d5cb0fffa1ab0ec1fa3ad348f3202746b74893ff100801fd8"
+        },
+        {
+          "name": "training-28672-interleave-4096.log",
+          "sha256": "b8043c4f616090015a145afb97cfc99b21d1d1b9fede0d2e8365a6f390894df2"
+        },
+        {
+          "name": "training-28672-interleave-65536.log",
+          "sha256": "5e8e1df84a1b5ba365684744fab33bf99c71e27cae4540ada54a51cbf1bccb34"
+        },
+        {
+          "name": "training-8192-named-last-65536.log",
+          "sha256": "1e294de7488ffe2876d358ac46a6c51ca3a76cc421d689eb45f10d1eabd5d4bd"
+        }
+      ],
+      "small": [
+        {
+          "name": "gdal-4096.log",
+          "sha256": "b9183480cdf8d90d34a8a49e0ceaba03a215ceb5cf650589a4a276517e73fc30"
+        },
+        {
+          "name": "gdal-65536.log",
+          "sha256": "f4a1133f928505d00b3768a117108c1f550d75ad739dc8b825580eb07d010709"
+        },
+        {
+          "name": "sqlite-65536.log",
+          "sha256": "cf7d72fd44f47387aef502505bf1a6a76a6d877e73d774270788731a31ebe3ff"
+        }
+      ]
+    },
+    "windows_cross_syntax": {
+      "native_session.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "paged_store.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "profile_numeric_scale.cpp.windows-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "python_unit_tests": 4
+  },
+  "owner_device_or_gpu_qualification": false
+}

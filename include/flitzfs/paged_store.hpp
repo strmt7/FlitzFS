@@ -580,6 +580,9 @@ struct PagedRewriteProgress {
   PagedRewritePhase phase=PagedRewritePhase::failed;
   std::uint64_t objects=0,completed_in_phase=0,required_write_bytes=0;
   StoreIdentity candidate_identity{};
+  // Advisory cumulative calls to the bounded cold encoder and completed
+  // no-gain decisions reused in this candidate. Neither grants publication.
+  std::uint64_t cold_codec_trials=0,cold_no_gain_reused=0;
 };
 // One control thread. Validate the source owner and checkpoint before using a
 // candidate. The optional indexed compactor reconciles immutable checkpoints.
@@ -611,7 +614,8 @@ class PagedObjectStoreWriter::Rewrite final {
   StoreIdentity identity() const noexcept;
   /// @return Whether the candidate replaces the native root during reconstruction.
   bool replaces_native_root() const noexcept;
-  /// @return Current phase, completed work and projected write charge, or default failed progress.
+  /// @return Current phase, completed work, projected charge and candidate-local
+  /// cold trial counters, or default failed progress. Counters are advisory.
   PagedRewriteProgress progress() const noexcept;
   /// Advance one bounded step. Failure releases the target lease and retains partial bytes.
   /// @param[in] writer Live writer supplying the source checkpoint.

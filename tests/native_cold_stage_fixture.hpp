@@ -3,6 +3,8 @@
 #include "../src/native_indexed_volume.hpp"
 #include "../src/store_codec.hpp"
 #include <bit>
+#include <chrono>
+#include <ctime>
 #include <iostream>
 
 namespace native_fixture::cold_stage {
@@ -19,7 +21,7 @@ struct Price {
   std::uint64_t before=0,after=0,rank_compared=0,rank_saved=0,estimated_saved=0;
   std::uint64_t shadow_end=0,estimated_lower_end=0,exact_lower_end=0;
   std::uint64_t byte_compared=0,byte_saved=0,byte_decoded=0;
-  std::size_t samples=0,grouped=0,byte_unique=0;
+  std::size_t samples=0,grouped=0,byte_unique=0,byte_no_gain=0;
   bool admits() const noexcept {return rank_compared && rank_saved>=(rank_compared+31)/32;}
   bool byte_admits() const noexcept {return byte_compared && byte_saved>=(byte_compared+31)/32;}
 };
@@ -101,7 +103,10 @@ inline Price price(const PagedObjectStoreSnapshot& store,StoreCompressionOptions
     result.byte_saved+=length*gain/price;
     if(index!=last) {
       ++result.byte_unique;
-      if(row.stored_payload_bytes>16)result.byte_decoded+=row.logical_bytes;
+      if(row.stored_payload_bytes>16) {
+        result.byte_decoded+=row.logical_bytes;
+        result.byte_no_gain+=gain==0;
+      }
       last=index;
     }
   }
@@ -132,14 +137,15 @@ struct Outcome {
   std::uint64_t original=0,selected=0,shadow=0,estimated_lower=0,exact_lower=0;
   bool admitted=false,ready=false,published=false,rank_admits=false,byte_admits=false;
   std::uint64_t screen_steps=0,data_records=0,target_writes=0,advice_writes=0,source_reads=0;
-  std::size_t samples=0,byte_unique=0;
+  std::uint64_t cold_trials=0,cold_reused=0;
+  std::size_t samples=0,byte_unique=0,byte_no_gain=0;
 };
 
 // Input: bounded corpus, isolation geometry and optional ordinary grouping.
 // Output: real input-funded cold stage with selected/retained CPU verification
 // and independent complete-price proof. All writes go to private RAM fixtures.
 template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool grouped,
-    StoreCompressionOptions options=codec) {
+    StoreCompressionOptions options=codec,bool timing=false) {
   auto head=ram(bytes),backing=ram(bytes),advice=ram(bytes),compact=ram(bytes),target=ram(bytes);
   std::optional<NativeFileSession> session;
   session.emplace(named_selection::create(head,backing,options));
@@ -171,7 +177,9 @@ template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool
   out.original=retained.storage_info().physical_end;
   out.shadow=p.shadow_end;out.estimated_lower=p.estimated_lower_end;out.exact_lower=p.exact_lower_end;
   out.rank_admits=p.admits();out.data_records=p.data.size();
-  out.byte_admits=p.byte_admits();out.samples=p.samples;out.byte_unique=p.byte_unique;
+  out.byte_admits=p.byte_admits();out.samples=p.samples;out.byte_unique=p.byte_unique;out.byte_no_gain=p.byte_no_gain;
+  const auto clock_start=timing?std::clock():std::clock_t{};
+  const auto wall_start=std::chrono::steady_clock::now();
   out.admitted=session->idle_cold_compaction_pending();
   checked(session->begin_idle_compaction(target,id(3),PagedRewriteMode::cold_compression)==out.admitted,"cold funding changed before admission");
   std::map<int,unsigned> phases;
@@ -185,8 +193,16 @@ template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool
     }
     checked(state==Progress::ready || state==Progress::declined,"funded screen did not settle");
     out.ready=state==Progress::ready;
+    if(out.ready) {
+      const auto final_progress=session->idle_compaction_progress();
+      checked(final_progress.has_value(),"ready cold receipt missing");
+      out.cold_trials=final_progress->cold_codec_trials;
+      out.cold_reused=final_progress->cold_no_gain_reused;
+    }
     out.published=out.ready && session->publish_idle_recompression().has_value();
   }
+  const auto clock_end=timing?std::clock():std::clock_t{};
+  const auto wall_end=std::chrono::steady_clock::now();
   checked(!session->idle_cold_compaction_pending(),"unchanged cold stage immediately reoffered");
   out.screen_steps=phases[static_cast<int>(PagedRewritePhase::screening_compression)];
   const auto measured_source=Counters::get(*compact)-original_cost,measured_target=Counters::get(*target)-target_cost;
@@ -220,12 +236,19 @@ template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool
     <<" input="<<input.committed_input_bytes<<" settled="<<settled.value()<<" next_settlement="<<session->optimization_info().settled_input_bytes.value()
     <<" groups="<<groups.published_groups<<" members="<<retained.shared_base_info().members<<" bases="<<retained.shared_base_info().bases
     <<" ready="<<out.ready<<" published="<<out.published<<" exact=1";
+  if(out.ready)std::cout<<" cold_trials="<<out.cold_trials<<" cold_reused="<<out.cold_reused;
   if(p.data.size()>64)std::cout<<" byte_compared="<<p.byte_compared<<" byte_saved="<<p.byte_saved
       <<" byte_admit="<<p.byte_admits()<<" byte_unique="<<p.byte_unique<<" byte_decoded="<<p.byte_decoded;
   print_cost("source",measured_source);print_cost("target",measured_target);
   print_cost("head",measured_head);print_cost("advice",measured_advice);
   for(auto [phase,n]:phases)std::cout<<" phase"<<phase<<'='<<n;
   std::cout<<'\n';
+  if(timing && out.admitted) {
+    checked(clock_start!=static_cast<std::clock_t>(-1) && clock_end>=clock_start,"cold stage clock unavailable");
+    std::cout<<"cold_stage_time arm="<<(grouped?"grouped":"independent")<<" cpu_ticks="<<clock_end-clock_start
+      <<" ticks_per_second="<<CLOCKS_PER_SEC<<" wall_ns="
+      <<std::chrono::duration_cast<std::chrono::nanoseconds>(wall_end-wall_start).count()<<'\n';
+  }
   return out;
 }
 
@@ -295,6 +318,9 @@ inline void byte_control() {
   checked(benefit.admitted && benefit.data_records>64 && benefit.byte_admits &&
       benefit.ready && benefit.published && benefit.selected<benefit.original,
       "larger protected-byte cold stage did not publish");
+  checked(benefit.cold_reused && benefit.cold_reused==benefit.byte_no_gain &&
+      benefit.cold_trials+benefit.cold_reused==benefit.data_records+benefit.byte_unique,
+      "completed no-gain sample was not reused exactly once");
   const auto duplicate=run(LargeControlCorpus(true),4096,false,codec);
   checked(duplicate.admitted && duplicate.data_records>64 && duplicate.byte_unique<duplicate.samples &&
       duplicate.screen_steps==duplicate.samples && !duplicate.byte_admits && !duplicate.ready &&
@@ -303,12 +329,12 @@ inline void byte_control() {
   std::cout<<"cold_byte_sampling exact=1 controls=2\n";
 }
 
-inline void profile(const std::filesystem::path& path,std::string_view unit) {
+inline void profile(const std::filesystem::path& path,std::string_view unit,bool timing=false) {
   checked(unit=="4096" || unit=="65536","named cold isolation unit");
   if(!store_zstd_available()) {std::cout<<"numeric_scale skipped=zstd_unavailable\n";return;}
   const auto bytes=unit=="4096"?4096U:65536U;
   const NamedCorpusFixture corpus(path);
-  (void)run(corpus,bytes,false);
-  (void)run(corpus,bytes,true);
+  (void)run(corpus,bytes,false,codec,timing);
+  (void)run(corpus,bytes,true,codec,timing);
 }
 } // namespace native_fixture::cold_stage

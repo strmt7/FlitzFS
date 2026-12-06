@@ -862,6 +862,12 @@ qualify checked protected-byte sampling for more than 64 data
 records. Four material publications are recovered, total complete
 savings +221,184 and private target writes -6,299,648. Individual
 sample reads may increase; aggregate source/target reads fall.
+A bounded no-gain trial receipt removes 601 repeated actual
+cold-encoder calls across 160 matched stages with exact prior
+provider/selected receipts. Separate paired process CPU timings
+improve on the cloud, while full unpaired timings are slightly
+slower; no universal latency claim is made.
+[Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json) ·
 [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
 [Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 [Actual cold allocation screen](evidence/cloud-cold-allocation-screen-2026-12-05.json)

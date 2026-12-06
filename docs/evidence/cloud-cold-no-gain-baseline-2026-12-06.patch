@@ -1,0 +1,75 @@
+diff --git a/include/flitzfs/paged_store.hpp b/include/flitzfs/paged_store.hpp
+index 0ac3b59..62f12e7 100644
+--- a/include/flitzfs/paged_store.hpp
++++ b/include/flitzfs/paged_store.hpp
+@@ -582,0 +583,3 @@ struct PagedRewriteProgress {
++  // Advisory cumulative calls to the bounded cold encoder and completed
++  // no-gain decisions reused in this candidate. Neither grants publication.
++  std::uint64_t cold_codec_trials=0,cold_no_gain_reused=0;
+diff --git a/src/paged_store.cpp b/src/paged_store.cpp
+index 503d6d5..6c6800b 100644
+--- a/src/paged_store.cpp
++++ b/src/paged_store.cpp
+@@ -1954,0 +1955 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
++  std::uint64_t cold_codec_trials=0,cold_no_gain_reused=0;
+@@ -2145,0 +2147 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
++      if(improve)cold_codec_trials=add(cold_codec_trials,1);
+@@ -2183,0 +2186 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
++      if(improve)cold_codec_trials=add(cold_codec_trials,1);
+@@ -2250,0 +2254 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
++    cold_codec_trials=add(cold_codec_trials,1);
+@@ -2632 +2636 @@ PagedRewriteProgress PagedObjectStoreWriter::Rewrite::progress() const noexcept
+-      impl_->build.next.id}:PagedRewriteProgress{};
++      impl_->build.next.id,impl_->cold_codec_trials,impl_->cold_no_gain_reused}:PagedRewriteProgress{};
+diff --git a/tests/native_cold_stage_fixture.hpp b/tests/native_cold_stage_fixture.hpp
+index c916c48..4d87d02 100644
+--- a/tests/native_cold_stage_fixture.hpp
++++ b/tests/native_cold_stage_fixture.hpp
+@@ -5,0 +6,2 @@
++#include <chrono>
++#include <ctime>
+@@ -134,0 +137 @@ struct Outcome {
++  std::uint64_t cold_trials=0,cold_reused=0;
+@@ -142 +145 @@ template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool
+-    StoreCompressionOptions options=codec) {
++    StoreCompressionOptions options=codec,bool timing=false) {
+@@ -174,0 +178,2 @@ template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool
++  const auto clock_start=timing?std::clock():std::clock_t{};
++  const auto wall_start=std::chrono::steady_clock::now();
+@@ -187,0 +193,6 @@ template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool
++    if(out.ready) {
++      const auto final_progress=session->idle_compaction_progress();
++      checked(final_progress.has_value(),"ready cold receipt missing");
++      out.cold_trials=final_progress->cold_codec_trials;
++      out.cold_reused=final_progress->cold_no_gain_reused;
++    }
+@@ -189,0 +201,2 @@ template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool
++  const auto clock_end=timing?std::clock():std::clock_t{};
++  const auto wall_end=std::chrono::steady_clock::now();
+@@ -222,0 +236 @@ template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool
++  if(out.ready)std::cout<<" cold_trials="<<out.cold_trials<<" cold_reused="<<out.cold_reused;
+@@ -228,0 +243,6 @@ template<class Corpus> Outcome run(const Corpus& corpus,std::uint32_t bytes,bool
++  if(timing && out.admitted) {
++    checked(clock_start!=static_cast<std::clock_t>(-1) && clock_end>=clock_start,"cold stage clock unavailable");
++    std::cout<<"cold_stage_time arm="<<(grouped?"grouped":"independent")<<" cpu_ticks="<<clock_end-clock_start
++      <<" ticks_per_second="<<CLOCKS_PER_SEC<<" wall_ns="
++      <<std::chrono::duration_cast<std::chrono::nanoseconds>(wall_end-wall_start).count()<<'\n';
++  }
+@@ -306 +326 @@ inline void byte_control() {
+-inline void profile(const std::filesystem::path& path,std::string_view unit) {
++inline void profile(const std::filesystem::path& path,std::string_view unit,bool timing=false) {
+@@ -311,2 +331,2 @@ inline void profile(const std::filesystem::path& path,std::string_view unit) {
+-  (void)run(corpus,bytes,false);
+-  (void)run(corpus,bytes,true);
++  (void)run(corpus,bytes,false,codec,timing);
++  (void)run(corpus,bytes,true,codec,timing);
+diff --git a/tests/profile_numeric_scale.cpp b/tests/profile_numeric_scale.cpp
+index db8b1f8..09c9a0e 100644
+--- a/tests/profile_numeric_scale.cpp
++++ b/tests/profile_numeric_scale.cpp
+@@ -501,2 +501,3 @@ int main(int argc,char** argv) {
+-    if(argc==4 && std::string_view(argv[1])=="--named-cold-stage") {
+-      native_fixture::cold_stage::profile(argv[2],argv[3]);return 0;
++    if(argc==4 && (std::string_view(argv[1])=="--named-cold-stage" ||
++        std::string_view(argv[1])=="--named-cold-stage-timing")) {
++      native_fixture::cold_stage::profile(argv[2],argv[3],std::string_view(argv[1])=="--named-cold-stage-timing");return 0;

@@ -59,8 +59,18 @@ additional material publications. Complete allocation and aggregate
 provider work improve, despite more sampled reads in many arms.
 The product uses checked aggregate byte midpoints only above 64
 data records, with the previous small proof and funding boundary
-unchanged. Next measure repeated exact no-gain codec trials rather
-than adding another representation.
+unchanged. The pinned [Zstandard 1.6.0 API header](https://github.com/meta/zstd/blob/916e8e70b33317d469a41ee837e47317807815c8/lib/zstd.h)
+describes separate/joint context session and parameter reset and
+new-frame behavior in the blocking compression call. The native
+cold encoder already resets context and sets explicit bounded
+parameters; reuse only a completed no-smaller decision in the
+same immutable screened source, while independently decoding each
+actual record during copy. The 160 matched actual stages remove
+601 repeated calls without changing prior selected or provider
+receipts. Paired cloud CPU timings improve, while full unpaired
+timings are slightly slower; no universal speed claim. Measure
+actual vector capacity before considering successful-frame reuse.
+[Exact cold trial reuse](../evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
 [Actual protected-byte screen](../evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
 [Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 [Exact adaptive transform shadow](../evidence/cloud-adaptive-transform-shadow-2026-12-05.json)

@@ -67,6 +67,16 @@ sum to the same 1/32 threshold. The original small rank and exact
 small-coarse no-gain proof remain unchanged. This is still an
 advisory screen, not final codec choice, durable credit or
 publication authority.
+During an admitted screened copy, fully evaluated no-smaller
+sample decisions can be reused from a bounded sorted receipt of
+up to 128 source IDs in the same immutable selected checkpoint.
+Every record is still independently read and decoded, the
+original encoding is preserved, and the existing copy work
+quantum and coverage semantics are unchanged. No payload cache,
+new format or retained cross-generation authority is introduced.
+Candidate-local actual codec-call and no-gain-reuse counts are
+advisory progress only.
+[Exact cold trial reuse](evidence/cloud-cold-no-gain-reuse-2026-12-06.json) ·
 [Actual protected-byte screen](evidence/cloud-cold-protected-byte-sampling-2026-12-05.json) ·
 [Cold sampling shadow](evidence/cloud-cold-sampling-shadow-2026-12-05.json)
 

@@ -1924,6 +1924,21 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     std::uint64_t estimated_saved=0,root_stored=0,exact_next=0,exact_sample=0;
     std::uint64_t byte_start=0,byte_count=0,last_end=0,last_charge=0,last_saved=0;
     bool all_evaluated=true,exact=false;
+    // At most two samples per bit of the live count; the exact small follow-up
+    // stays within 64 records. Only checked no-win IDs, never payloads.
+    std::array<std::uint64_t,128> no_gain{};
+    std::size_t no_gain_count=0;
+
+    void remember_no_gain(std::uint64_t id) noexcept {
+      const auto end=no_gain.begin()+static_cast<std::ptrdiff_t>(no_gain_count);
+      const auto at=std::lower_bound(no_gain.begin(),end,id);
+      if((at!=end && *at==id) || no_gain_count==no_gain.size())return;
+      std::move_backward(at,end,end+1);
+      *at=id;++no_gain_count;
+    }
+    bool sampled_no_gain(std::uint64_t id) const noexcept {
+      return std::binary_search(no_gain.begin(),no_gain.begin()+static_cast<std::ptrdiff_t>(no_gain_count),id);
+    }
 
     std::uint64_t domain() const noexcept {return byte_count?byte_count:count;}
     std::uint64_t interval_width(std::uint64_t index) const noexcept {
@@ -1952,6 +1967,7 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
   bool reencode=true,replacement_seen=false;
   PagedRewriteMode mode;
   std::uint64_t cold_through=0;
+  std::uint64_t cold_codec_trials=0,cold_no_gain_reused=0;
   std::optional<Entry> capacity_damage;
   std::uint64_t capacity_repair_generation=0,original_root_stored=0;
   bool repair_confirmed=false;
@@ -2142,9 +2158,14 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     visit_mirrored_primary_records(original,sources,verification_frames,[&](const Entry& entry,ObjectRecord source) {
       decoded.push_back(decode_record(original,entry,source.header,source.payload));
       const bool improve=cold_copy_candidate(entry);
-      bool evaluated=false;
+      // Cold mode cannot reconcile a changed root; the sample was fully
+      // evaluated against this exact selected record. The copy still reads
+      // and independently decodes the source and preserves its encoding.
+      bool evaluated=improve && reuse_no_gain(entry);
+      const bool trial=improve && !evaluated;
+      if(trial)cold_codec_trials=add(cold_codec_trials,1);
       auto prepared=prepare_rebuilt_object(build.next,entry,std::move(source),decoded.back(),
-          target->encoder,false,improve?&evaluated:nullptr);
+          target->encoder,false,trial?&evaluated:nullptr);
       if(improve && !evaluated)cold_through=(std::min)(cold_through,entry.generation-1);
       destinations.push_back(prepared.entry);
       frames.insert(frames.end(),prepared.header.begin(),prepared.header.end());
@@ -2180,9 +2201,14 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
       }
       if(retention && entry.logical>retention->maximum_object_bytes)fail("oversized advisory record");
       const bool improve=cold_copy_candidate(entry);
-      bool evaluated=false;
+      // Cold mode cannot reconcile a changed root; the sample was fully
+      // evaluated against this exact selected record. The copy still reads
+      // and independently decodes the source and preserves its encoding.
+      bool evaluated=improve && reuse_no_gain(entry);
+      const bool trial=improve && !evaluated;
+      if(trial)cold_codec_trials=add(cold_codec_trials,1);
       const auto kept=copy_rebuild_object(build,original,entry,target->encoder,replacement.empty()?0:1,
-          replacement,reencode,retention?&retention->keep:nullptr,improve?&evaluated:nullptr);
+          replacement,reencode,retention?&retention->keep:nullptr,trial?&evaluated:nullptr);
       // A failed trial leaves its generation eligible. Foreground replay
       // never advances the coverage of this copy.
       if(improve && !evaluated)cold_through=(std::min)(cold_through,entry.generation-1);
@@ -2244,12 +2270,19 @@ struct PagedObjectStoreWriter::Rewrite::Impl {
     const auto lower=packed_rebuild_size(build.next,original.root.count,remaining-(std::min)(remaining,saved));
     return lower>=cold->publication_limit;
   }
+  bool reuse_no_gain(const Entry& entry) {
+    if(mode!=PagedRewriteMode::cold_compression || !screen.sampled_no_gain(entry.id))return false;
+    cold_no_gain_reused=add(cold_no_gain_reused,1);
+    return true;
+  }
   std::uint64_t screen_record(const Entry& entry) {
     if(!cold->eligible(entry.id))fail("compression sample outside data range");
     if(!cold_copy_candidate(entry) || entry.stored<=16)return 0;
     const auto decoded=read_object(original,entry);
+    cold_codec_trials=add(cold_codec_trials,1);
     const auto result=target->encoder.try_cold_encoding(decoded,entry.stored);
     screen.all_evaluated=screen.all_evaluated && result.evaluated;
+    if(result.evaluated && !result.smaller)screen.remember_no_gain(entry.id);
     return result.smaller?entry.stored-result.smaller->payload.size():0;
   }
   void measure_compression() {
@@ -2629,7 +2662,7 @@ bool PagedObjectStoreWriter::Rewrite::replaces_native_root() const noexcept {ret
 bool PagedObjectStoreWriter::Rewrite::packs_short_inodes() const noexcept {return impl_ && bool(impl_->projection);}
 PagedRewriteProgress PagedObjectStoreWriter::Rewrite::progress() const noexcept {
   return impl_?PagedRewriteProgress{impl_->phase,impl_->original.root.count,impl_->completed,impl_->write_bound,
-      impl_->build.next.id}:PagedRewriteProgress{};
+      impl_->build.next.id,impl_->cold_codec_trials,impl_->cold_no_gain_reused}:PagedRewriteProgress{};
 }
 bool PagedObjectStoreWriter::Rewrite::advance(const PagedObjectStoreWriter& writer) {
   if(!matches(writer)) {impl_.reset();fail("staged rebuild source owner/generation is stale");}

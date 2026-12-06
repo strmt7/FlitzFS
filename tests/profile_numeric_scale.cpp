@@ -498,8 +498,9 @@ int main(int argc,char** argv) {
     if(argc==4 && std::string_view(argv[1])=="--named-cold-sampling") {
       native_fixture::cold_sampling::profile(argv[2],argv[3]);return 0;
     }
-    if(argc==4 && std::string_view(argv[1])=="--named-cold-stage") {
-      native_fixture::cold_stage::profile(argv[2],argv[3]);return 0;
+    if(argc==4 && (std::string_view(argv[1])=="--named-cold-stage" ||
+        std::string_view(argv[1])=="--named-cold-stage-timing")) {
+      native_fixture::cold_stage::profile(argv[2],argv[3],std::string_view(argv[1])=="--named-cold-stage-timing");return 0;
     }
     if(argc==4 && std::string_view(argv[1])=="--named-transform-shadow") {
       transform_shadow::named::profile(argv[2],argv[3]);return 0;

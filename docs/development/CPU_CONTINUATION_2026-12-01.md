@@ -1499,9 +1499,18 @@ Before enabling automatic retirement, implement these steps.
     aggregate (95 individual source-read increases), advice writes
     -786,432, selector -294,912, settled input -3,579,904.
     Keep small rank/price proof and final authority unchanged.
-    Next test reuse of exactly evaluated no-win sample decisions;
-    600 predicted repeated trials across actual admitted copies,
-    no new payload slots or persisted capability.
+    The exact no-gain receipt now removes the predicted 600 large
+    and one small actual repeated cold call. All 160 matched arms
+    remain exact on selected data, provider counters, charge and
+    retained snapshots. Large calls 9,571→8,971; small 499→498.
+    Fixed 128 source IDs, no payload slots, complete trial only,
+    exact immutable cold mode, unchanged copy quantum/coverage.
+    Separate pinned paired cloud timing 75.65→72.27 CPU seconds
+    across 27 published repetitions (22 faster); full unpaired
+    published timings ~1% slower. Next evaluate successful
+    sampled-frame retention with actual vector capacity and
+    explicit bounded memory/CPU tradeoff, not a new format.
+    [Exact cold trial reuse](../evidence/cloud-cold-no-gain-reuse-2026-12-06.json)
     [Actual protected-byte screen](../evidence/cloud-cold-protected-byte-sampling-2026-12-05.json)
     [Cold sampling shadow](../evidence/cloud-cold-sampling-shadow-2026-12-05.json)
     [Actual cold allocation screen](../evidence/cloud-cold-allocation-screen-2026-12-05.json)

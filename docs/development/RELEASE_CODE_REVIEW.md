@@ -2076,6 +2076,17 @@ for the full product criteria.
 | [Actual stage comparator](../../tools/dev/evaluate_cold_sampling.py) | `31326f1fc7575c3cd8ebe55a3128d1c71cd90de6` | 1–175 | Preserves original primary/boundary scoring, separate confirmation, reconciles every raw integer byte sample and actual funded publication, write/settlement boundaries and signed work deltas. |
 | [Publisher and stage receipt controls](../../tools/dev/test_cold_sampling.py) | `5b3656dfaa430b15fd14a040bab1ea0a036d83fd` | 1–92 | Exact independent publisher binding, repeated sample arithmetic and actual stage gate/charge refusal controls. |
 
+### December 6 exact no-gain cold trial receipts
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Candidate-local cold counters and no-gain reuse](../../src/paged_store.cpp) | `33f14cd938ed6084bb2d91ae1e1695fad7c60b11` | 1–4,398 | Fixed sorted receipt of at most 128 fully evaluated no-smaller source IDs; exact immutable screened source only. Batch/single copy still independently decode and preserve actual record encoding, same cold work quantum and coverage semantics; incomplete/winning trials retain original route. |
+| [Advisory progress counters](../../include/flitzfs/paged_store.hpp) | `015636d81feed7ae74e9367490d6577a39bfb491` | 1–640 | Candidate-local actual cold encoder calls/reuse counts, no persisted meaning or publication authority. |
+| [Real trial and timing fixture](../../tests/native_cold_stage_fixture.hpp) | `75b57f5ee764d27fbeb23a32154b42eb189a53c8` | 1–340 | Collect complete counters only at ready; independent selected-price no-gain control, unchanged provider receipts and explicit optional stage-only timing. |
+| [Timing diagnostic dispatch](../../tests/profile_numeric_scale.cpp) | `09c9a0e73c8c56d9fa74111fe91107bb911a7500` | 1–538 | Named timing route shares exact selected fixture; all ordinary diagnostics remain deterministic. |
+| [Exact reuse evaluator](../../tools/dev/evaluate_cold_trial_reuse.py) | `e41e5850a320150f917dd28a28bd6199fdbcf504` | 1–104 | Reconstructs independent sample no-gain counts from frozen exact data rows, checks all selected/provider/funding fields without relaxing them, reconciles actual call reductions and separates timing. |
+| [Receipt controls](../../tools/dev/test_evaluate_cold_trial_reuse.py) | `d3b040a89c98ad609c5d1ac031289d037f5fdb04` | 1–36 | Exact ready, incorrect count, provider drift, incomplete decline and frozen matrix controls. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain
