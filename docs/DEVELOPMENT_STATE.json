@@ -162,6 +162,7 @@
   "cloud_explorer_package_lifecycle": "docs/evidence/cloud-explorer-package-lifecycle-2026-12-06.json",
   "hosted_cpu_directory_ntfs_packages": "docs/evidence/hosted-cpu-directory-ntfs-packages-2026-12-06.json",
   "hosted_winfsp_notices": "docs/evidence/hosted-winfsp-notices-2026-12-06.json",
+  "cloud_dense_allocation_placement": "docs/evidence/cloud-dense-allocation-placement-2026-12-06.json",
   "cloud_named_copy_advice": "docs/evidence/cloud-named-copy-advice-2026-12-06.json",
   "cloud_named_copy_density": "docs/evidence/cloud-named-copy-density-2026-12-06.json",
   "cloud_winfsp_notices": "docs/evidence/cloud-winfsp-notices-2026-12-06.json",
@@ -223,8 +224,8 @@
   "cloud_paired_seal_locality": "docs/evidence/cloud-paired-seal-locality-2026-12-05.json",
   "cloud_cpu_continuation": {
     "base_commit": "85faf8437668d8925e2b16e89f273880c0e228fa",
-    "published_through": "7bd80ea2592f5be9514a2c033561a66bf3ff7c04",
-    "published_tree": "9c461b898eee79206956fd2dfabe27fe690205d6",
+    "published_through": "16686e6e50adfbbdb13f2a2afce2a44a5a1c1e65",
+    "published_tree": "401342cbe8734ea2a1e396643ed48848646f0ff5",
     "scope": "Cloud Linux CPU measurements and hosted Windows and Linux fixture checks. Owner-device performance and physical-durability qualification remain open.",
     "release_qualified": false,
     "evidence_navigation": "Historical map is maintained receipt lookup; new commit prefixes resolve their exact added/modified JSON receipts via repo_context. Published fields bind the latest verified predecessor, not this prospective commit.",

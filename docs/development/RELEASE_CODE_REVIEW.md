@@ -2292,6 +2292,16 @@ The [WinFsp license](../../third_party/winfsp-license.txt) is preserved byte-for
 
 [Copy-only advice receipt](../evidence/cloud-named-copy-advice-2026-12-06.json) · [Small dense control placement](../architecture/SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
 
+### December 6 dense allocation placement
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [src/dense_allocation_placement.hpp](../../src/dense_allocation_placement.hpp) | `585987363b4c4759779b2450618b7d71b7af9b26` | 1–76 | Current-format capacity, physical ordinal/byte coordinates, peer placement and tail retention as one internal arithmetic contract. The layout constants and serialized format are unchanged. |
+| [src/dense_volume_backing.cpp](../../src/dense_volume_backing.cpp) | `499d82cf2c5a3cee496a2168a5696b45735f802a` | 1–1600 | Route record reads, writes, retirement and accounting through the common placement operations without changing pair order or payload bounds. |
+| [tests/test_native_volume_file.cpp](../../tests/test_native_volume_file.cpp) | `106a6efc585e568393bf81657dfea34fa073a418` | 1–7928 | Independently assert existing offsets, group and tail boundaries, complete capacity/extent inverses and the maximum supported physical limit. Keep established allocation and recovery fixtures. |
+
+[Placement review](../evidence/cloud-dense-allocation-placement-2026-12-06.json)
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

@@ -2,6 +2,7 @@
 #include "flitzfs/indexed_coherence.hpp"
 #include "flitzfs/native_maintenance.hpp"
 #include "flitzfs/read_only_file.hpp"
+#include "dense_allocation_placement.hpp"
 #include "dense_volume_backing.hpp"
 #include "dense_file_fixture.hpp"
 #include "folded_checkpoint.hpp"
@@ -1258,6 +1259,52 @@ void dense_replacement_admission() {
   reopened->read_exact(4*unit,latest);
   require(prior==existing && latest==added,"replacement admission changed acknowledged bytes");
   std::cout<<"dense_replacement_admission fresh_growth=1 cpu_readback=exact\n";
+}
+
+void dense_placement_arithmetic() {
+  namespace layout=detail::dense_placement;
+  constexpr std::uint64_t bytes=65536,slots=4091,stride=4093;
+  require(layout::unit==bytes && layout::slots_per_group==slots && layout::group_units==stride,
+      "legacy dense placement constants changed");
+  require(layout::anchor_offset(0)==0 && layout::anchor_offset(1)==bytes &&
+      !layout::count_slots(2*bytes-1) && !layout::slot_end(0),
+      "legacy dense anchor or empty capacity changed");
+  for(std::uint64_t group=0;group<9;++group) {
+    const auto start=2+group*stride,end=start+stride,payload=start+2;
+    const auto prior=group*slots;
+    require(layout::group_start(group)==start && layout::payload_start(group)==payload &&
+        layout::payload_end(group)==end && layout::group_at(start)==group &&
+        layout::group_at(end-1)==group,
+        "dense group boundary or ordinal changed");
+    require(layout::directory_offset(group,0)==start*bytes &&
+        layout::directory_offset(group,1)==(start+1)*bytes,
+        "dense directory peer byte placement changed");
+    require(layout::count_slots(start*bytes)==prior && layout::count_slots((start+1)*bytes)==prior &&
+        layout::count_slots(payload*bytes+bytes-1)==prior &&
+        layout::count_slots(end*bytes)==prior+slots,
+        "directory or partial slot counted as payload");
+    require(layout::preserve_directory_tail(start*bytes)==start*bytes &&
+        layout::preserve_directory_tail(start*bytes+1)==payload*bytes &&
+        layout::preserve_directory_tail((start+1)*bytes)==payload*bytes &&
+        layout::preserve_directory_tail(payload*bytes)==payload*bytes,
+        "dense truncation split a directory pair");
+    require(layout::in_payload(payload,slots,end) &&
+        !layout::in_payload(start,1,end) && !layout::in_payload(payload,slots+1,end+1) &&
+        !layout::in_payload(end,1,end),
+        "dense allocation run crossed a group or extent");
+    for(const auto count:{prior+1,prior+slots/2,prior+slots}) {
+      const auto extent=layout::slot_end(count);
+      require(extent==(payload+(count-prior))*bytes &&
+          layout::count_slots(extent)==count && layout::count_slots(extent-1)==count-1,
+          "dense slot extent is not the inverse of complete capacity");
+    }
+  }
+  constexpr auto limit=static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)());
+  const auto capacity=layout::count_slots(limit);
+  require(capacity && layout::slot_end(capacity)<=limit &&
+      layout::count_slots(layout::slot_end(capacity)-1)==capacity-1 &&
+      detail::DenseVolumeBacking::payload_capacity(limit)==capacity*bytes,
+      "dense placement exceeds the supported physical limit");
 }
 
 void dense_allocation() {
@@ -7630,6 +7677,7 @@ int main(int argc,char** argv){
       return 0;
     }
     if(argc==2 && std::string_view(argv[1])=="--dense-allocation") {
+      dense_placement_arithmetic();
       dense_allocation();
       dense_divergent_directory_peers();
       dense_mapped_range_accounting();

@@ -1,4 +1,5 @@
 #include "dense_volume_backing.hpp"
+#include "dense_allocation_placement.hpp"
 #include "record_digest.hpp"
 #include "store_file.hpp"
 
@@ -17,14 +18,11 @@ namespace flitzfs::detail {
 namespace {
 using Code = NativeFsErrorCode;
 using Bytes = std::vector<std::byte>;
-constexpr auto unit = kStoreCommitUnit;
-constexpr std::uint64_t anchor_units = 2, directory_units = 2;
-constexpr std::size_t header_bytes = 80, digest_at = 48, run_bytes = 16;
+using namespace dense_placement;
+constexpr std::size_t digest_at = 48;
 constexpr std::size_t intent_digest_at = 216, anchor_extension_bytes = intent_digest_at + Digest{}.size();
 constexpr auto anchor_v2_bytes = header_bytes + anchor_extension_bytes;
 constexpr auto maximum_move_units = kStoreMaxTransactionBytes / unit;
-constexpr std::uint64_t slots_per_group = (unit - header_bytes) / run_bytes;
-constexpr auto group_units = directory_units + slots_per_group;
 constexpr auto maximum_file_bytes = static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)());
 constexpr auto maximum_sequence = (std::numeric_limits<std::uint64_t>::max)();
 constexpr char anchor_magic[] = "FLTDENS1", directory_magic[] = "FLTDIR01";
@@ -103,31 +101,6 @@ std::uint64_t first_free(const Runs& physical, std::uint64_t first) {
   return first;
 }
 
-constexpr std::uint64_t count_slots(std::uint64_t bytes) noexcept {
-  const auto units = bytes / unit;
-  const auto remaining = units > anchor_units ? units - anchor_units : 0;
-  const auto tail = remaining % group_units;
-  return remaining / group_units * slots_per_group + (tail > directory_units ? tail - directory_units : 0);
-}
-
-constexpr std::uint64_t group_start(std::uint64_t group) noexcept {
-  return anchor_units + group * group_units;
-}
-
-constexpr std::uint64_t payload_start(std::uint64_t group) noexcept {
-  return group_start(group) + directory_units;
-}
-
-constexpr std::uint64_t group_at(std::uint64_t physical_unit) noexcept {
-  return (physical_unit - anchor_units) / group_units;
-}
-
-constexpr std::uint64_t slot_end(std::uint64_t count) noexcept {
-  if (!count) return 0;
-  const auto last = count - 1;
-  return (payload_start(last / slots_per_group) + last % slots_per_group + 1) * unit;
-}
-
 std::uint64_t get(std::span<const std::byte> bytes, std::size_t at, unsigned count = 8) {
   std::uint64_t result = 0;
   for (unsigned i = 0; i < count; ++i)
@@ -203,12 +176,6 @@ struct OpenAnchor {
   bool operator==(const OpenAnchor&) const = default;
 };
 
-bool in_payload(std::uint64_t first, std::uint64_t count, std::uint64_t end) noexcept {
-  if (first < payload_start(0) || first >= end || count > end - first) return false;
-  const auto group = group_at(first);
-  return first >= payload_start(group) && count <= group_start(group + 1) - first;
-}
-
 Digest digest_at_offset(std::span<const std::byte> bytes, std::size_t at) noexcept {
   Digest digest;
   std::copy_n(bytes.begin() + static_cast<std::ptrdiff_t>(at), digest.size(), digest.begin());
@@ -269,7 +236,7 @@ std::optional<OpenAnchor> read_anchor(const StoreByteIo& io, std::uint64_t end, 
   const auto bytes = buffer.first(header_bytes);
   // Initial opens can see either version. Revalidation of a known extended
   // peer can read its header and extension together, keeping peers independent.
-  if (!try_read(io, end, slot * unit, known_extended ? buffer : bytes) || !verified(bytes)) return {};
+  if (!try_read(io, end, anchor_offset(slot), known_extended ? buffer : bytes) || !verified(bytes)) return {};
   const auto version = get(bytes, 8, 4), extension_bytes = get(bytes, 12, 4);
   if (std::memcmp(bytes.data(), anchor_magic, 8) ||
       !((version == 1 && !extension_bytes) || (version == 2 && extension_bytes == anchor_extension_bytes)))
@@ -280,7 +247,7 @@ std::optional<OpenAnchor> read_anchor(const StoreByteIo& io, std::uint64_t end, 
     fail(Code::corrupt, "dense backing exceeds its physical extent limit");
   if (version == 1) return OpenAnchor{geometry, {}};
   const auto extension = buffer.subspan(header_bytes);
-  if ((!known_extended && !try_read(io, end, slot * unit + header_bytes, extension)) ||
+  if ((!known_extended && !try_read(io, end, anchor_offset(slot) + header_bytes, extension)) ||
       record_digest(bytes, extension.first(intent_digest_at)) != digest_at_offset(extension, intent_digest_at))
     return {};
   const auto sequence = get(extension, 0);
@@ -333,7 +300,7 @@ Bytes directory_record(const Geometry& geometry, std::uint64_t group, std::uint6
 
 std::optional<Bytes> read_directory_record(const StoreByteIo& io,
     std::uint64_t end, std::uint64_t group, unsigned slot) {
-  const auto offset = (group_start(group) + slot) * unit;
+  const auto offset = directory_offset(group, slot);
   std::array<std::byte, header_bytes> header;
   if (!try_read(io, end, offset, header)) return {};
   const auto records = get(header, 12, 4);
@@ -379,7 +346,7 @@ Directory decode_directory(const Geometry& geometry, std::uint64_t end,
       get(bytes, 16) != group || identity_at(bytes) != geometry.volume || !result.sequence)
     fail(Code::corrupt, "intact dense directory has invalid framing or identity");
   const auto payload = payload_start(group);
-  const auto physical_end = (std::min)(end / unit, payload + slots_per_group);
+  const auto physical_end = (std::min)(end / unit, payload_end(group));
   const auto logical_end = geometry.logical_limit / unit;
   auto previous_end = payload;
   for (std::size_t at = header_bytes; at < bytes.size(); at += run_bytes) {
@@ -460,7 +427,7 @@ struct DenseVolumeBacking::Impl {
   }
 
   std::uint64_t retained_end() const noexcept {
-    if (!occupied_groups) return unit + (anchor.sequence ? anchor_v2_bytes : header_bytes);
+    if (!occupied_groups) return anchor_offset(1) + (anchor.sequence ? anchor_v2_bytes : header_bytes);
     return end_of(std::prev(groups[occupied_groups - 1].directory.physical.end())) * unit;
   }
 
@@ -472,7 +439,7 @@ struct DenseVolumeBacking::Impl {
   }
   DenseInteriorReclaimQuote price_interior_slots(std::uint64_t retired) const noexcept {
     const auto remaining=used_slots-retired;
-    const auto packed=remaining?slot_end(remaining):unit+(anchor.sequence?anchor_v2_bytes:header_bytes);
+    const auto packed=remaining?slot_end(remaining):anchor_offset(1)+(anchor.sequence?anchor_v2_bytes:header_bytes);
     return {physical_end,retired*unit,packed};
   }
   void update_membership_revision() noexcept {
@@ -530,13 +497,7 @@ struct DenseVolumeBacking::Impl {
     if (!budget || physical_end <= retained) return {};
     const auto minimum = physical_end - (std::min)(budget, physical_end - retained);
     auto end = minimum == retained ? retained : (minimum + unit - 1) / unit * unit;
-    if (end >= anchor_units * unit) {
-      const auto group = (end / unit - anchor_units) / group_units;
-      // Keep either the entire directory pair or none of it, so a later
-      // allocation can reuse the surviving group's empty directory.
-      if (end > group_start(group) * unit && end < payload_start(group) * unit)
-        end = payload_start(group) * unit;
-    }
+    end = preserve_directory_tail(end);
     return end < physical_end ? std::optional{end} : std::nullopt;
   }
 
@@ -587,7 +548,7 @@ struct DenseVolumeBacking::Impl {
   }
 
   std::uint64_t group_end(std::uint64_t group) const noexcept {
-    return (std::min)(payload_start(group) + slots_per_group, geometry.physical_limit / unit);
+    return (std::min)(payload_end(group), geometry.physical_limit / unit);
   }
 
   const DirectoryChange* intended_change(std::uint64_t index) const noexcept {
@@ -725,7 +686,7 @@ struct DenseVolumeBacking::Impl {
       return;
     }
     const auto expected = directory_record(geometry, index, sequence, groups[index].directory.physical);
-    verify_record_copies(group_start(index) * unit, expected, 2);
+    verify_record_copies(directory_offset(index, 0), expected, 2);
   }
 
   void verify_settled_allocation() const {
@@ -753,7 +714,7 @@ struct DenseVolumeBacking::Impl {
   }
 
   void publish_anchor(const Anchor& next) {
-    write_pair(0, static_cast<unsigned>(next.sequence % 2), anchor_record(geometry, next));
+    write_pair(anchor_offset(0), static_cast<unsigned>(next.sequence % 2), anchor_record(geometry, next));
     anchor = next;
   }
 
@@ -773,7 +734,7 @@ struct DenseVolumeBacking::Impl {
       const auto& [index, first, both] = *repair;
       const auto& directory = groups[static_cast<std::size_t>(index)].directory;
       if (both) {
-        write_pair(group_start(index) * unit, first,
+        write_pair(directory_offset(index, 0), first,
             directory_record(geometry, index, directory.sequence, directory.physical));
       } else {
         write_directory(index, first, directory.sequence);
@@ -818,7 +779,7 @@ struct DenseVolumeBacking::Impl {
 
   void write_directory(std::uint64_t index, unsigned slot, std::uint64_t sequence) {
     const auto& group = groups[static_cast<std::size_t>(index)];
-    write((group_start(index) + slot) * unit,
+    write(directory_offset(index, slot),
         directory_record(geometry, index, sequence, group.directory.physical));
   }
 
@@ -941,7 +902,7 @@ struct DenseVolumeBacking::Impl {
       first = (std::max)(first, current->first);
       const auto until = (std::min)(end, end_of(current));
       const auto physical_at = current->second.target + first - current->first;
-      const auto index = (physical_at - anchor_units) / group_units;
+      const auto index = group_at(physical_at);
       auto& group = groups[static_cast<std::size_t>(index)];
       prepare_group(index, group);
       dirty_groups.insert(index);
@@ -1015,8 +976,8 @@ struct DenseVolumeBacking::Impl {
     auto& target = destination_after ? *destination_after : source_after;
     erase(source_after.physical, move.source, move.source + move.units);
     insert(target.physical, move.destination, {move.logical, move.units});
-    const auto source_base = group_start(source_index) * unit;
-    const auto destination_base = group_start(destination_index) * unit;
+    const auto source_base = directory_offset(source_index, 0);
+    const auto destination_base = directory_offset(destination_index, 0);
     const auto source_record = directory_record(geometry, source_index, source_after.sequence, source_after.physical);
     const auto destination_record = destination_after ?
         directory_record(geometry, destination_index, target.sequence, target.physical) : Bytes{};
@@ -1104,7 +1065,7 @@ bool DenseVolumeBacking::recognizes(const StoreByteIo& io) {
   const auto end = io.extent();
   std::array<std::byte, 8> bytes;
   for (unsigned i = 0; i < 2; ++i) {
-    if (try_read(io, end, i * unit, bytes) && !std::memcmp(bytes.data(), anchor_magic, bytes.size()))
+    if (try_read(io, end, anchor_offset(i), bytes) && !std::memcmp(bytes.data(), anchor_magic, bytes.size()))
       return true;
   }
   return false;
@@ -1118,9 +1079,9 @@ std::shared_ptr<DenseVolumeBacking> DenseVolumeBacking::create(std::shared_ptr<S
     fail(Code::invalid_operation, "dense backing requires a new qualified ordinary stream");
   auto state = std::make_unique<Impl>(std::move(io), geometry, true, 0);
   const auto anchor = anchor_record(geometry);
-  state->admit(unit + anchor.size());
-  state->write(0, anchor);
-  state->write(unit, anchor);
+  state->admit(anchor_offset(1) + anchor.size());
+  state->write(anchor_offset(0), anchor);
+  state->write(anchor_offset(1), anchor);
   state->flush_physical();
   state->verify_allocation_anchors();
   return std::shared_ptr<DenseVolumeBacking>(new DenseVolumeBacking(std::move(state)));

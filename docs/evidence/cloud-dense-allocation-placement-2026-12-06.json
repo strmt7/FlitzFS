@@ -1,0 +1,793 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T06:47:24.412145+00:00",
+  "base_commit": "16686e6e50adfbbdb13f2a2afce2a44a5a1c1e65",
+  "base_tree": "401342cbe8734ea2a1e396643ed48848646f0ff5",
+  "candidate_source_tree": "632be3dc7aa9e8d1b84a4061789b638271c6968f",
+  "source_review": {
+    "files": 610,
+    "lines": 187308,
+    "unreviewed_blobs": 0,
+    "ledger": "docs/development/RELEASE_CODE_REVIEW.md",
+    "candidate_blobs": {
+      "src/dense_allocation_placement.hpp": "585987363b4c4759779b2450618b7d71b7af9b26",
+      "src/dense_volume_backing.cpp": "499d82cf2c5a3cee496a2168a5696b45735f802a",
+      "tests/test_native_volume_file.cpp": "106a6efc585e568393bf81657dfea34fa073a418"
+    }
+  },
+  "method": "Extract current allocation arithmetic into one internal contract; share exact anchor/directory byte offsets and payload ordinals throughout reads, writes, capacity, relocation and retirement. No geometry or on-disk change. Compare exact parent source harness against existing parent core and candidate harness/core with pinned codecs; compare raw and codec CTests separately.",
+  "parent_candidate_tests": [
+    {
+      "mode": "dense-allocation",
+      "parent_checks": 166625,
+      "candidate_checks": 166700,
+      "parent_log_sha256": "2f3c147c65e32fc0971a07e6b551a49eb2c579bb31e9adec1498306d332e6497",
+      "candidate_log_sha256": "1111f9d255d1592af39f5536c522b884a07f18a811c3902bce320f293d054085",
+      "all_prior_metric_rows_equal": true
+    },
+    {
+      "mode": "dense-session-cuts",
+      "parent_checks": 106194,
+      "candidate_checks": 106194,
+      "parent_log_sha256": "c2510b8717a7b4769d8d9f1f5c1488083c651dc2ec543ce86f5377cdd6991e42",
+      "candidate_log_sha256": "c2510b8717a7b4769d8d9f1f5c1488083c651dc2ec543ce86f5377cdd6991e42",
+      "all_prior_metric_rows_equal": true
+    },
+    {
+      "mode": "dense-tail",
+      "parent_checks": 400,
+      "candidate_checks": 400,
+      "parent_log_sha256": "3fb0f7e746e956a31cb081a00af20e4b9302fcec3e96128b1b14e2279e69fa22",
+      "candidate_log_sha256": "3fb0f7e746e956a31cb081a00af20e4b9302fcec3e96128b1b14e2279e69fa22",
+      "all_prior_metric_rows_equal": true
+    },
+    {
+      "mode": "dense-cross-group",
+      "parent_checks": 4366,
+      "candidate_checks": 4366,
+      "parent_log_sha256": "1cc574446d02fec9858c9b908363c9b4204173a95ce65d01aca5289ab62ee664",
+      "candidate_log_sha256": "1cc574446d02fec9858c9b908363c9b4204173a95ce65d01aca5289ab62ee664",
+      "all_prior_metric_rows_equal": true
+    }
+  ],
+  "named_traces": [
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "eager",
+      "matched_log_sha256": "adf9025a81e6dd91c807c44b5b126a7e876343f088eeb19f824561ce547056cb"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "matched_log_sha256": "090d562e30f2a53985a739ede6c2aef03ee6a60b706f5f7aaf6b7b7da0c1c9e2"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "matched_log_sha256": "7c2e8e14387f90e20a00d952fde23b7b5cf272dab24066e58f739c9734d57e99"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "eager",
+      "matched_log_sha256": "8abf79059ded2e6f5420100e0c78835aa733f7245320c64cbf0da0d5119b830e"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "matched_log_sha256": "905215082e1e857a6bc0fbb3001561a7411f4ba92dffca348003abb68316bfc0"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "matched_log_sha256": "7d510e6940a586a1e32f374974c5f80ae33c5543e8d5630ed2b2f7bc53607998"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "matched_log_sha256": "8c5f65bc945e072609a476fc3599e86301b56b17b1850a325175fa6887a1210e"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "8179c7b21422d0b45657e1c883f2a370b13c46f4b3761987af1f659c666d76ee"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "f4118f8989c9b310e0fa2aa89c741751607217b901498f287f6cb65a9380f3c8"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "matched_log_sha256": "8077b598a2fa4e83cc6e2765d50680517f8c8449bb3bae8a6dc35ca9fc32d384"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "44dde88123a762086feff31095b48e392de5547fb989af0c2696fe84b003268d"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "0cc1f07520bf1d195261c6d806ad76be56fead2960bad4c5ea048a2ad78a48a2"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "eager",
+      "matched_log_sha256": "ff24398af4f73b3eb9111be636b7f327c6f3b745e3aa18886a1b4656985772f2"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "matched_log_sha256": "4f7b5d6da69598732df0b361213fa1d22da47f704da28aa8a75231360746d60b"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "matched_log_sha256": "18d9cbb1893031a5dd03d4f977a9915391f0c3e227efe52a536021140584cd5c"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "eager",
+      "matched_log_sha256": "9518ceb601e199a6b4e0f8ddb82bea0664094b6b6c8049eefdbc5df05ec95934"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "matched_log_sha256": "40748794cc12732f96e2ce2fbe6b1a7b20bfa0f3a11a359bec6ac71223f327f5"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "matched_log_sha256": "096d9b34b8c7fa57bbc9cda3727fbfb27a6af79803fd6c08f333ba76b79c375b"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "matched_log_sha256": "7df31ddf9be0fd50c21b08adce3448692945b7c695673715ead724278700ca1a"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "7d1fc8230086da471cc57b94d410954272239e656d1743e6ba61eec59ea4c570"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "35b6d18fde038f4226564f47e60065c59b4fea2e66d8cb5e705ae1078e690cfb"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "matched_log_sha256": "2fdb2023c5e9b67de30d72df43d51f9a2cda064b8c19fa16c67e037f5bd58f51"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "7291eaff66d3e440b37cb709b67a0ed3669dd62ce26c710c07898edd4a7b6acb"
+    },
+    {
+      "corpus": "cmake",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "d4ad0424f540b58b33c616d41e251b69081a473f7cf3b1b51b139057e4b914c6"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "eager",
+      "matched_log_sha256": "f69b071a3701f00ad08740346b5f67912da9d5628c6c35d9d201c3dc0a431f16"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "matched_log_sha256": "2c81f85a68b61449a3aff88a4cf24acfcf2adeb237b9415555f8ca9f9fcc6851"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "matched_log_sha256": "e9a551dff51c70ce4f5b73c7b894c56aca72a6b8e8da4d6f2a2f733865f346e1"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "eager",
+      "matched_log_sha256": "3b11482722b1576f07c591dd5c2bbdf873d03992ce09e22bb3ac29e20a07f974"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "matched_log_sha256": "f3d582d9934b4eb2211c6b277e90f22de139d9dfccd22fc8e2e4310b13e3bf3a"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "matched_log_sha256": "a4ec8a8b08523df52d7919709887f71f4ab891a24e49e1b7ec68d1922e45a7da"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "matched_log_sha256": "05fa384024c6c1188fc26a870a00573f5e3f11ecdbb7486738499e2d072824b0"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "94e3d5cd262bc9ca250c9e45322911e5aab854e0bf5470c285320f6f0b7f5389"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "46e55759e40be4d2203635d9ca73f948d3be87f5c080c5509132ff262d89ad09"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "matched_log_sha256": "3dda824bd1501abaa6910690fb9ab6bfcc035300e4040bad3793a6c567645fe8"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "c3cb33c010aa712b5d0e0345b619e94e7db97d7af517118171ec54e76b6066c0"
+    },
+    {
+      "corpus": "go",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "53e354d3952f45cc5838dafb5fc5039ca3fbd8f419a3ddb552e216a59ef88dfa"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "eager",
+      "matched_log_sha256": "5bce956355ed42004d6d2eccd655916bb3fab083535848fd9baf86ff7d76fcde"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "matched_log_sha256": "d5a8699ce11419743cac90943dec15900b91630bad76d0dc22aa5f8f7db1e951"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "matched_log_sha256": "a7c3c3b217246cd8bd3f7a56ab065e66721ea60aab373fc8f1a8481e40f524f7"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "eager",
+      "matched_log_sha256": "1fed4c7fcaa4bdd14e2a27899a7d27a76b70ea0e0cd14ceedea04ee366bf2872"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "matched_log_sha256": "8f086b0e8b4e47ec2728f11f8f82117d84d2c30bae6ea66f9dfc3949ebb62153"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "matched_log_sha256": "8914df8a30c1ded13537f9a94635d6c3e0fcc69e9bfef6525baa492a617d6001"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "matched_log_sha256": "2bc214cf1300715c2009f43ebecd661b40c34b5eb64d2387b5ed1f68ea6ae357"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "13d27440a164a4f62f4d016e121cce9ad32ebcd7f6635bd9b1b2b1498943406d"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "6a966f726d2a5131646cff1d3df00101ea8ab535769b744a0d69f1627aa8f7a0"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "matched_log_sha256": "033a484a7232573b536cd719aea6fc627eab45d5020a541018fa487d8d0f3a41"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "31f310a22932f5eac32a0b524284ae76fa2a8c4f706b396f5acaee0f63ed463b"
+    },
+    {
+      "corpus": "go",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "d1d93147f513235676280bb62e8b59e4f562fcdce96320f250bd98bb39840a56"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "eager",
+      "matched_log_sha256": "6c3a698beccc5a6b2eae39e624ec017978a5201a63aff8f9f8a35e175560e664"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "matched_log_sha256": "826a3f73db5bd0d0697dae6d9e85284c9624ec60eaaf06599c06f29f923bb1aa"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "matched_log_sha256": "34176b5dbddd866aedcd246dc820101e5e69cc1a5ef4b076cc1d772878a46022"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "eager",
+      "matched_log_sha256": "b6bda81bf6c52071f112db6c9460e55b9023898b041ad5d376f730b332e7caa0"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "matched_log_sha256": "35a7cb81c7ed31f0b6738bf3518faabf7b116a3eaa8c85ea732e0796a33bb28f"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "matched_log_sha256": "a01f36cf6771cd9dc00c658d04eb9a5207d8f34e36e18d189af5436d29f04eb6"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "matched_log_sha256": "288a1f692ece71fa7e492debef8be2561b715bda14681d8596304098720c052c"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "f0c607c8d9ecab0bb3293b4aeda1d3644788512dbb6df64f0f9ba35adcb2aeab"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "c0eb648843b153af6e4dfae3e099a531e25ce2dfa4bde43160d85f33551bdb19"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "matched_log_sha256": "5ea6b66bef34349ee1cbc363f9cd0abbb2100758f9aedda2abb125090d2a36cf"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "996f2284f73d50166f516664fd061e8fb800079e5ba8d8616829cbc10df3edce"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "6893a6e97965754b0b759be524321b8533230a0633ba267bd6a097602c063739"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "eager",
+      "matched_log_sha256": "91c356b365aaa4ae6118fdd1fd50c8ce36b3c488c2eb45ebd3b14151a0bc74e4"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "matched_log_sha256": "914bb91dd743d77c691e54f038a55d2a81a9657faca131c1ad90e6195f4a2a0d"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "matched_log_sha256": "8e9b0d52a0aad98f52e7d4b0f078f1ca307208225657618a366d18ccca45122d"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "eager",
+      "matched_log_sha256": "f8a56d31ddb31bd32e68aa246c071c3f1b0e99c7abe5d3c17e1aa2f394d63144"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "matched_log_sha256": "b73508f98dd527a3e47f4db9366853031ef197f2e65652a6dadbd23272cbbb3b"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "matched_log_sha256": "0c60b50fa4908b3380d5350452a42a3d95a4bd7b97c4e574551d76c3a09cc6ad"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "matched_log_sha256": "aa4e0d6f8a7051211f98f630bef2addc888edf770044f720d3eea722966450f2"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "3567261f4a0072b42a3f0e589b94fd73cf6b822c2c572ebf858feb51b533c2e8"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "518ad97fc895334d380293ac3371d0275bd96d52ead501db26581d781dd886f7"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "matched_log_sha256": "ac91bb99ad0bac0e56a558141cd81bb8ffc97ef268ba6b2cf1c1b2d4749a7a18"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "8b75a30f36d5fe54b47e96be06bd69681ee8b75026eb559f7f22010a74e59383"
+    },
+    {
+      "corpus": "postgresql",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "3dd64af709557d01f9b94f4a748fa60e603a038425b9b278883401443bff56b0"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "eager",
+      "matched_log_sha256": "58c495b4cc95105b30d60218283952d4e27d45eb49896392f0a8e47ca5d541f5"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "matched_log_sha256": "182fc577b30f60d2df20d004438330d267b546d42e45ae431825e6719fb2770d"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "matched_log_sha256": "dce50e4611d781ddff8c01a860e2211b83ef034cacfd5882a6f841b5ec9d5660"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "eager",
+      "matched_log_sha256": "103a09208e886e46f36f669bcba10abdce41a6a8c7a0474874577bab8dc99931"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "matched_log_sha256": "5fe978354ffdb1235e517ed6463e5bd5867dce2ae49e1c7c9d41b6604940a71f"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "matched_log_sha256": "851c59db26d6f7612dfda23ca9b88d8a121d1621ec45c8e830624bc9d3bacdd0"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "matched_log_sha256": "0c6e5496f640b3c3dcb97b3728e6cee95dd65086f0430c6733b57000916b3905"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "2d672e7dc01f9ac8fa20c48af22c7decc208beea416628e2cdf8d0bfc67bf30b"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "039eaa1fc43387a7977bf0500daa6b21b931fd091502c617a49536983402556e"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "matched_log_sha256": "3a8657356fcb9abb0d60e761165b4d8bcb780153c2d5d52507251b1047cbb318"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "a3901390e61cb3d3e88439291c48bb453141b3094817c50914bfee2fda580e5d"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "f490a582735799b64cc96d18084fe17523ebd8604c67403fb105bcbfe36964be"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "eager",
+      "matched_log_sha256": "a9d871af00f08bc8ec32f7407c0a52cac5db11e0e8dd9cf8e4348186361cfd77"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "matched_log_sha256": "939da095289d64968faf5f3d8a04a8b0646a73084563a28681b9e70f198eb780"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "matched_log_sha256": "b1eab74f0f01acb7cf3b9681a03f50ce6153b0c4ecfb006ae3402e102af6cbfb"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "eager",
+      "matched_log_sha256": "2a741a2bfbfc3f871268f9beabf960e78aa46a019c5525f3112e93f977d5f0b1"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "matched_log_sha256": "9225f53a40edbc4d65a8f887beb483726119cd0549db06d4665ad719b5f6a75d"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "matched_log_sha256": "238753855f5745c626feb242c919eff4352a0c7baf3fdff580160f415189865e"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "matched_log_sha256": "9e324f01d3df93c350e300d158894fde493000d296e60712e3c99bd13d0a50e4"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "4412b6ece0e19a7bdd5e0a36734845c5f7f72beabb0ad2afa02529c10874190e"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "97e464ed6939ed508aba2821f34e7c5f2b8a72ceddf039b6be67e4ce4b7751c5"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "matched_log_sha256": "d45b6a999ddb10b7d859d5fe9bd3be3c5b02453669fd2526e811002210420170"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "matched_log_sha256": "2d44d422d7b734d817dc7eaf7d219868ca984a8f1fcba70ccf46b713c15bef5e"
+    },
+    {
+      "corpus": "sqlite",
+      "unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "matched_log_sha256": "5ca9364564d1717fac7d405f5056d78a3af1fd7fe6ed411400b097c3fd0679f8"
+    }
+  ],
+  "historical_image_controls": [
+    {
+      "unit": 4096,
+      "image_blake3": "b848e38baa6824944394b90d6635714e037fd2e99713222a2ea0c73dc942d49c",
+      "matching_full_transcript_sha256": "7d0e4d98dea30644f461535ad478d045e734c97502c3fcc8edb6f1c34b93b609"
+    },
+    {
+      "unit": 65536,
+      "image_blake3": "e7e4aa5376edead0fc2669057653edee0b79a9c54c14c15c14dad20e3554f3bd",
+      "matching_full_transcript_sha256": "df8cfe2ed32b2a3e37e881580e76e760bb50fc2cf3371789a9016ba2bc12f6f0"
+    }
+  ],
+  "portable_fixture_bytes": [
+    {
+      "file": "dense-recovery.flitzfs",
+      "bytes": 786432,
+      "matched_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e"
+    },
+    {
+      "file": "linear-recovery.flitzfs",
+      "bytes": 499712,
+      "matched_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487"
+    },
+    {
+      "file": "range-recovery.flitzfs",
+      "bytes": 638976,
+      "matched_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+    }
+  ],
+  "cpu_suites": [
+    {
+      "profile": "codec",
+      "tests_passed": 12,
+      "ctest_log_sha256": "023f8d3d2246f3e1aabdbe7640ee6a7e9aca77c48403102ae900ed2d16dc0774",
+      "build_log_sha256": "cf556adcc60496bb0f43654b80dd1cba7802178d7fef22cc8a6ed718b5c104d1",
+      "binary_sha256": "fd556ddc8be45320c80a8cedf96ea47e72d48c3835f49a93a38af4b1aba6766e"
+    },
+    {
+      "profile": "raw",
+      "tests_passed": 12,
+      "ctest_log_sha256": "bc0f77b1b57ed12e5336d334c20c7b320b5f007752fb8d43088df1416c5aff6f",
+      "build_log_sha256": "f42321096870a99cf5a0c8bf74dcd4c551b57697d7eb1b92472a3f53362ec78d",
+      "binary_sha256": "1859096b28b7330dd614c69f254ce1427223de453507e2355af8b11c2e8c79ec"
+    }
+  ],
+  "windows_amd64_source_syntax": {
+    "compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)\nTarget: x86_64-w64-windows-gnu",
+    "core_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "harness_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "passed": true,
+    "native_hosted_pending": true
+  },
+  "results": {
+    "new_arithmetic_checks": 75,
+    "named_traces_exact": 96,
+    "historical_image_controls_exact": 2,
+    "portable_fixture_files_exact": 3,
+    "codec_and_raw_tests_passed": 24,
+    "scope": "Current-format CPU refactor only. No change to layout, mount, driver or release policy. The proposed first-group compact placement remains an isolated design."
+  },
+  "documentation_review": {
+    "markdown_files": 185,
+    "local_links_sampled": 5688,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  }
+}

@@ -2325,6 +2325,11 @@ first-group paired control-band idea isolated until the fixed
 geometry, cross-version and physical provider gates are met.
 [Advice timing](../evidence/cloud-named-copy-advice-2026-12-06.json) ·
 [Control placement plan](../architecture/SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
+The current-format allocator now shares its placement arithmetic across
+decode, allocation, retirement and footprint checks. Anchor and directory
+record byte offsets are separated from group payload ordinals. This is
+a refactor, not the proposed smaller format.
+[Placement review](../evidence/cloud-dense-allocation-placement-2026-12-06.json)
 
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache

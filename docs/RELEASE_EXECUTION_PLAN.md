@@ -1205,6 +1205,10 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    shadow until all format, provider and interruption gates pass.
    [Advice timing](evidence/cloud-named-copy-advice-2026-12-06.json) ·
    [Control placement plan](architecture/SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
+   Centralize current-format anchor/directory byte offsets and payload
+   ordinal, capacity and tail rules in one placement contract before any
+   shadow format work. Preserve exact existing selected bytes.
+   [Placement review](evidence/cloud-dense-allocation-placement-2026-12-06.json)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped

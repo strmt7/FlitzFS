@@ -99,7 +99,12 @@ does not claim a measured new layout.
    exact acknowledged file input, groups, all advice and settlement
    traffic, maximum backing extent, and independently verified final
    footprint. No forced advice or cold image.
-2. Design a separately persisted geometry descriptor for the first group
+2. The current-format placement contract is now isolated from the
+   allocator writer and decoder. Anchor/directory byte offsets, payload
+   ordinals, count/extent and directory-pair tail retention have distinct
+   operations; the 4,091-slot format is unchanged.
+   [Placement review](../evidence/cloud-dense-allocation-placement-2026-12-06.json).
+   Next design a separately persisted geometry descriptor for the first group
    and a complete independent CPU reader. Derive every anchor, directory,
    payload, limit and tail offset through that immutable geometry. Version
    selection must refuse an unknown required format; old volumes remain

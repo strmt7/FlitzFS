@@ -176,6 +176,17 @@ units. Physical groups start at ordinals `2 + group * 4,093`. The first two
 units of each group carry its directory peers. Only the leading record of
 each metadata unit is significant.
 
+The current-format placement arithmetic is centralized in the internal
+[dense allocation placement contract](../src/dense_allocation_placement.hpp).
+Physical ordinals, byte offsets of the separate anchor/directory peers,
+complete payload capacity, cross-group run limits and directory-pair
+tail retention are now distinct operations. This is a source-only
+refactor: the same 4,091-slot geometry and serialized fields are used.
+The candidate compact first-group geometry remains a separate research
+proposal, not a supported writer mode.
+[Placement review](evidence/cloud-dense-allocation-placement-2026-12-06.json) ·
+[Small dense control plan](architecture/SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
+
 | Record | Fields in order |
 | --- | --- |
 | Anchor | Eight-byte `FLTDENS1` magic, 32-bit version 1, zero 32-bit reserved field, 64-bit virtual and physical byte limits, 16-byte volume identity, 32-byte digest |
