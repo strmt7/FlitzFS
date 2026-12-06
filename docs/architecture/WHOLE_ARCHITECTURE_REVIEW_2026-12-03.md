@@ -297,6 +297,13 @@ peer, creation and relocation cuts plus established publication.
 Preserve its exact scratch version and older-reader refusal without
 rolling a new format into production.
 [Shadow receipt](../evidence/cloud-small-dense-first-group-2026-12-06.json)
+The follow-up initial-base-anchor design removes the prototype's extra
+read/write traffic: 1,763 compact stage/handle-I/O rows exactly match
+the current format across the 72 copy and lineage profiles, with the
+same 128 KiB savings. Combine with independent compact-selector
+geometry only after new matched proof, not by adding theoretical
+slot savings.
+[Refined anchor receipt](../evidence/cloud-small-dense-base-anchor-2026-12-06.json)
 
 The paired RAM trace now prices a base held by two different checkpoints.
 The first rewrite detaches one member. The second retires the last live

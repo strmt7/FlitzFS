@@ -1221,6 +1221,12 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    Retain the separate shadow native/physical and multi-group
    lifetime requirements.
    [Lineage and native placement receipt](evidence/cloud-small-dense-lineages-2026-12-06.json)
+   The second shadow uses an initial base anchor and the extended
+   record only after relocation. The 144 repeated copy/lineage profiles
+   retain all savings; every one of 1,763 compact provider/handle-I/O
+   rows matches the current format. Keep it isolated until combined
+   selector/root geometry, format and physical qualification.
+   [Refined anchor receipt](evidence/cloud-small-dense-base-anchor-2026-12-06.json)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped

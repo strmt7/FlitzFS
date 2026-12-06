@@ -1,0 +1,37 @@
+--- a/src/dense_volume_backing.cpp
++++ b/src/dense_volume_backing.cpp
+@@ -199,2 +199,2 @@
+-  // The original reader recognizes the intact base and refuses version 2.
+-  // It must not silently choose the older peer during the format transition.
++  // The legacy reader recognizes an intact unsupported base and refuses it.
++  // Version 4 binds the same compact geometry before and after relocation.
+@@ -243 +243,2 @@
+-      !((version == 1 && !extension_bytes) || ((version == 2 || version == 4) && extension_bytes == anchor_extension_bytes)))
++      !((version == 1 && !extension_bytes) || (version == 2 && extension_bytes == anchor_extension_bytes) ||
++        (version == 4 && (!extension_bytes || extension_bytes == anchor_extension_bytes))))
+@@ -249 +250 @@
+-  if (version == 1) return OpenAnchor{geometry, {}};
++  if (!extension_bytes) return OpenAnchor{geometry, {}};
+@@ -1091 +1091,0 @@
+-  if (geometry.layout.compact) state->anchor.sequence = 2;
+--- a/tests/shadow_first_group.cpp
++++ b/tests/shadow_first_group.cpp
+@@ -53,0 +54,11 @@
++void check_anchor_header(const StoreByteIo& backing,std::uint64_t at,unsigned extension_bytes) {
++  std::array<std::byte,16> header{};backing.read_exact(at,header);
++  const auto word=[&](unsigned start) {
++    unsigned result=0;
++    for(unsigned i=0;i<4;++i)result|=std::to_integer<unsigned>(header[start+i])<<(8*i);
++    return result;
++  };
++  require(word(8)==4 && word(12)==extension_bytes,
++      "compact persisted anchor version or extension changed");
++}
++
+@@ -61,0 +73 @@
++  check_anchor_header(*seed,0,0);check_anchor_header(*seed,outer_unit,0);
+@@ -151,0 +164 @@
++    check_anchor_header(*control,0,248);check_anchor_header(*control,outer_unit,248);
+@@ -223 +236 @@
+-    require(d->advance_tail(4*outer_unit) && backing->extent()==outer_unit+328,
++    require(d->advance_tail(4*outer_unit) && backing->extent()==outer_unit+80,

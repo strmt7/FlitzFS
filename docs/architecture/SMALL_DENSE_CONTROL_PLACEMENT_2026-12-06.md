@@ -157,6 +157,43 @@ current-format production placement hosted lane passed all 294
 native Windows tests; that is not a hosted shadow execution.
 [Longer lineage and native placement receipt](../evidence/cloud-small-dense-lineages-2026-12-06.json)
 
+### Refine the initial anchor without changing geometry
+
+The initial version-4 header already binds the compact first-group
+placement. It does not require relocation history. The preferred
+second shadow writes the complete 80-byte base anchor with the
+version-4 field and an empty extension while settled at sequence
+zero. At the first actual move, it persists the 248-byte extension
+and sequence through the existing paired publication process. The
+new scratch reader accepts both version-4 forms; the earlier
+extension-only prototype refuses the unextended form. Neither
+research version is a supported persisted format.
+
+The entire copy and lineage matrix was repeated: all 72 compact
+profiles retain exactly 128 KiB of savings, and the 72 legacy
+transcripts remain byte-identical. Across the compact cases, all
+1,763 recorded read/write/fence and handle-I/O rows now match the
+current format; this removes the earlier measured 496 written bytes
+and extra reads without adding a new fence or changing any selected
+non-allocator footprint. All 96 later compact lineage checkpoints
+retain the measured size and seal state. Both CPU builds repeat
+351,718 dedicated assertions and 106,194 established-publication
+checks, including four direct header tests proving the base form
+before relocation and the extended form afterward. The new shadow
+reads and writes legacy and earlier extended scratch images, and
+refuses incompatible writable geometry; older readers refuse its
+new unextended candidate. The 64 KiB emitted image remains identical.
+
+[Refinement receipt](../evidence/cloud-small-dense-base-anchor-2026-12-06.json) ·
+[Delta after the isolated patch](../evidence/cloud-small-dense-base-anchor-shadow.patch)
+
+The next format decision must explicitly price this candidate with
+the earlier compact selector and image-root geometry rather than
+assuming independent savings add. Keep the current explicit
+geometry-free capacity bound conservative until a jointly
+qualified geometry-aware API and version decision exist.
+
+
 ## Implementation order and refusal criteria
 
 1. Keep actual eager, deferred-before-settlement and deferred-after-settlement

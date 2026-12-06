@@ -4845,6 +4845,20 @@ all 24 wider-unit transcripts match. Keep the longer-life read/write
 deltas separate from complete size.
 [Lineage receipt](evidence/cloud-small-dense-lineages-2026-12-06.json)
 
+Apply the [37-line base-anchor delta](evidence/cloud-small-dense-base-anchor-shadow.patch)
+after the first scratch patch, using the exact base and
+`git apply --unidiff-zero`. Rebuild and rerun the 96 copy and
+48 lineage profiles and the raw/codec recovery and transfer
+fixtures. The persisted version binds the same compact geometry
+in the initial 80-byte base and later extended relocation
+record. All 1,763 measured provider and handle-I/O rows in 72
+compact cases match the current format now, while maintaining
+the same 128 KiB saving; all 72 wider-unit traces match exactly.
+The original extended-only prototype refuses the new base form,
+and the refined scratch reader accepts and writes the earlier
+extended form. Nothing in this research promotes a format.
+[Refined anchor receipt](evidence/cloud-small-dense-base-anchor-2026-12-06.json)
+
 
 ## Measurements and anti-bias rules
 

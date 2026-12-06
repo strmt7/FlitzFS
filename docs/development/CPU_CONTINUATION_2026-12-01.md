@@ -2344,6 +2344,14 @@ reopen cycles. All 48 pairs retain exact selected/held bytes, and
 the 24 compact pairs retain the same 128 KiB saving at every later
 checkpoint. The exact current-format Windows lane passed 294 tests.
 [Lineage receipt](../evidence/cloud-small-dense-lineages-2026-12-06.json)
+The initial-base-anchor refinement removes the first prototype's
+measured read/write overhead without changing the candidate geometry.
+All 144 copy and lineage profiles retain the correct selected footprint;
+the 1,763 compact I/O rows are exact, and all 72 legacy traces match.
+Both raw and codec recovery matrices pass, with explicit base-to-
+extended header transitions. Next price combined selector and control
+geometry in shadow; no production format change.
+[Refined anchor receipt](../evidence/cloud-small-dense-base-anchor-2026-12-06.json)
 
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache
