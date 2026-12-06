@@ -62,6 +62,13 @@ stored bytes and no added allocation win. Defer production semantic
 recoding; the added complete saving does not justify changing the
 byte-preserving verifier on this evidence. Instead shadow a
 coordinate-preserving lane mosaic base for related numerical data.
+The [Numerical lane mosaic shadow](evidence/cloud-group-lane-mosaic-2026-12-06.json) shows why
+this must remain workload-specific: only the constructed fixed
+per-member independent-lane cohort saves complete bytes (131,072
+at 4 KiB). Established numerical holdouts and ten named publisher
+profiles add no complete gain. The block-rotating cohort has no
+actual nominated groups. Do not deploy a new synthetic-base search
+on this evidence; preserve the independent exact candidate oracle.
 [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
 [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json)
 

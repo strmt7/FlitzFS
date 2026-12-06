@@ -90,7 +90,7 @@ inline SectionBases section_bases(const Group& group) {
   checked(shared_bytes==head_bytes,"shared section placement differs");
   return {std::move(all),std::move(tail),std::move(head),shared_bytes};
 }
-struct Price {bool valid=false;std::uint64_t stored=0,base=0;std::vector<std::pair<std::size_t,StoreObjectInfo>> records;};
+struct Price {bool valid=false;std::uint64_t stored=0,base=0;std::uint32_t capability=3;std::vector<std::pair<std::size_t,StoreObjectInfo>> records;};
 // Input: exact decoded native record and optionally its selected stored price.
 // Output: independently decoded strongest supported outer cold payload price.
 inline std::uint32_t outer_price(detail::StoreCodecEncoder& encoder,detail::StoreCodecDecoder& decoder,
@@ -116,17 +116,20 @@ inline Price price_base(std::span<const std::byte> base,const Group& group,std::
   price.base=price.stored=base_row.stored_payload_bytes;price.records.emplace_back(base_index,base_row);
   detail::NativeGroupAnchorIndex anchors(base);
   for(const auto& m:group.members) {
-    std::optional<StoreObjectInfo> best;
-    auto consider=[&](std::optional<Bytes> frame,NativeGroupMethod){
+    std::optional<StoreObjectInfo> best;std::uint32_t capability=3;
+    auto consider=[&](std::optional<Bytes> frame,NativeGroupMethod method){
       if(!frame || frame->size()>=extent)return;
       checked(detail::decode_native_group_member(*frame,base,NativeGroupMethod::prefixed_zstd)==m.decoded,"section member independent decode drift");
       Bytes record(m.record.begin(),m.record.begin()+header);record.insert(record.end(),frame->begin(),frame->end());
       auto row=rows[m.index];row.logical_bytes=static_cast<std::uint32_t>(record.size());row.stored_payload_bytes=outer_price(encoder,decoder,record);
-      if(!best || row.stored_payload_bytes<best->stored_payload_bytes)best=row;
+      if(!best || row.stored_payload_bytes<best->stored_payload_bytes) {
+        best=row;capability=static_cast<std::uint32_t>(method)+2;
+      }
     };
     auto bytes=std::span<const std::byte>(m.decoded);const auto generation=m.generation;
     visit_methods(bytes,base,base_id,generation,anchors,consider);
     if(!best)return {};
+    price.capability=(std::max)(price.capability,capability);
     price.stored+=best->stored_payload_bytes;price.records.emplace_back(m.index,*best);
   }
   price.valid=true;return price;

@@ -2336,6 +2336,28 @@ root capability price and full mirrored allocation. The
 shadow, not funded publication; do not widen the exact existing
 source verifier on a marginal result.
 
+### Coordinate-preserving numerical lane mosaic
+
+For each already selected base, score actual and member/zero lanes
+by sampled circular bit spans; choose only a strictly lower score,
+then independently price every existing method and outer cold
+encoding. Compare whole eight-byte rows by 16-bit lane and the
+same lanes in each 4 KiB block. Include all-data cold baseline,
+strongest existing actual/section method portfolio, exact root
+capability price and complete mirrored allocation.
+
+```sh
+build-cloud-codecs/flitzfs_numeric_scale_tests mosaic 4 4096 related clustered ordinal_deferred 4 mosaic
+build-cloud-codecs/flitzfs_numeric_scale_tests --named-group-lane-mosaic HOLDOUT_DIR/version-major.flstree 4096
+python3 tools/dev/evaluate_group_lane_mosaic.py NUMERIC_LOG_DIRECTORY NAMED_LOG_DIRECTORY
+```
+
+Freeze the exact 24 numerical and ten named profile identities in
+the evaluator and [Numerical lane mosaic shadow](evidence/cloud-group-lane-mosaic-2026-12-06.json).
+Distinguish constructed lane-sharing headroom, actual held-out
+complete gains, and missed nominations; do not infer mounted
+compression improvement from a test-only allocation shadow.
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

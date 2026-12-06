@@ -9,6 +9,7 @@
 #include "native_group_outer_price_fixture.hpp"
 #include "native_group_settled_prefix_fixture.hpp"
 #include "native_group_settled_cold_fixture.hpp"
+#include "native_group_lane_mosaic_fixture.hpp"
 #include "flitzfs/native_maintenance.hpp"
 #include "flitzfs/native_session.hpp"
 #include "../src/record_digest.hpp"
@@ -43,22 +44,26 @@ struct File {
 std::vector<File> inputs(std::string_view cohort,unsigned families,bool related,unsigned width=members) {
   const bool alternate=cohort=="crossed_alt",variable_stride=cohort=="stride8_var",variable_cross=cohort=="crossed_var";
   const bool final_cross=cohort=="crossed_final",dual_cross=cohort=="crossed_dual";
-  const bool crossed=cohort=="crossed" || alternate || variable_cross || final_cross || dual_cross;
+  const bool mosaic=cohort=="mosaic" || cohort=="mosaic_block",mosaic_block=cohort=="mosaic_block";
+  const bool crossed=cohort=="crossed" || alternate || variable_cross || final_cross || dual_cross || mosaic;
   require(crossed || cohort=="stride8" || variable_stride,"unknown scale cohort");
   std::vector<File> result;
   result.reserve(families*(width?width:5));
   std::set<detail::Digest> distinct;
   for(unsigned f=0;f<families;++f) {
-    const unsigned seed=719347+f*131071+1048573*(dual_cross?6:final_cross?5:variable_cross?4:variable_stride?3:alternate?2:crossed?1:0);
+    const unsigned seed=719347+f*131071+1048573*(mosaic_block?8:mosaic?7:dual_cross?6:final_cross?5:variable_cross?4:variable_stride?3:alternate?2:crossed?1:0);
     const auto base=data(kNativeExtentBytes,seed);
     const auto count=width?width:2+f%4;
     for(unsigned m=0;m<count;++m) {
       auto bytes=related?base:data(kNativeExtentBytes,seed+1009*(m+1));
-      if(related && m) {
-        const auto independent=crossed?data(kNativeExtentBytes,seed+7013*m):Bytes{};
+      if(related && (m || mosaic)) {
+        const auto independent=crossed?data(kNativeExtentBytes,seed+7013*(mosaic?m+1:m)):Bytes{};
         for(std::size_t at=0;at<bytes.size();at+=8) {
           const auto row=at/8;
-          if(dual_cross) {
+          if(mosaic) {
+            const auto lane=(m+(mosaic_block?at/4096:0))%4;
+            std::copy_n(independent.begin()+at+2*lane,2,bytes.begin()+at+2*lane);
+          }else if(dual_cross) {
             add_little_endian(std::span(bytes).subspan(at+2,2),m*43+(3*row+2*m)%11);
             add_little_endian(std::span(bytes).subspan(at+6,2),m*61+(7*row+m)%13);
             std::copy_n(independent.begin()+at+4,2,bytes.begin()+at+4);
@@ -161,7 +166,7 @@ void profile_scale_reads(const Ram& source,std::span<const File> files,StoreComp
       [&](std::size_t i){return std::span(files[i].bytes);},traces,"selected",policy,storage,false);
 }
 
-enum class ScaleDiagnostic {none,layout,trace,mixed,transform};
+enum class ScaleDiagnostic {none,layout,trace,mixed,transform,mosaic};
 struct ProtectedImage {
   std::uint64_t bytes;
   NativeSharedBaseInfo groups;
@@ -177,6 +182,7 @@ ProtectedImage compact(const NativeFilesystemSnapshot& source,std::span<const Fi
   if(diagnostic==ScaleDiagnostic::trace || diagnostic==ScaleDiagnostic::mixed)
     profile_scale_reads(*target,files,selected_encoding,diagnostic==ScaleDiagnostic::mixed);
   if(diagnostic==ScaleDiagnostic::transform)transform_shadow::inspect(target,capacity);
+  if(diagnostic==ScaleDiagnostic::mosaic)group_lane_mosaic::inspect(target,capacity,selected_encoding,unit);
   return {target->extent(),snapshot.shared_base_info()};
 }
 
@@ -501,6 +507,9 @@ int main(int argc,char** argv) {
     if(argc==2 && std::string_view(argv[1])=="--cold-allocation-control") {
       native_fixture::cold_stage::control();return 0;
     }
+    if(argc==4 && std::string_view(argv[1])=="--named-group-lane-mosaic") {
+      group_lane_mosaic::named_profile(argv[2],argv[3]);return 0;
+    }
     if(argc==4 && std::string_view(argv[1])=="--named-group-settled-cold") {
       group_settled_cold::profile(argv[2],argv[3]);return 0;
     }
@@ -536,16 +545,16 @@ int main(int argc,char** argv) {
       const auto mode=std::string_view(argv[1]);
       history_pressure(mode!="--history-pressure",mode=="--deferred-history-pressure-fine");return 0;
     }
-    require(argc>=7 && argc<=9,"usage: numeric-scale COHORT FAMILIES UNIT RELATION ORDER POLICY [MEMBERS [raw|layout|trace|mixed|transform]]");
+    require(argc>=7 && argc<=9,"usage: numeric-scale COHORT FAMILIES UNIT RELATION ORDER POLICY [MEMBERS [raw|layout|trace|mixed|transform|mosaic]]");
     const auto families=number(argv[2]),unit=number(argv[3]),width=argc>=8?number(argv[7]):members;
     const auto option=argc==9?std::string_view(argv[8]):std::string_view{};
     const bool raw_mode=option=="raw";
     const auto diagnostic=option=="layout"?ScaleDiagnostic::layout:
         option=="trace"?ScaleDiagnostic::trace:option=="mixed"?ScaleDiagnostic::mixed:
-        option=="transform"?ScaleDiagnostic::transform:ScaleDiagnostic::none;
+        option=="transform"?ScaleDiagnostic::transform:option=="mosaic"?ScaleDiagnostic::mosaic:ScaleDiagnostic::none;
     require(argc!=9 || raw_mode || diagnostic!=ScaleDiagnostic::none,"invalid scale mode");
     const std::string_view cohort=argv[1],relation=argv[4],order=argv[5],mode=argv[6];
-    require((cohort=="stride8" || cohort=="crossed" || cohort=="crossed_alt" || cohort=="stride8_var" || cohort=="crossed_var" || cohort=="crossed_final" || cohort=="crossed_dual") &&
+    require((cohort=="stride8" || cohort=="crossed" || cohort=="crossed_alt" || cohort=="stride8_var" || cohort=="crossed_var" || cohort=="crossed_final" || cohort=="crossed_dual" || cohort=="mosaic" || cohort=="mosaic_block") &&
         (families==4 || families==8 || families==32 || families==64 || families==96)
         && (unit==4096 || unit==8192 || unit==16384 || unit==32768 || unit==65536) && (relation=="related" || relation=="unrelated")
         && (order=="clustered" || order=="spread") &&

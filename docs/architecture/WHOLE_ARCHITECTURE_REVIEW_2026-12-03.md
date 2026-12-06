@@ -1337,6 +1337,31 @@ price complete protected allocation including the materialized base;
 qualify unrelated and real text controls, no format change. This can
 recover shared lane information scattered across different snapshots
 without requiring a new dependency chain or layout metadata.
+
+The frozen lane mosaic shadow applies the circular bit-span score
+with 64 sampled 16-bit words per lane and block, actual incumbent
+on ties, then selected member order and zeros. It prices all-data
+cold first, exact existing actual/method/section control and both
+mosaics, including the maximum required existing capability and
+exact root price. Across 24 actual numerical profiles, 61 bases
+/ 238 members, only the constructed fixed independent-lane case
+at 4 KiB wins: four selected groups of three (of four available
+family members), 65,198 stored / 131,072 complete bytes, without
+a new codec. Whole and 4 KiB block mosaics tie. The coarse case
+selects only one two-member group and ties; the block-rotating
+case has no nominated group at either width. All six unrelated
+controls have zero groups; all established related numerical
+training and holdout profiles tie. Ten exact named publisher/mixed
+profiles, 100 shared bases / 317 members, 13 packed bases / 39
+packed members excluded, give five tiny group wins (2,607 stored)
+and zero additional complete allocation saving. The score alone
+proposes many zero lanes in source text, not a useful admission
+heuristic for arbitrary files. Defer product integration both for
+reliability and workload evidence. A future separate block-local
+recall study needs real related numerical data and exact paired
+price controls, rather than widening the controller for a
+constructed family.
+[Numerical lane mosaic shadow](../evidence/cloud-group-lane-mosaic-2026-12-06.json)
 [Settled inner/outer cold competition](../evidence/cloud-group-settled-cold-2026-12-06.json)
 [Actual settled-prefix recoding](../evidence/cloud-group-settled-prefix-2026-12-06.json)
 [Ordinary prefix controller shadow](../evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)

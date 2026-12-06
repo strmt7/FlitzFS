@@ -1588,6 +1588,15 @@ Before enabling automatic retirement, implement these steps.
     integration; retain strict byte-preserving verifier. Next
     test coordinate-preserving synthetic numerical lane mosaics
     with existing member/outer methods and exact complete price.
+    Frozen 34-profile mosaic matrix: 61 actual numerical bases /
+    238 members; four synthetic fixed-lane group wins, 65,198
+    stored / 131,072 complete 4 KiB bytes. Established numerical
+    holdouts tie; block-rotating has no nominations, unrelated
+    controls zero groups. Ten named profiles: 100 bases / 317
+    members, five tiny group wins (2,607 stored), zero complete
+    added bytes. Defer product variant; actual related numerical
+    holdouts and bounded block-local recall are separate questions.
+    [Numerical lane mosaic shadow](../evidence/cloud-group-lane-mosaic-2026-12-06.json)
     [Settled inner/outer cold competition](../evidence/cloud-group-settled-cold-2026-12-06.json)
     [Actual settled-prefix recoding](../evidence/cloud-group-settled-prefix-2026-12-06.json)
     [Ordinary prefix controller shadow](../evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)

@@ -457,6 +457,15 @@ or the size comparison establishes its opportunity.
   recoding integration rather than broaden the source verifier.
   Next test a deterministic coordinate-preserving numerical lane
   mosaic base with existing member/outer methods and actual price.
+  The frozen 34-profile study finds four material group wins in
+  constructed fixed-per-member independent lanes, 65,198 stored /
+  131,072 complete fine-unit bytes. Established numerical holdouts
+  tie; ten named profiles have five tiny group wins (2,607 stored)
+  with no added protected allocation saving. No block-rotating
+  groups nominate. Defer product mosaic; investigate independent
+  actual related numerical data and bounded block-local recall only
+  if these scenarios justify it.
+  [Numerical lane mosaic shadow](evidence/cloud-group-lane-mosaic-2026-12-06.json)
   [Settled inner/outer cold competition](evidence/cloud-group-settled-cold-2026-12-06.json)
   [Actual settled-prefix recoding](evidence/cloud-group-settled-prefix-2026-12-06.json)
   [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)

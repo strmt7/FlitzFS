@@ -2163,6 +2163,16 @@ for the full product criteria.
 | [Prior actual and exact cold cost evaluator](../../tools/dev/evaluate_group_settled_cold.py) | `4ac1c75a7694392a14705480d274f166d775d544` | 1–86 | Exact prior profile/inventory, individual strict price competition, capability and whole allocation, separate timings. |
 | [Competing price negative controls](../../tools/dev/test_evaluate_group_settled_cold.py) | `3a08f51e8579763164941290fcab955acdc335e6` | 1–25 | Invalid member cost, capability, actual inventory or selection rejected. |
 
+### December 6 coordinate-preserving numerical lane mosaic shadow
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Exact sampled lane mosaic and complete pricing](../../tests/native_group_lane_mosaic_fixture.hpp) | `295d8dc3f204995e487f8c6b6d71b11f5aa91a8c` | 1–183 | Fixed coordinate, circular span and deterministic incumbent tie, checked materialized normal base, existing all-method portfolio, all-data cold and root capability price, no production write. |
+| [Shared existing method pricing with capability receipt](../../tests/native_group_section_placement_fixture.hpp) | `130988e2bd05f77117dd1353339a3adbee2329db` | 1–196 | Existing portfolio unchanged; report minimum required supported method capability per selected price, exact earlier section and cold controls. |
+| [Mosaic synthetic cohorts and actual selected diagnostic](../../tests/profile_numeric_scale.cpp) | `088a500a12e8551cba534bbc4f21e19b681b079c` | 1–571 | New fixed/rotating independent lane fixtures, preserve old source recipes, actual ordinary settled groups and verified retained readers, named route and raw refusal. |
+| [Frozen profile and group price evaluator](../../tools/dev/evaluate_group_lane_mosaic.py) | `5f744ebc8f395a80fbc4d43fe468c29a436897ae` | 1–110 | Actual numerical selected and prior exact named cold inventory, strict cost/capability and lane receipt aggregates, unrelated controls, complete price fallback. |
+| [Lane mosaic evaluator controls](../../tools/dev/test_evaluate_group_lane_mosaic.py) | `e2cade18b4f89d4193d77da23399b418036c9da1` | 1–26 | Refuse unpriced method, incorrect capability, invalid lane receipts, complete or inventory drift. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain
