@@ -316,6 +316,14 @@ executions are modeled, not physical durability or live performance.
    ordinals, count/extent and directory-pair tail retention have distinct
    operations; the 4,091-slot format is unchanged.
    [Placement review](../evidence/cloud-dense-allocation-placement-2026-12-06.json).
+   The current [logical file geometry](../../src/native_volume_file_geometry.hpp)
+   now separates actual selector extent from its fixed reservation,
+   the independent inner root region, paired image starts and catalog
+   capacity. The [paged root placement](../../src/paged_root_geometry.hpp)
+   binds root slots to the persisted inner format and keeps the folded
+   workspace roots fixed. This removes the selector-size proxy from
+   image admission and cold workspace geometry without changing bytes.
+   [Geometry qualification](../evidence/cloud-native-volume-geometry-2026-12-06.json).
    The isolated version-4 reader now binds the first-group layout by
    persisted version. Before proposing a supported format, define its
    explicit geometry/capacity API and final coordinated version policy. Derive every anchor, directory,

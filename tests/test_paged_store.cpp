@@ -1,6 +1,7 @@
 #include "flitzfs/indexed_coherence.hpp"
 #include "flitzfs/paged_store.hpp"
 #include "record_digest.hpp"
+#include "paged_root_geometry.hpp"
 #include "store_codec.hpp"
 #include <algorithm>
 #include <chrono>
@@ -587,6 +588,12 @@ void compact_root_layout() {
     return std::string_view(reinterpret_cast<const char*>(bytes.data()),8);
   };
   for(const auto unit:{4096U,8192U,16384U,32768U,65536U}) {
+    const auto compact_geometry=detail::paged_root_geometry(unit,true);
+    const auto fixed_geometry=detail::paged_root_geometry(unit,false);
+    require(compact_geometry.peer_offset(0)==0 && compact_geometry.peer_offset(1)==unit &&
+        compact_geometry.extent()==2ULL*unit && fixed_geometry.peer_offset(0)==0 &&
+        fixed_geometry.peer_offset(1)==65536 && fixed_geometry.extent()==131072,
+        "the inner root geometry did not retain its independent peer coordinates");
     auto compact=std::make_shared<Ram>(),legacy=std::make_shared<Ram>();
     compact->unit=legacy->unit=unit;
     for(const auto& [backing,style]:std::array{

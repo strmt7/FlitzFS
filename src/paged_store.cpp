@@ -1,5 +1,6 @@
 #include "flitzfs/paged_store.hpp"
 #include "paged_physical_inspection.hpp"
+#include "paged_root_geometry.hpp"
 #include "record_digest.hpp"
 #include "folded_checkpoint.hpp"
 #include "protected_stripe_image.hpp"
@@ -29,7 +30,7 @@ namespace flitzfs {
 namespace {
 using Bytes=std::vector<std::byte>;
 using detail::Digest;
-constexpr std::uint64_t legacy_data_start=2*kStoreCommitUnit;
+constexpr std::uint64_t legacy_data_start=detail::kFixedPagedRoots.extent();
 constexpr std::size_t page_bytes=detail::kPagedStoreCheckpointWriteBytes/2,
     header_bytes=64,ref_bytes=112,record_header_bytes=128;
 constexpr std::uint32_t compact_metadata_bytes=1024;
@@ -203,8 +204,8 @@ struct State {
   std::shared_ptr<PayloadRepairQueue> payload_repairs;
   detail::PagedBackingReadBudget* read_budget=nullptr;
 
-  std::uint64_t root_slot_bytes() const noexcept {return compact_roots?unit:kStoreCommitUnit;}
-  std::uint64_t data_start() const noexcept {return 2*root_slot_bytes();}
+  detail::PagedRootGeometry root_geometry() const noexcept {return detail::paged_root_geometry(unit,compact_roots);}
+  std::uint64_t data_start() const noexcept {return root_geometry().extent();}
   void charge_read(std::size_t bytes) const {
     if(!read_budget)return;
     if(read_budget->exhausted || bytes>read_budget->maximum_bytes-read_budget->bytes) {
@@ -959,9 +960,9 @@ State load(std::shared_ptr<StoreByteIo> image,PagedStoreLimits limits,LookupPage
     s.metadata_bytes=get32(b,60);s.root=decode_ref(b,64);
     s.required_features=get32(b,required_features_at);
     const bool legacy=magic(b,root_magic);
-    if(probing && (legacy || s.compact_roots) && s.root_slot_bytes()!=offset)return {};
+    if(probing && (legacy || s.compact_roots) && s.root_geometry().slot_bytes!=offset)return {};
     if((!legacy && !s.compact_roots) || (capability!=1 && !s.mirrored) || get32(b,12)!=slot ||
-        (slot && offset!=s.root_slot_bytes()) ||
+        (slot && offset!=s.root_geometry().slot_bytes) ||
         (s.compact_roots && (!s.mirrored || s.unit>=kStoreCommitUnit)) ||
         s.generation%2!=slot || !s.checkpoint || s.checkpoint==(std::numeric_limits<std::uint64_t>::max)() ||
         (s.generation!=s.checkpoint && s.generation!=s.checkpoint+1) || zero(s.id) ||
@@ -977,7 +978,7 @@ State load(std::shared_ptr<StoreByteIo> image,PagedStoreLimits limits,LookupPage
   };
   auto a=read(0,0);
   std::optional<State> b;
-  if(a)b=read(1,a->root_slot_bytes());
+  if(a)b=read(1,a->root_geometry().slot_bytes);
   else {
     for(std::uint64_t offset=page_bytes;offset<=kStoreCommitUnit;offset*=2) {
       if(auto recovered=read(1,offset,true)) {
@@ -1017,7 +1018,7 @@ void zeros(StoreByteIo& io,std::uint64_t at,std::uint64_t end) {
     io.write_exact(at,std::span<const std::byte>(b).first(size));at+=size;}
 }
 void publish_root(const State& s,StoreByteIo& output,std::uint64_t generation) {
-  output.write_exact(generation%2*s.root_slot_bytes(),root_bytes(s,generation));
+  output.write_exact(s.root_geometry().peer_offset(static_cast<unsigned>(generation%2)),root_bytes(s,generation));
   output.flush();
 }
 void publish_roots(const State& s,StoreByteIo& output) {

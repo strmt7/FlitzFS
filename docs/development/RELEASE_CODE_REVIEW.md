@@ -2322,6 +2322,23 @@ The [WinFsp license](../../third_party/winfsp-license.txt) is preserved byte-for
 
 [Hosted setup receipt](../evidence/hosted-explorer-lineage-sdk-transport-2026-12-06.json)
 
+### December 6 independent logical file and inner root geometry
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [src/native_volume_file_geometry.hpp](../../src/native_volume_file_geometry.hpp) | `2049a3e8caea906a9621bddc5e95d6ba6e895bbf` | 1–61 | Exact current logical reservation, advice offset, root minimum, capacity limits, paired image starts and catalog rounding. Selector extent is not the inner root region or the fixed advice-placement reservation. |
+| [src/paged_root_geometry.hpp](../../src/paged_root_geometry.hpp) | `36800e30016164e6b5917140adc7ba669ec2a502` | 1–32 | Derive independently bound root slot extent and peer coordinates from the persisted image layout. Fixed and compact root behavior is unchanged. |
+| [src/folded_checkpoint.hpp](../../src/folded_checkpoint.hpp) | `f700261577a285692de2ae0a90e94cb4e0721ab6` | 1–27 | Retain fixed legacy paged-root region in folded workspace geometry. |
+| [src/native_volume_file.cpp](../../src/native_volume_file.cpp) | `d1752dcd147ea55ee6912d156918fc982ec79c3c` | 1–1294 | Creation, reopen, admission, capacity and reclamation quote use the same current geometry. Replace misleading selector-size proxies in inner capacity and workspace checks; preserve conservative selector charging. |
+| [src/paged_store.cpp](../../src/paged_store.cpp) | `4687b63bfd7db853c7aab9822bf5227d93c77f61` | 1–4454 | Root decode, publication and data start share the exact root geometry. Legacy folded workspace arithmetic stays fixed. |
+| [src/volume_head.cpp](../../src/volume_head.cpp) | `7075f7987b4b889ff924b560ba1215801974578a` | 1–537 | Validate sealed base minimum against fixed folded-root geometry rather than selecting record extent; same numeric rule. |
+| [tests/test_native_volume_file.cpp](../../tests/test_native_volume_file.cpp) | `a56c14d1635b7313db5f204c630fdadab09f7b53` | 1–7954 | Independent fixed offsets, exact admission, catalog threshold, selected epoch parity and positive/negative capacity boundaries. Retain existing lifecycle fixtures. |
+| [tests/test_paged_store.cpp](../../tests/test_paged_store.cpp) | `f9c5d09acfca8da869b4883f932364f2ee97abe1` | 1–996 | All five isolation units check exact compact and fixed root-peer coordinates and existing native root-layout tests. |
+
+[Geometry qualification](../evidence/cloud-native-volume-geometry-2026-12-06.json).
+The [historical package hosted receipt](../evidence/hosted-explorer-package-lineage-2026-12-06.json)
+also verifies both source-bound native builds and 85 loader/recovery operations.
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

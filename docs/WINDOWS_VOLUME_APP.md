@@ -108,8 +108,14 @@ WinFsp dependencies in the relocated recovery directory. Only qualification
 receipts and current notice text are retained. The eight portable stage tests
 pass on Python 3.9 and 3.12 and the first hosted Windows run. The first
 SDK setup returned null pipeline entries before its valid receipt; the
-orchestrator now selects the single structured record. Actual native
-lineage qualification is pending.
+orchestrator now selects the single structured record. The corrected
+exact hosted `d61f8d8` lineage passed both builds and all five selections.
+Both cross-source recovery directions passed 40 commands apiece with
+matching fixture receipts. All 85 qualification trees retired with no
+residual children; both build trees also retired after their supervised
+grace period. WinFsp driver state was unchanged, and the artifact
+contained only evidence and current notice text.
+[Native historical package lineage](evidence/hosted-explorer-package-lineage-2026-12-06.json)
 [Hosted setup receipt](evidence/hosted-explorer-lineage-sdk-transport-2026-12-06.json)
 The historical bundle predates the current notice inventory and is not
 approved for redistribution. Installed upgrade, rollback and removal

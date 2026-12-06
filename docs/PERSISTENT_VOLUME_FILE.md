@@ -14,6 +14,17 @@ existing 64 KiB failure-unit ceiling.
 | 128 KiB | Paired funded optimization records | 128 KiB |
 | 256 KiB | Selected indexed data image | Current file extent minus 256 KiB |
 
+The current [logical file geometry](../src/native_volume_file_geometry.hpp)
+separates actual selector extent, its fixed logical reservation, advice
+offset, minimum inner image-root region, paired ranges and catalog capacity.
+The [paged root geometry](../src/paged_root_geometry.hpp) independently
+binds root peer offsets and extent to the persisted inner layout; folded
+workspaces retain their fixed legacy root region. The current logical
+offsets, capacity rules and supported serialized formats do not change.
+A shorter experimental selector must not silently move advice or define
+the minimum inner root extent.
+[Geometry qualification](evidence/cloud-native-volume-geometry-2026-12-06.json)
+
 The linear layout has a capability-3 head at epoch 1 and one append stream.
 The head declares the volume and image identities and the indexed capacity.
 Each bounded metadata region and the growing image have disjoint write

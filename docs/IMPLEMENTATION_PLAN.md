@@ -2989,10 +2989,12 @@ source-pinned tools, helper/tray and module verification.
    loader arms passed, along with all 48 process retirements. A separately
    built historical/current CPU package lineage now covers five explicit
    selections, partial refusal, disposable retirement and bidirectional
-   packaged recovery. Portable orchestration passed; native hosted
-   qualification is pending. It is not an upgrade installer. Next bind
+   packaged recovery. The exact hosted native lineage passed five
+   selections and 80 cross-source recovery commands, all retired.
+   It is not an upgrade installer. Next bind
    supported signed versions and verify actual installed update/rollback.
-   [Distinct-source package lineage](evidence/cloud-explorer-package-lineage-2026-12-06.json)
+   [Distinct-source package lineage](evidence/cloud-explorer-package-lineage-2026-12-06.json) ·
+   [Hosted native lineage](evidence/hosted-explorer-package-lineage-2026-12-06.json)
    Exact Linux static CPU builds of the historical and current versions
    passed both cross-source and same-source controls: 200 recovery and
    336 full portable commands with identical native fixture receipts.

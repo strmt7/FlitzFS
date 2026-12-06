@@ -1,11 +1,11 @@
 #pragma once
 
-#include "flitzfs/object_store.hpp"
+#include "paged_root_geometry.hpp"
 #include "record_digest.hpp"
 
 namespace flitzfs::detail {
 
-inline constexpr std::uint64_t kFoldedMirrorRoots=2*kStoreCommitUnit;
+inline constexpr std::uint64_t kFoldedMirrorRoots=kFixedPagedRoots.extent();
 
 // The complete mirrored image keeps its root area and uses paired units
 // thereafter. Both addresses in each pair map to one folded unit.

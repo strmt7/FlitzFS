@@ -3,6 +3,7 @@
 #include "dense_volume_backing.hpp"
 #include "store_file.hpp"
 #include "native_volume_file_reclaimer.hpp"
+#include "native_volume_file_geometry.hpp"
 #include "paged_physical_inspection.hpp"
 #include <algorithm>
 #include <array>
@@ -15,40 +16,27 @@
 
 namespace flitzfs {
 namespace {
-constexpr auto image_offset=kNativeVolumeFileImageOffset;
-constexpr auto maximum_file_bytes=static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)());
+constexpr auto image_offset=detail::kVolumeFileImageOffset;
+constexpr auto maximum_file_bytes=detail::kVolumeFileMaximumBytes;
 constexpr std::uint64_t retirement_quantum=4*1024*1024;
 constexpr auto dense_seal_controls=NativeHybridControls::compact;
-static_assert(image_offset%kStoreCommitUnit==0);
 using Error=NativeFsErrorCode;
+using detail::PairedFileGeometry;
 [[noreturn]] void fail(Error code,const char* message){throw NativeFsError(code,message);}
 void check_image_capacity(std::uint64_t bytes,Error code) {
-  if(bytes<kVolumeHeadBytes || bytes>maximum_file_bytes-image_offset)
+  if(!detail::valid_volume_file_image_capacity(bytes))
     fail(code,"invalid indexed volume-file capacity");
 }
-struct PairedFileGeometry {
-  std::uint64_t images_end,catalog_capacity,file_end;
-};
 PairedFileGeometry paired_file_geometry(std::uint64_t bytes,bool catalog,Error code) {
-  if(bytes<kVolumeHeadBytes || bytes%kStoreCommitUnit || bytes>(maximum_file_bytes-image_offset)/2)
-    fail(code,"invalid paired image range capacity");
-  const auto images_end=image_offset+2*bytes;
-  // Capability 5 derives these offsets from the image capacity. Its
-  // divisor is independent of the tunable advisory write budget.
-  constexpr std::uint64_t catalog_capacity_divisor=32;
-  const auto available=(std::min)(bytes/catalog_capacity_divisor,(maximum_file_bytes-images_end)/2);
-  const auto aligned=available-available%kStoreCommitUnit;
-  // Two root slots, one initial and one incremental allocation. Each
-  // allocation includes a payload unit and a pair of metadata units.
-  constexpr auto minimum=8*kStoreCommitUnit;
-  const auto capacity=catalog && aligned>=minimum?aligned:0;
-  return {images_end,capacity,images_end+2*capacity};
+  const auto plan=detail::plan_paired_file_geometry(bytes,catalog);
+  if(!plan)fail(code,"invalid paired image range capacity");
+  return *plan;
 }
 std::uint64_t image_start(const NativeVolumeSelection& selected) noexcept {
-  return image_offset+((selected.epoch%2==0)?selected.storage.maximum_physical_bytes:0);
+  return detail::paired_image_start(selected.storage.maximum_physical_bytes,selected.epoch);
 }
 using DenseWindowCoverage=std::map<std::uint64_t,std::uint64_t>;
-constexpr auto dense_selector_work=kVolumeHeadBytes/kStoreCommitUnit;
+constexpr auto dense_selector_work=detail::kVolumeFileSelectorBytes/kStoreCommitUnit;
 void protect_dense_windows(DenseWindowCoverage& windows,std::uint64_t offset,std::uint64_t bytes) {
   constexpr auto unit=kStoreCommitUnit;
   const auto begin=offset/unit,end=(offset+bytes-1)/unit+1;
@@ -98,7 +86,7 @@ NativeDenseInteriorScan& NativeDenseInteriorScan::operator=(NativeDenseInteriorS
 std::optional<PagedStoreLimits> NativeVolumeFile::paired_image_limits(std::uint64_t backing_bytes,bool packed) {
   backing_bytes=(std::min)(backing_bytes,maximum_file_bytes);
   const auto usable=packed?detail::DenseVolumeBacking::payload_capacity(backing_bytes):backing_bytes;
-  constexpr auto minimum=(kVolumeHeadBytes+2*kStoreCommitUnit)/kStoreCommitUnit;
+  constexpr auto minimum=detail::kVolumeFileMinimumPairedImageBytes/kStoreCommitUnit;
   if(usable<image_offset+2*minimum*kStoreCommitUnit)return std::nullopt;
   auto low=minimum,high=(usable-image_offset)/(2*kStoreCommitUnit);
   // Catalog slots are derived from the image capacity. Use the same layout
@@ -395,7 +383,7 @@ NativeDenseSealWorkspaceQuotes NativeVolumeFileReclaimer::compare_dense_seal_wor
     return DenseSealCandidate{plan->sealed,plan->backing};
   };
   auto quotes=dense->estimate_seal_footprints({active_->offset,active_->capacity},
-      {kVolumeHeadBytes,kOptimizationAreaBytes},geometry(plans.file),geometry(plans.private_memory),maximum_run_visits);
+      {detail::kVolumeFileAdviceOffset,kOptimizationAreaBytes},geometry(plans.file),geometry(plans.private_memory),maximum_run_visits);
   if(quotes.file)quotes.file->funding=session.idle_seal_funding(plans.file->writes);
   if(quotes.private_memory) {
     quotes.private_memory->funding=session.idle_seal_funding(plans.private_memory->writes);
@@ -640,7 +628,7 @@ std::optional<NativeVolumeFileReclaimer::SealPlan> NativeVolumeFileReclaimer::se
     if(private_workspace_bytes && !allowance)return {};
     const auto fitted=NativeHybridBacking::workspace_capacity(
         selected.volume_identity,contract,packed_end_bound,spare_->capacity,allowance,dense_seal_controls);
-    if(fitted<=kVolumeHeadBytes)return {};
+    if(fitted<=detail::kFixedPagedRoots.extent())return {};
     // Reserve the whole unit that contains the last fitted workspace byte.
     const auto workspace=(1+(fitted-1)/kStoreCommitUnit)*kStoreCommitUnit;
     const auto sealed=NativeHybridBacking::projected_sealed_bytes(
@@ -649,7 +637,7 @@ std::optional<NativeVolumeFileReclaimer::SealPlan> NativeVolumeFileReclaimer::se
     const auto backing=allowance?sealed:staging;
     if(backing>spare_->capacity)return {};
     // Include overwritten roots and binding records in the selected charge.
-    return SealPlan{workspace,staging,backing,backing+kVolumeHeadBytes,sealed};
+    return SealPlan{workspace,staging,backing,backing+detail::kVolumeFileSelectorBytes,sealed};
   }catch(const std::exception&){return {};}
 }
 NativeVolumeFileReclaimer::SealPlans NativeVolumeFileReclaimer::seal_plans(
@@ -997,8 +985,8 @@ NativeVolumeFile::Regions NativeVolumeFile::new_regions(std::shared_ptr<StoreByt
     owner->install_dense(detail::DenseVolumeBacking::create(owner->physical,volume,geometry.file_end,
         *dense_physical_limit));
   }
-  auto head=std::make_shared<Region>(owner,0,kVolumeHeadBytes,0);
-  auto advice=std::make_shared<Region>(owner,kVolumeHeadBytes,kOptimizationAreaBytes,0);
+  auto head=std::make_shared<Region>(owner,0,detail::kVolumeFileSelectorBytes,0);
+  auto advice=std::make_shared<Region>(owner,detail::kVolumeFileAdviceOffset,kOptimizationAreaBytes,0);
   auto image=std::make_shared<Region>(owner,image_offset,bytes,0,!owner->ranges);
   Regions regions{head,image,advice,{},{}};
   if(owner->ranges) {
@@ -1033,15 +1021,15 @@ NativeVolumeFile::Regions NativeVolumeFile::open_ranges(const std::shared_ptr<Ow
     expected=dense->volume_identity();
   }
   const auto end=owner->backing->extent();
-  if(end<image_offset+kVolumeHeadBytes || end>maximum_file_bytes)
+  if(end<image_offset+detail::kVolumeFileInitialRootBytes || end>maximum_file_bytes)
     fail(Error::corrupt,"truncated or oversized volume file");
-  auto head=std::make_shared<Region>(owner,0,kVolumeHeadBytes,kVolumeHeadBytes);
+  auto head=std::make_shared<Region>(owner,0,detail::kVolumeFileSelectorBytes,detail::kVolumeFileSelectorBytes);
   const auto selected=NativeVolumeHeadView::inspect_selector_impl(*head,expected,!writable).selection;
   if(selected.storage.kind!=NativeImageKind::indexed_paged)
     fail(Error::corrupt,"head does not select an indexed volume-file image");
   const auto bytes=selected.storage.maximum_physical_bytes;
   check_image_capacity(bytes,Error::corrupt);
-  auto advice=std::make_shared<Region>(owner,kVolumeHeadBytes,kOptimizationAreaBytes,kOptimizationAreaBytes);
+  auto advice=std::make_shared<Region>(owner,detail::kVolumeFileAdviceOffset,kOptimizationAreaBytes,kOptimizationAreaBytes);
   if(selected.placement==NativeVolumePlacement::external) {
     if(selected.epoch!=1 || end-image_offset>bytes || owner->ranges || dense)
       fail(Error::corrupt,"invalid linear volume-file extent or selection");

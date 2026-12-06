@@ -1,6 +1,7 @@
 #include "flitzfs/volume_head.hpp"
 #include "flitzfs/native_hybrid_backing.hpp"
 #include "record_digest.hpp"
+#include "folded_checkpoint.hpp"
 #include <algorithm>
 #include <bit>
 #include <cstring>
@@ -44,7 +45,7 @@ void valid(const NativeVolumeSelection& s,Code code) {
     if(!paired_volume_file(s.placement) || s.epoch<2 || end>s.storage.maximum_physical_bytes ||
         range.tail_slot_bytes<minimum_slot_bytes || range.tail_slot_bytes>kStoreCommitUnit ||
         !std::has_single_bit(range.tail_slot_bytes) || end<=prefix || base>=end-prefix ||
-        base<=kVolumeHeadBytes || base%minimum_slot_bytes || end%minimum_slot_bytes)
+        base<=detail::kFoldedMirrorRoots || base%minimum_slot_bytes || end%minimum_slot_bytes)
       fail(code,"invalid paired sealed image geometry");
   }
   if(!s.epoch||zero(s.volume_identity)||zero(s.image_identity)||s.volume_identity==s.image_identity||

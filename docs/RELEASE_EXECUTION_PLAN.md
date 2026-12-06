@@ -1041,10 +1041,13 @@ counts and complete read, write and image bytes for the mounted trace.
   command trees. A dedicated historical/current CPU package lane now
   builds distinct exact source versions, requires different helper bytes,
   exercises five explicit selections and both directions of packaged
-  CPU recovery. Local orchestration passed; exact native results remain
-  pending. Distinct installed upgrade, rollback and removal remain
+  CPU recovery. The exact hosted native lane passed both builds, all
+  five selections and 80 cross-source recovery commands. All 85
+  qualification trees retired without residual children. Distinct
+  installed upgrade, rollback and removal remain
   separate gates; this is not an installer.
-  [Distinct-source package lineage](evidence/cloud-explorer-package-lineage-2026-12-06.json)
+  [Distinct-source package lineage](evidence/cloud-explorer-package-lineage-2026-12-06.json) ·
+  [Hosted native lineage](evidence/hosted-explorer-package-lineage-2026-12-06.json)
   Four independently built Linux CPU producer/reader arms passed 200
   direct native recovery commands and 336 full portable commands with
   matching output and fixture receipts.
@@ -1218,6 +1221,12 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    ordinal, capacity and tail rules in one placement contract before any
    shadow format work. Preserve exact existing selected bytes.
    [Placement review](evidence/cloud-dense-allocation-placement-2026-12-06.json)
+   The current logical file and paged-root geometry contracts now
+   separate selector extent from its fixed reservation and inner roots.
+   All 78 targeted CPU tests passed. Four matched multi-group full
+   provider transcripts and all six matched recovery-image digests
+   are unchanged. This refactor preserves the existing format.
+   [Geometry qualification](evidence/cloud-native-volume-geometry-2026-12-06.json)
    The isolated first-group paired control-band shadow removes exactly
    128 KiB of allocator controls in 48 modeled 4 KiB arms; the full
    64 KiB traces match. Both CPU profiles passed all new and existing

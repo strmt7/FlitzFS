@@ -9,6 +9,7 @@
 #include "native_fs_fixture.hpp"
 #include "native_security_fixture.hpp"
 #include "native_volume_file_reclaimer.hpp"
+#include "native_volume_file_geometry.hpp"
 #include "new_file_writer.hpp"
 #include "paged_physical_inspection.hpp"
 #include "protected_stripe_image.hpp"
@@ -1812,7 +1813,22 @@ void dense_group_boundary() {
 
 void paired_image_admission() {
   constexpr auto unit=kStoreCommitUnit;
-  constexpr auto minimum_bytes=kNativeVolumeFileImageOffset+2*(kVolumeHeadBytes+2*unit);
+  constexpr auto minimum_bytes=4*unit+2*4*unit;
+  constexpr auto max_file=static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)());
+  require(detail::kVolumeFileSelectorBytes==2*unit && detail::kVolumeFileAdviceOffset==2*unit &&
+      detail::kVolumeFileImageOffset==4*unit && detail::kVolumeFileInitialRootBytes==2*unit &&
+      detail::kVolumeFileMinimumPairedImageBytes==4*unit,
+      "current volume-file control geometry changed");
+  require(!detail::valid_volume_file_image_capacity(2*unit-1) &&
+      detail::valid_volume_file_image_capacity(2*unit) &&
+      detail::valid_volume_file_image_capacity(max_file-4*unit) &&
+      !detail::valid_volume_file_image_capacity(max_file-4*unit+1),
+      "fixed image-root admission or logical capacity changed");
+  require(!detail::plan_paired_file_geometry(0,true) &&
+      !detail::plan_paired_file_geometry(2*unit-1,true) &&
+      !detail::plan_paired_file_geometry(2*unit+1,true) &&
+      !detail::plan_paired_file_geometry((max_file-4*unit)/2+1,true),
+      "paired image geometry accepted an invalid logical capacity");
   require(!NativeVolumeFile::paired_image_limits(0,false) &&
       !NativeVolumeFile::paired_image_limits(0,true),"an empty backing admitted paired ranges");
   require(NativeVolumeFile::paired_image_limits(minimum_bytes,false).has_value() &&
@@ -1823,6 +1839,16 @@ void paired_image_admission() {
     // large file limits without allocating the planned volume.
     for(const auto image_units:{4ULL,7ULL,255ULL,256ULL,257ULL,2048ULL,67108864ULL}) {
       const auto catalog_units=image_units/32>=8?image_units/32:0;
+      const auto geometry=detail::plan_paired_file_geometry(image_units*unit,true);
+      const auto no_catalog=detail::plan_paired_file_geometry(image_units*unit,false);
+      require(geometry && no_catalog && geometry->images_end==(4+2*image_units)*unit &&
+          geometry->catalog_capacity==catalog_units*unit &&
+          geometry->file_end==(4+2*(image_units+catalog_units))*unit &&
+          no_catalog->catalog_capacity==0 && no_catalog->file_end==geometry->images_end &&
+          detail::paired_image_start(image_units*unit,1)==4*unit &&
+          detail::paired_image_start(image_units*unit,2)==(4+image_units)*unit &&
+          detail::paired_image_start(image_units*unit,3)==4*unit,
+          "logical paired image or catalog geometry changed");
       const auto virtual_units=kNativeVolumeFileImageOffset/unit+2*(image_units+catalog_units);
       const auto directories=2*((virtual_units+4090)/4091);
       const auto backing=(virtual_units+(packed?2+directories:0))*unit;

@@ -2161,10 +2161,14 @@ Before enabling automatic retirement, implement these steps.
    the final historical selection follows current-copy retirement.
    The two cross-source CPU recovery arms use independent fixture
    generators and recovery CLI bytes. The eight model tests pass on
-   Python 3.9 and 3.12. Hosted actual loader/recovery evidence is pending;
-   no historical binaries are distributed, and no installed upgrade,
+   Python 3.9 and 3.12. Exact hosted native loader and recovery passed:
+   five selections and 80 cross-source commands, all 85 command trees
+   retired without residual children; the two build trees also retired.
+   The driver state was unchanged. No historical binaries are
+   distributed, and no installed upgrade,
    rollback or removal gate is closed.
-   [Distinct-source package lineage](../evidence/cloud-explorer-package-lineage-2026-12-06.json)
+   [Distinct-source package lineage](../evidence/cloud-explorer-package-lineage-2026-12-06.json) ·
+   [Hosted native lineage](../evidence/hosted-explorer-package-lineage-2026-12-06.json)
    The independent Linux static CPU builds now pass both cross-source
    directions and both same-source controls: 200 direct recovery commands
    match output hashes and 336 full portable commands pass. Exact sparse
@@ -2382,6 +2386,19 @@ selection and relocation, retires the second-group tail, and resumes
 a subsequent exact write. The fixed raw and codec transcripts
 match, with the same control-allocation savings at 4 KiB.
 [Multi-group receipt](../evidence/cloud-small-dense-multi-group-2026-12-06.json)
+
+The current-format logical file and paged-root geometry contracts now
+separate selector extent, fixed selector reservation, advice placement,
+inner-root region, paired image starts and catalog capacity. Root I/O
+uses the same persisted inner geometry as the extent check, and folded
+workspaces retain fixed roots. The 39 raw and 39 pinned-codec target
+tests pass; four complete multi-group provider transcripts and all six
+recovery-image digests match their respective baselines. Existing bytes,
+logical limits, layout and conservative
+maintenance charging remain unchanged. This is a production source
+refactor in preparation for the joint format decision, not promotion
+of the compact shadow.
+[Geometry qualification](../evidence/cloud-native-volume-geometry-2026-12-06.json)
 
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache

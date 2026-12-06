@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T08:20:51.055224+00:00",
+  "base_commit": "6ea115a5f54e1cb11683e690feb14669e2259ed0",
+  "base_tree": "acdb414b777f5398735525bfbcd82da36b8fd1d6",
+  "candidate_source_tree": "2d192eaeef1a60ac58343d42d95448ed3f7f287d",
+  "candidate_blobs": {
+    "src/folded_checkpoint.hpp": "f700261577a285692de2ae0a90e94cb4e0721ab6",
+    "src/native_volume_file.cpp": "d1752dcd147ea55ee6912d156918fc982ec79c3c",
+    "src/native_volume_file_geometry.hpp": "2049a3e8caea906a9621bddc5e95d6ba6e895bbf",
+    "src/paged_root_geometry.hpp": "36800e30016164e6b5917140adc7ba669ec2a502",
+    "src/paged_store.cpp": "4687b63bfd7db853c7aab9822bf5227d93c77f61",
+    "src/volume_head.cpp": "7075f7987b4b889ff924b560ba1215801974578a",
+    "tests/test_native_volume_file.cpp": "a56c14d1635b7313db5f204c630fdadab09f7b53",
+    "tests/test_paged_store.cpp": "f9c5d09acfca8da869b4883f932364f2ee97abe1"
+  },
+  "architecture": {
+    "selector_extent_bytes": 131072,
+    "selector_reservation_bytes": 131072,
+    "advice_offset_bytes": 131072,
+    "advice_extent_bytes": 131072,
+    "image_start_bytes": 262144,
+    "initial_fixed_paged_roots_bytes": 131072,
+    "minimum_paired_image_capacity_bytes": 262144,
+    "root_peer_isolation_units_tested": [
+      4096,
+      8192,
+      16384,
+      32768,
+      65536
+    ],
+    "catalog_capacity_divisor": 32,
+    "minimum_catalog_bytes": 524288,
+    "maximum_logical_file_bytes": 9223372036854775807,
+    "contract": "Actual selector extent, reserved logical range, inner root extent, paired image starts and catalog rounding are independent geometry concepts. The current geometry remains byte-for-byte unchanged; no new format version or default. Folded workspace roots stay fixed. Conservative selector charging stays fixed."
+  },
+  "local_qualification": {
+    "build_profile": "GCC 14.2.0, CMake 4.5.1 Release; one development worker, bounded two compiler workers, sequential tests",
+    "targeted_tests": [
+      {
+        "profile": "raw",
+        "tests": 39,
+        "failures": 0,
+        "junit_sha256": "e80fa08d4c2696f2dad68b50360b8a59b47c9149f290a01109dfc08a0b0a9b65",
+        "seconds": 124.0,
+        "final_executable_hashes": {
+          "flitzfs_paged_store_tests": "3685fdd2325276fd1f7caf55ac004f237b2485305c9814f477d41095b39e3bc0",
+          "flitzfs_protected_indexed_image_tests": "110e4439985dae60ecb68dbefcffaaa3adaada4f5700d632e4fc9ce34af7480b",
+          "flitzfs_volume_session_tests": "ffde6279974b3bb50c2129cbfbf6c475a55bc51c0faffcbd7a0ed6d13a686c06",
+          "flitzfs_volume_head_tests": "677e38b4812b2bbc638b4ce404883fb953ecc29cbbfe8ce693f3389ee7c544a2",
+          "flitzfs_native_volume_file_tests": "9669e821dc2d527ecb50eb02ce6e8930c437b6fcda0301038155d01aa1a61ee4",
+          "flitzfs_dense_rewrite_profile": "d8c9e5e4a07c2245da738661c030f9fe4691a89ec09d4314467bb44fc85f65e0",
+          "flitzfs": "cfa6677e0fcecb21bb9d8f2ebaa751a2211a3057d4b6545e43903a47f5be14dd"
+        },
+        "reservation_clarification_all_seven_executables_identical": true
+      },
+      {
+        "profile": "codecs",
+        "tests": 39,
+        "failures": 0,
+        "junit_sha256": "b5df8db39eef9d3edc20ee79bbefd02f59add5f7284318f7cb78adf3061a1b4e",
+        "seconds": 146.0,
+        "final_executable_hashes": {
+          "flitzfs_paged_store_tests": "78f5a3e7bf095c157e920a217a0c56fcbacb7dc6221480a57f7c7df4574c5eba",
+          "flitzfs_protected_indexed_image_tests": "feab296b731324fba35c7df6071536ac6ac969c36e4b30e3e6afe7d92a04a772",
+          "flitzfs_volume_session_tests": "a4de8f20ef0d51779c1ad73f33a9552c058b636a48d7237af95156655170e655",
+          "flitzfs_volume_head_tests": "9e2a596c9b80a36bb2da28a4cd68ca7aae4b4ee25ac31239d4159273a230bcd6",
+          "flitzfs_native_volume_file_tests": "b4fb20a515cf1d147a2a80829a8c29349c1f12ae26b6576c1b79d61f4db3233d",
+          "flitzfs_dense_rewrite_profile": "b18050b919e072a560b8680eff6a613432c111febc0b51c8df9cd0a5f449f79c",
+          "flitzfs": "b5ea62dac1283df9bb07f85f686d48089e453b41685ced40337ed28147f2584d"
+        },
+        "reservation_clarification_all_seven_executables_identical": true
+      }
+    ],
+    "multi_group_reference": "docs/evidence/cloud-small-dense-multi-group-2026-12-06.json",
+    "matched_multi_group_transcripts": [
+      {
+        "profile": "raw",
+        "failure_unit_bytes": 4096,
+        "overwrites": 63,
+        "checks": 219,
+        "transcript_sha256": "32be9d92799afe1918b4b4422827f268ff8750682a05bd9115f609fdda27eab0",
+        "identical_to_current_format_reference": true
+      },
+      {
+        "profile": "raw",
+        "failure_unit_bytes": 65536,
+        "overwrites": 61,
+        "checks": 279,
+        "transcript_sha256": "815ff71204c7ea4d1429edfcb3714b12d92cbcc3d895f3103e4b8838bc8c63a2",
+        "identical_to_current_format_reference": true
+      },
+      {
+        "profile": "codecs",
+        "failure_unit_bytes": 4096,
+        "overwrites": 63,
+        "checks": 219,
+        "transcript_sha256": "32be9d92799afe1918b4b4422827f268ff8750682a05bd9115f609fdda27eab0",
+        "identical_to_current_format_reference": true
+      },
+      {
+        "profile": "codecs",
+        "failure_unit_bytes": 65536,
+        "overwrites": 61,
+        "checks": 279,
+        "transcript_sha256": "815ff71204c7ea4d1429edfcb3714b12d92cbcc3d895f3103e4b8838bc8c63a2",
+        "identical_to_current_format_reference": true
+      }
+    ],
+    "exact_recovery_images": {
+      "baseline_commit": "dfe0cbc58b2e180c44f3f960936f9cc818f8160c",
+      "baseline_tree": "1a066ad0e179eb4a86bd2a7190eb5d3b9bc1de3c",
+      "baseline_core_source_unchanged_to_base": true,
+      "raw": {
+        "dense-recovery.flitzfs": "c98779259c5435bef8701fafb201790a593d559dfe9dd88369e70d00fd6db574",
+        "linear-recovery.flitzfs": "b0bb99d09e834a9e0ffeb8818b97f834a226bccbd2064c127b8878678b6861ec",
+        "range-recovery.flitzfs": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+      },
+      "pinned_codecs": {
+        "dense-recovery.flitzfs": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+        "linear-recovery.flitzfs": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+        "range-recovery.flitzfs": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+      },
+      "matched_within_each_profile": true,
+      "comparison_note": "The automatically compressed linear/dense fixtures differ between raw and codec profiles as expected. Compare each profile against its own independently built exact baseline, not against the other codec profile."
+    },
+    "native_hosted_status": "pending current exact source; prior package lineage independently reconciled"
+  },
+  "source_review": {
+    "files": 615,
+    "lines": 187848,
+    "unreviewed_blobs": 0,
+    "ledger": "docs/development/RELEASE_CODE_REVIEW.md"
+  },
+  "scope": "Current-format CPU geometry source refactor, not experimental compact-format promotion. Modeled/provider and exact fixture controls only; actual Windows backing, installed compatibility and physical qualification remain separate.",
+  "documentation_review": {
+    "markdown_files": 185,
+    "local_links_sampled": 5760,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  }
+}

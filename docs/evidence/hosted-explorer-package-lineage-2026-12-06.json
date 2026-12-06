@@ -1,0 +1,435 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T08:14:38.813087+00:00",
+  "tested_source": {
+    "commit": "d61f8d8c3c7a25397e09f0853b899e9a0605ea02",
+    "tree": "1dad35116c592e1f03e0e0317bb14f46bfae0d57"
+  },
+  "historical_source": {
+    "commit": "9340058d684446b522114b3ff133350e9b8a3b3c",
+    "tree": "c5e809ece35ab264a718c724d9ca8e01cc7625f5"
+  },
+  "workflow": {
+    "run_id": 47625684201,
+    "job_id": 146006492817,
+    "artifact_id": 15977363025,
+    "conclusion": "success",
+    "artifact_sha256": "3575d21243cfea15b7d13393594a2d0979a344c4b412dc2c549609f2c00829a0",
+    "artifact_members": 188,
+    "contains_executables_or_dlls": false,
+    "portable_stage_tests": 8,
+    "observed_driver_state_before_after": []
+  },
+  "packages": {
+    "historical": {
+      "source": {
+        "commit": "9340058d684446b522114b3ff133350e9b8a3b3c",
+        "tree": "c5e809ece35ab264a718c724d9ca8e01cc7625f5"
+      },
+      "bundle_sha256": "8f21fc2a7c0567353600175444a49af71926e76f32f777a8456d5e52adfe09f3",
+      "sdk_provenance_sha256": "ff10e29cb2e309b3d7938631339a5496f19112963c53cb664ec518cc5c0d58f3",
+      "application_sha256": "a5c94853a1f9fd94028ebce392d5a071ccfb0268239d2915971f4ef582daebb6",
+      "recovery_sha256": "bb2c20a3fa3792289c2b130c2628acf1bfde7ca21c0d6e61941fda9b5eaf889b",
+      "winfsp_sha256": "91d033a687cfa43504c2a8d399e241929f754856668842ded8815fad2e3b00d7",
+      "fixture_generator_sha256": "9f756588602f2bf6eb714bbe2e0e82004227346367fba02a4894f5865a326522",
+      "component_count": 3,
+      "build": {
+        "configuration": "Release",
+        "generator": "Visual Studio 18 2026",
+        "compiler_version": "19.52.37029.0",
+        "inputs": {
+          "cmake": {
+            "name": "cmake.exe",
+            "bytes": 14344776,
+            "sha256": "0c723a8c556113b61cc6b764cfce999783c6a9e4e6f2fd91e45576c58429d392"
+          },
+          "cxx": {
+            "name": "cl.exe",
+            "bytes": 784232,
+            "sha256": "87b094e4fb3c646247b8eb515b5daa4fd73f991fe7cc42e98c0c9e3d3805d6fb"
+          },
+          "linker": {
+            "name": "link.exe",
+            "bytes": 3592544,
+            "sha256": "6089fbb8ca5d7beb5a69e625bf614ef23ebe07100a987c8a32b121f906e3fb51"
+          },
+          "lz4_library": {
+            "name": "lz4.lib",
+            "bytes": 430106,
+            "sha256": "6b460d509bc820514497d1ffd8fec05a05837e50656802b22e722f9c9575de9e"
+          },
+          "lz4_header": {
+            "name": "lz4.h",
+            "bytes": 44407,
+            "sha256": "c204caad0638a12c9ce80831094ec8fffb34aa57e74307067b08fc9452fc2611"
+          },
+          "zstd_library": {
+            "name": "zstd_static.lib",
+            "bytes": 2004742,
+            "sha256": "a9e78134b925b6a730f91d6e45ca416f929c1bd6b38ec8f1aabeee5183417040"
+          },
+          "zstd_header": {
+            "name": "zstd.h",
+            "bytes": 188212,
+            "sha256": "cad5fadfeea9087daa99d72e9533810dc2dd7b96c6cf5efc4b4be0b49a307af2"
+          },
+          "zstd_errors_header": {
+            "name": "zstd_errors.h",
+            "bytes": 4278,
+            "sha256": "66a8c3f71d12ea6e797e4f622f31f3f8f81c41b36f48cad4f5de7d8bfb6aac0a"
+          },
+          "winfsp_library": {
+            "name": "winfsp-x64.lib",
+            "bytes": 55054,
+            "sha256": "41ee9db17da0196aed067605caa719443142f74c0fa8e7800d2acb3fabf78354"
+          },
+          "winfsp_header": {
+            "name": "winfsp.h",
+            "bytes": 94418,
+            "sha256": "b8e5c3320bfb58d086ee622dd13370eb38a49e1142877c9d8af827515f916540"
+          },
+          "winfsp_fsctl_header": {
+            "name": "fsctl.h",
+            "bytes": 31685,
+            "sha256": "f03bbbef67430335b8f36544d62c2abfa8b3b2823ca325d8b542b5bebed832b1"
+          }
+        }
+      }
+    },
+    "current": {
+      "source": {
+        "commit": "d61f8d8c3c7a25397e09f0853b899e9a0605ea02",
+        "tree": "1dad35116c592e1f03e0e0317bb14f46bfae0d57"
+      },
+      "bundle_sha256": "7b17df724375a8ed3af8315adcfc8f2b3e46fa339b3e79771f0c3156e8666d55",
+      "sdk_provenance_sha256": "2f4b7a478ac81ed850c0cef6a8a48e6b17635dbaf96fa6860e2bd8f3cc4a6b97",
+      "application_sha256": "6bdf68694e652dd5e93f6aa3300c83b5e75cade0e4f0a0076bd2f8826d8ff288",
+      "recovery_sha256": "e9feaef24754f194f4f08f51fc7d0808c7a9ce2c6a9434390c5f0d87493d6362",
+      "winfsp_sha256": "91d033a687cfa43504c2a8d399e241929f754856668842ded8815fad2e3b00d7",
+      "fixture_generator_sha256": "6dea7752746e531c39ffb9eb67fa989eeb69b7bf3760d6846097ebe969efea24",
+      "component_count": 12,
+      "build": {
+        "configuration": "Release",
+        "generator": "Visual Studio 18 2026",
+        "compiler_version": "19.52.37029.0",
+        "inputs": {
+          "cmake": {
+            "name": "cmake.exe",
+            "bytes": 14344776,
+            "sha256": "0c723a8c556113b61cc6b764cfce999783c6a9e4e6f2fd91e45576c58429d392"
+          },
+          "cxx": {
+            "name": "cl.exe",
+            "bytes": 784232,
+            "sha256": "87b094e4fb3c646247b8eb515b5daa4fd73f991fe7cc42e98c0c9e3d3805d6fb"
+          },
+          "linker": {
+            "name": "link.exe",
+            "bytes": 3592544,
+            "sha256": "6089fbb8ca5d7beb5a69e625bf614ef23ebe07100a987c8a32b121f906e3fb51"
+          },
+          "lz4_library": {
+            "name": "lz4.lib",
+            "bytes": 430002,
+            "sha256": "606b11ef21bb7066aeccb072db5d1585f118a724e5c9ea86ee4b14523b4700ea"
+          },
+          "lz4_header": {
+            "name": "lz4.h",
+            "bytes": 44407,
+            "sha256": "c204caad0638a12c9ce80831094ec8fffb34aa57e74307067b08fc9452fc2611"
+          },
+          "zstd_library": {
+            "name": "zstd_static.lib",
+            "bytes": 2003986,
+            "sha256": "912219e1c4d5a44238ab57b967c0cf1f07d7840e69cd9d5a34d7c696977020fa"
+          },
+          "zstd_header": {
+            "name": "zstd.h",
+            "bytes": 188212,
+            "sha256": "cad5fadfeea9087daa99d72e9533810dc2dd7b96c6cf5efc4b4be0b49a307af2"
+          },
+          "zstd_errors_header": {
+            "name": "zstd_errors.h",
+            "bytes": 4278,
+            "sha256": "66a8c3f71d12ea6e797e4f622f31f3f8f81c41b36f48cad4f5de7d8bfb6aac0a"
+          },
+          "winfsp_library": {
+            "name": "winfsp-x64.lib",
+            "bytes": 55054,
+            "sha256": "41ee9db17da0196aed067605caa719443142f74c0fa8e7800d2acb3fabf78354"
+          },
+          "winfsp_header": {
+            "name": "winfsp.h",
+            "bytes": 94418,
+            "sha256": "b8e5c3320bfb58d086ee622dd13370eb38a49e1142877c9d8af827515f916540"
+          },
+          "winfsp_fsctl_header": {
+            "name": "fsctl.h",
+            "bytes": 31685,
+            "sha256": "f03bbbef67430335b8f36544d62c2abfa8b3b2823ca325d8b542b5bebed832b1"
+          }
+        }
+      }
+    }
+  },
+  "sdk": {
+    "lock": {
+      "schema": 1,
+      "repository": "winfsp/winfsp",
+      "tag": "v2.2",
+      "prerelease": false,
+      "source_commit": "ada6de157df4fa99f5a866b6ac7af66918d6d838",
+      "msi_name": "winfsp-2.2.26323.msi",
+      "url": "https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi",
+      "bytes": 2220032,
+      "sha256": "36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19",
+      "release_url": "https://github.com/winfsp/winfsp/releases/tag/v2.2",
+      "policy": "Stable SDK and signed driver for development and disposable Windows qualification."
+    },
+    "payloads": [
+      {
+        "path": "include/winfsp/winfsp.h",
+        "bytes": 94418,
+        "sha256": "b8e5c3320bfb58d086ee622dd13370eb38a49e1142877c9d8af827515f916540"
+      },
+      {
+        "path": "lib/winfsp-x64.lib",
+        "bytes": 55054,
+        "sha256": "41ee9db17da0196aed067605caa719443142f74c0fa8e7800d2acb3fabf78354"
+      },
+      {
+        "path": "bin/winfsp-x64.dll",
+        "bytes": 200816,
+        "sha256": "91d033a687cfa43504c2a8d399e241929f754856668842ded8815fad2e3b00d7"
+      },
+      {
+        "path": "include/winfsp/fsctl.h",
+        "bytes": 31685,
+        "sha256": "f03bbbef67430335b8f36544d62c2abfa8b3b2823ca325d8b542b5bebed832b1"
+      }
+    ],
+    "all_materials_identical": true
+  },
+  "current_notices": [
+    {
+      "file": "FlitzFS-LICENSE.txt",
+      "bytes": 35184,
+      "sha256": "6f1e622c82a380075843bb084a7ec3b1f1d12a4a02526d75e78b0924a860aa75",
+      "source_repository": "strmt7/FlitzFS",
+      "source_revision": "d61f8d8c3c7a25397e09f0853b899e9a0605ea02"
+    },
+    {
+      "file": "BLAKE3-LICENSE-Apache2.txt",
+      "bytes": 11563,
+      "sha256": "3da8137480af96e14b27ac9474c6a76a0102596493e5ab075ba98c7ffc64d552",
+      "source_repository": "BLAKE3-team/BLAKE3",
+      "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+    },
+    {
+      "file": "BLAKE3-LICENSE-LLVM.txt",
+      "bytes": 12486,
+      "sha256": "b944109ea368e9bf114cb87a21a7ccf11edb6621fe0bd8357ae51dced0afbbb3",
+      "source_repository": "BLAKE3-team/BLAKE3",
+      "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+    },
+    {
+      "file": "BLAKE3-LICENSE-CC0.txt",
+      "bytes": 7169,
+      "sha256": "f4e7f373b9b996950337e8d41a4a2939c2d90b7725e9baf3d5084a22717ad328",
+      "source_repository": "BLAKE3-team/BLAKE3",
+      "source_revision": "3d2992d47ca48a023da9f20dd458d1dadc3ab895"
+    },
+    {
+      "file": "Unicode-LICENSE.txt",
+      "bytes": 2034,
+      "sha256": "8437ba5f4e4c8ae0268c3df5cf106006f2d045ff3452eedd1f27e8eb26c5f327",
+      "source_repository": "unicode.org",
+      "source_revision": "18.0.0"
+    },
+    {
+      "file": "Zstandard-LICENSE.txt",
+      "bytes": 1549,
+      "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+      "source_repository": "meta/zstd",
+      "source_revision": "916e8e70b33317d469a41ee837e47317807815c8"
+    },
+    {
+      "file": "LZ4-LICENSE.txt",
+      "bytes": 646,
+      "sha256": "4bc9c403f6b679cc076dee210e0e21c27b4e8f6d3fb43d85364c76657bfaaac5",
+      "source_repository": "lz4/lz4",
+      "source_revision": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+    },
+    {
+      "file": "WinFsp-LICENSE.txt",
+      "bytes": 36658,
+      "sha256": "68ae2fa9d8e6110ebdc9a236beecf118e279f8a26530daf09c9e682c231f7879",
+      "source_repository": "winfsp/winfsp",
+      "source_revision": "ada6de157df4fa99f5a866b6ac7af66918d6d838"
+    },
+    {
+      "file": "SOURCE.txt",
+      "bytes": 811,
+      "sha256": "7c0bb9a62b3e51fcc5fc8136e142a05194717cd813d158174a40c3852ea8cb77",
+      "source_repository": "strmt7/FlitzFS",
+      "source_revision": "d61f8d8c3c7a25397e09f0853b899e9a0605ea02"
+    }
+  ],
+  "selection": {
+    "partial_refused": true,
+    "current_retired": true,
+    "historical_preserved": true,
+    "unrelated_sha256": "f55fcf2c1228fee9179b66d424869ac6c8236061378985f2f3c9cfb51f9ea8af",
+    "cases": [
+      {
+        "case": "historical selection",
+        "source_commit": "9340058d684446b522114b3ff133350e9b8a3b3c",
+        "application_sha256": "a5c94853a1f9fd94028ebce392d5a071ccfb0268239d2915971f4ef582daebb6",
+        "exit_code": 0
+      },
+      {
+        "case": "current selection",
+        "source_commit": "d61f8d8c3c7a25397e09f0853b899e9a0605ea02",
+        "application_sha256": "6bdf68694e652dd5e93f6aa3300c83b5e75cade0e4f0a0076bd2f8826d8ff288",
+        "exit_code": 0
+      },
+      {
+        "case": "historical rollback",
+        "source_commit": "9340058d684446b522114b3ff133350e9b8a3b3c",
+        "application_sha256": "a5c94853a1f9fd94028ebce392d5a071ccfb0268239d2915971f4ef582daebb6",
+        "exit_code": 0
+      },
+      {
+        "case": "current reselection",
+        "source_commit": "d61f8d8c3c7a25397e09f0853b899e9a0605ea02",
+        "application_sha256": "6bdf68694e652dd5e93f6aa3300c83b5e75cade0e4f0a0076bd2f8826d8ff288",
+        "exit_code": 0
+      },
+      {
+        "case": "historical selection after current retirement",
+        "source_commit": "9340058d684446b522114b3ff133350e9b8a3b3c",
+        "application_sha256": "a5c94853a1f9fd94028ebce392d5a071ccfb0268239d2915971f4ef582daebb6",
+        "exit_code": 0
+      }
+    ]
+  },
+  "recovery": {
+    "arms": [
+      {
+        "writer": {
+          "commit": "9340058d684446b522114b3ff133350e9b8a3b3c",
+          "tree": "c5e809ece35ab264a718c724d9ca8e01cc7625f5"
+        },
+        "reader": {
+          "commit": "d61f8d8c3c7a25397e09f0853b899e9a0605ea02",
+          "tree": "1dad35116c592e1f03e0e0317bb14f46bfae0d57"
+        },
+        "binary_sha256": "e9feaef24754f194f4f08f51fc7d0808c7a9ce2c6a9434390c5f0d87493d6362",
+        "fixture_generator_sha256": "9f756588602f2bf6eb714bbe2e0e82004227346367fba02a4894f5865a326522",
+        "commands": 40
+      },
+      {
+        "writer": {
+          "commit": "d61f8d8c3c7a25397e09f0853b899e9a0605ea02",
+          "tree": "1dad35116c592e1f03e0e0317bb14f46bfae0d57"
+        },
+        "reader": {
+          "commit": "9340058d684446b522114b3ff133350e9b8a3b3c",
+          "tree": "c5e809ece35ab264a718c724d9ca8e01cc7625f5"
+        },
+        "binary_sha256": "bb2c20a3fa3792289c2b130c2628acf1bfde7ca21c0d6e61941fda9b5eaf889b",
+        "fixture_generator_sha256": "6dea7752746e531c39ffb9eb67fa989eeb69b7bf3760d6846097ebe969efea24",
+        "commands": 40
+      }
+    ],
+    "matching_fixture_receipts": true,
+    "fixtures": [
+      {
+        "layout": "linear",
+        "volume_bytes": 499712,
+        "volume_sha256": "5e5cb7b663efeed0f8bb1ad459eefaa3301a5fb5417f2e6e101a9def0e55c487",
+        "extracted_bytes": 141402,
+        "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+        "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+        "selected_range": {
+          "offset": 131052,
+          "bytes": 64,
+          "sha256": "cab3a2c6f43c271113a9b0abda6e7c77f8521b4cd48c50db68d9a607b8780d47"
+        },
+        "degraded_selector_reported": true
+      },
+      {
+        "layout": "dense",
+        "volume_bytes": 786432,
+        "volume_sha256": "31f841c7802d89c34b4a9f640a4acd07e64af86840b6776b1ed404a13631f99e",
+        "extracted_bytes": 141402,
+        "extracted_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+        "selected_file_sha256": "c3e81acb22e566a0adf6869721e2c0b512af7d0f37dbea34b76284bf4f760d04",
+        "selected_range": {
+          "offset": 131052,
+          "bytes": 64,
+          "sha256": "cab3a2c6f43c271113a9b0abda6e7c77f8521b4cd48c50db68d9a607b8780d47"
+        },
+        "packed_allocation_recovery_reported": true
+      }
+    ],
+    "damaged_chunk_prefixes": [
+      {
+        "first_unreadable_extent": 0,
+        "retained_bytes": 0,
+        "retained_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+      },
+      {
+        "first_unreadable_extent": 3,
+        "retained_bytes": 196608,
+        "retained_sha256": "a2bcd265a02ea64b1cd33b049d4850821cd318c5ecdd098d262ad815c5925e41",
+        "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a",
+        "recovered_suffix": {
+          "offset": 262151,
+          "bytes": 666,
+          "sha256": "ebb69dcda41acd9f30d4df8ba247bb95c1c6bb88783e7d835b66a582424d9e60"
+        },
+        "unaligned_prefix": {
+          "offset": 65517,
+          "bytes": 131091,
+          "sha256": "a275d8491a22b7886aec527133bc93f2972e2f31da36e239b2dfec9358670f21"
+        }
+      },
+      {
+        "first_unreadable_extent": 4,
+        "retained_bytes": 262144,
+        "retained_sha256": "97175c8b7d8632230878f6e5427c1862cb3d7ed9980272a3343de961c2a2c40f",
+        "source_sha256": "af8a638845678cf6457b6ee83b758ec92cf5b427b04b43e9e64001939415c48a"
+      }
+    ]
+  },
+  "processes": {
+    "builds": [
+      {
+        "profile": "current",
+        "elapsed_seconds": 255.56909569999993,
+        "peak_job_bytes": 901271552,
+        "children_terminated_after_grace": 1,
+        "tree_retired": true,
+        "receipt_sha256": "45208d6ed961c3b2c655ea1c7ae50c468cdb07eb0393fcb8f0cb7ce363cd507e"
+      },
+      {
+        "profile": "historical",
+        "elapsed_seconds": 272.55188200000003,
+        "peak_job_bytes": 891781120,
+        "children_terminated_after_grace": 1,
+        "tree_retired": true,
+        "receipt_sha256": "c5f73849b04379b19935d496b9cdf8ce9679e5169ce88f8e41af8571d96f4027"
+      }
+    ],
+    "selection_commands": 5,
+    "recovery_commands": 80,
+    "total": 87,
+    "tree_retired": 87,
+    "qualification_cases_residual_children": 0,
+    "build_children_terminated_after_grace": 2,
+    "timed_out": 0
+  },
+  "scope": "Exact hosted driver-free native historical/current development package lineage. The tested side-by-side CPU selection, rollback to retained copy and recovery qualify this fixture, not an installed update, signed delivery, removal or redistribution. No release."
+}
