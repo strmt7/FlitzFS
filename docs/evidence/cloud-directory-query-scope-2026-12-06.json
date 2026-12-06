@@ -1,0 +1,447 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T05:43:06+00:00",
+  "base_commit": "785c9ac415072c468c32bc9e0e37f467c73cc42b",
+  "base_tree": "f68b287bcf75f3b834a6145824c23c0c61e46ef1",
+  "candidate_source_tree": "9db908483bace23e321964329795f67fe7649634",
+  "candidate_blobs": {
+    "CMakeLists.txt": "0d236c90e79fc10490b7408141dba422f9db64a9",
+    "include/flitzfs/native_filesystem.hpp": "20ef460628aa5ea2574ef84a6c6c71ec6cabac28",
+    "include/flitzfs/native_session.hpp": "8a301b497cfde5620ab77928a18110e3825363f2",
+    "src/native_filesystem.cpp": "83b373ef8f60960a38cb0b9a80228557e2454980",
+    "src/native_indexed_volume.hpp": "929c5ede71cbb55f19a76c2a42bff9c5e0382740",
+    "src/native_session.cpp": "4c0336cdd7ceaf40dafdb1f7c0f0880ad99690ee",
+    "src/windows/winfsp_native.cpp": "579607a7def514467bb03ff8181a1300abbd4a43",
+    "tests/test_native_indexed_volume.cpp": "2b2a9925a56ac39a4b5f02e388fab684bbe364fe",
+    "tests/test_native_session.cpp": "5d05c10976ef6fa669d88f49a063da4370fc1322"
+  },
+  "method": {
+    "baseline": "Original NativeFileSession::list_page with independent query scope per keyset page, same binary and immutable fixture.",
+    "candidate": "One session-owned borrowed-page visitor, first page transfers existing bounded metadata only when it has continuation, reoffers to next page after current selection and owner checks, scratch dies before completion/stop/unwind.",
+    "failure_units": [
+      4096,
+      65536
+    ],
+    "layout_profiles": [
+      "standalone shuffled",
+      "packed shuffled",
+      "packed ordered"
+    ],
+    "directory_entries": [
+      0,
+      1,
+      63,
+      64,
+      65,
+      129,
+      1025,
+      7
+    ],
+    "page_maxima": [
+      1,
+      17,
+      32
+    ],
+    "individual_directory_comparisons": 144,
+    "checks": "All record fields and exact order, provider nonincrease for each directory, unchanged original whole-list counters, early stop reads exactly one page, invalid next size, consumer exception, new namespace and pending-delete state before next page, flat session."
+  },
+  "records": [
+    {
+      "unit": 4096,
+      "packed": 0,
+      "shuffled": 1,
+      "maximum": 1,
+      "baseline_calls": 34964,
+      "baseline_bytes": 85567630,
+      "reuse_calls": 18687,
+      "reuse_bytes": 44152273,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "packed": 0,
+      "shuffled": 1,
+      "maximum": 17,
+      "baseline_calls": 6886,
+      "baseline_bytes": 19364523,
+      "reuse_calls": 6209,
+      "reuse_bytes": 17978981,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "packed": 0,
+      "shuffled": 1,
+      "maximum": 32,
+      "baseline_calls": 6119,
+      "baseline_bytes": 17595078,
+      "reuse_calls": 5780,
+      "reuse_bytes": 16926353,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "packed": 1,
+      "shuffled": 1,
+      "maximum": 1,
+      "baseline_calls": 29749,
+      "baseline_bytes": 57207379,
+      "reuse_calls": 13126,
+      "reuse_bytes": 15026679,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "packed": 1,
+      "shuffled": 1,
+      "maximum": 17,
+      "baseline_calls": 5496,
+      "baseline_bytes": 10039800,
+      "reuse_calls": 4714,
+      "reuse_bytes": 8260428,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "packed": 1,
+      "shuffled": 1,
+      "maximum": 32,
+      "baseline_calls": 4761,
+      "baseline_bytes": 8503758,
+      "reuse_calls": 4378,
+      "reuse_bytes": 7675325,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "packed": 1,
+      "shuffled": 0,
+      "maximum": 1,
+      "baseline_calls": 27797,
+      "baseline_bytes": 54460800,
+      "reuse_calls": 10470,
+      "reuse_bytes": 4080993,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "packed": 1,
+      "shuffled": 0,
+      "maximum": 17,
+      "baseline_calls": 2186,
+      "baseline_bytes": 3925303,
+      "reuse_calls": 1150,
+      "reuse_bytes": 814398,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "packed": 1,
+      "shuffled": 0,
+      "maximum": 32,
+      "baseline_calls": 1427,
+      "baseline_bytes": 2358255,
+      "reuse_calls": 889,
+      "reuse_bytes": 728978,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 0,
+      "shuffled": 1,
+      "maximum": 1,
+      "baseline_calls": 32744,
+      "baseline_bytes": 85567630,
+      "reuse_calls": 18459,
+      "reuse_bytes": 44152273,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 0,
+      "shuffled": 1,
+      "maximum": 17,
+      "baseline_calls": 6670,
+      "baseline_bytes": 19364523,
+      "reuse_calls": 6102,
+      "reuse_bytes": 17978981,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 0,
+      "shuffled": 1,
+      "maximum": 32,
+      "baseline_calls": 5958,
+      "baseline_bytes": 17595078,
+      "reuse_calls": 5676,
+      "reuse_bytes": 16926353,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 1,
+      "shuffled": 1,
+      "maximum": 1,
+      "baseline_calls": 27278,
+      "baseline_bytes": 57207379,
+      "reuse_calls": 12779,
+      "reuse_bytes": 15026679,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 1,
+      "shuffled": 1,
+      "maximum": 17,
+      "baseline_calls": 5036,
+      "baseline_bytes": 10039800,
+      "reuse_calls": 4370,
+      "reuse_bytes": 8260428,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 1,
+      "shuffled": 1,
+      "maximum": 32,
+      "baseline_calls": 4356,
+      "baseline_bytes": 8503758,
+      "reuse_calls": 4034,
+      "reuse_bytes": 7675325,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 1,
+      "shuffled": 0,
+      "maximum": 1,
+      "baseline_calls": 27118,
+      "baseline_bytes": 54460800,
+      "reuse_calls": 9936,
+      "reuse_bytes": 4080993,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 1,
+      "shuffled": 0,
+      "maximum": 17,
+      "baseline_calls": 2104,
+      "baseline_bytes": 3925303,
+      "reuse_calls": 1076,
+      "reuse_bytes": 814398,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 1,
+      "shuffled": 0,
+      "maximum": 32,
+      "baseline_calls": 1367,
+      "baseline_bytes": 2358255,
+      "reuse_calls": 834,
+      "reuse_bytes": 728978,
+      "exact": 1
+    }
+  ],
+  "totals": [
+    {
+      "page_maximum": 1,
+      "profiles": 6,
+      "baseline_calls": 179650,
+      "baseline_bytes": 394471618,
+      "reuse_calls": 83457,
+      "reuse_bytes": 126519890
+    },
+    {
+      "page_maximum": 17,
+      "profiles": 6,
+      "baseline_calls": 28378,
+      "baseline_bytes": 66659252,
+      "reuse_calls": 23621,
+      "reuse_bytes": 54107614
+    },
+    {
+      "page_maximum": 32,
+      "profiles": 6,
+      "baseline_calls": 23988,
+      "baseline_bytes": 56914182,
+      "reuse_calls": 21591,
+      "reuse_bytes": 50661312
+    }
+  ],
+  "legacy_whole_listing_controls": [
+    {
+      "unit": 4096,
+      "packed": 0,
+      "shuffled": 1,
+      "entries": 1354,
+      "full_calls": 5219,
+      "full_bytes": 15544210,
+      "paged_calls": 6466,
+      "paged_bytes": 18614304,
+      "writer_calls": 5259,
+      "writer_bytes": 15615282,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "packed": 1,
+      "shuffled": 1,
+      "entries": 1354,
+      "full_calls": 3942,
+      "full_bytes": 6889633,
+      "paged_calls": 5343,
+      "paged_bytes": 10133357,
+      "writer_calls": 3960,
+      "writer_bytes": 6870593,
+      "exact": 1
+    },
+    {
+      "unit": 4096,
+      "packed": 1,
+      "shuffled": 0,
+      "entries": 1354,
+      "full_calls": 555,
+      "full_bytes": 586038,
+      "paged_calls": 1934,
+      "paged_bytes": 3863212,
+      "writer_calls": 579,
+      "writer_bytes": 591574,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 0,
+      "shuffled": 1,
+      "entries": 1354,
+      "full_calls": 5123,
+      "full_bytes": 15544210,
+      "paged_calls": 6250,
+      "paged_bytes": 18614304,
+      "writer_calls": 5163,
+      "writer_bytes": 15615282,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 1,
+      "shuffled": 1,
+      "entries": 1354,
+      "full_calls": 3601,
+      "full_bytes": 6889633,
+      "paged_calls": 4822,
+      "paged_bytes": 10133357,
+      "writer_calls": 3619,
+      "writer_bytes": 6870593,
+      "exact": 1
+    },
+    {
+      "unit": 65536,
+      "packed": 1,
+      "shuffled": 0,
+      "entries": 1354,
+      "full_calls": 506,
+      "full_bytes": 586038,
+      "paged_calls": 1852,
+      "paged_bytes": 3863212,
+      "writer_calls": 530,
+      "writer_bytes": 591574,
+      "exact": 1
+    }
+  ],
+  "pilot": {
+    "public_scratch_variant_log_sha256": "1c4da4d8b95e48b26dbe64ff6c426e5d3083bf0b55edcfee11879d6640dfa4cf",
+    "pilot_source_patch_sha256": "145271508faba79b74c8621a8a4fc1b780dabdeaa97a29d7d47d6f30906af466",
+    "exact_counter_rows_match_final": 24,
+    "decision": "Keep measured reuse but do not expose a reusable cache object. Own scratch in session visitor and allocate retained object only after continuation."
+  },
+  "qualification": {
+    "codecs": {
+      "tests_passed": [
+        "bounded_native_indexed_volume",
+        "bounded_native_indexed_full_listing",
+        "bounded_native_indexed_directory_query_scope",
+        "bounded_native_indexed_inline_files",
+        "bounded_native_indexed_packed_inodes",
+        "bounded_native_session_invariants",
+        "bounded_native_initial_delete_invariants"
+      ],
+      "test_log_sha256": "43a307138d8618d5cf389cf270fd6f8b047fc6f8e1f5f2ed58694af34bd9a118",
+      "matrix_sha256": "1c4da4d8b95e48b26dbe64ff6c426e5d3083bf0b55edcfee11879d6640dfa4cf",
+      "individual_directory_nonincrease_checks": 144,
+      "exact_early_stop_provider_work": true
+    },
+    "raw": {
+      "tests_passed": [
+        "bounded_native_indexed_volume",
+        "bounded_native_indexed_full_listing",
+        "bounded_native_indexed_directory_query_scope",
+        "bounded_native_indexed_inline_files",
+        "bounded_native_indexed_packed_inodes",
+        "bounded_native_session_invariants",
+        "bounded_native_initial_delete_invariants"
+      ],
+      "test_log_sha256": "11ba2d3a7460139931f7a862a7893b7c32525c241e49874f281ec1d308121e5c",
+      "matrix_sha256": "1c4da4d8b95e48b26dbe64ff6c426e5d3083bf0b55edcfee11879d6640dfa4cf",
+      "individual_directory_nonincrease_checks": 144,
+      "exact_early_stop_provider_work": true
+    },
+    "sanitizers": {
+      "tests_passed": [
+        "bounded_native_indexed_volume",
+        "bounded_native_indexed_full_listing",
+        "bounded_native_indexed_directory_query_scope",
+        "bounded_native_indexed_inline_files",
+        "bounded_native_indexed_packed_inodes",
+        "bounded_native_session_invariants",
+        "bounded_native_initial_delete_invariants"
+      ],
+      "test_log_sha256": "76c96960493a3d4cb4e9743f3d142b1b425af8585001eaacb613696f9a0d1545",
+      "matrix_sha256": "1c4da4d8b95e48b26dbe64ff6c426e5d3083bf0b55edcfee11879d6640dfa4cf",
+      "individual_directory_nonincrease_checks": 144,
+      "exact_early_stop_provider_work": true
+    }
+  },
+  "windows_syntax": {
+    "passed": {
+      "native_filesystem.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_session.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_native_indexed_volume.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_native_session.cpp": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "winfsp_native": {
+      "result": "Same pre-existing LLVM MinGW library limitation in unchanged excluded GPU header in parent and candidate; exact native MSVC qualification pending.",
+      "candidate_sha256": "627b7bf7468a0210ed9706660c6942495dc73426248d258574e9ccc96ad15cb9",
+      "parent_sha256": "101ea00c98b92baa1f17f68e4bdbda37371d7c5fdb3e8fe793568b3160a6459f"
+    }
+  },
+  "hosted_callback_baseline": {
+    "commit": "4089a31adf5795c27578be953b2d3e2ca423ee00",
+    "run_id": 47611457939,
+    "artifact_id": 15972191970,
+    "archive_sha256": "2a3d6657efcd7b30a01fbccef3eab293fd24da57635891504cbf288074791644",
+    "last_test_log_sha256": "041f9af2ae6ecc478f99e2fd3c61fb108024a51c6a84074e7537af6f84b0f796",
+    "product_and_fixture_same_as_parent": true,
+    "rows": [
+      "directory_read entries=39 short_result_bytes=19854 complete_result_bytes=61029",
+      "indexed_narrow_directory entries=385 complete_backing_bytes=20183683 wide_backing_bytes=689995 writes=0",
+      "directory_read entries=385 short_result_bytes=41747 complete_result_bytes=689995"
+    ],
+    "next": "Match the exact candidate's hosted native callback wide/short/narrow observations; no cross-callback cache lifetime."
+  },
+  "source_review": {
+    "files": 607,
+    "lines": 186557,
+    "unreviewed_blobs": 0,
+    "ledger": "docs/development/RELEASE_CODE_REVIEW.md"
+  },
+  "scope": "Deterministic RAM provider read counts, not measured installed Windows latency or actual allocation peaks. No new cache budget or persisted representation.",
+  "documentation_review": {
+    "markdown_files": 184,
+    "local_links_sampled": 5606,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  }
+}

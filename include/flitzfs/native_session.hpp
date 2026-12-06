@@ -808,6 +808,17 @@ class NativeFileSession final {
   /// @return The owned entries and a flag indicating further entries in this view.
   NativeDirectoryRecordPage list_page(const NativeFileHandle& handle,std::string_view after,
       std::size_t maximum) const;
+  /// Visit consecutive bounded directory pages with query-local metadata reuse.
+  /// @param[in] handle Owned directory handle with read access.
+  /// @param[in] after Exclusive name marker, or empty to start at the first entry.
+  /// @param[in] maximum Initial page size, from 1 through 1,024.
+  /// @param[in] consume Caller operation receiving a borrowed checked page,
+  /// returning zero to stop or the next page size (1 through 1,024).
+  /// @return True if all remaining entries were consumed, false if the visitor stopped.
+  /// Each page checks its current owner and checkpoint. Scratch is destroyed
+  /// before return or unwinding; it is never retained across callbacks.
+  bool visit_directory_pages(const NativeFileHandle& handle,std::string_view after,
+      std::size_t maximum,const std::function<std::size_t(const NativeDirectoryRecordPage&)>& consume) const;
   /// Read verified bytes from the inode owned by this handle.
   /// @param[in] handle Owned file handle with read access, valid through Cleanup until Close.
   /// @param[in] offset Starting logical byte offset.
@@ -962,6 +973,8 @@ class NativeFileSession final {
   bool poisoned() const noexcept;
  private:
   friend class NativeGroupMaintenance;
+  NativeDirectoryRecordPage list_page_impl(const NativeFileHandle&,std::string_view after,
+      std::size_t maximum,std::shared_ptr<detail::PagedReadMetadata>* metadata) const;
   friend class NativeHybridBacking;
   const NativeFilesystemWriter& hybrid_source(bool owned_file_target) const;
   std::uint64_t selected_indexed_image_bytes() const;

@@ -310,6 +310,17 @@ rejected because packed backing reads grew. This is whole-list API
 work, not an installed WinFsp latency claim.
 [Whole-listing page reuse](evidence/cloud-indexed-listing-reuse-2026-12-06.json)
 
+The ordinary callback now consumes bounded session directory pages
+through one visitor. It reuses the existing checked paged metadata
+only during that callback and still checks the current owner and
+checkpoint on each page. Eighteen matched RAM profiles at page sizes
+1, 17 and 32 preserve all records; the real callback's maximum-32
+control reduces summed reads from 56,914,182 to 50,661,312 bytes.
+The fixture requires non-increase for each of its 144 individual
+directories and exact first-page reads on early stop. Recheck
+installed WinFsp buffer behavior and timing separately.
+[Callback query scope](evidence/cloud-directory-query-scope-2026-12-06.json)
+
 [Indexed namespace contract](INODE_RECORD_NAMESPACE.md) ·
 [On-disk store contract](OBJECT_STORE_FORMAT.md) ·
 [Cloud ownership comparison](evidence/cloud-indexed-ownership-2026-11-30.json) ·
@@ -1045,10 +1056,12 @@ the original 32-case raw report unchanged. The compressed profiles
 require the actual codecs (64 raw-only read and attach refusals with
 no writes/fences), verify complete and range extraction across an
 extent boundary, and independently recover the acknowledged edit.
-Retain the separate historical source and build identities; the
-expanded native hosted lane is pending and installed upgrade/rollback
-remain open.
-[Historical codec evidence](evidence/cloud-historical-codec-compatibility-2026-12-06.json)
+The exact native `785c9ac` hosted lane matched all 96 Linux case
+records and retired 864 compatibility children and 12 build command
+trees. Retain the separate historical source and build identities;
+installed upgrade/rollback remain open.
+[Historical codec evidence](evidence/cloud-historical-codec-compatibility-2026-12-06.json) ·
+[Native hosted compatibility](evidence/hosted-historical-codec-compatibility-2026-12-06.json)
 
 [Windows helper](WINDOWS_VOLUME_APP.md) · [Compatibility and migration package](IMPLEMENTATION_PLAN.md#12-e09--multi-release-readers-and-gradual-format-migration) ·
 [Package lifecycle](IMPLEMENTATION_PLAN.md#13-e10--safe-dependency-setup-packaging-and-supported-volume-workflows)

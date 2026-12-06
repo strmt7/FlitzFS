@@ -3006,7 +3006,8 @@ std::vector<NativeFileInfo> NativeFilesystemWriter::inspect_directory(std::uint6
   });
 }
 std::optional<NativeDirectoryRecordPage> NativeFilesystemWriter::inspect_directory_page(std::uint64_t inode,
-    std::string_view after,std::size_t maximum,const std::function<bool(const NativeInodeState&)>& admit) const {
+    std::string_view after,std::size_t maximum,const std::function<bool(const NativeInodeState&)>& admit,
+    std::shared_ptr<detail::PagedReadMetadata>* metadata) const {
   auto& state=checked_impl();
   const auto check=[&](const NativeInodeState& directory) {
     if(!admit(directory))return false;
@@ -3014,8 +3015,12 @@ std::optional<NativeDirectoryRecordPage> NativeFilesystemWriter::inspect_directo
     return true;
   };
   if(state.indexed)return state.read_indexed([&](const auto& view) {
-    return view.directory_records(inode,after,maximum,check);
-  });
+    auto page=view.directory_records(inode,after,maximum,check);
+    // A single completed page needs no retained object. Transfer its checked
+    // scratch only when a later keyset page can use it in this operation.
+    if(metadata && !*metadata && page && page->more)*metadata=view.take_query_metadata();
+    return page;
+  },nullptr,metadata && *metadata?metadata:nullptr);
   return state.read_checked_inode(inode,[&](const auto& snapshot,const Node& directory)->std::optional<NativeDirectoryRecordPage> {
     verify_path_ancestors(snapshot,state.model,directory);
     if(!check({file_info(state.model,directory),directory.delete_pending,directory.unlinked}))return {};

@@ -2399,6 +2399,28 @@ from timing; the [Whole-listing page reuse](evidence/cloud-indexed-listing-reuse
 rejected cursor variants and the exact baseline test-only patch.
 No installed latency or new cache allocation claim.
 
+### Callback-local directory query scope
+
+Compare the original independent session pages against one bounded
+visitor consuming the same exclusive markers. The six layout/geometry
+fixtures from the whole-listing study exercise page sizes 1, 17 and 32,
+all returned names, inode metadata, allocation and intent fields.
+Require no provider-work regression in any of the 144 directory
+comparisons. Stop after the first page without further reads; also
+verify an invalid continuation size, visitor unwinding and a namespace
+edit/pending deletion before the next page.
+
+```sh
+build-cloud-codecs/flitzfs_native_indexed_volume_tests --directory-query-scope-matrix
+```
+
+The actual callback still caps each batch at 32 from the remaining
+output budget. The visitor retains the already-bounded metadata only
+while that call runs. A first completed page keeps no retained
+scratch object. Compare provider calls and bytes, not installed
+latency or a claimed allocator peak.
+[Callback query scope](evidence/cloud-directory-query-scope-2026-12-06.json)
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

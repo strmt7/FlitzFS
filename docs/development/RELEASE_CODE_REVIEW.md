@@ -2228,6 +2228,20 @@ for the full product criteria.
 | [Same-source fixture build](../../tools/dev/compatibility/CMakeLists.txt) | `1953c223ef5a5502da98a8a40ea3998e5fa98bbc` | 1–31 | Keep raw default and require both pinned codecs in the explicit codec build; independent current and historical sources. |
 | [Historical native Windows workflow](../../.github/workflows/historical-cpu-compatibility.yml) | `03b387c81d3c744f2ae395db59ed5b6d20416a74` | 1–159 | Pin and build one pair of CPU codec archives for both sources, record exact source and input materials, run raw then both codec profiles with bounded children and retain separate reports. |
 
+### December 6 callback-local directory query scope
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Native session directory API](../../include/flitzfs/native_session.hpp) | `8a301b497cfde5620ab77928a18110e3825363f2` | 1–1055 | One borrowed-page visitor owns scratch through completion, stop or unwind; original standalone page API remains. |
+| [Private writer directory query](../../include/flitzfs/native_filesystem.hpp) | `20ef460628aa5ea2574ef84a6c6c71ec6cabac28` | 1–948 | Optional checked paged metadata transfer only on the session's private writer path. |
+| [Writer selection and scratch](../../src/native_filesystem.cpp) | `83b373ef8f60960a38cb0b9a80228557e2454980` | 1–3262 | Capture existing scratch only when the first page has a continuation; reuse through existing checkpoint and provider match; flat path unchanged. |
+| [Indexed view metadata transfer](../../src/native_indexed_volume.hpp) | `929c5ede71cbb55f19a76c2a42bff9c5e0382740` | 1–401 | Forward the existing active query metadata transfer; no new cache authority or format. |
+| [Session visitor and independent pages](../../src/native_session.cpp) | `4c0336cdd7ceaf40dafdb1f7c0f0880ad99690ee` | 1–2584 | Keep per-page ownership and persisted/runtime delete checks, run the consumer outside the writer query, stop without another read and destroy scratch on exception. |
+| [WinFsp directory callback](../../src/windows/winfsp_native.cpp) | `579607a7def514467bb03ff8181a1300abbd4a43` | 1–2337 | Same remaining-buffer page limit, dot entries, exclusive marker, complete entry append and EOF/overflow status; scratch scope is one callback. |
+| [Indexed query matrix](../../tests/test_native_indexed_volume.cpp) | `2b2a9925a56ac39a4b5f02e388fab684bbe364fe` | 1–4112 | Match all entry fields and provider work for every directory at three page sizes, early stop, invalid next budget, consumer unwind and committed edit/intent between pages. |
+| [Flat session control](../../tests/test_native_session.cpp) | `5d05c10976ef6fa669d88f49a063da4370fc1322` | 1–473 | Preserve the single flat entry, inode and EOF in the same visitor used by the callback. |
+| [Bounded query test registration](../../CMakeLists.txt) | `0d236c90e79fc10490b7408141dba422f9db64a9` | 1–1631 | Register one deterministic CPU matrix with finite timeout. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

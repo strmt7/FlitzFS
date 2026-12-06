@@ -306,6 +306,8 @@ class IndexedVolumeView final {
       std::size_t maximum_inodes,const std::function<bool()>& should_yield={}) const;
   std::optional<NativeDirectoryRecordPage> directory_records(std::uint64_t directory,std::string_view after,
       std::size_t maximum,const std::function<bool(const NativeInodeState&)>& admit) const;
+  // Transfer existing checked page scratch only while the caller's query is active.
+  std::shared_ptr<PagedReadMetadata> take_query_metadata() const noexcept {return store_.take_query_metadata();}
   IndexedDirectoryPage list(std::uint64_t directory,std::string_view after,std::size_t maximum) const;
   std::vector<NativeFileInfo> list_all(std::uint64_t directory) const;
   std::vector<std::vector<std::byte>> read_inode_ranges(std::span<const NativeInodeReadRange>) const;

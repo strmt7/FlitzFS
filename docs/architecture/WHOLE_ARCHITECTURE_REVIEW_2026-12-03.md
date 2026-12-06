@@ -134,8 +134,10 @@ adapter. The 96-case raw/Zstandard/LZ4 replay now verifies the same
 selected filesystem and an external cross-extent payload across
 pre-feature/current writers, retained readers and incremental packing.
 All 64 codec-dependent images refuse in the raw-only build with no
-writes or fences; the previous raw case matrix is unchanged.
-[Historical codec compatibility](../evidence/cloud-historical-codec-compatibility-2026-12-06.json)
+writes or fences; the previous raw case matrix is unchanged. The exact
+native Windows build matches all 96 Linux case records.
+[Historical codec compatibility](../evidence/cloud-historical-codec-compatibility-2026-12-06.json) ·
+[Native hosted compatibility](../evidence/hosted-historical-codec-compatibility-2026-12-06.json)
 
 ### 2. Scope the reopen proof before designing a faster attach
 
@@ -209,6 +211,18 @@ and public page checks. Six matched 1,354-entry matrices give ordered
 packed reductions of 12 reads and 8,847 bytes per geometry and no
 change to other provider counts. No new cache or format authority.
 [Whole-listing page reuse](../evidence/cloud-indexed-listing-reuse-2026-12-06.json)
+
+The normal WinFsp callback has a different bounded lifetime from the
+whole-list API. Preserve its dynamic output budget and original
+exclusive name pages, but let a single session visitor own the existing
+checked paged-store scratch. The first page transfers scratch only on
+continuation; subsequent pages reopen and check the current selection.
+Do not expose an indefinitely retained cache object or share it with
+unrelated foreground reads. The six maximum-32 profiles save 6,252,870
+backing bytes and 2,397 calls in total; page-size 1 and 17 controls
+also improve. The earlier public-scratch pilot produced the same
+counter rows, but the visitor better expresses the lifetime.
+[Callback query scope](../evidence/cloud-directory-query-scope-2026-12-06.json)
 
 ### 3. Group by similarity and expected time together
 

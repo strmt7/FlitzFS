@@ -139,8 +139,16 @@ checked packed inode page while reading its selected checkpoint. The
 cache belongs to the call and its existing snapshot and backing pin.
 A whole directory listing retains that same single checked packed inode
 page across its internal bounded name pages, appending verified entries
-directly to the final result. Each separate public page call has its own
-query and cache; no namespace-wide or persistent cache is introduced.
+directly to the final result. Each standalone public page call has its own
+query and cache. The session's bounded `visit_directory_pages` operation
+can transfer the existing checked paged-store metadata after a page with
+a continuation, then offer it to the next page of that same operation.
+Every page still resolves its owner, validates the marker, ancestry,
+child bindings and current delete intents. The existing checkpoint and
+provider checks discard incompatible scratch; the visitor owns it
+through one call only, including early stop or unwinding. A completed
+first page needs no retained metadata object. No namespace-wide or
+persistent cache or new cache budget is introduced.
 Directory enumeration still checks each child's parent and name. An inode
 range batch accepts up to 1,024 requests and 4 MiB of requested data.
 `NativeFilesystemSnapshot::read_inode_ranges` returns results in request

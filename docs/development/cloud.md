@@ -335,7 +335,9 @@ same-source codec-disabled reader and writer must refuse every compressed
 fixture without writes or fences. Keep the previous raw image hashes and
 record each actual archive/header digest. The expanded driver-free Windows
 workflow builds the pinned archives once and reuses them across both
-native sources. [Local 96-case evidence](../evidence/cloud-historical-codec-compatibility-2026-12-06.json)
+native sources. The hosted `785c9ac` reports match every Linux case
+field exactly. [Local 96-case evidence](../evidence/cloud-historical-codec-compatibility-2026-12-06.json) ·
+[Native hosted compatibility](../evidence/hosted-historical-codec-compatibility-2026-12-06.json)
 
 The [hosted historical CPU workflow](../../.github/workflows/historical-cpu-compatibility.yml)
 uses the same wrapper and harness to build the exact pre-packed and current

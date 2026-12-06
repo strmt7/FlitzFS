@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T05:39:15+00:00",
+  "workflow": {
+    "run_id": 47612920061,
+    "job_id": 145966436780,
+    "artifact_id": 15972283196,
+    "artifact_sha256": "2ed9f55b5cbda5eae7dea792ad770e7f1201f386bee88e15f776e4e15e9a9c3f",
+    "result": "success"
+  },
+  "source": {
+    "schema": 1,
+    "historical_commit": "566026560a3bb804d758539866a9972a2695da70",
+    "historical_tree": "0625d4795a1f43ce33718beae87adce62feb3cac",
+    "current_commit": "785c9ac415072c468c32bc9e0e37f467c73cc42b",
+    "current_tree": "f68b287bcf75f3b834a6145824c23c0c61e46ef1",
+    "harness_blob": "d67bf6fa354b40c8900b238fc0c7e5213f1a0077",
+    "wrapper_blob": "1953c223ef5a5502da98a8a40ea3998e5fa98bbc",
+    "runner_blob": "38a4ff2ec0d4fdc42c82d296f37dde83c6abc1b5",
+    "cmake_version": "cmake version 4.5.1",
+    "codec_sources": {
+      "zstd": {
+        "tree": "c2b3c570a97cad3f9214594a3036897bd1294d0e",
+        "commit": "916e8e70b33317d469a41ee837e47317807815c8"
+      },
+      "lz4": {
+        "tree": "c5eb44cf1a00d3f768a87efbcb3996d87ef96a44",
+        "commit": "aa4647fad575d01a874aaaadcdbe8e6a40e072f5"
+      }
+    }
+  },
+  "codec_inputs": [
+    {
+      "bytes": 2005186,
+      "sha256": "d2d6145fa02b9b13ec5216fc35d5beefd405fef18197436fc8064ae801c47b24",
+      "name": "zstd_static.lib"
+    },
+    {
+      "bytes": 430166,
+      "sha256": "b90c634db6c38f1af2d7c206a128fd93c71c965c4d9189ed98fc3ac0f1dcfdd9",
+      "name": "lz4.lib"
+    },
+    {
+      "bytes": 188212,
+      "sha256": "cad5fadfeea9087daa99d72e9533810dc2dd7b96c6cf5efc4b4be0b49a307af2",
+      "name": "zstd.h"
+    },
+    {
+      "bytes": 4278,
+      "sha256": "66a8c3f71d12ea6e797e4f622f31f3f8f81c41b36f48cad4f5de7d8bfb6aac0a",
+      "name": "zstd_errors.h"
+    },
+    {
+      "bytes": 44407,
+      "sha256": "c204caad0638a12c9ce80831094ec8fffb34aa57e74307067b08fc9452fc2611",
+      "name": "lz4.h"
+    }
+  ],
+  "profiles": {
+    "raw": {
+      "report_sha256": "856e8ff940046e94418aa9a1b7044e229bc8b7e0dd268dfd6be5613b3db65d11",
+      "executables_sha256": {
+        "prepacked": "cffd32ad70803f1e68d94b99f9f6047a5affbf095a3fe55ca4df9bec4aad2d48",
+        "current": "117cc37684df3c4728c5abd5bd73a28a6473e57eb4238e9bc4c820f67f25520f",
+        "cli": "e7157b5cb32d7ea970b1d886041aa9f746d3e62acda11ab82cf5cfb9bb468535"
+      },
+      "cases": 32,
+      "layout_fields_match_linux": true,
+      "children_retired": 224
+    },
+    "zstd": {
+      "report_sha256": "f61257d48fe5017fbb03c32cf79f6e0737a64dfc17c1f4e37ea2ea5f3c1318e2",
+      "executables_sha256": {
+        "prepacked": "d504a93beb440952e7bcd7e8ac01e55a91f7d78b6d10175f467feb1705ce9591",
+        "current": "e20c354f4c3fb0e8e39da8934f8451068ec3ca87e54b0b4a60d0b6f22fb6cc29",
+        "cli": "4b30294b64642b1573764090fdbda80e52226f89d10a05cd8e1f1781aa1157c0",
+        "raw_reader": "117cc37684df3c4728c5abd5bd73a28a6473e57eb4238e9bc4c820f67f25520f"
+      },
+      "cases": 32,
+      "layout_fields_match_linux": true,
+      "children_retired": 320
+    },
+    "lz4": {
+      "report_sha256": "1cb4510960069ed1f7d6cac0dae6688eaa7d6f7f5676fec46f7298729ab99cf4",
+      "executables_sha256": {
+        "prepacked": "d504a93beb440952e7bcd7e8ac01e55a91f7d78b6d10175f467feb1705ce9591",
+        "current": "e20c354f4c3fb0e8e39da8934f8451068ec3ca87e54b0b4a60d0b6f22fb6cc29",
+        "cli": "4b30294b64642b1573764090fdbda80e52226f89d10a05cd8e1f1781aa1157c0",
+        "raw_reader": "117cc37684df3c4728c5abd5bd73a28a6473e57eb4238e9bc4c820f67f25520f"
+      },
+      "cases": 32,
+      "layout_fields_match_linux": true,
+      "children_retired": 320
+    }
+  },
+  "build_processes": [
+    {
+      "receipt": "local-run-0a6307b94cc24522a2b231952155cb7e/result.json",
+      "sha256": "ee0821646416d26e383050d3b8538992f6c80ab0467691d7af28f8c16f4cf197",
+      "residual_children": 1,
+      "tree_retired": true
+    },
+    {
+      "receipt": "local-run-55ee6ff603e24ad38f3d45744d99913a/result.json",
+      "sha256": "ba130c7b98a378076c4d158b2d94cdeddb395c070b58da929db77ae1a56c5960",
+      "residual_children": 1,
+      "tree_retired": true
+    },
+    {
+      "receipt": "local-run-5fd4a975c0a94b0ea143577b0498073d/result.json",
+      "sha256": "a0c96465b1d1abd5bccca327152af4a2e4ce4c8a1946cecd531a0d6e036eafa9",
+      "residual_children": 1,
+      "tree_retired": true
+    },
+    {
+      "receipt": "local-run-6a20f0b867864b00b0885ecad997092f/result.json",
+      "sha256": "b57531e03a3314ff4581da9963b7037ef997846129b4f1f63816e4fae6679f17",
+      "residual_children": 1,
+      "tree_retired": true
+    },
+    {
+      "receipt": "local-run-8e1dd3be5dd34a749093837e5702a3a3/result.json",
+      "sha256": "113af7de52f7496b13198f5c46451f7c9fdd01a4b041baa800e33b89adf825c7",
+      "residual_children": 1,
+      "tree_retired": true
+    },
+    {
+      "receipt": "local-run-9871f8822c9d426cbc7bbe5dcd0ac23f/result.json",
+      "sha256": "fba86eb5da7498ba22fe23c1fdebea4f462212ce93ed5dad224220b69f536c1d",
+      "residual_children": 1,
+      "tree_retired": true
+    },
+    {
+      "receipt": "local-run-a74ee1375d9346dfbfcbe5f7a6700b06/result.json",
+      "sha256": "7c3081a894c776a26960748c9a05e36ffd19d4792aa791c412e70e4f256390e7",
+      "residual_children": 1,
+      "tree_retired": true
+    },
+    {
+      "receipt": "local-run-bd45a866888f43649a4db54cc74894a2/result.json",
+      "sha256": "0d947a5a3be82a088d87c7a585cb325634ee9b6622bd3abcd890c73d21292cce",
+      "residual_children": 1,
+      "tree_retired": true
+    },
+    {
+      "receipt": "local-run-c68f6676ef8640b68ba4691173970f72/result.json",
+      "sha256": "70453fc641a9882dd4086cf77aec4d7008d1dbe60caf82e0e94adfe41bbcb7ac",
+      "residual_children": 1,
+      "tree_retired": true
+    },
+    {
+      "receipt": "local-run-d59b66d881d944389fefff6eb3113685/result.json",
+      "sha256": "bbc95731c9dd3402457cd672001e117f619ea626832e4de104e01a030f6ad9d5",
+      "residual_children": 1,
+      "tree_retired": true
+    },
+    {
+      "receipt": "local-run-ebcf3575702042c285ea0358bf85878c/result.json",
+      "sha256": "d10501895c23f56f3285fc56eefcce553582841ad022905cf130ece6e5f7c336",
+      "residual_children": 1,
+      "tree_retired": true
+    },
+    {
+      "receipt": "local-run-ffc30bf3df304232b9aaeb9825afc39b/result.json",
+      "sha256": "73bebdda8e1858869ff93357a1e405e94511cc0aeb92cc5b951c876a5ff453d6",
+      "residual_children": 1,
+      "tree_retired": true
+    }
+  ],
+  "local_receipt": "docs/evidence/cloud-historical-codec-compatibility-2026-12-06.json",
+  "cases_matched": 96,
+  "children_retired": 864,
+  "build_commands_retired": 12,
+  "owned_residual_build_children_retired": 12,
+  "scope": "Actual native Windows driver-free compatibility, exact historical and current sources, same pinned CPU codec materials. Every layout and case field matches the Linux model, including 64 zero-write/fence raw-only refusals. No installed Windows upgrade, physical durability, or release qualification.",
+  "codec_source_and_header_bytes_match_linux": true
+}

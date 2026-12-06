@@ -2162,12 +2162,34 @@ std::vector<NativeFileInfo> NativeFileSession::list(const NativeFileHandle& hand
 }
 NativeDirectoryRecordPage NativeFileSession::list_page(const NativeFileHandle& handle,
     std::string_view after,std::size_t maximum) const {
+  return list_page_impl(handle,after,maximum,nullptr);
+}
+bool NativeFileSession::visit_directory_pages(const NativeFileHandle& handle,std::string_view after,
+    std::size_t maximum,const std::function<std::size_t(const NativeDirectoryRecordPage&)>& consume) const {
+  if(!consume)fail(E::invalid_options,"missing directory page visitor");
+  std::shared_ptr<detail::PagedReadMetadata> metadata;
+  std::string marker;
+  for(;;) {
+    auto page=list_page_impl(handle,after,maximum,&metadata);
+    if(page.more && page.entries.empty()) {
+      ready().terminal=true;
+      fail(E::terminal,"native directory continuation has no entry");
+    }
+    maximum=consume(page);
+    if(!maximum)return false;
+    if(!page.more)return true;
+    marker=std::move(page.entries.back().name);
+    after=marker;
+  }
+}
+NativeDirectoryRecordPage NativeFileSession::list_page_impl(const NativeFileHandle& handle,
+    std::string_view after,std::size_t maximum,std::shared_ptr<detail::PagedReadMetadata>* metadata) const {
   const auto index=slot_for(handle);auto& self=ready();const auto& slot=self.slots[index];
   if(!slot.access.read)fail(E::access_denied,"native context has no list access");
   auto page=self.inspect_owned_inode([&] {
     return self.writer.inspect_directory_page(slot.inode,after,maximum,[&](const auto& directory) {
       return self.delete_intent_matches(slot.inode,directory.unlinked,directory.delete_pending);
-    });
+    },metadata);
   });
   if(!page)self.lost_delete_intent();
   // The session owns this whole call. An empty intent table applies to

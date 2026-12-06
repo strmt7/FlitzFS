@@ -893,7 +893,8 @@ class NativeFilesystemWriter final {
   NativePathLookup inspect_path_lookup(std::string_view path) const;
   std::optional<NativeDirectoryRecordPage> inspect_directory_page(std::uint64_t directory,
       std::string_view after,std::size_t maximum,
-      const std::function<bool(const NativeInodeState&)>& admit) const;
+      const std::function<bool(const NativeInodeState&)>& admit,
+      std::shared_ptr<detail::PagedReadMetadata>* metadata) const;
   bool supports_file_contexts() const noexcept;
   std::optional<NativeManagedForeground> indexed_foreground(StoreCompressionOptions) const noexcept;
   std::uint64_t indexed_append_floor() const noexcept;

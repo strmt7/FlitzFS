@@ -282,6 +282,17 @@ execution and mounted client behavior in the Windows hardware run.
    geometry, all other provider receipts and every public page exact.
    No new cache budget or persisted representation.
    [Whole-listing page reuse](../evidence/cloud-indexed-listing-reuse-2026-12-06.json)
+   The ordinary WinFsp directory callback now visits its existing
+   bounded pages through one session-owned operation. All 18 RAM
+   profiles match independently checked pages; aggregate maximum-32
+   backing bytes fall by 10.99%, and the six size-1 controls by
+   67.93%. Per-directory provider work never increases in the 144
+   comparisons. Capture existing scratch only when a page has
+   continuation; destroy it on stop, completion or exception.
+   Test a foreground edit and pending deletion between pages, and
+   retain exact flat and first-page behavior. Scope these counters
+   to RAM rather than installed callback timing.
+   [Callback query scope](../evidence/cloud-directory-query-scope-2026-12-06.json)
    Pair adjacent data reads within the protected stripe audit while preserving
    per-unit verification and recovery. The matched sealed reopen uses about
    15% fewer backing calls at the same byte count and retains the full audit
@@ -2074,9 +2085,13 @@ Before enabling automatic retirement, implement these steps.
    continuously or after restart; the first and final fence cuts
    retain the expected activation. The native Windows lane now
    builds both sources with the same pinned static CPU codecs and
-   records their input identities. Await that exact hosted result;
-   installed upgrade and rollback still need the owner client.
-   [Codec compatibility](../evidence/cloud-historical-codec-compatibility-2026-12-06.json)
+   records their input identities. The exact native `785c9ac` job
+   passed all 96 cases, matching every Linux layout and case field.
+   All 864 compatibility children and 12 build command trees retired;
+   preserve the distinct native executable and codec archive digests.
+   Installed upgrade and rollback still need the owner client.
+   [Codec compatibility](../evidence/cloud-historical-codec-compatibility-2026-12-06.json) ·
+   [Native hosted compatibility](../evidence/hosted-historical-codec-compatibility-2026-12-06.json)
 
 ### E10 · Candidate materials and delivery
 

@@ -44,6 +44,13 @@ void normal(StoreCompressionMode mode) {
   require(session.stats().contexts==3 && !session.poisoned(),"initial native context ownership");
   const auto children=session.list(directory);
   require(children.size()==1 && children[0].inode==inode,"owned directory enumeration lost child identity");
+  unsigned directory_pages=0;
+  require(session.visit_directory_pages(directory,{},1,[&](const auto& page) {
+    ++directory_pages;
+    require(!page.more && page.entries.size()==1 && page.entries.front().name=="f" &&
+        page.entries.front().state.info.inode==inode,"flat directory visitor changed the child");
+    return std::size_t{1};
+  }) && directory_pages==1,"flat directory visitor did not finish its page");
   auto before=session.snapshot();
   session.rename(a,"D/moved");
   require(session.info(b).info.path=="D/moved" && session.read(b,0,100000)==original,

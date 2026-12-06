@@ -1292,6 +1292,14 @@ result and retained directory move; ordered packed reads fall by
 keyset traversal with the rejected cursor variants.
 [Whole-listing page reuse](evidence/cloud-indexed-listing-reuse-2026-12-06.json)
 
+For direct session/WinFsp enumeration, keep the dynamically bounded
+page size and exclusive marker. A single call owns the checked metadata
+scratch only after observing a continuation; each page validates
+current selection and runtime intent. Compare the original individual
+page calls with the visitor at both failure units, including 1, 17
+and 32-entry batches, early stop, exception and foreground edit.
+[Callback query scope](evidence/cloud-directory-query-scope-2026-12-06.json)
+
 The object-backed [ordered name index](NATIVE_PAGED_BACKEND.md#ordered-name-pages-for-the-scalable-namespace)
 implements checked name lookup, keyset enumeration and atomic edits for E01.
 The Windows fixture exercised 1,511 name bindings, and 63 interrupted renames
@@ -2834,8 +2842,10 @@ acknowledged value. [Scope and evidence](INDEXED_NATIVE_VOLUME.md#incremental-pa
    matrix from 32 raw cases to 96 across raw, Zstandard and LZ4.
    Preserve the exact raw baseline, required-codec refusal and
    independently verified cross-extent edit through activation and
-   restart. Repeat the same-source pinned builds on Windows.
-   [Historical codec compatibility](evidence/cloud-historical-codec-compatibility-2026-12-06.json)
+   restart. The same-source pinned builds on Windows matched all
+   96 Linux layout/case records; installed upgrade remains open.
+   [Historical codec compatibility](evidence/cloud-historical-codec-compatibility-2026-12-06.json) ·
+   [Native hosted compatibility](evidence/hosted-historical-codec-compatibility-2026-12-06.json)
 5. **Qualify reclamation and compatible export.** Use the existing
    handoff and retention proof. Release old bytes only after independent
    recovered readback and expiration of every relevant reader pin.

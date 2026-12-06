@@ -1381,14 +1381,16 @@ struct WinFspNativeWritable::Impl {
           if(!append(parent.state,".."))return full();
         }
       }
-      for(;;) {
+      const auto page_limit=[&] {
         const auto remaining=static_cast<std::size_t>(length-*count);
-        const auto maximum=(std::min)(std::size_t{32},remaining/sizeof(FSP_FSCTL_DIR_INFO)+1);
-        auto page=s.session.list_page(slot.handle,after,maximum);
-        for(const auto& entry:page.entries)if(!append(entry.state,entry.name))return full();
-        if(!page.more)break;
-        after=std::move(page.entries.back().name);
-      }
+        return (std::min)(std::size_t{32},remaining/sizeof(FSP_FSCTL_DIR_INFO)+1);
+      };
+      const auto complete=s.session.visit_directory_pages(slot.handle,after,page_limit(),
+          [&](const NativeDirectoryRecordPage& page) {
+            for(const auto& entry:page.entries)if(!append(entry.state,entry.name))return std::size_t{0};
+            return page_limit();
+          });
+      if(!complete)return full();
       if(!FspFileSystemAddDirInfo(nullptr,buffer,length,count))return full();return success();
     });
     if(!NT_SUCCESS(status))*count=0;return status;

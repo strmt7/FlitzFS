@@ -1363,9 +1363,18 @@ void indexed_full_directory_listing() {
   refuses(NativeFsErrorCode::not_directory,[&]{(void)pinned.list_inode(all.front().inode);});
 }
 
+bool same_directory_record(const NativeDirectoryRecord& left,const NativeDirectoryRecord& right) {
+  const auto& a=left.state.info;const auto& b=right.state.info;
+  return left.name==right.name && a.inode==b.inode && a.logical_bytes==b.logical_bytes &&
+      a.modified_sequence==b.modified_sequence && a.basic==b.basic && a.directory==b.directory &&
+      a.delete_pending==b.delete_pending && a.unlinked==b.unlinked &&
+      left.state.reserved_bytes==right.state.reserved_bytes;
+}
+
 // Exercise the short first-batch boundary and a wide directory whose
 // neighboring parents share name pages. Compare all fields with public pages.
-void indexed_full_listing_matrix(std::uint32_t unit,NativeIndexedDataLayout layout,bool shuffled=true) {
+void indexed_full_listing_matrix(std::uint32_t unit,NativeIndexedDataLayout layout,bool shuffled=true,
+    bool query_scope=false) {
   auto medium=empty();medium->failure_unit=unit;
   auto writer=NativeFilesystemWriter::initialize_indexed(
       PagedObjectStoreWriter::create_mirrored(medium,identity(),limits,raw),layout);
@@ -1435,6 +1444,103 @@ void indexed_full_listing_matrix(std::uint32_t unit,NativeIndexedDataLayout layo
       <<" shuffled="<<shuffled<<" entries="<<records.size()<<" full_calls="<<full_calls<<" full_bytes="<<full_bytes
       <<" paged_calls="<<paged_calls<<" paged_bytes="<<paged_bytes<<" writer_calls="<<writer_calls
       <<" writer_bytes="<<writer_bytes<<" exact=1\n";
+  if(!query_scope)return;
+  auto session=NativeFileSession::create(std::move(writer));
+  const auto collect=[&](const NativeFileHandle& handle,std::size_t maximum,bool reuse) {
+    std::vector<NativeDirectoryRecord> entries;
+    if(reuse) {
+      require(session.visit_directory_pages(handle,{},maximum,[&](const NativeDirectoryRecordPage& page) {
+        entries.insert(entries.end(),page.entries.begin(),page.entries.end());
+        return maximum;
+      }),"directory visitor stopped a complete enumeration");
+      return entries;
+    }
+    std::string marker;
+    for(;;) {
+      auto page=session.list_page(handle,marker,maximum);
+      if(page.more) {
+        require(!page.entries.empty() && page.entries.back().name!=marker,"directory query did not advance");
+        marker=page.entries.back().name;
+      }
+      entries.insert(entries.end(),std::make_move_iterator(page.entries.begin()),
+          std::make_move_iterator(page.entries.end()));
+      if(!page.more)return entries;
+    }
+  };
+  for(auto maximum:{1U,17U,32U}) {
+    std::uint64_t baseline_calls=0,baseline_bytes=0,reuse_calls=0,reuse_bytes=0;
+    for(unsigned d=0;d<sizes.size();++d) {
+      const auto parent=d==6?std::string("Renamed"):"Dir"+std::to_string(d);
+      const auto handle=session.open(parent,{true,false,false},NativeOpenKind::directory);
+      auto calls=medium->read_calls,bytes=medium->read_bytes;
+      const auto baseline=collect(handle,maximum,false);
+      const auto prior_calls=medium->read_calls-calls,prior_bytes=medium->read_bytes-bytes;
+      baseline_calls+=prior_calls;baseline_bytes+=prior_bytes;
+      calls=medium->read_calls;bytes=medium->read_bytes;
+      const auto candidate=collect(handle,maximum,true);
+      reuse_calls+=medium->read_calls-calls;reuse_bytes+=medium->read_bytes-bytes;
+      require(candidate.size()==sizes[d] && std::ranges::equal(candidate,baseline,same_directory_record),
+          "query-local metadata changed a directory page");
+      require(medium->read_calls-calls<=prior_calls && medium->read_bytes-bytes<=prior_bytes,
+          "query-local metadata increased backing work for an individual directory");
+      session.cleanup(handle,false);session.close(handle);
+    }
+    std::cout<<"indexed_directory_query_scope unit="<<unit<<" packed="
+        <<(layout==NativeIndexedDataLayout::packed_small_file_inodes)<<" shuffled="<<shuffled
+        <<" maximum="<<maximum<<" baseline_calls="<<baseline_calls<<" baseline_bytes="<<baseline_bytes
+        <<" reuse_calls="<<reuse_calls<<" reuse_bytes="<<reuse_bytes<<" exact=1\n";
+  }
+  const auto handle=session.open("Renamed",{true,false,false},NativeOpenKind::directory);
+  const auto calls=medium->read_calls,bytes=medium->read_bytes;
+  const auto first=session.list_page(handle,{},32);
+  const auto first_calls=medium->read_calls-calls,first_bytes=medium->read_bytes-bytes;
+  require(first.entries.size()==32 && first.more,"directory query fixture lost its wide first page");
+  unsigned visits=0;
+  const auto stopped_calls=medium->read_calls,stopped_bytes=medium->read_bytes;
+  require(!session.visit_directory_pages(handle,{},32,[&](const auto& page) {
+    ++visits;
+    require(page.more && std::ranges::equal(page.entries,first.entries,same_directory_record),
+        "directory visitor changed the first page");
+    return std::size_t{0};
+  }) && visits==1,"directory visitor read beyond a stopped page");
+  require(medium->read_calls-stopped_calls==first_calls && medium->read_bytes-stopped_bytes==first_bytes,
+      "stopped directory visitor increased first-page backing work");
+  refuses(NativeFsErrorCode::limit,[&]{
+    (void)session.visit_directory_pages(handle,{},32,[](const auto&){return std::size_t{1025};});
+  });
+  try {
+    (void)session.visit_directory_pages(handle,{},32,[](const auto&)->std::size_t {
+      throw std::runtime_error("visitor unwind");
+    });
+    throw std::runtime_error("directory visitor swallowed an exception");
+  }catch(const std::runtime_error& error) {
+    require(std::string_view(error.what())=="visitor unwind","directory visitor changed an exception");
+  }
+  const auto recovered=session.list_page(handle,{},32);
+  require(recovered.more==first.more && std::ranges::equal(recovered.entries,first.entries,same_directory_record),
+      "directory query scratch crossed a refused or unwound visitor");
+  const auto file_handle=session.open("Renamed/"+file(33),{true,true,true});
+  visits=0;
+  std::string marker;
+  require(!session.visit_directory_pages(handle,{},32,[&](const auto& page) {
+    if(++visits==1) {
+      marker=page.entries.back().name;
+      session.create_entry("Renamed/added");
+      session.set_delete(file_handle,true);
+      return std::size_t{32};
+    }
+    const auto fresh=session.list_page(handle,marker,32);
+    require(page.more==fresh.more && std::ranges::equal(page.entries,fresh.entries,same_directory_record) &&
+        std::ranges::any_of(page.entries,[](const auto& entry){return entry.state.info.delete_pending;}),
+        "directory query scratch crossed a committed edit or lost pending delete state");
+    return std::size_t{0};
+  }) && visits==2,"directory query edit fixture did not stop on the second page");
+  const auto changed=session.list_page(handle,{},32);
+  require(changed.entries.front().name=="added","directory query edit was not independently visible");
+  session.set_delete(file_handle,false);
+  session.cleanup(file_handle,false);session.close(file_handle);
+  session.cleanup(handle,false);session.close(handle);
+  session.snapshot().verify_all();
 }
 
 void indexed_directory_moves() {
@@ -3968,11 +4074,13 @@ int main(int argc,char** argv) {
       indexed_ownership_recovery();
       return 0;
     }
-    if(argc==2 && std::string_view(argv[1])=="--full-listing-matrix") {
+    if(argc==2 && (std::string_view(argv[1])=="--full-listing-matrix" ||
+        std::string_view(argv[1])=="--directory-query-scope-matrix")) {
+      const bool query_scope=std::string_view(argv[1])=="--directory-query-scope-matrix";
       for(auto unit:{4096U,65536U}) {
         for(auto layout:{NativeIndexedDataLayout::extents,NativeIndexedDataLayout::packed_small_file_inodes})
-          indexed_full_listing_matrix(unit,layout);
-        indexed_full_listing_matrix(unit,NativeIndexedDataLayout::packed_small_file_inodes,false);
+          indexed_full_listing_matrix(unit,layout,true,query_scope);
+        indexed_full_listing_matrix(unit,NativeIndexedDataLayout::packed_small_file_inodes,false,query_scope);
       }
       return 0;
     }
