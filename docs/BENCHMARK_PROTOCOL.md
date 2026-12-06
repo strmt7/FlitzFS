@@ -2279,6 +2279,20 @@ The [exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json)
 reports both the negligible extra outer-price benefit and the stronger
 existing prefix-method control; it does not qualify a product change.
 
+### Reproduce rejected ordinary prefix controller candidate
+
+The [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json) preserves an exact
+patch against its recorded parent. Apply only in a disposable checkout
+of that parent; the normal main build deliberately excludes it. Build
+the numerical-scale and group-maintenance targets, run
+`--indexed-ordinary-prefix` and `--indexed-prefix success`, then
+`--named-group-prefix-stage FIXTURE GEOMETRY ordinary|prefix` for
+the same eight named trees and both mirror widths. Require all prior
+selected sizes and inventories, exact retained and selected readers,
+provider bytes and fences and preparation CPU. One complete holdout
+regression and 71% extra CPU reject the controller mechanism; do not
+interpret net wins as a globally nonexpanding policy.
+
 ### Attribute identical-base representation differences
 
 Run the numerical scale fixture with the optional final `layout` argument,

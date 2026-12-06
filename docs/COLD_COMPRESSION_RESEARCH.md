@@ -40,8 +40,12 @@ base/method control. Keep the current synthetic base. The observed
 foreground comparison. That shadow rejects exhaustive outer-price
 scoring (zero complete added bytes); its existing inner-method
 control finds 82 anchor-to-prefix-Zstd improvements, 122,880 complete
-fine-unit bytes. Qualify an optional ordinary CPU prefix pass rather
-than a new decoder or an unpriced dependency.
+fine-unit bytes. The actual ordinary CPU prefix pass then saves
+106,496 net complete bytes (5 wins, 10 ties, 1 loss), but one
+holdout grows 8,192 bytes and CPU rises 71%. Reject the controller
+change: local group savings change later discovery. Instead isolate
+existing prefix methods on the immutable, already-settled layout.
+[Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
 [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json)
 
 ## Optimization priority

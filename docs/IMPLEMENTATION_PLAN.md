@@ -433,10 +433,14 @@ or the size comparison establishes its opportunity.
   adds only 20 stored bytes saved, zero complete saving and 70,339
   extra inner bytes across 311 members: reject exhaustive scoring.
   The existing inner-method control recovers 82 anchor-to-prefix
-  members, 66,925 stored/122,880 complete fine-unit bytes. Next test
-  an opt-in ordinary CPU same-base prefix pass under the existing
-  reference memory grant, independently checked member rereads,
-  drop on revocation and exact final transaction comparison.
+  members, 66,925 stored/122,880 complete fine-unit bytes. The subsequent
+  actual ordinary CPU prefix pass passes direct exact publication and
+  revocation controls but gains only 106,496 net complete bytes,
+  with one 8,192-byte holdout regression and 71% extra CPU. Reject
+  the controller variant despite five profile wins. Next isolate
+  same-base, same-member recoding after settled discovery, with exact
+  complete allocation and no change to candidate ordering.
+  [Ordinary prefix controller shadow](evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
   [Exact outer-price shadow](evidence/cloud-group-outer-price-2026-12-06.json)
   [Shared-base section placement](evidence/cloud-group-section-placement-2026-12-06.json)
   [Exact winning recipe](evidence/cloud-cold-winning-recipe-2026-12-06.json)

@@ -1257,13 +1257,21 @@ member improvements are existing anchor-copy to prefix-Zstd.
 
 The ordinary CPU preparation releases its partial decoded window,
 while existing prefix comparison is funded on full staged windows.
-Next qualify an explicit opt-in ordinary CPU same-base prefix pass,
-using one independently re-read member per cooperative step and the
-existing conservative optional reference grant, with immediate shed
-on fresh resource revocation. Retain the ordinary group as a separate
-candidate and use the existing complete transaction comparator. No
-new format or default enablement; qualify actual funded group size,
-source reads, CPU interference and held-out data before promotion.
+The explicit ordinary CPU prefix experiment re-reads one member per
+step and uses the existing optional reference grant. Direct exact
+publication reduces 606,208 to 360,448 complete bytes; revocation
+restores the exact ordinary result. Across 16 controller profiles,
+all baseline sizes and inventories reproduce, but the extra pass
+changes the candidate sequence: five wins, ten ties, one holdout
+loss of 8,192 bytes; net 106,496 bytes saved, 85 additional prefix
+members, two fewer grouped members, two fewer packed groups. RAM
+provider reads rise 4,029,734 bytes and process CPU rises 71%.
+Reject production integration and retain the exact patch. A locally
+nonexpanding transaction is not globally nonexpanding when later
+selection depends on its publication. Next hold the settled layout,
+base, members and object identities fixed and independently price
+the prefix alternative in the existing cold/compaction architecture.
+[Ordinary prefix controller shadow](../evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
 [Exact outer-price shadow](../evidence/cloud-group-outer-price-2026-12-06.json)
 [Shared-base section placement](../evidence/cloud-group-section-placement-2026-12-06.json)
 [Exact winning recipe](../evidence/cloud-cold-winning-recipe-2026-12-06.json)

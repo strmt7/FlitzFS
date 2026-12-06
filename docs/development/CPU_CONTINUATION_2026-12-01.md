@@ -1560,11 +1560,15 @@ Before enabling automatic retirement, implement these steps.
     extra inner bytes. Reject exhaustive outer scoring. Stronger
     existing inner control: all 82 gains anchor→prefix-Zstd,
     66,925 stored/122,880 complete fine-unit bytes, coarse ties.
-    Next qualify explicit opt-in ordinary CPU same-base prefix
-    pass under existing reference grant, one independently re-read
-    member per step, preserve ordinary candidate and drop optional
-    frames on fresh revocation; actual funded publication and
-    access/resource tradeoffs. No new format or default switch.
+    Actual opt-in ordinary CPU prefix pass direct control passes
+    (606,208→360,448 bytes; revoke restores ordinary exactly). All
+    16 baseline selected images reproduce, all retained/selected
+    readers exact. Five wins, ten ties, one 8,192-byte holdout loss,
+    net 106,496 complete bytes; CPU +71%, provider reads +4,029,734
+    bytes. Reject production integration; exact patch retained.
+    Next isolate existing prefix recoding on the already-settled
+    immutable same-base membership rather than perturb discovery.
+    [Ordinary prefix controller shadow](../evidence/cloud-ordinary-prefix-stage-shadow-2026-12-06.json)
     [Exact outer-price shadow](../evidence/cloud-group-outer-price-2026-12-06.json)
     [Shared-base section placement](../evidence/cloud-group-section-placement-2026-12-06.json)
     [Exact winning recipe](../evidence/cloud-cold-winning-recipe-2026-12-06.json)

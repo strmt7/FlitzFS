@@ -1,0 +1,389 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0e919b1..ba8aa43 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -612,6 +612,8 @@ if(FLITZFS_BUILD_TESTS)
+   add_test(NAME bounded_native_indexed_prefixed_group
+     COMMAND flitzfs_native_group_maintenance_tests --indexed-prefix success)
+   set_tests_properties(bounded_native_indexed_prefixed_group PROPERTIES TIMEOUT 45)
++  add_test(NAME bounded_native_indexed_ordinary_prefix COMMAND flitzfs_native_group_maintenance_tests --indexed-ordinary-prefix)
++  set_tests_properties(bounded_native_indexed_ordinary_prefix PROPERTIES TIMEOUT 45)
+   if(FLITZFS_WITH_ZSTD AND FLITZFS_STORE_ZSTD_LINKS)
+     foreach(prefix_failure before partial isolation)
+       set(prefix_test bounded_native_indexed_prefixed_group_${prefix_failure}_faults)
+diff --git a/include/flitzfs/native_filesystem.hpp b/include/flitzfs/native_filesystem.hpp
+index 7a3d87d..44e050b 100644
+--- a/include/flitzfs/native_filesystem.hpp
++++ b/include/flitzfs/native_filesystem.hpp
+@@ -277,6 +277,8 @@ struct NativeSharedBaseProgress {
+   std::uint64_t owned_payload_bytes=0;
+   std::size_t selected_advice_members=0;
+   bool reference_changed=false,section_comparison=false,packed_pair_comparison=false;
++  /// An independently revocable ordinary prefix pass, not a retained section window.
++  bool ordinary_prefix_comparison=false;
+ };
+
+ struct NativeInodeWriteCommit {
+@@ -871,7 +873,7 @@ class NativeFilesystemWriter final {
+       NativeSharedBaseSearchPurpose=NativeSharedBaseSearchPurpose::advice);
+   bool price_shared_base_reference(SharedBaseWork&);
+   void admit_shared_base_variants(SharedBaseWork&,bool packing,bool staged_reference,bool automatic,
+-      bool assembled_prefix) noexcept;
++      bool assembled_prefix,bool ordinary_prefix=false) noexcept;
+
+   using Recompression=ObjectStoreWriter::Rewrite;
+   Recompression prepare_recompression(std::shared_ptr<StoreByteIo>,StoreIdentity,
+diff --git a/include/flitzfs/native_maintenance.hpp b/include/flitzfs/native_maintenance.hpp
+index c9c141e..b6e815a 100644
+--- a/include/flitzfs/native_maintenance.hpp
++++ b/include/flitzfs/native_maintenance.hpp
+@@ -73,6 +73,9 @@ struct NativeMaintenancePolicy {
+   /// Other geometry and raw/unavailable-codec fallback keep eager selection.
+   /// Settle before eviction or scan completion; retry a checked price tie once after layout change.
+   bool ordinal_lane_defer_cross_window_publication=false;
++  /// Opt-in ordinary CPU same-base prefix alternative on a separately funded
++  /// cooperative pass. Keeps the ordinary group when optional work is refused.
++  bool ordinary_prefix_comparison=false;
+ };
+ enum class NativeMaintenancePhase {idle,scanning,candidates,preparing,publishing,deferred,failed};
+ enum class NativeMaintenanceDeferral {none,observation,foreground,cpu,memory,duty,other_maintenance,capacity};
+diff --git a/src/native_filesystem.cpp b/src/native_filesystem.cpp
+index bc451b3..1dbac06 100644
+--- a/src/native_filesystem.cpp
++++ b/src/native_filesystem.cpp
+@@ -1903,9 +1903,9 @@ bool NativeFilesystemWriter::price_shared_base_reference(SharedBaseWork& work) {
+   return shared_base_step(work,{},nullptr,0,0,true);
+ }
+ void NativeFilesystemWriter::admit_shared_base_variants(SharedBaseWork& work,bool packing,bool staged_reference,
+-    bool automatic,bool assembled_prefix) noexcept {
++    bool automatic,bool assembled_prefix,bool ordinary_prefix) noexcept {
+   if(auto* pending=work.impl_.get();pending && pending->indexed) {
+-    pending->indexed->admit_variants(packing,staged_reference,automatic,assembled_prefix);
++    pending->indexed->admit_variants(packing,staged_reference,automatic,assembled_prefix,ordinary_prefix);
+     pending->state=pending->indexed->progress();
+   }
+ }
+diff --git a/src/native_indexed_volume.cpp b/src/native_indexed_volume.cpp
+index 6162407..3b35343 100644
+--- a/src/native_indexed_volume.cpp
++++ b/src/native_indexed_volume.cpp
+@@ -1936,7 +1936,9 @@ NativeSharedBaseProgress IndexedSharedBasePreparation::progress() const noexcept
+   auto result=progress_;
+   result.reference_changed=reference_member_!=0;
+   result.packed_pair_comparison=compare_packed_pair_;
+-  result.section_comparison=section_reference_.has_value() || prefixed_reference_.has_value() ||
++  result.ordinary_prefix_comparison=ordinary_prefix_comparison_;
++  result.section_comparison=section_reference_.has_value() ||
++      (prefixed_reference_.has_value() && !ordinary_prefix_comparison_) ||
+       (!compare_packed_pair_ && search_ && search_->purpose==NativeSharedBaseSearchPurpose::section_comparison);
+   result.owned_payload_bytes+=nominated_base_.size();
+   if(section_reference_)result.owned_payload_bytes+=section_reference_->base.size()+section_reference_->frame_bytes;
+@@ -2036,7 +2038,7 @@ bool IndexedSharedBasePreparation::price_reference() {
+ }
+
+ void IndexedSharedBasePreparation::admit_variants(bool packing,bool staged_reference,bool automatic,
+-    bool assembled_prefix) noexcept {
++    bool assembled_prefix,bool ordinary_prefix) noexcept {
+   packing_admitted_=packing;
+   automatic_compression_=automatic;
+   assembled_prefix_admitted_=assembled_prefix;
+@@ -2048,6 +2050,12 @@ void IndexedSharedBasePreparation::admit_variants(bool packing,bool staged_refer
+     packed_reference_.reset();
+     if(packed_only_ || compare_packed_pair_)progress_.phase=NativeSharedBasePhase::declined;
+   }
++  ordinary_prefix_admitted_=ordinary_prefix && automatic;
++  if(!ordinary_prefix_admitted_ && ordinary_prefix_comparison_) {
++    compare_prefix_=false;
++    ordinary_prefix_comparison_=false;
++    prefixed_reference_.reset();
++  }
+   staged_reference_admitted_=staged_reference;
+   if(!staged_reference && staged_reference_comparison_) {
+     compare_sections_=false;
+@@ -2124,21 +2132,35 @@ bool IndexedSharedBasePreparation::stage_section_reference() {
+
+ bool IndexedSharedBasePreparation::stage_prefixed_reference(std::optional<PrefixedReference>& proposal,
+     const SectionReference* sections) {
+-  if(!search_ || !store_zstd_available())return false;
+-  try {
+-    if(!proposal)proposal.emplace();
+-    auto& trial=*proposal;
+-    const auto position=trial.frames.size();
+-    if(position==members_.size()) {
+-      if(!trial.frame_bytes)proposal.reset();
+-      return false;
++  if((!search_ && !ordinary_prefix_comparison_) || !store_zstd_available())return false;
++  if(!proposal)proposal.emplace();
++  auto& trial=*proposal;
++  const auto position=trial.frames.size();
++  if(position==members_.size()) {
++    if(!trial.frame_bytes)proposal.reset();
++    return false;
++  }
++  auto& member=members_[position];
++  const auto& incumbent=sections?sections->frames[position]:member.frame;
++  const auto& base=sections?sections->base:base_;
++  Bytes owned;
++  std::span<const std::byte> bytes;
++  if(incumbent.size()>extent_header+kNativeGroupMemberHeaderBytes) {
++    if(search_)bytes=position==base_index_?std::span<const std::byte>(search_->bytes->base):
++        std::span<const std::byte>(search_->bytes->members[search_slot(position)]);
++    else {
++      // Ordinary CPU work does not retain a full search window. Re-read only
++      // the exact selected member under the current isolated optional grant.
++      // Actual source/contract errors remain authoritative, not codec refusal.
++      try {owned=read_member(member,false);}
++      catch(const std::bad_alloc&) {proposal.reset();return false;}
++      (void)check_group_storage(source_);
++      bytes=owned;
+     }
+-    const auto& bytes=position==base_index_?search_->bytes->base:search_->bytes->members[search_slot(position)];
+-    const auto& member=members_[position];
+-    const auto& incumbent=sections?sections->frames[position]:member.frame;
+-    const auto& base=sections?sections->base:base_;
++  }
++  try {
+     auto& frame=trial.frames.emplace_back();
+-    if(incumbent.size()<=extent_header+kNativeGroupMemberHeaderBytes)return true;
++    if(bytes.empty())return true;
+     const auto limit=incumbent.size()-extent_header;
+     const auto encoded=encode_native_group_prefix(bytes,base,kNativeGroupBaseBit+1,1,limit);
+     if(!encoded)return true;
+@@ -2440,6 +2462,16 @@ bool IndexedSharedBasePreparation::complete_member() {
+     }
+     if(compare_sections_ || compare_prefix_ || packed_reference_)return false;
+   }
++  if(ordinary_prefix_admitted_ && automatic_compression_ && store_zstd_available() &&
++      !packed_only_ && !compare_packed_pair_) {
++    const auto retained=members_.size()-static_cast<std::size_t>(std::ranges::count(members_,true,&Member::skipped));
++    const auto header=extent_header+kNativeGroupMemberHeaderBytes;
++    if(retained>=2 && std::ranges::any_of(members_,[&](const auto& member){return member.frame.size()>header;})) {
++      search_.reset();
++      compare_prefix_=ordinary_prefix_comparison_=true;
++      return false;
++    }
++  }
+   search_.reset();
+   progress_.phase=Phase::ready;
+   return true;
+diff --git a/src/native_indexed_volume.hpp b/src/native_indexed_volume.hpp
+index 9832d23..eaa5daa 100644
+--- a/src/native_indexed_volume.hpp
++++ b/src/native_indexed_volume.hpp
+@@ -113,7 +113,8 @@ class IndexedSharedBasePreparation final {
+   bool stage_search(std::size_t maximum_members,std::weak_ptr<const void>& owner_window,NativeSharedBaseSearchPurpose);
+   NativeSharedBaseSearchWindow search_window() const noexcept;
+   bool price_reference();
+-  void admit_variants(bool packing,bool staged_reference,bool automatic,bool assembled_prefix) noexcept;
++  void admit_variants(bool packing,bool staged_reference,bool automatic,bool assembled_prefix,
++      bool ordinary_prefix=false) noexcept;
+   bool advance(std::span<const NativeSharedBaseCopyRange>,const NativeSharedBaseSearchReply*);
+   NativeSharedBaseCommit finish(PagedObjectStoreWriter&,const PagedObjectStoreSnapshot&,IndexedVolumeRoot&);
+
+@@ -179,6 +180,7 @@ class IndexedSharedBasePreparation final {
+   bool packing_admitted_=false,staged_reference_admitted_=false,staged_reference_comparison_=false;
+   bool compare_sections_=false,compare_prefix_=false,compare_section_prefix_=false;
+   bool automatic_compression_=false,assembled_prefix_admitted_=false;
++  bool ordinary_prefix_admitted_=false,ordinary_prefix_comparison_=false;
+   bool packed_only_=false,compare_packed_pair_=false;
+ };
+ struct IndexedPreparationWatch {
+diff --git a/src/native_maintenance.cpp b/src/native_maintenance.cpp
+index b5e7bb1..37f27ae 100644
+--- a/src/native_maintenance.cpp
++++ b/src/native_maintenance.cpp
+@@ -1746,7 +1746,7 @@ struct NativeGroupMaintenance::Impl {
+   void step(NativeFilesystemWriter& writer,std::size_t maximum_members,std::size_t maximum_representatives,
+       NativeGroupSearchOpportunity search,detail::NativeMaintenanceSource& owner,
+       bool sections,std::size_t packing_members,bool staged_reference,bool assembled_prefix,
+-      CatalogOpportunity opportunity) {
++      bool ordinary_prefix,CatalogOpportunity opportunity) {
+     const bool can_batch=search.collect_batch && writer.maintenance_indexed();
+     const bool collect_batch=can_batch && search.maximum_members;
+     if(!staged_groups.empty() && !batch_draining) {
+@@ -1794,7 +1794,7 @@ struct NativeGroupMaintenance::Impl {
+     }
+     if(work) {
+       writer.admit_shared_base_variants(*work,packing_members!=0,work_batched && staged_reference,
+-          owner.automatic_compression,assembled_prefix);
++          owner.automatic_compression,assembled_prefix,!work_batched && staged_reference && ordinary_prefix);
+       if(phase==Phase::preparing) {
+         auto grant=(std::min)(search.maximum_members,maximum_members);
+         if(work_batched)grant=!batch_draining && grant>staged_search_members?
+@@ -2187,7 +2187,8 @@ NativeMaintenanceProgress NativeGroupMaintenance::advance(const NativeMaintenanc
+       if(!indexed || observed.continued || p.active_group() ||
+           !p.checkpoint_step(writer,*source,maximum_representatives,new_catalog))
+         p.step(writer,maximum_members,maximum_representatives,search,*source,sections,packing_members,
+-            staged_reference,assembled_prefix,{observed.catalog_query_observer,census_grant,!observed.continued});
++            staged_reference,assembled_prefix,ordinary_cpu && p.policy.ordinary_prefix_comparison,
++            {observed.catalog_query_observer,census_grant,!observed.continued});
+       p.prefer_coherence=true;
+       p.state.phase=p.phase;
+     }
+diff --git a/tests/native_named_selection_fixture.hpp b/tests/native_named_selection_fixture.hpp
+index 1d7068a..bfb2784 100644
+--- a/tests/native_named_selection_fixture.hpp
++++ b/tests/native_named_selection_fixture.hpp
+@@ -36,11 +36,12 @@ template<class Corpus> inline void ingest(NativeFileSession& session,const Corpu
+     session.cleanup(handle,false);session.close(handle);
+   }
+ }
+-inline NativeMaintenanceProgress settle_groups(NativeFileSession& session) {
++inline NativeMaintenanceProgress settle_groups(NativeFileSession& session,bool ordinary_prefix=false) {
+   NativeMaintenancePolicy policy;
+   policy.ordinal_lane_nominations=true;
+   policy.ordinal_lane_maximum_representatives=kOptimizationGroupRepresentatives;
+   policy.ordinal_lane_defer_cross_window_publication=true;
++  policy.ordinary_prefix_comparison=ordinary_prefix;
+   NativeMaintenanceProgress result;
+   {
+     NativeGroupMaintenance controller(session,policy);
+diff --git a/tests/native_ordinary_prefix_stage_fixture.hpp b/tests/native_ordinary_prefix_stage_fixture.hpp
+new file mode 100644
+index 0000000..277bbe8
+--- /dev/null
++++ b/tests/native_ordinary_prefix_stage_fixture.hpp
+@@ -0,0 +1,49 @@
++#pragma once
++#include "native_group_section_placement_fixture.hpp"
++
++namespace native_fixture::ordinary_prefix_stage {
++using namespace named_selection;
++struct Counters {std::uint64_t reads,calls,writes,write_calls,fences;};
++inline Counters counters(const Ram& ram){return {ram.read_bytes,ram.read_calls,ram.write_bytes,ram.writes,ram.flushes};}
++inline void delta(std::string_view prefix,const Counters& a,const Counters& b) {
++  std::cout<<' '<<prefix<<"_reads="<<b.reads-a.reads<<' '<<prefix<<"_calls="<<b.calls-a.calls
++    <<' '<<prefix<<"_writes="<<b.writes-a.writes<<' '<<prefix<<"_write_calls="<<b.write_calls-a.write_calls
++    <<' '<<prefix<<"_fences="<<b.fences-a.fences;
++}
++// Input: exact named file tree, mirrored geometry and optional prefix policy.
++// Output: actual ordinary funded grouping, verified old/new readers and
++// compact selected footprint; provider counters exclude construction/verify.
++inline void profile(const std::filesystem::path& path,std::string_view geometry,std::string_view mode) {
++  checked((geometry=="4096" || geometry=="65536") && (mode=="ordinary" || mode=="prefix"),"ordinary prefix stage inputs");
++  if(!store_zstd_available()){std::cout<<"numeric_scale skipped=zstd_unavailable\n";return;}
++  const auto unit=geometry=="4096"?4096U:65536U;
++  const NamedCorpusFixture corpus(path);auto head=ram(unit),backing=ram(unit);
++  std::optional<NativeFileSession> session;session.emplace(create(head,backing));ingest(*session,corpus);session.reset();
++  const auto prior=NativeFilesystemSnapshot::open_image(backing,storage);verify(corpus,prior);
++  auto independent=ram(unit);(void)NativeFilesystemWriter::compact(prior,independent,id(2),codec);
++  verify(corpus,NativeFilesystemSnapshot::open_image(independent,storage));
++  session.emplace(NativeFileSession::resume_closed_indexed_volume(head,id(90),1,
++      [&](const StoreIdentity& key)->std::shared_ptr<StoreByteIo>{return key==id(1)?backing:nullptr;},codec));
++  const auto old_backing=counters(*backing),old_head=counters(*head);const auto start=std::clock();
++  const auto result=settle_groups(*session,mode=="prefix");const auto end=std::clock();session.reset();
++  const auto new_backing=counters(*backing),new_head=counters(*head);
++  const auto grouped=NativeFilesystemSnapshot::open_image(backing,storage);verify(corpus,grouped);verify(corpus,prior);
++  auto selected=ram(unit);(void)NativeFilesystemWriter::compact(grouped,selected,id(3),codec);
++  const auto exact=NativeFilesystemSnapshot::open_image(selected,storage);verify(corpus,exact);
++  const auto store=PagedObjectStoreSnapshot::open(selected,{capacity});const auto rows=cold_stage::inventory(store);
++  checked(store.rebuilt_size(rows)==store.info().physical_end,"ordinary prefix selected price");
++  auto [groups,packed_members]=group_section_placement::collect_groups(store,rows);std::size_t selected_prefixes=0;
++  for(const auto& [base,group]:groups)for(const auto& member:group.members) {
++    const auto ref=detail::read_native_group_header(std::span(member.record).subspan(detail::kIndexedExtentHeaderBytes),detail::NativeGroupMethod::prefixed_zstd);
++    selected_prefixes+=ref.method==detail::NativeGroupMethod::prefixed_zstd;
++  }
++  const auto shared=exact.shared_base_info();
++  std::cout<<"ordinary_prefix_stage mode="<<mode<<" unit="<<unit<<" independent="<<independent->extent()<<" selected="<<selected->extent()
++    <<" attempts="<<result.attempted_groups<<" groups="<<result.published_groups<<" declined="<<result.declined_groups
++    <<" members="<<shared.members<<" bases="<<shared.bases<<" paid_prefixes="<<result.prefixed_zstd_members<<" selected_prefixes="<<selected_prefixes
++    <<" section_groups="<<result.section_reference_groups<<" packed_groups="<<result.packed_reference_groups
++    <<" compacted_saved="<<result.minimum_compacted_bytes_saved<<" retained_history="<<result.retained_history_bytes_added;
++  delta("backing",old_backing,new_backing);delta("head",old_head,new_head);std::cout<<" selected_exact=1 retained_exact=1\n";
++  std::cout<<"ordinary_prefix_cpu ticks="<<(end-start)<<" ticks_per_second="<<CLOCKS_PER_SEC<<'\n';
++}
++} // namespace native_fixture::ordinary_prefix_stage
+diff --git a/tests/profile_numeric_scale.cpp b/tests/profile_numeric_scale.cpp
+index 35cf2ba..ff4d3ee 100644
+--- a/tests/profile_numeric_scale.cpp
++++ b/tests/profile_numeric_scale.cpp
+@@ -7,6 +7,7 @@
+ #include "native_cold_recipe_fixture.hpp"
+ #include "native_group_section_placement_fixture.hpp"
+ #include "native_group_outer_price_fixture.hpp"
++#include "native_ordinary_prefix_stage_fixture.hpp"
+ #include "flitzfs/native_maintenance.hpp"
+ #include "flitzfs/native_session.hpp"
+ #include "../src/record_digest.hpp"
+@@ -499,6 +500,9 @@ int main(int argc,char** argv) {
+     if(argc==2 && std::string_view(argv[1])=="--cold-allocation-control") {
+       native_fixture::cold_stage::control();return 0;
+     }
++    if(argc==5 && std::string_view(argv[1])=="--named-group-prefix-stage") {
++      native_fixture::ordinary_prefix_stage::profile(argv[2],argv[3],argv[4]);return 0;
++    }
+     if(argc==4 && std::string_view(argv[1])=="--named-group-outer-price") {
+       native_fixture::group_outer_price::profile(argv[2],argv[3]);return 0;
+     }
+diff --git a/tests/test_native_group_maintenance.cpp b/tests/test_native_group_maintenance.cpp
+index c1d4d97..3a45ae6 100644
+--- a/tests/test_native_group_maintenance.cpp
++++ b/tests/test_native_group_maintenance.cpp
+@@ -730,6 +730,58 @@ void indexed_relocation_reuses_samples() {
+   }
+ }
+
++void indexed_ordinary_prefix_pass() {
++  if(!store_zstd_available())return;
++  constexpr StoreCompressionOptions policy{StoreCompressionMode::automatic,3,true};
++  constexpr NativeImageStorage storage{NativeImageKind::indexed_paged,kStoreMaxPhysicalBytes};
++  const auto originals=prefix_family();
++  struct Result {bool applied;std::uint64_t after;std::size_t prefixed;};
++  auto run=[&](bool optional,bool revoke) {
++    Fixture f(4096,0,true,policy);
++    for(std::size_t i=0;i<originals.size();++i)put(*f.session,"f"+std::to_string(i),originals[i]);
++    f.session.reset();const auto pinned=NativeFilesystemSnapshot::open_image(f.image,storage);
++    NativeSharedBaseCommit outcome;
++    bool revoked=false;std::size_t steps=0;
++    {
++      const auto frozen=PagedObjectStoreSnapshot::open(f.image,{kStoreMaxPhysicalBytes});
++      auto writer=PagedObjectStoreWriter::resume(f.image,id(1),frozen.info().generation,{kStoreMaxPhysicalBytes},policy);
++      const auto source=writer.snapshot();const detail::IndexedVolumeView view(source,source.read(1));auto root=view.root();
++      std::vector<NativeExtentSelection> members;
++      for(std::size_t i=0;i<originals.size();++i)members.push_back({view.resolve("f"+std::to_string(i)).inode,0});
++      detail::IndexedSharedBasePreparation work(source,root,members.front(),members,{},true,false);
++      work.admit_variants(false,false,true,false,optional);
++      bool done=false;
++      for(;steps<4*members.size()+8 && !done;++steps) {
++        done=work.advance({},nullptr);
++        if(revoke && !revoked && !done && work.progress().completed_members==members.size()) {
++          require(!work.advance({},nullptr) && work.progress().ordinary_prefix_comparison,
++              "ordinary prefix pass did not stage one optional member");
++          work.admit_variants(false,false,true,false,false);
++          require(!work.progress().ordinary_prefix_comparison,"revoked ordinary prefix retained optional frames");
++          revoked=true;
++        }
++      }
++      require(done && (!revoke || revoked),"ordinary prefix pass did not settle");
++      outcome=work.finish(writer,source,root);
++    }
++    const auto selected=NativeFilesystemSnapshot::open_image(f.image,storage);
++    selected.verify_all();pinned.verify_all();
++    for(std::size_t i=0;i<originals.size();++i) {
++      const auto name="f"+std::to_string(i);
++      require(selected.read(name,0,kNativeExtentBytes)==originals[i] && pinned.read(name,0,kNativeExtentBytes)==originals[i],
++          "ordinary prefix pass changed selected or retained bytes");
++    }
++    std::cout<<"ordinary_prefix_control optional="<<optional<<" revoked="<<revoked<<" applied="<<outcome.applied
++      <<" after="<<outcome.after_compacted_upper_bound<<" prefixes="<<outcome.prefixed_zstd_members<<" steps="<<steps<<" exact=1\n";
++    return Result{outcome.applied,outcome.after_compacted_upper_bound,outcome.prefixed_zstd_members};
++  };
++  const auto ordinary=run(false,false),prefix=run(true,false),revoked=run(true,true);
++  require(prefix.applied && prefix.prefixed && (!ordinary.applied || prefix.after<=ordinary.after),
++      "ordinary CPU prefix alternative did not publish an exact smaller group");
++  require(revoked.applied==ordinary.applied && revoked.after==ordinary.after && revoked.prefixed==ordinary.prefixed,
++      "optional prefix revocation changed the ordinary group outcome");
++}
++
+ void indexed_prefixed_reference(std::span<const unsigned> failure_modes) {
+   using Method=detail::NativeGroupMethod;
+   constexpr auto count=prefix_family_count;
+@@ -6267,6 +6319,8 @@ int main(int argc,char** argv){try{
+     indexed_candidate_yield_order();
+   } else if(argc==2 && std::string_view(argv[1])=="--indexed-section-reuse") {
+     indexed_section_reference_reuse();
++  } else if(argc==2 && std::string_view(argv[1])=="--indexed-ordinary-prefix") {
++    indexed_ordinary_prefix_pass();
+   } else if((argc==2 || argc==3) && std::string_view(argv[1])=="--indexed-prefix") {
+     const std::string_view selection=argc==3?argv[2]:"all";
+     constexpr std::array<std::string_view,3> failures{"before","partial","isolation"};
