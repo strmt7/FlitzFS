@@ -10,7 +10,8 @@ state, default test inputs and published evidence.
 
 Run `python tools/dev/repo_context.py` to locate the current review and
 gate ledger. Choose a work package with `--package` to find its exact
-section and dependencies. Good first cloud tasks are proving incremental ownership
+section and dependencies. Use [bounded evidence navigation](README.md#bounded-evidence-navigation)
+to view only the required receipt fields or exact commit paths. Good first cloud tasks are proving incremental ownership
 checks against full indexed recovery and comparing compression
 candidates by protected bytes and exact CPU readback.
 [Developer guide](README.md) · [Current architecture decisions](../architecture/REVIEW_2026-12-01.md)

@@ -6,9 +6,38 @@ affected component. [End-user documentation](../README.md) is separate.
 Run `python tools/dev/repo_context.py` from the checkout for the current
 review, release gates, and component index. Use `--packages` to list the
 work packages, `--package E01` for its exact plan heading and dependencies,
-or `--evidence KEY` for a single evidence path. The last option accepts a
-state key or a unique cloud continuation commit prefix of at least seven
-characters. The ledgers hold the full history behind these views.
+or `--evidence KEY` for a single evidence path. The ledgers hold the full
+history behind these views.
+
+### Bounded evidence navigation
+
+Use state keys or a Git commit prefix (at least seven hexadecimal characters).
+Existing state/historical-map entries identify maintained receipts; a new
+commit with one added or modified JSON receipt resolves automatically against
+its exact Git blob. For multiple receipts or to explicitly bind a historical
+receipt to an exact commit, list paths then use `COMMIT:PATH`.
+
+```sh
+python tools/dev/repo_context.py --evidence-index cloud_group_lane_mosaic
+python tools/dev/repo_context.py --evidence-index cloud_group_lane_mosaic /report/numeric
+python tools/dev/repo_context.py --evidence-value cloud_group_lane_mosaic /totals/numeric
+python tools/dev/repo_context.py --evidence-paths 6f8e165
+python tools/dev/repo_context.py --evidence-index 6f8e165:docs/evidence/cloud-semantic-supervision-2026-12-06.json
+```
+
+JSON Pointer uses `/key/0` for object keys/array indexes, `~1` for a slash
+in a key and `~0` for a tilde. An omitted index pointer or the empty string
+selects the root. Index pages show at most 32 direct children with counts
+and small scalar values; continue with the printed `--offset`. Exact value
+output is complete pretty JSON, not raw source formatting; it refuses above
+120 lines or 12 KiB instead of truncating. Inspect a narrower pointer or
+the exact source file range when needed. The index names the maintained
+working-tree receipt or exact committed source. Commit-path listing compares
+the first parent (or true root); a shallow checkout missing its parent
+refuses instead of reporting all existing receipts as additions. The
+[actual navigation measurements](../evidence/cloud-bounded-evidence-navigation-2026-12-06.json)
+show the bounded output on six recent large receipts; the full data remains
+available for deliberate source review.
 
 For a scoped semantic search, pass `--limit 2` to
 `tools/dev/semantic_search.py`. The runner keeps source and match receipts in

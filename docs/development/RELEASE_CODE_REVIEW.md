@@ -2173,6 +2173,15 @@ for the full product criteria.
 | [Frozen profile and group price evaluator](../../tools/dev/evaluate_group_lane_mosaic.py) | `5f744ebc8f395a80fbc4d43fe468c29a436897ae` | 1–110 | Actual numerical selected and prior exact named cold inventory, strict cost/capability and lane receipt aggregates, unrelated controls, complete price fallback. |
 | [Lane mosaic evaluator controls](../../tools/dev/test_evaluate_group_lane_mosaic.py) | `e2cade18b4f89d4193d77da23399b418036c9da1` | 1–26 | Refuse unpriced method, incorrect capability, invalid lane receipts, complete or inventory drift. |
 
+### December 6 bounded exact evidence navigation
+
+| Source | Git blob | Reviewed lines | Findings and disposition |
+|---|---|---|---|
+| [Bounded exact receipt resolver and JSON Pointer views](../../tools/dev/repo_evidence.py) | `b783a7247eb4d6036f65f959ce3c2f0f48ccfd0f` | 1–180 | Maintained state/history routes, exact first-parent Git diff and explicit receipt path; shallow refusal, strict JSON and safe relative paths, exact pointer parsing, bounded child/value output. |
+| [Context tool CLI](../../tools/dev/repo_context.py) | `431c63c61eb6dd86485c2368b8928ae5c69b31e5` | 1–301 | Preserves prior package/source review behavior, new bounded exclusive evidence modes, explicit offset and error handling. |
+| [Receipt navigation tests](../../tools/dev/test_repo_evidence.py) | `dc3f013c2014e0bce15f8fd16983caa6b5b91232` | 1–130 | Mapped and exact commit paths, multiple/root/shallow and invalid paths, strict JSON, pointer escaping, pagination, exact bounded refusal and maintained symlink confinement. |
+| [Commit-bound source workflow](../../.github/workflows/source-evidence.yml) | `f30b27a9197683167ed2402f102fb33bb7fd45c4` | 1–60 | Adds only bounded developer-context unit checks before existing exact source archive; existing read-only permissions and pinned actions unchanged. |
+
 ### Verification after review
 
 Recheck changed blobs against the corresponding hosted workflow and retain

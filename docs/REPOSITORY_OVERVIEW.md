@@ -898,6 +898,9 @@ and test numerical lane mosaics with existing representations.
 The actual mosaic shadow confirms a constructed independent-lane
 case saves 131,072 fine-unit bytes, but all established numerical
 and named complete holdouts tie. Keep it diagnostic-only.
+The [bounded evidence navigator](development/README.md#bounded-evidence-navigation)
+now routes exact commit receipts and JSON Pointer summaries/values
+without loading full ledgers into development context.
 [Numerical lane mosaic shadow](evidence/cloud-group-lane-mosaic-2026-12-06.json) ·
 [Settled inner/outer cold competition](evidence/cloud-group-settled-cold-2026-12-06.json) ·
 [Actual settled-prefix recoding](evidence/cloud-group-settled-prefix-2026-12-06.json) ·

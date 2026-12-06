@@ -85,10 +85,12 @@ or qualification work.
 Apply the installed caveman skill for every task. Keep internal context bounded;
 use normal clear public prose and preserve exact safety/technical meaning.
 
-Start from `python tools/dev/repo_context.py` for the current review and gate
-links. Use `--package E01` for one plan section or `--evidence KEY` for one
-receipt. Open the relevant section and source symbols. Keep full logs in the
-task directory and read the failed checks or measured results.
+Start from `python tools/dev/repo_context.py` for current review and gate links.
+Use `--package E01` for one plan section. For evidence, use `--evidence-index
+KEY [POINTER]` and `--evidence-value KEY POINTER` before opening large JSON
+receipts. `--evidence KEY` locates the path; `--evidence-paths COMMIT` lists
+exact changed receipts. Open only relevant source symbols and measured results;
+keep full logs in the task directory. See the [bounded navigation guide](docs/development/README.md#bounded-evidence-navigation).
 
 Before broad/conceptual repository navigation, use the installed cocoindex-code
 skill and a current source-bound semantic search. Confirm candidates in live

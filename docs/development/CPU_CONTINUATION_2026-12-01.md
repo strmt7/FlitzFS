@@ -2294,6 +2294,8 @@ python3 tools/dev/repo_context.py --review-summary
 python3 tools/dev/repo_context.py --review-current .
 python3 tools/dev/repo_context.py --package E01
 python3 tools/dev/repo_context.py --evidence cloud_indexed_transaction_query
+python3 tools/dev/repo_context.py --evidence-index cloud_group_lane_mosaic
+python3 tools/dev/repo_context.py --evidence-value cloud_group_lane_mosaic /totals/numeric
 cmake --build build-cloud-raw --parallel 1
 ctest --test-dir build-cloud-raw --output-on-failure --no-tests=error --parallel 1
 ```

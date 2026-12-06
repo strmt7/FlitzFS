@@ -9,6 +9,8 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 
+from repo_evidence import bounded, commit_receipts, load_receipt, locate, render_index, render_value
+
 
 ROOT = Path(__file__).resolve().parents[2]
 STATE = "docs/DEVELOPMENT_STATE.json"
@@ -52,18 +54,8 @@ def print_package(package, contract):
 
 
 def find_evidence(state, query):
-    value = state.get(query)
-    if isinstance(value, dict):
-        value = value.get("evidence")
-    if isinstance(value, str) and value.startswith("docs/evidence/"):
-        return value
-    if not re.fullmatch(r"[a-f0-9]{7,40}", query):
-        raise ValueError("Use a state key or a commit prefix of at least seven characters")
-    commits = state.get("cloud_cpu_continuation", {}).get("evidence_by_commit", {})
-    matches = [path for commit, path in commits.items() if commit.startswith(query)]
-    if len(matches) != 1:
-        raise ValueError("Commit prefix must identify one continuation receipt")
-    return matches[0]
+    """Return the maintained path or exact commit receipt path."""
+    return locate(state, query, git).path
 
 
 def review_sources(tree):
@@ -230,12 +222,22 @@ def main():
     mode.add_argument("--package", metavar="E01", help="Locate one work package and its dependencies")
     mode.add_argument("--packages", action="store_true", help="List work package IDs and titles")
     mode.add_argument("--evidence", metavar="KEY", help="Locate one receipt by state key or commit prefix")
+    mode.add_argument("--evidence-paths", metavar="COMMIT", help="List JSON receipts changed by an exact commit")
+    mode.add_argument("--evidence-index", nargs="+", metavar="KEY_OR_POINTER",
+                      help="Describe a receipt or JSON Pointer and a bounded child page")
+    mode.add_argument("--evidence-value", nargs=2, metavar=("KEY", "POINTER"),
+                      help="Read an exact small JSON Pointer value; refuse oversized output")
     mode.add_argument("--review-next", metavar="PATH[:LINE]", nargs="?", const=".",
                       help="Read one pending baseline source window or revisit an exact file and line")
     mode.add_argument("--review-current", metavar="PATH[:LINE]", nargs="?", const=".",
                       help="Read one unreviewed Git HEAD source window or revisit an exact file and line")
     mode.add_argument("--review-summary", action="store_true", help="Count exact baseline review coverage by path")
+    parser.add_argument("--offset", type=int, help="Index child offset (only with --evidence-index)")
     args = parser.parse_args()
+    if args.offset is not None and not args.evidence_index:
+        parser.error("--offset requires --evidence-index")
+    if args.evidence_index and len(args.evidence_index) > 2:
+        parser.error("--evidence-index takes a receipt key and optional JSON Pointer")
     try:
         if args.package or args.packages:
             programme = load(PLAN)["execution_programme"]
@@ -258,11 +260,24 @@ def main():
             selector = args.review_current if current else args.review_next
             print_review_source(state, selector, current=current)
             return
+        if args.evidence_paths:
+            revision, paths = commit_receipts(args.evidence_paths, git)
+            print(bounded("\n".join([revision, *paths]) + "\n"), end="")
+            return
+        if args.evidence_index or args.evidence_value:
+            query, *pointers = args.evidence_index or args.evidence_value
+            pointer = pointers[0] if pointers else ""
+            location = locate(state, query, git)
+            receipt = load_receipt(location, ROOT, git)
+            text = (render_index(location, receipt, pointer, args.offset or 0) if args.evidence_index
+                    else render_value(receipt, pointer))
+            print(text, end="")
+            return
         if args.evidence:
-            path = find_evidence(state, args.evidence)
-            if not (ROOT / path).is_file():
+            location = locate(state, args.evidence, git)
+            if not location.revision and not (ROOT / location.path).is_file():
                 raise ValueError("The selected evidence file is missing")
-            print(path)
+            print(location.path)
             return
 
         head = git("rev-parse", "--short", "HEAD").decode("ascii").strip()
@@ -277,7 +292,7 @@ def main():
             print(f"CPU implementation plan  {handoff}")
         print(f"Release gates  {state['release_execution_plan']}#current-gate-ledger")
         print("Component contracts  docs/reference/README.md")
-        print("Targeted lookup  --packages, --package E01, --evidence KEY, --review-summary, --review-next PATH, --review-current PATH")
+        print("Targeted lookup  --packages, --package E01, --evidence KEY, --evidence-index KEY [POINTER], --evidence-value KEY POINTER, --evidence-paths COMMIT, --review-summary, --review-next PATH, --review-current PATH")
     except (KeyError, OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"FlitzFS context lookup failed: {error}\n")
 

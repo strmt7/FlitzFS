@@ -1,0 +1,287 @@
+{
+  "schema": 1,
+  "parent": "d3ae7120b317980f948a2db58af8147d3fa67ae4",
+  "source_tree": "94c35d116a71b24d25ba8cdaa35feab5330174d7",
+  "production_runtime_changed": false,
+  "protocol": {
+    "text": "# Bounded exact evidence navigation\nThe repository now has hundreds of receipts and repeated multi-kilobyte JSON ledgers. Preserve existing state-key and historical-map lookup, add exact commit-diff fallback for new commits (JSON receipts only, no patch, no branch operations), explicit multi-receipt route, and bounded JSON Pointer inspection. Existing indexed state/historical receipts are maintained current paths; a direct commit-diff fallback binds exact Git blob when viewing content (source identity printed). Strict RFC 6901 token escape parsing and canonical array indexes; no arbitrary paths/commands; index child summaries only, fixed 32 entries/page and existing 120-line/12 KiB output cap with explicit continuation. Exact selected value emitted only if entire canonical pretty JSON fits cap, otherwise refuse and route to children; never silently truncate values. Test ambiguity, stale/missing malformed pointer, escaped keys, numeric/list ranges, multi-receipt commits and actual current state+legacy+recent commit route. Compare stdout bytes on real large evidence vs full receipt without claiming token counts. Preserve review ranges and existing CLI exact outputs outside new routes. Update AGENTS and developer navigation minimally; no runtime/product change.\n",
+    "sha256": "f9b768c15cc829756dc27b601f0a69c1890914ae0187d7cf70d4193f0f1e6245"
+  },
+  "output_budget": {
+    "lines": 120,
+    "bytes": 12288,
+    "index_page_items": 32,
+    "small_scalar_bytes": 160
+  },
+  "actual_navigation": {
+    "measurements": [
+      {
+        "key": "cloud_group_lane_mosaic",
+        "path": "docs/evidence/cloud-group-lane-mosaic-2026-12-06.json",
+        "receipt_bytes": 210145,
+        "index_bytes": 598,
+        "value_bytes": 455,
+        "pointer": "/totals/numeric",
+        "receipt_sha256": "df0622d146127369d95677e81787b1da5227234b55bc6b8dae6fefda841f2873",
+        "index_sha256": "4def157db7f18458a991a180e859128ee68a0b94c47429d77faa9233061fb8d0",
+        "value_sha256": "db3b455baf6ef35f25d3691fa611fcb8d2879372a548eb7913033c2c0b61af3e"
+      },
+      {
+        "key": "cloud_group_settled_cold",
+        "path": "docs/evidence/cloud-group-settled-cold-2026-12-06.json",
+        "receipt_bytes": 91232,
+        "index_bytes": 708,
+        "value_bytes": 668,
+        "pointer": "/aggregate",
+        "receipt_sha256": "c566efe624a4428583e30ec29646ab6c8643f171c8fd8189a5660f46cc6d7fc6",
+        "index_sha256": "7c34acef7b11927eeeec75f5bc0e7a70210c4cd633875e2563802b14dd59a746",
+        "value_sha256": "7c106c14c4932845eddd63b74a3746bd79628d8128ae4e1dd6976cadc50393e7"
+      },
+      {
+        "key": "cloud_group_settled_prefix",
+        "path": "docs/evidence/cloud-group-settled-prefix-2026-12-06.json",
+        "receipt_bytes": 89688,
+        "index_bytes": 720,
+        "value_bytes": 300,
+        "pointer": "/aggregate",
+        "receipt_sha256": "ffeafbf0f83beed35c8f0c44b92948b560619eb6888963f9cce837617f654446",
+        "index_sha256": "bcb27f81b2db588fe7e5b9c7a88f708faee2aa68c98287cd89598c5027f17c28",
+        "value_sha256": "62970be7a3aaf90cb8dcca86b038c11a6b66e93b219dff5a83f2d4b83f03bafa"
+      },
+      {
+        "key": "cloud_group_outer_price",
+        "path": "docs/evidence/cloud-group-outer-price-2026-12-06.json",
+        "receipt_bytes": 153878,
+        "index_bytes": 810,
+        "value_bytes": 191,
+        "pointer": "/scope",
+        "receipt_sha256": "95a70b740c9c0afbe47fe8b99e13f963ca96facde3f35f7bd4a29a2e42e10f52",
+        "index_sha256": "cd94c451133d4af136a884a1d800aa8f241f13c6d7f2412bb5e492d3012d243c",
+        "value_sha256": "af7283863fd09fd81d56668c167041af4e250adb408018c08ea7740181af44fe"
+      },
+      {
+        "key": "cloud_cold_winning_recipe",
+        "path": "docs/evidence/cloud-cold-winning-recipe-2026-12-06.json",
+        "receipt_bytes": 333777,
+        "index_bytes": 887,
+        "value_bytes": 77,
+        "pointer": "/source_review",
+        "receipt_sha256": "b6e2146a55fe2f72bf56bc29d5273904e6879839bf20d3b78f8a421d43454801",
+        "index_sha256": "f60d299cb77762ae9e6089bbb38e5a3cba0bfa2e75df3163de3f24fc68251d71",
+        "value_sha256": "12999de7ef059de8545652f986ec82b6ffeb5ea865b4a1eb125f65d82c32a91b"
+      },
+      {
+        "key": "cloud_semantic_supervision",
+        "path": "docs/evidence/cloud-semantic-supervision-2026-12-06.json",
+        "receipt_bytes": 8124,
+        "index_bytes": 634,
+        "value_bytes": 77,
+        "pointer": "/source_review",
+        "receipt_sha256": "b9b189554ef6be38e5d91bd11828a641ad59d85c2aa7d1df37ad8e920dcb60bc",
+        "index_sha256": "c5629fc5bf44278981211f8182dba380a89ce11a381a4d0a9c316ea4d8f6df0e",
+        "value_sha256": "97ca17e71f00d0e1d493f26004d7d3303ad21c7ac8c19ab2e7b41dd89fe68fa4"
+      }
+    ],
+    "total_receipt_bytes": 886844,
+    "root_index_bytes": 4357,
+    "selected_value_bytes": 1768,
+    "exact_commit_controls": 4,
+    "explicit_multi_receipt_paths": [
+      "6f8e165d7781bdeca535b35bba4672cb6bbfa6d6",
+      "docs/evidence/cloud-group-section-placement-2026-12-06.json",
+      "docs/evidence/cloud-semantic-supervision-2026-12-06.json"
+    ],
+    "legacy_map_exact_route": true,
+    "oversize_refused_without_stdout": true,
+    "actual_paginated_pointer": "/shadow/reports",
+    "invalid_cli_refusals": 4
+  },
+  "previous_mapped_receipts": {
+    "paths": 494,
+    "bytes": 14230821,
+    "errors": []
+  },
+  "validation": {
+    "context_unit_tests": 15,
+    "context_test_sha256": "c39c88100a3b6b5a07400fd4f9264af9dcb67d8bf0752a29fda6fee19edc8cbc",
+    "source_inventory_unit_tests": 10,
+    "source_inventory_test_sha256": "1173b97f3b4a9b80377ede8e18f44a77ef68eeaa7f7ab530e66e86335111ef8a",
+    "exact_measured_output_repetitions": 12,
+    "actual_shallow_parent_refusal": true,
+    "actual_shallow_commit": "d3ae7120b317980f948a2db58af8147d3fa67ae4",
+    "source_review": {
+      "files": 602,
+      "lines": 185377,
+      "unreviewed_files": 0
+    },
+    "documentation_audit": {
+      "markdown_files": 184,
+      "local_references": 5539,
+      "missing_paths": 0,
+      "unmatched_anchors": 0
+    },
+    "staged_source_inventory": {
+      "tracked_files": 1741,
+      "inventory_input_bytes": 186687,
+      "limit_bytes": 262144,
+      "pre_final_receipt_fields": true
+    }
+  },
+  "hosted_predecessors": {
+    "d9d24543e7217b29d8f1cae7adb88fdc91207860": [
+      {
+        "name": "Pinned compression-mechanism reference checks",
+        "id": 47600933917,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Safe CPU and native callback checks",
+        "id": 47600933244,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Commit-bound source evidence",
+        "id": 47600932953,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "8f1c347b27c3b43b97d70bf35f717e8b49f10bfe": [
+      {
+        "name": "Commit-bound source evidence",
+        "id": 47602837040,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Bounded locked-RAM host-probe qualification",
+        "id": 47602836846,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Isolated semantic source routing",
+        "id": 47602836925,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Experimental Windows volume application qualification",
+        "id": 47602836854,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Pinned compression-mechanism reference checks",
+        "id": 47602836899,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Relocated self-contained CPU qualification",
+        "id": 47602836981,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Safe CPU and native callback checks",
+        "id": 47602836880,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "16a473524fb14f838d98c113ace7d77e5bea8b5c": [
+      {
+        "name": "Safe CPU and native callback checks",
+        "id": 47603902477,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "name": "Commit-bound source evidence",
+        "id": 47603902407,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Bounded locked-RAM host-probe qualification",
+        "id": 47603902504,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Isolated semantic source routing",
+        "id": 47603902413,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Pinned compression-mechanism reference checks",
+        "id": 47603902426,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Experimental Windows volume application qualification",
+        "id": 47603902536,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Relocated self-contained CPU qualification",
+        "id": 47603902530,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "d3ae7120b317980f948a2db58af8147d3fa67ae4": [
+      {
+        "name": "Experimental Windows volume application qualification",
+        "id": 47604876105,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "name": "Pinned compression-mechanism reference checks",
+        "id": 47604876147,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "name": "Safe CPU and native callback checks",
+        "id": 47604876109,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "name": "Relocated self-contained CPU qualification",
+        "id": 47604876092,
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "name": "Commit-bound source evidence",
+        "id": 47604876093,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Isolated semantic source routing",
+        "id": 47604876085,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Bounded locked-RAM host-probe qualification",
+        "id": 47604876081,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "interpretation": "Measured stdout bytes, not token estimates. Full receipt data and exact source review remain available; oversized values refuse without partial output.",
+  "owner_device_or_gpu_qualification": false,
+  "release": false
+}
