@@ -1,0 +1,1593 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-06T06:59:21.613170+00:00",
+  "base_commit": "42c0e291e48b76a5c18028fb8d769ca09b177cd3",
+  "base_tree": "9c96b8c4769a203a063b5705253a1ec39cc10e48",
+  "scope": "Isolated CPU research shadow, not a supported format or product default. No production source change in this checkpoint.",
+  "patch": {
+    "path": "docs/evidence/cloud-small-dense-first-group-shadow.patch",
+    "sha256": "b24b500081821573f46d62752a52e839cb8770cba463cad805fe85d280233373",
+    "bytes": 24994,
+    "git_apply_check": true,
+    "apply_option": "--unidiff-zero",
+    "independent_reconstruction_exact": true
+  },
+  "shadow_sources": {
+    "dense_allocation_placement.hpp": "911983fdb7bb100118db58c9b715038c164a0165d799b5776487fc293966a4bc",
+    "dense_volume_backing.cpp": "01bebd1d2e48c405640ebf4d2a7b3d12e7c832af4b985a35fa8fc8d7bd3aa9b5",
+    "shadow_first_group.cpp": "e23c6342431301d3857a45fe15d4ac80158b8eca41af76a13da7978bb8c7e417"
+  },
+  "geometry": {
+    "outer_allocation_unit": 65536,
+    "compact_provider_failure_unit": 4096,
+    "anchor_peer_offsets": [
+      0,
+      65536
+    ],
+    "first_directory_peer_offsets": [
+      4096,
+      69632
+    ],
+    "first_directory_record_capacity": 61440,
+    "first_group_slots": 3835,
+    "later_group_slots": 4091,
+    "first_group_end_bytes": 251461632,
+    "first_second_group_payload_end_bytes": 251658240,
+    "persisted_shadow_version": 4,
+    "initial_extended_anchor_sequence": 2,
+    "legacy_read_versions": [
+      1,
+      2
+    ],
+    "writable_compact_requires_exact_unit": 4096,
+    "public_static_payload_capacity": "Retains the legacy conservative bound until a future explicit geometry API; internal allocation and estimates use the selected persisted geometry."
+  },
+  "build": {
+    "pinned_codec_profile_binary_sha256": "14c4ba29f199e12068da07e90dfbded468d411f7ac2560a34adcf51a05790a99",
+    "shadow_core_obj_sha256": "db55f5a10875f18fbf516a7d5e094cdb56354f0e195d4e31c191d7f93f05da89",
+    "final_fixture_object_sha256": "c3a04157ed5fc832a91ce9e29b5e74bcac54c07eeee75d81f96a878af9320b40",
+    "codec_fixture_binary_sha256": "f98c0f89d904f37e458a2ccce3d5f58d29de432403d3ddf5080be58935960e74",
+    "raw_fixture_binary_sha256": "ce06db3d2931c3bde572cad85cb00a618a1405be7589b1d2d5b8862809038357",
+    "current_transfer_fixture_sha256": "a780c8a84850bd639f6c7e9f764c27dc1631c3fbc69449ff3f193e82f90b3c91",
+    "shadow_transfer_fixture_sha256": "48e56379171972a3eef2bf135c41216ae146827921e60415ea1e0ec3e6aefe47",
+    "native_cross_compiler": "clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)\nTarget: x86_64-w64-windows-gnu",
+    "cross_syntax_passed": true,
+    "cross_log_sha256": {
+      "core-cross.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "fixture-cross.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final_current_transfer_fixture_sha256": "c4f72948f13937d735d58fe574a79bafacdf5bc7ccc94a7d2294f33e7421e81d",
+    "final_shadow_transfer_fixture_sha256": "f98c0f89d904f37e458a2ccce3d5f58d29de432403d3ddf5080be58935960e74"
+  },
+  "named_comparisons": [
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "eager",
+      "current_log_sha256": "adf9025a81e6dd91c807c44b5b126a7e876343f088eeb19f824561ce547056cb",
+      "shadow_log_sha256": "bb06234bccbefc27ea8d49ce8dff8028d0b754a089249f6aa37a79a19756cb28",
+      "current_file_bytes": 1179648,
+      "shadow_file_bytes": 1048576,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 15376,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "current_log_sha256": "090d562e30f2a53985a739ede6c2aef03ee6a60b706f5f7aaf6b7b7da0c1c9e2",
+      "shadow_log_sha256": "5691474df88bba0d9939673edb6c57cd21d42197f602b46e88d19c9f890bff5c",
+      "current_file_bytes": 1179648,
+      "shadow_file_bytes": 1048576,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 15872,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "current_log_sha256": "7c2e8e14387f90e20a00d952fde23b7b5cf272dab24066e58f739c9734d57e99",
+      "shadow_log_sha256": "2e8f3ce41d2d8fc8d396fa1b88074b7736f21ab2aed9464106c9e3e2dd1e256b",
+      "current_file_bytes": 1179648,
+      "shadow_file_bytes": 1048576,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 15376,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "eager",
+      "current_log_sha256": "8abf79059ded2e6f5420100e0c78835aa733f7245320c64cbf0da0d5119b830e",
+      "shadow_log_sha256": "9fc81f6d46b6c9e66bc695f94044885d1a5c1330af568e7656f3b68703d5725f",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 20336,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "current_log_sha256": "905215082e1e857a6bc0fbb3001561a7411f4ba92dffca348003abb68316bfc0",
+      "shadow_log_sha256": "3293b43803dba8f10cebb0f2e589db1e262837c650beceff7f8d9d0671db53f2",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 20832,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "current_log_sha256": "7d510e6940a586a1e32f374974c5f80ae33c5543e8d5630ed2b2f7bc53607998",
+      "shadow_log_sha256": "05cb711b3a5e3e26a1ba177433a70330b7c8b917c150755eec3c9d236e7571f9",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 20336,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "current_log_sha256": "8c5f65bc945e072609a476fc3599e86301b56b17b1850a325175fa6887a1210e",
+      "shadow_log_sha256": "90ddfcbb58f3f74eeaf6ad853cf9ea3349ecee8ce1396d1c7a90458d760efcf8",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 18352,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "8179c7b21422d0b45657e1c883f2a370b13c46f4b3761987af1f659c666d76ee",
+      "shadow_log_sha256": "d2d281f78bda1955b99287da5bc877df0d57db3d5a148aff65859d0783548303",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 19344,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "f4118f8989c9b310e0fa2aa89c741751607217b901498f287f6cb65a9380f3c8",
+      "shadow_log_sha256": "c943e5513d5b828d83b2959792f508646117ffab0838da5cb55b57c56d9619e9",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 18848,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "current_log_sha256": "8077b598a2fa4e83cc6e2765d50680517f8c8449bb3bae8a6dc35ca9fc32d384",
+      "shadow_log_sha256": "5ac11e3431879c9d55ca7cc6353ad9673625bdbda981c31dc8d9111c34aee4da",
+      "current_file_bytes": 983040,
+      "shadow_file_bytes": 851968,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 24304,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "44dde88123a762086feff31095b48e392de5547fb989af0c2696fe84b003268d",
+      "shadow_log_sha256": "11662a9833bc84b6083a8607f33c4e8e8bda5250b5be1a07c5984e9a67fba681",
+      "current_file_bytes": 983040,
+      "shadow_file_bytes": 851968,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 25296,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "0cc1f07520bf1d195261c6d806ad76be56fead2960bad4c5ea048a2ad78a48a2",
+      "shadow_log_sha256": "3eac442d278cc1f50388a31a1a702eefba661405887015ba9edfb32720a79c1a",
+      "current_file_bytes": 983040,
+      "shadow_file_bytes": 851968,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 24800,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "eager",
+      "current_log_sha256": "ff24398af4f73b3eb9111be636b7f327c6f3b745e3aa18886a1b4656985772f2",
+      "shadow_log_sha256": "ff24398af4f73b3eb9111be636b7f327c6f3b745e3aa18886a1b4656985772f2",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "current_log_sha256": "4f7b5d6da69598732df0b361213fa1d22da47f704da28aa8a75231360746d60b",
+      "shadow_log_sha256": "4f7b5d6da69598732df0b361213fa1d22da47f704da28aa8a75231360746d60b",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "current_log_sha256": "18d9cbb1893031a5dd03d4f977a9915391f0c3e227efe52a536021140584cd5c",
+      "shadow_log_sha256": "18d9cbb1893031a5dd03d4f977a9915391f0c3e227efe52a536021140584cd5c",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "eager",
+      "current_log_sha256": "9518ceb601e199a6b4e0f8ddb82bea0664094b6b6c8049eefdbc5df05ec95934",
+      "shadow_log_sha256": "9518ceb601e199a6b4e0f8ddb82bea0664094b6b6c8049eefdbc5df05ec95934",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "current_log_sha256": "40748794cc12732f96e2ce2fbe6b1a7b20bfa0f3a11a359bec6ac71223f327f5",
+      "shadow_log_sha256": "40748794cc12732f96e2ce2fbe6b1a7b20bfa0f3a11a359bec6ac71223f327f5",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "current_log_sha256": "096d9b34b8c7fa57bbc9cda3727fbfb27a6af79803fd6c08f333ba76b79c375b",
+      "shadow_log_sha256": "096d9b34b8c7fa57bbc9cda3727fbfb27a6af79803fd6c08f333ba76b79c375b",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "current_log_sha256": "7df31ddf9be0fd50c21b08adce3448692945b7c695673715ead724278700ca1a",
+      "shadow_log_sha256": "7df31ddf9be0fd50c21b08adce3448692945b7c695673715ead724278700ca1a",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "7d1fc8230086da471cc57b94d410954272239e656d1743e6ba61eec59ea4c570",
+      "shadow_log_sha256": "7d1fc8230086da471cc57b94d410954272239e656d1743e6ba61eec59ea4c570",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "35b6d18fde038f4226564f47e60065c59b4fea2e66d8cb5e705ae1078e690cfb",
+      "shadow_log_sha256": "35b6d18fde038f4226564f47e60065c59b4fea2e66d8cb5e705ae1078e690cfb",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "current_log_sha256": "2fdb2023c5e9b67de30d72df43d51f9a2cda064b8c19fa16c67e037f5bd58f51",
+      "shadow_log_sha256": "2fdb2023c5e9b67de30d72df43d51f9a2cda064b8c19fa16c67e037f5bd58f51",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "7291eaff66d3e440b37cb709b67a0ed3669dd62ce26c710c07898edd4a7b6acb",
+      "shadow_log_sha256": "7291eaff66d3e440b37cb709b67a0ed3669dd62ce26c710c07898edd4a7b6acb",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "cmake",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "d4ad0424f540b58b33c616d41e251b69081a473f7cf3b1b51b139057e4b914c6",
+      "shadow_log_sha256": "d4ad0424f540b58b33c616d41e251b69081a473f7cf3b1b51b139057e4b914c6",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "eager",
+      "current_log_sha256": "f69b071a3701f00ad08740346b5f67912da9d5628c6c35d9d201c3dc0a431f16",
+      "shadow_log_sha256": "935d3d6272d81621fc14c93ed854cee899295a84ff113f41d9597cb85268fcfc",
+      "current_file_bytes": 983040,
+      "shadow_file_bytes": 851968,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 10416,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "current_log_sha256": "2c81f85a68b61449a3aff88a4cf24acfcf2adeb237b9415555f8ca9f9fcc6851",
+      "shadow_log_sha256": "9211212f8bb56eccff2a07b376e94470a00bc38a56712cb43ecad100d824468f",
+      "current_file_bytes": 983040,
+      "shadow_file_bytes": 851968,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 10912,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "current_log_sha256": "e9a551dff51c70ce4f5b73c7b894c56aca72a6b8e8da4d6f2a2f733865f346e1",
+      "shadow_log_sha256": "05828a89c24cf830caa108e856565b85c2b0892bbab8394dea32ff6b8b93ab74",
+      "current_file_bytes": 983040,
+      "shadow_file_bytes": 851968,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 10416,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "eager",
+      "current_log_sha256": "3b11482722b1576f07c591dd5c2bbdf873d03992ce09e22bb3ac29e20a07f974",
+      "shadow_log_sha256": "d75690899e26ef907dcbcca9d365f37cfe7f086d12325d05c1cd1571e050c997",
+      "current_file_bytes": 917504,
+      "shadow_file_bytes": 786432,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 11904,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "current_log_sha256": "f3d582d9934b4eb2211c6b277e90f22de139d9dfccd22fc8e2e4310b13e3bf3a",
+      "shadow_log_sha256": "9d41b5ada5814acd5888bdf6ca9f55704c8eaec4f12d6b5b52ad1f78c57eb1ac",
+      "current_file_bytes": 917504,
+      "shadow_file_bytes": 786432,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 12400,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "current_log_sha256": "a4ec8a8b08523df52d7919709887f71f4ab891a24e49e1b7ec68d1922e45a7da",
+      "shadow_log_sha256": "d2470349a8c1d8445290d5ca6fb71d62f45175fc792be602ea2360b53193fa6f",
+      "current_file_bytes": 917504,
+      "shadow_file_bytes": 786432,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 11904,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "current_log_sha256": "05fa384024c6c1188fc26a870a00573f5e3f11ecdbb7486738499e2d072824b0",
+      "shadow_log_sha256": "c94f22412b88a44e846f82f55437aada45840e528e8a6f5844f513eb5f01add2",
+      "current_file_bytes": 983040,
+      "shadow_file_bytes": 851968,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 10416,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "94e3d5cd262bc9ca250c9e45322911e5aab854e0bf5470c285320f6f0b7f5389",
+      "shadow_log_sha256": "e84dff38d8395ec30a9d6720614fb461ed08be735c01fa04a9860912beed0dbb",
+      "current_file_bytes": 983040,
+      "shadow_file_bytes": 851968,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 10912,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "46e55759e40be4d2203635d9ca73f948d3be87f5c080c5509132ff262d89ad09",
+      "shadow_log_sha256": "18096962d6c76292f30f5df03a2a7acdf9cf1742467082b82e28a120c6eaf22f",
+      "current_file_bytes": 983040,
+      "shadow_file_bytes": 851968,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 10416,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "current_log_sha256": "3dda824bd1501abaa6910690fb9ab6bfcc035300e4040bad3793a6c567645fe8",
+      "shadow_log_sha256": "e757468bd3372fe82e935151912d6279f7f3ddbeb83706d2a85f98ef258176a1",
+      "current_file_bytes": 917504,
+      "shadow_file_bytes": 786432,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 11904,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "c3cb33c010aa712b5d0e0345b619e94e7db97d7af517118171ec54e76b6066c0",
+      "shadow_log_sha256": "387b3133cdbaef2956ea7d6ec047a9bfc2efd35d2cee62a2fe184b67456e8faf",
+      "current_file_bytes": 917504,
+      "shadow_file_bytes": 786432,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 12400,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "53e354d3952f45cc5838dafb5fc5039ca3fbd8f419a3ddb552e216a59ef88dfa",
+      "shadow_log_sha256": "7db80bdd6869b42ba7ae9bcc19a0aca4653dc407cba049467d67ef17ff5bd335",
+      "current_file_bytes": 917504,
+      "shadow_file_bytes": 786432,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 11904,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "eager",
+      "current_log_sha256": "5bce956355ed42004d6d2eccd655916bb3fab083535848fd9baf86ff7d76fcde",
+      "shadow_log_sha256": "5bce956355ed42004d6d2eccd655916bb3fab083535848fd9baf86ff7d76fcde",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "current_log_sha256": "d5a8699ce11419743cac90943dec15900b91630bad76d0dc22aa5f8f7db1e951",
+      "shadow_log_sha256": "d5a8699ce11419743cac90943dec15900b91630bad76d0dc22aa5f8f7db1e951",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "current_log_sha256": "a7c3c3b217246cd8bd3f7a56ab065e66721ea60aab373fc8f1a8481e40f524f7",
+      "shadow_log_sha256": "a7c3c3b217246cd8bd3f7a56ab065e66721ea60aab373fc8f1a8481e40f524f7",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "eager",
+      "current_log_sha256": "1fed4c7fcaa4bdd14e2a27899a7d27a76b70ea0e0cd14ceedea04ee366bf2872",
+      "shadow_log_sha256": "1fed4c7fcaa4bdd14e2a27899a7d27a76b70ea0e0cd14ceedea04ee366bf2872",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "current_log_sha256": "8f086b0e8b4e47ec2728f11f8f82117d84d2c30bae6ea66f9dfc3949ebb62153",
+      "shadow_log_sha256": "8f086b0e8b4e47ec2728f11f8f82117d84d2c30bae6ea66f9dfc3949ebb62153",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "current_log_sha256": "8914df8a30c1ded13537f9a94635d6c3e0fcc69e9bfef6525baa492a617d6001",
+      "shadow_log_sha256": "8914df8a30c1ded13537f9a94635d6c3e0fcc69e9bfef6525baa492a617d6001",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "current_log_sha256": "2bc214cf1300715c2009f43ebecd661b40c34b5eb64d2387b5ed1f68ea6ae357",
+      "shadow_log_sha256": "2bc214cf1300715c2009f43ebecd661b40c34b5eb64d2387b5ed1f68ea6ae357",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "13d27440a164a4f62f4d016e121cce9ad32ebcd7f6635bd9b1b2b1498943406d",
+      "shadow_log_sha256": "13d27440a164a4f62f4d016e121cce9ad32ebcd7f6635bd9b1b2b1498943406d",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "6a966f726d2a5131646cff1d3df00101ea8ab535769b744a0d69f1627aa8f7a0",
+      "shadow_log_sha256": "6a966f726d2a5131646cff1d3df00101ea8ab535769b744a0d69f1627aa8f7a0",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "current_log_sha256": "033a484a7232573b536cd719aea6fc627eab45d5020a541018fa487d8d0f3a41",
+      "shadow_log_sha256": "033a484a7232573b536cd719aea6fc627eab45d5020a541018fa487d8d0f3a41",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "31f310a22932f5eac32a0b524284ae76fa2a8c4f706b396f5acaee0f63ed463b",
+      "shadow_log_sha256": "31f310a22932f5eac32a0b524284ae76fa2a8c4f706b396f5acaee0f63ed463b",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "go",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "d1d93147f513235676280bb62e8b59e4f562fcdce96320f250bd98bb39840a56",
+      "shadow_log_sha256": "d1d93147f513235676280bb62e8b59e4f562fcdce96320f250bd98bb39840a56",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "eager",
+      "current_log_sha256": "6c3a698beccc5a6b2eae39e624ec017978a5201a63aff8f9f8a35e175560e664",
+      "shadow_log_sha256": "6c15b5182f959ee9618b81cb9b1c4472a5e98665a8b8003cfe137a1ca60a805b",
+      "current_file_bytes": 2031616,
+      "shadow_file_bytes": 1900544,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 8432,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "current_log_sha256": "826a3f73db5bd0d0697dae6d9e85284c9624ec60eaaf06599c06f29f923bb1aa",
+      "shadow_log_sha256": "0a95b33f37c159853bf1344d58eec7e55d4a662380e38d895a7a68898ae29c70",
+      "current_file_bytes": 2031616,
+      "shadow_file_bytes": 1900544,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 8432,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "current_log_sha256": "34176b5dbddd866aedcd246dc820101e5e69cc1a5ef4b076cc1d772878a46022",
+      "shadow_log_sha256": "2908ff0916d82eb3ffd8d4fffbf9b540adc772f7e2bd2636f0aad6cdab5d9985",
+      "current_file_bytes": 2031616,
+      "shadow_file_bytes": 1900544,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 8432,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "eager",
+      "current_log_sha256": "b6bda81bf6c52071f112db6c9460e55b9023898b041ad5d376f730b332e7caa0",
+      "shadow_log_sha256": "f1a5d78312983ecdfdb164f2ad7dd630e0e52320e3cf8dfc6c4be64277c1dce2",
+      "current_file_bytes": 1179648,
+      "shadow_file_bytes": 1048576,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 12896,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "current_log_sha256": "35a7cb81c7ed31f0b6738bf3518faabf7b116a3eaa8c85ea732e0796a33bb28f",
+      "shadow_log_sha256": "c0503f2ede9255e7265e501a760938585d3df3a3618dda9e21ac9529ec46e08f",
+      "current_file_bytes": 1179648,
+      "shadow_file_bytes": 1048576,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 13392,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "current_log_sha256": "a01f36cf6771cd9dc00c658d04eb9a5207d8f34e36e18d189af5436d29f04eb6",
+      "shadow_log_sha256": "967c0b479ebc99397f589f6c001d9a7bfb924e43e1966a2c272da812ba438475",
+      "current_file_bytes": 1179648,
+      "shadow_file_bytes": 1048576,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 12896,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "current_log_sha256": "288a1f692ece71fa7e492debef8be2561b715bda14681d8596304098720c052c",
+      "shadow_log_sha256": "7555464377cbfda83d9c5aca560f956a3eb2855307a31035cf754c8649016709",
+      "current_file_bytes": 1245184,
+      "shadow_file_bytes": 1114112,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 11408,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "f0c607c8d9ecab0bb3293b4aeda1d3644788512dbb6df64f0f9ba35adcb2aeab",
+      "shadow_log_sha256": "1b2e1b578a70075c57077ab22bdc7b42c6b670c2246360f498fd46cc54487075",
+      "current_file_bytes": 1245184,
+      "shadow_file_bytes": 1114112,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 11904,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "c0eb648843b153af6e4dfae3e099a531e25ce2dfa4bde43160d85f33551bdb19",
+      "shadow_log_sha256": "ba01a5b52ebf3b625bbc9cba3fe8c0dacbbdda37ff16518bf5ed55e8257dbe50",
+      "current_file_bytes": 1245184,
+      "shadow_file_bytes": 1114112,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 11904,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "current_log_sha256": "5ea6b66bef34349ee1cbc363f9cd0abbb2100758f9aedda2abb125090d2a36cf",
+      "shadow_log_sha256": "3104fa3a62184b7b177328a881ef43cd8cb1a91ff8902ecfeaa9e1cbe8b9ae7c",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 15872,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "996f2284f73d50166f516664fd061e8fb800079e5ba8d8616829cbc10df3edce",
+      "shadow_log_sha256": "c712ce6152e2a05868ff9de4462ade8427112944a14d0a1d8fb5dfc03d6af450",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 16864,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "6893a6e97965754b0b759be524321b8533230a0633ba267bd6a097602c063739",
+      "shadow_log_sha256": "56c142293c64d4ecb97692c9647186596cb093c3afe29b57d712ee3c9bdc3e41",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 16368,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "eager",
+      "current_log_sha256": "91c356b365aaa4ae6118fdd1fd50c8ce36b3c488c2eb45ebd3b14151a0bc74e4",
+      "shadow_log_sha256": "91c356b365aaa4ae6118fdd1fd50c8ce36b3c488c2eb45ebd3b14151a0bc74e4",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "current_log_sha256": "914bb91dd743d77c691e54f038a55d2a81a9657faca131c1ad90e6195f4a2a0d",
+      "shadow_log_sha256": "914bb91dd743d77c691e54f038a55d2a81a9657faca131c1ad90e6195f4a2a0d",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "current_log_sha256": "8e9b0d52a0aad98f52e7d4b0f078f1ca307208225657618a366d18ccca45122d",
+      "shadow_log_sha256": "8e9b0d52a0aad98f52e7d4b0f078f1ca307208225657618a366d18ccca45122d",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "eager",
+      "current_log_sha256": "f8a56d31ddb31bd32e68aa246c071c3f1b0e99c7abe5d3c17e1aa2f394d63144",
+      "shadow_log_sha256": "f8a56d31ddb31bd32e68aa246c071c3f1b0e99c7abe5d3c17e1aa2f394d63144",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "current_log_sha256": "b73508f98dd527a3e47f4db9366853031ef197f2e65652a6dadbd23272cbbb3b",
+      "shadow_log_sha256": "b73508f98dd527a3e47f4db9366853031ef197f2e65652a6dadbd23272cbbb3b",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "current_log_sha256": "0c60b50fa4908b3380d5350452a42a3d95a4bd7b97c4e574551d76c3a09cc6ad",
+      "shadow_log_sha256": "0c60b50fa4908b3380d5350452a42a3d95a4bd7b97c4e574551d76c3a09cc6ad",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "current_log_sha256": "aa4e0d6f8a7051211f98f630bef2addc888edf770044f720d3eea722966450f2",
+      "shadow_log_sha256": "aa4e0d6f8a7051211f98f630bef2addc888edf770044f720d3eea722966450f2",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "3567261f4a0072b42a3f0e589b94fd73cf6b822c2c572ebf858feb51b533c2e8",
+      "shadow_log_sha256": "3567261f4a0072b42a3f0e589b94fd73cf6b822c2c572ebf858feb51b533c2e8",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "518ad97fc895334d380293ac3371d0275bd96d52ead501db26581d781dd886f7",
+      "shadow_log_sha256": "518ad97fc895334d380293ac3371d0275bd96d52ead501db26581d781dd886f7",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "current_log_sha256": "ac91bb99ad0bac0e56a558141cd81bb8ffc97ef268ba6b2cf1c1b2d4749a7a18",
+      "shadow_log_sha256": "ac91bb99ad0bac0e56a558141cd81bb8ffc97ef268ba6b2cf1c1b2d4749a7a18",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "8b75a30f36d5fe54b47e96be06bd69681ee8b75026eb559f7f22010a74e59383",
+      "shadow_log_sha256": "8b75a30f36d5fe54b47e96be06bd69681ee8b75026eb559f7f22010a74e59383",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "postgresql",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "3dd64af709557d01f9b94f4a748fa60e603a038425b9b278883401443bff56b0",
+      "shadow_log_sha256": "3dd64af709557d01f9b94f4a748fa60e603a038425b9b278883401443bff56b0",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "eager",
+      "current_log_sha256": "58c495b4cc95105b30d60218283952d4e27d45eb49896392f0a8e47ca5d541f5",
+      "shadow_log_sha256": "5555c3b0901d3e92fd0ef92a38320645e1717ac384b805a3d621592164932a63",
+      "current_file_bytes": 2097152,
+      "shadow_file_bytes": 1966080,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 8928,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "current_log_sha256": "182fc577b30f60d2df20d004438330d267b546d42e45ae431825e6719fb2770d",
+      "shadow_log_sha256": "839303c5398fbb07970ecd9dc1f21c6940c593749d3a47d883dcad47f8f29df8",
+      "current_file_bytes": 2097152,
+      "shadow_file_bytes": 1966080,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 8928,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "current_log_sha256": "dce50e4611d781ddff8c01a860e2211b83ef034cacfd5882a6f841b5ec9d5660",
+      "shadow_log_sha256": "5e2b6b81a29697a193d47d52cd8184b25260b8feff63059ce63d0bb7172338d0",
+      "current_file_bytes": 2097152,
+      "shadow_file_bytes": 1966080,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 8928,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "eager",
+      "current_log_sha256": "103a09208e886e46f36f669bcba10abdce41a6a8c7a0474874577bab8dc99931",
+      "shadow_log_sha256": "0c94e2a36513297fc7d444a6d74772172eda8bd147fa37a101c0fe239fc0e581",
+      "current_file_bytes": 1114112,
+      "shadow_file_bytes": 983040,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 14880,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "current_log_sha256": "5fe978354ffdb1235e517ed6463e5bd5867dce2ae49e1c7c9d41b6604940a71f",
+      "shadow_log_sha256": "f13ea42e3dc02279fcbfd5887df08d8ece9f4e5f166825c1403ac769b8df12a1",
+      "current_file_bytes": 1114112,
+      "shadow_file_bytes": 983040,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 15376,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "current_log_sha256": "851c59db26d6f7612dfda23ca9b88d8a121d1621ec45c8e830624bc9d3bacdd0",
+      "shadow_log_sha256": "a8892c1d8d2e5cb95e2dd708b6f572447733f787dbcfc3ac275f5b91803d280e",
+      "current_file_bytes": 1114112,
+      "shadow_file_bytes": 983040,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 14880,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "current_log_sha256": "0c6e5496f640b3c3dcb97b3728e6cee95dd65086f0430c6733b57000916b3905",
+      "shadow_log_sha256": "9138d4ef67a53c44dc310006f2f367171245ea7ffa78f59b6923efa90e937ba4",
+      "current_file_bytes": 1245184,
+      "shadow_file_bytes": 1114112,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 11904,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "2d672e7dc01f9ac8fa20c48af22c7decc208beea416628e2cdf8d0bfc67bf30b",
+      "shadow_log_sha256": "a203d93431b3b4df57859715fb89e953dfafa2257e80fc6f4b4be72b43c0aceb",
+      "current_file_bytes": 1245184,
+      "shadow_file_bytes": 1114112,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 12400,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "039eaa1fc43387a7977bf0500daa6b21b931fd091502c617a49536983402556e",
+      "shadow_log_sha256": "866c796f1fd0f1a8836ff3741b9cbb7e4ade5d3332d79e1cbbf8443a281dc674",
+      "current_file_bytes": 1245184,
+      "shadow_file_bytes": 1114112,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 12400,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "current_log_sha256": "3a8657356fcb9abb0d60e761165b4d8bcb780153c2d5d52507251b1047cbb318",
+      "shadow_log_sha256": "a663831a99a1a9621134e8e9b8ca6e86142416cc84c75deb86aea4e47f61ed47",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 18848,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "a3901390e61cb3d3e88439291c48bb453141b3094817c50914bfee2fda580e5d",
+      "shadow_log_sha256": "18e1619f0a97115a28d0b8481aaeb57c13f07518db60355b9d345eef9b233d46",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 19840,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 4096,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "f490a582735799b64cc96d18084fe17523ebd8604c67403fb105bcbfe36964be",
+      "shadow_log_sha256": "45f39afec0ec283c0877c2a264e63748e5a11465cdfcf6fe7efc8eb10dbad614",
+      "current_file_bytes": 1048576,
+      "shadow_file_bytes": 917504,
+      "current_allocator_controls": 262144,
+      "shadow_allocator_controls": 131072,
+      "all_other_footprint_fields_equal": true,
+      "lifetime_delta": {
+        "read_bytes": 19344,
+        "written_bytes": 496,
+        "fences": 0
+      },
+      "reopen_read_delta": 496
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "eager",
+      "current_log_sha256": "a9d871af00f08bc8ec32f7407c0a52cac5db11e0e8dd9cf8e4348186361cfd77",
+      "shadow_log_sha256": "a9d871af00f08bc8ec32f7407c0a52cac5db11e0e8dd9cf8e4348186361cfd77",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-early",
+      "current_log_sha256": "939da095289d64968faf5f3d8a04a8b0646a73084563a28681b9e70f198eb780",
+      "shadow_log_sha256": "939da095289d64968faf5f3d8a04a8b0646a73084563a28681b9e70f198eb780",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "independent",
+      "timing": "deferred-late",
+      "current_log_sha256": "b1eab74f0f01acb7cf3b9681a03f50ce6153b0c4ecfb006ae3402e102af6cbfb",
+      "shadow_log_sha256": "b1eab74f0f01acb7cf3b9681a03f50ce6153b0c4ecfb006ae3402e102af6cbfb",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "eager",
+      "current_log_sha256": "2a741a2bfbfc3f871268f9beabf960e78aa46a019c5525f3112e93f977d5f0b1",
+      "shadow_log_sha256": "2a741a2bfbfc3f871268f9beabf960e78aa46a019c5525f3112e93f977d5f0b1",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-early",
+      "current_log_sha256": "9225f53a40edbc4d65a8f887beb483726119cd0549db06d4665ad719b5f6a75d",
+      "shadow_log_sha256": "9225f53a40edbc4d65a8f887beb483726119cd0549db06d4665ad719b5f6a75d",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "grouped",
+      "timing": "deferred-late",
+      "current_log_sha256": "238753855f5745c626feb242c919eff4352a0c7baf3fdff580160f415189865e",
+      "shadow_log_sha256": "238753855f5745c626feb242c919eff4352a0c7baf3fdff580160f415189865e",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "eager",
+      "current_log_sha256": "9e324f01d3df93c350e300d158894fde493000d296e60712e3c99bd13d0a50e4",
+      "shadow_log_sha256": "9e324f01d3df93c350e300d158894fde493000d296e60712e3c99bd13d0a50e4",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "4412b6ece0e19a7bdd5e0a36734845c5f7f72beabb0ad2afa02529c10874190e",
+      "shadow_log_sha256": "4412b6ece0e19a7bdd5e0a36734845c5f7f72beabb0ad2afa02529c10874190e",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "independent-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "97e464ed6939ed508aba2821f34e7c5f2b8a72ceddf039b6be67e4ce4b7751c5",
+      "shadow_log_sha256": "97e464ed6939ed508aba2821f34e7c5f2b8a72ceddf039b6be67e4ce4b7751c5",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "eager",
+      "current_log_sha256": "d45b6a999ddb10b7d859d5fe9bd3be3c5b02453669fd2526e811002210420170",
+      "shadow_log_sha256": "d45b6a999ddb10b7d859d5fe9bd3be3c5b02453669fd2526e811002210420170",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-early",
+      "current_log_sha256": "2d44d422d7b734d817dc7eaf7d219868ca984a8f1fcba70ccf46b713c15bef5e",
+      "shadow_log_sha256": "2d44d422d7b734d817dc7eaf7d219868ca984a8f1fcba70ccf46b713c15bef5e",
+      "entire_trace_exact": true
+    },
+    {
+      "corpus": "sqlite",
+      "failure_unit": 65536,
+      "arm": "grouped-cold",
+      "timing": "deferred-late",
+      "current_log_sha256": "5ca9364564d1717fac7d405f5056d78a3af1fd7fe6ed411400b097c3fd0679f8",
+      "shadow_log_sha256": "5ca9364564d1717fac7d405f5056d78a3af1fd7fe6ed411400b097c3fd0679f8",
+      "entire_trace_exact": true
+    }
+  ],
+  "results": {
+    "native_copy_profiles": 96,
+    "four_kib_exact_reopened_and_131072_bytes_smaller": 48,
+    "sixty_four_kib_exact_full_transcripts": 48,
+    "full_lifetime_delta_per_4k_profile": {
+      "read_bytes": {
+        "minimum": 8432,
+        "maximum": 25296,
+        "aggregate": 690432
+      },
+      "written_bytes": {
+        "minimum": 496,
+        "maximum": 496,
+        "aggregate": 23808
+      },
+      "fences": {
+        "minimum": 0,
+        "maximum": 0,
+        "aggregate": 0
+      }
+    }
+  },
+  "recovery_suites": [
+    {
+      "profile": "pinned CPU codecs",
+      "dedicated_checks": 351714,
+      "existing_publication_checks": 106194,
+      "dedicated_log_sha256": "fd9f55d69506a1ca1f6ca99b6d692298505a285876ac726ff6a0db434ba3aa80",
+      "established_log_sha256": "c2510b8717a7b4769d8d9f1f5c1488083c651dc2ec543ce86f5377cdd6991e42",
+      "dedicated_result_rows": [
+        "first_group_peer controls=4 read_faults=4 wider_read=1 wider_write_refused=1 file_bytes=262144",
+        "dense_directory_cuts boundaries=11 injected_failures=33",
+        "full_directory_unit_losses repaired=30 peer_record_bytes=61440",
+        "fragmented_group runs=3835 first_end=251461632 second_end=251658240 move_boundaries=18 cuts=54",
+        "compact_creation boundaries=83 cuts=249 readable=50 refused=199",
+        "compact_empty_group anchors=2 recreated=1",
+        "PASS compact first-group 351714 checks"
+      ],
+      "established_result_rows": [
+        "dense_session_cuts unit=4096 boundaries=65",
+        "dense_volume_census unit=4096 checked=180 both_selectors=4 unsettled_refusals=16 exact_cpu_reads=1 writes=0",
+        "dense_session_cuts unit=65536 boundaries=113",
+        "dense_volume_census unit=65536 checked=324 both_selectors=4 unsettled_refusals=16 exact_cpu_reads=1 writes=0",
+        "dense_session_interruption_cases 534",
+        "PASS: 106194 dense publication recovery checks"
+      ]
+    },
+    {
+      "profile": "raw CPU",
+      "dedicated_checks": 351714,
+      "existing_publication_checks": 106194,
+      "dedicated_log_sha256": "fd9f55d69506a1ca1f6ca99b6d692298505a285876ac726ff6a0db434ba3aa80",
+      "established_log_sha256": "c2510b8717a7b4769d8d9f1f5c1488083c651dc2ec543ce86f5377cdd6991e42",
+      "dedicated_result_rows": [
+        "first_group_peer controls=4 read_faults=4 wider_read=1 wider_write_refused=1 file_bytes=262144",
+        "dense_directory_cuts boundaries=11 injected_failures=33",
+        "full_directory_unit_losses repaired=30 peer_record_bytes=61440",
+        "fragmented_group runs=3835 first_end=251461632 second_end=251658240 move_boundaries=18 cuts=54",
+        "compact_creation boundaries=83 cuts=249 readable=50 refused=199",
+        "compact_empty_group anchors=2 recreated=1",
+        "PASS compact first-group 351714 checks"
+      ],
+      "established_result_rows": [
+        "dense_session_cuts unit=4096 boundaries=65",
+        "dense_volume_census unit=4096 checked=180 both_selectors=4 unsettled_refusals=16 exact_cpu_reads=1 writes=0",
+        "dense_session_cuts unit=65536 boundaries=113",
+        "dense_volume_census unit=65536 checked=324 both_selectors=4 unsettled_refusals=16 exact_cpu_reads=1 writes=0",
+        "dense_session_interruption_cases 534",
+        "PASS: 106194 dense publication recovery checks"
+      ]
+    }
+  ],
+  "interchange": {
+    "images": [
+      {
+        "writer": "current",
+        "unit": 4096,
+        "bytes": 786432,
+        "sha256": "03005b718db5779df0bc08df06899b016bec6fe5d4acac97b26d05e97982653f"
+      },
+      {
+        "writer": "current",
+        "unit": 65536,
+        "bytes": 1179648,
+        "sha256": "a63b725524a24f73c4882285e3ca6f77bd5c0dde31f43e075fdc2f8a6ad8da19"
+      },
+      {
+        "writer": "shadow",
+        "unit": 4096,
+        "bytes": 655360,
+        "sha256": "2ab7d9a95c9d777256fbd3ad884971b379813f9eaf0b2f4efdd29c33376df3e0"
+      },
+      {
+        "writer": "shadow",
+        "unit": 65536,
+        "bytes": 1179648,
+        "sha256": "a63b725524a24f73c4882285e3ca6f77bd5c0dde31f43e075fdc2f8a6ad8da19"
+      }
+    ],
+    "checks": [
+      {
+        "case": "transfer-compact-current-refused",
+        "log_sha256": "c1e9fbee6f0e0c0fe9609cc62c2ffbc11f06244baf7c86daf67485f9448d06e0",
+        "result": "after 2 checks: intact dense backing version or header is unsupported"
+      },
+      {
+        "case": "transfer-compact-wide-read",
+        "log_sha256": "d9ee1759afc05dc0f9af5036f0e3152e3ab22b838b0acf04b63ef86622fe7ef8",
+        "result": "transfer exact=1 unit=65536 writable=0"
+      },
+      {
+        "case": "transfer-compact-wide-write-refused",
+        "log_sha256": "da64f97b09448d2dbd929e3a4ed1c79e7daa464c9e693031b820baab050305a7",
+        "result": "after 4 checks: compact first-group layout requires its qualified failure unit"
+      },
+      {
+        "case": "transfer-current-4096-shadow-read",
+        "log_sha256": "509d3d90b126f196f00c1e2ac12803b8f2d07442973929dc4d262988b2dd08a3",
+        "result": "transfer exact=1 unit=4096 writable=0"
+      },
+      {
+        "case": "transfer-current-4096-shadow-write",
+        "log_sha256": "df78a9fcb04cfd6e3a2fb0ed22ff4e80ab9941366ca569c44f672da719759716",
+        "result": "transfer exact=1 unit=4096 writable=1"
+      },
+      {
+        "case": "transfer-current-65536-shadow-read",
+        "log_sha256": "d9ee1759afc05dc0f9af5036f0e3152e3ab22b838b0acf04b63ef86622fe7ef8",
+        "result": "transfer exact=1 unit=65536 writable=0"
+      },
+      {
+        "case": "transfer-current-65536-shadow-write",
+        "log_sha256": "aa9d6ec280924fda846e088ea589f895b47c1726614d565b9d39bb98b8c904de",
+        "result": "transfer exact=1 unit=65536 writable=1"
+      },
+      {
+        "case": "transfer-legacy-current-write",
+        "log_sha256": "aa9d6ec280924fda846e088ea589f895b47c1726614d565b9d39bb98b8c904de",
+        "result": "transfer exact=1 unit=65536 writable=1"
+      },
+      {
+        "case": "transfer-shadow-4096-shadow-read",
+        "log_sha256": "509d3d90b126f196f00c1e2ac12803b8f2d07442973929dc4d262988b2dd08a3",
+        "result": "transfer exact=1 unit=4096 writable=0"
+      },
+      {
+        "case": "transfer-shadow-4096-shadow-write",
+        "log_sha256": "df78a9fcb04cfd6e3a2fb0ed22ff4e80ab9941366ca569c44f672da719759716",
+        "result": "transfer exact=1 unit=4096 writable=1"
+      },
+      {
+        "case": "transfer-shadow-65536-shadow-read",
+        "log_sha256": "d9ee1759afc05dc0f9af5036f0e3152e3ab22b838b0acf04b63ef86622fe7ef8",
+        "result": "transfer exact=1 unit=65536 writable=0"
+      },
+      {
+        "case": "transfer-shadow-65536-shadow-write",
+        "log_sha256": "aa9d6ec280924fda846e088ea589f895b47c1726614d565b9d39bb98b8c904de",
+        "result": "transfer exact=1 unit=65536 writable=1"
+      }
+    ],
+    "legacy_64k_images_exact": true,
+    "final_source_regenerated_images_exact": true,
+    "final_source_repeated_transcripts_exact": 12
+  },
+  "remaining_qualification": [
+    "No production reader or format promotion; exact patch is research only.",
+    "Explicit compatibility/format-ID and geometry-aware public capacity design; older exact parent refuses the shadow.",
+    "Additional longer named workloads, lifetime and cross-group histories plus actual native Windows scratch build.",
+    "Physical provider independent write-failure containment and interruption/power evidence and supported installed Windows lifecycle.",
+    "Release and installer remain owner decisions."
+  ],
+  "documentation_review": {
+    "markdown_files": 185,
+    "local_links_sampled": 5695,
+    "missing_paths": [],
+    "unmatched_anchors": []
+  },
+  "current_production_code_review": {
+    "files": 610,
+    "lines": 187308,
+    "unreviewed_blobs": 0,
+    "ledger": "docs/development/RELEASE_CODE_REVIEW.md",
+    "note": "No production source change; shadow exact patch reviewed separately."
+  }
+}

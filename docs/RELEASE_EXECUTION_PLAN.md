@@ -1209,6 +1209,12 @@ separately. [Persistence model](PERSISTENCE_MODEL.md)
    ordinal, capacity and tail rules in one placement contract before any
    shadow format work. Preserve exact existing selected bytes.
    [Placement review](evidence/cloud-dense-allocation-placement-2026-12-06.json)
+   The isolated first-group paired control-band shadow removes exactly
+   128 KiB of allocator controls in 48 modeled 4 KiB arms; the full
+   64 KiB traces match. Both CPU profiles passed all new and existing
+   recovery checks. Keep this patch outside the writer until the
+   explicit format, larger lifetime, native host and physical gates.
+   [Shadow receipt](evidence/cloud-small-dense-first-group-2026-12-06.json)
 3. Compare FlitzFS CPU-only, automatic AMD, settled collective maintenance,
    and foreground I/O during maintenance with both NTFS arms. Include
    supported ReFS or an appropriate WinFsp control as separately scoped

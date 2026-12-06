@@ -289,6 +289,14 @@ two outer slots without changing data allocation granularity; retain
 an independent failure geometry and explicit format rollout decision.
 [Advice timing](../evidence/cloud-named-copy-advice-2026-12-06.json) ·
 [Small dense control placement](SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
+The first isolated compact group candidate has now been executed.
+Every 4 KiB copy arm saves two 64 KiB allocator slots, with identical
+non-allocator accounting; every 64 KiB trace and interchange image
+matches. Both codec profiles pass the full first-group fragmentation,
+peer, creation and relocation cuts plus established publication.
+Preserve its exact scratch version and older-reader refusal without
+rolling a new format into production.
+[Shadow receipt](../evidence/cloud-small-dense-first-group-2026-12-06.json)
 
 The paired RAM trace now prices a base held by two different checkpoints.
 The first rewrite detaches one member. The second retires the last live

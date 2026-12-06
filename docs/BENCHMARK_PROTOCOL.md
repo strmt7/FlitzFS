@@ -4803,6 +4803,35 @@ model results, not an installed default change.
 [Exact advice timing](evidence/cloud-named-copy-advice-2026-12-06.json) ·
 [Small dense control placement](architecture/SMALL_DENSE_CONTROL_PLACEMENT_2026-12-06.md)
 
+### Isolated first-group paired control-band candidate
+
+Apply the [exact shadow patch](evidence/cloud-small-dense-first-group-shadow.patch)
+with `git apply --unidiff-zero` in a separate
+owned source copy of the receipt's base, never to a selected product
+checkout. Build the pinned CPU profile and repeat all 96 copy reference
+arms. The shadow labels its compact 4 KiB scratch format version 4;
+the legacy 64 KiB layout is unchanged. `tests/shadow_first_group.cpp`
+is a separate fixture entry using the existing native test/provider
+helpers; compile with the source/include/tests paths and link the
+same CPU core, BLAKE3 and selected codecs. Without any argument it
+exercises the compact-only controls; `--dense-session-cuts` runs the
+unchanged established-volume matrix. Run both the codec and raw
+builds. Use its explicit `--transfer-emit-4096`,
+`--transfer-emit-65536` and `--transfer-read` modes in separate fresh
+directories for old/new interchange.
+
+All 48 compact copy arms saved exactly 128 KiB in allocator controls
+only. The other 48 full traces match. Complete-lifetime provider writes
+increase by 496 bytes and reads by 8,432–25,296 bytes per compact
+arm, with no added fence. The 3,835-run group occupies a complete
+61,440-byte directory per peer; verify loss of each of the 30
+modeled units and independent recovery. Both builds passed the same
+351,714 dedicated checks and 106,194 existing recovery checks.
+The actual 64 KiB interchange files match bytes. Retain the physical
+unit, explicit format and supported-host gates; this shadow does not
+change the production writer.
+[Exact shadow receipt](evidence/cloud-small-dense-first-group-2026-12-06.json)
+
 
 ## Measurements and anti-bias rules
 

@@ -2330,6 +2330,14 @@ decode, allocation, retirement and footprint checks. Anchor and directory
 record byte offsets are separated from group payload ordinals. This is
 a refactor, not the proposed smaller format.
 [Placement review](../evidence/cloud-dense-allocation-placement-2026-12-06.json)
+The separate first-group compact shadow now proves the predicted two
+allocator-slot saving in all 48 4 KiB copy profiles, while the complete
+64 KiB transcripts and transfer images match. Its raw and codec
+fixtures verify full fragmented-directory peer recovery, initial
+creation, cross-group relocation and the unchanged publication cuts.
+Retain the existing production format; next compare larger histories,
+make the geometry API explicit and obtain actual provider evidence.
+[Shadow receipt](../evidence/cloud-small-dense-first-group-2026-12-06.json)
 
 1. Prepare a reproducible external witness on the same Windows client
    with fixed tool versions, data hashes, request/query sequences, cache

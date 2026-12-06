@@ -1,0 +1,446 @@
+--- a/src/dense_allocation_placement.hpp
++++ b/src/dense_allocation_placement.hpp
+@@ -75,0 +76,56 @@
++
++// Isolated shadow only: version 4 identifies the 4 KiB first-group pair
++// within two unchanged 64 KiB allocation bands. All later groups are legacy.
++struct ShadowLayout {
++  bool compact=false;
++  bool operator==(const ShadowLayout&) const = default;
++  static constexpr std::uint64_t directory_in_band=4096;
++  static constexpr std::uint64_t first_slots=(unit-directory_in_band-header_bytes)/run_bytes;
++  constexpr std::uint64_t slot_limit(std::uint64_t group) const noexcept {
++    return compact && !group?first_slots:slots_per_group;
++  }
++  constexpr std::uint64_t group_start(std::uint64_t group) const noexcept {
++    if(!compact)return dense_placement::group_start(group);
++    return group?anchor_units+first_slots+(group-1)*group_units:anchor_units;
++  }
++  constexpr std::uint64_t payload_start(std::uint64_t group) const noexcept {
++    return group_start(group)+(compact && !group?0:directory_units);
++  }
++  constexpr std::uint64_t payload_end(std::uint64_t group) const noexcept{return group_start(group+1);}
++  constexpr std::uint64_t group_at(std::uint64_t physical) const noexcept {
++    if(!compact)return dense_placement::group_at(physical);
++    return physical<anchor_units+first_slots?0:1+(physical-anchor_units-first_slots)/group_units;
++  }
++  constexpr std::uint64_t directory_offset(std::uint64_t group,unsigned slot) const noexcept {
++    return compact && !group?anchor_offset(slot)+directory_in_band:(group_start(group)+slot)*unit;
++  }
++  constexpr std::uint64_t count_slots(std::uint64_t bytes) const noexcept {
++    if(!compact)return dense_placement::count_slots(bytes);
++    const auto units=bytes/unit;
++    if(units<=anchor_units)return 0;
++    const auto remaining=units-anchor_units;
++    if(remaining<=first_slots)return remaining;
++    const auto extra=remaining-first_slots,tail=extra%group_units;
++    return first_slots+extra/group_units*slots_per_group+(tail>directory_units?tail-directory_units:0);
++  }
++  constexpr std::uint64_t slot_end(std::uint64_t count) const noexcept {
++    if(!compact)return dense_placement::slot_end(count);
++    if(!count)return 0;
++    if(count<=first_slots)return (anchor_units+count)*unit;
++    const auto last=count-first_slots-1;
++    return (payload_start(1+last/slots_per_group)+last%slots_per_group+1)*unit;
++  }
++  constexpr bool in_payload(std::uint64_t first,std::uint64_t count,std::uint64_t end) const noexcept {
++    if(first<payload_start(0) || first>=end || count>end-first)return false;
++    const auto group=group_at(first);
++    return first>=payload_start(group) && count<=payload_end(group)-first;
++  }
++  constexpr std::uint64_t preserve_directory_tail(std::uint64_t end) const noexcept {
++    if(end<anchor_units*unit)return end;
++    const auto group=group_at(end/unit);
++    if(end>group_start(group)*unit && end<payload_start(group)*unit)return payload_start(group)*unit;
++    return end;
++  }
++};
++static_assert(ShadowLayout::first_slots==3835);
++
+--- a/src/dense_volume_backing.cpp
++++ b/src/dense_volume_backing.cpp
+@@ -138,0 +139 @@
++  ShadowLayout layout;
+@@ -144 +145 @@
+-        !count_slots(physical_limit))
++        !layout.count_slots(physical_limit))
+@@ -192 +193 @@
+-  put(bytes, 8, anchor.sequence ? 2 : 1, 4);
++  put(bytes, 8, geometry.layout.compact ? 4 : anchor.sequence ? 2 : 1, 4);
+@@ -242 +243 @@
+-      !((version == 1 && !extension_bytes) || (version == 2 && extension_bytes == anchor_extension_bytes)))
++      !((version == 1 && !extension_bytes) || ((version == 2 || version == 4) && extension_bytes == anchor_extension_bytes)))
+@@ -244 +245 @@
+-  const Geometry geometry{identity_at(bytes), get(bytes, 16), get(bytes, 24)};
++  const Geometry geometry{identity_at(bytes), get(bytes, 16), get(bytes, 24), {version == 4}};
+@@ -264,2 +265,2 @@
+-      range.units > logical_end - range.logical || !in_payload(range.source, range.units, end / unit) ||
+-      !in_payload(range.destination, range.units, end / unit) || group_at(range.destination) >= group_at(range.source) ||
++      range.units > logical_end - range.logical || !geometry.layout.in_payload(range.source, range.units, end / unit) ||
++      !geometry.layout.in_payload(range.destination, range.units, end / unit) || geometry.layout.group_at(range.destination) >= geometry.layout.group_at(range.source) ||
+@@ -281 +282 @@
+-  if (!sequence || physical.size() > slots_per_group)
++  if (!sequence || physical.size() > geometry.layout.slot_limit(group))
+@@ -293 +294 @@
+-    put(bytes, at + 8, first - payload_start(group), 4);
++    put(bytes, at + 8, first - geometry.layout.payload_start(group), 4);
+@@ -302,2 +303,2 @@
+-    std::uint64_t end, std::uint64_t group, unsigned slot) {
+-  const auto offset = directory_offset(group, slot);
++    std::uint64_t end, const Geometry& geometry, std::uint64_t group, unsigned slot) {
++  const auto offset = geometry.layout.directory_offset(group, slot);
+@@ -307 +308 @@
+-  if (records > slots_per_group) return {};
++  if (records > geometry.layout.slot_limit(group)) return {};
+@@ -319,3 +320,3 @@
+-DirectoryPeers read_directory_peers(const StoreByteIo& io, std::uint64_t end, std::uint64_t group) {
+-  auto first = read_directory_record(io, end, group, 0);
+-  auto second = read_directory_record(io, end, group, 1);
++DirectoryPeers read_directory_peers(const StoreByteIo& io, std::uint64_t end, const Geometry& geometry, std::uint64_t group) {
++  auto first = read_directory_record(io, end, geometry, group, 0);
++  auto second = read_directory_record(io, end, geometry, group, 1);
+@@ -348,2 +349,2 @@
+-  const auto payload = payload_start(group);
+-  const auto physical_end = (std::min)(end / unit, payload_end(group));
++  const auto payload = geometry.layout.payload_start(group);
++  const auto physical_end = (std::min)(end / unit, geometry.layout.payload_end(group));
+@@ -428,0 +430,9 @@
++  std::uint64_t count_slots(std::uint64_t bytes) const noexcept{return geometry.layout.count_slots(bytes);}
++  std::uint64_t slot_end(std::uint64_t count) const noexcept{return geometry.layout.slot_end(count);}
++  std::uint64_t group_start(std::uint64_t group) const noexcept{return geometry.layout.group_start(group);}
++  std::uint64_t payload_start(std::uint64_t group) const noexcept{return geometry.layout.payload_start(group);}
++  std::uint64_t payload_end(std::uint64_t group) const noexcept{return geometry.layout.payload_end(group);}
++  std::uint64_t group_at(std::uint64_t physical) const noexcept{return geometry.layout.group_at(physical);}
++  std::uint64_t directory_offset(std::uint64_t group,unsigned slot) const noexcept{return geometry.layout.directory_offset(group,slot);}
++  std::uint64_t preserve_directory_tail(std::uint64_t bytes) const noexcept{return geometry.layout.preserve_directory_tail(bytes);}
++
+@@ -608 +618 @@
+-      const auto peers = read_directory_peers(*physical, physical_end, index);
++      const auto peers = read_directory_peers(*physical, physical_end, geometry, index);
+@@ -668 +678 @@
+-      directories = fold_directory_peers(directories, read_directory_peers(*physical, physical_end, index));
++      directories = fold_directory_peers(directories, read_directory_peers(*physical, physical_end, geometry, index));
+@@ -683 +693 @@
+-      const auto peers = read_directory_peers(*physical, physical_end, index);
++      const auto peers = read_directory_peers(*physical, physical_end, geometry, index);
+@@ -1076,2 +1085,0 @@
+-  const Geometry geometry{volume, logical_limit, physical_limit};
+-  geometry.check(Code::invalid_operation);
+@@ -1079,0 +1088,2 @@
++  const Geometry geometry{volume, logical_limit, physical_limit, {io->contract().write_failure_unit_bytes == 4096}};
++  geometry.check(Code::invalid_operation);
+@@ -1081 +1091,2 @@
+-  const auto anchor = anchor_record(geometry);
++  if (geometry.layout.compact) state->anchor.sequence = 2;
++  const auto anchor = anchor_record(geometry, state->anchor);
+@@ -1102,0 +1114,2 @@
++  if (writable && selected.geometry.layout.compact && io->contract().write_failure_unit_bytes != 4096)
++    fail(Code::invalid_operation, "compact first-group layout requires its qualified failure unit");
+@@ -1322 +1335 @@
+-  const auto capacity = count_slots(state_->geometry.physical_limit);
++  const auto capacity = state_->count_slots(state_->geometry.physical_limit);
+@@ -1324 +1337 @@
+-  const auto packed = [capacity](std::uint64_t slots) -> std::optional<std::uint64_t> {
++  const auto packed = [capacity, layout=state_->geometry.layout](std::uint64_t slots) -> std::optional<std::uint64_t> {
+@@ -1326 +1339 @@
+-    return slot_end(slots);
++    return layout.slot_end(slots);
+@@ -1337 +1350 @@
+-    return NativeDenseSealFootprint{state_->physical_end, slot_end(used), advice_slots * unit,
++    return NativeDenseSealFootprint{state_->physical_end, state_->slot_end(used), advice_slots * unit,
+@@ -1451 +1464 @@
+-        const auto group=group_at(run->second.target+begin-run->first);
++        const auto group=state_->group_at(run->second.target+begin-run->first);
+@@ -1497 +1510 @@
+-    const auto directory_end=payload_start(index)*unit;
++    const auto directory_end=state_->payload_start(index)*unit;
+@@ -1548 +1561 @@
+-      (count_slots(retained) - state_->used_slots) * unit,
++      (state_->count_slots(retained) - state_->used_slots) * unit,
+--- /dev/null
++++ b/tests/shadow_first_group.cpp
+@@ -0,0 +1,284 @@
++// Isolated candidate fixture. Reuse the exact existing RAM providers and
++// ordinary control helpers, not new storage semantics.
++#define main existing_fixture_main
++#include "test_native_volume_file.cpp"
++#undef main
++#include "dense_allocation_placement.hpp"
++
++namespace {
++using Layout=flitzfs::detail::dense_placement::ShadowLayout;
++constexpr std::uint64_t outer_unit=kStoreCommitUnit;
++constexpr std::uint64_t compact_slots=Layout::first_slots;
++constexpr std::uint64_t compact_end=(2+compact_slots)*outer_unit;
++constexpr std::uint64_t boundary_cap=compact_end+3*outer_unit;
++constexpr std::uint64_t virtual_limit=(2*compact_slots+8)*outer_unit;
++constexpr auto marker_at=2*compact_slots*outer_unit;
++
++void exact_read(const std::shared_ptr<detail::DenseVolumeBacking>& dense,std::uint64_t at,
++    const Bytes& expected) {
++  Bytes checked(expected.size());dense->read_exact(at,checked);
++  require(checked==expected,"compact first-group selected bytes changed");
++}
++void arithmetic() {
++  const Layout l{true},legacy{false};
++  require(compact_slots==3835 && l.directory_offset(0,0)==4096 &&
++      l.directory_offset(0,1)==outer_unit+4096 && l.payload_start(0)==2 &&
++      l.payload_end(0)==2+compact_slots && l.group_start(1)==l.payload_end(0),
++      "compact first-group geometry differs");
++  require(l.count_slots(compact_end)==compact_slots && l.count_slots(compact_end-1)==compact_slots-1 &&
++      l.count_slots(compact_end+2*outer_unit)==compact_slots &&
++      l.count_slots(boundary_cap)==compact_slots+1 &&
++      l.slot_end(compact_slots+1)==boundary_cap &&
++      l.preserve_directory_tail(compact_end+outer_unit)==compact_end+2*outer_unit,
++      "compact group boundary counted metadata as payload");
++  require(l.in_payload(2,compact_slots,2+compact_slots) &&
++      !l.in_payload(2,compact_slots+1,3+compact_slots) &&
++      l.group_at(l.payload_start(1))==1 && l.directory_offset(1,0)==compact_end,
++      "compact group boundary accepted a cross-group payload run");
++  for(std::uint64_t g=0;g<9;++g) {
++    const auto before=g?compact_slots+(g-1)*4091:0;
++    const auto limit=l.slot_limit(g);
++    for(const auto n:{before+1,before+limit/2,before+limit}) {
++      const auto end=l.slot_end(n);
++      require(l.count_slots(end)==n && l.count_slots(end-1)==n-1,
++          "compact placement capacity is not the extent inverse");
++    }
++    require(legacy.slot_end((g+1)*4091)==detail::dense_placement::slot_end((g+1)*4091),
++        "legacy placement changed");
++  }
++  constexpr auto max=static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)());
++  const auto cap=l.count_slots(max);
++  require(l.slot_end(cap)<=max && l.count_slots(l.slot_end(cap)-1)==cap-1,
++      "compact placement at physical limit differs");
++}
++void first_group_recovery() {
++  constexpr auto logical=24*outer_unit,physical=12*outer_unit;
++  auto seed=empty(4096);const auto data1=data(outer_unit,611),data2=data(outer_unit,612);
++  {
++    auto d=detail::DenseVolumeBacking::create(seed,id(201),logical,physical);
++    d->write_exact(0,data1);d->write_exact(9*outer_unit,data2);d->flush();
++  }
++  require(seed->extent()==4*outer_unit,"compact first-group backing did not eliminate two slots");
++  const auto exact=[&](const std::shared_ptr<detail::DenseVolumeBacking>& d) {
++    exact_read(d,0,data1);exact_read(d,9*outer_unit,data2);exact_read(d,outer_unit,Bytes(outer_unit));
++  };
++  unsigned repaired=0,read_faults=0;
++  for(std::uint64_t offset:{std::uint64_t{0},std::uint64_t{4096},outer_unit,outer_unit+4096}) {
++    auto loss=image(seed->stable,4096);
++    std::fill_n(loss->live.begin()+static_cast<std::ptrdiff_t>(offset),4096,std::byte{});
++    loss->stable=loss->live;
++    {auto reader=detail::DenseVolumeBacking::open(loss,false,true);exact(reader);reader->verify_read_allocation();}
++    require(!loss->calls,"compact read-only repair wrote");
++    {
++      auto d=detail::DenseVolumeBacking::open(loss,true,true);
++      d->flush();d->finish_reopen();exact(d);
++      d->write_exact(12*outer_unit,data1);d->flush();
++    }
++    auto fresh=image(loss->stable,4096);
++    auto checked=detail::DenseVolumeBacking::open(fresh,false,true);exact(checked);
++    exact_read(checked,12*outer_unit,data1);++repaired;
++    auto fault=image(seed->stable,4096);fault->unreadable_offsets[0]=offset;
++    {auto reader=detail::DenseVolumeBacking::open(fault,false,true);exact(reader);reader->verify_read_allocation();}
++    require(!fault->calls,"compact read fault caused a write");++read_faults;
++  }
++  auto wider=image(seed->stable,65536);{auto reader=detail::DenseVolumeBacking::open(wider,false,true);exact(reader);reader->verify_read_allocation();}
++  rejects([&]{(void)detail::DenseVolumeBacking::open(wider,true,true);},
++      "compact writer admitted incompatible failure unit");
++  require(!wider->calls && wider->live==seed->stable,"compact geometry refusal changed backing");
++  std::cout<<"first_group_peer controls="<<repaired<<" read_faults="<<read_faults
++      <<" wider_read=1 wider_write_refused=1 file_bytes="<<seed->extent()<<'\n';
++}
++void fragmented_group_relocation() {
++  auto seed=std::make_shared<DenseStrideRam>(boundary_cap);
++  seed->failure_unit=4096;
++  const Bytes zeros(outer_unit);const auto last=data(outer_unit,613),outside=data(outer_unit,614);
++  {
++    auto d=detail::DenseVolumeBacking::create(seed,id(202),virtual_limit,boundary_cap);
++    for(std::uint64_t i=0;i<compact_slots;++i)
++      d->write_exact(2*i*outer_unit,i+1==compact_slots?last:zeros);
++    d->flush();
++    require(seed->extent()==compact_end,"fragmented first group reached wrong physical end");
++    d->write_exact(marker_at,outside);d->flush();
++    require(seed->extent()==boundary_cap,"compact second group did not allocate independent peers");
++    exact_read(d,marker_at,outside);exact_read(d,marker_at-2*outer_unit,last);
++    const auto inventory=[&](const std::shared_ptr<detail::DenseVolumeBacking>& selected) {
++      require(selected->mapped_bytes(0,marker_at+outer_unit)==(compact_slots+1)*outer_unit,
++          "fragmented first group mapped count changed");
++      for(std::uint64_t i=0;i<compact_slots;++i) {
++        require(selected->mapped_bytes(2*i*outer_unit,outer_unit)==outer_unit &&
++            selected->mapped_bytes((2*i+1)*outer_unit,outer_unit)==0,
++            "fragmented allocation ownership changed");
++      }
++    };
++    inventory(d);
++    unsigned losses=0;
++    for(unsigned peer=0;peer<2;++peer)for(unsigned chunk=0;chunk<15;++chunk) {
++      auto lost=seed->replay();
++      lost->write_exact(peer*outer_unit+4096+chunk*4096,Bytes(4096));lost->flush();
++      auto durable=lost->replay();
++      {
++        auto reader=detail::DenseVolumeBacking::open(durable,false,true);
++        inventory(reader);exact_read(reader,marker_at,outside);
++        exact_read(reader,marker_at-2*outer_unit,last);reader->verify_read_allocation();
++      }
++      require(!durable->calls,"fragmented directory loss read wrote");
++      auto changed=last;changed.front()^=std::byte{1};
++      {
++        auto writer=detail::DenseVolumeBacking::open(durable,true,true);
++        writer->flush();writer->finish_reopen();inventory(writer);
++        writer->write_exact(marker_at-2*outer_unit,std::span(changed).first(1));writer->flush();
++      }
++      auto final=detail::DenseVolumeBacking::open(durable->replay(),false,true);
++      inventory(final);exact_read(final,marker_at,outside);exact_read(final,marker_at-2*outer_unit,changed);
++      final->verify_read_allocation();++losses;
++    }
++    std::cout<<"full_directory_unit_losses repaired="<<losses<<" peer_record_bytes=61440\n";
++    d->reclaim_range(0,outer_unit);d->flush();
++  }
++  const auto verify=[&](const std::shared_ptr<detail::DenseVolumeBacking>& d) {
++    exact_read(d,marker_at,outside);exact_read(d,marker_at-2*outer_unit,last);
++    exact_read(d,0,zeros);
++    require(!d->allocated_extent(0,outer_unit),"relocated marker restored retired logical ownership");
++  };
++  auto control=seed->replay();std::size_t boundaries=0;
++  {
++    auto d=detail::DenseVolumeBacking::open(control,true,true);
++    d->flush();d->finish_reopen(); const auto before=control->calls;
++    require(d->advance_tail(4*outer_unit),"compact cross-group move did not execute");
++    boundaries=control->calls-before;
++    require(d->tail_shorten_pending(4*outer_unit) && d->advance_tail(4*outer_unit),
++        "compact second-group tail did not retire");
++    require(control->extent()==compact_end,"compact retired tail lost its exact boundary");
++    verify(d);
++  }
++  require(boundaries>0 && boundaries<64,"compact move fixture did not exercise bounded transitions");
++  unsigned cuts=0;
++  for(unsigned failure=0;failure<3;++failure)for(std::size_t cut=0;cut<boundaries;++cut) {
++    auto trial=seed->replay();
++    {
++      auto d=detail::DenseVolumeBacking::open(trial,true,true);
++      d->flush();d->finish_reopen();trial->cut=trial->calls+cut;trial->failure=failure;
++      rejects([&]{(void)d->advance_tail(4*outer_unit);},"compact cross-group move missed injected cut");
++      require(trial->hit,"compact move did not hit scheduled operation");
++    }
++    auto reopened=trial->replay();verify(detail::DenseVolumeBacking::open(reopened,false,true));
++    require(!reopened->calls,"compact move recovery read changed backing");
++    {
++      auto d=detail::DenseVolumeBacking::open(reopened,true,true);
++      d->flush();d->finish_reopen();verify(d);
++      unsigned steps=0;
++      while(d->tail_work_pending(4*outer_unit)) {
++        require(++steps<=4 && d->advance_tail(4*outer_unit),"compact move recovery did not settle");
++      }
++      verify(d);require(reopened->extent()==compact_end,"compact recovered tail differs");
++    }
++    verify(detail::DenseVolumeBacking::open(reopened->replay(),false,true));++cuts;
++  }
++  std::cout<<"fragmented_group runs="<<compact_slots<<" first_end="<<compact_end
++      <<" second_end="<<boundary_cap<<" move_boundaries="<<boundaries<<" cuts="<<cuts<<'\n';
++}
++
++
++void creation_cuts() {
++  const auto make=[](const std::shared_ptr<Ram>& backing) {
++    auto session=NativeVolumeFile::create_dense(backing,limits.maximum_physical_bytes,id(205),id(206),limits,raw);
++    session.flush();
++  };
++  auto control=empty(4096);make(control);
++  const auto boundaries=control->calls;
++  require(boundaries>16 && boundaries<256,"compact creation did not cover expected boundaries");
++  unsigned readable=0,refused=0;
++  for(unsigned failure=0;failure<3;++failure)for(std::size_t cut=0;cut<boundaries;++cut) {
++    auto trial=empty(4096);trial->fail_at=cut;trial->failure=failure;
++    rejects([&]{make(trial);},"compact creation cut was not observed");
++    require(trial->calls>cut,"compact creation missed scheduled operation");
++    auto durable=image(trial->stable,4096);
++    bool selected=false;
++    try {
++      auto view=NativeVolumeFile::inspect(durable,id(205));
++      view.filesystem().verify_all();
++      require(view.filesystem().list("").empty(),"compact partial creation selected extra namespace");
++      selected=true;
++    }catch(const NativeFsError&) {}
++    require(!durable->calls,"compact creation inspection wrote");
++    if(selected) {
++      {auto session=NativeVolumeFile::resume(durable,id(205),raw);put(session,"new",data(337,616));session.flush();}
++      const auto view=NativeVolumeFile::inspect(image(durable->stable,4096),id(205));
++      require(view.filesystem().read("new",0,337)==data(337,616),"readable compact creation did not resume");
++      ++readable;
++    }else {require(durable->live==trial->stable,"creation refusal changed bytes");++refused;}
++  }
++  require(readable && refused,"compact creation did not exercise both selection outcomes");
++  std::cout<<"compact_creation boundaries="<<boundaries<<" cuts="<<3*boundaries
++      <<" readable="<<readable<<" refused="<<refused<<"\n";
++}
++void empty_group_retirement() {
++  auto backing=std::make_shared<DenseTailRam>();
++  backing->bytes.capacity=12*outer_unit;backing->bytes.failure_unit=4096;
++  const auto bytes=data(outer_unit,619);
++  {
++    auto d=detail::DenseVolumeBacking::create(backing,id(207),24*outer_unit,12*outer_unit);
++    d->write_exact(0,bytes);d->flush();
++    d->reclaim_range(0,outer_unit);d->flush();
++    require(d->advance_tail(4*outer_unit) && backing->extent()==outer_unit+328,
++        "compact empty first group did not retain exactly the anchors");
++  }
++  auto reopened=DenseTailRam::replay(*backing);
++  {
++    auto d=detail::DenseVolumeBacking::open(reopened,true,true);d->flush();d->finish_reopen();
++    require(!d->extent(),"compact empty first group retained a payload owner");
++    d->write_exact(3*outer_unit,bytes);d->flush();
++  }
++  const auto final=detail::DenseVolumeBacking::open(DenseTailRam::replay(*reopened),false,true);
++  exact_read(final,3*outer_unit,bytes);final->verify_read_allocation();
++  std::cout<<"compact_empty_group anchors=2 recreated=1\n";
++}
++
++void transfer_emit(unsigned unit) {
++  auto backing=empty(unit);
++  const auto sample=data(7799,617);
++  {
++    auto session=NativeVolumeFile::create_dense(backing,limits.maximum_physical_bytes,id(203),id(204),limits,raw);
++    put(session,"payload",sample);
++    session.flush();
++  }
++  const std::filesystem::path output("transfer.flitzfs");
++  detail::ensure_capacity_for_new_file(output,backing->stable.size());
++  detail::NewFileWriter writer(output);
++  writer.write(backing->stable.data(),backing->stable.size());writer.flush();
++  std::cout<<"transfer unit="<<unit<<" bytes="<<backing->stable.size()<<'\n';
++}
++void transfer_read(const std::filesystem::path& input,unsigned unit,bool writable) {
++  const auto f=ReadOnlyFile::open(input);Bytes contents(f.size());
++  f.read_exact_at(0,contents.data(),contents.size());
++  auto backing=image(contents,unit);const auto sample=data(7799,617);
++  const auto check=[&](const NativeVolumeHeadView& view) {
++    view.filesystem().verify_all();
++    require(view.filesystem().read("payload",0,7799)==sample,"transfer payload changed");
++  };
++  check(NativeVolumeFile::inspect(backing,id(203)));
++  require(!backing->calls,"transfer read wrote");
++  if(writable) {
++    {auto session=NativeVolumeFile::resume(backing,id(203),raw);put(session,"new",data(177,618));session.flush();}
++    const auto reopened=NativeVolumeFile::inspect(image(backing->stable,unit),id(203));
++    check(reopened);require(reopened.filesystem().read("new",0,177)==data(177,618),"transfer new write changed");
++  }
++  std::cout<<"transfer exact=1 unit="<<unit<<" writable="<<writable<<'\n';
++}
++}
++int main(int argc,char** argv) {
++  try {
++    if(argc==2 && std::string_view(argv[1])=="--transfer-emit-4096"){transfer_emit(4096);return 0;}
++    if(argc==2 && std::string_view(argv[1])=="--transfer-emit-65536"){transfer_emit(65536);return 0;}
++    if(argc==5 && std::string_view(argv[1])=="--transfer-read"){
++      const std::string_view unit=argv[3],mode=argv[4];
++      require(unit=="4096" || unit=="65536","unknown transfer failure unit");
++      require(mode=="read" || mode=="write","unknown transfer mode");
++      transfer_read(argv[2],unit=="4096"?4096:65536,mode=="write");return 0;
++    }
++    if(argc>1)return existing_fixture_main(argc,argv);
++    arithmetic();first_group_recovery();dense_directory_cuts();fragmented_group_relocation();creation_cuts();empty_group_retirement();
++    std::cout<<"PASS compact first-group "<<checks<<" checks\n";
++    return 0;
++  }catch(const std::exception& e){std::cerr<<"after "<<checks<<" checks: "<<e.what()<<'\n';return 1;}
++}

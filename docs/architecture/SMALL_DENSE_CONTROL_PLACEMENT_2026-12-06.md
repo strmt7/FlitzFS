@@ -92,6 +92,55 @@ slots; the largest observed complete 4 KiB backing allows at most 28
 payload slots, so the directory record is at most 528 bytes. The bound
 does not claim a measured new layout.
 
+## Isolated implementation result
+
+The version-4 scratch layout selects the first-group geometry only with
+a modeled 4 KiB provider. Both anchors carry the version, initially in
+the existing extended settled form with sequence 2; current v1/v2
+volumes retain their geometry. The reader chooses from persisted
+identity rather than the current provider's write-unit guess. A
+compact image is readable on a modeled wider unit, but writable
+reopen requires exactly the qualified 4 KiB unit. The exact current
+reader refuses the intact experimental version. The public
+geometry-free capacity function retains its existing conservative
+bound; a future explicit geometry API is still needed.
+
+The actual 96-profile copy comparison removes precisely 131,072 bytes
+from all 48 modeled 4 KiB files. Every other selected footprint
+component is equal, and all 48 modeled 64 KiB transcripts match
+byte-for-byte. For the eager grouped-cold representative rows:
+
+| Frozen cohort | Current protected KiB | Shadow protected KiB |
+|---|---:|---:|
+| CMake | 960 | 832 |
+| Go | 896 | 768 |
+| PostgreSQL | 1,024 | 896 |
+| SQLite | 1,024 | 896 |
+
+The 4 KiB shadow adds 496 provider-written bytes per complete lifetime
+for the initial extended anchor pair, and 8,432–25,296 read bytes,
+with identical fence counts. Do not interpret this as measured
+device latency. The full fragmented first group exercises all 3,835
+mapping records, including both 61,440-byte directory peers,
+then actual second-group growth, movement and truncation.
+
+Each of the raw and pinned-codec builds passed 351,714 dedicated
+assertions: independent small metadata-unit losses and read faults,
+all 30 units of the complete first directory pair, 33 directory
+publication cuts, 54 cross-group movement cuts, 249 initial creation
+cuts (50 readable outcomes resumed writes; 199 refused without
+changes), and an empty-group retirement/recreation control. Each also
+passed the existing 534 established-volume cuts and 106,194 checks.
+The final fixtures separately regenerate four exact transfer images
+and twelve matching transfer transcripts. The 64 KiB current and
+shadow images are identical; the old format remains readable and
+writable in the shadow, and the incompatible writer refused.
+AMD64 Windows source syntax passes; the shadow has not run as an
+installed Windows provider.
+
+[Source-bound shadow receipt](../evidence/cloud-small-dense-first-group-2026-12-06.json) ·
+[Reproducible isolated patch](../evidence/cloud-small-dense-first-group-shadow.patch)
+
 ## Implementation order and refusal criteria
 
 1. Keep actual eager, deferred-before-settlement and deferred-after-settlement
@@ -104,19 +153,22 @@ does not claim a measured new layout.
    ordinals, count/extent and directory-pair tail retention have distinct
    operations; the 4,091-slot format is unchanged.
    [Placement review](../evidence/cloud-dense-allocation-placement-2026-12-06.json).
-   Next design a separately persisted geometry descriptor for the first group
-   and a complete independent CPU reader. Derive every anchor, directory,
+   The isolated version-4 reader now binds the first-group layout by
+   persisted version. Before proposing a supported format, define its
+   explicit geometry/capacity API and final coordinated version policy. Derive every anchor, directory,
    payload, limit and tail offset through that immutable geometry. Version
    selection must refuse an unknown required format; old volumes remain
    readable with the exact existing geometry. Do not reuse the existing
    proposed compact-selector version identifier without a coordinated
    format decision.
-3. Implement in an isolated shadow copy, not the current writer. Test
+3. Implement and extend the isolated shadow, not the current writer. Test
    both old and proposed geometries at the exact last first-group slot,
    growing into the next group, sparse virtual ranges, fragmented
    single-slot runs, bounded capacity, compaction with held readers,
    relocation across groups and tail retirement. Recheck all existing
    allocation and selected-image contracts rather than only the new size.
+   The first boundary, fragmentation, peer-loss and move controls pass;
+   keep larger lifetime/held-reader cases open.
 4. Compare current and candidate at every modeled initialization and
    steady-state publication boundary, including the existing relocation
    intent and directory/anchor generation changes. Enumerate independent
